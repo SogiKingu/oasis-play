@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.19.1
+
+For **Windows** and **Linux**, unless a line says one.
+
+- Fixed: on a second PC, Switch saves from the cloud (or a backup server) did not show in the games, because that PC's Switch emulator had made its own player profile. It now takes the profile the saves belong to.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**، إلا السطر اللي يقول غير كذا.
+
+- إصلاح: في الجهاز الثاني، سيفات السويتش اللي تنزل من السحابة (أو من السيرفر) ما كانت تطلع في الألعاب، لأن محاكي السويتش في هالجهاز سوّى له حساب لاعب جديد. الحين ياخذ نفس الحساب اللي السيفات تحته.
+
+</div>
+
 ## 0.19
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.

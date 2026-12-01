@@ -337,6 +337,7 @@ public static class Guard
         if (li && Directory.Exists(sk))
             foreach (var k in Directory.GetFiles(sk, "*.keys"))
             { var to = Path.Combine(LiData, "keys", Path.GetFileName(k)); if (!SameFile(k, to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(k, to, true); Log("Switch " + Path.GetFileName(k)); } }
+        try { SwitchProfile(Path.Combine(LiData, "nand")); } catch (Exception e) { Log("Switch profile: " + e.Message); }   // Switch saves from another PC: under the same profile here
 
         // ---------- other emulators for one game (Game files: "Emulator", Tools/game-emulators.json; the launcher starts the game with it)
         // Each keeps its saves where the main one does (save states never move). Our keys, same as Windows: F2 save state, F4 load,
@@ -409,6 +410,30 @@ public static class Guard
         }
 
         if (choose) { Directory.CreateDirectory(tools); File.WriteAllText(chFile, chNow); }   // the choices are in
+    }
+    // Switch saves made on another PC (from the cloud, a backup folder or a copy) sit under that PC's Lichii profile (nand/user/save/0000000000000000/<profile>),
+    // and a new Lichii makes its own random profile: the games would show no saves. When no profile here has saves and another profile does,
+    // this PC's profile takes that one's number (profiles.dat: 16 bytes padding, then 8 users of 0xC8 bytes: number, number again, time, name, extra;
+    // the save folder is the number's bytes backwards in hex). A PC with several profiles, or whose own profile has saves, is left alone. The old file goes to Backup.
+    // (the same as Sync-SwitchProfile in updater/Update-Emulators.ps1 on Windows)
+    static void SwitchProfile(string nand)
+    {
+        var saves = Path.Combine(nand, "user/save/0000000000000000"); if (!Directory.Exists(saves)) return;
+        var withSaves = Directory.GetDirectories(saves).Where(d => Regex.IsMatch(Path.GetFileName(d), "^[0-9A-Fa-f]{32}$") && Directory.GetDirectories(d).Length > 0).ToList();
+        if (withSaves.Count == 0) return;
+        var pf = Path.Combine(nand, "system/save/8000000000000010/su/avators/profiles.dat"); byte[]? b = null; var ids = new List<string>();
+        if (File.Exists(pf))
+        {
+            b = File.ReadAllBytes(pf); if (b.Length != 0x650) return;   // not the profile file we know: left alone
+            for (int i = 0; i < 8; i++) { var u = b.AsSpan(0x10 + i * 0xC8, 16).ToArray(); if (u.Any(x => x != 0)) { Array.Reverse(u); ids.Add(Convert.ToHexString(u)); } }
+        }
+        if (withSaves.Any(d => ids.Contains(Path.GetFileName(d).ToUpperInvariant())) || ids.Count > 1) return;
+        var pick = withSaves.OrderByDescending(d => Directory.GetDirectories(d).Length).ThenByDescending(d => Directory.GetLastWriteTimeUtc(d)).First(); var name = Path.GetFileName(pick);
+        var id = Convert.FromHexString(name); Array.Reverse(id);
+        if (b != null) { var bk = Path.Combine(R, "Backup", "switch-profile-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")); Directory.CreateDirectory(bk); File.Copy(pf, Path.Combine(bk, "profiles.dat"), true); }
+        else { b = new byte[0x650]; var nm = System.Text.Encoding.UTF8.GetBytes("Eden"); nm.CopyTo(b, 0x38); Directory.CreateDirectory(Path.GetDirectoryName(pf)!); }   // (Lichii's own first profile is named Eden)
+        id.CopyTo(b, 0x10); id.CopyTo(b, 0x20);
+        File.WriteAllBytes(pf, b); Log($"Switch profile {name} (the one the saves are under" + (ids.Count > 0 ? $"; was {ids[0]})" : ")"));
     }
     // a checksum of the setup's choices (not .NET's SHA-256: on Linux that needs OpenSSL 3, which newer systems may not have)
     static string Fnv(byte[] d) { ulong h = 14695981039346656037; foreach (var b in d) { h ^= b; h *= 1099511628211; } return h.ToString("x16"); }
