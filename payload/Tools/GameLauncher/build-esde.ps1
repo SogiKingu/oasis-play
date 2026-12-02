@@ -1,11 +1,24 @@
 ﻿<#
   يجهّز ES-DE: الأجهزة (es_systems.xml)، أسماء الألعاب (gamelist.xml)، وإخفاء الملفات الزيادة.
   شغّله مرة بعد ما تضيف ألعاب جديدة. ES-DE لازم يكون مسكّر.
+  -IfChanged: only when this PC's language or the game descriptions changed since the lists were made (the settings guard, every start)
 #>
+param([switch]$IfChanged)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = Split-Path (Split-Path $here -Parent) -Parent
 $esde = Join-Path $root 'ES-DE\ES-DE'
+. (Join-Path $here 'language.ps1')   # this PC's language: the multiplayer line, the descriptions, the collection's name
+# what the lists were made with (Tools\gamelist-stamp.txt): the language, and in Arabic the game descriptions (a language change or an update makes them again)
+$descDir = Join-Path $here 'descriptions'
+$stampFile = Join-Path $root 'Tools\gamelist-stamp.txt'
+function Lists-Stamp {
+  if ($global:OasisLang -eq 'en') { return 'en' }
+  $all = New-Object IO.MemoryStream
+  foreach ($f in @(Get-ChildItem -LiteralPath $descDir -Filter *.json -ErrorAction SilentlyContinue | Sort-Object Name)) { $b = [IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
+  'ar|' + [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($all.ToArray())).Replace('-', '')
+}
+if ($IfChanged) { try { if ([IO.File]::ReadAllText($stampFile).Trim() -eq (Lists-Stamp)) { return } } catch {} }
 . (Join-Path $here 'names.ps1')     # $names و $post و Clean
 
 $launcher = '"%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe"'
@@ -141,8 +154,24 @@ function Couch-Players($sys, $name, $info) {
   else { $n = 0; foreach ($m in [regex]::Matches([string]$info, '\d+')) { $n = [Math]::Max($n, [int]$m.Value) }; if (-not $n) { return $null }; $cap = if ($couchMax.ContainsKey($sys)) { $couchMax[$sys] } else { 4 }; $n = [Math]::Min($n, $cap) }
   if ($n -ge 2) { "1-$n" } else { '1' }
 }
+# the game descriptions in Arabic: Oasis Play's own texts (descriptions\<system>.json, from data\descriptions in the repo), found by the game's name
+# compared the way get-metadata.ps1 compares names (Norm). English: LaunchBox's description as before.
+function Norm([string]$s) {
+  if (-not $s) { return '' }
+  $s = $s -replace '\[[^\]]*\]', '' -replace '\([^)]*\)', ''
+  $s = $s.ToLowerInvariant() -replace '&|\band\b|_', ' ' -replace '\bthe\b', '' -replace '\bii\b', '2' -replace '\biii\b', '3' -replace '\biv\b', '4' -replace '\bv\b', '5'
+  return ($s -replace '[^a-z0-9]', '')
+}
+$arDesc = @{}
+if ($global:OasisLang -ne 'en') {
+  foreach ($df in @(Get-ChildItem -LiteralPath $descDir -Filter *.json -ErrorAction SilentlyContinue)) {
+    try {
+      $d = ConvertFrom-Json ([IO.File]::ReadAllText($df.FullName, [Text.Encoding]::UTF8))
+      foreach ($g in $d.games) { if (-not $g.ar) { continue }; foreach ($n in @($g.title) + @($g.also)) { if ($n) { $k = "$($d.system)|$(Norm $n)"; if (-not $arDesc.ContainsKey($k)) { $arDesc[$k] = [string]$g.ar } } } }
+    } catch {}
+  }
+}
 # a game played together on one screen: a line at the top of its description, together (co-op) or against each other (LaunchBox's "Cooperative"), in this PC's language
-. (Join-Path $here 'language.ps1')
 function Mp-Line($pl, $coop) {
   if (-not $pl -or $pl -eq '1' -or $coop -notin 'true', 'false') { return $null }
   $n = ($pl -split '-')[-1]
@@ -192,7 +221,10 @@ foreach ($s in $systems) {
     [void]$gl.AppendLine("    <name>$(Esc $nm)</name>")
     $pl = Couch-Players $s[0] $nm $(if ($extra) { $extra['players'] })
     $mp = Mp-Line $pl $(if ($extra) { [string]$extra['coop'] })
-    $desc = $(if ($extra -and $extra['desc']) { [string]$extra['desc'] } else { '' }); if ($mp) { $desc = $(if ($desc) { "$mp`n`n$desc" } else { $mp }) }
+    $desc = $(if ($extra -and $extra['desc']) { [string]$extra['desc'] } else { '' })
+    # Arabic: our own description (one already in Arabic, written by hand in metadata.json, stays); the multiplayer line stays first
+    if ($arDesc.Count -and $desc -notmatch '[؀-ۿ]') { $ad = $arDesc["$($s[0])|$(Norm $nm)"]; if (-not $ad) { $ad = $arDesc["$($s[0])|$(Norm $f.BaseName)"] }; if ($ad) { $desc = $ad } }
+    if ($mp) { $desc = $(if ($desc) { "$mp`n`n$desc" } else { $mp }) }
     if ($desc) { [void]$gl.AppendLine("    <desc>$(Esc $desc)</desc>") }
     if ($extra) { foreach ($k in 'rating', 'releasedate', 'developer', 'publisher', 'genre') { if ($extra[$k]) { [void]$gl.AppendLine("    <$k>$(Esc ([string]$extra[$k]))</$k>") } } }
     if ($pl) { [void]$gl.AppendLine("    <players>$pl</players>") }
@@ -207,9 +239,10 @@ foreach ($s in $systems) {
   "{0,-10} {1,4} games" -f $s[0], @($files).Count
 }
 "visible: $total   hidden: $hiddenCount"
+[IO.File]::WriteAllText($stampFile, (Lists-Stamp), (New-Object Text.UTF8Encoding $false))   # (-IfChanged compares with it)
 
 # ---------- collection "ألعاب جماعية": every visible game for 2 players or more (from the game info) ----------
-. (Join-Path $here 'language.ps1')   # the collection's name in this PC's language (English: Local Multiplayer)
+# the collection's name in this PC's language (English: Local Multiplayer)
 $mpName = $global:OasisMpNames[$global:OasisLang]   # ألعاب جماعية
 $mp = New-Object System.Collections.Generic.List[string]
 foreach ($s in $systems) {

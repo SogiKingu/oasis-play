@@ -659,6 +659,12 @@ try {
     # PSN games installed while ES-DE was open (install-content.ps1): their game list entries, now that ES-DE is closed
     $rl = Join-Path $root 'Tools\rebuild-lists.txt'
     if ((Test-Path $rl) -and -not (Get-Process ES-DE -ErrorAction SilentlyContinue)) { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\GameLauncher\build-esde.ps1') | Out-Null; Remove-Item $rl -ErrorAction SilentlyContinue; Log 'guard: game lists rebuilt (new games installed)' }
+    # the lists again when this PC's language or the Arabic game descriptions changed (Settings, an update): build-esde.ps1 -IfChanged does nothing otherwise
+    if (-not (Get-Process ES-DE -ErrorAction SilentlyContinue)) {
+      $gs = Join-Path $root 'Tools\gamelist-stamp.txt'; $before = $(try { [IO.File]::ReadAllText($gs) } catch { '' })
+      try { & (Join-Path $root 'Tools\GameLauncher\build-esde.ps1') -IfChanged | Out-Null } catch { Log "guard: game lists: $($_.Exception.Message)" }
+      if ($(try { [IO.File]::ReadAllText($gs) } catch { '' }) -ne $before) { Log 'guard: game lists made again (language or game descriptions changed)' }
+    }
     # cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background)
     $uc = Join-Path $root 'Tools\GameLauncher\cheats\Update-Cheats.ps1'
     if (Test-Path $uc) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$uc`"", '-Auto', '-Root', "`"$($root.TrimEnd('\'))`"" -WindowStyle Hidden }

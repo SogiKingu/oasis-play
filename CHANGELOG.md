@@ -1,5 +1,15 @@
 # What's new · وش الجديد
 
+## 0.14
+
+- **Game descriptions in Arabic**: in Arabic, a game's info in the game list now has its own Arabic description, written by Oasis Play for more than 500 games, under the line that says whether it plays together or against each other. The English version keeps the descriptions it had.
+
+<div dir="rtl" align="right">
+
+- **وصف الألعاب بالعربي**: في النسخة العربية صار لكل لعبة في قائمة الألعاب وصف عربي كتبناه بأنفسنا، لأكثر من 500 لعبة، تحت سطر اللعب الجماعي. والنسخة الإنجليزية باقية على وصفها.
+
+</div>
+
 ## 0.13
 
 - **Players, each with their own saves**: Settings has a Players page. Turn on "Every player has their own saves" and Oasis Play asks "Who are you?" when it opens; each player plays on their own saves and save states (on Switch, PS3 and Wii U as a user with their name), and can have a code made of 4 controller buttons. The first player keeps the saves you have now. Off by default.

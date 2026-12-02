@@ -1,6 +1,7 @@
 // ES-DE's game lists on Linux, the same as Windows makes them:
 //   Build():       build-esde.ps1: PS3 / Wii U game folders as .game files, every game's clean name (names.ps1), the extra discs and
-//                  translated / modded copies hidden, the game info (metadata-auto.json), couch players, the "ألعاب جماعية" collection
+//                  translated / modded copies hidden, the game info (metadata-auto.json), couch players, the "ألعاب جماعية" collection,
+//                  in Arabic our own game descriptions (data/descriptions)
 //   Info():        get-metadata.ps1 + get-screenshots.ps1: LaunchBox's free game database (description, date, genre, players...) and
 //                  the screenshots / title screens libretro-thumbnails did not have
 //   Labels():      arabic-copies.ps1: the visible game's cover says "مترجمة" / "معدّلة" (and the Arabic cover when the copy has its own)
@@ -185,6 +186,7 @@ public static class GameList
         foreach (var d in new[] { Path.Combine(Paths.Games, "PS3"), Path.Combine(Paths.Games, "Wii U"), Path.Combine(Paths.Home, ".config/rpcs3/dev_hdd0/game") })
             if (Directory.Exists(d)) foreach (var x in Directory.GetDirectories(d)) sig.Append(x).Append('\n');
         if (File.Exists(MetaFile)) sig.Append(File.GetLastWriteTimeUtc(MetaFile).Ticks);
+        sig.Append('\n').Append(Lang.Code); if (!Lang.En) sig.Append(ArDesc().stamp);   // a language change or new game descriptions (an update): the lists again
         var stateFile = Path.Combine(Tools, "gamelist-state.txt"); var state = Fnv(sig.ToString());
         if (!force && File.Exists(stateFile) && File.ReadAllText(stateFile).Trim() == state) return;
 
@@ -241,7 +243,10 @@ public static class GameList
                 var g = new XElement("game", new XElement("path", rel), new XElement("name", nm));
                 var pl = Couch(s.Name, nm, extra?.GetValueOrDefault("players"));
                 // a game played together on one screen: a line at the top of its description, together (co-op) or against each other (like Windows build-esde.ps1)
-                var desc = extra?.GetValueOrDefault("desc") ?? ""; var mp = MpLine(pl, extra?.GetValueOrDefault("coop")); if (mp != null) desc = desc != "" ? mp + "\n\n" + desc : mp;
+                var desc = extra?.GetValueOrDefault("desc") ?? "";
+                // Arabic: our own description (one already in Arabic, written by hand in metadata.json, stays); the multiplayer line stays first
+                if (!Lang.En && !Regex.IsMatch(desc, @"[؀-ۿ]") && (ArDesc().map.GetValueOrDefault($"{s.Name}|{Norm(nm)}") ?? ArDesc().map.GetValueOrDefault($"{s.Name}|{Norm(b)}")) is { } ad) desc = ad;
+                var mp = MpLine(pl, extra?.GetValueOrDefault("coop")); if (mp != null) desc = desc != "" ? mp + "\n\n" + desc : mp;
                 if (desc != "") g.Add(new XElement("desc", desc));
                 if (extra != null) foreach (var k in new[] { "rating", "releasedate", "developer", "publisher", "genre" }) if (extra.TryGetValue(k, out var val)) g.Add(new XElement(k, val));
                 if (pl != null) g.Add(new XElement("players", pl));
@@ -270,6 +275,29 @@ public static class GameList
         log?.Invoke($"game lists: {total} games, {hiddenCount} hidden, {group.Count} for 2 players or more");
     }
     static string Fnv(string s) { ulong h = 14695981039346656037; foreach (var c in s) { h ^= c; h *= 1099511628211; } return h.ToString("x16"); }
+
+    /// the game descriptions in Arabic: Oasis Play's own texts (data/descriptions/&lt;system&gt;.json in the repo, built in), "system|name" -> text, the names
+    /// compared like LaunchBox's (Norm); stamp: what they are, so new ones make the lists again (the same files and the same rule as Windows build-esde.ps1)
+    static (Dictionary<string, string> map, string stamp)? arDesc;
+    static (Dictionary<string, string> map, string stamp) ArDesc()
+    {
+        if (arDesc != null) return arDesc.Value;
+        var map = new Dictionary<string, string>(); var all = new System.Text.StringBuilder();
+        foreach (var r in Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(n => n.StartsWith("descriptions/")).OrderBy(n => n, StringComparer.Ordinal))
+            try
+            {
+                var text = ResText(r); all.Append(text); var d = JsonNode.Parse(text)!; var sys = (string?)d["system"];
+                foreach (var g in d["games"]!.AsArray())
+                {
+                    var ar = (string?)g?["ar"]; if (string.IsNullOrEmpty(ar)) continue;
+                    foreach (var n in new[] { (string?)g!["title"] }.Concat(g["also"]?.AsArray().Select(a => (string?)a) ?? Enumerable.Empty<string?>()))
+                        if (!string.IsNullOrEmpty(n)) map.TryAdd($"{sys}|{Norm(n)}", ar);
+                }
+            }
+            catch { }
+        arDesc = (map, Fnv(all.ToString()));
+        return arDesc.Value;
+    }
 
     static string? MpLine(string? pl, string? coop)
     {

@@ -39,6 +39,7 @@
     <!-- the game lists (Setup/GameList.cs), also when no window is open: Windows' clean names and couch players, and the font for the cover labels -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\names.ps1" LogicalName="names.ps1" />
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\local-players.json" LogicalName="local-players.json" />
+    <EmbeddedResource Include="..\..\data\descriptions\*.json" LogicalName="descriptions/%(Filename).json" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
   </ItemGroup>
 

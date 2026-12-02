@@ -10,7 +10,7 @@ $out = Join-Path $PSScriptRoot 'payload'
 if (Test-Path $out) {
   $ahead = foreach ($f in Get-ChildItem $out -Recurse -File -Include *.ps1, *.cs, *.json, *.xml) {
     $rel = $f.FullName.Substring($out.Length + 1)
-    if ($rel -eq 'BIOS\bios-list.json' -or $rel -like 'Tools\GameLauncher\esde-theme\*') { continue }   # (made by this script)
+    if ($rel -eq 'BIOS\bios-list.json' -or $rel -like 'Tools\GameLauncher\esde-theme\*' -or $rel -like 'Tools\GameLauncher\descriptions\*') { continue }   # (made by this script)
     $live = Join-Path $root $rel
     if (-not (Test-Path -LiteralPath $live)) { $rel + '   (not on this PC)'; continue }
     $a = [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n").TrimEnd(); $b = [IO.File]::ReadAllText($live).Replace("`r`n", "`n").TrimEnd()
@@ -113,6 +113,10 @@ if (Test-Path $thSrc) {
   $sum = (Get-ChildItem $thDst -Recurse -File | Where-Object Name -ne 'oasis-stamp.txt' | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($thDst.Length) + ':' + (Get-FileHash $_.FullName -Algorithm MD5).Hash }) -join "`n"
   $stamp = [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($sum))).Replace('-', '')
   Set-Content (Join-Path $thDst 'oasis-stamp.txt') $stamp -Encoding ascii; Set-Content (Join-Path $thSrc 'oasis-stamp.txt') $stamp -Encoding ascii
-}# what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
+}
+# the Arabic game descriptions (Oasis Play's own texts, data\descriptions in the repo): build-esde.ps1 puts them in the lists in Arabic
+$dd = Join-Path $out 'Tools\GameLauncher\descriptions'; New-Item -ItemType Directory -Force $dd | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\*.json') $dd -Force
+# what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
 Copy-Item (Join-Path $PSScriptRoot 'CHANGELOG.md') (Join-Path $out 'Tools\GameLauncher\whats-new.md') -Force
 "payload: {0} files, {1:N1} MB" -f (Get-ChildItem $out -Recurse -File).Count, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
