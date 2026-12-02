@@ -5,12 +5,14 @@
 - **Children's accounts with play time**: in Settings > Players each player is an admin, a player or a child. A child plays for the time you choose on a school day and on the weekend, and only in their hours. A notice shows 10 minutes before the end, then the game keeps the spot and closes (on Switch, PS3 and Wii U they first get 3 minutes to save). An admin can add 30 minutes with their code, and Settings can have a password.
 - **Play time for each player**: Settings > Players shows how long each player played today and in the last 7 days, and their games with the most time.
 - **Switch player from the game menu**: the menu has "Switch Player": the game closes and "Who are you?" asks who plays now.
+- **Switch player from the game list**: with accounts on, the systems list ends with a "Switch Player" tile. Open it to pick who plays now, without leaving Oasis Play.
 
 <div dir="rtl" align="right">
 
 - **حسابات للأطفال ووقت لعب محدد**: في الإعدادات، صفحة اللاعبين، كل لاعب يكون مسؤول أو لاعب أو طفل. الطفل يلعب الوقت اللي تحدده في أيام الدراسة والويكند، وفي الساعات المسموحة له بس. قبل ما يخلص الوقت بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها أول). والمسؤول يقدر يزيده 30 دقيقة برمزه، وتقدر تحط كلمة سر للإعدادات.
 - **ساعات اللعب لكل لاعب**: صفحة اللاعبين تعرض كم لعب كل لاعب اليوم وآخر 7 أيام، وأكثر ألعابه.
 - **غيّر اللاعب من قائمة اللعبة**: صار في القائمة "غيّر اللاعب": تتسكّر اللعبة ويسألك "مين أنت؟" مين يلعب الحين.
+- **غيّر اللاعب من قائمة الأجهزة**: لما تكون الحسابات شغّالة، يصير آخر الأجهزة مربع "غيّر اللاعب". تفتحه وتختار مين يلعب الحين، بدون ما تطلع من Oasis Play.
 
 </div>
 

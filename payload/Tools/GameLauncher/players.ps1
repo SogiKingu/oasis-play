@@ -26,6 +26,29 @@ function global:Get-Players($root) {
 function global:Save-Players($root, $o) {
   $f = Get-PlayersFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
   [IO.File]::WriteAllText($f, ($o | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
+  try { Sync-PlayersTile $root } catch {}
+}
+# ---------- the "Switch player" tile in ES-DE: build-esde.ps1 adds the system "players" (Tools\GameLauncher\players-tile); its folder is there
+# only while accounts are on, so ES-DE shows the tile only then. Picking it runs Launch.ps1 -Emu players ("Who are you?", then back to the games).
+# Made again at every save of players.json and at each Oasis Play start (Start-Games.ps1); ES-DE shows a change at its next start.
+function global:Sync-PlayersTile($root) {
+  if (-not (Test-Path -LiteralPath (Join-Path $root 'ES-DE\ES-DE.exe'))) { return }   # (the setup's own files, not an installed PC)
+  $dir = Join-Path $root 'Tools\GameLauncher\players-tile'
+  if (-not (Test-AccountsOn (Get-Players $root))) { if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }; return }
+  $en = ($global:OasisLang -eq 'en')
+  $name = $(if ($en) { 'Switch Player' } else { 'غيّر اللاعب' })
+  $desc = $(if ($en) { 'Pick who plays now. Their saves and play time go with them.' } else { 'اختار مين يلعب الحين، وسيفاته ووقت لعبه يمشون معه.' })
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -ne "$name.player" } | Remove-Item   # (the other language's)
+  $f = Join-Path $dir "$name.player"; if (-not (Test-Path -LiteralPath $f)) { [IO.File]::WriteAllText($f, '') }
+  # its line in ES-DE (not marked "not a game": ES-DE greys those out, and the automatic collections are off; the theme hides its "1 game")
+  $es = Join-Path $root 'ES-DE\ES-DE'; $gl = Join-Path $es 'gamelists\players\gamelist.xml'; New-Item -ItemType Directory -Force (Split-Path $gl) | Out-Null
+  $x = "<?xml version=`"1.0`"?>`n<gameList>`n  <game>`n    <path>./$name.player</path>`n    <name>$name</name>`n    <desc>$desc</desc>`n  </game>`n</gameList>`n"
+  [IO.File]::WriteAllText($gl, $x, (New-Object Text.UTF8Encoding $false))
+  # ES-DE's systems made before this tile, or in the other language: made again (only with ES-DE closed)
+  $sys = Join-Path $es 'custom_systems\es_systems.xml'; $th = $(if ($en) { 'players-en' } else { 'players' })
+  if ((Test-Path -LiteralPath $sys) -and [IO.File]::ReadAllText($sys) -notmatch "<theme>$th</theme>" -and -not (Get-Process ES-DE -ErrorAction SilentlyContinue)) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\GameLauncher\build-esde.ps1') | Out-Null }
 }
 # the player whose saves this game uses ("main" when "own saves" is off)
 function global:Get-CurrentPlayer($root) {

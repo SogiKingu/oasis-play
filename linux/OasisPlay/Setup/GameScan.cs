@@ -238,9 +238,9 @@ public static class GameScan
         foreach (var m3 in Directory.Exists(Paths.Games) ? Directory.EnumerateFiles(Paths.Games, "*.m3u", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive }) : Enumerable.Empty<string>())
             foreach (var l in File.ReadLines(m3).Select(x => x.Trim()).Where(x => x != "")) inM3u.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m3)!, l)).ToLowerInvariant());
 
-        foreach (var s in XDocument.Load(sysFile).Root!.Elements("system"))
+        foreach (var s in XDocument.Load(sysFile).Root!.Elements("system").Where(s => (string?)s.Element("name") != "players"))   // (the "Switch player" tile, not games)
         {
-            var cmd = (string?)s.Elements("command").FirstOrDefault() ?? "";
+            var cmd =(string?)s.Elements("command").FirstOrDefault() ?? "";
             var m = Regex.Match(cmd, @"--emu (\S+)(?: --core (\S+))?");
             string sys = (string)s.Element("name")!, full = (string?)s.Element("fullname") ?? sys, emu = m.Groups[1].Value, core = m.Groups[2].Value;
             var dir = Path.Combine(Paths.Games, ((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\'));

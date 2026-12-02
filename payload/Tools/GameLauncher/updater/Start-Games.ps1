@@ -101,6 +101,7 @@ $w.Add_Loaded({ $timer.Start() })
 # in every game until Oasis Play opens again or "Switch player" in the game menu ----------
 try {
   . (Join-Path $gl 'players.ps1')
+  try { Sync-PlayersTile $root } catch {}   # the "Switch player" tile in ES-DE, while accounts are on
   $po = Get-Players $root
   if (Test-AccountsOn $po) {
     $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'

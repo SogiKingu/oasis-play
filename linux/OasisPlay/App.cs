@@ -16,6 +16,7 @@ public class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d)
         {
             var mode = Args.FirstOrDefault() ?? "menu-demo";
+            if (mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players") mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
             if (mode == "launch")
             {
                 // a game: no window of our own until the menu opens; ends when the game closes
@@ -93,6 +94,7 @@ public static class Program
             // cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background, like Windows)
             try { var bg = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto" } }; System.Diagnostics.Process.Start(bg); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
             // who plays (Settings > Players, "every player has their own saves" on): their saves in every game until Oasis Play opens again
+            Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
             try { if (Players.AccountsOn()) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); }
             var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
             foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);

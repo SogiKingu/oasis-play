@@ -29,9 +29,9 @@ public static class GameList
     static List<Sys> Systems()
     {
         var f = Path.Combine(EsData, "custom_systems", "es_systems.xml"); var l = new List<Sys>(); if (!File.Exists(f)) return l;
-        foreach (var s in XDocument.Load(f).Root!.Elements("system"))
+        foreach (var s in XDocument.Load(f).Root!.Elements("system").Where(s => (string?)s.Element("name") != "players"))   // (the "Switch player" tile, not games)
         {
-            var folder = ((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\').Replace('\\', '/');
+            var folder =((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\').Replace('\\', '/');
             l.Add(new((string)s.Element("name")!, folder, Path.Combine(Paths.Games, folder), ((string?)s.Element("extension") ?? "").ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray()));
         }
         return l;

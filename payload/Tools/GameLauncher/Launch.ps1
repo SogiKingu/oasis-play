@@ -40,7 +40,7 @@ $Emulators = @{
   melonds     = @{ Exe = 'Emulators\melonDS\melonDS.exe';                            Args = { @('-f', $Rom) }; Adapter = 'melonds' }
   flycast     = @{ Exe = 'Emulators\Flycast\flycast.exe';                            Args = { @($Rom) }; Adapter = 'flycast' }
 }   # PSP, DS, 3DS and Dreamcast run on RetroArch; PPSSPP, melonDS and Flycast only for a game switched to them
-if (-not $Emulators.ContainsKey($Emu)) { throw "Unknown emulator: $Emu" }
+if (-not $Emulators.ContainsKey($Emu) -and $Emu -ne 'players') { throw "Unknown emulator: $Emu" }   # (players: the "Switch player" tile in ES-DE, below)
 # this game's own emulator, picked in Game files (Tools\game-emulators.json: { "<game path from the root>": "fritchii" }); the main one when it is not here
 $altFile = Join-Path $root 'Tools\game-emulators.json'
 if ($Rom -and (Test-Path $altFile)) {
@@ -100,6 +100,12 @@ Log "Start emu=$Emu core=$Core rom=$Rom pads=$($pads.Count): $(($pads | ForEach-
 
 if ($Test) {
   $pads | Select-Object Name, Vendor, Product, PlayerIndex, SdlSlot, Sdl2Index | Format-Table -AutoSize | Out-String
+  [GameLauncher.Pads]::Shutdown(); return
+}
+
+# ---------- the "Switch player" tile in ES-DE (players.ps1 Sync-PlayersTile): who plays from now on, then back to the games ----------
+if ($Emu -eq 'players') {
+  try { . (Join-Path $here 'players.ps1'); do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player (tile): $picked" } catch { Log "switch player (tile): $_" }
   [GameLauncher.Pads]::Shutdown(); return
 }
 

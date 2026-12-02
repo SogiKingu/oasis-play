@@ -53,6 +53,40 @@ public static class Players
         }
         Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
         File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend }.ToJsonString(Json));
+        SyncTile();
+    }
+
+    /// the "Switch player" tile in ES-DE (like Windows, players.ps1 Sync-PlayersTile): the system "players" with one entry, only while accounts
+    /// are on (no folder = ES-DE does not show it); picking it runs "oasis-play launch --emu players" ("Who are you?", then back to the games).
+    /// Made again at every save of players.json and when Oasis Play opens; ES-DE shows a change at its next start.
+    public static void SyncTile()
+    {
+        try
+        {
+            var es = Path.Combine(Paths.Root, "ES-DE", "ES-DE"); var sysFile = Path.Combine(es, "custom_systems", "es_systems.xml");
+            if (!File.Exists(sysFile)) return;
+            var dir = Path.Combine(Paths.Root, "Tools", "players-tile");
+            if (!AccountsOn()) { if (Directory.Exists(dir)) Directory.Delete(dir, true); return; }
+            bool en = Lang.En; string name = en ? "Switch Player" : "غيّر اللاعب";
+            string desc = en ? "Pick who plays now. Their saves and play time go with them." : "اختار مين يلعب الحين، وسيفاته ووقت لعبه يمشون معه.";
+            Directory.CreateDirectory(dir);
+            foreach (var f in Directory.GetFiles(dir)) if (Path.GetFileName(f) != name + ".player") File.Delete(f);   // (the other language's)
+            var file = Path.Combine(dir, name + ".player"); if (!File.Exists(file)) File.WriteAllText(file, "");
+            // its line in ES-DE (not marked "not a game": ES-DE greys those out, and the automatic collections are off; the theme hides its "1 game")
+            var gl = Path.Combine(es, "gamelists", "players", "gamelist.xml"); Directory.CreateDirectory(Path.GetDirectoryName(gl)!);
+            new System.Xml.Linq.XDocument(new System.Xml.Linq.XElement("gameList", new System.Xml.Linq.XElement("game",
+                new System.Xml.Linq.XElement("path", "./" + name + ".player"), new System.Xml.Linq.XElement("name", name),
+                new System.Xml.Linq.XElement("desc", desc)))).Save(gl);
+            // the system, last in the list (Windows: build-esde.ps1)
+            var app = Path.Combine(Paths.Root, "Tools", "oasis-play");
+            var sys = new System.Xml.Linq.XElement("system", new System.Xml.Linq.XElement("name", "players"), new System.Xml.Linq.XElement("fullname", name),
+                new System.Xml.Linq.XElement("systemsortname", "zzz"), new System.Xml.Linq.XElement("path", dir), new System.Xml.Linq.XElement("extension", ".player"),
+                new System.Xml.Linq.XElement("command", new System.Xml.Linq.XAttribute("label", "Default"), $"\"{app}\" launch --emu players --rom %ROM%"),
+                new System.Xml.Linq.XElement("platform", "ignore"), new System.Xml.Linq.XElement("theme", en ? "players-en" : "players"));   // (its picture has its name on it)
+            var x = System.Xml.Linq.XDocument.Load(sysFile); var old = x.Root!.Elements("system").FirstOrDefault(s => (string?)s.Element("name") == "players");
+            if (old == null || old.ToString() != sys.ToString()) { old?.Remove(); x.Root.Add(sys); x.Save(sysFile); }
+        }
+        catch (Exception e) { Ui.Log("players tile: " + e.Message); }
     }
     /// the player whose saves this game uses ("main" when "own saves" is off)
     public static Player Current() { var (own, cur, list) = Load(); var id = own ? cur : "main"; return list.First(p => p.id == id); }

@@ -110,6 +110,18 @@ foreach ($s in $systems) {
   [void]$sb.AppendLine("    <theme>$($s[3])</theme>")
   [void]$sb.AppendLine("  </system>")
 }
+# the "Switch player" tile (Settings > Players with accounts on): its folder is made only then (players.ps1 Sync-PlayersTile), so ES-DE shows it only then; last in the list
+. (Join-Path $here 'language.ps1')
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>players</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc (L 'غيّر اللاعب' 'Switch Player'))</fullname>")
+[void]$sb.AppendLine("    <systemsortname>zzz</systemsortname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\players-tile</path>")
+[void]$sb.AppendLine("    <extension>.player</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu players -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'players' 'players-en')</theme>")   # its picture has its name on it (theme: system\systemart\players.webp, players-en.webp)
+[void]$sb.AppendLine("  </system>")
 [void]$sb.AppendLine('</systemList>')
 $sysFile = Join-Path $esde 'custom_systems\es_systems.xml'
 New-Item -ItemType Directory -Force (Split-Path $sysFile) | Out-Null
