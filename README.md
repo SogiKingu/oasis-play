@@ -14,6 +14,9 @@ One setup that turns a Windows or Linux PC (Steam Deck too) into a game console 
 [ES-DE](https://es-de.org) in proper Arabic, the emulators from their official sources, ready-made settings for your PC,
 an in-game menu that opens from any controller, and an FPS counter. Made for the TV, for kids and for friends.
 
+> **A new project.** Oasis Play is new, and it needs time and testing to be polished.
+> Found a problem, or have an idea? Write to **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
+
 ## Install
 
 **PowerShell (one line).** Open PowerShell or Windows Terminal and paste:
@@ -185,6 +188,9 @@ Thanks to [EmuDeck](https://www.emudeck.com) for the inspiration.
 سيت اب واحد يحوّل جهاز ويندوز أو لينكس (وحتى Steam Deck) لجهاز ألعاب لألعابك القديمة والحديثة:
 [ES-DE](https://es-de.org) بعربي صحيح، والمحاكيات من مصادرها الرسمية، وإعدادات جاهزة تناسب جهازك،
 وقائمة داخل اللعبة تفتحها بأي يد، وعداد فريمات. مسوّى للتلفزيون وللعيال وللأصحاب.
+
+> **برنامج جديد.** Oasis Play جديد، ويحتاج وقت وتجارب عشان ينصقل.
+> لقيت مشكلة أو عندك اقتراح؟ راسلنا على **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
 
 ## التثبيت
 
