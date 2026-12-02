@@ -62,8 +62,9 @@ foreach ($sys in $repos.Keys) {
   $gl = Join-Path $esde "gamelists\$sys\gamelist.xml"
   if (-not (Test-Path $gl)) { continue }
   [xml]$x = Get-Content $gl -Raw -Encoding UTF8
-  $games = @($x.gameList.game | Where-Object { $_.hidden -ne 'true' })
-  if ($File) { $games = @($x.gameList.game | Where-Object { (($_.path -replace '^\./', '') -replace '/', '\') -eq $File }); if (-not $games) { "no such game in the list: $File"; continue } }
+  $games = @($x.gameList.game | Where-Object { $_ -and $_.hidden -ne 'true' })   # ($_: an empty list gives one $null)
+  if ($File) { $games = @($x.gameList.game | Where-Object { $_ -and (($_.path -replace '^\./', '') -replace '/', '\') -eq $File }); if (-not $games) { "no such game in the list: $File"; continue } }
+  if (-not $games) { continue }   # no games for this system: nothing to look up (and no GitHub requests spent on it)
 
   # فهرس الصور المتوفرة لهذا الجهاز
   $index = @{}   # norm -> list of [repo, name]
@@ -106,8 +107,8 @@ foreach ($sys in $repos.Keys) {
     foreach ($t in $types.Keys) {
       $dest = Join-Path $media "$sys\$($types[$t])\$base.png"
       if (-not $Force -and (Test-Path -LiteralPath $dest) -and (Is-PictureFile $dest)) { continue }
-      $file = ($best[1] -replace '[&*/:`<>?\\|"]', '_') + '.png'
-      $url = "https://raw.githubusercontent.com/libretro-thumbnails/$($best[0])/master/$t/" + [uri]::EscapeDataString($file)
+      $pic = ($best[1] -replace '[&*/:`<>?\\|"]', '_') + '.png'   # (not $file: PowerShell names ignore case, and -File is this script's one-game switch)
+      $url = "https://raw.githubusercontent.com/libretro-thumbnails/$($best[0])/master/$t/" + [uri]::EscapeDataString($pic)
       $jobs.Add(@($url, $dest, $types[$t]))
     }
   }

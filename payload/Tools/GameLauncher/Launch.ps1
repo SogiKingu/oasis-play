@@ -310,7 +310,7 @@ try {
   $pDir = { param($rel) $d = Join-Path $pBase $rel; New-Item -ItemType Directory -Force $d | Out-Null; $d }
   switch ($Emu) {
     'retroarch' {   # (its own copy of the Dolphin and PPSSPP cores' folders comes with "saves"; the Dreamcast memory card stays shared: it is in the BIOS folder)
-      $l = if ($pBase) { @("savefile_directory = `"$(& $pDir 'RetroArch\saves')`"", "savestate_directory = `"$(& $pDir 'RetroArch\states')`"") } else { @() }
+      $l = @(if ($pBase) { "savefile_directory = `"$(& $pDir 'RetroArch\saves')`"", "savestate_directory = `"$(& $pDir 'RetroArch\states')`"" })   # (@(...) around the if: "else { @() }" gave $null, the file was not written and the last player's folders stayed)
       New-Item -ItemType Directory -Force (Split-Path $raPlayerCfg) | Out-Null; [IO.File]::WriteAllLines($raPlayerCfg, [string[]]$l, (New-Object Text.UTF8Encoding $false))
     }
     'duckstation' { $f = Join-Path $root $E.Ini; $t = Read-Raw $f
@@ -377,7 +377,7 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     if ($Rom -match '\\GameCube\\' -and $Rom -match 'Wind Waker|Twilight Princess') {
       $tpl = $tpl -replace 'C-Stick/Left = `Right X-`', 'C-Stick/Left = `Right X+`' -replace 'C-Stick/Right = `Right X\+`', 'C-Stick/Right = `Right X-`'
     }
-    $gc = Read-Raw "$cfg\GCPadNew.ini"; $core = Read-Raw "$cfg\Dolphin.ini"; $wm = Read-Raw "$cfg\WiimoteNew.ini"
+    $gc = Read-Raw "$cfg\GCPadNew.ini"; $dolIni = Read-Raw "$cfg\Dolphin.ini"; $wm = Read-Raw "$cfg\WiimoteNew.ini"
     # Wii games: Wii Remote + Classic Controller on the pad (button prompt packs for Wii use Classic). A = right face button (○).
     # off: Wii games use the GameCube controller too (set to $Rom -match '\\Games\\Wii\\' for Wii Remote + Classic Controller)
     $isWii = $false
@@ -411,7 +411,7 @@ Buttons/Home = Guide
 '@
     for ($i = 0; $i -lt 4; $i++) {
       if ($isWii) {
-        $core = Set-Key $core 'Core' "SIDevice$i" '0'
+        $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '0'
         $gc = Set-Section $gc "GCPad$($i + 1)" 'Device = '
         if ($i -lt $players.Count) {
           $p = $players[$i]; $same = @($pads | Where-Object { $_.RawName -eq $p.RawName }); $n = [array]::IndexOf($same, $p)
@@ -423,14 +423,14 @@ Buttons/Home = Guide
         $p = $players[$i]
         $same = @($pads | Where-Object { $_.RawName -eq $p.RawName }); $n = [array]::IndexOf($same, $p)
         $gc = Set-Section $gc "GCPad$($i + 1)" ("Device = SDL/$n/$($p.RawName)`r`n" + $tpl)
-        $core = Set-Key $core 'Core' "SIDevice$i" '6'
+        $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '6'
       } else {
         $gc = Set-Section $gc "GCPad$($i + 1)" 'Device = '
-        $core = Set-Key $core 'Core' "SIDevice$i" '0'
+        $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '0'
       }
       $wm = Set-Key $wm "Wiimote$($i + 1)" 'Source' '0'
     }
-    Write-Raw "$cfg\GCPadNew.ini" $gc; Write-Raw "$cfg\Dolphin.ini" $core; Write-Raw "$cfg\WiimoteNew.ini" $wm
+    Write-Raw "$cfg\GCPadNew.ini" $gc; Write-Raw "$cfg\Dolphin.ini" $dolIni; Write-Raw "$cfg\WiimoteNew.ini" $wm
   }
   'flycast' {
     # Dreamcast (Flycast, picked for this game): each controller on its own port (0-3), keyboard and mouse off

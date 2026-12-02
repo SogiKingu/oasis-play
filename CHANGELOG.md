@@ -1,5 +1,17 @@
 # What's new · وش الجديد
 
+## 0.13.1
+
+- Fixed: covers, screenshots and title screens were missing for many games: the download stopped at a system with no games, and after the first system it found nothing more. Every system gets them now.
+- Fixed: with "Every player has their own saves" on, a RetroArch game (NES, Super Nintendo, Mega Drive and the others) played by the first player right after another player saved into the other player's folder. Each player now plays on their own saves.
+
+<div dir="rtl" align="right">
+
+- إصلاح: الأغلفة وصور اللعب وشاشات العنوان كانت ناقصة في ألعاب كثير: التنزيل كان يوقف عند أول جهاز ما فيه ألعاب، وبعد أول جهاز ما يلقى شي. الحين تنزل لكل الأجهزة.
+- إصلاح: مع "كل لاعب له سيفاته"، لعبة RetroArch (NES وسوبر نينتندو وميجا درايف وغيرها) لو لعبها اللاعب الأول بعد لاعب ثاني، كانت تنحفظ في مجلد اللاعب الثاني. الحين كل لاعب يلعب على سيفاته.
+
+</div>
+
 ## 0.13
 
 - **Players, each with their own saves**: Settings has a Players page. Turn on "Every player has their own saves" and Oasis Play asks "Who are you?" when it opens; each player plays on their own saves and save states (on Switch, PS3 and Wii U as a user with their name), and can have a code made of 4 controller buttons. The first player keeps the saves you have now. Off by default.

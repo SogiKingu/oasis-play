@@ -23,7 +23,7 @@ function Has($dir, $base) { [bool](Get-ChildItem -LiteralPath $dir -Filter "$bas
 $todo = @()
 foreach ($gl in Get-ChildItem (Join-Path $esde 'gamelists') -Recurse -Filter gamelist.xml) {
   $sys = $gl.Directory.Name; [xml]$x = Get-Content $gl.FullName -Raw -Encoding UTF8
-  foreach ($g in $x.gameList.game | Where-Object { $_.hidden -ne 'true' }) {
+  foreach ($g in $x.gameList.game | Where-Object { $_ -and $_.hidden -ne 'true' }) {   # ($_: an empty list gives one $null)
     $rel = ($g.path -replace '^\./', '') -replace '/', '\'
     $sub = [IO.Path]::GetDirectoryName($rel); $base = [IO.Path]::GetFileNameWithoutExtension($rel)
     $need = @()
