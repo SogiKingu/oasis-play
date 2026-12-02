@@ -416,8 +416,37 @@ namespace GameLauncher
             var r1Prev = new bool[List.Count]; var l1Prev = new bool[List.Count]; var r2Prev = new bool[List.Count];
             var ffHeld = new bool[List.Count]; var miscPrev = new bool[List.Count]; var comboDown = new bool[List.Count]; var comboSw = new Stopwatch[List.Count]; for (int k = 0; k < comboSw.Length; k++) comboSw[k] = new Stopwatch();
             var padCheck = Stopwatch.StartNew(); int most = List.Count, lastSeen = List.Count;
+            int warned = 0; bool grace = false;
             while (!proc.HasExited)
             {
+                // play time (a child's account): a notice 10 and 2 minutes before, then the game closes
+                // (its spot kept by the emulator; one without that first gives 3 minutes to save in the game)
+                if (spec.Deadline > 0)
+                {
+                    double left = (new DateTime(spec.Deadline) - DateTime.Now).TotalMinutes;
+                    if (left <= 10 && left > 2 && warned < 1) { warned = 1; var t = InGameMenu.Minutes((int)Math.Ceiling(left)).Split('|'); Notice.Show(t[0] + " of play time left", "باقي " + t[1] + " من وقت اللعب", 6000); InGameMenu.Log("play time: " + (int)Math.Ceiling(left) + " min left"); }
+                    if (left <= 2 && left > 0 && warned < 2 && !grace)
+                    {
+                        warned = 2;
+                        if (spec.TimeKeepsSpot) Notice.Show("2 minutes of play time left: the game keeps your spot", "باقي دقيقتين من وقت اللعب، واللعبة بتحفظ مكانك", 8000);
+                        else Notice.Show("2 minutes of play time left: save your game", "باقي دقيقتين من وقت اللعب: احفظ لعبتك", 8000);
+                    }
+                    if (left <= 0)
+                    {
+                        if (!spec.TimeKeepsSpot && !grace)
+                        {
+                            grace = true; spec.Deadline = DateTime.Now.AddMinutes(3).Ticks;
+                            Notice.Show("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تتسكّر بعد 3 دقايق", 12000);
+                            InGameMenu.Log("play time over: 3 minutes to save");
+                        }
+                        else
+                        {
+                            InGameMenu.Log("play time over: closing the game");
+                            Notice.Show("Play time is over", "خلص وقت اللعب", 6000); Thread.Sleep(3000);
+                            Close(proc); return InGameMenu.TimeUp;
+                        }
+                    }
+                }
                 // a controller was connected or lost (same count twice in a row): open the pads again
                 if (padCheck.ElapsedMilliseconds > 1500)
                 {

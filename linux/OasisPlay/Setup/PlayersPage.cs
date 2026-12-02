@@ -32,9 +32,30 @@ public static class PlayersPage
         list = new StackPanel(); p.Children.Add(list);
         var add = SetupWindow.Btn(Tr("+  أضف لاعب", "+  Add a player")); add.Margin = new Thickness(0, 8, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(add);
         add.Click += async (_, _) => await Edit(null);
+        // play time of every player (today, this week, their games)
+        var stats = SetupWindow.Btn(Tr("ساعات اللعب", "Play time")); stats.Margin = new Thickness(0, 8, 0, 0); stats.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(stats);
+        stats.Click += async (_, _) => await Stats();
+        // Settings' password (this window), and the weekend days for children's time
+        var sp2 = new StackPanel();
+        SetupWindow.Text(sp2, Tr("كلمة سر الإعدادات", "Settings' password"), 16, SetupWindow.White, true, "0,0,0,2");
+        SetupWindow.Text(sp2, Tr("تنسأل كل ما تنفتح هالنافذة (الإعدادات). اختيارية، بس لو فيه حساب طفل ننصح فيها، عشان ما يغيّر وقته بنفسه.", "Asked every time this window (Settings) opens. Optional, but with a child's account we recommend it, so they can't change their own time."), 13, SetupWindow.Gray, false, "0,0,0,8");
+        var passRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp2.Children.Add(passRow);
+        passTxt = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 }; passRow.Children.Add(passTxt);
+        passSet = SetupWindow.Btn("", pad: "12,4"); passRow.Children.Add(passSet);
+        passClr = SetupWindow.Btn(Tr("شيل كلمة السر", "Remove the password"), pad: "12,4"); passRow.Children.Add(passClr);
+        passSet.Click += async (_, _) => { var v = await PassDialog(); if (v != null) { var (o, c, l) = Players.Load(); Players.Pass = v; Players.Save(o, c, l); Refresh(); } };
+        passClr.Click += (_, _) => { var (o, c, l) = Players.Load(); Players.Pass = ""; Players.Save(o, c, l); Refresh(); };
+        var weekRow = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; sp2.Children.Add(weekRow);
+        var wt = new TextBlock { Text = Tr("الويكند (لوقت الأطفال)", "The weekend (for children's time)"), Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) }; weekRow.Children.Add(wt);
+        var wk = new ComboBox { MinWidth = 190, ItemsSource = new[] { Tr("الجمعة والسبت", "Friday and Saturday"), Tr("السبت والأحد", "Saturday and Sunday") }, SelectedIndex = Players.Weekend == "satsun" ? 1 : 0, HorizontalAlignment = HorizontalAlignment.Left }; weekRow.Children.Add(wk);
+        wk.SelectionChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.Weekend = wk.SelectedIndex == 1 ? "satsun" : "frisat"; Players.Save(o, c, l); Refresh(); };
+        p.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10), Margin = new Thickness(0, 18, 0, 0), Child = sp2 });
         Refresh();
         return p;
     }
+    static TextBlock? passTxt; static Button? passSet, passClr;
+    /// to check the look (SetupWindow test hooks): a player's window (null id: the play time)
+    public static void Test(string? id) { _ = id == null ? Stats() : Edit(id == "new" ? null : id); }
 
     static Control Badge(Player pl, double size = 40)
     {
@@ -47,6 +68,16 @@ public static class PlayersPage
     static void Refresh()
     {
         list.Children.Clear(); var (own, cur, players) = Players.Load();
+        // Settings' password: set or not, and a warning when a child could open Settings
+        if (passTxt != null)
+        {
+            bool kid = Players.HasChild(players);
+            passTxt.Text = Players.Pass != "" ? Tr("فيه كلمة سر ●●●●", "Has a password ●●●●") : kid ? Tr("ما فيه كلمة سر: الطفل يقدر يفتح الإعدادات ويغيّر وقته", "No password: a child could open Settings and change their time") : Tr("ما فيه كلمة سر", "No password");
+            passTxt.Foreground = Players.Pass == "" && kid ? SetupWindow.Amber : SetupWindow.White;
+            passSet!.Content = Players.Pass != "" ? Tr("غيّر كلمة السر", "Change the password") : Tr("حط كلمة سر", "Set a password");
+            passClr!.IsVisible = Players.Pass != "";
+        }
+        var now = DateTime.Now; var times = Players.PlayTime();
         foreach (var pl in players)
         {
             var dp = new DockPanel();
@@ -58,6 +89,13 @@ public static class PlayersPage
             SetupWindow.Text(info, pl.name, 16, SetupWindow.White, true, "0,0,0,0");
             var sub = new List<string> { pl.where == "online" ? Tr($"أونلاين من جهاز ثاني: {pl.host}", $"Online from another PC: {pl.host}") : Tr("هذا الجهاز", "This PC") };
             if (pl.id == "main") sub.Add(Tr("السيفات اللي عندك الحين", "The saves you have now"));
+            var kd = Players.Kind(pl);
+            if (pl.where != "online") sub.Add(kd == "admin" ? Tr("مسؤول", "Admin") : kd == "child" ? Tr("طفل", "Child") : Tr("لاعب", "Player"));
+            if (kd == "child" && pl.where != "online")
+            {
+                int used = (int)Math.Ceiling(Players.DaySeconds(times, pl.id, now) / 60.0), lim = Players.DayLimit(pl, now);
+                sub.Add(lim > 0 ? Tr($"اليوم لعب {Players.Minutes(used, false)} من {Players.Minutes(lim, false)}", $"Today {Players.Minutes(used, true)} of {Players.Minutes(lim, true)}") : Tr($"اليوم لعب {Players.Minutes(used, false)}", $"Today {Players.Minutes(used, true)}"));
+            }
             if (pl.code != "") sub.Add(Tr("له رمز", "Has a code"));
             if (own && pl.id == cur) sub.Add(Tr("يلعب الحين", "Playing now"));
             SetupWindow.Text(info, string.Join(" · ", sub), 13, SetupWindow.Gray, false, "0,2,0,0");
@@ -98,7 +136,7 @@ public static class PlayersPage
             b.PointerPressed += (_, _) => { color = (string)b.Tag!; foreach (var x in dots) x.BorderThickness = new Thickness(x == b ? 3 : 0); };
             dots.Add(b); cr.Children.Add(b);
         }
-        RadioButton? rOn = null; TextBox? hb = null;
+        RadioButton? rOn = null; TextBox? hb = null; var rk = new Dictionary<string, RadioButton>(); ComboBox? cbSchool = null, cbWeekend = null, cbFrom = null, cbTo = null;
         if (!isMain)
         {
             SetupWindow.Text(sp, Tr("يلعب من", "Plays from"), 13, SetupWindow.Gray);
@@ -107,7 +145,31 @@ public static class PlayersPage
             var hostRow = new StackPanel { Margin = new Thickness(26, 0, 0, 10), IsVisible = pl?.where == "online" }; sp.Children.Add(hostRow);
             SetupWindow.Text(hostRow, Tr("اسم جهازه أو عنوانه في البيت (مثلاً KIDS-PC أو 192.168.1.20)", "Their PC name or address at home (e.g. KIDS-PC or 192.168.1.20)"), 12, SetupWindow.Gray);
             hb = new TextBox { Text = pl?.host ?? "", FlowDirection = FlowDirection.LeftToRight }; hostRow.Children.Add(hb);
-            var r1 = rOn; rOn.IsCheckedChanged += (_, _) => hostRow.IsVisible = r1.IsChecked == true;
+            // the account: a player, a child (play time), or an admin (opens Settings, adds a child's time)
+            var kindBox = new StackPanel { IsVisible = pl?.where != "online" }; sp.Children.Add(kindBox);
+            SetupWindow.Text(kindBox, Tr("الحساب", "Account"), 13, SetupWindow.Gray);
+            var kind = pl != null ? Players.Kind(pl) : "player";
+            foreach (var (k, label) in new[] { ("player", Tr("لاعب", "Player")), ("child", Tr("طفل: وقت لعب محدد", "Child: limited play time")), ("admin", Tr("مسؤول: يفتح الإعدادات ويزيد وقت الأطفال", "Admin: opens Settings and adds children's time")) })
+            { var r = new RadioButton { GroupName = "plkind", Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }, IsChecked = kind == k }; kindBox.Children.Add(r); rk[k] = r; }
+            var lim = pl?.limit ?? new Limit();
+            var limBox = new StackPanel { Margin = new Thickness(26, 4, 0, 10), IsVisible = kind == "child", Spacing = 6 }; kindBox.Children.Add(limBox);
+            ComboBox Combo(string label, (string val, string text)[] items, string value)
+            {
+                // the label at the start, the box fills the rest (the window can be narrow)
+                var row = new DockPanel(); limBox.Children.Add(row);
+                var lt = new TextBlock { Text = label, Width = 120, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; DockPanel.SetDock(lt, Dock.Left); row.Children.Add(lt);
+                var cb = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = items.Select(i => i.text).ToArray(), Tag = items.Select(i => i.val).ToArray() }; row.Children.Add(cb);
+                cb.SelectedIndex = Math.Max(0, Array.FindIndex(items, i => i.val == value)); return cb;
+            }
+            var mins = new[] { ("0", Tr("بدون حد", "No limit")) }.Concat(new[] { 30, 45, 60, 90, 120, 150, 180, 240, 300 }.Select(m => (m.ToString(), Players.Minutes(m, En)))).ToArray();
+            cbSchool = Combo(Tr("يوم دراسة", "A school day"), mins, lim.school.ToString());
+            cbWeekend = Combo(Tr("الويكند", "The weekend"), mins, lim.weekend.ToString());
+            cbFrom = Combo(Tr("يلعب من الساعة", "Plays from"), new[] { ("", Tr("أي وقت", "Any time")) }.Concat(Enumerable.Range(6, 15).Select(h => ($"{h:D2}:00", $"{h:D2}:00"))).ToArray(), lim.from);
+            cbTo = Combo(Tr("إلى الساعة", "Until"), Enumerable.Range(8, 16).Select(h => ($"{h:D2}:00", $"{h:D2}:00")).Concat(new[] { ("23:59", Tr("منتصف الليل", "Midnight")) }).ToArray(), lim.to);
+            var cf = cbFrom; var ct = cbTo; cf.SelectionChanged += (_, _) => ct.IsEnabled = cf.SelectedIndex > 0; ct.IsEnabled = cf.SelectedIndex > 0;
+            SetupWindow.Text(limBox, Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.", "Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code."), 12, SetupWindow.Gray, false, "0,2,0,0");
+            var lb = limBox; rk["child"].IsCheckedChanged += (_, _) => lb.IsVisible = rk["child"].IsChecked == true;
+            var r1 = rOn; var kb = kindBox; rOn.IsCheckedChanged += (_, _) => { hostRow.IsVisible = r1.IsChecked == true; kb.IsVisible = r1.IsChecked != true; };
         }
         SetupWindow.Text(sp, Tr("الرمز (اختياري)", "Code (optional)"), 13, SetupWindow.Gray, false, "0,4,0,4");
         var codeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 14) }; sp.Children.Add(codeRow);
@@ -129,11 +191,95 @@ public static class PlayersPage
             if (players.Any(x => x.id != pid && x.name.Trim() == n)) { err.Text = Tr("فيه لاعب بنفس الاسم.", "There is a player with this name."); return; }
             var where = !isMain && rOn?.IsChecked == true ? "online" : "here"; var host = where == "online" ? hb?.Text?.Trim() ?? "" : "";
             if (where == "online" && host == "") { err.Text = Tr("اكتب اسم جهازه أو عنوانه.", "Write their PC name or address."); return; }
-            var me = players.FirstOrDefault(x => x.id == pid); if (me == null) { me = new Player { id = pid }; players.Add(me); }
-            me.name = n; me.color = color; me.code = code; me.where = where; me.host = host;
+            string Val(ComboBox cb) => ((string[])cb.Tag!)[Math.Max(0, cb.SelectedIndex)];
+            var kd = isMain ? "admin" : where == "online" ? "player" : rk.FirstOrDefault(r => r.Value.IsChecked == true).Key ?? "player";
+            Limit? limit = null;
+            if (kd == "child")
+            {
+                limit = new Limit { school = int.Parse(Val(cbSchool!)), weekend = int.Parse(Val(cbWeekend!)), from = Val(cbFrom!), to = Val(cbFrom!) != "" ? Val(cbTo!) : "" };
+                if (limit.from != "" && string.CompareOrdinal(limit.to, limit.from) <= 0) { err.Text = Tr("ساعة النهاية لازم تكون بعد ساعة البداية.", "The end hour has to be after the start hour."); return; }
+            }
+            var me = players.FirstOrDefault(x => x.id == pid); bool isNew = me == null; me ??= new Player { id = pid };
+            me.name = n; me.color = color; me.code = code; me.where = where; me.host = host; me.kind = kd; me.limit = limit;
+            if (isNew) players.Add(me);
+            // with a child on this PC every grown-up's account needs a code, or the child could pick it on "Who are you?"
+            if (Players.HasChild(players))
+            {
+                var open = players.Where(x => x.where != "online" && Players.Kind(x) != "child" && x.code == "").Select(x => x.name).ToList();
+                if (open.Count > 0) { err.Text = Tr($"فيه حساب طفل، فلازم يكون رمز لـ: {string.Join("، ", open)}. بدونه الطفل يقدر يختار حسابهم.", $"There is a child's account, so these need a code: {string.Join(", ", open)}. Without one the child could pick their account."); return; }
+            }
             Players.Save(own, cur, players); d.Close(); Refresh();
         };
         await d.ShowDialog(owner);
+    }
+
+    // a new password for Settings, twice: the value to keep (Players.NewPass), or null
+    static async Task<string?> PassDialog()
+    {
+        var d = Dialog(Tr("كلمة سر الإعدادات", "Settings' password"), 440);
+        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp; string? result = null;
+        SetupWindow.Text(sp, Tr("كلمة السر", "Password"), 13, SetupWindow.Gray);
+        var a = new TextBox { PasswordChar = '●', FontSize = 16, Margin = new Thickness(0, 0, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(a);
+        SetupWindow.Text(sp, Tr("مرة ثانية للتأكيد", "Once more to make sure"), 13, SetupWindow.Gray);
+        var b = new TextBox { PasswordChar = '●', FontSize = 16, Margin = new Thickness(0, 0, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(b);
+        var err = new TextBlock { Foreground = SetupWindow.Amber, FontSize = 13, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap }; sp.Children.Add(err);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
+        var ok = SetupWindow.Btn(Tr("حفظ", "Save"), main: true); ok.Width = 110; row.Children.Add(ok);
+        var cn = SetupWindow.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        ok.Click += (_, _) =>
+        {
+            if ((a.Text ?? "").Length < 4) { err.Text = Tr("كلمة السر لازم تكون 4 حروف أو أرقام على الأقل.", "The password needs at least 4 letters or numbers."); return; }
+            if (a.Text != b.Text) { err.Text = Tr("الكلمتين مو نفس بعض.", "The two don't match."); return; }
+            result = Players.NewPass(a.Text!); d.Close();
+        };
+        d.Opened += (_, _) => a.Focus();
+        await d.ShowDialog(owner); return result;
+    }
+
+    // play time per player: today, the last 7 days, and their games with the most time
+    static async Task Stats()
+    {
+        var d = Dialog(Tr("ساعات اللعب", "Play time"), 560);
+        var sp = new StackPanel { Margin = new Thickness(22, 18), MinWidth = 500 }; d.Content = sp;   // (the window takes its content's width)
+        var (_, _, players) = Players.Load(); var j = Players.PlayTime(); var now = DateTime.Now;
+        foreach (var pl in players.Where(x => x.where != "online"))
+        {
+            var box = new StackPanel();
+            SetupWindow.Text(box, pl.name, 16, SetupWindow.White, true, "0,0,0,2");
+            int today = (int)Math.Ceiling(Players.DaySeconds(j, pl.id, now) / 60.0), week = (int)Math.Ceiling(Enumerable.Range(0, 7).Sum(i => Players.DaySeconds(j, pl.id, now.AddDays(-i))) / 60.0);
+            SetupWindow.Text(box, Tr($"اليوم: {Players.Minutes(today, false)}   ·   آخر 7 أيام: {Players.Minutes(week, false)}", $"Today: {Players.Minutes(today, true)}   ·   Last 7 days: {Players.Minutes(week, true)}"), 13, SetupWindow.Gray);
+            var games = (j["games"]?[pl.id] as System.Text.Json.Nodes.JsonObject)?.Select(g => (name: System.IO.Path.GetFileNameWithoutExtension(g.Key.Replace('\\', '/').Split('/').Last()), secs: (int?)g.Value?["secs"] ?? 0)).OrderByDescending(g => g.secs).Take(5).ToList();
+            if (games == null || games.Count == 0) SetupWindow.Text(box, Tr("ما لعب للحين.", "Has not played yet."), 13, SetupWindow.Gray);
+            else foreach (var g in games)
+            {
+                // the time, then the game's name in a box of its own (an English name inside an Arabic line comes out jumbled)
+                var gr = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 2) }; box.Children.Add(gr);
+                gr.Children.Add(new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.secs / 60.0), En), FontSize = 13, Foreground = SetupWindow.Amber, MinWidth = 120 });
+                gr.Children.Add(new TextBlock { Text = g.name, FontSize = 13, Foreground = SetupWindow.White, Margin = new Thickness(10, 0, 0, 0), FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(g.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight });
+            }
+            sp.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 8), Child = box });
+        }
+        var cn = SetupWindow.Btn(Tr("تم", "Done")); cn.Width = 110; cn.HorizontalAlignment = HorizontalAlignment.Center; cn.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        await d.ShowDialog(owner);
+    }
+
+    /// Settings' password before the Settings window opens (App.cs): ok() when it is right, cancel() for Cancel
+    public static Window AskPass(Action ok, Action cancel)
+    {
+        var w = new Window { Title = Tr("إعدادات Oasis Play", "Oasis Play Settings"), Width = 420, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var sp = new StackPanel { Margin = new Thickness(22, 18) }; w.Content = sp; bool done = false;
+        sp.Children.Add(new TextBlock { Text = Tr("كلمة سر الإعدادات", "Settings' password"), FontSize = 18, FontWeight = FontWeight.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 10) });
+        var pb = new TextBox { PasswordChar = '●', FontSize = 16, FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(pb);
+        var pe = new TextBlock { Foreground = Ui.B("#FFB03C"), Margin = new Thickness(0, 8) }; sp.Children.Add(pe);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
+        var bOk = new Button { Content = Tr("دخول", "Open"), Width = 100, IsDefault = true }; row.Children.Add(bOk);
+        var bCn = new Button { Content = Tr("إلغاء", "Cancel"), Width = 100, IsCancel = true }; row.Children.Add(bCn);
+        bOk.Click += (_, _) => { Players.Load(); if (Players.PassOk(Players.Pass, pb.Text ?? "")) { done = true; ok(); w.Close(); } else { pe.Text = Tr("كلمة السر غلط.", "Wrong password."); pb.Text = ""; pb.Focus(); } };
+        bCn.Click += (_, _) => w.Close();
+        w.Closed += (_, _) => { if (!done) cancel(); };
+        w.Opened += (_, _) => pb.Focus();
+        return w;
     }
 
     // the code: 4 presses of ✕ ○ ▢ △ ↑ ↓ ← → (the controller's buttons), twice; its SHA-256 (Players.CodeHash), or null

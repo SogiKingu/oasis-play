@@ -304,6 +304,26 @@ function Set-Key($text, $section, $key, $value) {
 $who = $null; try { $who = Get-CurrentPlayer $root } catch { Log "players: $_" }
 $pBase = Get-PlayerBase $root $who
 if ($pBase) { Log "player: $($who.name) ($($who.id)), saves in $pBase" }
+
+# ---------- play time (Settings > Players): a child plays only in their hours and for their time today; the admin can add 30 minutes ----------
+$active = $null; try { $active = Get-ActivePlayer $root } catch { Log "play time: $_" }
+$allow = @{ ok = $true; why = ''; until = $null; left = -1 }
+if ($active -and (Get-PlayerKind $active) -eq 'child') {
+  try {
+    $allow = Get-PlayAllowance $root $active (Get-Date)
+    while (-not $allow.ok) {
+      Log "play time: $($active.name) may not play now ($($allow.why))"
+      $lim = $active.limit
+      $tEn = $(if ($allow.why -eq 'hours') { "Play time is $($lim.from) to $($lim.to)" } else { 'No play time left today' })
+      $tAr = $(if ($allow.why -eq 'hours') { "وقت اللعب من $($lim.from) إلى $($lim.to)" } else { 'خلص وقت لعبك اليوم' })
+      $c = [GameLauncher.InGameMenu]::Pick($tEn, $tAr, [string[]]@('Back to the games', 'Admin: 30 more minutes'), [string[]]@('رجوع للألعاب', 'المسؤول: 30 دقيقة زيادة'), [Func[int]] { [GameLauncher.Pads]::Poll() })
+      if ($c -ne 1) { [GameLauncher.Pads]::Shutdown(); return }
+      if (Test-AdminCode $root) { Grant-PlayTime $root $active.id 30; Log 'play time: the admin added 30 minutes' }
+      $allow = Get-PlayAllowance $root $active (Get-Date)
+    }
+    if ($allow.until) { Log "play time: $($active.name) until $($allow.until.ToString('HH:mm'))" }
+  } catch { Log "play time: $_" }
+}
 $raStates = if ($pBase) { Join-Path $pBase 'RetroArch\states' } else { Join-Path $root 'Emulators\RetroArch\states' }
 $raPlayerCfg = Join-Path $here 'runtime\retroarch-player.cfg'
 try {
@@ -640,6 +660,9 @@ if ($Emu -eq 'retroarch') {
 }
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت شيتات لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
+# play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
+if ($allow.until) { $spec.Deadline = $allow.until.Ticks; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
+try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 
 # cheats of this game (lists made by cheats\Build-CheatMenus.ps1)
 $cheatMenu = $null
@@ -905,7 +928,7 @@ do {
   if ($players.Count -ge 2) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
   $result = [GameLauncher.Pads]::WatchWithMenu($proc, 1500, $spec, $stateKeys[0], $stateKeys[1], $stateKeys[2])
   [GameLauncher.FpsOverlay]::Stop()
-  Log $(switch ($result) { 1 { 'Closed by the player' } 2 { 'Restart for cheats (keep spot)' } 3 { 'Restart for cheats' } 4 { 'New controller: choose players' } default { "Exited (code $($proc.ExitCode))" } })
+  Log $(switch ($result) { 1 { 'Closed by the player' } 2 { 'Restart for cheats (keep spot)' } 3 { 'Restart for cheats' } 4 { 'New controller: choose players' } 5 { 'Play time over' } 6 { 'Switch player' } default { "Exited (code $($proc.ExitCode))" } })
   $extra = @()
   if ($result -eq 4) { $playerState = Get-FreshState }
   if ($result -eq 2) {
@@ -929,9 +952,9 @@ do {
 [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 300; Undo-GameSettings
 if ($spec.SettingsChanged) { try { [void](Save-GameSettings) } catch { Log "game settings: $_" } }
 # DuckStation saved its spot on the way out (SaveStateOnExit): offer "continue" next time
-if ($Emu -eq 'duckstation' -and $result -in 0, 1) { $resumeMap[$resumeKey] = (Get-Date -Format s); try { [IO.File]::WriteAllText($resumeFile, ($resumeMap | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }
+if ($Emu -eq 'duckstation' -and $result -in 0, 1, 5, 6) { $resumeMap[$resumeKey] = (Get-Date -Format s); try { [IO.File]::WriteAllText($resumeFile, ($resumeMap | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }
 # PCSX2 too (SaveStateOnShutdown): "<serial> (<crc>).resume.p2s" in this player's states folder
-if ($Emu -eq 'pcsx2' -and $result -in 0, 1) {
+if ($Emu -eq 'pcsx2' -and $result -in 0, 1, 5, 6) {
   [void]$proc.WaitForExit(10000)
   $sd = if ($pBase) { Join-Path $pBase 'PCSX2\sstates' } else { Join-Path $root 'Emulators\PCSX2\sstates' }
   $rs = Get-ChildItem $sd -File -Filter '*.resume.p2s' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $playStart } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -939,6 +962,10 @@ if ($Emu -eq 'pcsx2' -and $result -in 0, 1) {
 }
 if ($arabic -and $Emu -eq 'duckstation' -and -not ($dsv -and $dsv.Textures)) { [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 500; $t = Read-Raw $duckIni; Write-Raw $duckIni (Set-Key $t 'TextureReplacements' 'EnableTextureReplacements' 'true'); Log 'texture replacements back on' }
 if ($dsv) { [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 500; Write-Raw $dsGameIni $dsGameOld; Log "version settings back: $($dsv.Serial)" }
+# play time: this player's time today and their time in this game (Settings > Players)
+try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListed.Substring($root.TrimEnd('\').Length + 1) } else { [IO.Path]::GetFileName($Rom) }) $playStart (Get-Date) } } catch { Log "play time: $_" }
+# "Switch player" in the game menu: who plays from now on (the game was closed like "Close Game")
+if ($result -eq 6) { try { do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked" } catch { Log "switch player: $_" } }
 [GameLauncher.Pads]::Shutdown()
 # the saves this game changed: up to the cloud or to the backup server, if this PC uses one (Tools\save-sync.json); quiet and in the background
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"", '-Since', $playStart.ToString('s')) -WindowStyle Hidden } catch {}

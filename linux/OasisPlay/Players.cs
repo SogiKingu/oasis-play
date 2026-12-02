@@ -8,21 +8,32 @@ using System.Text.Json.Nodes;
 
 namespace OasisPlay;
 
-public class Player { public string id = "", name = "", color = "#378ADD", code = "", where = "here", host = ""; public string? yuzu; }
+/// a child's play time: minutes on a school day and on the weekend (0 = no limit), and the hours they may play ("" = any time)
+public class Limit { public int school = 90, weekend = 180; public string from = "16:00", to = "21:00"; }
+/// kind: "admin" (the first player always; opens Settings, adds a child's time), "player", "child" (play time limits)
+public class Player { public string id = "", name = "", color = "#378ADD", code = "", where = "here", host = "", kind = ""; public string? yuzu; public Limit? limit; }
 
 public static class Players
 {
     static string FileName => Path.Combine(Paths.Root, "Tools", "players.json");
+    static readonly System.Text.Json.JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    /// Settings' password ("<salt>:<sha256>", "" = none) and the weekend days ("frisat" / "satsun"): read by Load, written by Save
+    public static string Pass = "", Weekend = "frisat";
     public static (bool own, string current, List<Player> list) Load()
     {
-        bool own = false; string cur = "main"; var list = new List<Player>();
+        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat";
         try
         {
             var j = JsonNode.Parse(File.ReadAllText(FileName))!;
             own = (bool?)j["own"] ?? false; cur = (string?)j["current"] ?? "main";
+            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat";
             foreach (var p in j["players"]?.AsArray() ?? new JsonArray())
                 if ((string?)p?["id"] is { Length: > 0 } id)
-                    list.Add(new Player { id = id, name = (string?)p!["name"] ?? "", color = (string?)p["color"] ?? "#378ADD", code = (string?)p["code"] ?? "", where = (string?)p["where"] ?? "here", host = (string?)p["host"] ?? "", yuzu = (string?)p["yuzu"] });
+                {
+                    var l = p!["limit"];
+                    list.Add(new Player { id = id, name = (string?)p!["name"] ?? "", color = (string?)p["color"] ?? "#378ADD", code = (string?)p["code"] ?? "", where = (string?)p["where"] ?? "here", host = (string?)p["host"] ?? "", yuzu = (string?)p["yuzu"], kind = (string?)p["kind"] ?? "",
+                        limit = l == null ? null : new Limit { school = (int?)l["school"] ?? 0, weekend = (int?)l["weekend"] ?? 0, from = (string?)l["from"] ?? "", to = (string?)l["to"] ?? "" } });
+                }
         }
         catch { }
         if (!list.Any(p => p.id == "main")) list.Insert(0, new Player { id = "main", name = Environment.UserName });
@@ -36,13 +47,87 @@ public static class Players
         {
             var o = new JsonObject { ["id"] = p.id, ["name"] = p.name, ["color"] = p.color, ["code"] = p.code, ["where"] = p.where, ["host"] = p.host };
             if (p.yuzu != null) o["yuzu"] = p.yuzu;
+            if (p.kind != "") o["kind"] = p.kind;
+            if (p.limit != null) o["limit"] = new JsonObject { ["school"] = p.limit.school, ["weekend"] = p.limit.weekend, ["from"] = p.limit.from, ["to"] = p.limit.to };
             a.Add(o);
         }
         Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
-        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a }.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend }.ToJsonString(Json));
     }
     /// the player whose saves this game uses ("main" when "own saves" is off)
     public static Player Current() { var (own, cur, list) = Load(); var id = own ? cur : "main"; return list.First(p => p.id == id); }
+
+    // ---------- accounts (the same rules as Windows, players.ps1)
+    public static string Kind(Player? p) => p == null ? "player" : p.id == "main" ? "admin" : p.kind is "admin" or "child" ? p.kind : "player";
+    public static bool HasChild(List<Player> list) => list.Any(p => p.where != "online" && Kind(p) == "child");
+    /// "Who are you?" shows (and play time is counted per player) when every player has their own saves, or when there is a child
+    public static bool AccountsOn() { var (own, _, list) = Load(); return (own || HasChild(list)) && list.Count(p => p.where != "online") > 1; }
+    /// who plays now (for play time; the saves follow Current)
+    public static Player Active() { var on = AccountsOn(); var (_, cur, list) = Load(); var id = on ? cur : "main"; return list.First(p => p.id == id); }
+    static string PassHash(string salt, string pass) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"oasis-settings|{salt}|{pass}"))).ToLowerInvariant();
+    public static string NewPass(string pass) { var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant(); return salt + ":" + PassHash(salt, pass); }
+    public static bool PassOk(string value, string pass) { if (value == "") return true; var s = value.Split(':', 2); return s.Length == 2 && PassHash(s[0], pass) == s[1]; }
+
+    // ---------- play time: Tools/playtime.json, the same file as Windows:
+    //   { "days": { "<id>": { "yyyy-MM-dd": seconds } }, "extra": { "<id>": { "grant": "<until>" } }, "games": { "<id>": { "<game file>": { "secs": n, "last": "..." } } } }
+    static string TimeFile => Path.Combine(Paths.Root, "Tools", "playtime.json");
+    public static JsonObject PlayTime()
+    {
+        JsonObject j; try { j = JsonNode.Parse(File.ReadAllText(TimeFile))!.AsObject(); } catch { j = new JsonObject(); }
+        foreach (var k in new[] { "days", "extra", "games" }) if (j[k] is not JsonObject) j[k] = new JsonObject();
+        return j;
+    }
+    static void SavePlayTime(JsonObject j)
+    {
+        var old = DateTime.Now.AddDays(-60).ToString("yyyy-MM-dd");   // days older than 60 days go (the totals per game stay)
+        foreach (var k in new[] { "days" }) foreach (var id in j[k]!.AsObject().ToList()) foreach (var d in id.Value!.AsObject().Select(x => x.Key).ToList()) if (string.CompareOrdinal(d, old) < 0) id.Value!.AsObject().Remove(d);
+        Directory.CreateDirectory(Path.GetDirectoryName(TimeFile)!); File.WriteAllText(TimeFile, j.ToJsonString(Json));
+    }
+    static JsonObject Sub(JsonObject j, string k, string id) { var o = j[k]!.AsObject(); if (o[id] is not JsonObject s) { s = new JsonObject(); o[id] = s; } return s; }
+    public static int DaySeconds(JsonObject j, string id, DateTime day) => (int?)j["days"]?[id]?[day.ToString("yyyy-MM-dd")] ?? 0;
+    /// a game was played from start to end: the seconds go to each day they fell on, and to the game's total
+    public static void AddPlayTime(string id, string game, DateTime start, DateTime end)
+    {
+        if (id == "" || end <= start) return;
+        var j = PlayTime(); var days = Sub(j, "days", id);
+        for (var s = start; s < end;) { var next = s.Date.AddDays(1); if (end < next) next = end; var k = s.ToString("yyyy-MM-dd"); days[k] = ((int?)days[k] ?? 0) + (int)(next - s).TotalSeconds; s = next; }
+        if (game != "") { var g = Sub(j, "games", id); g[game] = new JsonObject { ["secs"] = ((int?)g[game]?["secs"] ?? 0) + (int)(end - start).TotalSeconds, ["last"] = end.ToString("s") }; }
+        SavePlayTime(j);
+    }
+    /// the admin let a child play `minutes` more from now (past today's time and hours)
+    public static void Grant(string id, int minutes) { var j = PlayTime(); Sub(j, "extra", id)["grant"] = DateTime.Now.AddMinutes(minutes).ToString("s"); SavePlayTime(j); }
+    static bool IsWeekend(DateTime d) => Weekend == "satsun" ? d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday : d.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday;
+    /// today's minutes for a child (0 = no limit); Load first (the weekend days)
+    public static int DayLimit(Player p, DateTime day) => Kind(p) != "child" || p.limit == null ? 0 : IsWeekend(day) ? p.limit.weekend : p.limit.school;
+    /// may this player play now, and until when (null = no end); left = minutes (-1 = no limit); why = "time" / "hours"
+    public static (bool ok, string why, DateTime? until, int left) Allowance(Player p, DateTime now)
+    {
+        if (Kind(p) != "child" || p.limit == null) return (true, "", null, -1);
+        Load(); var j = PlayTime();
+        if (DateTime.TryParse((string?)j["extra"]?[p.id]?["grant"], out var g) && g > now) return (true, "", g, (int)Math.Ceiling((g - now).TotalMinutes));
+        DateTime? until = null; int left = -1; int lim = DayLimit(p, now);
+        if (lim > 0)
+        {
+            int l = lim - (int)Math.Ceiling(DaySeconds(j, p.id, now) / 60.0);
+            if (l <= 0) return (false, "time", null, 0);
+            until = now.AddMinutes(l); left = l;
+        }
+        if (p.limit.from != "" && p.limit.to != "" && TimeSpan.TryParse(p.limit.from, out var f) && TimeSpan.TryParse(p.limit.to, out var t))
+        {
+            if (now < now.Date + f || now >= now.Date + t) return (false, "hours", null, 0);
+            var end = now.Date + t; if (until == null || end < until) { until = end; left = (int)Math.Floor((end - now).TotalMinutes); }
+        }
+        return (true, "", until, left);
+    }
+    /// "1 h 20 min" / "ساعة و20 دقيقة"
+    public static string Minutes(int m, bool en)
+    {
+        int h = m / 60, mm = m % 60;
+        if (en) return string.Join(" ", new[] { h > 0 ? h + " h" : "", mm > 0 || h == 0 ? mm + " min" : "" }.Where(x => x != ""));
+        string hs = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h + " ساعات";
+        string ms = mm == 0 ? "" : mm == 1 ? "دقيقة" : mm == 2 ? "دقيقتين" : mm <= 10 ? mm + " دقايق" : mm + " دقيقة";
+        return hs != "" && ms != "" ? hs + " و" + ms : hs != "" ? hs : ms != "" ? ms : "0 دقيقة";
+    }
     public static string? Base(Player? p) => p == null || p.id == "main" ? null : Path.Combine(Paths.Root, "Players", p.id);
     public static string CodeHash(string id, IEnumerable<string> presses) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"oasis-player|{id}|{string.Join(",", presses)}"))).ToLowerInvariant();

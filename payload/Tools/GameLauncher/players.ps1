@@ -20,7 +20,8 @@ function global:Get-Players($root) {
   if (-not $o) { $o = [pscustomobject]@{ own = $false; current = 'main'; players = @() } }
   $list = @($o.players | Where-Object { $_ -and $_.id })
   if (-not ($list | Where-Object { $_.id -eq 'main' })) { $list = @([pscustomobject]@{ id = 'main'; name = $env:USERNAME; color = '#378ADD'; code = ''; where = 'here' }) + $list }
-  [pscustomobject]@{ own = [bool]$o.own; current = $(if ($o.current -and ($list | Where-Object { $_.id -eq $o.current -and $_.where -ne 'online' })) { [string]$o.current } else { 'main' }); players = $list }
+  [pscustomobject]@{ own = [bool]$o.own; current = $(if ($o.current -and ($list | Where-Object { $_.id -eq $o.current -and $_.where -ne 'online' })) { [string]$o.current } else { 'main' }); players = $list
+    pass = [string]$o.pass; weekend = $(if ($o.weekend -eq 'satsun') { 'satsun' } else { 'frisat' }) }
 }
 function global:Save-Players($root, $o) {
   $f = Get-PlayersFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
@@ -38,6 +39,135 @@ function global:Get-CodeHash($id, [string[]]$presses) {
   -join ([Security.Cryptography.SHA256]::Create().ComputeHash($b) | ForEach-Object { $_.ToString('x2') })
 }
 function global:New-PlayerId($o) { $n = 2; while ($o.players | Where-Object { $_.id -eq "p$n" }) { $n++ }; "p$n" }
+
+# ---------- accounts: "admin" (the first player always; opens Settings, adds time), "player", "child" (play time limits) ----------
+# a child's "limit": { school = minutes on a school day, weekend = minutes on the weekend (0 = no limit), from = "16:00", to = "21:00" ("" = any time) }
+# players.json "weekend": "frisat" (Friday and Saturday) or "satsun"; "pass": Settings' password ("<salt>:<sha256>", "" = none)
+function global:Get-PlayerKind($p) { if (-not $p) { 'player' } elseif ($p.id -eq 'main') { 'admin' } elseif ($p.kind -in 'admin', 'child') { [string]$p.kind } else { 'player' } }
+function global:Test-HasChild($o) { [bool]@($o.players | Where-Object { $_.where -ne 'online' -and (Get-PlayerKind $_) -eq 'child' }).Count }
+# "Who are you?" shows (and play time is counted per player) when every player has their own saves, or when there is a child
+function global:Test-AccountsOn($o) { ($o.own -or (Test-HasChild $o)) -and @($o.players | Where-Object { $_.where -ne 'online' }).Count -gt 1 }
+# who is playing now (for play time; the saves follow Get-CurrentPlayer)
+function global:Get-ActivePlayer($root) {
+  $o = Get-Players $root; $id = $(if (Test-AccountsOn $o) { $o.current } else { 'main' })
+  @($o.players | Where-Object { $_.id -eq $id })[0]
+}
+function global:Get-PassHash($salt, $pass) {
+  $b = [Text.Encoding]::UTF8.GetBytes("oasis-settings|$salt|$pass")
+  -join ([Security.Cryptography.SHA256]::Create().ComputeHash($b) | ForEach-Object { $_.ToString('x2') })
+}
+function global:New-PassValue($pass) { $salt = -join ((1..8) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) }); "${salt}:$(Get-PassHash $salt $pass)" }
+function global:Test-Pass($value, $pass) { if (-not $value) { return $true }; $s, $h = ([string]$value).Split(':', 2); (Get-PassHash $s $pass) -eq $h }
+
+# ---------- play time: Tools\playtime.json { "days": { "<id>": { "yyyy-MM-dd": seconds } }, "extra": { "<id>": { "grant": "<until>" } },
+#            "games": { "<id>": { "<game file>": { "secs": n, "last": "yyyy-MM-ddTHH:mm:ss" } } } }
+function global:Get-PlayTimeFile($root) { Join-Path $root 'Tools\playtime.json' }
+function global:Get-PlayTime($root) {
+  $t = $null; $f = Get-PlayTimeFile $root
+  if (Test-Path -LiteralPath $f) { try { $t = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
+  $h = @{ days = @{}; extra = @{}; games = @{} }
+  foreach ($k in 'days', 'extra', 'games') { if ($t -and $t.$k) { foreach ($pp in $t.$k.PSObject.Properties) { $m = @{}; foreach ($q in $pp.Value.PSObject.Properties) { $m[$q.Name] = $q.Value }; $h[$k][$pp.Name] = $m } } }
+  $h
+}
+function global:Save-PlayTime($root, $h) {
+  # days older than 60 days go (the totals per game stay)
+  $old = (Get-Date).AddDays(-60).ToString('yyyy-MM-dd')
+  foreach ($k in 'days', 'extra') { foreach ($id in @($h[$k].Keys)) { foreach ($d in @($h[$k][$id].Keys)) { if ($d -lt $old) { $h[$k][$id].Remove($d) } } } }
+  $f = Get-PlayTimeFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+  [IO.File]::WriteAllText($f, ($h | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
+}
+function global:Get-DaySeconds($h, $id, [datetime]$day) { $m = $h.days[$id]; $v = $(if ($m) { $m[$day.ToString('yyyy-MM-dd')] }); [int]$(if ($v) { $v } else { 0 }) }
+# a game was played from $start to $end: the seconds go to each day they fell on, and to the game's total
+function global:Add-PlayTime($root, $id, $game, [datetime]$start, [datetime]$end) {
+  if (-not $id -or $end -le $start) { return }
+  $h = Get-PlayTime $root; if (-not $h.days[$id]) { $h.days[$id] = @{} }
+  $s = $start
+  while ($s -lt $end) {
+    $next = $s.Date.AddDays(1); if ($end -lt $next) { $next = $end }; $k = $s.ToString('yyyy-MM-dd')
+    $h.days[$id][$k] = [int]$(if ($h.days[$id][$k]) { $h.days[$id][$k] } else { 0 }) + [int]($next - $s).TotalSeconds; $s = $next
+  }
+  if ($game) {
+    if (-not $h.games[$id]) { $h.games[$id] = @{} }
+    $g = $h.games[$id][$game]; $secs = [int]$(if ($g) { $g.secs } else { 0 }) + [int]($end - $start).TotalSeconds
+    $h.games[$id][$game] = [ordered]@{ secs = $secs; last = $end.ToString('s') }
+  }
+  Save-PlayTime $root $h
+}
+# the admin let a child play $minutes more from now (past today's time and hours): "extra": { "<id>": { "grant": "<until>" } }
+function global:Grant-PlayTime($root, $id, $minutes) {
+  $h = Get-PlayTime $root; if (-not $h.extra[$id]) { $h.extra[$id] = @{} }
+  $h.extra[$id]['grant'] = (Get-Date).AddMinutes($minutes).ToString('s'); Save-PlayTime $root $h
+}
+function global:Test-Weekend($o, [datetime]$day) { if ($o.weekend -eq 'satsun') { $day.DayOfWeek -in 'Saturday', 'Sunday' } else { $day.DayOfWeek -in 'Friday', 'Saturday' } }
+# today's minutes for a child (0 = no limit)
+function global:Get-DayLimit($o, $p, [datetime]$day) { if ((Get-PlayerKind $p) -ne 'child' -or -not $p.limit) { return 0 }; [int]$(if (Test-Weekend $o $day) { $p.limit.weekend } else { $p.limit.school }) }
+# may this player play now, and until when: @{ ok; why = 'time' | 'hours' | ''; until = [datetime] or $null (no end); left = minutes or -1 (no limit) }
+function global:Get-PlayAllowance($root, $p, [datetime]$now) {
+  $r = @{ ok = $true; why = ''; until = $null; left = -1 }
+  if ((Get-PlayerKind $p) -ne 'child' -or -not $p.limit) { return $r }
+  $o = Get-Players $root; $h = Get-PlayTime $root
+  $g = $(if ($h.extra[$p.id]) { $h.extra[$p.id]['grant'] }); if ($g -and [datetime]$g -gt $now) { $r.until = [datetime]$g; $r.left = [int][math]::Ceiling(($r.until - $now).TotalMinutes); return $r }
+  $lim = Get-DayLimit $o $p $now
+  if ($lim -gt 0) {
+    $left = $lim - [math]::Ceiling((Get-DaySeconds $h $p.id $now) / 60)
+    $r.left = [math]::Max(0, [int]$left); if ($left -le 0) { $r.ok = $false; $r.why = 'time'; return $r }
+    $r.until = $now.AddMinutes($left)
+  }
+  $from = [string]$p.limit.from; $to = [string]$p.limit.to
+  if ($from -and $to) {
+    $f = $now.Date.Add([TimeSpan]::Parse($from)); $t = $now.Date.Add([TimeSpan]::Parse($to))
+    if ($now -lt $f -or $now -ge $t) { $r.ok = $false; $r.why = 'hours'; return $r }
+    if (-not $r.until -or $t -lt $r.until) { $r.until = $t; $r.left = [int][math]::Floor(($t - $now).TotalMinutes) }
+  }
+  $r
+}
+# "1 h 20 min" / "ساعة و20 دقيقة"
+function global:Format-Minutes($m, $lang) {
+  $m = [int]$m; $hh = [math]::Floor($m / 60); $mm = $m % 60
+  if ($lang -eq 'en') { (@($(if ($hh) { "$hh h" }), $(if ($mm -or -not $hh) { "$mm min" })) | Where-Object { $_ }) -join ' ' }
+  else {
+    $hs = switch ($hh) { 0 { '' } 1 { 'ساعة' } 2 { 'ساعتين' } default { "$hh ساعات" } }
+    $ms = $(if ($mm -eq 0) { '' } elseif ($mm -le 10 -and $mm -ge 3) { "$mm دقايق" } elseif ($mm -le 2) { $(if ($mm -eq 1) { 'دقيقة' } else { 'دقيقتين' }) } else { "$mm دقيقة" })
+    if ($hs -and $ms) { "$hs و$ms" } elseif ($hs) { $hs } elseif ($ms) { $ms } else { '0 دقيقة' }
+  }
+}
+
+# ---------- "Who are you?" on the controller (Oasis Play's start, and "Switch player" in the game menu); Pads must be open ----------
+# returns the chosen player's id, or $null for back
+function global:Show-WhoPicker($root) {
+  $po = Get-Players $root; $local = @($po.players | Where-Object { $_.where -ne 'online' }); $now = Get-Date
+  $tag = {
+    param($p, $lang)
+    $s = $(if ($p.id -eq $po.current) { $(if ($lang -eq 'en') { '   (now)' } else { '   (الحين)' }) } else { '' })
+    if ((Get-PlayerKind $p) -eq 'child') {
+      $a = Get-PlayAllowance $root $p $now
+      if (-not $a.ok -and $a.why -eq 'hours') { $s += $(if ($lang -eq 'en') { '   · not play time now' } else { '   · مو وقت لعبه الحين' }) }
+      elseif (-not $a.ok) { $s += $(if ($lang -eq 'en') { '   · no time left today' } else { '   · خلص وقته' }) }
+      elseif ($a.left -ge 0) { $s += $(if ($lang -eq 'en') { "   · $(Format-Minutes $a.left 'en') left" } else { "   · باقي $(Format-Minutes $a.left 'ar')" }) }
+    }
+    $s
+  }
+  $en = [string[]]@($local | ForEach-Object { "$($_.name)$(& $tag $_ 'en')" })
+  $ar = [string[]]@($local | ForEach-Object { "$($_.name)$(& $tag $_ 'ar')" })
+  $poll = [Func[int]] { [GameLauncher.Pads]::Poll() }
+  while ($true) {
+    $k = [GameLauncher.InGameMenu]::Pick('Who are you?', 'مين أنت؟', $en, $ar, $poll)
+    if ($k -lt 0) { return $null }
+    $pk = $local[$k]
+    if ($pk.code) {
+      $ok = [GameLauncher.InGameMenu]::EnterCode("$($pk.name)'s code", "رمز $($pk.name)", 4, [Func[string[], bool]] { param($x) (Get-CodeHash $pk.id $x) -eq $pk.code }.GetNewClosure(), $poll)
+      if (-not $ok) { continue }
+    }
+    $po = Get-Players $root; $po.current = $pk.id; Save-Players $root $po
+    return $pk.id
+  }
+}
+# an admin's code on the controller (to add time): true when an admin with a code typed it
+function global:Test-AdminCode($root) {
+  $admins = @((Get-Players $root).players | Where-Object { (Get-PlayerKind $_) -eq 'admin' -and $_.code })
+  if (-not $admins.Count) { return $false }
+  [GameLauncher.InGameMenu]::EnterCode("Admin's code", 'رمز المسؤول', 4, [Func[string[], bool]] { param($x) [bool]($admins | Where-Object { (Get-CodeHash $_.id $x) -eq $_.code }) }.GetNewClosure(), [Func[int]] { [GameLauncher.Pads]::Poll() })
+}
 
 # ---------- Lichii / Fritchii (yuzu): profiles.dat = 0x10 header + 8 users of 0xC8 (uuid 16, uuid2 16, timestamp 8, name 32 UTF-8, extra 0x80)
 function global:Get-YuzuProfilesFile($emuUser) { Join-Path $emuUser 'nand\system\save\8000000000000010\su\avators\profiles.dat' }

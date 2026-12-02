@@ -29,6 +29,22 @@ public static class Pickers
         return sp;
     }
 
+    /// a short notice at the top of the screen over the game, not taking the focus (like Windows Notice: e.g. play time almost over)
+    public static void Notice(string en, string ar, int ms)
+    {
+        try
+        {
+            var w = new Window { Background = Ui.B("#15394A"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
+                SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#F3C98B"), BorderThickness = new Thickness(4) };
+            var sp = Bi(en, ar, 34, Brushes.White, true, 0.9); sp.Margin = new Thickness(40, 18); w.Content = sp;
+            w.Opened += (_, _) => { var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); var sc = w.Screens.Primary?.Scaling ?? 1; w.Position = new PixelPoint(s.X + (int)((s.Width - w.Bounds.Width * sc) / 2), s.Y + (int)(s.Height * 0.04)); };
+            w.Show();
+            DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms));
+            Test(w, "notice");
+        }
+        catch (Exception x) { Ui.Log("notice: " + x.Message); }
+    }
+
     // ---------------- which version
     /// the other versions of a game next to it: (file, English, Arabic), the game itself first
     public static List<(string file, string en, string ar)> Versions(string rom)
@@ -133,11 +149,21 @@ public static class Pickers
     /// done(true) once a player is chosen (and their code was right), done(false) for back (the last player stays)
     public static void PickWho(Action<bool> done)
     {
-        var (own, cur, list) = Players.Load(); var here = list.Where(p => p.where != "online").ToList();
-        var items = here.Select(p => ("", p.name + (p.id == cur ? "   (now)" : ""), p.name + (p.id == cur ? "   (الحين)" : ""))).ToList();
+        var (own, cur, list) = Players.Load(); var here = list.Where(p => p.where != "online").ToList(); var now = DateTime.Now;
+        // a child: the time left today, or that it is over (like Windows)
+        string Tag(Player p, bool en)
+        {
+            var s = p.id == cur ? (en ? "   (now)" : "   (الحين)") : "";
+            if (Players.Kind(p) != "child") return s;
+            var a = Players.Allowance(p, now);
+            return s + (!a.ok ? (a.why == "hours" ? (en ? "   · not play time now" : "   · مو وقت لعبه الحين") : (en ? "   · no time left today" : "   · خلص وقته")) : a.left >= 0 ? (en ? $"   · {Players.Minutes(a.left, true)} left" : $"   · باقي {Players.Minutes(a.left, false)}") : "");
+        }
+        var items = here.Select(p => ("", p.name + Tag(p, true), p.name + Tag(p, false))).ToList();
+        // with a child on this PC someone has to be picked (back would leave a child on the last grown-up's account)
+        bool must = Players.HasChild(list);
         void Ask() => PickVersion(items, i =>
         {
-            if (i < 0) { done(false); return; }
+            if (i < 0) { if (must) Ask(); else done(false); return; }
             var p = here[i];
             void Keep() { var (o, _, l) = Players.Load(); Players.Save(o, p.id, l); Ui.Log("player: " + p.name); done(true); }
             if (p.code == "") Keep();

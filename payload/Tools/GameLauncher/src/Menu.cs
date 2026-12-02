@@ -40,6 +40,10 @@ namespace GameLauncher
         // settings of this game (resolution, 16:9, aspect, scanlines): option 0 = the setup's choice; Codes[i][0] = the value Launch.ps1 writes
         public List<CheatItem> Settings = new List<CheatItem>();
         public string SettingsHint = "";     // why there are none (Cemu...): "English|Arabic"
+        // play time (Settings > Players, a child's account): the game closes at Deadline (DateTime ticks, 0 = no end);
+        // TimeKeepsSpot: the emulator keeps the spot when it closes (RetroArch, DuckStation, PCSX2), else the player gets 3 minutes to save
+        public long Deadline; public bool TimeKeepsSpot;
+        public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
         // results for Launch.ps1
         public bool CheatsChanged, SettingsChanged;
     }
@@ -445,7 +449,18 @@ namespace GameLauncher
         }
 
         // Show() results
-        public const int Stay = 0, CloseGame = 1, RelaunchKeepSpot = 2, RelaunchFresh = 3, ChoosePlayers = 4;
+        public const int Stay = 0, CloseGame = 1, RelaunchKeepSpot = 2, RelaunchFresh = 3, ChoosePlayers = 4, TimeUp = 5, SwitchPlayer = 6;
+
+        /// "1 h 20 min|ساعة و20 دقيقة" (minutes left of a child's play time)
+        public static string Minutes(int m)
+        {
+            int h = m / 60, mm = m % 60;
+            string en = (h > 0 ? h + " h" : "") + (mm > 0 || h == 0 ? (h > 0 ? " " : "") + mm + " min" : "");
+            string hs = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h + " ساعات";
+            string ms = mm == 0 ? "" : mm == 1 ? "دقيقة" : mm == 2 ? "دقيقتين" : mm <= 10 ? mm + " دقايق" : mm + " دقيقة";
+            string ar = hs != "" && ms != "" ? hs + " و" + ms : hs != "" ? hs : ms != "" ? ms : "أقل من دقيقة";
+            return en + "|" + ar;
+        }
 
         static string H(MenuSpec m, string id, string fallback)
         {
@@ -459,7 +474,9 @@ namespace GameLauncher
             Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
             var ids = new List<string>(); var rows = new List<Row>();
             Action<string, string, string, bool, string> add = (id, e, ar, ok, hint) => { ids.Add(id); rows.Add(new Row { En = e, Ar = ar, On = ok, Hint = ok ? hint : H(m, id, NotHere) }); };
-            add("Resume", "Resume", "كمّل اللعب", true, "");
+            string left = "";
+            if (m.Deadline > 0) { int mins = (int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes)); var p = Minutes(mins).Split('|'); left = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
+            add("Resume", "Resume", "كمّل اللعب", true, left);
             add("Save", "Save State", "حفظ الحالة", m.Save != "", "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")");
             add("Load", "Load State", "تحميل الحالة", m.Load != "", "Goes back to your last Save State|يرجعك لآخر حفظ حالة");
             add("Slot", "Save Slot: " + Slot, "خانة الحفظ: " + Slot, m.SlotNext != "", "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل");
@@ -476,6 +493,7 @@ namespace GameLauncher
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
+            if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يسكّر اللعبة ويسألك مين يلعب");
             add("Close", "Close Game", "إغلاق اللعبة", true, "Back to the game list|ترجع لقائمة الألعاب");
 
             // pause the game (RetroArch: only if it is running now, so an already paused game is not un-paused)
@@ -562,6 +580,7 @@ namespace GameLauncher
                     case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else Keys2.Tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
                     case "Mute": Keys2.Tap(m.Mute); done = true; break;
                     case "Restart": form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; break;
+                    case "Player": result = SwitchPlayer; done = true; break;
                     case "Close": result = CloseGame; done = true; break;
                 }
             }
@@ -744,6 +763,8 @@ namespace GameLauncher
                     string hint = !ok ? H(m, r[2], NotHere) : r[3] == "@cemu" ? "Cemu: changes from the next time you start the game|Cemu: يتغيّر من المرة الجاية اللي تشغّل فيها اللعبة" : "";
                     f.Rows.Add(new Row { En = r[0], Ar = r[1], On = ok, Hint = hint });
                 }
+                if (m.Deadline > 0) { var p = Minutes((int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes))).Split('|'); f.Rows[0].Hint = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
+                if (m.SwitchPlayer) f.Rows.Insert(f.Rows.Count - 1, new Row { En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يسكّر اللعبة ويسألك مين يلعب" });
             }
             else
             {

@@ -997,6 +997,8 @@ public class SetupWindow : Window
         var sv = a.SkipWhile(x => x != "--saves").Skip(1).FirstOrDefault(); if (sv != null && saveRadios.TryGetValue(sv, out var svr)) svr.IsChecked = true;
         if (pg == "saves") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); }
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
+        var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
+        if (pg == "players" && settings && (tpl != null || a.Contains("--playstats"))) Opened += (_, _) => DispatcherTimer.RunOnce(() => PlayersPage.Test(tpl), TimeSpan.FromMilliseconds(800));
         if (pg?.StartsWith("emu:") == true) { BuildPages(); var ep = pages.FirstOrDefault(x => titles.TryGetValue(x, out var tn) && tn == pg[4..]); if (ep != null) { at = pages.IndexOf(ep); ShowPage(); if (a.Contains("--down")) Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromMilliseconds(700)); } }   // --page emu:Lichii [--down]: an emulator's page by its name (--down: scrolled to its end)
         var root = a.SkipWhile(x => x != "--root").Skip(1).FirstOrDefault();
         if (root != null) { rootBox.Text = root; gamesBox.Text = Path.Combine(root, "Games"); }

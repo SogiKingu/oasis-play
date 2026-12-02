@@ -29,6 +29,13 @@ public class App : Application
                 var err = Pads.Init(); Ui.Log("who: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());
                 Pickers.PickWho(_ => { Pads.Shutdown(); d.Shutdown(); });
             }
+            else if (mode == "settings" && Players.Load() is var _ && Players.Pass != "" && !Args.Contains("--shot"))
+            {
+                // Settings' password (Settings > Players): asked first; Cancel closes
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var pw = Setup.PlayersPage.AskPass(() => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
+                pw.Show();
+            }
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupWindow();   // the setup window (same pages as Windows)
             else if (mode == "whatsnew")   // after an update (whatsnew --from 0.8 --to 0.9: to check the look)
             {
@@ -86,7 +93,7 @@ public static class Program
             // cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background, like Windows)
             try { var bg = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto" } }; System.Diagnostics.Process.Start(bg); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
             // who plays (Settings > Players, "every player has their own saves" on): their saves in every game until Oasis Play opens again
-            try { var (own, _, pl) = Players.Load(); if (own && pl.Count(p => p.where != "online") > 1) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); }
+            try { if (Players.AccountsOn()) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); }
             var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
             foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
             Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); return 0;

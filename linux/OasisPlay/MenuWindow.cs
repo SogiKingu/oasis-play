@@ -118,10 +118,13 @@ public class MenuWindow : Window
     const string NotHere = "Not available in this emulator|غير متوفر في هالمحاكي";
 
     /// the menu over a running game; act: things done while it stays open (Save, Slot)
-    public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "")
+    public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "", bool switchPlayer = false, DateTime? deadline = null)
     {
         bool has = GameSetting.For(emu, core).Count > 0;
         var rows = GameRows(slot, has, "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز");
+        // accounts (Settings > Players): "Switch Player" before "Close Game", and a child's time left on "Resume" (like Windows)
+        if (switchPlayer) rows.Insert(rows.Count - 1, new() { Id = "Player", En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يسكّر اللعبة ويسألك مين يلعب" });
+        if (deadline != null) { int m = (int)Math.Max(0, Math.Ceiling((deadline.Value - DateTime.Now).TotalMinutes)); rows[0].Hint = $"{Players.Minutes(m, true)} of play time left|باقي لك {Players.Minutes(m, false)} من وقت اللعب"; }
         var cr = rows.First(r => r.Id == "Cheats");
         if (cheats != null && cheats.items.Count > 0)
         {

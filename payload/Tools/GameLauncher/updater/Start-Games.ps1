@@ -97,30 +97,20 @@ $timer.Add_Tick({
 $w.Add_Loaded({ $timer.Start() })
 [void]$w.ShowDialog()
 
-# ---------- who plays (Settings > Players, with "every player has their own saves" on): their saves in every game until Oasis Play opens again ----------
+# ---------- who plays (Settings > Players, with "every player has their own saves" on or a child's account): their saves and play time
+# in every game until Oasis Play opens again or "Switch player" in the game menu ----------
 try {
   . (Join-Path $gl 'players.ps1')
-  $po = Get-Players $root; $local = @($po.players | Where-Object { $_.where -ne 'online' })
-  if ($po.own -and $local.Count -gt 1) {
+  $po = Get-Players $root
+  if (Test-AccountsOn $po) {
     $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
     if (-not (Test-Path $dll) -or ((Get-ChildItem $src -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -gt (Get-Item $dll).LastWriteTime)) {
       Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing }
     Add-Type -Path $dll
     [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
     [void][GameLauncher.Pads]::Init($gl)
-    $poll = [Func[int]] { [GameLauncher.Pads]::Poll() }
-    $en = [string[]]@($local | ForEach-Object { "$($_.name)$(if ($_.id -eq $po.current) { '   (now)' })" })
-    $ar = [string[]]@($local | ForEach-Object { "$($_.name)$(if ($_.id -eq $po.current) { '   (الحين)' })" })
-    while ($true) {
-      $k = [GameLauncher.InGameMenu]::Pick('Who are you?', 'مين أنت؟', $en, $ar, $poll)
-      if ($k -lt 0) { break }   # back: the last player stays
-      $pk = $local[$k]
-      if ($pk.code) {
-        $ok = [GameLauncher.InGameMenu]::EnterCode("$($pk.name)'s code", "رمز $($pk.name)", 4, [Func[string[], bool]] { param($x) (Get-CodeHash $pk.id $x) -eq $pk.code }, $poll)
-        if (-not $ok) { continue }   # back to the players
-      }
-      $po.current = $pk.id; Save-Players $root $po; break
-    }
+    # back: the last player stays; with a child on this PC someone has to be picked (or a child would play on the last grown-up's account)
+    do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild $po))
     [GameLauncher.Pads]::Shutdown()
   }
 } catch {}

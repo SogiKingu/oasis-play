@@ -46,6 +46,57 @@ public class GameSession
     {
         var err = Pads.Init(); Ui.Log($"launch {emu.Name} {emu.Core} {rom}, SDL: {err ?? "ok"}, pads: {Pads.List.Count}");
         Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());   // button pictures: the first pad's until the players are picked (like Windows)
+        CheckTime(Versions);
+    }
+
+    // ---------- play time (Settings > Players): a child plays only in their hours and for their time today; an admin can add 30 minutes (like Windows)
+    Player? active; DateTime? deadline; bool keepsSpot, grace, switchAfter; int warned;
+    void CheckTime(Action go)
+    {
+        try { active = OasisPlay.Players.Active(); } catch (Exception x) { active = null; Ui.Log("play time: " + x.Message); }
+        if (active == null || OasisPlay.Players.Kind(active) != "child") { go(); return; }
+        var a = OasisPlay.Players.Allowance(active, DateTime.Now);
+        if (a.ok) { deadline = a.until; if (deadline != null) Ui.Log($"play time: {active.name} until {deadline:HH:mm}"); go(); return; }
+        Ui.Log($"play time: {active.name} may not play now ({a.why})");
+        var lim = active.limit!; var kid = active;
+        var items = new List<(string file, string en, string ar)> { ("", "Back to the games", "رجوع للألعاب"), ("", "Admin: 30 more minutes", "المسؤول: 30 دقيقة زيادة") };
+        Pickers.PickVersion(items, i =>
+        {
+            if (i != 1) { Pads.Shutdown(); life.Shutdown(); return; }
+            var admins = OasisPlay.Players.Load().list.Where(p => OasisPlay.Players.Kind(p) == "admin" && p.code != "").ToList();
+            if (admins.Count == 0) { CheckTime(go); return; }
+            Pickers.EnterCode("Admin's code", "رمز المسؤول", x => admins.Any(p => OasisPlay.Players.CodeHash(p.id, x) == p.code), ok =>
+            {
+                if (ok) { OasisPlay.Players.Grant(kid.id, 30); Ui.Log("play time: the admin added 30 minutes"); }
+                CheckTime(go);
+            });
+        }, a.why == "hours" ? $"Play time is {lim.from} to {lim.to}" : "No play time left today", a.why == "hours" ? $"وقت اللعب من {lim.from} إلى {lim.to}" : "خلص وقت لعبك اليوم");
+    }
+    /// while the game runs: a notice 10 and 2 minutes before, then the game closes (its spot kept by RetroArch / DuckStation; the others first give 3 minutes to save)
+    void TimeTick()
+    {
+        double left = (deadline!.Value - DateTime.Now).TotalMinutes;
+        if (left <= 10 && left > 2 && warned < 1) { warned = 1; int m = (int)Math.Ceiling(left); Pickers.Notice($"{OasisPlay.Players.Minutes(m, true)} of play time left", $"باقي {OasisPlay.Players.Minutes(m, false)} من وقت اللعب", 6000); Ui.Log($"play time: {m} min left"); }
+        if (left <= 2 && left > 0 && warned < 2 && !grace)
+        {
+            warned = 2;
+            if (keepsSpot) Pickers.Notice("2 minutes of play time left: the game keeps your spot", "باقي دقيقتين من وقت اللعب، واللعبة بتحفظ مكانك", 8000);
+            else Pickers.Notice("2 minutes of play time left: save your game", "باقي دقيقتين من وقت اللعب: احفظ لعبتك", 8000);
+        }
+        if (left > 0) return;
+        if (!keepsSpot && !grace)
+        {
+            grace = true; deadline = DateTime.Now.AddMinutes(3);
+            Pickers.Notice("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تتسكّر بعد 3 دقايق", 12000); Ui.Log("play time over: 3 minutes to save");
+            return;
+        }
+        deadline = null; Ui.Log("play time over: closing the game");
+        Pickers.Notice("Play time is over", "خلص وقت اللعب", 6000);
+        DispatcherTimer.RunOnce(() => emu.Do("Close"), TimeSpan.FromSeconds(3));
+    }
+
+    void Versions()
+    {
         // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
         var versions = Pickers.Versions(rom);
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
@@ -107,6 +158,7 @@ public class GameSession
         // the player (Settings > Players): their own saves in each emulator when "every player has their own saves" is on (like Windows)
         OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
+        keepsSpot = emuName is "retroarch" or "duckstation";   // these keep the spot when the game is closed (play time over)
         Run();
         timer.Tick += (_, _) => Tick(); timer.Start();
     }
@@ -131,8 +183,13 @@ public class GameSession
             System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));
             // the changed saves to the backup folder or the cloud: in its own process, so the game list comes back at once
             try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "saves", "--upload", since.ToString("o") } }); } catch (Exception x) { Ui.Log("saves upload: " + x.Message); }
+            // play time: this player's time today and in this game (Settings > Players)
+            try { if (active != null) { var rel = Path.GetRelativePath(Paths.Root, rom); OasisPlay.Players.AddPlayTime(active.id, rel.StartsWith("..") ? rom : rel, playStart, DateTime.Now); } } catch (Exception x) { Ui.Log("play time: " + x.Message); }
+            // "Switch player" in the menu: who plays from now on, then back to the games
+            if (switchAfter) { Pads.Init(); Pickers.PickWho(_ => { Pads.Shutdown(); life.Shutdown(); }); return; }
             life.Shutdown(); return;
         }
+        if (deadline != null && menu == null) TimeTick();
         // test mode (OASIS_TEST=1): /tmp/oasis-cmd "menu down,south,..." opens the menu and presses those buttons; "press east" presses in the open menu
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1" && File.Exists("/tmp/oasis-cmd"))
         {
@@ -171,7 +228,7 @@ public class GameSession
         bool wasPaused = emu.Pause();
         Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
         later.Clear();
-        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint);
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline);
         menu.Closed += (_, _) =>
         {
             var m = menu!; var c = m.Chosen; menu = null;
@@ -207,6 +264,7 @@ public class GameSession
             case "Mute": emu.Do("Mute"); Resume(); break;
             case "Restart": Resume(); emu.Do("Restart"); break;
             case "Close": Resume(); emu.Do("Close"); break;
+            case "Player": switchAfter = true; Resume(); emu.Do("Close"); break;   // closed like "Close Game", then "Who are you?"
             case "Settings:apply" or "Cheats:apply":   // the game restarts with them, at the same spot (like Windows: save, then start again from that save)
                 relaunching = true; Resume(); Thread.Sleep(200);
                 if (!emu.Live) { emu.Do("Save"); Thread.Sleep(2500); }
