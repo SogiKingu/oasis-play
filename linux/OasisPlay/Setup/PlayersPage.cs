@@ -1,8 +1,10 @@
 // Settings > Players, the same as Windows (installer/Players.ps1): who plays on this PC (each with their own saves when it is on) and the people on
-// another PC to play with online. Kept at once in Tools/players.json (Players.cs). The code is set here with the mouse (the controller's buttons:
-// ✕ ○ ▢ △ and the arrows); "Who are you?" when Oasis Play opens asks it on the controller.
+// another PC to play with online. Kept at once in Tools/players.json (Players.cs). The code is 4 numbers from 1 to 8, each a controller button
+// (1 ✕ 2 ○ 3 ▢ 4 △ 5 ↑ 6 ↓ 7 ← 8 →): typed here, pressed in "Who are you?" and the game menu. An admin's code also opens Settings (App.cs);
+// with a child's account every grown-up needs a code. "Move saves" copies or moves a player's saves and save states to another player (SaveTransfer.cs).
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -27,7 +29,7 @@ public static class PlayersPage
         var own = new CheckBox { Content = Tr("كل لاعب له سيفاته", "Every player has their own saves"), FontSize = 16, IsChecked = own0 }; ob.Children.Add(own);
         SetupWindow.Text(ob, Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), 13, SetupWindow.Gray, false, "26,4,0,2");
         SetupWindow.Text(ob, Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 12, SetupWindow.Gray, false, "26,0,0,2");
-        own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); };
+        own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); Refresh(); };
         p.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10), Margin = new Thickness(0, 0, 0, 14), Child = ob });
         list = new StackPanel(); p.Children.Add(list);
         var add = SetupWindow.Btn(Tr("+  أضف لاعب", "+  Add a player")); add.Margin = new Thickness(0, 8, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(add);
@@ -35,16 +37,18 @@ public static class PlayersPage
         // play time of every player (today, this week, their games)
         var stats = SetupWindow.Btn(Tr("ساعات اللعب", "Play time")); stats.Margin = new Thickness(0, 8, 0, 0); stats.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(stats);
         stats.Click += async (_, _) => await Stats();
-        // Settings' password (this window), and the weekend days for children's time
+        // move saves between players (with their own saves on)
+        move = SetupWindow.Btn(Tr("انقل السيفات", "Move saves")); move.Margin = new Thickness(0, 8, 0, 0); move.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(move);
+        move.Click += async (_, _) => await MoveSaves();
+        // Settings' lock (an admin's code), and the weekend days for children's time
         var sp2 = new StackPanel();
-        SetupWindow.Text(sp2, Tr("كلمة سر الإعدادات", "Settings' password"), 16, SetupWindow.White, true, "0,0,0,2");
-        SetupWindow.Text(sp2, Tr("تنسأل كل ما تنفتح هالنافذة (الإعدادات). اختيارية، بس لو فيه حساب طفل ننصح فيها، عشان ما يغيّر وقته بنفسه.", "Asked every time this window (Settings) opens. Optional, but with a child's account we recommend it, so they can't change their own time."), 13, SetupWindow.Gray, false, "0,0,0,8");
+        SetupWindow.Text(sp2, Tr("قفل الإعدادات", "Settings' lock"), 16, SetupWindow.White, true, "0,0,0,2");
+        SetupWindow.Text(sp2, Tr("الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.", "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time."), 13, SetupWindow.Gray, false, "0,0,0,8");
         var passRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp2.Children.Add(passRow);
         passTxt = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 }; passRow.Children.Add(passTxt);
         passSet = SetupWindow.Btn("", pad: "12,4"); passRow.Children.Add(passSet);
-        passClr = SetupWindow.Btn(Tr("شيل كلمة السر", "Remove the password"), pad: "12,4"); passRow.Children.Add(passClr);
-        passSet.Click += async (_, _) => { var v = await PassDialog(); if (v != null) { var (o, c, l) = Players.Load(); Players.Pass = v; Players.Save(o, c, l); Refresh(); } };
-        passClr.Click += (_, _) => { var (o, c, l) = Players.Load(); Players.Pass = ""; Players.Save(o, c, l); Refresh(); };
+        // the first player (always an admin): make or change their code here
+        passSet.Click += async (_, _) => { var h = await Code(owner, "main"); if (h != null) { var (o, c, l) = Players.Load(); l.First(x => x.id == "main").code = h; Players.Save(o, c, l); Refresh(); } };
         var weekRow = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; sp2.Children.Add(weekRow);
         var wt = new TextBlock { Text = Tr("الويكند (لوقت الأطفال)", "The weekend (for children's time)"), Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) }; weekRow.Children.Add(wt);
         var wk = new ComboBox { MinWidth = 190, ItemsSource = new[] { Tr("الجمعة والسبت", "Friday and Saturday"), Tr("السبت والأحد", "Saturday and Sunday") }, SelectedIndex = Players.Weekend == "satsun" ? 1 : 0, HorizontalAlignment = HorizontalAlignment.Left }; weekRow.Children.Add(wk);
@@ -53,9 +57,10 @@ public static class PlayersPage
         Refresh();
         return p;
     }
-    static TextBlock? passTxt; static Button? passSet, passClr;
+    static TextBlock? passTxt; static Button? passSet, move;
     /// to check the look (SetupWindow test hooks): a player's window (null id: the play time)
-    public static void Test(string? id) { _ = id == null ? Stats() : Edit(id == "new" ? null : id); }
+    public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
+    static bool autoRun;   // (test: --player movesaves-run ticks every game and copies them)
 
     static Control Badge(Player pl, double size = 40)
     {
@@ -68,15 +73,20 @@ public static class PlayersPage
     static void Refresh()
     {
         list.Children.Clear(); var (own, cur, players) = Players.Load();
-        // Settings' password: set or not, and a warning when a child could open Settings
+        // Settings' lock: which admins have a code, and a warning when a child could open Settings
         if (passTxt != null)
         {
             bool kid = Players.HasChild(players);
-            passTxt.Text = Players.Pass != "" ? Tr("فيه كلمة سر ●●●●", "Has a password ●●●●") : kid ? Tr("ما فيه كلمة سر: الطفل يقدر يفتح الإعدادات ويغيّر وقته", "No password: a child could open Settings and change their time") : Tr("ما فيه كلمة سر", "No password");
-            passTxt.Foreground = Players.Pass == "" && kid ? SetupWindow.Amber : SetupWindow.White;
-            passSet!.Content = Players.Pass != "" ? Tr("غيّر كلمة السر", "Change the password") : Tr("حط كلمة سر", "Set a password");
-            passClr!.IsVisible = Players.Pass != "";
+            var withCode = players.Where(x => x.where != "online" && Players.Kind(x) == "admin" && x.code != "").Select(x => x.name).ToList();
+            var main = players.First(x => x.id == "main");
+            passTxt.Text = withCode.Count > 0 ? Tr("مقفلة برمز: " + string.Join("، ", withCode), "Locked with the code of: " + string.Join(", ", withCode))
+                : kid ? Tr("ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.", "No admin's code: a child could open Settings and change their time. Make the admin a code.")
+                : Tr("مو مقفلة: ما فيه مسؤول له رمز.", "Not locked: no admin has a code.");
+            passTxt.Foreground = withCode.Count == 0 && kid ? SetupWindow.Amber : SetupWindow.White;
+            passSet!.Content = main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
         }
+        // moving saves: only when every player has their own saves and there are two players here
+        if (move != null) move.IsVisible = own && players.Count(x => x.where != "online") > 1;
         var now = DateTime.Now; var times = Players.PlayTime();
         foreach (var pl in players)
         {
@@ -171,7 +181,7 @@ public static class PlayersPage
             var lb = limBox; rk["child"].IsCheckedChanged += (_, _) => lb.IsVisible = rk["child"].IsChecked == true;
             var r1 = rOn; var kb = kindBox; rOn.IsCheckedChanged += (_, _) => { hostRow.IsVisible = r1.IsChecked == true; kb.IsVisible = r1.IsChecked != true; };
         }
-        SetupWindow.Text(sp, Tr("الرمز (اختياري)", "Code (optional)"), 13, SetupWindow.Gray, false, "0,4,0,4");
+        SetupWindow.Text(sp, Tr("الرمز: 4 أرقام من 1 إلى 8، وكل رقم زر على الذراع (1 ✕  2 ○  3 ▢  4 △  5 ↑  6 ↓  7 ←  8 →). لازم لو فيه حساب طفل، وإلا اختياري.", "Code: 4 numbers from 1 to 8, each a button on the controller (1 ✕  2 ○  3 ▢  4 △  5 ↑  6 ↓  7 ←  8 →). Needed when there is a child's account, otherwise optional."), 13, SetupWindow.Gray, false, "0,4,0,4");
         var codeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 14) }; sp.Children.Add(codeRow);
         var codeTxt = new TextBlock { FontSize = 14, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }; codeRow.Children.Add(codeTxt);
         var setCode = SetupWindow.Btn("", pad: "12,4"); codeRow.Children.Add(setCode);
@@ -213,29 +223,6 @@ public static class PlayersPage
         await d.ShowDialog(owner);
     }
 
-    // a new password for Settings, twice: the value to keep (Players.NewPass), or null
-    static async Task<string?> PassDialog()
-    {
-        var d = Dialog(Tr("كلمة سر الإعدادات", "Settings' password"), 440);
-        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp; string? result = null;
-        SetupWindow.Text(sp, Tr("كلمة السر", "Password"), 13, SetupWindow.Gray);
-        var a = new TextBox { PasswordChar = '●', FontSize = 16, Margin = new Thickness(0, 0, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(a);
-        SetupWindow.Text(sp, Tr("مرة ثانية للتأكيد", "Once more to make sure"), 13, SetupWindow.Gray);
-        var b = new TextBox { PasswordChar = '●', FontSize = 16, Margin = new Thickness(0, 0, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(b);
-        var err = new TextBlock { Foreground = SetupWindow.Amber, FontSize = 13, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap }; sp.Children.Add(err);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
-        var ok = SetupWindow.Btn(Tr("حفظ", "Save"), main: true); ok.Width = 110; row.Children.Add(ok);
-        var cn = SetupWindow.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
-        ok.Click += (_, _) =>
-        {
-            if ((a.Text ?? "").Length < 4) { err.Text = Tr("كلمة السر لازم تكون 4 حروف أو أرقام على الأقل.", "The password needs at least 4 letters or numbers."); return; }
-            if (a.Text != b.Text) { err.Text = Tr("الكلمتين مو نفس بعض.", "The two don't match."); return; }
-            result = Players.NewPass(a.Text!); d.Close();
-        };
-        d.Opened += (_, _) => a.Focus();
-        await d.ShowDialog(owner); return result;
-    }
-
     // play time per player: today, the last 7 days, and their games with the most time
     static async Task Stats()
     {
@@ -263,50 +250,161 @@ public static class PlayersPage
         await d.ShowDialog(owner);
     }
 
-    /// Settings' password before the Settings window opens (App.cs): ok() when it is right, cancel() for Cancel
-    public static Window AskPass(Action ok, Action cancel)
+    // ---------- the code pad: 4 numbers from 1 to 8 (typed or clicked), each a controller button (like Windows installer/CodePad.ps1);
+    // the code is kept as Players.CodeHash of the button names, as before (codes made with the buttons stay the same)
+    static readonly string[] CodeButtons = { "cross", "circle", "square", "triangle", "up", "down", "left", "right" };
+    static readonly string[] CodeGlyphs = { "✕", "○", "▢", "△", "↑", "↓", "←", "→" };
+    /// fills w with the pad. check: null = make a code (twice the same), else says whether the presses are right. done(presses or null)
+    static void CodePad(Window w, string title, string why, Func<string[], bool>? check, Action<string[]?> done)
     {
-        var w = new Window { Title = Tr("إعدادات Oasis Play", "Oasis Play Settings"), Width = 420, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
+        var sp = new StackPanel { Margin = new Thickness(22, 18) }; w.Content = sp; bool closed = false;
+        SetupWindow.Text(sp, title, 18, SetupWindow.White, true, "0,0,0,4");
+        if (why != "") SetupWindow.Text(sp, why, 13, SetupWindow.Gray, false, "0,0,0,4");
+        var first = Tr("اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر.", "Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button.");
+        var hint = SetupWindow.Text(sp, first, 13, SetupWindow.Gray, false, "0,0,0,8");
+        var dotsT = new TextBlock { FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.White, Margin = new Thickness(0, 4, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(dotsT);
+        var grid = new UniformGrid { Columns = 4, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center }; sp.Children.Add(grid);
+        var msg = new TextBlock { FontSize = 13, Foreground = SetupWindow.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6) }; sp.Children.Add(msg);
+        var got = new List<string>(); string[]? firstCode = null;
+        void Draw() => dotsT.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○"));
+        void Finish(string[]? r) { if (closed) return; closed = true; done(r); w.Close(); }
+        void Press(int n)
+        {
+            if (n < 1 || n > 8) return;
+            msg.Text = ""; got.Add(CodeButtons[n - 1]); Draw(); if (got.Count < 4) return;
+            var p = got.ToArray(); got.Clear();
+            if (check != null) { if (check(p)) Finish(p); else { msg.Text = Tr("الرمز غلط. جرّب مرة ثانية.", "Wrong code. Try again."); Draw(); } return; }
+            if (firstCode == null) { firstCode = p; hint.Text = Tr("مرة ثانية للتأكيد.", "Once more to make sure.") + LRM; Draw(); return; }
+            if (p.SequenceEqual(firstCode)) { Finish(p); return; }
+            firstCode = null; hint.Text = first + LRM; msg.Text = Tr("ما تطابقت. نبدأ من جديد.", "They didn't match. Starting again."); Draw();
+        }
+        for (int i = 1; i <= 8; i++)
+        {
+            var n = i;
+            var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            c.Children.Add(new TextBlock { Text = n.ToString(), FontSize = 22, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center });
+            c.Children.Add(new TextBlock { Text = CodeGlyphs[n - 1], FontSize = 15, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            var b = new Button { Content = c, Width = 78, Height = 64, Margin = new Thickness(4), Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            b.Click += (_, _) => Press(n); grid.Children.Add(b);
+        }
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) }; sp.Children.Add(row);
+        var bk = new Button { Content = Tr("امسح رقم", "Delete one"), Width = 120, Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center }; row.Children.Add(bk);
+        bk.Click += (_, _) => { if (got.Count > 0) { got.RemoveAt(got.Count - 1); Draw(); } };
+        var cn = new Button { Content = Tr("إلغاء", "Cancel"), Width = 120, HorizontalContentAlignment = HorizontalAlignment.Center }; row.Children.Add(cn); cn.Click += (_, _) => Finish(null);
+        w.KeyDown += (_, e) =>
+        {
+            var k = e.Key.ToString();
+            var m = System.Text.RegularExpressions.Regex.Match(k, @"^(D|NumPad)([1-8])$");
+            if (m.Success) { Press(int.Parse(m.Groups[2].Value)); e.Handled = true; }
+            else if (e.Key == Avalonia.Input.Key.Back) { if (got.Count > 0) { got.RemoveAt(got.Count - 1); Draw(); } e.Handled = true; }
+        };
+        w.Closed += (_, _) => { if (!closed) { closed = true; done(null); } };
+        Draw();
+    }
+
+    // the code, twice: its SHA-256 (Players.CodeHash), or null
+    static async Task<string?> Code(Window parent, string id)
+    {
+        var d = Dialog(Tr("الرمز", "The code"), 460); string? result = null;
+        CodePad(d, Tr("الرمز", "The code"), "", null, p => { if (p != null) result = Players.CodeHash(id, p); });
+        await d.ShowDialog(parent);
+        return result;
+    }
+
+    /// any admin's code before the Settings window opens (App.cs): ok() when it is right, cancel() for Cancel
+    public static Window AskCode(List<Player> admins, Action ok, Action cancel)
+    {
+        var w = new Window { Title = Tr("إعدادات Oasis Play", "Oasis Play Settings"), Width = 460, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
-        var sp = new StackPanel { Margin = new Thickness(22, 18) }; w.Content = sp; bool done = false;
-        sp.Children.Add(new TextBlock { Text = Tr("كلمة سر الإعدادات", "Settings' password"), FontSize = 18, FontWeight = FontWeight.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 10) });
-        var pb = new TextBox { PasswordChar = '●', FontSize = 16, FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(pb);
-        var pe = new TextBlock { Foreground = Ui.B("#FFB03C"), Margin = new Thickness(0, 8) }; sp.Children.Add(pe);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
-        var bOk = new Button { Content = Tr("دخول", "Open"), Width = 100, IsDefault = true }; row.Children.Add(bOk);
-        var bCn = new Button { Content = Tr("إلغاء", "Cancel"), Width = 100, IsCancel = true }; row.Children.Add(bCn);
-        bOk.Click += (_, _) => { Players.Load(); if (Players.PassOk(Players.Pass, pb.Text ?? "")) { done = true; ok(); w.Close(); } else { pe.Text = Tr("كلمة السر غلط.", "Wrong password."); pb.Text = ""; pb.Focus(); } };
-        bCn.Click += (_, _) => w.Close();
-        w.Closed += (_, _) => { if (!done) cancel(); };
-        w.Opened += (_, _) => pb.Focus();
+        CodePad(w, Tr("رمز المسؤول", "Admin's code"), Tr("الإعدادات تنفتح برمز مسؤول.", "Settings open with an admin's code."), p => admins.Any(a => Players.CodeHash(a.id, p) == a.code), p => { if (p != null) ok(); else cancel(); });
         return w;
     }
 
-    // the code: 4 presses of ✕ ○ ▢ △ ↑ ↓ ← → (the controller's buttons), twice; its SHA-256 (Players.CodeHash), or null
-    static async Task<string?> Code(Window parent, string id)
+    // ---------- move saves between players: from, to, copy or move, saves and/or save states, and the games (SaveTransfer.cs)
+    static async Task MoveSaves()
     {
-        var d = Dialog(Tr("الرمز", "The code"), 460);
-        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
-        var hint = SetupWindow.Text(sp, Tr("اضغط 4 أزرار، مثل ما بتضغطها على اليد.", "Press 4 buttons, as you will on the controller."), 15);
-        var dotsT = new TextBlock { FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.White, Margin = new Thickness(0, 6, 0, 12) }; sp.Children.Add(dotsT);
-        var grid = new WrapPanel { FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center }; sp.Children.Add(grid);
-        var msg = new TextBlock { FontSize = 13, Foreground = SetupWindow.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10) };
-        var got = new List<string>(); string[]? first = null; string? result = null;
-        void Draw() => dotsT.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○"));
-        foreach (var (k, label) in new[] { ("triangle", "△"), ("circle", "○"), ("cross", "✕"), ("square", "□"), ("up", "↑"), ("down", "↓"), ("left", "←"), ("right", "→") })
+        var (_, _, pl0) = Players.Load(); var here = pl0.Where(x => x.where != "online").ToList();
+        var d = Dialog(Tr("انقل السيفات", "Move saves"), 640);
+        var sp = new StackPanel { Margin = new Thickness(22, 18), Width = 600 }; d.Content = sp; d.SizeToContent = SizeToContent.WidthAndHeight;   // (the window takes its content's width)
+        SetupWindow.Text(sp, Tr("تنقل سيفات لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.", "Move a player's saves and save states to another player, game by game."), 13, SetupWindow.Gray);
+        ComboBox Pick(string label)
         {
-            var b = SetupWindow.Btn(label, pad: "0"); b.FontSize = 20; b.Width = 52; b.Height = 46; b.Margin = new Thickness(4); grid.Children.Add(b);
-            b.Click += (_, _) =>
-            {
-                got.Add(k); Draw(); if (got.Count < 4) return;
-                if (first == null) { first = got.ToArray(); got.Clear(); Draw(); hint.Text = Tr("مرة ثانية للتأكيد.", "Once more to make sure.") + LRM; msg.Text = ""; return; }
-                if (got.SequenceEqual(first)) { result = Players.CodeHash(id, got); d.Close(); return; }
-                first = null; got.Clear(); Draw(); hint.Text = Tr("اضغط 4 أزرار، مثل ما بتضغطها على اليد.", "Press 4 buttons, as you will on the controller.") + LRM; msg.Text = Tr("ما تطابقت. نبدأ من جديد.", "They didn't match. Starting again.");
-            };
+            var r = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 6) }; sp.Children.Add(r);
+            r.Children.Add(new TextBlock { Text = label, Width = 60, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center });
+            var c = new ComboBox { MinWidth = 180, ItemsSource = here.Select(x => x.name).ToArray() }; r.Children.Add(c); return c;
         }
-        sp.Children.Add(msg);
-        var cn = SetupWindow.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; cn.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(cn); cn.Click += (_, _) => d.Close();
-        Draw(); await d.ShowDialog(parent);
-        return result;
+        var cFrom = Pick(Tr("من", "From")); var cTo = Pick(Tr("إلى", "To"));
+        var modeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, Margin = new Thickness(0, 0, 0, 6) }; sp.Children.Add(modeRow);
+        var rCopy = new RadioButton { GroupName = "svmode", IsChecked = true }; modeRow.Children.Add(rCopy);
+        var rMove = new RadioButton { GroupName = "svmode" }; modeRow.Children.Add(rMove);
+        var kindRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(kindRow);
+        var kSaves = new CheckBox { Content = Tr("السيفات", "Saves"), IsChecked = true }; kindRow.Children.Add(kSaves);
+        var kStates = new CheckBox { Content = Tr("حفظ الحالة", "Save states"), IsChecked = true }; kindRow.Children.Add(kStates);
+        var all = new CheckBox { Content = Tr("كل الألعاب", "Every game"), Foreground = SetupWindow.Gray, Margin = new Thickness(0, 4) }; sp.Children.Add(all);
+        var listP = new StackPanel(); sp.Children.Add(new ScrollViewer { MaxHeight = 330, Content = listP, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+        var note = SetupWindow.Text(sp, "", 12, SetupWindow.Gray, false, "0,8,0,8");
+        var err = SetupWindow.Text(sp, "", 13, SetupWindow.Amber, false, "0,0,0,8");
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
+        var go = SetupWindow.Btn("", main: true); go.MinWidth = 200; row.Children.Add(go);
+        var cn = SetupWindow.Btn(Tr("إغلاق", "Close")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        var boxes = new List<(CheckBox cb, SaveTransfer.Item it)>();
+        // names in Arabic lines: a right-to-left mark after each, or an English name pulls the words around it out of order
+        const string RLM = "‏";
+        (string f, string t) Names() => (RLM + (cFrom.SelectedItem as string ?? "") + RLM, RLM + (cTo.SelectedItem as string ?? "") + RLM);
+        void Label()
+        {
+            var (f, t) = Names();
+            rCopy.Content = Tr($"نسخ: تبقى عند {f} بعد", $"Copy: {f} keeps them too"); rMove.Content = Tr($"نقل: تروح من {f}", $"Move: they leave {f}");
+            int n = boxes.Count(b => b.cb.IsChecked == true);
+            go.Content = rMove.IsChecked == true ? Tr($"انقل {n} إلى {t}", $"Move {n} to {t}") : Tr($"انسخ {n} إلى {t}", $"Copy {n} to {t}");
+            go.IsEnabled = n > 0 && (kSaves.IsChecked == true || kStates.IsChecked == true);
+        }
+        void Fill()
+        {
+            listP.Children.Clear(); boxes.Clear(); err.Text = "";
+            if (cFrom.SelectedIndex < 0 || cTo.SelectedIndex < 0) return;
+            var fid = here[cFrom.SelectedIndex].id; var tid = here[cTo.SelectedIndex].id; var (f, t) = Names();
+            if (fid == tid) { note.Text = Tr("اختار لاعبين مختلفين.", "Pick two different players."); Label(); return; }
+            List<SaveTransfer.Item> items; try { items = SaveTransfer.Items(fid, tid); } catch (Exception x) { items = new(); err.Text = x.Message; }
+            if (items.Count == 0) SetupWindow.Text(listP, Tr($"ما لقيت سيفات عند {f}.", $"No saves found for {f}."), 14, SetupWindow.Gray);
+            foreach (var it in items)
+            {
+                var tx = new StackPanel();
+                tx.Children.Add(new TextBlock { Text = it.name, FontSize = 14, Foreground = SetupWindow.White, FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(it.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+                var what = new List<string>(); if (it.saves > 0) what.Add(Tr("سيف", "save")); if (it.states > 0) what.Add(Tr($"{it.states} حفظ حالة", $"{it.states} save state(s)"));
+                var sub = string.Join(" + ", what); if (it.sys == "ps2-card") sub += Tr("، وفيها سيفات كل ألعاب PS2 مع بعض", ", it holds every PS2 game's saves together");
+                // what it has, then the system (English) in a box of its own
+                var sr = new StackPanel { Orientation = Orientation.Horizontal }; tx.Children.Add(sr);
+                sr.Children.Add(new TextBlock { Text = sub, FontSize = 12, Foreground = SetupWindow.Gray });
+                sr.Children.Add(new TextBlock { Text = "  ·  ", FontSize = 12, Foreground = SetupWindow.Gray });
+                sr.Children.Add(new TextBlock { Text = it.system, FontSize = 12, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight });
+                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} سيف لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 12, Foreground = SetupWindow.Amber });
+                var cb = new CheckBox { Content = tx, Margin = new Thickness(0, 3) }; cb.IsCheckedChanged += (_, _) => Label(); listP.Children.Add(cb); boxes.Add((cb, it));
+            }
+            note.Text = Tr($"أي سيف بيتبدّل عند {t} ينحفظ نسخة احتياطية أول في مجلد Backups/Saves. والنقل يودّي سيفات {f} لسلة المحذوفات.", $"Anything of {t}'s that gets replaced is backed up first in Backups/Saves. Moving sends {f}'s files to the trash.");
+            all.IsChecked = false; Label();
+        }
+        all.IsCheckedChanged += (_, _) => { foreach (var b in boxes) b.cb.IsChecked = all.IsChecked; Label(); };
+        cFrom.SelectionChanged += (_, _) => Fill(); cTo.SelectionChanged += (_, _) => Fill();
+        rCopy.IsCheckedChanged += (_, _) => Label(); kSaves.IsCheckedChanged += (_, _) => Label(); kStates.IsCheckedChanged += (_, _) => Label();
+        go.Click += async (_, _) =>
+        {
+            var (f, t) = Names();
+            if (SaveTransfer.EmulatorRunning()) { err.Text = Tr("فيه لعبة شغّالة. سكّرها أول.", "A game is running. Close it first."); return; }
+            var sel = boxes.Where(b => b.cb.IsChecked == true).Select(b => b.it).ToList();
+            if (rMove.IsChecked == true && owner is SetupWindow sw && !await sw.Msg(Tr($"تنقل {sel.Count} من {f} إلى {t}؟ ملفات {f} تروح لسلة المحذوفات.", $"Move {sel.Count} from {f} to {t}? {f}'s files go to the trash."), Tr("انقل السيفات", "Move saves"), yesNo: true)) return;
+            try
+            {
+                var (done, backup) = SaveTransfer.Run(here[cFrom.SelectedIndex].id, here[cTo.SelectedIndex].id, sel, rMove.IsChecked == true, kSaves.IsChecked == true, kStates.IsChecked == true);
+                var m = (rMove.IsChecked == true ? Tr($"انتقلت {done} إلى {t}.", $"Moved {done} to {t}.") : Tr($"انتسخت {done} إلى {t}.", $"Copied {done} to {t}.")) + (backup != null ? Tr($"\n\nسيفات {t} القديمة محفوظة في:\n{backup}", $"\n\n{t}'s old saves are kept in:\n{backup}") : "");
+                if (owner is SetupWindow sw2) await sw2.Msg(m, Tr("انقل السيفات", "Move saves"));
+            }
+            catch (Exception x) { err.Text = x.Message; return; }
+            Fill();
+        };
+        cFrom.SelectedIndex = 0; cTo.SelectedIndex = here.Count > 1 ? 1 : 0;
+        Fill();
+        if (autoRun) Avalonia.Threading.DispatcherTimer.RunOnce(() => { all.IsChecked = true; go.Command?.Execute(null); go.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); }, TimeSpan.FromSeconds(2));
+        await d.ShowDialog(owner);
     }
 }

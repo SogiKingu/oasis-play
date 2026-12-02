@@ -30,11 +30,11 @@ public class App : Application
                 var err = Pads.Init(); Ui.Log("who: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());
                 Pickers.PickWho(_ => { Pads.Shutdown(); d.Shutdown(); });
             }
-            else if (mode == "settings" && Players.Load() is var _ && Players.Pass != "" && !Args.Contains("--shot"))
+            else if (mode == "settings" && !Args.Contains("--shot") && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
             {
-                // Settings' password (Settings > Players): asked first; Cancel closes
+                // Settings open with an admin's code (Settings > Players; with a child's account every grown-up has one): asked first; Cancel closes
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                var pw = Setup.PlayersPage.AskPass(() => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
+                var pw = Setup.PlayersPage.AskCode(admins, () => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
                 pw.Show();
             }
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupWindow();   // the setup window (same pages as Windows)

@@ -685,15 +685,17 @@ namespace GameLauncher
         {
             var names = new Dictionary<int, string> { { 0, "cross" }, { 1, "circle" }, { 2, "square" }, { 3, "triangle" }, { 11, "up" }, { 12, "down" }, { 13, "left" }, { 14, "right" } };
             var dots = new Row(); var info = new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false };
-            var form = new MenuForm { TakeFocus = true, Page = 2, TitleEn = titleEn, TitleAr = titleAr, FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع" };
-            form.Rows.Add(dots); form.Rows.Add(info);
+            // the same code is typed as numbers in Settings: each button's number (1 ✕ 2 ○ 3 □ 4 △ 5 ↑ 6 ↓ 7 ← 8 →)
+            var keys = new Row { En = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", Ar = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", On = false };
+            var form = new MenuForm { TakeFocus = true, Page = 3, TitleEn = titleEn, TitleAr = titleAr, FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع" };
+            form.Rows.Add(dots); form.Rows.Add(info); form.Rows.Add(keys);
             var got = new List<string>();
             Action draw = () => { var sb = new StringBuilder(); for (int i = 0; i < length; i++) sb.Append(i < got.Count ? "● " : "○ "); dots.En = dots.Ar = sb.ToString().Trim(); form.Refresh(); };
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
             int full = (int)(scr.Bounds.Height * 0.88); int w = (int)(full * 0.80);
             int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
-            int h = (int)(row * (2 + 5.2f) / 0.93f);
+            int h = (int)(row * (3 + 5.2f) / 0.93f);
             form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             form.Show(); form.Activate(); draw();
             Thread.Sleep(200); while (poll() >= 0) { }

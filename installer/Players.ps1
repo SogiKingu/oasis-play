@@ -1,9 +1,12 @@
 ﻿<#
   Settings > Players: who plays on this PC (each with their own saves when it is on) and the people on another PC to play with online.
-  Changes are kept at once in Tools\players.json (Tools\GameLauncher\players.ps1 reads and writes it). The code is set here with the mouse
-  (the same buttons as on the controller: ✕ ○ □ △ and the arrows); "Who are you?" at Oasis Play's start asks it on the controller.
+  Changes are kept at once in Tools\players.json (Tools\GameLauncher\players.ps1 reads and writes it). The code is 4 numbers from 1 to 8
+  (CodePad.ps1), each one a controller button (1 ✕ 2 ○ 3 □ 4 △ 5 ↑ 6 ↓ 7 ← 8 →): typed here, pressed in "Who are you?" and the game menu.
+  An admin's code also opens Settings (Install.ps1); with a child's account every grown-up needs a code.
+  "Move saves" copies or moves a player's saves and save states to another player, game by game (save-transfer.ps1).
 #>
 . (Join-Path $global:OasisPayload 'Tools\GameLauncher\players.ps1')
+. (Join-Path $PSScriptRoot 'CodePad.ps1')
 $global:OasisPlColors = @('#378ADD', '#D4537E', '#639922', '#EF9F27', '#7F77DD', '#1D9E75')
 function global:PL-Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($hex)) }
 function global:PL-Text($panel, $s, $size = 15, $brush = $global:OasisWhite, $bold = $false, $margin = '0,0,0,6') {
@@ -34,53 +37,36 @@ function global:New-PlayersPage {
   $own = New-Object Windows.Controls.CheckBox; $own.Content = (L 'كل لاعب له سيفاته' 'Every player has their own saves'); $own.FontSize = 16; $own.Foreground = $global:OasisWhite; $own.IsChecked = $o.own; [void]$ob.Children.Add($own)
   PL-Text $ob (L 'أول ما تفتح Oasis Play يسألك "مين أنت؟" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته، ويكمّل من وين وقف هو. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.' 'When Oasis Play opens it asks "Who are you?" (with the controller), and every player plays on their own saves and save states, and continues from their own spot. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before.') 13 $global:OasisGray $false '26,4,0,2' | Out-Null
   PL-Text $ob (L 'في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست، وحفظ الحالة في Dolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.' 'On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card, Dolphin save states, and PPSSPP, melonDS and Flycast when picked for a game stay shared.') 12 $global:OasisGray $false '26,0,0,2' | Out-Null
-  $own.Add_Click({ $o = Get-Players $global:OasisPayload; $o.own = [bool]$this.IsChecked; Save-Players $global:OasisPayload $o })
+  $own.Add_Click({ $o = Get-Players $global:OasisPayload; $o.own = [bool]$this.IsChecked; Save-Players $global:OasisPayload $o; PL-Refresh })
   $list = New-Object Windows.Controls.StackPanel; [void]$p.Children.Add($list)
   $add = New-Object Windows.Controls.Button; $add.Content = (L '+  أضف لاعب' '+  Add a player'); $add.Padding = '14,6,14,6'; $add.Margin = '0,8,0,0'; $add.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($add)
   $add.Add_Click({ Show-PlayerDialog $null })
   # play time of every player (today, this week, their games)
   $stats = New-Object Windows.Controls.Button; $stats.Content = (L 'ساعات اللعب' 'Play time'); $stats.Padding = '14,6,14,6'; $stats.Margin = '0,8,0,0'; $stats.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($stats)
   $stats.Add_Click({ Show-PlayStats })
-  # Settings' password (this window), and the weekend days for children's time
+  # move saves between players (with their own saves on)
+  $move = New-Object Windows.Controls.Button; $move.Content = (L 'انقل السيفات' 'Move saves'); $move.Padding = '14,6,14,6'; $move.Margin = '0,8,0,0'; $move.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($move)
+  $move.Add_Click({ Show-SaveTransfer })
+  # Settings' lock (an admin's code), and the weekend days for children's time
   $sb = New-Object Windows.Controls.Border; $sb.CornerRadius = 10; $sb.Background = $global:OasisBox; $sb.Padding = '14,10,14,10'; $sb.Margin = '0,18,0,0'; [void]$p.Children.Add($sb)
   $sp2 = New-Object Windows.Controls.StackPanel; $sb.Child = $sp2
-  PL-Text $sp2 (L 'كلمة سر الإعدادات' "Settings' password") 16 $global:OasisWhite $true '0,0,0,2' | Out-Null
-  PL-Text $sp2 (L 'تنسأل كل ما تنفتح هالنافذة (الإعدادات). اختيارية، بس لو فيه حساب طفل ننصح فيها، عشان ما يغيّر وقته بنفسه.' "Asked every time this window (Settings) opens. Optional, but with a child's account we recommend it, so they can't change their own time.") 13 $global:OasisGray $false '0,0,0,8' | Out-Null
+  PL-Text $sp2 (L 'قفل الإعدادات' "Settings' lock") 16 $global:OasisWhite $true '0,0,0,2' | Out-Null
+  PL-Text $sp2 (L 'الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.' "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time.") 13 $global:OasisGray $false '0,0,0,8' | Out-Null
   $passRow = New-Object Windows.Controls.StackPanel; $passRow.Orientation = 'Horizontal'; [void]$sp2.Children.Add($passRow)
-  $passTxt = New-Object Windows.Controls.TextBlock; $passTxt.FontSize = 14; $passTxt.VerticalAlignment = 'Center'; $passTxt.Margin = '0,0,12,0'; [void]$passRow.Children.Add($passTxt)
-  $passSet = New-Object Windows.Controls.Button; $passSet.Padding = '12,4,12,4'; [void]$passRow.Children.Add($passSet)
-  $passClr = New-Object Windows.Controls.Button; $passClr.Content = (L 'شيل كلمة السر' 'Remove the password'); $passClr.Padding = '12,4,12,4'; $passClr.Margin = '8,0,0,0'; [void]$passRow.Children.Add($passClr)
+  $passTxt = New-Object Windows.Controls.TextBlock; $passTxt.FontSize = 14; $passTxt.VerticalAlignment = 'Center'; $passTxt.Margin = '0,0,12,0'; $passTxt.TextWrapping = 'Wrap'; $passTxt.MaxWidth = 420; [void]$passRow.Children.Add($passTxt)
+  $passSet = New-Object Windows.Controls.Button; $passSet.Padding = '12,4,12,4'; $passSet.VerticalAlignment = 'Center'; [void]$passRow.Children.Add($passSet)
+  $passClr = $null
   $weekRow = New-Object Windows.Controls.DockPanel; $weekRow.Margin = '0,14,0,0'; [void]$sp2.Children.Add($weekRow)
   $wt = New-Object Windows.Controls.TextBlock; $wt.Text = (L 'الويكند (لوقت الأطفال)' "The weekend (for children's time)"); $wt.Foreground = $global:OasisWhite; $wt.VerticalAlignment = 'Center'; $wt.Margin = '0,0,12,0'; [void]$weekRow.Children.Add($wt)
   $wk = New-Object Windows.Controls.ComboBox; $wk.MinWidth = 170; $wk.HorizontalAlignment = (L 'Right' 'Left'); [void]$weekRow.Children.Add($wk)
   foreach ($it in @(@('frisat', (L 'الجمعة والسبت' 'Friday and Saturday')), @('satsun', (L 'السبت والأحد' 'Saturday and Sunday')))) { $ci = New-Object Windows.Controls.ComboBoxItem; $ci.Content = $it[1]; $ci.Tag = $it[0]; [void]$wk.Items.Add($ci); if ($o.weekend -eq $it[0]) { $wk.SelectedItem = $ci } }
   $wk.Add_SelectionChanged({ $o = Get-Players $global:OasisPayload; $o.weekend = [string]$this.SelectedItem.Tag; Save-Players $global:OasisPayload $o; PL-Refresh })
-  $passSet.Add_Click({ $v = Show-PassDialog; if ($v) { $o = Get-Players $global:OasisPayload; $o.pass = $v; Save-Players $global:OasisPayload $o; PL-Refresh } })
-  $passClr.Add_Click({ $o = Get-Players $global:OasisPayload; $o.pass = ''; Save-Players $global:OasisPayload $o; PL-Refresh })
-  $global:OasisPlUi = @{ list = $list; passTxt = $passTxt; passSet = $passSet; passClr = $passClr }
+  # the first player (always an admin): make or change their code here
+  $passSet.Add_Click({ $o = Get-Players $global:OasisPayload; $m = @($o.players | Where-Object { $_.id -eq 'main' })[0]
+    $h = Show-CodeDialog $global:OasisWindow 'main'; if ($h) { $m | Add-Member code $h -Force; Save-Players $global:OasisPayload $o; PL-Refresh } })
+  $global:OasisPlUi = @{ list = $list; passTxt = $passTxt; passSet = $passSet; move = $move }
   PL-Refresh
   $p
-}
-
-# a new password for Settings, twice: returns the value to keep (New-PassValue), or $null
-function global:Show-PassDialog {
-  $d, $sp = PL-Window (L 'كلمة سر الإعدادات' "Settings' password") 440
-  PL-Text $sp (L 'كلمة السر' 'Password') 13 $global:OasisGray | Out-Null
-  $a = New-Object Windows.Controls.PasswordBox; $a.FontSize = 16; $a.Padding = '6,4,6,4'; $a.Margin = '0,0,0,10'; $a.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($a)
-  PL-Text $sp (L 'مرة ثانية للتأكيد' 'Once more to make sure') 13 $global:OasisGray | Out-Null
-  $b = New-Object Windows.Controls.PasswordBox; $b.FontSize = 16; $b.Padding = '6,4,6,4'; $b.Margin = '0,0,0,10'; $b.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($b)
-  $err = New-Object Windows.Controls.TextBlock; $err.Foreground = $global:OasisAmber; $err.FontSize = 13; $err.Margin = '0,0,0,8'; $err.TextWrapping = 'Wrap'; [void]$sp.Children.Add($err)
-  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
-  $ok = New-Object Windows.Controls.Button; $ok.Content = (L 'حفظ' 'Save'); $ok.Width = 110; $ok.Style = $global:OasisWindow.Resources['Main']; $ok.IsDefault = $true; [void]$row.Children.Add($ok)
-  $cn = New-Object Windows.Controls.Button; $cn.Content = (L 'إلغاء' 'Cancel'); $cn.Width = 110; $cn.Margin = '8,0,0,0'; $cn.IsCancel = $true; [void]$row.Children.Add($cn)
-  $st = @{ v = $null }
-  $ok.Add_Click({
-    if ($a.Password.Length -lt 4) { $err.Text = (L 'كلمة السر لازم تكون 4 حروف أو أرقام على الأقل.' 'The password needs at least 4 letters or numbers.'); return }
-    if ($a.Password -ne $b.Password) { $err.Text = (L 'الكلمتين مو نفس بعض.' "The two don't match."); return }
-    $st.v = New-PassValue $a.Password; $d.Close()
-  }.GetNewClosure())
-  $d.Add_ContentRendered({ $a.Focus() | Out-Null }.GetNewClosure())
-  [void]$d.ShowDialog(); $st.v
 }
 
 # play time per player: today, the last 7 days, and their games with the most time
@@ -112,14 +98,19 @@ function global:Show-PlayStats {
 
 function global:PL-Refresh {
   $list = $global:OasisPlUi.list; $list.Children.Clear(); $o = Get-Players $global:OasisPayload
-  # Settings' password: set or not, and a warning when a child could open Settings
+  # Settings' lock: which admins have a code, and a warning when a child could open Settings
   $ui = $global:OasisPlUi
   if ($ui.passTxt) {
-    $ui.passTxt.Text = $(if ($o.pass) { (L 'فيه كلمة سر ●●●●' 'Has a password ●●●●') } elseif (Test-HasChild $o) { (L 'ما فيه كلمة سر: الطفل يقدر يفتح الإعدادات ويغيّر وقته' "No password: a child could open Settings and change their time") } else { (L 'ما فيه كلمة سر' 'No password') })
-    $ui.passTxt.Foreground = $(if (-not $o.pass -and (Test-HasChild $o)) { $global:OasisAmber } else { $global:OasisWhite })
-    $ui.passSet.Content = $(if ($o.pass) { (L 'غيّر كلمة السر' 'Change the password') } else { (L 'حط كلمة سر' 'Set a password') })
-    $ui.passClr.Visibility = $(if ($o.pass) { 'Visible' } else { 'Collapsed' })
+    $adm = @($o.players | Where-Object { $_.where -ne 'online' -and (Get-PlayerKind $_) -eq 'admin' }); $withCode = @($adm | Where-Object { $_.code })
+    $main = @($o.players | Where-Object { $_.id -eq 'main' })[0]
+    $ui.passTxt.Text = $(if ($withCode.Count) { (L "مقفلة برمز: $(($withCode | ForEach-Object { $_.name }) -join '، ')" "Locked with the code of: $(($withCode | ForEach-Object { $_.name }) -join ', ')") }
+      elseif (Test-HasChild $o) { (L 'ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.' "No admin's code: a child could open Settings and change their time. Make the admin a code.") }
+      else { (L 'مو مقفلة: ما فيه مسؤول له رمز.' 'Not locked: no admin has a code.') })
+    $ui.passTxt.Foreground = $(if (-not $withCode.Count -and (Test-HasChild $o)) { $global:OasisAmber } else { $global:OasisWhite })
+    $ui.passSet.Content = $(if ($main.code) { (L "غيّر رمز $($main.name)" "Change $($main.name)'s code") } else { (L "سوّ رمز لـ$($main.name)" "Make $($main.name) a code") })
   }
+  # moving saves: only when every player has their own saves and there are two players here
+  if ($ui.move) { $ui.move.Visibility = $(if ($o.own -and @($o.players | Where-Object { $_.where -ne 'online' }).Count -gt 1) { 'Visible' } else { 'Collapsed' }) }
   foreach ($pl in $o.players) {
     $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $global:OasisBox; $bd.Padding = '12,8,12,8'; $bd.Margin = '0,0,0,6'; [void]$list.Children.Add($bd)
     $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
@@ -205,7 +196,7 @@ function global:Show-PlayerDialog($id) {
     $rk['child'].Add_Checked({ $limBox.Visibility = 'Visible' }.GetNewClosure()); $rk['player'].Add_Checked({ $limBox.Visibility = 'Collapsed' }.GetNewClosure()); $rk['admin'].Add_Checked({ $limBox.Visibility = 'Collapsed' }.GetNewClosure())
     $rHere.Add_Checked({ $hostRow.Visibility = 'Collapsed'; $kindBox.Visibility = 'Visible' }.GetNewClosure()); $rOn.Add_Checked({ $hostRow.Visibility = 'Visible'; $kindBox.Visibility = 'Collapsed' }.GetNewClosure())
   }
-  PL-Text $sp (L 'الرمز (اختياري)' 'Code (optional)') 13 $global:OasisGray '0,4,0,4' | Out-Null
+  PL-Text $sp (L 'الرمز: 4 أرقام من 1 إلى 8، وكل رقم زر على الذراع (1 ✕  2 ○  3 □  4 △  5 ↑  6 ↓  7 ←  8 →). لازم لو فيه حساب طفل، وإلا اختياري.' "Code: 4 numbers from 1 to 8, each a button on the controller (1 ✕  2 ○  3 □  4 △  5 ↑  6 ↓  7 ←  8 →). Needed when there is a child's account, otherwise optional.") 13 $global:OasisGray '0,4,0,4' | Out-Null
   $codeRow = New-Object Windows.Controls.StackPanel; $codeRow.Orientation = 'Horizontal'; $codeRow.Margin = '0,0,0,14'; [void]$sp.Children.Add($codeRow)
   $codeTxt = New-Object Windows.Controls.TextBlock; $codeTxt.FontSize = 14; $codeTxt.Foreground = $global:OasisWhite; $codeTxt.VerticalAlignment = 'Center'; $codeTxt.Margin = '0,0,12,0'; [void]$codeRow.Children.Add($codeTxt)
   $setCode = New-Object Windows.Controls.Button; $setCode.Padding = '12,4,12,4'; [void]$codeRow.Children.Add($setCode)
@@ -243,26 +234,90 @@ function global:Show-PlayerDialog($id) {
   [void]$d.ShowDialog()
 }
 
-# the code: 4 presses of ✕ ○ □ △ ↑ ↓ ← → (the controller's buttons), twice; returns its SHA-256 (players.ps1 Get-CodeHash), or $null
+# the code: 4 numbers from 1 to 8 (each a controller button), twice (CodePad.ps1); returns its SHA-256 (players.ps1 Get-CodeHash), or $null
 function global:Show-CodeDialog($owner, $id) {
-  $d, $sp = PL-Window (L 'الرمز' 'The code') 460; $d.Owner = $owner
-  $hint = PL-Text $sp (L 'اضغط 4 أزرار، مثل ما بتضغطها على اليد.' 'Press 4 buttons, as you will on the controller.') 15
-  $dotsT = New-Object Windows.Controls.TextBlock; $dotsT.FontSize = 30; $dotsT.HorizontalAlignment = 'Center'; $dotsT.Foreground = $global:OasisWhite; $dotsT.Margin = '0,6,0,12'; [void]$sp.Children.Add($dotsT)
-  $grid = New-Object Windows.Controls.WrapPanel; $grid.FlowDirection = 'LeftToRight'; $grid.HorizontalAlignment = 'Center'; [void]$sp.Children.Add($grid)
-  $st = @{ first = $null; got = New-Object System.Collections.ArrayList; result = $null }
-  $draw = { $dotsT.Text = (@(0..3 | ForEach-Object { if ($_ -lt $st.got.Count) { '●' } else { '○' } }) -join '  ') }.GetNewClosure()
-  $msg = New-Object Windows.Controls.TextBlock; $msg.FontSize = 13; $msg.Foreground = $global:OasisAmber; $msg.HorizontalAlignment = 'Center'; $msg.Margin = '0,10,0,10'
-  foreach ($k in @(@('triangle', '△'), @('circle', '○'), @('cross', '✕'), @('square', '□'), @('up', '↑'), @('down', '↓'), @('left', '←'), @('right', '→'))) {
-    $b = New-Object Windows.Controls.Button; $b.Content = $k[1]; $b.FontSize = 20; $b.Width = 52; $b.Height = 46; $b.Margin = '4'; $b.Tag = $k[0]; [void]$grid.Children.Add($b)
-    $b.Add_Click({
-      [void]$st.got.Add($this.Tag); & $draw; if ($st.got.Count -lt 4) { return }
-      if (-not $st.first) { $st.first = @($st.got); $st.got.Clear(); & $draw; $hint.Text = (L 'مرة ثانية للتأكيد.' 'Once more to make sure.'); $msg.Text = ''; return }
-      if ((@($st.got) -join ',') -eq ($st.first -join ',')) { $st.result = Get-CodeHash $id ([string[]]@($st.got)); $d.Close(); return }
-      $st.first = $null; $st.got.Clear(); & $draw; $hint.Text = (L 'اضغط 4 أزرار، مثل ما بتضغطها على اليد.' 'Press 4 buttons, as you will on the controller.'); $msg.Text = (L 'ما تطابقت. نبدأ من جديد.' "They didn't match. Starting again.")
-    }.GetNewClosure())
-  }
-  [void]$sp.Children.Add($msg)
-  $cn = New-Object Windows.Controls.Button; $cn.Content = (L 'إلغاء' 'Cancel'); $cn.Width = 110; $cn.HorizontalAlignment = 'Center'; $cn.IsCancel = $true; [void]$sp.Children.Add($cn)
-  & $draw; [void]$d.ShowDialog()
-  $st.result
+  $p = Show-CodePad -Mode set -Owner $owner -Title (L 'الرمز' 'The code')
+  if ($p) { Get-CodeHash $id ([string[]]$p) } else { $null }
+}
+
+# move saves between players: from, to, copy or move, saves and/or save states, and the games (save-transfer.ps1)
+function global:Show-SaveTransfer {
+  . (Join-Path $global:OasisPayload 'Tools\GameLauncher\save-transfer.ps1')
+  $root = $global:OasisPayload
+  $o = Get-Players $root; $here = @($o.players | Where-Object { $_.where -ne 'online' })
+  $d, $sp = PL-Window (L 'انقل السيفات' 'Move saves') 640
+  PL-Text $sp (L 'تنقل سيفات لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.' "Move a player's saves and save states to another player, game by game.") 13 $global:OasisGray | Out-Null
+  $mk = { param($label) $r = New-Object Windows.Controls.StackPanel; $r.Orientation = 'Horizontal'; $r.Margin = '0,4,0,8'; [void]$sp.Children.Add($r)
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = $label; $t.Width = 60; $t.Foreground = $global:OasisWhite; $t.VerticalAlignment = 'Center'; [void]$r.Children.Add($t)
+    $c = New-Object Windows.Controls.ComboBox; $c.MinWidth = 180; [void]$r.Children.Add($c); foreach ($pl in $here) { $ci = New-Object Windows.Controls.ComboBoxItem; $ci.Content = [string]$pl.name; $ci.Tag = [string]$pl.id; [void]$c.Items.Add($ci) }; $c }
+  $cFrom = & $mk (L 'من' 'From'); $cTo = & $mk (L 'إلى' 'To')
+  $cFrom.SelectedIndex = 0; $cTo.SelectedIndex = $(if ($here.Count -gt 1) { 1 } else { 0 })
+  $modeRow = New-Object Windows.Controls.StackPanel; $modeRow.Orientation = 'Horizontal'; $modeRow.Margin = '0,0,0,6'; [void]$sp.Children.Add($modeRow)
+  $rCopy = New-Object Windows.Controls.RadioButton; $rCopy.GroupName = 'svmode'; $rCopy.IsChecked = $true; $rCopy.Foreground = $global:OasisWhite; $rCopy.Margin = '0,0,22,0'; [void]$modeRow.Children.Add($rCopy)
+  $rMove = New-Object Windows.Controls.RadioButton; $rMove.GroupName = 'svmode'; $rMove.Foreground = $global:OasisWhite; [void]$modeRow.Children.Add($rMove)
+  $kindRow = New-Object Windows.Controls.StackPanel; $kindRow.Orientation = 'Horizontal'; $kindRow.Margin = '0,0,0,8'; [void]$sp.Children.Add($kindRow)
+  $kSaves = New-Object Windows.Controls.CheckBox; $kSaves.Content = (L 'السيفات' 'Saves'); $kSaves.IsChecked = $true; $kSaves.Foreground = $global:OasisWhite; $kSaves.Margin = '22,0,22,0'; $kSaves.Padding = '6,0,0,0'; [void]$kindRow.Children.Add($kSaves)
+  $kStates = New-Object Windows.Controls.CheckBox; $kStates.Content = (L 'حفظ الحالة' 'Save states'); $kStates.IsChecked = $true; $kStates.Padding = '6,0,0,0'; $kStates.Foreground = $global:OasisWhite; [void]$kindRow.Children.Add($kStates)
+  $allRow = New-Object Windows.Controls.DockPanel; $allRow.Margin = '0,4,0,4'; [void]$sp.Children.Add($allRow)
+  $all = New-Object Windows.Controls.CheckBox; $all.Content = (L 'كل الألعاب' 'Every game'); $all.Foreground = $global:OasisGray; [void]$allRow.Children.Add($all)
+  $sv = New-Object Windows.Controls.ScrollViewer; $sv.MaxHeight = 330; $sv.VerticalScrollBarVisibility = 'Auto'; [void]$sp.Children.Add($sv)
+  $list = New-Object Windows.Controls.StackPanel; $sv.Content = $list
+  $note = PL-Text $sp '' 12 $global:OasisGray $false '0,8,0,8'
+  $err = PL-Text $sp '' 13 $global:OasisAmber $false '0,0,0,8'
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
+  $go = New-Object Windows.Controls.Button; $go.MinWidth = 200; $go.Padding = '12,4,12,4'; $go.Style = $global:OasisWindow.Resources['Main']; [void]$row.Children.Add($go)
+  $cn = New-Object Windows.Controls.Button; $cn.Content = (L 'إغلاق' 'Close'); $cn.Width = 110; $cn.Margin = '8,0,0,0'; $cn.IsCancel = $true; [void]$row.Children.Add($cn)
+  $st = @{ items = @(); boxes = @() }
+  # names in Arabic lines: a right-to-left mark after each, or an English name pulls the words around it out of order
+  $names = { $m = [string][char]0x200F; $f = [string]$cFrom.SelectedItem.Content; $t = [string]$cTo.SelectedItem.Content; @("$m$f$m", "$m$t$m") }.GetNewClosure()
+  $label = {
+    $f, $t = & $names
+    $rCopy.Content = (L "نسخ: تبقى عند $f بعد" "Copy: $f keeps them too"); $rMove.Content = (L "نقل: تروح من $f" "Move: they leave $f")
+    $n = @($st.boxes | Where-Object { $_.IsChecked }).Count
+    $go.Content = $(if ($rMove.IsChecked) { (L "انقل $n إلى $t" "Move $n to $t") } else { (L "انسخ $n إلى $t" "Copy $n to $t") })
+    $go.IsEnabled = ($n -gt 0 -and ($kSaves.IsChecked -or $kStates.IsChecked))
+  }.GetNewClosure()
+  $fill = {
+    $list.Children.Clear(); $st.boxes = @(); $err.Text = ''
+    $fid = [string]$cFrom.SelectedItem.Tag; $tid = [string]$cTo.SelectedItem.Tag; $f, $t = & $names
+    if ($fid -eq $tid) { $note.Text = (L 'اختار لاعبين مختلفين.' 'Pick two different players.'); $st.items = @(); & $label; return }
+    $d.Cursor = [Windows.Input.Cursors]::Wait
+    try { $st.items = @(Get-SaveItems $root $fid $tid) } catch { $st.items = @(); $err.Text = "$_" }
+    $d.Cursor = $null
+    if (-not $st.items.Count) { PL-Text $list (L "ما لقيت سيفات عند $f." "No saves found for $f.") 14 $global:OasisGray | Out-Null }
+    foreach ($it in $st.items) {
+      $cb = New-Object Windows.Controls.CheckBox; $cb.Margin = '0,3,0,3'; $cb.Tag = $it; $cb.VerticalContentAlignment = 'Center'
+      $tx = New-Object Windows.Controls.StackPanel
+      $nm = New-Object Windows.Controls.TextBlock; $nm.Text = $it.name; $nm.FontSize = 14; $nm.Foreground = $global:OasisWhite; if ($it.name -notmatch '[؀-ۿ]') { $nm.FlowDirection = 'LeftToRight'; $nm.HorizontalAlignment = (L 'Right' 'Left') }; [void]$tx.Children.Add($nm)
+      $what = @(); if ($it.saves) { $what += (L 'سيف' 'save') }; if ($it.states) { $what += (L "$($it.states) حفظ حالة" "$($it.states) save state(s)") }
+      $sub = $what -join (L ' + ' ' + ')
+      if ($it.sys -eq 'ps2-card') { $sub += (L '، وفيها سيفات كل ألعاب PS2 مع بعض' ', it holds every PS2 game''s saves together') }
+      # what it has, then the system (English) in a box of its own
+      $sr = New-Object Windows.Controls.StackPanel; $sr.Orientation = 'Horizontal'; [void]$tx.Children.Add($sr)
+      $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = $sub; $s2.FontSize = 12; $s2.Foreground = $global:OasisGray; [void]$sr.Children.Add($s2)
+      $s5 = New-Object Windows.Controls.TextBlock; $s5.Text = '  ·  '; $s5.FontSize = 12; $s5.Foreground = $global:OasisGray; [void]$sr.Children.Add($s5); $s4 = New-Object Windows.Controls.TextBlock; $s4.Text = [string]$it.system; $s4.FontSize = 12; $s4.Foreground = $global:OasisGray; $s4.FlowDirection = 'LeftToRight'; [void]$sr.Children.Add($s4)
+      if ($it.theirs) { $s3 = New-Object Windows.Controls.TextBlock; $s3.Text = (L "عند $t سيف لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول" "$t has a save for this game: it is replaced, after a backup"); $s3.FontSize = 12; $s3.Foreground = $global:OasisAmber; [void]$tx.Children.Add($s3) }
+      $cb.Content = $tx; [void]$list.Children.Add($cb); $st.boxes += $cb
+      $cb.Add_Click({ & $label }.GetNewClosure())
+    }
+    $note.Text = (L "أي سيف بيتبدّل عند $t ينحفظ نسخة احتياطية أول في مجلد Backups\Saves. والنقل يودّي سيفات $f لسلة المحذوفات." "Anything of $t's that gets replaced is backed up first in Backups\Saves. Moving sends $f's files to the Recycle Bin.")
+    $all.IsChecked = $false; & $label
+  }.GetNewClosure()
+  $all.Add_Click({ foreach ($b in $st.boxes) { $b.IsChecked = $all.IsChecked }; & $label }.GetNewClosure())
+  $cFrom.Add_SelectionChanged({ & $fill }.GetNewClosure()); $cTo.Add_SelectionChanged({ & $fill }.GetNewClosure())
+  $rCopy.Add_Checked({ & $label }.GetNewClosure()); $rMove.Add_Checked({ & $label }.GetNewClosure())
+  $kSaves.Add_Click({ & $label }.GetNewClosure()); $kStates.Add_Click({ & $label }.GetNewClosure())
+  $go.Add_Click({
+    $f, $t = & $names
+    if (Test-EmulatorRunning $root) { $err.Text = (L 'فيه لعبة شغّالة. سكّرها أول.' 'A game is running. Close it first.'); return }
+    $sel = @($st.boxes | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
+    if ($rMove.IsChecked -and [Windows.MessageBox]::Show((L "تنقل $($sel.Count) من $f إلى $t؟ ملفات $f تروح لسلة المحذوفات." "Move $($sel.Count) from $f to $t? $f's files go to the Recycle Bin."), (L 'انقل السيفات' 'Move saves'), 'YesNo') -ne 'Yes') { return }
+    $d.Cursor = [Windows.Input.Cursors]::Wait
+    try { $r = Move-PlayerSaves $root ([string]$cFrom.SelectedItem.Tag) ([string]$cTo.SelectedItem.Tag) $sel -Move:([bool]$rMove.IsChecked) -Saves:([bool]$kSaves.IsChecked) -States:([bool]$kStates.IsChecked) } catch { $d.Cursor = $null; $err.Text = "$_"; return }
+    $d.Cursor = $null
+    [Windows.MessageBox]::Show($(if ($rMove.IsChecked) { (L "انتقلت $($r.done) إلى $t." "Moved $($r.done) to $t.") } else { (L "انتسخت $($r.done) إلى $t." "Copied $($r.done) to $t.") }) + $(if ($r.backup) { (L "`n`nسيفات $t القديمة محفوظة في:`n$($r.backup)" "`n`n$t's old saves are kept in:`n$($r.backup)") } else { '' }), (L 'انقل السيفات' 'Move saves')) | Out-Null
+    & $fill
+  }.GetNewClosure())
+  $d.Add_ContentRendered({ & $fill }.GetNewClosure())
+  [void]$d.ShowDialog()
 }

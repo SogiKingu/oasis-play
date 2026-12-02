@@ -2,17 +2,23 @@
 
 ## 0.14
 
-- **Children's accounts with play time**: in Settings > Players each player is an admin, a player or a child. A child plays for the time you choose on a school day and on the weekend, and only in their hours. A notice shows 10 minutes before the end, then the game keeps the spot and closes (on Switch, PS3 and Wii U they first get 3 minutes to save). An admin can add 30 minutes with their code, and Settings can have a password.
+- **Children's accounts with play time**: in Settings > Players each player is an admin, a player or a child. A child plays for the time you choose on a school day and on the weekend, and only in their hours. A notice shows 10 minutes before the end, then the game keeps the spot and closes (on Switch, PS3 and Wii U they first get 3 minutes to save). An admin can add 30 minutes with their code.
 - **Play time for each player**: Settings > Players shows how long each player played today and in the last 7 days, and their games with the most time.
 - **Switch player from the game menu**: the menu has "Switch Player": the game closes and "Who are you?" asks who plays now.
 - **Switch player from the game list**: with accounts on, the systems list ends with a "Switch Player" tile. Open it to pick who plays now, without leaving Oasis Play.
+- **One code for Settings and the controller**: a code is 4 numbers from 1 to 8, and every number is a controller button (1 ✕, 2 ○, 3 □, 4 △, 5 ↑, 6 ↓, 7 ←, 8 →). Type it in Settings, press it on the controller.
+- **Settings open with an admin's code**: with a child's account, every grown-up needs a code, so a child can't change their own time.
+- **Move saves between players**: Settings > Players > Move saves copies or moves a player's saves and save states to another player, game by game. Anything it replaces is backed up first.
 
 <div dir="rtl" align="right">
 
-- **حسابات للأطفال ووقت لعب محدد**: في الإعدادات، صفحة اللاعبين، كل لاعب يكون مسؤول أو لاعب أو طفل. الطفل يلعب الوقت اللي تحدده في أيام الدراسة والويكند، وفي الساعات المسموحة له بس. قبل ما يخلص الوقت بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها أول). والمسؤول يقدر يزيده 30 دقيقة برمزه، وتقدر تحط كلمة سر للإعدادات.
+- **حسابات للأطفال ووقت لعب محدد**: في الإعدادات، صفحة اللاعبين، كل لاعب يكون مسؤول أو لاعب أو طفل. الطفل يلعب الوقت اللي تحدده في أيام الدراسة والويكند، وفي الساعات المسموحة له بس. قبل ما يخلص الوقت بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها أول). والمسؤول يقدر يزيده 30 دقيقة برمزه.
 - **ساعات اللعب لكل لاعب**: صفحة اللاعبين تعرض كم لعب كل لاعب اليوم وآخر 7 أيام، وأكثر ألعابه.
 - **غيّر اللاعب من قائمة اللعبة**: صار في القائمة "غيّر اللاعب": تتسكّر اللعبة ويسألك "مين أنت؟" مين يلعب الحين.
 - **غيّر اللاعب من قائمة الأجهزة**: لما تكون الحسابات شغّالة، يصير آخر الأجهزة مربع "غيّر اللاعب". تفتحه وتختار مين يلعب الحين، بدون ما تطلع من Oasis Play.
+- **رمز واحد للإعدادات والذراع**: الرمز 4 أرقام من 1 إلى 8، وكل رقم زر على الذراع (1 ✕، 2 ○، 3 □، 4 △، 5 ↑، 6 ↓، 7 ←، 8 →). تكتبه في الإعدادات، وتضغطه على الذراع.
+- **الإعدادات تنفتح برمز المسؤول**: لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.
+- **انقل السيفات بين اللاعبين**: من الإعدادات، صفحة اللاعبين، "انقل السيفات" تنسخ أو تنقل سيفات لاعب وحفظ حالته للاعب ثاني، لعبة لعبة. وأي شي يتبدّل ينحفظ نسخة احتياطية أول.
 
 </div>
 

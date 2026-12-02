@@ -180,6 +180,8 @@ public static class Pickers
         root.Children.Add(Bi(titleEn, titleAr, 64, Brushes.White, true)); ((Control)root.Children[0]).Margin = new Thickness(0, 0, 0, 40);
         var dots = new TextBlock { FontSize = 72, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 24) }; root.Children.Add(dots);
         var info = new ContentControl { HorizontalAlignment = HorizontalAlignment.Center }; root.Children.Add(info);
+        // the same code is typed as numbers in Settings: each button's number (like Windows)
+        var keys = new TextBlock { Text = "✕ 1    ○ 2    ▢ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", FontSize = 30, Foreground = Brushes.LightGray, FontFamily = Ui.Font, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 30, 0, 0) }; root.Children.Add(keys);
         var hint = Bi("Select = Start again        Start = Back", "Select = من جديد        Start = رجوع", 26, Brushes.DimGray, false, 0.9); hint.Margin = new Thickness(0, 40, 0, 0); root.Children.Add(hint);
         w.Content = root;
         void Paint(bool wrong = false) { dots.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○")); info.Content = wrong ? Bi("Wrong code. Try again", "الرمز غلط. جرّب مرة ثانية", 32, Ui.B("#FFB062")) : Bi("Press your code's buttons", "اضغط أزرار رمزك", 32, Brushes.Gray); }

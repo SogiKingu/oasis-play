@@ -34,25 +34,16 @@ if ($Settings) {
   $gf = Join-Path $tl 'games-folder.txt'; if (Test-Path $gf) { $cur.games = (Get-Content $gf -Raw).Trim() }   # Games holds a link per system (the person's own folders): their games folder
 }
 $fontDir = Join-Path $payload 'Tools\GameLauncher\fonts\'
-# Settings' password (Settings > Players): asked before the window opens; Cancel closes it
+# Settings open with an admin's code (Settings > Players): asked before the window opens when an admin has a code (always with a child's
+# account: then every grown-up needs one); the same 4 numbers as the admin's buttons on the controller. Cancel closes it.
+$global:OasisFontDir = $fontDir
+. (Join-Path $here 'CodePad.ps1')
 if ($Settings -and -not $Shot) {
   $po = $null; try { . (Join-Path $payload 'Tools\GameLauncher\players.ps1'); $po = Get-Players $payload } catch {}
-  if ($po -and $po.pass) {
-    $pw = New-Object Windows.Window; $pw.Title = (L 'إعدادات Oasis Play' 'Oasis Play Settings'); $pw.Width = 420; $pw.SizeToContent = 'Height'; $pw.ResizeMode = 'NoResize'; $pw.WindowStartupLocation = 'CenterScreen'
-    $pw.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(21, 57, 74)); $pw.FlowDirection = (L 'RightToLeft' 'LeftToRight')
-    $pw.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic'
-    $ps = New-Object Windows.Controls.StackPanel; $ps.Margin = '22,18,22,18'; $pw.Content = $ps
-    $pt = New-Object Windows.Controls.TextBlock; $pt.Text = (L 'كلمة سر الإعدادات' "Settings' password"); $pt.FontSize = 18; $pt.FontWeight = 'Bold'; $pt.Foreground = [Windows.Media.Brushes]::White; $pt.Margin = '0,0,0,10'; [void]$ps.Children.Add($pt)
-    $pb = New-Object Windows.Controls.PasswordBox; $pb.FontSize = 16; $pb.Padding = '6,4,6,4'; $pb.FlowDirection = 'LeftToRight'; [void]$ps.Children.Add($pb)
-    $pe = New-Object Windows.Controls.TextBlock; $pe.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 60)); $pe.Margin = '0,8,0,8'; [void]$ps.Children.Add($pe)
-    $pr = New-Object Windows.Controls.StackPanel; $pr.Orientation = 'Horizontal'; [void]$ps.Children.Add($pr)
-    $pok = New-Object Windows.Controls.Button; $pok.Content = (L 'دخول' 'Open'); $pok.Width = 100; $pok.Padding = '0,4,0,4'; $pok.IsDefault = $true; [void]$pr.Children.Add($pok)
-    $pcn = New-Object Windows.Controls.Button; $pcn.Content = (L 'إلغاء' 'Cancel'); $pcn.Width = 100; $pcn.Padding = '0,4,0,4'; $pcn.Margin = '8,0,0,0'; $pcn.IsCancel = $true; [void]$pr.Children.Add($pcn)
-    $pst = @{ ok = $false }
-    $pok.Add_Click({ if (Test-Pass $po.pass $pb.Password) { $pst.ok = $true; $pw.Close() } else { $pe.Text = (L 'كلمة السر غلط.' 'Wrong password.'); $pb.Clear(); $pb.Focus() | Out-Null } })
-    $pw.Add_ContentRendered({ $pb.Focus() | Out-Null })
-    [void]$pw.ShowDialog()
-    if (-not $pst.ok) { return }
+  $admins = @(if ($po) { $po.players | Where-Object { $_.where -ne 'online' -and (Get-PlayerKind $_) -eq 'admin' -and $_.code } })
+  if ($admins.Count) {
+    $ok = Show-CodePad -Mode check -Title (L 'رمز المسؤول' "Admin's code") -Why (L 'الإعدادات تنفتح برمز مسؤول.' "Settings open with an admin's code.") -Check { param($p) [bool]($admins | Where-Object { (Get-CodeHash $_.id $p) -eq $_.code }) }.GetNewClosure()
+    if (-not $ok) { return }
   }
 }
 $catalog = (Get-Content (Join-Path $here 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).emulators
@@ -1074,8 +1065,9 @@ if ($TestGameFiles -and $Shot) { $w.Add_ContentRendered({
   }.GetNewClosure()); $tq.Start()
   $w.Dispatcher.BeginInvoke([action]{ Show-GameFiles @($TestGameFiles -split ',') '' }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
-#   -Settings -TestPage player:<id | new> | playstats -Shot <file.png>: that Players window (a player, or the play time), its picture
-elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -eq 'playstats')) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers); $w.Add_ContentRendered({
+#   -Settings -TestPage player:<id | new> | playstats | movesaves | codepad -Shot <file.png>: that Players window (a player, the play time,
+#   moving saves, the code pad), its picture
+elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -in 'playstats', 'movesaves', 'codepad')) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers); $w.Add_ContentRendered({
   $tq = New-Object Windows.Threading.DispatcherTimer; $tq.Interval = [TimeSpan]::FromSeconds([math]::Max(1.5, $ShotWait))
   $tq.Add_Tick({
     $d = @($w.OwnedWindows | Where-Object { $_ -ne $null })[0]; if (-not $d) { return }
@@ -1083,7 +1075,7 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -eq 
     $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($d.ActualWidth * $ShotScale)), ([int]($d.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($d)
     $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $d.Close(); $w.Close()
   }.GetNewClosure()); $tq.Start()
-  $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -eq 'playstats') { Show-PlayStats } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
+  $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -eq 'playstats') { Show-PlayStats } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
 elseif ($Shot) { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen
