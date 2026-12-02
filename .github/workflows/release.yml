@@ -24,6 +24,7 @@ jobs:
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases
+          Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)
           Compress-Archive -Path "$name\*" -DestinationPath "$name.zip"
           $log = Get-Content CHANGELOG.md -Raw
           $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($ver))\s*\r?\n(.*?)(?=^## |\z)")

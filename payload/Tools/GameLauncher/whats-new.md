@@ -1,25 +1,165 @@
 # What's new · وش الجديد
 
+## 0.14
+
+- **Children's accounts with play time**: in Settings > Players each player is an admin, a player or a child. A child plays for the time you choose on a school day and on the weekend, and only in their hours. A notice shows 10 minutes before the end, then the game keeps the spot and closes (on Switch, PS3 and Wii U they first get 3 minutes to save). An admin can add 30 minutes with their code.
+- **Play time for each player**: Settings > Players shows how long each player played today and in the last 7 days, and their games with the most time.
+- **Switch player from the game menu**: the menu has "Switch Player": the game closes and "Who are you?" asks who plays now.
+- **Switch player from the game list**: with accounts on, the systems list ends with a "Switch Player" tile. Open it to pick who plays now, without leaving Oasis Play.
+- **One code for Settings and the controller**: a code is 4 numbers from 1 to 8, and every number is a controller button (1 ✕, 2 ○, 3 □, 4 △, 5 ↑, 6 ↓, 7 ←, 8 →). Type it in Settings, press it on the controller.
+- **Settings open with an admin's code**: with a child's account, every grown-up needs a code, so a child can't change their own time.
+- **Move saves between players**: Settings > Players > Move saves copies or moves a player's saves and save states to another player, game by game. Anything it replaces is backed up first.
+
+<div dir="rtl" align="right">
+
+- **حسابات للأطفال ووقت لعب محدد**: في الإعدادات، صفحة اللاعبين، كل لاعب يكون مسؤول أو لاعب أو طفل. الطفل يلعب الوقت اللي تحدده في أيام الدراسة والويكند، وفي الساعات المسموحة له بس. قبل ما يخلص الوقت بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها أول). والمسؤول يقدر يزيده 30 دقيقة برمزه.
+- **ساعات اللعب لكل لاعب**: صفحة اللاعبين تعرض كم لعب كل لاعب اليوم وآخر 7 أيام، وأكثر ألعابه.
+- **غيّر اللاعب من قائمة اللعبة**: صار في القائمة "غيّر اللاعب": تتسكّر اللعبة ويسألك "مين أنت؟" مين يلعب الحين.
+- **غيّر اللاعب من قائمة الأجهزة**: لما تكون الحسابات شغّالة، يصير آخر الأجهزة مربع "غيّر اللاعب". تفتحه وتختار مين يلعب الحين، بدون ما تطلع من Oasis Play.
+- **رمز واحد للإعدادات والذراع**: الرمز 4 أرقام من 1 إلى 8، وكل رقم زر على الذراع (1 ✕، 2 ○، 3 □، 4 △، 5 ↑، 6 ↓، 7 ←، 8 →). تكتبه في الإعدادات، وتضغطه على الذراع.
+- **الإعدادات تنفتح برمز المسؤول**: لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.
+- **انقل السيفات بين اللاعبين**: من الإعدادات، صفحة اللاعبين، "انقل السيفات" تنسخ أو تنقل سيفات لاعب وحفظ حالته للاعب ثاني، لعبة لعبة. وأي شي يتبدّل ينحفظ نسخة احتياطية أول.
+
+</div>
+
+## 0.13.1
+
+- Fixed: covers, screenshots and title screens were missing for many games: the download stopped at a system with no games, and after the first system it found nothing more. Every system gets them now.
+- Fixed: with "Every player has their own saves" on, a RetroArch game (NES, Super Nintendo, Mega Drive and the others) played by the first player right after another player saved into the other player's folder. Each player now plays on their own saves.
+
+<div dir="rtl" align="right">
+
+- إصلاح: الأغلفة وصور اللعب وشاشات العنوان كانت ناقصة في ألعاب كثير: التنزيل كان يوقف عند أول جهاز ما فيه ألعاب، وبعد أول جهاز ما يلقى شي. الحين تنزل لكل الأجهزة.
+- إصلاح: مع "كل لاعب له سيفاته"، لعبة RetroArch (NES وسوبر نينتندو وميجا درايف وغيرها) لو لعبها اللاعب الأول بعد لاعب ثاني، كانت تنحفظ في مجلد اللاعب الثاني. الحين كل لاعب يلعب على سيفاته.
+
+</div>
+
+## 0.13
+
+- **Players, each with their own saves**: Settings has a Players page. Turn on "Every player has their own saves" and Oasis Play asks "Who are you?" when it opens; each player plays on their own saves and save states (on Switch, PS3 and Wii U as a user with their name), and can have a code made of 4 controller buttons. The first player keeps the saves you have now. Off by default.
+- **Play online with another PC at home**: add a player "from another PC" with their PC's name, then open a NES, Super Nintendo, Mega Drive, Master System, Nintendo 64 or MSX game and choose "Open the game for them" or "Join their game".
+- **Together or against each other**: a game for two players or more says at the top of its info whether the players play together (co-op) or against each other, and how many.
+- **Continue where you left off on PS2 too**: a PS2 game closed with the menu asks next time whether to continue from that spot, like PS1 and the RetroArch systems, and each player continues from their own.
+
+<div dir="rtl" align="right">
+
+- **اللاعبين، وكل واحد له سيفاته**: صار في الإعدادات صفحة "اللاعبين". تشغّل "كل لاعب له سيفاته"، ويسألك Oasis Play "مين أنت؟" أول ما ينفتح، وكل لاعب يلعب على سيفاته وحفظ حالته (وفي السويتش وPS3 ووي يو يصير له مستخدم باسمه). ولكل لاعب رمز اختياري من 4 أزرار في اليد. اللاعب الأول يكمّل على السيفات اللي عندك الحين. ومطفّي من الأساس.
+- **العب أونلاين مع جهاز ثاني في البيت**: تضيف لاعب "من جهاز ثاني" باسم جهازه، وتفتح لعبة NES أو سوبر نينتندو أو ميجا درايف أو ماستر سيستم أو نينتندو 64 أو MSX، وتختار "افتح اللعبة له" أو "ادخل لعبته".
+- **مع بعض أو ضد بعض**: اللعبة اللي تنلعب بلاعبين أو أكثر صار مكتوب فوق معلوماتها إذا اللاعبين يلعبون مع بعض (تعاون) أو ضد بعض، وكم لاعب.
+- **كمّل من وين وقفت في البلايستيشن 2 بعد**: لعبة PS2 تسكّرها من القائمة، يسألك المرة الجاية إذا تبي تكمّل من نفس المكان، مثل البلايستيشن 1 وأجهزة RetroArch، وكل لاعب يكمّل من مكانه هو.
+
+</div>
+
+## 0.12
+
+- **New license: GPL-3.0**: Oasis Play stays free and open. Anyone who shares a changed copy must share it under the same license with its source code, keep the credit to Oasis Play, and give it another name.
+- **Cover and info for each game**: each game's page in Game files has a "Cover and info" button. It downloads the game's cover, screenshot, title screen and info again; if the game is not found by its name, write the name to look for, and it is kept for that game.
+- Fixed: some games had no cover (the cover library keeps some covers as a link to another picture, and the link was saved instead of the picture). A game with no cover there now takes LaunchBox's, and a game's second disc shows the first disc's cover in Game files.
+
+<div dir="rtl" align="right">
+
+- **رخصة جديدة: GPL-3.0**: Oasis Play يبقى مجاني ومفتوح. واللي يعدّل عليه وينشر نسخته لازم ينشرها بنفس الرخصة ومعها الكود، ويخلي ذكر Oasis Play، ويسمّيها اسم ثاني.
+- **الغلاف والمعلومات لكل لعبة**: صفحة كل لعبة في ملفات الألعاب صار فيها زر "الغلاف والمعلومات". ينزّل غلاف اللعبة وصورها وشاشة العنوان ومعلوماتها من جديد، ولو ما انلقت باسمها تكتب الاسم اللي يدوّر فيه، وينحفظ لهاللعبة.
+- إصلاح: بعض الألعاب كانت بدون غلاف (مكتبة الأغلفة تحفظ بعضها كرابط لصورة ثانية، وكان ينحفظ الرابط بدل الصورة). واللعبة اللي ما لها غلاف هناك صارت تاخذ غلافها من LaunchBox، والديسك الثاني من اللعبة يطلع بغلاف الديسك الأول في ملفات الألعاب.
+
+</div>
+
+## 0.11
+
+- **Oasis Play in English**: pick عربي or English on the first page of the setup, or later in Settings. The setup, Settings, Game files, the in-game menu, cheats, the saves page, What's new and ES-DE (its menus, the system names, the multiplayer list as "Local Multiplayer" with its own picture, and "Translated" / "Modded" on covers) all follow it. The Arabic stays exactly as it was.
+- **Switch games on the TV**: Lichii now runs docked, like a Switch on its dock, at 1080p to 4K by how strong the PC is; on weak PCs and handhelds it runs in handheld mode at 1080p, and the controller works as the Switch's own. It never goes above 2x, even in a game's own settings.
+- **Mods and game pages**: each game in Game files has buttons that open GameBanana, Nexus Mods and PCGamingWiki searched for that game, and its page on the emulator's own site (RPCS3, Dolphin, Cemu, PCSX2).
+- **Update an emulator now**: each emulator's page in Settings has a button that updates it to its newest version right away, and says whether it updated, was already up to date, or needs the games closed first. If a new version does not start, the old one comes back.
+- **A progress bar while installing**: the setup shows how far it is in percent, and keeps moving during long downloads.
+- **Your games, the way you keep them**: the setup reads your games folder and knows each folder's system from its name, its files, or the inside of its discs (even CHD). A list lets you correct it, the systems page ticks what it found, and games lying loose can be sorted into a folder per system with one button. Your folders keep their names.
+- **Your BIOS folder, once**: on the setup's first step, choose the folder with your BIOS, firmware and keys; it looks through all of it, fills every emulator's files, and the systems page says what is still missing for the systems you pick.
+- **Windows asks for permission once, at the start**: press Yes and the install goes on by itself, no more prompts in the middle.
+- **Switch games online**: the Lichii page has "Turn on online play (Nextendo)". Nextendo Network is a free community network in place of Nintendo's, for games like Mario Kart 8, Splatoon and Smash. A button opens Lichii on its sign-in, where you sign in or make a free account (linked to Discord); the game needs its newest update. Lichii now comes as its faster build.
+- **Another emulator for one game**: a game with a problem can be switched, in its page in Game files, to another emulator: Fritchii for Switch games (a Lichii made for Zelda: Ocarina of Time), and PPSSPP, melonDS or Flycast for PSP, DS and Dreamcast games instead of RetroArch. It downloads the first time it is picked, and keeps the game's saves where the main emulator has them, so switching back and forth keeps them. A message says what moves over and what does not (save states stay with each emulator). On Linux, Fritchii needs glibc 2.43 or newer.
+- Fixed: on a PC without Dolphin or RetroArch, emulator updates failed and some settings were not put back.
+- Fixed: an error sound when RPCS3 updated (it was checked with a wrong copy of a Windows file).
+- Fixed: on a new PC the install stopped at "Installing the PS3 firmware" until RPCS3 was closed by hand.
+- Fixed: on a new PC the setup showed a "Cannot find path ... load" error and skipped the Switch cheat lists.
+
+<div dir="rtl" align="right">
+
+- **Oasis Play بالإنجليزي**: تختار عربي أو English من أول صفحة في السيت اب، أو بعدين من الإعدادات. السيت اب والإعدادات وملفات الألعاب والقائمة داخل اللعبة والشيتات وصفحة السيفات ووش الجديد وES-DE (قوائمه وأسماء الأجهزة وقائمة الألعاب الجماعية باسم "Local Multiplayer" مع صورتها، و"مترجمة" / "معدّلة" على الأغلفة) كلها تمشي على اللغة اللي تختارها. والعربي يبقى زي ما هو بالضبط.
+- **ألعاب سويتش على التلفزيون**: ليتشي صار يشتغل docked، زي السويتش وهو على قاعدته، بدقة من 1080p إلى 4K حسب قوة الجهاز. وفي الأجهزة الضعيفة والمحمولة يشتغل بوضع اليدوي على 1080p، واليد تشتغل كأنها يد السويتش نفسه. وما يتعدى 2x أبداً، حتى في إعدادات اللعبة نفسها.
+- **مودات وصفحات اللعبة**: كل لعبة في ملفات الألعاب صار فيها أزرار تفتح GameBanana وNexus Mods وPCGamingWiki على اللعبة نفسها، وصفحتها في موقع المحاكي (RPCS3 وDolphin وCemu وPCSX2).
+- **حدّث المحاكي الحين**: صفحة كل محاكي في الإعدادات صار فيها زر يحدّثه لآخر نسخة على طول، ويقول لك إذا انحدّث أو كان أصلاً على آخر نسخة أو لازم تسكّر الألعاب أول. ولو النسخة الجديدة ما اشتغلت، ترجع القديمة.
+- **شريط تقدّم وقت التثبيت**: السيت اب يوريك وين واصل بالنسبة المئوية، ويكمّل يتحرك وقت التنزيلات الطويلة.
+- **ألعابك بالترتيب اللي أنت مسويه**: السيت اب يقرا مجلد ألعابك ويعرف جهاز كل مجلد من اسمه، أو نوع ملفاته، أو من داخل الديسك نفسه (حتى CHD). وفيه قائمة تصلّح منها لو غلط، وصفحة الأجهزة تعلّم اللي لقاها، والألعاب المخلوطة ترتّبها في مجلد لكل جهاز بضغطة زر. ومجلداتك تبقى بأسمائها.
+- **مجلد البايوس مرة وحدة**: في أول خطوة من السيت اب تختار المجلد اللي فيه البايوس والفيرموير والمفاتيح، ويدوّر فيه كله ويعبّي ملفات كل محاكي، وصفحة الأجهزة تقول لك وش الناقص للأجهزة اللي تختارها.
+- **موافقة ويندوز مرة وحدة في البداية**: تضغط "نعم" والتثبيت يكمّل لحاله، بدون رسائل في النص.
+- **ألعاب سويتش أونلاين**: صفحة ليتشي صار فيها "شغّل اللعب أونلاين (Nextendo)". Nextendo شبكة مجانية بدل شبكة نينتندو، لألعاب مثل ماريو كارت 8 وسبلاتون وسماش. وفيه زر يفتح ليتشي على صفحة الدخول، تسجّل فيها أو تسوي حساب مجاني (مربوط بـ Discord). واللعبة لازم تكون على آخر تحديث. وليتشي صار ينزل بنسخته الأسرع.
+- **محاكي ثاني للعبة وحدة**: اللعبة اللي فيها مشكلة تقدر تغيّر محاكيها من صفحتها في ملفات الألعاب: Fritchii لألعاب السويتش (نسخة من Lichii متخصصة في زيلدا أوكارينا)، وPPSSPP وmelonDS وFlycast لألعاب PSP وDS ودريمكاست بدل RetroArch. ينزل أول مرة تختاره، ويقرا سيفات اللعبة من نفس مكان المحاكي الأساسي، فتنتقل معك لو غيّرت ورجعت. وتطلع لك رسالة تقول وش ينتقل ووش ما ينتقل (حفظ الحالة يبقى عند كل محاكي). في لينكس، Fritchii يحتاج glibc 2.43 أو أحدث.
+- إصلاح: في جهاز ما فيه Dolphin أو RetroArch، كان تحديث المحاكيات يفشل، وبعض الإعدادات ما ترجع.
+- إصلاح: صوت خطأ لما يتحدّث RPCS3 (كان يتجرّب بنسخة غلط من ملف ويندوز).
+- إصلاح: في جهاز جديد كان التثبيت يوقف عند "تركيب تحديث نظام بلايستيشن 3" لين تسكّر RPCS3 بنفسك.
+- إصلاح: في جهاز جديد كان السيت اب يطلّع خطأ "Cannot find path ... load"، وما يسوي قوائم غش السويتش.
+
+</div>
+
+## 0.10
+
+- **Oasis Play on Linux**: SteamOS, Bazzite, Mint and CachyOS get the same setup, Settings, in-game menu, cheats, game files and saves as Windows, and it can go in the Steam library. Install it with one line in a terminal (see the GitHub page). It updates itself, its emulators and ES-DE.
+- **5 more systems** through RetroArch: Game Boy, Game Boy Color, Game Boy Advance, Master System and Game Gear, with covers, game info and cheats like the others. On an installed PC, tick them in Settings.
+- **Saves in OneDrive, Google Drive or Dropbox, the same on Windows and Linux**: you sign in once in the browser, no cloud app needed. The newer saves come down when Oasis Play opens and the changed ones go up after each game. The saves page checks it step by step (signed in, a test file sent to the cloud and read back) with a button that fixes each step, and Next waits until all pass. In Settings it also shows whether every save is in the cloud (with "Upload now") or on the server (with "Make a copy now"). A PC set up the old way moves over by itself after signing in, without losing anything.
+- Fixed: on a new PC the setup did not fill in the game info (description, date, players).
+
+<div dir="rtl" align="right">
+
+- **Oasis Play على لينكس**: SteamOS وBazzite وMint وCachyOS صار لها نفس السيت اب والإعدادات والقائمة داخل اللعبة والغش وملفات الألعاب والسيفات اللي في ويندوز، وتقدر تضيفه لمكتبة Steam. تثبّته بسطر واحد في التيرمنال (الطريقة في صفحة GitHub). ويحدّث نفسه ومحاكياته وES-DE لحاله.
+- **5 أجهزة جديدة** عن طريق RetroArch: جيم بوي، وجيم بوي كلر، وجيم بوي أدفانس، وماستر سيستم، وجيم جير، بأغلفتها ومعلومات ألعابها وغشها زي باقي الأجهزة. في جهاز مثبّت فيه Oasis Play، اختارها من الإعدادات.
+- **السيفات في OneDrive أو Google Drive أو Dropbox، نفس الشي في ويندوز ولينكس**: تسجّل دخول مرة وحدة من المتصفح، وما تحتاج برنامج السحابة. الأحدث ينزل لما تفتح Oasis Play، واللي تغيّر يرتفع بعد كل لعبة. صفحة السيفات تفحصها خطوة خطوة (مسجّل دخول، وملف تجربة يرتفع للسحابة وينقرى منها) وجنب كل خطوة زر يصلّحها، وما تكمّل لين تمشي كلها. وفي الإعدادات تشوف إذا كل السيفات موجودة في السحابة (مع زر "ارفع الحين") أو في السيرفر (مع زر "سوّ نسخة الحين"). والجهاز اللي على الطريقة القديمة ينتقل بنفسه بعد تسجيل الدخول بدون ما يضيع شي.
+- إصلاح: في جهاز جديد السيت اب ما كان يعبّي معلومات الألعاب (الوصف والتاريخ وعدد اللاعبين).
+
+</div>
+
+## 0.9
+
+- **Each game and its files**: on every emulator's page in Settings, its games with their covers and real names. For each game: its saves, save states, texture packs and cheat files, its own emulator settings (and back to the defaults), clear the shader cache, restore an older save, updates and DLC, play time and size.
+- **Patches, cheats and mods**, each in its own part: widescreen, 60 FPS and resolution patches (RPCS3's too), cheats with Arabic names, and Switch mods, each switched on or off with a tick.
+- **More cheats, kept up to date**: new games get their cheat list by themselves, and once a week the newest lists come from each emulator's source (RetroArch, Dolphin, PS2, Cemu, RPCS3 patches, the community's Switch 60 FPS mods). More systems have cheats now: PSP, MSX and Dreamcast. For PS2, codes downloaded from GameHacking.org can be added in one step.
+- **PS3 games of every kind**: game folders, ISO files, and PSN packages (.pkg) with their licenses, installed for you. Updates and DLC for PS3, Wii U and Switch go in their own folders, and the setup installs them.
+- **Online PS3 play** with a free RPCN account, from the RPCS3 page.
+- **Every emulator starts from its own recommended settings** (Lichii's recommended settings, RPCS3's settings for each game), with your setup choices on top. Each emulator's page can open its own settings, and what you change there stays.
+- **Controllers**: any controller with a Share button opens the menu with it, PlayStation controllers from other makers (like Nacon) show PlayStation buttons, and the menu shows each player's battery with its percent.
+- **Multiplayer games** now lists games you play together on one screen, with the right number of players, and has a new picture.
+- **Install from PowerShell** in one line (see the GitHub page).
+
+<div dir="rtl" align="right">
+
+- **كل لعبة وملفاتها**: في صفحة كل محاكي في الإعدادات، ألعابه بأغلفتها وأسمائها الحقيقية. ولكل لعبة: سيفاتها، وحفظ الحالة، وحزم الصور، وملفات الشيتات، وإعداداتها الخاصة في المحاكي (وترجيعها للأساسي)، ومسح الكاش، واسترجاع سيف قديم، والتحديثات والإضافات، ووقت اللعب والمساحة.
+- **الباتشات والغش والمودات**، كل واحد بقسمه: باتشات الشاشة العريضة و60 فريم والدقة (وباتشات RPCS3 بعد)، والغش بأسماء عربية، ومودات السويتش، وكلها تشغّلها وتطفيها بعلامة.
+- **غش أكثر ويتحدث**: الألعاب الجديدة تجهز لها قائمة غش لحالها، ومرة كل أسبوع تنزل آخر القوائم من مصدر كل محاكي (RetroArch وDolphin وPS2 وCemu وباتشات RPCS3 ومودات المجتمع للسويتش). وصار فيه غش لأجهزة أكثر: PSP وMSX ودريم كاست. ولـ PS2 تقدر تضيف أكواد من GameHacking.org بخطوة وحدة.
+- **ألعاب PS3 بكل أنواعها**: مجلدات الألعاب، وملفات ISO، وحزم PSN ‏(.pkg) مع رخصها، وتنثبت لك. والتحديثات والإضافات لـ PS3 وWii U والسويتش لها مجلداتها، والسيت اب يثبّتها.
+- **اللعب أونلاين في PS3** بحساب RPCN مجاني، من صفحة RPCS3.
+- **كل محاكي يبدأ بإعداداته الموصى بها** (إعدادات Lichii الموصى بها، وإعدادات RPCS3 لكل لعبة)، وفوقها اختياراتك في السيت اب. وصفحة كل محاكي تفتح إعداداته، واللي تغيّره هناك يبقى.
+- **الأيادي**: أي يد فيها زر Share تفتح القائمة فيه، وأيادي البلايستيشن من شركات ثانية (مثل Nacon) تطلع أزرارها بلايستيشن، والقائمة تعرض بطارية كل لاعب بنسبتها.
+- **الألعاب الجماعية** صارت للألعاب اللي تلعبها مع أحد جنبك على نفس الشاشة، بعدد اللاعبين الصحيح، وبصورة جديدة.
+- **التثبيت من PowerShell** بسطر واحد (الطريقة في صفحة GitHub).
+
+</div>
+
 ## 0.8
 
 - Restore an older save: after each game a dated copy of its save is kept (the last 10 per game). Bring one back from Settings > Saves > "Restore a save".
 - New multiplayer picture, and a sharper start screen while Oasis Play checks for updates.
-- Fixed: Settings said BIOS files were missing when they were already there.
 
 <div dir="rtl" align="right">
 
 - رجّع سيف قديم: بعد كل لعبة تنحفظ نسخة من سيفها بتاريخها (آخر 10 نسخ لكل لعبة). ترجّع أي وحدة منها من الإعدادات ← السيفات ← "استرجاع سيف".
 - صورة جديدة للألعاب الجماعية، وشاشة البداية صارت أوضح وهي تدوّر على التحديثات.
-- إصلاح: الإعدادات كانت تقول البايوس ناقص وهو موجود.
 
 </div>
 ## 0.7.1
 
-- Fixed: a PC that updates itself now also gets the new look of the game screens (Oasis Play colors, night background, multiplayer picture).
+- PCs that update themselves get the new look of the game screens too: Oasis Play colors, the night background and the multiplayer picture.
 
 <div dir="rtl" align="right">
 
-- إصلاح: الأجهزة اللي تتحدث من نفسها صارت توصلها كمان ألوان شاشات الألعاب الجديدة (ألوان Oasis Play، وخلفية الليل، وصورة الألعاب الجماعية).
+- الأجهزة اللي تتحدث من نفسها يوصلها كمان الشكل الجديد لشاشات الألعاب: ألوان Oasis Play، وخلفية الليل، وصورة الألعاب الجماعية.
 
 </div>
 
@@ -57,11 +197,11 @@
 
 ## 0.6.1
 
-- Fixed: 3DS games no longer offer a second emulator that could fail to start; they always run on Azahar.
+- 3DS games always run on Azahar.
 
 <div dir="rtl" align="right">
 
-- إصلاح: ألعاب 3DS ما صارت تعرض محاكي ثاني ممكن ما يشتغل، وتشتغل دايماً على Azahar.
+- ألعاب 3DS تشتغل دايماً على Azahar.
 
 </div>
 
@@ -69,19 +209,17 @@
 
 - Favorites in "Oasis Play": the △ / Y button adds a game to Favorites or removes it. Settings, deleting and editing stay locked.
 - With two or more players, only player 1 opens the in-game menu and uses the Select shortcuts (save, load, fast-forward, close). The other controllers just play.
-- Your play time in Dolphin is no longer in the setup package.
 
 <div dir="rtl" align="right">
 
 - المفضلة في "Oasis Play": زر △ أو Y يضيف اللعبة للمفضلة أو يشيلها. والإعدادات والحذف والتعديل تبقى مقفلة.
 - لما يكون فيه لاعبين أو أكثر، اللاعب الأول بس يفتح القائمة داخل اللعبة ويستخدم اختصارات السيلكت (حفظ، تحميل، تسريع، إغلاق). باقي اليدين تلعب عادي.
-- وقت اللعب في Dolphin ما صار ينزل مع حزمة السيت اب.
 
 </div>
 
 ## 0.5
 
-- The "Picture" page (Custom) now follows each system, like EmuDeck:
+- The "Picture" page (Custom) now follows each system:
   - 2D classics (NES, SNES, Mega Drive, 32X, Mega CD, MSX): aspect ratio, and scanlines or a CRT look.
   - 3D classics (N64, Saturn, Dreamcast): scanlines or a CRT look, and an option to force 16:9.
   - Newer HD systems (PS3, Wii U, Switch, PSP, DS, 3DS) keep their own picture.
@@ -90,7 +228,7 @@
 
 <div dir="rtl" align="right">
 
-- صفحة "شكل الصورة" (في المخصص) صارت حسب كل جهاز، مثل EmuDeck:
+- صفحة "شكل الصورة" (في المخصص) صارت حسب كل جهاز:
   - الأجهزة الكلاسيكية 2D (NES وSNES وMega Drive و32X وMega CD وMSX): نسبة العرض، والسكان لاين أو شكل شاشة CRT.
   - الأجهزة الكلاسيكية 3D (نينتندو 64 وSaturn وDreamcast): السكان لاين أو CRT، وخيار إجبار 16:9.
   - الأجهزة الحديثة (بلايستيشن 3 وWii U وسويتش وPSP وDS و3DS) تبقى على صورتها.
@@ -129,18 +267,16 @@
 
 ## 0.2
 
-- Fixed: the setup stopped at the saves step ("Missing an argument for parameter 'Folder'").
-- Running the setup again on the same PC now works (it keeps the games folder link).
 - Picture and frame settings for each emulator in the setup.
+- Running the setup again on the same PC keeps your games folder.
 - New desktop icon **Oasis Play - Settings** (replaces Admin): the setup window with this PC's choices; saving changes only what you changed.
 - Party mode removed: the two desktop icons are enough.
 - Show FPS counter: a choice in the setup.
 
 <div dir="rtl" align="right">
 
-- إصلاح: السيت اب كان يوقف عند خطوة السيفات ("Missing an argument for parameter 'Folder'").
-- تقدر تشغّل السيت اب مرة ثانية على نفس الجهاز بدون مشاكل (يحافظ على ربط مجلد الألعاب).
 - إعدادات الصورة والفريمات لكل محاكي داخل السيت اب.
+- لما تشغّل السيت اب مرة ثانية على نفس الجهاز، يحافظ على مجلد ألعابك.
 - أيقونة جديدة **Oasis Play - Settings** بدل Admin: نفس نافذة السيت اب بإعدادات جهازك، والحفظ يغيّر اللي غيّرته بس.
 - شلنا بارتي مود: الأيقونتين على سطح المكتب تكفي.
 - خيار عداد الفريمات في السيت اب.
@@ -149,11 +285,11 @@
 
 ## 0.1.1
 
-- The setup carries no one-off tools of the main PC; download text works for any version.
+- A lighter setup package, and download steps that fit every version.
 
 <div dir="rtl" align="right">
 
-- الحزمة ما فيها أدوات خاصة بالجهاز الأساسي، وشرح التحميل يناسب أي نسخة.
+- حزمة سيت اب أخف، وخطوات تحميل تناسب كل نسخة.
 
 </div>
 
