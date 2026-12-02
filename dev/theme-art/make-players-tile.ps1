@@ -2,6 +2,8 @@
   The "Switch player" tile's picture for the ES-DE system carousel (system "players"), in the layout of the theme's system pictures:
   800x800, transparent, the art in the upper part and the name in white under it. Two files: players.webp (Arabic), players-en.webp (English).
   -Art: a picture to put in the art box (the user's own, e.g. from Gemini); without it, two players drawn here (the theme's icon-players shape).
+  The pictures in the theme (2026-12-03): -Art E:\Build\art-from-gemini\players-icon.png, made by the user's Gemini from the multiplayer
+  picture and cut out of its white background with cut-white.ps1.
   PNG data in a .webp file: ES-DE reads it whatever the file is called.
   Run: powershell -STA -File make-players-tile.ps1 [-Art <png>]
 #>
