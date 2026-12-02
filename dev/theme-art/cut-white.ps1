@@ -20,6 +20,15 @@ public static class CutWhite {
     for (int y = 0; y < h; y++) foreach (int x in new[]{0, w-1}) { int i = y*w+x; if (!bg[i] && isLight(i)) { bg[i] = true; q.Enqueue(i); } }
     while (q.Count > 0) { int i = q.Dequeue(), x = i % w;
       foreach (int n in new[]{ x > 0 ? i-1 : -1, x < w-1 ? i+1 : -1, i-w, i+w }) { if (n < 0 || n >= bg.Length || bg[n]) continue; if (isLight(n)) { bg[n] = true; q.Enqueue(n); } } }
+    // white closed in by the drawing (inside an arrow's loop, between handles): every white patch bigger than a speck
+    var seen = new bool[w * h];
+    for (int s = 0; s < bg.Length; s++) {
+      if (bg[s] || seen[s] || !isLight(s)) continue;
+      var reg = new List<int>(); seen[s] = true; q.Enqueue(s);
+      while (q.Count > 0) { int i = q.Dequeue(), x = i % w; reg.Add(i);
+        foreach (int n in new[]{ x > 0 ? i-1 : -1, x < w-1 ? i+1 : -1, i-w, i+w }) { if (n < 0 || n >= bg.Length || seen[n] || bg[n]) continue; if (isLight(n)) { seen[n] = true; q.Enqueue(n); } } }
+      if (reg.Count > w * h / 2000) foreach (int i in reg) bg[i] = true;
+    }
     int minX = w, minY = h, maxX = 0, maxY = 0;
     for (int i = 0; i < bg.Length; i++) {
       int x = i % w, y = i / w;
