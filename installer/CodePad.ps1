@@ -5,11 +5,30 @@
   The code is kept as players.ps1 Get-CodeHash of the button names, as before (codes made with the buttons stay the same).
     Show-CodePad -Mode set   -Owner <window>                      -> the presses (button names, twice the same), or $null
     Show-CodePad -Mode check -Check { param($presses) <bool> }    -> $true when right, $false for cancel
+  Under each number the connected controller's button picture (PlayStation or Xbox); no controller: the numbers only.
 #>
 $global:OasisCodeButtons = @('cross', 'circle', 'square', 'triangle', 'up', 'down', 'left', 'right')
 $global:OasisCodeGlyphs = @('✕', '○', '□', '△', '↑', '↓', '←', '→')
+# the connected controller's button pictures (Kenney Input Prompts, CC0, in pics\pads): ps5 / xbox (ps4 shows as ps5); $null = no controller: numbers only
+function global:Get-CodePadSet([string]$Root) {
+  try {
+    $gl = Join-Path $Root 'Tools\GameLauncher'; if (-not (Test-Path -LiteralPath (Join-Path $gl 'SDL3.dll'))) { return $null }
+    if (-not ('GameLauncher.Pads' -as [type])) {
+      $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
+      if ((Test-Path $dll) -and (Get-ChildItem $src -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -le (Get-Item $dll).LastWriteTime) { Add-Type -Path $dll }
+      else { Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing }
+    }
+    if ([GameLauncher.Pads]::Init($gl)) { return $null }
+    $pad = [GameLauncher.Pads]::LeaderPad(); $set = $(if ($pad) { [GameLauncher.Pads]::PromptSet($pad) } else { $null })
+    [GameLauncher.Pads]::Shutdown()
+    $(if ($set -eq 'ps4') { 'ps5' } else { $set })
+  } catch { $null }
+}
 function global:Show-CodePad {
-  param([ValidateSet('set', 'check')][string]$Mode = 'set', $Owner = $null, [string]$Title = '', [string]$Why = '', [scriptblock]$Check = $null)
+  param([ValidateSet('set', 'check')][string]$Mode = 'set', $Owner = $null, [string]$Title = '', [string]$Why = '', [scriptblock]$Check = $null, [string]$Root = $global:OasisPayload)
+  $padSet = $(if ($global:OasisCodePadSet -ne $null) { $global:OasisCodePadSet } else { Get-CodePadSet $Root })   # (tests: $global:OasisCodePadSet = 'ps5' | 'xbox' | '')
+  if (-not $padSet) { $padSet = $null }
+  $pics = Join-Path $PSScriptRoot 'pics\pads'
   $en = ($global:OasisLang -eq 'en')
   $T = { param($ar, $e) if ($en) { $e } else { $ar } }
   $white = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 244, 226))
@@ -24,9 +43,21 @@ function global:Show-CodePad {
   $txt = { param($s, $size, $brush, $bold, $margin) $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $margin; if ($bold) { $t.FontWeight = 'Bold' }; [void]$sp.Children.Add($t); $t }
   [void](& $txt $d.Title 18 $white $true '0,0,0,4')
   if ($Why) { [void](& $txt $Why 13 $gray $false '0,0,0,4') }
-  $first = & $T 'اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر.' 'Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button.'
+  $first = $(if ($padSet) { & $T 'اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر، وتحته صورته.' 'Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button, its picture under it.' } else { & $T 'اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها.' 'Type 4 numbers (1 to 8) on the keyboard or click them.' })
   $hint = & $txt $first 13 $gray $false '0,0,0,8'
   $dots = New-Object Windows.Controls.TextBlock; $dots.FontSize = 30; $dots.HorizontalAlignment = 'Center'; $dots.Foreground = $white; $dots.Margin = '0,4,0,10'; $dots.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($dots)
+  # its own buttons (dark, the Oasis colors), the same with or without the Settings window behind it: the white button pictures show on them
+  $bs = [Windows.Markup.XamlReader]::Parse(@"
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
+  <Setter Property="Foreground" Value="#FFF4E2"/><Setter Property="Background" Value="#1F5566"/><Setter Property="BorderBrush" Value="#3C7A8A"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A6B7E"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#35849A"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+</Style>
+"@)
   $grid = New-Object Windows.Controls.Primitives.UniformGrid; $grid.Columns = 4; $grid.FlowDirection = 'LeftToRight'; $grid.HorizontalAlignment = 'Center'; [void]$sp.Children.Add($grid)
   $msg = & $txt '' 13 $amber $false '0,10,0,6'; $msg.HorizontalAlignment = 'Center'
   $st = @{ got = New-Object System.Collections.ArrayList; first = $null; result = $null }
@@ -46,17 +77,18 @@ function global:Show-CodePad {
     $st.first = $null; $hint.Text = $first; $msg.Text = (& $T 'ما تطابقت. نبدأ من جديد.' "They didn't match. Starting again."); & $draw
   }.GetNewClosure()
   for ($i = 1; $i -le 8; $i++) {
-    $b = New-Object Windows.Controls.Button; $b.Width = 78; $b.Height = 64; $b.Margin = '4'; $b.Tag = $i; $b.Focusable = $false
+    $b = New-Object Windows.Controls.Button; $b.Style = $bs; $b.Width = 78; $b.Height = $(if ($padSet) { 74 } else { 56 }); $b.Margin = '4'; $b.Tag = $i; $b.Focusable = $false
     $c = New-Object Windows.Controls.StackPanel
     $n = New-Object Windows.Controls.TextBlock; $n.Text = "$i"; $n.FontSize = 22; $n.FontWeight = 'Bold'; $n.HorizontalAlignment = 'Center'; [void]$c.Children.Add($n)
-    $g = New-Object Windows.Controls.TextBlock; $g.Text = $global:OasisCodeGlyphs[$i - 1]; $g.FontSize = 15; $g.HorizontalAlignment = 'Center'; $g.Opacity = 0.75; [void]$c.Children.Add($g)
+    if ($padSet) { $g = New-Object Windows.Controls.Image; $g.Width = 26; $g.Height = 26; $g.Margin = '0,3,0,0'; $g.HorizontalAlignment = 'Center'
+      try { $g.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $pics "$padSet\$($global:OasisCodeButtons[$i - 1]).png")) } catch {}; [void]$c.Children.Add($g) }
     $b.Content = $c; [void]$grid.Children.Add($b)
     $b.Add_Click({ & $press ([int]$this.Tag) }.GetNewClosure())
   }
   $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.HorizontalAlignment = 'Center'; $row.Margin = '0,6,0,0'; [void]$sp.Children.Add($row)
-  $bk = New-Object Windows.Controls.Button; $bk.Content = (& $T 'امسح رقم' 'Delete one'); $bk.Width = 120; $bk.Padding = '0,4,0,4'; $bk.Focusable = $false; [void]$row.Children.Add($bk)
+  $bk = New-Object Windows.Controls.Button; $bk.Style = $bs; $bk.Content = (& $T 'امسح رقم' 'Delete one'); $bk.Width = 120; $bk.Padding = '0,4,0,4'; $bk.Focusable = $false; [void]$row.Children.Add($bk)
   $bk.Add_Click({ if ($st.got.Count) { $st.got.RemoveAt($st.got.Count - 1); & $draw } }.GetNewClosure())
-  $cn = New-Object Windows.Controls.Button; $cn.Content = (& $T 'إلغاء' 'Cancel'); $cn.Width = 120; $cn.Padding = '0,4,0,4'; $cn.Margin = '8,0,0,0'; $cn.IsCancel = $true; [void]$row.Children.Add($cn)
+  $cn = New-Object Windows.Controls.Button; $cn.Style = $bs; $cn.Content = (& $T 'إلغاء' 'Cancel'); $cn.Width = 120; $cn.Padding = '0,4,0,4'; $cn.Margin = '8,0,0,0'; $cn.IsCancel = $true; [void]$row.Children.Add($cn)
   $d.Add_PreviewKeyDown({
     param($s, $e)
     $k = [string]$e.Key

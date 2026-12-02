@@ -42,7 +42,7 @@ if ($Settings -and -not $Shot) {
   $po = $null; try { . (Join-Path $payload 'Tools\GameLauncher\players.ps1'); $po = Get-Players $payload } catch {}
   $admins = @(if ($po) { $po.players | Where-Object { $_.where -ne 'online' -and (Get-PlayerKind $_) -eq 'admin' -and $_.code } })
   if ($admins.Count) {
-    $ok = Show-CodePad -Mode check -Title (L 'رمز المسؤول' "Admin's code") -Why (L 'الإعدادات تنفتح برمز مسؤول.' "Settings open with an admin's code.") -Check { param($p) [bool]($admins | Where-Object { (Get-CodeHash $_.id $p) -eq $_.code }) }.GetNewClosure()
+    $ok = Show-CodePad -Mode check -Root $payload -Title (L 'رمز المسؤول' "Admin's code") -Why (L 'الإعدادات تنفتح برمز مسؤول.' "Settings open with an admin's code.") -Check { param($p) [bool]($admins | Where-Object { (Get-CodeHash $_.id $p) -eq $_.code }) }.GetNewClosure()
     if (-not $ok) { return }
   }
 }

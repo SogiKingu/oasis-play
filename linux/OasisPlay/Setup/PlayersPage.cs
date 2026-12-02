@@ -253,15 +253,22 @@ public static class PlayersPage
     // ---------- the code pad: 4 numbers from 1 to 8 (typed or clicked), each a controller button (like Windows installer/CodePad.ps1);
     // the code is kept as Players.CodeHash of the button names, as before (codes made with the buttons stay the same)
     static readonly string[] CodeButtons = { "cross", "circle", "square", "triangle", "up", "down", "left", "right" };
-    static readonly string[] CodeGlyphs = { "✕", "○", "▢", "△", "↑", "↓", "←", "→" };
+    // the connected controller's button pictures (Kenney Input Prompts, CC0, inside the program): ps5 / xbox (ps4 shows as ps5); null = no controller: numbers only
+    static string? PadSet()
+    {
+        var t = Environment.GetEnvironmentVariable("OASIS_CODEPAD_SET"); if (t != null) return t == "" ? null : t;   // (tests)
+        try { bool was = Pads.Ok; if (!was && Pads.Init() != null) return null; var p = Pads.LeaderPad(); var s = p == null ? null : Pads.PromptSet(p); if (!was) Pads.Shutdown(); return s == "ps4" ? "ps5" : s; }
+        catch { return null; }
+    }
     /// fills w with the pad. check: null = make a code (twice the same), else says whether the presses are right. done(presses or null)
     static void CodePad(Window w, string title, string why, Func<string[], bool>? check, Action<string[]?> done)
     {
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; w.Content = sp; bool closed = false;
         SetupWindow.Text(sp, title, 18, SetupWindow.White, true, "0,0,0,4");
         if (why != "") SetupWindow.Text(sp, why, 13, SetupWindow.Gray, false, "0,0,0,4");
-        var first = Tr("اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر.", "Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button.");
-        var hint = SetupWindow.Text(sp, first, 13, SetupWindow.Gray, false, "0,0,0,8");
+        var set = PadSet();
+        var first = set != null ? Tr("اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر، وتحته صورته.", "Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button, its picture under it.") : Tr("اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها.", "Type 4 numbers (1 to 8) on the keyboard or click them.");
+        var hint =SetupWindow.Text(sp, first, 13, SetupWindow.Gray, false, "0,0,0,8");
         var dotsT = new TextBlock { FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.White, Margin = new Thickness(0, 4, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(dotsT);
         var grid = new UniformGrid { Columns = 4, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center }; sp.Children.Add(grid);
         var msg = new TextBlock { FontSize = 13, Foreground = SetupWindow.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6) }; sp.Children.Add(msg);
@@ -283,8 +290,8 @@ public static class PlayersPage
             var n = i;
             var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             c.Children.Add(new TextBlock { Text = n.ToString(), FontSize = 22, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center });
-            c.Children.Add(new TextBlock { Text = CodeGlyphs[n - 1], FontSize = 15, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
-            var b = new Button { Content = c, Width = 78, Height = 64, Margin = new Thickness(4), Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            if (set != null) try { c.Children.Add(new Image { Width = 26, Height = 26, Margin = new Thickness(0, 3, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Assets/prompts/{set}/{CodeButtons[n - 1]}.png"))) }); } catch { }
+            var b = new Button { Content = c, Width = 78, Height = set != null ? 74 : 56, Background = Ui.B("#1F5566"), Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(4), Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
             b.Click += (_, _) => Press(n); grid.Children.Add(b);
         }
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) }; sp.Children.Add(row);
