@@ -1,0 +1,6 @@
+gametitle=Crash Nitro Kart [SLUS-20649] [8F943CF3]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,20186E94,extended,24010000
+patch=1,EE,20186E98,extended,AC41000C

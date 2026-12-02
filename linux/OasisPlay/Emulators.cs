@@ -1,0 +1,487 @@
+// How each emulator is started and driven on Linux, same choices as the Windows launcher (Launch.ps1 $spec per emulator):
+// RetroArch by its network commands; DuckStation (and the next ones) by the keyboard shortcuts of its settings, the same keys as on Windows.
+using System.Diagnostics;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace OasisPlay;
+
+public abstract class Emulator
+{
+    public string Name = "", Core = "", Rom = "";
+    protected Process? Proc;
+    protected static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    protected static string OurDir => Paths.Config;
+    protected static bool NoAudio => Environment.GetEnvironmentVariable("OASIS_NOAUDIO") == "1";   // test switch (a VM whose sound card stops the emulator)
+    protected const string FpsOn = "FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين";
+    protected const string NoRewind = "This emulator has no rewind|المحاكي هذا ما فيه ترجيع";
+    protected const string NoMute = "No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون";
+    protected const string NoRestart = "Not here: use Close Game, then start it again|مو متوفر هنا: سكّر اللعبة وشغّلها من جديد";
+    protected const string NoStates = "This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ الحالة: احفظ من داخل اللعبة";
+    protected const string NotAvailable = "Not available in this emulator|غير متوفر في هالمحاكي";
+    [DllImport("libc", SetLastError = true)] protected static extern int kill(int pid, int sig);
+
+    public static Emulator For(string name, string core, string rom) => name switch
+    {
+        "retroarch" => new RetroArch { Name = name, Core = core, Rom = rom },
+        "duckstation" => new DuckStation { Name = name, Rom = rom },
+        "pcsx2" => new Pcsx2 { Name = name, Rom = rom },
+        "dolphin" => new Dolphin { Name = name, Rom = rom },
+        "rpcs3" => new Rpcs3 { Name = name, Rom = GameFile(rom) },
+        "cemu" => new Cemu { Name = name, Rom = GameFile(rom) },
+        "lichii" => new Lichii { Name = name, Rom = rom },
+        // other emulators for one game (Game files: "Emulator"; the launcher reads Tools/game-emulators.json)
+        "fritchii" => new Lichii { Name = name, Rom = rom, App = "Fritchii.AppImage" },   // Lichii's own folders (~/.config/lichii): the same saves, mods and settings
+        "ppsspp" => new Ppsspp { Name = name, Rom = rom },
+        "melonds" => new MelonDs { Name = name, Rom = rom },
+        "flycast" => new Flycast { Name = name, Rom = rom },
+        _ => throw new ArgumentException("emulator not on Linux yet: " + name)
+    };
+
+    /// still running: the program, or anything of it that was asked to close and has not gone yet (a flatpak wrapper can end before the emulator inside)
+    /// a .game file points to the real game (PS3 and Wii U games are folders): its first line, a path from the install folder written on Windows
+    public static string GameFile(string rom)
+    {
+        if (!rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) || !File.Exists(rom)) return rom;
+        var rel = File.ReadLines(rom).First().Trim().Replace('\\', '/');
+        string Map(string from, string to) => rel.StartsWith(from, StringComparison.OrdinalIgnoreCase) ? Path.Combine(to, rel[from.Length..]) : "";
+        var p = new[] { Map("Emulators/RPCS3/", Path.Combine(Home, ".config/rpcs3")), Map("Games/", Paths.Games) }.FirstOrDefault(x => x != "") ?? "";
+        if (p == "") p = Path.Combine(Path.GetDirectoryName(rom)!, rel);
+        Ui.Log($"game file: {rel} -> {p}");
+        return p;
+    }
+
+    public virtual bool Running => (Proc != null && !Proc.HasExited) || closing.Any(p => Directory.Exists("/proc/" + p));
+    readonly List<int> closing = new();
+    /// commands reach it while our menu covers it (RetroArch); keys do not, so they wait until the menu has closed
+    public virtual bool Live => false;
+    public virtual void Prepare() { }
+    /// resume: back to where it was closed (after Game Settings: Save & apply)
+    public abstract void Start(int slot, bool resume = false);
+    public virtual void Finish() { }
+    public virtual void ApplySettings(Dictionary<string, string> mine) { }
+    /// pauses; true if it was paused already
+    public abstract bool Pause();
+    public abstract void Resume();
+    public abstract void Do(string what);   // Save Load Fast Shot Fps Mute Restart Close
+    public abstract void Slot(int from, int to);
+    public abstract void Rewind(bool on);
+    public virtual void RewindTick() { }
+    public virtual void Refocus() { }
+    /// why a menu row is greyed out here ("English|Arabic"), or null when it works
+    public virtual string? NotHere(string id) => null;
+
+    /// settings the emulator is started with (Lichii: X11, which it asks for on Wayland)
+    protected readonly Dictionary<string, string> Env = new();
+    protected void Launch(string exe, params string[] args)
+    {
+        var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
+        foreach (var e in Env) psi.Environment[e.Key] = e.Value;
+        Paths.AppImageEnv(psi);
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        closing.Clear(); Proc = Process.Start(psi); Ui.Log($"{Name} started {Proc?.Id}");
+    }
+
+    // ---- a polite close: SIGTERM to the program and everything it started (an AppImage runs the emulator as its child)
+    /// the program and everything it started (an AppImage or flatpak runs the emulator as a child)
+    protected List<int> Tree()
+    {
+        var all = new List<int>(); if (Proc == null) return all;
+        all.Add(Proc.Id); bool more = true;
+        while (more)
+        {
+            more = false;
+            foreach (var d in Directory.GetDirectories("/proc"))
+            {
+                if (!int.TryParse(Path.GetFileName(d), out int pid) || all.Contains(pid)) continue;
+                try { var st = File.ReadAllText(Path.Combine(d, "stat")); int ppid = int.Parse(st[(st.LastIndexOf(')') + 2)..].Split(' ')[1]); if (all.Contains(ppid)) { all.Add(pid); more = true; } } catch { }
+            }
+        }
+        return all;
+    }
+    protected void Terminate()
+    {
+        var all = Tree(); closing.AddRange(all); all.Reverse(); foreach (var p in all) kill(p, 15);
+        Ui.Log($"{Name}: asked to close ({all.Count} processes)");
+    }
+}
+
+// ---------------- RetroArch: network commands (UDP 55355) ----------------
+public class RetroArch : Emulator
+{
+    static readonly string[] LightCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };   // rewind is cheap only on these
+    // RetroArch's folder for one core's own files (config/<name>/<game>.cfg), same names as on Windows
+    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast" };
+    static string RaDir => Paths.RetroArchDir;
+    public override bool Live => true;
+    /// this player's saves folders (Players.Apply), and online with another PC: -H (open the game for them) or -C <their PC> (join theirs)
+    public static List<string> PlayerLines = new(), NetArgs = new();
+
+    public override void Start(int slot, bool resume = false)   // RetroArch comes back to the spot by itself (savestate_auto_load)
+    {
+        if (Core == "melondsds") Setup.EmuDirs.SyncDsSave(Rom, standalone: false);   // a DS game played in melonDS too: its newest save
+        Directory.CreateDirectory(OurDir);
+        // our settings on top of the user's: commands on, full screen, back to the same spot next time, rewind, no pause when our menu takes the focus
+        var cfg = Path.Combine(OurDir, "retroarch-oasis.cfg");
+        File.WriteAllText(cfg, string.Join("\n",
+            "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "video_fullscreen = \"true\"",
+            "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
+            "savestate_auto_save = \"true\"", "savestate_auto_load = \"true\"", "rewind_enable = \"" + (LightCores.Contains(Core) ? "true" : "false") + "\"",
+            "pause_nonactive = \"false\"", "video_driver = \"glcore\"", "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"", "state_slot = \"" + slot + "\"",
+            NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
+        var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
+        args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
+        if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
+        Launch("flatpak", args.ToArray());
+    }
+
+    public override string? NotHere(string id) => id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX) وPS1" : null;
+
+    // paused by us: RetroArch 1.22 (Flathub) crashes when asked GET_STATUS, so its state is not asked, the toggle is counted here
+    bool paused;
+    public override bool Pause() { if (!paused) { Send("PAUSE_TOGGLE"); paused = true; } return false; }
+    public override void Resume() { if (paused) { Send("PAUSE_TOGGLE"); paused = false; } }
+    public override void Do(string what)
+    {
+        var cmd = what switch { "Save" => "SAVE_STATE", "Load" => "LOAD_STATE", "Fast" => "FAST_FORWARD", "Shot" => "SCREENSHOT", "Fps" => "FPS_TOGGLE", "Mute" => "MUTE", "Restart" => "RESET", "Close" => "QUIT", _ => "" };
+        if (cmd != "") Send(cmd);
+    }
+    public override void Slot(int from, int to) => Send(to == 1 ? "STATE_SLOT_MINUS" : "STATE_SLOT_PLUS", to == 1 ? 3 : 1);
+    public override void Rewind(bool on) { }
+    public override void RewindTick() => Send("REWIND", log: false);   // counts for one frame, so it is sent every frame
+
+    // picture settings of this game: RetroArch's own per-game files, like Launch.ps1 Apply-GameSettings
+    public override void ApplySettings(Dictionary<string, string> mine)
+    {
+        if (!CoreDir.TryGetValue(Core, out var dirName)) return;
+        var cd = Path.Combine(RaDir, "config", dirName); var name = Path.GetFileNameWithoutExtension(Rom);
+        var gcfg = Path.Combine(cd, name + ".cfg"); var gsp = Path.Combine(cd, name + ".slangp");
+        mine.TryGetValue("aspect", out var aspect); mine.TryGetValue("shader", out var shader);
+        if (aspect != null) { Directory.CreateDirectory(cd); File.WriteAllText(gcfg, $"aspect_ratio_index = \"{new Dictionary<string, string> { ["4:3"] = "0", ["pixel"] = "21", ["16:9"] = "1" }[aspect]}\"\nvideo_aspect_ratio_auto = \"false\"\n"); }
+        else if (File.Exists(gcfg) && Regex.IsMatch(File.ReadAllText(gcfg), "^aspect_ratio_index = \"\\d+\"\\r?\\nvideo_aspect_ratio_auto = \"false\"\\r?\\n$")) File.Delete(gcfg);   // only ours
+        if (shader != null) { Directory.CreateDirectory(cd); var r = new Dictionary<string, string> { ["off"] = "stock.slangp", ["scanlines"] = "scanlines/scanline.slangp", ["crt"] = "crt/crt-lottes-fast.slangp" }[shader]; File.WriteAllText(gsp, $"#reference \"/app/share/libretro/shaders/shaders_slang/{r}\"\n"); }
+        else if (File.Exists(gsp) && File.ReadAllText(gsp).StartsWith("#reference \"/app/share/libretro/shaders/shaders_slang/")) File.Delete(gsp);   // only ours
+        Ui.Log($"game settings: aspect={aspect ?? "setup"} shader={shader ?? "setup"}");
+    }
+
+    public static void Command(string cmd) { Send(cmd); Thread.Sleep(120); }
+    static void Send(string cmd, int times = 1, bool log = true)
+    {
+        try { using var u = new UdpClient(); var d = Encoding.ASCII.GetBytes(cmd); for (int i = 0; i < times; i++) { u.Send(d, d.Length, "127.0.0.1", 55355); if (times > 1) Thread.Sleep(60); } }
+        catch (Exception e) { Ui.Log("ra " + cmd + ": " + e.Message); }
+        if (log) Ui.Log("ra " + cmd + (times > 1 ? " x" + times : ""));
+    }
+}
+
+// ---------------- emulators driven by their keyboard shortcuts ----------------
+public abstract class KeysEmulator : Emulator
+{
+    protected string PauseKey = "", SaveKey = "", LoadKey = "", SlotNextKey = "", SlotPrevKey = "", RewindKey = "", FastKey = "", ShotKey = "", RestartKey = "", MuteKey = "", FpsKey = "";
+    public override void Prepare() => Keyboard.Open();
+    /// keys go to the window in front: after our menu, the game window gets the keyboard back first
+    public override void Refocus() { if (Proc != null) { Desktop.Focus(Tree()); Thread.Sleep(300); } }
+    // a toggle key, like on Windows; no pause key (Cemu, RPCS3): the emulator is frozen while the menu is open, or it keeps reading the controller under it
+    bool frozen;
+    public override bool Pause() { if (PauseKey != "") Keyboard.Tap(PauseKey); else Freeze(true); return false; }
+    public override void Resume() { if (PauseKey != "") Keyboard.Tap(PauseKey); else Freeze(false); }
+    protected void Freeze(bool on)
+    {
+        if (on == frozen) return; frozen = on;
+        foreach (var p in Tree()) kill(p, on ? 19 /*SIGSTOP*/ : 18 /*SIGCONT*/);
+        Ui.Log($"{Name}: " + (on ? "frozen" : "let go"));
+    }
+    public override void Do(string what)
+    {
+        if (frozen && what != "Close") { Freeze(false); Thread.Sleep(150); }   // a frozen emulator takes no keys: let it go first (like Windows)
+        switch (what)
+        {
+            case "Save": Keyboard.Tap(SaveKey); break;
+            case "Load": Keyboard.Tap(LoadKey); break;
+            case "Fast": Keyboard.Tap(FastKey); break;
+            case "Shot": Keyboard.Tap(ShotKey); break;
+            case "Fps": Keyboard.Tap(FpsKey); break;
+            case "Mute": Keyboard.Tap(MuteKey); break;
+            case "Restart": Keyboard.Tap(RestartKey); break;
+            case "Close": Freeze(false); Terminate(); break;
+        }
+        Ui.Log($"{Name}: {what}");
+    }
+    public override void Slot(int from, int to) { if (to == 1) { for (int i = 0; i < 3; i++) Keyboard.Tap(SlotPrevKey); } else Keyboard.Tap(SlotNextKey); }
+    public override void Rewind(bool on) => Keyboard.Key(RewindKey, on);
+    /// why a row is greyed out: this emulator's own words, else "not available" (like Windows: a row without a key is greyed)
+    protected readonly Dictionary<string, string> Hints = new();
+    public override string? NotHere(string id)
+    {
+        string key = id switch { "Save" => SaveKey, "Load" => LoadKey, "Slot" => SlotNextKey, "Rewind" => RewindKey, "Fast" => FastKey, "Shot" => ShotKey, "Fps" => FpsKey, "Mute" => MuteKey, "Restart" => RestartKey, _ => "x" };
+        return key != "" ? null : Hints.TryGetValue(id, out var h) ? h : NotAvailable;
+    }
+
+    // ---- the emulator's settings.ini: a game's own settings for this run, put back when it closes (like Launch.ps1 Edit-GameFile / Undo-GameSettings)
+    protected string Ini = ""; string? iniBefore;
+    protected void EditIni(Func<string, string> fn)
+    {
+        if (!File.Exists(Ini)) return;
+        iniBefore ??= File.ReadAllText(Ini);
+        File.WriteAllText(Ini, fn(File.ReadAllText(Ini)));
+    }
+    public override void Finish() { if (iniBefore != null) { Thread.Sleep(500); File.WriteAllText(Ini, iniBefore); Ui.Log("game settings: put back"); iniBefore = null; } }
+    protected static string SetKey(string t, string section, string key, string val)
+    {
+        var m = Regex.Match(t, $@"(?ms)^\[{Regex.Escape(section)}\]\s*\n(.*?)(?=^\[|\z)");
+        if (!m.Success) return t.TrimEnd() + $"\n\n[{section}]\n{key} = {val}\n";
+        var body = m.Groups[1].Value;
+        var nb = Regex.IsMatch(body, $@"(?m)^{Regex.Escape(key)}\s*=") ? Regex.Replace(body, $@"(?m)^{Regex.Escape(key)}\s*=.*$", $"{key} = {val}") : $"{key} = {val}\n" + body;
+        return t[..m.Groups[1].Index] + nb + t[(m.Groups[1].Index + m.Groups[1].Length)..];
+    }
+}
+
+public class DuckStation : KeysEmulator
+{
+    static string Exe => Paths.Emu("DuckStation.AppImage");
+    public DuckStation()
+    {
+        // the keys of DuckStation's [Hotkeys] (same settings as Windows)
+        PauseKey = "space"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; RewindKey = "r";
+        FastKey = "f12"; ShotKey = "f10"; RestartKey = "f9"; MuteKey = "f8"; Hints["Fps"] = FpsOn;
+        Ini = Path.Combine(Home, ".local/share/duckstation/settings.ini");
+    }
+    public override void Start(int slot, bool resume = false) { if (resume) Launch(Exe, "-batch", "-fullscreen", "-resume", "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom); }
+    public override void ApplySettings(Dictionary<string, string> mine)
+    {
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
+        if (res == null && wide == null) return;
+        EditIni(t =>
+        {
+            if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
+            if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
+            return t;
+        });
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+    }
+}
+
+public class Pcsx2 : KeysEmulator
+{
+    static string Exe => Paths.Emu("PCSX2.AppImage");
+    int slot = 1;
+    public Pcsx2()
+    {
+        // the keys of PCSX2's [Hotkeys] (same settings as Windows); no rewind, mute or restart key there
+        PauseKey = "space"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f8";
+        Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute; Hints["Restart"] = NoRestart;
+        Ini = Path.Combine(Home, ".config/PCSX2/inis/PCSX2.ini");
+    }
+    /// resume: the state just saved in the current slot (PCSX2 has no "resume" switch)
+    public override void Start(int slot, bool resume = false)
+    {
+        this.slot = slot;
+        if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom);
+    }
+    public override void ApplySettings(Dictionary<string, string> mine)
+    {
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
+        if (res == null && wide == null) return;
+        EditIni(t =>
+        {
+            if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
+            if (wide != null) t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false");
+            return t;
+        });
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+    }
+}
+public class Dolphin : KeysEmulator
+{
+    const string App = "org.DolphinEmu.dolphin-emu";
+    static string Data => Path.Combine(Home, ".var/app", App, "data/dolphin-emu");
+    public Dolphin()
+    {
+        // the keys of Dolphin's Hotkeys.ini (same settings as Windows); no rewind
+        PauseKey = "f10"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f9"; RestartKey = "home"; MuteKey = "f8";
+        Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn;
+        Ini = Path.Combine(Home, ".var/app", App, "config/dolphin-emu/GFX.ini");
+    }
+    /// resume: the newest save state from the last 2 minutes (like Windows Get-FreshState)
+    public override void Start(int slot, bool resume = false)
+    {
+        var args = new List<string> { "run", App, "-b", "-e", Rom };
+        if (resume)
+        {
+            var st = new DirectoryInfo(Path.Combine(Data, "StateSaves"));
+            var fresh = st.Exists ? st.GetFiles("*.s??").Where(x => x.LastWriteTime > DateTime.Now.AddMinutes(-2)).OrderByDescending(x => x.LastWriteTime).FirstOrDefault() : null;
+            if (fresh != null) { args.Add("-s"); args.Add(fresh.FullName); Ui.Log("resume from " + fresh.Name); }
+        }
+        Launch("flatpak", args.ToArray());
+    }
+    public override void ApplySettings(Dictionary<string, string> mine)
+    {
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
+        if (res == null && wide == null) return;
+        EditIni(t =>
+        {
+            if (res != null) t = SetKey(t, "Settings", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "4", ["high"] = "6" }[res]);
+            if (wide != null) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
+            return t;
+        });
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+    }
+}
+public class Rpcs3 : KeysEmulator
+{
+    static string Exe => Paths.Emu("RPCS3.AppImage");
+    public Rpcs3() { Hints["Cheats"] = "PS3: no cheats, only performance patches|PS3: ما فيه شيتات، بس باتشات أداء"; }   // no keys: frozen under the menu, like Windows
+    public static string? User;   // this player's PS3 user (Players.Apply; main: 00000001)
+    public override void Start(int slot, bool resume = false) { if (User != null) Launch(Exe, "--user-id", User, "--no-gui", Rom); else Launch(Exe, "--no-gui", Rom); }
+}
+
+public class Cemu : KeysEmulator
+{
+    static string Exe => Paths.Emu("Cemu.AppImage");
+    public Cemu()
+    {
+        ShotKey = "f12";
+        foreach (var k in new[] { "Save", "Load", "Slot" }) Hints[k] = NoStates;
+        Hints["Rewind"] = NoRewind; Hints["Fast"] = "Cemu has no fast forward|Cemu ما فيه تسريع"; Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute; Hints["Restart"] = NoRestart;
+    }
+    // full screen: on Linux our menu covers full-screen games too (on Windows Cemu's own full screen hid it)
+    public override void Start(int slot, bool resume = false) => Launch(Exe, "-f", "-g", Rom);
+}
+
+/// the Switch emulator: Lichii, the same as on Windows (its Linux AppImage from github.com/zortos293/Lichii)
+public class Lichii : KeysEmulator
+{
+    public string App = "Lichii.AppImage";   // Fritchii (picked for a game in Game files): a Lichii made for Zelda: Ocarina of Time
+    string Exe => Paths.Emu(App);
+    public Lichii()
+    {
+        PauseKey = "f4"; FastKey = "ctrl+u"; ShotKey = "ctrl+p"; RestartKey = "f6"; FpsKey = "ctrl+v"; MuteKey = "ctrl+m";
+        foreach (var k in new[] { "Save", "Load", "Slot" }) Hints[k] = NoStates;
+        Hints["Rewind"] = NoRewind;
+        Ini = Path.Combine(Home, ".config/lichii/qt-config.ini");
+        Env["QT_QPA_PLATFORM"] = "xcb";   // X11: Lichii warns about Wayland and asks at every start
+    }
+    public override void Start(int slot, bool resume = false) => Launch(Exe, "-f", "-g", Rom);
+    public override void ApplySettings(Dictionary<string, string> mine)
+    {
+        if (!mine.TryGetValue("res", out var res)) return;
+        EditIni(t => Regex.Replace(Regex.Replace(t, @"(?m)^resolution_setup\\default=[^\n]*", @"resolution_setup\default=false"), @"(?m)^resolution_setup=[^\n]*", "resolution_setup=" + new Dictionary<string, string> { ["handheld"] = "3", ["desktop"] = "5", ["high"] = "6" }[res]));
+        Ui.Log($"game settings: res={res}");
+    }
+}
+/// PSP: the PPSSPP program (picked for a game in Game files instead of RetroArch's core); its keys set in controls.ini by Guard (same as Windows)
+public class Ppsspp : KeysEmulator
+{
+    static string Exe => Paths.Emu("PPSSPP.AppImage");
+    public Ppsspp()
+    {
+        PauseKey = "f10"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f8"; RestartKey = "h"; MuteKey = "f9";
+        Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn;
+        Ini = Path.Combine(Home, ".config/ppsspp/PSP/SYSTEM/ppsspp.ini");
+    }
+    public override void Start(int slot, bool resume = false)
+    {
+        try { File.Delete(Path.Combine(Home, ".config/ppsspp/PSP/SYSTEM/FailedGraphicsBackends.txt")); } catch { }   // a start cut short asks about the graphics next time: not for a normal start
+        Launch(Exe, "--fullscreen", Rom);
+    }
+    public override void ApplySettings(Dictionary<string, string> mine)
+    {
+        if (!mine.TryGetValue("res", out var res)) return;
+        EditIni(t => SetKey(t, "Graphics", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "3", ["desktop"] = "6", ["high"] = "8" }[res]));
+        Ui.Log($"game settings: res={res}");
+    }
+}
+/// DS: the melonDS program (picked for a game in Game files); save / load state are its own Shift+F1 / F1, the rest set in melonDS.toml by Guard
+public class MelonDs : KeysEmulator
+{
+    static string Exe => Paths.Emu("melonDS.AppImage");
+    public MelonDs()
+    {
+        PauseKey = "p"; SaveKey = "shift+f1"; LoadKey = "f1"; FastKey = "tab"; RestartKey = "h";
+        Hints["Slot"] = "melonDS here keeps one save state per game|melonDS هنا يحفظ حالة وحدة لكل لعبة"; Hints["Rewind"] = NoRewind; Hints["Mute"] = NoMute;
+        Hints["Fps"] = "melonDS has no FPS counter|melonDS ما فيه عداد فريمات"; Hints["Shot"] = "melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة";
+    }
+    public override void Start(int slot, bool resume = false) { Setup.EmuDirs.SyncDsSave(Rom, standalone: true); Launch(Exe, "-f", Rom); }
+}
+/// Dreamcast: the Flycast program (picked for a game in Game files); its keys in mappings/SDL_Keyboard.cfg by Guard
+public class Flycast : KeysEmulator
+{
+    static string Exe => Paths.Emu("Flycast.AppImage");
+    public Flycast()
+    {
+        PauseKey = "f10"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f8";
+        Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute; Hints["Restart"] = NoRestart;
+    }
+    public override void Start(int slot, bool resume = false) => Launch(Exe, Rom);
+}
+/// a virtual keyboard (Linux uinput) for emulator shortcuts; registered as a USB keyboard, which the desktop (KWin) takes keys from
+public static class Keyboard
+{
+    static readonly Dictionary<string, int> Codes = new()
+    {
+        ["escape"] = 1, ["tab"] = 15, ["space"] = 57, ["enter"] = 28, ["ctrl"] = 29, ["shift"] = 42, ["alt"] = 56,
+        ["f1"] = 59, ["f2"] = 60, ["f3"] = 61, ["f4"] = 62, ["f5"] = 63, ["f6"] = 64, ["f7"] = 65, ["f8"] = 66, ["f9"] = 67, ["f10"] = 68, ["f11"] = 87, ["f12"] = 88,
+        ["home"] = 102, ["pageup"] = 104, ["pagedown"] = 109, ["end"] = 107,
+        ["a"] = 30, ["b"] = 48, ["c"] = 46, ["d"] = 32, ["e"] = 18, ["f"] = 33, ["g"] = 34, ["h"] = 35, ["i"] = 23, ["j"] = 36, ["k"] = 37, ["l"] = 38, ["m"] = 50,
+        ["n"] = 49, ["o"] = 24, ["p"] = 25, ["q"] = 16, ["r"] = 19, ["s"] = 31, ["t"] = 20, ["u"] = 22, ["v"] = 47, ["w"] = 17, ["x"] = 45, ["y"] = 21, ["z"] = 44,
+    };
+    static int fd = -1;
+    [DllImport("libc", SetLastError = true)] static extern int open(string path, int flags);
+    [DllImport("libc", SetLastError = true)] static extern int ioctl(int fd, ulong req, int arg);
+    [DllImport("libc", SetLastError = true)] static extern int ioctl(int fd, ulong req, byte[] arg);
+    [DllImport("libc", SetLastError = true)] static extern nint write(int fd, byte[] buf, nint n);
+
+    public static bool Open()
+    {
+        if (fd >= 0) return true;
+        if (!OperatingSystem.IsLinux()) return false;
+        int f = open("/dev/uinput", 1 | 0x800 /*O_WRONLY|O_NONBLOCK*/); if (f < 0) { Ui.Log("keyboard: cannot open /dev/uinput (" + Marshal.GetLastWin32Error() + ")"); return false; }
+        ioctl(f, 0x40045564 /*UI_SET_EVBIT*/, 1 /*EV_KEY*/);
+        foreach (var k in Codes.Values.Distinct()) ioctl(f, 0x40045565 /*UI_SET_KEYBIT*/, k);
+        var setup = new byte[92];   // struct uinput_setup: input_id (bustype, vendor, product, version), name[80], ff_effects_max
+        BitConverter.GetBytes((ushort)0x03 /*BUS_USB: KWin ignores BUS_VIRTUAL keyboards*/).CopyTo(setup, 0); BitConverter.GetBytes((ushort)0x1209).CopyTo(setup, 2); BitConverter.GetBytes((ushort)0x0A51).CopyTo(setup, 4); BitConverter.GetBytes((ushort)1).CopyTo(setup, 6);
+        Encoding.ASCII.GetBytes("Oasis Play keys").CopyTo(setup, 8);
+        if (ioctl(f, 0x405c5503 /*UI_DEV_SETUP*/, setup) < 0 || ioctl(f, 0x5501 /*UI_DEV_CREATE*/, 0) < 0) { Ui.Log("keyboard: setup failed"); return false; }
+        fd = f; Ui.Log("keyboard: ready");
+        return true;
+    }
+    static void Ev(int type, int code, int value)
+    {
+        var e = new byte[24]; BitConverter.GetBytes((ushort)type).CopyTo(e, 16); BitConverter.GetBytes((ushort)code).CopyTo(e, 18); BitConverter.GetBytes(value).CopyTo(e, 20);
+        write(fd, e, e.Length);
+    }
+    /// "f2", "ctrl+u"
+    public static void Key(string keys, bool down)
+    {
+        if (keys == "" || !Open()) return;
+        var parts = keys.Split('+'); if (!down) Array.Reverse(parts);
+        foreach (var p in parts) if (Codes.TryGetValue(p, out var c)) { Ev(1, c, down ? 1 : 0); Ev(0, 0, 0); }
+    }
+    public static void Tap(string keys) { if (keys == "") return; Key(keys, true); Thread.Sleep(60); Key(keys, false); Thread.Sleep(40); }
+}
+
+/// the desktop's window manager (KDE's KWin): bring a program's window to the front with the keyboard
+public static class Desktop
+{
+    public static void Focus(List<int> pids)
+    {
+        try
+        {
+            var js = Path.Combine(Path.GetTempPath(), "oasis-focus.js");
+            File.WriteAllText(js, $"const p = [{string.Join(",", pids)}]; let pick = null; for (const w of workspace.windowList()) if (p.includes(w.pid) && (w.normalWindow || w.dialog) && (!pick || !pick.dialog)) pick = w; if (pick) workspace.activeWindow = pick;\n");   // a question window (dialog) first: the keys are for it
+            string Call(string path, string method, params string[] a)
+            {
+                var psi = new ProcessStartInfo("gdbus") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+                foreach (var x in new[] { "call", "--session", "--dest", "org.kde.KWin", "--object-path", path, "--method", method }.Concat(a)) psi.ArgumentList.Add(x);
+                using var p = Process.Start(psi)!; var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(2000); return o;
+            }
+            Call("/Scripting", "org.kde.kwin.Scripting.unloadScript", "oasis-focus");
+            var id = Regex.Match(Call("/Scripting", "org.kde.kwin.Scripting.loadScript", js, "oasis-focus"), @"-?\d+").Value;
+            Call("/Scripting/Script" + id, "org.kde.kwin.Script.run");
+            Call("/Scripting", "org.kde.kwin.Scripting.unloadScript", "oasis-focus");
+            Ui.Log($"focus: window of {pids.FirstOrDefault()}");
+        }
+        catch (Exception e) { Ui.Log("focus: " + e.Message); }
+    }
+}

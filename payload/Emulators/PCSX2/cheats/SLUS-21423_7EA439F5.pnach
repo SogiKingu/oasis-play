@@ -1,0 +1,11 @@
+gametitle=Grand Theft Auto - Liberty City Stories [UNKNOWN] [7EA439F5]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,202A2DD0,extended,00000000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,3C0142C8
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,20408EFC,extended,05F5E0FF

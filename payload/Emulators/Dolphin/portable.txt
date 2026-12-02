@@ -1,0 +1,3 @@
+This file is a dummy to tell Dolphin to work in portable mode (User files next to the executable).
+Do not delete it unless you are ok to share your config files with a *proper* version of Dolphin.
+- The RESHDP Team

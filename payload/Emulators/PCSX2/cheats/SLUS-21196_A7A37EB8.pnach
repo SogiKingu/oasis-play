@@ -1,0 +1,11 @@
+gametitle=Indigo Prophecy [SLUS-21196] [A7A37EB8]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Unlock All / فتح كل شي]
+patch=1,EE,9038F5D0,extended,00832021
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,200C0228,extended,3C010001
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,200C0234,extended,24010006

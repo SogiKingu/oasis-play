@@ -1,0 +1,11 @@
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Invincible / ما تموت]
+patch=1,EE,D026CAC0,extended,0000FFFB
+patch=1,EE,1023BAD4,extended,00000000
+patch=1,EE,D026CAC0,extended,0000FFFD
+patch=1,EE,1023BAD4,extended,00000800
+
+[Super Jump / نطّة عالية]
+patch=1,EE,D026CAC0,extended,0000BFFF
+patch=1,EE,2026D088,extended,42E00000

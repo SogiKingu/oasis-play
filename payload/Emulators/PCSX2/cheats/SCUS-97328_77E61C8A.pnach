@@ -1,0 +1,5 @@
+gametitle=Gran Turismo [UNKNOWN] [77E61C8A]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,4A167736,extended,B284A2F2

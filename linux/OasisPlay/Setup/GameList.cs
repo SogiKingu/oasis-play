@@ -1,0 +1,598 @@
+// ES-DE's game lists on Linux, the same as Windows makes them:
+//   Build():       build-esde.ps1: PS3 / Wii U game folders as .game files, every game's clean name (names.ps1), the extra discs and
+//                  translated / modded copies hidden, the game info (metadata-auto.json), couch players, the "ألعاب جماعية" collection
+//   Info():        get-metadata.ps1 + get-screenshots.ps1: LaunchBox's free game database (description, date, genre, players...) and
+//                  the screenshots / title screens libretro-thumbnails did not have
+//   Labels():      arabic-copies.ps1: the visible game's cover says "مترجمة" / "معدّلة" (and the Arabic cover when the copy has its own)
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace OasisPlay.Setup;
+
+public static class GameList
+{
+    static string EsData => Path.Combine(Paths.Root, "ES-DE", "ES-DE");
+    static string Tools => Path.Combine(Paths.Root, "Tools");
+    static string MetaFile => Path.Combine(Tools, "metadata-auto.json");
+    const RegexOptions I = RegexOptions.IgnoreCase;   // PowerShell's -replace and -match ignore case: the same here
+
+    static Stream Res(string name) => Assembly.GetExecutingAssembly().GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
+    static string ResText(string name) { using var r = new StreamReader(Res(name)); return r.ReadToEnd(); }
+
+    /// each system: its ES-DE name, its folder under Games, its games folder, its file types
+    record Sys(string Name, string Folder, string Dir, string[] Ext);
+    static List<Sys> Systems()
+    {
+        var f = Path.Combine(EsData, "custom_systems", "es_systems.xml"); var l = new List<Sys>(); if (!File.Exists(f)) return l;
+        foreach (var s in XDocument.Load(f).Root!.Elements("system"))
+        {
+            var folder = ((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\').Replace('\\', '/');
+            l.Add(new((string)s.Element("name")!, folder, Path.Combine(Paths.Games, folder), ((string?)s.Element("extension") ?? "").ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray()));
+        }
+        return l;
+    }
+
+    // ================= clean names (the lists in names.ps1, shared with Windows)
+    static Dictionary<string, string>? names, post;
+    static void LoadNames()
+    {
+        if (names != null) return;
+        names = new(StringComparer.OrdinalIgnoreCase); post = new(StringComparer.OrdinalIgnoreCase);   // PowerShell's tables ignore case
+        var text = ResText("names.ps1");
+        foreach (var (var, into) in new[] { ("names", names), ("post", post) })
+        {
+            var m = Regex.Match(text, @"\$" + var + @" = @\{(.*?)\n\}", RegexOptions.Singleline); if (!m.Success) continue;
+            foreach (Match p in Regex.Matches(m.Groups[1].Value, @"(?:'((?:[^']|'')*)'|""([^""]*)"")\s*=\s*(?:'((?:[^']|'')*)'|""([^""]*)"")"))
+                into[(p.Groups[1].Success ? p.Groups[1].Value.Replace("''", "'") : p.Groups[2].Value)] = p.Groups[3].Success ? p.Groups[3].Value.Replace("''", "'") : p.Groups[4].Value;
+        }
+    }
+    public static string Clean(string b)
+    {
+        LoadNames();
+        if (names!.TryGetValue(b, out var v)) return v;
+        var n = Regex.Replace(b.Replace('_', ' '), @"\.nkit", "", I);
+        if (n.Contains(" ~ ")) n = n.Split(" ~ ")[^1];
+        n = Regex.Replace(n, @"[\s\-_]*\(?\b(disc|disk|cd)\s*\d+\)?", "", I);
+        n = Regex.Replace(Regex.Replace(n, @"\[[^\]]*\]", ""), @"\([^)]*\)", "");
+        n = Regex.Replace(Regex.Replace(n, @"\b[A-Z]{4}-?\d{5}\b", "", I), @"\bPSN\b", "", I);
+        n = Regex.Replace(n, @"\s+", " ").Trim(' ', '-', '.');
+        var a = Regex.Match(n, @"^(.*), (The|A|An)$", I); var c = Regex.Match(n, @"^(.*), (The|A|An)( - .*)$", I);
+        if (a.Success) n = $"{a.Groups[2].Value} {a.Groups[1].Value}";
+        else if (c.Success) n = $"{c.Groups[2].Value} {c.Groups[1].Value}{c.Groups[3].Value}";
+        return post!.TryGetValue(n, out var q) ? q : n;
+    }
+
+    // ================= PS3 and Wii U games that are folders: a small .game file per game points at it (the launcher opens what it points at)
+    /// a file inside a folder, whatever the case of its letters ("PS3_GAME/USRDIR/EBOOT.BIN" may be "ps3_game/usrdir/eboot.bin" on a copied disc)
+    static string? Find(string dir, params string[] parts)
+    {
+        var cur = dir;
+        foreach (var p in parts)
+        {
+            if (!Directory.Exists(cur)) return null;
+            var hit = Directory.EnumerateFileSystemEntries(cur).FirstOrDefault(e => string.Equals(Path.GetFileName(e), p, StringComparison.OrdinalIgnoreCase));
+            if (hit == null) return null; cur = hit;
+        }
+        return cur;
+    }
+    /// PARAM.SFO: the game's name, number and kind (HG = a PSN game, GD = an update of a disc game, DG = a disc game)
+    static Dictionary<string, string> Sfo(string? p)
+    {
+        var o = new Dictionary<string, string>();
+        try
+        {
+            var b = File.ReadAllBytes(p!); int k = BitConverter.ToInt32(b, 8), d = BitConverter.ToInt32(b, 12), n = BitConverter.ToInt32(b, 16);
+            for (int i = 0; i < n; i++)
+            {
+                int e = 20 + 16 * i, ko = BitConverter.ToUInt16(b, e), len = BitConverter.ToInt32(b, e + 4), off = BitConverter.ToInt32(b, e + 12), z = Array.IndexOf(b, (byte)0, k + ko);
+                var key = System.Text.Encoding.ASCII.GetString(b, k + ko, z - k - ko);
+                if (key is "TITLE_ID" or "TITLE" or "CATEGORY") o[key] = System.Text.Encoding.UTF8.GetString(b, d + off, len).TrimEnd('\0');
+            }
+        }
+        catch { }
+        return o;
+    }
+    /// what a .game file says: the path from the install folder, written the Windows way (the same file works on both)
+    static string Rel(string full)
+    {
+        string? Under(string top, string pre) { var r = Path.GetRelativePath(top, full); return r.StartsWith("..") || Path.IsPathRooted(r) ? null : pre + r; }
+        var rel = Under(Paths.Games, "Games/") ?? Under(Path.Combine(Paths.Home, ".config/rpcs3"), "Emulators/RPCS3/") ?? Under(Paths.Root, "") ?? full;
+        return rel.Replace('/', '\\');
+    }
+    static void Pointer(string dir, string name, string target) =>
+        File.WriteAllText(Path.Combine(dir, Regex.Replace(name, @"[\\/:*?""<>|]", "") + ".game"), Rel(target));
+
+    static void Pointers(Action<string>? log)
+    {
+        var ps3 = Path.Combine(Paths.Games, "PS3");
+        if (Directory.Exists(ps3))
+        {
+            // a game keeps the name it had (ES-DE keeps favorites and play counts by file name)
+            var old = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var o in Directory.GetFiles(ps3, "*.game")) { try { old[File.ReadAllText(o).Trim()] = Path.GetFileNameWithoutExtension(o); } catch { } File.Delete(o); }
+            void Ps3(string eb, string fallback)
+            {
+                var rel = Rel(eb);
+                if (!old.TryGetValue(rel, out var name))
+                {
+                    var t = Sfo(Find(Path.GetDirectoryName(Path.GetDirectoryName(eb)!)!, "PARAM.SFO")).GetValueOrDefault("TITLE", "");
+                    t = Regex.Replace(Regex.Replace(Regex.Replace(t, @"[\r\n]+", " "), @":\s*", " - "), @"\s{2,}", " ").Trim();
+                    name = t != "" ? t : fallback;
+                }
+                Pointer(ps3, name, eb);
+            }
+            // game folders: a disc (<folder>/PS3_GAME/USRDIR/EBOOT.BIN) or a PSN game copied as a folder (<folder>/USRDIR/EBOOT.BIN), also one folder deeper
+            foreach (var d in Directory.GetDirectories(ps3))
+                foreach (var c in new[] { d }.Concat(Directory.GetDirectories(d)))
+                {
+                    var eb = Find(c, "PS3_GAME", "USRDIR", "EBOOT.BIN") ?? Find(c, "USRDIR", "EBOOT.BIN");
+                    if (eb != null) { Ps3(eb, Clean(Path.GetFileName(c))); if (c == d) break; }
+                }
+            // PSN games installed in RPCS3 (from .pkg files); updates of disc games (GD) and tools are not games
+            var hdd = Path.Combine(Paths.Home, ".config/rpcs3/dev_hdd0/game");
+            if (Directory.Exists(hdd))
+                foreach (var g in Directory.GetDirectories(hdd).Where(g => Regex.IsMatch(Path.GetFileName(g), @"^[A-Z]{4}\d{5}$")))
+                    if (Find(g, "USRDIR", "EBOOT.BIN") is { } eb && Sfo(Find(g, "PARAM.SFO")).GetValueOrDefault("CATEGORY") == "HG") Ps3(eb, Path.GetFileName(g));
+        }
+        var wiiu = Path.Combine(Paths.Games, "Wii U");
+        if (Directory.Exists(wiiu))
+        {
+            foreach (var o in Directory.GetFiles(wiiu, "*.game")) File.Delete(o);
+            foreach (var d in Directory.GetDirectories(wiiu))
+                if (Find(d, "code") is { } code && Directory.Exists(code) && Directory.EnumerateFiles(code).FirstOrDefault(f => f.EndsWith(".rpx", StringComparison.OrdinalIgnoreCase)) is { } rpx)
+                    Pointer(wiiu, Clean(Path.GetFileName(d)), rpx);
+        }
+    }
+
+    // ================= the game lists
+    static readonly Dictionary<string, int> CouchMax = new() { ["psp"] = 0, ["nds"] = 0, ["n3ds"] = 0, ["gb"] = 0, ["gbc"] = 0, ["gba"] = 0, ["gamegear"] = 0, ["mastersystem"] = 2, ["msx"] = 2, ["segacd"] = 2, ["sega32x"] = 2, ["saturn"] = 2, ["snes"] = 2, ["nes"] = 2, ["genesis"] = 4, ["psx"] = 4, ["ps2"] = 4, ["ps3"] = 4, ["n64"] = 4, ["gc"] = 4, ["wii"] = 4, ["dreamcast"] = 4, ["wiiu"] = 5, ["switch"] = 8, ["switch2"] = 8 };
+    static string Group => Tr("ألعاب جماعية", "Local Multiplayer");   // the multiplayer collection, in this PC's language (English: on one screen, not online; the theme has a picture for each name)
+    static readonly string[] Groups = { "ألعاب جماعية", "Local Multiplayer" };
+    /// ES-DE in this PC's language (Tools/language.txt): its menus and the theme's system names (en_US / ar_SA), and the multiplayer collection's name; ES-DE closed
+    public static void EsLanguage()
+    {
+        var es = Path.Combine(EsData, "settings", "es_settings.xml"); if (!File.Exists(es)) return;
+        var t = File.ReadAllText(es); var n = t; var code = Tr("ar_SA", "en_US");
+        foreach (var k in new[] { "ApplicationLanguage", "ThemeLanguage" })
+            n = Regex.IsMatch(n, $@"<string name=""{k}"" value=""[^""]*"" />") ? Regex.Replace(n, $@"<string name=""{k}"" value=""[^""]*"" />", $"<string name=\"{k}\" value=\"{code}\" />") : n.Replace("</config>", $"<string name=\"{k}\" value=\"{code}\" />\n</config>");
+        var col = Path.Combine(EsData, "collections");
+        foreach (var o in Groups.Where(g => g != Group))
+        {
+            string from = Path.Combine(col, $"custom-{o}.cfg"), to = Path.Combine(col, $"custom-{Group}.cfg");
+            try { if (File.Exists(from)) { if (File.Exists(to)) File.Delete(from); else File.Move(from, to); } } catch { }
+            n = n.Replace($"<string name=\"CollectionSystemsCustom\" value=\"{o}\" />", $"<string name=\"CollectionSystemsCustom\" value=\"{Group}\" />");
+        }
+        if (n != t) File.WriteAllText(es, n);
+    }
+    static readonly Regex CopyRx = new(@" - (AR|Mod)$");
+
+    static List<string> Files(Sys s) =>
+        !Directory.Exists(s.Dir) ? new() : Directory.EnumerateFiles(s.Dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+            .Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.Ordinal).ToList();
+
+    /// the lists again when the games changed (force: always, like the setup does); ES-DE must be closed
+    public static void Build(Action<string>? log = null, bool force = false)
+    {
+        var systems = Systems(); if (systems.Count == 0) return;
+        // quick check first: the same games and the same game info as last time = nothing to do
+        var sig = new System.Text.StringBuilder();
+        foreach (var s in systems) foreach (var f in Files(s)) sig.Append(s.Name).Append('|').Append(f).Append('\n');
+        foreach (var d in new[] { Path.Combine(Paths.Games, "PS3"), Path.Combine(Paths.Games, "Wii U"), Path.Combine(Paths.Home, ".config/rpcs3/dev_hdd0/game") })
+            if (Directory.Exists(d)) foreach (var x in Directory.GetDirectories(d)) sig.Append(x).Append('\n');
+        if (File.Exists(MetaFile)) sig.Append(File.GetLastWriteTimeUtc(MetaFile).Ticks);
+        var stateFile = Path.Combine(Tools, "gamelist-state.txt"); var state = Fnv(sig.ToString());
+        if (!force && File.Exists(stateFile) && File.ReadAllText(stateFile).Trim() == state) return;
+
+        try { Pointers(log); } catch (Exception x) { log?.Invoke("game folders: " + x.Message); }
+        // game info: LaunchBox's (Info) and a hand-written one (metadata.json) that wins
+        var meta = new Dictionary<string, Dictionary<string, string>>();
+        foreach (var mf in new[] { MetaFile, Path.Combine(Tools, "metadata.json") })
+            try
+            {
+                if (!File.Exists(mf)) continue;
+                foreach (var m in JsonNode.Parse(File.ReadAllText(mf))!.AsArray())
+                {
+                    var k = $"{m!["system"]}|{m["file"]}"; if (!meta.TryGetValue(k, out var v)) meta[k] = v = new();
+                    foreach (var p in m.AsObject()) if (p.Key is not ("system" or "file" or "source") && p.Value != null && p.Value.ToString() != "") v[p.Key] = p.Value.ToString();
+                }
+            }
+            catch (Exception x) { log?.Invoke($"{Path.GetFileName(mf)}: {x.Message}"); }
+        var local = new Dictionary<string, int>();
+        foreach (var p in JsonNode.Parse(ResText("local-players.json"))!.AsObject()) if (p.Key != "_about") local[p.Key] = (int)p.Value!;
+        string? Couch(string sys, string name, string? info)
+        {
+            int n;
+            if (local.TryGetValue($"{sys}|{name}", out var known)) n = known;
+            else { n = Regex.Matches(info ?? "", @"\d+").Select(m => int.Parse(m.Value)).DefaultIfEmpty(0).Max(); if (n == 0) return null; n = Math.Min(n, CouchMax.GetValueOrDefault(sys, 4)); }
+            return n >= 2 ? $"1-{n}" : "1";
+        }
+
+        int total = 0, hiddenCount = 0; var group = new List<string>();
+        foreach (var s in systems)
+        {
+            if (!Directory.Exists(s.Dir)) continue;
+            var files = Files(s);
+            var inM3u = new HashSet<string>();
+            foreach (var m in files.Where(f => f.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase)))
+                foreach (var line in File.ReadAllLines(m).Select(l => l.Trim()).Where(l => l != "")) inM3u.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m)!, line.Replace('\\', '/'))).ToLowerInvariant());
+            var cueDirs = s.Name == "segacd" ? files.Where(f => f.EndsWith(".cue", StringComparison.OrdinalIgnoreCase)).Select(Path.GetDirectoryName).ToHashSet() : new HashSet<string?>();
+            var bases = files.Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
+            // what the player did in ES-DE stays: favorites, play count, last played, completed (the list is made from the files every time)
+            var gl = Path.Combine(EsData, "gamelists", s.Name, "gamelist.xml");
+            var keep = new Dictionary<string, List<XElement>>();
+            try { if (File.Exists(gl)) foreach (var og in XDocument.Load(gl).Root!.Elements("game")) { var v = og.Elements().Where(e => e.Name.LocalName is "favorite" or "completed" or "broken" or "playcount" or "lastplayed" && e.Value != "").ToList(); if (v.Count > 0) keep[(string?)og.Element("path") ?? ""] = v; } } catch { }
+            var list = new XElement("gameList");
+            foreach (var f in files)
+            {
+                var rel = "./" + Path.GetRelativePath(s.Dir, f).Replace('\\', '/'); var b = Path.GetFileNameWithoutExtension(f); var ext = Path.GetExtension(f).ToLowerInvariant(); var dir = Path.GetDirectoryName(f)!;
+                bool hidden = inM3u.Contains(f.ToLowerInvariant())
+                    || (cueDirs.Contains(dir) && ext != ".cue")
+                    || (s.Name is "ps2" or "dreamcast" && Regex.IsMatch(b, @"\(disc\s*[2-9]\)|disc\s*[2-9]\b", I))
+                    || (CopyRx.IsMatch(b) && bases.Contains(CopyRx.Replace(b, "")))   // translated / modded copy: the launcher asks which version when the game is started (a copy with no game stays a game)
+                    || (s.Name == "ps3" && ext == ".iso" && Directory.Exists(Path.Combine(dir, b)));   // a PS3 ISO beside the same game as a folder: the folder is listed
+                var nm = ext == ".game" ? b : s.Name == "segacd" && dir != s.Dir ? Clean(Path.GetFileName(dir)) : Clean(b);
+                meta.TryGetValue($"{s.Name}|{Path.GetFileName(f)}", out var extra);
+                if (extra != null && extra.TryGetValue("name", out var mn)) nm = mn;
+                var g = new XElement("game", new XElement("path", rel), new XElement("name", nm));
+                var pl = Couch(s.Name, nm, extra?.GetValueOrDefault("players"));
+                // a game played together on one screen: a line at the top of its description, together (co-op) or against each other (like Windows build-esde.ps1)
+                var desc = extra?.GetValueOrDefault("desc") ?? ""; var mp = MpLine(pl, extra?.GetValueOrDefault("coop")); if (mp != null) desc = desc != "" ? mp + "\n\n" + desc : mp;
+                if (desc != "") g.Add(new XElement("desc", desc));
+                if (extra != null) foreach (var k in new[] { "rating", "releasedate", "developer", "publisher", "genre" }) if (extra.TryGetValue(k, out var val)) g.Add(new XElement(k, val));
+                if (pl != null) g.Add(new XElement("players", pl));
+                g.Add(new XElement("kidgame", "true"));   // Just Play uses ES-DE kid mode, which lists only kid games
+                if (keep.TryGetValue(rel, out var kv)) foreach (var e in kv) g.Add(new XElement(e));
+                if (hidden) { g.Add(new XElement("hidden", "true")); hiddenCount++; }
+                else { total++; if (pl != null && pl != "1") group.Add($"%ROMPATH%/{s.Folder}/{rel[2..]}"); }
+                list.Add(g);
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(gl)!); File.WriteAllText(gl, "<?xml version=\"1.0\"?>\n" + list + "\n");   // like Windows: no BOM
+        }
+        // the collection "ألعاب جماعية": every visible game for 2 players or more
+        var col = Path.Combine(EsData, "collections"); Directory.CreateDirectory(col);
+        File.WriteAllText(Path.Combine(col, $"custom-{Group}.cfg"), string.Join("\n", group.OrderBy(x => x, StringComparer.Ordinal)) + "\n");
+        foreach (var o in Groups.Where(g => g != Group)) try { File.Delete(Path.Combine(col, $"custom-{o}.cfg")); } catch { }   // the other language's copy
+        var es = Path.Combine(EsData, "settings", "es_settings.xml");
+        if (File.Exists(es))
+        {
+            var t = File.ReadAllText(es);
+            var n = Regex.Replace(t, @"<string name=""CollectionSystemsCustom"" value=""[^""]*"" />", $"<string name=\"CollectionSystemsCustom\" value=\"{Group}\" />");
+            n = Regex.Replace(n, @"<string name=""CollectionCustomGrouping"" value=""[^""]*"" />", "<string name=\"CollectionCustomGrouping\" value=\"never\" />");
+            if (!n.Contains("name=\"CollectionSystemsCustom\"")) n = n.Replace("</config>", $"<string name=\"CollectionSystemsCustom\" value=\"{Group}\" />\n</config>");
+            if (n != t) File.WriteAllText(es, n);
+        }
+        Directory.CreateDirectory(Tools); File.WriteAllText(stateFile, state);
+        log?.Invoke($"game lists: {total} games, {hiddenCount} hidden, {group.Count} for 2 players or more");
+    }
+    static string Fnv(string s) { ulong h = 14695981039346656037; foreach (var c in s) { h ^= c; h *= 1099511628211; } return h.ToString("x16"); }
+
+    static string? MpLine(string? pl, string? coop)
+    {
+        if (pl == null || pl == "1" || coop is not ("true" or "false")) return null;
+        var n = pl.Split('-').Last();
+        if (Lang.En) return coop == "true" ? $"Multiplayer: together (co-op), up to {n} players" : $"Multiplayer: against each other, up to {n} players";
+        var who = n == "2" ? "لشخصين" : $"لين {n} لاعبين";
+        return coop == "true" ? $"لعب جماعي: مع بعض (تعاون)، {who}" : $"لعب جماعي: ضد بعض، {who}";
+    }
+
+    // ================= game info and the missing pictures from LaunchBox (free, no account)
+    static readonly Dictionary<string, string[]> Platforms = new()
+    {
+        ["psx"] = new[] { "Sony Playstation" }, ["ps2"] = new[] { "Sony Playstation 2" }, ["ps3"] = new[] { "Sony Playstation 3" }, ["psp"] = new[] { "Sony PSP" },
+        ["switch"] = new[] { "Nintendo Switch" }, ["switch2"] = new[] { "Nintendo Switch 2", "Nintendo Switch" }, ["wiiu"] = new[] { "Nintendo Wii U" }, ["wii"] = new[] { "Nintendo Wii" },
+        ["gc"] = new[] { "Nintendo GameCube" }, ["n64"] = new[] { "Nintendo 64" }, ["n3ds"] = new[] { "Nintendo 3DS" }, ["nds"] = new[] { "Nintendo DS" },
+        ["snes"] = new[] { "Super Nintendo Entertainment System" }, ["nes"] = new[] { "Nintendo Entertainment System" }, ["dreamcast"] = new[] { "Sega Dreamcast" },
+        ["saturn"] = new[] { "Sega Saturn" }, ["genesis"] = new[] { "Sega Genesis" }, ["segacd"] = new[] { "Sega CD" }, ["sega32x"] = new[] { "Sega 32X" },
+        ["msx"] = new[] { "Microsoft MSX", "Microsoft MSX2", "Microsoft MSX2+" },
+        ["gb"] = new[] { "Nintendo Game Boy" }, ["gbc"] = new[] { "Nintendo Game Boy Color" }, ["gba"] = new[] { "Nintendo Game Boy Advance" },
+        ["mastersystem"] = new[] { "Sega Master System" }, ["gamegear"] = new[] { "Sega Game Gear" },
+    };
+    // game names written differently in LaunchBox (the same list as get-metadata.ps1)
+    static readonly Dictionary<string, string> Aliases = new()
+    {
+        ["Sonic Spinball"] = "Sonic the Hedgehog Spinball", ["Pele!"] = "Pelé!", ["FIFA 98 - Road to World Cup"] = "FIFA: Road to World Cup 98",
+        ["Resident Evil 5 Gold Edition"] = "Resident Evil 5", ["Biohazard - Outbreak - File 2"] = "Resident Evil Outbreak File #2",
+        ["Biohazard - Outbreak Patched"] = "Resident Evil Outbreak", ["Blood Omen 2 The Legacy of Kain Series"] = "Blood Omen 2",
+        ["Legacy of Kain Soul Reaver 2"] = "Soul Reaver 2", ["Ys The Ark of Napishtim"] = "Ys: The Ark of Napishtim", ["Ys VI: The Ark of Napishtim"] = "Ys: The Ark of Napishtim",
+        ["Project Zero Maiden Of Black Water"] = "Fatal Frame: Maiden of Black Water", ["Kagero - Deception II"] = "Kagero: Deception II",
+        ["Ian Livingstone's Deathtrap Dungeon"] = "Deathtrap Dungeon", ["Men in Black - The Series - Crashdown"] = "Men in Black: Crashdown",
+        ["Crazy Frog Arcade Racer"] = "Crazy Frog Racer", ["Android Assault"] = "Android Assault: The Revenge of Bari-Arm",
+        ["Captain Tsubasa Vol. II: Super Striker"] = "Captain Tsubasa II: Super Striker", ["Captain Tsubasa Vol. II (Arabic)"] = "Captain Tsubasa II: Super Striker",
+        ["Nemesis 2"] = "Gradius 2", ["Konami's Boxing"] = "Konami Boxing", ["Konami's Billiards"] = "Konami Billiards", ["Golvellius"] = "Golvellius: Valley of Doom", ["T.R.A.G. - Mission of Mercy"] = "T.R.A.G.: Tactical Rescue Assault Group",
+    };
+    static string Norm(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        s = Regex.Replace(Regex.Replace(s, @"\[[^\]]*\]", ""), @"\([^)]*\)", "").ToLowerInvariant();
+        foreach (var (a, b) in new[] { (@"&|\band\b|_", " "), (@"\bthe\b", ""), (@"\bii\b", "2"), (@"\biii\b", "3"), (@"\biv\b", "4"), (@"\bv\b", "5") }) s = Regex.Replace(s, a, b);
+        return Regex.Replace(s, "[^a-z0-9]", "");
+    }
+    class LbGame { public string? Id, Name, Platform, Overview, ReleaseDate, ReleaseYear, Developer, Publisher, Genres, MaxPlayers, Rating, Coop; public List<string> Alt = new(); }   // Coop: "true" together, "false" against each other
+
+    /// LaunchBox's database (a big file, kept a week in ~/.cache)
+    static string LaunchBoxXml(Action<string>? log)
+    {
+        var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox"); Directory.CreateDirectory(dir);
+        var xml = Path.Combine(dir, "Metadata.xml");
+        if (File.Exists(xml) && File.GetLastWriteTime(xml) > DateTime.Now.AddDays(-7)) return xml;
+        var zip = Path.Combine(dir, "Metadata.zip");
+        log?.Invoke("game info: downloading LaunchBox's game database");
+        Net.Download("https://gamesdb.launchbox-app.com/Metadata.zip", zip);
+        using (var z = System.IO.Compression.ZipFile.OpenRead(zip)) System.IO.Compression.ZipFileExtensions.ExtractToFile(z.GetEntry("Metadata.xml") ?? throw new Exception("no Metadata.xml"), xml + ".part", true);
+        File.Move(xml + ".part", xml, true); File.Delete(zip);
+        return xml;
+    }
+    /// streams the file: each record (Game, GameAlternateName, GameImage) as its fields
+    static IEnumerable<(string kind, Dictionary<string, string> f)> Records(string xml, Func<string, bool> want)
+    {
+        using var r = XmlReader.Create(xml, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
+        r.MoveToContent(); r.Read();
+        while (!r.EOF)
+        {
+            if (r.NodeType != XmlNodeType.Element || r.Depth != 1) { r.Read(); continue; }
+            var kind = r.Name;
+            if (!want(kind)) { r.Skip(); continue; }
+            var f = new Dictionary<string, string>();
+            using (var sub = r.ReadSubtree())
+            {
+                sub.Read(); sub.Read();
+                while (!sub.EOF) { if (sub.NodeType != XmlNodeType.Element || sub.Depth != 1) { sub.Read(); continue; } var n = sub.Name; f[n] = sub.ReadElementContentAsString(); }
+            }
+            r.Read();
+            yield return (kind, f);
+        }
+    }
+
+    /// game info into metadata-auto.json (Build puts it in the lists), then the screenshots and title screens still missing
+    public static void Info(Action<string>? log = null)
+    {
+        var xml = LaunchBoxXml(log);
+        var all = new List<LbGame>(); var byId = new Dictionary<string, LbGame>();
+        foreach (var (kind, f) in Records(xml, k => k is "Game" or "GameAlternateName"))
+        {
+            if (kind == "Game")
+            {
+                var g = new LbGame { Id = f.GetValueOrDefault("DatabaseID"), Name = f.GetValueOrDefault("Name"), Platform = f.GetValueOrDefault("Platform"), Overview = f.GetValueOrDefault("Overview"), ReleaseDate = f.GetValueOrDefault("ReleaseDate"), ReleaseYear = f.GetValueOrDefault("ReleaseYear"), Developer = f.GetValueOrDefault("Developer"), Publisher = f.GetValueOrDefault("Publisher"), Genres = f.GetValueOrDefault("Genres"), MaxPlayers = f.GetValueOrDefault("MaxPlayers"), Rating = f.GetValueOrDefault("CommunityRating"), Coop = f.GetValueOrDefault("Cooperative") };
+                if (g.Platform == null) continue; all.Add(g); if (g.Id != null) byId[g.Id] = g;
+            }
+            else if (f.TryGetValue("DatabaseID", out var id) && f.TryGetValue("AlternateName", out var an) && byId.TryGetValue(id, out var g)) g.Alt.Add(an);
+        }
+        log?.Invoke($"game info: {all.Count} games in LaunchBox");
+        // a spare index: the same name on any other system (an MSX game that is also on NES, say)
+        var global = new Dictionary<string, LbGame>();
+        foreach (var g in all.Where(g => !string.IsNullOrEmpty(g.Overview))) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") global.TryAdd(k, g); }
+        var byPlatform = all.GroupBy(g => g.Platform!).ToDictionary(x => x.Key, x => x.ToList());
+
+        var outArr = new JsonArray(); int missing = 0; var own = Media.OwnNames();
+        foreach (var (sys, pls) in Platforms)
+        {
+            var gl = Path.Combine(EsData, "gamelists", sys, "gamelist.xml"); if (!File.Exists(gl)) continue;
+            var index = new Dictionary<string, LbGame>();
+            foreach (var pl in pls) foreach (var g in byPlatform.GetValueOrDefault(pl) ?? new()) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") index.TryAdd(k, g); }
+            foreach (var e in XDocument.Load(gl).Root!.Elements("game").Where(e => (string?)e.Element("hidden") != "true"))
+            {
+                var name = (string?)e.Element("name") ?? ""; var file = Path.GetFileName(((string?)e.Element("path") ?? "").Replace("./", ""));
+                var keys = new[] { Norm(name), Norm(Path.GetFileNameWithoutExtension(file)) }.Where(k => k != "").Distinct().ToList();
+                if (Aliases.TryGetValue(name, out var al)) keys.Insert(0, Norm(al));
+                if (own.TryGetValue($"{sys}|{file}", out var on) && Norm(on) != "") keys.Insert(0, Norm(on));   // the name the person wrote (Game files: "Cover and info")
+                LbGame? hit = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
+                // close enough: a name that starts the same ("Metal Gear Solid 4" and "Metal Gear Solid 4: Guns of the Patriots")
+                if (hit == null) foreach (var k in keys.Where(k => k.Length >= 6)) { var c = index.Keys.Where(x => x.StartsWith(k) || (k.StartsWith(x) && x.Length >= 8)).OrderBy(x => x.Length).FirstOrDefault(); if (c != null) { hit = index[c]; break; } }
+                hit ??= keys.Select(k => global.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
+                if (hit == null) { missing++; continue; }
+                string? date = hit.ReleaseDate is { Length: >= 10 } rd && Regex.IsMatch(rd, @"^\d{4}-\d{2}-\d{2}") ? rd[..10].Replace("-", "") + "T000000" : !string.IsNullOrEmpty(hit.ReleaseYear) ? hit.ReleaseYear + "0101T000000" : null;
+                string? rating = double.TryParse(hit.Rating, NumberStyles.Float, CultureInfo.InvariantCulture, out var rv) ? Math.Round(rv / 5, 2).ToString(CultureInfo.InvariantCulture) : null;
+                outArr.Add(new JsonObject
+                {
+                    ["system"] = sys, ["file"] = file, ["desc"] = hit.Overview, ["releasedate"] = date, ["developer"] = hit.Developer, ["publisher"] = hit.Publisher,
+                    ["genre"] = hit.Genres?.Split(';')[0].Trim(), ["players"] = hit.MaxPlayers, ["coop"] = hit.Coop, ["rating"] = rating, ["source"] = $"{hit.Name} [{hit.Platform}]",
+                });
+            }
+        }
+        Directory.CreateDirectory(Tools);
+        File.WriteAllText(MetaFile, outArr.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        log?.Invoke($"game info: {outArr.Count} found, {missing} not found");
+        try { Screenshots(xml, outArr, log); } catch (Exception x) { log?.Invoke("screenshots: " + x.Message); }
+    }
+
+    /// the screenshots and title screens libretro-thumbnails did not have, from LaunchBox's pictures (a picture that is there is not touched)
+    static void Screenshots(string xml, JsonArray meta, Action<string>? log)
+    {
+        var media = Path.Combine(EsData, "downloaded_media");
+        static bool Has(string dir, string b) => Directory.Exists(dir) && Directory.EnumerateFiles(dir, b + ".*").Any(Media.IsPictureFile);   // a real picture (not a failed download)
+        var todo = new List<(string sys, string sub, string b, string key, List<string> need)>();
+        var bySys = meta.GroupBy(m => (string)m!["system"]!).ToDictionary(g => g.Key, g => g.GroupBy(m => (string)m!["file"]!).ToDictionary(x => x.Key, x => Regex.Replace((string)x.First()!["source"]!, @"^(.*) \[([^\]]+)\]$", "$1|$2")));
+        foreach (var (sys, files) in bySys)
+        {
+            var gl = Path.Combine(EsData, "gamelists", sys, "gamelist.xml"); if (!File.Exists(gl)) continue;
+            foreach (var e in XDocument.Load(gl).Root!.Elements("game").Where(e => (string?)e.Element("hidden") != "true"))
+            {
+                var rel = ((string?)e.Element("path") ?? "")[2..]; var sub = Path.GetDirectoryName(rel) ?? ""; var b = Path.GetFileNameWithoutExtension(rel);
+                var need = new[] { "covers", "screenshots", "titlescreens" }.Where(t => !Has(Path.Combine(media, sys, t, sub), b)).ToList();
+                if (need.Count > 0 && files.TryGetValue(Path.GetFileName(rel), out var key)) todo.Add((sys, sub, b, key, need));
+            }
+        }
+        if (todo.Count == 0) return;
+        var want = todo.Select(t => t.key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var idToKey = new Dictionary<string, string>(); var imgs = new Dictionary<string, List<(string file, string type, string region)>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (kind, f) in Records(xml, k => k is "Game" or "GameImage"))
+        {
+            if (!f.TryGetValue("DatabaseID", out var id)) continue;
+            if (kind == "Game") { var k = f.GetValueOrDefault("Name") + "|" + f.GetValueOrDefault("Platform"); if (want.Contains(k) && !idToKey.ContainsKey(id)) { idToKey[id] = k; imgs[k] = new(); } }
+            else if (idToKey.TryGetValue(id, out var k)) imgs[k].Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
+        }
+        var pref = new Dictionary<string, string[]> { ["covers"] = new[] { "Box - Front", "Box - Front - Reconstructed", "Fanart - Box - Front" }, ["screenshots"] =new[] { "Screenshot - Gameplay", "Screenshot" }, ["titlescreens"] = new[] { "Screenshot - Game Title", "Screenshot - Game Select" } };
+        static int Region(string r) => r == "" ? 3 : Regex.IsMatch(r, "North America|United States|World") ? 2 : 1;
+        var jobs = new List<(string url, string dest)>();
+        foreach (var t in todo)
+        {
+            if (!imgs.TryGetValue(t.key, out var list)) continue;
+            foreach (var need in t.need)
+            {
+                var pick = pref[need].Select(ty => list.Where(i => i.type == ty).OrderByDescending(i => Region(i.region)).FirstOrDefault()).FirstOrDefault(i => i.file != null && i.file != "");
+                if (pick.file == null) continue;
+                jobs.Add(($"https://images.launchbox-app.com/{pick.file}", Path.Combine(media, t.sys, need, t.sub, t.b + Path.GetExtension(pick.file))));
+            }
+        }
+        int ok = 0;
+        Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = 8 }, j =>
+        {
+            try
+            {
+                var d = Path.GetDirectoryName(j.dest)!; Directory.CreateDirectory(d); Net.Download(j.url, j.dest + ".part");
+                if (!Media.IsPictureFile(j.dest + ".part")) throw new Exception("not a picture");
+                foreach (var old in Directory.EnumerateFiles(d, Path.GetFileNameWithoutExtension(j.dest) + ".*").Where(f => !f.EndsWith(".part") && !Media.IsPictureFile(f)).ToList()) File.Delete(old);   // a failed download under another type (ES-DE would show it)
+                File.Move(j.dest + ".part", j.dest, true); Interlocked.Increment(ref ok);
+            }
+            catch { try { File.Delete(j.dest + ".part"); } catch { } }
+        });
+        log?.Invoke($"pictures from LaunchBox: {ok} of {jobs.Count}");
+    }
+
+    /// one game's cover, pictures and info again (Game files: "Cover and info"): libretro-thumbnails (Media.Covers), the pictures it does not have from LaunchBox,
+    /// the info from LaunchBox into metadata-auto.json; then the lists. lookFor: the name the person wrote (kept for the next runs; "" forgets it, null leaves it).
+    /// say: what it is doing (English, Arabic). Returns the kinds it got ("covers", "screenshots", "titlescreens", "info") and the LaunchBox game it found.
+    public static (List<string> got, string? found) GameInfo(string sys, string file, string? lookFor, Action<string, string>? say = null)
+    {
+        if (lookFor != null) Media.SetOwnName(sys, file, lookFor);
+        var own = Media.OwnNames().GetValueOrDefault($"{sys}|{Path.GetFileName(file)}");
+        var leaf = Path.GetFileName(file); var sub = Path.GetDirectoryName(file) ?? ""; var b = Path.GetFileNameWithoutExtension(file);
+        var gl = Path.Combine(EsData, "gamelists", sys, "gamelist.xml");
+        var esName = File.Exists(gl) ? (string?)XDocument.Load(gl).Root!.Elements("game").FirstOrDefault(e => ((string?)e.Element("path") ?? "").TrimStart('.', '/') == file)?.Element("name") : null;
+        // 1. libretro-thumbnails (its pictures replace the ones there: the person asked for this game again)
+        say?.Invoke("Looking for the cover", "جاري البحث عن الغلاف");
+        var got = new List<string>(); try { got = Media.Covers(null, sys, file, own, true); } catch { }
+        // 2. LaunchBox: the info, and the pictures libretro did not have
+        say?.Invoke("Looking for the game info", "جاري البحث عن معلومات اللعبة");
+        var xml = LaunchBoxXml((m) => say?.Invoke("Downloading the game database (once a week)", "جاري تنزيل قاعدة معلومات الألعاب (مرة في الأسبوع)"));
+        var all = new List<LbGame>(); var byId = new Dictionary<string, LbGame>();
+        foreach (var (kind, f) in Records(xml, k => k is "Game" or "GameAlternateName"))
+        {
+            if (kind == "Game") { var g = new LbGame { Id = f.GetValueOrDefault("DatabaseID"), Name = f.GetValueOrDefault("Name"), Platform = f.GetValueOrDefault("Platform"), Overview = f.GetValueOrDefault("Overview"), ReleaseDate = f.GetValueOrDefault("ReleaseDate"), ReleaseYear = f.GetValueOrDefault("ReleaseYear"), Developer = f.GetValueOrDefault("Developer"), Publisher = f.GetValueOrDefault("Publisher"), Genres = f.GetValueOrDefault("Genres"), MaxPlayers = f.GetValueOrDefault("MaxPlayers"), Rating = f.GetValueOrDefault("CommunityRating"), Coop = f.GetValueOrDefault("Cooperative") }; if (g.Platform == null) continue; all.Add(g); if (g.Id != null) byId[g.Id] = g; }
+            else if (f.TryGetValue("DatabaseID", out var id) && f.TryGetValue("AlternateName", out var an) && byId.TryGetValue(id, out var g)) g.Alt.Add(an);
+        }
+        var keys = new[] { Norm(own), Norm(esName), Norm(b) }.Where(k => k != "").Distinct().ToList();
+        var pls = Platforms.GetValueOrDefault(sys) ?? Array.Empty<string>();
+        var mine = all.Where(g => pls.Contains(g.Platform)).OrderBy(g => Array.IndexOf(pls, g.Platform)).ToList();
+        LbGame? hit = keys.Select(k => mine.FirstOrDefault(g => g.Alt.Prepend(g.Name).Any(n => Norm(n) == k))).FirstOrDefault(g => g != null);
+        if (hit == null) foreach (var k in keys.Where(k => k.Length >= 6)) { hit = mine.Where(g => { var n = Norm(g.Name); return n.StartsWith(k) || (k.StartsWith(n) && n.Length >= 8); }).OrderBy(g => Norm(g.Name).Length).FirstOrDefault(); if (hit != null) break; }
+        hit ??= keys.Select(k => all.FirstOrDefault(g => !string.IsNullOrEmpty(g.Overview) && Norm(g.Name) == k)).FirstOrDefault(g => g != null);   // the same game on another system
+        if (hit != null)
+        {
+            var meta = new JsonArray(); try { meta = JsonNode.Parse(File.ReadAllText(MetaFile))!.AsArray(); } catch { }
+            foreach (var old in meta.Where(m => (string?)m?["system"] == sys && (string?)m?["file"] == leaf).ToList()) meta.Remove(old);
+            string? date = hit.ReleaseDate is { Length: >= 10 } rd && Regex.IsMatch(rd, @"^\d{4}-\d{2}-\d{2}") ? rd[..10].Replace("-", "") + "T000000" : !string.IsNullOrEmpty(hit.ReleaseYear) ? hit.ReleaseYear + "0101T000000" : null;
+            string? rating = double.TryParse(hit.Rating, NumberStyles.Float, CultureInfo.InvariantCulture, out var rv) ? Math.Round(rv / 5, 2).ToString(CultureInfo.InvariantCulture) : null;
+            meta.Add(new JsonObject { ["system"] = sys, ["file"] = leaf, ["desc"] = hit.Overview, ["releasedate"] = date, ["developer"] = hit.Developer, ["publisher"] = hit.Publisher, ["genre"] = hit.Genres?.Split(';')[0].Trim(), ["players"] = hit.MaxPlayers, ["coop"] = hit.Coop, ["rating"] = rating, ["source"] = $"{hit.Name} [{hit.Platform}]" });
+            Directory.CreateDirectory(Tools); File.WriteAllText(MetaFile, meta.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            if (!string.IsNullOrEmpty(hit.Overview)) got.Add("info");
+            say?.Invoke("Downloading the pictures", "جاري تنزيل الصور");
+            var imgs = new List<(string file, string type, string region)>();
+            foreach (var (kind, f) in Records(xml, k => k == "GameImage")) if (f.GetValueOrDefault("DatabaseID") == hit.Id) imgs.Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
+            var pref = new Dictionary<string, string[]> { ["covers"] = new[] { "Box - Front", "Box - Front - Reconstructed", "Fanart - Box - Front" }, ["screenshots"] = new[] { "Screenshot - Gameplay", "Screenshot" }, ["titlescreens"] = new[] { "Screenshot - Game Title", "Screenshot - Game Select" } };
+            static int Region(string r) => r == "" ? 3 : Regex.IsMatch(r, "North America|United States|World") ? 2 : 1;
+            foreach (var (t, types) in pref)
+            {
+                if (got.Contains(t)) continue;   // libretro's is there
+                var dir = Path.Combine(EsData, "downloaded_media", sys, t, sub);
+                if (own == null && Directory.Exists(dir) && Directory.EnumerateFiles(dir, b + ".*").Any(Media.IsPictureFile)) continue;   // (a name the person wrote: theirs is replaced)
+                var pick = types.Select(ty => imgs.Where(i => i.type == ty && i.file != "").OrderByDescending(i => Region(i.region)).FirstOrDefault()).FirstOrDefault(i => i.file != null);
+                if (pick.file == null) continue;
+                try
+                {
+                    Directory.CreateDirectory(dir); var tmp = Path.Combine(dir, b + ".part"); Net.Download($"https://images.launchbox-app.com/{pick.file}", tmp);
+                    if (!Media.IsPictureFile(tmp)) { File.Delete(tmp); continue; }
+                    foreach (var old in Directory.EnumerateFiles(dir, b + ".*").Where(x => x != tmp).ToList()) File.Delete(old);   // the old one (another type, or a failed download)
+                    File.Move(tmp, Path.Combine(dir, b + Path.GetExtension(pick.file)), true); got.Add(t);
+                }
+                catch { }
+            }
+        }
+        // 3. the lists: ES-DE's now (with ES-DE open it is made at the next start: the info's file changed) and Game files'
+        say?.Invoke("Updating the game lists", "جاري تحديث قوائم الألعاب");
+        try { if (!EsDeOpen()) Build(null, true); } catch { }
+        try { GameScan.Scan(); } catch { }
+        return (got, hit == null ? null : $"{hit.Name} [{hit.Platform}]");
+    }
+    public static bool EsDeOpen() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
+
+    // ================= "مترجمة" / "معدّلة" on the cover of a game with a translated / modded copy (the originals kept in Backup/arabic-covers)
+    public static void Labels(Action<string>? log = null)
+    {
+        var bkRoot = Path.Combine(Paths.Root, "Backup", "arabic-covers");
+        foreach (var s in Systems())
+        {
+            if (!Directory.Exists(s.Dir)) continue;
+            var all = Directory.GetFiles(s.Dir).Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
+            var copies = all.Where(b => CopyRx.IsMatch(b) && all.Contains(CopyRx.Replace(b, ""))).ToList();
+            foreach (var grp in copies.GroupBy(b => CopyRx.Replace(b, "")))
+            {
+                var b = grp.Key; bool hasAR = grp.Any(x => x.EndsWith(" - AR")), hasMod = grp.Any(x => x.EndsWith(" - Mod"));
+                var media = Path.Combine(EsData, "downloaded_media", s.Name); var cover = Path.Combine(media, "covers", b + ".png");
+                var bk = Path.Combine(bkRoot, s.Name); var orig = Path.Combine(bk, "covers", b + ".png");
+                if (!File.Exists(orig))   // first time: keep the original pictures
+                {
+                    if (!File.Exists(cover)) continue;
+                    foreach (var k in new[] { "covers", "screenshots", "titlescreens" }) { var f = Path.Combine(media, k, b + ".png"); if (File.Exists(f)) { Directory.CreateDirectory(Path.Combine(bk, k)); File.Copy(f, Path.Combine(bk, k, b + ".png"), true); } }
+                }
+                var arCover = Path.Combine(media, "covers", b + " - AR.png");
+                bool own = hasAR && File.Exists(arCover) && !Same(arCover, orig);
+                // one word, never both: "- AR" -> "مترجمة", "- Mod" -> "معدّلة" (AR first when a game has both)
+                var label = hasAR ? Tr("مترجمة", "Translated") : hasMod ? Tr("معدّلة", "Modded") : "";   // (a new language makes the covers again: the label is in the stamp)
+                var stamp = $"v2|{(own ? "True" : "False")}|{label}"; var stampFile = Path.Combine(bk, "state", b + ".txt");
+                if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp) continue;   // made already
+                foreach (var k in new[] { "covers", "screenshots", "titlescreens" })
+                {
+                    var f = Path.Combine(media, k, b + ".png"); var o = Path.Combine(bk, k, b + ".png"); if (!File.Exists(o)) continue;
+                    var a = Path.Combine(media, k, b + " - AR.png");
+                    File.Copy(own && File.Exists(a) ? a : o, f, true);
+                }
+                if (label != "") try { AddLabel(cover, label); } catch (Exception x) { log?.Invoke($"label {b}: {x.Message}"); }
+                Directory.CreateDirectory(Path.Combine(bk, "state")); File.WriteAllText(stampFile, stamp);
+                log?.Invoke($"cover: {b} ({(own ? "own Arabic cover" : "original")} + label)");
+            }
+        }
+    }
+    static bool Same(string a, string b) { try { var x = new FileInfo(a); var y = new FileInfo(b); return x.Length == y.Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b)); } catch { return false; } }
+
+    static byte[]? fontBytes;
+    /// a green band at the bottom of the picture with the word in our font (Arabic letters joined by HarfBuzz, like Avalonia draws them)
+    static void AddLabel(string file, string text)
+    {
+        if (fontBytes == null) { using var ms = new MemoryStream(); Res("IBMPlexSansArabic-SemiBold.ttf").CopyTo(ms); fontBytes = ms.ToArray(); }
+        using var bmp = SkiaSharp.SKBitmap.Decode(file) ?? throw new Exception("not a picture");
+        using var canvas = new SkiaSharp.SKCanvas(bmp);
+        int h = (int)(bmp.Height * 0.10);
+        var box = new SkiaSharp.SKRect(0, bmp.Height - h, bmp.Width, bmp.Height);
+        using (var fill = new SkiaSharp.SKPaint { Color = new SkiaSharp.SKColor(0, 98, 60, 235) }) canvas.DrawRect(box, fill);
+        // the word's letters in order, joined (right to left)
+        var pin = System.Runtime.InteropServices.GCHandle.Alloc(fontBytes, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            using var hbBlob = new HarfBuzzSharp.Blob(pin.AddrOfPinnedObject(), fontBytes.Length, HarfBuzzSharp.MemoryMode.ReadOnly);
+            using var face = new HarfBuzzSharp.Face(hbBlob, 0); using var hb = new HarfBuzzSharp.Font(face);
+            using var buf = new HarfBuzzSharp.Buffer(); buf.AddUtf16(text); buf.GuessSegmentProperties(); hb.Shape(buf);
+            var infos = buf.GlyphInfos; var pos = buf.GlyphPositions;
+            using var tf = SkiaSharp.SKTypeface.FromData(SkiaSharp.SKData.CreateCopy(fontBytes));
+            float size = h * 0.55f, k = size / face.UnitsPerEm;
+            using var font = new SkiaSharp.SKFont(tf, size) { Subpixel = true, Edging = SkiaSharp.SKFontEdging.Antialias };
+            using var tb = new SkiaSharp.SKTextBlobBuilder();
+            var run = tb.AllocatePositionedRun(font, infos.Length); var glyphs = run.GetGlyphSpan(); var points = run.GetPositionSpan();
+            float x = 0;
+            for (int i = 0; i < infos.Length; i++) { glyphs[i] = (ushort)infos[i].Codepoint; points[i] = new SkiaSharp.SKPoint(x + pos[i].XOffset * k, -pos[i].YOffset * k); x += pos[i].XAdvance * k; }
+            using var blobText = tb.Build();
+            var m = font.Metrics; float baseY = box.MidY - (m.Ascent + m.Descent) / 2;
+            using var white = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.White, IsAntialias = true };
+            canvas.DrawText(blobText, (bmp.Width - x) / 2, baseY, white);
+        }
+        finally { pin.Free(); }
+        canvas.Flush();
+        using var img = SkiaSharp.SKImage.FromBitmap(bmp); using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        using var fs = File.Create(file); data.SaveTo(fs);
+    }
+}

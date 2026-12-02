@@ -1,0 +1,48 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+80072F2E 1001
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80097BA8 00FF
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80097982 8180
+90097984 85848382
+80097988 8786
+90097964 03030303
+90097968 03030303
+9009796C 03030303
+90097970 03030303
+90097974 03030303
+
+[Infinite Magic / سحر لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+80097BB0 00FF
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+80097BF2 0FFF
+
+[Max Experience / خبرة كاملة]
+Type = Gameshark
+Activation = EndFrame
+90097BEC 000F423F
+
+[Infinite Healing Items / علاج لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+30097A1E 0010
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+80097448 0090

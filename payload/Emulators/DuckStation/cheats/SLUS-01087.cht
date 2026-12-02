@@ -1,0 +1,35 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800A8584 00C8
+
+[Infinite Continues / محاولات لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+A60B608C 00010004
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800AF802 0063
+
+[One Hit Kill / ضربة وحدة تقتل]
+Type = Gameshark
+Activation = EndFrame
+A7102326 1C401400
+A7101356 10401000
+
+[Infinite Nitro / نيترو لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+A7077D4C FFFE0000
+A7077D4E 24A23402
+E00B3CC4 00000028
+300B3CC4 00000008
+
+[Walk Through Walls / المشي خلال الجدران]
+Type = Gameshark
+Activation = EndFrame
+A707C9DA 12401000

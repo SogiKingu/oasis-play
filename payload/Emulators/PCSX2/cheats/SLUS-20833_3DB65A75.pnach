@@ -1,0 +1,14 @@
+gametitle=Mega Man Anniversary Collection [SLUS-20833] [3DB65A75]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,E005EC18,extended,00648A14
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,E005B424,extended,00648A48
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,10B62218,extended,00000000
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,20B621E0,extended,1B1B1B1B

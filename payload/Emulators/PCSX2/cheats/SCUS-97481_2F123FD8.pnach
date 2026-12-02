@@ -1,0 +1,14 @@
+gametitle=God Of War II [SCUS-97481] [2F123FD8]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20959698,extended,43480000
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,20335840,extended,43480000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,2071C3BC,extended,000F423F
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,002D86B0,extended,00000001

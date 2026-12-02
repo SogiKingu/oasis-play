@@ -1,0 +1,387 @@
+// The setup's work on Linux (the same 7 steps as installer/Install-Steps.ps1 on Windows); the window shows each step and the log.
+//   1 ES-DE   2 our files and this PC's choices   3 games folder   4 BIOS folders   5 emulators   6 this PC   7 game list
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace OasisPlay.Setup;
+
+public record PickedFiles(string Id, List<string> Sources, List<string> Dest, string? Post, bool SetsPcsx2Bios);
+
+public class Selection
+{
+    public string Root = "", Games = "", Profile = "", Saves = "None", SaveFolder = "", RaUser = "", RaToken = "";
+    public List<string> Systems = new(), Emulators = new(), Cores = new(), Assets = new();
+    public List<PickedFiles> Files = new();
+    public JsonObject Settings = new();
+    public bool Media, ShowFps, Steam, Modify;   // Modify: the Settings window on an installed PC (no ES-DE download, only new emulators)
+    public Dictionary<string, string> Content = new();
+    public Dictionary<string, string> GameFolders = new();   // the person's own folder for a system (the setup read their games folder): our folder name -> theirs
+}
+
+public class Installer
+{
+    public const int Steps = 7;
+    readonly Selection s;
+    public event Action<int, string>? Step;
+    public event Action<string>? Line;
+    string log = "";
+
+    public Installer(Selection sel) { s = sel; }
+    void Do(int n, string en, string ar) { Step?.Invoke(n, Tr(ar, en)); Log("== " + en); }
+    void Log(string m) { Line?.Invoke(m); try { File.AppendAllText(log, $"{DateTime.Now:HH:mm:ss}  {m}\n"); } catch { } Ui.Log("setup: " + m); }
+    static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
+
+    /// null when done, else what went wrong (in Arabic, for the window)
+    public string? Run()
+    {
+        try
+        {
+            Directory.CreateDirectory(s.Root);
+            var tools = Path.Combine(s.Root, "Tools"); Directory.CreateDirectory(tools); log = Path.Combine(tools, "setup-log.txt");
+            Lang.Save(s.Root, Lang.Code);   // the language picked in the window: every window, the in-game menu and ES-DE follow it
+
+            // downloads need OpenSSL (every desktop system has it; a bare one may not): say so instead of stopping hard
+            if (Net.Missing() is { } need) return need;
+            Log(Net.HasOpenSsl3 ? "downloads: .NET" : "downloads: curl / wget (no OpenSSL 3 here)");
+            // 1. ES-DE with our Arabic changes (its Linux AppImage from our es-de-arabic releases)
+            Do(1, "Getting ES-DE", "تنزيل ES-DE");
+            var rel = JsonNode.Parse(Net.GetString("https://api.github.com/repos/SogiKingu/es-de-arabic/releases/latest"))!;
+            var asset = rel["assets"]!.AsArray().FirstOrDefault(a => ((string)a!["name"]!).EndsWith("-x64.AppImage")) ?? throw new Exception("ES-DE: no Linux AppImage in the newest release");
+            var esde = Path.Combine(s.Root, "ES-DE", "ES-DE.AppImage");
+            string? esdeId = null;   // its version for the updater (the file's date: a rebuild of the same version counts too)
+            if (s.Modify && File.Exists(esde)) Log("ES-DE: already here");
+            else { Download((string)asset["browser_download_url"]!, esde); Exec(esde); esdeId = (string?)asset["updated_at"]; }
+            Log($"ES-DE {rel["tag_name"]}");
+
+            // 2. this program and this PC's choices (the launcher and the settings window read them)
+            Do(2, "Copying our settings and tools", "نسخ الإعدادات والأدوات");
+            var me = Environment.ProcessPath!; var mine = Path.Combine(tools, "oasis-play");
+            if (Paths.Real(me) != Paths.Real(mine))   // (the same file through a link, like /home -> /var/home on Bazzite, is not copied onto itself)
+            {
+                File.Copy(me, mine, true); Exec(mine);
+                var sdl = Path.Combine(Path.GetDirectoryName(me)!, "libSDL3.so.0"); if (File.Exists(sdl)) File.Copy(sdl, Path.Combine(tools, "libSDL3.so.0"), true);   // our SDL goes with it
+            }
+            if (SelfUpdate.IsRelease) Write(Path.Combine(tools, "oasis-version.txt"), SelfUpdate.Version);   // the self-updater compares it with new releases
+            Write(Path.Combine(tools, "emu-settings.json"), s.Settings.ToJsonString(Pretty));
+            Write(Path.Combine(tools, "installed.json"), new JsonObject { ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores) }.ToJsonString(Pretty));
+            var ra = Path.Combine(tools, "retroachievements.json");
+            var raOff = Path.Combine(tools, "retroachievements-off.txt");   // off: the settings guard signs every emulator out
+            if (s.RaToken != "") { Write(ra, new JsonObject { ["user"] = s.RaUser, ["token"] = s.RaToken }.ToJsonString(Pretty)); File.Delete(raOff); } else { File.Delete(ra); Write(raOff, "off"); }
+            var cfg = Paths.Config; Directory.CreateDirectory(cfg);
+            Write(Path.Combine(cfg, "root.txt"), s.Root);   // where Oasis Play is on this PC (the launcher finds everything from here)
+            if (s.Profile != "") Write(Path.Combine(cfg, "profile.txt"), s.Profile); else File.Delete(Path.Combine(cfg, "profile.txt"));
+            if (s.ShowFps) File.Delete(Path.Combine(cfg, "fps-off.txt")); else Write(Path.Combine(cfg, "fps-off.txt"), "off");
+            // where the saves go (Tools/save-sync.json): on this PC, or a backup copy in a server / network folder (the ones there come in now)
+            SaveBackup.SetConfig(s.Saves, s.Saves == "Folder" ? s.SaveFolder : "");
+            try { SaveBackup.Start(); Log("   saves: the ones in the backup folder / cloud brought in (" + s.Saves + ")"); } catch (Exception x) { Log("   saves: " + x.Message); }
+            Log("chosen: " + string.Join(", ", s.Systems));
+
+            // 3. the games folder (a link when it is somewhere else) and a folder per system
+            Do(3, "Linking the games folder", "ربط مجلد الألعاب");
+            var gDir = Path.Combine(s.Root, "Games");
+            var catalog = JsonNode.Parse(AssetText("catalog.json"))!["emulators"]!.AsArray();
+            var gmap = s.GameFolders.Where(kv => Directory.Exists(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
+            // an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
+            void ClearGamesLinks()
+            {
+                var fi = new FileInfo(gDir);
+                if (fi.Exists && fi.LinkTarget != null) { fi.Delete(); return; }
+                if (!Directory.Exists(gDir)) return;
+                foreach (var c in Directory.GetFileSystemEntries(gDir)) { var ci = new FileInfo(c); if (ci.LinkTarget != null) ci.Delete(); }
+                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"{gDir} فيه ملفات", $"{gDir} has files in it"));
+                Directory.Delete(gDir);
+            }
+            if (s.Games != "" && Path.GetFullPath(s.Games) != Path.GetFullPath(gDir) && gmap.Count > 0)
+            {
+                // their folders kept as they are: Games here holds a link per system, to their folder for it or a new one in their games folder
+                Directory.CreateDirectory(s.Games); ClearGamesLinks(); Directory.CreateDirectory(gDir);
+                var names = catalog.SelectMany(e => e!["systems"]!.AsArray()).Where(x => s.Systems.Contains((string)x!["id"]!)).Select(x => (string)x!["folder"]!)
+                    .Concat(new[] { "PS3 Updates & DLC", "Wii U Updates & DLC", "Switch Updates & DLC" }).Distinct();
+                foreach (var n in names)
+                {
+                    var to = gmap.TryGetValue(n, out var theirs) ? theirs : Path.Combine(s.Games, n); Directory.CreateDirectory(to);
+                    Directory.CreateSymbolicLink(Path.Combine(gDir, n), to); if (theirs != null) Log($"   Games/{n} -> {to}");
+                }
+                Directory.CreateDirectory(Path.Combine(s.Root, "Tools")); File.WriteAllText(Path.Combine(s.Root, "Tools", "games-folder.txt"), s.Games);   // (Settings shows it)
+                Log($"Games: a link per system into {s.Games}");
+            }
+            else if (s.Games != "" && Path.GetFullPath(s.Games) != Path.GetFullPath(gDir))
+            {
+                Directory.CreateDirectory(s.Games); ClearGamesLinks();
+                Directory.CreateSymbolicLink(gDir, s.Games); Log($"Games -> {s.Games}");
+                try { File.Delete(Path.Combine(s.Root, "Tools", "games-folder.txt")); } catch { }
+            }
+            else Directory.CreateDirectory(gDir);
+            foreach (var sys in catalog.SelectMany(e => e!["systems"]!.AsArray()))
+                if (s.Systems.Contains((string)sys!["id"]!)) Directory.CreateDirectory(Path.Combine(gDir, (string)sys["folder"]!));
+            foreach (var n in new[] { "PS3 Updates & DLC", "Wii U Updates & DLC", "Switch Updates & DLC" }) Directory.CreateDirectory(Path.Combine(gDir, n));
+
+            // 4. BIOS folders with a note of the file names, and the files picked in the window where each emulator looks
+            Do(4, "BIOS folders", "مجلدات البايوس");
+            foreach (var e in catalog)
+                foreach (var f in e!["files"]!.AsArray())
+                {
+                    var dest = ((string)f!["dest"]![0]!).Replace('\\', '/'); if (!dest.StartsWith("BIOS/")) continue;
+                    var d = Path.Combine(s.Root, dest); Directory.CreateDirectory(d);
+                    var names = ((string)f["example"]!).Replace("\\n", "\n");
+                    Write(Path.Combine(d, "README.txt"), $"Put your own BIOS / firmware / key files for {dest[5..]} here. Names our setup uses:\n{names}\n\nحط هنا ملفات البايوس أو الفيرموير أو المفاتيح حقتك لـ {dest[5..]}. الأسماء اللي فوق هي اللي يستخدمها السيت اب.\n");
+                }
+            foreach (var f in s.Files)
+            {
+                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); foreach (var src in f.Sources.Where(File.Exists)) File.Copy(src, Path.Combine(dd, Path.GetFileName(src)), true); }
+                Log($"   {f.Id}: {f.Sources.Count} file(s) -> {string.Join(", ", f.Dest)}");
+            }
+
+            // our shared files (ES-DE systems, settings and theme, icons): the release's payload, the same one Windows installs
+            var payload = Payload();
+
+            // 5. emulators from their official sources: AppImages in <root>/Emulators, Dolphin and RetroArch from Flathub, RetroArch cores from libretro
+            Do(5, "Downloading the emulators (this takes a while)", "تنزيل المحاكيات (ياخذ وقت)");
+            // the versions file keeps what is here already (Settings adds only new ones; the updater compares with it)
+            var emuDir = Path.Combine(s.Root, "Emulators"); var verPath = Path.Combine(tools, "emulator-versions.json");
+            JsonObject versions; try { versions = File.Exists(verPath) ? JsonNode.Parse(File.ReadAllText(verPath))!.AsObject() : new(); } catch { versions = new(); }
+            if (esdeId != null) versions["ES-DE"] = esdeId;
+            foreach (var e in s.Emulators)
+                try
+                {
+                    if (s.Modify && File.Exists(Path.Combine(emuDir, e + ".AppImage"))) { Log($"   {e}: already here"); continue; }   // Settings: only the new ones
+                    versions[e] = GetEmulator(e, emuDir);
+                }
+                catch (Exception x) { Log($"   {e}: {x.InnerException?.Message ?? x.Message}"); }
+            Write(Path.Combine(tools, "emulator-versions.json"), versions.ToJsonString(Pretty));
+            var systemsXml = LinuxSystems(payload, mine);
+            var cores = s.Cores.Concat(System.Text.RegularExpressions.Regex.Matches(systemsXml.ToString(), @"--core (\S+)").Select(m => m.Groups[1].Value)).Distinct().ToList();
+            if (s.Emulators.Contains("RetroArch"))
+            {
+                Do(5, "Downloading the RetroArch cores", "تنزيل أنوية RetroArch");
+                var cd = Path.Combine(Paths.RetroArchDir, "cores"); Directory.CreateDirectory(cd);
+                foreach (var c in cores)
+                    try
+                    {
+                        if (s.Modify && File.Exists(Path.Combine(cd, c + "_libretro.so"))) continue;   // Settings: only the new ones
+                        Unzip($"https://buildbot.libretro.com/nightly/linux/x86_64/latest/{c}_libretro.so.zip", cd); Log($"   core {c}"); }
+                    catch (Exception x) { Log($"   core {c}: {x.InnerException?.Message ?? x.Message}"); }
+                // free system files some cores need (libretro's own), in the BIOS folder like Windows
+                foreach (var a in s.Assets)
+                    try { Unzip($"https://buildbot.libretro.com/assets/system/{a}", Path.Combine(s.Root, "BIOS", "RetroArch")); Log($"   system files: {a}"); }
+                    catch (Exception x) { Log($"   {a}: {x.Message}"); }
+            }
+
+            // our settings in every emulator (the settings guard; Oasis Play runs it again each time it opens)
+            Guard.Run(m => Log("   " + m));
+            // firmware: PS3 (RPCS3 installs it in its own window) and Switch (the .nca files into Lichii)
+            foreach (var f in s.Files.Where(f => f.Post == "rpcs3fw" && f.Sources.Count > 0)) InstallPs3Firmware(f.Sources[0]);
+            foreach (var f in s.Files.Where(f => f.Post == "switchfw")) InstallSwitchFirmware(f.Sources);
+            // updates, DLC and PSN games from the folders picked in the window: Switch ones copied (Lichii reads them), PS3 / Wii U installed
+            if (s.Content.TryGetValue("switch", out var swFrom) && Directory.Exists(swFrom))
+            {
+                Do(5, "Copying the Switch updates and DLC", "نسخ تحديثات وإضافات السويتش");
+                var sw = Directory.EnumerateFiles(swFrom, "*", SearchOption.AllDirectories).Where(x => x.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase)).ToList();
+                foreach (var x in sw) File.Copy(x, Path.Combine(gDir, "Switch Updates & DLC", Path.GetFileName(x)), true);
+                Log($"   Switch updates / DLC: {sw.Count} file(s)");
+            }
+            if (s.Content.ContainsKey("ps3") || s.Content.ContainsKey("wiiu"))
+            {
+                Do(5, "Installing updates, DLC and PSN games", "تثبيت التحديثات والإضافات وألعاب PSN");
+                var found = Content.List(new[] { "ps3", "wiiu" }, s.Content.GetValueOrDefault("ps3"), s.Content.GetValueOrDefault("wiiu"));
+                Content.Install(found, (en, ar) => Log("   " + en));
+            }
+
+            // 6. this PC: icons in the app menu and on the desktop (Oasis Play, Oasis Play - Settings)
+            Do(6, "Setting up this PC", "تجهيز الجهاز");
+            var icons = Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
+            foreach (var n in new[] { "oasis-play.png", "oasis-play-admin.png" })
+            { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", n); if (File.Exists(f)) File.Copy(f, Path.Combine(icons, n), true); }
+            foreach (var (file, name, arg, icon) in new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") })
+            {
+                var text = $"[Desktop Entry]\nType=Application\nName={name}\nExec=\"{mine}\" {arg}\nIcon={Path.Combine(icons, icon)}\nTerminal=false\nCategories=Game;\n";
+                var apps = Path.Combine(Paths.DataHome, "applications"); Write(Path.Combine(apps, file), text);
+                var desk = DesktopDir();
+                if (desk != null) { var d = Path.Combine(desk, file); Write(d, text); Exec(d); Hardware.Run("gio", $"set \"{d}\" metadata::trusted true"); }
+            }
+            Log("   menu and desktop icons");
+            // Steam: Oasis Play in the library with its pictures (the setup's choice)
+            var steamArt = Path.Combine(icons, "steam"); Directory.CreateDirectory(steamArt);
+            foreach (var n in new[] { "capsule.png", "wide.png", "hero.png", "logo.png" }) { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", "steam", n); if (File.Exists(f)) File.Copy(f, Path.Combine(steamArt, n), true); }
+            if (s.Steam) Log("   " + SteamShortcut.Add(mine, Path.Combine(icons, "oasis-play.png"), steamArt));
+
+            // 7. ES-DE: our systems (each game starts through this program), settings and theme, the games folder
+            Do(7, "Preparing the game list", "تجهيز قائمة الألعاب");
+            var esData = Path.Combine(s.Root, "ES-DE", "ES-DE");
+            CopyDir(Path.Combine(payload, "ES-DE", "ES-DE"), esData);
+            Directory.CreateDirectory(Path.Combine(esData, "custom_systems"));
+            systemsXml.Save(Path.Combine(esData, "custom_systems", "es_systems.xml"));
+            var st = Path.Combine(esData, "settings", "es_settings.xml");
+            if (File.Exists(st)) File.WriteAllText(st, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(st), @"(<string name=""ROMDirectory"" value="")[^""]*", m => m.Groups[1].Value + System.Security.SecurityElement.Escape(gDir)));
+            Log($"   ES-DE: {systemsXml.Root!.Elements("system").Count()} systems, games in {gDir}");
+            try { GameList.EsLanguage(); } catch (Exception x) { Log("   language: " + x.Message); }
+            // the lists (clean names, extra discs and copies hidden), then the game info and pictures, then the lists again with the info in
+            GameList.Build(m => Log("   " + m), force: true);
+            if (s.Media)
+            {
+                try { GameList.Info(m => Log("   " + m)); GameList.Build(m => Log("   " + m), force: true); } catch (Exception x) { Log("   game info: " + x.Message); }
+                Log("   covers and pictures (libretro-thumbnails)"); Media.Covers(m => Log("   " + m));
+            }
+            Media.Copies(m => Log("   " + m));                                   // translated / modded copies: one game in the list
+            try { GameList.Labels(m => Log("   " + m)); } catch (Exception x) { Log("   labels: " + x.Message); }   // and its cover says so
+            // cheats and patches from each emulator's source, then every game's cheat list (needs the game lists above)
+            Do(7, "Downloading cheats and patches", "تنزيل الشيتات والباتشات");
+            try { CheatUpdate.Run(online: true, auto: false, (en, ar) => Log("   " + en)); } catch (Exception x) { Log("   cheats: " + x.Message); }
+            return null;
+        }
+        catch (Exception e) { Log("FAILED: " + e); return e.InnerException?.Message ?? e.Message; }
+    }
+
+    // ---- the release's shared files: a payload folder next to this program (a test copy), else the newest Oasis Play zip from GitHub
+    string Payload()
+    {
+        var here = AppContext.BaseDirectory;
+        foreach (var p in new[] { Environment.GetEnvironmentVariable("OASIS_PAYLOAD") ?? "", Path.Combine(here, "payload"), Path.Combine(here, "..", "payload") })
+            if (p != "" && Directory.Exists(Path.Combine(p, "ES-DE"))) { Log("payload: " + Path.GetFullPath(p)); return p; }
+        var rel = JsonNode.Parse(Net.GetString("https://api.github.com/repos/SogiKingu/oasis-play/releases/latest"))!;
+        var zip = rel["assets"]!.AsArray().First(a => ((string)a!["name"]!).StartsWith("OasisPlay-") && ((string)a["name"]!).EndsWith(".zip"))!;
+        var tmp = Path.Combine(Path.GetTempPath(), "oasis-play-release"); if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+        Unzip((string)zip["browser_download_url"]!, tmp);
+        var found = Directory.GetDirectories(tmp, "payload", SearchOption.AllDirectories).First();
+        Log($"payload: Oasis Play {rel["tag_name"]}"); return found;
+    }
+
+    // ---- one emulator: its newest Linux build from its own official source; returns the version
+    string GetEmulator(string e, string dir)
+    {
+        if (EmuUpdate.Has(e))   // the same build the updater picks (PCSX2 and Cemu: their newest, like Windows), so it does not download it again
+        {
+            var (id, url) = EmuUpdate.Newest(e); var to = Path.Combine(dir, e + ".AppImage"); Download(url, to); Exec(to); return id;
+        }
+        switch (e)
+        {
+            case "Dolphin": return Flatpak("org.DolphinEmu.dolphin-emu");
+            case "RetroArch": return Flatpak("org.libretro.RetroArch");
+            default: Log($"   {e}: not on Linux"); return "";
+        }
+    }
+    public readonly List<string> Notes = new();   // what the person still has to do (shown at the end of the install)
+    string Flatpak(string id)
+    {
+        if (!Paths.HasFlatpak)
+        {
+            var cmd = File.Exists("/usr/bin/pacman") ? "sudo pacman -S flatpak" : File.Exists("/usr/bin/apt") ? "sudo apt install flatpak" : File.Exists("/usr/bin/dnf") ? "sudo dnf install flatpak" : "flatpak";
+            var n = Tr($"Dolphin وRetroArch ينزلون من Flathub، وهالجهاز ما فيه Flatpak. ثبّته بالأمر: {cmd}، وبعدها افتح Oasis Play - Settings واضغط حفظ.", $"Dolphin and RetroArch come from Flathub, and this PC has no Flatpak. Install it with: {cmd}, then open Oasis Play - Settings and press Save.");
+            if (!Notes.Contains(n)) Notes.Add(n);
+            throw new Exception("no flatpak on this system");
+        }
+        if (Code("flatpak", $"info {id}", 20000) == 0) { Log($"   {id}: already here"); return "flatpak"; }
+        Code("flatpak", "remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo", 60000);
+        var c = Code("flatpak", $"install --user -y --noninteractive flathub {id}", 30 * 60000);
+        Log($"   {id}: " + (c == 0 ? "installed" : $"flatpak said {c}"));
+        return c == 0 ? "flatpak" : throw new Exception($"flatpak {id} ({c})");
+    }
+    static int Code(string exe, string args, int ms)
+    {
+        try { using var p = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })!; p.StandardOutput.ReadToEndAsync(); p.StandardError.ReadToEndAsync(); if (!p.WaitForExit(ms)) { p.Kill(true); return -1; } return p.ExitCode; }
+        catch { return -2; }
+    }
+
+    // ---- ES-DE's systems for Linux, from the Windows ones (same systems, folders and file types): each game starts through "oasis-play launch"
+    static readonly string[] LinuxEmus = { "retroarch", "duckstation", "pcsx2", "dolphin", "rpcs3", "cemu", "lichii" };
+    static System.Xml.Linq.XDocument LinuxSystems(string payload, string app)
+    {
+        var x = System.Xml.Linq.XDocument.Load(Path.Combine(payload, "ES-DE", "ES-DE", "custom_systems", "es_systems.xml"));
+        foreach (var sys in x.Root!.Elements("system").ToList())
+        {
+            var p = sys.Element("path"); if (p != null) p.Value = p.Value.Replace('\\', '/');
+            foreach (var c in sys.Elements("command").ToList())
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(c.Value, @"-Emu (\S+)(?: -Core (\S+))?");
+                if (!m.Success || !LinuxEmus.Contains(m.Groups[1].Value)) { c.Remove(); continue; }
+                c.Value = $"\"{app}\" launch --emu {m.Groups[1].Value}" + (m.Groups[2].Success ? $" --core {m.Groups[2].Value}" : "") + " --rom %ROM%";
+            }
+            if (!sys.Elements("command").Any()) sys.Remove();
+        }
+        return x;
+    }
+
+    // PS3: RPCS3 installs the firmware in its own window: it asks "Install firmware?" (and "overwrite?" when one is there) and stays open after.
+    // Answer Yes (its window to the front, Alt+Y on our virtual keyboard, like the Windows setup presses Yes), wait until the version file is written, close it.
+    void InstallPs3Firmware(string pup)
+    {
+        var rp = Paths.Emu("RPCS3.AppImage"); if (!File.Exists(rp)) return;
+        Do(5, "Installing the PS3 firmware", "تركيب تحديث نظام بلايستيشن 3");
+        var ver = Path.Combine(Paths.Home, ".config/rpcs3/dev_flash/vsh/etc/version.txt"); var t0 = DateTime.Now;
+        var log = Path.Combine(Paths.Home, ".cache/rpcs3/RPCS3.log");
+        static string ReadShared(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); return new StreamReader(s).ReadToEnd(); } catch { return ""; } }
+        Keyboard.Open();
+        var fwp = new ProcessStartInfo(rp) { UseShellExecute = false, ArgumentList = { "--installfw", pup } }; Paths.AppImageEnv(fwp);
+        using var p = Process.Start(fwp)!;
+        int quiet = 0;
+        for (int i = 0; i < 600 && !p.HasExited; i++)
+        {
+            Thread.Sleep(2000);
+            // done: RPCS3's log says so (the firmware's files keep their own dates on Linux, so the version file's date does not tell)
+            bool written = File.Exists(log) && File.GetLastWriteTime(log) > t0 && ReadShared(log).Contains("Successfully installed PS3 firmware");
+            if (!written && i < 15) { Desktop.Focus(Tree(p.Id)); Thread.Sleep(300); Keyboard.Tap("alt+y"); }   // the questions come before the install starts
+            if (written) quiet += 2; else quiet = 0;
+            if (quiet >= 10) break;
+        }
+        try { if (!p.HasExited) { p.Kill(true); p.WaitForExit(10000); } } catch { }
+        Log("   PS3 firmware: " + (File.Exists(ver) ? File.ReadLines(ver).First() : "not installed"));
+    }
+    /// a program and everything it started (an AppImage runs the real program as its child)
+    internal static List<int> Tree(int root)
+    {
+        var all = new List<int> { root }; bool more = true;
+        while (more)
+        {
+            more = false;
+            foreach (var d in Directory.GetDirectories("/proc"))
+            {
+                if (!int.TryParse(Path.GetFileName(d), out int pid) || all.Contains(pid)) continue;
+                try { var st = File.ReadAllText(Path.Combine(d, "stat")); if (all.Contains(int.Parse(st[(st.LastIndexOf(')') + 2)..].Split(' ')[1]))) { all.Add(pid); more = true; } } catch { }
+            }
+        }
+        return all;
+    }
+    // Switch: the firmware's .nca files where Lichii reads them
+    void InstallSwitchFirmware(List<string> sources)
+    {
+        var reg = Path.Combine(Paths.Home, ".local/share/lichii/nand/system/Contents/registered"); Directory.CreateDirectory(reg);
+        foreach (var src in sources)
+        {
+            if (src.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                using (var z = System.IO.Compression.ZipFile.OpenRead(src)) foreach (var e in z.Entries.Where(e => e.Name.EndsWith(".nca", StringComparison.OrdinalIgnoreCase))) System.IO.Compression.ZipFileExtensions.ExtractToFile(e, Path.Combine(reg, e.Name), true);
+            else if (src.EndsWith(".nca", StringComparison.OrdinalIgnoreCase)) File.Copy(src, Path.Combine(reg, Path.GetFileName(src)), true);
+        }
+        Log($"   Switch firmware: {Directory.GetFiles(reg, "*.nca").Length} files");
+    }
+
+    static string? DesktopDir()
+    {
+        var d = Hardware.Run("xdg-user-dir", "DESKTOP").Trim();
+        if (d == "" || d == Paths.Home) d = Path.Combine(Paths.Home, "Desktop");
+        return Directory.Exists(d) ? d : null;
+    }
+    static void CopyDir(string from, string to)
+    {
+        if (!Directory.Exists(from)) return;
+        foreach (var f in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        { var t = Path.Combine(to, Path.GetRelativePath(from, f)); Directory.CreateDirectory(Path.GetDirectoryName(t)!); File.Copy(f, t, true); }
+    }
+    void Unzip(string url, string to)
+    {
+        var z = Path.Combine(Path.GetTempPath(), "oasis-" + Guid.NewGuid().ToString("N") + ".zip");
+        try { Download(url, z, quiet: true); Directory.CreateDirectory(to); System.IO.Compression.ZipFile.ExtractToDirectory(z, to, true); }
+        finally { File.Delete(z); }
+    }
+
+    static JsonArray Arr(IEnumerable<string> l) => new(l.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+    static void Write(string f, string t) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t); }
+    static string AssetText(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); return r.ReadToEnd(); }
+    static void Exec(string f) { try { File.SetUnixFileMode(f, File.GetUnixFileMode(f) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute); } catch { } }
+    void Download(string url, string to, bool quiet = false)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(to)!); var tmp = to + ".part";
+        Net.Download(url, tmp);
+        File.Move(tmp, to, true); if (!quiet) Log($"   {Path.GetFileName(to)}: {new FileInfo(to).Length / 1048576} MB");
+    }
+}

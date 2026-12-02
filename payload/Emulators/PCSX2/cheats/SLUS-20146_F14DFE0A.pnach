@@ -1,0 +1,8 @@
+gametitle=Shadow Of Destiny [SLUS-20146] [F14DFE0A]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,90227ED4,extended,0C08B774
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2035C5D0,extended,0000000A

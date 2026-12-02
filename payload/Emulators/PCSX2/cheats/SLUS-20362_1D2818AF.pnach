@@ -1,0 +1,12 @@
+gametitle=Need For Speed-Hot Pursuit 2 [SLUS-20362] [1D2818AF]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,2030CE54,extended,05F5E0FF
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,202272B0,extended,00000000
+
+[Never Wanted / بدون مطاردة]
+patch=1,EE,20226F30,extended,03E00008
+patch=1,EE,20226F34,extended,00000000

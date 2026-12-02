@@ -1,0 +1,22 @@
+gametitle=Devil May Cry [SLUS-20216] [79B8A95F]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,105B8256,extended,00000BB8
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,20754624,extended,0001869F
+
+[Unlock All / فتح كل شي]
+patch=1,EE,10753F06,extended,0000FFFF
+
+[Super Jump / نطّة عالية]
+patch=1,EE,D0765572,extended,00001000
+patch=1,EE,205B84AC,extended,4238CCCE
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,105B85F2,extended,000003E8
+patch=1,EE,105B85F6,extended,000003E8
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,205AF780,extended,00034B00

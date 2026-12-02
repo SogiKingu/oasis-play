@@ -1,0 +1,44 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Description = First line makes you invulnerable against enemies or electric floors, second line enables you to walk on hazardous water. Nothing can hurt you.
+Type = Gameshark
+Activation = EndFrame
+30078BB8 0005
+80011380 7064
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+A7041010 FFFF0000
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+A702C86C FFFF0000
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+A7080E6A AC232400
+
+[Infinite Stamina / طاقة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80011028 2870
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+80078630 0008
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+8007F52E 0001
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+D0077380 0040
+80078AD8 0000

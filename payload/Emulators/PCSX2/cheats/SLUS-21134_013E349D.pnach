@@ -1,0 +1,24 @@
+gametitle=Resident Evil 4 [SLUS-21134] [013E349D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,201200AC,extended,00000000
+
+[Infinite Grenades / قنابل لا نهائية]
+patch=1,EE,2011EF30,extended,00000000
+patch=1,EE,1011EF3E,extended,00001000
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,2012A910,extended,24627530
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,201C2A9C,extended,24020000
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,101DE596,extended,00001000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,70430F67,extended,00000080
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,1042DA7A,extended,000004B0

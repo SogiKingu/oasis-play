@@ -1,0 +1,15 @@
+gametitle=Prince Of Persia-The Two Thrones [SLUS-21287] [84F3309D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20425534,extended,2403012C
+patch=1,EE,2042553C,extended,AE0302B0
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,201FCD24,extended,24020000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,20A952B4,extended,0001869F
+
+[Unlock All / فتح كل شي]
+patch=1,EE,70AB76F4,extended,00000001

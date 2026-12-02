@@ -1,0 +1,33 @@
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,C05286A6,extended,760B15D2
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,20A0B750,extended,00018695
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,E66D5CCD,extended,F00D573F
+patch=1,EE,0089D2EC,extended,000000C7
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,240103E7
+patch=1,EE,200C0224,extended,03E00008
+patch=1,EE,200C0228,extended,AC810020
+patch=1,EE,20317660,extended,08030088
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,200C0230,extended,24100064
+patch=1,EE,200C0234,extended,080C5D70
+patch=1,EE,200C0238,extended,A6300024
+patch=1,EE,20317604,extended,0C03008C
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,20A0B460,extended,05F5E0FF
+
+[Invincible / ما تموت]
+patch=1,EE,20A0B470,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,404B6D64,extended,00030001
+patch=1,EE,FFFFFFFF,extended,00000000

@@ -1,0 +1,23 @@
+gametitle=Drakengard 2 [SLUS-21373] [1648E3C9]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,240303E7
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,204959F4,extended,000003E8
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,104C3F34,extended,0000FFFF
+
+[Unlock All / فتح كل شي]
+patch=1,EE,2031ADB0,extended,00000000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,104C3B88,extended,0000FFFF
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,404C3BA8,extended,00470003
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,40572E9C,extended,000B0001

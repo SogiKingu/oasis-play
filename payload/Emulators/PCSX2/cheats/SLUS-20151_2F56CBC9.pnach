@@ -1,0 +1,8 @@
+gametitle=Klonoa 2-Lunatea's Veil [SLUS-20151] [2F56CBC9]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,00366850,extended,00000006
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,00366858,extended,00000063

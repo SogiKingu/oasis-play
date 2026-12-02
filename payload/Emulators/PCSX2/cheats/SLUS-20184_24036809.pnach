@@ -1,0 +1,5 @@
+gametitle=Resident Evil Code Veronica X [UNKNOWN] [24036809]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,4CD6A924,extended,1456E745

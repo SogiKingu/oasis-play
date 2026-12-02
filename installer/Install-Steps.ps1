@@ -1,0 +1,268 @@
+﻿<#
+  The installer's work (runs hidden; the window in Install.ps1 shows its progress from status/log files).
+  -Root    where everything goes (e.g. D:\Emulation)
+  -Games   the games folder the user picked (system folders inside: PS1, PS2, Genesis, ...)
+  -Media   download covers, screenshots and game info from the internet
+#>
+param([Parameter(Mandatory)][string]$Root, [string]$Games, [switch]$Media, [switch]$NoPcSetup, [switch]$Modify, [string]$Selection = '', [ValidateSet('None', 'OneDrive', 'GoogleDrive', 'Dropbox', 'Folder')][string]$Saves = 'None', [string]$SaveFolder = '', [ValidateSet('', 'high', 'desktop', 'mid', 'handheld')][string]$Profile = '', [Parameter(Mandatory)][string]$Payload, [Parameter(Mandatory)][string]$StatusFile, [ValidateSet('', 'ar', 'en')][string]$Lang = '')
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+$Root = $Root.TrimEnd('\')
+$logFile = [IO.Path]::ChangeExtension($StatusFile, '.log')
+$utf8 = New-Object Text.UTF8Encoding $false
+$ua = @{ 'User-Agent' = 'emu-setup' }
+function Step($n, $en, $ar) { [IO.File]::WriteAllText($StatusFile, "$n|$en|$ar", $utf8); Log "== $en" }
+function Log($m) { [IO.File]::AppendAllText($logFile, "$(Get-Date -Format 'HH:mm:ss')  $m`r`n", $utf8) }
+function Fail($m) { [IO.File]::WriteAllText($StatusFile, "error|$m|$m", $utf8); Log "FAILED: $m"; exit 1 }
+trap { Fail $_.Exception.Message }
+
+New-Item -ItemType Directory -Force $Root | Out-Null
+# device profile picked in the window when it differs from the scan (the settings guard reads it)
+$po = Join-Path $env:LOCALAPPDATA 'EmuLauncher\profile.txt'
+# a test install (-NoPcSetup) leaves this PC's choice alone
+if (-not $NoPcSetup) { if ($Profile) { New-Item -ItemType Directory -Force (Split-Path $po) | Out-Null; Set-Content $po $Profile } elseif (Test-Path $po) { Remove-Item $po } }
+$tools = Join-Path $Root 'Tools'
+
+# Windows' permission prompts, all at the start: one "Yes" and the install runs on its own. What needs it: the Visual C++ runtime the
+# emulators need, and the FPS counter's group (Performance Log Users). The later steps (step 6, setup-pc.ps1 -NoElevate) do not ask again.
+$adminAsked = $false
+if (-not $Modify -and -not $NoPcSetup) {
+  $vc0 = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
+  $needVc = -not ($vc0 -and $vc0.Installed -eq 1 -and $vc0.Minor -ge 40)
+  $needGroup = -not (@([Security.Principal.WindowsIdentity]::GetCurrent().Groups | ForEach-Object { $_.Value }) -contains 'S-1-5-32-559')
+  # online play with another PC at home (Settings > Players): RetroArch may open a game for them (port 55435), on the home network only
+  $fwName = 'Oasis Play - RetroArch online'; $needFw = -not (Get-NetFirewallRule -DisplayName $fwName -ErrorAction SilentlyContinue)
+  if ($needVc -or $needGroup -or $needFw) {
+    Step 1 "Windows asks for permission once: press Yes, then the install goes on by itself" 'ويندوز بيطلب موافقة مرة وحدة: اضغط "نعم"، وبعدها التثبيت يكمّل لحاله'
+    $cmds = @()
+    if ($needVc) { $vr = Join-Path $env:TEMP 'vc_redist.x64.exe'; try { Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vr -UseBasicParsing; $cmds += "Start-Process '$vr' -ArgumentList '/install','/quiet','/norestart' -Wait" } catch { Log "   Visual C++: download failed: $($_.Exception.Message)" } }
+    if ($needGroup) { $cmds += "Add-LocalGroupMember -SID 'S-1-5-32-559' -Member '$([Security.Principal.WindowsIdentity]::GetCurrent().Name)' -ErrorAction SilentlyContinue" }
+    if ($needFw) { $cmds += "New-NetFirewallRule -DisplayName '$fwName' -Direction Inbound -Action Allow -Profile Private -Program '$(Join-Path $Root 'Emulators\RetroArch\retroarch.exe')' -ErrorAction SilentlyContinue | Out-Null" }
+    if ($cmds) {
+      try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', ($cmds -join '; ') | Out-Null; Log '   Windows permission: given (Visual C++, FPS counter)' }
+      catch { Log '   Windows permission: not given (Visual C++ and the FPS counter are left for later: Tools\setup-pc.ps1)' }
+    }
+    $adminAsked = $true
+  }
+}
+
+# -Modify: the settings window of an installed PC (no ES-DE download, no settings copied over, no PC setup)
+if (-not $Modify) {
+# 1. ES-DE (ready-made with our changes)
+Step 1 'Getting ES-DE' 'تنزيل ES-DE'
+$rel = Invoke-RestMethod 'https://api.github.com/repos/SogiKingu/es-de-arabic/releases/latest' -Headers $ua
+$asset = $rel.assets | Where-Object name -match 'arabic-portable\.zip$' | Select-Object -First 1
+$zip = Join-Path $env:TEMP 'es-de.zip'; Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing -Headers $ua
+$tmp = Join-Path $env:TEMP 'es-de-unpack'; if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+Expand-Archive $zip $tmp; Remove-Item $zip
+$exe = Get-ChildItem $tmp -Recurse -Filter 'ES-DE.exe' | Select-Object -First 1
+New-Item -ItemType Directory -Force (Join-Path $Root 'ES-DE') | Out-Null
+Copy-Item (Join-Path $exe.DirectoryName '*') (Join-Path $Root 'ES-DE') -Recurse -Force
+Remove-Item $tmp -Recurse -Force
+New-Item -ItemType Directory -Force (Join-Path $Root 'Build') | Out-Null; Set-Content (Join-Path $Root 'Build\esde-built.txt') $rel.tag_name
+Log "ES-DE $($rel.tag_name)"
+}
+
+# 2. our files: scripts, ES-DE settings and theme, emulator settings
+Step 2 'Copying our settings and tools' 'نسخ الإعدادات والأدوات'
+if (-not $Modify) {
+  Copy-Item (Join-Path $Payload '*') $Root -Recurse -Force
+  Set-Content (Join-Path $tools 'drive-letter.txt') $Root.Substring(0, 1) -Encoding ASCII
+}
+# the setup window stays on the PC as its settings window (Tools\Setup)
+$setupDir = Join-Path $tools 'Setup'
+if ($PSScriptRoot.TrimEnd('\') -ne $setupDir) { New-Item -ItemType Directory -Force $setupDir | Out-Null; Copy-Item (Join-Path $PSScriptRoot '*') $setupDir -Recurse -Force }
+# this PC's Oasis Play version (from the release zip): Update-OasisPlay.ps1 compares it with new releases; a setup not from a release leaves it alone
+$vf = Join-Path (Split-Path $PSScriptRoot -Parent) 'version.txt'
+if ($PSScriptRoot.TrimEnd('\') -ne $setupDir -and (Test-Path $vf)) { Copy-Item $vf (Join-Path $tools 'oasis-version.txt') -Force; Log "Oasis Play $((Get-Content $vf -Raw).Trim())" }
+# the language picked in the window (Tools\language.txt): every window, the in-game menu and ES-DE follow it
+if ($Lang) { [IO.File]::WriteAllText((Join-Path $tools 'language.txt'), $Lang, $utf8) }
+try { . (Join-Path $tools 'GameLauncher\language.ps1'); Set-EsdeLanguage $Root } catch { Log "language: $_" }
+# what this PC chose: the updater and the game lists follow it (Tools\installed.json)
+$sel = if ($Selection -and (Test-Path $Selection)) { Get-Content $Selection -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
+# picture settings picked per emulator (the settings guard reads them) and the FPS counter choice
+# RetroAchievements sign-in of this PC (user + token): the settings guard puts it into RetroArch, DuckStation, PCSX2 and Dolphin
+if ($sel -and $sel.ra) { $raf = Join-Path $tools 'retroachievements.json'; if ($sel.ra.off) { Remove-Item $raf -ErrorAction SilentlyContinue; New-Item -ItemType File -Force (Join-Path $tools 'retroachievements-off.txt') | Out-Null } else { [IO.File]::WriteAllText($raf, (@{ user = $sel.ra.user; token = $sel.ra.token } | ConvertTo-Json), $utf8); Remove-Item (Join-Path $tools 'retroachievements-off.txt') -ErrorAction SilentlyContinue } }
+if ($sel -and $sel.settings) { [IO.File]::WriteAllText((Join-Path $tools 'emu-settings.json'), ($sel.settings | ConvertTo-Json -Depth 4), $utf8) }
+if ($sel -and $null -ne $sel.showFps -and -not $NoPcSetup) { $off = Join-Path $env:LOCALAPPDATA 'EmuLauncher\fps-off.txt'; if ($sel.showFps) { Remove-Item $off -ErrorAction SilentlyContinue } else { New-Item -ItemType Directory -Force (Split-Path $off) | Out-Null; Set-Content $off 'off' } }
+if ($sel) { [IO.File]::WriteAllText((Join-Path $tools 'installed.json'), (@{ systems = @($sel.systems); emulators = @($sel.emulators); cores = @($sel.cores) } | ConvertTo-Json), $utf8); Log "chosen: $(@($sel.systems) -join ', ')" }
+# the settings came from a PC where everything was on E:\ : point them to this folder
+$latin = [Text.Encoding]::GetEncoding(28591)
+$rx = [regex]'(?i)\bE:([\\/]+)(?=(Games|BIOS|Emulators|Tools|ES-DE)\b)'
+foreach ($dir in @(if (-not $Modify) { 'Emulators', 'ES-DE\ES-DE' })) {
+  Get-ChildItem (Join-Path $Root $dir) -Recurse -File -Include *.ini, *.cfg, *.xml, *.yml, *.toml, *.json, *.opt -ErrorAction SilentlyContinue | ForEach-Object {
+    $b = [IO.File]::ReadAllBytes($_.FullName); $t = $latin.GetString($b)
+    $n = $rx.Replace($t, { param($m) $sep = $m.Groups[1].Value; ($Root -replace '\\', $sep) + $sep })
+    if ($n -ne $t) { [IO.File]::WriteAllBytes($_.FullName, $latin.GetBytes($n)) }
+  }
+}
+
+# 3. games folder
+Step 3 'Linking the games folder' 'ربط مجلد الألعاب'
+$gDir = Join-Path $Root 'Games'
+# the person's own folder for a system (the setup read their games folder, GameDetect.ps1): name -> folder
+$gmap = @{}; if ($sel -and $sel.gameFolders) { foreach ($pp in $sel.gameFolders.PSObject.Properties) { if (Test-Path -LiteralPath $pp.Value) { $gmap[$pp.Name] = $pp.Value } } }
+# an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
+function Clear-GamesLinks {
+  $gi = Get-Item -LiteralPath $gDir -Force -ErrorAction SilentlyContinue; if (-not $gi) { return $true }
+  if ($gi.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($gDir, $false); return $true }
+  foreach ($c in Get-ChildItem -LiteralPath $gDir -Force) { if ($c.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($c.FullName, $false) } }
+  if (-not (Get-ChildItem -LiteralPath $gDir -Force)) { Remove-Item -LiteralPath $gDir; return $true }
+  $false
+}
+if ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir -and $gmap.Count) {
+  # their folders kept as they are: Games here holds a link per system, to their folder for it or a new one in their games folder
+  if (-not (Clear-GamesLinks)) { Fail "$gDir already has files" }
+  New-Item -ItemType Directory -Force $gDir | Out-Null
+  [xml]$sx = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))
+  $names = @($sx.systemList.system | Where-Object { -not $sel -or $_.name -in @($sel.systems) } | ForEach-Object { Split-Path $_.path -Leaf }) + 'PS3 Updates & DLC', 'Wii U Updates & DLC', 'Switch Updates & DLC'
+  foreach ($n in $names | Select-Object -Unique) {
+    $to = if ($gmap[$n]) { $gmap[$n] } else { $x = Join-Path $Games $n; New-Item -ItemType Directory -Force $x | Out-Null; $x }
+    cmd /c mklink /J "$(Join-Path $gDir $n)" "$to" | Out-Null
+    if ($gmap[$n]) { Log "   Games\$n -> $to" }
+  }
+  New-Item -ItemType Directory -Force $tools | Out-Null; [IO.File]::WriteAllText((Join-Path $tools 'games-folder.txt'), $Games)   # (Settings shows it)
+  Log "Games: a link per system into $Games"
+} elseif ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir) {
+  if (-not (Clear-GamesLinks)) { Fail "$gDir already has files" }
+  cmd /c mklink /J "$gDir" "$Games" | Out-Null; Log "Games -> $Games"
+  Remove-Item -LiteralPath (Join-Path $tools 'games-folder.txt') -ErrorAction SilentlyContinue
+} else { New-Item -ItemType Directory -Force $gDir | Out-Null }
+[xml]$sys = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))
+foreach ($s in $sys.systemList.system) { if ($sel -and $s.name -notin @($sel.systems)) { continue }; $p = $s.path.Replace('%ROMPATH%', $gDir); if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Force $p | Out-Null } }
+
+# 4. BIOS folders with a note of what goes in each
+Step 4 'BIOS folders' 'مجلدات البايوس'
+$listFile = Join-Path $Root 'BIOS\bios-list.json'
+$list = if (Test-Path $listFile) { Get-Content $listFile -Raw | ConvertFrom-Json } else { @() }
+foreach ($b in $list) {
+  $d = Join-Path $Root "BIOS\$($b.Folder)"; New-Item -ItemType Directory -Force $d | Out-Null
+  $note = "Put your own BIOS / firmware / key files for $($b.Folder) here. Names our setup uses:`r`n" + ((@($b.Files) | ForEach-Object { "  $_" }) -join "`r`n") +
+          "`r`n`r`nحط هنا ملفات البايوس أو الفيرموير أو المفاتيح حقتك لـ $($b.Folder). الأسماء اللي فوق هي اللي يستخدمها السيت اب.`r`n"
+  [IO.File]::WriteAllText((Join-Path $d 'README.txt'), $note, (New-Object Text.UTF8Encoding $true))
+}
+if (Test-Path $listFile) { Remove-Item $listFile }
+# the files picked in the window go where each emulator looks for them
+$fwSources = @{}
+foreach ($f in @(if ($sel) { $sel.files })) {
+  foreach ($d in @($f.dest)) {
+    $dd = Join-Path $Root $d; New-Item -ItemType Directory -Force $dd | Out-Null
+    foreach ($src in @($f.sources)) { if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src $dd -Force } }
+  }
+  Log "   $($f.id): $(@($f.sources).Count) file(s) -> $(@($f.dest) -join ', ')"
+  if ($f.post) { $fwSources[$f.post] = @($f.sources) }
+  if ($f.setsPcsx2Bios) {
+    $ini = Join-Path $Root 'Emulators\PCSX2\inis\PCSX2.ini'; $name = Split-Path @($f.sources)[0] -Leaf
+    if (Test-Path $ini) { $t = [IO.File]::ReadAllText($ini); $t = [regex]::Replace($t, '(?m)^BIOS\s*=.*$', "BIOS = $name"); [IO.File]::WriteAllText($ini, $t) }
+  }
+}
+
+# 5. emulators from their official sources (+ RetroArch cores and cheat database)
+Step 5 'Downloading the emulators (this takes a while)' 'تنزيل المحاكيات (ياخذ وقت)'
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -Force | Out-Null
+Get-Content (Join-Path $tools 'GameLauncher\updater\update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Log "   $_" }
+# cheats and patches from each emulator's source (RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs), then the in-game cheat lists
+Step 5 'Downloading cheats and patches' 'تنزيل الشيتات والباتشات'
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\cheats\Update-Cheats.ps1') -Online -Root $Root.TrimEnd('\') | Out-Null
+Get-Content (Join-Path $tools 'cheats-update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 12 | ForEach-Object { Log "   $_" }
+
+# 6. this PC: runtime, FPS counter permission, NVIDIA, settings guard, icons, save sync
+# free system files some RetroArch cores need (libretro's own)
+foreach ($a in @(if ($sel) { $sel.assets })) {
+  try { $az = Join-Path $env:TEMP $a; Invoke-WebRequest "https://buildbot.libretro.com/assets/system/$a" -OutFile $az -UseBasicParsing -Headers $ua; Expand-Archive $az (Join-Path $Root 'BIOS\RetroArch') -Force; Remove-Item $az; Log "   system files: $a" } catch { Log "   $a : $_" }
+}
+# firmware: PS3 (RPCS3 installs it, its window shows the progress) and Switch (the .nca files into Lichii)
+if ($fwSources['rpcs3fw']) {
+  $rp = Join-Path $Root 'Emulators\RPCS3\rpcs3.exe'
+  if (Test-Path $rp) {
+    Step 5 'Installing the PS3 firmware' 'تركيب تحديث نظام بلايستيشن 3'
+    # RPCS3 installs it in its own window, asks "overwrite?" when one is installed already, and stays open after: answer Yes, close it when done
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $UA = [Windows.Automation.AutomationElement]
+    $ver = Join-Path $Root 'Emulators\RPCS3\dev_flash\vsh\etc\version.txt'; $t0 = Get-Date
+    # a new PC: RPCS3's first start shows its welcome window and an update check before it installs anything (the settings guard quiets them,
+    # but it runs after this step): the same switches written first (Linux runs the guard before this step)
+    $gc = Join-Path $Root 'Emulators\RPCS3\GuiConfigs\CurrentSettings.ini'; New-Item -ItemType Directory -Force (Split-Path $gc) | Out-Null
+    $gt = if (Test-Path $gc) { [IO.File]::ReadAllText($gc) } else { '' }
+    foreach ($kv in @(@('Meta', 'checkUpdateStart', 'false'), @('main_window', 'infoBoxEnabledWelcome', 'false'), @('main_window', 'infoBoxEnabledInstallPUP', 'false'), @('main_window', 'confirmationBoxBootGame', 'false'), @('main_window', 'confirmationObsoleteCfg', 'false'), @('main_window', 'confirmationRestart', 'false'))) {
+      $s = [regex]::Escape($kv[0]); $line = "$($kv[1])=$($kv[2])"
+      if ($gt -match "(?ms)^\[$s\]\r?\n(?:(?!^\[).)*?^$($kv[1])=") { $gt = [regex]::Replace($gt, "(?m)^$($kv[1])=[^\r\n]*", $line) }
+      elseif ($gt -match "(?m)^\[$s\]") { $gt = [regex]::Replace($gt, "(?m)^\[$s\]\r?\n", "[$($kv[0])]`r`n$line`r`n", 1) }
+      else { $gt = $gt.TrimEnd() + "`r`n[$($kv[0])]`r`n$line`r`n" }
+    }
+    [IO.File]::WriteAllText($gc, $gt.TrimStart(), (New-Object Text.UTF8Encoding $false))
+    $fw = Start-Process $rp -ArgumentList '--installfw', "`"$(@($fwSources['rpcs3fw'])[0])`"" -WorkingDirectory (Split-Path $rp) -PassThru
+    $quiet = 0; $seenFw = $false
+    for ($i = 0; $i -lt 150 -and -not $fw.HasExited; $i++) {   # (it takes under a minute; 5 minutes at most, then it is closed and the log says so)
+      Start-Sleep 2
+      $all = @(try { $UA::RootElement.FindAll('Descendants', (New-Object Windows.Automation.PropertyCondition ($UA::ProcessIdProperty), $fw.Id)) } catch {})   # (a window closing meanwhile)
+      # done: the firmware is there and RPCS3's "Firmware Installer" windows are gone (its files keep their own dates, and RPCS3 writes its log
+      # only when it closes, so neither the version file's date nor the log tells)
+      $fwWin = $all | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Window -and $_.Current.Name -match 'Firmware' }
+      if ($fwWin) { $seenFw = $true }
+      $yes = $all | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -in 'Yes', 'OK' } | Select-Object -First 1
+      if ($yes) { try { $yes.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {}; continue }
+      if ((Test-Path $ver) -and $seenFw -and -not $fwWin) { $quiet += 2 } else { $quiet = 0 }
+      if ($quiet -ge 10) { break }
+    }
+    try { [void]$fw.CloseMainWindow(); if (-not $fw.WaitForExit(20000)) { $fw | Stop-Process -Force } } catch {}
+    Log "   PS3 firmware: $(if (Test-Path $ver) { (Get-Content $ver -TotalCount 1) } else { 'not installed' })"
+  }
+}
+if ($fwSources['switchfw']) {
+  $reg = Join-Path $Root 'Emulators\Lichii\user\nand\system\Contents\registered'; New-Item -ItemType Directory -Force $reg | Out-Null
+  foreach ($src in @($fwSources['switchfw'])) {
+    if ($src -match '\.zip$') { Add-Type -AssemblyName System.IO.Compression.FileSystem; $za = [IO.Compression.ZipFile]::OpenRead($src); try { foreach ($en in $za.Entries | Where-Object Name -match '\.nca$') { [IO.Compression.ZipFileExtensions]::ExtractToFile($en, (Join-Path $reg $en.Name), $true) } } finally { $za.Dispose() } }
+    elseif ($src -match '\.nca$') { Copy-Item -LiteralPath $src $reg -Force }
+  }
+  Log "   Switch firmware: $((Get-ChildItem $reg -Filter *.nca).Count) files"
+}
+# updates, DLC and PSN games: the folders for them, then what was picked on the emulator pages
+# (PS3 packages through RPCS3, Wii U into Cemu's storage, Switch copied for Lichii to read)
+$gd = Join-Path $Root 'Games'
+foreach ($n in 'PS3 Updates & DLC', 'Wii U Updates & DLC', 'Switch Updates & DLC') { New-Item -ItemType Directory -Force (Join-Path $gd $n) | Out-Null }
+$cf = if ($sel -and $sel.content) { $sel.content } else { $null }
+if ($cf -and $cf.switch -and (Test-Path -LiteralPath $cf.switch)) {
+  Step 5 'Copying the Switch updates and DLC' 'نسخ تحديثات وإضافات السويتش'
+  $sw = @(Get-ChildItem -LiteralPath $cf.switch -Recurse -File | Where-Object { $_.Extension -in '.nsp', '.nsz' })
+  foreach ($x in $sw) { Copy-Item -LiteralPath $x.FullName (Join-Path $gd 'Switch Updates & DLC') -Force }
+  Log "   Switch updates / DLC: $($sw.Count) file(s)"
+}
+if ($cf -and ($cf.ps3 -or $cf.wiiu)) {
+  Step 5 'Installing updates, DLC and PSN games' 'تثبيت التحديثات والإضافات وألعاب PSN'
+  $ic = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'GameLauncher\install-content.ps1'), '-Root', $Root.TrimEnd('\'))
+  if ($cf.ps3) { $ic += '-Ps3From', $cf.ps3 }; if ($cf.wiiu) { $ic += '-WiiuFrom', $cf.wiiu }
+  & powershell @ic | Out-Null
+  Get-Content (Join-Path $tools 'content-install-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 10 | ForEach-Object { Log "   $_" }
+}
+
+Step 6 'Setting up this PC' 'تجهيز الجهاز'
+if (-not $NoPcSetup) {
+$vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
+if (-not $Modify -and -not $adminAsked -and -not ($vc -and $vc.Installed -eq 1 -and $vc.Minor -ge 40)) {   # (asked at the start already: not again)
+  $vr = Join-Path $env:TEMP 'vc_redist.x64.exe'
+  Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vr -UseBasicParsing
+  Start-Process $vr -ArgumentList '/install', '/quiet', '/norestart' -Verb RunAs -Wait
+}
+# where the saves go (Tools\save-sync.json; setup-pc links or brings them in)
+$ssa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-save-sync.ps1'), '-Provider', $Saves); if ($SaveFolder) { $ssa += '-Folder', $SaveFolder }   # an empty -Folder would be dropped and break the call
+& powershell @ssa 2>&1 | ForEach-Object { Log "   $_" }
+if (-not $Modify) {
+  $sp = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-pc.ps1'), '-NoElevate')   # (Windows' permission was asked at the start)
+  & powershell @sp 2>&1 | ForEach-Object { Log "   $_" }
+} else { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -GuardOnly | Out-Null }   # settings changed: put them in place
+} else { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -GuardOnly | Out-Null }   # -NoPcSetup: test install, this PC untouched
+
+# Steam library entry (picked in the window)
+if ($sel -and $sel.steam -and -not $NoPcSetup) { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'add-to-steam.ps1') 2>&1 | ForEach-Object { Log "   $_" } } catch { Log "   Steam: $_" } }
+
+# 7. game lists, covers and info, translated / modded labels
+Step 7 'Preparing the game list' 'تجهيز قائمة الألعاب'
+$gl = Join-Path $tools 'GameLauncher'
+if ($Media) {
+  # the lists first: the game info is matched by the names in them (a new PC has none yet)
+  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $gl 'build-esde.ps1') 2>&1 | Out-Null
+  foreach ($s in 'get-metadata.ps1', 'get-covers.ps1', 'get-screenshots.ps1') { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $gl $s) 2>&1 | Select-Object -Last 3 | ForEach-Object { Log "   $_" } } catch { Log "   $s : $_" } }
+}
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $gl 'build-esde.ps1') 2>&1 | Select-Object -Last 5 | ForEach-Object { Log "   $_" }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $gl 'arabic-copies.ps1') 2>&1 | ForEach-Object { Log "   $_" }
+
+Step 'done' 'Done' 'خلص'

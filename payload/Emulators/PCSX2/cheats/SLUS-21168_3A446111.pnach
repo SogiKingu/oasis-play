@@ -1,0 +1,15 @@
+gametitle=Castlevania-Curse Of Darkness [SLUS-21168] [3A446111]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20AEFAE4,extended,000003E7
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,10AF03BC,extended,0000FFFF
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10AF8014,extended,0000FFFF
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,40AED160,extended,00020001
+patch=1,EE,00000001,extended,00000001

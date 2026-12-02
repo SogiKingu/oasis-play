@@ -1,0 +1,173 @@
+// Controllers through SDL3, on Linux (libSDL3.so.0) and Windows (SDL3.dll), same rules as the Windows launcher (GameLauncher\src\Pads.cs):
+// the kind of pad (PlayStation 4 / 5, Xbox 360 / One / Series, any other), how it opens our menu, which button pictures it gets.
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+namespace OasisPlay;
+
+static class Sdl
+{
+    const string D = "SDL3";
+    static Sdl()
+    {
+        // look next to the program first (we ship libSDL3 with it), then the system's own
+        NativeLibrary.SetDllImportResolver(typeof(Sdl).Assembly, (name, asm, path) =>
+        {
+            if (name != D) return IntPtr.Zero;
+            string here = AppContext.BaseDirectory;
+            foreach (var f in OperatingSystem.IsWindows() ? new[] { "SDL3.dll" } : new[] { "libSDL3.so.0", "libSDL3.so" })
+            {
+                var p = Path.Combine(here, f);
+                if (File.Exists(p) && NativeLibrary.TryLoad(p, out var h)) return h;
+                if (NativeLibrary.TryLoad(f, out h)) return h;
+            }
+            return IntPtr.Zero;
+        });
+    }
+    public static void Touch() { }
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_SetHint(string name, string value);
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_Init(uint flags);
+    [DllImport(D)] public static extern void SDL_Quit();
+    [DllImport(D)] public static extern IntPtr SDL_GetError();
+    [DllImport(D)] public static extern void SDL_PumpEvents();
+    [DllImport(D)] public static extern void SDL_UpdateGamepads();
+    [DllImport(D)] public static extern IntPtr SDL_GetGamepads(out int count);
+    [DllImport(D)] public static extern void SDL_free(IntPtr p);
+    [DllImport(D)] public static extern IntPtr SDL_GetGamepadNameForID(uint id);
+    [DllImport(D)] public static extern ushort SDL_GetGamepadVendorForID(uint id);
+    [DllImport(D)] public static extern ushort SDL_GetGamepadProductForID(uint id);
+    [DllImport(D)] public static extern int SDL_GetGamepadTypeForID(uint id);   // 2 Xbox 360, 3 Xbox One, 4 PS3, 5 PS4, 6 PS5
+    [DllImport(D)] public static extern IntPtr SDL_OpenGamepad(uint id);
+    [DllImport(D)] public static extern void SDL_CloseGamepad(IntPtr g);
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_GamepadHasButton(IntPtr g, int button);
+    [DllImport(D)] public static extern int SDL_GetNumGamepadTouchpads(IntPtr g);
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_GetGamepadButton(IntPtr g, int button);
+    [DllImport(D)] public static extern short SDL_GetGamepadAxis(IntPtr g, int axis);
+    [DllImport(D)] public static extern int SDL_GetGamepadPowerInfo(IntPtr g, out int percent);   // 1 battery, 2 wired, 3 charging, 4 full
+    [DllImport(D)] public static extern int SDL_GetGamepadPlayerIndexForID(uint id);
+    [DllImport(D)] public static extern Guid16 SDL_GetGamepadGUIDForID(uint id);
+    [DllImport(D)] public static extern IntPtr SDL_GetGamepadMappingForID(uint id);
+    public static string Error() => Marshal.PtrToStringUTF8(SDL_GetError()) ?? "";
+}
+[StructLayout(LayoutKind.Sequential)] public struct Guid16 { public ulong A, B; }
+
+public class Pad
+{
+    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare;   // HasShare: a Share / Capture button that reaches us (SDL Misc1)
+    public int SdlType;   // what SDL says the pad is: licensed pads from other makers (Nacon, Hori...) are known by it
+    // how each emulator knows this pad (same as the Windows launcher's PadInfo)
+    public int PlayerIndex = -1, SdlSlot, TouchpadButton = -1;   // SdlSlot: "SDL-n" in DuckStation / PCSX2; TouchpadButton: raw button (Lichii)
+    public string Guid = "", GuidNoCrc = "";                     // SDL GUID (Cemu), and with the CRC bytes zeroed (Lichii)
+}
+
+public record Battery(string Kind, int Player, int Pct, int State);
+
+public static class Pads
+{
+    public const int South = 0, East = 1, West = 2, North = 3, Back = 4, Guide = 5, Start = 6, L1 = 9, R1 = 10, Up = 11, Down = 12, Left = 13, Right = 14, Misc1 = 15, Touchpad = 20;
+    const int ButtonCount = 26;
+    public static readonly List<Pad> List = new();
+    static bool[][] prev = Array.Empty<bool[]>();
+    public static uint Leader;   // player 1 (0 = the first pad)
+    public static bool Ok;       // SDL3 is there and started
+
+    public static string? Init()
+    {
+        Sdl.Touch();
+        try
+        {
+            Sdl.SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
+            Sdl.SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED", "0");
+            if (!Sdl.SDL_Init(0x2000 /*GAMEPAD*/)) return Sdl.Error();
+        }
+        catch (DllNotFoundException) { return "SDL3 library not found"; }   // the screens still work, without controllers
+        Ok = true;
+        for (int i = 0; i < 10; i++) { Sdl.SDL_PumpEvents(); Thread.Sleep(30); }
+        Open();
+        return null;
+    }
+    static void Open()
+    {
+        List.Clear();
+        IntPtr arr = Sdl.SDL_GetGamepads(out int n);
+        for (int i = 0; i < n; i++)
+        {
+            uint id = (uint)Marshal.ReadInt32(arr, i * 4);
+            var p = new Pad { Id = id, Name = Marshal.PtrToStringUTF8(Sdl.SDL_GetGamepadNameForID(id)) ?? "", Vendor = Sdl.SDL_GetGamepadVendorForID(id), Product = Sdl.SDL_GetGamepadProductForID(id), Handle = Sdl.SDL_OpenGamepad(id) };
+            try { p.SdlType = Sdl.SDL_GetGamepadTypeForID(id); } catch { }
+            try
+            {
+                p.PlayerIndex = Sdl.SDL_GetGamepadPlayerIndexForID(id);
+                var g = Sdl.SDL_GetGamepadGUIDForID(id); var gb = new byte[16];
+                BitConverter.GetBytes(g.A).CopyTo(gb, 0); BitConverter.GetBytes(g.B).CopyTo(gb, 8);
+                p.Guid = Convert.ToHexString(gb).ToLowerInvariant(); gb[2] = 0; gb[3] = 0; p.GuidNoCrc = Convert.ToHexString(gb).ToLowerInvariant();
+                // DuckStation / PCSX2 number pads by the player index, or the lowest free number
+                int slot = p.PlayerIndex; if (slot < 0 || List.Any(q => q.SdlSlot == slot)) { slot = 0; while (List.Any(q => q.SdlSlot == slot)) slot++; }
+                p.SdlSlot = slot;
+                var mp = Sdl.SDL_GetGamepadMappingForID(id);
+                if (mp != IntPtr.Zero) { var m = System.Text.RegularExpressions.Regex.Match(Marshal.PtrToStringUTF8(mp) ?? "", @"(?:^|,)touchpad:b(\d+)"); if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value); Sdl.SDL_free(mp); }
+            }
+            catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
+            if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); }
+            List.Add(p);
+        }
+        if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
+        prev = List.Select(_ => new bool[ButtonCount]).ToArray();
+        Poll();
+    }
+    public static void Shutdown() { if (!Ok) return; foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle); List.Clear(); Sdl.SDL_Quit(); }
+    static void Pump() { Sdl.SDL_PumpEvents(); Sdl.SDL_UpdateGamepads(); }
+
+    /// <summary>pad*100+button of the first new press, or -1</summary>
+    public static int Poll()
+    {
+        if (!Ok) return -1;
+        Pump(); int hit = -1;
+        for (int i = 0; i < List.Count && i < prev.Length; i++)
+        {
+            if (List[i].Handle == IntPtr.Zero) continue;
+            for (int b = 0; b < ButtonCount; b++) { bool d = Sdl.SDL_GetGamepadButton(List[i].Handle, b); if (d && !prev[i][b] && hit < 0) hit = i * 100 + b; prev[i][b] = d; }
+        }
+        return hit;
+    }
+    public static bool AnyHeld(int button) { if (!Ok) return false; Pump(); return List.Any(p => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button)); }
+    public static int AxisMax(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Max(); }
+    public static bool Held(Pad p, int button) => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button);
+
+    // ---- kinds (same as the Windows launcher)
+    public static string Kind(Pad p)
+    {
+        if (p.Vendor == 0x054C) return p.Product is 0x05C4 or 0x09CC or 0x0BA0 ? "ps4" : "ps5";
+        if (p.Vendor == 0x146B) return "ps5";
+        if (p.Vendor == 0x3285 && p.Product is 0x0D16 or 0x0D17) return "ps4";               // Nacon Revolution 5 Pro in PS4 mode (receiver / cable)
+        if (p.Vendor == 0x3285 && p.Product is 0x0661 or 0x0D18 or 0x0D19) return "ps5";     // in PS5 mode (SDL reads its battery then)
+        if (p.Vendor == 0x045E) return p.Product switch
+        {
+            0x028E or 0x028F or 0x0719 or 0x02A1 => "xbox360",
+            0x0B12 or 0x0B13 or 0x0B20 or 0x0B21 => "xboxseries",
+            0x02D1 or 0x02DD or 0x02E0 or 0x02E3 or 0x02EA or 0x02FD or 0x0B00 or 0x0B02 or 0x0B05 or 0x0B22 => "xboxone",
+            _ => "xboxseries"
+        };
+        return p.SdlType switch { 6 => "ps5", 4 or 5 => "ps4", 3 => "xboxone", 2 => "xbox360", _ => "generic" };   // other makers: what SDL knows them as
+    }
+    /// touch (a touchpad), share (a Share / Capture button, any maker), combo (any other: Select+Start tapped)
+    public static string MenuMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : "combo";
+    public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }
+    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault();
+
+    /// the players' pads in player order (set after "who's playing"); null = the order SDL lists them
+    public static uint[]? Order;
+    /// every playing pad in player order: its battery, or Pct -1 with State 2 (on a cable) / 0 (the pad does not say), as on Windows
+    public static List<Battery> Batteries()
+    {
+        var r = new List<Battery>(); int n = 0;
+        foreach (var p in List)
+        {
+            n++; if (p.Handle == IntPtr.Zero) continue;
+            int no = Order is { Length: > 0 } ? Array.IndexOf(Order, p.Id) + 1 : n; if (no == 0) continue;
+            int st = Sdl.SDL_GetGamepadPowerInfo(p.Handle, out int pct); if (st == 4) pct = 100;
+            r.Add((st is 1 or 3 or 4) && pct >= 0 ? new Battery(Kind(p), no, pct, st) : new Battery(Kind(p), no, -1, st == 2 ? 2 : 0));
+        }
+        return r.OrderBy(b => b.Player).ToList();
+    }
+}

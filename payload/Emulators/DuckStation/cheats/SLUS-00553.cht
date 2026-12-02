@@ -1,0 +1,39 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+801AC664 004E
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+801AC4AC 0032
+801AC4B0 0032
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+801DD65C 0001
+
+[Infinite Magic / سحر لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+901DD5C0 00040004
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+801DD5C4 270F
+
+[Infinite Healing Items / علاج لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+801DD660 0009
+
+[Super Jump / نطّة عالية]
+Description = The longer you hold down the X button the higher you will go. Tap the D pad in mid air to change direction.
+Type = Gameshark
+Activation = EndFrame
+E01DD7E8 0040
+801AC552 0003

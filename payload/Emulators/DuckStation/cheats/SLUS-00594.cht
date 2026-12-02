@@ -1,0 +1,39 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+800AE1CA 0080
+
+[Infinite Health / صحة لا نهائية]
+Description = With this cheat, it will help you thru the torture scene but you still have to press the button repeatedly to keep from dying what the health cheat does is make sure your health doesn't get sucked down!
+Type = Gameshark
+Activation = EndFrame
+800B7526 03E7
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800E1258 FFFF
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+D00AC240 0103
+3011C804 0003
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800AE164 000D
+
+[Infinite Stamina / طاقة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800AE1AC 03E7
+
+[Infinite Healing Items / علاج لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800B7574 03E7
+800B758A 03E7

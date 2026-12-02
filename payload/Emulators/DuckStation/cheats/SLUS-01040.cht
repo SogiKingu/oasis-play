@@ -1,0 +1,27 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+9011FA58 03E703E7
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+8004E324 C000
+
+[Infinite Magic / سحر لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+9011FA5C 03E703E7
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+50002401 0000
+300616EE 0001
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+30061711 0001

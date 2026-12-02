@@ -1,0 +1,14 @@
+gametitle=Maximo-Ghosts To Glory [SLUS-20017] [0958556B]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Unlock All / فتح كل شي]
+patch=1,EE,101CF904,extended,00000001
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,2025CE88,extended,44A00000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,1025CEA0,extended,00000010
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,1025CEA8,extended,00000063

@@ -1,0 +1,30 @@
+gametitle=Onimusha-Dawn Of Dreams [SLUS-21180] [FE44479E]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,202616DC,extended,2403270F
+patch=1,EE,202616E0,extended,A4A30000
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,202D19F8,extended,96550008
+patch=1,EE,202D19FC,extended,A6550006
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,20262C94,extended,24050064
+patch=1,EE,20262C98,extended,A0650004
+patch=1,EE,10262C9E,extended,00001000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,202D1A80,extended,3C0105F5
+patch=1,EE,202D1A84,extended,3421E0FF
+patch=1,EE,202D1A88,extended,AC410010
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,202F3F84,extended,00000000
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,202E8BA0,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,203E3218,extended,24010003
+patch=1,EE,203E3220,extended,A0810058

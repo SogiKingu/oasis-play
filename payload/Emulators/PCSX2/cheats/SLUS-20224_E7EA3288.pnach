@@ -1,0 +1,12 @@
+gametitle=Pac-Man World 2 (Version 1.1) [SLUS-20224] [E7EA3288]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,10172468,extended,00000001
+
+[Invincible / ما تموت]
+patch=1,EE,201722B0,extended,03E00008
+patch=1,EE,201722B4,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20488EEC,extended,00000001

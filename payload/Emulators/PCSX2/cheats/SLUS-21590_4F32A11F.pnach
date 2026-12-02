@@ -1,0 +1,11 @@
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,202C1890,extended,00000000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,604E4910,extended,46FFFFFF
+patch=1,EE,00020000,extended,000004E4
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,204E49CC,extended,05F5E0FF

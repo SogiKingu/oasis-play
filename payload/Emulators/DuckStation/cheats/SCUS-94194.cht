@@ -1,0 +1,6 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+300816D8 0004

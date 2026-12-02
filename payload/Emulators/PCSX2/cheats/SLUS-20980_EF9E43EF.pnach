@@ -1,0 +1,11 @@
+gametitle=Y's-The Ark Of Napishtim [SLUS-20980] [EF9E43EF]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,202B5CD8,extended,000F423F
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,202B5CB4,extended,4479C000
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,202B5D58,extended,00000063

@@ -1,0 +1,14 @@
+gametitle=Midnight Club 3-DUB Edition Remix [SLUS-21355] [60A42FF5]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10800870,extended,0000FFFF
+
+[Unlock All / فتح كل شي]
+patch=1,EE,40800864,extended,00030001
+patch=1,EE,FFFFFFFF,extended,00000000
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,2028B0D4,extended,24110005
+patch=1,EE,2028B0D8,extended,A4510012
+patch=1,EE,2028B0E0,extended,24060005

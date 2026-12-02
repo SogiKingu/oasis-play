@@ -1,0 +1,10 @@
+gametitle=Metal Gear Solid 2-Substance [SLUS-20554] [C539049D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,E0020792,extended,0027B7F0
+patch=1,EE,2027B7F4,extended,240200C8
+patch=1,EE,2027B7F8,extended,A6020792
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,2015E0A0,extended,00000000

@@ -1,0 +1,17 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800B8A2C 03E7
+800B8A3C 03E7
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80056BE0 0000
+
+[Max Experience / خبرة كاملة]
+Type = Gameshark
+Activation = EndFrame
+800C0E00 FFFF

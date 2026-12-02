@@ -1,0 +1,8 @@
+gametitle=Crash Twinsanity [SLUS-20909] [8CFAB4EA]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,200C0220,extended,24023263
+patch=1,EE,200C0224,extended,03E00008
+patch=1,EE,200C0228,extended,A4820000
+patch=1,EE,2016961C,extended,0C030088

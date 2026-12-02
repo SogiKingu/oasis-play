@@ -1,0 +1,15 @@
+gametitle=Prince Of Persia-The Sands Of Time [SLUS-20743] [7F6EB3D0]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,202D9EB4,extended,2402012C
+patch=1,EE,102D9EBE,extended,00001000
+patch=1,EE,D06CDF82,extended,0010FFFE
+patch=1,EE,202D9EB8,extended,AC620000
+patch=1,EE,D06CDF82,extended,0000FFFE
+patch=1,EE,202D9EB8,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,202348C0,extended,8C410000
+patch=1,EE,202348C4,extended,34211000
+patch=1,EE,202348C8,extended,AC410000

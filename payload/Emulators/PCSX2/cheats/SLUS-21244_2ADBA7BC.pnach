@@ -1,0 +1,13 @@
+gametitle=Fatal Frame III-The Tormented [SLUS-21244] [2ADBA7BC]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2032D020,extended,0001869F
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,10326CBA,extended,00000063
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,40326CB0,extended,00040001
+patch=1,EE,00630063,extended,00000001
+patch=1,EE,10326CD2,extended,00000063

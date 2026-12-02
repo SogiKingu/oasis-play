@@ -1,0 +1,23 @@
+gametitle=Psi-Ops-The Mindgate Conspiracy [SLUS-20688] [9C71B59E]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20226FC0,extended,C601000C
+patch=1,EE,20226FD0,extended,E6010008
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,2055116C,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,40C96630,extended,00260001
+patch=1,EE,01010101,extended,00000000
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,2010E300,extended,03E00008
+patch=1,EE,2010E304,extended,00000000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,00C966A1,extended,00000001
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,00C966C4,extended,00000001

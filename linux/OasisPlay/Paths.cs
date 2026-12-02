@@ -1,0 +1,40 @@
+// Where Oasis Play is on this PC: the folder picked in the setup (~/.config/oasis-play/root.txt), with Emulators, Games, BIOS, ES-DE, Tools inside,
+// the same layout as Windows. A PC set up by hand before the setup existed keeps ~/Emulators and ~/ROMs.
+namespace OasisPlay;
+
+public static class Paths
+{
+    public static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    // the XDG folders, also when they do not exist yet (a new account: .NET then gives an empty path)
+    public static string ConfigHome => Xdg("XDG_CONFIG_HOME", ".config");
+    public static string DataHome => Xdg("XDG_DATA_HOME", ".local/share");
+    static string Xdg(string env, string def) { var v = Environment.GetEnvironmentVariable(env); return !string.IsNullOrEmpty(v) && Path.IsPathRooted(v) ? v : Path.Combine(Home, def); }
+    public static string Config => Path.Combine(ConfigHome, "oasis-play");
+    public static string Root
+    {
+        get { try { var r = File.ReadAllText(Path.Combine(Config, "root.txt")).Trim(); if (Directory.Exists(r)) return r; } catch { } return Home; }
+    }
+    /// an emulator's AppImage: <root>/Emulators, else ~/Emulators
+    public static string Emu(string file) { var a = Path.Combine(Root, "Emulators", file); return File.Exists(a) ? a : Path.Combine(Home, "Emulators", file); }
+    public static string Games => Directory.Exists(Path.Combine(Root, "Games")) ? Path.Combine(Root, "Games") : Path.Combine(Home, "ROMs");
+    public static string EsDe => Path.Combine(Root, "ES-DE", "ES-DE.AppImage");
+    [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "realpath", SetLastError = true)] static extern IntPtr realpath(string path, IntPtr resolved);
+    [System.Runtime.InteropServices.DllImport("libc")] static extern void free(IntPtr p);
+    /// the real path of a file (links followed): two paths are the same file when these match
+    public static string Real(string p)
+    {
+        try { var r = realpath(p, IntPtr.Zero); if (r == IntPtr.Zero) return Path.GetFullPath(p); var s = System.Runtime.InteropServices.Marshal.PtrToStringUTF8(r)!; free(r); return s; }
+        catch { return Path.GetFullPath(p); }
+    }
+    /// AppImages mount themselves with FUSE 2 (libfuse.so.2); a system without it (Ubuntu, some Mint and Arch installs) can still run them unpacked
+    public static void AppImageEnv(System.Diagnostics.ProcessStartInfo psi)
+    {
+        if (!psi.FileName.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase) || HasFuse2) return;
+        psi.Environment["APPIMAGE_EXTRACT_AND_RUN"] = "1";
+    }
+    static bool? fuse2;
+    public static bool HasFuse2 => fuse2 ??= new[] { "/usr/lib", "/usr/lib64", "/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu", "/lib64" }.Any(d => File.Exists(Path.Combine(d, "libfuse.so.2"))) && File.Exists("/dev/fuse");
+    public static bool HasFlatpak => new[] { "/usr/bin/flatpak", "/bin/flatpak" }.Any(File.Exists);
+    /// RetroArch (flatpak): its cores and settings
+    public static string RetroArchDir => Path.Combine(Home, ".var/app/org.libretro.RetroArch/config/retroarch");
+}

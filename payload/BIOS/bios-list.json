@@ -1,0 +1,151 @@
+﻿[
+    {
+        "Folder":  "cheats",
+        "Files":  [
+
+                  ]
+    },
+    {
+        "Folder":  "Dreamcast",
+        "Files":  [
+                      "dc_boot.bin",
+                      "dc_flash.bin"
+                  ]
+    },
+    {
+        "Folder":  "PS1",
+        "Files":  [
+                      "SCPH1001.BIN"
+                  ]
+    },
+    {
+        "Folder":  "PS2",
+        "Files":  [
+                      "PS2 Bios 30004R V6 Pal.bin",
+                      "PS2 Bios 30004R V6 Pal.MEC",
+                      "PS2 Bios 30004R V6 Pal.NVM",
+                      "ps2-0100j-20000117.bin",
+                      "ps2-0101j-20000217.bin",
+                      "ps2-0110a-20000727.bin",
+                      "ps2-0120a-20000902.bin",
+                      "ps2-0120a-20000902.mec",
+                      "ps2-0120a-20000902.nvm",
+                      "ps2-0120e-20000902.bin",
+                      "ps2-0120j-20001027-185015.bin",
+                      "ps2-0120j-20001027-191435.bin",
+                      "ps2-0150a-20001228.bin",
+                      "ps2-0150e-20001228.bin",
+                      "ps2-0150j-20010118.bin",
+                      "ps2-0160a-20010427.bin",
+                      "ps2-0160a-20011004.bin",
+                      "ps2-0160a-20020207.bin",
+                      "ps2-0160e-20010704.bin",
+                      "ps2-0160e-20011004.bin",
+                      "ps2-0160e-20020319.bin",
+                      "ps2-0160h-20010730.bin",
+                      "ps2-0160h-20020426.bin",
+                      "ps2-0160j-20010427.bin",
+                      "ps2-0170a-20030325.bin",
+                      "ps2-0170e-20030227.bin",
+                      "ps2-0170j-20030206.bin",
+                      "ps2-0190a-20030623.bin",
+                      "ps2-0190c-20030623.bin",
+                      "ps2-0190e-20030623.bin",
+                      "ps2-0190h-20030623.bin",
+                      "ps2-0190r-20030623.bin",
+                      "ps2-0200a-20040614.bin",
+                      "ps2-0200e-20040614.bin",
+                      "ps2-0200h-20040614.bin",
+                      "ps2-0200j-20040614.bin",
+                      "ps2-0210j-20040917.bin",
+                      "ps2-0220a-20050620.bin",
+                      "ps2-0220a-20060210.bin",
+                      "ps2-0220a-20060905.bin",
+                      "ps2-0220e-20050620.bin",
+                      "ps2-0220e-20060210.bin",
+                      "ps2-0220e-20060905.bin",
+                      "ps2-0220h-20060210.bin",
+                      "ps2-0220h-20060905.bin",
+                      "ps2-0230a-20080220.bin",
+                      "ps2-0230e-20080220.bin",
+                      "rom1.bin",
+                      "SCPH-70004_BIOS_V12_PAL_200.BIN",
+                      "SCPH-70004_BIOS_V12_PAL_200.EROM",
+                      "SCPH-70004_BIOS_V12_PAL_200.NVM",
+                      "SCPH-70004_BIOS_V12_PAL_200.ROM1",
+                      "SCPH-70004_BIOS_V12_PAL_200.ROM2",
+                      "scph10000.bin",
+                      "scph10000.NVM",
+                      "scph39001.bin",
+                      "scph39001.MEC",
+                      "scph39001.NVM"
+                  ]
+    },
+    {
+        "Folder":  "PS3",
+        "Files":  [
+                      "PS3UPDAT.PUP"
+                  ]
+    },
+    {
+        "Folder":  "RetroArch",
+        "Files":  [
+                      "bios_CD_E.bin",
+                      "bios_CD_J.bin",
+                      "bios_CD_U.bin",
+                      "mpr-17933.bin",
+                      "scph1001.bin",
+                      "scph5501.bin",
+                      "sega_101.bin"
+                  ]
+    },
+    {
+        "Folder":  "Saturn",
+        "Files":  [
+                      "mpr-17933.bin",
+                      "sega1003.bin",
+                      "sega_100.bin",
+                      "sega_100a.bin",
+                      "sega_101.bin"
+                  ]
+    },
+    {
+        "Folder":  "Sega 32X",
+        "Files":  [
+                      "32X_G_BIOS.BIN",
+                      "32X_M_BIOS.BIN",
+                      "32X_S_BIOS.BIN"
+                  ]
+    },
+    {
+        "Folder":  "Sega CD",
+        "Files":  [
+                      "Datel CDX Pro BIOS v1.70 (199x) [b].bin",
+                      "Datel CDX Pro BIOS v1.8i (199x) [b].bin",
+                      "Datel CDX Pro BIOS v1.8i (199x).bin",
+                      "JVC X\u0027EYE (JUE) - v2.00.bin",
+                      "Mega-CD (E) - Model 1 v1.00 (1992).bin",
+                      "Mega-CD (E) - Model 2 v2.00 (1993) [b1].bin",
+                      "Mega-CD (E) - Model 2 v2.00 (1993) [b].bin",
+                      "Mega-CD (E) - Model 2 v2.00 (1993).bin",
+                      "Mega-CD (E) - Model 2 v2.00w (1993).bin",
+                      "Mega-CD (J(E)) - Model 1 v1.00s (1991).bin",
+                      "Mega-CD (J(UE)) - Model 2 v2.00 (1993).bin",
+                      "Mega-CD (J) - Model 1 v1.00p (1991).bin",
+                      "Sega CD (U) - Model 1 v1.10 (1992).bin",
+                      "Sega CD (U) - Model 2 v2.00 (1993) [b].bin",
+                      "Sega CD (U) - Model 2 v2.00w (1993) [h].bin",
+                      "Sega CD (U) - Model 2 v2.00w (1993).bin",
+                      "Sega CD (U) - Model 2 v2.11x (1993) [b].bin",
+                      "Sega CD (U) - Model 2 v2.11x (2.00) (1993).bin",
+                      "Sega CDX (U) - v2.21x (1993) [b].bin",
+                      "Sega CDX (U) - v2.21x (1993).bin"
+                  ]
+    },
+    {
+        "Folder":  "Switch",
+        "Files":  [
+
+                  ]
+    }
+]

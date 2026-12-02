@@ -1,0 +1,14 @@
+gametitle=Jak II [SCUS-97265] [9184AAF1]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2019C5C0,extended,41000000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,20622F58,extended,42480000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20622F48,extended,FFFFFFFF
+
+[Invincible / ما تموت]
+patch=1,EE,70622F40,extended,00000008

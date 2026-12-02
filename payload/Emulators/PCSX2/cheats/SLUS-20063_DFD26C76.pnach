@@ -1,0 +1,5 @@
+gametitle=Midnight Club-Street Racing [SLUS-20063] [DFD26C76]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Unlock All / فتح كل شي]
+patch=1,EE,202C3C88,extended,FFFFFFFF

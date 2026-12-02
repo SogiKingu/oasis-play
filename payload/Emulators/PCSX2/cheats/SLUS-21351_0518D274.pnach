@@ -1,0 +1,8 @@
+gametitle=Need For Speed-Most Wanted-Black Edition [SLUS-21351] [0518D274]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10AAFF10,extended,0000FFFF
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20574624,extended,00000001

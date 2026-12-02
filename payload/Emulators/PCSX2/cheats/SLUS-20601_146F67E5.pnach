@@ -1,0 +1,9 @@
+gametitle=Rayman 3-Hoodlum Havoc [SLUS-20601] [146F67E5]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,211C7E2C,extended,00000029
+
+[Super Jump / نطّة عالية]
+patch=1,EE,D05D0B72,extended,0000BBFF
+patch=1,EE,211675D4,extended,413FFFFF

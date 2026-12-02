@@ -1,0 +1,27 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Description = With Infinite Energy + Infinite MP, they only work from boot up, once you die, they won't work anymore.
+Type = Gameshark
+Activation = EndFrame
+800F9FBC 00A6
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800D7D48 0009
+
+[Infinite Continues / محاولات لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800D784C 0009
+
+[Infinite Magic / سحر لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800F9FBE 00A6
+
+[Max Experience / خبرة كاملة]
+Type = Gameshark
+Activation = EndFrame
+800AD200 270F

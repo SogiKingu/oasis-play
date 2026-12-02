@@ -1,0 +1,34 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+D003BA00 3974
+8003BA02 2400
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+300BCA2C 00FF
+
+[Infinite Stamina / طاقة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+300BBE20 000A
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+800C2752 270F
+800C2758 270F
+
+[Max Experience / خبرة كاملة]
+Type = Gameshark
+Activation = EndFrame
+300BBDF0 0032
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+50000808 0000
+300BBE2C 00FF

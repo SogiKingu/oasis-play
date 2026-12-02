@@ -1,0 +1,12 @@
+gametitle=Sly 3-Honor Among Thieves [SCUS-97464] [8BC95883]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,00468DDC,extended,000000FF
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2021E050,extended,0C07D0FC
+patch=1,EE,2021E05C,extended,AC82016C
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,2046DF30,extended,00000001

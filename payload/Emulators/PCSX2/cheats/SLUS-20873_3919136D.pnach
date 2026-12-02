@@ -1,0 +1,14 @@
+gametitle=Silent Hill 4-The Room [SLUS-20873] [3919136D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2045A548,extended,447A0000
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,2045A54C,extended,50000000
+
+[Invincible / ما تموت]
+patch=1,EE,2045A550,extended,50000000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,201B1984,extended,00000000

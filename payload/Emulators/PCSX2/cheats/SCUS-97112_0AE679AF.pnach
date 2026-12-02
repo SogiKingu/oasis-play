@@ -1,0 +1,20 @@
+gametitle=Extermination [SCUS-97112] [0AE679AF]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Unlock All / فتح كل شي]
+patch=1,EE,F0100008,extended,00110B5F
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,208104D0,extended,42C80000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,10810CA8,extended,0000270F
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,20810750,extended,00000000
+
+[Infinite Grenades / قنابل لا نهائية]
+patch=1,EE,00810C66,extended,00000001
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,00810C85,extended,00000063

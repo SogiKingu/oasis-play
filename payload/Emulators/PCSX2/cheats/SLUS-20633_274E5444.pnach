@@ -1,0 +1,11 @@
+gametitle=Clock Tower 3 [SLUS-20633] [274E5444]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,21A4C4E4,extended,00000320
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,2193F9A4,extended,00000002
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,2193F85C,extended,00000063

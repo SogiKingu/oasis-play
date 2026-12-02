@@ -1,0 +1,113 @@
+name: "Problem · مشكلة"
+description: "Something does not work in Oasis Play · شي ما يشتغل في Oasis Play"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Oasis Play. Please do not attach games, BIOS, firmware or keys.
+        شكراً إنك تجرّب Oasis Play. لا ترفق ألعاب ولا بايوس ولا فيرموير ولا مفاتيح.
+
+  - type: dropdown
+    id: system
+    attributes:
+      label: "System · النظام"
+      options:
+        - Windows
+        - "SteamOS (Steam Deck)"
+        - Bazzite
+        - Linux Mint
+        - CachyOS
+        - "Other Linux · لينكس ثاني"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: "Linux: where did it happen? · لينكس: وين صارت؟"
+      description: "Skip on Windows · في ويندوز خلّها"
+      options:
+        - "Game Mode (Steam) · وضع الألعاب"
+        - "Desktop Mode · وضع سطح المكتب"
+    validations:
+      required: false
+
+  - type: input
+    id: device
+    attributes:
+      label: "Device and controller · الجهاز ويد التحكم"
+      placeholder: "Steam Deck OLED, DualSense · ROG Ally X · PC + Xbox controller"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "Oasis Play version · إصدار Oasis Play"
+      description: "Shown in What's new, or in Tools/oasis-version.txt · يطلع في شاشة وش الجديد، أو في Tools/oasis-version.txt"
+      placeholder: "0.10"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where · وين"
+      options:
+        - "Installing (setup) · التثبيت"
+        - "Settings · الإعدادات"
+        - "Saves / cloud · السيفات والسحابة"
+        - "Starting a game · تشغيل لعبة"
+        - "In-game menu · القائمة داخل اللعبة"
+        - "Controller · يد التحكم"
+        - "Cheats · الغش"
+        - "Game list, covers, game info · قائمة الألعاب والأغلفة والمعلومات"
+        - "Update · التحديث"
+        - "Other · شي ثاني"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: emulator
+    attributes:
+      label: "Emulator (if it is about a game) · المحاكي (لو المشكلة في لعبة)"
+      options:
+        - RetroArch
+        - DuckStation
+        - PCSX2
+        - RPCS3
+        - Dolphin
+        - Cemu
+        - Lichii
+        - "ES-DE (the game list) · قائمة الألعاب"
+        - "Not sure · ما أدري"
+    validations:
+      required: false
+
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened, step by step · وش صار، خطوة خطوة"
+      description: "What you did, what you expected, what you saw instead. Screenshots or a phone video help a lot. · وش سويت، ووش كنت متوقع، ووش طلع لك بدلها. الصور أو فيديو من الجوال تفيد كثير."
+      placeholder: |
+        1. Opened Oasis Play from Steam
+        2. Started a PS2 game
+        3. Pressed the menu button: nothing happened
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logs · ملفات السجل"
+      description: |
+        Drag the files here (only the ones that exist). They are in the Oasis Play folder:
+        اسحب الملفات هنا (اللي موجودة بس). تلقاها في مجلد Oasis Play:
+
+        Linux: `Tools/oasis-log.txt`, `Tools/setup-log.txt`, `Tools/save-sync-log.txt`
+        Windows: `Tools\GameLauncher\logs\launcher.log`, `Tools\GameLauncher\updater\update-log.txt`, `Tools\save-sync-log.txt`, `Tools\setup-pc-log.txt`
+
+        Never attach `Tools/rclone/rclone.conf`: it holds your cloud sign-in. · لا ترفق `Tools/rclone/rclone.conf` أبداً: فيه تسجيل دخولك للسحابة.
+    validations:
+      required: false

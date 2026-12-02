@@ -1,0 +1,36 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800C4AE0 0032
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+800C4AE8 0063
+
+[Infinite Items / أغراض لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800C4AF0 0063
+800C4AF2 0063
+800C4AF4 0063
+800C4AF6 0063
+800C4AF8 0063
+800C4AFC 0063
+800C4AFE 0063
+800C4B00 0063
+800C4B02 0063
+800C4B04 0063
+800C4B06 0063
+800C4B08 0063
+800C4B0A 0063
+800C4B0C 0063
+800C4B0E 0063
+
+[Walk Through Walls / المشي خلال الجدران]
+Type = Gameshark
+Activation = EndFrame
+A707EB66 14401000
+A707EC22 14401000

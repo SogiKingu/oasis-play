@@ -1,0 +1,8 @@
+gametitle=Need For Speed-Carbon-Collector's Edition [SLUS-21494] [52565480]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10A6E8F4,extended,0000FFFF
+
+[Never Wanted / بدون مطاردة]
+patch=1,EE,20A6EC30,extended,05F5E0FF

@@ -1,0 +1,5 @@
+gametitle=Gungrave [SLUS-20493] [BF5D9AEC]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20206D40,extended,437F0000

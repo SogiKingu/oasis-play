@@ -1,0 +1,8 @@
+gametitle=Need For Speed-Most Wanted [SLUS-21267] [270F8C03]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10AAFE90,extended,0000FFFF
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20574624,extended,00000001

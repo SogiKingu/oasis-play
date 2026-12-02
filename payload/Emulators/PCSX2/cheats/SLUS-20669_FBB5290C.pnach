@@ -1,0 +1,26 @@
+gametitle=Resident Evil-Dead Aim [SLUS-20669] [FBB5290C]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,20224CC4,extended,00000000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,D031D682,extended,0000F7FF
+patch=1,EE,202383AC,extended,00000000
+patch=1,EE,D031D682,extended,0010F7FF
+patch=1,EE,202383AC,extended,AC640000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,202DE0C8,extended,00000000
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,102DE0CC,extended,000000FF
+
+[Infinite Grenades / قنابل لا نهائية]
+patch=1,EE,202DE124,extended,00000006
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,202DE0D4,extended,00000063
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,202A3F24,extended,00000001

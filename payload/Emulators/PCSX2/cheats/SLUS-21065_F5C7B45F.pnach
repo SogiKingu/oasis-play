@@ -1,0 +1,8 @@
+gametitle=Need For Speed Underground 2 [SLUS-21065] [F5C7B45F]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Unlock All / فتح كل شي]
+patch=1,EE,9042C81C,extended,0C1100EB
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,2030A6AC,extended,00000000

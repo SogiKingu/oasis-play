@@ -1,0 +1,11 @@
+gametitle=Spy Fiction [SLUS-20856] [9551DBB1]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,202E587C,extended,00000000
+
+[Infinite Grenades / قنابل لا نهائية]
+patch=1,EE,1021FB90,extended,00000063
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,1021FBC8,extended,00000001

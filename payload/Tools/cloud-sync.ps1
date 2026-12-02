@@ -1,0 +1,190 @@
+﻿<#
+  Saves in the cloud through rclone (rclone.org, MIT): OneDrive, Google Drive, Dropbox, the same way as on Linux (linux/OasisPlay/Setup/Cloud.cs).
+    <root>\Tools\rclone\rclone.exe and rclone.conf (only this PC's sign-in); the cloud folder: <remote>:EmuSaves\<the names of save-folders.ps1>
+  Actions:
+    Ensure   rclone downloaded from its GitHub releases (once)      SignedIn  exit 0 when this PC is signed in
+    SignIn   the browser opens to sign in (Google Drive: the drive.file scope, only what Oasis Play puts there)
+    Upload   the saves go up (-Since: only those changed since a game started)      BringIn  the newer saves come down (another PC played)
+    Checks   the saves page's steps as JSON in -Out: rclone here, signed in, a test file up and read back from the cloud,
+             -Settings: every save on this PC also in the cloud; Folder: reachable, a test file, -Settings: every save also on the server
+  Newer wins both ways; nothing is ever deleted in the cloud.
+#>
+param([ValidateSet('Ensure', 'SignIn', 'SignedIn', 'Upload', 'BringIn', 'Checks')][string]$Action, [string]$Kind, [string]$Folder, [string]$Base, [string]$Since, [switch]$Settings, [string]$Out, [string]$Lang)
+$ErrorActionPreference = 'Continue'
+$tools = $PSScriptRoot; $root = Split-Path $tools -Parent
+. (Join-Path $tools 'GameLauncher\language.ps1'); if ($Lang) { $global:OasisLang = $(if ($Lang -eq 'en') { 'en' } else { 'ar' }) }   # the check texts in this PC's language (the setup: the one picked)
+if ($Base) { $root = $Base.TrimEnd('\') + '\'; if (-not (Test-Path $root)) { New-Item -ItemType Directory -Force $root | Out-Null } }   # the setup: the install folder chosen
+$rdir = Join-Path $root 'Tools\rclone'; $exe = Join-Path $rdir 'rclone.exe'; $conf = Join-Path $rdir 'rclone.conf'
+$logFile = Join-Path $root 'Tools\save-sync-log.txt'; New-Item -ItemType Directory -Force (Split-Path $logFile) | Out-Null
+function Log($m) { try { Add-Content -LiteralPath $logFile "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" -Encoding UTF8 } catch {} }
+# Google Drive: Oasis Play's own Google app (rclone's shared one is out of Google's quota for everyone): Google Cloud project oasis-play-516417
+$gdriveApp = @{ id = '973168761548-ta9r9i469plalp173gqrbkdu6umd2i19.apps.googleusercontent.com'; secret = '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' }   # (a desktop app's secret is not secret: Google says so, it ships inside the program)
+$gx = @('scope=drive.file'); if ($gdriveApp.id) { $gx += "client_id=$($gdriveApp.id)", "client_secret=$($gdriveApp.secret)" }
+$remotes = @{ OneDrive = @('onedrive', 'onedrive', @()); GoogleDrive = @('gdrive', 'drive', $gx); Dropbox = @('dropbox', 'dropbox', @()) }
+$names = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }
+
+function Ensure-Rclone {
+  if (Test-Path $exe) { return $true }
+  try {
+    $rel = Invoke-RestMethod 'https://api.github.com/repos/rclone/rclone/releases/latest' -Headers @{ 'User-Agent' = 'OasisPlay' } -TimeoutSec 30
+    $a = @($rel.assets | Where-Object { $_.name -like '*-windows-amd64.zip' })[0]
+    New-Item -ItemType Directory -Force $rdir | Out-Null; $z = Join-Path $rdir 'rclone.zip'
+    $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest $a.browser_download_url -OutFile $z -UseBasicParsing -Headers @{ 'User-Agent' = 'OasisPlay' }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip = [IO.Compression.ZipFile]::OpenRead($z)
+    try { $e = @($zip.Entries | Where-Object { $_.Name -eq 'rclone.exe' })[0]; [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $exe, $true) } finally { $zip.Dispose() }
+    Remove-Item $z; Log "rclone $($rel.tag_name) downloaded"; return $true
+  } catch { Log "rclone download: $($_.Exception.Message)"; return $false }
+}
+# rclone with our config; no internet: it says so soon, it does not hang
+function Invoke-Rclone([int]$sec, [string[]]$a) {
+  $o = Join-Path $env:TEMP "oasis-rclone-$([guid]::NewGuid().ToString('N')).txt"; $e = "$o.err"
+  $all = @('--config', "`"$conf`"", '--contimeout', '15s', '--timeout', '60s', '--retries', '2', '--low-level-retries', '3') + ($a | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } })
+  $p = Start-Process $exe -ArgumentList $all -RedirectStandardOutput $o -RedirectStandardError $e -WindowStyle Hidden -PassThru; $null = $p.Handle   # (without the handle Windows PowerShell loses the exit code)
+  if (-not $p.WaitForExit($sec * 1000)) { try { $p.Kill() } catch {}; $code = -1 } else { $code = $p.ExitCode }
+  $r = [pscustomobject]@{ Code = $code; Out = $(try { [IO.File]::ReadAllText($o) } catch { '' }); Err = $(try { [IO.File]::ReadAllText($e) } catch { '' }) }
+  Remove-Item $o, $e -ErrorAction SilentlyContinue; $r
+}
+function Short($s) { (@("$s".Trim() -split "`n") | Select-Object -Last 1).Trim() }
+function SignedIn($k) {
+  if (-not (Test-Path $conf)) { return $false }; $t = [IO.File]::ReadAllText($conf); $i = $t.IndexOf("[$($remotes[$k][0])]"); if ($i -lt 0) { return $false }
+  $end = $t.IndexOf("`n[", $i + 1); $sec = if ($end -gt 0) { $t.Substring($i, $end - $i) } else { $t.Substring($i) }
+  if ($sec -notmatch '(?m)^token = \S') { return $false }
+  # Google Drive signed in through rclone's own Google app (before 0.10): a new sign-in, through Oasis Play's
+  -not ($k -eq 'GoogleDrive' -and $gdriveApp.id -and $sec -notmatch "(?m)^client_id = $([regex]::Escape($gdriveApp.id))")
+}
+function CloudRoot($k) { "$($remotes[$k][0]):EmuSaves" }
+# OneDrive: rclone also needs which drive (it asks that after the sign-in, and nobody is there to answer):
+#   the person's own drive from Microsoft Graph with the new sign-in, written into rclone.conf
+function Set-OneDriveDrive {
+  try {
+    $t = [IO.File]::ReadAllText($conf); $i = $t.IndexOf('[onedrive]'); if ($i -lt 0) { return $false }
+    $end = $t.IndexOf("`n[", $i + 1); $sec = if ($end -gt 0) { $t.Substring($i, $end - $i) } else { $t.Substring($i) }
+    if ($sec -match '(?m)^drive_id = \S') { return $true }
+    if ($sec -notmatch '(?m)^token = (.+)$') { return $false }
+    $tok = $matches[1].Trim() | ConvertFrom-Json
+    $d = Invoke-RestMethod 'https://graph.microsoft.com/v1.0/me/drive' -Headers @{ Authorization = "Bearer $($tok.access_token)" } -TimeoutSec 30
+    $nl = if ($t.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $t = $t.Insert($i + '[onedrive]'.Length, "$($nl)drive_id = $($d.id)$($nl)drive_type = $($d.driveType)")
+    [IO.File]::WriteAllText($conf, $t, (New-Object Text.UTF8Encoding $false)); Log "OneDrive drive: $($d.driveType)"; return $true
+  } catch { Log "OneDrive drive: $($_.Exception.Message)"; return $false }
+}
+function SignIn($k) {
+  if (-not (Ensure-Rclone)) { return $false }
+  $rm = $remotes[$k]; [void](Invoke-Rclone 30 @('config', 'delete', $rm[0]))   # a new sign-in replaces the old one
+  [void](Invoke-Rclone 600 (@('config', 'create', $rm[0], $rm[1]) + $rm[2]))
+  # the sign-in token: this user only
+  try { & icacls $conf /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null } catch {}
+  if ($k -eq 'OneDrive' -and (SignedIn $k)) { [void](Set-OneDriveDrive) }
+  $ok = SignedIn $k; Log "$k sign-in: $(if ($ok) { 'ok' } else { 'not done' })"; $ok
+}
+function Test-Cloud($k) {
+  $n = "oasis-check-$([guid]::NewGuid().ToString('N').Substring(0, 8)).txt"; $f = Join-Path $env:TEMP $n; $v = [guid]::NewGuid().ToString(); [IO.File]::WriteAllText($f, $v)
+  try {
+    $u = Invoke-Rclone 120 @('copyto', $f, "$(CloudRoot $k)/$n"); if ($u.Code -ne 0) { $script:testErr = $u.Err; Log "$k test upload: $(Short $u.Err)"; return $false }
+    $b = Invoke-Rclone 120 @('cat', "$(CloudRoot $k)/$n"); if ($b.Code -ne 0) { $script:testErr = $b.Err; Log "$k test read: $(Short $b.Err)"; return $false }
+    [void](Invoke-Rclone 60 @('deletefile', "$(CloudRoot $k)/$n"))
+    [void](Invoke-Rclone 60 @('delete', (CloudRoot $k), '--include', 'oasis-check-*.txt', '--max-depth', '1', '--min-age', '10m'))   # test files a check left when it was stopped halfway
+    return ($b.Out.Trim() -eq $v)
+  } finally { Remove-Item $f -ErrorAction SilentlyContinue }
+}
+. (Join-Path $tools 'save-folders.ps1')   # $map: <path from the root> -> <name in the cloud>
+# the map plus the RetroArch core folders the cloud has that this PC does not have yet (a new PC gets them too)
+function Map-With($cloudNames) { $m = [ordered]@{}; foreach ($k in $map.Keys) { $m[$k] = $map[$k] }; $known = @($map.Values)
+  foreach ($n in @($cloudNames | Select-Object -Unique)) { if ($n -like 'RetroArch-saves-*' -and $n -notin $known) { $m["Emulators\RetroArch\saves\$($n.Substring(16))"] = $n } }; $m }
+function Cloud-List($k) {
+  $r = Invoke-Rclone 300 @('lsjson', '-R', '--files-only', (CloudRoot $k)); if ($r.Code -eq 3) { return @{} }   # no EmuSaves yet (a new cloud): nothing there
+  if ($r.Code -ne 0) { Log "$k list: $(Short $r.Err)"; return $null }
+  $d = @{}; $j = $r.Out | ConvertFrom-Json; foreach ($e in $j) {   # (one by one: Windows PowerShell gives the JSON list as one object)
+    $d[$e.Path] = [pscustomobject]@{ Size = $e.Size; Time = ([datetime]$e.ModTime).ToUniversalTime() } }; $d
+}
+function Local-Files($dir) { if (Test-Path -LiteralPath $dir) { Get-ChildItem -LiteralPath $dir -Recurse -File -Force -ErrorAction SilentlyContinue } }
+function Upload($k, $sinceTime) {
+  $n = 0; $bad = 0
+  foreach ($rel in $map.Keys) {
+    $dir = Join-Path $root $rel; $changed = @(Local-Files $dir | Where-Object { -not $sinceTime -or $_.LastWriteTime -ge $sinceTime.AddSeconds(-10) }); if (-not $changed.Count) { continue }
+    $a = @('copy', $dir, "$(CloudRoot $k)/$($map[$rel])", '--update')
+    if ($sinceTime) { $a += '--max-age', "$([int]((Get-Date) - $sinceTime).TotalMinutes + 2)m", '--no-traverse' }   # only those files, without listing the cloud folder
+    $r = Invoke-Rclone 600 $a; if ($r.Code -eq 0) { $n += $changed.Count } else { $bad++; Log "$k upload $($map[$rel]): $(Short $r.Err)" }
+  }
+  Log "cloud upload ($($names[$k])): $n files$(if ($bad) { ", $bad folders failed" })"
+}
+function BringIn($k) {
+  $cl = Cloud-List $k; if ($null -eq $cl) { return }
+  $n = 0; $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] })
+  foreach ($rel in $m.Keys) {
+    $name = $m[$rel]; $dir = Join-Path $root $rel
+    $newer = @($cl.Keys | Where-Object { $_.StartsWith("$name/") } | Where-Object { $p = Join-Path $dir ($_.Substring($name.Length + 1) -replace '/', '\'); -not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p -Force).LastWriteTimeUtc -lt $cl[$_].Time.AddSeconds(-1) }).Count
+    if (-not $newer) { continue }
+    $r = Invoke-Rclone 600 @('copy', "$(CloudRoot $k)/$name", $dir, '--update'); if ($r.Code -eq 0) { $n += $newer } else { Log "$k download ${name}: $(Short $r.Err)" }
+  }
+  Log "cloud download ($($names[$k])): $n newer files"
+}
+# the save files on this PC the cloud does not have yet (or has older)
+function Compare-Cloud($k) {
+  $cl = Cloud-List $k; if ($null -eq $cl) { return $null }
+  $all = 0; $missing = 0
+  foreach ($rel in $map.Keys) { $dir = Join-Path $root $rel
+    foreach ($f in Local-Files $dir) { $all++; $key = $map[$rel] + '/' + ($f.FullName.Substring($dir.Length + 1) -replace '\\', '/'); if (-not $cl.ContainsKey($key) -or $cl[$key].Time -lt $f.LastWriteTimeUtc.AddSeconds(-1)) { $missing++ } } }
+  [pscustomobject]@{ All = $all; Missing = $missing }
+}
+function Compare-Folder($dest) {
+  $all = 0; $missing = 0
+  foreach ($rel in $map.Keys) { $dir = Join-Path $root $rel
+    foreach ($f in Local-Files $dir) { $all++; $t = Join-Path (Join-Path $dest $map[$rel]) $f.FullName.Substring($dir.Length + 1); if (-not (Test-Path -LiteralPath $t) -or (Get-Item -LiteralPath $t -Force).LastWriteTimeUtc -lt $f.LastWriteTimeUtc.AddSeconds(-1)) { $missing++ } } }
+  [pscustomobject]@{ All = $all; Missing = $missing }
+}
+
+# ---- the saves page's steps: Ok true / false / null (a note), Fix: what its button does (the window runs it)
+function Checks {
+  $r = New-Object Collections.Generic.List[object]
+  function Add($ok, $text, $path, $label, $fix) { $r.Add([pscustomobject]@{ Ok = $ok; Text = $text; Path = $path; FixLabel = $label; Fix = $fix }) }
+  $cfg = try { Get-Content (Join-Path $tools 'save-sync.json') -Raw | ConvertFrom-Json } catch { $null }
+  $current = $Settings -and $cfg -and $cfg.provider -eq $Kind -and ($Kind -ne 'Folder' -or $cfg.folder -eq $Folder)
+  # a log line's time, the Arabic way (1/12/2026، الساعة 7:38 م): numbers in a row read right in a right-to-left line
+  $when = { param($l) try { $inv = [Globalization.CultureInfo]::InvariantCulture; $d = [datetime]::ParseExact($l.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $inv); (L "$($d.ToString('d/M/yyyy', $inv))، الساعة $($d.ToString('h:mm', $inv)) $(if ($d.Hour -lt 12) { 'ص' } else { 'م' })" "$($d.ToString('d/M/yyyy', $inv)), $($d.ToString('h:mm', $inv)) $(if ($d.Hour -lt 12) { 'AM' } else { 'PM' })") } catch { $l.Substring(0, 16) } }
+  $lastLine = { param($what) try { Get-Content $logFile -Encoding UTF8 | Where-Object { $_ -match $what -and $_ -notmatch 'failed' } | Select-Object -Last 1 } catch { $null } }   # (only a copy that went through)
+  if ($Kind -eq 'None') { Add $null (L 'السيفات بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.' "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."); return $r }
+  if ($remotes.ContainsKey($Kind)) {
+    $nm = $names[$Kind]
+    if (-not (Ensure-Rclone)) { Add $false (L 'ما قدرت أنزّل rclone (البرنامج اللي يوصّل السيفات للسحابة). تأكد إن النت شغّال.' "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
+    Add $true (L 'rclone جاهز (يوصّل السيفات للسحابة).' 'rclone is ready (it takes the saves to the cloud).')
+    if (-not (SignedIn $Kind)) { Add $false (L "ما سجّلت دخول $nm للحين: اضغط الزر، وبينفتح المتصفح، سجّل دخولك ووافق، وبعدها ارجع هنا." "You haven't signed in to $nm yet: press the button, the browser opens; sign in and allow, then come back here.") $null (L "سجّل دخول $nm" "Sign in to $nm") 'signin'; return $r }
+    Add $true (L "مسجّل دخول $nm." "Signed in to $nm.")
+    if ($Kind -eq 'OneDrive') { [void](Set-OneDriveDrive) }   # (signed in before this step was there)
+    $script:testErr = $null; $tested = Test-Cloud $Kind
+    if (-not $tested -and "$script:testErr" -match 'rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached') { Add $false (L "$nm مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي." "$nm is busy right now and refused the request (not a problem with your sign-in). Try again in a little while.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
+    if (-not $tested) { Add $false (L 'ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.' "The test file didn't reach the cloud. Check that the internet works, or sign in again.") $null (L 'سجّل دخول من جديد' 'Sign in again') 'signin'; return $r }
+    Add $true (L 'تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.' 'Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.')
+    if (-not $current) { if ($Settings) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.') }; return $r }
+    $junctions = @($map.Keys | Where-Object { $it = Get-Item -LiteralPath (Join-Path $root $_) -Force -ErrorAction SilentlyContinue; $it -and ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) })
+    if ($junctions.Count) { Add $null (L 'هالجهاز للحين على الطريقة القديمة (مجلدات مربوطة ببرنامج السحابة): اضغط "حفظ" تحت، وتنتقل السيفات للطريقة الجديدة بدون ما يضيع شي.' 'This PC is still on the old way (folders linked to the cloud app): press "Save" below, and the saves move to the new way without losing anything.'); return $r }
+    $c = Compare-Cloud $Kind
+    if ($null -eq $c) { Add $false (L 'ما قدرت أقرا قائمة السيفات من السحابة.' "Couldn't read the list of saves from the cloud.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
+    elseif (-not $c.Missing) { $l = & $lastLine 'cloud upload'; Add $true (L "كل السيفات اللي في هالجهاز ($($c.All)) موجودة في السحابة.$(if ($l) { ' آخر رفع: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are in the cloud.$(if ($l) { ' Last upload: ' + (& $when $l) + '.' })") }
+    else { Add $false (L "$($c.Missing) من $($c.All) ملف سيف للحين ما ارتفعت للسحابة." "$($c.Missing) of $($c.All) save files are not in the cloud yet.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
+    return $r
+  }
+  # Folder
+  if (-not $Folder -or -not (Test-Path -LiteralPath $Folder)) { Add $false (L 'ما قدرت أوصل للمجلد. تأكد إن السيرفر شغّال والجهاز متصل بالشبكة، وإن المسار صحيح:' "Couldn't reach the folder. Check that the server is on, the PC is on the network, and the path is right:") $Folder; return $r }
+  Add $true (L 'المجلد موجود ونقدر نوصل له.' 'The folder is there and reachable.') $Folder
+  $dest = Join-Path $Folder 'EmuSaves'
+  try { New-Item -ItemType Directory -Force $dest | Out-Null; $f = Join-Path $dest "oasis-check-$([guid]::NewGuid().ToString('N').Substring(0, 8)).txt"; $v = [guid]::NewGuid().ToString(); [IO.File]::WriteAllText($f, $v); $ok = ([IO.File]::ReadAllText($f) -eq $v); Remove-Item -LiteralPath $f -Force } catch { $ok = $false }
+  if (-not $ok) { Add $false (L 'ما قدرت أكتب في مجلد السيفات. تأكد إن عندك صلاحية الكتابة فيه:' "Couldn't write in the saves folder. Check that you may write in it:") $dest; return $r }
+  Add $true (L 'تجربة: انكتب ملف في مجلد السيفات وانقرى ورجع انمسح:' 'Test: a file was written in the saves folder, read back and deleted:') $dest
+  if ($Settings) {
+    if (-not $current) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.'); return $r }
+    $c = Compare-Folder $dest
+    if (-not $c.Missing) { $l = & $lastLine '  save backup: '; Add $true (L "كل السيفات اللي في هالجهاز ($($c.All)) موجودة في السيرفر.$(if ($l) { ' آخر نسخة: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are on the server.$(if ($l) { ' Last copy: ' + (& $when $l) + '.' })") }
+    else { Add $false (L "$($c.Missing) من $($c.All) ملف سيف للحين ما انحفظت في السيرفر." "$($c.Missing) of $($c.All) save files are not on the server yet.") $null (L 'سوّ نسخة الحين' 'Make a copy now') 'backup' }
+  }
+  return $r
+}
+
+switch ($Action) {
+  'Ensure' { if (Ensure-Rclone) { exit 0 } else { exit 1 } }
+  'SignIn' { if (SignIn $Kind) { exit 0 } else { exit 1 } }
+  'SignedIn' { if (SignedIn $Kind) { exit 0 } else { exit 1 } }
+  'Upload' { if (SignedIn $Kind) { Upload $Kind $(if ($Since) { [datetime]$Since } else { $null }) } }
+  'BringIn' { if (SignedIn $Kind) { BringIn $Kind } }
+  'Checks' { $list = @(Checks); [IO.File]::WriteAllText($Out, (ConvertTo-Json @($list) -Depth 3), (New-Object Text.UTF8Encoding $false)) }
+}

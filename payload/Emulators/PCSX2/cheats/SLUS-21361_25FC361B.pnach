@@ -1,0 +1,37 @@
+gametitle=Devil May Cry 3-Dante's Awakening [SLUS-21361] [25FC361B]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2021EB5C,extended,C6212AA8
+patch=1,EE,2021EB64,extended,E6212AD4
+
+[Invincible / ما تموت]
+patch=1,EE,202E7978,extended,1000001F
+patch=1,EE,202E91C8,extended,AC400004
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,2021CCD8,extended,00000000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,200C0230,extended,3C01459C
+patch=1,EE,200C0234,extended,44816000
+patch=1,EE,200C0238,extended,080B642E
+patch=1,EE,200C023C,extended,460C0000
+patch=1,EE,202D90B4,extended,0C03008C
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,202EACA8,extended,340403E8
+
+[Super Jump / نطّة عالية]
+patch=1,EE,200C0220,extended,3C0141B8
+patch=1,EE,200C0224,extended,AE210064
+patch=1,EE,200C0228,extended,03E00008
+patch=1,EE,200C022C,extended,C6200064
+patch=1,EE,D0666482,extended,0000BFFF
+patch=1,EE,202DA444,extended,0C030088
+patch=1,EE,D0666482,extended,0000FFFF
+patch=1,EE,202DA444,extended,C6200064
+
+[Unlock All / فتح كل شي]
+patch=1,EE,41CB0520,extended,00040001
+patch=1,EE,FFFFFFFF,extended,00000000

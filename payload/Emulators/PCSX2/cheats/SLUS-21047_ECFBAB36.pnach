@@ -1,0 +1,12 @@
+gametitle=Cold Fear [SLUS-21047] [ECFBAB36]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,201F04BC,extended,3C01437A
+patch=1,EE,201F04C8,extended,AE010530
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,201F6B38,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,00A55116,extended,00000001

@@ -1,0 +1,8 @@
+gametitle=Mega Man X8 [SLUS-20960] [196DF4E5]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,0064C4D5,extended,000000FF
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,24020024

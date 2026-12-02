@@ -1,0 +1,13 @@
+gametitle=Need For Speed-Underground [SLUS-20811] [CB99CD12]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,2018D644,extended,44801000
+patch=1,EE,2018D858,extended,00000000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,204A6274,extended,05F5E0FF
+
+[Unlock All / فتح كل شي]
+patch=1,EE,205016A4,extended,00000001
+patch=1,EE,20503C94,extended,00000001

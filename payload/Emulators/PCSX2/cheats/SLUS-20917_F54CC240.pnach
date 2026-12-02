@@ -1,0 +1,14 @@
+gametitle=Sonic Mega Collection Plus [SLUS-20917] [F54CC240]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,00EF4612,extended,00000063
+
+[Invincible / ما تموت]
+patch=1,EE,00EF462D,extended,00000001
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,00EF0838,extended,00000004
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,008EDACF,extended,00000000

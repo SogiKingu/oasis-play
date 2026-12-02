@@ -1,0 +1,15 @@
+gametitle=Dark Cloud 2 [SCUS-97213] [1DF41F33]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,11E6384C,extended,0000FFFF
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,201973D4,extended,00000000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,21E229F8,extended,4479C000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,21E2313C,extended,47C34F80
+

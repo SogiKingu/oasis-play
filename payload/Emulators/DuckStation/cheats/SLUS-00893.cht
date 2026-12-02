@@ -1,0 +1,72 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+800B21C8 0009
+800B221C 002A
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800B221E 000F
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800B2222 0009
+
+[Infinite Continues / محاولات لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+900C1618 1F1F1F1F
+900C161C 1F1F1F1F
+900C1620 1F1F1F1F
+800C1624 1F1F
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800A1360 0096
+800A1370 01C8
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800A15C4 0008
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+800B2226 0063
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+800A1104 0005
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+A7049BA4 008E3000
+A7049BA6 86020C00
+A7049B58 008E3000
+A7049B5A 86020C00
+A7049BC4 008E3000
+A7049BC6 86020C00
+A704BAA4 008E3000
+A704BAA6 86020C00
+A704BA78 008E3000
+A704BA7A 86020C00
+9000C000 27BDFFE8
+9000C004 AFA80010
+9000C008 3C08800B
+9000C00C 9108CE6B
+9000C014 00084027
+9000C018 31080040
+9000C01C 39080040
+9000C020 11000002
+9000C028 8602008E
+9000C030 8FA80010
+9000C034 27BD0018
+9000C038 03E00008

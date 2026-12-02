@@ -1,0 +1,14 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+800A85FC 0001
+800A85F4 00C7
+800A85F0 0064
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+50000404 0000
+800A8664 0064

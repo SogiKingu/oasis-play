@@ -1,0 +1,5 @@
+gametitle=Disaster Report [SLUS-20561] [7D7D4D9D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20380904,extended,42C80000

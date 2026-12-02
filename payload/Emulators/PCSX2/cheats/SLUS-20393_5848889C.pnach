@@ -1,0 +1,14 @@
+gametitle=Onimusha 2-Samurai's Destiny [SLUS-20393] [5848889C]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,117DC1C0,extended,00001388
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,117DE9C4,extended,0000FFFF
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,217DF65C,extended,00000063
+
+[Infinite Stamina / طاقة لا نهائية]
+patch=1,EE,217DF6F4,extended,00000001

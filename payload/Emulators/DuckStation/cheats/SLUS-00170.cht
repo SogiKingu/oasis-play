@@ -1,0 +1,41 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+F4105000 00FF5000
+2F004010 00000000
+2080023C 10EA428C
+FFFF0010 FFFFFFFF
+FFFFFFFF FFFFFFFF
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800C51AC 008C
+
+[Infinite Time / وقت لا نهائي]
+Description = This one starts after you put the battery in the elevator
+Type = Gameshark
+Activation = EndFrame
+800C867A 117A
+800C867C 0000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+A60418F8 FFFF0000
+
+[All Weapons / كل الأسلحة]
+Type = Gameshark
+Activation = EndFrame
+50000902 0001
+800C8724 FF02
+50000102 0001
+800C8736 0F1B
+50000D02 0001
+800C8738 0F1D
+50000302 0001
+800C8752 0F2C
+50001302 0001
+800C8758 0F30

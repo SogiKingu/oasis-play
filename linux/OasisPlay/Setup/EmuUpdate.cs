@@ -1,0 +1,135 @@
+// The emulators' new versions (Update-Emulators.ps1 on Windows): the same official sources and the same choice of build
+// (PCSX2 and Cemu: their newest builds, the others: their releases). Dolphin and RetroArch come from Flathub, which updates them itself.
+//   Check (in the background when Oasis Play opens, once a day): a newer AppImage is downloaded into <root>/Updates/emulators
+//   Install (when Oasis Play opens): the downloaded ones go in place of the old ones (an emulator that is running is left for next time)
+// Versions: Tools/emulator-versions.json (the setup writes it too).
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace OasisPlay.Setup;
+
+public static class EmuUpdate
+{
+    static readonly Dictionary<string, (string repo, bool pre, string asset, bool idFromAsset)> Sources = new()
+    {
+        ["DuckStation"] = ("stenzek/duckstation", false, "^DuckStation-x64\\.AppImage$", true),   // one "latest" release, replaced in place: its file's date is the version
+        ["PCSX2"] = ("PCSX2/pcsx2", true, "linux-appimage-x64-Qt\\.AppImage$", false),
+        ["RPCS3"] = ("RPCS3/rpcs3-binaries-linux", false, "_linux64\\.AppImage$", false),
+        ["Cemu"] = ("cemu-project/Cemu", true, "-x86_64\\.AppImage$", false),
+        ["Lichii"] = ("zortos293/Lichii", false, "^lichii-linux-x86_64(-pgo)?\\.AppImage$", false),   // -pgo: the faster build, picked first
+        // other emulators for one game (Game files: "Emulator"): only once a game is switched to one (UpdateNow puts it in), then updated like the rest
+        ["Fritchii"] = ("Frizti/Fritchii", false, "-Linux-x86_64\\.AppImage$", false),
+        ["PPSSPP"] = ("hrydgard/ppsspp", false, "-anylinux-x86_64\\.AppImage$", false),
+        ["melonDS"] = ("melonDS-emu/melonDS", false, "-appimage-x86_64\\.zip$", false),   // the AppImage comes in a zip
+        ["Flycast"] = ("flyinghead/flycast", false, "^flycast-x86_64-.*\\.AppImage$", false),
+        ["ES-DE"] = ("SogiKingu/es-de-arabic", false, "-x64\\.AppImage$", true),   // ES-DE with our changes (Update-ESDE.ps1); a rebuild of the same version counts too
+    };
+    static string Target(string name) => name == "ES-DE" ? Paths.EsDe : Path.Combine(Paths.Root, "Emulators", name + ".AppImage");
+    static bool EsDeOpen() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
+    public static bool Has(string name) => Sources.ContainsKey(name);
+    /// another emulator for one game: put in the first time a game is switched to it
+    public static bool Optional(string name) => name is "Fritchii" or "PPSSPP" or "melonDS" or "Flycast";
+    static string Tools => Path.Combine(Paths.Root, "Tools");
+    static string VerFile => Path.Combine(Tools, "emulator-versions.json");
+    static string Stage => Path.Combine(Paths.Root, "Updates", "emulators");
+    static void Log(string m) { try { File.AppendAllText(Path.Combine(Tools, "emulator-update.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {m}\n"); } catch { } Ui.Log("emulators: " + m); }
+
+    /// the newest build of an emulator: its version and download address
+    public static (string id, string url) Newest(string name)
+    {
+        var (repo, pre, asset, idFromAsset) = Sources[name];
+        var j = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/{repo}/releases" + (pre ? "?per_page=1" : "/latest")))!;
+        var rel = pre ? j.AsArray()[0]! : j;
+        // the faster build first when there is one (Lichii's -pgo: the same program, tuned with a profile of a game being played)
+        var a = rel["assets"]!.AsArray().Where(x => Regex.IsMatch((string)x!["name"]!, asset)).OrderBy(x => ((string)x!["name"]!).Contains("-pgo") ? 0 : 1).First()!;
+        return (idFromAsset ? (string)a["updated_at"]! : (string)rel["tag_name"]!, (string)a["browser_download_url"]!);
+    }
+    /// a download into the AppImage file "to": an AppImage as it is, a zip by the AppImage inside it (melonDS)
+    static void Fetch(string url, string to)
+    {
+        if (!url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { Net.Download(url, to + ".part"); File.Move(to + ".part", to, true); return; }
+        var z = to + ".zip"; Net.Download(url, z);
+        try
+        {
+            using var za = System.IO.Compression.ZipFile.OpenRead(z);
+            var e = za.Entries.FirstOrDefault(x => x.Name.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase)) ?? throw new Exception("no AppImage in " + Path.GetFileName(url));
+            System.IO.Compression.ZipFileExtensions.ExtractToFile(e, to, true);
+        }
+        finally { try { File.Delete(z); } catch { } }
+    }
+    static JsonObject Versions() { try { return JsonNode.Parse(File.ReadAllText(VerFile))!.AsObject(); } catch { return new(); } }
+
+    public static void Check(bool force = false)
+    {
+        var stamp = Path.Combine(Tools, "emulators-checked.txt");
+        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return;
+        Directory.CreateDirectory(Tools); File.WriteAllText(stamp, DateTime.Now.ToString("s"));
+        var have = Versions();
+        foreach (var name in Sources.Keys)
+        {
+            var exe = Target(name); if (!File.Exists(exe)) continue;
+            try
+            {
+                var (id, url) = Newest(name);
+                if ((string?)have[name] == id) continue;
+                var idFile = Path.Combine(Stage, name + ".txt"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already
+                Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
+                Fetch(url, to); File.WriteAllText(idFile, id);
+                Log($"{name} {id} downloaded (have {have[name]}): goes in the next time Oasis Play opens");
+            }
+            catch (Exception x) { Log($"{name}: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } }
+        }
+    }
+
+    public static void Install()
+    {
+        if (!Directory.Exists(Stage)) return;
+        var have = Versions(); bool changed = false;
+        foreach (var idFile in Directory.GetFiles(Stage, "*.txt"))
+        {
+            var name = Path.GetFileNameWithoutExtension(idFile); var src = Path.Combine(Stage, name + ".AppImage"); if (!File.Exists(src)) continue;
+            if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) { Log($"{name}: an emulator or ES-DE is open, next time"); return; }
+            try
+            {
+                var to = Target(name);
+                File.SetUnixFileMode(src, File.GetUnixFileMode(src) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+                File.Move(src, to, true);
+                have[name] = File.ReadAllText(idFile).Trim(); File.Delete(idFile); changed = true;
+                Log($"{name} {have[name]} installed");
+            }
+            catch (Exception x) { Log($"{name}: install failed: {x.Message}"); }
+        }
+        if (changed) File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    /// Settings > an emulator's page > "update": that emulator to its newest version now (Dolphin and RetroArch: their Flathub app);
+    /// returns (it worked, what to tell the person)
+    public static (bool ok, string msg) UpdateNow(string name, string shown)
+    {
+        if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) return (false, Tr($"سكّر الألعاب و{shown} أول، وبعدها اضغط الزر.", $"Close the games and {shown} first, then press the button."));
+        try
+        {
+            var flatpak = name switch { "Dolphin" => "org.DolphinEmu.dolphin-emu", "RetroArch" => "org.libretro.RetroArch", _ => null };
+            if (flatpak != null)
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("flatpak") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+                foreach (var a in new[] { "update", "-y", "--noninteractive", flatpak }) psi.ArgumentList.Add(a);
+                using var p = System.Diagnostics.Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); var er = p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(30 * 60000)) { try { p.Kill(true); } catch { } return (false, Tr("التحديث طوّل كثير. حاول بعدين.", "The update took too long. Try again later.")); }
+                var all = o.Result + er.Result; Log($"{name} (Flathub): exit {p.ExitCode} {all.Trim().Split('\n').LastOrDefault()}");
+                if (p.ExitCode != 0) return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن النت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again."));
+                return (true, Regex.IsMatch(all, "Nothing to do|لا شيء", RegexOptions.IgnoreCase) ? Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.") : Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version."));
+            }
+            if (!Sources.ContainsKey(name) || (!File.Exists(Target(name)) && !Optional(name))) return (false, Tr("هالمحاكي ما يتحدّث من هنا.", "This emulator isn't updated from here."));
+            var (id, url) = Newest(name); var have = Versions();
+            // its file gone (deleted by hand): not "up to date", it comes back
+            if ((string?)have[name] == id && File.Exists(Target(name))) { Log($"{name} up to date ({id})"); return (true, Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.")); }
+            Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
+            Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id);
+            Log($"{name} {id} downloaded (Settings: update now)");
+            Install();   // in place now (nothing is open)
+            return (string?)Versions()[name] == id ? (true, Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version.")) : (false, Tr("ما قدرت أركّب النسخة الجديدة. حاول بعدين.", "Couldn't install the new version. Try again later."));
+        }
+        catch (Exception x) { Log($"{name}: update now: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن النت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again.")); }
+    }
+}

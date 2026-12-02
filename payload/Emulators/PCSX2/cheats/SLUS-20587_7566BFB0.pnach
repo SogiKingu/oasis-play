@@ -1,0 +1,43 @@
+gametitle=Driv3r [SLUS-20587] [7566BFB0]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0200,extended,8C430000
+patch=1,EE,200C0204,extended,3C014000
+patch=1,EE,200C0208,extended,54600001
+patch=1,EE,200C020C,extended,AC610024
+patch=1,EE,200C0210,extended,03E00008
+patch=1,EE,200C0214,extended,00000000
+patch=1,EE,201CAB74,extended,08030080
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,200C0220,extended,3C01003E
+patch=1,EE,200C0224,extended,8C218810
+patch=1,EE,200C0228,extended,3C023F80
+patch=1,EE,200C022C,extended,50310001
+patch=1,EE,200C0230,extended,44820800
+patch=1,EE,200C0234,extended,03E00008
+patch=1,EE,200C0238,extended,46020836
+patch=1,EE,201C29C8,extended,0C030088
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,200C0240,extended,3C01003E
+patch=1,EE,200C0244,extended,8C218810
+patch=1,EE,200C0248,extended,54300001
+patch=1,EE,200C024C,extended,E6010024
+patch=1,EE,200C0250,extended,03E00008
+patch=1,EE,200C0254,extended,00000000
+patch=1,EE,201C2DDC,extended,0C030090
+
+[Invincible / ما تموت]
+patch=1,EE,E002F7FE,extended,006FD49C
+patch=1,EE,201F2210,extended,03E00008
+patch=1,EE,20201930,extended,03E00008
+
+[Unlock All / فتح كل شي]
+patch=1,EE,2070F814,extended,00000000
+patch=1,EE,2070FA78,extended,00000000
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,2070F81C,extended,00000000
+patch=1,EE,2070FA80,extended,00000000

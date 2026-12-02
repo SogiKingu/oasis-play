@@ -1,0 +1,19 @@
+gametitle=Castlevania-Lament Of Innocence [SLUS-20733] [28270F7D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20B64800,extended,4479C000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10B64820,extended,0000FFFF
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,20B64844,extended,000003E7
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,40B648F4,extended,00230001
+patch=1,EE,0001002A,extended,00000001
+
+[Unlock All / فتح كل شي]
+patch=1,EE,40B7B12C,extended,00710003
+patch=1,EE,000000FF,extended,00000000

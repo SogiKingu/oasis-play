@@ -1,0 +1,17 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800D6562 0000
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+900BB5D0 7530FFFF
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+50000802 0000
+800BAF9C FFFF

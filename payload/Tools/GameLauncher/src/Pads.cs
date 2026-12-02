@@ -1,0 +1,529 @@
+// Controller access for the game launcher (SDL3 for live input, SDL2 only to mirror RetroArch's device order).
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+namespace GameLauncher
+{
+    public class PadInfo
+    {
+        public uint Id;
+        public string Name;
+        public ushort Vendor;
+        public ushort Product;
+        public int PlayerIndex;   // SDL3 player index
+        public int SdlType;       // what SDL says the pad is (SDL_GamepadType): licensed pads from other makers (Nacon, Hori...) are known by it
+        public int SdlSlot;       // "SDL-n" number used by DuckStation / PCSX2
+        public int Sdl2Index;     // device index used by RetroArch (sdl2 driver)
+        public string RawName;    // name as SDL reports it (Dolphin uses this)
+        public string Guid;       // SDL GUID as hex, CRC included (Cemu)
+        public string GuidNoCrc;  // SDL GUID with CRC bytes zeroed (yuzu-based: Lichii, Fritchii, Citra)
+        public bool HasTouchpad;         // PlayStation / Nacon: the touchpad opens our menu. Xbox and others have none: no menu, plain play
+        public int TouchpadButton = -1;  // raw joystick button of the touchpad (from the SDL mapping, e.g. "touchpad:b11"), -1 if none
+        public bool HasShare;            // a Share / Capture button that reaches us (SDL Misc1): it opens our menu when there is no touchpad
+        public string Guid2;      // SDL2 GUID of the same pad (Cemu 2.x is built on SDL2; its bus byte can differ from SDL3)
+        public IntPtr Handle;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SdlGuid { public ulong A; public ulong B; }
+
+    internal static class Sdl3
+    {
+        const string D = "SDL3.dll";
+        const CallingConvention C = CallingConvention.Cdecl;
+        [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_SetHint(string name, string value);
+        [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_Init(uint flags);
+        [DllImport(D, CallingConvention = C)] public static extern void SDL_Quit();
+        [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetError();
+        [DllImport(D, CallingConvention = C)] public static extern void SDL_PumpEvents();
+        [DllImport(D, CallingConvention = C)] public static extern void SDL_UpdateGamepads();
+        [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepads(out int count);
+        [DllImport(D, CallingConvention = C)] public static extern void SDL_free(IntPtr p);
+        [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepadNameForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern ushort SDL_GetGamepadVendorForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_GetGamepadTypeForID(uint id);   // 2 Xbox 360, 3 Xbox One, 4 PS3, 5 PS4, 6 PS5, 7+ Nintendo
+        [DllImport(D, CallingConvention = C)] public static extern ushort SDL_GetGamepadProductForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_GetGamepadPlayerIndexForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern SdlGuid SDL_GetGamepadGUIDForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_OpenGamepad(uint id);
+        [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_GamepadHasButton(IntPtr gamepad, int button);
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_GetNumGamepadTouchpads(IntPtr gamepad);
+        [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepadMappingForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern void SDL_CloseGamepad(IntPtr g);
+        [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_GetGamepadButton(IntPtr g, int button);
+        [DllImport(D, CallingConvention = C)] public static extern short SDL_GetGamepadAxis(IntPtr g, int axis);
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_GetGamepadPowerInfo(IntPtr g, out int percent);   // -1 error, 0 unknown, 1 on battery, 2 wired, 3 charging, 4 full
+    }
+
+    internal static class Sdl2
+    {
+        const string D = "SDL2.dll";
+        const CallingConvention C = CallingConvention.Cdecl;
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_SetHint(string name, string value);
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_Init(uint flags);
+        [DllImport(D, CallingConvention = C)] public static extern void SDL_Quit();
+        [DllImport(D, CallingConvention = C)] public static extern int SDL_NumJoysticks();
+        [DllImport(D, CallingConvention = C)] public static extern ushort SDL_JoystickGetDeviceVendor(int index);
+        [DllImport(D, CallingConvention = C)] public static extern ushort SDL_JoystickGetDeviceProduct(int index);
+        [DllImport(D, CallingConvention = C)] public static extern SdlGuid SDL_JoystickGetDeviceGUID(int index);
+    }
+
+    public static class Pads
+    {
+        // SDL3 gamepad buttons
+        public const int South = 0, East = 1, West = 2, North = 3, Back = 4, Guide = 5, Start = 6;
+        const int ButtonCount = 26;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool SetDllDirectory(string path);
+
+        public static List<PadInfo> List = new List<PadInfo>();
+        static bool[][] prev;
+
+        static string U8(IntPtr p)
+        {
+            if (p == IntPtr.Zero) return "";
+            int n = 0; while (Marshal.ReadByte(p, n) != 0) n++;
+            byte[] b = new byte[n]; Marshal.Copy(p, b, 0, n);
+            return Encoding.UTF8.GetString(b);
+        }
+
+        /// <summary>Finds all controllers. Returns null on success or an error message.</summary>
+        static string initDir;   // GameLauncher folder (icons, fonts)
+        public static string Dir { get { return initDir; } }
+        public static string Init(string dllDir)
+        {
+            initDir = dllDir;
+            SetDllDirectory(dllDir);
+
+            // 1) RetroArch order (SDL2), probed first and released before SDL3 opens the pads.
+            var sdl2 = new List<KeyValuePair<ushort, ushort>>();
+            var sdl2Guid = new List<string>();
+            Sdl2.SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
+            if (Sdl2.SDL_Init(0x200) == 0)
+            {
+                int n = Sdl2.SDL_NumJoysticks();
+                for (int j = 0; j < n; j++)
+                {
+                    sdl2.Add(new KeyValuePair<ushort, ushort>(Sdl2.SDL_JoystickGetDeviceVendor(j), Sdl2.SDL_JoystickGetDeviceProduct(j)));
+                    var g2 = Sdl2.SDL_JoystickGetDeviceGUID(j); var b2 = new byte[16];
+                    Array.Copy(BitConverter.GetBytes(g2.A), 0, b2, 0, 8); Array.Copy(BitConverter.GetBytes(g2.B), 0, b2, 8, 8);
+                    sdl2Guid.Add(BitConverter.ToString(b2).Replace("-", "").ToLowerInvariant());
+                }
+                Sdl2.SDL_Quit();
+            }
+
+            // 2) Live input (SDL3), same library the PS1/PS2 emulators use.
+            Sdl3.SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
+            Sdl3.SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED", "0");
+            if (!Sdl3.SDL_Init(0x2000)) return U8(Sdl3.SDL_GetError());
+            for (int i = 0; i < 10; i++) { Sdl3.SDL_PumpEvents(); Thread.Sleep(30); }
+
+            int count; IntPtr arr = Sdl3.SDL_GetGamepads(out count);
+            var takenSlots = new HashSet<int>();
+            var used2 = new bool[sdl2.Count];
+            for (int i = 0; i < count; i++)
+            {
+                uint id = (uint)Marshal.ReadInt32(arr, i * 4);
+                var p = new PadInfo();
+                p.Id = id;
+                p.Name = U8(Sdl3.SDL_GetGamepadNameForID(id));
+                p.Vendor = Sdl3.SDL_GetGamepadVendorForID(id);
+                p.Product = Sdl3.SDL_GetGamepadProductForID(id);
+                p.PlayerIndex = Sdl3.SDL_GetGamepadPlayerIndexForID(id);
+                try { p.SdlType = Sdl3.SDL_GetGamepadTypeForID(id); } catch { }
+                p.RawName = p.Name;
+                var g = Sdl3.SDL_GetGamepadGUIDForID(id);
+                var gb = new byte[16];
+                Array.Copy(BitConverter.GetBytes(g.A), 0, gb, 0, 8);
+                Array.Copy(BitConverter.GetBytes(g.B), 0, gb, 8, 8);
+                p.Guid = BitConverter.ToString(gb).Replace("-", "").ToLowerInvariant();
+                gb[2] = 0; gb[3] = 0;
+                p.GuidNoCrc = BitConverter.ToString(gb).Replace("-", "").ToLowerInvariant();
+
+                // Same rule as DuckStation/PCSX2: use the player index, or the lowest free number.
+                int slot = p.PlayerIndex;
+                if (slot < 0 || takenSlots.Contains(slot)) { slot = 0; while (takenSlots.Contains(slot)) slot++; }
+                takenSlots.Add(slot); p.SdlSlot = slot;
+
+                // Match to the SDL2 device with the same vendor/product (first unused).
+                p.Sdl2Index = -1;
+                for (int j = 0; j < sdl2.Count; j++)
+                    if (!used2[j] && sdl2[j].Key == p.Vendor && sdl2[j].Value == p.Product) { p.Sdl2Index = j; p.Guid2 = sdl2Guid[j]; used2[j] = true; break; }
+
+                // touchpad button number for emulators that read raw buttons (Lichii/Fritchii)
+                IntPtr mp = Sdl3.SDL_GetGamepadMappingForID(id);
+                if (mp != IntPtr.Zero)
+                {
+                    var mapping = U8(mp); Sdl3.SDL_free(mp);
+                    var m = System.Text.RegularExpressions.Regex.Match(mapping, @"(?:^|,)touchpad:b(\d+)");
+                    if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value);
+                }
+                p.Handle = Sdl3.SDL_OpenGamepad(id);
+                if (p.Handle != IntPtr.Zero) p.HasTouchpad = Sdl3.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl3.SDL_GetNumGamepadTouchpads(p.Handle) > 0;
+                if (p.Handle != IntPtr.Zero) p.HasShare = Sdl3.SDL_GamepadHasButton(p.Handle, Misc1);   // Share / Capture button that Windows passes on (Xbox Series, licensed Xbox pads, Switch...)
+                List.Add(p);
+            }
+            if (arr != IntPtr.Zero) Sdl3.SDL_free(arr);
+
+            // Any pad SDL2 could not match takes the next unused SDL2 index.
+            foreach (var p in List)
+                if (p.Sdl2Index < 0)
+                    for (int j = 0; j < used2.Length; j++) if (!used2[j]) { p.Sdl2Index = j; used2[j] = true; break; }
+            // SDL2 did not list it at all (a pad that just connected): the index after the ones SDL2 saw.
+            // Never leave -1: RetroArch crashes on a player bound to joypad -1.
+            int next = used2.Length;
+            foreach (var p in List) if (p.Sdl2Index < 0) p.Sdl2Index = next++;
+
+            prev = new bool[List.Count][];
+            for (int i = 0; i < List.Count; i++) prev[i] = new bool[ButtonCount];
+            Poll(); // prime: buttons already held now do not count as a new press
+            return null;
+        }
+
+        static void Pump() { Sdl3.SDL_PumpEvents(); Sdl3.SDL_UpdateGamepads(); }
+
+        /// <summary>Returns pad*100+button for the first new button press, or -1.</summary>
+        public static int Poll()
+        {
+            Pump();
+            int hit = -1;
+            for (int i = 0; i < List.Count; i++)
+            {
+                if (List[i].Handle == IntPtr.Zero) continue;
+                for (int b = 0; b < ButtonCount; b++)
+                {
+                    bool d = Sdl3.SDL_GetGamepadButton(List[i].Handle, b);
+                    if (d && !prev[i][b] && hit < 0) hit = i * 100 + b;
+                    prev[i][b] = d;
+                }
+            }
+            return hit;
+        }
+
+        public const int Touchpad = 20, Misc1 = 15;   // Misc1: the Share button of Xbox Series pads (on other pads it is another extra button: PS5 mic, Switch capture)
+        /// which button pictures our screens show for this pad: ps4 / ps5 / xbox (Xbox and any other pad)
+        public static string PromptSet(PadInfo p) { if (p == null) return "ps5"; string k = PadKind(p); return k == "ps4" || k == "ps5" ? k : "xbox"; }
+        /// how this pad opens our menu: touch (PlayStation touchpad), share (Xbox Series Share button), combo (any other pad: Select+Start tapped)
+        /// touch (a touchpad), share (a Share / Capture button, any maker: Xbox Series, GameSir, PowerA...), combo (any other pad: Select+Start tapped)
+        public static string MenuMode(PadInfo p) { if (p == null || p.HasTouchpad) return "touch"; return PadKind(p) == "xboxseries" || p.HasShare ? "share" : "combo"; }
+        /// player 1's pad (the first pad when one plays)
+        public static PadInfo LeaderPad()
+        {
+            foreach (var q in List) if (Leader != 0 && q.Id == Leader) return q;
+            if (Leader != 0 && leaderGuid != null) foreach (var q in List) if (q.Guid == leaderGuid) return q;
+            return List.Count > 0 ? List[0] : null;
+        }
+        // ---------- controller batteries (in the in-game menu, and a notice when one runs low) ----------
+        public class BattInfo { public string Kind; public int Player; public int Pct; public int State; }   // State: 1 battery, 3 charging, 4 full
+        /// the controller's shape for the battery badge: ps4 (DualShock 4) / ps5 (DualSense, DualSense Edge, Nacon's PS5 pads) / xbox360 / xboxone / xboxseries / generic (any other pad)
+        public static string PadKind(PadInfo p)
+        {
+            if (p.Vendor == 0x054C) return (p.Product == 0x05C4 || p.Product == 0x09CC || p.Product == 0x0BA0) ? "ps4" : "ps5";
+            if (p.Vendor == 0x146B) return "ps5";
+            // Nacon Revolution 5 Pro (SDL's usb_ids.h): PS4 mode 0D16 receiver / 0D17 cable, PS5 mode 0D18 / 0D19 (in PS5 mode SDL also reads its battery)
+            if (p.Vendor == 0x3285 && (p.Product == 0x0D16 || p.Product == 0x0D17)) return "ps4";
+            if (p.Vendor == 0x3285 && (p.Product == 0x0661 || p.Product == 0x0D18 || p.Product == 0x0D19)) return "ps5";
+            if (p.Vendor == 0x045E)
+            {
+                switch (p.Product)
+                {
+                    case 0x028E: case 0x028F: case 0x0719: case 0x02A1: return "xbox360";   // Xbox 360 (wired, wireless receiver); also what SDL reports for many XInput pads
+                    case 0x0B12: case 0x0B13: case 0x0B20: case 0x0B21: return "xboxseries";
+                    case 0x02D1: case 0x02DD: case 0x02E0: case 0x02E3: case 0x02EA: case 0x02FD: case 0x0B00: case 0x0B02: case 0x0B05: case 0x0B22: return "xboxone";   // Xbox One, One S, Elite 1 and 2
+                    default: return "xboxseries";
+                }
+            }
+            // other makers: what SDL knows the pad as (a Nacon Revolution 5 Pro is a PS5 pad, a PowerA Xbox pad an Xbox One one)
+            switch (p.SdlType)
+            {
+                case 6: return "ps5";
+                case 4: case 5: return "ps4";
+                case 3: return "xboxone";
+                case 2: return "xbox360";
+            }
+            return "generic";   // any other pad
+        }
+        /// the players' pads in player order (the launcher sets it after "who's playing"); null = the pads in the order Windows lists them
+        public static uint[] Order;
+        /// a pad's player number: its place in Order (0 = not playing), or its place in the list when there is no order
+        static int PlayerNo(PadInfo p, int listNo)
+        {
+            if (Order == null || Order.Length == 0) return listNo;
+            int i = Array.IndexOf(Order, p.Id); return i >= 0 ? i + 1 : 0;
+        }
+        /// every playing pad, in player order: with its battery (State 1 on battery, 3 charging, 4 full), or State 2 (on a cable, no battery)
+        /// or 0 (the pad does not say, e.g. some other makers' receivers) with Pct -1, so each player still sees their pad in the menu
+        public static List<BattInfo> Batteries()
+        {
+            var r = new List<BattInfo>(); int n = 0;
+            foreach (var p in List)
+            {
+                n++; if (p.Handle == IntPtr.Zero) continue;
+                int no = PlayerNo(p, n); if (no == 0) continue;
+                int pct; int st = Sdl3.SDL_GetGamepadPowerInfo(p.Handle, out pct);
+                if (st == 4) pct = 100;
+                if ((st == 1 || st == 3 || st == 4) && pct >= 0) r.Add(new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = st });
+                else r.Add(new BattInfo { Kind = PadKind(p), Player = no, Pct = -1, State = st == 2 ? 2 : 0 });
+            }
+            r.Sort((a, b) => a.Player.CompareTo(b.Player));
+            return r;
+        }
+        /// "P1 80%   P2 15%" (charging: "P1 +60%"); empty when no pad reports a battery
+        public static string BatteryLine()
+        {
+            var parts = new List<string>(); int n = 0;
+            foreach (var p in List)
+            {
+                n++; if (p.Handle == IntPtr.Zero) continue;
+                int no = PlayerNo(p, n); if (no == 0) continue;
+                int pct; int st = Sdl3.SDL_GetGamepadPowerInfo(p.Handle, out pct);
+                if (st == 1 && pct >= 0) parts.Add("P" + no + " " + pct + "%");
+                else if (st == 3) parts.Add("P" + no + " +" + (pct >= 0 ? pct + "%" : ""));
+                else if (st == 4) parts.Add("P" + no + " 100%");
+            }
+            return string.Join("   ", parts.ToArray());
+        }
+        static Dictionary<uint, int> battWarned = new Dictionary<uint, int>();
+        static Stopwatch battCheck = Stopwatch.StartNew();
+        /// once a minute: a pad on battery at 20% or less (again at 10%) shows a short notice on top of the game
+        static void CheckBatteries()
+        {
+            if (battCheck.ElapsedMilliseconds < 60000) return; battCheck.Restart();
+            int n = 0;
+            foreach (var p in List)
+            {
+                n++; if (p.Handle == IntPtr.Zero) continue;
+                int no = PlayerNo(p, n); if (no == 0) continue;   // the notice names the player
+                int pct; if (Sdl3.SDL_GetGamepadPowerInfo(p.Handle, out pct) != 1 || pct < 0) continue;
+                int level = pct <= 10 ? 10 : pct <= 20 ? 20 : 0; if (level == 0) continue;
+                int done; if (battWarned.TryGetValue(p.Id, out done) && done <= level) continue;
+                battWarned[p.Id] = level;
+                InGameMenu.Log("battery low: P" + no + " " + pct + "%");
+                Notice.Show("Controller " + no + " battery: " + pct + "%", "بطارية اليد " + no + ": " + pct + "٪، اشحنها", 6000, new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = 1 });
+            }
+        }
+        // Player 1 (first in the player picker) is the only one whose touchpad / Select opens our menu
+        // and whose Select combos save, load, fast-forward or close. The other pads are plain controllers.
+        public static uint Leader;            // SDL3 instance id of player 1; 0 = every pad (one player)
+        static string leaderGuid;
+        public static void SetLeader(uint id)
+        {
+            Leader = id; leaderGuid = null;
+            foreach (var p in List) if (p.Id == id) leaderGuid = p.Guid;
+        }
+        static bool IsLeader(PadInfo p)
+        {
+            if (Leader == 0) return true;
+            bool present = false;
+            foreach (var q in List) if (q.Id == Leader) present = true;
+            if (!present)
+            {
+                // pads were opened again (a controller came or went): find player 1 by its GUID
+                foreach (var q in List) if (leaderGuid != null && q.Guid == leaderGuid) { Leader = q.Id; present = true; break; }
+                if (!present) return true;   // player 1 is gone: any pad may open the menu
+            }
+            return p.Id == Leader;
+        }
+        [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+        [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
+
+        static void TapKey(int vk)
+        {
+            byte sc = (byte)MapVirtualKey((uint)vk, 0);
+            keybd_event((byte)vk, sc, 0, UIntPtr.Zero);
+            Thread.Sleep(60);
+            keybd_event((byte)vk, sc, 2, UIntPtr.Zero); // KEYUP
+        }
+
+        public const int LeftShoulder = 9, RightShoulder = 10, AxisRightTrigger = 5;
+
+        public static bool WatchUntilExit(Process proc, int holdMs, int menuKey)
+        {
+            return WatchUntilExit(proc, holdMs, menuKey, 0, 0, 0);
+        }
+
+        /// <summary>
+        /// Waits for the game to end. Holding Select+Start on any pad for holdMs closes it.
+        /// Clicking a touchpad taps menuKey (a Windows virtual-key code; 0 = off) to open the emulator's menu.
+        /// While Select is held: R1 taps saveKey, L1 taps loadKey, R2 taps ffKey (fast-forward toggle). 0 = off.
+        /// </summary>
+        public static bool WatchUntilExit(Process proc, int holdMs, int menuKey, int saveKey, int loadKey, int ffKey)
+        {
+            var sw = new Stopwatch();
+            var touchPrev = new bool[List.Count];
+            var r1Prev = new bool[List.Count]; var l1Prev = new bool[List.Count]; var r2Prev = new bool[List.Count];
+            while (!proc.HasExited)
+            {
+                Pump();
+                bool combo = false;
+                for (int i = 0; i < List.Count; i++)
+                {
+                    var p = List[i];
+                    if (p.Handle == IntPtr.Zero) continue;
+                    bool lead = IsLeader(p);
+                    bool sel = lead && Sdl3.SDL_GetGamepadButton(p.Handle, Back);
+                    if (sel && Sdl3.SDL_GetGamepadButton(p.Handle, Start)) combo = true;
+                    bool t = Sdl3.SDL_GetGamepadButton(p.Handle, Touchpad);
+                    if (lead && t && !touchPrev[i] && menuKey > 0) TapKey(menuKey);
+                    touchPrev[i] = t;
+                    bool r1 = Sdl3.SDL_GetGamepadButton(p.Handle, RightShoulder);
+                    bool l1 = Sdl3.SDL_GetGamepadButton(p.Handle, LeftShoulder);
+                    bool r2 = Sdl3.SDL_GetGamepadAxis(p.Handle, AxisRightTrigger) > 20000;
+                    if (sel && r1 && !r1Prev[i] && saveKey > 0) TapKey(saveKey);
+                    if (sel && l1 && !l1Prev[i] && loadKey > 0) TapKey(loadKey);
+                    if (sel && r2 && !r2Prev[i] && ffKey > 0) TapKey(ffKey);
+                    r1Prev[i] = r1; l1Prev[i] = l1; r2Prev[i] = r2;
+                }
+                if (combo)
+                {
+                    if (!sw.IsRunning) sw.Restart();
+                    if (sw.ElapsedMilliseconds >= holdMs) { Close(proc); return true; }
+                }
+                else sw.Reset();
+                Thread.Sleep(40);
+            }
+            return false;
+        }
+
+        /// the trigger / stick held furthest on any pad (the setup's controller test: R2 is an axis)
+        public static int AxisMax(int axis)
+        {
+            Pump(); int m = 0;
+            foreach (var p in List) if (p.Handle != IntPtr.Zero) m = Math.Max(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
+            return m;
+        }
+
+        public static bool AnyHeld(int button)
+        {
+            Pump();
+            foreach (var p in List) if (p.Handle != IntPtr.Zero && Sdl3.SDL_GetGamepadButton(p.Handle, button)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Like WatchUntilExit, but the touchpad (or, with spec.TriggerSelectTap, a lone Select press) opens the in-game menu.
+        /// Select+Start (hold) closes; Select+R1 / L1 / R2 = save / load / fast-forward keys as before.
+        /// </summary>
+        /// Returns 0 = game exited, 1 = closed by the player, 2 = restart keeping the spot (cheats), 3 = restart (cheats).
+        public static int WatchWithMenu(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
+        {
+            var sw = new Stopwatch(); var selSw = new Stopwatch();
+            var touchPrev = new bool[List.Count]; var selPrev = new bool[List.Count]; var selDirty = new bool[List.Count];
+            var r1Prev = new bool[List.Count]; var l1Prev = new bool[List.Count]; var r2Prev = new bool[List.Count];
+            var ffHeld = new bool[List.Count]; var miscPrev = new bool[List.Count]; var comboDown = new bool[List.Count]; var comboSw = new Stopwatch[List.Count]; for (int k = 0; k < comboSw.Length; k++) comboSw[k] = new Stopwatch();
+            var padCheck = Stopwatch.StartNew(); int most = List.Count, lastSeen = List.Count;
+            while (!proc.HasExited)
+            {
+                // a controller was connected or lost (same count twice in a row): open the pads again
+                if (padCheck.ElapsedMilliseconds > 1500)
+                {
+                    padCheck.Restart(); int now = CountConnected();
+                    if (now != List.Count && now == lastSeen && now > 0)
+                    {
+                        for (int i = 0; i < ffHeld.Length; i++) if (ffHeld[i]) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); }
+                        Shutdown(); Init(initDir); int c = List.Count;
+                        touchPrev = new bool[c]; selPrev = new bool[c]; selDirty = new bool[c]; r1Prev = new bool[c]; l1Prev = new bool[c]; r2Prev = new bool[c]; ffHeld = new bool[c]; miscPrev = new bool[c]; comboDown = new bool[c]; comboSw = new Stopwatch[c]; for (int k = 0; k < c; k++) comboSw[k] = new Stopwatch();
+                        sw.Reset(); InGameMenu.Log("controllers now: " + c);
+                        // one more than ever in this game (a pad that slept and came back does not ask again)
+                        if (c > most)
+                        {
+                            most = c;
+                            int np = InGameMenu.AskPlayers(proc, spec, Poll);
+                            InGameMenu.Log("new controller: " + np);
+                            if (np != InGameMenu.Stay) { Close(proc); return np; }
+                        }
+                    }
+                    lastSeen = now;
+                }
+                Pump(); CheckBatteries();
+                bool combo = false, open = false;
+                for (int i = 0; i < List.Count; i++)
+                {
+                    var p = List[i];
+                    if (p.Handle == IntPtr.Zero) continue;
+                    bool lead = IsLeader(p);   // only player 1: menu, Select combos, close
+                    bool sel = lead && Sdl3.SDL_GetGamepadButton(p.Handle, Back);
+                    bool both = sel && Sdl3.SDL_GetGamepadButton(p.Handle, Start);
+                    if (both) combo = true;
+                    string mode = MenuMode(p);
+                    bool t = Sdl3.SDL_GetGamepadButton(p.Handle, Touchpad);
+                    if (lead && mode == "touch" && !spec.TriggerSelectTap && t && !touchPrev[i]) open = true;
+                    touchPrev[i] = t;
+                    // Xbox Series: Share opens the menu
+                    bool ms = Sdl3.SDL_GetGamepadButton(p.Handle, Misc1);
+                    if (lead && mode == "share" && ms && !miscPrev[i]) open = true;
+                    miscPrev[i] = ms;
+                    // pads without a touchpad: Select+Start tapped together opens the menu (held = close, below)
+                    if (both && !comboDown[i]) { comboDown[i] = true; comboSw[i].Restart(); }
+                    if (!both && comboDown[i]) { comboDown[i] = false; if (lead && mode != "touch" && comboSw[i].ElapsedMilliseconds < 600) open = true; }
+                    bool r1 = Sdl3.SDL_GetGamepadButton(p.Handle, RightShoulder);
+                    bool l1 = Sdl3.SDL_GetGamepadButton(p.Handle, LeftShoulder);
+                    bool r2 = Sdl3.SDL_GetGamepadAxis(p.Handle, AxisRightTrigger) > 20000;
+                    if (sel && r1 && !r1Prev[i] && saveKey > 0) TapKey(saveKey);
+                    if (sel && l1 && !l1Prev[i] && loadKey > 0) TapKey(loadKey);
+                    // fast forward only while Select+R2 is held: toggle on at the press, toggle back off at the release
+                    if (sel && r2 && !r2Prev[i] && !ffHeld[i] && (ffKey > 0 || spec.FastForward != "")) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); ffHeld[i] = true; }
+                    if (ffHeld[i] && !r2) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); ffHeld[i] = false; }
+                    // lone Select tap: pressed and released quickly with no other button in between
+                    if (sel && !selPrev[i]) { selDirty[i] = false; selSw.Restart(); }
+                    if (sel) for (int b = 0; b < ButtonCount; b++) if (b != Back && Sdl3.SDL_GetGamepadButton(p.Handle, b)) selDirty[i] = true;
+                    if (sel && (r2 || Sdl3.SDL_GetGamepadAxis(p.Handle, 4) > 20000)) selDirty[i] = true;
+                    // (only pads with a touchpad: on the others Select stays the game's own "-" button)
+                    if (!sel && selPrev[i] && !selDirty[i] && spec.TriggerSelectTap && p.HasTouchpad && selSw.ElapsedMilliseconds < 600) open = true;
+                    selPrev[i] = sel;
+                    r1Prev[i] = r1; l1Prev[i] = l1; r2Prev[i] = r2;
+                }
+                if (open)
+                {
+                    if (prev != null) for (int i = 0; i < prev.Length; i++) for (int b = 0; b < ButtonCount; b++) prev[i][b] = true;   // ignore buttons already down
+                    InGameMenu.Log("menu opened");
+                    int r = InGameMenu.Show(proc, spec, Poll, () => AnyHeld(South));
+                    InGameMenu.Log("menu closed: " + r);
+                    if (r != InGameMenu.Stay) { Close(proc); return r; }
+                    // the Select (or touchpad) that closed the menu is still down: its release must not open it again
+                    for (int i = 0; i < selPrev.Length; i++) { selPrev[i] = true; selDirty[i] = true; touchPrev[i] = true; miscPrev[i] = true; comboDown[i] = false; }
+                    sw.Reset(); continue;
+                }
+                if (combo)
+                {
+                    if (!sw.IsRunning) sw.Restart();
+                    if (sw.ElapsedMilliseconds >= holdMs) { Close(proc); return 1; }
+                }
+                else sw.Reset();
+                Thread.Sleep(40);
+            }
+            return 0;
+        }
+
+        static void Close(Process proc)
+        {
+            try { proc.CloseMainWindow(); } catch { }
+            if (proc.WaitForExit(4000)) return;
+            try
+            {
+                var k = Process.Start(new ProcessStartInfo("taskkill", "/T /F /PID " + proc.Id) { CreateNoWindow = true, UseShellExecute = false });
+                if (k != null) k.WaitForExit(5000);
+            }
+            catch { }
+        }
+
+        public static void Shutdown()
+        {
+            foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl3.SDL_CloseGamepad(p.Handle);
+            List.Clear();
+            Sdl3.SDL_Quit();
+        }
+
+        /// <summary>How many controllers are connected right now (to notice a pad plugged in later).</summary>
+        public static int CountConnected()
+        {
+            Pump(); int n; IntPtr a = Sdl3.SDL_GetGamepads(out n);
+            if (a != IntPtr.Zero) Sdl3.SDL_free(a);
+            return n;
+        }
+    }
+}

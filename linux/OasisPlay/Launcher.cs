@@ -1,0 +1,290 @@
+using System.Diagnostics;
+// oasis-play launch --emu retroarch --core snes9x --rom <file>
+// Starts the game, watches the controllers while it runs, and opens our menu over it (same rules as the Windows launcher, Launch.ps1 + Menu.cs):
+//   PlayStation touchpad / Xbox Series Share / any other pad Select + Start tapped -> the menu
+//   Select + R1 save state, Select + L1 load state, Select + Options held -> close the game
+// Each emulator is driven its own way (Emulators.cs): RetroArch by its network commands, the others by their keyboard shortcuts
+// (the same keys as on Windows) pressed on a virtual keyboard.
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+
+namespace OasisPlay;
+
+public class GameSession
+{
+    Emulator emu; string rom; readonly string emuName, core;
+    MenuWindow? menu;
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(30) };
+    readonly IClassicDesktopStyleApplicationLifetime life;
+    DateTime closeHeld = DateTime.MaxValue, comboAt = DateTime.MinValue;
+    bool relaunching, resumeAfter = true;
+    public static int Slot = 1;
+    // cheats: this game's list, each item's option, written into the emulator's files when it has closed (cheatsDue)
+    Setup.CheatList? cheats; int[] cheatVals = Array.Empty<int>(); bool cheatsDue; string cheatHint = ""; int raPtr; DateTime playStart;
+
+    static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    // the game's name in game-settings.json: its path from the home folder (Windows: from the install folder)
+    string GameKey => Path.GetRelativePath(Home, rom).Replace('\\', '/');
+
+    public GameSession(IClassicDesktopStyleApplicationLifetime life, string emu, string core, string rom)
+    {
+        this.life = life; this.rom = Path.GetFullPath(rom);
+        // this game's own emulator, picked in Game files (Tools/game-emulators.json: { "<game path from the root>": "ppsspp" }); the main one when it is not here
+        try
+        {
+            var f = Path.Combine(Paths.Root, "Tools", "game-emulators.json");
+            var alt = File.Exists(f) ? (string?)System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f))?[Path.GetRelativePath(Paths.Root, this.rom)] : null;
+            var app = alt switch { "fritchii" => "Fritchii.AppImage", "ppsspp" => "PPSSPP.AppImage", "melonds" => "melonDS.AppImage", "flycast" => "Flycast.AppImage", _ => null };
+            if (app != null && File.Exists(Paths.Emu(app)) && (alt != "fritchii" || Setup.EmuDirs.FritchiiRuns)) { Ui.Log($"this game's emulator: {alt} (instead of {emu} {core})"); emu = alt!; core = ""; }
+            else if (alt != null) Ui.Log($"this game's emulator {alt} is not usable here: {emu}");
+        }
+        catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
+        emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
+    }
+
+    public void Start()
+    {
+        var err = Pads.Init(); Ui.Log($"launch {emu.Name} {emu.Core} {rom}, SDL: {err ?? "ok"}, pads: {Pads.List.Count}");
+        Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());   // button pictures: the first pad's until the players are picked (like Windows)
+        // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
+        var versions = Pickers.Versions(rom);
+        if (versions.Count > 1) Pickers.PickVersion(versions, i =>
+        {
+            if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
+            if (i > 0) { rom = versions[i].file; emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
+            Players();
+        });
+        else Players();
+    }
+    void Players()
+    {
+        int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" ? 1 : 4;   // handhelds: one player
+        if (Pads.List.Count >= 2 && max > 1) Pickers.PickPlayers(max, order =>
+        {
+            Pads.Order = order.Select(i => Pads.List[i].Id).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked
+            Prompts.Set = Pads.PromptSet(Pads.List[order[0]]);
+            Online();
+        });
+        else Online();
+    }
+    // play online with someone on another PC (Settings > Players, "another PC"): RetroArch's netplay, for the systems it plays in step (like Windows)
+    static readonly string[] NetCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "gearsystem" };
+    void Online()
+    {
+        RetroArch.NetArgs = new();
+        var friends = emuName == "retroarch" && NetCores.Contains(core) ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
+        if (friends.Count == 0) { Go(); return; }
+        var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
+        foreach (var f in friends) { items.Add(("", $"Open the game for {f.name}", $"افتح اللعبة لـ {f.name}")); items.Add(("", $"Join {f.name}'s game", $"ادخل لعبة {f.name}")); }
+        Pickers.PickVersion(items, i =>
+        {
+            if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
+            if (i > 0)
+            {
+                var f = friends[(i - 1) / 2]; var nick = OasisPlay.Players.Current().name;
+                RetroArch.NetArgs = (i - 1) % 2 == 0 ? new() { "-H", "--nick", nick } : new() { "-C", f.host, "--nick", nick };
+                Ui.Log($"online: {((i - 1) % 2 == 0 ? "hosting for" : "joining")} {f.name} ({f.host})");
+            }
+            Go();
+        }, "Online", "أونلاين");
+    }
+    void Go()
+    {
+        // this game's cheats (Setup/Cheats.cs lists); why there are none, like the Windows menu says
+        try { cheats = Setup.Cheats.For(emuName, rom); if (cheats != null) cheatVals = Setup.Cheats.Values(cheats); } catch (Exception x) { Ui.Log("cheats: " + x.Message); }
+        Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");
+        cheatHint = emuName switch
+        {
+            "ppsspp" or "melonds" or "flycast" => "Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)",
+            "lichii" or "fritchii" => "On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش الشيتات تجي على شكل مودات (إضافات)، وما فيه شيتات مركّبة لهاللعبة",
+            "cemu" => "Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها شيتات في Cemu",
+            "dolphin" when rom.Contains("Mario Kart Wii") => "No useful cheats for Mario Kart Wii|ما فيه شيتات مفيدة لماريو كارت وي",
+            "retroarch" when core == "azahar" => "No cheats for 3DS games|ما فيه شيتات لألعاب 3DS",
+            "retroarch" when core is "mednafen_psx_hw" or "pcsx2" or "dolphin" => "Cheats are set up in the main emulator: start the game with it|الشيتات مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه",
+            _ => "No cheats found for this game|ما لقيت شيتات لهاللعبة"
+        };
+        playStart = DateTime.Now;
+        // the player (Settings > Players): their own saves in each emulator when "every player has their own saves" is on (like Windows)
+        OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
+        emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
+        Run();
+        timer.Tick += (_, _) => Tick(); timer.Start();
+    }
+
+    void Run(bool resume = false)
+    {
+        PadSetup.Apply(emu.Name, emu.Core, rom);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
+        var list = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, list);
+        emu.ApplySettings(list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved));
+        emu.Start(Slot, resume);
+    }
+
+    void Tick()
+    {
+        if (!emu.Running)
+        {
+            if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
+            if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
+            Ui.Log("game closed"); timer.Stop(); emu.Finish(); LearnId(); Pads.Shutdown();
+            // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
+            var since = playStart; var game = Path.GetFileNameWithoutExtension(rom); var en = emuName;
+            System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));
+            // the changed saves to the backup folder or the cloud: in its own process, so the game list comes back at once
+            try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "saves", "--upload", since.ToString("o") } }); } catch (Exception x) { Ui.Log("saves upload: " + x.Message); }
+            life.Shutdown(); return;
+        }
+        // test mode (OASIS_TEST=1): /tmp/oasis-cmd "menu down,south,..." opens the menu and presses those buttons; "press east" presses in the open menu
+        if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1" && File.Exists("/tmp/oasis-cmd"))
+        {
+            var c = File.ReadAllText("/tmp/oasis-cmd").Trim().Split(' ', 2); File.Delete("/tmp/oasis-cmd");
+            if (c[0] == "menu" && menu == null) { OpenMenu(); if (c.Length > 1) menu!.Script(c[1].Split(',')); }
+            else if (c[0] == "press" && menu != null && c.Length > 1) menu.Script(c[1].Split(','));
+            return;
+        }
+        if (menu != null) return;   // the menu reads the controller itself
+        int b = Pads.Poll(); var pad = Pads.LeaderPad(); string mode = Pads.MenuMode(pad);
+        bool sel = Pads.AnyHeld(Pads.Back);
+        if (b >= 0)
+        {
+            int btn = b % 100;
+            if (sel && btn == Pads.R1) { emu.Do("Save"); Ui.Log("shortcut: save"); }
+            else if (sel && btn == Pads.L1) { emu.Do("Load"); Ui.Log("shortcut: load"); }
+            else if (mode == "touch" && btn == Pads.Touchpad) OpenMenu();
+            else if (mode == "share" && btn == Pads.Misc1) OpenMenu();
+            else if (mode == "combo" && ((btn == Pads.Start && sel) || (btn == Pads.Back && Pads.AnyHeld(Pads.Start)))) comboAt = DateTime.Now;
+        }
+        // Select + Options: tapped = the menu (pads without a touchpad), held 1.5 s = close the game
+        bool both = sel && Pads.AnyHeld(Pads.Start);
+        if (both) { if (closeHeld == DateTime.MaxValue) closeHeld = DateTime.Now; else if ((DateTime.Now - closeHeld).TotalSeconds > 1.5) { Ui.Log("shortcut: close"); emu.Do("Close"); closeHeld = DateTime.MaxValue; comboAt = DateTime.MinValue; } }
+        else
+        {
+            if (closeHeld != DateTime.MaxValue && comboAt != DateTime.MinValue && (DateTime.Now - closeHeld).TotalSeconds < 0.6) OpenMenu();
+            closeHeld = DateTime.MaxValue; comboAt = DateTime.MinValue;
+        }
+    }
+
+    // keys only reach the window in front: whatever the game must do while our menu is open waits until the menu has closed
+    readonly List<string> later = new();
+
+    void OpenMenu()
+    {
+        bool wasPaused = emu.Pause();
+        Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
+        later.Clear();
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint);
+        menu.Closed += (_, _) =>
+        {
+            var m = menu!; var c = m.Chosen; menu = null;
+            if (m.CheatsChanged) { cheatVals = m.CheatVals; cheatsDue = true; }   // written once the emulator has closed (RetroArch: now, below)
+            if (m.RaFlips.Count > 0) raFlips = m.RaFlips;
+            AfterMenu(c, wasPaused);
+        };
+        menu.Show(); menu.Activate();
+    }
+
+    // things chosen while the menu stays open (Save, Slot)
+    void Act(string what)
+    {
+        if (what == "Slot") { int from = Slot; Slot = Slot % 4 + 1; if (emu.Live) emu.Slot(from, Slot); else later.Add("Slot:" + from); }
+        else if (emu.Live) emu.Do(what); else later.Add(what);
+    }
+
+    void AfterMenu(string? chosen, bool wasPaused)
+    {
+        Ui.Log("menu: " + (chosen ?? "back"));
+        Pads.Poll();   // drop the press that closed the menu
+        emu.Refocus();   // keys: the game window gets the keyboard back first
+        foreach (var a in later) { if (a.StartsWith("Slot:")) emu.Slot(int.Parse(a[5..]), Slot); else emu.Do(a); }
+        later.Clear();
+        void Resume() { if (!wasPaused) emu.Resume(); }
+        switch (chosen)
+        {
+            case "Load": emu.Do("Load"); Resume(); break;
+            case "Rewind": Resume(); Rewind(); break;
+            case "Fast": Resume(); emu.Do("Fast"); break;
+            case "Shot": emu.Do("Shot"); Resume(); break;
+            case "Fps": emu.Do("Fps"); Resume(); break;
+            case "Mute": emu.Do("Mute"); Resume(); break;
+            case "Restart": Resume(); emu.Do("Restart"); break;
+            case "Close": Resume(); emu.Do("Close"); break;
+            case "Settings:apply" or "Cheats:apply":   // the game restarts with them, at the same spot (like Windows: save, then start again from that save)
+                relaunching = true; Resume(); Thread.Sleep(200);
+                if (!emu.Live) { emu.Do("Save"); Thread.Sleep(2500); }
+                emu.Do("Close"); break;
+            case "Settings:restart" or "Cheats:restart":   // no save states here: started again from the beginning (the person saved inside the game)
+                relaunching = true; resumeAfter = false; Resume(); emu.Do("Close"); break;
+            case "Cheats:live":   // RetroArch: the cheats flip while the game runs, and are written for next time
+                Resume(); SendRaCheats(); WriteCheats(); break;
+            default: Resume(); break;
+        }
+    }
+
+    // ---------- cheats
+    HashSet<int> raFlips = new();
+    /// RetroArch's network commands: move to each cheat, then flip it
+    void SendRaCheats()
+    {
+        int n = cheats?.items.Count ?? 0; if (n == 0 || raFlips.Count == 0) return;
+        Thread.Sleep(400);
+        foreach (var k in raFlips.OrderBy(x => x))
+        {
+            int steps = ((k - raPtr) % n + n) % n;
+            for (int i = 0; i < steps; i++) RetroArch.Command("CHEAT_INDEX_PLUS");
+            raPtr = k; RetroArch.Command("CHEAT_TOGGLE");
+        }
+        Ui.Log($"cheats: {raFlips.Count} flipped in RetroArch"); raFlips.Clear();
+    }
+    void WriteCheats()
+    {
+        cheatsDue = false; if (cheats == null) return;
+        try { Thread.Sleep(500); Setup.Cheats.Set(cheats, cheatVals); Ui.Log("cheats saved: " + string.Join(",", cheatVals)); } catch (Exception x) { Ui.Log("cheats not saved: " + x.Message); }
+    }
+
+    /// the game's number in its emulator, for the game files list and the cheat lists (what the scan cannot read: PCSX2 / DuckStation games
+    /// not listed by the emulator yet, encrypted Switch files): PCSX2 and Lichii write it in their log, DuckStation names its resume state after it
+    void LearnId()
+    {
+        try
+        {
+            string? id = null, crc = null; var since = playStart.AddSeconds(-5);
+            string Shared(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); return new StreamReader(s).ReadToEnd(); } catch { return ""; } }
+            switch (emuName)
+            {
+                case "pcsx2":
+                {
+                    var lg = Path.Combine(Setup.EmuDirs.Ps2, "logs/emulog.txt");
+                    if (File.Exists(lg) && File.GetLastWriteTime(lg) > since) { var t = Shared(lg); var m = System.Text.RegularExpressions.Regex.Match(t, @"Serial: ([A-Z]{4}-\d{5})"); var c = System.Text.RegularExpressions.Regex.Match(t, @"(?m)CRC: ([0-9A-F]{8})"); if (m.Success) id = m.Groups[1].Value; if (c.Success) crc = c.Groups[1].Value; }
+                    break;
+                }
+                case "lichii" or "fritchii":
+                {
+                    var lg = Path.Combine(Setup.EmuDirs.LiData, "log/eden_log.txt");
+                    if (File.Exists(lg) && File.GetLastWriteTime(lg) > since) { var m = System.Text.RegularExpressions.Regex.Match(Shared(lg), "title_id=([0-9A-Fa-f]{16})"); if (m.Success) id = m.Groups[1].Value.ToUpperInvariant(); }
+                    break;
+                }
+                case "duckstation":
+                {
+                    var st = Path.Combine(Setup.EmuDirs.Ds, "savestates");
+                    var f = Directory.Exists(st) ? new DirectoryInfo(st).GetFiles("*_resume.sav").Where(x => x.LastWriteTime > since).OrderByDescending(x => x.LastWriteTime).FirstOrDefault() : null;
+                    if (f != null) id = f.Name[..^"_resume.sav".Length];
+                    break;
+                }
+            }
+            if (id != null) { Setup.GameScan.NotePlayed(rom, emuName, id, crc); Ui.Log($"game id: {id} {crc}"); }
+        }
+        catch (Exception x) { Ui.Log("game id: " + x.Message); }
+    }
+
+    // rewind while ✕ is held
+    void Rewind()
+    {
+        Ui.Log("rewind on"); emu.Rewind(true);
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        t.Tick += (_, _) =>
+        {
+            if (!Pads.AnyHeld(Pads.South) || !emu.Running) { emu.Rewind(false); Ui.Log("rewind off"); t.Stop(); return; }
+            emu.RewindTick();
+        };
+        t.Start();
+    }
+}

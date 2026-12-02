@@ -1,0 +1,11 @@
+gametitle=Rygar-The Legendary Adventure [SLUS-20471] [3E2A42FA]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,204B1318,extended,0000270F
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,204B12F0,extended,0000270F
+
+[Super Jump / نطّة عالية]
+patch=1,EE,203F3118,extended,40000000

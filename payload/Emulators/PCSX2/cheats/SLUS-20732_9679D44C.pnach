@@ -1,0 +1,17 @@
+gametitle=Drakengard [SLUS-20732] [9679D44C]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,902FA874,extended,0C0C45F5
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,203AC860,extended,00000190
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,20186448,extended,00000000
+
+[Invincible / ما تموت]
+patch=1,EE,003ACCD6,extended,00000004
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,201394BC,extended,2405270F

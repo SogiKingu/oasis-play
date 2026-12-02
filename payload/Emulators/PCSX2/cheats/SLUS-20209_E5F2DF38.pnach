@@ -1,0 +1,8 @@
+gametitle=Midnight Club II [SLUS-20209] [E5F2DF38]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,0042780D,extended,00000001
+
+[Unlock All / فتح كل شي]
+patch=1,EE,0042CCE8,extended,00000001

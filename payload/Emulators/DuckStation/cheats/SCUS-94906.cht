@@ -1,0 +1,11 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+8006B854 0003
+
+[Infinite Continues / محاولات لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+8006B7E0 0009

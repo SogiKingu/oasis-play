@@ -1,0 +1,8 @@
+gametitle=Metal Slug Antology [UNKNOWN] [F5625D83]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,0182AE9A,extended,00000063
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,0182437E,extended,00000065

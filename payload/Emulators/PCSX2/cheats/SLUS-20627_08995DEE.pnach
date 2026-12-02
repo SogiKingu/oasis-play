@@ -1,0 +1,31 @@
+// tidied from the PS2 cheats collection (github.com/xs1l3n7x/pcsx2_cheats_collection): one cheat per purpose
+gametitle=Devil May Cry 2 [SLUS-20484] [08995DEE]
+
+[Invincible / ما تموت]
+patch=1,EE,0056FCAF,extended,00000009
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,1056F864,extended,0000270F
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,10570288,extended,0000FFFF
+
+[Infinite Bombs / قنابل لا نهائية]
+patch=1,EE,0056FD79,extended,00000002
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,1056FB8E,extended,0000270F
+patch=1,EE,1056FB90,extended,0000270F
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,00570BA8,extended,000000FF
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,0056FD71,extended,00000007
+
+[Level Select / اختيار المرحلة]
+patch=1,EE,D0570C20,extended,00000000
+patch=1,EE,10570C20,extended,0000270F
+
+[Unlock All / فتح كل شي]
+patch=1,EE,10573C92,extended,000001FF

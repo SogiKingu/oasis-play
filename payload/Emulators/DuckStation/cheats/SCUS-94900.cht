@@ -1,0 +1,49 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+3001ED5A 0003
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+90024038 08001D86
+90007618 3C018006
+9000761C 8C210DEC
+90007620 24036300
+90007624 A4230164
+90007628 03E00008
+
+[Infinite Stamina / طاقة لا نهائية]
+Description = L1-Enable, R1-Disable
+Type = Gameshark
+Activation = EndFrame
+D005E72C 0004
+8001DD0C 0000
+D005E72C 0008
+8001DD0C 00C8
+
+[Level Select / اختيار المرحلة]
+Description = You will need to manually edit '0040' (which is the max) in the code line to change the level
+Type = Gameshark
+Activation = EndFrame
+30061948 0040
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+9001FB18 08001D92
+90007648 3C018006
+9000764C 8C210DEC
+90007650 2403FFFF
+90007654 A42300A8
+90007658 03E00008
+
+[Walk Through Walls / المشي خلال الجدران]
+Description = Hold L2 + R2
+Type = Gameshark
+Activation = EndFrame
+A702E5F6 10001480
+D7200000 00000003
+A702E5F6 14801000

@@ -1,0 +1,17 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+900EC93C 003200C8
+900EC940 003200C8
+900EC944 00320032
+900EC948 00100063
+800EC94C 0063
+
+[All Weapons / كل الأسلحة]
+Type = Gameshark
+Activation = EndFrame
+800ECA1A 0101
+900ECA1C 01010101
+900ECA20 00010101

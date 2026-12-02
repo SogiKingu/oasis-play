@@ -1,0 +1,26 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Continues / محاولات لا نهائية]
+Description = With this cheat, compete in GT World League and win. Then the game will say you completed GT. Sim Credits will then be unlocked on Arcade Disc.
+Type = Gameshark
+Activation = EndFrame
+50004402 0000
+801C9458 1111
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+901D0FC8 05F5E0FF
+
+[Infinite Nitro / نيترو لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+C00A9228 4000
+800A99DE 0020
+800A99DA 0020
+00000000 FFFF
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+800F364E 0083

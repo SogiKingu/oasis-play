@@ -1,0 +1,21 @@
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,002BE1BE,extended,00000003
+
+[Unlock All / فتح كل شي]
+patch=1,EE,404050EC,extended,00190004
+patch=1,EE,00000000,extended,00000000
+patch=1,EE,404050F0,extended,00190004
+patch=1,EE,000186A0,extended,00000000
+patch=1,EE,404050F4,extended,00190004
+patch=1,EE,000186A0,extended,00000000
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,202BD14C,extended,00000063
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,202BD02C,extended,00000063
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,202E0DB8,extended,0001869F

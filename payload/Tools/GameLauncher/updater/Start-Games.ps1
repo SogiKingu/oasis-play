@@ -1,0 +1,158 @@
+﻿<#
+  يشتغل لما تفتح "الألعاب": شاشة انتظار، تحديث الايميليترات + فحص الإعدادات، وبعدها يفتح ES-DE.
+#>
+# -Mode full  = "Oasis Play - Admin" (everything unlocked)
+# -Mode kiosk = "Oasis Play" (play only: no settings, no deleting, no editing; Options menu has only Quit in our ES-DE build)
+param([ValidateSet('', 'full', 'kid', 'kiosk')][string]$Mode = '')
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$root = Split-Path (Split-Path (Split-Path $here -Parent) -Parent) -Parent
+$esde = Join-Path $root 'ES-DE\ES-DE.exe'
+$statusFile = Join-Path $here 'status.txt'
+
+# ES-DE مفتوح من قبل؟ لا تسوي شي
+if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $esde }) { return }
+
+# the icon decides the mode (ES-DE is closed now, so it will not overwrite this)
+if ($Mode) {
+  $es = Join-Path $root 'ES-DE\ES-DE\settings\es_settings.xml'
+  $x = [IO.File]::ReadAllText($es)
+  if ($x -match '<string name="UIMode" value="[^"]*" />') { $x = [regex]::Replace($x, '<string name="UIMode" value="[^"]*" />', "<string name=`"UIMode`" value=`"$Mode`" />") }
+  else { $x = $x.TrimEnd() + "`r`n<string name=`"UIMode`" value=`"$Mode`" />`r`n" }
+  # kid mode would count as a full menu with EnableMenuKidMode on; keep it off (Just Play uses kiosk: our ES-DE build shows only Quit there)
+  if ($x -match '<bool name="EnableMenuKidMode" value="[^"]*" />') { $x = [regex]::Replace($x, '<bool name="EnableMenuKidMode" value="[^"]*" />', '<bool name="EnableMenuKidMode" value="false" />') }
+  else { $x = $x.TrimEnd() + "`r`n<bool name=`"EnableMenuKidMode`" value=`"false`" />`r`n" }
+  [IO.File]::WriteAllText($es, $x, (New-Object Text.UTF8Encoding $false))
+}
+
+# the language of this PC (Tools\language.txt, changed in Settings): ES-DE's menus, system names and the multiplayer collection follow it
+try { . (Join-Path (Split-Path $here -Parent) 'language.ps1'); Set-EsdeLanguage $root } catch {}
+
+# ---------- always on the primary screen (the same on every PC) ----------
+# ES-DE numbers screens like SDL2, and SDL's order is not always the primary first: find the screen at 0,0 each time
+$mainNumber = 0
+try {
+  Add-Type -Namespace GL -Name Sdl -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool SetDllDirectory(string p); [DllImport("SDL2.dll")] public static extern int SDL_Init(uint f); [DllImport("SDL2.dll")] public static extern void SDL_Quit(); [DllImport("SDL2.dll")] public static extern int SDL_GetNumVideoDisplays(); [DllImport("SDL2.dll")] public static extern int SDL_GetDisplayBounds(int i, int[] r);'
+  [void][GL.Sdl]::SetDllDirectory((Split-Path $esde))
+  if ([GL.Sdl]::SDL_Init(0x20) -eq 0) {
+    $n = [GL.Sdl]::SDL_GetNumVideoDisplays()
+    for ($i = 0; $i -lt $n; $i++) { $r = New-Object int[] 4; if ([GL.Sdl]::SDL_GetDisplayBounds($i, $r) -eq 0 -and $r[0] -eq 0 -and $r[1] -eq 0) { $mainNumber = $i + 1; break } }
+    [GL.Sdl]::SDL_Quit()
+  }
+} catch { $mainNumber = 0 }
+# the DLL folder back to Windows' own: every program started from here inherits it, and with ES-DE's folder in it RPCS3 found ES-DE's
+# msvcp140.dll instead of Windows' and showed an error (with its sound) when the emulator updater checked a new version
+try { [void][GL.Sdl]::SetDllDirectory($null) } catch {}
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+# a new Oasis Play (Update-OasisPlay.ps1, downloaded in the background last time) goes in first: our tools, launcher and settings window
+try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {}
+# after an update: what is new, once (any button closes it)
+if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {} }
+# مزامنة السيفات: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون نت يكمل)
+# saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
+try { $ss = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $root 'Tools\setup-save-sync.ps1')`"", '-Quiet') -WindowStyle Hidden -PassThru; [void]$ss.WaitForExit(60000) } catch {}
+try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
+# Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
+try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}
+# a new ES-DE built with our changes (Update-ESDE.ps1, in the background last time) goes in now, while ES-DE is closed;
+# the settings guard below puts our font back into it
+try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-ESDE.ps1') -Install | Out-Null } catch {}
+[IO.File]::WriteAllText($statusFile, 'Checking for updates …', (New-Object Text.UTF8Encoding $false))
+$upd = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") -WindowStyle Hidden -PassThru
+
+$w = New-Object Windows.Window
+$w.WindowStyle = 'None'
+$w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50; $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' })   # primary screen
+
+$w.Topmost = $true; $w.ResizeMode = 'NoResize'
+$w.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(27, 67, 80))
+# Oasis Play start screen: the night oasis (soft background, darkened), the program's icon sharp in the middle, the names drawn in our font
+$gl = Split-Path $here -Parent
+$bgPic = Join-Path $gl 'icons\splash-bg.jpg'
+if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $w.Background = $ib } catch {} }
+$w.FlowDirection = 'LeftToRight'; $w.Cursor = [Windows.Input.Cursors]::None
+$w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'   # one font everywhere
+$sand = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(243, 201, 139))
+$shade = New-Object Windows.Controls.Grid; $shade.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(150, 12, 35, 43))
+$vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.MaxHeight = 640; $vb.Margin = '60'; [void]$shade.Children.Add($vb)   # the same look on a 1080p or a 4K screen (640: the icon and words not too big)
+$sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.HorizontalAlignment = 'Center'; $sp.Width = 900; $vb.Child = $sp
+$logo = New-Object Windows.Controls.Image; $logo.Width = 300; $logo.Height = 300; $logo.Margin = '0,0,0,26'
+foreach ($ic in 'icons\oasis-play-1024.png', 'icons\oasis-play.png') { $p = Join-Path $gl $ic; if (Test-Path $p) { try { $logo.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$p); break } catch {} } }
+[Windows.Media.RenderOptions]::SetBitmapScalingMode($logo, 'HighQuality'); [void]$sp.Children.Add($logo)
+$t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Oasis Play'; $t1.FontSize = 76; $t1.FontWeight = 'Bold'; $t1.Foreground = [Windows.Media.Brushes]::White; $t1.HorizontalAlignment = 'Center'
+$t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعاب'; $t1b.FontSize = 40; $t1b.FontWeight = 'SemiBold'; $t1b.Foreground = $sand; $t1b.HorizontalAlignment = 'Center'; $t1b.FlowDirection = 'RightToLeft'; $t1b.Margin = '0,-4,0,0'
+$t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'
+$t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
+[void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
+
+$start = Get-Date; $script:tick = 0
+$timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromMilliseconds(300)
+$timer.Add_Tick({
+  $script:tick++
+  try { $t2.Text = [IO.File]::ReadAllText($statusFile, [Text.Encoding]::UTF8) } catch {}
+  $t3.Text = ('●' * (($script:tick % 3) + 1)).PadRight(3, '○')
+  $upd.Refresh()
+  if ($upd.HasExited -or ((Get-Date) - $start).TotalMinutes -gt 20) { $timer.Stop(); $w.Close() }
+})
+$w.Add_Loaded({ $timer.Start() })
+[void]$w.ShowDialog()
+
+# ---------- who plays (Settings > Players, with "every player has their own saves" on): their saves in every game until Oasis Play opens again ----------
+try {
+  . (Join-Path $gl 'players.ps1')
+  $po = Get-Players $root; $local = @($po.players | Where-Object { $_.where -ne 'online' })
+  if ($po.own -and $local.Count -gt 1) {
+    $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
+    if (-not (Test-Path $dll) -or ((Get-ChildItem $src -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -gt (Get-Item $dll).LastWriteTime)) {
+      Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing }
+    Add-Type -Path $dll
+    [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
+    [void][GameLauncher.Pads]::Init($gl)
+    $poll = [Func[int]] { [GameLauncher.Pads]::Poll() }
+    $en = [string[]]@($local | ForEach-Object { "$($_.name)$(if ($_.id -eq $po.current) { '   (now)' })" })
+    $ar = [string[]]@($local | ForEach-Object { "$($_.name)$(if ($_.id -eq $po.current) { '   (الحين)' })" })
+    while ($true) {
+      $k = [GameLauncher.InGameMenu]::Pick('Who are you?', 'مين أنت؟', $en, $ar, $poll)
+      if ($k -lt 0) { break }   # back: the last player stays
+      $pk = $local[$k]
+      if ($pk.code) {
+        $ok = [GameLauncher.InGameMenu]::EnterCode("$($pk.name)'s code", "رمز $($pk.name)", 4, [Func[string[], bool]] { param($x) (Get-CodeHash $pk.id $x) -eq $pk.code }, $poll)
+        if (-not $ok) { continue }   # back to the players
+      }
+      $po.current = $pk.id; Save-Players $root $po; break
+    }
+    [GameLauncher.Pads]::Shutdown()
+  }
+} catch {}
+
+$esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
+if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
+$es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru
+# new ES-DE release? build it with our changes in the background (once a day; it goes in the next time)
+try { $bg = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-ESDE.ps1')`"") -WindowStyle Hidden -PassThru; $bg.PriorityClass = 'BelowNormal' } catch {}
+# new Oasis Play release? download it in the background (once a day; it goes in the next time)
+try { $bo = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"") -WindowStyle Hidden -PassThru; $bo.PriorityClass = 'BelowNormal' } catch {}
+
+# Windows does not let a background script hand focus to a new window, so ES-DE opened without focus
+# (fullscreen only after a mouse click). Bring it to the front: Alt tap + attach to the focused window's thread.
+Add-Type -Namespace GL -Name Focus -MemberDefinition @'
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
+[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, UIntPtr e);
+'@
+for ($i = 0; $i -lt 150; $i++) {
+  Start-Sleep -Milliseconds 200; $es.Refresh()
+  if ($es.HasExited) { break }
+  $h = $es.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
+  if ([GL.Focus]::GetForegroundWindow() -eq $h) { if ($i -gt 20) { break } else { continue } }   # keep checking ~4 s: ES-DE may lose it while loading
+  $fg = [GL.Focus]::GetWindowThreadProcessId([GL.Focus]::GetForegroundWindow(), [IntPtr]::Zero); $me = [GL.Focus]::GetCurrentThreadId()
+  [GL.Focus]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [GL.Focus]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  [void][GL.Focus]::AttachThreadInput($me, $fg, $true)
+  [void][GL.Focus]::ShowWindow($h, 5); [void][GL.Focus]::BringWindowToTop($h); [void][GL.Focus]::SetForegroundWindow($h)
+  [void][GL.Focus]::AttachThreadInput($me, $fg, $false)
+}

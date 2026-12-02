@@ -1,0 +1,16 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+800AFBF0 0033
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800B037C 0003
+
+[Level Select / اختيار المرحلة]
+Type = Gameshark
+Activation = EndFrame
+300AFF34 0001

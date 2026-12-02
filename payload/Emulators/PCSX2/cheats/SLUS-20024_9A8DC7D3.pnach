@@ -1,0 +1,11 @@
+gametitle=Blood Omen 2 [SLUS-20024] [9A8DC7D3]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20222344,extended,3C0242C8
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,204915C8,extended,00000001
+
+[Invincible / ما تموت]
+patch=1,EE,204915E0,extended,00000001

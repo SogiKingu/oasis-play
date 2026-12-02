@@ -1,0 +1,58 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+900D5674 000186A0
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800D5680 FFBF
+
+[Infinite Stamina / طاقة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800D5670 0004
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+800D55D8 0020
+
+[Walk Through Walls / المشي خلال الجدران]
+Description = When L3 Is Pressed - In Any Direction
+Type = Gameshark
+Activation = EndFrame
+C00D1080 1001
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 1002
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 1004
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 1005
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 1006
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 1008
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 1009
+801A8190 762E
+801A8198 762E
+00000000 FFFF
+C00D1080 100A
+801A8190 762E
+801A8198 762E
+00000000 FFFF

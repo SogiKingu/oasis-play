@@ -1,0 +1,77 @@
+# Third-party notices
+
+Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE`). The parts below come from other people and keep their own licenses.
+
+## Included in the Oasis Play package
+
+| Part | Where | License |
+|---|---|---|
+| [PresentMon](https://github.com/GameTechDev/PresentMon) (FPS counter) | `Tools/GameLauncher/presentmon/PresentMon.exe` | MIT (text below) |
+| [SDL 2 and SDL 3](https://www.libsdl.org) (controllers) | `Tools/GameLauncher/SDL2.dll`, `SDL3.dll`; Linux: `libSDL3.so.0` (SDL 3.4.20 built from the official source, controllers only) | zlib (text below) |
+| [7-Zip](https://www.7-zip.org) reduced console version | `Tools/GameLauncher/updater/7zr.exe` | GNU LGPL 2.1; source code at [7-zip.org](https://www.7-zip.org) |
+| [IBM Plex Sans Arabic](https://github.com/IBM/plex) (font) | `Tools/GameLauncher/fonts/` | SIL Open Font License 1.1 (`OFL.txt` next to the font) |
+| Linear ES-DE theme by the [ES-DE project](https://es-de.org), based on Weestuarty's work, with carousel icons by Szymon Kulak (MIT), with our changes | `ES-DE/ES-DE/themes/linear-plus-es-de/` | MIT (`LICENSE` and `CREDITS.md` in the theme folder); its system information files (`system/metadata/`) are CC BY-NC-SA 2.0, as their README says |
+| Nintendo Switch 2 system picture in the theme, made from the photo "Nintendo Switch 2 in Handheld Mode" by Crisco 1492 ([Wikimedia Commons](https://commons.wikimedia.org/)) and the console's logo | `ES-DE/ES-DE/themes/linear-plus-es-de/system/systemart/switch2.webp` | CC BY-SA 4.0 (the photo, and our picture made from it); the logo is public domain |
+| [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (controller and button pictures) | `Tools/GameLauncher/icons/` | CC0 1.0 (public domain) |
+| Emulator logos in the setup (Cemu, Dolphin, DuckStation, Lichii, PCSX2, PPSSPP, RetroArch, RPCS3) | the setup's `pics/emus/` | belong to each emulator's project; shown unchanged, only to name the emulator the setup installs |
+| Cheat lists for some PS1 and PS2 games, tidied and with Arabic names | `Emulators/DuckStation/cheats/`, `Emulators/PCSX2/cheats/` | from the community lists credited in the README |
+
+## Downloaded on your PC, not included
+
+The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), ES-DE, covers and game information,
+cheat and patch lists, Cemu graphic packs, and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox) are downloaded from their own sources during the setup or later.
+Each one comes with its own license.
+
+## License texts
+
+### PresentMon (MIT)
+
+```
+Copyright (C) 2017-2024 Intel Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom
+the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### SDL (zlib)
+
+```
+Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+```
+
+### 7-Zip (GNU LGPL)
+
+`7zr.exe` is an unchanged copy of the reduced 7-Zip console program, Copyright (C) Igor Pavlov.
+It is free software under the GNU Lesser General Public License 2.1 or later: <https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html>.
+Its source code is available at <https://www.7-zip.org>.

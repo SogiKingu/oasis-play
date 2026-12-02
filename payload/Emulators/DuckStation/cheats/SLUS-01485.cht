@@ -1,0 +1,11 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800BF8EC FFFF
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+800BF8E8 FFFF

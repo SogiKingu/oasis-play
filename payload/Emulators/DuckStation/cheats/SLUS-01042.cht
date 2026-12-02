@@ -1,0 +1,49 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+F40DBDC8 00AA0800
+AAAA4010 21208002
+2128AAAA AAAAAAAA
+AAAA00AA AAAAAAAA
+AAAAAAAA AAAAAAAA
+F40DBC1C 00AA0800
+AAAA4010 02006230
+AAAA40AA AAAAAAAA
+AAAA00AA AAAAAAAA
+AAAAAAAA AAAAAAAA
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+90073BA0 03E703E7
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+D00B6E1A 9205
+800B6E1C 2400
+
+[Infinite Magic / سحر لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+80073BA4 03E703E7
+
+[Infinite Stamina / طاقة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+A70D9ED6 10401000
+
+[All Weapons / كل الأسلحة]
+Type = Gameshark
+Activation = EndFrame
+A70DC04A 1E201000
+A70DBAF6 10621000
+A70DBFFE 1C402400
+A70DC40A 10402400
+
+[Max Experience / خبرة كاملة]
+Type = Gameshark
+Activation = EndFrame
+90073B90 0098967F

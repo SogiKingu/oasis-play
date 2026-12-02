@@ -1,0 +1,17 @@
+gametitle=Grand Theft Auto III [UNKNOWN] [5E115FB6]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,10B65312,extended,000042C8
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,20510428,extended,05F5E0FF
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,10B65428,extended,00000063
+
+[Infinite Grenades / قنابل لا نهائية]
+patch=1,EE,10B654A4,extended,00000063
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,20268860,extended,03E00008

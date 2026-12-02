@@ -1,0 +1,8 @@
+gametitle=Beyond Good And Evil [SLUS-20763] [36802E57]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20D2F958,extended,440C0000
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,20D3018C,extended,00000001

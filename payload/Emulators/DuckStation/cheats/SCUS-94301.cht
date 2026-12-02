@@ -1,0 +1,11 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80028B58 0000
+
+[Infinite Nitro / نيترو لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+80028D7C 0000

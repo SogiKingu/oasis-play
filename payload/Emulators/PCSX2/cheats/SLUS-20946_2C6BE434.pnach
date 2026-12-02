@@ -1,0 +1,47 @@
+gametitle=Grand Theft Auto-San Andreas [SLUS-20946] [2C6BE434]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,107096B4,extended,0000FFFF
+patch=1,EE,107096B8,extended,0000FFFF
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,204F2344,extended,24020000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,0088D73D,extended,00000001
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,2012FF78,extended,24A57860
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,20134344,extended,00000000
+patch=1,EE,201343A8,extended,00000000
+
+[Invincible / ما تموت]
+patch=1,EE,20146610,extended,03E00008
+patch=1,EE,20146614,extended,00000000
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,2014AB44,extended,00000000
+patch=1,EE,2014AB4C,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,1014B40E,extended,00001000
+
+[Never Wanted / بدون مطاردة]
+patch=1,EE,20160710,extended,00000000
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,2016A490,extended,03E00008
+patch=1,EE,2016A494,extended,00000000
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,20292C00,extended,03E00008
+patch=1,EE,20292C04,extended,00000000
+
+[Super Jump / نطّة عالية]
+patch=1,EE,0088D73C,extended,00000001
+
+[Infinite Stamina / طاقة لا نهائية]
+patch=1,EE,208021B8,extended,447A0000

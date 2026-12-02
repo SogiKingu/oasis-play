@@ -1,0 +1,12 @@
+gametitle=Jak & Daxter-The Precursor Legacy (Version 1.0) [SCUS-97124] [472E7699]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20182860,extended,41000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,40642D74,extended,00040001
+patch=1,EE,01010101,extended,00000000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,00799180,extended,00000007

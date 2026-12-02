@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Games, BIOS or keys? · ألعاب أو بايوس أو مفاتيح؟"
+    url: https://github.com/SogiKingu/oasis-play#legal
+    about: "Oasis Play does not provide them, and issues asking for them are closed. · Oasis Play ما يوفّرها، والبلاغات اللي تطلبها تنقفل."

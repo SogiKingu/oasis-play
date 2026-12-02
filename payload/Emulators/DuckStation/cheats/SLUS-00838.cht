@@ -1,0 +1,33 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+30069690 001E
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+30010042 0006
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+30010045 00FF
+
+[Infinite Stamina / طاقة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+E0010010 0043
+800247C6 2400
+E1010010 0043
+800247C6 1040
+E0010010 0003
+8002479E 2400
+E1010010 0003
+8002479E 01AA
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+30010047 00FF

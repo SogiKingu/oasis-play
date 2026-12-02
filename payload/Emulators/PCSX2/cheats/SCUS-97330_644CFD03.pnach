@@ -1,0 +1,14 @@
+gametitle=Jak 3 [SCUS-97330] [644CFD03]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20180360,extended,41000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,205C0650,extended,FFFFFFFF
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,205C0660,extended,42480000
+
+[Invincible / ما تموت]
+patch=1,EE,705C064A,extended,00000002

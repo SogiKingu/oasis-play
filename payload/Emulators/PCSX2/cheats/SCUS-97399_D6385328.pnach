@@ -1,0 +1,11 @@
+gametitle=God Of War [UNKNOWN] [D6385328]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,20795978,extended,42C80000
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,20302D1C,extended,42C80000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,20302D28,extended,00007530

@@ -1,0 +1,14 @@
+gametitle=Prince Of Persia-Warrior Within [SLUS-21022] [6B17B39F]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,202173FC,extended,24030176
+patch=1,EE,20217404,extended,AE0301F4
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,201ED4BC,extended,44806000
+patch=1,EE,20390DDC,extended,24050000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,207DE440,extended,FFFFFFFF
+patch=1,EE,207DE444,extended,FFFFFFFF

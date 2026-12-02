@@ -1,0 +1,8 @@
+gametitle=Ghosthunter [SLUS-20993] [29C7DA54]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,C44102C0
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,202163F4,extended,00000000

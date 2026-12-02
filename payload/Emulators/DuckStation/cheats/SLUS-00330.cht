@@ -1,0 +1,11 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+8003219E 00A6
+
+[Level Select / اختيار المرحلة]
+Type = Gameshark
+Activation = EndFrame
+8003C940 0001

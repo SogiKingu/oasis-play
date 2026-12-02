@@ -1,0 +1,21 @@
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,D01C53A6,extended,01000158
+patch=1,EE,117A6B86,extended,0000FFFF
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,D01C53A6,extended,01000158
+patch=1,EE,117A6B80,extended,0000FFFF
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,D01C53A6,extended,01000158
+patch=1,EE,017A6BA8,extended,00000063
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,D01C53A6,extended,01000146
+patch=1,EE,0027221C,extended,00000030
+
+[Invincible / ما تموت]
+patch=1,EE,D01C53A6,extended,01000146
+patch=1,EE,016E94C8,extended,00000013

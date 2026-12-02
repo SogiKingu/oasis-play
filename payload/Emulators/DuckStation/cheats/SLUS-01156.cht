@@ -1,0 +1,67 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+D00EDD70 FE9C
+900EDD74 05F5E0FF
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+801E5C4C 3B03
+
+[Infinite Stamina / طاقة لا نهائية]
+Description = Hold L3 to clip through ground/ceiling
+Type = Gameshark
+Activation = EndFrame
+A7030DF2 14401000
+00000000 0000FFFF
+A7031182 24001440
+D7200000 00000200
+A7031182 14402400
+
+[One Hit Kill / ضربة وحدة تقتل]
+Description = Hold L2+R2 during attack
+Type = Gameshark
+Activation = EndFrame
+A703BBEA 24000441
+A705C10A 24000441
+D7200000 00000003
+A703BBEA 04412400
+A705C10A 04412400
+
+[Infinite Nitro / نيترو لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+3002B698 00000000
+
+[Unlock All / فتح كل شي]
+Description = Scroll beyond 61
+Type = Gameshark
+Activation = EndFrame
+A7040C2A 14401000
+A7040B8E 04411000
+
+[Super Jump / نطّة عالية]
+Description = Hold L3 to clip through ground/ceiling
+Type = Gameshark
+Activation = EndFrame
+A706707E 24001040
+D7200000 00000020
+A706707E 10402400
+00000000 0000FFFF
+A7031182 24001440
+D7200000 00000200
+A7031182 14402400
+
+[Walk Through Walls / المشي خلال الجدران]
+Description = Press R3 to toggle on/off
+Type = Gameshark
+Activation = EndFrame
+D7010001 01000400
+F503363A 10401000
+F5033612 10401000
+F5033C12 10401000
+F503102E 10401000
+F503228E 10401000

@@ -1,0 +1,17 @@
+gametitle=ObsCure [SLUS-20777] [A06047D6]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,201696A8,extended,C6400058
+
+[Infinite Stamina / طاقة لا نهائية]
+patch=1,EE,2015EC48,extended,00000000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,20168C08,extended,00000000
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,202C2370,extended,24030063
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20CDCEE4,extended,FFFFFFFF

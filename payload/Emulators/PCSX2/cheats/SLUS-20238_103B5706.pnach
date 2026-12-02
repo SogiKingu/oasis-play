@@ -1,0 +1,21 @@
+gametitle=Crash Bandicoot-The Wrath Of Cortex (Version 1.1) [SLUS-20238] [103B5706]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,10640C68,extended,00000063
+
+[Invincible / ما تموت]
+patch=1,EE,D1D4F5C2,extended,0010FFFE
+patch=1,EE,1059140E,extended,00000096
+
+[Super Jump / نطّة عالية]
+patch=1,EE,D1D4F5C2,extended,0000BFFF
+patch=1,EE,206415F0,extended,BA200000
+patch=1,EE,D1D4F5C2,extended,0010BFFF
+patch=1,EE,206415F0,extended,BBA3D70B
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,7059D63C,extended,00000002
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,7059D63C,extended,001003F7

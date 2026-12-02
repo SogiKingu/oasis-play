@@ -1,0 +1,5 @@
+gametitle=Rule Of Rose [SLUS-21448] [F3FD313E]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,9026B460,extended,0C09E4D7

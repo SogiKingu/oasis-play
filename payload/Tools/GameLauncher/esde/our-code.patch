@@ -1,0 +1,72 @@
+diff --git a/es-app/src/guis/GuiMenu.cpp b/es-app/src/guis/GuiMenu.cpp
+index a23c64a..eedc0db 100644
+--- a/es-app/src/guis/GuiMenu.cpp
++++ b/es-app/src/guis/GuiMenu.cpp
+@@ -67,7 +67,9 @@ GuiMenu::GuiMenu()
+     if (isFullUI)
+         addEntry(_("UI SETTINGS"), mMenuColorPrimary, true, [this] { openUIOptions(); });
+ 
+-    addEntry(_("SOUND SETTINGS"), mMenuColorPrimary, true, [this] { openSoundOptions(); });
++    // Our build: kid / kiosk mode ("Emulator Games - Just Play") shows Quit only.
++    if (isFullUI)
++        addEntry(_("SOUND SETTINGS"), mMenuColorPrimary, true, [this] { openSoundOptions(); });
+ 
+     if (isFullUI)
+         addEntry(_("INPUT DEVICE SETTINGS"), mMenuColorPrimary, true,
+@@ -83,8 +85,8 @@ GuiMenu::GuiMenu()
+     if (isFullUI)
+         addEntry(_("UTILITIES"), mMenuColorPrimary, true, [this] { openUtilities(); });
+ 
+-    if (!Settings::getInstance()->getBool("ForceKiosk") &&
+-        Settings::getInstance()->getString("UIMode") != "kiosk") {
++    // Our build: Quit is shown in every UI mode, kiosk included.
++    {
+ #if defined(__APPLE__)
+         addEntry(_("QUIT ES-DE"), mMenuColorPrimary, false, [this] { openQuitMenu(); });
+ #elif defined(__ANDROID__)
+diff --git a/es-core/src/resources/Font.cpp b/es-core/src/resources/Font.cpp
+index 01cd0c9..0737ebb 100644
+--- a/es-core/src/resources/Font.cpp
++++ b/es-core/src/resources/Font.cpp
+@@ -654,6 +654,15 @@ void Font::shapeText(const std::string& text, std::vector<ShapeSegment>& segment
+     bool addSegment {false};
+     bool shapeSegment {true};
+     bool lastWasNoShaping {false};
++    // Our build: also start a new segment when the script direction changes (Arabic/Hebrew vs
++    // Latin/digits). A font with both Arabic and Latin (IBM Plex Sans Arabic) would otherwise put
++    // mixed text such as "إغلاق ES-DE" or "89 لعبة" into one segment, which breaks the shaping and
++    // the order. With separate segments the existing mixed-direction handling works as intended.
++    auto isRTL = [](unsigned int c) {
++        return (c >= 0x0590 && c <= 0x08FF) || (c >= 0xFB1D && c <= 0xFDFF) ||
++               (c >= 0xFE70 && c <= 0xFEFF);
++    };
++    int lastDir {-1}; // -1 = none yet, 0 = left-to-right, 1 = right-to-left
+ 
+     // Step 1, build segments.
+ 
+@@ -667,6 +676,10 @@ void Font::shapeText(const std::string& text, std::vector<ShapeSegment>& segment
+         if (currGlyph == nullptr)
+             continue;
+         byteLength = textCursor - lastCursor;
++        const int currDir {isRTL(unicode) ? 1 : 0};
++        const bool dirChanged {unicode != ' ' && lastDir != -1 && currDir != lastDir};
++        if (unicode != ' ')
++            lastDir = currDir;
+ 
+         if (unicode == '\n' || currGlyph->fontHB == nullptr) {
+             // We need to add a segment if there is a line break, or if no font is set as the
+@@ -687,10 +700,12 @@ void Font::shapeText(const std::string& text, std::vector<ShapeSegment>& segment
+             // Last (and possibly only) segment for this text.
+             addSegment = true;
+             // In case the font changed for the last character.
+-            if (lastFont != nullptr && lastFont != currGlyph->fontHB && unicode != ' ')
++            if (lastFont != nullptr && (lastFont != currGlyph->fontHB || dirChanged) &&
++                unicode != ' ')
+                 textCursor -= byteLength;
+         }
+-        else if (lastFont != nullptr && lastFont != currGlyph->fontHB && unicode != ' ') {
++        else if (lastFont != nullptr && (lastFont != currGlyph->fontHB || dirChanged) &&
++                 unicode != ' ') {
+             // The font changed, which requires a new segment.
+             addSegment = true;
+             textCursor -= byteLength;

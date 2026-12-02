@@ -1,0 +1,14 @@
+gametitle=Pac-Man World 3 [SLUS-21219] [91ECC411]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,202D4120,extended,00000000
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,2031D3F8,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,41D98570,extended,00040001
+patch=1,EE,FFFFFFFF,extended,00000000
+patch=1,EE,41D98598,extended,00040001
+patch=1,EE,FFFFFFFF,extended,00000000

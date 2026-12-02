@@ -1,0 +1,21 @@
+gametitle=Onimusha-Warlords [SLUS-20018] [A07A5057]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,1028859E,extended,000000FF
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,102876BE,extended,000000FF
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10287CB4,extended,0000270F
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,D0B67AF0,extended,00002EE0
+patch=1,EE,10B67AF0,extended,00000000
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,10287D04,extended,00006317
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,10287D24,extended,00006301

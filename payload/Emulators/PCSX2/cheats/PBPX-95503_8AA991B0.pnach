@@ -1,0 +1,9 @@
+gametitle=Gran Turismo 3 A-Spec [PBPX-95503] [8AA991B0]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,20958EF8,extended,D4A50FFF
+patch=1,EE,20958EFC,extended,000000E8
+
+[Infinite Stamina / طاقة لا نهائية]
+patch=1,EE,2097C470,extended,00000000

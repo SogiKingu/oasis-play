@@ -1,0 +1,24 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+300A961E 008C
+
+[One Hit Kill / ضربة وحدة تقتل]
+Type = Gameshark
+Activation = EndFrame
+A60A961E 008C0001
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+80097EF0 FFFF
+30097EF2 001F
+80097EF4 0382
+30097EF6 0005
+80097EF8 FFFF
+30097EFA 001F
+30097EFD 0009
+30097EFE 0001
+80097F26 0101

@@ -1,0 +1,12 @@
+gametitle=Sly 2-Band Of Thieves [SCUS-97316] [07652DD9]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,003D4B00,extended,000000FF
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,203D4AB0,extended,00000028
+
+[Unlock All / فتح كل شي]
+patch=1,EE,201441D8,extended,24050064
+patch=1,EE,201441E0,extended,ACC50000

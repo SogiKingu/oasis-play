@@ -1,0 +1,51 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Description = With this cheat, you may need to die once first to activate it
+Type = Gameshark
+Activation = EndFrame
+A7025882 A0202400
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80118078 0258
+801F7A2E 0258
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+8001E096 0063
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800FFE64 002C
+
+[Infinite Ammo / ذخيرة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800EA8B2 0063
+
+[One Hit Kill / ضربة وحدة تقتل]
+Description = Use inconjunction with Invincibility for the best effect
+Type = Gameshark
+Activation = EndFrame
+A706FC08 00A10044
+A706FC0A 1C40AE00
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+50000A01 0000
+3001E240 0001
+
+[Infinite Healing Items / علاج لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800EA9D0 0025
+
+[Walk Through Walls / المشي خلال الجدران]
+Type = Gameshark
+Activation = EndFrame
+800C5E44 0001

@@ -1,0 +1,14 @@
+gametitle=Legacy Of Kain-Defiance [SLUS-20773] [728AB07C]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,201FB044,extended,E60103A8
+
+[Invincible / ما تموت]
+patch=1,EE,D072551C,extended,0000FFFB
+
+[Super Jump / نطّة عالية]
+patch=1,EE,D072551C,extended,0000BFFF
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,2023F1D0,extended,2402270F

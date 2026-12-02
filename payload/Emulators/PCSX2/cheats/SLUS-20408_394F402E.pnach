@@ -1,0 +1,14 @@
+gametitle=Pitfall-The Lost Expedition [SLUS-20408] [394F402E]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,8E610684
+patch=1,EE,200C0224,extended,0805DBC3
+patch=1,EE,200C0228,extended,AE610688
+patch=1,EE,20176EA0,extended,08030088
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,20233008,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,2055C268,extended,00000001

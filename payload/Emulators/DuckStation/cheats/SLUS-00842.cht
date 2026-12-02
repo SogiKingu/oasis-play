@@ -1,0 +1,34 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Type = Gameshark
+Activation = EndFrame
+8009AEE0 0000
+
+[Infinite Continues / محاولات لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800863DC FFFE
+
+[Infinite Time / وقت لا نهائي]
+Type = Gameshark
+Activation = EndFrame
+800C6E62 D600
+800C6E64 0F28
+
+[Infinite Bombs / قنابل لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+80097428 0000
+
+[Infinite Nitro / نيترو لا نهائي]
+Description = Hold down L1 + X for the Nitro Boost.
+Type = Gameshark
+Activation = EndFrame
+D0096DB4 0044
+8009AE54 FFFF
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+800964A0 0004

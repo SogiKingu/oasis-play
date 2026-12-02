@@ -1,0 +1,20 @@
+gametitle=Shadow Hearts [SLUS-20347] [8BE3D7B2]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,10100008,extended,0000FFFF
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,101000CE,extended,00006363
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,40100080,extended,000C0001
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,10100286,extended,000003E7
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,10100288,extended,000003E7
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,1010028C,extended,0000FFFF

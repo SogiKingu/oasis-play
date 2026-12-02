@@ -1,0 +1,33 @@
+// tidied: one cheat per purpose (from DuckStation's own list and community cheat lists)
+
+[Invincible / ما تموت]
+Description = When using these cheats with this Invincibility code, turn off the shark to fire the Weapons
+Type = Gameshark
+Activation = EndFrame
+800EA79A 0200
+
+[Infinite Health / صحة لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800ABD76 0004
+
+[Infinite Lives / أرواح لا نهائية]
+Type = Gameshark
+Activation = EndFrame
+800ABD74 0403
+
+[Max Money / فلوس كثيرة]
+Type = Gameshark
+Activation = EndFrame
+8008B70C 03E7
+
+[Unlock All / فتح كل شي]
+Type = Gameshark
+Activation = EndFrame
+A706BA5A 14402400
+
+[Super Jump / نطّة عالية]
+Type = Gameshark
+Activation = EndFrame
+D7200000 00000040
+900ABD88 00000001

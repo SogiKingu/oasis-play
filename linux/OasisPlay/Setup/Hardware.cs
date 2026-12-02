@@ -1,0 +1,106 @@
+// This PC on Linux: processor, graphics card, RAM, model, and the settings level they give.
+// The graphics card list is the Windows one (payload Tools/GameLauncher/updater/gpu-tiers.ps1, inside the program): one list for both.
+using System.Diagnostics;
+using System.Text.RegularExpressions;
+
+namespace OasisPlay.Setup;
+
+public static class Hardware
+{
+    public static string Cpu = "", Gpu = "", Model = "";
+    public static int RamGb, Cores, GpuScore = 50;
+    public static bool CpuWeak;
+    public static string Auto = "desktop";   // high / desktop / mid / handheld
+    public static bool Handheld => Regex.IsMatch(Model, "ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw", RegexOptions.IgnoreCase);
+
+    public static void Scan()
+    {
+        try { Model = (Read("/sys/class/dmi/id/product_name") + " " + Read("/sys/class/dmi/id/product_family")).Trim(); } catch { }
+        // processor: /proc/cpuinfo, same clean-up as Windows ("AMD Ryzen 7 9800X3D 8-Core Processor" -> "AMD Ryzen 7 9800X3D")
+        try
+        {
+            var info = File.ReadAllLines("/proc/cpuinfo");
+            var name = info.FirstOrDefault(l => l.StartsWith("model name"))?.Split(':', 2)[1] ?? "";
+            Cpu = Regex.Replace(Regex.Replace(Regex.Replace(name, @"\s+", " "), @"\((R|TM)\)", ""), @"\s*\d+-Core Processor|\s*Processor", "").Trim();
+            Cores = int.TryParse(info.FirstOrDefault(l => l.StartsWith("cpu cores"))?.Split(':', 2)[1].Trim(), out var c) ? c : Environment.ProcessorCount;
+        }
+        catch { Cores = Environment.ProcessorCount; }
+        // RAM: what the system sees is a little under the sticks (64 GB shows ~62.7): round up to an even number like the sticks
+        try
+        {
+            var kb = long.Parse(Regex.Match(File.ReadAllText("/proc/meminfo"), @"MemTotal:\s+(\d+)").Groups[1].Value);
+            var gb = kb / 1024.0 / 1024.0; RamGb = gb > 3 ? (int)Math.Ceiling(gb / 2) * 2 : (int)Math.Round(gb);
+        }
+        catch { }
+        var gpus = GpuNames();
+        // a separate card hides the one built into the processor (same as Windows)
+        var sep = gpus.Where(g => !Regex.IsMatch(g, @"^AMD Radeon Graphics$|^AMD Radeon\s*\d*M?\s*Graphics$|Intel.*(UHD|Iris|HD Graphics|Arc Graphics)", RegexOptions.IgnoreCase)).ToList();
+        Gpu = string.Join(" + ", sep.Count > 0 ? sep : gpus);
+        GpuScore = gpus.Count == 0 ? 50 : gpus.Max(Score);
+        Auto = Handheld ? "handheld" : GpuScore >= 180 ? "high" : GpuScore >= 110 ? "desktop" : GpuScore >= 55 ? "mid" : "handheld";
+        // PS3 and Switch lean on the processor (same rule as gpu-tiers.ps1 Get-CpuInfo)
+        var cm = Regex.Match(Cpu, @"Core i\d-(\d{4,5})"); var rm = Regex.Match(Cpu, @"Ryzen \d (\d)\d{3}");
+        if (Cores > 0 && Cores < 6) CpuWeak = true;
+        else if (Regex.IsMatch(Cpu, @"Pentium|Celeron|Atom|Core 2|\bFX-|Athlon|\bA\d+-\d")) CpuWeak = true;
+        else if (cm.Success) { var n = cm.Groups[1].Value; CpuWeak = int.Parse(n.Length == 5 ? n[..2] : n[..1]) < 8; }
+        else if (rm.Success) CpuWeak = int.Parse(rm.Groups[1].Value) <= 2;
+        Ui.Log($"hardware: cpu={Cpu} ({Cores} cores, weak={CpuWeak}) gpu={Gpu} score={GpuScore} ram={RamGb} model={Model} -> {Auto}");
+    }
+
+    /// the level one emulator gets: "mid" is 1440p for the light ones and 1080p for the heavy ones (PS3, Switch, Wii U)
+    public static string Resolve(string profile, string emuId) => profile != "mid" ? profile : emuId is "RPCS3" or "Lichii" or "Cemu" ? "handheld" : "desktop";
+
+    static string Read(string f) => File.Exists(f) ? File.ReadAllText(f).Trim() : "";
+
+    // the graphics cards' names: Vulkan first (the real product name), then OpenGL, then the PCI list
+    static List<string> GpuNames()
+    {
+        var l = new List<string>();
+        var vk = Run("vulkaninfo", "--summary");
+        foreach (Match m in Regex.Matches(vk, @"deviceType\s*=\s*(\S+)\s*\r?\n.*?deviceName\s*=\s*(.+)", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+            if (!m.Groups[1].Value.Contains("CPU")) l.Add(m.Groups[2].Value.Split('\n')[0]);
+        if (l.Count == 0) { var gl = Regex.Match(Run("glxinfo", "-B"), @"OpenGL renderer string:\s*(.+)"); if (gl.Success) l.Add(gl.Groups[1].Value); }
+        if (l.Count == 0)
+            foreach (var line in Run("lspci", "-mm").Split('\n'))
+                if (Regex.IsMatch(line, "VGA compatible|3D controller|Display controller"))
+                {   // 01:00.0 "VGA compatible controller" "NVIDIA Corporation" "AD103 [GeForce RTX 4080]" ...: the name in brackets
+                    var p = line.Split('"'); if (p.Length < 6) continue;
+                    var br = Regex.Match(p[5], @"\[([^\]]+)\]"); l.Add(p[3].Split(' ')[0] + " " + (br.Success ? br.Groups[1].Value : p[5]));
+                }
+        return l.Select(Clean).Where(n => n != "" && !Regex.IsMatch(n, "llvmpipe|SVGA|VMware|VirtualBox|virgl|QXL|Basic|Virtual|Microsoft", RegexOptions.IgnoreCase)).Distinct().ToList();
+    }
+    static string Clean(string n) => Regex.Replace(Regex.Replace(Regex.Replace(n, @"\((R|TM)\)", ""), @"\s*\((RADV|LLVM|NAVI|radeonsi|DRM)[^)]*\)|/PCIe/SSE2", "", RegexOptions.IgnoreCase), @"\s+", " ").Trim();
+
+    static int Score(string n)
+    {
+        int? s = null;
+        foreach (var (rx, v) in Table) if (Regex.IsMatch(n, rx, RegexOptions.IgnoreCase)) { s = v; break; }
+        s ??= Regex.IsMatch(n, "NVIDIA|RTX|GTX") ? 100 : Regex.IsMatch(n, "Radeon RX|Arc A|Arc B") ? 90 : 20;   // a card the list does not know yet
+        if (Regex.IsMatch(n, "Laptop|Mobile|Max-Q")) s = (int)(s * 0.7);
+        return s.Value;
+    }
+    static List<(string, int)>? table;
+    static List<(string, int)> Table => table ??= LoadTable();
+    static List<(string, int)> LoadTable()
+    {
+        try
+        {
+            using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/gpu-tiers.ps1")));
+            var t = r.ReadToEnd(); t = t[t.IndexOf("$script:GpuTable", StringComparison.Ordinal)..t.IndexOf("function Get-GpuInfo", StringComparison.Ordinal)];
+            return Regex.Matches(t, @"@\('([^']*)',\s*(\d+)\)").Select(m => (m.Groups[1].Value, int.Parse(m.Groups[2].Value))).ToList();
+        }
+        catch (Exception e) { Ui.Log("gpu table: " + e.Message); return new(); }
+    }
+
+    public static string Run(string exe, string args, int ms = 8000)
+    {
+        try
+        {
+            var p = Process.Start(new ProcessStartInfo(exe, args) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false });
+            if (p == null) return "";
+            var o = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(ms)) { try { p.Kill(); } catch { } }
+            return o.Wait(1000) ? o.Result : "";
+        }
+        catch { return ""; }
+    }
+}

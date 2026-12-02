@@ -1,0 +1,8 @@
+gametitle=Silent Hill 3 [UNKNOWN] [2498951B]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,1B5F83BC,extended,000003E7
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,1B5583BC,extended,000003E7

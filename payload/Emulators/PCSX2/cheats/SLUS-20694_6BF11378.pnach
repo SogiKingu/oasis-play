@@ -1,0 +1,18 @@
+gametitle=Onimusha 3-Demon Siege [SLUS-20694] [6BF11378]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,208F2AD8,extended,00000500
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,008F4D3C,extended,00000005
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,20336EBC,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,2054783C,extended,FFFFFFFF
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,20A1AD28,extended,88010160
+patch=1,EE,20A1AD2C,extended,000000FF

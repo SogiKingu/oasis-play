@@ -1,0 +1,8 @@
+gametitle=Sonic Heroes [SLUS-20718] [78FF4E3B]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Lives / أرواح لا نهائية]
+patch=1,EE,204DE0A0,extended,00000063
+
+[Unlock All / فتح كل شي]
+patch=1,EE,0051A1E2,extended,00000078

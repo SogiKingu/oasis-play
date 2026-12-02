@@ -1,0 +1,43 @@
+gametitle=Grand Theft Auto-Vice City (Version 1.2) [SLUS-20552] [248E6126]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,200C0220,extended,3C0142C8
+patch=1,EE,200C0224,extended,AC410368
+patch=1,EE,200C0228,extended,03E00008
+patch=1,EE,200C022C,extended,44020000
+patch=1,EE,202D9EB8,extended,0C030088
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,20158620,extended,00000000
+patch=1,EE,20158684,extended,00000000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,105D145C,extended,0000FFFF
+patch=1,EE,105D1460,extended,0000FFFF
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,205D1464,extended,00000064
+
+[Invincible / ما تموت]
+patch=1,EE,20170430,extended,03E00008
+patch=1,EE,20170434,extended,00000000
+
+[Never Wanted / بدون مطاردة]
+patch=1,EE,2019A870,extended,03E00008
+patch=1,EE,2019A874,extended,00000000
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,202BB8C0,extended,03E00008
+patch=1,EE,202BB8C4,extended,00000000
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20168E6C,extended,00000000
+
+[Infinite Nitro / نيترو لا نهائي]
+patch=1,EE,2016A484,extended,00000000
+patch=1,EE,2017F668,extended,00000000
+patch=1,EE,2017F564,extended,00000000
+
+[Super Jump / نطّة عالية]
+patch=1,EE,1019FFB8,extended,00004208

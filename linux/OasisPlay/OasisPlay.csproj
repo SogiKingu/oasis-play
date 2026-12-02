@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>oasis-play</AssemblyName>
+    <RootNamespace>OasisPlay</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- one file that runs by itself on Linux (SteamOS, Bazzite, Mint, CachyOS): nothing to install -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- the release build sets it (-p:Version=0.10); 0.0.0 = built by hand, never updates itself -->
+    <Version>0.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\fonts\*.ttf" />
+    <!-- button and controller pictures (Kenney Input Prompts, CC0) inside the program: one file to copy, nothing next to it -->
+    <AvaloniaResource Include="Assets\prompts\**\*.png;Assets\pads\*.png" />
+    <!-- the setup: the same pictures, list of emulators and graphics card levels as the Windows setup (one copy of each, in the repo) -->
+    <AvaloniaResource Include="..\..\installer\pics\**\*.png;..\..\installer\pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\updater\gpu-tiers.ps1" Link="Setup\gpu-tiers.ps1" />
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
+    <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
+         the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->
+    <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- player 1's button layout for each emulator: the Windows launcher's templates (one copy) -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\templates\*" Link="templates\%(Filename)%(Extension)" />
+    <!-- the game lists (Setup/GameList.cs), also when no window is open: Windows' clean names and couch players, and the font for the cover labels -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\names.ps1" LogicalName="names.ps1" />
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\local-players.json" LogicalName="local-players.json" />
+    <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tr("عربي", "English") everywhere: the text in this PC's language (Lang.cs) -->
+    <Using Include="OasisPlay.Lang" Static="true" />
+  </ItemGroup>
+
+</Project>

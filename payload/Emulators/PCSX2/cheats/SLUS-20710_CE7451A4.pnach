@@ -1,0 +1,26 @@
+gametitle=Onimusha-Blade Warriors [SLUS-20710] [CE7451A4]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,10509AB8,extended,000000C8
+
+[Unlock All / فتح كل شي]
+patch=1,EE,40500DC8,extended,00080001
+patch=1,EE,01010101,extended,00000000
+
+[All Weapons / كل الأسلحة]
+patch=1,EE,4050275C,extended,002F0001
+patch=1,EE,81818181,extended,00000000
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,00502841,extended,00000081
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,40502824,extended,000A0001
+patch=1,EE,81818181,extended,00000000
+
+[Max Experience / خبرة كاملة]
+patch=1,EE,2050263C,extended,0000270F
+
+[Infinite Magic / سحر لا نهائي]
+patch=1,EE,20502648,extended,00001130

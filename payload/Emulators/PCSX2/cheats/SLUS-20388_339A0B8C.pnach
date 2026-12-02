@@ -1,0 +1,17 @@
+gametitle=Fatal Frame [SLUS-20388] [339A0B8C]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,10252AA4,extended,000001F4
+
+[One Hit Kill / ضربة وحدة تقتل]
+patch=1,EE,D0252E98,extended,0003000A
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,00254366,extended,00000063
+
+[Max Money / فلوس كثيرة]
+patch=1,EE,00254378,extended,00000063
+
+[Infinite Time / وقت لا نهائي]
+patch=1,EE,0025446F,extended,00000003

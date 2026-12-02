@@ -1,0 +1,20 @@
+gametitle=Silent Hill 2 (Version 1.0) [SLUS-20228] [FE06A030]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Infinite Health / صحة لا نهائية]
+patch=1,EE,203E7174,extended,42C80000
+patch=1,EE,203E717C,extended,42C80000
+
+[Invincible / ما تموت]
+patch=1,EE,103E7180,extended,000042C8
+
+[Infinite Ammo / ذخيرة لا نهائية]
+patch=1,EE,201B4C9C,extended,00000000
+
+[Infinite Items / أغراض لا نهائية]
+patch=1,EE,2111EF60,extended,FFFDF3FE
+patch=1,EE,2111EF64,extended,FFFFFFFF
+patch=1,EE,2111EF68,extended,00007FFF
+
+[Infinite Healing Items / علاج لا نهائي]
+patch=1,EE,1111EF6E,extended,000003E7

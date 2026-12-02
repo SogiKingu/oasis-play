@@ -1,0 +1,5 @@
+gametitle=One Piece-Pirates' Carnival [SLUS-21364] [7C87580D]
+// tidied: one cheat per purpose (from community PS2 cheat lists)
+
+[Unlock All / فتح كل شي]
+patch=1,EE,20367348,extended,FFFFFFFF
