@@ -267,7 +267,7 @@ public class Installer
         if (!Paths.HasFlatpak)
         {
             var cmd = File.Exists("/usr/bin/pacman") ? "sudo pacman -S flatpak" : File.Exists("/usr/bin/apt") ? "sudo apt install flatpak" : File.Exists("/usr/bin/dnf") ? "sudo dnf install flatpak" : "flatpak";
-            var n = Tr($"Dolphin و RetroArch ينزلون من Flathub، وهالجهاز ما فيه Flatpak. ثبّته بالأمر: {cmd}، وبعدها افتح Oasis Play - Settings واضغط حفظ.", $"Dolphin and RetroArch come from Flathub, and this PC has no Flatpak. Install it with: {cmd}, then open Oasis Play - Settings and press Save.");
+            var n = Tr($"Dolphin وRetroArch ينزلون من Flathub، وهالجهاز ما فيه Flatpak. ثبّته بالأمر: {cmd}، وبعدها افتح Oasis Play - Settings واضغط حفظ.", $"Dolphin and RetroArch come from Flathub, and this PC has no Flatpak. Install it with: {cmd}, then open Oasis Play - Settings and press Save.");
             if (!Notes.Contains(n)) Notes.Add(n);
             throw new Exception("no flatpak on this system");
         }

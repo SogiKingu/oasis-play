@@ -36,7 +36,7 @@ function global:New-PlayersPage {
   $ob = New-Object Windows.Controls.StackPanel; $bd.Child = $ob
   $own = New-Object Windows.Controls.CheckBox; $own.Content = (L 'كل لاعب له سيفاته' 'Every player has their own saves'); $own.FontSize = 16; $own.Foreground = $global:OasisWhite; $own.IsChecked = $o.own; [void]$ob.Children.Add($own)
   PL-Text $ob (L 'أول ما تفتح Oasis Play يسألك "مين أنت؟" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته، ويكمّل من وين وقف هو. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.' 'When Oasis Play opens it asks "Who are you?" (with the controller), and every player plays on their own saves and save states, and continues from their own spot. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before.') 13 $global:OasisGray $false '26,4,0,2' | Out-Null
-  PL-Text $ob (L 'في سويتش و PS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست، وحفظ الحالة في Dolphin، و PPSSPP و melonDS و Flycast لما تختارها للعبة، تبقى مشتركة.' 'On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card, Dolphin save states, and PPSSPP, melonDS and Flycast when picked for a game stay shared.') 12 $global:OasisGray $false '26,0,0,2' | Out-Null
+  PL-Text $ob (L 'في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست، وحفظ الحالة في Dolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.' 'On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card, Dolphin save states, and PPSSPP, melonDS and Flycast when picked for a game stay shared.') 12 $global:OasisGray $false '26,0,0,2' | Out-Null
   $own.Add_Click({ $o = Get-Players $global:OasisPayload; $o.own = [bool]$this.IsChecked; Save-Players $global:OasisPayload $o; PL-Refresh })
   # online accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U): every player with the first player's, or each with their own (players.ps1)
   $shareBox = New-Object Windows.Controls.StackPanel; $shareBox.Margin = '0,12,0,0'; [void]$ob.Children.Add($shareBox)
@@ -173,7 +173,7 @@ function global:PL-Refresh {
       elseif (Test-HasChild $o) { (L 'ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.' "No admin's code: a child could open Settings and change their time. Make the admin a code.") }
       else { (L 'مو مقفلة: ما فيه مسؤول له رمز.' 'Not locked: no admin has a code.') })
     $ui.passTxt.Foreground = $(if (-not $withCode.Count -and (Test-HasChild $o)) { $global:OasisAmber } else { $global:OasisWhite })
-    $ui.passSet.Content = $(if ($main.code) { (L "غيّر رمز $($main.name)" "Change $($main.name)'s code") } else { (L "سوّ رمز لـ $($main.name)" "Make $($main.name) a code") })
+    $ui.passSet.Content = $(if ($main.code) { (L "غيّر رمز $($main.name)" "Change $($main.name)'s code") } else { (L "سوّ رمز لـ$($main.name)" "Make $($main.name) a code") })
   }
   # moving saves: only when every player has their own saves and there are two players here
   if ($ui.move) { $ui.move.Visibility = $(if ($o.own -and @($o.players | Where-Object { $_.where -ne 'online' }).Count -gt 1) { 'Visible' } else { 'Collapsed' }) }
@@ -303,7 +303,7 @@ function global:Show-PlayerDialog($id) {
     $cbFrom = & $combo (L 'يلعب من الساعة' 'Plays from') (@(, @('', (L 'أي وقت' 'Any time'))) + @(6..20 | ForEach-Object { , @(('{0:D2}:00' -f $_), ('{0:D2}:00' -f $_)) })) ([string]$lim.from)
     $cbTo = & $combo (L 'إلى الساعة' 'Until') (@(8..23 | ForEach-Object { , @(('{0:D2}:00' -f $_), ('{0:D2}:00' -f $_)) }) + @(, @('23:59', (L 'منتصف الليل' 'Midnight')))) ([string]$lim.to)
     $cbFrom.Add_SelectionChanged({ $cbTo.IsEnabled = [bool]$cbFrom.SelectedItem.Tag }.GetNewClosure()); $cbTo.IsEnabled = [bool]$cbFrom.SelectedItem.Tag
-    PL-Text $limBox (L 'الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ 10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش و PS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.' 'Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code.') 12 $global:OasisGray $false '0,2,0,0' | Out-Null
+    PL-Text $limBox (L 'الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.' 'Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code.') 12 $global:OasisGray $false '0,2,0,0' | Out-Null
     $rk['child'].Add_Checked({ $limBox.Visibility = 'Visible' }.GetNewClosure()); $rk['player'].Add_Checked({ $limBox.Visibility = 'Collapsed' }.GetNewClosure()); $rk['admin'].Add_Checked({ $limBox.Visibility = 'Collapsed' }.GetNewClosure())
     $rHere.Add_Checked({ $hostRow.Visibility = 'Collapsed'; $kindBox.Visibility = 'Visible' }.GetNewClosure()); $rOn.Add_Checked({ $hostRow.Visibility = 'Visible'; $kindBox.Visibility = 'Collapsed' }.GetNewClosure())
   }

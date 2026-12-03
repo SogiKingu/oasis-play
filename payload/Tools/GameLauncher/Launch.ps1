@@ -617,7 +617,7 @@ switch ($Emu) {
     $spec.Pause = 'p'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'space'
     $spec.Screenshot = 'f8'; $spec.Restart = 'h'; $spec.Fps = 'f3'; $spec.Mute = 'f9'
     if ($Core -in $lightCores) { $spec.Rewind = 'r' }
-    else { $spec.Hints['Rewind'] = 'Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES و SNES وجيم بوي وأجهزة سيجا القديمة و MSX) و PS1' }
+    else { $spec.Hints['Rewind'] = 'Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX) وPS1' }
     $spec.DiscSequence = @('home', 'pagedown', 'home')   # eject, next disc, close tray
     $spec.RetroArch = $true
   }

@@ -451,14 +451,14 @@ namespace GameLauncher
         // Show() results
         public const int Stay = 0, CloseGame = 1, RelaunchKeepSpot = 2, RelaunchFresh = 3, ChoosePlayers = 4, TimeUp = 5, SwitchPlayer = 6;
 
-        /// "1 h 20 min|ساعة و 20 دقيقة" (minutes left of a child's play time)
+        /// "1 h 20 min|ساعة و20 دقيقة" (minutes left of a child's play time)
         public static string Minutes(int m)
         {
             int h = m / 60, mm = m % 60;
             string en = (h > 0 ? h + " h" : "") + (mm > 0 || h == 0 ? (h > 0 ? " " : "") + mm + " min" : "");
             string hs = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h + " ساعات";
             string ms = mm == 0 ? "" : mm == 1 ? "دقيقة" : mm == 2 ? "دقيقتين" : mm <= 10 ? mm + " دقايق" : mm + " دقيقة";
-            string ar = hs != "" && ms != "" ? hs + " و" + (char.IsDigit(ms[0]) ? " " : "") + ms : hs != "" ? hs : ms != "" ? ms : "أقل من دقيقة";
+            string ar = hs != "" && ms != "" ? hs + " و" + ms : hs != "" ? hs : ms != "" ? ms : "أقل من دقيقة";
             return en + "|" + ar;
         }
 
