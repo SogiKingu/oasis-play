@@ -3,7 +3,7 @@
 
       irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | iex
 
-  It downloads the newest release (OasisPlay-x.y.zip) from GitHub into a temporary folder and opens the setup window.
+  It downloads the newest release (OasisPlay-Windows-x.y.zip; OasisPlay-x.y.zip before 0.15) from GitHub into a temporary folder and opens the setup window.
   Nothing is installed until you press Install in that window.
 #>
 $ErrorActionPreference = 'Stop'

@@ -45,7 +45,8 @@ if ($Install) {
 
 # ---------- once a day: a newer release? (-Repair: this same version) ----------
 $stamp = Join-Path $here 'oasis-checked.txt'
-if ($Repair) { $rel = [pscustomobject]@{ tag_name = "v$have"; assets = @([pscustomobject]@{ name = "OasisPlay-$have.zip"; browser_download_url = "https://github.com/$repo/releases/download/v$have/OasisPlay-$have.zip" }) } }   # (its own release's file: no need to ask GitHub's API)
+if ($Repair) { $zn = $(try { if ([version]$have -ge [version]'0.15') { "OasisPlay-Windows-$have.zip" } else { "OasisPlay-$have.zip" } } catch { "OasisPlay-$have.zip" })   # (from 0.15 the file says "Windows")
+  $rel = [pscustomobject]@{ tag_name = "v$have"; assets = @([pscustomobject]@{ name = $zn; browser_download_url = "https://github.com/$repo/releases/download/v$have/$zn" }) } }   # (its own release's file: no need to ask GitHub's API)
 elseif (-not $Force -and (Test-Path $stamp) -and ((Get-Date) - (Get-Item $stamp).LastWriteTime).TotalHours -lt 20) { return }
 if (-not $Repair) { Set-Content $stamp (Get-Date -Format s) }
 if (-not $Repair) { try { $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'oasis-play-updater' } -TimeoutSec 20 }

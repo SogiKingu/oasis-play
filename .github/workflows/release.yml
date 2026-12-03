@@ -1,6 +1,8 @@
 name: Release
 
 # Push a tag like v0.2: the setup (Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
+# The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (the Linux setup also takes its
+# payload from the Windows zip; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
 # The release text = that version's "What's new" from CHANGELOG.md, then the install steps (docs/release-notes.md).
 on:
   push:
@@ -20,7 +22,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ github.ref_name }}'; $ver = $tag.TrimStart('v')
-          $name = "OasisPlay-$ver"
+          $name = "OasisPlay-Windows-$ver"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases

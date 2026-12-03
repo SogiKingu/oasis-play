@@ -27,7 +27,7 @@ irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | ie
 
 It downloads the newest version and opens the setup window. Nothing is installed until you press **Install**.
 
-**Or download it:** open **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**, download **OasisPlay-x.y.zip** under *Assets*,
+**Or download it:** open **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**, download **OasisPlay-Windows-x.y.zip** under *Assets*,
 right-click it › **Extract All**, and run **Setup.cmd** inside. If Windows warns that the file is unknown (it is not signed): **More info** › **Run anyway**.
 
 **In the setup window:**
@@ -220,7 +220,7 @@ irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | ie
 
 ينزّل آخر نسخة ويفتح نافذة السيت اب. وما يتثبت شي إلا لما تضغط **ثبّت**.
 
-**أو نزّله بنفسك:** افتح صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ونزّل **OasisPlay-x.y.zip** من تحت *Assets*،
+**أو نزّله بنفسك:** افتح صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ونزّل **OasisPlay-Windows-x.y.zip** من تحت *Assets*،
 واضغط عليه زر يمين ثم **Extract All**، وشغّل **Setup.cmd** اللي داخله. لو ويندوز قال إن الملف مو معروف (لأنه بدون توقيع): **More info** ثم **Run anyway**.
 
 **في نافذة السيت اب:**

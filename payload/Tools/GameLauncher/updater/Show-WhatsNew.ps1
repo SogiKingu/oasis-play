@@ -26,7 +26,8 @@ foreach ($l in (Get-Content $md -Encoding UTF8)) {
   if (-not $cur) { continue }
   if ($l -match '<div dir="rtl"') { $inAr = $true; $inEn = $false; continue }
   if ($l -match '</div>') { $inAr = $false; continue }
-  if ($(if ($global:OasisLang -eq 'en') { $inEn } else { $inAr }) -and $l.Trim()) { $cur.Lines.Add($l) }
+  # the changes only (not the "For Windows and Linux" line), and not the ones marked for Linux only
+  if ($(if ($global:OasisLang -eq 'en') { $inEn } else { $inAr }) -and $l -match '^\s*[-*]\s' -and $l -notmatch '\((Linux only|لينكس بس)\)') { $cur.Lines.Add($l) }
 }
 $show = @($sections | Where-Object { $v = V $_.Ver; $v -and (-not $vFrom -or $v -gt $vFrom) -and (-not $vTo -or $v -le $vTo) -and $_.Lines.Count })
 if (-not $show.Count) { return }

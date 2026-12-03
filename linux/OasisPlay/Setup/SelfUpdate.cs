@@ -112,7 +112,8 @@ public static class SelfUpdate
             if (cur == null) continue;
             if (l.Contains("<div dir=\"rtl\"")) { ar = true; en = false; continue; }
             if (l.Contains("</div>")) { ar = false; continue; }
-            if ((Lang.En ? en : ar) && l.Trim() != "") cur.Value.lines.Add(Regex.Replace(l.Trim().TrimStart('-', ' '), @"\*\*|`", ""));   // plain words (no Markdown marks)
+            // the changes only (not the "For Windows and Linux" line), and not the ones marked for Windows only
+            if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, @"\((Windows only|ويندوز بس)\)")) cur.Value.lines.Add(Regex.Replace(l.Trim().TrimStart('-', ' '), @"\*\*|`", ""));   // plain words (no Markdown marks)
         }
         var vf = V(from); var vt = V(to);
         return o.Where(s => V(s.Item1) is { } v && (vf == null || v > vf) && (vt == null || v <= vt) && s.Item2.Count > 0).ToList();

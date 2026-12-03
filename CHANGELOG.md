@@ -2,11 +2,15 @@
 
 ## 0.15
 
+For **Windows** and **Linux**: everything below is on both.
+
 - **Play time report**: Settings > Players > Play time report shows each player's week day by day, a child's daily limit as a line, the week's total, and the games they played that week. Go back up to 8 weeks.
 - **Every player has their own favorites**: with accounts on, each player sees their own favorites and last played in the game list. After "Switch Player", the game list opens again with the new player's.
 - **Check and fix**: a new Settings page checks that everything Oasis Play needs is there: its files, the emulators, ES-DE and its game lists, BIOS, the desktop icons and free space. What is missing or broken comes back with one press, without installing again. Saves and your choices stay as they are.
 
 <div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
 
 - **تقرير وقت اللعب**: من الإعدادات، صفحة اللاعبين، "تقرير وقت اللعب" يعرض أسبوع كل لاعب يوم بيوم، وحد الطفل لكل يوم كخط، ومجموع الأسبوع، والألعاب اللي لعبها فيه. وتقدر ترجع لين 8 أسابيع.
 - **كل لاعب له مفضلته**: لما تكون الحسابات شغّالة، كل لاعب يشوف مفضلته وآخر ألعابه في قائمة الألعاب. وبعد "غيّر اللاعب" تنفتح القائمة من جديد بمفضلة اللاعب الجديد.
