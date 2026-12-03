@@ -160,7 +160,7 @@ function global:GF-EmuChoices($g) {
     'switch' { @{ main = 'Lichii'; alts = @(@{ id = 'fritchii'; name = 'Fritchii'; up = 'Fritchii'; exe = 'Emulators\Fritchii\fritchii.exe'; size = 75
       note = (L 'نسخة من Lichii متخصصة في زيلدا أوكارينا (سويتش 2): أسرع فيها وفيها إصلاحات لها.' "A Lichii made for Zelda: Ocarina of Time (Switch 2): faster in it, with fixes for it.")
       moves = (L 'السيفات، والمودات، والتحديثات والإضافات، والمفاتيح: Fritchii يقرا من نفس مجلدات Lichii.' "Saves, mods, updates and add-ons, and keys: Fritchii reads from Lichii's own folders.")
-      stays = (L 'إعدادات اللعبة الخاصة داخل المحاكي، والكاش (يتسوى من جديد أول مرة، وFritchii يجهّز الشيدرات مرة وحدة).' "The game's own settings inside the emulator, and the cache (made again the first time; Fritchii prepares its shaders once).") }) } }
+      stays = (L 'إعدادات اللعبة الخاصة داخل المحاكي، والكاش (يتسوى من جديد أول مرة، و Fritchii يجهّز الشيدرات مرة وحدة).' "The game's own settings inside the emulator, and the cache (made again the first time; Fritchii prepares its shaders once).") }) } }
     'ppsspp' { @{ main = 'RetroArch (PPSSPP)'; alts = @(@{ id = 'ppsspp'; name = 'PPSSPP'; up = 'PPSSPP'; exe = 'Emulators\PPSSPP\PPSSPPWindows64.exe'; size = 20
       note = (L 'برنامج PPSSPP نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.' 'The PPSSPP program itself instead of its copy inside RetroArch, if the game has a problem there.')
       moves = (L 'السيفات، والغش، وحزم الصور: نفس مجلد PSP.' 'Saves, cheats and texture packs: the same PSP folder.')

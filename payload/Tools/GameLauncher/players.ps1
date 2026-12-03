@@ -148,14 +148,14 @@ function global:Get-PlayAllowance($root, $p, [datetime]$now) {
   }
   $r
 }
-# "1 h 20 min" / "ساعة و20 دقيقة"
+# "1 h 20 min" / "ساعة و 20 دقيقة"
 function global:Format-Minutes($m, $lang) {
   $m = [int]$m; $hh = [math]::Floor($m / 60); $mm = $m % 60
   if ($lang -eq 'en') { (@($(if ($hh) { "$hh h" }), $(if ($mm -or -not $hh) { "$mm min" })) | Where-Object { $_ }) -join ' ' }
   else {
     $hs = switch ($hh) { 0 { '' } 1 { 'ساعة' } 2 { 'ساعتين' } default { "$hh ساعات" } }
     $ms = $(if ($mm -eq 0) { '' } elseif ($mm -le 10 -and $mm -ge 3) { "$mm دقايق" } elseif ($mm -le 2) { $(if ($mm -eq 1) { 'دقيقة' } else { 'دقيقتين' }) } else { "$mm دقيقة" })
-    if ($hs -and $ms) { "$hs و$ms" } elseif ($hs) { $hs } elseif ($ms) { $ms } else { '0 دقيقة' }
+    if ($hs -and $ms) { "$hs و$(if ($ms -match '^\d') { ' ' })$ms" } elseif ($hs) { $hs } elseif ($ms) { $ms } else { '0 دقيقة' }
   }
 }
 

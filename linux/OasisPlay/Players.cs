@@ -160,14 +160,14 @@ public static class Players
         }
         return (true, "", until, left);
     }
-    /// "1 h 20 min" / "ساعة و20 دقيقة"
+    /// "1 h 20 min" / "ساعة و 20 دقيقة"
     public static string Minutes(int m, bool en)
     {
         int h = m / 60, mm = m % 60;
         if (en) return string.Join(" ", new[] { h > 0 ? h + " h" : "", mm > 0 || h == 0 ? mm + " min" : "" }.Where(x => x != ""));
         string hs = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h + " ساعات";
         string ms = mm == 0 ? "" : mm == 1 ? "دقيقة" : mm == 2 ? "دقيقتين" : mm <= 10 ? mm + " دقايق" : mm + " دقيقة";
-        return hs != "" && ms != "" ? hs + " و" + ms : hs != "" ? hs : ms != "" ? ms : "0 دقيقة";
+        return hs != "" && ms != "" ? hs + " و" + (char.IsDigit(ms[0]) ? " " : "") + ms : hs != "" ? hs : ms != "" ? ms : "0 دقيقة";
     }
     // ---------- every player's own favorites and last played in ES-DE (like Windows players.ps1 Switch-EsdeLists): Tools/player-lists.json
     //   { "owner": "<id whose marks are in ES-DE's lists now>", "lists": { "<id>": { "<system>|<path>": { "favorite": "true", ... } } } }

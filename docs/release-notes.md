@@ -22,13 +22,13 @@ No games, BIOS, firmware or keys are included.
 
 **تثبيت Oasis Play** · بالعربي والإنجليزي، تختار اللغة من أول صفحة في التثبيت
 
-**ويندوز** (10 و11)
+**ويندوز** (10 و 11)
 
 - **PowerShell (سطر واحد):** افتح PowerShell أو Windows Terminal والصق
   `irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | iex`
 - **أو الملف المضغوط:** نزّل **OasisPlay-Windows-x.y.zip** من تحت (النسخ القديمة: OasisPlay-x.y.zip)، وفك الضغط، وشغّل **Setup.cmd** (لو ويندوز حذّرك: More info ثم Run anyway).
 
-**لينكس** (SteamOS وBazzite وMint وCachyOS)
+**لينكس** (SteamOS و Bazzite و Mint و CachyOS)
 
 - افتح التيرمنال (في Steam Deck: وضع سطح المكتب، ثم Konsole) والصق
   `curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.sh | bash`

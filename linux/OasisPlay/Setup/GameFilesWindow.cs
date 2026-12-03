@@ -279,7 +279,7 @@ public class GameFilesWindow : Window
     static (string main, Alt alt)? Choices(GameInfo g) => g.emu == "lichii" ? ("Lichii", new Alt("fritchii", "Fritchii", "Fritchii",
             Tr("نسخة من Lichii متخصصة في زيلدا أوكارينا (سويتش 2): أسرع فيها وفيها إصلاحات لها.", "A Lichii made for Zelda: Ocarina of Time (Switch 2): faster in it, with fixes for it."),
             Tr("كل شي: السيفات والمودات والتحديثات والإعدادات، لأن Fritchii يستخدم نفس مجلدات Lichii في لينكس.", "Everything: saves, mods, updates and settings, as Fritchii uses Lichii's own folders on Linux."),
-            Tr("الكاش (يتسوى من جديد أول مرة، وFritchii يجهّز الشيدرات مرة وحدة).", "The cache (made again the first time; Fritchii prepares its shaders once).")))
+            Tr("الكاش (يتسوى من جديد أول مرة، و Fritchii يجهّز الشيدرات مرة وحدة).", "The cache (made again the first time; Fritchii prepares its shaders once).")))
         : g.emu != "retroarch" ? null : g.core switch
         {
             "ppsspp" => ("RetroArch (PPSSPP)", new Alt("ppsspp", "PPSSPP", "PPSSPP", Tr("برنامج PPSSPP نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The PPSSPP program itself instead of its copy inside RetroArch, if the game has a problem there."),
