@@ -145,6 +145,7 @@ public static class Program
             if (!args.Contains("--list")) Setup.Content.Install(f, (en, ar) => { Console.WriteLine(en); Ui.Log("content: " + en); });
             return 0;
         }
+        if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
         if (args.FirstOrDefault() == "lists")   // oasis-play lists [--info]: the game lists again (new games), --info also the game info and pictures (ES-DE closed)
         {
             void Say(string m) { Console.WriteLine(m); Ui.Log(m); }

@@ -9,6 +9,7 @@ For **Windows** and **Linux**: everything below is on both.
 - **Check and fix**: a new Settings page checks that everything Oasis Play needs is there: its files, the emulators, ES-DE and its game lists, BIOS, the desktop icons and free space. What is missing or broken comes back with one press, without installing again. Saves and your choices stay as they are.
 - **Local Multiplayer, system by system**: the Local Multiplayer entry is now one list with each system's name and picture as a title, and that system's games under it.
 - **Share the online accounts**: in Settings > Players, with every player on their own saves, choose whether every player plays online with the first player's accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U), or each signs in with their own from "Online accounts" by their name. Until they do, they play without online.
+- **Backup in one file**: Settings > Backup keeps everything that is yours in one file: every player's saves and save states, the players with their codes and play time, favorites and last played, your choices and each game's own settings. Restore it on this PC or a new one, Windows or Linux, and everything is as it was. The games, BIOS and online sign-ins are not in it.
 
 <div dir="rtl" align="right">
 
@@ -19,6 +20,7 @@ For **Windows** and **Linux**: everything below is on both.
 - **افحص وصلّح**: صفحة جديدة في الإعدادات تتأكد إن كل شي يحتاجه Oasis Play موجود: ملفاته، والمحاكيات، وES-DE وقوائم ألعابه، والبايوس، وأيقونات سطح المكتب، والمساحة. والناقص أو الخربان يرجع بضغطة، بدون ما تثبّت من جديد. والسيفات واختياراتك تبقى زي ما هي.
 - **الألعاب الجماعية جهاز جهاز**: "ألعاب جماعية" صارت قائمة وحدة، فيها اسم كل جهاز وصورته كعنوان، وتحته ألعابه.
 - **شارك حسابات الأونلاين**: في الإعدادات، صفحة اللاعبين، لما يكون لكل لاعب سيفاته، تختار: كل اللاعبين يلعبون أونلاين بحسابات اللاعب الأول (RPCN في PS3، وNextendo في السويتش، وPretendo في وي يو)، أو كل لاعب يسجّل بحسابه هو من زر "حسابات الأونلاين" جنب اسمه. ولين يسجّل يلعب بدون أونلاين.
+- **نسخة احتياطية في ملف واحد**: من الإعدادات، صفحة "نسخة احتياطية"، ينحفظ كل شي يخصك في ملف واحد: سيفات كل لاعب وحفظ حالته، واللاعبين ورموزهم ووقت لعبهم، والمفضلة وآخر ما لعبت، واختياراتك وإعدادات كل لعبة. ترجّعه على نفس الجهاز أو جهاز جديد، ويندوز أو لينكس، وكل شي يرجع زي ما كان. الألعاب والبايوس وحسابات الأونلاين ما تدخل فيه.
 
 </div>
 

@@ -850,10 +850,10 @@ public class SetupWindow : Window
             if (custom || settings || items.Count > 0) list.Add(EmuPage(e, items));   // custom: every chosen emulator; recommended: only the ones that need files
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
-        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
+        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
         pages = list.Concat(new[] { pSaves, pExtras, pEnd }).ToList();
     }
-    Control? pPlayers, pRepair;
+    Control? pPlayers, pRepair, pBackup;
 
     void ShowPage()
     {
@@ -999,6 +999,7 @@ public class SetupWindow : Window
         var sv = a.SkipWhile(x => x != "--saves").Skip(1).FirstOrDefault(); if (sv != null && saveRadios.TryGetValue(sv, out var svr)) svr.IsChecked = true;
         if (pg == "saves") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); }
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
+        if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
         if (pg == "players" && settings && (tpl != null || a.Contains("--playstats"))) Opened += (_, _) => DispatcherTimer.RunOnce(() => PlayersPage.Test(tpl), TimeSpan.FromMilliseconds(800));

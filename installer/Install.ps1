@@ -149,6 +149,8 @@ if ($Settings) {
   . (Join-Path $here 'Players.ps1'); $pPlayers = New-PlayersPage
   # everything Oasis Play needs, checked, and what is missing or broken put back with one press (Repair.ps1)
   . (Join-Path $here 'Repair.ps1'); $pRepair = New-RepairPage
+  # everything that is the person's (saves, players, choices) in one file, and back (Backup.ps1)
+  . (Join-Path $here 'Backup.ps1'); $pBackup = New-BackupPage
 
 }
 $drive = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Sort-Object FreeSpace -Descending | Select-Object -First 1
@@ -961,7 +963,7 @@ function Build-Pages {
     $items = @($e.files | Where-Object { -not $_.system -or $_.system -in $ids })
     if ($custom -or $Settings -or $items.Count) { $list += New-EmuPage $e $items }   # custom or Settings: every chosen emulator (files, picture, its settings and games); recommended install: only the ones that need files
   }
-  $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers, $pRepair) } else { @() }) + @($pExtras) + $pEnd
+  $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers, $pRepair, $pBackup) } else { @() }) + @($pExtras) + $pEnd
 }
 function Show-Page {
   $sv.Content = $script:pages[$script:at]; $sv.ScrollToTop(); $back.IsEnabled = ($script:at -gt 0 -and -not $script:running)
@@ -1051,6 +1053,7 @@ if ($TestPage -like 'progress:*') { $script:at = [array]::IndexOf($script:pages,
   [IO.File]::WriteAllText($statusFile, "$($TestPage.Substring(9))|Downloading the emulators|تنزيل المحاكيات", (New-Object Text.UTF8Encoding $false)); $timer.Start() }
 #   -TestPage emu:<emulator name> (an installed PC): that emulator's page
 if ($TestPage -eq 'players' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers) }   #   -Settings -TestPage players: the Players page
+if ($TestPage -eq 'backup' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pBackup) }   #   -Settings -TestPage backup: the Backup page
 if ($TestPage -like 'repair*' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pRepair)   #   -Settings -TestPage repair[:fix]: Check and fix (:fix presses "Fix")
   if ($TestPage -eq 'repair:fix') { $w.Add_ContentRendered({ $w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [action]{ $global:OasisRepairUi.fix.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }) | Out-Null }) } }
 if ($TestPage -like 'emu:*') { Build-Pages; $tp = @($script:pages | Where-Object { $_.Tag -eq $TestPage.Substring(4) })[0]; if ($tp) { $script:at = [array]::IndexOf($script:pages, $tp) } }

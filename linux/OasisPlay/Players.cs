@@ -276,7 +276,7 @@ public static class Players
     public static bool ShareOnline = true;
     static string StateFile => Path.Combine(Paths.Root, "Players", "online-accounts.json");
     static JsonObject OnlineState() { try { if (File.Exists(StateFile) && JsonNode.Parse(File.ReadAllText(StateFile)) is JsonObject o) return o; } catch { } return new JsonObject { ["rpcs3"] = "main", ["nxCopies"] = new JsonArray() }; }
-    static void SaveOnlineState(JsonObject o) { Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!); File.WriteAllText(StateFile, o.ToJsonString(Json)); }
+    static void SaveOnlineState(JsonObject o) { Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!); File.WriteAllText(StateFile, o.ToJsonString()); }
     /// whose sign-ins this player plays online with: main's (the first player, or sharing on), or their own
     public static string OnlineUser(Player? p) => p == null || p.id == "main" || ShareOnline ? "main" : p.id;
 
