@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.16
+
+For **Windows** and **Linux**: everything below is on both.
+
+- **Fewer sections in Settings**: 6 instead of 8. "Picture and quality" and "Controller" are now one section, "Playing", and "Folders" is a line in "Systems and emulators", under your systems.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- **أقسام أقل في الإعدادات**: صارت 6 بدل 8. "الصورة والجودة" و"اليد" صاروا قسم واحد اسمه "اللعب"، و"المجلدات" صار سطر داخل "الأجهزة والمحاكيات" تحت أجهزتك.
+
+</div>
+
 ## 0.15
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.

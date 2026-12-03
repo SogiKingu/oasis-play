@@ -39,12 +39,10 @@ public partial class SetupWindow
         sections = new()
         {
             new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
-            new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("الأجهزة اللي تبيها، وإعدادات كل محاكي وملفاته وألعابه", "The systems you want, and each emulator's settings, files and games"), () => new[] { (Control)pEmus }),
+            new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
             new("saves", 0xf0c7, Tr("السيفات والنسخ الاحتياطية", "Saves and backup"), Tr("وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
-            new("picture", 0xe163, Tr("الصورة والجودة", "Picture and quality"), Tr("الجودة حسب جهازك، والشاشة العريضة وشكل الأجهزة القديمة", "The quality for your PC, wide screen and the look of the old systems"), () => { BuildPages(); return pages.Contains(pLook) ? new[] { pPc, pLook } : new[] { pPc }; }),
-            new("pad", 0xf11b, Tr("اليد", "Controller"), Tr("زر القائمة داخل اللعبة والاختصارات، وجرّب يدك", "The in-game menu button and shortcuts, and try your controller"), () => new[] { pPad }),
+            new("play", 0xf085, Tr("اللعب", "Playing"), Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك", "The quality and the picture, the menu button and shortcuts, and try your controller"), () => { BuildPages(); return pages.Contains(pLook) ? new[] { pPc, pLook, pPad } : new[] { pPc, pPad }; }),
             new("extras", 0xf12e, Tr("إضافات", "Extras"), Tr("الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات", "Achievements, the frame counter, Steam, pictures and game info"), () => new[] { pExtras }),
-            new("where", 0xf07c, Tr("المجلدات", "Folders"), Tr("مكان البرنامج والألعاب والبايوس", "Where the program, the games and the BIOS are"), () => new[] { pWhere }),
             new("repair", 0xf7d9, Tr("افحص وصلّح", "Check and fix"), Tr("يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة", "Makes sure everything is fine, and puts back what is missing with one press"), () => new[] { pRepair! }),
         };
         foreach (var s in sections)
@@ -96,11 +94,15 @@ public partial class SetupWindow
     void OpenFor(Control pg)
     {
         if (pg == pWelcome) { ShowHome(); return; }
-        if (pg == pSys) { OpenSection(Tr("الأجهزة", "Systems"), new[] { pSys }, pEmus); return; }
-        if (pg == pPc || pg == pLook) { OpenHub(sections.First(s => s.Key == "picture")); return; }
-        var sec = sections.FirstOrDefault(s => s.Key is not ("picture" or "emus") && s.Pages().Contains(pg));
+        if (pg == pSys) { OpenSys(); return; }
+        if (pg == pWhere) { OpenFolders(); return; }
+        if (pg == pPc || pg == pLook || pg == pPad) { OpenHub(sections.First(s => s.Key == "play")); return; }
+        var sec = sections.FirstOrDefault(s => s.Key is not ("play" or "emus") && s.Pages().Contains(pg));
         if (sec != null) OpenHub(sec); else OpenSection(titles.GetValueOrDefault(pg, ""), new[] { pg }, pEmus);
     }
+    // two lines of "Systems and emulators" ("back" goes to the list)
+    void OpenSys() => OpenSection(Tr("الأجهزة", "Systems"), new[] { pSys }, pEmus);
+    void OpenFolders() => OpenSection(Tr("المجلدات", "Folders"), new[] { pWhere }, pEmus);
     void ShowHome() { Detach(pHome); sv.Content = pHome; sv.Offset = default; inSection = false; UpdateHubBar(); }
     void HubBack() { if (!inSection) Close(); else if (secUp == pEmus) ShowEmus(); else ShowHome(); }
     void UpdateHubBar()
@@ -122,7 +124,8 @@ public partial class SetupWindow
         Text(pEmus, Tr("الأجهزة والمحاكيات", "Systems and emulators"), 26, White, true, "0,0,0,2");
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();
-        EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, () => OpenSection(Tr("الأجهزة", "Systems"), new[] { pSys }, pEmus));
+        EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
+        EmuLine(Tr("المجلدات", "Folders"), Tr("مكان البرنامج والألعاب والبايوس", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
         foreach (var (e, pg) in emuPages)
         {
             string id = (string)e["id"]!;
@@ -134,13 +137,13 @@ public partial class SetupWindow
         }
         Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar();
     }
-    void EmuLine(string title, string sub, string state, bool warn, string? logo, Action open)
+    void EmuLine(string title, string sub, string state, bool warn, string? logo, Action open, int icon = 0xf5fd)
     {
         var bd = new Border { CornerRadius = new CornerRadius(8), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Padding = T("12,7,14,7"), Margin = T("0,0,0,6"), Cursor = new Cursor(StandardCursorType.Hand) };
         var dp = new DockPanel(); bd.Child = dp;
         var lg = new Border { Width = 40, Height = 40, Margin = T("0,0,12,0"), VerticalAlignment = VerticalAlignment.Center };
         if (logo != null && HasPic(logo)) lg.Child = new Image { Source = Pic(logo), Stretch = Stretch.Uniform };
-        else { lg.CornerRadius = new CornerRadius(10); lg.Background = OasisTile(); lg.Child = FaIcon(0xf5fd, 18, Dark); }
+        else { lg.CornerRadius = new CornerRadius(10); lg.Background = OasisTile(); lg.Child = FaIcon(icon, 18, Dark); }
         DockPanel.SetDock(lg, Dock.Left); dp.Children.Add(lg);
         var ar = FaIcon(Lang.En ? 0xf054 : 0xf053, 14, Gray); DockPanel.SetDock(ar, Dock.Right); dp.Children.Add(ar);
         if (state != "") { var st = new TextBlock { Text = state + L, FontSize = 13, Margin = T("0,0,14,0"), VerticalAlignment = VerticalAlignment.Center, Foreground = warn ? Amber : Green }; DockPanel.SetDock(st, Dock.Right); dp.Children.Add(st); }
@@ -157,8 +160,9 @@ public partial class SetupWindow
         foreach (var pg in new[] { pWhere, pSys, pSaves, pExtras })
             if (!await PageOk(pg))
             {
-                if (pg == pSys) OpenSection(Tr("الأجهزة", "Systems"), new[] { pSys }, pEmus);
-                else if (sections.FirstOrDefault(s => s.Key != "picture" && s.Pages().Contains(pg)) is { } sec) OpenHub(sec);
+                if (pg == pSys) OpenSys();
+                else if (pg == pWhere) OpenFolders();
+                else if (sections.FirstOrDefault(s => s.Key is not ("play" or "emus") && s.Pages().Contains(pg)) is { } sec) OpenHub(sec);
                 return;
             }
         BuildPages(); at = pages.IndexOf(pEnd); ShowPage();   // the last page: what is saved, then its progress

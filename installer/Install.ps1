@@ -1087,12 +1087,10 @@ if ($Settings) {
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
     @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
-    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'الأجهزة اللي تبيها، وإعدادات كل محاكي وملفاته وألعابه' 'The systems you want, and each emulator''s settings, files and games'); pages = { @($pEmus) } }
+    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }
     @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'السيفات والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
-    @{ key = 'picture'; icon = 0xe163; fb = 0xE7F4; color = 'F59E0B'; name = (L 'الصورة والجودة' 'Picture and quality'); sub = (L 'الجودة حسب جهازك، والشاشة العريضة وشكل الأجهزة القديمة' 'The quality for your PC, wide screen and the look of the old systems'); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) } }
-    @{ key = 'pad'; icon = 0xf11b; fb = 0xE7FC; color = 'EF4444'; name = (L 'اليد' 'Controller'); sub = (L 'زر القائمة داخل اللعبة والاختصارات، وجرّب يدك' 'The in-game menu button and shortcuts, and try your controller'); pages = { @($pPad) } }
+    @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = (L 'الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك' 'The quality and the picture, the menu button and shortcuts, and try your controller'); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) } }
     @{ key = 'extras'; icon = 0xf12e; fb = 0xE734; color = 'EC4899'; name = (L 'إضافات' 'Extras'); sub = (L 'الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات' 'Achievements, the frame counter, Steam, pictures and game info'); pages = { @($pExtras) } }
-    @{ key = 'where'; icon = 0xf07c; fb = 0xE8B7; color = '14B8A6'; name = (L 'المجلدات' 'Folders'); sub = (L 'مكان البرنامج والألعاب والبايوس' 'Where the program, the games and the BIOS are'); pages = { @($pWhere) } }
     @{ key = 'repair'; icon = 0xf7d9; fb = 0xE90F; color = '64748B'; name = (L 'افحص وصلّح' 'Check and fix'); sub = (L 'يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة' 'Makes sure everything is fine, and puts back what is missing with one press'); pages = { @($pRepair) } }
   )
   foreach ($sec in $script:sections) {
@@ -1133,19 +1131,20 @@ function Show-Emus {
   Build-Pages; $pEmus.Children.Clear()
   Text $pEmus (L 'الأجهزة والمحاكيات' 'Systems and emulators') 26 $white $true '0,0,0,2' | Out-Null
   Text $pEmus (L 'اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.' 'Press an emulator to see its settings, files and games.') 15 $gray $false '0,0,0,14' | Out-Null
-  $line = { param($title, $sub, $state, $warn, $target, $logo)   # $target: the page the line opens (in Tag: no closures, see the tiles); $logo: the emulator's picture
+  $line = { param($title, $sub, $state, $warn, $target, $logo, $icon = @(0xf5fd, 0xE7F4))   # $target: the page the line opens (in Tag: no closures, see the tiles); $logo: the emulator's picture; $icon: without one (Font Awesome, Segoe's)
     $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2C5D6A'; $bd.BorderThickness = 1; $bd.Padding = '12,7,14,7'; $bd.Margin = '0,0,0,6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$pEmus.Children.Add($bd)
     $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
     $lg = New-Object Windows.Controls.Border; $lg.Width = 40; $lg.Height = 40; $lg.Margin = '0,0,12,0'; $lg.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$dp.Children.Add($lg)
     if ($logo -and (Test-Path -LiteralPath $logo)) { $im = New-Object Windows.Controls.Image; $im.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$logo); $im.Stretch = 'Uniform'; $lg.Child = $im }
-    else { $lg.CornerRadius = 10; $lg.Background = $(if ($script:hubStyle -eq 'oasis') { $script:oasisTile } else { Brush '1C4652' }); $li = New-Object Windows.Controls.TextBlock; $li.Text = [string][char]$(if ($script:faOk) { 0xf5fd } else { 0xE7F4 }); $li.FontFamily = $iconFont; $li.FontWeight = 'Black'; $li.FontSize = 18; $li.Foreground = $(if ($script:hubStyle -eq 'oasis') { Brush '0F2A33' } else { $amber }); $li.HorizontalAlignment = 'Center'; $li.VerticalAlignment = 'Center'; $li.FlowDirection = 'LeftToRight'; $lg.Child = $li }
+    else { $lg.CornerRadius = 10; $lg.Background = $(if ($script:hubStyle -eq 'oasis') { $script:oasisTile } else { Brush '1C4652' }); $li = New-Object Windows.Controls.TextBlock; $li.Text = [string][char]$(if ($script:faOk) { $icon[0] } else { $icon[1] }); $li.FontFamily = $iconFont; $li.FontWeight = 'Black'; $li.FontSize = 18; $li.Foreground = $(if ($script:hubStyle -eq 'oasis') { Brush '0F2A33' } else { $amber }); $li.HorizontalAlignment = 'Center'; $li.VerticalAlignment = 'Center'; $li.FlowDirection = 'LeftToRight'; $lg.Child = $li }
     $ar = New-Object Windows.Controls.TextBlock; $ar.Text = [string][char]$(if ($script:faOk) { if ($global:OasisLang -eq 'en') { 0xf054 } else { 0xf053 } } elseif ($global:OasisLang -eq 'en') { 0xE76C } else { 0xE76B }); $ar.FontFamily = $iconFont; $ar.FontWeight = 'Black'; $ar.FontSize = 14; $ar.Foreground = $gray; $ar.VerticalAlignment = 'Center'; $ar.FlowDirection = 'LeftToRight'; [Windows.Controls.DockPanel]::SetDock($ar, 'Right'); [void]$dp.Children.Add($ar)
     if ($state) { $st = New-Object Windows.Controls.TextBlock; $st.Text = $state; $st.FontSize = 13; $st.Margin = '0,0,14,0'; $st.VerticalAlignment = 'Center'; $st.Foreground = $(if ($warn) { $amber } else { $green }); [Windows.Controls.DockPanel]::SetDock($st, 'Right'); [void]$dp.Children.Add($st) }
     $sp = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($sp); Text $sp $title 17 $white $true '0,0,0,0' | Out-Null; if ($sub) { Text $sp $sub 13 $gray $false '0,2,0,0' | Out-Null }
     $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' })
-    $bd.Add_MouseLeftButtonUp({ try { $pg = $this.Tag; if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus } else { Open-Section $pg.Tag @($pg) $pEmus } } catch { Show-HubError $_ } }) }
+    $bd.Add_MouseLeftButtonUp({ try { Open-EmuLine $this.Tag } catch { Show-HubError $_ } }) }
   $ids = Chosen
   & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2
+  & $line (L 'المجلدات' 'Folders') (L 'مكان البرنامج والألعاب والبايوس' 'Where the program, the games and the BIOS are') '' $false $pWhere $null @(0xf07c, 0xE8B7)
   foreach ($pair in $script:emuPages) {
     $e = $pair[0]; $pg = $pair[1]
     $sys = @($e.systems | Where-Object { $_.id -in $ids } | ForEach-Object { $_.name }) -join $(L '، ' ', ')
@@ -1156,11 +1155,17 @@ function Show-Emus {
   if ($pEmus.Parent -is [Windows.Controls.Panel]) { [void]$pEmus.Parent.Children.Remove($pEmus) }
   $sv.Content = $pEmus; $sv.ScrollToTop(); $script:inSection = $true; $script:secUp = $null; $script:secTitle = $pEmus.Tag; Update-HubBar
 }
+# a line of "Systems and emulators" opened: the systems, the folders or an emulator's page ("back" goes to the list)
+function Open-EmuLine($pg) {
+  if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus }
+  elseif ($pg -eq $pWhere) { Open-Section (L 'المجلدات' 'Folders') @($pWhere) $pEmus }
+  else { Open-Section $pg.Tag @($pg) $pEmus }
+}
 # "Save the changes": the pages that check their choices first (the folders, the saves place, achievements, at least one system), then the save
 function Save-FromHub {
   if ($script:running) { return }
   foreach ($pg in @($pWhere, $p2, $pSaves, $pExtras)) {
-    if (-not (Test-PageOk $pg)) { $sec = @($script:sections | Where-Object { (& $_.pages) -contains $pg })[0]; if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus } elseif ($sec) { Open-Hub $sec }; return } }
+    if (-not (Test-PageOk $pg)) { $sec = @($script:sections | Where-Object { (& $_.pages) -contains $pg })[0]; if ($pg -in $p2, $pWhere) { Open-EmuLine $pg } elseif ($sec) { Open-Hub $sec }; return } }
   Build-Pages; $script:at = [array]::IndexOf($script:pages, $pEnd); $script:hub = $false; Show-Page   # the last page: what is saved, then its progress
   $script:hub = $true; $script:inSection = $true; $script:secTitle = $pEnd.Tag; Update-HubBar; $back.IsEnabled = $false
   Start-Save
@@ -1224,7 +1229,7 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
   $press = { param($b) $b.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
   $q = New-Object System.Collections.Queue
   foreach ($i in 0..($hubGrid.Children.Count - 1)) { $q.Enqueue(@('tile', $i)); $q.Enqueue(@('back')) }
-  $q.Enqueue(@('tile', 1)); foreach ($i in 0..14) { $q.Enqueue(@('emu', $i)); $q.Enqueue(@('back')) }; $q.Enqueue(@('back'))
+  $q.Enqueue(@('tile', 1)); foreach ($i in 0..24) { $q.Enqueue(@('emu', $i)); $q.Enqueue(@('back')) }; $q.Enqueue(@('back'))
   if ($TestFolder -eq 'players') { $q.Clear(); $q.Enqueue(@('tile', 0)); $q.Enqueue(@('boxes')); $q.Enqueue(@('boxes')); $q.Enqueue(@('alive')); $q.Enqueue(@('done')) }   # (-TestFolder players: every box on the Players page, on and back off)
   elseif ($TestFolder -eq 'lang') { $q.Enqueue(@('lang')) } else { $q.Enqueue(@('done')) }   # (-TestFolder lang: at the end the other language's button, as a person presses it)
   $tw = New-Object Windows.Threading.DispatcherTimer; $tw.Interval = [TimeSpan]::FromMilliseconds(400)
@@ -1246,7 +1251,7 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
 }.GetNewClosure()) }
 if ($script:hub) {   # Settings: the home page, or the section of the page a test hook picked (-TestPage players / backup / repair / emu:<name> / emus)
   if ($TestPage -eq 'emus') { Show-Emus }
-  elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'picture' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-Section $pg.Tag @($pg) $pEmus } }
+  elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }
   else { Show-Home }
 } else { Show-Page }
 [void]$w.ShowDialog()

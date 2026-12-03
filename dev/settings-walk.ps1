@@ -65,7 +65,7 @@ $skip = @($next, $back) + @($langRow.Children) + @($adv)   # (the bottom buttons
 
 $q = New-Object System.Collections.Queue
 foreach ($i in 0..($hubGrid.Children.Count - 1)) { if ($hubGrid.Children[$i].Tag.key -ne 'emus') { $q.Enqueue(@('open', $i)); $q.Enqueue(@('press-all')); $q.Enqueue(@('restore')); $q.Enqueue(@('back')) } }
-$q.Enqueue(@('emus')); foreach ($i in 0..14) { $q.Enqueue(@('emu', $i)); $q.Enqueue(@('press-all')); $q.Enqueue(@('restore')); $q.Enqueue(@('back')) }; $q.Enqueue(@('back'))
+$q.Enqueue(@('emus')); foreach ($i in 0..24) { $q.Enqueue(@('emu', $i)); $q.Enqueue(@('press-all')); $q.Enqueue(@('restore')); $q.Enqueue(@('back')) }; $q.Enqueue(@('back'))
 $q.Enqueue(@('save')); $q.Enqueue(@('done'))
 if ($TestFolder -eq 'save') { $q.Clear(); $q.Enqueue(@('save')); foreach ($k in 1..2400) { $q.Enqueue(@('wait')) } }
 $st = @{ busy = $false; work = New-Object System.Collections.Queue }
@@ -90,7 +90,7 @@ $tick.Add_Tick({
     switch ($s[0]) {
       'open' { $el = $hubGrid.Children[$s[1]]; Open-Hub $el.Tag; Walk-Log "== $($stepText.Text)" }
       'emus' { Show-Emus; Walk-Log "== $($stepText.Text)" }
-      'emu' { $rows = @($pEmus.Children | Where-Object { $_ -is [Windows.Controls.Border] }); if ($s[1] -lt $rows.Count) { $pg = $rows[$s[1]].Tag; if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus } else { Open-Section $pg.Tag @($pg) $pEmus }; Walk-Log "== $($stepText.Text)" } else { [void]$q.Dequeue(); [void]$q.Dequeue(); [void]$q.Dequeue() } }
+      'emu' { $rows = @($pEmus.Children | Where-Object { $_ -is [Windows.Controls.Border] }); if ($s[1] -lt $rows.Count) { Open-EmuLine $rows[$s[1]].Tag; Walk-Log "== $($stepText.Text)" } else { [void]$q.Dequeue(); [void]$q.Dequeue(); [void]$q.Dequeue() } }
       'press-all' { $st.snap = @(); foreach ($c in Walk-All $sv.Content) { if ($c -in $skip) { continue }
           if ($c -is [Windows.Controls.Primitives.ToggleButton]) { $st.snap += , @($c, $c.IsChecked) } elseif ($c -is [Windows.Controls.ComboBox]) { $st.snap += , @($c, $c.SelectedIndex) }
           if ($c -is [Windows.Controls.Primitives.ButtonBase] -or $c -is [Windows.Controls.ComboBox]) { $st.work.Enqueue($c) } }; Walk-Log "  ($($st.work.Count) controls)" }
