@@ -1,3 +1,5 @@
+> **Still in testing:** Oasis Play is new and still being tested, so you may run into problems. Please tell us in [Issues](https://github.com/SogiKingu/oasis-play/issues).
+
 **Install Oasis Play** · Arabic and English, picked on the setup's first page
 
 **Windows** (10 and 11)
@@ -19,6 +21,8 @@ No games, BIOS, firmware or keys are included.
 ---
 
 <div dir="rtl" align="right">
+
+> **للحين تحت التجربة:** Oasis Play جديد وللحين ينجرّب، فممكن تواجه مشاكل. اكتبها لنا في صفحة [Issues](https://github.com/SogiKingu/oasis-play/issues).
 
 **تثبيت Oasis Play** · بالعربي والإنجليزي، تختار اللغة من أول صفحة في التثبيت
 
