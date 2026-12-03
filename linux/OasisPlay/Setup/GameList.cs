@@ -294,9 +294,9 @@ public static class GameList
                         var k = Regex.Replace(Path.GetRelativePath(t, f), @"\.[^./]+$", "").ToLowerInvariant();
                         if (!pics.TryGetValue(k, out var pl)) pics[k] = pl = new(); pl.Add((Path.GetFileName(t), f));
                     }
-            // the title row: the system's name, its picture
+            // the title row: the system's name, its picture (as the big picture only: no small cover under it)
             File.WriteAllText(Path.Combine(dir, s.Name + ".mp"), "title");
-            var a = Path.Combine(art, s.Theme + ".webp"); if (File.Exists(a)) Link(a, Path.Combine(mm, "covers", s.Name + ".webp"));
+            var a = Path.Combine(art, s.Theme + ".webp"); if (File.Exists(a)) Link(a, Path.Combine(mm, "screenshots", s.Name + ".webp"));
             list.Add(new XElement("game", new XElement("path", $"./{s.Name}.mp"), new XElement("name", $"━━  {s.FullName}  ━━"), new XElement("sortname", order.ToString()), new XElement("kidgame", "true")));
             foreach (var g in games)
             {

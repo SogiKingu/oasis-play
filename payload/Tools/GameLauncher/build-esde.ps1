@@ -266,9 +266,9 @@ foreach ($s in $systems) {
   foreach ($t in Get-ChildItem -LiteralPath (Join-Path $media $s[0]) -Directory -ErrorAction SilentlyContinue) {
     foreach ($m in Get-ChildItem -LiteralPath $t.FullName -File -Recurse -ErrorAction SilentlyContinue) {
       $k = ($m.FullName.Substring($t.FullName.Length + 1) -replace '\.[^.\\]+$', '').ToLower(); if (-not $pics[$k]) { $pics[$k] = @() }; $pics[$k] += , @($t.Name, $m) } }
-  # the title row: the system's name, its picture
+  # the title row: the system's name, its picture (as the big picture only: no small cover under it)
   $tf = "$($s[0]).mp"; [IO.File]::WriteAllText((Join-Path $mpDir $tf), 'title', $utf8)
-  $art = Join-Path $artDir "$($s[3]).webp"; if (Test-Path -LiteralPath $art) { Link-Media $art (Join-Path $mpMedia "covers\$($s[0]).webp") }
+  $art = Join-Path $artDir "$($s[3]).webp"; if (Test-Path -LiteralPath $art) { Link-Media $art (Join-Path $mpMedia "screenshots\$($s[0]).webp") }
   [void]$rows.AppendLine("  <game>`n    <path>./$(Esc $tf)</path>`n    <name>$(Esc "━━  $($s[1])  ━━")</name>`n    <sortname>$order</sortname>`n    <kidgame>true</kidgame>`n  </game>")
   foreach ($g in $games) {
     $rel = ([string]$g.path).Substring(2); $base = $rel -replace '\.[^./]+$', ''
