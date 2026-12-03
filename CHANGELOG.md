@@ -2,7 +2,7 @@
 
 ## 0.15
 
-For **Windows** and **Linux**: everything below is on both.
+For **Windows** and **Linux**: everything below is on both, unless a line says one.
 
 - **Play time report**: Settings > Players > Play time report shows each player's week day by day, a child's daily limit as a line, the week's total, and the games they played that week. Go back up to 8 weeks.
 - **Every player has their own favorites**: with accounts on, each player sees their own favorites and last played in the game list. After "Switch Player", the game list opens again with the new player's.
@@ -10,10 +10,12 @@ For **Windows** and **Linux**: everything below is on both.
 - **Local Multiplayer, system by system**: the Local Multiplayer entry is now one list with each system's name and picture as a title, and that system's games under it.
 - **Share the online accounts**: in Settings > Players, with every player on their own saves, choose whether every player plays online with the first player's accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U), or each signs in with their own from "Online accounts" by their name. Until they do, they play without online.
 - **Backup in one file**: Settings > Backup keeps everything that is yours in one file: every player's saves and save states, the players with their codes and play time, favorites and last played, your choices and each game's own settings. Restore it on this PC or a new one, Windows or Linux, and everything is as it was. The games, BIOS and online sign-ins are not in it.
+- **Settings made simple**: Settings open on one page with 8 sections: Players, Systems and emulators, Saves and backup, Picture and quality, Controller, Extras, Folders, and Check and fix. Every emulator is in one list with its picture, and "Save the changes" is always at the bottom. Changing the language keeps Settings open where they were, without typing the code again.
+- **Try your controller works again**: the button in the setup and in Settings closed the window instead of opening. (Linux only)
 
 <div dir="rtl" align="right">
 
-لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين، إلا اللي مكتوب جنبه واحد منهم.
 
 - **تقرير وقت اللعب**: من الإعدادات، صفحة اللاعبين، "تقرير وقت اللعب" يعرض أسبوع كل لاعب يوم بيوم، وحد الطفل لكل يوم كخط، ومجموع الأسبوع، والألعاب اللي لعبها فيه. وتقدر ترجع لين 8 أسابيع.
 - **كل لاعب له مفضلته**: لما تكون الحسابات شغّالة، كل لاعب يشوف مفضلته وآخر ألعابه في قائمة الألعاب. وبعد "غيّر اللاعب" تنفتح القائمة من جديد بمفضلة اللاعب الجديد.
@@ -21,6 +23,8 @@ For **Windows** and **Linux**: everything below is on both.
 - **الألعاب الجماعية جهاز جهاز**: "ألعاب جماعية" صارت قائمة وحدة، فيها اسم كل جهاز وصورته كعنوان، وتحته ألعابه.
 - **شارك حسابات الأونلاين**: في الإعدادات، صفحة اللاعبين، لما يكون لكل لاعب سيفاته، تختار: كل اللاعبين يلعبون أونلاين بحسابات اللاعب الأول (RPCN في PS3، وNextendo في السويتش، وPretendo في وي يو)، أو كل لاعب يسجّل بحسابه هو من زر "حسابات الأونلاين" جنب اسمه. ولين يسجّل يلعب بدون أونلاين.
 - **نسخة احتياطية في ملف واحد**: من الإعدادات، صفحة "نسخة احتياطية"، ينحفظ كل شي يخصك في ملف واحد: سيفات كل لاعب وحفظ حالته، واللاعبين ورموزهم ووقت لعبهم، والمفضلة وآخر ما لعبت، واختياراتك وإعدادات كل لعبة. ترجّعه على نفس الجهاز أو جهاز جديد، ويندوز أو لينكس، وكل شي يرجع زي ما كان. الألعاب والبايوس وحسابات الأونلاين ما تدخل فيه.
+- **إعدادات أبسط**: الإعدادات تنفتح على صفحة وحدة فيها 8 أقسام: اللاعبين، والأجهزة والمحاكيات، والسيفات والنسخ الاحتياطية، والصورة والجودة، واليد، والإضافات، والمجلدات، وافحص وصلّح. كل المحاكيات في قائمة وحدة بصورها، و"احفظ التغييرات" دايم تحت. ولما تغيّر اللغة تبقى الإعدادات مفتوحة مكانها، بدون ما تكتب الرمز مرة ثانية.
+- **"جرّب يدك" رجع يشتغل**: الزر في السيت اب والإعدادات كان يسكّر النافذة بدل ما يفتح. (لينكس بس)
 
 </div>
 

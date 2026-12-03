@@ -8,6 +8,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -17,7 +18,7 @@ using Avalonia.Threading;
 
 namespace OasisPlay.Setup;
 
-public class SetupWindow : Window
+public partial class SetupWindow : Window
 {
     // the Oasis colors (same as the Windows setup and the ES-DE "oasis" scheme)
     public static readonly IBrush White = Ui.B("#FFF4E2"), Gray = Ui.B("#9DC4C6"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FFB062"), Sand = Ui.B("#F3C98B"),
@@ -93,9 +94,10 @@ public class SetupWindow : Window
 
         BuildFirstPages();
         pages = new() { pWelcome, pPad, pWhere, pPc, pSys, pSaves, pExtras, pEnd };
-        back.Click += (_, _) => { if (at > 0) { at--; ShowPage(); } };
-        next.Click += async (_, _) => await Next();
-        ShowPage();
+        back.Click += (_, _) => { if (hub) { Guard(HubBack); return; } if (at > 0) { at--; ShowPage(); } };   // Settings: back to the list or the home page (SettingsHub.cs)
+        next.Click += async (_, _) => { if (hub) { await GuardAsync(SaveFromHub); return; } await Next(); };   // Settings: "Save the changes" from any section
+        if (settings) BuildHub();   // Settings: a home page with 8 sections; the first install stays step by step
+        if (hub) ShowHome(); else ShowPage();
         TestHooks();
     }
 
@@ -138,9 +140,10 @@ public class SetupWindow : Window
             var b = Btn(name, main: code == Lang.Code); b.Width = 110; row.Children.Add(b);
             if (code != Lang.Code) b.Click += (_, _) =>
             {
-                if (settings) Lang.Save(Paths.Root, code);
+                if (settings) { Lang.Save(Paths.Root, code); KeepUnlocked(); }   // the same person: no code again, the window where this one was
                 var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
                 var a = App.Args.ToList(); int i = a.IndexOf("--lang"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+                a.Remove("--lang-switch");
                 foreach (var x in a.Concat(new[] { "--lang", code })) psi.ArgumentList.Add(x);
                 try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
             };
@@ -186,6 +189,7 @@ public class SetupWindow : Window
     {
         IStorageFolder? from = null;
         try { if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) from = await StorageProvider.TryGetFolderFromPathAsync(start); } catch { }
+        if (Walking) return null;   // (the settings test: a picker is "cancelled")
         var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
         return r.Count > 0 ? r[0].TryGetLocalPath() : null;
     }
@@ -241,11 +245,11 @@ public class SetupWindow : Window
         Text(p1, settings ? Tr("غيّر اللي تبيه واضغط \"حفظ\" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.", "Change what you like and press \"Save\" on the last page. New systems get their emulators; everything else stays as it is.") : Tr("ES-DE، والمحاكيات من مصادرها الرسمية، وإعداداتنا والقائمة داخل اللعبة. البايوس والألعاب منك.", "ES-DE, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours."), 15, Gray);
         if (settings)
         {
-            var adv = Btn(Tr("فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)", "Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)"), pad: "10,4,10,4"); adv.Margin = T("0,6,0,0"); adv.HorizontalAlignment = HorizontalAlignment.Right; p1.Children.Add(adv);
+            var adv = Btn(Tr("فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)", "Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)"), pad: "10,4,10,4"); adv.Margin = T("0,6,0,0"); adv.HorizontalAlignment = HorizontalAlignment.Right; p1.Children.Add(adv); advBtn = adv;
             adv.Click += (_, _) => { var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false, ArgumentList = { "--home", Path.Combine(Paths.Root, "ES-DE") } }; Paths.AppImageEnv(psi); try { System.Diagnostics.Process.Start(psi); } catch { } Close(); };
         }
         else Text(p1, Tr("السيت اب ياخذك خطوة خطوة: يدك، وين تثبّت، جهازك، الأجهزة اللي عندك ألعابها، ملفات البايوس، السيفات، والإضافات. كل خطوة تقدر ترجع لها.", "The setup takes you step by step: your controller, where to install, your PC, the systems you have games for, BIOS files, saves and extras. You can go back to any step."), 15, White, false, "0,10,0,0");
-        p1.Children.Add(LangRow());
+        langRowCtl = LangRow(); p1.Children.Add(langRowCtl);
 
         // ----- controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0)
         var pp = Step(Tr("اليد", "Controller"), Tr("كل الأيادي تشتغل. القائمة داخل اللعبة (حفظ، شيتات، إعدادات اللعبة، إغلاق) تنفتح حسب نوع يدك، والأزرار في قوائمنا تطلع بشكل يدك.", "Every controller works. The in-game menu (save, cheats, game settings, close) opens the way your controller does it, and the buttons in our menus look like yours.")); pPad = pp;
@@ -839,7 +843,7 @@ public class SetupWindow : Window
     // ================= pages and moving between them
     void BuildPages()
     {
-        var list = new List<Control> { pWelcome, pPad, pWhere, pPc, pSys }; var ids = Chosen(); bool custom = modeCus.IsChecked == true;
+        var list = new List<Control> { pWelcome, pPad, pWhere, pPc, pSys }; var ids = Chosen(); bool custom = modeCus.IsChecked == true; emuPages.Clear();
         bool has2d = ids.Any(LookIds.Contains), has3d = ids.Any(Look3dIds.Contains);
         sec2d.IsVisible = has2d; sec3d.IsVisible = has3d;
         if (custom && (has2d || has3d)) list.Add(pLook);
@@ -847,7 +851,7 @@ public class SetupWindow : Window
         {
             if (!e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))) continue;
             var items = e["files"]!.AsArray().Select(x => x!).Where(f => f["system"] == null || ids.Contains((string)f["system"]!)).ToList();
-            if (custom || settings || items.Count > 0) list.Add(EmuPage(e, items));   // custom: every chosen emulator; recommended: only the ones that need files
+            if (custom || settings || items.Count > 0) { var ep = EmuPage(e, items); list.Add(ep); emuPages.Add((e, ep)); }   // custom: every chosen emulator; recommended: only the ones that need files
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
         if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
@@ -857,6 +861,7 @@ public class SetupWindow : Window
 
     void ShowPage()
     {
+        if (hub && pages[at] != pEnd) { OpenFor(pages[at]); return; }   // Settings: a page opens in its section
         sv.Content = pages[at]; sv.Offset = default; back.IsEnabled = at > 0 && !running;
         int n = pages.Count; stepText.Text = Tr($"الخطوة {at + 1} من {n} · {titles[pages[at]]}", $"Step {at + 1} of {n} · {titles[pages[at]]}") + L;
         steps.Children.Clear(); for (int k = 0; k < n; k++) steps.Children.Add(new Border { CornerRadius = new CornerRadius(3), Margin = T("2,0,2,0"), Background = k <= at ? Amber : Dim });
@@ -876,17 +881,23 @@ public class SetupWindow : Window
     {
         if (finished) { Close(); return; }
         var pg = pages[at];
-        if (pg == pWhere && !(rootBox.Text ?? "").Trim().StartsWith('/')) { await Msg(Tr("اختار مكان التثبيت", "Choose the install location")); return; }
-        if (pg == pSaves)   // the checks again: a failed one (folder not reachable, no write) waits here
-        {
-            if (saveChecksRunning) { await Msg(Tr("لسا نفحص مكان السيفات. انتظر لين يخلص الفحص، وبعدها اضغط \"التالي\".", "Still checking where the saves go. Wait until the check finishes, then press \"Next\".")); return; }
-            var bad = saveChecks.FirstOrDefault(c => c.Ok == false);
-            if (bad != null) { await Msg(Tr($"مكان السيفات للحين ما يشتغل:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار \"على هالجهاز بس\".", $"Where the saves go doesn't work yet:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nPress the button next to it to fix it, or choose \"On this PC only\".")); return; }
-        }
-        if (pg == pExtras && raOn.IsChecked == true && !await RaLogin()) return;
-        if (pg == pSys) { if (Chosen().Count == 0) { await Msg(Tr("اختار جهاز واحد على الأقل", "Choose at least one system")); return; } BuildPages(); }
+        if (!await PageOk(pg)) return;
         if (pg != pEnd) { at++; ShowPage(); return; }
         await Install();
+    }
+    // a page's choices are fine to go on (or to save, in Settings); if not it says why and gives false
+    async Task<bool> PageOk(Control pg)
+    {
+        if (pg == pWhere && !(rootBox.Text ?? "").Trim().StartsWith('/')) { await Msg(Tr("اختار مكان التثبيت", "Choose the install location")); return false; }
+        if (pg == pSaves)   // the checks again: a failed one (folder not reachable, no write) waits here
+        {
+            if (saveChecksRunning) { await Msg(Tr("لسا نفحص مكان السيفات. انتظر لين يخلص الفحص، وبعدها اضغط \"التالي\".", "Still checking where the saves go. Wait until the check finishes, then press \"Next\".")); return false; }
+            var bad = saveChecks.FirstOrDefault(c => c.Ok == false);
+            if (bad != null) { await Msg(Tr($"مكان السيفات للحين ما يشتغل:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار \"على هالجهاز بس\".", $"Where the saves go doesn't work yet:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nPress the button next to it to fix it, or choose \"On this PC only\".")); return false; }
+        }
+        if (pg == pExtras && raOn.IsChecked == true && !await RaLogin()) return false;
+        if (pg == pSys) { if (Chosen().Count == 0) { await Msg(Tr("اختار جهاز واحد على الأقل", "Choose at least one system")); return false; } BuildPages(); }
+        return true;
     }
 
     // RetroAchievements: the password only goes to retroachievements.org, for a sign-in token
@@ -1000,6 +1011,7 @@ public class SetupWindow : Window
         if (pg == "saves") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); }
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
+        if (pg == "emus" && settings) ShowEmus();   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
         if (pg == "players" && settings && (tpl != null || a.Contains("--playstats"))) Opened += (_, _) => DispatcherTimer.RunOnce(() => PlayersPage.Test(tpl), TimeSpan.FromMilliseconds(800));
@@ -1044,6 +1056,12 @@ public class SetupWindow : Window
             };
             return;
         }
+        // settings --lang-switch: the other language's button pressed after 2 seconds, as a person does (the window opening again: no code, same place)
+        if (a.Contains("--lang-switch") && langRowCtl != null) Opened += (_, _) => DispatcherTimer.RunOnce(() => langRowCtl.GetLogicalDescendants().OfType<Button>().First(x => !x.Classes.Contains("main")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)), TimeSpan.FromSeconds(2));
+        var walk = a.SkipWhile(x => x != "--walk").Skip(1).FirstOrDefault();   // settings --walk <log> [--walk-save]: every option of every section pressed and put back (SettingsHub.cs)
+        if (walk != null && settings) { Opened += async (_, _) => await Walk(walk, a.Contains("--walk-save")); return; }
+        var wiz = a.SkipWhile(x => x != "--wizwalk").Skip(1).FirstOrDefault();   // setup --wizwalk <log>: the steps up to "Ready to install" (SettingsHub.cs)
+        if (wiz != null && !settings) { Opened += async (_, _) => await WizWalk(wiz); return; }
         if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(this, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
     }
 }

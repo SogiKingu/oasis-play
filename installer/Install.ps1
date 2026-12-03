@@ -5,7 +5,7 @@
     4. summary -> Install-Steps.ps1 runs hidden, this window shows its progress
 #>
 # -Settings: the same window on an installed PC ("Oasis Play - Settings"): it opens with this PC's choices and saves changes only.
-param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
+param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $here = $PSScriptRoot
@@ -38,7 +38,9 @@ $fontDir = Join-Path $payload 'Tools\GameLauncher\fonts\'
 # account: then every grown-up needs one); the same 4 numbers as the admin's buttons on the controller. Cancel closes it.
 $global:OasisFontDir = $fontDir
 . (Join-Path $here 'CodePad.ps1')
-if ($Settings -and -not $Shot) {
+$unlockFile = Join-Path $env:TEMP 'oasis-settings-unlocked.txt'   # (written by Switch-Language: the same person, the window opening again in the other language)
+$unlocked = $false; try { if ((Test-Path $unlockFile) -and ((Get-Date) - (Get-Item $unlockFile).LastWriteTime).TotalSeconds -lt 60) { $unlocked = $true } } catch {}; Remove-Item $unlockFile -ErrorAction SilentlyContinue
+if ($Settings -and -not $Shot -and -not $unlocked) {
   $po = $null; try { . (Join-Path $payload 'Tools\GameLauncher\players.ps1'); $po = Get-Players $payload } catch {}
   $admins = @(if ($po) { $po.players | Where-Object { $_.where -ne 'online' -and (Get-PlayerKind $_) -eq 'admin' -and $_.code } })
   if ($admins.Count) {
@@ -246,6 +248,10 @@ $global:OasisSelf = $PSCommandPath
 function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $global:OasisPayload 'Tools\language.txt'), $lc, (New-Object Text.UTF8Encoding $false)) } catch {} }
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$global:OasisSelf`"", '-Lang', $lc); if ($global:OasisSettingsMode) { $a += '-Settings' }
+  # the same folder (a test copy too), the same place on the screen, and no code again (it was typed already)
+  if ($global:OasisTestRoot) { $a += '-TestRoot', "`"$global:OasisTestRoot`"" }
+  $wl = $global:OasisWindow.Left; $wt = $global:OasisWindow.Top; if (-not ([double]::IsNaN($wl) -or [double]::IsNaN($wt))) { $a += '-WinLeft', [int]$wl, '-WinTop', [int]$wt }   # (NaN until Windows placed it)
+  if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {} }
   Start-Process powershell -ArgumentList $a; $global:OasisWindow.Close()
 }
 if (-not $Settings) { Text $p1 (L 'السيت اب ياخذك خطوة خطوة: يدك، وين تثبّت، جهازك، الأجهزة اللي عندك ألعابها، ملفات البايوس، السيفات، والإضافات. كل خطوة تقدر ترجع لها.' 'The setup takes you step by step: your controller, where to install, your PC, the systems you have games for, BIOS files, saves and extras. You can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
@@ -896,6 +902,11 @@ function Show-EmuButtons($installRoot) {
 # ================= window and navigation
 $w = New-Object Windows.Window; $global:OasisWindow = $w
 $w.Title = $(if ($Settings) { 'Oasis Play - Settings' } else { 'Oasis Play - Setup' }); $w.Width = 860; $w.Height = 820; $w.WindowStartupLocation = 'CenterScreen'
+if ($WinLeft -gt -100000 -and $WinTop -gt -100000) { $w.WindowStartupLocation = 'Manual'; $w.Left = $WinLeft; $w.Top = $WinTop }   # (after a language switch: where the other one was)
+$global:OasisTestRoot = $TestRoot
+$w.Dispatcher.Add_UnhandledException({ param($sender, $ev) $ev.Handled = $true; $m = $ev.Exception.InnerException; if (-not $m) { $m = $ev.Exception }
+  try { Add-Content -Encoding utf8 (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $($m.Message)`n$($m.ErrorRecord.ScriptStackTrace)" } catch {}
+  if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show("$(if ($global:OasisLang -eq 'en') { 'Something went wrong; Settings stay open:' } else { 'صار خطأ، والإعدادات باقية مفتوحة:' })`n$($m.Message)", 'Oasis Play') | Out-Null } })
 $w.MinWidth = 760; $w.MinHeight = 640
 $bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
 $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#1B4350')), 0))
@@ -954,14 +965,14 @@ $sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlR
 $script:pages = @($p1, $pPad, $pWhere, $pPc, $p2, $pSaves, $pExtras, $pEnd); $script:at = 0; $script:running = $false; $script:finished = $false
 function Chosen { @($catalog | ForEach-Object { $_.systems } | Where-Object { $sysBoxes[$_.id].IsChecked } | ForEach-Object id) }
 function Build-Pages {
-  $list = @($p1, $pPad, $pWhere, $pPc, $p2); $ids = Chosen; $custom = [bool]$modeCus.IsChecked
+  $list = @($p1, $pPad, $pWhere, $pPc, $p2); $ids = Chosen; $custom = [bool]$modeCus.IsChecked; $script:emuPages = @()
   $has2d = [bool]($ids | Where-Object { $_ -in $lookIds }); $has3d = [bool]($ids | Where-Object { $_ -in $look3dIds })
   $sec2d.Visibility = $(if ($has2d) { 'Visible' } else { 'Collapsed' }); $sec3d.Visibility = $(if ($has3d) { 'Visible' } else { 'Collapsed' })
   if ($custom -and ($has2d -or $has3d)) { $list += $pLook }
   foreach ($e in $catalog) {
     if (-not ($e.systems | Where-Object { $_.id -in $ids })) { continue }
     $items = @($e.files | Where-Object { -not $_.system -or $_.system -in $ids })
-    if ($custom -or $Settings -or $items.Count) { $list += New-EmuPage $e $items }   # custom or Settings: every chosen emulator (files, picture, its settings and games); recommended install: only the ones that need files
+    if ($custom -or $Settings -or $items.Count) { $ep = New-EmuPage $e $items; $list += $ep; $script:emuPages += , @($e, $ep) }   # custom or Settings: every chosen emulator (files, picture, its settings and games); recommended install: only the ones that need files
   }
   $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers, $pRepair, $pBackup) } else { @() }) + @($pExtras) + $pEnd
 }
@@ -977,7 +988,9 @@ function Show-Page {
     $summary.Text = (L "المكان: $($rootBox.Text)`nالألعاب: $($gamesBox.Text)`nالإعدادات: $(if ($modeCus.IsChecked) { 'مخصص' } else { 'موصى به' })`nالأجهزة ($($names.Count)): $($names -join '، ')" "Location: $($rootBox.Text)`nGames: $($gamesBox.Text)`nSettings: $(if ($modeCus.IsChecked) { 'Custom' } else { 'Recommended' })`nSystems ($($names.Count)): $($names -join ', ')") + $(if ($missing.Count) { (L "`n`nناقص (تقدر تحطه بعدين): $($missing -join '، ')" "`n`nMissing (you can add it later): $($missing -join ', ')") } else { (L "`n`nكل الملفات المطلوبة محددة." "`n`nAll the required files are chosen.") })
   } elseif (-not $script:running) { $next.Content = (L 'التالي' 'Next') }
 }
-$back.Add_Click({ if ($script:at -gt 0) { $script:at--; Show-Page } })
+$back.Add_Click({
+  if ($script:hub) { try { if (-not $script:inSection) { $w.Close() } elseif ($script:secUp -eq $pEmus) { Show-Emus } else { Show-Home } } catch { Show-HubError $_ }; return }   # Settings: back to the list or the home page; on the home page it closes
+  if ($script:at -gt 0) { $script:at--; Show-Page } })
 
 $statusFile = Join-Path $env:TEMP 'emu-setup-status.txt'; $logFile = [IO.Path]::ChangeExtension($statusFile, '.log'); $selFile = Join-Path $env:TEMP 'emu-setup-selection.json'
 $timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromMilliseconds(700)
@@ -993,33 +1006,42 @@ $timer.Add_Tick({
   else { $status.Text = (L "الخطوة $($s[0]) من 7: $($s[(L 2 1)])" "Step $($s[0]) of 7: $($s[(L 2 1)])") }
 })
 
-$next.Add_Click({
-  if ($script:finished) { $w.Close(); return }
-  $pg = $script:pages[$script:at]   # not $cur: that is this PC's saved choices
-  if ($pg -eq $pWhere) { if (-not [IO.Path]::IsPathRooted($rootBox.Text.Trim())) { [Windows.MessageBox]::Show((L 'اختار مكان التثبيت' 'Choose the install location'), 'Setup') | Out-Null; return } }
+# a page's choices are fine to go on (or to save, in Settings); if not it says why and returns $false
+function Test-PageOk($pg) {
+  if ($pg -eq $pWhere) { if (-not [IO.Path]::IsPathRooted($rootBox.Text.Trim())) { [Windows.MessageBox]::Show((L 'اختار مكان التثبيت' 'Choose the install location'), 'Setup') | Out-Null; return $false } }
   if ($pg -eq $pSaves) {   # the checks again: a failed one (not signed in, folder not reachable, no write) waits here
     $u = $global:OasisSaveUi; $bad = @($u.last | Where-Object { $_.Ok -eq $false })
-    if ($u.proc) { [Windows.MessageBox]::Show((L 'لسا نفحص مكان السيفات. انتظر لين يخلص الفحص، وبعدها اضغط "التالي".' 'Still checking where the saves go. Wait until the check finishes, then press "Next".'), 'Setup') | Out-Null; return }
-    if ($bad.Count) { [Windows.MessageBox]::Show((L "مكان السيفات للحين ما يشتغل:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار ""على هالجهاز بس""." "Where the saves go doesn't work yet:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nPress the button next to it to fix it, or choose ""On this PC only""."), 'Setup') | Out-Null; return }
+    if ($u.proc) { [Windows.MessageBox]::Show((L 'لسا نفحص مكان السيفات. انتظر لين يخلص الفحص، وبعدها اضغط "التالي".' 'Still checking where the saves go. Wait until the check finishes, then press "Next".'), 'Setup') | Out-Null; return $false }
+    if ($bad.Count) { [Windows.MessageBox]::Show((L "مكان السيفات للحين ما يشتغل:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار ""على هالجهاز بس""." "Where the saves go doesn't work yet:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nPress the button next to it to fix it, or choose ""On this PC only""."), 'Setup') | Out-Null; return $false }
   }
   if ($pg -eq $pExtras) {
     if ($raOn.IsChecked) {
       $u = $raUser.Text.Trim()
-      if (-not $u) { [Windows.MessageBox]::Show((L 'اكتب اسم المستخدم حق RetroAchievements، أو طفّ الإنجازات' 'Type your RetroAchievements username, or turn achievements off'), 'Setup') | Out-Null; return }
+      if (-not $u) { [Windows.MessageBox]::Show((L 'اكتب اسم المستخدم حق RetroAchievements، أو طفّ الإنجازات' 'Type your RetroAchievements username, or turn achievements off'), 'Setup') | Out-Null; return $false }
       $same = $cur.ra -and $cur.ra.user -eq $u -and $script:raToken
       if ($raPass.Password -or -not $same) {
-        if (-not $raPass.Password) { [Windows.MessageBox]::Show((L 'اكتب كلمة المرور حق RetroAchievements' 'Type your RetroAchievements password'), 'Setup') | Out-Null; return }
+        if (-not $raPass.Password) { [Windows.MessageBox]::Show((L 'اكتب كلمة المرور حق RetroAchievements' 'Type your RetroAchievements password'), 'Setup') | Out-Null; return $false }
         try {
           $r = Invoke-RestMethod -Method Post -Uri 'https://retroachievements.org/dorequest.php' -Body @{ r = 'login2'; u = $u; p = $raPass.Password } -Headers @{ 'User-Agent' = 'OasisPlay' } -TimeoutSec 20
-          if (-not $r.Success -or -not $r.Token) { [Windows.MessageBox]::Show((L 'ما قدرت أسجّل دخول: اسم المستخدم أو كلمة المرور غلط.' "Couldn't sign in: the username or password is wrong."), 'Setup') | Out-Null; return }
+          if (-not $r.Success -or -not $r.Token) { [Windows.MessageBox]::Show((L 'ما قدرت أسجّل دخول: اسم المستخدم أو كلمة المرور غلط.' "Couldn't sign in: the username or password is wrong."), 'Setup') | Out-Null; return $false }
           $script:raToken = $r.Token; $raUser.Text = $r.User; $raPass.Clear()
-        } catch { [Windows.MessageBox]::Show((L 'ما قدرت أوصل لـ RetroAchievements. تأكد من النت، أو طفّ الإنجازات وكمّل.' "Couldn't reach RetroAchievements. Check the internet, or turn achievements off and go on."), 'Setup') | Out-Null; return }
+        } catch { [Windows.MessageBox]::Show((L 'ما قدرت أوصل لـ RetroAchievements. تأكد من النت، أو طفّ الإنجازات وكمّل.' "Couldn't reach RetroAchievements. Check the internet, or turn achievements off and go on."), 'Setup') | Out-Null; return $false }
       }
     }
   }
-  if ($pg -eq $p2) { if (-not (Chosen).Count) { [Windows.MessageBox]::Show((L 'اختار جهاز واحد على الأقل' 'Choose at least one system'), 'Setup') | Out-Null; return }; Build-Pages }
+  if ($pg -eq $p2) { if (-not (Chosen).Count) { [Windows.MessageBox]::Show((L 'اختار جهاز واحد على الأقل' 'Choose at least one system'), 'Setup') | Out-Null; return $false }; Build-Pages }
+  $true
+}
+$next.Add_Click({
+  if ($script:finished) { $w.Close(); return }
+  if ($script:hub) { try { Save-FromHub } catch { Show-HubError $_ }; return }   # Settings: "Save the changes" from any section
+  $pg = $script:pages[$script:at]   # not $cur: that is this PC's saved choices
+  if (-not (Test-PageOk $pg)) { return }
   if ($pg -ne $pEnd) { $script:at++; Show-Page; return }
-  # install
+  Start-Save
+})
+# the install (or, in Settings, the save): the choices to Install-Steps.ps1, its progress on the last page
+function Start-Save {
   $ids = Chosen; $emus = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } })
   $cores = @($emus | ForEach-Object { $_.cores }) + @($emus | ForEach-Object { $_.systems } | Where-Object { $_.id -in $ids -and $_.core } | ForEach-Object core)
   $files = @($emus | ForEach-Object { $_.files } | Where-Object { $found[$_.id] -and $found[$_.id].Count } | ForEach-Object { @{ id = $_.id; sources = @($found[$_.id]); dest = @($_.dest); post = $_.post; setsPcsx2Bios = [bool]$_.setsPcsx2Bios } })
@@ -1045,7 +1067,104 @@ $next.Add_Click({
   if ($media.IsChecked) { $a += '-Media' }
   Start-Process powershell -ArgumentList $a -WindowStyle Hidden | Out-Null
   $timer.Start()
-})
+}
+
+# ================= Settings: a home page with the sections (not every page one after another: with the emulators they were 21)
+# Each section opens its page(s); "Systems and emulators" lists every emulator on one page. "Save the changes" is always at the bottom.
+# The first install stays step by step.
+$script:hub = [bool]$Settings; $script:inSection = $false; $script:secUp = $null; $script:emuPages = @()
+if ($Settings) {
+  $pHome = New-Page; $pHome.Tag = (L 'الإعدادات' 'Settings')
+  Text $pHome (L 'الإعدادات' 'Settings') 28 $white $true '0,0,0,2' | Out-Null
+  Text $pHome (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') 15 $gray $false '0,0,0,14' | Out-Null
+  $hubGrid = New-Object Windows.Controls.Primitives.UniformGrid; $hubGrid.Columns = 2; [void]$pHome.Children.Add($hubGrid)
+  # the icons: Font Awesome Free (filled; Tools\GameLauncher\fonts\fa-solid-900.ttf, CC BY 4.0); without it Windows' own (Segoe Fluent Icons / MDL2)
+  $script:faOk = Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')
+  $iconFont = $(if ($script:faOk) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { New-Object Windows.Media.FontFamily 'Segoe Fluent Icons, Segoe MDL2 Assets' })
+  $script:hubStyle = 'oasis'   # 'oasis': like the main button (amber to sand, the icon dark); 'orange': amber icons on dark squares; 'colors': a colour per section, white icons
+  $script:oasisTile = New-Object Windows.Media.LinearGradientBrush; $script:oasisTile.StartPoint = '0,0'; $script:oasisTile.EndPoint = '1,1'
+  $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F39A4C')), 1))
+  # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
+  $script:sections = @(
+    @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
+    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'الأجهزة اللي تبيها، وإعدادات كل محاكي وملفاته وألعابه' 'The systems you want, and each emulator''s settings, files and games'); pages = { @($pEmus) } }
+    @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'السيفات والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
+    @{ key = 'picture'; icon = 0xe163; fb = 0xE7F4; color = 'F59E0B'; name = (L 'الصورة والجودة' 'Picture and quality'); sub = (L 'الجودة حسب جهازك، والشاشة العريضة وشكل الأجهزة القديمة' 'The quality for your PC, wide screen and the look of the old systems'); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) } }
+    @{ key = 'pad'; icon = 0xf11b; fb = 0xE7FC; color = 'EF4444'; name = (L 'اليد' 'Controller'); sub = (L 'زر القائمة داخل اللعبة والاختصارات، وجرّب يدك' 'The in-game menu button and shortcuts, and try your controller'); pages = { @($pPad) } }
+    @{ key = 'extras'; icon = 0xf12e; fb = 0xE734; color = 'EC4899'; name = (L 'إضافات' 'Extras'); sub = (L 'الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات' 'Achievements, the frame counter, Steam, pictures and game info'); pages = { @($pExtras) } }
+    @{ key = 'where'; icon = 0xf07c; fb = 0xE8B7; color = '14B8A6'; name = (L 'المجلدات' 'Folders'); sub = (L 'مكان البرنامج والألعاب والبايوس' 'Where the program, the games and the BIOS are'); pages = { @($pWhere) } }
+    @{ key = 'repair'; icon = 0xf7d9; fb = 0xE90F; color = '64748B'; name = (L 'افحص وصلّح' 'Check and fix'); sub = (L 'يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة' 'Makes sure everything is fine, and puts back what is missing with one press'); pages = { @($pRepair) } }
+  )
+  foreach ($sec in $script:sections) {
+    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 10; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2C5D6A'; $bd.BorderThickness = 1; $bd.Padding = '14,12,14,12'; $bd.Margin = '6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$hubGrid.Children.Add($bd)
+    $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
+    $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 12; $ib.Background = $(switch ($script:hubStyle) { 'colors' { Brush $sec.color } 'oasis' { $script:oasisTile } default { Brush '1C4652' } }); $ib.Margin = '0,0,12,0'; $ib.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
+    $ic = New-Object Windows.Controls.TextBlock; $ic.Text = [string][char]$(if ($script:faOk) { $sec.icon } else { $sec.fb }); $ic.FontFamily = $iconFont; $ic.FontWeight = 'Black'; $ic.FontSize = 22; $ic.Foreground = $(switch ($script:hubStyle) { 'colors' { Brush 'FFFFFF' } 'oasis' { Brush '0F2A33' } default { $amber } }); $ic.HorizontalAlignment = 'Center'; $ic.VerticalAlignment = 'Center'; $ic.FlowDirection = 'LeftToRight'; $ib.Child = $ic
+    $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
+    Text $tx $sec.name 18 $white $true '0,0,0,0' | Out-Null; Text $tx $sec.sub 13 $gray $false '0,3,0,0' | Out-Null
+    # (no closures: they cannot see this window's functions, and an error in a click or a hover closes the window; the section rides in Tag)
+    $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
+  }
+  # the language and ES-DE with full control: at the bottom of the home page
+  foreach ($el in @($langRow, $adv)) { if ($el.Parent) { [void]$el.Parent.Children.Remove($el) }; [void]$pHome.Children.Add($el) }
+  $adv.HorizontalAlignment = (L 'Right' 'Left')
+  $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
+}
+# something went wrong in Settings: say so and stay open (an error in a click must not close the window)
+function Show-HubError($err) { try { Add-Content (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $err`n$($err.ScriptStackTrace)" } catch {}; if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show((L "صار خطأ، والإعدادات باقية مفتوحة:`n$err" "Something went wrong; Settings stay open:`n$err"), 'Oasis Play') | Out-Null } }
+# a section's pages, one under the other ($up: the page "back" goes to, the home page when not given)
+function Open-Section($title, [object[]]$pgs, $up) {
+  $box = New-Object Windows.Controls.StackPanel
+  foreach ($pg in $pgs) { if ($pg.Parent -is [Windows.Controls.Panel]) { [void]$pg.Parent.Children.Remove($pg) } elseif ($pg.Parent -is [Windows.Controls.ContentControl]) { $pg.Parent.Content = $null }; [void]$box.Children.Add($pg) }
+  $sv.Content = $box; $sv.ScrollToTop(); $script:inSection = $true; $script:secUp = $up; $script:secTitle = $title; $script:secPages = $pgs; Update-HubBar
+  if ($pgs -contains $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks } }   # checked when it opens
+}
+function Open-Hub($sec) { if ($sec.key -eq 'emus') { Show-Emus } else { Open-Section $sec.name (& $sec.pages) $null } }
+function Show-Home { if ($pHome.Parent -is [Windows.Controls.Panel]) { [void]$pHome.Parent.Children.Remove($pHome) }; $sv.Content = $pHome; $sv.ScrollToTop(); $script:inSection = $false; Update-HubBar }
+function Update-HubBar {
+  $steps.Visibility = 'Collapsed'
+  $stepText.Text = $(if ($script:inSection) { (L "الإعدادات  ›  $($script:secTitle)" "Settings  ›  $($script:secTitle)") } else { (L 'الإعدادات' 'Settings') })
+  if (-not $script:running -and -not $script:finished) { $next.Content = (L 'احفظ التغييرات' 'Save the changes'); $back.IsEnabled = $true
+    $back.Content = $(if (-not $script:inSection) { (L 'سكّر' 'Close') } elseif ($script:secUp) { (L "→  $($script:secUp.Tag)" "←  $($script:secUp.Tag)") } else { (L '→  الإعدادات' '←  Settings') }) }
+  $next.Width = 190; $back.Width = 200
+}
+# "Systems and emulators": the systems picked, then every emulator in a line (its files there or missing); a line opens its page
+function Show-Emus {
+  Build-Pages; $pEmus.Children.Clear()
+  Text $pEmus (L 'الأجهزة والمحاكيات' 'Systems and emulators') 26 $white $true '0,0,0,2' | Out-Null
+  Text $pEmus (L 'اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.' 'Press an emulator to see its settings, files and games.') 15 $gray $false '0,0,0,14' | Out-Null
+  $line = { param($title, $sub, $state, $warn, $target, $logo)   # $target: the page the line opens (in Tag: no closures, see the tiles); $logo: the emulator's picture
+    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2C5D6A'; $bd.BorderThickness = 1; $bd.Padding = '12,7,14,7'; $bd.Margin = '0,0,0,6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$pEmus.Children.Add($bd)
+    $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
+    $lg = New-Object Windows.Controls.Border; $lg.Width = 40; $lg.Height = 40; $lg.Margin = '0,0,12,0'; $lg.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$dp.Children.Add($lg)
+    if ($logo -and (Test-Path -LiteralPath $logo)) { $im = New-Object Windows.Controls.Image; $im.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$logo); $im.Stretch = 'Uniform'; $lg.Child = $im }
+    else { $lg.CornerRadius = 10; $lg.Background = $(if ($script:hubStyle -eq 'oasis') { $script:oasisTile } else { Brush '1C4652' }); $li = New-Object Windows.Controls.TextBlock; $li.Text = [string][char]$(if ($script:faOk) { 0xf5fd } else { 0xE7F4 }); $li.FontFamily = $iconFont; $li.FontWeight = 'Black'; $li.FontSize = 18; $li.Foreground = $(if ($script:hubStyle -eq 'oasis') { Brush '0F2A33' } else { $amber }); $li.HorizontalAlignment = 'Center'; $li.VerticalAlignment = 'Center'; $li.FlowDirection = 'LeftToRight'; $lg.Child = $li }
+    $ar = New-Object Windows.Controls.TextBlock; $ar.Text = [string][char]$(if ($script:faOk) { if ($global:OasisLang -eq 'en') { 0xf054 } else { 0xf053 } } elseif ($global:OasisLang -eq 'en') { 0xE76C } else { 0xE76B }); $ar.FontFamily = $iconFont; $ar.FontWeight = 'Black'; $ar.FontSize = 14; $ar.Foreground = $gray; $ar.VerticalAlignment = 'Center'; $ar.FlowDirection = 'LeftToRight'; [Windows.Controls.DockPanel]::SetDock($ar, 'Right'); [void]$dp.Children.Add($ar)
+    if ($state) { $st = New-Object Windows.Controls.TextBlock; $st.Text = $state; $st.FontSize = 13; $st.Margin = '0,0,14,0'; $st.VerticalAlignment = 'Center'; $st.Foreground = $(if ($warn) { $amber } else { $green }); [Windows.Controls.DockPanel]::SetDock($st, 'Right'); [void]$dp.Children.Add($st) }
+    $sp = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($sp); Text $sp $title 17 $white $true '0,0,0,0' | Out-Null; if ($sub) { Text $sp $sub 13 $gray $false '0,2,0,0' | Out-Null }
+    $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' })
+    $bd.Add_MouseLeftButtonUp({ try { $pg = $this.Tag; if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus } else { Open-Section $pg.Tag @($pg) $pEmus } } catch { Show-HubError $_ } }) }
+  $ids = Chosen
+  & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2
+  foreach ($pair in $script:emuPages) {
+    $e = $pair[0]; $pg = $pair[1]
+    $sys = @($e.systems | Where-Object { $_.id -in $ids } | ForEach-Object { $_.name }) -join $(L '، ' ', ')
+    $miss = @($e.files | Where-Object { $_.required -and (-not $_.system -or $_.system -in $ids) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) })
+    $state = $(if ($miss.Count) { (L "! ناقص: $(($miss | ForEach-Object { $_.label }) -join '، ')" "! Missing: $(($miss | ForEach-Object { $_.label_en }) -join ', ')") } elseif (@($e.files).Count) { (L '✓ ملفاته موجودة' '✓ Its files are here') } else { '' })
+    & $line $e.name $sys $state ([bool]$miss.Count) $pg (Join-Path $here "pics\emus\$(if ($e.id -like 'RA-*') { 'RetroArch' } else { $e.id }).png")
+  }
+  if ($pEmus.Parent -is [Windows.Controls.Panel]) { [void]$pEmus.Parent.Children.Remove($pEmus) }
+  $sv.Content = $pEmus; $sv.ScrollToTop(); $script:inSection = $true; $script:secUp = $null; $script:secTitle = $pEmus.Tag; Update-HubBar
+}
+# "Save the changes": the pages that check their choices first (the folders, the saves place, achievements, at least one system), then the save
+function Save-FromHub {
+  if ($script:running) { return }
+  foreach ($pg in @($pWhere, $p2, $pSaves, $pExtras)) {
+    if (-not (Test-PageOk $pg)) { $sec = @($script:sections | Where-Object { (& $_.pages) -contains $pg })[0]; if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus } elseif ($sec) { Open-Hub $sec }; return } }
+  Build-Pages; $script:at = [array]::IndexOf($script:pages, $pEnd); $script:hub = $false; Show-Page   # the last page: what is saved, then its progress
+  $script:hub = $true; $script:inSection = $true; $script:secTitle = $pEnd.Tag; Update-HubBar; $back.IsEnabled = $false
+  Start-Save
+}
 # checking the look without clicking: -TestPage saves [-TestSaves OneDrive|GoogleDrive|Folder|None] [-TestFolder <path>] -Shot <file.png>
 if ($TestPage -eq 'saves') { if ($TestFolder) { $saveBox.Text = $TestFolder }; if ($TestSaves) { $saveRadios[$TestSaves].IsChecked = $true }; $script:at = [array]::IndexOf($script:pages, $pSaves); Show-SaveChecks }
 #   -TestPage progress:<step> : the install page at that step (nothing is installed: the step is only written for the bar)
@@ -1088,9 +1207,46 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -lik
   }.GetNewClosure()); $tq.Start()
   $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -like 'playstats*') { Show-PlayStats ($TestPage -replace '^playstats:?', '') } elseif ($TestPage -like 'online:*') { Show-OnlineAccounts $TestPage.Substring(7) } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
-elseif ($Shot) { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
+elseif ($Shot -and $TestPage -notin 'hubwalk', 'wizwalk') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $w.Close() }.GetNewClosure()); $tm2.Start() }.GetNewClosure()) }
 $w.Add_Closed({ Stop-SaveJob })   # a check or a sign-in still running: stopped with the window
-Show-Page
+#   -Settings -TestPage hubwalk -Shot <log.txt>: every tile and every emulator line pointed at, pressed and back again, through the window's own
+#   events (what a person does with the mouse); each step to the log, then "DONE" and the window closes (an error: "ERROR" lines in the log)
+#   -TestFolder all: every option on every page pressed; -TestFolder save: a real save from the home page (dev\settings-walk.ps1, only in the repository)
+#   (no -Settings) -TestPage wizwalk -Shot <log.txt>: the first install's steps with "Next" and "Back" up to "Ready to install", nothing installed
+$walkAll = Join-Path (Split-Path $here -Parent) 'dev\settings-walk.ps1'
+if ((($Settings -and $TestPage -eq 'hubwalk' -and $TestFolder -in 'all', 'save') -or (-not $Settings -and $TestPage -eq 'wizwalk')) -and $Shot -and (Test-Path $walkAll)) { . $walkAll }
+elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRendered({
+  $log = $Shot; [IO.File]::WriteAllText($log, '')
+  $mouse = { param($el) foreach ($re in [Windows.UIElement]::MouseEnterEvent, [Windows.UIElement]::MouseLeaveEvent) { $a = New-Object Windows.Input.MouseEventArgs ([Windows.Input.Mouse]::PrimaryDevice), 0; $a.RoutedEvent = $re; $el.RaiseEvent($a) }
+    $a = New-Object Windows.Input.MouseButtonEventArgs ([Windows.Input.Mouse]::PrimaryDevice), 0, ([Windows.Input.MouseButton]::Left); $a.RoutedEvent = [Windows.UIElement]::MouseLeftButtonUpEvent; $el.RaiseEvent($a) }
+  $press = { param($b) $b.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
+  $q = New-Object System.Collections.Queue
+  foreach ($i in 0..($hubGrid.Children.Count - 1)) { $q.Enqueue(@('tile', $i)); $q.Enqueue(@('back')) }
+  $q.Enqueue(@('tile', 1)); foreach ($i in 0..14) { $q.Enqueue(@('emu', $i)); $q.Enqueue(@('back')) }; $q.Enqueue(@('back'))
+  if ($TestFolder -eq 'players') { $q.Clear(); $q.Enqueue(@('tile', 0)); $q.Enqueue(@('boxes')); $q.Enqueue(@('boxes')); $q.Enqueue(@('alive')); $q.Enqueue(@('done')) }   # (-TestFolder players: every box on the Players page, on and back off)
+  elseif ($TestFolder -eq 'lang') { $q.Enqueue(@('lang')) } else { $q.Enqueue(@('done')) }   # (-TestFolder lang: at the end the other language's button, as a person presses it)
+  $tw = New-Object Windows.Threading.DispatcherTimer; $tw.Interval = [TimeSpan]::FromMilliseconds(400)
+  $tw.Add_Tick({
+    if (-not $q.Count) { $tw.Stop(); return }
+    $s = $q.Dequeue()
+    try {
+      switch ($s[0]) {
+        'tile' { $el = $hubGrid.Children[$s[1]]; & $mouse $el; Add-Content -Encoding utf8 $log "tile $($el.Tag.key): $($stepText.Text)" }
+        'emu' { $rows = @($pEmus.Children | Where-Object { $_ -is [Windows.Controls.Border] }); if ($s[1] -lt $rows.Count) { & $mouse $rows[$s[1]]; Add-Content -Encoding utf8 $log "line $($s[1]): $($stepText.Text)" } else { [void]$q.Dequeue() } }
+        'back' { & $press $back; Add-Content -Encoding utf8 $log "  back: $($stepText.Text)" }
+        'lang' { $lb = @($langRow.Children | Where-Object { $_ -is [Windows.Controls.Button] -and $_.FontWeight -ne 'Bold' })[0]; Add-Content $log "lang: pressing $($lb.Content)"; $tw.Stop(); & $press $lb }
+        'boxes' { foreach ($cb in @($pPlayers.Children | ForEach-Object { if ($_ -is [Windows.Controls.Border]) { $_.Child.Children } } | Where-Object { $_ -is [Windows.Controls.Primitives.ToggleButton] -or ($_ -is [Windows.Controls.StackPanel] -and $_.Children) } | ForEach-Object { if ($_ -is [Windows.Controls.StackPanel]) { $_.Children } else { $_ } } | Where-Object { $_ -is [Windows.Controls.CheckBox] -and $_.IsVisible })) { $cb.IsChecked = -not $cb.IsChecked; & $press $cb; Add-Content -Encoding utf8 $log "box '$($cb.Content)' now $($cb.IsChecked)" } }
+        'alive' { Add-Content -Encoding utf8 $log "still open: $($w.IsVisible)" }
+        'done' { Add-Content $log 'DONE'; $tw.Stop(); $w.Close() }
+      }
+    } catch { Add-Content $log "ERROR $($s -join ' '): $_" }
+  }.GetNewClosure()); $tw.Start()
+}.GetNewClosure()) }
+if ($script:hub) {   # Settings: the home page, or the section of the page a test hook picked (-TestPage players / backup / repair / emu:<name> / emus)
+  if ($TestPage -eq 'emus') { Show-Emus }
+  elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'picture' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-Section $pg.Tag @($pg) $pEmus } }
+  else { Show-Home }
+} else { Show-Page }
 [void]$w.ShowDialog()

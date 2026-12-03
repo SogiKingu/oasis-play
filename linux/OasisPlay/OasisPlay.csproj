@@ -29,6 +29,8 @@
     <!-- the setup: the same pictures, list of emulators and graphics card levels as the Windows setup (one copy of each, in the repo) -->
     <AvaloniaResource Include="..\..\installer\pics\**\*.png;..\..\installer\pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />
+    <!-- the icons in Settings: Font Awesome Free, solid (CC BY 4.0, font OFL 1.1; the same file as Windows) -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\fonts\fa-solid-900.ttf" Link="Assets\fa\fa-solid-900.ttf" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\updater\gpu-tiers.ps1" Link="Setup\gpu-tiers.ps1" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):

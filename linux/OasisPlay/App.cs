@@ -42,7 +42,7 @@ public class App : Application
                 var err = Pads.Init(); Ui.Log("who: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());
                 Pickers.PickWho(_ => { Pads.Shutdown(); if (tile) Players.RestartEsDeLater(); d.Shutdown(); });   // (the tile: ES-DE again with the new player's lists)
             }
-            else if (mode == "settings" && !Args.Contains("--shot") && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
+            else if (mode == "settings" && !Args.Contains("--shot") && !Args.Contains("--walk") && !Setup.SetupWindow.TakeUnlock() && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
             {
                 // Settings open with an admin's code (Settings > Players; with a child's account every grown-up has one): asked first; Cancel closes
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;

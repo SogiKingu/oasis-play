@@ -181,6 +181,7 @@ public static class Backup
         var zipType = new FilePickerFileType("Oasis Play backup (*.zip)") { Patterns = new[] { "*.zip" } };
         mk.Click += async (_, _) =>
         {
+            if (SetupWindow.Walking) return;   // (the settings test: the picker is "cancelled")
             var f = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = Tr("وين تحفظ النسخة الاحتياطية؟", "Where to keep the backup?"), SuggestedFileName = $"Oasis-Backup-{DateTime.Now:yyyy-MM-dd}.zip", DefaultExtension = "zip", SuggestedStartLocation = await Docs(), FileTypeChoices = new[] { zipType } });
             var path = f?.TryGetLocalPath(); if (path == null) return;
             Busy(true); Say(Tr("جاري حفظ النسخة", "Making the backup"));
@@ -196,6 +197,7 @@ public static class Backup
         };
         rs.Click += async (_, _) =>
         {
+            if (SetupWindow.Walking) return;
             var fs = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr("اختار ملف النسخة الاحتياطية", "Pick the backup file"), AllowMultiple = false, SuggestedStartLocation = await Docs(), FileTypeFilter = new[] { zipType, FilePickerFileTypes.All } });
             var path = fs.FirstOrDefault()?.TryGetLocalPath(); if (path == null) return;
             var info = Read(path);

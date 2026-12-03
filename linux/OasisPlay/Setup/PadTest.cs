@@ -20,7 +20,7 @@ public class PadTest : Window
     {
         Title = Tr("جرّب يدك", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
         Background = Ui.B("#14343E"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = root;
-        foreach (var s in owner.Styles) Styles.Add(s); foreach (var k in owner.Resources) Resources[k.Key] = k.Value;
+        SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         var err = Pads.Init();
         if (err != null) { SetupWindow.Text(root, Tr("ما قدرت أقرأ الأيادي: ", "Couldn't read the controllers: ") + err, 16); return; }
         Fill();
