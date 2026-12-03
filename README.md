@@ -141,17 +141,7 @@ Master System · Game Gear · Genesis / Mega Drive · Sega 32X · Sega CD · Sat
 
 ## To-do
 
-Systems we plan to add later:
-
-- [ ] Arcade
-- [ ] Neo Geo
-- [ ] PC Engine / TurboGrafx-16 and its CD
-- [ ] Atari 2600 · 7800 · Lynx
-- [ ] Neo Geo Pocket
-- [ ] WonderSwan
-- [ ] Virtual Boy
-- [ ] PS Vita
-- [ ] Original Xbox
+- [ ] Support for more systems
 
 ## Good to know
 
@@ -345,17 +335,7 @@ Oasis Play folder/
 
 ## قائمة المهام
 
-أجهزة ناوي نضيفها بعدين:
-
-- [ ] الأركيد
-- [ ] نيو جيو
-- [ ] PC Engine / TurboGrafx-16 والـCD حقه
-- [ ] أتاري 2600 · 7800 · Lynx
-- [ ] نيو جيو بوكيت
-- [ ] WonderSwan
-- [ ] Virtual Boy
-- [ ] PS Vita
-- [ ] إكس بوكس الأول
+- [ ] دعم أجهزة أكثر
 
 ## مهم تعرفه
 
