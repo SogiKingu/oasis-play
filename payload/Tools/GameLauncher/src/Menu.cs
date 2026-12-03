@@ -194,6 +194,7 @@ namespace GameLauncher
         public const int PageRows = 13;
         public int Page = PageRows;   // rows shown at once (the window height is made for this many)
         public List<Pads.BattInfo> Batts;   // controller batteries, shown in the middle of the title row
+        int head;   // the title band's height (taller with batteries)
         public string TitleEn = "Menu", TitleAr = "القائمة", Status = "", FootEn = "✕ Select      ○ Back", FootAr = "✕ اختيار     ○ رجوع";
         public List<Row> Rows = new List<Row>(); public int Sel, FirstRow;
         public List<Row> Side; public int SideW;   // controller shortcuts, always visible at the left of the menu (En = buttons, Ar = what they do, ValEn = in English)
@@ -209,19 +210,21 @@ namespace GameLauncher
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            int W = Width - SideW; int pad = (int)(Height * 0.035f); int row = (int)((Height - 2 * pad) / (Page + 5.2f)); float s = row / 62f;
+            bool batts = Batts != null && Batts.Count > 0;
+            int W = Width - SideW; int pad = (int)(Height * 0.035f); int row = (int)((Height - 2 * pad) / (Page + (batts ? 6.05f : 5.2f))); float s = row / 62f;
+            head = batts ? (int)(row * 1.85f) : row;   // with batteries the title band is taller: the badges big, with room above and below them
             if (Side != null && SideW > 0) { PaintSide(g, pad, row, s); g.TranslateTransform(SideW, 0); }
             var rtl = new StringFormat(StringFormatFlags.DirectionRightToLeft) { LineAlignment = StringAlignment.Center };
             var ltr = new StringFormat { LineAlignment = StringAlignment.Center };
             var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             using (var f = UiFont.Get(30 * s, true)) using (var fa = UiFont.Get(30 * s, true))
             {
-                g.DrawString(TitleEn, f, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, row), ltr);
-                if (!UiLang.En) g.DrawString(TitleAr, fa, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, row), rtl);
+                g.DrawString(TitleEn, f, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, head), ltr);
+                if (!UiLang.En) g.DrawString(TitleAr, fa, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, head), rtl);
             }
-            if (Batts != null && Batts.Count > 0) BattBadge.Row(g, Batts, W / 2f, pad + row / 2f, row * 0.86f);   // the pills nearly as tall as the title row: the percent reads from the sofa
-            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, pad, pad + row, W - pad, pad + row);
-            int y = pad + row + (int)(12 * s);
+            if (batts) BattBadge.Row(g, Batts, W / 2f, pad + head / 2f, row * 1.28f);   // big enough to read from the sofa, clear of the line under them
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, pad, pad + head, W - pad, pad + head);
+            int y = pad + head + (int)(12 * s);
             using (var fe = UiFont.Get(25 * s, false)) using (var fa = UiFont.Get(25 * s, false))
             using (var fv = UiFont.Get(21 * s, true)) using (var fva = UiFont.Get(21 * s, true))
                 for (int i = FirstRow; i < Rows.Count && i < FirstRow + Page; i++)
@@ -253,7 +256,7 @@ namespace GameLauncher
             // scroll marks
             using (var br = new SolidBrush(Color.FromArgb(150, 255, 255, 255))) using (var f = new Font("Segoe UI", 20 * s, GraphicsUnit.Pixel))
             {
-                if (FirstRow > 0) g.DrawString("▲", f, br, new RectangleF(0, pad + row * 0.55f, W, row * 0.5f), mid);
+                if (FirstRow > 0) g.DrawString("▲", f, br, new RectangleF(0, pad + head - row * 0.45f, W, row * 0.5f), mid);
                 if (FirstRow + Page < Rows.Count) g.DrawString("▼", f, br, new RectangleF(0, y - 6 * s, W, row * 0.5f), mid);
             }
             // hint of the selected row (why it is greyed out / what it does), or a status message
@@ -289,11 +292,11 @@ namespace GameLauncher
             float x = pad * 0.6f, w = SideW - 2 * x;
             using (var f = UiFont.Get(23 * s, true))
             {
-                g.DrawString("Shortcuts", f, Brushes.White, new RectangleF(x, pad, w, row), ltr);
-                if (!UiLang.En) g.DrawString("الاختصارات", f, Brushes.White, new RectangleF(x, pad, w, row), rtl);
+                g.DrawString("Shortcuts", f, Brushes.White, new RectangleF(x, pad, w, head), ltr);
+                if (!UiLang.En) g.DrawString("الاختصارات", f, Brushes.White, new RectangleF(x, pad, w, head), rtl);
             }
-            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, x, pad + row, SideW - x, pad + row);
-            float y = pad + row + 16 * s, h = row * 2.15f;
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, x, pad + head, SideW - x, pad + head);
+            float y = pad + head + 16 * s, h = row * 2.15f;
             using (var fb = UiFont.Get(20 * s, true)) using (var ft = UiFont.Get(18 * s, false)) using (var dim = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
                 foreach (var it in Side)
                 {
@@ -333,45 +336,56 @@ namespace GameLauncher
             icons[kind] = im; return im;
         }
         public static Color Level(Pads.BattInfo b) { return b.State == 3 ? Color.FromArgb(95, 209, 203) : b.Pct <= 10 ? Color.FromArgb(230, 70, 60) : b.Pct <= 25 ? Color.FromArgb(255, 176, 98) : Color.FromArgb(120, 220, 140); }
-        /// one badge (a pill, h tall): the pad's picture, P1, the percent big; the pill's edge and the percent in the level's colour
-        /// (green, orange at 25% or less, red at 10% or less, turquoise while charging, with a bolt). A pad on a cable says USB,
-        /// one that gives no level "?" (cream). Left edge x, vertically centred on cy; returns its width.
+        /// the colours: green, orange at 25% or less, red at 10% or less, turquoise while charging
+        static void DrawIcon(Graphics g, string kind, float cx, float cy, float size)
+        {
+            var im = Icon(kind); if (im == null) return;
+            var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix00 = 0.95f; cm.Matrix11 = 0.79f; cm.Matrix22 = 0.55f; cm.Matrix33 = 1; cm.Matrix44 = 1;
+            var ia = new System.Drawing.Imaging.ImageAttributes(); ia.SetColorMatrix(cm);
+            g.DrawImage(im, new Rectangle((int)(cx - size / 2f), (int)(cy - size / 2f), (int)size, (int)size), 0, 0, im.Width, im.Height, GraphicsUnit.Pixel, ia);
+        }
+        static void Bolt(Graphics g, Color col, float x, float cy, float s)
+        {
+            var pts = new[] { new PointF(x + 0.65f * s, cy - 0.5f * s), new PointF(x + 0.2f * s, cy + 0.08f * s), new PointF(x + 0.48f * s, cy + 0.08f * s), new PointF(x + 0.35f * s, cy + 0.5f * s), new PointF(x + 0.8f * s, cy - 0.1f * s), new PointF(x + 0.52f * s, cy - 0.1f * s) };
+            using (var br = new SolidBrush(col)) g.FillPolygon(br, pts);
+        }
+        static GraphicsPath Pill(float x, float y, float w, float h)
+        {
+            var p = new GraphicsPath(); p.AddArc(x, y, h, h, 90, 180); p.AddArc(x + w - h, y, h, h, 270, 180); p.CloseFigure(); return p;
+        }
+        /// one badge (chosen 2026-12-04): a pill, h tall, that fills from the left up to the level in its colour, its edge in that colour;
+        /// the pad's or device's picture, P1 (the device has none: its picture takes that place), a bolt while charging, the percent.
+        /// Every badge is as wide as the others (the row looks even). A pad on a cable says USB (no fill), one that gives no level "?".
+        /// Left edge x, vertically centred on cy; returns its width.
         public static float Draw(Graphics g, Pads.BattInfo b, float x, float cy, float h)
         {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
             var cream = Color.FromArgb(255, 244, 226); var panel = Color.FromArgb(235, 32, 78, 96);
-            bool known = b.Pct >= 0; var col = known ? Level(b) : cream;
-            string pl = b.Player > 0 ? "P" + b.Player : "", pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";   // (Player 0: the device itself, its picture only)
-            using (var fP = UiFont.Get(h * 0.36f, true)) using (var fN = UiFont.Get(h * 0.52f, true))
+            bool known = b.Pct >= 0, dev = b.Kind == "device"; var col = known ? Level(b) : cream; float lv = known ? Math.Max(0.05f, b.Pct / 100f) : 0f;
+            string pl = b.Player > 0 ? "P" + b.Player : "", pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";
+            var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            var left = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
+            using (var fP = UiFont.Get(h * 0.3f, true)) using (var fN = UiFont.Get(h * 0.42f, true))
             {
-                SizeF sP = g.MeasureString(pl, fP), sN = g.MeasureString(pc, fN);
-                float icon = b.Kind == "device" ? h * 1.3f : h * 0.7f, bolt = b.State == 3 ? h * 0.42f : 0f;   // (the device: a wide shape in a square picture, drawn bigger)
-                float w = h * 0.26f + icon + h * 0.12f + sP.Width + (pl == "" ? 0f : h * 0.16f) + (bolt > 0 ? bolt + h * 0.06f : 0f) + sN.Width + h * 0.28f;
-                float y = cy - h / 2f, lw = Math.Max(2f, h * 0.055f), r = h / 2f;
-                using (var path = new System.Drawing.Drawing2D.GraphicsPath())
+                float y = cy - h / 2f, lw = Math.Max(2f, h * 0.05f);
+                float padL = h * 0.28f, box = h * 1.15f, gap = h * 0.12f, labW = g.MeasureString("P4", fP).Width, boltW = h * 0.36f, pctW = g.MeasureString("100%", fN).Width, padR = h * 0.32f;
+                float w = padL + box + gap + labW + gap + boltW + gap + pctW + padR;
+                using (var p = Pill(x, y, w, h))
                 {
-                    path.AddArc(x, y, h, h, 90, 180); path.AddArc(x + w - h, y, h, h, 270, 180); path.CloseFigure();
-                    using (var br = new SolidBrush(panel)) g.FillPath(br, path);
-                    using (var pen = new Pen(col, lw)) g.DrawPath(pen, path);
+                    using (var br = new SolidBrush(panel)) g.FillPath(br, p);
+                    if (known) { var clip = g.Clip; g.SetClip(p); using (var br = new SolidBrush(Color.FromArgb(110, col))) g.FillRectangle(br, x, y, w * lv, h); g.Clip = clip; }
+                    using (var pen = new Pen(col, lw)) g.DrawPath(pen, p);
                 }
-                float cx = x + h * 0.26f;
-                var im = Icon(b.Kind);
-                if (im != null)
-                {
-                    var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix00 = 0.95f; cm.Matrix11 = 0.79f; cm.Matrix22 = 0.55f; cm.Matrix33 = 1; cm.Matrix44 = 1;
-                    var ia = new System.Drawing.Imaging.ImageAttributes(); ia.SetColorMatrix(cm);
-                    g.DrawImage(im, new Rectangle((int)cx, (int)(cy - icon / 2f), (int)icon, (int)icon), 0, 0, im.Width, im.Height, GraphicsUnit.Pixel, ia);
-                }
-                cx += icon + h * 0.12f;
-                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, cx, cy - sP.Height / 2f);
-                cx += sP.Width + (pl == "" ? 0f : h * 0.16f);
-                if (bolt > 0)
-                {
-                    float s = bolt;
-                    var pts = new[] { new PointF(cx + 0.65f * s, cy - 0.5f * s), new PointF(cx + 0.2f * s, cy + 0.08f * s), new PointF(cx + 0.48f * s, cy + 0.08f * s), new PointF(cx + 0.35f * s, cy + 0.5f * s), new PointF(cx + 0.8f * s, cy - 0.1f * s), new PointF(cx + 0.52f * s, cy - 0.1f * s) };
-                    using (var br = new SolidBrush(col)) g.FillPolygon(br, pts);
-                    cx += bolt + h * 0.06f;
-                }
-                using (var br = new SolidBrush(col)) g.DrawString(pc, fN, br, cx, cy - sN.Height / 2f);
+                float cx = x + padL;
+                // a pad's picture fills its box (the shapes have room around them); the device's wide shape takes P1's place too
+                if (dev) DrawIcon(g, b.Kind, cx + (box + gap + labW) / 2f, cy, box + gap + labW);
+                else DrawIcon(g, b.Kind, cx + box / 2f, cy, box * 1.08f);
+                cx += box + gap;
+                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, new RectangleF(cx, y, labW, h), mid);
+                cx += labW + gap;
+                if (b.State == 3) Bolt(g, cream, cx + boltW / 2f - h * 0.17f, cy, h * 0.34f);
+                cx += boltW + gap;
+                using (var br = new SolidBrush(cream)) g.DrawString(pc, fN, br, new RectangleF(cx, y, pctW, h), left);
                 return w;
             }
         }

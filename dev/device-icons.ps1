@@ -1,6 +1,6 @@
 ﻿param([string]$Svg, [string]$Png, [string]$Preview)
 # the handheld's picture for the battery badge (icons\pads\device.png on Windows, linux/OasisPlay/Assets/pads/device.png on Linux):
-# made by the owner with Gemini as an SVG (one white path, holes by fill-rule evenodd, viewBox 0 0 256 256) and turned into the 256x256 PNG
+# an SVG (one white path, holes by fill-rule evenodd, viewBox 0 0 256 256: the outline traced from the maker's front picture, then dev/smooth-icon.py) turned into the 256x256 PNG
 # the launchers read. -Preview <png>: the same on the badge colour, to look at.
 #   dev\device-icons.ps1 -Svg payload\Tools\GameLauncher\icons\pads\device.svg -Png payload\Tools\GameLauncher\icons\pads\device.png
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase

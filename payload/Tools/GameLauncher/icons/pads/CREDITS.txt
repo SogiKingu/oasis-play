@@ -1,2 +1,2 @@
 Controller shapes: Kenney Input Prompts (https://kenney.nl/assets/input-prompts), CC0 1.0 public domain.
-device.png (the handheld itself, for its battery; a ROG Ally-like shape on Windows, a Steam Deck-like one on Linux): drawn for Oasis Play.
+device.png / device.svg (the handheld itself, for its battery): drawn for Oasis Play, its outline traced from the makers' front pictures and simplified (dev/smooth-icon.py): ROG Ally on Windows, Steam Deck on Linux. ROG Ally is a trademark of ASUSTeK, Steam Deck of Valve.

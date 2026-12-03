@@ -5,7 +5,7 @@
 For **Windows** and **Linux**: everything below is on both, unless a line says one.
 
 - **Handheld devices**: on a device with a battery (ROG Ally, Legion Go, Steam Deck, a laptop), Settings > Playing has a new "Handheld device" page. With a screen or TV plugged in, Oasis Play opens on the big screen only and the Switch plays as if in its dock. The device's battery shows in the in-game menu, with a notice at 15% and 10%. The game's spot is saved at 5% and before the device sleeps, and a battery saver can run while you play without the charger. The game list's text is larger on the device's own screen.
-- **Batteries in the in-game menu**: the menu shows each controller's battery, like on Windows. (Linux only)
+- **Bigger batteries in the in-game menu**: each controller's battery, and the device's, is a bigger badge that fills up to its level, all of them the same size. On Linux the menu shows the batteries for the first time.
 - **Fewer sections in Settings**: 6 instead of 8. "Picture and quality" and "Controller" are now one section, "Playing", and "Folders" is a line in "Systems and emulators", under your systems.
 
 <div dir="rtl" align="right">
@@ -13,7 +13,7 @@ For **Windows** and **Linux**: everything below is on both, unless a line says o
 لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين، إلا اللي مكتوب جنبه واحد منهم.
 
 - **الأجهزة المحمولة**: في الأجهزة اللي فيها بطارية (ROG Ally وLegion Go وSteam Deck واللابتوب)، صار في الإعدادات داخل "اللعب" صفحة جديدة اسمها "الجهاز المحمول". لما تشبك الجهاز على شاشة أو تلفزيون، يفتح Oasis Play على الشاشة الكبيرة بس، والسويتش يشتغل زي لما يكون في الـDock. نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة، ويطلع تنبيه عند 15٪ و10٪. مكانك في اللعبة ينحفظ لما توصل البطارية 5٪ وقبل ما ينام الجهاز، وتقدر تشغّل توفير البطارية وأنت تلعب بدون شاحن. وخط قائمة الألعاب أكبر على شاشة الجهاز نفسه.
-- **البطاريات في القائمة داخل اللعبة**: القائمة تعرض بطارية كل يد، زي ويندوز. (لينكس بس)
+- **بطاريات أكبر في القائمة داخل اللعبة**: بطارية كل يد وبطارية الجهاز صارت كبسولة أكبر تمتلي على قد شحنها، وكلها بنفس الحجم. وفي لينكس صارت القائمة تعرض البطاريات لأول مرة.
 - **أقسام أقل في الإعدادات**: صارت 6 بدل 8. "الصورة والجودة" و"اليد" صاروا قسم واحد اسمه "اللعب"، و"المجلدات" صار سطر داخل "الأجهزة والمحاكيات" تحت أجهزتك.
 
 </div>
