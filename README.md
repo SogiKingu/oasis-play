@@ -138,6 +138,20 @@ Oasis Play folder/
 PlayStation 1, 2, 3 · PSP · Nintendo Switch and Switch 2 · Wii U · Wii · GameCube · NES · SNES · Nintendo 64 · Game Boy · Game Boy Color · Game Boy Advance · DS · 3DS ·
 Master System · Game Gear · Genesis / Mega Drive · Sega 32X · Sega CD · Saturn · Dreamcast · MSX
 
+## To-do
+
+Systems we plan to add later:
+
+- [ ] Arcade
+- [ ] Neo Geo
+- [ ] PC Engine / TurboGrafx-16 and its CD
+- [ ] Atari 2600 · 7800 · Lynx
+- [ ] Neo Geo Pocket
+- [ ] WonderSwan
+- [ ] Virtual Boy
+- [ ] PS Vita
+- [ ] Original Xbox
+
 ## Good to know
 
 - **No games, BIOS, firmware or keys are included or downloaded.** Use your own copies, dumped from consoles and games you own.
@@ -326,6 +340,20 @@ Oasis Play folder/
 
 بلايستيشن 1 و2 و3 · PSP · نينتندو سويتش وسويتش 2 · Wii U · Wii · GameCube · NES · SNES · نينتندو 64 · جيم بوي · جيم بوي كلر · جيم بوي أدفانس · DS · 3DS ·
 ماستر سيستم · جيم جير · جينيسيس / ميجا درايف · سيجا 32X · سيجا CD · ساتورن · دريم كاست · MSX
+
+## قائمة المهام
+
+أجهزة ناوي نضيفها بعدين:
+
+- [ ] الأركيد
+- [ ] نيو جيو
+- [ ] PC Engine / TurboGrafx-16 والـCD حقه
+- [ ] أتاري 2600 · 7800 · Lynx
+- [ ] نيو جيو بوكيت
+- [ ] WonderSwan
+- [ ] Virtual Boy
+- [ ] PS Vita
+- [ ] إكس بوكس الأول
 
 ## مهم تعرفه
 
