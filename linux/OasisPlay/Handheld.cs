@@ -51,8 +51,16 @@ public static class Handheld
             if (R("type") == "Battery" && R("scope") != "Device") yield return d;
         }
     }
-    /// a battery = a handheld or a laptop (a desktop PC has none)
-    public static bool HasBattery() => Fake is "device" or "dock" || Batteries().Any();
+    /// a handheld or a laptop: a battery AND a portable case (the firmware's chassis type) or a known handheld's name, like Windows
+    /// (a desktop with a UPS can show a battery too)
+    public static bool HasBattery()
+    {
+        if (Fake is "device" or "dock") return true;
+        if (!Batteries().Any()) return false;
+        string R(string f) { try { return File.ReadAllText("/sys/class/dmi/id/" + f).Trim(); } catch { return ""; } }
+        if (Regex.IsMatch(R("product_name") + " " + R("board_name"), "ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw", RegexOptions.IgnoreCase)) return true;
+        return int.TryParse(R("chassis_type"), out int c) && c is 8 or 9 or 10 or 11 or 12 or 14 or 30 or 31 or 32;
+    }
 
     /// the device's battery now: percent and on the charger; false when there is none
     public static bool ReadBattery(out int pct, out bool ac)
@@ -179,7 +187,10 @@ public static class Handheld
         void Lock(string inh)
         {
             if (inhibit is { HasExited: false }) return;
-            inhibit = Process.Start(new ProcessStartInfo(inh, "--what=sleep --mode=delay --who=\"Oasis Play\" --why=\"Saving the game first\" sleep infinity") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true });
+            // the lock lasts while this program does (a crash must not leave every later sleep waiting): it ends when our process is gone
+            var psi = new ProcessStartInfo(inh) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var a in new[] { "--what=sleep", "--mode=delay", "--who=Oasis Play", "--why=Saving the game first", "sh", "-c", $"while kill -0 {Environment.ProcessId} 2>/dev/null; do sleep 2; done" }) psi.ArgumentList.Add(a);
+            inhibit = Process.Start(psi);
         }
         /// the spot is saved: let the device sleep now
         public void Release() { try { if (inhibit is { HasExited: false }) inhibit.Kill(true); } catch { } }

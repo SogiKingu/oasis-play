@@ -18,10 +18,21 @@ function global:Get-HandheldSettings($root) {
   if ($s.dockQuality -notin 'same', 'higher') { $s.dockQuality = 'same' }
   $s
 }
-# a battery = a handheld or a laptop (a desktop PC has none)
+# a handheld or a laptop: a battery AND a portable case (Windows' chassis type) or a known handheld's name. A desktop PC with a UPS
+# on USB also shows a battery: it must never count (with two monitors it would turn its main screen off for "the big screen")
 function global:Test-HasBattery {
   if ($env:OASIS_FAKE_HANDHELD -in 'device', 'dock') { return $true }
-  try { [bool](@(Get-CimInstance Win32_Battery -ErrorAction Stop).Count) } catch { $false }
+  try {
+    if (-not @(Get-CimInstance Win32_Battery -ErrorAction Stop).Count) { return $false }
+    $model = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).Model
+    if ($model -match 'ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw') { return $true }
+    $types = @((Get-CimInstance Win32_SystemEnclosure -ErrorAction Stop).ChassisTypes | ForEach-Object { [int]$_ })
+    [bool]($types | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 30, 31, 32 })   # portable, laptop, notebook, hand held, docking station, sub notebook, tablet, convertible, detachable
+  } catch { $false }
+}
+# the device's own screen is known to Windows (its panel: internal, LVDS, embedded DisplayPort or UDI)
+function global:Test-OwnScreen {
+  try { [bool](@(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorConnectionParams -ErrorAction Stop | Where-Object { $t = [int64]$_.VideoOutputTechnology; if ($t -lt 0) { $t += 4294967296 }; $t -in 2147483648, 6, 11, 13 }).Count) } catch { $false }
 }
 # a screen or TV plugged in (HDMI, DisplayPort, USB-C, a dock): a monitor that is not the device's own panel
 # (Windows' output kinds: internal 0x80000000, LVDS 6, embedded DisplayPort 11, embedded UDI 13)
@@ -45,10 +56,11 @@ function global:Switch-ToBigScreen {
   if ($env:OASIS_FAKE_HANDHELD) { return 'fake' }
   $ds = Join-Path $env:WINDIR 'System32\DisplaySwitch.exe'; if (-not (Test-Path $ds)) { return 'no DisplaySwitch' }
   Add-Type -AssemblyName System.Windows.Forms
-  $before = [Windows.Forms.Screen]::AllScreens.Count
+  $before = [Windows.Forms.SystemInformation]::MonitorCount   # (asked again each time; Screen.AllScreens keeps its first answer here)
+  if (-not (Test-OwnScreen)) { return 'no own screen: left as it is' }   # only a device with its own panel turns it off for the big screen
   Start-Process $ds -ArgumentList '/external' -WindowStyle Hidden
   $t0 = Get-Date
-  do { Start-Sleep -Milliseconds 400; $n = [Windows.Forms.Screen]::AllScreens.Count } while ($n -gt 1 -and ((Get-Date) - $t0).TotalSeconds -lt 8)
+  do { Start-Sleep -Milliseconds 400; $n = [Windows.Forms.SystemInformation]::MonitorCount } while ($n -gt 1 -and ((Get-Date) - $t0).TotalSeconds -lt 8)
   Start-Sleep -Milliseconds 800   # (the new screen settles: its size, then the windows move)
   "screens $before -> $n"
 }
