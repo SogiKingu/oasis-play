@@ -88,6 +88,9 @@ public partial class SetupWindow : Window
         var bar = new DockPanel { Margin = new Thickness(28, 10, 28, 18) }; DockPanel.SetDock(bar, Dock.Bottom); dock.Children.Add(bar);
         next = Btn(Tr("التالي", "Next"), main: true); next.Width = 170; next.FontSize = 18; DockPanel.SetDock(next, Lang.En ? Dock.Right : Dock.Left); bar.Children.Add(next);
         back = Btn(Tr("رجوع", "Back")); back.Width = 120; back.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; bar.Children.Add(back);
+        // Arabic reads from right to left: "Next" / "Save the changes" on the left, "Back" / "Close" on the right, as set above
+        // (the window's right-to-left flow had mirrored them back); English: the other way round. As on Windows
+        if (!Lang.En) bar.FlowDirection = FlowDirection.LeftToRight;
         var line = new Border { Height = 1, Background = Dim, Margin = new Thickness(28, 0) }; DockPanel.SetDock(line, Dock.Bottom); dock.Children.Add(line);
         sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, 10, 0) }; dock.Children.Add(sv);
         Content = dock;

@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.16.1
+
+For **Windows** and **Linux**.
+
+- **The buttons at the bottom, in Arabic**: Arabic reads from right to left, so "Next" and "Save the changes" are now on the left, and "Back" and "Close" on the right. English stays as it was.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**.
+
+- **الأزرار اللي تحت، بالعربي**: العربي يقرا من اليمين لليسار، فصار "التالي" و"احفظ التغييرات" يسار، و"رجوع" و"سكّر" يمين. والإنجليزي باقي زي ما هو.
+
+</div>
+
 ## 0.16
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.

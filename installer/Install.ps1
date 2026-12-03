@@ -983,6 +983,9 @@ $steps = New-Object Windows.Controls.Primitives.UniformGrid; $steps.Rows = 1; $s
 $bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '28,10,28,18'; [Windows.Controls.DockPanel]::SetDock($bar, 'Bottom'); [void]$dock.Children.Add($bar)
 $next = New-Object Windows.Controls.Button; $next.Content = (L 'التالي' 'Next'); $next.Width = 170; $next.FontSize = 18; $next.Style = $w.Resources['Main']; [Windows.Controls.DockPanel]::SetDock($next, (L 'Left' 'Right')); [void]$bar.Children.Add($next)
 $back = New-Object Windows.Controls.Button; $back.Content = (L 'رجوع' 'Back'); $back.Width = 120; $back.HorizontalAlignment = (L 'Right' 'Left'); [void]$bar.Children.Add($back)
+# Arabic reads from right to left: "Next" / "Save the changes" on the left, "Back" / "Close" on the right, as written above
+# (the window's right-to-left flow had mirrored them back); English: the other way round
+if ($global:OasisLang -ne 'en') { $bar.FlowDirection = 'LeftToRight' }
 $line = New-Object Windows.Controls.Border; $line.Height = 1; $line.Background = Brush '2C5D6A'; $line.Margin = '28,0,28,0'; [Windows.Controls.DockPanel]::SetDock($line, 'Bottom'); [void]$dock.Children.Add($line)
 $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'; $sv.Margin = '0,0,10,0'
 # a slim sand scrollbar instead of the gray Windows one
