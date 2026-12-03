@@ -186,7 +186,7 @@ public class GameSession
             // play time: this player's time today and in this game (Settings > Players)
             try { if (active != null) { var rel = Path.GetRelativePath(Paths.Root, rom); OasisPlay.Players.AddPlayTime(active.id, rel.StartsWith("..") ? rom : rel, playStart, DateTime.Now); } } catch (Exception x) { Ui.Log("play time: " + x.Message); }
             // "Switch player" in the menu: who plays from now on, then back to the games
-            if (switchAfter) { Pads.Init(); Pickers.PickWho(_ => { Pads.Shutdown(); life.Shutdown(); }); return; }
+            if (switchAfter) { Pads.Init(); Pickers.PickWho(_ => { Pads.Shutdown(); OasisPlay.Players.RestartEsDeLater(); life.Shutdown(); }); return; }   // (ES-DE again with the new player's lists)
             life.Shutdown(); return;
         }
         if (deadline != null && menu == null) TimeTick();

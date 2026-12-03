@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.15
+
+- **Play time report**: Settings > Players > Play time report shows each player's week day by day, a child's daily limit as a line, the week's total, and the games they played that week. Go back up to 8 weeks.
+- **Every player has their own favorites**: with accounts on, each player sees their own favorites and last played in the game list. After "Switch Player", the game list opens again with the new player's.
+- **Check and fix**: a new Settings page checks that everything Oasis Play needs is there: its files, the emulators, ES-DE and its game lists, BIOS, the desktop icons and free space. What is missing or broken comes back with one press, without installing again. Saves and your choices stay as they are.
+
+<div dir="rtl" align="right">
+
+- **تقرير وقت اللعب**: من الإعدادات، صفحة اللاعبين، "تقرير وقت اللعب" يعرض أسبوع كل لاعب يوم بيوم، وحد الطفل لكل يوم كخط، ومجموع الأسبوع، والألعاب اللي لعبها فيه. وتقدر ترجع لين 8 أسابيع.
+- **كل لاعب له مفضلته**: لما تكون الحسابات شغّالة، كل لاعب يشوف مفضلته وآخر ألعابه في قائمة الألعاب. وبعد "غيّر اللاعب" تنفتح القائمة من جديد بمفضلة اللاعب الجديد.
+- **افحص وصلّح**: صفحة جديدة في الإعدادات تتأكد إن كل شي يحتاجه Oasis Play موجود: ملفاته، والمحاكيات، وES-DE وقوائم ألعابه، والبايوس، وأيقونات سطح المكتب، والمساحة. والناقص أو الخربان يرجع بضغطة، بدون ما تثبّت من جديد. والسيفات واختياراتك تبقى زي ما هي.
+
+</div>
+
 ## 0.14
 
 - **Children's accounts with play time**: in Settings > Players each player is an admin, a player or a child. A child plays for the time you choose on a school day and on the weekend, and only in their hours. A notice shows 10 minutes before the end, then the game keeps the spot and closes (on Switch, PS3 and Wii U they first get 3 minutes to save). An admin can add 30 minutes with their code.

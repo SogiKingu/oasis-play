@@ -103,18 +103,19 @@ public static class Players
     public static bool PassOk(string value, string pass) { if (value == "") return true; var s = value.Split(':', 2); return s.Length == 2 && PassHash(s[0], pass) == s[1]; }
 
     // ---------- play time: Tools/playtime.json, the same file as Windows:
-    //   { "days": { "<id>": { "yyyy-MM-dd": seconds } }, "extra": { "<id>": { "grant": "<until>" } }, "games": { "<id>": { "<game file>": { "secs": n, "last": "..." } } } }
+    //   { "days": { "<id>": { "yyyy-MM-dd": seconds } }, "extra": { "<id>": { "grant": "<until>" } }, "games": { "<id>": { "<game file>": { "secs": n, "last": "...", "n": times } } },
+    //     "gdays": { "<id>": { "yyyy-MM-dd": { "<game file>": seconds } } } }   (gdays: the play time report, game by game for each day)
     static string TimeFile => Path.Combine(Paths.Root, "Tools", "playtime.json");
     public static JsonObject PlayTime()
     {
         JsonObject j; try { j = JsonNode.Parse(File.ReadAllText(TimeFile))!.AsObject(); } catch { j = new JsonObject(); }
-        foreach (var k in new[] { "days", "extra", "games" }) if (j[k] is not JsonObject) j[k] = new JsonObject();
+        foreach (var k in new[] { "days", "extra", "games", "gdays" }) if (j[k] is not JsonObject) j[k] = new JsonObject();
         return j;
     }
     static void SavePlayTime(JsonObject j)
     {
         var old = DateTime.Now.AddDays(-60).ToString("yyyy-MM-dd");   // days older than 60 days go (the totals per game stay)
-        foreach (var k in new[] { "days" }) foreach (var id in j[k]!.AsObject().ToList()) foreach (var d in id.Value!.AsObject().Select(x => x.Key).ToList()) if (string.CompareOrdinal(d, old) < 0) id.Value!.AsObject().Remove(d);
+        foreach (var k in new[] { "days", "gdays" }) foreach (var id in j[k]!.AsObject().ToList()) foreach (var d in id.Value!.AsObject().Select(x => x.Key).ToList()) if (string.CompareOrdinal(d, old) < 0) id.Value!.AsObject().Remove(d);
         Directory.CreateDirectory(Path.GetDirectoryName(TimeFile)!); File.WriteAllText(TimeFile, j.ToJsonString(Json));
     }
     static JsonObject Sub(JsonObject j, string k, string id) { var o = j[k]!.AsObject(); if (o[id] is not JsonObject s) { s = new JsonObject(); o[id] = s; } return s; }
@@ -123,9 +124,15 @@ public static class Players
     public static void AddPlayTime(string id, string game, DateTime start, DateTime end)
     {
         if (id == "" || end <= start) return;
-        var j = PlayTime(); var days = Sub(j, "days", id);
-        for (var s = start; s < end;) { var next = s.Date.AddDays(1); if (end < next) next = end; var k = s.ToString("yyyy-MM-dd"); days[k] = ((int?)days[k] ?? 0) + (int)(next - s).TotalSeconds; s = next; }
-        if (game != "") { var g = Sub(j, "games", id); g[game] = new JsonObject { ["secs"] = ((int?)g[game]?["secs"] ?? 0) + (int)(end - start).TotalSeconds, ["last"] = end.ToString("s") }; }
+        var j = PlayTime(); var days = Sub(j, "days", id); var gdays = Sub(j, "gdays", id);
+        for (var s = start; s < end;)
+        {
+            var next = s.Date.AddDays(1); if (end < next) next = end; var k = s.ToString("yyyy-MM-dd"); int sec = (int)(next - s).TotalSeconds;
+            days[k] = ((int?)days[k] ?? 0) + sec;
+            if (game != "") { if (gdays[k] is not JsonObject gd) { gd = new JsonObject(); gdays[k] = gd; } gd[game] = ((int?)gd[game] ?? 0) + sec; }
+            s = next;
+        }
+        if (game != "") { var g = Sub(j, "games", id); g[game] = new JsonObject { ["secs"] = ((int?)g[game]?["secs"] ?? 0) + (int)(end - start).TotalSeconds, ["last"] = end.ToString("s"), ["n"] = ((int?)g[game]?["n"] ?? 0) + 1 }; }
         SavePlayTime(j);
     }
     /// the admin let a child play `minutes` more from now (past today's time and hours)
@@ -161,6 +168,98 @@ public static class Players
         string hs = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h + " ساعات";
         string ms = mm == 0 ? "" : mm == 1 ? "دقيقة" : mm == 2 ? "دقيقتين" : mm <= 10 ? mm + " دقايق" : mm + " دقيقة";
         return hs != "" && ms != "" ? hs + " و" + ms : hs != "" ? hs : ms != "" ? ms : "0 دقيقة";
+    }
+    // ---------- every player's own favorites and last played in ES-DE (like Windows players.ps1 Switch-EsdeLists): Tools/player-lists.json
+    //   { "owner": "<id whose marks are in ES-DE's lists now>", "lists": { "<id>": { "<system>|<path>": { "favorite": "true", ... } } } }
+    //   Only while ES-DE is closed: the marks in the lists go to their owner, and the new player's go in.
+    static readonly string[] ListFields = { "favorite", "lastplayed", "playcount" };
+    static string ListsFile => Path.Combine(Paths.Root, "Tools", "player-lists.json");
+    public static string ListsOwner() { try { return (string?)JsonNode.Parse(File.ReadAllText(ListsFile))?["owner"] ?? "main"; } catch { return "main"; } }
+    /// the player whose lists ES-DE should show now (accounts off: the first player's, as always)
+    public static string ListsWanted() { var (_, cur, _) = Load(); return AccountsOn() ? cur : "main"; }
+    public static bool SwapLists(string to)
+    {
+        JsonObject j; try { j = JsonNode.Parse(File.ReadAllText(ListsFile))!.AsObject(); } catch { j = new JsonObject(); }
+        var owner = (string?)j["owner"] ?? "main"; if (owner == to) return false;
+        var lists = j["lists"] as JsonObject ?? new JsonObject(); var want = lists[to] as JsonObject ?? new JsonObject(); var mine = new JsonObject();
+        var dir = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "gamelists");
+        foreach (var gl in Directory.Exists(dir) ? Directory.GetFiles(dir, "gamelist.xml", SearchOption.AllDirectories) : Array.Empty<string>())
+        {
+            var sys = Path.GetFileName(Path.GetDirectoryName(gl)!); if (sys == "players") continue;
+            System.Xml.Linq.XDocument x; try { x = System.Xml.Linq.XDocument.Load(gl, System.Xml.Linq.LoadOptions.PreserveWhitespace); } catch { continue; }
+            bool changed = false;
+            foreach (var g in x.Root!.Elements().Where(e => e.Name == "game" || e.Name == "folder"))
+            {
+                var path = (string?)g.Element("path"); if (string.IsNullOrEmpty(path)) continue; var key = sys + "|" + path;
+                var e = new JsonObject();
+                foreach (var n in ListFields)
+                    if (g.Element(n) is { } node) { e[n] = node.Value; if (node.PreviousNode is System.Xml.Linq.XText ws && string.IsNullOrWhiteSpace(ws.Value)) ws.Remove(); node.Remove(); changed = true; }
+                if (e.Count > 0) mine[key] = e;
+                if (want[key] is JsonObject w)
+                {
+                    var last = g.LastNode as System.Xml.Linq.XText; var pad = last != null && string.IsNullOrWhiteSpace(last.Value) ? last.Value : "\n  ";
+                    foreach (var n in ListFields)
+                        if ((string?)w[n] is { Length: > 0 } v) { var add = new object[] { new System.Xml.Linq.XText(pad + "  "), new System.Xml.Linq.XElement(n, v) }; if (last != null && string.IsNullOrWhiteSpace(last.Value)) last.AddBeforeSelf(add); else g.Add(add); changed = true; }
+                }
+            }
+            if (changed) x.Save(gl, System.Xml.Linq.SaveOptions.DisableFormatting);
+        }
+        lists[owner] = mine; lists.Remove(to);
+        Directory.CreateDirectory(Path.GetDirectoryName(ListsFile)!);
+        File.WriteAllText(ListsFile, new JsonObject { ["owner"] = to, ["lists"] = lists.DeepClone() }.ToJsonString(Json));
+        return true;
+    }
+    /// after "Switch player" (the ES-DE tile or the game menu): ES-DE closes and opens again with the new player's lists, in its own process
+    /// (oasis-play esde-restart --wait <this pid>). Under Steam it stays open (Steam would count it as the game ending): the lists follow at the next start.
+    public static void RestartEsDeLater()
+    {
+        try { if (ListsOwner() == ListsWanted()) return; System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "esde-restart", "--wait", Environment.ProcessId.ToString() } }); }
+        catch (Exception e) { Ui.Log("esde restart: " + e.Message); }
+    }
+    public static void RestartEsDe(int waitPid)
+    {
+        if (waitPid > 0) try { System.Diagnostics.Process.GetProcessById(waitPid).WaitForExit(120000); } catch { }
+        var to = ListsWanted(); if (ListsOwner() == to) return;
+        // ES-DE: the process started with --home <root>/ES-DE (Program "play")
+        var home = Path.Combine(Paths.Root, "ES-DE"); int pid = 0; string[] argv = Array.Empty<string>();
+        foreach (var d in Directory.GetDirectories("/proc"))
+        {
+            if (!int.TryParse(Path.GetFileName(d), out var n)) continue;
+            try { var a = File.ReadAllText(Path.Combine(d, "cmdline")).Split('\0', StringSplitOptions.RemoveEmptyEntries); int h = Array.IndexOf(a, "--home"); if (h >= 0 && h + 1 < a.Length && a[h + 1].TrimEnd('/') == home && Path.GetFileName(a[0]).StartsWith("es-de", StringComparison.OrdinalIgnoreCase)) { pid = n; argv = a; break; } } catch { }
+        }
+        if (pid == 0) { SwapLists(to); Ui.Log("esde restart: ES-DE closed, lists -> " + to); return; }
+        try { if (File.ReadAllText($"/proc/{pid}/environ").Split('\0').Any(v => v.StartsWith("SteamGameId=") || v.StartsWith("SteamAppId="))) { Ui.Log("esde restart: under Steam, the lists follow at the next start"); return; } } catch { }
+        Thread.Sleep(1500);   // ES-DE back after the game
+        try { System.Diagnostics.Process.Start("kill", new[] { "-TERM", pid.ToString() })!.WaitForExit(); } catch { }   // like its Quit (SDL: SIGTERM = quit; its lists were already kept)
+        try { if (!System.Diagnostics.Process.GetProcessById(pid).WaitForExit(15000)) { Ui.Log("esde restart: ES-DE did not close"); return; } } catch { }
+        SwapLists(to); Ui.Log("esde restart: lists -> " + to);
+        var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false }; foreach (var a in argv.Skip(1)) psi.ArgumentList.Add(a);
+        Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi);
+    }
+    // ---------- the play time report (Settings > Players), like Windows players.ps1
+    /// the week starts on Sunday when the weekend is Friday and Saturday, else on Monday (Load first)
+    public static DateTime WeekStart(DateTime d) { int first = Weekend == "satsun" ? 1 : 0; return d.Date.AddDays(-(((int)d.DayOfWeek - first + 7) % 7)); }
+    public static string DayName(DateTime d, bool en) => en ? d.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture) : new[] { "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت" }[(int)d.DayOfWeek];
+    /// "29 نوفمبر" / "Nov 29" (the Gregorian months: an Arabic culture would give the Hijri calendar)
+    public static string ShortDate(DateTime d, bool en) => en ? d.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture)
+        : d.Day + " " + new[] { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" }[d.Month - 1];
+    static readonly Dictionary<string, Dictionary<string, string>> titles = new(); static Dictionary<string, string>? sysNames;
+    /// a played game's name as ES-DE shows it, and its system's name: "Games/<system>/<file>" (as the launcher keeps it) -> (name, system)
+    public static (string name, string sys) GameTitle(string key)
+    {
+        var parts = key.Replace('\\', '/').Split('/'); var name = Path.GetFileNameWithoutExtension(parts[^1]); var sys = "";
+        int ix = Array.FindIndex(parts, x => x.Equals("Games", StringComparison.OrdinalIgnoreCase)); if (ix < 0) ix = Array.FindIndex(parts, x => x.Equals("roms", StringComparison.OrdinalIgnoreCase));
+        if (ix < 0 || ix + 2 >= parts.Length) return (name, sys);
+        sys = parts[ix + 1]; var rel = "./" + string.Join("/", parts[(ix + 2)..]); var es = Path.Combine(Paths.Root, "ES-DE", "ES-DE");
+        if (!titles.TryGetValue(sys, out var m))
+        {
+            m = new(); titles[sys] = m;
+            try { foreach (var g in System.Xml.Linq.XDocument.Load(Path.Combine(es, "gamelists", sys, "gamelist.xml")).Root!.Elements("game")) if ((string?)g.Element("path") is { } p && (string?)g.Element("name") is { } n) m[p] = n; } catch { }
+        }
+        if (m.TryGetValue(rel, out var nm)) name = nm;
+        if (sysNames == null) { sysNames = new(); try { foreach (var s in System.Xml.Linq.XDocument.Load(Path.Combine(es, "custom_systems", "es_systems.xml")).Root!.Elements("system")) if ((string?)s.Element("name") is { } sn) sysNames[sn] = (string?)s.Element("fullname") ?? sn; } catch { } }
+        if (sysNames.TryGetValue(sys, out var fn)) sys = fn;
+        return (name, sys);
     }
     public static string? Base(Player? p) => p == null || p.id == "main" ? null : Path.Combine(Paths.Root, "Players", p.id);
     public static string CodeHash(string id, IEnumerable<string> presses) =>

@@ -34,8 +34,8 @@ public static class PlayersPage
         list = new StackPanel(); p.Children.Add(list);
         var add = SetupWindow.Btn(Tr("+  أضف لاعب", "+  Add a player")); add.Margin = new Thickness(0, 8, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(add);
         add.Click += async (_, _) => await Edit(null);
-        // play time of every player (today, this week, their games)
-        var stats = SetupWindow.Btn(Tr("ساعات اللعب", "Play time")); stats.Margin = new Thickness(0, 8, 0, 0); stats.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(stats);
+        // the play time report: each player's week, day by day, and their games
+        var stats = SetupWindow.Btn(Tr("تقرير وقت اللعب", "Play time report")); stats.Margin = new Thickness(0, 8, 0, 0); stats.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(stats);
         stats.Click += async (_, _) => await Stats();
         // move saves between players (with their own saves on)
         move = SetupWindow.Btn(Tr("انقل السيفات", "Move saves")); move.Margin = new Thickness(0, 8, 0, 0); move.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(move);
@@ -59,7 +59,7 @@ public static class PlayersPage
     }
     static TextBlock? passTxt; static Button? passSet, move;
     /// to check the look (SetupWindow test hooks): a player's window (null id: the play time)
-    public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
+    public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id.StartsWith("playstats:") ? Stats(id[10..]) : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
     static bool autoRun;   // (test: --player movesaves-run ticks every game and copies them)
 
     static Control Badge(Player pl, double size = 40)
@@ -223,30 +223,92 @@ public static class PlayersPage
         await d.ShowDialog(owner);
     }
 
-    // play time per player: today, the last 7 days, and their games with the most time
-    static async Task Stats()
+    // the play time report (like Windows Show-PlayStats): one player's week (each day's time, a child's daily limit, the week's games), back to 8 weeks ago
+    static async Task Stats(string? first = null)
     {
-        var d = Dialog(Tr("ساعات اللعب", "Play time"), 560);
-        var sp = new StackPanel { Margin = new Thickness(22, 18), MinWidth = 500 }; d.Content = sp;   // (the window takes its content's width)
-        var (_, _, players) = Players.Load(); var j = Players.PlayTime(); var now = DateTime.Now;
-        foreach (var pl in players.Where(x => x.where != "online"))
+        var d = Dialog(Tr("تقرير وقت اللعب", "Play time report"), 660);
+        var sp = new StackPanel { Margin = new Thickness(22, 18), Width = 616 }; d.Content = sp; d.SizeToContent = SizeToContent.WidthAndHeight;   // (the window takes its content's width, like Move saves)
+        var (_, _, players0) = Players.Load(); var local = players0.Where(x => x.where != "online").ToList();
+        string id = first ?? local[0].id; var thisWeek = Players.WeekStart(DateTime.Now); var w0 = thisWeek;
+        var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) }; sp.Children.Add(chips);
+        var nav = new DockPanel { Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(nav);
+        var prev = SetupWindow.Btn(Tr("→  الأسبوع اللي قبل", "←  Week before"), pad: "10,4"); DockPanel.SetDock(prev, Dock.Left); nav.Children.Add(prev);
+        var next = SetupWindow.Btn(Tr("اللي بعده  ←", "Week after  →"), pad: "10,4"); DockPanel.SetDock(next, Dock.Right); nav.Children.Add(next);
+        var wk = new TextBlock { FontSize = 17, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; nav.Children.Add(wk);
+        var body = new StackPanel(); sp.Children.Add(body);
+        Border Box(Control c, string pad = "14,8", double bottom = 10) => new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = Thickness.Parse(pad), Margin = new Thickness(0, 0, 0, bottom), Child = c };
+        void Draw()
         {
-            var box = new StackPanel();
-            SetupWindow.Text(box, pl.name, 16, SetupWindow.White, true, "0,0,0,2");
-            int today = (int)Math.Ceiling(Players.DaySeconds(j, pl.id, now) / 60.0), week = (int)Math.Ceiling(Enumerable.Range(0, 7).Sum(i => Players.DaySeconds(j, pl.id, now.AddDays(-i))) / 60.0);
-            SetupWindow.Text(box, Tr($"اليوم: {Players.Minutes(today, false)}   ·   آخر 7 أيام: {Players.Minutes(week, false)}", $"Today: {Players.Minutes(today, true)}   ·   Last 7 days: {Players.Minutes(week, true)}"), 13, SetupWindow.Gray);
-            var games = (j["games"]?[pl.id] as System.Text.Json.Nodes.JsonObject)?.Select(g => (name: System.IO.Path.GetFileNameWithoutExtension(g.Key.Replace('\\', '/').Split('/').Last()), secs: (int?)g.Value?["secs"] ?? 0)).OrderByDescending(g => g.secs).Take(5).ToList();
-            if (games == null || games.Count == 0) SetupWindow.Text(box, Tr("ما لعب للحين.", "Has not played yet."), 13, SetupWindow.Gray);
-            else foreach (var g in games)
+            var (_, _, players) = Players.Load(); var j = Players.PlayTime(); var pl = players.First(x => x.id == id); var today = DateTime.Today;
+            chips.Children.Clear();
+            foreach (var q in players.Where(x => x.where != "online"))
             {
-                // the time, then the game's name in a box of its own (an English name inside an Arabic line comes out jumbled)
-                var gr = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 2) }; box.Children.Add(gr);
-                gr.Children.Add(new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.secs / 60.0), En), FontSize = 13, Foreground = SetupWindow.Amber, MinWidth = 120 });
-                gr.Children.Add(new TextBlock { Text = g.name, FontSize = 13, Foreground = SetupWindow.White, Margin = new Thickness(10, 0, 0, 0), FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(g.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight });
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; row.Children.Add(Badge(q, 24)); row.Children.Add(new TextBlock { Text = q.name, VerticalAlignment = VerticalAlignment.Center, Foreground = SetupWindow.White });
+                var b = SetupWindow.Btn("", pad: "10,4"); b.Content = row; b.Margin = new Thickness(0, 0, 8, 6); var qid = q.id;
+                if (qid == id) { b.BorderBrush = Ui.B(q.color); b.BorderThickness = new Thickness(2); }
+                b.Click += (_, _) => { id = qid; Draw(); }; chips.Children.Add(b);
             }
-            sp.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 8), Child = box });
+            var w1 = w0.AddDays(6);
+            wk.Text = w0 == thisWeek ? Tr("هالأسبوع", "This week") : w0 == thisWeek.AddDays(-7) ? Tr("الأسبوع اللي فات", "Last week")
+                : Tr($"من {Players.ShortDate(w0, false)} إلى {Players.ShortDate(w1, false)}", $"{Players.ShortDate(w0, true)} to {Players.ShortDate(w1, true)}");
+            next.IsEnabled = w0 < thisWeek; prev.IsEnabled = w0 > thisWeek.AddDays(-56);
+            body.Children.Clear();
+            var mins = Enumerable.Range(0, 7).Select(i => (int)Math.Ceiling(Players.DaySeconds(j, pl.id, w0.AddDays(i)) / 60.0)).ToArray();
+            var lims = Enumerable.Range(0, 7).Select(i => Players.DayLimit(pl, w0.AddDays(i))).ToArray();
+            int tot = mins.Sum(), before = (int)Math.Ceiling(Enumerable.Range(0, 7).Sum(i => Players.DaySeconds(j, pl.id, w0.AddDays(i - 7))) / 60.0);
+            int sofar = Enumerable.Range(0, 7).Count(i => w0.AddDays(i) <= today), avg = sofar > 0 ? (int)Math.Round(tot / (double)sofar) : 0;
+            // the totals
+            var sg = new UniformGrid { Columns = 3 };
+            foreach (var (label, val) in new[] { (Tr("المجموع", "Total"), Players.Minutes(tot, En)), (Tr("المعدل باليوم", "Daily average"), Players.Minutes(avg, En)), (Tr("الأسبوع اللي قبله", "The week before"), Players.Minutes(before, En)) })
+            {
+                var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                c.Children.Add(new TextBlock { Text = label, FontSize = 13, Foreground = SetupWindow.Gray, HorizontalAlignment = HorizontalAlignment.Center });
+                c.Children.Add(new TextBlock { Text = val, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center });
+                sg.Children.Add(c);
+            }
+            body.Children.Add(Box(sg));
+            // the days: a bar for each, the child's limit as a line
+            var cg = new UniformGrid { Columns = 7 }; double top = Math.Max(30, mins.Concat(lims).Max()), H = 150; var color = Ui.B(pl.color);
+            for (int i = 0; i < 7; i++)
+            {
+                var day = w0.AddDays(i); int m = mins[i], lim = lims[i]; bool over = lim > 0 && m > lim;
+                var col = new StackPanel();
+                var hm = $"{m / 60}:{m % 60:D2}";   // short, so 7 fit: 50 د, 2:50 س
+                col.Children.Add(new TextBlock { Text = m == 0 ? "" : m < 60 ? Tr($"{m} د", $"{m} min") : Tr($"{hm} س", $"{hm} h"), FontSize = 12, Foreground = over ? SetupWindow.Amber : SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, Height = 22, FlowDirection = FlowDirection.LeftToRight });
+                var cell = new Grid { Height = H }; col.Children.Add(cell);
+                cell.Children.Add(new Border { Width = 34, CornerRadius = new CornerRadius(5, 5, 0, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = Math.Max(m > 0 ? 3 : 0, H * m / top), Background = over ? SetupWindow.Amber : color });
+                if (lim > 0) cell.Children.Add(new Border { Height = 2, Width = 54, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, (int)(H * lim / top)), Background = SetupWindow.Amber, Opacity = 0.8 });
+                cell.Children.Add(new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Background = SetupWindow.Gray, Opacity = 0.4 });
+                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SetupWindow.Amber : SetupWindow.White, FontWeight = day == today ? FontWeight.Bold : FontWeight.Normal });
+                col.Children.Add(new TextBlock { Text = Players.ShortDate(day, En), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.Gray });
+                cg.Children.Add(col);
+            }
+            body.Children.Add(Box(cg, "10,10,10,6"));
+            if (lims.Max() > 0) SetupWindow.Text(body, Tr("الخط البرتقالي: وقته المسموح لذاك اليوم.", "The orange line: the time allowed that day."), 12, SetupWindow.Gray, false, "4,-4,0,8");
+            // the week's games, the most time first
+            var gl = new StackPanel();
+            SetupWindow.Text(gl, Tr("ألعاب الأسبوع", "The week's games"), 16, SetupWindow.White, true, "0,0,0,6");
+            var games = new Dictionary<string, int>();
+            for (int i = 0; i < 7; i++) if (j["gdays"]?[pl.id]?[w0.AddDays(i).ToString("yyyy-MM-dd")] is System.Text.Json.Nodes.JsonObject gd) foreach (var g in gd) games[g.Key] = games.GetValueOrDefault(g.Key) + ((int?)g.Value ?? 0);
+            if (games.Count > 0)
+                foreach (var g in games.OrderByDescending(x => x.Value).Take(8))
+                {
+                    var (nm, sy) = Players.GameTitle(g.Key);
+                    var gr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) }; gl.Children.Add(gr);
+                    var tt = new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.Value / 60.0), En), FontSize = 13, Foreground = SetupWindow.Amber, Width = 130 }; DockPanel.SetDock(tt, Dock.Left); gr.Children.Add(tt);
+                    // the game's name in a box of its own (an English name inside an Arabic line comes out jumbled), its system after it in gray
+                    var nb = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; gr.Children.Add(nb);
+                    FlowDirection Dir(string s) => System.Text.RegularExpressions.Regex.IsMatch(s, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+                    nb.Children.Add(new TextBlock { Text = nm, FontSize = 13, Foreground = SetupWindow.White, FlowDirection = Dir(nm) });
+                    if (sy != "") nb.Children.Add(new TextBlock { Text = sy, FontSize = 12, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 1, 0, 0), FlowDirection = Dir(sy) });
+                }
+            else SetupWindow.Text(gl, tot > 0 ? Tr("ألعاب كل أسبوع تنحفظ من هالإصدار وطالع.", "Each week's games are kept from this version on.") : Tr("ما لعب هالأسبوع.", "Did not play this week."), 13, SetupWindow.Gray);
+            body.Children.Add(Box(gl, "14,8", 0));
         }
-        var cn = SetupWindow.Btn(Tr("تم", "Done")); cn.Width = 110; cn.HorizontalAlignment = HorizontalAlignment.Center; cn.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        prev.Click += (_, _) => { w0 = w0.AddDays(-7); Draw(); };
+        next.Click += (_, _) => { w0 = w0.AddDays(7); Draw(); };
+        Draw();
+        var cn = SetupWindow.Btn(Tr("تم", "Done")); cn.Width = 110; cn.HorizontalAlignment = HorizontalAlignment.Center; cn.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(cn); cn.Click += (_, _) => d.Close();
         await d.ShowDialog(owner);
     }
 

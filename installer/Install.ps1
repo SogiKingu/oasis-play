@@ -147,6 +147,8 @@ if ($Settings) {
   . (Join-Path $here 'GameFiles.ps1')
   # who plays on this PC (their own saves, a code on the controller) and the people to play with online (Players.ps1)
   . (Join-Path $here 'Players.ps1'); $pPlayers = New-PlayersPage
+  # everything Oasis Play needs, checked, and what is missing or broken put back with one press (Repair.ps1)
+  . (Join-Path $here 'Repair.ps1'); $pRepair = New-RepairPage
 
 }
 $drive = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Sort-Object FreeSpace -Descending | Select-Object -First 1
@@ -955,7 +957,7 @@ function Build-Pages {
     $items = @($e.files | Where-Object { -not $_.system -or $_.system -in $ids })
     if ($custom -or $Settings -or $items.Count) { $list += New-EmuPage $e $items }   # custom or Settings: every chosen emulator (files, picture, its settings and games); recommended install: only the ones that need files
   }
-  $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers) } else { @() }) + @($pExtras) + $pEnd
+  $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers, $pRepair) } else { @() }) + @($pExtras) + $pEnd
 }
 function Show-Page {
   $sv.Content = $script:pages[$script:at]; $sv.ScrollToTop(); $back.IsEnabled = ($script:at -gt 0 -and -not $script:running)
@@ -1045,6 +1047,8 @@ if ($TestPage -like 'progress:*') { $script:at = [array]::IndexOf($script:pages,
   [IO.File]::WriteAllText($statusFile, "$($TestPage.Substring(9))|Downloading the emulators|تنزيل المحاكيات", (New-Object Text.UTF8Encoding $false)); $timer.Start() }
 #   -TestPage emu:<emulator name> (an installed PC): that emulator's page
 if ($TestPage -eq 'players' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers) }   #   -Settings -TestPage players: the Players page
+if ($TestPage -like 'repair*' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pRepair)   #   -Settings -TestPage repair[:fix]: Check and fix (:fix presses "Fix")
+  if ($TestPage -eq 'repair:fix') { $w.Add_ContentRendered({ $w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [action]{ $global:OasisRepairUi.fix.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }) | Out-Null }) } }
 if ($TestPage -like 'emu:*') { Build-Pages; $tp = @($script:pages | Where-Object { $_.Tag -eq $TestPage.Substring(4) })[0]; if ($tp) { $script:at = [array]::IndexOf($script:pages, $tp) } }
 #   -TestPage <n>: page n (from 0) with every system chosen
 if ($TestBios) { $biosBox.Text = $TestBios; $biosTimer.Stop(); Scan-Bios }
@@ -1065,9 +1069,9 @@ if ($TestGameFiles -and $Shot) { $w.Add_ContentRendered({
   }.GetNewClosure()); $tq.Start()
   $w.Dispatcher.BeginInvoke([action]{ Show-GameFiles @($TestGameFiles -split ',') '' }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
-#   -Settings -TestPage player:<id | new> | playstats | movesaves | codepad -Shot <file.png>: that Players window (a player, the play time,
+#   -Settings -TestPage player:<id | new> | playstats[:<id>] | movesaves | codepad -Shot <file.png>: that Players window (a player, the play time,
 #   moving saves, the code pad), its picture
-elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -in 'playstats', 'movesaves', 'codepad')) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers); $w.Add_ContentRendered({
+elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -like 'playstats*' -or $TestPage -in 'movesaves', 'codepad')) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers); $w.Add_ContentRendered({
   $tq = New-Object Windows.Threading.DispatcherTimer; $tq.Interval = [TimeSpan]::FromSeconds([math]::Max(1.5, $ShotWait))
   $tq.Add_Tick({
     $d = @($w.OwnedWindows | Where-Object { $_ -ne $null })[0]; if (-not $d) { return }
@@ -1075,7 +1079,7 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -in 
     $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($d.ActualWidth * $ShotScale)), ([int]($d.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($d)
     $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $d.Close(); $w.Close()
   }.GetNewClosure()); $tq.Start()
-  $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -eq 'playstats') { Show-PlayStats } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
+  $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -like 'playstats*') { Show-PlayStats ($TestPage -replace '^playstats:?', '') } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
 elseif ($Shot) { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen

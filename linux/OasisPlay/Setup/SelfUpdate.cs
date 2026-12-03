@@ -60,7 +60,24 @@ public static class SelfUpdate
     }
 
     /// a downloaded version goes in; true = it did (the caller starts the new program)
-    public static bool Install()
+    /// Settings > "Check and fix": this same version again from its own release, in place now (no "What's new")
+    public static bool Repair()
+    {
+        if (!File.Exists(VerFile)) return false; var ver = File.ReadAllText(VerFile).Trim();
+        try
+        {
+            if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
+            var tgz = Path.Combine(Stage, "oasis-play.tar.gz"); Net.Download($"https://github.com/{Repo}/releases/download/v{ver}/OasisPlay-Linux-{ver}.tar.gz", tgz);
+            var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", Stage } })!; p.WaitForExit(120000);
+            File.Delete(tgz);
+            if (!File.Exists(Path.Combine(Stage, "oasis-play"))) throw new Exception("the package has no oasis-play");
+            File.WriteAllText(Path.Combine(Stage, "ready.txt"), ver);
+        }
+        catch (Exception x) { Log($"{ver}: repair download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
+        var ok = Install(news: false); if (ok) Log($"Oasis Play {ver} repaired"); return ok;
+    }
+
+    public static bool Install(bool news = true)
     {
         var ready = Path.Combine(Stage, "ready.txt"); if (!File.Exists(ready) || !File.Exists(VerFile)) return false;
         var ver = File.ReadAllText(ready).Trim(); var have = File.ReadAllText(VerFile).Trim();
@@ -76,7 +93,7 @@ public static class SelfUpdate
             }
             var log = Path.Combine(Stage, "CHANGELOG.md"); if (File.Exists(log)) File.Copy(log, Path.Combine(Tools, "whats-new.md"), true);
             File.WriteAllText(VerFile, ver);
-            File.WriteAllText(FlagFile, $"{have}|{ver}");
+            if (news) File.WriteAllText(FlagFile, $"{have}|{ver}");   // (not after a repair: the same version)
             Log($"Oasis Play {ver} installed (was {have})");
             Directory.Delete(Stage, true);
             return true;

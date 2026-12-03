@@ -16,7 +16,8 @@ public class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d)
         {
             var mode = Args.FirstOrDefault() ?? "menu-demo";
-            if (mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players") mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
+            bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
+            if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
             if (mode == "launch")
             {
                 // a game: no window of our own until the menu opens; ends when the game closes
@@ -28,7 +29,7 @@ public class App : Application
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var err = Pads.Init(); Ui.Log("who: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());
-                Pickers.PickWho(_ => { Pads.Shutdown(); d.Shutdown(); });
+                Pickers.PickWho(_ => { Pads.Shutdown(); if (tile) Players.RestartEsDeLater(); d.Shutdown(); });   // (the tile: ES-DE again with the new player's lists)
             }
             else if (mode == "settings" && !Args.Contains("--shot") && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
             {
@@ -96,9 +97,14 @@ public static class Program
             // who plays (Settings > Players, "every player has their own saves" on): their saves in every game until Oasis Play opens again
             Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
             try { if (Players.AccountsOn()) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); }
+            try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
             var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
             foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
             Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); return 0;
+        }
+        if (args.FirstOrDefault() == "esde-restart")   // oasis-play esde-restart --wait <pid>: after "Switch player", ES-DE again with the new player's lists (Players.RestartEsDe)
+        {
+            int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var wp); Players.RestartEsDe(wp); return 0;
         }
         if (args.FirstOrDefault() == "saves")   // oasis-play saves --upload [since] | --start: the saves to / from the backup folder or the cloud
         {

@@ -102,6 +102,18 @@ public static class EmuUpdate
         if (changed) File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
+    /// Settings > "Check and fix": a missing emulator or ES-DE comes back now (its newest version)
+    public static bool Restore(string name)
+    {
+        try
+        {
+            var (id, url) = Newest(name); Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
+            Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id); Log($"{name} {id} downloaded (Check and fix)");
+            Install(); return File.Exists(Target(name));
+        }
+        catch (Exception x) { Log($"{name}: restore: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return false; }
+    }
+
     /// Settings > an emulator's page > "update": that emulator to its newest version now (Dolphin and RetroArch: their Flathub app);
     /// returns (it worked, what to tell the person)
     public static (bool ok, string msg) UpdateNow(string name, string shown)

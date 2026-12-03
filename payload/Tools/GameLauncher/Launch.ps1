@@ -105,7 +105,9 @@ if ($Test) {
 
 # ---------- the "Switch player" tile in ES-DE (players.ps1 Sync-PlayersTile): who plays from now on, then back to the games ----------
 if ($Emu -eq 'players') {
-  try { . (Join-Path $here 'players.ps1'); do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player (tile): $picked" } catch { Log "switch player (tile): $_" }
+  try { . (Join-Path $here 'players.ps1'); $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player (tile): $picked"
+    # another player: ES-DE opens again with their favorites and last played (esde-restart.ps1, after this ends)
+    if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player (tile): $_" }
   [GameLauncher.Pads]::Shutdown(); return
 }
 
@@ -971,7 +973,8 @@ if ($dsv) { [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 500; Write
 # play time: this player's time today and their time in this game (Settings > Players)
 try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListed.Substring($root.TrimEnd('\').Length + 1) } else { [IO.Path]::GetFileName($Rom) }) $playStart (Get-Date) } } catch { Log "play time: $_" }
 # "Switch player" in the game menu: who plays from now on (the game was closed like "Close Game")
-if ($result -eq 6) { try { do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked" } catch { Log "switch player: $_" } }
+if ($result -eq 6) { try { $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
+    if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player: $_" } }   # (ES-DE again with their lists)
 [GameLauncher.Pads]::Shutdown()
 # the saves this game changed: up to the cloud or to the backup server, if this PC uses one (Tools\save-sync.json); quiet and in the background
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"", '-Since', $playStart.ToString('s')) -WindowStyle Hidden } catch {}

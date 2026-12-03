@@ -656,7 +656,7 @@ public class SetupWindow : Window
         if (ResInfo.TryGetValue(id, out var info)) card.Children.Add(new TextBlock { Text = Tr($"الدقة داخل اللعبة: {info[q]}", $"Resolution in the game: {info[q]}") + R, FontSize = 13, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = T("0,8,0,0") });
         card.Children.Add(new TextBlock { Text = Tr("كل ما زادت: حواف أنعم بدون تسنين، وتفاصيل أوضح في الأشياء البعيدة. الألوان والإضاءة ما تتغير.", "The higher it is: smoother edges with no jaggies, and clearer detail far away. Colors and lighting stay the same."), FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,6,0,0") });
     }
-    static List<string> FindFiles(JsonNode item, string folder)
+    internal static List<string> FindFiles(JsonNode item, string folder)
     {
         var hits = new List<string>(); var opt = new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = true };
         long? min = (long?)item["minKB"] * 1024, max = (long?)item["maxKB"] * 1024;
@@ -848,10 +848,10 @@ public class SetupWindow : Window
             if (custom || settings || items.Count > 0) list.Add(EmuPage(e, items));   // custom: every chosen emulator; recommended: only the ones that need files
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
-        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pExtras, pEnd }).ToList(); return; }
+        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
         pages = list.Concat(new[] { pSaves, pExtras, pEnd }).ToList();
     }
-    Control? pPlayers;
+    Control? pPlayers, pRepair;
 
     void ShowPage()
     {
@@ -997,6 +997,7 @@ public class SetupWindow : Window
         var sv = a.SkipWhile(x => x != "--saves").Skip(1).FirstOrDefault(); if (sv != null && saveRadios.TryGetValue(sv, out var svr)) svr.IsChecked = true;
         if (pg == "saves") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); }
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
+        if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
         if (pg == "players" && settings && (tpl != null || a.Contains("--playstats"))) Opened += (_, _) => DispatcherTimer.RunOnce(() => PlayersPage.Test(tpl), TimeSpan.FromMilliseconds(800));
         if (pg?.StartsWith("emu:") == true) { BuildPages(); var ep = pages.FirstOrDefault(x => titles.TryGetValue(x, out var tn) && tn == pg[4..]); if (ep != null) { at = pages.IndexOf(ep); ShowPage(); if (a.Contains("--down")) Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromMilliseconds(700)); } }   // --page emu:Lichii [--down]: an emulator's page by its name (--down: scrolled to its end)

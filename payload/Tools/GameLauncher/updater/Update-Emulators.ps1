@@ -156,7 +156,7 @@ function Update-RACores {
     $url = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/${c}_libretro.dll.zip"
     $h = Invoke-WebRequest $url -Method Head -UseBasicParsing -Headers $ua -TimeoutSec 20
     $id = "size:$($h.Headers['Content-Length'])"; $key = "core:$c"
-    if ($state[$key] -eq $id) { continue }
+    if ($state[$key] -eq $id -and (Test-Path -LiteralPath (Join-Path $dir "${c}_libretro.dll"))) { continue }   # (a core deleted by hand comes back)
     Status "Updating RetroArch ($c) …"
     $zip = Join-Path $tmp "$c.zip"; New-Item -ItemType Directory -Force $tmp | Out-Null
     Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -Headers $ua -TimeoutSec 300

@@ -83,19 +83,21 @@ function global:New-PassValue($pass) { $salt = -join ((1..8) | ForEach-Object { 
 function global:Test-Pass($value, $pass) { if (-not $value) { return $true }; $s, $h = ([string]$value).Split(':', 2); (Get-PassHash $s $pass) -eq $h }
 
 # ---------- play time: Tools\playtime.json { "days": { "<id>": { "yyyy-MM-dd": seconds } }, "extra": { "<id>": { "grant": "<until>" } },
-#            "games": { "<id>": { "<game file>": { "secs": n, "last": "yyyy-MM-ddTHH:mm:ss" } } } }
+#            "games": { "<id>": { "<game file>": { "secs": n, "last": "yyyy-MM-ddTHH:mm:ss", "n": times played } } },
+#            "gdays": { "<id>": { "yyyy-MM-dd": { "<game file>": seconds } } } }   (gdays: the play time report, game by game for each day)
 function global:Get-PlayTimeFile($root) { Join-Path $root 'Tools\playtime.json' }
 function global:Get-PlayTime($root) {
   $t = $null; $f = Get-PlayTimeFile $root
   if (Test-Path -LiteralPath $f) { try { $t = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
-  $h = @{ days = @{}; extra = @{}; games = @{} }
+  $h = @{ days = @{}; extra = @{}; games = @{}; gdays = @{} }
   foreach ($k in 'days', 'extra', 'games') { if ($t -and $t.$k) { foreach ($pp in $t.$k.PSObject.Properties) { $m = @{}; foreach ($q in $pp.Value.PSObject.Properties) { $m[$q.Name] = $q.Value }; $h[$k][$pp.Name] = $m } } }
+  if ($t -and $t.gdays) { foreach ($pp in $t.gdays.PSObject.Properties) { $m = @{}; foreach ($q in $pp.Value.PSObject.Properties) { $g = @{}; foreach ($r in $q.Value.PSObject.Properties) { $g[$r.Name] = [int]$r.Value }; $m[$q.Name] = $g }; $h.gdays[$pp.Name] = $m } }
   $h
 }
 function global:Save-PlayTime($root, $h) {
   # days older than 60 days go (the totals per game stay)
   $old = (Get-Date).AddDays(-60).ToString('yyyy-MM-dd')
-  foreach ($k in 'days', 'extra') { foreach ($id in @($h[$k].Keys)) { foreach ($d in @($h[$k][$id].Keys)) { if ($d -lt $old) { $h[$k][$id].Remove($d) } } } }
+  foreach ($k in 'days', 'extra', 'gdays') { if (-not $h[$k]) { continue }; foreach ($id in @($h[$k].Keys)) { foreach ($d in @($h[$k][$id].Keys)) { if ($d -match '^\d{4}-' -and $d -lt $old) { $h[$k][$id].Remove($d) } } } }
   $f = Get-PlayTimeFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
   [IO.File]::WriteAllText($f, ($h | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
 }
@@ -103,16 +105,18 @@ function global:Get-DaySeconds($h, $id, [datetime]$day) { $m = $h.days[$id]; $v 
 # a game was played from $start to $end: the seconds go to each day they fell on, and to the game's total
 function global:Add-PlayTime($root, $id, $game, [datetime]$start, [datetime]$end) {
   if (-not $id -or $end -le $start) { return }
-  $h = Get-PlayTime $root; if (-not $h.days[$id]) { $h.days[$id] = @{} }
+  $h = Get-PlayTime $root; if (-not $h.days[$id]) { $h.days[$id] = @{} }; if ($game -and -not $h.gdays[$id]) { $h.gdays[$id] = @{} }
   $s = $start
   while ($s -lt $end) {
-    $next = $s.Date.AddDays(1); if ($end -lt $next) { $next = $end }; $k = $s.ToString('yyyy-MM-dd')
-    $h.days[$id][$k] = [int]$(if ($h.days[$id][$k]) { $h.days[$id][$k] } else { 0 }) + [int]($next - $s).TotalSeconds; $s = $next
+    $next = $s.Date.AddDays(1); if ($end -lt $next) { $next = $end }; $k = $s.ToString('yyyy-MM-dd'); $sec = [int]($next - $s).TotalSeconds
+    $h.days[$id][$k] = [int]$(if ($h.days[$id][$k]) { $h.days[$id][$k] } else { 0 }) + $sec
+    if ($game) { if (-not $h.gdays[$id][$k]) { $h.gdays[$id][$k] = @{} }; $h.gdays[$id][$k][$game] = [int]$(if ($h.gdays[$id][$k][$game]) { $h.gdays[$id][$k][$game] } else { 0 }) + $sec }
+    $s = $next
   }
   if ($game) {
     if (-not $h.games[$id]) { $h.games[$id] = @{} }
     $g = $h.games[$id][$game]; $secs = [int]$(if ($g) { $g.secs } else { 0 }) + [int]($end - $start).TotalSeconds
-    $h.games[$id][$game] = [ordered]@{ secs = $secs; last = $end.ToString('s') }
+    $h.games[$id][$game] = [ordered]@{ secs = $secs; last = $end.ToString('s'); n = [int]$(if ($g -and $g.n) { $g.n } else { 0 }) + 1 }
   }
   Save-PlayTime $root $h
 }
@@ -153,6 +157,73 @@ function global:Format-Minutes($m, $lang) {
     $ms = $(if ($mm -eq 0) { '' } elseif ($mm -le 10 -and $mm -ge 3) { "$mm دقايق" } elseif ($mm -le 2) { $(if ($mm -eq 1) { 'دقيقة' } else { 'دقيقتين' }) } else { "$mm دقيقة" })
     if ($hs -and $ms) { "$hs و$ms" } elseif ($hs) { $hs } elseif ($ms) { $ms } else { '0 دقيقة' }
   }
+}
+
+# ---------- every player's own favorites and last played in ES-DE: Tools\player-lists.json
+#   { "owner": "<id whose marks are in ES-DE's lists now>", "lists": { "<id>": { "<system>|<path>": { "favorite": "true", "lastplayed": "...", "playcount": "n" } } } }
+#   Only while ES-DE is closed: the marks in the lists go to their owner, and the new player's go in. With accounts off nothing changes.
+$global:OasisListFields = @('favorite', 'lastplayed', 'playcount')
+function global:Switch-EsdeLists($root, [string]$to) {
+  if (-not $to) { return $false }
+  $f = Join-Path $root 'Tools\player-lists.json'; $j = $null
+  try { if (Test-Path -LiteralPath $f) { $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json } } catch {}
+  $owner = $(if ($j -and $j.owner) { [string]$j.owner } else { 'main' }); if ($owner -eq $to) { return $false }
+  $lists = @{}; if ($j -and $j.lists) { foreach ($pp in $j.lists.PSObject.Properties) { $m = @{}; foreach ($q in $pp.Value.PSObject.Properties) { $e = @{}; foreach ($r in $q.Value.PSObject.Properties) { $e[$r.Name] = [string]$r.Value }; $m[$q.Name] = $e }; $lists[$pp.Name] = $m } }
+  $mine = @{}; $want = $(if ($lists[$to]) { $lists[$to] } else { @{} })
+  $enc = New-Object Text.UTF8Encoding $false
+  foreach ($gl in Get-ChildItem (Join-Path $root 'ES-DE\ES-DE\gamelists') -Filter gamelist.xml -Recurse -ErrorAction SilentlyContinue) {
+    $sys = $gl.Directory.Name; if ($sys -eq 'players') { continue }
+    $x = New-Object Xml.XmlDocument; $x.PreserveWhitespace = $true
+    try { $x.LoadXml([IO.File]::ReadAllText($gl.FullName, [Text.Encoding]::UTF8)) } catch { continue }
+    $changed = $false
+    foreach ($g in @($x.SelectNodes('/gameList/game | /gameList/folder'))) {
+      $path = [string]$g.SelectSingleNode('path').InnerText; if (-not $path) { continue }; $key = "$sys|$path"
+      # the owner's marks out (kept for them)
+      $e = @{}
+      foreach ($n in $global:OasisListFields) { $node = $g.SelectSingleNode($n); if ($node) { $e[$n] = $node.InnerText; $ws = $node.PreviousSibling; if ($ws -and $ws.NodeType -eq 'Whitespace') { [void]$g.RemoveChild($ws) }; [void]$g.RemoveChild($node); $changed = $true } }
+      if ($e.Count) { $mine[$key] = $e }
+      # the new player's in, before the game's closing line
+      $w = $want[$key]
+      if ($w) {
+        $last = $g.LastChild; $pad = $(if ($last -and $last.NodeType -eq 'Whitespace') { $last.Value } else { "`n  " })
+        foreach ($n in $global:OasisListFields) { if ($w[$n]) { $el = $x.CreateElement($n); $el.InnerText = $w[$n]; $wsn = $x.CreateWhitespace("$pad  "); if ($last -and $last.NodeType -eq 'Whitespace') { [void]$g.InsertBefore($wsn, $last); [void]$g.InsertBefore($el, $last) } else { [void]$g.AppendChild($wsn); [void]$g.AppendChild($el) }; $changed = $true } }
+      }
+    }
+    if ($changed) { $sw = New-Object IO.StreamWriter($gl.FullName, $false, $enc); $x.Save($sw); $sw.Close() }
+  }
+  $lists[$owner] = $mine; $lists.Remove($to) | Out-Null
+  [IO.File]::WriteAllText($f, ([ordered]@{ owner = $to; lists = $lists } | ConvertTo-Json -Depth 6), $enc)
+  $true
+}
+# ES-DE open now? (its lists can only change while it is closed)
+function global:Test-EsdeOpen($root) { $exe = Join-Path $root 'ES-DE\ES-DE.exe'; [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) }
+
+# ---------- the play time report (Settings > Players): weeks, day names, the games' names as ES-DE shows them ----------
+# the week starts on Sunday when the weekend is Friday and Saturday, else on Monday
+function global:Get-WeekStart($o, [datetime]$day) { $first = $(if ($o.weekend -eq 'satsun') { 1 } else { 0 }); $day.Date.AddDays(-((([int]$day.DayOfWeek) - $first + 7) % 7)) }
+function global:Get-DayName([datetime]$d, $lang) { if ($lang -eq 'en') { $d.ToString('ddd', [Globalization.CultureInfo]::InvariantCulture) } else { @('الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت')[[int]$d.DayOfWeek] } }
+# "29 نوفمبر" / "Nov 29" (the Gregorian months: Arabic culture would give the Hijri calendar)
+function global:Get-ShortDate([datetime]$d, $lang) {
+  if ($lang -eq 'en') { return $d.ToString('MMM d', [Globalization.CultureInfo]::InvariantCulture) }
+  "$($d.Day) $(@('يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر')[$d.Month - 1])"
+}
+# a played game's name as ES-DE shows it, and its system's name: "<root-relative file>" -> @(name, system)
+function global:Get-GameTitle($root, $key) {
+  if (-not $global:OasisTitles) { $global:OasisTitles = @{}; $global:OasisSysNames = @{} }
+  $parts = @($key -split '[\\/]'); $low = @($parts | ForEach-Object { $_.ToLowerInvariant() }); $ix = [array]::IndexOf($low, 'games'); if ($ix -lt 0) { $ix = [array]::IndexOf($low, 'roms') }   # Games\<system>\<file>: ES-DE's ROMDirectory
+  $name = [IO.Path]::GetFileNameWithoutExtension($parts[-1]); $sys = ''
+  if ($ix -ge 0 -and $ix + 2 -lt $parts.Count) {
+    $sys = $parts[$ix + 1]; $rel = './' + (($parts[($ix + 2)..($parts.Count - 1)]) -join '/')
+    $es = Join-Path $root 'ES-DE\ES-DE'
+    if (-not $global:OasisTitles.ContainsKey($sys)) {
+      $m = @{}; try { [xml]$x = Get-Content (Join-Path $es "gamelists\$sys\gamelist.xml") -Raw -Encoding UTF8; foreach ($g in $x.gameList.game) { if ($g.path -and $g.name) { $m[[string]$g.path] = [string]$g.name } } } catch {}
+      $global:OasisTitles[$sys] = $m
+    }
+    if ($global:OasisTitles[$sys][$rel]) { $name = $global:OasisTitles[$sys][$rel] }
+    if (-not $global:OasisSysNames.Count) { try { [xml]$sx = Get-Content (Join-Path $es 'custom_systems\es_systems.xml') -Raw -Encoding UTF8; foreach ($s in $sx.systemList.system) { $global:OasisSysNames[[string]$s.name] = [string]$s.fullname } } catch {} }
+    if ($global:OasisSysNames[$sys]) { $sys = $global:OasisSysNames[$sys] }
+  }
+  @($name, $sys)
 }
 
 # ---------- "Who are you?" on the controller (Oasis Play's start, and "Switch player" in the game menu); Pads must be open ----------

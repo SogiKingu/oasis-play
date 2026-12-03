@@ -114,6 +114,8 @@ try {
     do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild $po))
     [GameLauncher.Pads]::Shutdown()
   }
+  # their own favorites and last played in ES-DE (accounts off: the first player's, as always)
+  try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-AccountsOn $po) { [string]$po.current } else { 'main' })) } catch {}
 } catch {}
 
 $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown

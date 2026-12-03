@@ -4,9 +4,10 @@
   - -Install (Start-Games, before anything else): the new tools go in: Tools (scripts, launcher, updaters) and Tools\Setup (the settings window).
     Saves, emulator and ES-DE settings, game lists and this PC's choices (installed.json, emu-settings.json, save-sync.json) are not touched;
     the settings guard puts the new settings in place when the games open.
+  - -Repair (Settings > "Check and fix", repair.ps1): this PC's own version again from its release, put in place at once (missing or broken files).
   A PC without Tools\oasis-version.txt (not installed from a release, e.g. the PC Oasis Play is made on) is never updated.
 #>
-param([switch]$Install, [switch]$Force)
+param([switch]$Install, [switch]$Force, [switch]$Repair, [switch]$NoNews)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $here = $PSScriptRoot
 $tools = Split-Path (Split-Path $here -Parent) -Parent
@@ -33,7 +34,7 @@ if ($Install) {
     $r = robocopy (Join-Path $src 'installer') $setup /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) { throw "copying the settings window failed ($LASTEXITCODE)" }
     Set-Content $verFile $ver
-    Set-Content (Join-Path $tools 'whats-new-show.txt') "$have|$ver"   # Start-Games shows what is new, once (Show-WhatsNew.ps1)
+    if (-not $NoNews) { Set-Content (Join-Path $tools 'whats-new-show.txt') "$have|$ver" }   # Start-Games shows what is new, once (Show-WhatsNew.ps1); not after a repair
     try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'make-shortcuts.ps1') | Out-Null } catch {}
     Log "Oasis Play $ver installed (was $have)"
   }
@@ -42,15 +43,16 @@ if ($Install) {
   return
 }
 
-# ---------- once a day: a newer release? ----------
+# ---------- once a day: a newer release? (-Repair: this same version) ----------
 $stamp = Join-Path $here 'oasis-checked.txt'
-if (-not $Force -and (Test-Path $stamp) -and ((Get-Date) - (Get-Item $stamp).LastWriteTime).TotalHours -lt 20) { return }
-Set-Content $stamp (Get-Date -Format s)
-try { $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'oasis-play-updater' } -TimeoutSec 20 }
-catch { Log "Oasis Play: no answer from GitHub: $($_.Exception.Message)"; return }
+if ($Repair) { $rel = [pscustomobject]@{ tag_name = "v$have"; assets = @([pscustomobject]@{ name = "OasisPlay-$have.zip"; browser_download_url = "https://github.com/$repo/releases/download/v$have/OasisPlay-$have.zip" }) } }   # (its own release's file: no need to ask GitHub's API)
+elseif (-not $Force -and (Test-Path $stamp) -and ((Get-Date) - (Get-Item $stamp).LastWriteTime).TotalHours -lt 20) { return }
+if (-not $Repair) { Set-Content $stamp (Get-Date -Format s) }
+if (-not $Repair) { try { $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'oasis-play-updater' } -TimeoutSec 20 }
+catch { Log "Oasis Play: no answer from GitHub: $($_.Exception.Message)"; return } }
 $ver = $rel.tag_name.TrimStart('v')
-try { if ([version]$ver -le [version]$have) { return } } catch { Log "Oasis Play: unreadable version '$ver' / '$have'"; return }
-if ((Test-Path (Join-Path $stage 'ready.txt')) -and (Get-Content (Join-Path $stage 'ready.txt') -Raw).Trim() -eq $ver) { return }
+if (-not $Repair) { try { if ([version]$ver -le [version]$have) { return } } catch { Log "Oasis Play: unreadable version '$ver' / '$have'"; return } }
+if (-not $Repair -and (Test-Path (Join-Path $stage 'ready.txt')) -and (Get-Content (Join-Path $stage 'ready.txt') -Raw).Trim() -eq $ver) { return }
 $asset = $rel.assets | Where-Object name -match '^OasisPlay-.*\.zip$' | Select-Object -First 1
 if (-not $asset) { Log "Oasis Play ${ver}: release has no zip"; return }
 try {
@@ -66,3 +68,5 @@ try {
   Log "Oasis Play $ver downloaded: goes in the next time the games open"
 }
 catch { Log "Oasis Play ${ver}: download failed: $($_.Exception.Message)"; Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue }
+# a repair: in place now (the same version: no "What's new")
+if ($Repair -and (Test-Path (Join-Path $stage 'ready.txt'))) { & $PSCommandPath -Install -NoNews; Log "Oasis Play $ver repaired" }

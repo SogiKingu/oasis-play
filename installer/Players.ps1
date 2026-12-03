@@ -41,8 +41,8 @@ function global:New-PlayersPage {
   $list = New-Object Windows.Controls.StackPanel; [void]$p.Children.Add($list)
   $add = New-Object Windows.Controls.Button; $add.Content = (L '+  أضف لاعب' '+  Add a player'); $add.Padding = '14,6,14,6'; $add.Margin = '0,8,0,0'; $add.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($add)
   $add.Add_Click({ Show-PlayerDialog $null })
-  # play time of every player (today, this week, their games)
-  $stats = New-Object Windows.Controls.Button; $stats.Content = (L 'ساعات اللعب' 'Play time'); $stats.Padding = '14,6,14,6'; $stats.Margin = '0,8,0,0'; $stats.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($stats)
+  # the play time report: each player's week, day by day, and their games
+  $stats = New-Object Windows.Controls.Button; $stats.Content = (L 'تقرير وقت اللعب' 'Play time report'); $stats.Padding = '14,6,14,6'; $stats.Margin = '0,8,0,0'; $stats.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($stats)
   $stats.Add_Click({ Show-PlayStats })
   # move saves between players (with their own saves on)
   $move = New-Object Windows.Controls.Button; $move.Content = (L 'انقل السيفات' 'Move saves'); $move.Padding = '14,6,14,6'; $move.Margin = '0,8,0,0'; $move.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($move)
@@ -69,30 +69,90 @@ function global:New-PlayersPage {
   $p
 }
 
-# play time per player: today, the last 7 days, and their games with the most time
-function global:Show-PlayStats {
-  $d, $sp = PL-Window (L 'ساعات اللعب' 'Play time') 560
-  $o = Get-Players $global:OasisPayload; $h = Get-PlayTime $global:OasisPayload; $now = Get-Date; $lg = $global:OasisLang
-  foreach ($pl in @($o.players | Where-Object { $_.where -ne 'online' })) {
-    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $global:OasisBox; $bd.Padding = '12,8,12,8'; $bd.Margin = '0,0,0,8'; [void]$sp.Children.Add($bd)
-    $box = New-Object Windows.Controls.StackPanel; $bd.Child = $box
-    PL-Text $box ([string]$pl.name) 16 $global:OasisWhite $true '0,0,0,2' | Out-Null
-    $today = [int][math]::Ceiling((Get-DaySeconds $h $pl.id $now) / 60)
-    $week = 0; for ($i = 0; $i -lt 7; $i++) { $week += Get-DaySeconds $h $pl.id $now.AddDays(-$i) }; $week = [int][math]::Ceiling($week / 60)
-    PL-Text $box (L "اليوم: $(Format-Minutes $today 'ar')   ·   آخر 7 أيام: $(Format-Minutes $week 'ar')" "Today: $(Format-Minutes $today 'en')   ·   Last 7 days: $(Format-Minutes $week 'en')") 13 $global:OasisGray | Out-Null
-    $gm = $h.games[$pl.id]
-    if ($gm) {
-      foreach ($g in @($gm.GetEnumerator() | Sort-Object { [int]$_.Value.secs } -Descending | Select-Object -First 5)) {
-        # the time, then the game's name in a box of its own (an English name inside an Arabic line comes out jumbled)
-        $nm = [IO.Path]::GetFileNameWithoutExtension(($g.Key -split '[\\/]')[-1])
-        $gr = New-Object Windows.Controls.StackPanel; $gr.Orientation = 'Horizontal'; $gr.Margin = '8,0,0,2'; [void]$box.Children.Add($gr)
-        $tt = New-Object Windows.Controls.TextBlock; $tt.Text = (Format-Minutes ([int][math]::Ceiling([int]$g.Value.secs / 60)) $lg); $tt.FontSize = 13; $tt.Foreground = $global:OasisAmber; $tt.MinWidth = 120; [void]$gr.Children.Add($tt)
-        $tn = New-Object Windows.Controls.TextBlock; $tn.Text = $nm; $tn.FontSize = 13; $tn.Foreground = $global:OasisWhite; $tn.Margin = '10,0,0,0'
-        if ($nm -notmatch '[؀-ۿ]') { $tn.FlowDirection = 'LeftToRight' }; [void]$gr.Children.Add($tn)
+# the play time report: one player's week (each day's time, a child's daily limit, the week's games), weeks back to 8 weeks ago
+function global:Show-PlayStats([string]$first) {   # ($first: the player shown first; the test hook -TestPage playstats:<id>)
+  $d, $sp = PL-Window (L 'تقرير وقت اللعب' 'Play time report') 660
+  $o = Get-Players $global:OasisPayload; $local = @($o.players | Where-Object { $_.where -ne 'online' })
+  $ui = @{ id = $(if ($first) { $first } else { [string]$local[0].id }); week = (Get-WeekStart $o (Get-Date)) }
+  # the players at the top: one button each (the one shown in its color)
+  $chips = New-Object Windows.Controls.WrapPanel; $chips.Margin = '0,0,0,10'; [void]$sp.Children.Add($chips)
+  # the week: the one before / after
+  $nav = New-Object Windows.Controls.DockPanel; $nav.Margin = '0,0,0,8'; [void]$sp.Children.Add($nav)
+  $prev = New-Object Windows.Controls.Button; $prev.Content = (L '→  الأسبوع اللي قبل' '←  Week before'); $prev.Padding = '10,4,10,4'; [Windows.Controls.DockPanel]::SetDock($prev, 'Left'); [void]$nav.Children.Add($prev)
+  $next = New-Object Windows.Controls.Button; $next.Content = (L 'اللي بعده  ←' 'Week after  →'); $next.Padding = '10,4,10,4'; [Windows.Controls.DockPanel]::SetDock($next, 'Right'); [void]$nav.Children.Add($next)
+  $wk = New-Object Windows.Controls.TextBlock; $wk.FontSize = 17; $wk.FontWeight = 'Bold'; $wk.Foreground = $global:OasisWhite; $wk.HorizontalAlignment = 'Center'; $wk.VerticalAlignment = 'Center'; [void]$nav.Children.Add($wk)
+  $body = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($body)
+  $draw = {
+    $lg = $global:OasisLang; $h = Get-PlayTime $global:OasisPayload; $o = Get-Players $global:OasisPayload
+    $pl = @($o.players | Where-Object { $_.id -eq $ui.id })[0]; $w0 = $ui.week; $today = (Get-Date).Date
+    $chips.Children.Clear()
+    foreach ($q in @($o.players | Where-Object { $_.where -ne 'online' })) {
+      $b = New-Object Windows.Controls.Button; $b.Padding = '10,4,12,4'; $b.Margin = '0,0,8,6'; $qid = [string]$q.id
+      $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $bg = PL-Badge $q 24; $bg.Margin = '0,0,8,0'; [void]$row.Children.Add($bg)
+      $tn = New-Object Windows.Controls.TextBlock; $tn.Text = [string]$q.name; $tn.VerticalAlignment = 'Center'; $tn.Foreground = $global:OasisWhite; [void]$row.Children.Add($tn); $b.Content = $row
+      if ($qid -eq $ui.id) { $b.BorderBrush = (PL-Brush $(if ($q.color) { $q.color } else { '#378ADD' })); $b.BorderThickness = 2 }
+      $b.Add_Click({ $ui.id = $qid; & $ui.draw }.GetNewClosure()); [void]$chips.Children.Add($b)
+    }
+    $w1 = $w0.AddDays(6); $thisWeek = Get-WeekStart $o $today
+    $wk.Text = $(if ($w0 -eq $thisWeek) { (L 'هالأسبوع' 'This week') } elseif ($w0 -eq $thisWeek.AddDays(-7)) { (L 'الأسبوع اللي فات' 'Last week') } else { (L "من $(Get-ShortDate $w0 'ar') إلى $(Get-ShortDate $w1 'ar')" "$(Get-ShortDate $w0 'en') to $(Get-ShortDate $w1 'en')") })
+    $next.IsEnabled = $w0 -lt $thisWeek; $prev.IsEnabled = $w0 -gt $thisWeek.AddDays(-56)
+    $body.Children.Clear()
+    $mins = @(0..6 | ForEach-Object { [int][math]::Ceiling((Get-DaySeconds $h $pl.id $w0.AddDays($_)) / 60) })
+    $lims = @(0..6 | ForEach-Object { Get-DayLimit $o $pl $w0.AddDays($_) })
+    $tot = ($mins | Measure-Object -Sum).Sum
+    $before = [int][math]::Ceiling(((0..6 | ForEach-Object { Get-DaySeconds $h $pl.id $w0.AddDays($_ - 7) }) | Measure-Object -Sum).Sum / 60)
+    $daysSoFar = @(0..6 | Where-Object { $w0.AddDays($_) -le $today }).Count; $avg = $(if ($daysSoFar) { [int][math]::Round($tot / $daysSoFar) } else { 0 })
+    # the totals
+    $sb = New-Object Windows.Controls.Border; $sb.CornerRadius = 8; $sb.Background = $global:OasisBox; $sb.Padding = '14,8,14,8'; $sb.Margin = '0,0,0,10'; [void]$body.Children.Add($sb)
+    $sg = New-Object Windows.Controls.Primitives.UniformGrid; $sg.Columns = 3; $sb.Child = $sg
+    foreach ($it in @(@((L 'المجموع' 'Total'), (Format-Minutes $tot $lg)), @((L 'المعدل باليوم' 'Daily average'), (Format-Minutes $avg $lg)), @((L 'الأسبوع اللي قبله' 'The week before'), (Format-Minutes $before $lg)))) {
+      $c = New-Object Windows.Controls.StackPanel; $c.HorizontalAlignment = 'Center'
+      $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $it[0]; $t1.FontSize = 13; $t1.Foreground = $global:OasisGray; $t1.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t1)
+      $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $it[1]; $t2.FontSize = 18; $t2.FontWeight = 'Bold'; $t2.Foreground = $global:OasisWhite; $t2.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t2)
+      [void]$sg.Children.Add($c)
+    }
+    # the days: a bar for each, the child's limit as a line
+    $cb = New-Object Windows.Controls.Border; $cb.CornerRadius = 8; $cb.Background = $global:OasisBox; $cb.Padding = '10,10,10,6'; $cb.Margin = '0,0,0,10'; [void]$body.Children.Add($cb)
+    $cg = New-Object Windows.Controls.Primitives.UniformGrid; $cg.Columns = 7; $cg.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $cb.Child = $cg
+    $top = [math]::Max(30, (($mins + $lims) | Measure-Object -Maximum).Maximum); $barH = 150
+    $color = PL-Brush $(if ($pl.color) { $pl.color } else { '#378ADD' })
+    for ($i = 0; $i -lt 7; $i++) {
+      $day = $w0.AddDays($i); $m = $mins[$i]; $lim = $lims[$i]
+      $col = New-Object Windows.Controls.StackPanel
+      $hm = "$([math]::Floor($m / 60)):$(([string]($m % 60)).PadLeft(2, '0'))"   # short, so 7 fit: 50 د, 2:50 س
+      $mt = New-Object Windows.Controls.TextBlock; $mt.Text = $(if (-not $m) { '' } elseif ($m -lt 60) { (L "$m د" "$m min") } else { (L "$hm س" "$hm h") }); $mt.FontSize = 12; $mt.FlowDirection = 'LeftToRight'; $mt.Foreground = $(if ($lim -and $m -gt $lim) { $global:OasisAmber } else { $global:OasisWhite }); $mt.HorizontalAlignment = 'Center'; $mt.TextAlignment = 'Center'; $mt.TextWrapping = 'Wrap'; $mt.Height = 32; $mt.VerticalAlignment = 'Bottom'; [void]$col.Children.Add($mt)
+      $cell = New-Object Windows.Controls.Grid; $cell.Height = $barH; [void]$col.Children.Add($cell)
+      $bar = New-Object Windows.Controls.Border; $bar.Width = 34; $bar.CornerRadius = '5,5,0,0'; $bar.VerticalAlignment = 'Bottom'; $bar.Height = [math]::Max($(if ($m) { 3 } else { 0 }), $barH * $m / $top); $bar.Background = $(if ($lim -and $m -gt $lim) { $global:OasisAmber } else { $color }); [void]$cell.Children.Add($bar)
+      if ($lim) { $ln = New-Object Windows.Controls.Border; $ln.Height = 2; $ln.Width = 54; $ln.VerticalAlignment = 'Bottom'; $ln.Margin = "0,0,0,$([int]($barH * $lim / $top))"; $ln.Background = $global:OasisAmber; $ln.Opacity = 0.8; [void]$cell.Children.Add($ln) }
+      $base = New-Object Windows.Controls.Border; $base.Height = 1; $base.VerticalAlignment = 'Bottom'; $base.Background = $global:OasisGray; $base.Opacity = 0.4; [void]$cell.Children.Add($base)
+      $dn = New-Object Windows.Controls.TextBlock; $dn.Text = (Get-DayName $day $lg); $dn.FontSize = 13; $dn.HorizontalAlignment = 'Center'; $dn.Margin = '0,4,0,0'; $dn.Foreground = $(if ($day -eq $today) { $global:OasisAmber } else { $global:OasisWhite }); $dn.FontWeight = $(if ($day -eq $today) { 'Bold' } else { 'Normal' }); [void]$col.Children.Add($dn)
+      $dd = New-Object Windows.Controls.TextBlock; $dd.Text = (Get-ShortDate $day $lg); $dd.FontSize = 11; $dd.HorizontalAlignment = 'Center'; $dd.Foreground = $global:OasisGray; [void]$col.Children.Add($dd)
+      [void]$cg.Children.Add($col)
+    }
+    if (($lims | Measure-Object -Maximum).Maximum) { PL-Text $body (L 'الخط البرتقالي: وقته المسموح لذاك اليوم.' 'The orange line: the time allowed that day.') 12 $global:OasisGray $false '4,-4,0,8' | Out-Null }
+    # the week's games, the most time first
+    $gb = New-Object Windows.Controls.Border; $gb.CornerRadius = 8; $gb.Background = $global:OasisBox; $gb.Padding = '14,8,14,8'; [void]$body.Children.Add($gb)
+    $gl = New-Object Windows.Controls.StackPanel; $gb.Child = $gl
+    PL-Text $gl (L 'ألعاب الأسبوع' "The week's games") 16 $global:OasisWhite $true '0,0,0,6' | Out-Null
+    $games = @{}; $gd = $h.gdays[$pl.id]
+    if ($gd) { for ($i = 0; $i -lt 7; $i++) { $dk = $w0.AddDays($i).ToString('yyyy-MM-dd'); if ($gd[$dk]) { foreach ($g in $gd[$dk].GetEnumerator()) { $games[$g.Key] = [int]$games[$g.Key] + [int]$g.Value } } } }
+    if ($games.Count) {
+      foreach ($g in @($games.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8)) {
+        $nm, $sy = Get-GameTitle $global:OasisPayload $g.Key
+        $gr = New-Object Windows.Controls.DockPanel; $gr.Margin = '0,0,0,4'; [void]$gl.Children.Add($gr)
+        $tt = New-Object Windows.Controls.TextBlock; $tt.Text = (Format-Minutes ([int][math]::Ceiling($g.Value / 60)) $lg); $tt.FontSize = 13; $tt.Foreground = $global:OasisAmber; $tt.Width = 130; [Windows.Controls.DockPanel]::SetDock($tt, 'Left'); [void]$gr.Children.Add($tt)
+        # the game's name in a box of its own (an English name inside an Arabic line comes out jumbled), its system after it in gray
+        $nb = New-Object Windows.Controls.StackPanel; $nb.Orientation = 'Horizontal'; [void]$gr.Children.Add($nb)
+        $tn = New-Object Windows.Controls.TextBlock; $tn.Text = $nm; $tn.FontSize = 13; $tn.Foreground = $global:OasisWhite; if ($nm -notmatch '[؀-ۿ]') { $tn.FlowDirection = 'LeftToRight' }; [void]$nb.Children.Add($tn)
+        if ($sy) { $ts = New-Object Windows.Controls.TextBlock; $ts.Text = $sy; $ts.FontSize = 12; $ts.Foreground = $global:OasisGray; $ts.Margin = '10,1,0,0'; if ($sy -notmatch '[؀-ۿ]') { $ts.FlowDirection = 'LeftToRight' }; [void]$nb.Children.Add($ts) }
       }
-    } else { PL-Text $box (L 'ما لعب للحين.' 'Has not played yet.') 13 $global:OasisGray | Out-Null }
-  }
-  $cn = New-Object Windows.Controls.Button; $cn.Content = (L 'تم' 'Done'); $cn.Width = 110; $cn.HorizontalAlignment = 'Center'; $cn.IsCancel = $true; $cn.Margin = '0,6,0,0'; [void]$sp.Children.Add($cn)
+    } elseif ($tot) { PL-Text $gl (L 'ألعاب كل أسبوع تنحفظ من هالإصدار وطالع.' "Each week's games are kept from this version on.") 13 $global:OasisGray | Out-Null }
+    else { PL-Text $gl (L 'ما لعب هالأسبوع.' 'Did not play this week.') 13 $global:OasisGray | Out-Null }
+  }.GetNewClosure(); $ui.draw = $draw   # (the buttons made inside it call it again through $ui)
+  $prev.Add_Click({ $ui.week = $ui.week.AddDays(-7); & $ui.draw }.GetNewClosure())
+  $next.Add_Click({ $ui.week = $ui.week.AddDays(7); & $ui.draw }.GetNewClosure())
+  & $draw
+  $cn = New-Object Windows.Controls.Button; $cn.Content = (L 'تم' 'Done'); $cn.Width = 110; $cn.HorizontalAlignment = 'Center'; $cn.IsCancel = $true; $cn.Margin = '0,10,0,0'; [void]$sp.Children.Add($cn)
   [void]$d.ShowDialog()
 }
 
