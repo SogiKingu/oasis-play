@@ -1,0 +1,20 @@
+{
+  "system": "snes",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Castlevania: Dracula X", "wikidata": "Q2607689", "released": "1995-07-21", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"] },
+    { "title": "Chrono Trigger", "wikidata": "Q761815", "released": "1995-03-11", "developer": ["Square"], "publisher": ["Square", "Square Enix"], "genre": ["role-playing video game", "turn-based Japanese role-playing game", "time travel video game", "video game with LGBT character"], "genre_ar": ["لعبة فيديو تقمص الأدوار", "لعبة فيديو تضم شخصيات من مجتمع الميم"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Cool Spot", "wikidata": "Q2712379", "released": "1993-09", "developer": ["Virgin Interactive"], "publisher": ["Virgin Interactive"], "genre": ["platform game"], "genre_ar": ["لعبة منصات"], "modes": ["single-player video game"] },
+    { "title": "Donkey Kong Country", "wikidata": "Q518987", "released": "1994-11-18", "developer": ["Rare Ltd."], "publisher": ["Nintendo"], "genre": ["2D platform game"], "genre_ar": ["لعبة منصات ثنائية الأبعاد"], "modes": ["multiplayer video game", "single-player video game", "co-op mode"] },
+    { "title": "Donkey Kong Country 2: Diddy's Kong Quest", "wikidata": "Q1072051", "released": "1995-11-20", "developer": ["Rare Ltd."], "publisher": ["Nintendo"], "genre": ["2D platform game"], "genre_ar": ["لعبة منصات ثنائية الأبعاد"], "modes": ["multiplayer video game", "single-player video game", "co-op mode"] },
+    { "title": "Dragon's Lair", "wikidata": "Q114603017", "released": "1992", "genre": ["platform game"], "genre_ar": ["لعبة منصات"] },
+    { "title": "Final Fantasy Mystic Quest", "wikidata": "Q1249187", "released": "1992-10-05", "developer": ["Square"], "genre": ["role-playing video game"], "genre_ar": ["لعبة فيديو تقمص الأدوار"], "modes": ["single-player video game"], "reviews": [{"by": "Electronic Games", "score": "86%"}] },
+    { "title": "F-Zero", "wikidata": "Q1198491", "released": "1990-11-21", "developer": ["Nintendo Entertainment Analysis & Development"], "publisher": ["Nintendo"], "genre": ["futuristic racing game"], "modes": ["single-player video game"], "reviews": [{"by": "Gen4", "score": "92%"}] },
+    { "title": "Harvest Moon", "wikidata": "Q7146181", "released": "1996-08-09", "developer": ["Pack-In-Video"], "publisher": ["Pack-In-Video"], "genre": ["simulation video game", "farming simulation game"], "genre_ar": ["لعبة محاكاة"], "modes": ["single-player video game"] },
+    { "title": "Killer Instinct", "wikidata": "Q973459", "released": "1995-08-30", "developer": ["Rare Ltd."], "publisher": ["Midway Games", "Nintendo"], "genre": ["2D fighting game"], "modes": ["single-player video game", "multiplayer video game"] },
+    { "title": "Mega Man 7", "wikidata": "Q610749", "released": "1995-03-24", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game", "platform game"], "genre_ar": ["لعبة أكشن", "لعبة منصات"], "modes": ["single-player video game"] },
+    { "title": "Mega Man X", "wikidata": "Q1196400", "released": "1993-12-17", "developer": ["Capcom"], "publisher": ["Majesco Entertainment"], "genre": ["action game", "platform game"], "genre_ar": ["لعبة أكشن", "لعبة منصات"], "modes": ["single-player video game"] },
+    { "title": "Mega Man X2", "wikidata": "Q100096", "released": "1994-12-16", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game", "platform game", "action-adventure game"], "genre_ar": ["لعبة أكشن", "لعبة منصات", "لعبة أكشن-مغامرات"], "modes": ["single-player video game"] },
+    { "title": "Mega Man X3", "wikidata": "Q2744116", "released": "1995-12-01", "developer": ["Capcom"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"], "modes": ["single-player video game"] }
+  ]
+}

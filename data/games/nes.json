@@ -1,0 +1,16 @@
+{
+  "system": "nes",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Captain Tsubasa", "wikidata": "Q1114374", "released": "1988-04-28", "developer": ["Tecmo"], "publisher": ["Tecmo"], "genre": ["association football video game"] },
+    { "title": "Captain Tsubasa Vol. II: Super Striker", "also": ["Captain Tsubasa Vol. II (Arabic)"], "wikidata": "Q2278537", "released": "1990-07-20", "developer": ["Tecmo"], "publisher": ["Tecmo"], "genre": ["role-playing video game", "association football video game"], "genre_ar": ["لعبة فيديو تقمص الأدوار"], "modes": ["single-player video game"] },
+    { "title": "Contra", "wikidata": "Q849328", "released": "1988-02-12", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["shoot 'em up"], "genre_ar": ["شوتم أب"], "modes": ["single-player video game"] },
+    { "title": "Mega Man", "wikidata": "Q6586317", "released": "1987-12", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game", "platform game"], "genre_ar": ["لعبة أكشن", "لعبة منصات"], "modes": ["single-player video game"] },
+    { "title": "Mega Man 2", "wikidata": "Q2014882", "released": "1988-12-24", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"], "modes": ["single-player video game"] },
+    { "title": "Mega Man 3", "wikidata": "Q2014874", "released": "1990-09-28", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game", "platform game"], "genre_ar": ["لعبة أكشن", "لعبة منصات"], "modes": ["single-player video game"] },
+    { "title": "Mega Man 4", "wikidata": "Q1837699", "released": "1991-12-06", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"], "modes": ["single-player video game"] },
+    { "title": "Mega Man 5", "wikidata": "Q2360194", "released": "1992-12", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"], "modes": ["single-player video game"] },
+    { "title": "Mega Man 6", "wikidata": "Q2360218", "released": "1993-11-05", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"], "modes": ["single-player video game"] },
+    { "title": "Tecmo Cup - Soccer Game", "wikidata": "Q3516985", "released": "1988-04-28", "developer": ["Tecmo"], "publisher": ["Tecmo"], "genre": ["association football video game"], "modes": ["single-player video game"] }
+  ]
+}

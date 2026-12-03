@@ -1,0 +1,11 @@
+{
+  "system": "gc",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Mario Party 5", "wikidata": "Q1206280", "released": "2003-11-11", "developer": ["Hudson Soft"], "publisher": ["Nintendo"], "genre": ["party video game"], "genre_ar": ["لعبة حفلات"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Mario Party 7", "wikidata": "Q1205277", "released": "2005-11-07", "developer": ["Hudson Soft"], "publisher": ["Nintendo"], "genre": ["party video game"], "genre_ar": ["لعبة حفلات"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Metal Gear Solid: The Twin Snakes", "wikidata": "Q2480047", "released": "2004-03-09", "developer": ["Silicon Knights"], "publisher": ["Konami"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"] },
+    { "title": "Sonic Adventure 2: Battle", "wikidata": "Q12220750", "released": "2001-12-20", "developer": ["Sonic Team"], "publisher": ["Sega"], "genre": ["platform game"], "genre_ar": ["لعبة منصات"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Super Smash Bros. Melee", "wikidata": "Q1052131", "released": "2001-11-21", "developer": ["HAL Laboratory"], "publisher": ["Nintendo"], "genre": ["platform fighter", "crossover fiction"], "genre_ar": ["تقاطع (خيال)"], "modes": ["multiplayer video game", "single-player video game"] }
+  ]
+}

@@ -19,8 +19,9 @@ These files are planned to move as they are to their own public repository (`oas
 ```
 
 - `title`: the game's name as it is commonly known. `also` (optional): other names the same game is listed under.
-- `ar`: the description in Arabic. Another language can be added later as its own field beside it (`en`, ...).
-- Write quotes as «» inside the text, never `"`.
+- `ar`: the description in Arabic. `en`: the same in English, also written by Oasis Play (not used yet: the English version still shows LaunchBox's text). Another language can be added later as its own field beside them.
+- Write quotes as «» inside the text, never `"` (apostrophes are fine in English).
+- The other facts about a game (date, developer, genre...) are in `data/games` (from Wikidata), matched by the same title.
 
 ## How a game is matched
 

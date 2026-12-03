@@ -1,8 +1,8 @@
 {
   "system": "n64",
   "games": [
-    { "title": "Doom 64", "ar": "جزء جديد من دوم صُنع خصيصًا لنينتندو 64، بمراحل جديدة وأجواء أظلم وأصوات مخيفة. تواجه جحافل الشياطين بالبنادق والمنشار الآلي، ومعك سلاح جديد قوي اسمه Unmaker." },
-    { "title": "Gex 64: Enter the Gecko", "ar": "يُسحب البرص الثرثار جيكس إلى عالم التلفاز ليوقف الشرير ريز. يقفز بين قنوات مستوحاة من أفلام الرعب والكرتون والخيال العلمي، يجمع أجهزة التحكم عن بعد ويضرب الأعداء بذيله، ويتسلق الجدران بأقدامه اللاصقة." },
-    { "title": "Mario Kart 64", "ar": "سباقات الكارت الشهيرة بثمانية من شخصيات ماريو، وأدوات مثل الموز والقشرة الزرقاء التي تلاحق المتصدر. حلبات مجسمة مثل قلعة باوزر وطريق قوس قزح، ويلعب حتى أربعة على شاشة واحدة، ومعها وضع معارك بالبالونات." }
+    { "title": "Doom 64", "ar": "جزء جديد من دوم صُنع خصيصًا لنينتندو 64، بمراحل جديدة وأجواء أظلم وأصوات مخيفة. تواجه جحافل الشياطين بالبنادق والمنشار الآلي، ومعك سلاح جديد قوي اسمه Unmaker.", "en": "A new Doom made especially for the Nintendo 64, with new levels, a darker atmosphere and scary sounds. You face hordes of demons with shotguns and the chainsaw, plus a powerful new weapon called the Unmaker." },
+    { "title": "Gex 64: Enter the Gecko", "ar": "يُسحب البرص الثرثار جيكس إلى عالم التلفاز ليوقف الشرير ريز. يقفز بين قنوات مستوحاة من أفلام الرعب والكرتون والخيال العلمي، يجمع أجهزة التحكم عن بعد ويضرب الأعداء بذيله، ويتسلق الجدران بأقدامه اللاصقة.", "en": "Gex, the chatty gecko, is pulled into the world of TV to stop the villain Rez. He jumps between channels inspired by horror films, cartoons and science fiction, collects remotes, hits enemies with his tail and climbs walls with his sticky feet." },
+    { "title": "Mario Kart 64", "ar": "سباقات الكارت الشهيرة بثمانية من شخصيات ماريو، وأدوات مثل الموز والقشرة الزرقاء التي تلاحق المتصدر. حلبات مجسمة مثل قلعة باوزر وطريق قوس قزح، ويلعب حتى أربعة على شاشة واحدة، ومعها وضع معارك بالبالونات.", "en": "The famous kart races with eight Mario characters and items like bananas and the blue shell that chases the leader. 3D tracks such as Bowser's Castle and Rainbow Road, up to four players on one screen, and a balloon battle mode." }
   ]
 }

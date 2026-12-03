@@ -1,0 +1,10 @@
+{
+  "system": "segacd",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Android Assault", "wikidata": "Q2884500", "released": "1993", "developer": ["Human Entertainment"], "publisher": ["Human Entertainment"], "genre": ["shoot 'em up"], "genre_ar": ["شوتم أب"], "modes": ["single-player video game"] },
+    { "title": "Earthworm Jim Special Edition", "wikidata": "Q2436966", "released": "1995", "developer": ["Shiny Entertainment"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"] },
+    { "title": "Pitfall: The Mayan Adventure", "wikidata": "Q2083777", "released": "1994-11", "developer": ["Activision"], "publisher": ["Activision"], "genre": ["platform game", "action game"], "genre_ar": ["لعبة منصات", "لعبة أكشن"], "modes": ["single-player video game"] },
+    { "title": "Sonic CD", "wikidata": "Q579708", "released": "1993-09-23", "developer": ["Sonic Team"], "publisher": ["SoftKey", "Sega"], "genre": ["platform game"], "genre_ar": ["لعبة منصات"], "modes": ["single-player video game"] }
+  ]
+}

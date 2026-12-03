@@ -1,0 +1,11 @@
+{
+  "system": "switch",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "The Legend of Zelda: Link's Awakening", "wikidata": "Q61745904", "released": "2019-09-20", "developer": ["Grezzo"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"], "reviews": [{"by": "Metacritic", "score": "87/100"}] },
+    { "title": "The Legend of Zelda: Skyward Sword HD", "wikidata": "Q105560569", "released": "2021-07-16", "developer": ["Tantalus Media"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "reviews": [{"by": "Metacritic", "score": "81/100"}, {"by": "Gameblog.fr", "score": "7/10"}] },
+    { "title": "The Legend of Zelda: Tears of the Kingdom", "wikidata": "Q64577191", "released": "2023-05-12", "developer": ["Nintendo Entertainment Planning & Development", "Monolith Soft Inc."], "publisher": ["Nintendo"], "genre": ["action-adventure game", "post-apocalyptic video game"], "genre_ar": ["لعبة أكشن-مغامرات", "لعبة فيديو ما بعد نهاية العالم"], "modes": ["single-player video game"], "reviews": [{"by": "CriticDB", "score": "91/100"}] },
+    { "title": "Mario Kart 8 Deluxe", "wikidata": "Q28321447", "released": "2017-04-28", "developer": ["Nintendo Entertainment Planning & Development"], "publisher": ["Nintendo"], "genre": ["arcade racing game", "kart racing game"], "genre_ar": ["لعبة كارتينغ"], "modes": ["single-player video game", "multiplayer video game", "player versus player"], "players": "1-12", "reviews": [{"by": "CriticDB", "score": "91/100"}] },
+    { "title": "Super Mario Odyssey", "wikidata": "Q28234671", "released": "2017-10-27", "developer": ["Nintendo"], "publisher": ["Nintendo"], "genre": ["3D platform game", "collect-a-thon platformer"], "modes": ["single-player video game", "co-op mode", "multiplayer video game"], "players": "1-2", "reviews": [{"by": "Metacritic", "score": "97/100"}, {"by": "CriticDB", "score": "98/100"}] }
+  ]
+}

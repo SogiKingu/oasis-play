@@ -1,9 +1,9 @@
 {
   "system": "segacd",
   "games": [
-    { "title": "Android Assault", "ar": "لعبة إطلاق نار جانبية تقود فيها روبوتًا قتاليًا ضد غزو آلي. تجمع أسلحة مختلفة وترفع مستواها، مع موسيقى من القرص المدمج." },
-    { "title": "Earthworm Jim Special Edition", "ar": "دودة عادية تلبس بدلة فضائية خارقة فتصير بطلًا. هذه نسخة سيجا CD من مغامرة جيم الطريفة، بمراحل إضافية وموسيقى من القرص المدمج." },
-    { "title": "Pitfall: The Mayan Adventure", "ar": "يبحث هاري الابن عن أبيه المفقود في أدغال المايا، يتأرجح على الحبال ويقفز فوق التماسيح ويهرب من الفخاخ، برسوم متحركة سلسة. وفيها نسخة لعبة Pitfall! الأصلية من أتاري مخفية." },
-    { "title": "Sonic CD", "ar": "يسافر سونيك عبر الزمن في كوكب صغير اسمه «ليتل بلانت» لينقذ إيمي روز من ميتال سونيك ويوقف الدكتور روبوتنيك. لكل مرحلة ماضٍ وحاضر ومستقبل، وتغيير الماضي يصنع مستقبلًا جميلًا." }
+    { "title": "Android Assault", "ar": "لعبة إطلاق نار جانبية تقود فيها روبوتًا قتاليًا ضد غزو آلي. تجمع أسلحة مختلفة وترفع مستواها، مع موسيقى من القرص المدمج.", "en": "A side-scrolling shooter where you pilot a battle robot against a machine invasion. Collect different weapons and power them up, with music played from the CD." },
+    { "title": "Earthworm Jim Special Edition", "ar": "دودة عادية تلبس بدلة فضائية خارقة فتصير بطلًا. هذه نسخة سيجا CD من مغامرة جيم الطريفة، بمراحل إضافية وموسيقى من القرص المدمج.", "en": "An ordinary worm puts on a super space suit and becomes a hero. This is the Sega CD version of Jim's funny adventure, with extra levels and CD music." },
+    { "title": "Pitfall: The Mayan Adventure", "ar": "يبحث هاري الابن عن أبيه المفقود في أدغال المايا، يتأرجح على الحبال ويقفز فوق التماسيح ويهرب من الفخاخ، برسوم متحركة سلسة. وفيها نسخة لعبة Pitfall! الأصلية من أتاري مخفية.", "en": "Harry Jr. searches for his lost father in the Mayan jungle, swinging on vines, jumping over crocodiles and escaping traps, with smooth animation. The original Atari Pitfall! is hidden inside it." },
+    { "title": "Sonic CD", "ar": "يسافر سونيك عبر الزمن في كوكب صغير اسمه «ليتل بلانت» لينقذ إيمي روز من ميتال سونيك ويوقف الدكتور روبوتنيك. لكل مرحلة ماضٍ وحاضر ومستقبل، وتغيير الماضي يصنع مستقبلًا جميلًا.", "en": "Sonic travels through time on a small planet called Little Planet to save Amy Rose from Metal Sonic and stop Dr. Robotnik. Every stage has a past, present and future, and changing the past makes a good future." }
   ]
 }

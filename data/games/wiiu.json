@@ -1,0 +1,9 @@
+{
+  "system": "wiiu",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "The Legend of Zelda: Breath of the Wild", "wikidata": "Q17185964", "released": "2017-03-03", "developer": ["Nintendo Entertainment Planning & Development", "Monolith Soft Inc."], "publisher": ["Nintendo"], "genre": ["action-adventure game", "role-playing video game", "post-apocalyptic video game"], "genre_ar": ["لعبة أكشن-مغامرات", "لعبة فيديو تقمص الأدوار", "لعبة فيديو ما بعد نهاية العالم"], "modes": ["single-player video game"] },
+    { "title": "The Legend of Zelda: Twilight Princess HD", "wikidata": "Q23008476", "released": "2016-03-04", "developer": ["Tantalus Media", "Nintendo Entertainment Planning & Development"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"], "reviews": [{"by": "OpenCritic", "score": "85/100"}] },
+    { "title": "The Legend of Zelda: The Wind Waker HD", "wikidata": "Q14900378", "released": "2013-09-20", "developer": ["Nintendo Entertainment Analysis & Development"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"], "reviews": [{"by": "Kritikanstvo", "score": "93/100"}] }
+  ]
+}

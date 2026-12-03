@@ -1,0 +1,10 @@
+{
+  "system": "saturn",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Astal", "wikidata": "Q4810523", "released": "1995-04-27", "developer": ["Sega"], "publisher": ["Sega"], "genre": ["platform game"], "genre_ar": ["لعبة منصات"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Castlevania: Symphony of the Night", "wikidata": "Q2007022", "released": "1997-03-20", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["action role-playing game", "Metroidvania", "fantasy video game"], "genre_ar": ["لعبة أكشن تقمص الأدوار", "مترويدفنيا", "لعبة فيديو فنتازيا"], "modes": ["single-player video game"] },
+    { "title": "The Legend of Oasis", "wikidata": "Q3522874", "released": "1996-04-26", "developer": ["Ancient"], "publisher": ["Sega"], "genre": ["action-adventure game", "role-playing video game"], "genre_ar": ["لعبة أكشن-مغامرات", "لعبة فيديو تقمص الأدوار"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "NiGHTS Into Dreams", "wikidata": "Q1855957", "released": "1996-07-05", "developer": ["Sonic Team"], "publisher": ["Sega"], "genre": ["action game", "platform game", "Christmas video game"], "genre_ar": ["لعبة أكشن", "لعبة منصات"], "modes": ["single-player video game", "multiplayer video game"] }
+  ]
+}

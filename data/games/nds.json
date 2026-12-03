@@ -1,0 +1,8 @@
+{
+  "system": "nds",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Castlevania: Dawn of Sorrow", "wikidata": "Q2287853", "released": "2005-08-25", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["Metroidvania"], "genre_ar": ["مترويدفنيا"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Castlevania: Order of Ecclesia", "wikidata": "Q2452886", "released": "2008-10-21", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["Metroidvania"], "genre_ar": ["مترويدفنيا"], "modes": ["single-player video game", "multiplayer video game"] }
+  ]
+}

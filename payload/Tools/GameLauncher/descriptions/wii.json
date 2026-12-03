@@ -1,6 +1,6 @@
 {
   "system": "wii",
   "games": [
-    { "title": "Mario Kart Wii", "ar": "سباقات ماريو كارت مع الدراجات النارية لأول مرة، وحركات بهلوانية في الهواء تمنحك دفعة سرعة. تُلعب بذراع التحكم أو بمقود الويموت، ويلعب حتى أربعة على شاشة واحدة، ومعها حلبات جديدة وأخرى من الأجزاء السابقة." }
+    { "title": "Mario Kart Wii", "ar": "سباقات ماريو كارت مع الدراجات النارية لأول مرة، وحركات بهلوانية في الهواء تمنحك دفعة سرعة. تُلعب بذراع التحكم أو بمقود الويموت، ويلعب حتى أربعة على شاشة واحدة، ومعها حلبات جديدة وأخرى من الأجزاء السابقة.", "en": "Mario Kart with motorbikes for the first time, and mid-air tricks that give you a speed boost. Play with a controller or with the Wii Remote as a steering wheel, up to four on one screen, with new tracks and others from earlier games." }
   ]
 }

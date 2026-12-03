@@ -1,0 +1,8 @@
+{
+  "system": "n3ds",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "The Legend of Zelda: Majora's Mask 3D", "wikidata": "Q18536859", "released": "2015", "developer": ["Grezzo"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"], "reviews": [{"by": "OpenCritic", "score": "90/100"}] },
+    { "title": "The Legend of Zelda: Ocarina of Time 3D", "wikidata": "Q642526", "released": "2011-12-04", "developer": ["Nintendo Entertainment Analysis & Development", "Grezzo"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"] }
+  ]
+}

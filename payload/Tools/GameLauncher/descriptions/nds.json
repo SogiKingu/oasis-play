@@ -1,7 +1,7 @@
 {
   "system": "nds",
   "games": [
-    { "title": "Castlevania: Dawn of Sorrow", "ar": "تكملة Aria of Sorrow: يعود سوما كروز لمواجهة جماعة تريد إحياء سيد الظلام. يمتص أرواح الأعداء ليكتسب قدراتهم، ويرسم أختامًا سحرية على الشاشة اللمسية ليقضي على الزعماء. قلعة كبيرة تستكشفها بحرية." },
-    { "title": "Castlevania: Order of Ecclesia", "ar": "تحمل شانوا رموزًا سحرية تمتص قوتها من الأعداء وتحولها إلى أسلحة وتعاويذ، في رحلة عبر قرى وغابات وجبال قبل الوصول إلى قلعة دراكولا. من أصعب أجزاء السلسلة وأجملها رسمًا." }
+    { "title": "Castlevania: Dawn of Sorrow", "ar": "تكملة Aria of Sorrow: يعود سوما كروز لمواجهة جماعة تريد إحياء سيد الظلام. يمتص أرواح الأعداء ليكتسب قدراتهم، ويرسم أختامًا سحرية على الشاشة اللمسية ليقضي على الزعماء. قلعة كبيرة تستكشفها بحرية.", "en": "The sequel to Aria of Sorrow: Soma Cruz returns to face a cult that wants to bring back the Dark Lord. He absorbs enemies' souls to gain their powers and draws magic seals on the touch screen to finish off bosses. A big castle to explore freely." },
+    { "title": "Castlevania: Order of Ecclesia", "ar": "تحمل شانوا رموزًا سحرية تمتص قوتها من الأعداء وتحولها إلى أسلحة وتعاويذ، في رحلة عبر قرى وغابات وجبال قبل الوصول إلى قلعة دراكولا. من أصعب أجزاء السلسلة وأجملها رسمًا.", "en": "Shanoa carries magic glyphs that draw power from enemies and turn it into weapons and spells, on a journey through villages, forests and mountains before reaching Dracula's castle. One of the hardest and most beautifully drawn games in the series." }
   ]
 }

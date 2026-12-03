@@ -1,0 +1,7 @@
+{
+  "system": "wii",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Mario Kart Wii", "wikidata": "Q838707", "released": "2008-04-10", "developer": ["Nintendo Entertainment Analysis & Development"], "publisher": ["Nintendo"], "genre": ["kart racing game"], "genre_ar": ["لعبة كارتينغ"], "modes": ["multiplayer video game", "single-player video game", "co-op mode"] }
+  ]
+}

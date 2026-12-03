@@ -1,0 +1,13 @@
+{
+  "system": "ps3",
+  "source": "Wikidata (CC0)",
+  "games": [
+    { "title": "Castlevania: Harmony of Despair", "wikidata": "Q2761773", "released": "2010-08-04", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["Metroidvania", "crossover fiction"], "genre_ar": ["مترويدفنيا", "تقاطع (خيال)"], "modes": ["single-player video game", "multiplayer video game", "co-op mode"] },
+    { "title": "Demon's Souls", "wikidata": "Q1153708", "released": "2009-02-05", "developer": ["FromSoftware"], "publisher": ["Sony Group"], "genre": ["action role-playing game", "dark fantasy video game"], "genre_ar": ["لعبة أكشن تقمص الأدوار"], "modes": ["multiplayer video game", "single-player video game"], "reviews": [{"by": "GameRankings", "score": "90%"}, {"by": "Metacritic", "score": "89/100"}, {"by": "Famitsu", "score": "29/40"}, {"by": "CriticDB", "score": "91/100"}] },
+    { "title": "Fat Princess", "wikidata": "Q2311180", "released": "2013-07-30", "developer": ["Titan Studios"], "publisher": ["Sony Interactive Entertainment"], "genre": ["action game"], "genre_ar": ["لعبة أكشن"], "modes": ["multiplayer video game", "single-player video game"] },
+    { "title": "Metal Gear Solid 4: Guns of the Patriots", "wikidata": "Q846167", "released": "2008-06-12", "developer": ["Kojima Productions"], "publisher": ["Konami"], "genre": ["action-adventure game", "stealth game", "third-person shooter", "cyberpunk video game"], "genre_ar": ["لعبة أكشن-مغامرات", "لعبة تسلل", "تصويب منظور الشخص الثالث"], "modes": ["single-player video game"], "reviews": [{"by": "GameSpot", "score": "10/10"}] },
+    { "title": "Metal Gear Solid HD Collection", "wikidata": "Q1880634", "released": "2011-11-08", "developer": ["Kojima Productions", "Bluepoint Games", "Armature Studio", "Genki", "Aspect"], "publisher": ["Konami"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"] },
+    { "title": "Resident Evil 5 Gold Edition", "also": ["Resident Evil 5"], "wikidata": "Q107424254", "developer": ["Capcom"] },
+    { "title": "Resident Evil Code: Veronica X", "wikidata": "Q136756899", "released": "2003-08-07", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["survival horror"], "genre_ar": ["رعب البقاء"] }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "system": "wiiu",
   "games": [
-    { "title": "The Legend of Zelda: Breath of the Wild", "ar": "يستيقظ لينك بعد نوم مئة عام في هايرول وقد دمرتها كارثة غانون. عالم مفتوح ضخم تتسلق فيه أي جبل، وتطير بالمظلة، وتطبخ وتصنع أسلحتك من الطبيعة، وتحل ألغاز المزارات، وتختار طريقك إلى القلعة بحرية." },
-    { "title": "The Legend of Zelda: The Wind Waker HD", "ar": "طائر عملاق يخطف أخت لينك، فيبحر الفتى على قارب ناطق في بحر واسع تتناثر فيه الجزر. رسوم كرتونية مميزة، وعصا سحرية تتحكم بها في اتجاه الريح. النسخة عالية الدقة أوضح رسمًا وأسرع إبحارًا." },
-    { "title": "The Legend of Zelda: Twilight Princess HD", "ar": "يغطي ظلام عالم الشفق مملكة هايرول، فيتحول لينك إلى ذئب حين يدخله، وترافقه المخلوقة الغامضة ميدنا. من أكثر أجزاء زيلدا جدية وظلمة، أُعيدت برسوم عالية الدقة." }
+    { "title": "The Legend of Zelda: Breath of the Wild", "ar": "يستيقظ لينك بعد نوم مئة عام في هايرول وقد دمرتها كارثة غانون. عالم مفتوح ضخم تتسلق فيه أي جبل، وتطير بالمظلة، وتطبخ وتصنع أسلحتك من الطبيعة، وتحل ألغاز المزارات، وتختار طريقك إلى القلعة بحرية.", "en": "Link wakes from a hundred-year sleep in a Hyrule ruined by the Calamity Ganon. A huge open world where you climb any mountain, glide with the paraglider, cook and make your weapons from nature, solve the puzzles of the shrines, and choose your own way to the castle." },
+    { "title": "The Legend of Zelda: The Wind Waker HD", "ar": "طائر عملاق يخطف أخت لينك، فيبحر الفتى على قارب ناطق في بحر واسع تتناثر فيه الجزر. رسوم كرتونية مميزة، وعصا سحرية تتحكم بها في اتجاه الريح. النسخة عالية الدقة أوضح رسمًا وأسرع إبحارًا.", "en": "A giant bird snatches Link's sister, so the boy sails a talking boat across a wide sea scattered with islands. Distinctive cartoon graphics and a magic baton that controls the direction of the wind. The HD version looks sharper and sails faster." },
+    { "title": "The Legend of Zelda: Twilight Princess HD", "ar": "يغطي ظلام عالم الشفق مملكة هايرول، فيتحول لينك إلى ذئب حين يدخله، وترافقه المخلوقة الغامضة ميدنا. من أكثر أجزاء زيلدا جدية وظلمة، أُعيدت برسوم عالية الدقة.", "en": "The darkness of the Twilight Realm covers the kingdom of Hyrule, Link turns into a wolf whenever he enters it, and the mysterious creature Midna goes with him. One of the most serious and darkest Zelda games, remade in high definition." }
   ]
 }

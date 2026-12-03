@@ -1,8 +1,8 @@
 {
   "system": "dreamcast",
   "games": [
-    { "title": "Resident Evil Code: Veronica", "ar": "تبحث كلير ريدفيلد عن أخيها كريس فتقع في الأسر على جزيرة تابعة لشركة أمبريلا، حيث ينتشر الفيروس من جديد. رعب وبقاء بذخيرة قليلة وألغاز، وأول جزء رئيسي في السلسلة بخلفيات مجسمة كاملة." },
-    { "title": "Sword of the Berserk: Guts' Rage", "ar": "مغامرة حركة مأخوذة من مانغا «بيرسيرك»: يحمل المحارب غاتس سيفه الضخم في مواجهة وباء غامض يحول الناس إلى وحوش. قتال عنيف بالسيف والأسلحة الخفية، مع لقطات سينمائية كثيرة." },
-    { "title": "Toy Commander", "ar": "تقود طائرات وسيارات ودبابات لعب صغيرة في أرجاء منزل، في مهمات ضد دمية دب تمردت على صاحب الألعاب وجمعت جيشًا. كل غرفة ساحة معركة، ويلعب حتى أربعة على شاشة مقسومة." }
+    { "title": "Resident Evil Code: Veronica", "ar": "تبحث كلير ريدفيلد عن أخيها كريس فتقع في الأسر على جزيرة تابعة لشركة أمبريلا، حيث ينتشر الفيروس من جديد. رعب وبقاء بذخيرة قليلة وألغاز، وأول جزء رئيسي في السلسلة بخلفيات مجسمة كاملة.", "en": "Claire Redfield searches for her brother Chris and is captured on an island owned by Umbrella, where the virus is spreading again. Survival horror with little ammo and lots of puzzles, and the first main game in the series with fully 3D backgrounds." },
+    { "title": "Sword of the Berserk: Guts' Rage", "ar": "مغامرة حركة مأخوذة من مانغا «بيرسيرك»: يحمل المحارب غاتس سيفه الضخم في مواجهة وباء غامض يحول الناس إلى وحوش. قتال عنيف بالسيف والأسلحة الخفية، مع لقطات سينمائية كثيرة.", "en": "An action adventure based on the manga Berserk: the warrior Guts carries his huge sword against a strange plague that turns people into monsters. Brutal fights with the sword and hidden weapons, with lots of cutscenes." },
+    { "title": "Toy Commander", "ar": "تقود طائرات وسيارات ودبابات لعب صغيرة في أرجاء منزل، في مهمات ضد دمية دب تمردت على صاحب الألعاب وجمعت جيشًا. كل غرفة ساحة معركة، ويلعب حتى أربعة على شاشة مقسومة.", "en": "You fly small toy planes and drive toy cars and tanks around a house, on missions against a teddy bear who has turned against the toys' owner and raised an army. Every room is a battlefield, and up to four can play on a split screen." }
   ]
 }
