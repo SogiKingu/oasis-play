@@ -98,6 +98,7 @@ public static class Program
             // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
             try { System.Threading.Tasks.Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
             if (File.Exists(Setup.SelfUpdate.FlagFile)) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); }
+            Handheld.BeforeEsDe();   // a handheld with a screen or TV plugged in: the picture there (before "Who are you?" and ES-DE); ES-DE's text larger on the device's own screen (Settings > Playing)
             Guard.Run();
             try { Setup.GameList.Build(Ui.Log); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }   // new games: in the list with clean names
             try { Setup.Media.Copies(); } catch (Exception e) { Ui.Log("copies: " + e.Message); }   // new translated / modded copies: hidden (the launcher asks which version)

@@ -29,7 +29,7 @@ public static class Backup
         (Path.Combine(EmuDirs.Ra, "config"), "RetroArch-config"),
     };
     /// Oasis Play's own files: players, play time, each player's lists, the choices in Settings, each game's emulator and settings
-    static Dictionary<string, string> ToolFiles() => new[] { "players.json", "playtime.json", "player-lists.json", "emu-settings.json", "game-emulators.json", "game-settings.json", "game-ids-played.json", "language.txt", "metadata.json" }
+    static Dictionary<string, string> ToolFiles() => new[] { "players.json", "playtime.json", "player-lists.json", "emu-settings.json", "game-emulators.json", "game-settings.json", "game-ids-played.json", "language.txt", "handheld.json", "metadata.json" }
         .ToDictionary(n => n, n => Path.Combine(R, "Tools", n));
     static Dictionary<string, string> OtherFiles() => new() { ["Lichii-profiles.dat"] = Path.Combine(EmuDirs.LiData, "nand/system/save/8000000000000010/su/avators/profiles.dat") };   // the Switch users
     static string RpHome => Path.Combine(EmuDirs.Rp, "dev_hdd0/home");

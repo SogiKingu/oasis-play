@@ -84,8 +84,11 @@ public static class Guard
         var ES = File.Exists(esFile) ? JsonNode.Parse(File.ReadAllText(esFile))!.AsObject() : new JsonObject();
         var prof = File.Exists(Path.Combine(Paths.Config, "profile.txt")) ? File.ReadAllText(Path.Combine(Paths.Config, "profile.txt")).Trim() : "";
         if (prof is not ("high" or "desktop" or "mid" or "handheld")) { Setup.Hardware.Scan(); prof = Setup.Hardware.Auto; }
+        // a handheld on a screen or TV (Settings > Playing > Handheld device, Handheld.cs): the Switch docked, and "higher" = the mid level there
+        bool tv = false; try { var hs = Handheld.State(); tv = hs.Docked; if (tv && hs.Settings.DockQuality == "higher" && prof == "handheld") prof = "mid"; } catch (Exception e) { Log("handheld: " + e.Message); }
+        if (tv) Log("on the big screen (quality " + prof + ")");
         var chFile = Path.Combine(tools, "choices-applied.txt");
-        var chNow = prof + "|" + (File.Exists(esFile) ? Fnv(File.ReadAllBytes(esFile)) : "none");
+        var chNow = prof + "|" + (tv ? "tv|" : "") + (File.Exists(esFile) ? Fnv(File.ReadAllBytes(esFile)) : "none");
         bool choose = !File.Exists(chFile) || File.ReadAllText(chFile).Trim() != chNow;
         if (choose) Log("the setup choices go in (picture settings)");
         string PQ(string id) { var q = (string?)ES[id]?["quality"]; return q is "handheld" or "desktop" or "high" ? q : Setup.Hardware.Resolve(prof, id); }
@@ -285,6 +288,7 @@ public static class Guard
         // weak: handheld 1.5x = 1080p; mid: docked 1x; strong: docked 1.5x; very strong: docked 2x
         var liP = (string?)ES["Lichii"]?["quality"] is "handheld" or "desktop" or "high" ? (string)ES["Lichii"]!["quality"]! : prof;
         var (dock, scale) = liP switch { "high" => ("1", "6"), "desktop" => ("1", "5"), "handheld" => ("0", "5"), _ => ("1", "3") };
+        if (tv && dock == "0") (dock, scale) = ("1", "3");   // a handheld on the big screen: docked like a Switch in its dock, the same 1080p (docked 1x)
         var liCustom = Path.Combine(H, ".config/lichii/custom");   // a game's own settings: never above 2x either
         if (li && Directory.Exists(liCustom))
             foreach (var f in Directory.GetFiles(liCustom, "*.ini")) { var g = File.ReadAllText(f); var n = Regex.Replace(g, @"(?m)^resolution_setup=([7-9]|1[0-2])\b", "resolution_setup=6"); if (n != g) File.WriteAllText(f, n); }

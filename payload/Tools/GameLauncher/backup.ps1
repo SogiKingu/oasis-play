@@ -30,7 +30,7 @@ $settingsMap = [ordered]@{   # each game's own settings in each emulator
 $toolFiles = [ordered]@{   # Oasis Play's own: players, play time, each player's lists, the choices in Settings, each game's emulator and settings
   'players.json' = 'Tools\players.json'; 'playtime.json' = 'Tools\playtime.json'; 'player-lists.json' = 'Tools\player-lists.json'
   'emu-settings.json' = 'Tools\emu-settings.json'; 'game-emulators.json' = 'Tools\game-emulators.json'; 'game-settings.json' = 'Tools\game-settings.json'
-  'game-ids-played.json' = 'Tools\game-ids-played.json'; 'language.txt' = 'Tools\language.txt'; 'metadata.json' = 'Tools\GameLauncher\metadata.json'
+  'game-ids-played.json' = 'Tools\game-ids-played.json'; 'language.txt' = 'Tools\language.txt'; 'handheld.json' = 'Tools\handheld.json'; 'metadata.json' = 'Tools\GameLauncher\metadata.json'
 }
 $otherFiles = [ordered]@{ 'Lichii-profiles.dat' = 'Emulators\Lichii\user\nand\system\save\8000000000000010\su\avators\profiles.dat' }   # the Switch users (each player's)
 $rpHome = Join-Path $root 'Emulators\RPCS3\dev_hdd0\home'

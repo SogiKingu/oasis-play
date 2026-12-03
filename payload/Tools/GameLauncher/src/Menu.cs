@@ -44,6 +44,9 @@ namespace GameLauncher
         // TimeKeepsSpot: the emulator keeps the spot when it closes (RetroArch, DuckStation, PCSX2), else the player gets 3 minutes to save
         public long Deadline; public bool TimeKeepsSpot;
         public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
+        // a handheld or laptop (Settings > Playing > Handheld device, Tools\handheld.json): its battery in the menu and notices (Device),
+        // the spot saved at 5% battery and before it sleeps, Windows' best power efficiency while it plays on battery
+        public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
         // results for Launch.ps1
         public bool CheatsChanged, SettingsChanged;
     }
@@ -337,12 +340,12 @@ namespace GameLauncher
         {
             var cream = Color.FromArgb(255, 244, 226); var panel = Color.FromArgb(235, 32, 78, 96);
             bool known = b.Pct >= 0; var col = known ? Level(b) : cream;
-            string pl = "P" + b.Player, pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";
+            string pl = b.Player > 0 ? "P" + b.Player : "", pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";   // (Player 0: the device itself, its picture only)
             using (var fP = UiFont.Get(h * 0.36f, true)) using (var fN = UiFont.Get(h * 0.52f, true))
             {
                 SizeF sP = g.MeasureString(pl, fP), sN = g.MeasureString(pc, fN);
-                float icon = h * 0.7f, bolt = b.State == 3 ? h * 0.42f : 0f;
-                float w = h * 0.26f + icon + h * 0.12f + sP.Width + h * 0.16f + (bolt > 0 ? bolt + h * 0.06f : 0f) + sN.Width + h * 0.28f;
+                float icon = b.Kind == "device" ? h * 1.3f : h * 0.7f, bolt = b.State == 3 ? h * 0.42f : 0f;   // (the device: a wide shape in a square picture, drawn bigger)
+                float w = h * 0.26f + icon + h * 0.12f + sP.Width + (pl == "" ? 0f : h * 0.16f) + (bolt > 0 ? bolt + h * 0.06f : 0f) + sN.Width + h * 0.28f;
                 float y = cy - h / 2f, lw = Math.Max(2f, h * 0.055f), r = h / 2f;
                 using (var path = new System.Drawing.Drawing2D.GraphicsPath())
                 {
@@ -360,7 +363,7 @@ namespace GameLauncher
                 }
                 cx += icon + h * 0.12f;
                 using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, cx, cy - sP.Height / 2f);
-                cx += sP.Width + h * 0.16f;
+                cx += sP.Width + (pl == "" ? 0f : h * 0.16f);
                 if (bolt > 0)
                 {
                     float s = bolt;

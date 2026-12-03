@@ -294,13 +294,17 @@ function Ensure-Settings {
   # RetroArch core options: skip intros, higher resolution, 16:9 only via real per-game patches, texture packs on
   # resolution per device profile (high = RTX 5080 PC, desktop = kids PC, handheld = ROG Ally X)
   $P = Get-DeviceProfile; $hh = $P -eq 'handheld'   # (mid counts as not handheld)
+  # a handheld on a screen or TV (Settings > Playing > Handheld device, handheld.ps1): the Switch docked, and "higher" = the mid level there
+  $hs = $null; try { . (Join-Path (Split-Path $here -Parent) 'handheld.ps1'); $hs = Get-HandheldState $root } catch {}
+  $tv = [bool]($hs -and $hs.docked); if ($tv -and $hs.settings.dockQuality -eq 'higher' -and $P -eq 'handheld') { $P = 'mid' }
+  if ($tv) { Log "guard: on the big screen (quality $P)" }
   # per emulator, from the setup (Tools\emu-settings.json): quality auto | handheld (1080p) | desktop (1440p) | high (4K), widescreen on/off
   $ES = @{}; $esFile = Join-Path $root 'Tools\emu-settings.json'
   if (Test-Path $esFile) { try { (Get-Content $esFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $ES[$_.Name] = $_.Value } } catch {} }
   # the setup's choices go into the emulators when they change (and on a new PC): after that, what the person changes inside an emulator stays.
   # What Oasis Play needs (keys, full screen, no questions...) goes in every time.
   $chFile = Join-Path $root 'Tools\choices-applied.txt'
-  $chNow = "$P|" + $(if (Test-Path $esFile) { (Get-FileHash $esFile).Hash } else { 'none' })
+  $chNow = "$P|$(if ($tv) { 'tv|' })" + $(if (Test-Path $esFile) { (Get-FileHash $esFile).Hash } else { 'none' })
   $choose = -not (Test-Path $chFile) -or ([IO.File]::ReadAllText($chFile).Trim() -ne $chNow)
   if ($choose) { Log 'guard: the setup choices go in (picture settings)' }
   function PQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; if ($q -in 'handheld', 'desktop', 'high') { $q } else { Resolve-Profile $P $id } }   # "mid": light emulators 1440p, PS3 / Switch / Wii U 1080p
@@ -308,6 +312,7 @@ function Ensure-Settings {
   #   weak: handheld 1.5x = 1080p; mid: docked 1x = 1080p; strong: docked 1.5x = 1620p; very strong: docked 2x = 2160p
   $liP = if ($ES['Lichii'] -and $ES['Lichii'].quality -in 'handheld', 'desktop', 'high') { $ES['Lichii'].quality } else { $P }
   $li = @{ high = @('1', '6'); desktop = @('1', '5'); mid = @('1', '3'); handheld = @('0', '5') }[$liP]; if (-not $li) { $li = @('1', '3') }
+  if ($tv -and $li[0] -eq '0') { $li = @('1', '3') }   # a handheld on the big screen: docked like a Switch in its dock, the same 1080p (docked 1x)
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { if (Test-Path $q) { Edit-Text $q { param($t) Set-QtKey $t 'System' 'use_docked_mode' $li[0] } } }   # the mode: every time (the PC's strength decides it)
   $res = @{
     ds = @{ high = '9'; desktop = '8'; handheld = '4' }[(PQ 'DuckStation')]; pcsx2 = @{ high = '6'; desktop = '5'; handheld = '2' }[(PQ 'PCSX2')]

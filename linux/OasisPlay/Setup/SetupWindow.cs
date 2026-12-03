@@ -1012,6 +1012,7 @@ public partial class SetupWindow : Window
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
         if (pg == "emus" && settings) ShowEmus();   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
+        if (pg is "handheld" or "handheld:end" && settings && pHandheld != null) { OpenFor(pHandheld); if (pg == "handheld:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page handheld[:end] (OASIS_FAKE_HANDHELD=device on a PC without a battery)
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
         if (pg == "players" && settings && (tpl != null || a.Contains("--playstats"))) Opened += (_, _) => DispatcherTimer.RunOnce(() => PlayersPage.Test(tpl), TimeSpan.FromMilliseconds(800));

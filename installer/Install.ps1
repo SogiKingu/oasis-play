@@ -349,6 +349,33 @@ for ($i = 0; $i -lt $rowsSc.Count; $i++) {
   $bp = Buttons 'ps5' $rowsSc[$i][0] 32; $bp.Margin = '0,4,18,4'; [Windows.Controls.Grid]::SetRow($bp, $i); [Windows.Controls.Grid]::SetColumn($bp, 1); [void]$grid.Children.Add($bp)
   $bx = Buttons 'xbox' $rowsSc[$i][0] 32; $bx.Margin = '0,4,0,4'; $bx.HorizontalAlignment = 'Left'; [Windows.Controls.Grid]::SetRow($bx, $i); [Windows.Controls.Grid]::SetColumn($bx, 2); [void]$grid.Children.Add($bx)
 }
+# ---- Settings > Playing > "Handheld device": only on a device with a battery (a handheld or a laptop); the choices in Tools\handheld.json (handheld.ps1)
+$pHandheld = $null
+$hhScript = @((Join-Path $payload 'Tools\GameLauncher\handheld.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\handheld.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($Settings -and $hhScript) { try { . $hhScript; if (Test-HasBattery) { $hhNow = Get-HandheldSettings $payload
+  $pHandheld = New-Step (L 'الجهاز المحمول' 'Handheld device') (L 'لأجهزة مثل ROG Ally وLegion Go وSteam Deck، واللابتوب. هالصفحة تطلع بس في الأجهزة اللي فيها بطارية.' 'For devices like the ROG Ally, Legion Go and Steam Deck, and laptops. This page shows only on devices with a battery.')
+  # one choice with what it does under it
+  $hhOpt = { param($ctl, $what) [void]$pHandheld.Children.Add($ctl); $d = Text $pHandheld $what 14 $gray $false '28,0,0,10'; $d.TextWrapping = 'Wrap' }
+  $hhRadio = { param($group, $text, $on, $what) $r = New-Object Windows.Controls.RadioButton; $r.GroupName = $group; $r.Foreground = $white; $r.FontSize = 16; $r.Margin = '0,4,0,2'; $r.Content = "$text$([char]0x200E)"; $r.IsChecked = $on; & $hhOpt $r $what; $r }
+  $hhCheck = { param($text, $on, $what) $c = New-Object Windows.Controls.CheckBox; $c.Foreground = $white; $c.FontSize = 16; $c.Margin = '0,4,0,2'; $c.Content = $text; $c.IsChecked = [bool]$on; & $hhOpt $c $what; $c }
+  Text $pHandheld (L 'لما تشبكه على شاشة أو تلفزيون' 'When you plug it into a screen or TV') 18 $white $true '0,8,0,4' | Out-Null
+  $hhDockScreen = & $hhRadio 'hhdock' (L 'العب على الشاشة الكبيرة (موصى به)' 'Play on the big screen (recommended)') ($hhNow.dock -eq 'screen') (L 'لما تفتح Oasis Play والجهاز شابك على شاشة، شاشة الجهاز تطفى، والقوائم والألعاب تطلع على الشاشة الكبيرة بس، والسويتش يشتغل زي لما يكون في الـDock. ولما تفصل الشاشة، كل شي يرجع لشاشة الجهاز.' 'When Oasis Play opens with a screen plugged in, the device''s own screen goes dark, the menus and games show on the big screen only, and the Switch plays as if in its dock. Unplug the screen and everything goes back to the device.')
+  $hhDockKeep = & $hhRadio 'hhdock' (L 'لا تغيّر الشاشات' 'Don''t change the screens') ($hhNow.dock -eq 'keep') (L 'يفتح Oasis Play على الشاشة الرئيسية في ويندوز، زي ما هي.' 'Oasis Play opens on Windows'' main screen, as it is.')
+  Text $pHandheld (L 'شبكت الشاشة وOasis Play مفتوح؟ سكّره وافتحه من جديد.' 'Plugged in the screen while Oasis Play is open? Close it and open it again.') 14 $amber $false '0,0,0,8' | Out-Null
+  Text $pHandheld (L 'الجودة على الشاشة الكبيرة' 'Quality on the big screen') 18 $white $true '0,14,0,4' | Out-Null
+  $hhQSame = & $hhRadio 'hhq' (L 'نفس جودة الجهاز (موصى به)' 'The same as on the device (recommended)') ($hhNow.dockQuality -eq 'same') (L 'نفس الأداء اللي على شاشة الجهاز.' 'The same smooth play as on its own screen.')
+  $hhQHigh = & $hhRadio 'hhq' (L 'أعلى' 'Higher') ($hhNow.dockQuality -eq 'higher') (L 'دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.' '1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down.')
+  Text $pHandheld (L 'البطارية' 'Battery') 18 $white $true '0,14,0,4' | Out-Null
+  Text $pHandheld (L 'نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية اليد، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.' 'The device''s battery shows in the in-game menu next to the controllers'', and a notice shows over the game at 15% and again at 10%.') 14 $gray $false '0,0,0,8' | Out-Null
+  $hhSaveLow = & $hhCheck (L 'احفظ مكانك لما توصل البطارية 5٪' 'Save your spot when the battery reaches 5%') $hhNow.saveLow (L 'تنحفظ حالة اللعبة لحالها (زي Select + R1، في نفس الخانة)، وتطلع لك رسالة تقول اشبك الشاحن.' 'The game''s state is saved by itself (like Select + R1, in the same slot), and a message tells you to plug in the charger.')
+  $hhSaveSleep = & $hhCheck (L 'احفظ مكانك قبل ما ينام الجهاز' 'Save your spot before the device sleeps') $hhNow.saveSleep (L 'لما تضغط زر التشغيل أو تطفى الشاشة وأنت تلعب، تنحفظ حالة اللعبة أول. ترجع لها بـ Select مع L1 من "تحميل الحالة".' 'When you press the power button or the screen goes off mid-game, the game''s state is saved first. Get back to it with Load State (Select + L1).')
+  $hhSaver = & $hhCheck (L 'وفّر البطارية وأنت تلعب بدون شاحن' 'Save battery while playing without the charger') $hhNow.saver (L 'ويندوز يشتغل على "أفضل توفير للطاقة" طول ما اللعبة شغّالة والجهاز مو على الشاحن، ويرجع زي ما كان بعدها. البطارية تطوّل، بس الألعاب الثقيلة ممكن تصير أبطأ. (برامج مثل Armoury Crate لها أوضاعها بعد.)' 'Windows runs on "Best power efficiency" while a game plays and the device is not on the charger, and goes back to how it was after. The battery lasts longer, but heavy games may run slower. (Apps like Armoury Crate have their own modes too.)')
+  Text $pHandheld (L 'الخط' 'Text') 18 $white $true '0,14,0,4' | Out-Null
+  $hhBigText = & $hhCheck (L 'خط أكبر على شاشة الجهاز' 'Larger text on the device''s screen') $hhNow.bigText (L 'قائمة الألعاب تكبر خطوطها على شاشة الجهاز الصغيرة، وترجع عادية على الشاشة الكبيرة. تتغير لما تفتح البرنامج.' 'The game list''s text is larger on the device''s small screen, and normal on a big screen. It changes when Oasis Play opens.')
+  Text $pHandheld (L 'أزرار الجهاز نفسه تشتغل كيد للاعب الأول: القائمة داخل اللعبة تنفتح بضغط الزرين (View و Menu) مع بعض ضغطة سريعة، زي يد Xbox بالضبط.' 'The device''s own buttons work as player 1''s controller: the in-game menu opens with a quick press of the two buttons (View and Menu) together, like an Xbox controller.') 14 $gray $false '0,10,0,0' | Out-Null
+} } catch { $pHandheld = $null } }
+# the choices of the page above, for Tools\handheld.json (read by handheld.ps1)
+function Get-HandheldChoices { [ordered]@{ dock = $(if ($hhDockKeep.IsChecked) { 'keep' } else { 'screen' }); dockQuality = $(if ($hhQHigh.IsChecked) { 'higher' } else { 'same' }); bigText = [bool]$hhBigText.IsChecked; saveLow = [bool]$hhSaveLow.IsChecked; saveSleep = [bool]$hhSaveSleep.IsChecked; saver = [bool]$hhSaver.IsChecked } }
 Text $pPc (L 'اللي لقيته في جهازك' 'What I found in your PC') 18 $white $true '0,6,0,4' | Out-Null
 $gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic|Virtual|Parsec|Meta|Remote|Mirage' } | ForEach-Object { ($_.Name -replace '\((R|TM)\)', '').Trim() })
 $dGpu = @($gpus | Where-Object { $_ -notmatch '^AMD Radeon Graphics$|^AMD Radeon\s*\d*M?\s*Graphics$|Intel.*(UHD|Iris|HD Graphics|Arc Graphics)' })   # a separate card hides the one built into the processor
@@ -1089,7 +1116,7 @@ if ($Settings) {
     @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
     @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }
     @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'السيفات والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
-    @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = (L 'الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك' 'The quality and the picture, the menu button and shortcuts, and try your controller'); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) } }
+    @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = $(if ($pHandheld) { (L 'الجودة وشكل الصورة، ويدك، والجهاز المحمول' 'The quality and the picture, your controller, and the handheld') } else { (L 'الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك' 'The quality and the picture, the menu button and shortcuts, and try your controller') }); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } }
     @{ key = 'extras'; icon = 0xf12e; fb = 0xE734; color = 'EC4899'; name = (L 'إضافات' 'Extras'); sub = (L 'الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات' 'Achievements, the frame counter, Steam, pictures and game info'); pages = { @($pExtras) } }
     @{ key = 'repair'; icon = 0xf7d9; fb = 0xE90F; color = '64748B'; name = (L 'افحص وصلّح' 'Check and fix'); sub = (L 'يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة' 'Makes sure everything is fine, and puts back what is missing with one press'); pages = { @($pRepair) } }
   )
@@ -1166,6 +1193,8 @@ function Save-FromHub {
   if ($script:running) { return }
   foreach ($pg in @($pWhere, $p2, $pSaves, $pExtras)) {
     if (-not (Test-PageOk $pg)) { $sec = @($script:sections | Where-Object { (& $_.pages) -contains $pg })[0]; if ($pg -in $p2, $pWhere) { Open-EmuLine $pg } elseif ($sec) { Open-Hub $sec }; return } }
+  # the handheld page (Settings > Playing): its choices straight into Tools\handheld.json (read when Oasis Play opens and by each game)
+  if ($pHandheld) { try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\handheld.json'), ((Get-HandheldChoices) | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ } }
   Build-Pages; $script:at = [array]::IndexOf($script:pages, $pEnd); $script:hub = $false; Show-Page   # the last page: what is saved, then its progress
   $script:hub = $true; $script:inSection = $true; $script:secTitle = $pEnd.Tag; Update-HubBar; $back.IsEnabled = $false
   Start-Save
@@ -1251,6 +1280,8 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
 }.GetNewClosure()) }
 if ($script:hub) {   # Settings: the home page, or the section of the page a test hook picked (-TestPage players / backup / repair / emu:<name> / emus)
   if ($TestPage -eq 'emus') { Show-Emus }
+  elseif ($TestPage -like 'handheld*' -and $pHandheld) { Open-Section (L 'الجهاز المحمول' 'Handheld device') @($pHandheld) $null; if ($TestPage -eq 'handheld:end') { $w.Add_ContentRendered({ $sv.ScrollToEnd() }) } }   # (a PC without a battery: $env:OASIS_FAKE_HANDHELD = 'device'; :end its bottom)
+  elseif ($TestPage -like 'section:*') { $sec = @($script:sections | Where-Object { $_.key -eq $TestPage.Substring(8) })[0]; if ($sec) { Open-Hub $sec } }   # -TestPage section:<key>: that section
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }
   else { Show-Home }
 } else { Show-Page }

@@ -28,6 +28,14 @@ if ($Mode) {
 # the language of this PC (Tools\language.txt, changed in Settings): ES-DE's menus, system names and the multiplayer collection follow it
 try { . (Join-Path (Split-Path $here -Parent) 'language.ps1'); Set-EsdeLanguage $root } catch {}
 
+# a handheld or laptop (Settings > Playing > Handheld device): with a screen or TV plugged in and "play on the big screen" chosen,
+# the picture goes to that screen only (before ES-DE opens, so it and the games open there); ES-DE's text larger on the device's own screen
+try {
+  . (Join-Path (Split-Path $here -Parent) 'handheld.ps1'); $hh = Get-HandheldState $root
+  if ($hh.docked) { $r = Switch-ToBigScreen; Add-Content (Join-Path $here 'handheld-log.txt') "$(Get-Date -Format s)  big screen: $r" }
+  [void](Set-EsdeFontSize $root $hh)
+} catch {}
+
 # ---------- always on the primary screen (the same on every PC) ----------
 # ES-DE numbers screens like SDL2, and SDL's order is not always the primary first: find the screen at 0,0 each time
 $mainNumber = 0

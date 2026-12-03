@@ -172,9 +172,37 @@ public class MenuWindow : Window
         };
     }
 
+    // the batteries in the middle of the title row, as on Windows (Menu.cs BattBadge): the device's own (a handheld or laptop) first, then each controller's
+    static Control Badges()
+    {
+        var list = new List<Battery>();
+        try { if (Handheld.HasBattery() && Handheld.ReadBattery(out int dp, out bool ac)) list.Add(new Battery("device", 0, dp, ac ? (dp >= 100 ? 4 : 3) : 1)); } catch { }
+        try { list.AddRange(Pads.Batteries()); } catch { }
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 18, FlowDirection = FlowDirection.LeftToRight };
+        foreach (var b in list) row.Children.Add(Badge(b));
+        return row;
+    }
+    /// one pill: the device's or pad's picture, P1 (not for the device), the percent in the level's colour (green, orange at 25% or less,
+    /// red at 10% or less, turquoise with a bolt while charging); a pad on a cable says USB, one that gives no level "?"
+    static Control Badge(Battery b)
+    {
+        bool known = b.Pct >= 0;
+        var col = Ui.B(b.State == 3 ? "#5FD1CB" : !known ? "#FFF4E2" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#78DC8C");
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        try
+        {
+            var u = new Uri($"avares://oasis-play/Assets/pads/{b.Kind}.png");
+            if (Avalonia.Platform.AssetLoader.Exists(u)) sp.Children.Add(new Image { Source = new Bitmap(Avalonia.Platform.AssetLoader.Open(u)), Width = b.Kind == "device" ? 52 : 28, Height = b.Kind == "device" ? 52 : 28, Opacity = 0.9, VerticalAlignment = VerticalAlignment.Center });
+        }
+        catch { }
+        if (b.Player > 0) sp.Children.Add(new TextBlock { Text = "P" + b.Player, FontSize = 15, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = (b.State == 3 ? "⚡" : "") + (known ? b.Pct + "%" : b.State == 2 ? "USB" : "?"), FontSize = 21, FontWeight = FontWeight.Bold, Foreground = col, VerticalAlignment = VerticalAlignment.Center });
+        return new Border { Child = sp, BorderBrush = col, BorderThickness = new Thickness(2.5), CornerRadius = new CornerRadius(22), Background = Ui.B("#EB204E60"), Padding = new Thickness(14, 4, 16, 4), Height = 44 };
+    }
+
     void Header(string en, string ar, string footEn, string footAr)
     {
-        titleHost.Content = Bi(en, ar, 34, true);
+        titleHost.Content = new Grid { Children = { Bi(en, ar, 34, true), Badges() } };
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
         foot.Children.Add(Prompts.Rich(footEn, 20, Ui.B("#C8FFFFFF"), false));
         if (!Lang.En) { var fa = Prompts.Rich(footAr, 20, Ui.B("#C8FFFFFF"), true); fa.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(fa, 1); foot.Children.Add(fa); }   // English: the English half only

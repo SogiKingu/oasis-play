@@ -1,1 +1,2 @@
 Controller shapes: Kenney Input Prompts (https://kenney.nl/assets/input-prompts), CC0 1.0 public domain.
+device.png (the handheld itself, for its battery; a ROG Ally-like shape on Windows, a Steam Deck-like one on Linux): drawn for Oasis Play.

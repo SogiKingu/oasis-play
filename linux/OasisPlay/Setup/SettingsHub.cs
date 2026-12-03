@@ -27,6 +27,40 @@ public partial class SetupWindow
     static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse("#FFC27A"), 0), new GradientStop(Color.Parse("#F39A4C"), 1) } };
     static TextBlock FaIcon(int code, double size, IBrush fg) => new() { Text = char.ConvertFromUtf32(code), FontFamily = IconFont, FontWeight = FontWeight.Black, FontSize = size, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
 
+    // ---- Settings > Playing > "Handheld device": only on a device with a battery (a Steam Deck, a handheld, a laptop); Tools/handheld.json (Handheld.cs), as on Windows
+    StackPanel? pHandheld; RadioButton? hhDockKeep, hhQHigh; CheckBox? hhSaveLow, hhSaveSleep, hhSaver, hhBigText;
+    void BuildHandheld()
+    {
+        if (!Handheld.HasBattery()) return;
+        var now = Handheld.Load();
+        var p = Step(Tr("الجهاز المحمول", "Handheld device"), Tr("لأجهزة مثل Steam Deck وROG Ally وLegion Go، واللابتوب. هالصفحة تطلع بس في الأجهزة اللي فيها بطارية.", "For devices like the Steam Deck, ROG Ally and Legion Go, and laptops. This page shows only on devices with a battery."));
+        pHandheld = p; titles[p] = Tr("الجهاز المحمول", "Handheld device");
+        void What(string s) => Text(p, s, 14, Gray, false, "28,0,0,10");
+        RadioButton R(string group, string text, bool on, string what) { var r = new RadioButton { GroupName = group, Content = new TextBlock { Text = text + L, TextWrapping = TextWrapping.Wrap }, IsChecked = on, FontSize = 16, Margin = T("0,4,0,2") }; p.Children.Add(r); What(what); return r; }
+        CheckBox C(string text, bool on, string what) { var c = new CheckBox { Content = new TextBlock { Text = text + L, TextWrapping = TextWrapping.Wrap }, IsChecked = on, FontSize = 16, Margin = T("0,4,0,2") }; p.Children.Add(c); What(what); return c; }
+        Text(p, Tr("لما تشبكه على شاشة أو تلفزيون", "When you plug it into a screen or TV"), 18, White, true, "0,8,0,4");
+        R("hhdock", Tr("العب على الشاشة الكبيرة (موصى به)", "Play on the big screen (recommended)"), now.Dock == "screen", Tr("لما تفتح Oasis Play والجهاز شابك على شاشة، شاشة الجهاز تطفى، والقوائم والألعاب تطلع على الشاشة الكبيرة بس، والسويتش يشتغل زي لما يكون في الـDock. ولما تفصل الشاشة، كل شي يرجع لشاشة الجهاز. في وضع الألعاب حق Steam، ‏Steam هو اللي ينقل الصورة.", "When Oasis Play opens with a screen plugged in, the device's own screen goes dark, the menus and games show on the big screen only, and the Switch plays as if in its dock. Unplug the screen and everything goes back to the device. In Steam's Game Mode, Steam moves the picture itself."));
+        hhDockKeep = R("hhdock", Tr("لا تغيّر الشاشات", "Don't change the screens"), now.Dock == "keep", Tr("يفتح Oasis Play على الشاشات زي ما هي.", "Oasis Play opens on the screens as they are."));
+        Text(p, Tr("شبكت الشاشة وOasis Play مفتوح؟ سكّره وافتحه من جديد.", "Plugged in the screen while Oasis Play is open? Close it and open it again."), 14, Amber, false, "0,0,0,8");
+        Text(p, Tr("الجودة على الشاشة الكبيرة", "Quality on the big screen"), 18, White, true, "0,14,0,4");
+        R("hhq", Tr("نفس جودة الجهاز (موصى به)", "The same as on the device (recommended)"), now.DockQuality == "same", Tr("نفس الأداء اللي على شاشة الجهاز.", "The same smooth play as on its own screen."));
+        hhQHigh = R("hhq", Tr("أعلى", "Higher"), now.DockQuality == "higher", Tr("دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.", "1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down."));
+        Text(p, Tr("البطارية", "Battery"), 18, White, true, "0,14,0,4");
+        Text(p, Tr("نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية اليد، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.", "The device's battery shows in the in-game menu next to the controllers', and a notice shows over the game at 15% and again at 10%."), 14, Gray, false, "0,0,0,8");
+        hhSaveLow = C(Tr("احفظ مكانك لما توصل البطارية 5٪", "Save your spot when the battery reaches 5%"), now.SaveLow, Tr("تنحفظ حالة اللعبة لحالها (زي Select + R1، في نفس الخانة)، وتطلع لك رسالة تقول اشبك الشاحن.", "The game's state is saved by itself (like Select + R1, in the same slot), and a message tells you to plug in the charger."));
+        hhSaveSleep = C(Tr("احفظ مكانك قبل ما ينام الجهاز", "Save your spot before the device sleeps"), now.SaveSleep, Tr("لما تضغط زر التشغيل أو ينام الجهاز وأنت تلعب، تنحفظ حالة اللعبة أول. ترجع لها بـ Select مع L1 من \"تحميل الحالة\".", "When you press the power button or the device goes to sleep mid-game, the game's state is saved first. Get back to it with Load State (Select + L1)."));
+        hhSaver = C(Tr("وفّر البطارية وأنت تلعب بدون شاحن", "Save battery while playing without the charger"), now.Saver, Tr("النظام يشتغل على وضع \"توفير الطاقة\" طول ما اللعبة شغّالة والجهاز مو على الشاحن، ويرجع زي ما كان بعدها. البطارية تطوّل، بس الألعاب الثقيلة ممكن تصير أبطأ.", "The system runs in \"power saver\" while a game plays and the device is not on the charger, and goes back to how it was after. The battery lasts longer, but heavy games may run slower."));
+        Text(p, Tr("الخط", "Text"), 18, White, true, "0,14,0,4");
+        hhBigText = C(Tr("خط أكبر على شاشة الجهاز", "Larger text on the device's screen"), now.BigText, Tr("قائمة الألعاب تكبر خطوطها على شاشة الجهاز الصغيرة، وترجع عادية على الشاشة الكبيرة. تتغير لما تفتح البرنامج.", "The game list's text is larger on the device's small screen, and normal on a big screen. It changes when Oasis Play opens."));
+        Text(p, Tr("أزرار الجهاز نفسه تشتغل كيد للاعب الأول.", "The device's own buttons work as player 1's controller."), 14, Gray, false, "0,10,0,0");
+    }
+    /// the page's choices into Tools/handheld.json (when "Save the changes" is pressed)
+    void SaveHandheld()
+    {
+        if (pHandheld == null) return;
+        Handheld.Save(new Handheld.Choices { Dock = hhDockKeep!.IsChecked == true ? "keep" : "screen", DockQuality = hhQHigh!.IsChecked == true ? "higher" : "same", BigText = hhBigText!.IsChecked == true, SaveLow = hhSaveLow!.IsChecked == true, SaveSleep = hhSaveSleep!.IsChecked == true, Saver = hhSaver!.IsChecked == true });
+    }
+
     void BuildHub()
     {
         hub = true; BuildPages();
@@ -36,12 +70,14 @@ public partial class SetupWindow
         Text(pHome, Tr("الإعدادات", "Settings"), 28, White, true, "0,0,0,2");
         Text(pHome, Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
         var grid = new UniformGrid { Columns = 2 }; pHome.Children.Add(grid);
+        BuildHandheld();
         sections = new()
         {
             new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
             new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
             new("saves", 0xf0c7, Tr("السيفات والنسخ الاحتياطية", "Saves and backup"), Tr("وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
-            new("play", 0xf085, Tr("اللعب", "Playing"), Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك", "The quality and the picture, the menu button and shortcuts, and try your controller"), () => { BuildPages(); return pages.Contains(pLook) ? new[] { pPc, pLook, pPad } : new[] { pPc, pPad }; }),
+            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة وشكل الصورة، ويدك، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك", "The quality and the picture, the menu button and shortcuts, and try your controller"),
+                () => { BuildPages(); var l = new List<Control> { pPc }; if (pages.Contains(pLook)) l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
             new("extras", 0xf12e, Tr("إضافات", "Extras"), Tr("الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات", "Achievements, the frame counter, Steam, pictures and game info"), () => new[] { pExtras }),
             new("repair", 0xf7d9, Tr("افحص وصلّح", "Check and fix"), Tr("يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة", "Makes sure everything is fine, and puts back what is missing with one press"), () => new[] { pRepair! }),
         };
@@ -97,6 +133,7 @@ public partial class SetupWindow
         if (pg == pSys) { OpenSys(); return; }
         if (pg == pWhere) { OpenFolders(); return; }
         if (pg == pPc || pg == pLook || pg == pPad) { OpenHub(sections.First(s => s.Key == "play")); return; }
+        if (pg == pHandheld) { OpenSection(titles[pHandheld], new Control[] { pHandheld }, null); return; }   // (--page handheld: the page by itself, to check it)
         var sec = sections.FirstOrDefault(s => s.Key is not ("play" or "emus") && s.Pages().Contains(pg));
         if (sec != null) OpenHub(sec); else OpenSection(titles.GetValueOrDefault(pg, ""), new[] { pg }, pEmus);
     }
@@ -165,6 +202,7 @@ public partial class SetupWindow
                 else if (sections.FirstOrDefault(s => s.Key is not ("play" or "emus") && s.Pages().Contains(pg)) is { } sec) OpenHub(sec);
                 return;
             }
+        try { SaveHandheld(); } catch (Exception x) { HubError(x); }   // the handheld page (Settings > Playing): its choices straight into Tools/handheld.json
         BuildPages(); at = pages.IndexOf(pEnd); ShowPage();   // the last page: what is saved, then its progress
         inSection = true; secUp = null; secTitle = titles[pEnd]; UpdateHubBar(); back.IsEnabled = false;
         await Install();

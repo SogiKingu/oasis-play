@@ -95,6 +95,51 @@ public class GameSession
         DispatcherTimer.RunOnce(() => emu.Do("Close"), TimeSpan.FromSeconds(3));
     }
 
+    // ---------- a handheld or laptop (Settings > Playing > Handheld device, Handheld.cs), like Windows (Pads.cs Device): a notice at 15% and 10%,
+    // the spot saved at 5% and before the device sleeps, the system's power saver while it plays on battery
+    Handheld.Choices? device; DateTime devCheck; int devWarned = 100; bool devSavedLow; Handheld.SleepWatch? sleep;
+    void DeviceStart()
+    {
+        try
+        {
+            if (!Handheld.HasBattery()) return;
+            device = Handheld.Load(); devCheck = DateTime.Now;
+            if (device.SaveSleep) sleep = Handheld.SleepWatch.Start();
+            bool has = Handheld.ReadBattery(out int pct, out bool ac);
+            if (device.Saver && has && !ac) Handheld.Saver(true);
+            Ui.Log($"device: battery {pct}%{(ac ? " (charger)" : "")}{(device.SaveLow ? ", save at 5%" : "")}{(sleep != null ? ", save before sleep" : "")}{(device.Saver ? ", battery saver" : "")}");
+        }
+        catch (Exception x) { Ui.Log("device: " + x.Message); }
+    }
+    void DeviceEnd() { try { Handheld.Saver(false); sleep?.Stop(); sleep = null; } catch { } }
+    /// the save state, as Select + R1 does (the current slot); false when this emulator has none
+    bool SaveSpot() { if (emu.NotHere("Save") != null) return false; emu.Do("Save"); return true; }
+    void DeviceTick()
+    {
+        if (device == null) return;
+        if (sleep != null && sleep.Soon && !sleep.Handled)
+        {
+            sleep.Handled = true; var w = sleep;
+            if (SaveSpot()) { Ui.Log("device: going to sleep: spot saved"); Pickers.Notice("Saved your spot before the device slept", "انحفظ مكانك قبل ما ينام الجهاز", 6000); }
+            else Ui.Log("device: going to sleep: no save state in this emulator");
+            DispatcherTimer.RunOnce(w.Release, TimeSpan.FromMilliseconds(1500));   // the save written: now it may sleep
+        }
+        if ((DateTime.Now - devCheck).TotalSeconds < 20) return; devCheck = DateTime.Now;
+        if (!Handheld.ReadBattery(out int pct, out bool ac)) return;
+        if (device.Saver) Handheld.Saver(!ac);   // the charger plugged in or pulled out while playing
+        if (ac) { devWarned = 100; devSavedLow = false; return; }
+        if (pct <= 5 && !devSavedLow && device.SaveLow)
+        {
+            devSavedLow = true; devWarned = 5; bool ok = SaveSpot();
+            Ui.Log($"device: battery {pct}%: " + (ok ? "spot saved" : "no save state in this emulator"));
+            if (ok) Pickers.Notice($"Battery {pct}%: your spot is saved. Plug in the charger", $"البطارية {pct}٪: انحفظ مكانك. اشبك الشاحن", 10000);
+            else Pickers.Notice($"Battery {pct}%: save your game and plug in the charger", $"البطارية {pct}٪: احفظ لعبتك واشبك الشاحن", 10000);
+            return;
+        }
+        int level = pct <= 10 ? 10 : pct <= 15 ? 15 : 100;
+        if (level < devWarned) { devWarned = level; Ui.Log($"device: battery low {pct}%"); Pickers.Notice($"Device battery: {pct}%", $"بطارية الجهاز: {pct}٪، اشبك الشاحن", 6000); }
+    }
+
     void Versions()
     {
         // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
@@ -159,6 +204,7 @@ public class GameSession
         OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
         keepsSpot = emuName is "retroarch" or "duckstation";   // these keep the spot when the game is closed (play time over)
+        DeviceStart();
         Run();
         timer.Tick += (_, _) => Tick(); timer.Start();
     }
@@ -177,7 +223,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            Ui.Log("game closed"); timer.Stop(); emu.Finish(); LearnId(); Pads.Shutdown();
+            Ui.Log("game closed"); timer.Stop(); DeviceEnd(); emu.Finish(); LearnId(); Pads.Shutdown();
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
             var since = playStart; var game = Path.GetFileNameWithoutExtension(rom); var en = emuName;
             System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));
@@ -190,6 +236,7 @@ public class GameSession
             life.Shutdown(); return;
         }
         if (deadline != null && menu == null) TimeTick();
+        if (menu == null) DeviceTick();
         // test mode (OASIS_TEST=1): /tmp/oasis-cmd "menu down,south,..." opens the menu and presses those buttons; "press east" presses in the open menu
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1" && File.Exists("/tmp/oasis-cmd"))
         {

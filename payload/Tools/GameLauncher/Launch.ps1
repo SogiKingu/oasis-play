@@ -681,6 +681,11 @@ $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ($allow.until) { $spec.Deadline = $allow.until.Ticks; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
 try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
+# a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
+try {
+  . (Join-Path $here 'handheld.ps1')
+  if (Test-HasBattery) { $hsl = Get-HandheldSettings $root; $spec.Device = $true; $spec.SaveOnLow = [bool]$hsl.saveLow; $spec.SaveOnSleep = [bool]$hsl.saveSleep; $spec.BatterySaver = [bool]$hsl.saver }
+} catch { Log "handheld: $_" }
 
 # cheats of this game (lists made by cheats\Build-CheatMenus.ps1)
 $cheatMenu = $null
