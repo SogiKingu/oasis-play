@@ -124,7 +124,7 @@
 <string name="ApplicationUpdaterLastCheck" value="20261123T085532" />
 <string name="CollectionCustomGrouping" value="never" />
 <string name="CollectionSystemsAuto" value="" />
-<string name="CollectionSystemsCustom" value="ألعاب جماعية" />
+<string name="CollectionSystemsCustom" value="" />
 <string name="DefaultSortOrder" value="name, ascending" />
 <string name="ImporterRemoveEntries" value="never" />
 <string name="ImporterTargetSystem" value="" />

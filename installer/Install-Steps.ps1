@@ -114,7 +114,7 @@ if ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir -and $gmap.Cou
   if (-not (Clear-GamesLinks)) { Fail "$gDir already has files" }
   New-Item -ItemType Directory -Force $gDir | Out-Null
   [xml]$sx = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))
-  $names = @($sx.systemList.system | Where-Object { $_.name -ne 'players' -and (-not $sel -or $_.name -in @($sel.systems)) } | ForEach-Object { Split-Path $_.path -Leaf }) + 'PS3 Updates & DLC', 'Wii U Updates & DLC', 'Switch Updates & DLC'
+  $names = @($sx.systemList.system | Where-Object { $_.name -notin 'players', 'multiplayer' -and (-not $sel -or $_.name -in @($sel.systems)) } | ForEach-Object { Split-Path $_.path -Leaf }) + 'PS3 Updates & DLC', 'Wii U Updates & DLC', 'Switch Updates & DLC'
   foreach ($n in $names | Select-Object -Unique) {
     $to = if ($gmap[$n]) { $gmap[$n] } else { $x = Join-Path $Games $n; New-Item -ItemType Directory -Force $x | Out-Null; $x }
     cmd /c mklink /J "$(Join-Path $gDir $n)" "$to" | Out-Null
@@ -128,7 +128,7 @@ if ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir -and $gmap.Cou
   Remove-Item -LiteralPath (Join-Path $tools 'games-folder.txt') -ErrorAction SilentlyContinue
 } else { New-Item -ItemType Directory -Force $gDir | Out-Null }
 [xml]$sys = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))
-foreach ($s in $sys.systemList.system) { if ($s.name -eq 'players' -or ($sel -and $s.name -notin @($sel.systems))) { continue }; $p =$s.path.Replace('%ROMPATH%', $gDir); if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Force $p | Out-Null } }
+foreach ($s in $sys.systemList.system) { if ($s.name -in 'players', 'multiplayer' -or ($sel -and $s.name -notin @($sel.systems))) { continue }; $p =$s.path.Replace('%ROMPATH%', $gDir); if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Force $p | Out-Null } }
 
 # 4. BIOS folders with a note of what goes in each
 Step 4 'BIOS folders' 'مجلدات البايوس'

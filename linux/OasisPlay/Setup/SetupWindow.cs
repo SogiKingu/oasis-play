@@ -737,6 +737,7 @@ public class SetupWindow : Window
                 var rb = Btn(npid != "" ? Tr("افتح حساب RPCN (تعديل أو حساب ثاني)", "Open the RPCN account (edit it or use another)") : Tr("سوّ حساب RPCN أو سجّل دخولك", "Make an RPCN account or sign in"), pad: "12,5,12,5"); rb.HorizontalAlignment = HorizontalAlignment.Left; rb.Margin = T("0,4,0,2"); p.Children.Add(rb);
                 rb.Click += async (_, _) =>
                 {
+                    try { Players.Load(); Players.UseRpcs3Online("main"); } catch { }   // the first player's sign-in (a player's own: Settings > Players > Online accounts)
                     try { var psi = new System.Diagnostics.ProcessStartInfo(rpEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("rpcs3: " + x.Message); }
                     await Msg(Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in."), "RPCN");
                 };
@@ -759,6 +760,7 @@ public class SetupWindow : Window
                 var nb = Btn(nxu != "" ? Tr("افتح حساب Nextendo (تسجيل خروج أو حساب ثاني)", "Open the Nextendo account (sign out or use another)") : Tr("سجّل دخولك في Nextendo أو سوّ حساب", "Sign in to Nextendo or make an account"), pad: "12,5,12,5"); nb.HorizontalAlignment = HorizontalAlignment.Left; nb.Margin = T("0,4,0,2"); p.Children.Add(nb);
                 nb.Click += async (_, _) =>
                 {
+                    try { Players.SetLichiiCurrentUser(0); } catch { }   // Lichii signs in its current Switch user: the first player's here
                     try { var psi = new System.Diagnostics.ProcessStartInfo(liEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); psi.Environment["QT_QPA_PLATFORM"] = "xcb"; System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("lichii: " + x.Message); }
                     await Msg(Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وشغّل Play online through Nextendo، وبعدها اضغط Sign in to Nextendo. ينفتح المتصفح على موقع Nextendo: سوّ حساب مجاني (أكّد إيميلك واربط Discord) أو سجّل دخولك ووافق. لما يكتب Lichii اسمك بدل Not signed in، سكّره.", "Lichii opened. Press the gear button (Settings) at the top, then Multiplayer, turn on Play online through Nextendo, then press Sign in to Nextendo. The browser opens on the Nextendo site: make a free account (confirm your email and link Discord) or sign in and allow it. When Lichii shows your name instead of Not signed in, close it."), "Nextendo");
                 };

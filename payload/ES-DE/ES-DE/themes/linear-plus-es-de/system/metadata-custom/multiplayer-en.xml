@@ -1,0 +1,13 @@
+<theme>
+   <view name="system,gamelist">
+      <text name="system-label">
+         <text>${systemHardwareType}</text>
+      </text>
+   </view>
+   <!-- the multiplayer list: its count would count the title rows (a system's name) too -->
+   <view name="system">
+      <text name="gameCounter">
+         <visible>false</visible>
+      </text>
+   </view>
+</theme>

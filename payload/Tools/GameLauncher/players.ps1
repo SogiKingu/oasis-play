@@ -21,7 +21,7 @@ function global:Get-Players($root) {
   $list = @($o.players | Where-Object { $_ -and $_.id })
   if (-not ($list | Where-Object { $_.id -eq 'main' })) { $list = @([pscustomobject]@{ id = 'main'; name = $env:USERNAME; color = '#378ADD'; code = ''; where = 'here' }) + $list }
   [pscustomobject]@{ own = [bool]$o.own; current = $(if ($o.current -and ($list | Where-Object { $_.id -eq $o.current -and $_.where -ne 'online' })) { [string]$o.current } else { 'main' }); players = $list
-    pass = [string]$o.pass; weekend = $(if ($o.weekend -eq 'satsun') { 'satsun' } else { 'frisat' }) }
+    pass = [string]$o.pass; weekend = $(if ($o.weekend -eq 'satsun') { 'satsun' } else { 'frisat' }); shareOnline = $(if ($null -eq $o.shareOnline) { $true } else { [bool]$o.shareOnline }) }
 }
 function global:Save-Players($root, $o) {
   $f = Get-PlayersFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
@@ -340,4 +340,115 @@ function global:Set-CemuUser($cemuDir, $p) {
   [IO.File]::WriteAllLines((Join-Path $d 'account.dat'), $lines)
   [IO.File]::WriteAllText((Join-Path $d 'oasis.txt'), $tag)
   [Convert]::ToUInt32($hex, 16)
+}
+
+# ---------- online accounts per player: RPCS3's RPCN, Lichii's Nextendo, Cemu's Pretendo
+# "shareOnline" in players.json (Settings > Players; on when missing): every player plays online with the first player's (main's) sign-ins.
+# Off: each player signs in with their own (Settings > Players > Online accounts); until they do, they play without online.
+#   RPCS3 has one sign-in for all its users (config\rpcn.yml): each player's is kept in Players\<id>\Online\rpcn.yml, put in place before their game
+#   Lichii has one per Switch user (user\config\nextendo\<user>.json): sharing puts a copy of main's in the player's user
+#   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
+# Players\online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3"), the players whose Nextendo file is a copy of main's ("nxCopies")
+function global:Get-OnlineState($root) {
+  $f = Join-Path $root 'Players\online-accounts.json'
+  try { if (Test-Path -LiteralPath $f) { $s = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($s) { return $s } } } catch {}
+  [pscustomobject]@{ rpcs3 = 'main'; nxCopies = @() }
+}
+function global:Save-OnlineState($root, $s) {
+  $f = Join-Path $root 'Players\online-accounts.json'; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+  [IO.File]::WriteAllText($f, ($s | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false))
+}
+# whose sign-ins this player plays online with: main's (the first player, or sharing on), or their own
+function global:Get-OnlineUser($o, $p) { if (-not $p -or $p.id -eq 'main' -or $o.shareOnline) { 'main' } else { [string]$p.id } }
+
+# RPCS3: the sign-in of $user in config\rpcn.yml (the one there goes back to its owner first); none yet = an empty one. RPCN stays on
+# (the setup's choice, Tools\emu-settings.json) only with a sign-in: without one RPCS3 starts the game offline. Returns: signed in
+function global:Use-Rpcs3Online($root, $user) {
+  $cfg = Join-Path $root 'Emulators\RPCS3\config'; $live = Join-Path $cfg 'rpcn.yml'
+  $keep = { param($id) Join-Path $root "Players\$id\Online\rpcn.yml" }
+  $st = Get-OnlineState $root; $have = $(if ($st.rpcs3) { [string]$st.rpcs3 } else { 'main' })
+  if ($have -ne $user) {
+    if (Test-Path -LiteralPath $live) { $k = & $keep $have; New-Item -ItemType Directory -Force (Split-Path $k) | Out-Null; Copy-Item -LiteralPath $live $k -Force }
+    $mine = & $keep $user
+    if (Test-Path -LiteralPath $mine) { Copy-Item -LiteralPath $mine $live -Force }
+    elseif (Test-Path -LiteralPath $live) { [IO.File]::WriteAllText($live, [regex]::Replace([IO.File]::ReadAllText($live), '(?m)^(NPID|Password|Token):[^\r\n]*', '${1}: ""'), (New-Object Text.UTF8Encoding $false)) }
+    $st | Add-Member rpcs3 $user -Force; Save-OnlineState $root $st
+  }
+  $in = (Test-Path -LiteralPath $live) -and ([IO.File]::ReadAllText($live) -match '(?m)^NPID:[ \t]*"?[^"\s]')
+  $on = $null; try { $on = (Get-Content (Join-Path $root 'Tools\emu-settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json).RPCS3.online } catch {}
+  $yml = Join-Path $cfg 'config.yml'
+  if ($null -ne $on -and (Test-Path -LiteralPath $yml)) {
+    $net = $(if ($on -and $in) { @('Connected', 'RPCN') } else { @('Disconnected', 'Disconnected') })
+    $t = [IO.File]::ReadAllText($yml); $n = $t
+    foreach ($kv in @(@('Internet enabled', $net[0]), @('PSN status', $net[1]))) { $n = [regex]::Replace($n, "(?m)^(\s+$($kv[0]):) [^\r\n]*", "`${1} $($kv[1])") }
+    if ($n -ne $t) { [IO.File]::WriteAllText($yml, $n, (New-Object Text.UTF8Encoding $false)) }
+  }
+  $in
+}
+function global:Test-Rpcs3Online($root, $user) {   # does $user have an RPCN sign-in (in RPCS3 now, or kept)
+  $st = Get-OnlineState $root; $have = $(if ($st.rpcs3) { [string]$st.rpcs3 } else { 'main' })
+  $f = $(if ($have -eq $user) { Join-Path $root 'Emulators\RPCS3\config\rpcn.yml' } else { Join-Path $root "Players\$user\Online\rpcn.yml" })
+  (Test-Path -LiteralPath $f) -and ([IO.File]::ReadAllText($f) -match '(?m)^NPID:[ \t]*"?[^"\s]')
+}
+
+# Lichii: a Switch user's Nextendo file is named by the user's id; the ways an id can be written (as kept in profiles.dat, as Lichii writes it, ...)
+function global:Get-UuidForms($hex) {
+  $b = for ($i = 0; $i -lt 32; $i += 2) { $hex.Substring($i, 2) }
+  $swap = (-join $b[15..8]) + (-join $b[7..0]); $rev = -join $b[15..0]
+  $dash = { param($h) '{0}-{1}-{2}-{3}-{4}' -f $h.Substring(0, 8), $h.Substring(8, 4), $h.Substring(12, 4), $h.Substring(16, 4), $h.Substring(20) }
+  @($hex, $swap, $rev, (& $dash $hex), (& $dash $swap), (& $dash $rev))
+}
+function global:Find-NextendoFile($dir, $hex) {   # @(file, which form, upper case) or $null
+  if (-not $hex -or -not (Test-Path -LiteralPath $dir)) { return $null }
+  $forms = Get-UuidForms $hex
+  foreach ($f in Get-ChildItem -LiteralPath $dir -Filter *.json -File -ErrorAction SilentlyContinue) {
+    for ($i = 0; $i -lt $forms.Count; $i++) { if ($f.BaseName -ieq $forms[$i]) { return , @($f, $i, ($f.BaseName -cmatch '[A-F]')) } } }
+  $null
+}
+# sharing on: the player's Switch user gets a copy of main's (the first user's) Nextendo sign-in; off: that copy goes (their own stays)
+function global:Use-LichiiOnline($root, $p, $user) {
+  if (-not $p -or $p.id -eq 'main' -or -not $p.yuzu) { return }
+  $li = Join-Path $root 'Emulators\Lichii\user'; $nx = Join-Path $li 'config\nextendo'
+  $first = @(Get-YuzuUsers $li)[0]; if (-not $first) { return }
+  $st = Get-OnlineState $root; $copies = @($st.nxCopies | Where-Object { $_ }); $mine = Find-NextendoFile $nx ([string]$p.yuzu)
+  if ($user -eq 'main') {
+    $theirs = Find-NextendoFile $nx $first.uuid; if (-not $theirs) { return }
+    if ($mine -and $p.id -notin $copies) { return }   # they signed in with their own: it stays
+    $name = (Get-UuidForms ([string]$p.yuzu))[$theirs[1]]; if ($theirs[2]) { $name = $name.ToUpper() }
+    Copy-Item -LiteralPath $theirs[0].FullName (Join-Path $nx "$name.json") -Force
+    if ($p.id -notin $copies) { $st | Add-Member nxCopies (@($copies) + $p.id) -Force; Save-OnlineState $root $st }
+  } elseif ($p.id -in $copies) {
+    if ($mine) { Remove-Item -LiteralPath $mine[0].FullName -Force }
+    $st | Add-Member nxCopies @($copies | Where-Object { $_ -ne $p.id }) -Force; Save-OnlineState $root $st
+  }
+}
+# Lichii opens on this Switch user next time (its place among the users; 0 = the first, main's)
+function global:Set-LichiiCurrentUser($root, $index) {
+  $f = Join-Path $root 'Emulators\Lichii\user\config\qt-config.ini'; if (-not (Test-Path -LiteralPath $f)) { return }
+  $t = [IO.File]::ReadAllText($f); $n = [regex]::Replace([regex]::Replace($t, '(?m)^current_user\\default=.*$', 'current_user\default=false'), '(?m)^current_user=.*$', "current_user=$index")
+  if ($n -ne $t) { [IO.File]::WriteAllText($f, $n, (New-Object Text.UTF8Encoding $false)) }
+}
+function global:Test-LichiiOnline($root, $p) {
+  $li = Join-Path $root 'Emulators\Lichii\user'
+  $hex = $(if ($p.id -eq 'main') { (@(Get-YuzuUsers $li)[0]).uuid } else { [string]$p.yuzu })
+  [bool](Find-NextendoFile (Join-Path $li 'config\nextendo') $hex)
+}
+
+# Cemu: sharing copies main's sign-in lines (Pretendo) into the player's account.dat; off: a copy of main's is taken out again
+function global:Use-CemuOnline($root, $p, $cid, $user) {
+  if (-not $p -or $p.id -eq 'main') { return }
+  $act = Join-Path $root 'Emulators\Cemu\mlc01\usr\save\system\act'
+  $mf = Join-Path $act '80000001\account.dat'; $pf = Join-Path $act ('{0:x8}\account.dat' -f $cid)
+  if (-not ((Test-Path -LiteralPath $mf) -and (Test-Path -LiteralPath $pf))) { return }
+  $keys = 'AccountId', 'PrincipalId', 'IsPasswordCacheEnabled', 'AccountPasswordCache', 'EmailAddress'
+  $read = { param($f) $m = @{}; foreach ($l in [IO.File]::ReadAllLines($f)) { if ($l -match '^([^=]+)=(.*)$') { $m[$matches[1]] = $matches[2] } }; $m }
+  $mm = & $read $mf; $pm = & $read $pf
+  $signed = { param($m) $m['PrincipalId'] -and $m['PrincipalId'] -notmatch '^0*$' }
+  $want = $null
+  if ($user -eq 'main') { if (& $signed $mm) { $want = @{}; foreach ($k in $keys) { $want[$k] = [string]$mm[$k] } } }
+  elseif ((& $signed $mm) -and $pm['PrincipalId'] -eq $mm['PrincipalId']) {
+    $want = @{ AccountId = "oasis$($p.id)"; PrincipalId = '0'; IsPasswordCacheEnabled = '0'; AccountPasswordCache = ('0' * ([string]$mm['AccountPasswordCache']).Length); EmailAddress = '' } }
+  if (-not $want) { return }
+  $lines = foreach ($l in [IO.File]::ReadAllLines($pf)) { if ($l -match '^([^=]+)=' -and $want.ContainsKey($matches[1])) { "$($matches[1])=$($want[$matches[1]])" } else { $l } }
+  [IO.File]::WriteAllLines($pf, [string[]]$lines)
 }

@@ -22,6 +22,13 @@ $root = Split-Path (Split-Path $here -Parent) -Parent      # القرص اللي
 foreach ($d in 'bin', 'logs', 'runtime') { New-Item -ItemType Directory -Force (Join-Path $here $d) | Out-Null }   # a fresh install has none of them
 $logFile = Join-Path $here 'logs\launcher.log'
 function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Out-File $logFile -Append -Encoding utf8 }
+# a row of ES-DE's "ألعاب جماعية" list (build-esde.ps1): a game's .mp file says its emulator, core and file (then it starts as from its own
+# system); a title row (a system's name) starts nothing
+if ($Emu -eq 'mp') {
+  $mpRow = try { [IO.File]::ReadAllText($Rom, [Text.Encoding]::UTF8).Trim() } catch { '' }
+  if ($mpRow -notmatch '^([^|]+)\|([^|]*)\|(.+)$') { Log "multiplayer list: title row $([IO.Path]::GetFileName($Rom))"; return }
+  $Emu = $matches[1]; $Core = $matches[2]; $Rom = $matches[3]; Log "multiplayer list: $Rom"
+}
 
 # ---------- الايميليترات ----------
 $Emulators = @{
@@ -352,12 +359,15 @@ try {
       $ix = 0
       if ($pBase) { $o = Get-Players $root; $pp = @($o.players | Where-Object { $_.id -eq $who.id })[0]
         $r = Set-YuzuUser (Join-Path $root 'Emulators\Lichii\user') $who ([string]$pp.yuzu); $ix = $r.index
-        if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o } }
+        if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o }
+        Use-LichiiOnline $root $pp (Get-OnlineUser $o $pp) }   # online: main's Nextendo sign-in (sharing on) or their own
       $f = Join-Path $root $E.Ini; $t = Read-Raw $f
       $t = [regex]::Replace($t, '(?m)^current_user\\default=.*$', 'current_user\default=false'); $t = [regex]::Replace($t, '(?m)^current_user=.*$', "current_user=$ix"); Write-Raw $f $t }
     'cemu' { $cid = if ($pBase) { Set-CemuUser (Join-Path $root 'Emulators\Cemu') $who } else { 0x80000001 }
+      if ($pBase) { Use-CemuOnline $root $who $cid (Get-OnlineUser (Get-Players $root) $who) }   # online: main's Pretendo sign-in (sharing on) or their own
       $f = Join-Path $root 'Emulators\Cemu\settings.xml'; $t = Read-Raw $f; $t2 = [regex]::Replace($t, '(?s)(<Account>\s*<PersistentId>)\d+(</PersistentId>)', "`${1}$cid`${2}"); if ($t2 -ne $t) { Write-Raw $f $t2 } }
-    'rpcs3' { $ruser = Set-Rpcs3User (Join-Path $root 'Emulators\RPCS3') $(if ($pBase) { $who } else { [pscustomobject]@{ id = 'main' } }) }
+    'rpcs3' { $ruser = Set-Rpcs3User (Join-Path $root 'Emulators\RPCS3') $(if ($pBase) { $who } else { [pscustomobject]@{ id = 'main' } })
+      $rpcn = Use-Rpcs3Online $root $(if ($pBase) { Get-OnlineUser (Get-Players $root) $who } else { 'main' }); Log "RPCN: $(if ($rpcn) { 'signed in' } else { 'none (offline)' })" }   # online: main's RPCN sign-in (sharing on) or their own
   }
 } catch { Log "player saves: $_" }
 

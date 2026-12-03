@@ -707,15 +707,19 @@ function global:Start-EmuUpdate($un, $uname, $btn, $txt) {
 }
 # RPCS3's RPCN window (Open-Rpcn.ps1 opens RPCS3's menus for the person), then what to do in it
 $global:OasisRpcnScript = Join-Path $here 'Open-Rpcn.ps1'
-function global:Open-Rpcn($exe) {
+function global:Open-Rpcn($exe, $user = 'main') {
   if (-not ($exe -and (Test-Path -LiteralPath $exe))) { return }
+  # the sign-in RPCS3 shows is this player's (players.ps1: each player's own when "share the online accounts" is off; main's here on the RPCS3 page)
+  if (Get-Command Use-Rpcs3Online -ErrorAction SilentlyContinue) { try { [void](Use-Rpcs3Online $global:OasisPayload $user) } catch {} }
   Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$global:OasisRpcnScript`"", '-Exe', "`"$exe`"" -WindowStyle Hidden
   [Windows.MessageBox]::Show((L "ينفتح RPCS3 على نافذة RPCN (لو ما انفتحت: Manage ثم Network Services ثم RPCN).`n`n• ما عندك حساب: اضغط Create Account واكتب اسم وكلمة مرور وإيميلك. يوصلك رمز (Token) على الإيميل، حطه في خانة Token واحفظ.`n• عندك حساب: اضغط Edit Account واكتب اسمك وكلمة المرور والرمز.`n`nبعدها سكّر RPCS3. اللعب أونلاين يشتغل لو مفعّل في صفحة RPCS3." "RPCS3 opens on its RPCN window (if it doesn't: Manage, then Network Services, then RPCN).`n`n• No account: press Create Account and type a name, a password and your email. A code (Token) comes to your email; put it in the Token box and save.`n• You have an account: press Edit Account and type your name, password and the code.`n`nThen close RPCS3. Online play works if it is turned on on the RPCS3 page."), 'RPCN') | Out-Null
 }
 # Lichii's Nextendo sign-in (Open-Nextendo.ps1 opens Lichii's Settings > Multiplayer and presses "Sign in to Nextendo"), then what to do
 $global:OasisNxScript = Join-Path $here 'Open-Nextendo.ps1'
-function global:Open-Nextendo($exe) {
+function global:Open-Nextendo($exe, $userIndex = 0) {
   if (-not ($exe -and (Test-Path -LiteralPath $exe))) { return }
+  # Lichii signs in its current Switch user: main's (the first) here on the Lichii page, a player's from Settings > Players > Online accounts
+  if (Get-Command Set-LichiiCurrentUser -ErrorAction SilentlyContinue) { try { Set-LichiiCurrentUser $global:OasisPayload $userIndex } catch {} }
   Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$global:OasisNxScript`"", '-Exe', "`"$exe`"" -WindowStyle Hidden
   [Windows.MessageBox]::Show((L "ينفتح Lichii على صفحة Multiplayer، وبعدها ينفتح المتصفح على موقع Nextendo (لو ما انفتح: اضغط Sign in to Nextendo).`n`n• ما عندك حساب: سوّ حساب مجاني في الموقع. لازم تأكّد إيميلك وتربط حساب Discord عشان يشتغل الأونلاين.`n• عندك حساب: سجّل دخولك ووافق.`n`nلما يكتب Lichii اسمك بدل Not signed in، سكّره. الأونلاين يشتغل لو مفعّل في صفحة Lichii، واللعبة لازم تكون على آخر تحديث." "Lichii opens on its Multiplayer page, then the browser opens on the Nextendo site (if it doesn't: press Sign in to Nextendo).`n`n• No account: make a free one on the site. Confirm your email and link a Discord account, or online play won't work.`n• You have an account: sign in and allow it.`n`nWhen Lichii shows your name instead of Not signed in, close it. Online play works if it is turned on on the Lichii page, and the game needs its newest update."), 'Nextendo') | Out-Null
 }
@@ -1069,9 +1073,9 @@ if ($TestGameFiles -and $Shot) { $w.Add_ContentRendered({
   }.GetNewClosure()); $tq.Start()
   $w.Dispatcher.BeginInvoke([action]{ Show-GameFiles @($TestGameFiles -split ',') '' }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
-#   -Settings -TestPage player:<id | new> | playstats[:<id>] | movesaves | codepad -Shot <file.png>: that Players window (a player, the play time,
-#   moving saves, the code pad), its picture
-elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -like 'playstats*' -or $TestPage -in 'movesaves', 'codepad')) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers); $w.Add_ContentRendered({
+#   -Settings -TestPage player:<id | new> | playstats[:<id>] | online:<id> | movesaves | codepad -Shot <file.png>: that Players window (a player,
+#   the play time, a player's online accounts, moving saves, the code pad), its picture
+elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -like 'playstats*' -or $TestPage -like 'online:*' -or $TestPage -in 'movesaves', 'codepad')) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pPlayers); $w.Add_ContentRendered({
   $tq = New-Object Windows.Threading.DispatcherTimer; $tq.Interval = [TimeSpan]::FromSeconds([math]::Max(1.5, $ShotWait))
   $tq.Add_Tick({
     $d = @($w.OwnedWindows | Where-Object { $_ -ne $null })[0]; if (-not $d) { return }
@@ -1079,7 +1083,7 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -lik
     $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($d.ActualWidth * $ShotScale)), ([int]($d.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($d)
     $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $d.Close(); $w.Close()
   }.GetNewClosure()); $tq.Start()
-  $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -like 'playstats*') { Show-PlayStats ($TestPage -replace '^playstats:?', '') } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
+  $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -like 'playstats*') { Show-PlayStats ($TestPage -replace '^playstats:?', '') } elseif ($TestPage -like 'online:*') { Show-OnlineAccounts $TestPage.Substring(7) } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
 elseif ($Shot) { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen

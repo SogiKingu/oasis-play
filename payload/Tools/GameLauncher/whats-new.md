@@ -7,6 +7,8 @@ For **Windows** and **Linux**: everything below is on both.
 - **Play time report**: Settings > Players > Play time report shows each player's week day by day, a child's daily limit as a line, the week's total, and the games they played that week. Go back up to 8 weeks.
 - **Every player has their own favorites**: with accounts on, each player sees their own favorites and last played in the game list. After "Switch Player", the game list opens again with the new player's.
 - **Check and fix**: a new Settings page checks that everything Oasis Play needs is there: its files, the emulators, ES-DE and its game lists, BIOS, the desktop icons and free space. What is missing or broken comes back with one press, without installing again. Saves and your choices stay as they are.
+- **Local Multiplayer, system by system**: the Local Multiplayer entry is now one list with each system's name and picture as a title, and that system's games under it.
+- **Share the online accounts**: in Settings > Players, with every player on their own saves, choose whether every player plays online with the first player's accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U), or each signs in with their own from "Online accounts" by their name. Until they do, they play without online.
 
 <div dir="rtl" align="right">
 
@@ -15,6 +17,8 @@ For **Windows** and **Linux**: everything below is on both.
 - **تقرير وقت اللعب**: من الإعدادات، صفحة اللاعبين، "تقرير وقت اللعب" يعرض أسبوع كل لاعب يوم بيوم، وحد الطفل لكل يوم كخط، ومجموع الأسبوع، والألعاب اللي لعبها فيه. وتقدر ترجع لين 8 أسابيع.
 - **كل لاعب له مفضلته**: لما تكون الحسابات شغّالة، كل لاعب يشوف مفضلته وآخر ألعابه في قائمة الألعاب. وبعد "غيّر اللاعب" تنفتح القائمة من جديد بمفضلة اللاعب الجديد.
 - **افحص وصلّح**: صفحة جديدة في الإعدادات تتأكد إن كل شي يحتاجه Oasis Play موجود: ملفاته، والمحاكيات، وES-DE وقوائم ألعابه، والبايوس، وأيقونات سطح المكتب، والمساحة. والناقص أو الخربان يرجع بضغطة، بدون ما تثبّت من جديد. والسيفات واختياراتك تبقى زي ما هي.
+- **الألعاب الجماعية جهاز جهاز**: "ألعاب جماعية" صارت قائمة وحدة، فيها اسم كل جهاز وصورته كعنوان، وتحته ألعابه.
+- **شارك حسابات الأونلاين**: في الإعدادات، صفحة اللاعبين، لما يكون لكل لاعب سيفاته، تختار: كل اللاعبين يلعبون أونلاين بحسابات اللاعب الأول (RPCN في PS3، وNextendo في السويتش، وPretendo في وي يو)، أو كل لاعب يسجّل بحسابه هو من زر "حسابات الأونلاين" جنب اسمه. ولين يسجّل يلعب بدون أونلاين.
 
 </div>
 

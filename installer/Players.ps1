@@ -38,6 +38,12 @@ function global:New-PlayersPage {
   PL-Text $ob (L 'أول ما تفتح Oasis Play يسألك "مين أنت؟" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته، ويكمّل من وين وقف هو. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.' 'When Oasis Play opens it asks "Who are you?" (with the controller), and every player plays on their own saves and save states, and continues from their own spot. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before.') 13 $global:OasisGray $false '26,4,0,2' | Out-Null
   PL-Text $ob (L 'في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست، وحفظ الحالة في Dolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.' 'On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card, Dolphin save states, and PPSSPP, melonDS and Flycast when picked for a game stay shared.') 12 $global:OasisGray $false '26,0,0,2' | Out-Null
   $own.Add_Click({ $o = Get-Players $global:OasisPayload; $o.own = [bool]$this.IsChecked; Save-Players $global:OasisPayload $o; PL-Refresh })
+  # online accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U): every player with the first player's, or each with their own (players.ps1)
+  $shareBox = New-Object Windows.Controls.StackPanel; $shareBox.Margin = '0,12,0,0'; [void]$ob.Children.Add($shareBox)
+  $share = New-Object Windows.Controls.CheckBox; $share.Content = (L 'شارك حسابات الأونلاين مع كل اللاعبين' 'Share the online accounts with every player'); $share.FontSize = 16; $share.Foreground = $global:OasisWhite; $share.IsChecked = $o.shareOnline; [void]$shareBox.Children.Add($share)
+  $mainName = [string](@($o.players | Where-Object { $_.id -eq 'main' })[0]).name
+  PL-Text $shareBox (L "شغّال: كل اللاعبين يلعبون أونلاين بحسابات $mainName في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر ""حسابات الأونلاين"" جنب اسمه، ولين يسجّل يلعب بدون أونلاين." "On: every player plays online with $mainName's accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the ""Online accounts"" button by their name, and plays without online until they do.") 13 $global:OasisGray $false '26,4,0,2' | Out-Null
+  $share.Add_Click({ $o = Get-Players $global:OasisPayload; $o.shareOnline = [bool]$this.IsChecked; Save-Players $global:OasisPayload $o; PL-Refresh })
   $list = New-Object Windows.Controls.StackPanel; [void]$p.Children.Add($list)
   $add = New-Object Windows.Controls.Button; $add.Content = (L '+  أضف لاعب' '+  Add a player'); $add.Padding = '14,6,14,6'; $add.Margin = '0,8,0,0'; $add.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($add)
   $add.Add_Click({ Show-PlayerDialog $null })
@@ -64,7 +70,7 @@ function global:New-PlayersPage {
   # the first player (always an admin): make or change their code here
   $passSet.Add_Click({ $o = Get-Players $global:OasisPayload; $m = @($o.players | Where-Object { $_.id -eq 'main' })[0]
     $h = Show-CodeDialog $global:OasisWindow 'main'; if ($h) { $m | Add-Member code $h -Force; Save-Players $global:OasisPayload $o; PL-Refresh } })
-  $global:OasisPlUi = @{ list = $list; passTxt = $passTxt; passSet = $passSet; move = $move }
+  $global:OasisPlUi = @{ list = $list; passTxt = $passTxt; passSet = $passSet; move = $move; shareBox = $shareBox }
   PL-Refresh
   $p
 }
@@ -171,13 +177,18 @@ function global:PL-Refresh {
   }
   # moving saves: only when every player has their own saves and there are two players here
   if ($ui.move) { $ui.move.Visibility = $(if ($o.own -and @($o.players | Where-Object { $_.where -ne 'online' }).Count -gt 1) { 'Visible' } else { 'Collapsed' }) }
+  # sharing the online accounts: only with every player's own saves (without it everyone is the first player anyway)
+  if ($ui.shareBox) { $ui.shareBox.Visibility = $(if ($o.own) { 'Visible' } else { 'Collapsed' }) }
   foreach ($pl in $o.players) {
     $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $global:OasisBox; $bd.Padding = '12,8,12,8'; $bd.Margin = '0,0,0,6'; [void]$list.Children.Add($bd)
     $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
     $badge = PL-Badge $pl 40; $badge.Margin = '0,0,12,0'; [Windows.Controls.DockPanel]::SetDock($badge, 'Left'); [void]$dp.Children.Add($badge)
     $btns = New-Object Windows.Controls.StackPanel; $btns.Orientation = 'Horizontal'; $btns.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($btns, 'Right'); [void]$dp.Children.Add($btns)
+    $id = [string]$pl.id
+    if ($o.own -and -not $o.shareOnline -and $pl.where -ne 'online') {   # each player's own online sign-ins
+      $oa = New-Object Windows.Controls.Button; $oa.Content = (L 'حسابات الأونلاين' 'Online accounts'); $oa.Padding = '12,4,12,4'; $oa.Margin = '0,0,8,0'; [void]$btns.Children.Add($oa); $oa.Add_Click({ Show-OnlineAccounts $id }.GetNewClosure()) }
     $ed = New-Object Windows.Controls.Button; $ed.Content = (L 'تعديل' 'Edit'); $ed.Padding = '12,4,12,4'; [void]$btns.Children.Add($ed)
-    $id = [string]$pl.id; $ed.Add_Click({ Show-PlayerDialog $id }.GetNewClosure())
+    $ed.Add_Click({ Show-PlayerDialog $id }.GetNewClosure())
     if ($pl.id -ne 'main') { $del = New-Object Windows.Controls.Button; $del.Content = (L 'شيل' 'Remove'); $del.Padding = '12,4,12,4'; $del.Margin = '8,0,0,0'; [void]$btns.Children.Add($del); $del.Add_Click({ PL-Remove $id }.GetNewClosure()) }
     $info = New-Object Windows.Controls.StackPanel; $info.VerticalAlignment = 'Center'; [void]$dp.Children.Add($info)
     PL-Text $info ([string]$pl.name) 16 $global:OasisWhite $true '0,0,0,0' | Out-Null
@@ -194,6 +205,46 @@ function global:PL-Refresh {
     if ($o.own -and $pl.id -eq $o.current) { $sub += (L 'يلعب الحين' 'Playing now') }
     PL-Text $info ($sub -join ' · ') 13 $global:OasisGray $false '0,2,0,0' | Out-Null
   }
+}
+
+# a player's own online sign-ins (sharing off): RPCS3's RPCN and Lichii's Nextendo, each opened on its sign-in page for this player only
+function global:Show-OnlineAccounts($id) {
+  $root = $global:OasisPayload; $o = Get-Players $root; $pl = @($o.players | Where-Object { $_.id -eq $id })[0]; if (-not $pl) { return }
+  $d, $sp = PL-Window (L "حسابات الأونلاين: $($pl.name)" "Online accounts: $($pl.name)")
+  PL-Text $sp (L "كل حساب هنا يخص $($pl.name) بس. اضغط ""سجّل""، وينفتح المحاكي على صفحة الحساب: سوّ حساب جديد أو سجّل دخولك، وبعدها سكّر المحاكي. بدون حساب يلعب بدون أونلاين." "Every account here is $($pl.name)'s only. Press ""Sign in"" and the emulator opens on its account page: make a new account or sign in, then close the emulator. Without an account they play without online.") 13 $global:OasisGray $false '0,0,0,12' | Out-Null
+  $rows = @()
+  foreach ($e in @(@('rpcs3', (L 'حساب RPCN لبلايستيشن 3' 'PlayStation 3 (RPCN)'), 'Emulators\RPCS3\rpcs3.exe'), @('lichii', (L 'حساب Nextendo للسويتش' 'Switch (Nextendo)'), 'Emulators\Lichii\lichii.exe'))) {
+    $exe = Join-Path $root $e[2]; if (-not (Test-Path -LiteralPath $exe)) { continue }
+    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $global:OasisBox; $bd.Padding = '12,8,12,8'; $bd.Margin = '0,0,0,6'; [void]$sp.Children.Add($bd)
+    $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
+    $b = New-Object Windows.Controls.Button; $b.Padding = '12,4,12,4'; $b.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($b, 'Right'); [void]$dp.Children.Add($b)
+    $info = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($info)
+    PL-Text $info $e[1] 15 $global:OasisWhite $true '0,0,0,0' | Out-Null
+    $stt = PL-Text $info '' 13 $global:OasisGray $false '0,2,0,0'
+    $kind = $e[0]
+    if ($kind -eq 'rpcs3') { $b.Add_Click({ Open-Rpcn $exe $id }.GetNewClosure()) }
+    else { $b.Add_Click({
+        $o2 = Get-Players $root; $pp = @($o2.players | Where-Object { $_.id -eq $id })[0]; $ix = 0
+        if ($id -ne 'main') {   # their Switch user (made now if they have not played yet), without main's copied sign-in
+          $r = Set-YuzuUser (Join-Path $root 'Emulators\Lichii\user') $pp ([string]$pp.yuzu); $ix = $r.index
+          if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o2 }
+          Use-LichiiOnline $root $pp $id }
+        Open-Nextendo $exe $ix }.GetNewClosure()) }
+    $rows += @{ kind = $kind; text = $stt; btn = $b }
+  }
+  if (-not $rows.Count) { PL-Text $sp (L 'ما فيه محاكي له حساب أونلاين مركّب (RPCS3 أو Lichii).' 'No emulator with an online account is installed (RPCS3 or Lichii).') 14 $global:OasisWhite | Out-Null }
+  PL-Text $sp (L 'وي يو: حساب Pretendo يتسجّل داخل Cemu نفسه، ولكل لاعب مستخدمه هناك.' 'Wii U (Pretendo): the account is signed in inside Cemu itself, on each player''s own user.') 12 $global:OasisGray $false '0,6,0,12' | Out-Null
+  $show = {
+    $p2 = @((Get-Players $root).players | Where-Object { $_.id -eq $id })[0]
+    foreach ($r in $rows) {
+      $in = $(if ($r.kind -eq 'rpcs3') { Test-Rpcs3Online $root $id } else { Test-LichiiOnline $root $p2 })
+      $r.text.Text = $(if ($in) { (L '✓ مسجّل' '✓ Signed in') } else { (L 'ما سجّل: يلعب بدون أونلاين' 'Not signed in: plays without online') })
+      $r.text.Foreground = $(if ($in) { $global:OasisGreen } else { $global:OasisGray })
+      $r.btn.Content = $(if ($in) { (L 'غيّر الحساب' 'Change account') } else { (L 'سجّل' 'Sign in') })
+    } }.GetNewClosure()
+  & $show; $d.Add_Activated({ & $show }.GetNewClosure())
+  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'تم' 'Done'); $cl.Width = 110; $cl.IsCancel = $true; $cl.Style = $global:OasisWindow.Resources['Main']; [void]$sp.Children.Add($cl); $cl.Add_Click({ $d.Close() }.GetNewClosure())
+  [void]$d.ShowDialog()
 }
 
 function global:PL-Remove($id) {

@@ -30,6 +30,12 @@ public static class PlayersPage
         SetupWindow.Text(ob, Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), 13, SetupWindow.Gray, false, "26,4,0,2");
         SetupWindow.Text(ob, Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 12, SetupWindow.Gray, false, "26,0,0,2");
         own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); Refresh(); };
+        // online accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U): every player with the first player's, or each with their own (Players.UseRpcs3Online...)
+        shareBox = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; ob.Children.Add(shareBox);
+        var share = new CheckBox { Content = Tr("شارك حسابات الأونلاين مع كل اللاعبين", "Share the online accounts with every player"), FontSize = 16, IsChecked = Players.ShareOnline }; shareBox.Children.Add(share);
+        var mainName = Players.Load().list.First(x => x.id == "main").name;
+        SetupWindow.Text(shareBox, Tr($"شغّال: كل اللاعبين يلعبون أونلاين بحسابات {mainName} في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر \"حسابات الأونلاين\" جنب اسمه، ولين يسجّل يلعب بدون أونلاين.", $"On: every player plays online with {mainName}'s accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the \"Online accounts\" button by their name, and plays without online until they do."), 13, SetupWindow.Gray, false, "26,4,0,2");
+        share.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.ShareOnline = share.IsChecked == true; Players.Save(o, c, l); Refresh(); };
         p.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10), Margin = new Thickness(0, 0, 0, 14), Child = ob });
         list = new StackPanel(); p.Children.Add(list);
         var add = SetupWindow.Btn(Tr("+  أضف لاعب", "+  Add a player")); add.Margin = new Thickness(0, 8, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(add);
@@ -57,9 +63,9 @@ public static class PlayersPage
         Refresh();
         return p;
     }
-    static TextBlock? passTxt; static Button? passSet, move;
+    static TextBlock? passTxt; static Button? passSet, move; static StackPanel? shareBox;
     /// to check the look (SetupWindow test hooks): a player's window (null id: the play time)
-    public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id.StartsWith("playstats:") ? Stats(id[10..]) : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
+    public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id.StartsWith("playstats:") ? Stats(id[10..]) : id.StartsWith("online:") ? OnlineAccounts(id[7..]) : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
     static bool autoRun;   // (test: --player movesaves-run ticks every game and copies them)
 
     static Control Badge(Player pl, double size = 40)
@@ -87,13 +93,17 @@ public static class PlayersPage
         }
         // moving saves: only when every player has their own saves and there are two players here
         if (move != null) move.IsVisible = own && players.Count(x => x.where != "online") > 1;
+        // sharing the online accounts: only with every player's own saves (without it everyone is the first player anyway)
+        if (shareBox != null) shareBox.IsVisible = own;
         var now = DateTime.Now; var times = Players.PlayTime();
         foreach (var pl in players)
         {
             var dp = new DockPanel();
             var b = Badge(pl); b.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(b, Dock.Left); dp.Children.Add(b);
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(btns, Dock.Right); dp.Children.Add(btns);
-            var ed = SetupWindow.Btn(Tr("تعديل", "Edit"), pad: "12,4"); btns.Children.Add(ed); var id = pl.id; ed.Click += async (_, _) => await Edit(id);
+            var id = pl.id;
+            if (own && !Players.ShareOnline && pl.where != "online") { var oa = SetupWindow.Btn(Tr("حسابات الأونلاين", "Online accounts"), pad: "12,4"); btns.Children.Add(oa); oa.Click += async (_, _) => await OnlineAccounts(id); }   // each player's own online sign-ins
+            var ed = SetupWindow.Btn(Tr("تعديل", "Edit"), pad: "12,4"); btns.Children.Add(ed); ed.Click += async (_, _) => await Edit(id);
             if (pl.id != "main") { var del = SetupWindow.Btn(Tr("شيل", "Remove"), pad: "12,4"); btns.Children.Add(del); del.Click += async (_, _) => await Remove(id); }
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(info);
             SetupWindow.Text(info, pl.name, 16, SetupWindow.White, true, "0,0,0,0");
@@ -111,6 +121,63 @@ public static class PlayersPage
             SetupWindow.Text(info, string.Join(" · ", sub), 13, SetupWindow.Gray, false, "0,2,0,0");
             list.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
         }
+    }
+
+    /// a player's own online sign-ins (sharing off): RPCS3's RPCN and Lichii's Nextendo, each opened for this player only
+    static async Task OnlineAccounts(string id)
+    {
+        var pl = Players.Load().list.FirstOrDefault(x => x.id == id); if (pl == null) return;
+        var d = Dialog(Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 600);
+        var sp = new StackPanel { Margin = new Thickness(22, 18, 22, 18) }; d.Content = sp;
+        SetupWindow.Text(sp, Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 20, SetupWindow.White, true, "0,0,0,6");
+        SetupWindow.Text(sp, Tr($"كل حساب هنا يخص {pl.name} بس. اضغط \"سجّل\"، وينفتح المحاكي: سوّ حساب جديد أو سجّل دخولك، وبعدها سكّر المحاكي. بدون حساب يلعب بدون أونلاين.", $"Every account here is {pl.name}'s only. Press \"Sign in\" and the emulator opens: make a new account or sign in, then close the emulator. Without an account they play without online."), 13, SetupWindow.Gray, false, "0,0,0,12");
+        var rows = new List<(string kind, TextBlock text, Button btn)>();
+        foreach (var (kind, label, app) in new[] { ("rpcs3", Tr("حساب RPCN لبلايستيشن 3", "PlayStation 3 (RPCN)"), "RPCS3.AppImage"), ("lichii", Tr("حساب Nextendo للسويتش", "Switch (Nextendo)"), "Lichii.AppImage") })
+        {
+            var exe = Paths.Emu(app); if (!File.Exists(exe)) continue;
+            var dp = new DockPanel();
+            var b = SetupWindow.Btn("", pad: "12,4"); b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b);
+            var info = new StackPanel(); dp.Children.Add(info);
+            SetupWindow.Text(info, label, 15, SetupWindow.White, true, "0,0,0,0");
+            var st = new TextBlock { FontSize = 13, Margin = new Thickness(0, 2, 0, 0) }; info.Children.Add(st);
+            sp.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
+            b.Click += async (_, _) =>
+            {
+                try
+                {
+                    if (kind == "rpcs3") Players.UseRpcs3Online(id);
+                    else
+                    {
+                        int ix = 0;
+                        if (id != "main") { var (o, c, l) = Players.Load(); var me = l.First(x => x.id == id); ix = Players.YuzuUser(me); Players.Save(o, c, l); Players.UseLichiiOnline(me, id); }   // their Switch user, without main's copied sign-in
+                        Players.SetLichiiCurrentUser(ix);
+                    }
+                    var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false }; Paths.AppImageEnv(psi); if (kind == "lichii") psi.Environment["QT_QPA_PLATFORM"] = "xcb";
+                    System.Diagnostics.Process.Start(psi);
+                }
+                catch (Exception x) { Ui.Log("online account: " + x.Message); }
+                if (owner is SetupWindow sw) await sw.Msg(kind == "rpcs3"
+                    ? Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك، وبعدها سكّر RPCS3.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in, then close RPCS3.")
+                    : Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وبعدها Sign in to Nextendo. سجّل دخولك في المتصفح، ولما يطلع اسمك في Lichii سكّره.", "Lichii opened. Press the gear (Settings) at the top, then Multiplayer, then Sign in to Nextendo. Sign in in the browser, and when Lichii shows your name close it."), "RPCN / Nextendo");
+            };
+            rows.Add((kind, st, b));
+        }
+        if (rows.Count == 0) SetupWindow.Text(sp, Tr("ما فيه محاكي له حساب أونلاين مركّب (RPCS3 أو Lichii).", "No emulator with an online account is installed (RPCS3 or Lichii)."), 14, SetupWindow.White);
+        SetupWindow.Text(sp, Tr("وي يو: حساب Pretendo يتسجّل داخل Cemu نفسه، ولكل لاعب مستخدمه هناك.", "Wii U (Pretendo): the account is signed in inside Cemu itself, on each player's own user."), 12, SetupWindow.Gray, false, "0,6,0,12");
+        void Show()
+        {
+            var me = Players.Load().list.FirstOrDefault(x => x.id == id) ?? pl;
+            foreach (var (kind, text, btn) in rows)
+            {
+                bool signed = kind == "rpcs3" ? Players.TestRpcs3Online(id) : Players.TestLichiiOnline(me);
+                text.Text = signed ? Tr("✓ مسجّل", "✓ Signed in") : Tr("ما سجّل: يلعب بدون أونلاين", "Not signed in: plays without online");
+                text.Foreground = signed ? SetupWindow.Green : SetupWindow.Gray;
+                btn.Content = signed ? Tr("غيّر الحساب", "Change account") : Tr("سجّل", "Sign in");
+            }
+        }
+        Show(); d.Activated += (_, _) => Show();
+        var done = SetupWindow.Btn(Tr("تم", "Done"), main: true); done.Width = 110; done.Click += (_, _) => d.Close(); sp.Children.Add(done);
+        await d.ShowDialog(owner);
     }
 
     static Window Dialog(string title, double width = 520)

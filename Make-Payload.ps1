@@ -36,7 +36,7 @@ function Take($rel, [string[]]$include = @('*'), [switch]$Recurse, [int]$maxKB =
 # --- our scripts (no logs, state, backups, build leftovers)
 $gl = 'Tools\GameLauncher'
 Take $gl @('*.ps1', '*.exe', '*.dll') -maxKB 4096   # no *.json: game info is made from each person's own games
-Take $gl @('local-players.json')   # except how many play together in known games (the multiplayer collection)
+Take $gl @('local-players.json')   # except how many play together in known games (the multiplayer list)
 foreach ($d in 'src', 'fonts', 'presentmon', 'cheats', 'templates', 'esde', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }   # (theme-art: the Switch 2 picture's sources, in dev\theme-art, not in the package)
 Take "$gl\updater" @('*.ps1', '*.exe')
 Take 'Tools' @('make-shortcuts.ps1', 'setup-save-sync.ps1', 'cloud-sync.ps1', 'save-folders.ps1', 'save-backup.ps1', 'save-snapshot.ps1', 'setup-pc.ps1', 'change-drive-letter.ps1', 'add-to-steam.ps1')

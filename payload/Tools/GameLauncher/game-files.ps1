@@ -108,7 +108,7 @@ function Disc-Id($file) {   # GameCube / Wii: the 6-character ID at the start of
 # ---------- which emulator runs each system (from ES-DE's systems, the first command)
 [xml]$sys = Get-Content "$R\ES-DE\ES-DE\custom_systems\es_systems.xml" -Raw -Encoding UTF8
 $systems = foreach ($s in $sys.systemList.system) {
-  if ($s.name -eq 'players') { continue }   # the "Switch player" tile, not games
+  if ($s.name -in 'players', 'multiplayer') { continue }   # the "Switch player" tile and the multiplayer list, not games
   $c = @($s.command)[0]; $txt = if ($c -is [string]) { $c } else { $c.'#text' }
   $m = [regex]::Match($txt, '-Emu (\S+)(?: -Core (\S+))?')
   [pscustomobject]@{ name = $s.name; full = $s.fullname; dir = ($s.path -replace '%ROMPATH%[\\/]', ''); ext = @($s.extension -split '\s+' | Where-Object { $_ }); emu = $m.Groups[1].Value; core = $m.Groups[2].Value }

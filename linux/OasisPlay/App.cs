@@ -23,7 +23,18 @@ public class App : Application
                 // a game: no window of our own until the menu opens; ends when the game closes
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                new GameSession(d, Arg("--emu"), Arg("--core"), Arg("--rom")).Start();
+                string emu = Arg("--emu"), core = Arg("--core"), rom = Arg("--rom");
+                // a row of ES-DE's "ألعاب جماعية" list (GameList.MultiplayerList): a game's .mp file says its emulator, core and file; a title row starts nothing
+                bool title = false;
+                if (emu == "mp")
+                {
+                    var row = ""; try { row = File.ReadAllText(rom).Trim(); } catch { }
+                    var m = System.Text.RegularExpressions.Regex.Match(row, @"^([^|]+)\|([^|]*)\|(.+)$");
+                    if (!m.Success) { title = true; Ui.Log("multiplayer list: title row " + Path.GetFileName(rom)); }
+                    else { emu = m.Groups[1].Value; core = m.Groups[2].Value; rom = m.Groups[3].Value; Ui.Log("multiplayer list: " + rom); }
+                }
+                if (title) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());   // (once the app runs: a shutdown before that throws)
+                else new GameSession(d, emu, core, rom).Start();
             }
             else if (mode == "who")   // "Who are you?" (Settings > Players, every player with their own saves): before ES-DE opens
             {

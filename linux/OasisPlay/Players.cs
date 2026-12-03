@@ -21,12 +21,12 @@ public static class Players
     public static string Pass = "", Weekend = "frisat";
     public static (bool own, string current, List<Player> list) Load()
     {
-        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat";
+        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat"; ShareOnline = true;
         try
         {
             var j = JsonNode.Parse(File.ReadAllText(FileName))!;
             own = (bool?)j["own"] ?? false; cur = (string?)j["current"] ?? "main";
-            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat";
+            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat"; ShareOnline = (bool?)j["shareOnline"] ?? true;
             foreach (var p in j["players"]?.AsArray() ?? new JsonArray())
                 if ((string?)p?["id"] is { Length: > 0 } id)
                 {
@@ -52,7 +52,7 @@ public static class Players
             a.Add(o);
         }
         Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
-        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend }.ToJsonString(Json));
+        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend, ["shareOnline"] = ShareOnline }.ToJsonString(Json));
         SyncTile();
     }
 
@@ -266,6 +266,120 @@ public static class Players
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"oasis-player|{id}|{string.Join(",", presses)}"))).ToLowerInvariant();
     public static string NewId(List<Player> list) { int n = 2; while (list.Any(p => p.id == "p" + n)) n++; return "p" + n; }
 
+    // ---------- online accounts per player (like Windows, players.ps1): RPCS3's RPCN, Lichii's Nextendo, Cemu's Pretendo
+    // ShareOnline (players.json "shareOnline", on when missing): every player plays online with the first player's (main's) sign-ins.
+    // Off: each player signs in with their own (Settings > Players > Online accounts); until they do, they play without online.
+    //   RPCS3 has one sign-in for all its users (rpcn.yml): each player's is kept in <root>/Players/<id>/Online/rpcn.yml, put in place before their game
+    //   Lichii has one per Switch user (nextendo/<user>.json): sharing puts a copy of main's in the player's user
+    //   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
+    // <root>/Players/online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3"), the players whose Nextendo file is a copy of main's ("nxCopies")
+    public static bool ShareOnline = true;
+    static string StateFile => Path.Combine(Paths.Root, "Players", "online-accounts.json");
+    static JsonObject OnlineState() { try { if (File.Exists(StateFile) && JsonNode.Parse(File.ReadAllText(StateFile)) is JsonObject o) return o; } catch { } return new JsonObject { ["rpcs3"] = "main", ["nxCopies"] = new JsonArray() }; }
+    static void SaveOnlineState(JsonObject o) { Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!); File.WriteAllText(StateFile, o.ToJsonString(Json)); }
+    /// whose sign-ins this player plays online with: main's (the first player, or sharing on), or their own
+    public static string OnlineUser(Player? p) => p == null || p.id == "main" || ShareOnline ? "main" : p.id;
+
+    static string RpcnKept(string id) => Path.Combine(Paths.Root, "Players", id, "Online", "rpcn.yml");
+    static bool RpcnSigned(string f) => File.Exists(f) && System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"(?m)^NPID:[ \t]*""?[^""\s]");
+    /// RPCS3: the sign-in of this user in rpcn.yml (the one there goes back to its owner first); none yet = an empty one. RPCN stays on
+    /// (the setup's choice, Tools/emu-settings.json) only with a sign-in: without one RPCS3 starts the game offline. Returns: signed in
+    public static bool UseRpcs3Online(string user)
+    {
+        var live = Path.Combine(Setup.EmuDirs.Rp, "rpcn.yml");
+        var st = OnlineState(); var have = (string?)st["rpcs3"] ?? "main";
+        if (have != user)
+        {
+            if (File.Exists(live)) { var k = RpcnKept(have); Directory.CreateDirectory(Path.GetDirectoryName(k)!); File.Copy(live, k, true); }
+            var mine = RpcnKept(user);
+            if (File.Exists(mine)) File.Copy(mine, live, true);
+            else if (File.Exists(live)) File.WriteAllText(live, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(live), @"(?m)^(NPID|Password|Token):[^\r\n]*", "$1: \"\""));
+            st["rpcs3"] = user; SaveOnlineState(st);
+        }
+        var signed = RpcnSigned(live);
+        bool? on = null; try { on = (bool?)JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "emu-settings.json")))?["RPCS3"]?["online"]; } catch { }
+        var yml = Path.Combine(Setup.EmuDirs.Rp, "config.yml");
+        if (on != null && File.Exists(yml))
+        {
+            var (net, psn) = on == true && signed ? ("Connected", "RPCN") : ("Disconnected", "Disconnected");
+            var t = File.ReadAllText(yml);
+            var n = System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t, @"(?m)^(\s+Internet enabled:) [^\r\n]*", "$1 " + net), @"(?m)^(\s+PSN status:) [^\r\n]*", "$1 " + psn);
+            if (n != t) File.WriteAllText(yml, n);
+        }
+        return signed;
+    }
+    /// does this user have an RPCN sign-in (in RPCS3 now, or kept)
+    public static bool TestRpcs3Online(string user) => RpcnSigned(((string?)OnlineState()["rpcs3"] ?? "main") == user ? Path.Combine(Setup.EmuDirs.Rp, "rpcn.yml") : RpcnKept(user));
+
+    // Lichii: a Switch user's Nextendo file is named by the user's id; the ways an id can be written (as kept in profiles.dat, as Lichii writes it, ...)
+    static string[] UuidForms(string hex)
+    {
+        var b = Enumerable.Range(0, 16).Select(i => hex.Substring(i * 2, 2)).ToArray();
+        string swap = string.Concat(b[8..].Reverse()) + string.Concat(b[..8].Reverse()), rev = string.Concat(b.Reverse());
+        static string Dash(string h) => $"{h[..8]}-{h[8..12]}-{h[12..16]}-{h[16..20]}-{h[20..]}";
+        return new[] { hex, swap, rev, Dash(hex), Dash(swap), Dash(rev) };
+    }
+    static string NxDir => Path.Combine(Setup.EmuDirs.LiCfg, "nextendo");
+    static (string file, int form, bool upper)? FindNextendo(string? hex)
+    {
+        if (string.IsNullOrEmpty(hex) || !Directory.Exists(NxDir)) return null;
+        var forms = UuidForms(hex);
+        foreach (var f in Directory.GetFiles(NxDir, "*.json"))
+        {
+            var bn = Path.GetFileNameWithoutExtension(f);
+            for (int i = 0; i < forms.Length; i++) if (string.Equals(bn, forms[i], StringComparison.OrdinalIgnoreCase)) return (f, i, bn.Any(c => c is >= 'A' and <= 'F'));
+        }
+        return null;
+    }
+    static string? FirstYuzu() { try { var b = File.ReadAllBytes(YuzuFile); var s = YuzuSlots(b); return s.Count == 0 ? null : Convert.ToHexString(b, 0x10 + s[0] * 0xC8, 16).ToLowerInvariant(); } catch { return null; } }
+    /// sharing on: the player's Switch user gets a copy of main's (the first user's) Nextendo sign-in; off: that copy goes (their own stays)
+    public static void UseLichiiOnline(Player p, string user)
+    {
+        if (p.id == "main" || p.yuzu == null) return;
+        var st = OnlineState(); var copies = (st["nxCopies"] as JsonArray)?.Select(x => (string?)x).Where(x => x != null).Cast<string>().ToList() ?? new();
+        var mine = FindNextendo(p.yuzu);
+        if (user == "main")
+        {
+            var theirs = FindNextendo(FirstYuzu()); if (theirs == null) return;
+            if (mine != null && !copies.Contains(p.id)) return;   // they signed in with their own: it stays
+            var name = UuidForms(p.yuzu)[theirs.Value.form]; if (theirs.Value.upper) name = name.ToUpperInvariant();
+            File.Copy(theirs.Value.file, Path.Combine(NxDir, name + ".json"), true);
+            if (!copies.Contains(p.id)) { copies.Add(p.id); st["nxCopies"] = new JsonArray(copies.Select(x => (JsonNode)x).ToArray()); SaveOnlineState(st); }
+        }
+        else if (copies.Contains(p.id))
+        {
+            if (mine != null) File.Delete(mine.Value.file);
+            copies.Remove(p.id); st["nxCopies"] = new JsonArray(copies.Select(x => (JsonNode)x).ToArray()); SaveOnlineState(st);
+        }
+    }
+    public static bool TestLichiiOnline(Player p) => FindNextendo(p.id == "main" ? FirstYuzu() : p.yuzu) != null;
+    /// Lichii opens on this Switch user next time (its place among the users; 0 = the first, main's)
+    public static void SetLichiiCurrentUser(int index)
+    {
+        var f = Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini"); if (!File.Exists(f)) return;
+        var t = File.ReadAllText(f); var n = System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t, @"(?m)^current_user\\default=.*$", @"current_user\default=false"), @"(?m)^current_user=.*$", "current_user=" + index);
+        if (n != t) File.WriteAllText(f, n);
+    }
+
+    /// Cemu: sharing copies main's sign-in lines (Pretendo) into the player's account.dat; off: a copy of main's is taken out again
+    public static void UseCemuOnline(Player p, uint cid, string user)
+    {
+        if (p.id == "main") return;
+        var act = Path.Combine(Setup.EmuDirs.Mlc, "usr/save/system/act"); if (!Directory.Exists(act)) return;
+        string? Dat(uint id) => Directory.GetDirectories(act).Where(d => string.Equals(Path.GetFileName(d), id.ToString("x8"), StringComparison.OrdinalIgnoreCase)).Select(d => Path.Combine(d, "account.dat")).FirstOrDefault(File.Exists);
+        var mf = Dat(0x80000001); var pf = Dat(cid); if (mf == null || pf == null) return;
+        string[] keys = { "AccountId", "PrincipalId", "IsPasswordCacheEnabled", "AccountPasswordCache", "EmailAddress" };
+        static Dictionary<string, string> Read(string f) => File.ReadAllLines(f).Select(l => l.Split('=', 2)).Where(a => a.Length == 2).GroupBy(a => a[0]).ToDictionary(g => g.Key, g => g.First()[1]);
+        var mm = Read(mf); var pm = Read(pf);
+        static bool Signed(Dictionary<string, string> m) => m.TryGetValue("PrincipalId", out var v) && v.Trim('0') != "";
+        Dictionary<string, string>? want = null;
+        if (user == "main") { if (Signed(mm)) want = keys.ToDictionary(k => k, k => mm.GetValueOrDefault(k, "")); }
+        else if (Signed(mm) && pm.GetValueOrDefault("PrincipalId") == mm["PrincipalId"])
+            want = new() { ["AccountId"] = "oasis" + p.id, ["PrincipalId"] = "0", ["IsPasswordCacheEnabled"] = "0", ["AccountPasswordCache"] = new string('0', mm.GetValueOrDefault("AccountPasswordCache", "").Length), ["EmailAddress"] = "" };
+        if (want == null) return;
+        File.WriteAllLines(pf, File.ReadAllLines(pf).Select(l => { var a = l.Split('=', 2); return a.Length == 2 && want.ContainsKey(a[0]) ? $"{a[0]}={want[a[0]]}" : l; }));
+    }
+
     // ---------- Lichii / Fritchii: profiles.dat = 0x10 header + 8 users of 0xC8 (uuid 16, uuid2 16, timestamp 8, name 32 UTF-8, extra 0x80)
     static string YuzuFile => Path.Combine(Setup.EmuDirs.LiData, "nand/system/save/8000000000000010/su/avators/profiles.dat");
     static List<int> YuzuSlots(byte[] b) { var l = new List<int>(); for (int i = 0; i < 8; i++) { int o = 0x10 + i * 0xC8; if (o + 0xC8 <= b.Length && b.Skip(o).Take(16).Any(x => x != 0)) l.Add(i); } return l; }
@@ -349,17 +463,21 @@ public static class Players
                 case "lichii" or "fritchii":
                 {
                     int ix = 0;
-                    if (b != null) { var (own, cur, list) = Load(); var me = list.First(x => x.id == p.id); ix = YuzuUser(me); Save(own, cur, list); }
+                    if (b != null) { var (own, cur, list) = Load(); var me = list.First(x => x.id == p.id); ix = YuzuUser(me); Save(own, cur, list); UseLichiiOnline(me, OnlineUser(me)); }   // online: main's Nextendo sign-in (sharing on) or their own
                     EditIni(Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini"), t => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t, @"(?m)^current_user\\default=.*$", @"current_user\default=false"), @"(?m)^current_user=.*$", "current_user=" + ix));
                     break;
                 }
                 case "cemu":
                 {
                     var id = b != null ? CemuUser(p) : 0x80000001;
+                    if (b != null) UseCemuOnline(p, id, OnlineUser(p));   // online: main's Pretendo sign-in (sharing on) or their own
                     EditIni(Path.Combine(Setup.EmuDirs.CemuCfg, "settings.xml"), t => System.Text.RegularExpressions.Regex.Replace(t, @"(?s)(<Account>\s*<PersistentId>)\d+(</PersistentId>)", "${1}" + id + "${2}"));
                     break;
                 }
-                case "rpcs3": rpcs3User = Rpcs3User(b != null ? p : new Player { id = "main" }); break;
+                case "rpcs3":
+                    rpcs3User = Rpcs3User(b != null ? p : new Player { id = "main" });
+                    Ui.Log("RPCN: " + (UseRpcs3Online(b != null ? OnlineUser(p) : "main") ? "signed in" : "none (offline)"));   // online: main's RPCN sign-in (sharing on) or their own
+                    break;
             }
         }
         catch (Exception x) { Ui.Log("player saves: " + x.Message); }
