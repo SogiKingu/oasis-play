@@ -14,8 +14,10 @@ One setup that turns a Windows or Linux PC (Steam Deck too) into a game console 
 [ES-DE](https://es-de.org) in proper Arabic, the emulators from their official sources, ready-made settings for your PC,
 an in-game menu that opens from any controller, and an FPS counter. Made for the TV, for kids and for friends.
 
-> **Still in testing.** Oasis Play is a new project and is still being tested, so you may run into problems:
-> something may not work on your PC, or a setting may not be right. Keep a copy of your saves.
+> [!WARNING]
+> **Still in testing: you may run into problems.** Oasis Play is a new project and is still being tested on more PCs and devices.
+> Something may not work on your PC, a setting may not be right, or an update may change how something works.
+> Keep a copy of your saves (Settings › Saves and backup › Backup), and don't rely on it for anything important yet.
 > Found a problem, or have an idea? Write to **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
 
 ## Install
@@ -55,14 +57,20 @@ The same setup window opens. Oasis Play and **Oasis Play - Settings** go in the 
 
 - **Two desktop icons**
   - **Oasis Play**: just play. Settings are locked.
-  - **Oasis Play - Settings**: the setup window again, with this PC's choices: systems, BIOS files, picture, saves, updates and DLC.
+  - **Oasis Play - Settings**: everything on one page, in 6 sections: Players, Systems and emulators, Saves and backup, Playing, Extras, and Check and fix.
 - **ES-DE in proper Arabic**: joined letters, the right reading order for words and numbers, and a corrected translation.
 - **Your PC, Recommended or Custom**: the setup reads your processor, graphics card and RAM and picks the settings.
   Custom lets you choose the level, the resolution of each emulator, and the look of the old systems (aspect ratio, scanlines, CRT).
+- **Players**: every player with their own saves, favorites and a code on the controller; children's accounts with play time for school days and weekends,
+  a weekly play time report, and "Switch player" in the game menu.
+- **Handheld devices** (ROG Ally, Legion Go, Steam Deck, laptops): plug it into a screen or TV and Oasis Play opens on the big screen, the Switch docked.
+  The device's battery in the in-game menu, your spot saved at 5% battery and before the device sleeps, a battery saver, and bigger text on the small screen.
+- **Backup in one file**: every player's saves, the players and their play time, favorites and your choices. Restore it on this PC or a new one, Windows or Linux.
+- **Check and fix**: checks that everything Oasis Play needs is there, and puts back what is missing with one press.
 - **Each emulator starts from its own recommended settings**, and each page in the setup has a button that opens the emulator's own settings.
 - **In-game menu** from any controller: the PlayStation touchpad, Xbox Series Share, or a quick Select + Start on any other.
   Save and load states, rewind, frame unlock, screenshot, game settings for this game only, FPS counter, mute, restart, close.
-  It shows your own controller's buttons and each controller's battery.
+  It shows your own controller's buttons, and the battery of each controller and of the device itself, as a badge that fills up to its level.
 - **Patches, cheats and mods for each game**, in English and Arabic, kept up to date: widescreen and 60 FPS patches,
   cheats for most systems, and a button to add your own from GameHacking.org.
 - **PlayStation 3**: disc games, decrypted ISOs, PSN games, updates and DLC, and online play with an RPCN account made from the setup.
@@ -80,15 +88,17 @@ The same setup window opens. Oasis Play and **Oasis Play - Settings** go in the 
 
 ## Screenshots
 
-| Your controller | Your PC: Recommended or Custom |
+| Settings: everything in 6 sections | Systems and emulators |
 |---|---|
-| <img src="docs/en/setup-controller.png" width="420"> | <img src="docs/en/setup-your-pc.png" width="420"> |
-| **Choose systems** | **Picture: aspect ratio and scanlines** |
-| <img src="docs/en/setup-systems.png" width="420"> | <img src="docs/en/setup-picture.png" width="420"> |
-| **PlayStation 3: firmware, online play, updates** | **Extras** |
-| <img src="docs/en/setup-ps3.png" width="420"> | <img src="docs/en/setup-extras.png" width="420"> |
-| **Patches, cheats, mods, cover and info for each game** | **In-game menu with controller batteries** |
-| <img src="docs/en/game-files.png" width="420"> | <img src="docs/en/in-game-menu.png" width="420"> |
+| <img src="docs/en/settings-home.png" width="420"> | <img src="docs/en/settings-emulators.png" width="420"> |
+| **Handheld device: big screen, battery, sleep** | **In-game menu with the batteries** |
+| <img src="docs/en/settings-handheld.png" width="420"> | <img src="docs/en/in-game-menu.png" width="420"> |
+| **Patches, cheats, mods, cover and info for each game** | **The setup: your controller** |
+| <img src="docs/en/game-files.png" width="420"> | <img src="docs/en/setup-controller.png" width="420"> |
+| **Your PC: Recommended or Custom** | **Choose systems** |
+| <img src="docs/en/setup-your-pc.png" width="420"> | <img src="docs/en/setup-systems.png" width="420"> |
+| **Picture: aspect ratio and scanlines** | **PlayStation 3: firmware, online play, updates** |
+| <img src="docs/en/setup-picture.png" width="420"> | <img src="docs/en/setup-ps3.png" width="420"> |
 
 ## Where your files go
 
@@ -194,8 +204,9 @@ Thanks to [EmuDeck](https://www.emudeck.com) for the inspiration.
 [ES-DE](https://es-de.org) بعربي صحيح، والمحاكيات من مصادرها الرسمية، وإعدادات جاهزة تناسب جهازك،
 وقائمة داخل اللعبة تفتحها بأي يد، وعداد فريمات. مسوّى للتلفزيون وللعيال وللأصحاب.
 
-> **للحين تحت التجربة.** Oasis Play برنامج جديد وللحين ينجرّب، فممكن تواجه مشاكل:
-> شي ما يشتغل على جهازك، أو إعداد مو مضبوط. خلّ عندك نسخة من سيفاتك.
+> ⚠️ **للحين تحت التجربة، وممكن تواجه مشاكل.** Oasis Play برنامج جديد، وللحين ينجرّب على أجهزة أكثر.
+> ممكن شي ما يشتغل على جهازك، أو إعداد ما ينضبط صح، أو تحديث يغيّر طريقة شي.
+> خلّ عندك نسخة من سيفاتك (من الإعدادات، قسم "السيفات والنسخ الاحتياطية")، ولا تعتمد عليه في شي مهم للحين.
 > لقيت مشكلة أو عندك اقتراح؟ راسلنا على **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
 
 ## التثبيت
@@ -243,14 +254,20 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 
 - **أيقونتين على سطح المكتب**
   - **Oasis Play**: للعب بس، والإعدادات مقفلة.
-  - **Oasis Play - Settings**: نافذة السيت اب نفسها بإعدادات جهازك: الأجهزة، والبايوس، والصورة، والسيفات، والتحديثات والإضافات.
+  - **Oasis Play - Settings**: كل الإعدادات في صفحة وحدة فيها 6 أقسام: اللاعبين، والأجهزة والمحاكيات، والسيفات والنسخ الاحتياطية، واللعب، والإضافات، وافحص وصلّح.
 - **ES-DE بعربي صحيح**: الحروف متصلة، والكلام والأرقام بترتيبها الصحيح، والترجمة مصححة.
 - **جهازك، موصى به أو مخصص**: السيت اب يقرا المعالج وكرت الشاشة والرام ويختار الإعدادات.
   والمخصص تختار فيه المستوى، ودقة كل محاكي، وشكل الأجهزة القديمة (نسبة العرض، والسكان لاين، وشكل شاشة CRT).
+- **اللاعبين**: كل لاعب له سيفاته ومفضلته ورمز على اليد، وحسابات للأطفال بوقت لعب لأيام الدراسة والويكند،
+  وتقرير أسبوعي لوقت اللعب، و"غيّر اللاعب" من القائمة داخل اللعبة.
+- **الأجهزة المحمولة** (ROG Ally وLegion Go وSteam Deck واللابتوب): تشبكه على شاشة أو تلفزيون فيفتح Oasis Play على الشاشة الكبيرة، والسويتش زي ما يكون في الـDock.
+  وبطارية الجهاز في القائمة داخل اللعبة، ومكانك ينحفظ لما توصل البطارية 5٪ وقبل ما ينام الجهاز، وتوفير للبطارية، وخط أكبر على الشاشة الصغيرة.
+- **نسخة احتياطية في ملف واحد**: سيفات كل لاعب، واللاعبين ووقت لعبهم، والمفضلة واختياراتك. ترجّعها على نفس الجهاز أو جهاز جديد، ويندوز أو لينكس.
+- **افحص وصلّح**: يتأكد إن كل شي يحتاجه Oasis Play موجود، والناقص يرجع بضغطة.
 - **كل محاكي يبدأ من إعداداته الموصى بها**، وكل صفحة في السيت اب فيها زر يفتح إعدادات المحاكي نفسه.
 - **قائمة داخل اللعبة** بأي يد: التاتش باد في البلايستيشن، وزر Share في Xbox Series، وضغطة سريعة على Select + Start في أي يد ثانية.
   فيها حفظ وتحميل الحالة، والترجيع، وفك الفريمات، وصورة الشاشة، وإعدادات لهاللعبة بس، وعداد الفريمات، وكتم الصوت، وإعادة اللعبة، وإغلاقها.
-  والأزرار تطلع بشكل أزرار يدك، ومعها بطارية كل يد.
+  والأزرار تطلع بشكل أزرار يدك، ومعها بطارية كل يد وبطارية الجهاز نفسه، في كبسولة تمتلي على قد الشحن.
 - **باتشات وشيتات ومودات لكل لعبة**، بالعربي والإنقليزي، وتتحدث لحالها: باتشات الشاشة العريضة و60 فريم،
   وشيتات لأغلب الأجهزة، وزر تضيف فيه شيتاتك من GameHacking.org.
 - **بلايستيشن 3**: ألعاب الديسك، والـ ISO المفكوك، وألعاب PSN، والتحديثات والإضافات، واللعب أونلاين بحساب RPCN تسويه من السيت اب.
@@ -268,15 +285,17 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 
 ## صور
 
-| يدك | جهازك: موصى به أو مخصص |
+| الإعدادات: كل شي في 6 أقسام | الأجهزة والمحاكيات |
 |---|---|
-| <img src="docs/ar/setup-controller.png" width="420"> | <img src="docs/ar/setup-your-pc.png" width="420"> |
-| **اختيار الأجهزة** | **شكل الصورة: نسبة العرض والسكان لاين** |
-| <img src="docs/ar/setup-systems.png" width="420"> | <img src="docs/ar/setup-picture.png" width="420"> |
-| **بلايستيشن 3: تحديث النظام واللعب أونلاين والتحديثات** | **الإضافات** |
-| <img src="docs/ar/setup-ps3.png" width="420"> | <img src="docs/ar/setup-extras.png" width="420"> |
-| **الباتشات والغش والمودات والغلاف والمعلومات لكل لعبة** | **القائمة داخل اللعبة مع شحن الأيادي** |
-| <img src="docs/ar/game-files.png" width="420"> | <img src="docs/ar/in-game-menu.png" width="420"> |
+| <img src="docs/ar/settings-home.png" width="420"> | <img src="docs/ar/settings-emulators.png" width="420"> |
+| **الجهاز المحمول: الشاشة الكبيرة والبطارية والنوم** | **القائمة داخل اللعبة مع البطاريات** |
+| <img src="docs/ar/settings-handheld.png" width="420"> | <img src="docs/ar/in-game-menu.png" width="420"> |
+| **الباتشات والغش والمودات والغلاف والمعلومات لكل لعبة** | **السيت اب: يدك** |
+| <img src="docs/ar/game-files.png" width="420"> | <img src="docs/ar/setup-controller.png" width="420"> |
+| **جهازك: موصى به أو مخصص** | **اختيار الأجهزة** |
+| <img src="docs/ar/setup-your-pc.png" width="420"> | <img src="docs/ar/setup-systems.png" width="420"> |
+| **شكل الصورة: نسبة العرض والسكان لاين** | **بلايستيشن 3: تحديث النظام واللعب أونلاين والتحديثات** |
+| <img src="docs/ar/setup-picture.png" width="420"> | <img src="docs/ar/setup-ps3.png" width="420"> |
 
 ## وين تحط ملفاتك
 
