@@ -27,8 +27,10 @@ function global:Set-EsdeLanguage($root) {
     $y = [regex]::Replace($y, '<theme>multiplayer(-en)?</theme>', "<theme>$(L 'multiplayer' 'multiplayer-en')</theme>")
     if ($y -ne $x) { [IO.File]::WriteAllText($sys, $y, (New-Object Text.UTF8Encoding $false)) }
   }
-  # 0.14 and before had a collection instead (custom-<name>.cfg): the lists are made again once, with the new list
-  $col = Join-Path $root 'ES-DE\ES-DE\collections'
-  if (@($global:OasisMpNames.Values | Where-Object { Test-Path -LiteralPath (Join-Path $col "custom-$_.cfg") }).Count) {
+  # 0.14 and before had a collection instead (custom-<name>.cfg), or the list's lines (each system's number of games) are in the other
+  # language: the lists are made again
+  $col = Join-Path $root 'ES-DE\ES-DE\collections'; $mpl = Join-Path $root 'ES-DE\ES-DE\gamelists\multiplayer\gamelist.xml'
+  $otherLang = (Test-Path -LiteralPath $mpl) -and ([IO.File]::ReadAllText($mpl, [Text.Encoding]::UTF8) -match $(if ($global:OasisLang -eq 'en') { '<desc>[^<]{0,24}\u062C\u0645\u0627\u0639\u064A[^<]{0,6}</desc>' } else { '<desc>\d+ local multiplayer game' }))
+  if ($otherLang -or @($global:OasisMpNames.Values | Where-Object { Test-Path -LiteralPath (Join-Path $col "custom-$_.cfg") }).Count) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-esde.ps1') | Out-Null }
 }

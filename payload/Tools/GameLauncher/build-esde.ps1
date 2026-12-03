@@ -269,7 +269,10 @@ foreach ($s in $systems) {
   # the title row: the system's name, its picture (as the big picture only: no small cover under it)
   $tf = "$($s[0]).mp"; [IO.File]::WriteAllText((Join-Path $mpDir $tf), 'title', $utf8)
   $art = Join-Path $artDir "$($s[3]).webp"; if (Test-Path -LiteralPath $art) { Link-Media $art (Join-Path $mpMedia "screenshots\$($s[0]).webp") }
-  [void]$rows.AppendLine("  <game>`n    <path>./$(Esc $tf)</path>`n    <name>$(Esc "━━  $($s[1])  ━━")</name>`n    <sortname>$order</sortname>`n    <kidgame>true</kidgame>`n  </game>")
+  # under its picture: how many games (all Arabic with the number first: an English word or a colon in the line comes out jumbled in ES-DE)
+  $n = $games.Count
+  $cnt = L $(if ($n -eq 1) { 'لعبة جماعية وحدة' } elseif ($n -eq 2) { 'لعبتين جماعيتين' } elseif ($n -le 10) { "$n ألعاب جماعية" } else { "$n لعبة جماعية" }) $(if ($n -eq 1) { '1 local multiplayer game' } else { "$n local multiplayer games" })
+  [void]$rows.AppendLine("  <game>`n    <path>./$(Esc $tf)</path>`n    <name>$(Esc "━━  $($s[1])  ━━")</name>`n    <sortname>$order</sortname>`n    <desc>$(Esc $cnt)</desc>`n    <kidgame>true</kidgame>`n  </game>")
   foreach ($g in $games) {
     $rel = ([string]$g.path).Substring(2); $base = $rel -replace '\.[^./]+$', ''
     $pf = "$($s[0]) - $($base -replace '/', ' ~ ')"; $pp = "./$pf.mp"

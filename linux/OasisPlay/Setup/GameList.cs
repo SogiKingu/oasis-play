@@ -172,6 +172,9 @@ public static class GameList
             y = Regex.Replace(y, @"<theme>multiplayer(-en)?</theme>", $"<theme>{(Lang.En ? "multiplayer-en" : "multiplayer")}</theme>");
             if (y != x) File.WriteAllText(sysFile, y);
         }
+        // the list's lines (each system's number of games) in the other language: the lists are made again at the next Build
+        var mpl = Path.Combine(EsData, "gamelists", "multiplayer", "gamelist.xml");
+        try { if (File.Exists(mpl) && Regex.IsMatch(File.ReadAllText(mpl), Lang.En ? @"<desc>[^<]{0,24}جماعي[^<]{0,6}</desc>" : @"<desc>\d+ local multiplayer game")) File.Delete(Path.Combine(Tools, "gamelist-state.txt")); } catch { }
     }
     static readonly Regex CopyRx = new(@" - (AR|Mod)$");
 
@@ -297,7 +300,10 @@ public static class GameList
             // the title row: the system's name, its picture (as the big picture only: no small cover under it)
             File.WriteAllText(Path.Combine(dir, s.Name + ".mp"), "title");
             var a = Path.Combine(art, s.Theme + ".webp"); if (File.Exists(a)) Link(a, Path.Combine(mm, "screenshots", s.Name + ".webp"));
-            list.Add(new XElement("game", new XElement("path", $"./{s.Name}.mp"), new XElement("name", $"━━  {s.FullName}  ━━"), new XElement("sortname", order.ToString()), new XElement("kidgame", "true")));
+            // under its picture: how many games (all Arabic with the number first: an English word or a colon in the line comes out jumbled in ES-DE)
+            int n = games.Count;
+            var cnt = Tr(n == 1 ? "لعبة جماعية وحدة" : n == 2 ? "لعبتين جماعيتين" : n <= 10 ? $"{n} ألعاب جماعية" : $"{n} لعبة جماعية", n == 1 ? "1 local multiplayer game" : $"{n} local multiplayer games");
+            list.Add(new XElement("game", new XElement("path", $"./{s.Name}.mp"), new XElement("name", $"━━  {s.FullName}  ━━"), new XElement("sortname", order.ToString()), new XElement("desc", cnt), new XElement("kidgame", "true")));
             foreach (var g in games)
             {
                 var rel = ((string?)g.Element("path") ?? "./")[2..]; var b = Regex.Replace(rel, @"\.[^./]+$", "");
