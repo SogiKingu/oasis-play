@@ -132,3 +132,4 @@ ps2 23188      # The Sims 2: "WooHoo" sexual content (already translated, remove
 psp 16709      # Fate/Extra: fan service, Holy Grail
 psp 19016      # Fate/Unlimited Codes: based on an adult visual novel
 psp 23907      # Family Guy: sexual humour
+psp 19292      # Manhunt 2: sex club level, extreme content
