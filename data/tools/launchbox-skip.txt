@@ -23,6 +23,7 @@ ps2 122181     # The Maid Fuku to Kikanjuu: sold on «sexy maids» (like Summer 
 ps2 23720      # Zombie Hunters (Onee Chanbara): heroines in bikinis as the selling point
 ps3 12238      # Shadows of the Damned: built on crude sexual jokes (weapon «Boner» etc.)
 ps3 22959      # Akiba's Trip: Undead & Undressed: stripping enemies' clothes is the core mechanic
+ps3 12819      # Family Guy: Back to the Multiverse: rated M for sexual content and drug use
 ps2 9768       # Outlaw Golf 2: sexual themes
 ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
@@ -116,6 +117,8 @@ nds 31168      # Call of Duty: Modern Warfare 3 (DS): same series rule as MW3 (M
 nds 95313      # Call of Duty: Modern Warfare: Mobilized: same series rule as Modern Warfare (terrorists in Middle East hotspots)
 ps3 6591       # Call of Duty: Modern Warfare 2: missions against insurgents in Afghanistan (same series rule as CoD 4)
 ps3 8301       # Battlefield 3: campaign against terrorists in Iran and on the Iraq border
+ps3 2256       # Alpha Protocol: assassinating the Arab terrorist «Shaheed» of «Al-Samad» in the Middle East
+ps3 10898      # Battlefield: Bad Company: war in fictional Middle East countries against a «Middle East coalition»
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
 snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
 genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
