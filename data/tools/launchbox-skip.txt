@@ -28,6 +28,7 @@ genesis 4287   # Bible Adventures: plays prophets (Noah, Moses, David)
 nes 1820       # Exodus: plays a prophet (Moses)
 nes 1977       # Noah's Ark: plays a prophet (Noah)
 nes 103660     # Adan y Eva: plays Adam (a prophet)
+snes 6225      # Super 3D Noah's Ark: plays a prophet (Noah)
 snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
 snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
 switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
