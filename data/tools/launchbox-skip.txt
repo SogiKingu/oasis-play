@@ -75,3 +75,4 @@ snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
 switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
 n3ds 13342     # Dead or Alive Dimensions: sexualized
 n3ds 93152     # Shin Megami Tensei IV: Apocalypse: God (YHVH) as the final enemy
+n64 15117      # Neon Genesis Evangelion: sexual content and Christian religious symbolism (Angels, Adam, Lilith)
