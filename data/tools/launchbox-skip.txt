@@ -76,3 +76,19 @@ switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a
 n3ds 13342     # Dead or Alive Dimensions: sexualized
 n3ds 93152     # Shin Megami Tensei IV: Apocalypse: God (YHVH) as the final enemy
 n64 15117      # Neon Genesis Evangelion: sexual content and Christian religious symbolism (Angels, Adam, Lilith)
+# Same series as ones already removed (Parodius, Toshinden 3), plus Darkstalkers (succubus characters):
+nes 2003       # Parodius: sexualized (same as psx Parodius)
+snes 2200      # Parodius: sexualized
+snes 14778     # Gokujou Parodius: sexualized
+snes 14779     # Jikkyou Oshaberi Parodius: sexualized
+saturn 17648   # Sexy Parodius: sexual
+psx 10954      # Battle Arena Toshinden: sexualized (same as Toshinden 3)
+psx 11533      # Battle Arena Toshinden 2: sexualized
+saturn 10566   # Battle Arena Toshinden Remix: sexualized
+saturn 7971    # Battle Arena Toshinden URA: sexualized
+psx 11576      # Darkstalkers: The Night Warriors: sexualized (succubi)
+psx 11534      # Darkstalkers 3: sexualized (succubi)
+saturn 7970    # Night Warriors: Darkstalkers' Revenge: sexualized (succubi)
+saturn 34640   # Vampire Savior: sexualized (succubi)
+dreamcast 101263 # Vampire Chronicle: sexualized (succubi)
+saturn 166330  # Sakura Taisen: dating, fan service
