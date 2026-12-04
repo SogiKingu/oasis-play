@@ -91,7 +91,8 @@ $tick.Add_Tick({
       'open' { $el = $hubGrid.Children[$s[1]]; Open-Hub $el.Tag; Walk-Log "== $($stepText.Text)" }
       'emus' { Show-Emus; Walk-Log "== $($stepText.Text)" }
       'emu' { $rows = @($pEmus.Children | Where-Object { $_ -is [Windows.Controls.Border] }); if ($s[1] -lt $rows.Count) { Open-EmuLine $rows[$s[1]].Tag; Walk-Log "== $($stepText.Text)" } else { [void]$q.Dequeue(); [void]$q.Dequeue(); [void]$q.Dequeue() } }
-      'press-all' { $st.snap = @(); foreach ($c in Walk-All $sv.Content) { if ($c -in $skip) { continue }
+      'press-all' { if (Get-Command Test-OasisPage -ErrorAction SilentlyContinue) { Test-OasisPage $sv.Content $stepText.Text }   # (with $env:OASIS_LAYOUT_AUDIT: the page as it opened, checked like dev\layout-audit.ps1 does; every emulator's own page is only reached here)
+        $st.snap = @(); foreach ($c in Walk-All $sv.Content) { if ($c -in $skip) { continue }
           if ($c -is [Windows.Controls.Primitives.ToggleButton]) { $st.snap += , @($c, $c.IsChecked) } elseif ($c -is [Windows.Controls.ComboBox]) { $st.snap += , @($c, $c.SelectedIndex) }
           if ($c -is [Windows.Controls.Primitives.ButtonBase] -or $c -is [Windows.Controls.ComboBox]) { $st.work.Enqueue($c) } }; Walk-Log "  ($($st.work.Count) controls)" }
       'restore' { $n = 0; foreach ($s2 in $st.snap) { $c = $s2[0]   # every choice on the page as it was before ("select all / none" and the like moved them)

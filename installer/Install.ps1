@@ -810,7 +810,7 @@ function global:Start-EmuUpdate($un, $uname, $btn, $txt) {
   $job.p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$upd`"", '-Only', $un -WindowStyle Hidden -PassThru
   $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(600); $job.t = $tm
   $tm.Add_Tick({
-    try { if ([IO.File]::ReadAllText($job.status).Trim() -match '^Updating') { $job.txt.Text = (L 'جاري تنزيل وتركيب النسخة الجديدة…' 'Downloading and installing the new version…') } } catch {}
+    try { if ([IO.File]::ReadAllText($job.status).Trim() -match '^(Updating|جاري تحديث)') { $job.txt.Text = (L 'جاري تنزيل وتركيب النسخة الجديدة…' 'Downloading and installing the new version…') } } catch {}
     if (-not $job.p.HasExited) { return }
     $job.t.Stop(); $job.btn.IsEnabled = $true
     $all = @(try { Get-Content $job.log -Encoding UTF8 | Where-Object { $_.Length -gt 19 -and [datetime]$_.Substring(0, 19) -ge $job.since.AddSeconds(-2) } } catch {}) -join "`n"

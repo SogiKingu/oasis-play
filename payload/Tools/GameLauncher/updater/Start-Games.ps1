@@ -78,7 +78,7 @@ foreach ($ic in 'icons\oasis-play-1024.png', 'icons\oasis-play.png') { $p = Join
 [Windows.Media.RenderOptions]::SetBitmapScalingMode($logo, 'HighQuality'); [void]$sp.Children.Add($logo)
 $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Oasis Play'; $t1.FontSize = 76; $t1.FontWeight = 'Bold'; $t1.Foreground = [Windows.Media.Brushes]::White; $t1.HorizontalAlignment = 'Center'
 $t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعاب'; $t1b.FontSize = 40; $t1b.FontWeight = 'SemiBold'; $t1b.Foreground = $sand; $t1b.HorizontalAlignment = 'Center'; $t1b.FlowDirection = 'RightToLeft'; $t1b.Margin = '0,-4,0,0'
-$t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'
+$t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'; $t2.FlowDirection = (L 'RightToLeft' 'LeftToRight')   # (an Arabic line reads from the right: its dots at the end, an emulator's name inside it)
 $t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
 [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
 # the screen stays alive while the steps below run in this script: Tick draws it (the status line, the dots) between them
@@ -125,7 +125,7 @@ Tick; try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-N
 # a new ES-DE built with our changes (Update-ESDE.ps1, in the background last time) goes in now, while ES-DE is closed;
 # the settings guard below puts our font back into it
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-ESDE.ps1')`"", '-Install')
-Status 'Checking for updates …'
+Status (L 'جاري البحث عن تحديثات …' 'Checking for updates …')
 # the emulators' updates and the settings guard (it writes what it does into status.txt, shown on the screen)
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") (20 * 60000)
 $w.Close()

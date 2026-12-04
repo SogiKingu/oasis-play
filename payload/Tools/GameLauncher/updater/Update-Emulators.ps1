@@ -20,6 +20,9 @@ $tmp = Join-Path $env:TEMP 'emu-updater'
 $ua = @{ 'User-Agent' = 'emu-updater (personal)' }
 
 function Status($s) { [IO.File]::WriteAllText($statusFile, $s, (New-Object Text.UTF8Encoding $false)) }
+# the start screen shows these lines: in this PC's language (they were English only, also on an Arabic PC; Linux has them in both)
+try { . (Join-Path (Split-Path $here -Parent) 'language.ps1') } catch {}
+if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { function global:L($ar, $en) { $ar } }
 function Log($s) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $s" | Out-File $logFile -Append -Encoding utf8 }
 
 $state = @{}
@@ -132,7 +135,14 @@ function Update-One($name) {
   }
   # its program gone (the folder deleted by hand): not "up to date", it comes back
   if ($state[$name] -eq $id -and (-not $e.Exe -or (Test-Path -LiteralPath (Join-Path $dir $e.Exe)))) { Log "$name up to date ($id)"; return }
-  Status "Updating $name …"
+  # a version that did not start on this PC (rolled back below) is not downloaded again at every start (a minute or two of waiting each
+  # time, seen on a PC whose graphics could not open RetroArch): a newer version, a week later, or "update" on its Settings page tries again
+  $fk = "failed:$name"
+  if (-not $Only -and "$($state[$fk])".StartsWith("$id|")) {
+    $fd = [datetime]::MinValue; try { $fd = [datetime]::Parse(("$($state[$fk])" -split '\|')[-1], [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind) } catch {}
+    if (((Get-Date) - $fd).TotalDays -lt 7) { Log "$name $id did not start on this PC ($($fd.ToString('yyyy-MM-dd'))): not tried again for a week"; return }
+  }
+  Status (L "جاري تحديث $name …" "Updating $name …")
   Log "$name update: '$($state[$name])' -> '$id' ($file)"
   New-Item -ItemType Directory -Force $tmp | Out-Null
   $archive = Join-Path $tmp $file
@@ -141,10 +151,11 @@ function Update-One($name) {
   $res = Install $name $e $x
   Ensure-Settings   # put our settings back before testing
   if (Smoke (Join-Path $dir $e.Exe)) {
-    $state[$name] = $id; Save-State; Log "$name updated OK ($($res.Changed) files)"
+    $state[$name] = $id; $state.Remove($fk); Save-State; Log "$name updated OK ($($res.Changed) files)"
     Remove-Item -LiteralPath $res.Backup -Recurse -Force -ErrorAction SilentlyContinue   # worked: no need to keep the old files
   } else {
     Rollback $e $res.Backup; Ensure-Settings; Log "$name FAILED to start after update -> rolled back"
+    $state[$fk] = "$id|$((Get-Date).ToString('o'))"; Save-State
   }
   Remove-Item $archive, $x -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -160,7 +171,7 @@ function Update-RACores {
     $h = Invoke-WebRequest $url -Method Head -UseBasicParsing -Headers $ua -TimeoutSec 20
     $id = "size:$($h.Headers['Content-Length'])"; $key = "core:$c"
     if ($state[$key] -eq $id -and (Test-Path -LiteralPath (Join-Path $dir "${c}_libretro.dll"))) { continue }   # (a core deleted by hand comes back)
-    Status "Updating RetroArch ($c) …"
+    Status (L "جاري تحديث RetroArch ($c)$([char]0x200E) …" "Updating RetroArch ($c) …")   # (the mark keeps the closing bracket with the name in a right-to-left line)
     $zip = Join-Path $tmp "$c.zip"; New-Item -ItemType Directory -Force $tmp | Out-Null
     Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -Headers $ua -TimeoutSec 300
     $dll = Join-Path $dir "${c}_libretro.dll"; $bak = "$dll.bak"
@@ -665,7 +676,7 @@ function Ensure-Settings {
 
 # ---------------------------------------------------------------- main
 try {
-  Status 'Checking settings …'
+  Status (L 'جاري تجهيز الإعدادات …' 'Checking the settings …')
   if (-not (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$emuRoot\*" })) {
     Ensure-Settings
     # the old party mode is gone: its link that opened the games when the PC started (TV PC) goes too
@@ -678,14 +689,14 @@ try {
     $uc = Join-Path $root 'Tools\GameLauncher\cheats\Update-Cheats.ps1'
     if (Test-Path $uc) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$uc`"", '-Auto', '-Root', "`"$($root.TrimEnd('\'))`"" -WindowStyle Hidden }
   }
-  if ($GuardOnly) { Status 'Ready'; return }
+  if ($GuardOnly) { Status (L 'جاهز' 'Ready'); return }
 
   $last = if ($state['lastCheck']) { [datetime]$state['lastCheck'] } else { [datetime]::MinValue }
-  if (-not $Force -and ((Get-Date) - $last).TotalMinutes -lt 20) { Log 'skip: checked less than 20 min ago'; Status 'Ready'; return }
+  if (-not $Force -and ((Get-Date) - $last).TotalMinutes -lt 20) { Log 'skip: checked less than 20 min ago'; Status (L 'جاهز' 'Ready'); return }
 
-  Status 'Checking for updates …'
+  Status (L 'جاري البحث عن تحديثات …' 'Checking for updates …')
   try { Invoke-WebRequest 'https://api.github.com' -Method Head -UseBasicParsing -TimeoutSec 5 -Headers $ua | Out-Null }
-  catch { Log 'no internet: skipping updates'; Status 'Ready'; return }
+  catch { Log 'no internet: skipping updates'; Status (L 'جاهز' 'Ready'); return }
 
   foreach ($n in $E.Keys) {
     if ($Only -and $n -ne $Only) { continue }
@@ -695,4 +706,4 @@ try {
   if (-not $Only -or $Only -eq 'RetroArch') { try { Update-RACores } catch { Log "cores ERROR: $($_.Exception.Message)" } }
   if (-not $Only) { $state['lastCheck'] = (Get-Date).ToString('o'); Save-State }
 } catch { Log "FATAL: $($_.Exception.Message)" }
-finally { Status 'Ready' }
+finally { Status (L 'جاهز' 'Ready') }
