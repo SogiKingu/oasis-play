@@ -55,6 +55,7 @@ saturn 175485  # Ousama Game: girls forced into tasks like showering, shown in v
 saturn 128059  # Steam Hearts: erotic content
 saturn 25013   # Cho Aniki: Kyuukyoku... Otoko no Gyakushuu: semi-nude homoerotic imagery (same as the SNES Chou Aniki)
 wii 13987      # Onechanbara: Bikini Zombie Slayers: sexualized heroines (bikini outfits) as its selling point
+dreamcast 90661 # Baldr Force EXE: an eroge visual novel (consoles only cut the adult scenes)
 psx 25049      # Advanced V.G. 2: sequel of the hentai fighter (same as saturn 23513)
 psx 21323      # Sexy Parodius: sexual (same as saturn 17648)
 psx 25048      # Advanced V.G.: hentai fighter (losers stripped)
@@ -91,6 +92,7 @@ ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) ha
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
 gc 95245       # Knights of the Temple: a Templar on Crusade fighting through the Holy Land
 wii 5028       # Soulcalibur Legends: the hero fights for the Holy Roman Empire in its war against the Ottoman Empire
+dreamcast 91168 # Black/Matrix Advanced: demons rule after defeating the angels, an angel serves a demon master; the series makes God the villain
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
@@ -149,5 +151,6 @@ psp 17246      # SOCOM: Fireteam Bravo 2: war in «Adjikistan», the same stand-
 ps2 23488      # Soldier of Fortune: Gold Edition: missions killing soldiers in Iraq and Sudan
 ps2 7270       # Full Spectrum Warrior: «Zekistan», a Middle Eastern country of terrorists
 ps2 7208       # Delta Force: Team Sabre: anti-terrorist campaign in Iran / Middle East
+dreamcast 11088 # Spec Ops II: Omega Squad: US missions include Pakistan (same rule as Delta Force: Team Sabre)
 ps2 9653       # Dropship: military campaign in Libya
 ps2 93932      # Top Gun: Combat Zones: a combat zone in «The Gulf» (like Top Gun: The Second Mission)
