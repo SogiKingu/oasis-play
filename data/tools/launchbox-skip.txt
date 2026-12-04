@@ -48,3 +48,27 @@ psp 19499      # Dante's Inferno: religious
 segacd 5099    # Space Adventure Cobra: The Legendary Bandit: sexualized women (Cobra series)
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
 wiiu 103506    # Tokyo Mirage Sessions #FE: sexualized (gravure / idol scenes)
+# Already translated, removed on review (same rule):
+ps3 148824     # God of War HD: sex minigame, nudity
+ps3 142462     # God of War II HD: sex minigame, nudity
+ps3 843        # God of War III: sex scene, nudity
+ps3 13359      # God of War: Ascension: nudity
+ps3 12615      # God of War Collection: sex minigames
+ps3 12553      # God of War Origins Collection: sex minigames
+psp 89         # God of War: Chains of Olympus: sex minigame
+psp 8493       # God of War: Ghost of Sparta: sex minigame
+ps3 15448      # Dragon's Crown: sexualized
+ps2 4211       # BloodRayne: sexualized
+ps2 4939       # BloodRayne 2: sexualized
+ps3 7917       # Grand Theft Auto V: strip clubs, prostitutes
+psp 7085       # GTA: Liberty City Stories: prostitutes
+psp 7086       # GTA: Vice City Stories: prostitutes
+snes 25439     # Ghost Sweeper Mikami: Joreishi wa Nice Body: sexualized
+snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
+genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
+nes 1462       # Top Gun: The Second Mission: Persian Gulf
+snes 1793      # D-Force: war against a Middle Eastern dictator
+genesis 20358  # Exodus: Journey to the Promised Land: plays a prophet (Moses)
+nes 1643       # Bible Adventures: plays prophets (Noah, Moses, David)
+snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
+snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
