@@ -123,6 +123,7 @@ n64 1174       # Nuclear Strike 64: war in the Middle East
 genesis 4486   # LHX Attack Chopper: war in the Middle East
 ps3 10924      # Call of Duty 4: war in the Middle East
 nds 21387      # Call of Duty 4: Modern Warfare (DS): same story as the console game, war in the Middle East
+wii 5334       # Call of Duty 4: Modern Warfare - Reflex Edition: same game as CoD4 (Middle Eastern terrorists, war in a Middle Eastern country)
 nds 31168      # Call of Duty: Modern Warfare 3 (DS): same series rule as MW3 (Middle East / Somalia)
 nds 95313      # Call of Duty: Modern Warfare: Mobilized: same series rule as Modern Warfare (terrorists in Middle East hotspots)
 ps3 6591       # Call of Duty: Modern Warfare 2: missions against insurgents in Afghanistan (same series rule as CoD 4)
