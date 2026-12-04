@@ -21,6 +21,8 @@ ps2 5362       # Playboy: The Mansion: sexual
 ps2 25029      # Stretch Panic: sexualized body-stretching gameplay
 ps2 5896       # Backyard Wrestling 2: same series as Backyard Wrestling (suggestive themes)
 ps2 14594      # Michigan: Report from Hell: scoring for voyeuristic shots
+nes 133571     # AV Jiu Ji Ma Jiang II: adult mahjong
+nes 133572     # AV Mahjong Club: adult mahjong
 genesis 33944  # Divine Sealing: adult shooter (undressing scenes)
 genesis 33980  # Megapanel: pin-up picture reward mode
 genesis 5581   # 16 Zhang Mahjong: pornographic
@@ -45,6 +47,7 @@ genesis 4287   # Bible Adventures: plays prophets (Noah, Moses, David)
 nes 1820       # Exodus: plays a prophet (Moses)
 nes 1977       # Noah's Ark: plays a prophet (Noah)
 nes 103660     # Adan y Eva: plays Adam (a prophet)
+nes 1868       # Joshua & the Battle of Jericho: plays a prophet (Joshua)
 snes 6225      # Super 3D Noah's Ark: plays a prophet (Noah)
 snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
 snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
