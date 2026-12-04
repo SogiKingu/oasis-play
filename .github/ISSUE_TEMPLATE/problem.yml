@@ -8,13 +8,22 @@ body:
         Thanks for testing Oasis Play. Please do not attach games, BIOS, firmware or keys.
         شكراً إنك تجرّب Oasis Play. لا ترفق ألعاب ولا بايوس ولا فيرموير ولا مفاتيح.
 
+  - type: input
+    id: version
+    attributes:
+      label: "Oasis Play version · إصدار Oasis Play"
+      description: "Shown in What's new, or in Tools/oasis-version.txt · يطلع في شاشة وش الجديد، أو في Tools/oasis-version.txt"
+      placeholder: "0.17"
+    validations:
+      required: true
+
   - type: dropdown
     id: system
     attributes:
       label: "System · النظام"
       options:
         - Windows
-        - "SteamOS (Steam Deck)"
+        - "SteamOS (Steam Deck, Legion Go S)"
         - Bazzite
         - Linux Mint
         - CachyOS
@@ -37,16 +46,8 @@ body:
     id: device
     attributes:
       label: "Device and controller · الجهاز ويد التحكم"
-      placeholder: "Steam Deck OLED, DualSense · ROG Ally X · PC + Xbox controller"
-    validations:
-      required: true
-
-  - type: input
-    id: version
-    attributes:
-      label: "Oasis Play version · إصدار Oasis Play"
-      description: "Shown in What's new, or in Tools/oasis-version.txt · يطلع في شاشة وش الجديد، أو في Tools/oasis-version.txt"
-      placeholder: "0.10"
+      description: "On a handheld: its name, and whether a screen or TV was plugged in · في الجهاز المحمول: اسمه، وهل كان مشبوك على شاشة أو تلفزيون"
+      placeholder: "Steam Deck OLED + DualSense · ROG Ally X on a TV · PC + Xbox controller"
     validations:
       required: true
 
@@ -56,14 +57,19 @@ body:
       label: "Where · وين"
       options:
         - "Installing (setup) · التثبيت"
+        - "Opening Oasis Play (start screen) · فتح Oasis Play وشاشة البداية"
         - "Settings · الإعدادات"
-        - "Saves / cloud · السيفات والسحابة"
+        - "Handheld: screen, TV, battery, resolution · الجهاز المحمول: الشاشة والتلفزيون والبطارية والدقة"
+        - "Players and accounts · اللاعبين والحسابات"
+        - "Saves, cloud, backup · السيفات والسحابة والنسخة الاحتياطية"
         - "Starting a game · تشغيل لعبة"
         - "In-game menu · القائمة داخل اللعبة"
         - "Controller · يد التحكم"
-        - "Cheats · الغش"
+        - "Patches, cheats, mods · الباتشات والشيتات والمودات"
         - "Game list, covers, game info · قائمة الألعاب والأغلفة والمعلومات"
+        - "Online play (RPCN, Nextendo) · اللعب أونلاين"
         - "Update · التحديث"
+        - "Removing Oasis Play · حذف Oasis Play"
         - "Other · شي ثاني"
     validations:
       required: true
@@ -80,6 +86,7 @@ body:
         - Dolphin
         - Cemu
         - Lichii
+        - "PPSSPP, melonDS, Flycast or Fritchii"
         - "ES-DE (the game list) · قائمة الألعاب"
         - "Not sure · ما أدري"
     validations:
@@ -105,8 +112,8 @@ body:
         Drag the files here (only the ones that exist). They are in the Oasis Play folder:
         اسحب الملفات هنا (اللي موجودة بس). تلقاها في مجلد Oasis Play:
 
-        Linux: `Tools/oasis-log.txt`, `Tools/setup-log.txt`, `Tools/save-sync-log.txt`
-        Windows: `Tools\GameLauncher\logs\launcher.log`, `Tools\GameLauncher\updater\update-log.txt`, `Tools\save-sync-log.txt`, `Tools\setup-pc-log.txt`
+        Windows: `Tools\GameLauncher\logs\launcher.log`, `Tools\GameLauncher\updater\update-log.txt`, `Tools\save-sync-log.txt`, and the setup's `%TEMP%\emu-setup-status.log`
+        Linux: `Tools/oasis-log.txt`, `Tools/setup-log.txt`, `Tools/save-sync-log.txt`, `Tools/emulator-update.log`, `Tools/oasis-update.log`
 
         Never attach `Tools/rclone/rclone.conf`: it holds your cloud sign-in. · لا ترفق `Tools/rclone/rclone.conf` أبداً: فيه تسجيل دخولك للسحابة.
     validations:
