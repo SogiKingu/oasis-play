@@ -89,6 +89,8 @@ ps3 11692      # Assassin's Creed III: same series rule
 ps3 18148      # Assassin's Creed IV: Black Flag: same series rule (Templars vs Assassins)
 ps3 22472      # Assassin's Creed: Rogue: same series rule
 ps3 11909      # Assassin's Creed: Revelations: same series rule (Ottoman Constantinople, Masyaf)
+wiiu 18149      # Assassin's Creed IV: Black Flag: same series rule (as ps3 18148)
+wiiu 11742      # Assassin's Creed III: same series rule (as ps3 11692)
 psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
