@@ -15,7 +15,7 @@ function Log($m) { [IO.File]::AppendAllText($logFile, "$(Get-Date -Format 'HH:mm
 function Fail($m) { [IO.File]::WriteAllText($StatusFile, "error|$m|$m", $utf8); Log "FAILED: $m"; exit 1 }
 trap { Fail $_.Exception.Message }
 
-New-Item -ItemType Directory -Force $Root | Out-Null
+if (-not (Test-Path -LiteralPath "$Root\")) { New-Item -ItemType Directory -Force $Root | Out-Null }   # (a whole drive like E:\ is already there: New-Item on it says "not of a legal form")
 # device profile picked in the window when it differs from the scan (the settings guard reads it)
 $po = Join-Path $env:LOCALAPPDATA 'EmuLauncher\profile.txt'
 # a test install (-NoPcSetup) leaves this PC's choice alone
@@ -59,6 +59,8 @@ New-Item -ItemType Directory -Force (Join-Path $Root 'ES-DE') | Out-Null
 Copy-Item (Join-Path $exe.DirectoryName '*') (Join-Path $Root 'ES-DE') -Recurse -Force
 Remove-Item $tmp -Recurse -Force
 New-Item -ItemType Directory -Force (Join-Path $Root 'Build') | Out-Null; Set-Content (Join-Path $Root 'Build\esde-built.txt') $rel.tag_name
+# and the zip's date, as Update-ESDE.ps1 writes it: without it the first start downloaded the same ES-DE again ("a rebuild of the same version")
+Set-Content (Join-Path $Root 'Build\esde-asset.txt') "$($rel.tag_name) $($asset.updated_at)"
 Log "ES-DE $($rel.tag_name)"
 }
 
@@ -83,6 +85,8 @@ $sel = if ($Selection -and (Test-Path $Selection)) { Get-Content $Selection -Raw
 # RetroAchievements sign-in of this PC (user + token): the settings guard puts it into RetroArch, DuckStation, PCSX2 and Dolphin
 if ($sel -and $sel.ra) { $raf = Join-Path $tools 'retroachievements.json'; if ($sel.ra.off) { Remove-Item $raf -ErrorAction SilentlyContinue; New-Item -ItemType File -Force (Join-Path $tools 'retroachievements-off.txt') | Out-Null } else { [IO.File]::WriteAllText($raf, (@{ user = $sel.ra.user; token = $sel.ra.token } | ConvertTo-Json), $utf8); Remove-Item (Join-Path $tools 'retroachievements-off.txt') -ErrorAction SilentlyContinue } }
 if ($sel -and $sel.settings) { [IO.File]::WriteAllText((Join-Path $tools 'emu-settings.json'), ($sel.settings | ConvertTo-Json -Depth 4), $utf8) }
+# a handheld or a laptop: the choices of the setup's "Handheld device" step (Settings > Playing has the same page; handheld.ps1 reads them)
+if ($sel -and $sel.handheld) { [IO.File]::WriteAllText((Join-Path $tools 'handheld.json'), ($sel.handheld | ConvertTo-Json), $utf8); Log "handheld: $(($sel.handheld | ConvertTo-Json -Compress))" }
 if ($sel -and $null -ne $sel.showFps -and -not $NoPcSetup) { $off = Join-Path $env:LOCALAPPDATA 'EmuLauncher\fps-off.txt'; if ($sel.showFps) { Remove-Item $off -ErrorAction SilentlyContinue } else { New-Item -ItemType Directory -Force (Split-Path $off) | Out-Null; Set-Content $off 'off' } }
 if ($sel) { [IO.File]::WriteAllText((Join-Path $tools 'installed.json'), (@{ systems = @($sel.systems); emulators = @($sel.emulators); cores = @($sel.cores) } | ConvertTo-Json), $utf8); Log "chosen: $(@($sel.systems) -join ', ')" }
 # the settings came from a PC where everything was on E:\ : point them to this folder
@@ -253,6 +257,8 @@ if (-not $Modify) {
 
 # Steam library entry (picked in the window)
 if ($sel -and $sel.steam -and -not $NoPcSetup) { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'add-to-steam.ps1') 2>&1 | ForEach-Object { Log "   $_" } } catch { Log "   Steam: $_" } }
+# Windows' Installed apps: "Oasis Play" with Uninstall, like any program (Tools\uninstall.ps1, the same as Settings' "Remove Oasis Play")
+if (-not $NoPcSetup) { try { & (Join-Path $tools 'uninstall.ps1') -Register -Root $Root; Log '   Installed apps: Oasis Play' } catch { Log "   Installed apps: $_" } }
 
 # 7. game lists, covers and info, translated / modded labels
 Step 7 'Preparing the game list' 'تجهيز قائمة الألعاب'

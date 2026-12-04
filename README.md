@@ -28,21 +28,11 @@ an in-game menu that opens from any controller, and an FPS counter. Made for the
 irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | iex
 ```
 
-It downloads the newest version and opens the setup window. Nothing is installed until you press **Install**.
+**Or download it:** **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)** › **OasisPlay-Windows-x.y.zip** › Extract All › **Setup.cmd**.
+If Windows says the file is unknown (it is not signed): **More info** › **Run anyway**.
 
-**Or download it:** open **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**, download **OasisPlay-Windows-x.y.zip** under *Assets*,
-right-click it › **Extract All**, and run **Setup.cmd** inside. If Windows warns that the file is unknown (it is not signed): **More info** › **Run anyway**.
-
-**In the setup window:**
-
-1. Your controller, where to install, and **Recommended** or **Custom**.
-2. The systems you want (only their emulators are downloaded).
-3. Custom only: the picture page, and a page for each emulator (resolution and its options).
-4. Where your BIOS, firmware or key files are. You can skip this and add them later.
-5. Saves, extras, then **Install**.
-
-Then open **Oasis Play** from the desktop. Put your games in the folders shown in [Where your files go](#where-your-files-go).
-
+The setup goes step by step (your controller, where to install, your PC, the systems, BIOS files, saves), and nothing is installed until you press **Install**.
+Then open **Oasis Play** from the desktop and put your games in the folders in [Where your files go](#where-your-files-go).
 **Needs:** Windows 10 or 11 (64-bit), and internet during the setup.
 
 **Linux (SteamOS, Bazzite, Mint, CachyOS).** Open a terminal (on a Steam Deck: Desktop Mode › Konsole) and paste:
@@ -55,36 +45,20 @@ The same setup window opens. Oasis Play and **Oasis Play - Settings** go in the 
 
 ## What you get
 
-- **Two desktop icons**
-  - **Oasis Play**: just play. Settings are locked.
-  - **Oasis Play - Settings**: everything on one page, in 6 sections: Players, Systems and emulators, Saves and backup, Playing, Extras, and Check and fix.
+- **Two desktop icons**: **Oasis Play** to play (settings locked), and **Oasis Play - Settings** with everything in 6 sections.
 - **ES-DE in proper Arabic**: joined letters, the right reading order for words and numbers, and a corrected translation.
-- **Your PC, Recommended or Custom**: the setup reads your processor, graphics card and RAM and picks the settings.
-  Custom lets you choose the level, the resolution of each emulator, and the look of the old systems (aspect ratio, scanlines, CRT).
-- **Players**: every player with their own saves, favorites and a code on the controller; children's accounts with play time for school days and weekends,
-  a weekly play time report, and "Switch player" in the game menu.
-- **Handheld devices** (ROG Ally, Legion Go, Steam Deck, laptops): plug it into a screen or TV and Oasis Play opens on the big screen, the Switch docked.
-  The device's battery in the in-game menu, your spot saved at 5% battery and before the device sleeps, a battery saver, and bigger text on the small screen.
-- **Backup in one file**: every player's saves, the players and their play time, favorites and your choices. Restore it on this PC or a new one, Windows or Linux.
-- **Check and fix**: checks that everything Oasis Play needs is there, and puts back what is missing with one press.
-- **Each emulator starts from its own recommended settings**, and each page in the setup has a button that opens the emulator's own settings.
-- **In-game menu** from any controller: the PlayStation touchpad, Xbox Series Share, or a quick Select + Start on any other.
-  Save and load states, rewind, frame unlock, screenshot, game settings for this game only, FPS counter, mute, restart, close.
-  It shows your own controller's buttons, and the battery of each controller and of the device itself, as a badge that fills up to its level.
-- **Patches, cheats and mods for each game**, in English and Arabic, kept up to date: widescreen and 60 FPS patches,
-  cheats for most systems, and a button to add your own from GameHacking.org.
-- **PlayStation 3**: disc games, decrypted ISOs, PSN games, updates and DLC, and online play with an RPCN account made from the setup.
-- **Another emulator for one game**: Fritchii for Zelda: Ocarina of Time, PPSSPP, melonDS or Flycast instead of RetroArch, picked in the game's page; the saves stay.
-- **Switch online**: Mario Kart 8, Splatoon, Smash and more through Nextendo Network (free, in place of Nintendo's), signed in from the setup.
-- **Updates and DLC** for PS3, Wii U and Switch: put them in their folder and the setup installs them.
-- **A second controller mid-game**: the game pauses and asks who plays.
-- **Multiplayer games** in their own list, with the number of players who can play together on one screen.
-- **Translated and modded versions**: put `<game> - AR` or `<game> - Mod` next to a game. The list shows one game and asks which version to start.
-- **Continue where you left off** (RetroArch and DuckStation), and **RetroAchievements** for the old games.
-- **Covers, screenshots and game info** downloaded from the internet.
-- **Saves** on this PC, in your OneDrive, Google Drive or Dropbox (sign in once in the browser, on Windows and Linux), or backed up to your own server or network folder.
-- **Oasis Play in Steam** (optional), to start it from Steam, Big Picture or Armoury Crate.
-- **Updates by itself**: Oasis Play, your emulators and ES-DE. Your saves and settings stay.
+- **Settings made for your device**: the setup reads your processor, graphics card and screen and picks the resolution of each emulator.
+  It knows the handhelds (Steam Deck, ROG Ally and Xbox Ally, Legion Go, MSI Claw, GPD, AYANEO, OneXPlayer, Zotac Zone), with Windows or Linux on them,
+  and never draws far above what their screen shows. Or choose everything yourself in Custom.
+- **Handhelds**: plug into a TV and it plays on the big screen (the Switch docked); the battery in the game menu, your spot saved at 5% and before sleep.
+- **Players**: everyone with their own saves, favorites and code; children's accounts with play time and a weekly report.
+- **In-game menu from any controller**: save and load states, rewind, screenshot, settings for this game only, FPS counter, the batteries, close.
+- **Patches, cheats and mods for each game**, kept up to date: widescreen, 60 FPS, and your own from GameHacking.org.
+- **PS3, Wii U and Switch**: PSN games, updates and DLC installed from their folders, and online play (RPCN for PS3, Nextendo for Switch).
+- **Translated and modded copies** next to a game, **multiplayer games** in their own list, and **another emulator** for one game.
+- **Saves** on the PC, in OneDrive, Google Drive or Dropbox, or on your own server, and a **full backup in one file** (Windows or Linux).
+- **Covers and game info**, **RetroAchievements**, continue where you left off, and Oasis Play in **Steam** (optional).
+- **Updates by itself**, **Check and fix** with one press, and **Remove** from Settings when you want (your games and saves can stay).
 
 ## Screenshots
 
@@ -137,12 +111,9 @@ Oasis Play folder/
     └── Cemu/                   keys.txt (only for encrypted Wii U games)
 ```
 
-- **The setup places BIOS, firmware and keys for you**: point it at the folder that has them, and it copies each file where it belongs.
-  Each BIOS folder also has a README with the file names it needs.
-- **Games on more than one disc**: put the discs in a folder and add a `.m3u` file that lists them, so the list shows one game.
-- **PS3 and Wii U updates and DLC**: put them in their *Updates & DLC* folder, then press **Install new** on that emulator's page
-  in **Oasis Play - Settings**. Switch updates and DLC are read from their folder without installing.
-- **Translated or modded copies**: name them `<game> - AR` or `<game> - Mod`, next to the original game.
+- **BIOS, firmware and keys**: point the setup at the folder that has them and it copies each file where it belongs (each BIOS folder has a README with the names).
+- **More than one disc**: the discs in a folder with a `.m3u` file that lists them. **Translated or modded copies**: `<game> - AR` or `<game> - Mod` next to the game.
+- **PS3 and Wii U updates and DLC**: in their *Updates & DLC* folder, then **Install new** on the emulator's page in Settings (Switch reads them as they are).
 
 ## Systems
 
@@ -157,6 +128,7 @@ Master System · Game Gear · Genesis / Mega Drive · Sega 32X · Sega CD · Sat
 
 - **No games, BIOS, firmware or keys are included or downloaded.** Use your own copies, dumped from consoles and games you own.
 - Nothing personal is included: no saves, accounts or game lists. Everyone starts clean.
+- **To remove it**: Settings › "Remove Oasis Play from this PC", or Windows' Installed apps. You choose whether your games, BIOS and saves stay.
 
 ## Legal
 
@@ -221,21 +193,11 @@ irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | ie
 
 <div dir="rtl" align="right">
 
-ينزّل آخر نسخة ويفتح نافذة السيت اب. وما يتثبت شي إلا لما تضغط **ثبّت**.
+**أو نزّله بنفسك:** صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ثم **OasisPlay-Windows-x.y.zip**، ثم Extract All، وشغّل **Setup.cmd**.
+لو ويندوز قال إن الملف مو معروف (لأنه بدون توقيع): **More info** ثم **Run anyway**.
 
-**أو نزّله بنفسك:** افتح صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ونزّل **OasisPlay-Windows-x.y.zip** من تحت *Assets*،
-واضغط عليه زر يمين ثم **Extract All**، وشغّل **Setup.cmd** اللي داخله. لو ويندوز قال إن الملف مو معروف (لأنه بدون توقيع): **More info** ثم **Run anyway**.
-
-**في نافذة السيت اب:**
-
-1. يدك، ومكان التثبيت، و**موصى به** أو **مخصص**.
-2. الأجهزة اللي تبيها (ينزل بس المحاكيات حقتها).
-3. للمخصص بس: صفحة شكل الصورة، وصفحة لكل محاكي (الدقة وخياراته).
-4. وين ملفات البايوس أو الفيرموير أو المفاتيح حقتك. تقدر تتخطاها وتضيفها بعدين.
-5. السيفات والإضافات، وبعدها **ثبّت**.
-
+السيت اب يمشي خطوة خطوة (يدك، ومكان التثبيت، وجهازك، والأجهزة، وملفات البايوس، والسيفات)، وما يتثبت شي إلا لما تضغط **ثبّت**.
 بعدها افتح **Oasis Play** من سطح المكتب، وحط ألعابك في المجلدات اللي في [وين تحط ملفاتك](#وين-تحط-ملفاتك).
-
 **يحتاج:** ويندوز 10 أو 11 (64 بت)، ونت وقت التثبيت.
 
 **لينكس (SteamOS وBazzite وMint وCachyOS).** افتح التيرمنال (في Steam Deck: وضع سطح المكتب ثم Konsole) والصق:
@@ -252,36 +214,20 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 
 ## وش فيه
 
-- **أيقونتين على سطح المكتب**
-  - **Oasis Play**: للعب بس، والإعدادات مقفلة.
-  - **Oasis Play - Settings**: كل الإعدادات في صفحة وحدة فيها 6 أقسام: اللاعبين، والأجهزة والمحاكيات، والسيفات والنسخ الاحتياطية، واللعب، والإضافات، وافحص وصلّح.
+- **أيقونتين على سطح المكتب**: **Oasis Play** للعب (والإعدادات مقفلة)، و**Oasis Play - Settings** فيها كل شي في 6 أقسام.
 - **ES-DE بعربي صحيح**: الحروف متصلة، والكلام والأرقام بترتيبها الصحيح، والترجمة مصححة.
-- **جهازك، موصى به أو مخصص**: السيت اب يقرا المعالج وكرت الشاشة والرام ويختار الإعدادات.
-  والمخصص تختار فيه المستوى، ودقة كل محاكي، وشكل الأجهزة القديمة (نسبة العرض، والسكان لاين، وشكل شاشة CRT).
-- **اللاعبين**: كل لاعب له سيفاته ومفضلته ورمز على اليد، وحسابات للأطفال بوقت لعب لأيام الدراسة والويكند،
-  وتقرير أسبوعي لوقت اللعب، و"غيّر اللاعب" من القائمة داخل اللعبة.
-- **الأجهزة المحمولة** (ROG Ally وLegion Go وSteam Deck واللابتوب): تشبكه على شاشة أو تلفزيون فيفتح Oasis Play على الشاشة الكبيرة، والسويتش زي ما يكون في الـDock.
-  وبطارية الجهاز في القائمة داخل اللعبة، ومكانك ينحفظ لما توصل البطارية 5٪ وقبل ما ينام الجهاز، وتوفير للبطارية، وخط أكبر على الشاشة الصغيرة.
-- **نسخة احتياطية في ملف واحد**: سيفات كل لاعب، واللاعبين ووقت لعبهم، والمفضلة واختياراتك. ترجّعها على نفس الجهاز أو جهاز جديد، ويندوز أو لينكس.
-- **افحص وصلّح**: يتأكد إن كل شي يحتاجه Oasis Play موجود، والناقص يرجع بضغطة.
-- **كل محاكي يبدأ من إعداداته الموصى بها**، وكل صفحة في السيت اب فيها زر يفتح إعدادات المحاكي نفسه.
-- **قائمة داخل اللعبة** بأي يد: التاتش باد في البلايستيشن، وزر Share في Xbox Series، وضغطة سريعة على Select + Start في أي يد ثانية.
-  فيها حفظ وتحميل الحالة، والترجيع، وفك الفريمات، وصورة الشاشة، وإعدادات لهاللعبة بس، وعداد الفريمات، وكتم الصوت، وإعادة اللعبة، وإغلاقها.
-  والأزرار تطلع بشكل أزرار يدك، ومعها بطارية كل يد وبطارية الجهاز نفسه، في كبسولة تمتلي على قد الشحن.
-- **باتشات وشيتات ومودات لكل لعبة**، بالعربي والإنقليزي، وتتحدث لحالها: باتشات الشاشة العريضة و60 فريم،
-  وشيتات لأغلب الأجهزة، وزر تضيف فيه شيتاتك من GameHacking.org.
-- **بلايستيشن 3**: ألعاب الديسك، والـ ISO المفكوك، وألعاب PSN، والتحديثات والإضافات، واللعب أونلاين بحساب RPCN تسويه من السيت اب.
-- **محاكي ثاني للعبة وحدة**: Fritchii لزيلدا أوكارينا، وPPSSPP أو melonDS أو Flycast بدل RetroArch، تختاره من صفحة اللعبة، والسيفات تبقى.
-- **السويتش أونلاين**: ماريو كارت 8 وسبلاتون وسماش وغيرها عن طريق شبكة Nextendo (مجانية، بدل شبكة نينتندو)، وتسجّل دخولك من السيت اب.
-- **التحديثات والإضافات** لبلايستيشن 3 وWii U والسويتش: تحطها في مجلدها، والسيت اب يثبتها.
-- **يد ثانية وسط اللعبة**: اللعبة توقف وتسألك مين يلعب.
-- **الألعاب الجماعية** في قائمة لحالها، ومعها عدد اللاعبين اللي يلعبون مع بعض على نفس الشاشة.
-- **النسخ المترجمة والمعدّلة**: حط `<اسم اللعبة> - AR` أو `<اسم اللعبة> - Mod` جنب اللعبة. القائمة تعرض لعبة وحدة وتسألك أي نسخة تشغّل.
-- **كمّل من وين وقفت** (RetroArch وDuckStation)، و**RetroAchievements** للألعاب القديمة.
-- **الأغلفة والصور ومعلومات الألعاب** تنزل من النت.
-- **السيفات** على الجهاز، أو في OneDrive أو Google Drive أو Dropbox حقك (تسجّل دخول مرة وحدة من المتصفح، في ويندوز ولينكس)، أو نسخة احتياطية للسيرفر أو مجلد الشبكة حقك.
-- **Oasis Play في Steam** (اختياري)، عشان تشغّله من Steam أو Big Picture أو Armoury Crate.
-- **يتحدث لحاله**: Oasis Play، ومحاكياتك، وES-DE. وسيفاتك وإعداداتك تبقى.
+- **إعدادات على قد جهازك**: السيت اب يقرا المعالج وكرت الشاشة والشاشة، ويختار دقة كل محاكي.
+  ويعرف الأجهزة المحمولة (Steam Deck، وROG Ally وXbox Ally، وLegion Go، وMSI Claw، وGPD، وAYANEO، وOneXPlayer، وZotac Zone)، سواء عليها ويندوز أو لينكس،
+  وما يرسم الألعاب بدقة أعلى بكثير من اللي تعرضه شاشتها. أو تختار كل شي بنفسك من المخصص.
+- **الأجهزة المحمولة**: تشبكه على تلفزيون فيلعب على الشاشة الكبيرة (والسويتش زي الـDock)، وبطاريته في القائمة داخل اللعبة، ومكانك ينحفظ عند 5٪ وقبل ما ينام.
+- **اللاعبين**: كل واحد له سيفاته ومفضلته ورمزه، وحسابات للأطفال بوقت لعب وتقرير أسبوعي.
+- **قائمة داخل اللعبة بأي يد**: حفظ وتحميل الحالة، والترجيع، وصورة الشاشة، وإعدادات لهاللعبة بس، وعداد الفريمات، والبطاريات، والإغلاق.
+- **باتشات وشيتات ومودات لكل لعبة**، وتتحدث لحالها: الشاشة العريضة، و60 فريم، وشيتاتك من GameHacking.org.
+- **بلايستيشن 3 وWii U والسويتش**: ألعاب PSN والتحديثات والإضافات تتثبت من مجلداتها، واللعب أونلاين (RPCN لبلايستيشن 3، وNextendo للسويتش).
+- **النسخ المترجمة والمعدّلة** جنب اللعبة، و**الألعاب الجماعية** في قائمة لحالها، و**محاكي ثاني** للعبة وحدة.
+- **السيفات** على الجهاز، أو في OneDrive أو Google Drive أو Dropbox، أو على السيرفر حقك، و**نسخة احتياطية كاملة في ملف واحد** (ويندوز أو لينكس).
+- **الأغلفة ومعلومات الألعاب**، و**RetroAchievements**، وكمّل من وين وقفت، وOasis Play في **Steam** (اختياري).
+- **يتحدث لحاله**، و**افحص وصلّح** بضغطة، و**احذفه** من الإعدادات وقت ما تبي (وألعابك وسيفاتك تقدر تبقى).
 
 ## صور
 
@@ -338,14 +284,9 @@ Oasis Play folder/
 
 <div dir="rtl" align="right">
 
-- **السيت اب يحط البايوس والفيرموير والمفاتيح بنفسه**: تختار المجلد اللي فيه ملفاتك، وهو ينسخ كل ملف لمكانه.
-  وكل مجلد بايوس فيه ملف README بأسماء الملفات اللي يحتاجها.
-- **بايوس بلايستيشن 1 و2**: ملف واحد يكفي. **سيجا CD وساتورن**: ملف واحد على الأقل حسب منطقة ألعابك (أمريكي أو أوروبي أو ياباني).
-  **دريم كاست** وملفات **DS**: اختيارية. **keys.txt** لـ Wii U: بس للألعاب المشفّرة.
-- **الألعاب اللي لها أكثر من ديسك**: حط الديسكات في مجلد، ومعها ملف `.m3u` فيه أسماءها، عشان تطلع لعبة وحدة في القائمة.
-- **تحديثات وإضافات بلايستيشن 3 وWii U**: حطها في مجلد *Updates & DLC* حقها، وبعدها اضغط **ثبّت الجديد** في صفحة المحاكي
-  في **Oasis Play - Settings**. والسويتش يقرا تحديثاته وإضافاته من مجلدها بدون تثبيت.
-- **النسخ المترجمة والمعدّلة**: سمّها `<اسم اللعبة> - AR` أو `<اسم اللعبة> - Mod`، جنب اللعبة الأصلية.
+- **البايوس والفيرموير والمفاتيح**: اختار المجلد اللي فيه ملفاتك في السيت اب، وهو ينسخ كل ملف لمكانه (وكل مجلد بايوس فيه README بأسماء الملفات).
+- **أكثر من ديسك**: الديسكات في مجلد ومعها ملف `.m3u` فيه أسماءها. **النسخ المترجمة والمعدّلة**: `<اسم اللعبة> - AR` أو `<اسم اللعبة> - Mod` جنب اللعبة.
+- **تحديثات وإضافات بلايستيشن 3 وWii U**: في مجلد *Updates & DLC* حقها، وبعدها **ثبّت الجديد** في صفحة المحاكي في الإعدادات (والسويتش يقراها زي ما هي).
 
 ## الأجهزة
 
@@ -360,6 +301,7 @@ Oasis Play folder/
 
 - **ما فيه ألعاب ولا بايوس ولا فيرموير ولا مفاتيح، والسيت اب ما ينزّلها.** استخدم نسخك أنت، من أجهزتك وألعابك اللي تملكها.
 - ما فيه أي شي شخصي: لا سيفات ولا حسابات ولا قوائم ألعاب. كل شخص يبدأ نظيف.
+- **عشان تحذفه**: من الإعدادات، زر "احذف Oasis Play من الجهاز"، أو من التطبيقات المثبتة في ويندوز. وأنت تختار تبقى ألعابك والبايوس والسيفات أو لا.
 
 ## تنبيه قانوني
 

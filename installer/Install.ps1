@@ -48,7 +48,20 @@ if ($Settings -and -not $Shot -and -not $unlocked) {
     if (-not $ok) { return }
   }
 }
-$catalog = (Get-Content (Join-Path $here 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).emulators
+# a small "opening" window right away: building the pages takes a few seconds, and with nothing on the screen it looked like the
+# double-click did nothing (it closes when the real window is drawn)
+$script:opening = $null
+if (-not $Shot -and -not $TestPage) {
+  try {
+    $ow = New-Object Windows.Window; $ow.WindowStyle = 'None'; $ow.ResizeMode = 'NoResize'; $ow.SizeToContent = 'WidthAndHeight'; $ow.WindowStartupLocation = 'CenterScreen'; $ow.Topmost = $true; $ow.ShowInTaskbar = $false
+    $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(18, 49, 59)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 98)); $ow.BorderThickness = 1
+    try { $ow.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } catch {}
+    $ot = New-Object Windows.Controls.TextBlock; $ot.Margin = '40,22,40,24'; $ot.FontSize = 20; $ot.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 244, 226))
+    $ot.Text = $(if ($Settings) { (L 'جاري فتح الإعدادات …' 'Opening Settings …') } else { (L 'جاري فتح السيت اب …' 'Opening the setup …') }); $ot.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' }); $ow.Content = $ot
+    $ow.Show(); $ow.Dispatcher.Invoke([action]{}, [Windows.Threading.DispatcherPriority]::Render); $script:opening = $ow
+  } catch {}
+}
+$catalog =(Get-Content (Join-Path $here 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).emulators
 # English: each "<field>_en" of the catalog takes the place of its Arabic "<field>"
 function global:Use-English($o) {
   if ($o -is [array]) { foreach ($x in $o) { Use-English $x } }
@@ -102,7 +115,12 @@ $global:OasisRes = @{
   'RA-Nintendo' = @{ handheld = (L '3DS: ضعفين الأصلية' '3DS: 2x native'); desktop = (L '3DS: 4 أضعاف' '3DS: 4x'); high = (L '3DS: 4 أضعاف' '3DS: 4x') }
   'RA-Sega'     = @{ handheld = 'Dreamcast: 960p'; desktop = 'Dreamcast: 1440p'; high = 'Dreamcast: 1440p' }
 }
-$global:OasisLevels = @{ handheld = @(2, 1); desktop = @(4, 3); high = @(5, 5) }   # sharpness, load on the graphics card (of 5)
+# small (a handheld with a small screen or a weak chip, gpu-tiers.ps1 Get-HandheldInfo): the 1080p level, and lower where that is more than the screen needs
+foreach ($k in @($global:OasisRes.Keys)) { $global:OasisRes[$k].small = $global:OasisRes[$k].handheld }
+$global:OasisRes.DuckStation.small = (L '3 أضعاف الأصلية (720p)' '3x native (720p)')
+$global:OasisRes.Lichii.small = (L 'الأصلية، وضع المحمول (720p)' 'Native, handheld mode (720p)')
+$global:OasisRes.Cemu.small = (L 'الأصلية (720p)' 'Native (720p)')
+$global:OasisLevels = @{ small = @(1, 1); handheld = @(2, 1); desktop = @(4, 3); high = @(5, 5) }   # sharpness, load on the graphics card (of 5)
 function global:New-Meter($label, $n) {
   $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,3,0,3'
   $t = New-Object Windows.Controls.TextBlock; $t.Text = $label; $t.Width = 120; $t.FontSize = 13; $t.Foreground = $global:OasisGray; [Windows.Controls.DockPanel]::SetDock($t, 'Right'); [void]$row.Children.Add($t)
@@ -145,6 +163,14 @@ Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" �
 if ($Settings) {
   $adv = New-Object Windows.Controls.Button; $adv.Content = (L 'فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)' 'Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)'); $adv.Padding = '10,4,10,4'; $adv.Margin = '0,6,0,0'; $adv.HorizontalAlignment = 'Right'; [void]$p1.Children.Add($adv)
   $adv.Add_Click({ Start-Process (Join-Path $payload 'Tools\GameLauncher\StartGames.exe') -ArgumentList 'full'; $w.Close() })
+  # "Remove Oasis Play": at the bottom of the home page, the same as Windows' Installed apps (Tools\uninstall.ps1 asks first: the program only, or everything)
+  # (only a PC installed from a release, Tools\oasis-version.txt: the PC Oasis Play is made on never offers it)
+  $unBtn = $null
+  if ((Test-Path (Join-Path $payload 'Tools\uninstall.ps1')) -and (Test-Path (Join-Path $payload 'Tools\oasis-version.txt'))) {
+    $unBtn = New-Object Windows.Controls.Button; $unBtn.Content = (L 'احذف Oasis Play من الجهاز' 'Remove Oasis Play from this PC'); $unBtn.Padding = '10,4,10,4'; $unBtn.Margin = '0,6,0,0'; $unBtn.Foreground = Brush 'F87171'
+    $unBtn.Add_Click({ try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $payload 'Tools\uninstall.ps1')`"", '-Root', "`"$($payload.TrimEnd('\'))`""); $w.Close() } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } })
+    [void]$p1.Children.Add($unBtn)
+  }
   # every game's files: saves, save states, texture packs, cheats, its settings in the emulator, cache, patches, mods (GameFiles.ps1)
   . (Join-Path $here 'GameFiles.ps1')
   # who plays on this PC (their own saves, a code on the controller) and the people to play with online (Players.ps1)
@@ -352,8 +378,28 @@ for ($i = 0; $i -lt $rowsSc.Count; $i++) {
 # ---- Settings > Playing > "Handheld device": only on a device with a battery (a handheld or a laptop); the choices in Tools\handheld.json (handheld.ps1)
 $pHandheld = $null
 $hhScript = @((Join-Path $payload 'Tools\GameLauncher\handheld.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\handheld.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($Settings -and $hhScript) { try { . $hhScript; if (Test-HasBattery) { $hhNow = Get-HandheldSettings $payload
-  $pHandheld = New-Step (L 'الجهاز المحمول' 'Handheld device') (L 'لأجهزة مثل ROG Ally وLegion Go وSteam Deck، واللابتوب. هالصفحة تطلع بس في الأجهزة اللي فيها بطارية.' 'For devices like the ROG Ally, Legion Go and Steam Deck, and laptops. This page shows only on devices with a battery.')
+# the handheld's name from Windows' model (a Steam Deck with Windows calls itself Jupiter, the OLED one Galileo); '' on any other PC
+$hhRx = 'ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw'
+# (from the list in handhelds.json, handheld.ps1: ROG Ally / Xbox Ally, Legion Go / Go S / Go 2, Steam Deck, MSI Claw, GPD, AYANEO, OneXPlayer, Zotac Zone)
+function Get-HandheldName { $d = Find-HandheldDevice; if ($d) { [string]$d.name } else { '' } }
+# its screen and the level that fits it and its chip (gpu-tiers.ps1 Get-HandheldInfo), and how the setup says that level
+$hhInfo = $null
+$hhResText = @{ small = (L 'حوالي 720p إلى 900p' 'about 720p to 900p'); handheld = (L 'حوالي 1080p' 'about 1080p'); mid = (L '1440p، والأجهزة الثقيلة على 1080p' '1440p, the heavy systems at 1080p'); desktop = '1440p'; high = '4K' }
+# the setup (first install) shows the same page as a step, on a handheld or a laptop, with its choices ready: the welcome page says so
+if ($hhScript) { try { . $hhScript; if (Test-HasBattery) { $hhNow = Get-HandheldSettings $payload; $hhName = Get-HandheldName
+  $tiersF = Join-Path $payload 'Tools\GameLauncher\updater\gpu-tiers.ps1'; if (-not (Test-Path $tiersF)) { $tiersF = Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\updater\gpu-tiers.ps1' }
+  if (Test-Path $tiersF) { try { . $tiersF; $hhInfo = Get-HandheldInfo } catch {} }
+  $pHandheld = $(if ($Settings) { New-Step (L 'الجهاز المحمول' 'Handheld device') (L 'لأجهزة مثل ROG Ally وLegion Go وSteam Deck، واللابتوب. هالصفحة تطلع بس في الأجهزة اللي فيها بطارية.' 'For devices like the ROG Ally, Legion Go and Steam Deck, and laptops. This page shows only on devices with a battery.') }
+    elseif ($hhName) { New-Step (L 'الجهاز المحمول' 'Handheld device') (L "جهازك $hhName، فاخترنا لك إعدادات المحمول وهذي جاهزة. غيّر اللي تبيه، وتلقاها بعدين في الإعدادات › اللعب › الجهاز المحمول." "Your device is a $hhName, so the handheld settings are chosen for you and ready below. Change what you like; they are in Settings › Playing › Handheld device later too.") }
+    else { New-Step (L 'جهاز فيه بطارية' 'A device with a battery') (L 'جهازك فيه بطارية (لابتوب أو جهاز محمول)، فهذي إعدادات الشاشة والبطارية جاهزة. غيّر اللي تبيه، وتلقاها بعدين في الإعدادات › اللعب › الجهاز المحمول.' 'Your device has a battery (a laptop or a handheld), so these screen and battery settings are ready. Change what you like; they are in Settings › Playing › Handheld device later too.') })
+  if (-not $Settings) {   # the welcome page: what was found, and that a step for it comes
+    $hhBox = New-Object Windows.Controls.Border; $hhBox.Background = $boxBg; $hhBox.BorderBrush = $sand; $hhBox.BorderThickness = 1; $hhBox.CornerRadius = 10; $hhBox.Padding = '16,10,16,10'; $hhBox.Margin = '0,12,0,4'
+    $hhSp = New-Object Windows.Controls.StackPanel; $hhBox.Child = $hhSp
+    Text $hhSp $(if ($hhName) { (L "لقينا جهازك: $hhName" "We found your device: $hhName") } else { (L 'جهازك فيه بطارية' 'Your device has a battery') }) 18 $sand $true '0,0,0,4' | Out-Null
+    $hhRes = $(if ($hhInfo) { $hhResText[$hhInfo.Profile] } else { $hhResText.handheld }); $hhScr = $(if ($hhInfo) { "$([char]0x200E)$($hhInfo.Width)$([char]0x200E)×$([char]0x200E)$($hhInfo.Height)$([char]0x200E)" } else { '' })   # (the marks keep 1280×800 in that order inside an Arabic line)
+    Text $hhSp $(if ($hhName) { (L "شاشته $hhScr، فاخترنا لك دقة على قدها وعلى قد قوته: $hhRes، والأداء أولاً. وفيه خطوة `"الجهاز المحمول`": وش يصير لما تشبكه على شاشة أو تلفزيون، والبطارية، والخط." "Its screen is $hhScr, so the resolution is chosen to fit it and its strength: $hhRes, performance first. A `"Handheld device`" step has what happens when you plug it into a screen or TV, the battery and the text size.") } else { (L 'فيه خطوة لإعدادات الشاشة والبطارية: وش يصير لما تشبكه على شاشة، وتنبيهات البطارية، والحفظ قبل ما تخلص.' 'A step has the screen and battery settings: what happens when you plug in a screen, battery notices, and saving before it runs out.') }) 14 $white $false '0,0,0,0' | Out-Null
+    $p1.Children.Insert([math]::Max(0, $p1.Children.IndexOf($langRow)), $hhBox)
+  }
   # one choice with what it does under it
   $hhOpt = { param($ctl, $what) [void]$pHandheld.Children.Add($ctl); $d = Text $pHandheld $what 14 $gray $false '28,0,0,10'; $d.TextWrapping = 'Wrap' }
   $hhRadio = { param($group, $text, $on, $what) $r = New-Object Windows.Controls.RadioButton; $r.GroupName = $group; $r.Foreground = $white; $r.FontSize = 16; $r.Margin = '0,4,0,2'; $r.Content = "$text$([char]0x200E)"; $r.IsChecked = $on; & $hhOpt $r $what; $r }
@@ -364,7 +410,7 @@ if ($Settings -and $hhScript) { try { . $hhScript; if (Test-HasBattery) { $hhNow
   Text $pHandheld (L 'شبكت الشاشة وOasis Play مفتوح؟ سكّره وافتحه من جديد.' 'Plugged in the screen while Oasis Play is open? Close it and open it again.') 14 $amber $false '0,0,0,8' | Out-Null
   Text $pHandheld (L 'الجودة على الشاشة الكبيرة' 'Quality on the big screen') 18 $white $true '0,14,0,4' | Out-Null
   $hhQSame = & $hhRadio 'hhq' (L 'نفس جودة الجهاز (موصى به)' 'The same as on the device (recommended)') ($hhNow.dockQuality -eq 'same') (L 'نفس الأداء اللي على شاشة الجهاز.' 'The same smooth play as on its own screen.')
-  $hhQHigh = & $hhRadio 'hhq' (L 'أعلى' 'Higher') ($hhNow.dockQuality -eq 'higher') (L 'دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.' '1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down.')
+  $hhQHigh = & $hhRadio 'hhq' (L 'أعلى' 'Higher') ($hhNow.dockQuality -eq 'higher') $(if ($hhInfo -and $hhInfo.Profile -eq 'small') { (L 'دقة 1080p على الشاشة الكبيرة. بعض الألعاب ممكن تثقل.' '1080p on the big screen. Some games may slow down.') } else { (L 'دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.' '1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down.') })
   Text $pHandheld (L 'البطارية' 'Battery') 18 $white $true '0,14,0,4' | Out-Null
   Text $pHandheld (L 'نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية اليد، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.' 'The device''s battery shows in the in-game menu next to the controllers'', and a notice shows over the game at 15% and again at 10%.') 14 $gray $false '0,0,0,8' | Out-Null
   $hhSaveLow = & $hhCheck (L 'احفظ مكانك لما توصل البطارية 5٪' 'Save your spot when the battery reaches 5%') $hhNow.saveLow (L 'تنحفظ حالة اللعبة لحالها (زي Select + R1، في نفس الخانة)، وتطلع لك رسالة تقول اشبك الشاحن.' 'The game''s state is saved by itself (like Select + R1, in the same slot), and a message tells you to plug in the charger.')
@@ -386,13 +432,15 @@ $model = (Get-CimInstance Win32_ComputerSystem).Model
 # the level of this PC from the graphics card list the settings guard uses too (Tools\GameLauncher\updater\gpu-tiers.ps1)
 $tiers = Join-Path $payload 'Tools\GameLauncher\updater\gpu-tiers.ps1'
 if (Test-Path $tiers) { . $tiers; $auto = Get-ScannedProfile; $gpuScore = (Get-GpuInfo).Score; $cpuInfo = Get-CpuInfo }
-else { $auto = if ($model -match 'ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Claw') { 'handheld' } elseif ($gpu -match 'RTX (40[89]0|50[89]0)|RX 79[05]0') { 'high' } else { 'desktop' }; $gpuScore = $null
+else { $auto = if ($model -match $hhRx) { 'handheld' } elseif ($gpu -match 'RTX (40[89]0|50[89]0)|RX 79[05]0') { 'high' } else { 'desktop' }; $gpuScore = $null
   function Resolve-Profile($profile, $emuId) { if ($profile -ne 'mid') { $profile } elseif ($emuId -in 'RPCS3', 'Lichii', 'Cemu') { 'handheld' } else { 'desktop' } } }
 ${function:global:Resolve-Profile} = ${function:Resolve-Profile}   # the click handlers (closures) call it too
 $global:OasisAuto = $auto
 $hw = New-Object Windows.Controls.Grid; $hw.Margin = '0,2,0,8'
 foreach ($i in 0, 1) { $cd = New-Object Windows.Controls.ColumnDefinition; if ($i -eq 0) { $cd.Width = 'Auto' }; $hw.ColumnDefinitions.Add($cd) }
-$hwRows = @(@((L 'المعالج' 'Processor'), $cpu), @((L 'كرت الشاشة' 'Graphics card'), $gpu), @((L 'الرام' 'Memory'), (L "$ram جيجا" "$ram GB")), @((L 'الدقة المقترحة' 'Suggested resolution'), @{ high = (L '4K تقريباً' 'About 4K'); desktop = '1440p'; mid = (L '1440p، والأجهزة الثقيلة على 1080p' '1440p, heavy systems at 1080p'); handheld = $(if ($model -match 'ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Claw') { (L '1080p (جهاز محمول)' '1080p (handheld)') } else { '1080p' }) }[$auto]))
+$hwRows = @(@((L 'المعالج' 'Processor'), $cpu), @((L 'كرت الشاشة' 'Graphics card'), $gpu), @((L 'الرام' 'Memory'), (L "$ram جيجا" "$ram GB")))
+if ($hhInfo) { $hwRows += , @((L 'الشاشة' 'Screen'), "$($hhInfo.Width)$([char]0x200E)×$([char]0x200E)$($hhInfo.Height)$(if ($hhInfo.Name) { " · $($hhInfo.Name)" })") }   # a handheld: the screen the resolution is chosen for
+$hwRows += , @((L 'الدقة المقترحة' 'Suggested resolution'), @{ high = (L '4K تقريباً' 'About 4K'); desktop = '1440p'; mid = (L '1440p، والأجهزة الثقيلة على 1080p' '1440p, heavy systems at 1080p'); handheld = $(if ($hhInfo) { (L '1080p (جهاز محمول)' '1080p (handheld)') } else { '1080p' }); small = (L '720p إلى 900p (على قد شاشة الجهاز)' '720p to 900p (to fit the screen)') }[$auto])
 for ($i = 0; $i -lt $hwRows.Count; $i++) {
   $hw.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition))
   foreach ($c in 0, 1) { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$($hwRows[$i][$c])$([char]0x200E)"; $t.FontSize = 15; $t.Margin = '0,1,16,1'; $t.Foreground = $(if ($c -eq 0) { $gray } else { $white }); [Windows.Controls.Grid]::SetRow($t, $i); [Windows.Controls.Grid]::SetColumn($t, $c); [void]$hw.Children.Add($t) }
@@ -406,14 +454,15 @@ $profiles = [ordered]@{
   high     = @((L 'قوي جداً: 4K تقريباً في كل الأجهزة' 'Very strong: about 4K on every system'), 'RTX 4070 Ti · RTX 5070 · RTX 4080 · RTX 5080 · RX 7900 · RX 9070')
   desktop  = @((L 'قوي: 1440p في كل الأجهزة' 'Strong: 1440p on every system'), 'RTX 3060 Ti · RTX 3070 · RTX 3080 · RTX 4060 Ti · RTX 4070 · RX 6700 XT · RX 7800 XT')
   mid      = @((L 'متوسط: 1440p، والأجهزة الثقيلة على 1080p' 'Medium: 1440p, heavy systems at 1080p'), 'GTX 1660 · RTX 2060 · RTX 3050 · RTX 3060 · RTX 4060 · RX 6600 · Arc A750')
-  handheld = @((L 'خفيف أو محمول: 1080p، والأداء أولاً' 'Light or handheld: 1080p, performance first'), (L 'كروت قديمة، كرت المعالج، ROG Ally وأمثاله' 'Older cards, built-in graphics, ROG Ally and the like')) }
-$profNow = if ($cur.profile -in 'high', 'desktop', 'mid', 'handheld') { $cur.profile } else { $auto }
+  handheld = @((L 'خفيف أو محمول: 1080p، والأداء أولاً' 'Light or handheld: 1080p, performance first'), (L 'كروت قديمة، كرت المعالج، ROG Ally وأمثاله' 'Older cards, built-in graphics, ROG Ally and the like'))
+  small    = @((L 'محمول بشاشة صغيرة: 720p إلى 900p، والأداء أولاً' 'Small-screen handheld: 720p to 900p, performance first'), (L 'Steam Deck وROG Xbox Ally وLegion Go S وأمثالهم' 'Steam Deck, ROG Xbox Ally, Legion Go S and the like')) }
+$profNow = if ($cur.profile -in 'high', 'desktop', 'mid', 'handheld', 'small') { $cur.profile } else { $auto }
 $radios = @{}; foreach ($k in $profiles.Keys) {
   $r = Radio $profPanel 'profile' '' ($k -eq $profNow); $r.Margin = '0,4,0,6'; $r.VerticalContentAlignment = 'Top'
   $sp = New-Object Windows.Controls.StackPanel
   $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = $profiles[$k][0] + $(if ($k -eq $auto) { (L '   ← المناسب لجهازك' '   ← right for your PC') } else { '' }) + (L ([string][char]0x200F) ''); $l1.Foreground = $(if ($k -eq $auto) { $sand } else { $white }); [void]$sp.Children.Add($l1)
   $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = $profiles[$k][1]; $l2.FontSize = 12; $l2.Foreground = $gray; $l2.TextWrapping = 'Wrap'
-  if ($k -ne 'handheld' -and $global:OasisLang -ne 'en') { $l2.FlowDirection = 'LeftToRight'; $l2.HorizontalAlignment = 'Right' }; [void]$sp.Children.Add($l2)
+  if ($k -notin 'handheld', 'small' -and $global:OasisLang -ne 'en') { $l2.FlowDirection = 'LeftToRight'; $l2.HorizontalAlignment = 'Right' }; [void]$sp.Children.Add($l2)
   $r.Content = $sp; $radios[$k] = $r }$profPanel.Visibility = $(if ($cur.mode -eq 'custom') { 'Visible' } else { 'Collapsed' })
 $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checked({ $profPanel.Visibility = 'Collapsed' })
 
@@ -876,7 +925,7 @@ function New-EmuPage($e, $items) {
   }
   if (-not $modeCus.IsChecked) { return $p }
   Text $p (L 'الصورة' 'Picture') 18 $white $true '0,18,0,4' | Out-Null
-  $qn = @{ high = '4K'; desktop = '1440p'; handheld = '1080p' }[(Resolve-Profile $auto $e.id)]
+  $qn = @{ high = '4K'; desktop = '1440p'; handheld = '1080p'; small = $(if ($e.id -in 'DuckStation', 'Lichii', 'Cemu') { '720p' } else { '1080p' }) }[(Resolve-Profile $auto $e.id)]
   $qOpts = [ordered]@{ auto = (L "حسب جهازك: $qn" "By your PC: $qn"); handheld = (L 'دقة 1080p (أخف، أداء أعلى)' '1080p (lighter, faster)'); desktop = (L 'دقة 1440p' '1440p'); high = (L 'دقة 4K (أوضح، يحتاج كرت قوي)' '4K (sharpest, needs a strong card)') }
   $wp = if (Test-Path (Join-Path $global:OasisPics "wide-$($e.id)-on.png")) { "wide-$($e.id)" } else { 'wide' }
   # resolution: no picture (a made-up blur would not be true); a card with what really changes, how sharp, and how heavy for the graphics card
@@ -992,10 +1041,11 @@ $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility 
 $sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#3C7486" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))
  [void]$dock.Children.Add($sv); $w.Content = $dock
 
-$script:pages = @($p1, $pPad, $pWhere, $pPc, $p2, $pSaves, $pExtras, $pEnd); $script:at = 0; $script:running = $false; $script:finished = $false
+$hhStep = @($(if ($pHandheld -and -not $Settings) { $pHandheld }))   # the setup on a handheld or a laptop: its step after "Your PC"
+$script:pages = @($p1, $pPad, $pWhere, $pPc) + $hhStep + @($p2, $pSaves, $pExtras, $pEnd); $script:at = 0; $script:running = $false; $script:finished = $false
 function Chosen { @($catalog | ForEach-Object { $_.systems } | Where-Object { $sysBoxes[$_.id].IsChecked } | ForEach-Object id) }
 function Build-Pages {
-  $list = @($p1, $pPad, $pWhere, $pPc, $p2); $ids = Chosen; $custom = [bool]$modeCus.IsChecked; $script:emuPages = @()
+  $list = @($p1, $pPad, $pWhere, $pPc) + $hhStep + @($p2); $ids = Chosen; $custom = [bool]$modeCus.IsChecked; $script:emuPages = @()
   $has2d = [bool]($ids | Where-Object { $_ -in $lookIds }); $has3d = [bool]($ids | Where-Object { $_ -in $look3dIds })
   $sec2d.Visibility = $(if ($has2d) { 'Visible' } else { 'Collapsed' }); $sec3d.Visibility = $(if ($has3d) { 'Visible' } else { 'Collapsed' })
   if ($custom -and ($has2d -or $has3d)) { $list += $pLook }
@@ -1086,14 +1136,18 @@ function Start-Save {
   if (-not $Settings -and $script:gameScan) { foreach ($p in $script:gameSys.Keys) { $sid = $script:gameSys[$p]; $sy = @($sysList | Where-Object id -eq $sid)[0]
     if ($sy -and $sid -in $ids -and -not $gfo[$sy.folder] -and $p.TrimEnd('') -ne (Join-Path $gRoot $sy.folder).TrimEnd('')) { $gfo[$sy.folder] = $p } } }
   if ($gfo.Count) { $sel.gameFolders = $gfo }
+  if ($pHandheld -and -not $Settings) { $sel.handheld = Get-HandheldChoices }   # (Settings writes Tools\handheld.json itself)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
   $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $amber; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
   Remove-Item $statusFile, $logFile -ErrorAction SilentlyContinue
-  $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Install-Steps.ps1')`"", '-Root', "`"$root`"", '-Payload', "`"$payload`"", '-StatusFile', "`"$statusFile`"", '-Selection', "`"$selFile`"", '-Lang', $global:OasisLang); if ($Settings) { $a += '-Modify' }
-  if ($games) { $a += '-Games', "`"$games`"" }
+  # a folder in quotes for the command line: a \ just before the closing quote is doubled (a drive like E:\ came through as E:" and
+  # swallowed the next arguments, so the save sat waiting for -Payload that never came and Settings stayed at 0% for good)
+  function Q([string]$s) { '"' + ($s -replace '(\\+)$', '$1$1') + '"' }
+  $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Q (Join-Path $here 'Install-Steps.ps1')), '-Root', (Q $root), '-Payload', (Q $payload), '-StatusFile', (Q $statusFile), '-Selection', (Q $selFile), '-Lang', $global:OasisLang); if ($Settings) { $a += '-Modify' }
+  if ($games) { $a += '-Games', (Q $games) }
   $prof = ($radios.Keys | Where-Object { $radios[$_].IsChecked } | Select-Object -First 1); if ($custom -and $prof -and $prof -ne $auto) { $a += '-Profile', $prof }
-  $svp = ($saveRadios.Keys | Where-Object { $saveRadios[$_].IsChecked } | Select-Object -First 1); $a += '-Saves', $svp; if ($svp -eq 'Folder') { $a += '-SaveFolder', "`"$($saveBox.Text.Trim())`"" }
+  $svp = ($saveRadios.Keys | Where-Object { $saveRadios[$_].IsChecked } | Select-Object -First 1); $a += '-Saves', $svp; if ($svp -eq 'Folder') { $a += '-SaveFolder', (Q $saveBox.Text.Trim()) }
   if ($media.IsChecked) { $a += '-Media' }
   Start-Process powershell -ArgumentList $a -WindowStyle Hidden | Out-Null
   $timer.Start()
@@ -1134,8 +1188,8 @@ if ($Settings) {
     $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
   }
   # the language and ES-DE with full control: at the bottom of the home page
-  foreach ($el in @($langRow, $adv)) { if ($el.Parent) { [void]$el.Parent.Children.Remove($el) }; [void]$pHome.Children.Add($el) }
-  $adv.HorizontalAlignment = (L 'Right' 'Left')
+  foreach ($el in @($langRow, $adv, $unBtn)) { if (-not $el) { continue }; if ($el.Parent) { [void]$el.Parent.Children.Remove($el) }; [void]$pHome.Children.Add($el) }
+  $adv.HorizontalAlignment = (L 'Right' 'Left'); if ($unBtn) { $unBtn.HorizontalAlignment = (L 'Right' 'Left') }
   $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
 }
 # something went wrong in Settings: say so and stay open (an error in a click must not close the window)
@@ -1212,6 +1266,8 @@ if ($TestPage -eq 'players' -and $Settings) { Build-Pages; $script:at = [array]:
 if ($TestPage -eq 'backup' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pBackup) }   #   -Settings -TestPage backup: the Backup page
 if ($TestPage -like 'repair*' -and $Settings) { Build-Pages; $script:at = [array]::IndexOf($script:pages, $pRepair)   #   -Settings -TestPage repair[:fix]: Check and fix (:fix presses "Fix")
   if ($TestPage -eq 'repair:fix') { $w.Add_ContentRendered({ $w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [action]{ $global:OasisRepairUi.fix.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }) | Out-Null }) } }
+if ($TestPage -eq 'pc' -and -not $Settings) { $script:at = [array]::IndexOf($script:pages, $pPc); if ($TestCustom) { $modeCus.IsChecked = $true } }   #   (no -Settings) -TestPage pc [-TestCustom]: "Your PC" (with the levels)
+if ($TestPage -like 'handheld*' -and -not $Settings -and $pHandheld) { $script:at = [array]::IndexOf($script:pages, $pHandheld) }   #   (no -Settings) -TestPage handheld: the setup's handheld step ($env:OASIS_FAKE_HANDHELD = 'device' on a PC without a battery)
 if ($TestPage -like 'emu:*') { Build-Pages; $tp = @($script:pages | Where-Object { $_.Tag -eq $TestPage.Substring(4) })[0]; if ($tp) { $script:at = [array]::IndexOf($script:pages, $tp) } }
 #   -TestPage <n>: page n (from 0) with every system chosen
 if ($TestBios) { $biosBox.Text = $TestBios; $biosTimer.Stop(); Scan-Bios }
@@ -1288,4 +1344,5 @@ if ($script:hub) {   # Settings: the home page, or the section of the page a tes
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }
   else { Show-Home }
 } else { Show-Page }
+if ($script:opening) { $w.Add_ContentRendered({ try { $script:opening.Close() } catch {}; [void]$w.Activate() }) }   # (the "opening" window gives way to this one)
 [void]$w.ShowDialog()

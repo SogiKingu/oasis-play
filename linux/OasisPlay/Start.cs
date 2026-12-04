@@ -1,0 +1,120 @@
+// "Oasis Play" (oasis-play play): the start screen right away, the steps before ES-DE behind it, then ES-DE
+// (the same as Windows' Start-Games.ps1). Before it, nothing was on the screen while the saves came from the cloud and the
+// game lists were made (up to a minute): a second click looked needed and started everything twice.
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+
+namespace OasisPlay;
+
+public static class Start
+{
+    static FileStream? held;
+    /// only one start at a time: false when another one is still getting ready (a double-click twice)
+    /// (.NET locks the file for the other processes while it is open; it goes when this program ends, also after a crash)
+    public static bool TakeLock()
+    {
+        try { Directory.CreateDirectory(Paths.Config); held = new FileStream(Path.Combine(Paths.Config, "starting.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); return true; }
+        catch (IOException) { return false; }
+        catch { return true; }   // (no lock possible: start anyway)
+    }
+
+    /// ES-DE already open (from this Oasis Play): nothing to start
+    public static bool EsDeOpen()
+    {
+        var me = Environment.ProcessId.ToString();
+        try
+        {
+            foreach (var d in Directory.GetDirectories("/proc"))
+            {
+                var id = Path.GetFileName(d); if (!char.IsDigit(id[0]) || id == me) continue;
+                string cmd; try { cmd = File.ReadAllText(Path.Combine(d, "cmdline")).Replace('\0', ' '); } catch { continue; }
+                if (cmd.Contains(Paths.EsDe) || (cmd.Contains("--home " + Path.Combine(Paths.Root, "ES-DE")) && !cmd.Contains("oasis-play"))) return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    /// everything before ES-DE (say: the line under the logo; show(false): the screen steps aside for "What's new" and "Who are you?")
+    public static void Steps(string[] args, Action<string> say, Action<bool> show)
+    {
+        try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
+        // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
+        say(Tr("جاري جلب أحدث السيفات …", "Getting the newest saves …"));
+        try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+        // after an update: what is new, once (any button closes it)
+        if (File.Exists(Setup.SelfUpdate.FlagFile)) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); } show(true); }
+        say(Tr("جاري تجهيز الإعدادات …", "Checking the settings …"));
+        Guard.Run();
+        say(Tr("جاري تجهيز قائمة الألعاب …", "Getting the game list ready …"));
+        try { Setup.GameList.Build(Ui.Log); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }   // new games: in the list with clean names
+        try { Setup.Media.Copies(); } catch (Exception e) { Ui.Log("copies: " + e.Message); }   // new translated / modded copies: hidden (the launcher asks which version)
+        try { Setup.GameList.Labels(Ui.Log); } catch (Exception e) { Ui.Log("labels: " + e.Message); }   // and the game's cover says "مترجمة" / "معدّلة"
+        try { Setup.GameList.EsLanguage(); } catch (Exception e) { Ui.Log("language: " + e.Message); }   // ES-DE in this PC's language (changed in Settings)
+        // cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background, like Windows)
+        try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto" } }); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
+        // who plays (Settings > Players, "every player has their own saves" on): their saves in every game until Oasis Play opens again
+        Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
+        if (Players.AccountsOn()) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); } show(true); }
+        try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
+        say(Tr("جاري فتح الألعاب …", "Opening the games …"));
+        var psi = new ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
+        foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
+        Paths.AppImageEnv(psi); Process.Start(psi);
+    }
+
+    /// the start screen, then the steps on their own thread; the program ends once ES-DE is started
+    public static void Run(IClassicDesktopStyleApplicationLifetime d, string[] args)
+    {
+        d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var w = new StartWindow(); w.Show();
+        if (Shot.File != null) { w.Closed += (_, _) => d.Shutdown(); return; }   // (oasis-play play --shot <png>: only the look)
+        Task.Run(() =>
+        {
+            try { Steps(args, s => Dispatcher.UIThread.Post(() => w.Say(s)), on => Dispatcher.UIThread.Invoke(() => { if (on) w.Show(); else w.Hide(); })); }
+            catch (Exception e) { Ui.Log("start: " + e); }
+            // ES-DE takes a moment to show its window: the start screen stays until then
+            Thread.Sleep(2500);
+            Dispatcher.UIThread.Post(() => { w.Close(); d.Shutdown(); });
+        });
+    }
+}
+
+/// the start screen: the night oasis, the program's icon, its names and what is being done (the same as Windows)
+public class StartWindow : Window
+{
+    readonly TextBlock status, dots;
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    int tick;
+    public StartWindow()
+    {
+        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font; Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);
+        Background = Ui.B("#1B4350");
+        static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
+        var grid = new Grid();
+        if (Pic("splash-bg.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
+        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 12, 35, 43)) });
+        var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        if (Pic("oasis-play.png") is { } logo) sp.Children.Add(new Image { Source = logo, Width = 300, Height = 300, Margin = new Thickness(0, 0, 0, 26) });
+        var sand = Ui.B("#F3C98B");
+        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, -4, 0, 0) });
+        status = new TextBlock { FontSize = 28, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 40, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
+        dots = new TextBlock { FontSize = 40, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
+        sp.Children.Add(status); sp.Children.Add(dots);
+        // the same look on a 1080p or a 4K screen, and on a handheld's small one
+        grid.Children.Add(new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, MaxHeight = 640, Margin = new Thickness(60), Child = sp });
+        Content = grid;
+        timer.Tick += (_, _) => { tick++; dots.Text = new string('●', tick % 3 + 1).PadRight(3, '○'); };
+        Opened += (_, _) => { timer.Start(); Shot.After(this); };
+        Closed += (_, _) => timer.Stop();
+    }
+    public void Say(string s) => status.Text = s;
+}

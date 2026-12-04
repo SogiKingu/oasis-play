@@ -96,7 +96,8 @@ public partial class SetupWindow : Window
         Content = dock;
 
         BuildFirstPages();
-        pages = new() { pWelcome, pPad, pWhere, pPc, pSys, pSaves, pExtras, pEnd };
+        if (!settings) BuildHandheld();   // the first install on a handheld or a laptop: its own step after "Your PC" (SettingsHub.cs)
+        pages = new() { pWelcome, pPad, pWhere, pPc }; if (!settings && pHandheld != null) pages.Add(pHandheld); pages.AddRange(new[] { pSys, pSaves, pExtras, pEnd });
         back.Click += (_, _) => { if (hub) { Guard(HubBack); return; } if (at > 0) { at--; ShowPage(); } };   // Settings: back to the list or the home page (SettingsHub.cs)
         next.Click += async (_, _) => { if (hub) { await GuardAsync(SaveFromHub); return; } await Next(); };   // Settings: "Save the changes" from any section
         if (settings) BuildHub();   // Settings: a home page with 8 sections; the first install stays step by step
@@ -250,6 +251,13 @@ public partial class SetupWindow : Window
         {
             var adv = Btn(Tr("فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)", "Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)"), pad: "10,4,10,4"); adv.Margin = T("0,6,0,0"); adv.HorizontalAlignment = HorizontalAlignment.Right; p1.Children.Add(adv); advBtn = adv;
             adv.Click += (_, _) => { var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false, ArgumentList = { "--home", Path.Combine(Paths.Root, "ES-DE") } }; Paths.AppImageEnv(psi); try { System.Diagnostics.Process.Start(psi); } catch { } Close(); };
+            // "Remove Oasis Play": at the bottom of the home page (Setup/Uninstall.cs asks first: the program only, or everything); only a PC installed from a release
+            if (Uninstall.Offered)
+            {
+                var un = Btn("", pad: "10,4,10,4"); un.Content = new TextBlock { Text = Tr("احذف Oasis Play من الجهاز", "Remove Oasis Play from this PC"), Foreground = Ui.B("#F87171") }; un.Margin = T("0,6,0,0");   // (red text: the theme sets a button's own Foreground)
+                p1.Children.Add(un); unBtn = un;
+                un.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "uninstall" } }); } catch (Exception x) { Ui.Log("uninstall: " + x.Message); } Close(); };
+            }
         }
         else Text(p1, Tr("السيت اب ياخذك خطوة خطوة: يدك، وين تثبّت، جهازك، الأجهزة اللي عندك ألعابها، ملفات البايوس، السيفات، والإضافات. كل خطوة تقدر ترجع لها.", "The setup takes you step by step: your controller, where to install, your PC, the systems you have games for, BIOS files, saves and extras. You can go back to any step."), 15, White, false, "0,10,0,0");
         langRowCtl = LangRow(); p1.Children.Add(langRowCtl);
@@ -317,9 +325,11 @@ public partial class SetupWindow : Window
         Text(pc, Tr("اللي لقيته في جهازك", "What I found in your PC"), 18, White, true, "0,6,0,4");
         var auto = Hardware.Auto;
         var hw = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = T("0,2,0,8") };
-        var res = new Dictionary<string, string> { ["high"] = Tr("4K تقريباً", "About 4K"), ["desktop"] = "1440p", ["mid"] = Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, heavy systems at 1080p"), ["handheld"] = Hardware.Handheld ? Tr("1080p (جهاز محمول)", "1080p (handheld)") : "1080p" };
-        var hwRows = new[] { (Tr("المعالج", "Processor"), Hardware.Cpu), (Tr("كرت الشاشة", "Graphics card"), Hardware.Gpu == "" ? Tr("ما عرفته", "Not known") : Hardware.Gpu), (Tr("الرام", "Memory"), Tr($"{Hardware.RamGb} جيجا", $"{Hardware.RamGb} GB")), (Tr("الدقة المقترحة", "Suggested resolution"), res[auto]) };
-        for (int i = 0; i < hwRows.Length; i++)
+        var res = new Dictionary<string, string> { ["high"] = Tr("4K تقريباً", "About 4K"), ["desktop"] = "1440p", ["mid"] = Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, heavy systems at 1080p"), ["handheld"] = Hardware.Handheld ? Tr("1080p (جهاز محمول)", "1080p (handheld)") : "1080p", ["small"] = Tr("720p إلى 900p (على قد شاشة الجهاز)", "720p to 900p (to fit the screen)") };
+        var hwRows = new[] { (Tr("المعالج", "Processor"), Hardware.Cpu), (Tr("كرت الشاشة", "Graphics card"), Hardware.Gpu == "" ? Tr("ما عرفته", "Not known") : Hardware.Gpu), (Tr("الرام", "Memory"), Tr($"{Hardware.RamGb} جيجا", $"{Hardware.RamGb} GB")) }.ToList();
+        if (Hardware.Handheld) hwRows.Add((Tr("الشاشة", "Screen"), $"{Hardware.ScreenW}{L}×{L}{Hardware.ScreenH}" + (Hardware.HandheldName != "" ? " · " + Hardware.HandheldName : "")));   // a handheld: the screen the resolution is chosen for
+        hwRows.Add((Tr("الدقة المقترحة", "Suggested resolution"), res[auto]));
+        for (int i = 0; i < hwRows.Count; i++)
         {
             hw.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int c = 0; c < 2; c++) { var t = new TextBlock { Text = (c == 0 ? hwRows[i].Item1 : hwRows[i].Item2) + L, FontSize = 15, Margin = T("0,1,16,1"), Foreground = c == 0 ? Gray : White, TextWrapping = TextWrapping.Wrap }; Grid.SetRow(t, i); Grid.SetColumn(t, c); hw.Children.Add(t); }
@@ -333,12 +343,13 @@ public partial class SetupWindow : Window
             ("high", Tr("قوي جداً: 4K تقريباً في كل الأجهزة", "Very strong: about 4K on every system"), "RTX 4070 Ti · RTX 5070 · RTX 4080 · RTX 5080 · RX 7900 · RX 9070"),
             ("desktop", Tr("قوي: 1440p في كل الأجهزة", "Strong: 1440p on every system"), "RTX 3060 Ti · RTX 3070 · RTX 3080 · RTX 4060 Ti · RTX 4070 · RX 6700 XT · RX 7800 XT"),
             ("mid", Tr("متوسط: 1440p، والأجهزة الثقيلة على 1080p", "Medium: 1440p, heavy systems at 1080p"), "GTX 1660 · RTX 2060 · RTX 3050 · RTX 3060 · RTX 4060 · RX 6600 · Arc A750"),
-            ("handheld", Tr("خفيف أو محمول: 1080p، والأداء أولاً", "Light or handheld: 1080p, performance first"), Tr("كروت قديمة، كرت المعالج، ROG Ally وSteam Deck وأمثالهم", "Older cards, built-in graphics, ROG Ally, Steam Deck and the like")) })
+            ("handheld", Tr("خفيف أو محمول: 1080p، والأداء أولاً", "Light or handheld: 1080p, performance first"), Tr("كروت قديمة، كرت المعالج، ROG Ally وأمثاله", "Older cards, built-in graphics, ROG Ally and the like")),
+            ("small", Tr("محمول بشاشة صغيرة: 720p إلى 900p، والأداء أولاً", "Small-screen handheld: 720p to 900p, performance first"), Tr("Steam Deck وROG Xbox Ally وLegion Go S وأمثالهم", "Steam Deck, ROG Xbox Ally, Legion Go S and the like")) })
         {
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = l1 + (k == auto ? Tr("   ← المناسب لجهازك", "   ← right for your PC") : "") + R, Foreground = k == auto ? Sand : White });
             var t2 = new TextBlock { Text = l2, FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap };
-            if (k != "handheld" && !Lang.En) { t2.FlowDirection = FlowDirection.LeftToRight; t2.HorizontalAlignment = HorizontalAlignment.Right; }
+            if (k is not ("handheld" or "small") && !Lang.En) { t2.FlowDirection = FlowDirection.LeftToRight; t2.HorizontalAlignment = HorizontalAlignment.Right; }
             sp.Children.Add(t2);
             var r = new RadioButton { GroupName = "profile", Content = sp, IsChecked = k == (curProfile != "" ? curProfile : auto), Margin = T("0,4,0,6"), VerticalContentAlignment = VerticalAlignment.Top };
             profPanel.Children.Add(r); profRadios[k] = r;
@@ -646,7 +657,7 @@ public partial class SetupWindow : Window
         ["RA-Nintendo"] = new() { ["handheld"] = Tr("3DS: ضعفين الأصلية", "3DS: 2x native"), ["desktop"] = Tr("3DS: 4 أضعاف", "3DS: 4x"), ["high"] = Tr("3DS: 4 أضعاف", "3DS: 4x") },
         ["RA-Sega"] = new() { ["handheld"] = "Dreamcast: 960p", ["desktop"] = "Dreamcast: 1440p", ["high"] = "Dreamcast: 1440p" },
     };
-    static readonly Dictionary<string, (int sharp, int load)> Levels = new() { ["handheld"] = (2, 1), ["desktop"] = (4, 3), ["high"] = (5, 5) };
+    static readonly Dictionary<string, (int sharp, int load)> Levels = new() { ["small"] = (1, 1), ["handheld"] = (2, 1), ["desktop"] = (4, 3), ["high"] = (5, 5) };
     static Control Meter(string label, int n)
     {
         var row = new DockPanel { Margin = T("0,3,0,3") };
@@ -660,7 +671,9 @@ public partial class SetupWindow : Window
         if (q == "auto") q = Hardware.Resolve(Hardware.Auto, id);
         card.Children.Clear(); var lv = Levels[q];
         card.Children.Add(Meter(Tr("الوضوح", "Sharpness"), lv.sharp)); card.Children.Add(Meter(Tr("الحمل على الكرت", "Graphics card load"), lv.load));
-        if (ResInfo.TryGetValue(id, out var info)) card.Children.Add(new TextBlock { Text = Tr($"الدقة داخل اللعبة: {info[q]}", $"Resolution in the game: {info[q]}") + R, FontSize = 13, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = T("0,8,0,0") });
+        // small (a handheld with a small screen or a weak chip): the 1080p level, lower for PS1, Switch and Wii U (the settings guard writes the same)
+        string Info(Dictionary<string, string> i) => q != "small" ? i[q] : id switch { "DuckStation" => Tr("3 أضعاف الأصلية (720p)", "3x native (720p)"), "Lichii" => Tr("الأصلية، وضع المحمول (720p)", "Native, handheld mode (720p)"), "Cemu" => Tr("الأصلية (720p)", "Native (720p)"), _ => i["handheld"] };
+        if (ResInfo.TryGetValue(id, out var info)) card.Children.Add(new TextBlock { Text = Tr($"الدقة داخل اللعبة: {Info(info)}", $"Resolution in the game: {Info(info)}") + R, FontSize = 13, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = T("0,8,0,0") });
         card.Children.Add(new TextBlock { Text = Tr("كل ما زادت: حواف أنعم بدون تسنين، وتفاصيل أوضح في الأشياء البعيدة. الألوان والإضاءة ما تتغير.", "The higher it is: smoother edges with no jaggies, and clearer detail far away. Colors and lighting stay the same."), FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,6,0,0") });
     }
     internal static List<string> FindFiles(JsonNode item, string folder)
@@ -821,7 +834,7 @@ public partial class SetupWindow : Window
         if (modeCus.IsChecked == true)
         {
             Text(p, Tr("الصورة", "Picture"), 18, White, true, "0,18,0,4");
-            var qn = new Dictionary<string, string> { ["high"] = "4K", ["desktop"] = "1440p", ["handheld"] = "1080p" }[Hardware.Resolve(Hardware.Auto, id)];
+            var qn = new Dictionary<string, string> { ["high"] = "4K", ["desktop"] = "1440p", ["handheld"] = "1080p", ["small"] = id is "DuckStation" or "Lichii" or "Cemu" ? "720p" : "1080p" }[Hardware.Resolve(Hardware.Auto, id)];
             var row = new DockPanel { Margin = T("0,0,0,4") }; p.Children.Add(row);
             var cardP = new StackPanel(); var card = new Border { Width = 300, Margin = T("16,2,0,0"), Padding = T("14,10,14,10"), CornerRadius = new CornerRadius(10), Background = Box, VerticalAlignment = VerticalAlignment.Top, Child = cardP };
             DockPanel.SetDock(card, Dock.Right); row.Children.Add(card);
@@ -846,7 +859,7 @@ public partial class SetupWindow : Window
     // ================= pages and moving between them
     void BuildPages()
     {
-        var list = new List<Control> { pWelcome, pPad, pWhere, pPc, pSys }; var ids = Chosen(); bool custom = modeCus.IsChecked == true; emuPages.Clear();
+        var list = new List<Control> { pWelcome, pPad, pWhere, pPc }; if (!settings && pHandheld != null) list.Add(pHandheld); list.Add(pSys); var ids = Chosen(); bool custom = modeCus.IsChecked == true; emuPages.Clear();
         bool has2d = ids.Any(LookIds.Contains), has3d = ids.Any(Look3dIds.Contains);
         sec2d.IsVisible = has2d; sec3d.IsVisible = has3d;
         if (custom && (has2d || has3d)) list.Add(pLook);
@@ -956,6 +969,7 @@ public partial class SetupWindow : Window
         barTimer.Start();
         inst.Line += s => Dispatcher.UIThread.Post(() => { logBox.Text = string.Join("\n", ((logBox.Text ?? "") + "\n" + s).Split('\n').TakeLast(14)).Trim('\n'); logBox.CaretIndex = logBox.Text.Length; });
         string? err = await Task.Run(inst.Run);
+        if (err == null && !settings && pHandheld != null) try { Handheld.Save(HandheldChoices(), rootBox.Text!.Trim()); } catch (Exception x) { Ui.Log("handheld: " + x.Message); }   // the handheld step's choices (Settings writes its own)
         barTimer.Stop(); if (err == null) { SetBar(100); instBar.Foreground = Green; }
         finished = true; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
         if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب للعب، و \"Oasis Play - Settings\" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop to play, and \"Oasis Play - Settings\" for settings. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }

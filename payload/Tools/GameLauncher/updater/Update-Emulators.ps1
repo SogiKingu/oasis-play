@@ -271,6 +271,9 @@ function Ensure-Settings {
       Log "guard: ES-DE theme updated ($((Get-Content $sNew -Raw).Trim()))"
     }
   }  # portable markers
+  # Windows' Installed apps: "Oasis Play" with Uninstall, kept right (the version after an update, a moved drive); only a PC installed
+  # from a release (Tools\oasis-version.txt): the PC Oasis Play is made on is never offered for removal there
+  if (Test-Path (Join-Path $root 'Tools\oasis-version.txt')) { try { & (Join-Path $root 'Tools\uninstall.ps1') -Register -Root $root } catch { Log "guard: installed apps entry: $_" } }
   # (only where that emulator is on this PC: a PC without it stopped the whole guard here)
   foreach ($m in "$emuRoot\DuckStation\portable.txt", "$emuRoot\Dolphin\portable.txt") { if ((Test-Path (Split-Path $m)) -and -not (Test-Path $m)) { New-Item -ItemType File $m | Out-Null; Log "guard: restored $m" } }
   # RetroArch: our newer SDL2 (better PS5 support) + our controller profiles
@@ -293,10 +296,10 @@ function Ensure-Settings {
   Edit-Text "$emuRoot\RetroArch\config\PPSSPP\PPSSPP.opt" { param($t) $line = 'ppsspp_cheats = "enabled"'; if ($t -match '(?m)^ppsspp_cheats = ') { $t -replace '(?m)^ppsspp_cheats = "[^"\r\n]*"', $line } else { $t.TrimEnd() + "`r`n$line`r`n" } }
   # RetroArch core options: skip intros, higher resolution, 16:9 only via real per-game patches, texture packs on
   # resolution per device profile (high = RTX 5080 PC, desktop = kids PC, handheld = ROG Ally X)
-  $P = Get-DeviceProfile; $hh = $P -eq 'handheld'   # (mid counts as not handheld)
+  $P = Get-DeviceProfile; $hh = $P -in 'handheld', 'small'   # (mid counts as not handheld; small = a handheld with a small screen or a weak chip, gpu-tiers.ps1)
   # a handheld on a screen or TV (Settings > Playing > Handheld device, handheld.ps1): the Switch docked, and "higher" = the mid level there
   $hs = $null; try { . (Join-Path (Split-Path $here -Parent) 'handheld.ps1'); $hs = Get-HandheldState $root } catch {}
-  $tv = [bool]($hs -and $hs.docked); if ($tv -and $hs.settings.dockQuality -eq 'higher' -and $P -eq 'handheld') { $P = 'mid' }
+  $tv = [bool]($hs -and $hs.docked); if ($tv -and $hs.settings.dockQuality -eq 'higher' -and $P -in 'handheld', 'small') { $P = @{ handheld = 'mid'; small = 'handheld' }[$P] }
   if ($tv) { Log "guard: on the big screen (quality $P)" }
   # per emulator, from the setup (Tools\emu-settings.json): quality auto | handheld (1080p) | desktop (1440p) | high (4K), widescreen on/off
   $ES = @{}; $esFile = Join-Path $root 'Tools\emu-settings.json'
@@ -307,15 +310,17 @@ function Ensure-Settings {
   $chNow = "$P|$(if ($tv) { 'tv|' })" + $(if (Test-Path $esFile) { (Get-FileHash $esFile).Hash } else { 'none' })
   $choose = -not (Test-Path $chFile) -or ([IO.File]::ReadAllText($chFile).Trim() -ne $chNow)
   if ($choose) { Log 'guard: the setup choices go in (picture settings)' }
-  function PQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; if ($q -in 'handheld', 'desktop', 'high') { $q } else { Resolve-Profile $P $id } }   # "mid": light emulators 1440p, PS3 / Switch / Wii U 1080p
+  function PQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; if ($q -in 'handheld', 'desktop', 'high') { $q } else { $r = Resolve-Profile $P $id; if ($r -eq 'small') { 'handheld' } else { $r } } }   # "mid": light emulators 1440p, PS3 / Switch / Wii U 1080p
+  # small (Steam Deck and the like, gpu-tiers.ps1): the 1080p level, and lower where 1080p is more than the screen and the chip need (by its own choice only, not one picked in the setup)
+  function SQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; $q -notin 'handheld', 'desktop', 'high' -and $P -eq 'small' }
   # Lichii (Switch): docked (1080p base) on mid and stronger PCs, handheld (720p base) on the weak ones, never above 2x (4K)
   #   weak: handheld 1.5x = 1080p; mid: docked 1x = 1080p; strong: docked 1.5x = 1620p; very strong: docked 2x = 2160p
   $liP = if ($ES['Lichii'] -and $ES['Lichii'].quality -in 'handheld', 'desktop', 'high') { $ES['Lichii'].quality } else { $P }
-  $li = @{ high = @('1', '6'); desktop = @('1', '5'); mid = @('1', '3'); handheld = @('0', '5') }[$liP]; if (-not $li) { $li = @('1', '3') }
+  $li = @{ high = @('1', '6'); desktop = @('1', '5'); mid = @('1', '3'); handheld = @('0', '5'); small = @('0', '3') }[$liP]; if (-not $li) { $li = @('1', '3') }   # (small: handheld 1x = 720p)
   if ($tv -and $li[0] -eq '0') { $li = @('1', '3') }   # a handheld on the big screen: docked like a Switch in its dock, the same 1080p (docked 1x)
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { if (Test-Path $q) { Edit-Text $q { param($t) Set-QtKey $t 'System' 'use_docked_mode' $li[0] } } }   # the mode: every time (the PC's strength decides it)
   $res = @{
-    ds = @{ high = '9'; desktop = '8'; handheld = '4' }[(PQ 'DuckStation')]; pcsx2 = @{ high = '6'; desktop = '5'; handheld = '2' }[(PQ 'PCSX2')]
+    ds = $(if (SQ 'DuckStation') { '3' } else { @{ high = '9'; desktop = '8'; handheld = '4' }[(PQ 'DuckStation')] }); pcsx2 = @{ high = '6'; desktop = '5'; handheld = '2' }[(PQ 'PCSX2')]
     switch = $li[1]   # Lichii enum: 0=0.25x 1=0.5x 2=0.75x 3=1x 4=1.25x 5=1.5x 6=2x 7=3x 8=4x; docked 2x = 2160p (4K), 1.5x = 1620p, 1x = 1080p
   }
   # standalone Dolphin (GameCube/Wii): no exit prompt, fullscreen, cheats on (16:9 Gecko codes), custom/dynamic textures on
@@ -327,12 +332,14 @@ function Ensure-Settings {
   if ($choose) { Edit-Text "$emuRoot\Dolphin\User\Config\GFX.ini" { param($t) Set-IniKey $t 'Settings' 'InternalResolution' $dolRes } }
   # Cemu (Wii U): background shader compiling (less stutter), the Zelda games in 4K on the PC and the kids' PC, 1080p on the Ally (chosen 2026-11-25)
   $botwRes = @{ high = '3840x2160 (4K)'; desktop = '3840x2160 (4K)'; handheld = '1920x1080 (Full HD)' }[(PQ 'Cemu')]; $cemuHh = (PQ 'Cemu') -eq 'handheld'
-  $zeldaRes = [ordered]@{ WindWakerHD_Resolution = $(if ($cemuHh) { '1920x1080 (Default)' } else { '3840x2160 AO fix - light res x2' }); TwilightPrincessHD_Resolution = $(if ($cemuHh) { '1920x1080 (Native)' } else { '3840x2160 (4k - Native x2)' }) }
+  if (SQ 'Cemu') { $botwRes = '1280x720 (HD, Default)' }   # small: the Wii U's own 720p
+  $zeldaRes = [ordered]@{ WindWakerHD_Resolution = $(if (SQ 'Cemu') { '1280x720' } elseif ($cemuHh) { '1920x1080 (Default)' } else { '3840x2160 AO fix - light res x2' }); TwilightPrincessHD_Resolution = $(if ($cemuHh) { '1920x1080 (Native)' } else { '3840x2160 (4k - Native x2)' }) }
   Edit-Text "$emuRoot\Cemu\settings.xml" { param($t)
     $t = $t -replace '<AsyncCompile>false</AsyncCompile>', '<AsyncCompile>true</AsyncCompile>'
     # Vulkan: OpenGL full screen hides the in-game menu on NVIDIA (same as PCSX2, RetroArch, RPCS3)
     if ($t -match '(?s)<Graphic>\s*<api>') { $t = [regex]::Replace($t, '(?s)(<Graphic>\s*<api>)\d+(</api>)', '${1}1${2}') } else { $t = $t -replace '<Graphic>', "<Graphic>`r`n        <api>1</api>" }
-    if (-not $choose) { return $t }   # (below: the Zelda resolution packs, a setup choice)
+    # (below: the Zelda resolution packs, a setup choice; also when they are not there yet: on a new PC Cemu makes this file after the choices went in)
+    if (-not $choose -and $t -match 'BreathOfTheWild/Graphics/rules') { return $t }
     if ($botwRes) { $t = [regex]::Replace($t, '(BreathOfTheWild/Graphics/rules\.txt"[^>]*>(?:(?!</Entry>).)*?<category>Resolution</category>\s*<preset>)[^<]*(</preset>)', "`${1}$botwRes`${2}", 'Singleline') }
     if ($botwRes -and $t -notmatch 'BreathOfTheWild/Graphics/rules') { $t = $t -replace '</GraphicPack>', ("    <Entry filename=`"graphicPacks/downloadedGraphicPacks/BreathOfTheWild/Graphics/rules.txt`"><Preset><category>Resolution</category><preset>$botwRes</preset></Preset></Entry>`r`n    </GraphicPack>") }   # a new PC: the pack switched on with its resolution
     foreach ($zk in $zeldaRes.Keys) {

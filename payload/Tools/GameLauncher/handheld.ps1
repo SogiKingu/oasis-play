@@ -18,14 +18,33 @@ function global:Get-HandheldSettings($root) {
   if ($s.dockQuality -notin 'same', 'higher') { $s.dockQuality = 'same' }
   $s
 }
+# ---- the handhelds Oasis Play knows (handhelds.json, the same list as Linux): name, screen, strength
+$global:OasisHandheldDb = Join-Path $PSScriptRoot 'handhelds.json'
+# what Windows says this PC is: maker | model | family | version (a Lenovo's model is a number like 83E1, its name is in the family)
+# (tests: $env:OASIS_FAKE_MODEL = 'Valve | Jupiter', $env:OASIS_FAKE_CPU, $env:OASIS_FAKE_SCREEN = '1280x800')
+function global:Get-DeviceIds {
+  if ($env:OASIS_FAKE_MODEL) { return $env:OASIS_FAKE_MODEL }
+  $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue; $csp = Get-CimInstance Win32_ComputerSystemProduct -ErrorAction SilentlyContinue
+  "$($cs.Manufacturer) | $($cs.Model) | $($cs.SystemFamily) | $($csp.Version)"
+}
+function global:Get-HandheldDb { if (-not $global:OasisHhDb) { try { $global:OasisHhDb = [IO.File]::ReadAllText($global:OasisHandheldDb, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { $global:OasisHhDb = [pscustomobject]@{ devices = @(); chips = @() } } }; $global:OasisHhDb }
+# this PC in the list, or $null
+function global:Find-HandheldDevice {
+  if ($env:OASIS_FAKE_HANDHELD -in 'device', 'dock' -and -not $env:OASIS_FAKE_MODEL) { return @((Get-HandheldDb).devices | Where-Object name -eq 'ROG Ally X')[0] }   # (the older test switch)
+  $ids = Get-DeviceIds
+  foreach ($d in @((Get-HandheldDb).devices)) { if ($ids -match $d.match) { return $d } }
+  $null
+}
+# the graphics' speed from the processor's name (handheld chips call their graphics just "AMD Radeon Graphics"), or $null
+function global:Get-ChipScore([string]$cpu) { foreach ($c in @((Get-HandheldDb).chips)) { if ($cpu -match $c.match) { return [int]$c.score } }; $null }
+
 # a handheld or a laptop: a battery AND a portable case (Windows' chassis type) or a known handheld's name. A desktop PC with a UPS
 # on USB also shows a battery: it must never count (with two monitors it would turn its main screen off for "the big screen")
 function global:Test-HasBattery {
-  if ($env:OASIS_FAKE_HANDHELD -in 'device', 'dock') { return $true }
+  if ($env:OASIS_FAKE_HANDHELD -in 'device', 'dock' -or $env:OASIS_FAKE_MODEL) { return $true }
   try {
     if (-not @(Get-CimInstance Win32_Battery -ErrorAction Stop).Count) { return $false }
-    $model = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).Model
-    if ($model -match 'ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw') { return $true }
+    if (Find-HandheldDevice) { return $true }
     $types = @((Get-CimInstance Win32_SystemEnclosure -ErrorAction Stop).ChassisTypes | ForEach-Object { [int]$_ })
     [bool]($types | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 30, 31, 32 })   # portable, laptop, notebook, hand held, docking station, sub notebook, tablet, convertible, detachable
   } catch { $false }

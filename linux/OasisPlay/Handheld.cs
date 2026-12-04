@@ -32,12 +32,67 @@ public static class Handheld
         catch { }
         return c;
     }
-    public static void Save(Choices c)
+    /// (root: the setup's new install folder; else this PC's)
+    public static void Save(Choices c, string? root = null)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        var file = root == null ? FilePath : Path.Combine(root, "Tools", "handheld.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var j = new JsonObject { ["dock"] = c.Dock, ["dockQuality"] = c.DockQuality, ["bigText"] = c.BigText, ["saveLow"] = c.SaveLow, ["saveSleep"] = c.SaveSleep, ["saver"] = c.Saver };
-        File.WriteAllText(FilePath, j.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(file, j.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
+
+    // ---- the handhelds Oasis Play knows (payload Tools/GameLauncher/handhelds.json, inside the program; the same list as Windows)
+    public record Device(string Name, string Match, int W, int H, int Score);
+    static (List<Device> devices, List<(string rx, int score)> chips)? db;
+    static (List<Device> devices, List<(string rx, int score)> chips) Db => db ??= LoadDb();
+    static (List<Device>, List<(string, int)>) LoadDb()
+    {
+        try
+        {
+            using var s = typeof(Handheld).Assembly.GetManifestResourceStream("handhelds.json")!;
+            var j = JsonNode.Parse(s)!;
+            var d = j["devices"]!.AsArray().Select(x => new Device((string)x!["name"]!, (string)x["match"]!, (int)x["screen"]![0]!, (int)x["screen"]![1]!, (int)x["score"]!)).ToList();
+            var c = j["chips"]!.AsArray().Select(x => ((string)x!["match"]!, (int)x["score"]!)).ToList();
+            return (d, c);
+        }
+        catch (Exception e) { Ui.Log("handhelds list: " + e.Message); return (new(), new()); }
+    }
+    static string Dmi(string f) { try { return File.ReadAllText("/sys/class/dmi/id/" + f).Trim(); } catch { return ""; } }
+    /// what the firmware says this PC is: maker | model | family | version | board (tests: OASIS_FAKE_MODEL, OASIS_FAKE_CPU, OASIS_FAKE_SCREEN=1280x800)
+    public static string Ids() => Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL") is { Length: > 0 } f ? f
+        : $"{Dmi("sys_vendor")} | {Dmi("product_name")} | {Dmi("product_family")} | {Dmi("product_version")} | {Dmi("board_name")}";
+    /// this PC in the list, or null
+    public static Device? Find()
+    {
+        if (Fake is "device" or "dock" && Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL") is null or "") return Db.devices.FirstOrDefault(d => d.Name == "Steam Deck");   // (the older test switch)
+        var ids = Ids();
+        return Db.devices.FirstOrDefault(d => Regex.IsMatch(ids, d.Match, RegexOptions.IgnoreCase));
+    }
+    /// the graphics' speed from the processor's name (handheld chips name their graphics just "AMD Radeon Graphics"), or null
+    public static int? ChipScore(string cpu) { foreach (var (rx, s) in Db.chips) if (Regex.IsMatch(cpu, rx, RegexOptions.IgnoreCase)) return s; return null; }
+    /// the device's own screen: the list's, else the built-in panel's best mode (/sys/class/drm/*-eDP-*/modes), held sideways (width x height)
+    public static (int w, int h) Screen(Device? d)
+    {
+        int w = 0, h = 0;
+        var m = Regex.Match(Environment.GetEnvironmentVariable("OASIS_FAKE_SCREEN") ?? "", @"^(\d+)x(\d+)$");
+        if (m.Success) { w = int.Parse(m.Groups[1].Value); h = int.Parse(m.Groups[2].Value); }
+        else if (d != null) { w = d.W; h = d.H; }
+        else
+            try
+            {
+                foreach (var c in Directory.GetDirectories("/sys/class/drm").Where(x => Regex.IsMatch(Path.GetFileName(x), @"-(eDP|LVDS|DSI)-")))
+                {
+                    var first = File.ReadAllLines(Path.Combine(c, "modes")).FirstOrDefault() ?? ""; var mm = Regex.Match(first, @"^(\d+)x(\d+)");
+                    if (mm.Success) { w = int.Parse(mm.Groups[1].Value); h = int.Parse(mm.Groups[2].Value); break; }
+                }
+            }
+            catch { }
+        if (h > w) (w, h) = (h, w);   // (the Steam Deck's panel is portrait inside)
+        return h > 0 ? (w, h) : (1920, 1080);
+    }
+
+    /// the handheld's name for the setup ("We found your device: Steam Deck"); "" on a laptop or any other PC
+    public static string Name() => Find()?.Name ?? "";
 
     static string Fake => Environment.GetEnvironmentVariable("OASIS_FAKE_HANDHELD") ?? "";
     /// the device's own batteries (a controller's battery is there too, with scope "Device": not counted)
@@ -55,11 +110,10 @@ public static class Handheld
     /// (a desktop with a UPS can show a battery too)
     public static bool HasBattery()
     {
-        if (Fake is "device" or "dock") return true;
+        if (Fake is "device" or "dock" || Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL") is { Length: > 0 }) return true;
         if (!Batteries().Any()) return false;
-        string R(string f) { try { return File.ReadAllText("/sys/class/dmi/id/" + f).Trim(); } catch { return ""; } }
-        if (Regex.IsMatch(R("product_name") + " " + R("board_name"), "ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw", RegexOptions.IgnoreCase)) return true;
-        return int.TryParse(R("chassis_type"), out int c) && c is 8 or 9 or 10 or 11 or 12 or 14 or 30 or 31 or 32;
+        if (Find() != null) return true;
+        return int.TryParse(Dmi("chassis_type"), out int c) && c is 8 or 9 or 10 or 11 or 12 or 14 or 30 or 31 or 32;
     }
 
     /// the device's battery now: percent and on the charger; false when there is none

@@ -134,7 +134,8 @@ public static class Cloud
     /// every save file in the cloud: "<folder name>/<path>" -> (size, time)
     public static Dictionary<string, (long size, DateTime time)>? List(string kind)
     {
-        var r = Run(300000, "lsjson", "-R", "--files-only", Root(kind)); if (r.code == 3) return new();   // no EmuSaves yet (a new cloud): nothing there
+        // (--checkers 32: the folders listed side by side; one by one OneDrive took 25-33 s each time the games opened, this way 12-14 s)
+        var r = Run(300000, "lsjson", "-R", "--files-only", "--checkers", "32", Root(kind)); if (r.code == 3) return new();   // no EmuSaves yet (a new cloud): nothing there
         if (r.code != 0) { Log($"{kind} list: {Short(r.error)}"); return null; }
         var d = new Dictionary<string, (long, DateTime)>();
         foreach (var e in JsonNode.Parse(r.output)!.AsArray()) d[(string)e!["Path"]!] = ((long)e["Size"]!, DateTime.Parse((string)e["ModTime"]!).ToUniversalTime());

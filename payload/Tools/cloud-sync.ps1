@@ -92,7 +92,9 @@ function Test-Cloud($k) {
 function Map-With($cloudNames) { $m = [ordered]@{}; foreach ($k in $map.Keys) { $m[$k] = $map[$k] }; $known = @($map.Values)
   foreach ($n in @($cloudNames | Select-Object -Unique)) { if ($n -like 'RetroArch-saves-*' -and $n -notin $known) { $m["Emulators\RetroArch\saves\$($n.Substring(16))"] = $n } }; $m }
 function Cloud-List($k) {
-  $r = Invoke-Rclone 300 @('lsjson', '-R', '--files-only', (CloudRoot $k)); if ($r.Code -eq 3) { return @{} }   # no EmuSaves yet (a new cloud): nothing there
+  # (--checkers 32: the folders listed side by side; OneDrive lists one folder per request, and one by one the ~120 folders took
+  # 25-33 s each time the games opened, 12-14 s this way)
+  $r = Invoke-Rclone 300 @('lsjson', '-R', '--files-only', '--checkers', '32', (CloudRoot $k)); if ($r.Code -eq 3) { return @{} }   # no EmuSaves yet (a new cloud): nothing there
   if ($r.Code -ne 0) { Log "$k list: $(Short $r.Err)"; return $null }
   $d = @{}; $j = $r.Out | ConvertFrom-Json; foreach ($e in $j) {   # (one by one: Windows PowerShell gives the JSON list as one object)
     $d[$e.Path] = [pscustomobject]@{ Size = $e.Size; Time = ([datetime]$e.ModTime).ToUniversalTime() } }; $d

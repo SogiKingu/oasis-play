@@ -12,6 +12,11 @@ $statusFile = Join-Path $here 'status.txt'
 
 # ES-DE مفتوح من قبل؟ لا تسوي شي
 if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $esde }) { return }
+# already starting (a second double-click while the first one was still getting ready): only one goes on
+# (two at once downloaded the same emulator update twice, and one of them failed on the file the other held)
+$one = New-Object Threading.Mutex($false, 'Local\OasisPlay-Start')
+$got = try { $one.WaitOne(0) } catch [Threading.AbandonedMutexException] { $true }
+if (-not $got) { return }
 
 # the icon decides the mode (ES-DE is closed now, so it will not overwrite this)
 if ($Mode) {
@@ -27,6 +32,7 @@ if ($Mode) {
 
 # the language of this PC (Tools\language.txt, changed in Settings): ES-DE's menus, system names and the multiplayer collection follow it
 try { . (Join-Path (Split-Path $here -Parent) 'language.ps1'); Set-EsdeLanguage $root } catch {}
+if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { function global:L($ar, $en) { $ar } }   # (the start screen's lines need it)
 
 # a handheld or laptop (Settings > Playing > Handheld device): with a screen or TV plugged in and "play on the big screen" chosen,
 # the picture goes to that screen only (before ES-DE opens, so it and the games open there); ES-DE's text larger on the device's own screen
@@ -36,43 +42,14 @@ try {
   [void](Set-EsdeFontSize $root $hh)
 } catch {}
 
-# ---------- always on the primary screen (the same on every PC) ----------
-# ES-DE numbers screens like SDL2, and SDL's order is not always the primary first: find the screen at 0,0 each time
-$mainNumber = 0
-try {
-  Add-Type -Namespace GL -Name Sdl -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool SetDllDirectory(string p); [DllImport("SDL2.dll")] public static extern int SDL_Init(uint f); [DllImport("SDL2.dll")] public static extern void SDL_Quit(); [DllImport("SDL2.dll")] public static extern int SDL_GetNumVideoDisplays(); [DllImport("SDL2.dll")] public static extern int SDL_GetDisplayBounds(int i, int[] r);'
-  [void][GL.Sdl]::SetDllDirectory((Split-Path $esde))
-  if ([GL.Sdl]::SDL_Init(0x20) -eq 0) {
-    $n = [GL.Sdl]::SDL_GetNumVideoDisplays()
-    for ($i = 0; $i -lt $n; $i++) { $r = New-Object int[] 4; if ([GL.Sdl]::SDL_GetDisplayBounds($i, $r) -eq 0 -and $r[0] -eq 0 -and $r[1] -eq 0) { $mainNumber = $i + 1; break } }
-    [GL.Sdl]::SDL_Quit()
-  }
-} catch { $mainNumber = 0 }
-# the DLL folder back to Windows' own: every program started from here inherits it, and with ES-DE's folder in it RPCS3 found ES-DE's
-# msvcp140.dll instead of Windows' and showed an error (with its sound) when the emulator updater checked a new version
-try { [void][GL.Sdl]::SetDllDirectory($null) } catch {}
+# ---------- the start screen, right away: what comes next (the saves from the cloud, updates going in) can take a while,
+# and with nothing on the screen a double-click looked like it did nothing ----------
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-# a new Oasis Play (Update-OasisPlay.ps1, downloaded in the background last time) goes in first: our tools, launcher and settings window
-try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {}
-# after an update: what is new, once (any button closes it)
-if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {} }
-# مزامنة السيفات: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون نت يكمل)
-# saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
-try { $ss = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $root 'Tools\setup-save-sync.ps1')`"", '-Quiet') -WindowStyle Hidden -PassThru; [void]$ss.WaitForExit(60000) } catch {}
-try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
-# Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
-try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}
-# a new ES-DE built with our changes (Update-ESDE.ps1, in the background last time) goes in now, while ES-DE is closed;
-# the settings guard below puts our font back into it
-try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-ESDE.ps1') -Install | Out-Null } catch {}
-[IO.File]::WriteAllText($statusFile, 'Checking for updates …', (New-Object Text.UTF8Encoding $false))
-$upd = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") -WindowStyle Hidden -PassThru
-
+[IO.File]::WriteAllText($statusFile, '', (New-Object Text.UTF8Encoding $false))
 $w = New-Object Windows.Window
 $w.WindowStyle = 'None'
 $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50; $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' })   # primary screen
-
-$w.Topmost = $true; $w.ResizeMode = 'NoResize'
+$w.Topmost = $true; $w.ResizeMode = 'NoResize'; $w.ShowActivated = $true
 $w.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(27, 67, 80))
 # Oasis Play start screen: the night oasis (soft background, darkened), the program's icon sharp in the middle, the names drawn in our font
 $gl = Split-Path $here -Parent
@@ -92,18 +69,54 @@ $t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعا
 $t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'
 $t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
 [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
-
-$start = Get-Date; $script:tick = 0
-$timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromMilliseconds(300)
-$timer.Add_Tick({
-  $script:tick++
+# the screen stays alive while the steps below run in this script: Tick draws it (the status line, the dots) between them
+$script:tick = 0; $script:lastDot = [Diagnostics.Stopwatch]::StartNew()
+function Pump { $f = New-Object Windows.Threading.DispatcherFrame; [void]$w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Windows.Threading.DispatcherOperationCallback]{ param($o) $o.Continue = $false; $null }, $f); [Windows.Threading.Dispatcher]::PushFrame($f) }
+function Tick {
+  if ($script:lastDot.ElapsedMilliseconds -ge 300) { $script:lastDot.Restart(); $script:tick++; $t3.Text = ('●' * (($script:tick % 3) + 1)).PadRight(3, '○') }
   try { $t2.Text = [IO.File]::ReadAllText($statusFile, [Text.Encoding]::UTF8) } catch {}
-  $t3.Text = ('●' * (($script:tick % 3) + 1)).PadRight(3, '○')
-  $upd.Refresh()
-  if ($upd.HasExited -or ((Get-Date) - $start).TotalMinutes -gt 20) { $timer.Stop(); $w.Close() }
-})
-$w.Add_Loaded({ $timer.Start() })
-[void]$w.ShowDialog()
+  Pump
+}
+function Status($s) { try { [IO.File]::WriteAllText($statusFile, $s, (New-Object Text.UTF8Encoding $false)) } catch {}; Tick }
+# a step in its own process: the screen keeps moving while it runs ($ms: the most it is waited for)
+function Wait-Step($proc, [int]$ms) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($proc -and -not $proc.HasExited -and $sw.ElapsedMilliseconds -lt $ms) { Tick; Start-Sleep -Milliseconds 60 } }
+function Run-Step([string[]]$a, [int]$ms = 600000) { try { Wait-Step (Start-Process powershell -ArgumentList $a -WindowStyle Hidden -PassThru) $ms } catch {} }
+$w.Show(); Tick
+
+# ---------- always on the primary screen (the same on every PC) ----------
+# ES-DE numbers screens like SDL2, and SDL's order is not always the primary first: find the screen at 0,0 each time
+$mainNumber = 0
+try {
+  Add-Type -Namespace GL -Name Sdl -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool SetDllDirectory(string p); [DllImport("SDL2.dll")] public static extern int SDL_Init(uint f); [DllImport("SDL2.dll")] public static extern void SDL_Quit(); [DllImport("SDL2.dll")] public static extern int SDL_GetNumVideoDisplays(); [DllImport("SDL2.dll")] public static extern int SDL_GetDisplayBounds(int i, int[] r);'
+  [void][GL.Sdl]::SetDllDirectory((Split-Path $esde))
+  if ([GL.Sdl]::SDL_Init(0x20) -eq 0) {
+    $n = [GL.Sdl]::SDL_GetNumVideoDisplays()
+    for ($i = 0; $i -lt $n; $i++) { $r = New-Object int[] 4; if ([GL.Sdl]::SDL_GetDisplayBounds($i, $r) -eq 0 -and $r[0] -eq 0 -and $r[1] -eq 0) { $mainNumber = $i + 1; break } }
+    [GL.Sdl]::SDL_Quit()
+  }
+} catch { $mainNumber = 0 }
+# the DLL folder back to Windows' own: every program started from here inherits it, and with ES-DE's folder in it RPCS3 found ES-DE's
+# msvcp140.dll instead of Windows' and showed an error (with its sound) when the emulator updater checked a new version
+try { [void][GL.Sdl]::SetDllDirectory($null) } catch {}
+Tick
+# a new Oasis Play (Update-OasisPlay.ps1, downloaded in the background last time) goes in first: our tools, launcher and settings window
+Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"", '-Install')
+# after an update: what is new, once (any button closes it; the start screen steps aside meanwhile)
+if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
+# مزامنة السيفات: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون نت يكمل)
+# saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
+Status (L 'جاري جلب أحدث السيفات …' 'Getting the newest saves …')
+Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $root 'Tools\setup-save-sync.ps1')`"", '-Quiet') 60000
+try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
+# Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
+Tick; try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}
+# a new ES-DE built with our changes (Update-ESDE.ps1, in the background last time) goes in now, while ES-DE is closed;
+# the settings guard below puts our font back into it
+Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-ESDE.ps1')`"", '-Install')
+Status 'Checking for updates …'
+# the emulators' updates and the settings guard (it writes what it does into status.txt, shown on the screen)
+Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") (20 * 60000)
+$w.Close()
 
 # ---------- who plays (Settings > Players, with "every player has their own saves" on or a child's account): their saves and play time
 # in every game until Oasis Play opens again or "Switch player" in the game menu ----------
@@ -157,3 +170,4 @@ for ($i = 0; $i -lt 150; $i++) {
   [void][GL.Focus]::ShowWindow($h, 5); [void][GL.Focus]::BringWindowToTop($h); [void][GL.Focus]::SetForegroundWindow($h)
   [void][GL.Focus]::AttachThreadInput($me, $fg, $false)
 }
+[GC]::KeepAlive($one)   # (the 'already starting' lock: held until ES-DE is up and in front)

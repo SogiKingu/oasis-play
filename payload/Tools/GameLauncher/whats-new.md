@@ -1,5 +1,27 @@
 # What's new · وش الجديد
 
+## 0.17
+
+For **Windows** and **Linux**.
+
+- **Remove Oasis Play**: a "Remove Oasis Play from this PC" button at the bottom of the Settings home page. It asks first: remove the program and keep your games, BIOS and saves (a backup of every player's saves is made first), or remove everything (your games, BIOS and saves go to the Recycle Bin or the trash). On Windows, Oasis Play is also in Settings > Apps > Installed apps, with its own Uninstall.
+- **The setup knows handhelds**: Steam Deck, ROG Ally and ROG Xbox Ally, Legion Go, Go S and Go 2, MSI Claw, GPD, AYANEO, OneXPlayer and Zotac Zone, with Windows or Linux on them. The setup says "We found your device" with its screen, and picks the resolution for that screen and that chip: no drawing far above what the screen shows. A Steam Deck (1280×800) gets about 720p to 900p (PS1, Switch and Wii U at 720p), a 1080p or 1200p handheld about 1080p, and a weak chip (Steam Deck, Xbox Ally, Legion Go S) the lighter level whatever its screen. A "Handheld device" step has what happens when you plug it into a screen or TV, the battery and the text size, all ready to change. A laptop gets the same step.
+- **A start screen right away**: when you open Oasis Play, its start screen shows in a second or two and says what it is doing (getting the newest saves, getting the game list ready, opening the games), instead of nothing on the screen until the games open. Clicking it a second time no longer starts it twice.
+- **Faster start with cloud saves**: the newest saves come from Google Drive, OneDrive or Dropbox in about half the time.
+- **Settings opens right away** (Windows): a small "Opening Settings" window shows at once while Settings gets ready. And "Save the changes" now works when Oasis Play is installed at the top of a drive (like E:\); before, it stayed at 0%.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**.
+
+- **حذف Oasis Play**: صار في زر "احذف Oasis Play من الجهاز" تحت في صفحة الإعدادات الرئيسية. يسألك أول: تحذف البرنامج وتخلّي ألعابك والبايوس والسيفات (وقبلها تنحفظ نسخة احتياطية من سيفات كل اللاعبين)، أو تحذف كل شي (الألعاب والبايوس والسيفات تروح لسلة المحذوفات). وفي ويندوز صار Oasis Play موجود في الإعدادات > التطبيقات > التطبيقات المثبتة، وتقدر تحذفه من هناك زي أي برنامج.
+- **السيت اب يعرف الأجهزة المحمولة**: Steam Deck، وROG Ally وROG Xbox Ally، وLegion Go وGo S وGo 2، وMSI Claw، وGPD، وAYANEO، وOneXPlayer، وZotac Zone، سواء عليها ويندوز أو لينكس. يقولك السيت اب "لقينا جهازك" مع مقاس شاشته، ويختار الدقة على قد الشاشة وعلى قد قوة المعالج، بدون ما يرسم الألعاب بدقة أعلى بكثير من اللي تعرضه الشاشة. Steam Deck (شاشته 800p) ياخذ حوالي 720p إلى 900p (وبلايستيشن 1 والسويتش ووي يو على 720p)، والجهاز اللي شاشته 1080p أو 1200p ياخذ حوالي 1080p، والمعالج الضعيف (Steam Deck وXbox Ally وLegion Go S) ياخذ المستوى الأخف مهما كانت شاشته. وفيه خطوة "الجهاز المحمول": وش يصير لما تشبكه على شاشة أو تلفزيون، والبطارية، والخط، كلها جاهزة وتقدر تغيّرها. واللابتوب تطلع له نفس الخطوة.
+- **شاشة البداية على طول**: لما تفتح Oasis Play تطلع شاشة البداية خلال ثانية أو ثنتين، وتقولك وش يسوي (يجيب أحدث السيفات، يجهّز قائمة الألعاب، يفتح الألعاب)، بدل ما تبقى الشاشة فاضية لين تنفتح الألعاب. ولو ضغطت عليه مرة ثانية ما يشتغل مرتين.
+- **فتح أسرع مع سيفات السحابة**: أحدث السيفات من Google Drive أو OneDrive أو Dropbox توصل بحوالي نص الوقت.
+- **الإعدادات تنفتح على طول** (ويندوز): تطلع نافذة صغيرة "جاري فتح الإعدادات" فوراً لين تجهز الإعدادات. و"احفظ التغييرات" صار يشتغل لما يكون Oasis Play مثبت في أول القرص (زي E:\)، قبل كان يوقف على ٠٪.
+
+</div>
+
 ## 0.16.1
 
 For **Windows** and **Linux**.

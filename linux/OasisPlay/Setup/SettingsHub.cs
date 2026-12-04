@@ -19,7 +19,7 @@ public partial class SetupWindow
 {
     bool hub, inSection; Control? secUp; string secTitle = "";
     StackPanel pHome = null!, pEmus = null!;
-    Control? advBtn, langRowCtl;
+    Control? advBtn, unBtn, langRowCtl;
     readonly List<(JsonNode e, Control page)> emuPages = new();
     record Section(string Key, int Icon, string Name, string Sub, Func<Control[]> Pages);
     List<Section> sections = new();
@@ -33,8 +33,23 @@ public partial class SetupWindow
     {
         if (!Handheld.HasBattery()) return;
         var now = Handheld.Load();
-        var p = Step(Tr("الجهاز المحمول", "Handheld device"), Tr("لأجهزة مثل Steam Deck وROG Ally وLegion Go، واللابتوب. هالصفحة تطلع بس في الأجهزة اللي فيها بطارية.", "For devices like the Steam Deck, ROG Ally and Legion Go, and laptops. This page shows only on devices with a battery."));
-        pHandheld = p; titles[p] = Tr("الجهاز المحمول", "Handheld device");
+        // the first install shows it as a step (after "Your PC") with its choices ready, and the welcome page says what was found
+        var name = Handheld.Name();
+        var p = settings ? Step(Tr("الجهاز المحمول", "Handheld device"), Tr("لأجهزة مثل Steam Deck وROG Ally وLegion Go، واللابتوب. هالصفحة تطلع بس في الأجهزة اللي فيها بطارية.", "For devices like the Steam Deck, ROG Ally and Legion Go, and laptops. This page shows only on devices with a battery."))
+            : name != "" ? Step(Tr("الجهاز المحمول", "Handheld device"), Tr($"جهازك {name}، فاخترنا لك إعدادات المحمول وهذي جاهزة. غيّر اللي تبيه، وتلقاها بعدين في الإعدادات › اللعب › الجهاز المحمول.", $"Your device is a {name}, so the handheld settings are chosen for you and ready below. Change what you like; they are in Settings › Playing › Handheld device later too."))
+            : Step(Tr("جهاز فيه بطارية", "A device with a battery"), Tr("جهازك فيه بطارية (لابتوب أو جهاز محمول)، فهذي إعدادات الشاشة والبطارية جاهزة. غيّر اللي تبيه، وتلقاها بعدين في الإعدادات › اللعب › الجهاز المحمول.", "Your device has a battery (a laptop or a handheld), so these screen and battery settings are ready. Change what you like; they are in Settings › Playing › Handheld device later too."));
+        pHandheld = p; titles[p] = settings || name != "" ? Tr("الجهاز المحمول", "Handheld device") : Tr("جهاز فيه بطارية", "A device with a battery");
+        if (!settings)
+        {
+            var box = new Border { Background = Ui.B("#0C232B"), BorderBrush = Sand, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10), Margin = T("0,12,0,4") };
+            var bs = new StackPanel(); box.Child = bs;
+            Text(bs, name != "" ? Tr($"لقينا جهازك: {name}", $"We found your device: {name}") : Tr("جهازك فيه بطارية", "Your device has a battery"), 18, Sand, true, "0,0,0,4");
+            var lv = Hardware.Auto switch { "small" => Tr("حوالي 720p إلى 900p", "about 720p to 900p"), "mid" => Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, the heavy systems at 1080p"), "desktop" => "1440p", "high" => "4K", _ => Tr("حوالي 1080p", "about 1080p") };
+            var scr = $"\u2066{Hardware.ScreenW}×{Hardware.ScreenH}\u2069";   // (left-to-right isolate: 1280×800 stays in that order inside an Arabic line; marks alone did not do it here)
+            Text(bs, name != "" ? Tr($"شاشته {scr}، فاخترنا لك دقة على قدها وعلى قد قوته: {lv}، والأداء أولاً. وفيه خطوة \"الجهاز المحمول\": وش يصير لما تشبكه على شاشة أو تلفزيون، والبطارية، والخط.", $"Its screen is {scr}, so the resolution is chosen to fit it and its strength: {lv}, performance first. A \"Handheld device\" step has what happens when you plug it into a screen or TV, the battery and the text size.")
+                : Tr("فيه خطوة لإعدادات الشاشة والبطارية: وش يصير لما تشبكه على شاشة، وتنبيهات البطارية، والحفظ قبل ما تخلص.", "A step has the screen and battery settings: what happens when you plug in a screen, battery notices, and saving before it runs out."), 14, White, false, "0,0,0,0");
+            var wp = (Panel)pWelcome; var idx = langRowCtl != null ? wp.Children.IndexOf(langRowCtl) : -1; wp.Children.Insert(idx < 0 ? wp.Children.Count : idx, box);
+        }
         void What(string s) => Text(p, s, 14, Gray, false, "28,0,0,10");
         RadioButton R(string group, string text, bool on, string what) { var r = new RadioButton { GroupName = group, Content = new TextBlock { Text = text + L, TextWrapping = TextWrapping.Wrap }, IsChecked = on, FontSize = 16, Margin = T("0,4,0,2") }; p.Children.Add(r); What(what); return r; }
         CheckBox C(string text, bool on, string what) { var c = new CheckBox { Content = new TextBlock { Text = text + L, TextWrapping = TextWrapping.Wrap }, IsChecked = on, FontSize = 16, Margin = T("0,4,0,2") }; p.Children.Add(c); What(what); return c; }
@@ -44,7 +59,7 @@ public partial class SetupWindow
         Text(p, Tr("شبكت الشاشة وOasis Play مفتوح؟ سكّره وافتحه من جديد.", "Plugged in the screen while Oasis Play is open? Close it and open it again."), 14, Amber, false, "0,0,0,8");
         Text(p, Tr("الجودة على الشاشة الكبيرة", "Quality on the big screen"), 18, White, true, "0,14,0,4");
         R("hhq", Tr("نفس جودة الجهاز (موصى به)", "The same as on the device (recommended)"), now.DockQuality == "same", Tr("نفس الأداء اللي على شاشة الجهاز.", "The same smooth play as on its own screen."));
-        hhQHigh = R("hhq", Tr("أعلى", "Higher"), now.DockQuality == "higher", Tr("دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.", "1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down."));
+        hhQHigh = R("hhq", Tr("أعلى", "Higher"), now.DockQuality == "higher", Hardware.Auto == "small" ? Tr("دقة 1080p على الشاشة الكبيرة. بعض الألعاب ممكن تثقل.", "1080p on the big screen. Some games may slow down.") : Tr("دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.", "1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down."));
         Text(p, Tr("البطارية", "Battery"), 18, White, true, "0,14,0,4");
         Text(p, Tr("نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية اليد، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.", "The device's battery shows in the in-game menu next to the controllers', and a notice shows over the game at 15% and again at 10%."), 14, Gray, false, "0,0,0,8");
         hhSaveLow = C(Tr("احفظ مكانك لما توصل البطارية 5٪", "Save your spot when the battery reaches 5%"), now.SaveLow, Tr("تنحفظ حالة اللعبة لحالها (زي Select + R1، في نفس الخانة)، وتطلع لك رسالة تقول اشبك الشاحن.", "The game's state is saved by itself (like Select + R1, in the same slot), and a message tells you to plug in the charger."));
@@ -58,8 +73,9 @@ public partial class SetupWindow
     void SaveHandheld()
     {
         if (pHandheld == null) return;
-        Handheld.Save(new Handheld.Choices { Dock = hhDockKeep!.IsChecked == true ? "keep" : "screen", DockQuality = hhQHigh!.IsChecked == true ? "higher" : "same", BigText = hhBigText!.IsChecked == true, SaveLow = hhSaveLow!.IsChecked == true, SaveSleep = hhSaveSleep!.IsChecked == true, Saver = hhSaver!.IsChecked == true });
+        Handheld.Save(HandheldChoices());
     }
+    Handheld.Choices HandheldChoices() => new() { Dock = hhDockKeep!.IsChecked == true ? "keep" : "screen", DockQuality = hhQHigh!.IsChecked == true ? "higher" : "same", BigText = hhBigText!.IsChecked == true, SaveLow = hhSaveLow!.IsChecked == true, SaveSleep = hhSaveSleep!.IsChecked == true, Saver = hhSaver!.IsChecked == true };
 
     void BuildHub()
     {
@@ -92,8 +108,8 @@ public partial class SetupWindow
             Clickable(bd, () => OpenHub(s)); grid.Children.Add(bd);
         }
         // the language and ES-DE with full control: at the bottom of the home page
-        foreach (var el in new[] { langRowCtl, advBtn }) if (el != null) { Detach(el); pHome.Children.Add(el); }
-        if (advBtn != null) advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        foreach (var el in new[] { langRowCtl, advBtn, unBtn }) if (el != null) { Detach(el); pHome.Children.Add(el); }
+        foreach (var el in new[] { advBtn, unBtn }) if (el != null) el.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         pEmus = Page(); titles[pEmus] = Tr("الأجهزة والمحاكيات", "Systems and emulators");
     }
 
@@ -244,7 +260,7 @@ public partial class SetupWindow
         var closer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
         closer.Tick += (_, _) => { foreach (var w in OwnedWindows.ToList()) { W($"    window opened: '{w.Title}' (closed)"); try { w.Close(); } catch { } } };
         closer.Start();
-        var skip = new HashSet<Control> { next, back }; if (advBtn != null) skip.Add(advBtn);
+        var skip = new HashSet<Control> { next, back }; if (advBtn != null) skip.Add(advBtn); if (unBtn != null) skip.Add(unBtn);   // ("Remove Oasis Play" is never pressed by a test)
         if (langRowCtl != null) foreach (var c in langRowCtl.GetLogicalDescendants().OfType<Control>()) skip.Add(c);   // (the language and "ES-DE full control" close the window)
         static string Name(Control c) => $"{c.GetType().Name} '{(c is ContentControl { Content: string s } ? s : c is ContentControl { Content: TextBlock tb } ? tb.Text : c is ComboBox ? "list" : "")}'".Replace(L, "");
         async Task PressAll()

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -33,6 +33,8 @@
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\fonts\fa-solid-900.ttf" Link="Assets\fa\fa-solid-900.ttf" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\updater\gpu-tiers.ps1" Link="Setup\gpu-tiers.ps1" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
+    <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
          the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->
     <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
@@ -41,6 +43,8 @@
     <!-- the game lists (Setup/GameList.cs), also when no window is open: Windows' clean names and couch players, and the font for the cover labels -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\names.ps1" LogicalName="names.ps1" />
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\local-players.json" LogicalName="local-players.json" />
+    <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
   </ItemGroup>
 

@@ -49,7 +49,9 @@ public class App : Application
                 var pw = Setup.PlayersPage.AskCode(admins, () => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
                 pw.Show();
             }
+            else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then ES-DE (Start.cs)
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupWindow();   // the setup window (same pages as Windows)
+            else if (mode == "uninstall") d.MainWindow = Setup.Uninstall.Window();   // Settings' "Remove Oasis Play": the program only, or everything
             else if (mode == "whatsnew")   // after an update (whatsnew --from 0.8 --to 0.9: to check the look)
             {
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
@@ -93,26 +95,10 @@ public static class Program
                 foreach (var a in args) again.ArgumentList.Add(a);
                 System.Diagnostics.Process.Start(again); return 0;
             }
-            // after an update: what is new, once (any button closes it)
-            try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
-            // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
-            try { System.Threading.Tasks.Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
-            if (File.Exists(Setup.SelfUpdate.FlagFile)) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); }
-            Handheld.BeforeEsDe();   // a handheld with a screen or TV plugged in: the picture there (before "Who are you?" and ES-DE); ES-DE's text larger on the device's own screen (Settings > Playing)
-            Guard.Run();
-            try { Setup.GameList.Build(Ui.Log); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }   // new games: in the list with clean names
-            try { Setup.Media.Copies(); } catch (Exception e) { Ui.Log("copies: " + e.Message); }   // new translated / modded copies: hidden (the launcher asks which version)
-            try { Setup.GameList.Labels(Ui.Log); } catch (Exception e) { Ui.Log("labels: " + e.Message); }
-            try { Setup.GameList.EsLanguage(); } catch (Exception e) { Ui.Log("language: " + e.Message); }   // ES-DE in this PC's language (changed in Settings)   // and the game's cover says "مترجمة" / "معدّلة"
-            // cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background, like Windows)
-            try { var bg = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto" } }; System.Diagnostics.Process.Start(bg); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
-            // who plays (Settings > Players, "every player has their own saves" on): their saves in every game until Oasis Play opens again
-            Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
-            try { if (Players.AccountsOn()) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); }
-            try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
-            var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
-            foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
-            Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); return 0;
+            // already open, or a second click while the first one is still getting ready: only one goes on (Start.cs)
+            if (!args.Contains("--shot") && (Start.EsDeOpen() || !Start.TakeLock())) { Ui.Log("play: already starting or open"); return 0; }
+            Handheld.BeforeEsDe();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and ES-DE); ES-DE's text larger on the device's own screen (Settings > Playing)
+            // the rest behind the start screen (Start.Steps): the saves, the settings guard, the game lists, "Who are you?", then ES-DE
         }
         if (args.FirstOrDefault() == "esde-restart")   // oasis-play esde-restart --wait <pid>: after "Switch player", ES-DE again with the new player's lists (Players.RestartEsDe)
         {
@@ -165,6 +151,7 @@ public static class Program
             foreach (var l in r.Loose) Console.WriteLine($"  loose: {l.Name,-36} {l.System ?? "?",-14} ({l.Paths.Count}) from {Path.GetFileName(l.From)}");
             return 0;
         }
+        if (args.FirstOrDefault() == "uninstall" && args.Contains("--yes")) return Setup.Uninstall.Cli(args);   // oasis-play uninstall --choice keep|all --yes [--log <file>]: no window (tests)
         if (args.FirstOrDefault() == "vpad") return VPad.Run(args);   // test: a virtual pad
         if (args.FirstOrDefault() == "steam")   // oasis-play steam [--remove] [--test <steam folder>]: Oasis Play in (or out of) the Steam library
         {
