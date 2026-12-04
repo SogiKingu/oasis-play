@@ -43,6 +43,7 @@ gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi 
 gc 30804      # Conflict: Desert Storm: the Gulf War against Iraq
 nes 1823       # F-117A Stealth Fighter: shooting Arab forces
 nes 1822       # F-15 Strike Eagle: missions against Arab countries (Libya, Iraq)
+snes 6175      # Super Strike Eagle: F-15 Strike Eagle missions against Arab countries
 nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
 ps2 5854       # 24: The Game: Middle Eastern terrorists
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
