@@ -72,3 +72,4 @@ genesis 20358  # Exodus: Journey to the Promised Land: plays a prophet (Moses)
 nes 1643       # Bible Adventures: plays prophets (Noah, Moses, David)
 snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
 snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
+switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
