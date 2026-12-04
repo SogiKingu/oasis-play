@@ -56,6 +56,7 @@ ps2 5854       # 24: The Game: Middle Eastern terrorists
 ps2 4791       # SOCOM II: the Algerian Patriotic Front as the enemy, missions in Algeria
 ps2 4792       # SOCOM 3: the North African Patriotic Front invading Morocco
 ps2 9645       # Conflict: Desert Storm II: war against Iraq (same as gc 30804)
+ps2 7324       # kill.switch: a mission fighting in Middle Eastern cities
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
 genesis 20379  # Super Battletank: war against Iraq
 snes 6148      # Super Battletank: war against Iraq
