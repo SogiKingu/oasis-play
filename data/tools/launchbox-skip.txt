@@ -107,3 +107,11 @@ ps3 11988      # Catherine: sexual themes
 ps3 12000      # Nier: sexualized character (Kaine)
 ps3 12420      # Grand Theft Auto IV: strip clubs, prostitutes
 ps3 12604      # 50 Cent: Blood on the Sand: killing Middle Eastern terrorists
+ps3 319        # Heavy Rain: sex scene, nudity
+ps3 8159       # Army of Two: missions in Afghanistan, Somalia, Iraq
+ps3 17221      # Deadpool: rated for partial nudity and sexual themes
+ps3 12489      # Ninja Gaiden Sigma 2: sexualized characters
+ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
+ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same as AC 1)
+ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
+ps3 641        # Bayonetta: sexualized (same as the other Bayonetta)
