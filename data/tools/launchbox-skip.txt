@@ -44,3 +44,5 @@ ps3 10924      # Call of Duty 4: war in the Middle East
 genesis 4363   # Exile: Crusades, killing a caliph
 ps3 12734      # Dante's Inferno: religious
 psp 19499      # Dante's Inferno: religious
+# Found while translating (games with 30+ votes):
+segacd 5099    # Space Adventure Cobra: The Legendary Bandit: sexualized women (Cobra series)
