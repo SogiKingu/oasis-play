@@ -1,0 +1,20 @@
+# LaunchBox games never translated (the owner's rule, 2026-12-04: no sexual games, none that speak badly of Islam or Muslims).
+# One per line: <system> <LaunchBox DatabaseID>  # name: why. launchbox-batch.py pick skips them; their translation was removed.
+# (They keep LaunchBox's English text, like any other game without an Arabic one.)
+nes 19358      # Bubble Bath Babes: sexual
+nes 26412      # AV Bishoujo Senshi Girl Fighting: sexual
+psx 11579      # Duke Nukem: Land of the Babes: sexual
+ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
+genesis 5581   # 16 Zhang Mahjong: pornographic
+ps2 9793       # Rumble Roses: sexualized
+ps2 163942     # DOA2: Hardcore: sexualized
+psx 8564       # Dead or Alive: sexualized
+saturn 33047   # Dead or Alive: sexualized
+ps3 11900      # Lollipop Chainsaw: sexualized
+n64 249        # Conker's Bad Fur Day: adult, sexual jokes
+snes 2656      # True Lies: «Crimson Jihad» terrorists
+genesis 4697   # True Lies: «Crimson Jihad» terrorists
+nes 366        # Snake's Revenge: mocks an Ayatollah («Higharolla Kockamamie»)
+nes 1823       # F-117A Stealth Fighter: shooting Arab forces
+ps2 5854       # 24: The Game: Middle Eastern terrorists
+msx 102505     # The A-Team (El Equipo A): Arab terrorists

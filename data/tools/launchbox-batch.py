@@ -9,6 +9,7 @@
 #       ar.json = {"<LaunchBox DatabaseID>": "<Arabic text>", ...}: adds them to data/descriptions/launchbox/<system>.json
 #   python data/tools/launchbox-batch.py count --min-votes 50
 #       how many are done and left, per system
+#   launchbox-skip.txt: games never translated (sexual, or speaking badly of Islam); pick skips them, add refuses them
 import argparse, glob, json, os, sys
 import xml.etree.ElementTree as ET
 
@@ -29,6 +30,7 @@ PLATFORMS = {
     'msx': ['Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+'],
 }
 SYS_OF = {p: s for s, ps in PLATFORMS.items() for p in ps}
+SKIP_FILE = os.path.join(HERE, 'launchbox-skip.txt')   # games never translated (sexual, or speaking badly of Islam)
 DEFAULT_XML = os.path.join(os.environ.get('TEMP', '/tmp'), 'launchbox-meta', 'Metadata.xml')
 
 
@@ -54,6 +56,13 @@ def launchbox(xml):
     return games
 
 
+def skipped():
+    """{(system, id)} from launchbox-skip.txt"""
+    if not os.path.exists(SKIP_FILE):
+        return set()
+    return {tuple(l.split('#')[0].split()[:2]) for l in open(SKIP_FILE, encoding='utf-8') if l.split('#')[0].strip()}
+
+
 def own(sysname):
     """the names Oasis Play wrote its own text for (data/descriptions), normalized"""
     p = os.path.join(DESC, f'{sysname}.json')
@@ -68,11 +77,11 @@ def done(sysname):
 
 
 def todo(lb, sysname, min_votes):
-    mine, have = own(sysname), {g['launchbox'] for g in done(sysname)}
+    mine, have, skip = own(sysname), {g['launchbox'] for g in done(sysname)}, skipped()
     left, seen = [], set()
     for g in sorted(lb.get(sysname, []), key=lambda g: (-g['votes'], g['name'])):
         names = {norm(n) for n in [g['name']] + g['alt']}
-        if g['votes'] < min_votes or g['id'] in have or names & mine or norm(g['name']) in seen:
+        if g['votes'] < min_votes or g['id'] in have or (sysname, g['id']) in skip or names & mine or norm(g['name']) in seen:
             continue
         seen.add(norm(g['name']))
         left.append(g)
@@ -113,6 +122,8 @@ def main():
         byid = {g['id']: g for g in lb.get(a.system, [])}
         games = {g['launchbox']: g for g in done(a.system)}
         for i, text in ar.items():
+            if (a.system, i) in skipped():
+                raise SystemExit(f'{i} is in launchbox-skip.txt')
             g = byid[i]
             if text.startswith('COPY:'):   # the same LaunchBox text, already translated on another system: "COPY:<system>:<id>"
                 _, s, other = text.split(':')
