@@ -12,6 +12,7 @@ psx 11579      # Duke Nukem: Land of the Babes: sexual
 ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
 genesis 5581   # 16 Zhang Mahjong: pornographic
 genesis 148719 # 16 Zhang Mahjong II: pornographic
+snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
 saturn 17648   # Sexy Parodius: sexual
 saturn 131814  # The Yakyuuken Special: striptease
 saturn 23513   # Advanced V.G.: hentai scenes
