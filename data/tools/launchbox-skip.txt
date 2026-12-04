@@ -109,6 +109,7 @@ psx 9285       # Nuclear Strike: war in the Middle East
 n64 1174       # Nuclear Strike 64: war in the Middle East
 genesis 4486   # LHX Attack Chopper: war in the Middle East
 ps3 10924      # Call of Duty 4: war in the Middle East
+nds 21387      # Call of Duty 4: Modern Warfare (DS): same story as the console game, war in the Middle East
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
 snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
 genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
