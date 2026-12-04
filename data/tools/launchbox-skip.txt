@@ -47,3 +47,4 @@ psp 19499      # Dante's Inferno: religious
 # Found while translating (games with 30+ votes):
 segacd 5099    # Space Adventure Cobra: The Legendary Bandit: sexualized women (Cobra series)
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
+wiiu 103506    # Tokyo Mirage Sessions #FE: sexualized (gravure / idol scenes)
