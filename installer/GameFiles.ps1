@@ -253,6 +253,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
   $list = New-Object Windows.Controls.ListBox; $list.Background = $Bx; $list.Foreground = $W; $list.FontSize = 14; [Windows.Controls.ScrollViewer]::SetHorizontalScrollBarVisibility($list, 'Disabled'); [void]$grid.Children.Add($list)
   $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'; [void]$grid.Children.Add($sv)
   $det = New-Object Windows.Controls.StackPanel; $sv.Content = $det
+  if (Get-Command Add-SlimScroll -ErrorAction SilentlyContinue) { Add-SlimScroll $sv; Add-SlimScroll $list }   # (the same slim scroll bar as the Settings pages)
   # the list beside the game's details
   foreach ($w0 in '360', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w0; $grid.ColumnDefinitions.Add($cd) }
   [Windows.Controls.Grid]::SetColumn($sv, 1); $sv.Margin = '16,0,0,0'
@@ -268,7 +269,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
       $it = New-Object Windows.Controls.ListBoxItem; $it.Tag = $g
       $row = New-Object Windows.Controls.DockPanel; $c = GF-Img $g.cover 56 56; $c.VerticalAlignment = 'Center'; $c.Margin = '0,2,10,2'; [Windows.Controls.DockPanel]::SetDock($c, 'Left'); [void]$row.Children.Add($c)
       $st = New-Object Windows.Controls.StackPanel; $st.VerticalAlignment = 'Center'; $n = New-Object Windows.Controls.TextBlock; $n.Text = "$($g.name)$([char]0x200E)"; $n.FontSize = 15; $n.TextTrimming = 'CharacterEllipsis'; if ($g.name -notmatch '[؀-ۿ]') { $n.FlowDirection = 'LeftToRight'; $n.TextAlignment = 'Right' }; [void]$st.Children.Add($n)
-      $sub = @($(if (@($Systems).Count -gt 1) { $g.systemName }), $g.id, $(if ($g.variant) { L $g.variant $(if ($g.variant -eq (-join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629))) { 'Translated' } else { 'Modded' }) })) | Where-Object { $_ }; if ($sub) { $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = "$($sub -join ' · ')$([char]0x200E)"; $s2.FontSize = 12; $s2.Foreground = $Gy; [void]$st.Children.Add($s2) }; [void]$row.Children.Add($st); $it.Content = $row
+      $sub = @($(if (@($Systems).Count -gt 1) { $g.systemName }), $g.id, $(if ($g.variant) { L $g.variant $(if ($g.variant -eq (-join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629))) { 'Translated' } else { 'Modded' }) })) | Where-Object { $_ }; if ($sub) { $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = "$($sub -join ' · ')$([char]0x200E)"; $s2.FontSize = 12; $s2.Foreground = $Gy; $s2.TextTrimming = 'CharacterEllipsis'; [void]$st.Children.Add($s2) }; [void]$row.Children.Add($st); $it.Content = $row
       [void]$list.Items.Add($it)
     }
   }.GetNewClosure()
@@ -284,9 +285,10 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     & $T "$($g.name)$([char]0x200E)" 22 $W $true '0,0,0,2' | Out-Null
     if ($g.variant) { & $T (L "النسخة $($g.variant)" "Version $(if ($g.variant -eq (-join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629))) { 'Translated' } else { 'Modded' })") 14 $global:OasisAmber $true '0,0,0,2' | Out-Null }
     & $T "$($g.systemName) — $($g.emu)$(if ($g.core) { " ($($g.core))" })$([char]0x200E)" 13 $Gy | Out-Null
-    $idRow = New-Object Windows.Controls.StackPanel; $idRow.Orientation = 'Horizontal'; $idRow.Margin = '0,6,0,6'; [void]$into.p.Children.Add($idRow)
-    $idt = New-Object Windows.Controls.TextBlock; $idt.FontSize = 16; $idt.Foreground = $W; $idt.VerticalAlignment = 'Center'
-    $idt.Text = if ($g.id) { (L "رقم اللعبة: $($g.id)$(if ($g.crc) { " ($($g.crc))" })$([char]0x200E)" "Game ID: $($g.id)$(if ($g.crc) { " ($($g.crc))" })") } else { (L 'رقم اللعبة: ما انعرف للحين' 'Game ID: not known yet') }; [void]$idRow.Children.Add($idt)
+    $idRow = New-Object Windows.Controls.WrapPanel; $idRow.Margin = '0,6,0,6'; [void]$into.p.Children.Add($idRow)   # (it wraps: a long file name pushed the Copy button out of the window)
+    $idt = New-Object Windows.Controls.TextBlock; $idt.FontSize = 16; $idt.Foreground = $W; $idt.VerticalAlignment = 'Center'; $idt.TextWrapping = 'Wrap'
+    # (a cartridge game has no ID: its files go by the file's name, so the line says "File name")
+    $idt.Text = if ($g.id -and $g.file -and $g.id -eq [IO.Path]::GetFileNameWithoutExtension([string]$g.file)) { (L "اسم الملف: $($g.id)$([char]0x200E)" "File name: $($g.id)") } elseif ($g.id) { (L "رقم اللعبة: $($g.id)$(if ($g.crc) { " ($($g.crc))" })$([char]0x200E)" "Game ID: $($g.id)$(if ($g.crc) { " ($($g.crc))" })") } else { (L 'رقم اللعبة: ما انعرف للحين' 'Game ID: not known yet') }; [void]$idRow.Children.Add($idt)
     if ($g.id) { $cp = New-Object Windows.Controls.Button; $cp.Content = (L 'نسخ' 'Copy'); $cp.Padding = '10,2,10,2'; $cp.Margin = '10,0,0,0'; $idv = if ($g.crc) { "$($g.id) $($g.crc)" } else { [string]$g.id }; $cp.Add_Click({ [Windows.Clipboard]::SetText($idv) }.GetNewClosure()); [void]$idRow.Children.Add($cp) }
     $info = @((L "وقت اللعب: $(GF-Time $g.playSeconds)" "Play time: $(GF-Time $g.playSeconds)"), (L "المساحة (سيفات وحالات وكاش وحزم صور): $(GF-Size $g.size)" "Space (saves, states, cache and texture packs): $(GF-Size $g.size)"))
     if ($g.compat) { $info += (L "حالة التشغيل في RPCS3: $(@{ Playable = 'تشتغل كامل'; Ingame = 'تشتغل بس فيها مشاكل'; Intro = 'توقف عند البداية'; Loadable = 'تفتح بس ما تشتغل'; Nothing = 'ما تشتغل' }[$g.compat])" "Status in RPCS3: $(@{ Playable = 'Plays fully'; Ingame = 'Plays, with problems'; Intro = 'Stops at the start'; Loadable = "Opens but doesn't play"; Nothing = "Doesn't work" }[$g.compat])") }

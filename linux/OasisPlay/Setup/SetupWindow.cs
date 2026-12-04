@@ -155,8 +155,7 @@ public partial class SetupWindow : Window
 
     public SetupWindow()
     {
-        Title = settings ? "Oasis Play - Settings" : "Oasis Play - Setup"; Width = 860; Height = 820; MinWidth = 760; MinHeight = 640; WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Opened += (_, _) => Ui.FitScreen(this);   // inside the screen at any scaling (150%, 200% ...)
+        Title = settings ? "Oasis Play - Settings" : "Oasis Play - Setup"; Width = 860; Height = 820; MinWidth = 760; MinHeight = 640; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16;
         try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { }
         catalog = (JsonArray)JsonNode.Parse(Asset("catalog.json"))!["emulators"]!;
@@ -311,7 +310,7 @@ public partial class SetupWindow : Window
     public async Task<bool> Msg(string text, string title = "Setup", bool yesNo = false)
     {
         var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
-        var sp = new StackPanel { Margin = T("22,18,22,18") }; d.Content = sp; d.Opened += (_, _) => Ui.FitScreen(d);
+        var sp = new StackPanel { Margin = T("22,18,22,18") }; d.Content = sp;
         Text(sp, text, 16, White, false, "0,0,0,14");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);
         bool ok = false;

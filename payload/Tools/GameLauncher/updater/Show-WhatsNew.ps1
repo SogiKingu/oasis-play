@@ -55,8 +55,11 @@ $rlm = L ([string][char]0x200F) ''
 $items = @(foreach ($s in $show) { foreach ($l in $s.Lines) {
   $sub2 = $l -match '^\s{2,}[-*]'
   $raw = ($l -replace '^\s*[-*]\s*', '' -replace '`', '').Trim()
-  # ("**name** (Windows only): the rest": the system goes with the name; the rest starts with a capital letter in English)
-  if ($raw -match '^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$') { $head = ($matches[1].Trim().TrimEnd(':') + $(if ($matches[2]) { " $($matches[2])" })); $body = $matches[3].Trim(); if ($body) { $body = $body.Substring(0, 1).ToUpper() + $body.Substring(1) } } else { $head = ''; $body = $raw -replace '\*\*', '' }
+  # ("**name** (Windows only): the rest": a note in brackets goes with the name, but not "Windows only" itself: this is a Windows PC,
+  # and the lines for Linux are left out above; the rest starts with a capital letter in English)
+  # (the three parts are taken out first: the test on the note below is a match of its own and would empty $matches)
+  if ($raw -match '^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$') { $hName = [string]$matches[1]; $hNote = [string]$matches[2]; $hRest = [string]$matches[3]
+    $head = ($hName.Trim().TrimEnd(':') + $(if ($hNote -and $hNote -notin '(Windows only)', '(Windows)', '(ويندوز بس)', '(ويندوز)') { " $hNote" })); $body = $hRest.Trim(); if ($body) { $body = $body.Substring(0, 1).ToUpper() + $body.Substring(1) } } else { $head = ''; $body = $raw -replace '\*\*', '' }
   [pscustomobject]@{ Ver = $s.Ver; Head = $head; Body = ($body -replace '\*\*', ''); Sub = $sub2 } } })
 $many = $show.Count -gt 1
 if ($many) { $top = @($items | Where-Object { -not $_.Sub } | Select-Object -First 8); $more = @($items | Where-Object { -not $_.Sub }).Count - $top.Count } else { $top = $items; $more = 0 }

@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.18.1
+
+For **Windows** and **Linux**.
+
+- **Fits any screen scaling**: the setup, Settings and their small windows now fit the screen at 150%, 200% and above, on any resolution. Before, at 200% on a 1080p screen the setup went past the bottom of the screen and its "Next" button could not be reached. A window taller than the screen gets shorter and scrolls, and nothing is cut off at the side.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**.
+
+- **يناسب أي مقياس شاشة**: السيت اب والإعدادات ونوافذها الصغيرة صارت تدخل في الشاشة على مقياس 150% و200% وأعلى، وعلى أي دقة. قبل، على 200% بشاشة 1080p كان السيت اب ينزل تحت الشاشة وزر "التالي" ما ينوصل له. النافذة اللي أطول من الشاشة تقصر ويصير لها سكرول، وما ينقطع شي من الجنب.
+
+</div>
+
 ## 0.18
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.

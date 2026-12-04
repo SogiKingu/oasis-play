@@ -157,10 +157,12 @@ public class WhatsNewWindow : Window
         foreach (var (ver, lines) in news)
             foreach (var l in lines)
             {
-                // ("**name** (Linux only): the rest": the system goes with the name; the rest starts with a capital letter in English)
+                // ("**name** (a note): the rest": a note in brackets goes with the name, but not "Linux only" itself: this is a Linux PC, and
+                // the lines for Windows are left out above; the rest starts with a capital letter in English)
                 bool sub = l.StartsWith("  "); var raw = l.Trim(); var m = Regex.Match(raw, @"^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$");
                 string Cap(string s) => s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
-                items.Add(m.Success ? (ver, m.Groups[1].Value.Trim().TrimEnd(':') + (m.Groups[2].Success ? " " + m.Groups[2].Value : ""), Cap(m.Groups[3].Value.Replace("**", "").Trim()), sub) : (ver, "", raw.Replace("**", ""), sub));
+                bool note = m.Groups[2].Success && !Regex.IsMatch(m.Groups[2].Value, @"^\((Linux only|Linux|لينكس بس|لينكس)\)$");
+                items.Add(m.Success ? (ver, m.Groups[1].Value.Trim().TrimEnd(':') + (note ? " " + m.Groups[2].Value : ""),Cap(m.Groups[3].Value.Replace("**", "").Trim()), sub) : (ver, "", raw.Replace("**", ""), sub));
             }
         bool many = news.Count > 1;
         var top = many ? items.Where(i => !i.sub).Take(8).ToList() : items;

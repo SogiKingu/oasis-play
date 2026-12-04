@@ -78,7 +78,7 @@ public class GameFilesWindow : Window
             if (!Regex.IsMatch(g.name, "[؀-ۿ]")) { n.FlowDirection = FlowDirection.LeftToRight; n.TextAlignment = TextAlignment.Right; }
             st.Children.Add(n);
             var sub = new[] { systems.Length > 1 ? g.systemName : null, g.id, g.variant == null ? null : Variant(g.variant) }.Where(x => !string.IsNullOrEmpty(x)).ToList();
-            if (sub.Count > 0) st.Children.Add(new TextBlock { Text = string.Join(" · ", sub) + LRM, FontSize = 12, Foreground = Gray });
+            if (sub.Count > 0) st.Children.Add(new TextBlock { Text = string.Join(" · ", sub) + LRM, FontSize = 12, Foreground = Gray, TextTrimming = TextTrimming.CharacterEllipsis });   // (a long file name ends in "…", like the name above it: it was cut at the edge)
             row.Children.Add(st);
             var it = new ListBoxItem { Tag = g, Content = row }; list.Items.Add(it);
             if (keep != null && keep.file == g.file) list.SelectedItem = it;
@@ -107,8 +107,9 @@ public class GameFilesWindow : Window
         T(g.name + LRM, 22, White, true, "0,0,0,2");
         if (g.variant != null) T(Tr("النسخة ", "Version ") + Variant(g.variant), 14, Amber, true, "0,0,0,2");
         T($"{g.systemName} — {g.emu}{(g.core != "" ? $" ({g.core})" : "")}{LRM}", 13, Gray);
-        var idRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6) }; into.Children.Add(idRow);
-        idRow.Children.Add(new TextBlock { FontSize = 16, Foreground = White, VerticalAlignment = VerticalAlignment.Center, Text = g.id != null ? Tr($"رقم اللعبة: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}", $"Game ID: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}") : Tr("رقم اللعبة: ما انعرف للحين", "Game ID: not known yet") });
+        var idRow = new WrapPanel { Margin = new Thickness(0, 6) }; into.Children.Add(idRow);   // (it wraps: a long file name pushed the Copy button out of the window)
+        idRow.Children.Add(new TextBlock { FontSize = 16, Foreground = White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Text = g.id != null && g.id == Path.GetFileNameWithoutExtension(g.file) ? Tr($"اسم الملف: {g.id}{LRM}", $"File name: {g.id}{LRM}")   // (a cartridge game has no ID: its files go by the file's name, so the line says that)
+                : g.id != null ? Tr($"رقم اللعبة: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}", $"Game ID: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}") : Tr("رقم اللعبة: ما انعرف للحين", "Game ID: not known yet") });
         if (g.id != null) { var cp = Btn(Tr("نسخ", "Copy"), pad: "10,2,10,2"); cp.Margin = new Thickness(10, 0, 0, 0); var v = g.crc != null ? $"{g.id} {g.crc}" : g.id; cp.Click += async (_, _) => { if (Clipboard != null) await Clipboard.SetTextAsync(v); }; idRow.Children.Add(cp); }
         T(Tr("وقت اللعب: ", "Play time: ") + Time(g.playSeconds)); T(Tr("المساحة (سيفات وحالات وكاش وحزم صور): ", "Space (saves, states, cache and texture packs): ") + Size(g.size));
         if (g.compat != null) T(Tr("حالة التشغيل في RPCS3: ", "Status in RPCS3: ") + (g.compat switch { "Playable" => Tr("تشتغل كامل", "Plays fully"), "Ingame" => Tr("تشتغل بس فيها مشاكل", "Plays, with problems"), "Intro" => Tr("توقف عند البداية", "Stops at the start"), "Loadable" => Tr("تفتح بس ما تشتغل", "Opens but doesn't play"), "Nothing" => Tr("ما تشتغل", "Doesn't work"), _ => g.compat }));

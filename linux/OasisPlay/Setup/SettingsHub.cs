@@ -2,6 +2,7 @@
 // Not every page one after another (with the emulators they were 21): each section opens its page(s), "Systems and emulators" lists
 // every emulator in a line with its picture, and "Save the changes" is always at the bottom. The first install stays step by step.
 // The icons: Font Awesome Free (solid; payload/Tools/GameLauncher/fonts/fa-solid-900.ttf inside the program, CC BY 4.0 / OFL).
+using Avalonia.VisualTree;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
@@ -251,6 +252,34 @@ public partial class SetupWindow
     // the mouse). A window it opens is closed after a moment, like Cancel; pickers are "cancelled" and the internet is off (Net.Offline).
     // Each step goes to the log; an error is an "ERROR" line. --walk-save: then a real save, and "DONE". Emulators a button opened are the
     // test's to close (the VM script does it).
+    // (test, OASIS_LAYOUT_AUDIT set) what a small or scaled screen breaks under a page or a dialog, the same as Windows' dev\layout-audit.ps1:
+    //   OUT = something drawn past the side (cut off, no way to scroll to it)   CUT = a line of text that does not wrap, with less room than it needs
+    static List<string> LayoutProblems(Control root)
+    {
+        var o = new List<string>(); double w = root.Bounds.Width; var bad = new HashSet<Visual>();
+        static string Words(Control c) { var s = (c is TextBlock t ? t.Text : c is ContentControl { Content: string cs } ? cs : "") ?? ""; s = s.Replace(L, "").Replace("\n", " "); return s.Length > 46 ? s[..46] : s; }
+        foreach (var v in root.GetVisualDescendants().OfType<Control>())
+        {
+            if (!v.IsEffectivelyVisible || v.Bounds.Width <= 0 || v is ScrollBar) continue;
+            if (v.GetVisualAncestors().Any(x => x is TextBox or ScrollBar || bad.Contains(x))) continue;   // (a text box scrolls its own words; inside a flagged one: one line is enough)
+            var p1 = v.TranslatePoint(new Point(0, 0), root); var p2 = v.TranslatePoint(new Point(v.Bounds.Width, 0), root); if (p1 == null || p2 == null) continue;
+            double l = Math.Min(p1.Value.X, p2.Value.X), r = Math.Max(p1.Value.X, p2.Value.X);
+            if (r > w + 1.5 || l < -1.5) { o.Add($"OUT  {l:0}..{r:0} of {w:0}: {v.GetType().Name} '{Words(v)}'"); bad.Add(v); continue; }
+            if (v is TextBlock tb && tb.TextWrapping == TextWrapping.NoWrap && tb.TextTrimming == TextTrimming.None && !string.IsNullOrEmpty(tb.Text))
+            {
+                double need = tb.TextLayout.WidthIncludingTrailingWhitespace + tb.Padding.Left + tb.Padding.Right;
+                if (need > tb.Bounds.Width + 1.5) o.Add($"CUT  needs {need:0}, has {tb.Bounds.Width:0}: TextBlock '{Words(tb)}'");
+            }
+        }
+        return o.Distinct().ToList();
+    }
+    static bool Auditing => Environment.GetEnvironmentVariable("OASIS_LAYOUT_AUDIT") != null;
+    static void Audit(Control? root, Action<string> say)
+    {
+        if (!Auditing || root == null) return;
+        try { var p = LayoutProblems(root); say(p.Count == 0 ? "  layout: ok" : $"  layout: {p.Count} PROBLEMS"); foreach (var x in p.Take(10)) say("      " + x); }
+        catch (Exception x) { say("  layout: audit error " + x.Message); }
+    }
     public static bool Walking;
     static Action<string>? WalkLog;
     async Task Walk(string log, bool save)
@@ -258,7 +287,7 @@ public partial class SetupWindow
         Walking = true; Net.Offline = true;
         File.WriteAllText(log, ""); void W(string s) { try { File.AppendAllText(log, s + "\n"); } catch { } } WalkLog = W;
         var closer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
-        closer.Tick += (_, _) => { foreach (var w in OwnedWindows.ToList()) { W($"    window opened: '{w.Title}' (closed)"); try { w.Close(); } catch { } } };
+        closer.Tick += (_, _) => { foreach (var w in OwnedWindows.ToList()) { W($"    window opened: '{w.Title}' {w.Bounds.Width:0}x{w.Bounds.Height:0} (closed)"); Audit(w.Content as Control, W); try { w.Close(); } catch { } } };
         closer.Start();
         var skip = new HashSet<Control> { next, back }; if (advBtn != null) skip.Add(advBtn); if (unBtn != null) skip.Add(unBtn);   // ("Remove Oasis Play" is never pressed by a test)
         if (langRowCtl != null) foreach (var c in langRowCtl.GetLogicalDescendants().OfType<Control>()) skip.Add(c);   // (the language and "ES-DE full control" close the window)
@@ -307,16 +336,16 @@ public partial class SetupWindow
         }
         try
         {
-            await Task.Delay(800);
+            await Task.Delay(800); W("== home"); Audit(sv.Content as Control, W);
             foreach (var s in sections.Where(s => s.Key != "emus"))
             {
-                OpenHub(s); W("== " + stepText.Text.Replace(L, "")); await Task.Delay(500); await PressAll(); HubBack(); W("  back: " + stepText.Text.Replace(L, "")); await Task.Delay(400);
+                OpenHub(s); W("== " + stepText.Text.Replace(L, "")); await Task.Delay(500); Audit(sv.Content as Control, W); await PressAll(); HubBack(); W("  back: " + stepText.Text.Replace(L, "")); await Task.Delay(400);
             }
-            ShowEmus(); W("== " + stepText.Text.Replace(L, ""));
+            ShowEmus(); W("== " + stepText.Text.Replace(L, "")); await Task.Delay(300); Audit(sv.Content as Control, W);
             var lines = pEmus.Children.OfType<Border>().ToList();
             for (int i = 0; i < lines.Count; i++)
             {
-                ShowEmus(); var row = pEmus.Children.OfType<Border>().ElementAt(i); ((Action)row.Tag!)(); W("== " + stepText.Text.Replace(L, "")); await Task.Delay(500);
+                ShowEmus(); var row = pEmus.Children.OfType<Border>().ElementAt(i); ((Action)row.Tag!)(); W("== " + stepText.Text.Replace(L, "")); await Task.Delay(500); Audit(sv.Content as Control, W);
                 await PressAll(); HubBack(); W("  back: " + stepText.Text.Replace(L, "")); await Task.Delay(400);
             }
             HubBack(); W("  back: " + stepText.Text.Replace(L, ""));
@@ -345,9 +374,9 @@ public partial class SetupWindow
         {
             while (true)
             {
-                if (pages[at] == pEnd) { W("last page: " + stepText.Text.Replace(L, "") + " | button: " + next.Content); W("summary: " + summary.Text?.Replace(L, "").Replace(Environment.NewLine, " / ")); break; }
+                if (pages[at] == pEnd) { Audit(sv.Content as Control, W); W("last page: " + stepText.Text.Replace(L, "") + " | button: " + next.Content); W("summary: " + summary.Text?.Replace(L, "").Replace(Environment.NewLine, " / ")); break; }
                 if (at == last) { if (++tries > 15) { W("ERROR stuck on: " + stepText.Text.Replace(L, "")); break; } }
-                else { tries = 0; W("page: " + stepText.Text.Replace(L, "")); }
+                else { tries = 0; W("page: " + stepText.Text.Replace(L, "")); Audit(sv.Content as Control, W); }
                 if (at == 3 && !backDone) { backDone = true; back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); W("  back: " + stepText.Text.Replace(L, "")); last = -1; await Task.Delay(800); continue; }
                 last = at; next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Task.Delay(1000);
             }

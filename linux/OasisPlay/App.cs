@@ -10,6 +10,9 @@ public class App : Application
 {
     public static string[] Args = Array.Empty<string>();
     public override void Initialize() { Styles.Add(new FluentTheme()); RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark; }
+    // every window fits the screen when it opens (Ui.FitScreen): the setup, Settings and every dialog of theirs
+    // (this event comes before the window has its size (it was 0 x 0 and its height was never fitted): the fit waits for the window's own Opened)
+    static App() { Window.WindowOpenedEvent.AddClassHandler(typeof(Window), (sender, _) => { if (sender is Window w) w.Opened += (_, _) => Ui.FitScreen(w); }); }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -75,20 +78,31 @@ public static class Ui
     public static string AssetDir => Path.Combine(AppContext.BaseDirectory, "Assets");
     // oasis-log.txt next to the program: what happened (buttons, keys, why a window closed, errors)
     public static void Log(string s) { try { File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "oasis-log.txt"), $"{DateTime.Now:HH:mm:ss.fff}  {s}\n"); } catch { } }
-    /// a window inside the screen's free area, whatever the scaling (the same as Windows' fit-screen.ps1): the setup (860 x 820) went past
-    /// the bottom at 150% / 200%, with its "Next" button. Taller: as tall as the area (its pages scroll; a message gets a scroll bar).
-    /// Test: OASIS_FAKE_WORKAREA=960x540 (the free area in points).
+    /// every window inside the screen's free area, whatever the scaling (the same as Windows' fit-screen.ps1): the setup (860 x 820) went
+    /// past the bottom at 150% / 200%, with its "Next" button. Taller than the area: as tall as it (the setup's pages scroll; a dialog that
+    /// grows with its content gets a scroll bar). Its least width, or the width it was made for, more than the area: the content drawn a
+    /// little smaller, so nothing is cut at the side. Put back inside the area when partly outside.
+    /// Full-screen windows and the ones without a frame (the start screen, the in-game menu, the pickers) place themselves: left alone.
+    /// Test: OASIS_FAKE_WORKAREA=960x540 (the free area in points); OASIS_LAYOUT_AUDIT=1 writes each window's result to oasis-log.txt.
     public static void FitScreen(Window w)
     {
         try
         {
+            if (w.WindowState != WindowState.Normal || w.SystemDecorations == SystemDecorations.None) return;
             var scr = w.Screens.ScreenFromWindow(w) ?? w.Screens.Primary; if (scr == null) return;
             double s = scr.Scaling > 0 ? scr.Scaling : 1; var wa = scr.WorkingArea;
             double mw = wa.Width / s - 8, mh = wa.Height / s - 8;
             var fake = System.Text.RegularExpressions.Regex.Match(Environment.GetEnvironmentVariable("OASIS_FAKE_WORKAREA") ?? "", @"^(\d+)x(\d+)$");
             if (fake.Success) { mw = double.Parse(fake.Groups[1].Value); mh = double.Parse(fake.Groups[2].Value); }
+            mh -= Math.Max(0, (w.FrameSize?.Height ?? w.ClientSize.Height + 36) - w.ClientSize.Height);   // the title bar is not in the window's own height
+            double need = w.MinWidth > 0 ? w.MinWidth : w.SizeToContent is SizeToContent.Width or SizeToContent.WidthAndHeight ? w.Bounds.Width : double.IsNaN(w.Width) ? 0 : w.Width, f = 1;
+            if (need > mw && w.Content is Control c0 && c0 is not LayoutTransformControl)
+            {
+                f = Math.Max(0.6, mw / need); w.Content = null;
+                w.Content = new LayoutTransformControl { LayoutTransform = new Avalonia.Media.ScaleTransform(f, f), Child = c0 };
+            }
             if (w.MinWidth > mw) w.MinWidth = mw; if (w.MinHeight > mh) w.MinHeight = mh;
-            if (w.Bounds.Width > mw) { if (w.SizeToContent == SizeToContent.WidthAndHeight) w.SizeToContent = SizeToContent.Height; w.Width = mw; }
+            if (w.Bounds.Width > mw) { if (w.SizeToContent == SizeToContent.WidthAndHeight) w.SizeToContent = SizeToContent.Height; else if (w.SizeToContent == SizeToContent.Width) w.SizeToContent = SizeToContent.Manual; w.Width = mw; }
             if (w.Bounds.Height > mh)
             {
                 bool grew = w.SizeToContent is SizeToContent.Height or SizeToContent.WidthAndHeight;
@@ -99,11 +113,12 @@ public static class Ui
             double ww = Math.Min(w.Bounds.Width, mw) * s, wh = Math.Min(w.Bounds.Height, mh) * s;
             if (w.Position.X < wa.X || w.Position.Y < wa.Y || w.Position.X + ww > wa.Right || w.Position.Y + wh > wa.Bottom)
                 w.Position = new PixelPoint(wa.X + (int)Math.Max(0, (wa.Width - ww) / 2), wa.Y + (int)Math.Max(0, (wa.Height - wh) / 2));
+            if (Environment.GetEnvironmentVariable("OASIS_LAYOUT_AUDIT") != null)
+                Log($"fit: '{w.Title}' {Math.Min(w.Bounds.Width, mw):0}x{Math.Min(w.Bounds.Height, mh):0} in {mw:0}x{mh:0}, drawn at {f:0.00}{(w.Content is ScrollViewer ? ", with a scroll bar" : "")}");
         }
         catch (Exception e) { Log("fit screen: " + e.Message); }
     }
 }
-
 public static class Program
 {
     [STAThread]

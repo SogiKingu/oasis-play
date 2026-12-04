@@ -1341,7 +1341,7 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -lik
   }.GetNewClosure()); $tq.Start()
   $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -like 'playstats*') { Show-PlayStats ($TestPage -replace '^playstats:?', '') } elseif ($TestPage -like 'online:*') { Show-OnlineAccounts $TestPage.Substring(7) } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
-elseif ($Shot -and $TestPage -notin 'hubwalk', 'wizwalk', 'pageshots') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
+elseif ($Shot -and $TestPage -notin 'hubwalk', 'wizwalk', 'pageshots', 'layoutaudit') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $w.Close() }.GetNewClosure()); $tm2.Start() }.GetNewClosure()) }
 $w.Add_Closed({ Stop-SaveJob })   # a check or a sign-in still running: stopped with the window
@@ -1353,6 +1353,10 @@ $walkAll = Join-Path (Split-Path $here -Parent) 'dev\settings-walk.ps1'
 #   -TestPage pageshots -Shot <folder>: every page drawn whole into pictures (dev\page-shots.ps1; nothing pressed or saved)
 $pageShots = Join-Path (Split-Path $here -Parent) 'dev\page-shots.ps1'
 if ($TestPage -eq 'pageshots' -and $Shot -and (Test-Path $pageShots)) { . $pageShots }
+#   -TestPage layoutaudit -Shot <report.txt> [-TestFolder first]: every page checked for cut text and things past the side (dev\layout-audit.ps1);
+#   $env:OASIS_LAYOUT_AUDIT = <report.txt> with another test (hubwalk): every window it opens is checked the same way
+$layoutAudit = Join-Path (Split-Path $here -Parent) 'dev\layout-audit.ps1'
+if ((Test-Path $layoutAudit) -and (($TestPage -eq 'layoutaudit' -and $Shot) -or $env:OASIS_LAYOUT_AUDIT)) { . $layoutAudit }
 if ((($Settings -and $TestPage -eq 'hubwalk' -and $TestFolder -in 'all', 'save') -or (-not $Settings -and $TestPage -eq 'wizwalk')) -and $Shot -and (Test-Path $walkAll)) { . $walkAll }
 elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRendered({
   $log = $Shot; [IO.File]::WriteAllText($log, '')
