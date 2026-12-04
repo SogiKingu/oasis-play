@@ -62,6 +62,7 @@ psx 21323      # Sexy Parodius: sexual (same as saturn 17648)
 psx 25048      # Advanced V.G.: hentai fighter (losers stripped)
 psx 13248      # Hooters Road Trip: sexualized reward (Hooters girls)
 psp 16931      # Dead or Alive Paradise: sexual
+switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
 # Insult the religion:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
@@ -94,6 +95,8 @@ ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, D
 gc 95245       # Knights of the Temple: a Templar on Crusade fighting through the Holy Land
 wii 5028       # Soulcalibur Legends: the hero fights for the Holy Roman Empire in its war against the Ottoman Empire
 dreamcast 91168 # Black/Matrix Advanced: demons rule after defeating the angels, an angel serves a demon master; the series makes God the villain
+switch 168409    # Blasphemous: built on a twisted religion whose divine «Miracle» is the curse; the title means blasphemy
+switch 129192    # The Binding of Isaac: Afterbirth+: mocks the sacrifice story of the prophet Ibrahim and his son (a mother told by God to kill her son)
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
