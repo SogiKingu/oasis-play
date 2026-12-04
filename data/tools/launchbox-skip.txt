@@ -129,3 +129,6 @@ psp 16911      # Corpse Party: Book of Shadows: same as Corpse Party
 psp 19390      # Prince of Persia: Revelations (Warrior Within): sexualized women
 psp 30613      # The Sims 2: "WooHoo" sexual content
 ps2 23188      # The Sims 2: "WooHoo" sexual content (already translated, removed)
+psp 16709      # Fate/Extra: fan service, Holy Grail
+psp 19016      # Fate/Unlimited Codes: based on an adult visual novel
+psp 23907      # Family Guy: sexual humour
