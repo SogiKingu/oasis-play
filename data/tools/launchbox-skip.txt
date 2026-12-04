@@ -106,3 +106,4 @@ ps3 12604      # 50 Cent: Blood on the Sand: killing Middle Eastern terrorists
 ps3 8159       # Army of Two: missions in Afghanistan, Somalia, Iraq
 ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
 psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
+psx 11712      # Gunship: missions in the Persian Gulf
