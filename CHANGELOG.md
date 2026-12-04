@@ -1,5 +1,21 @@
 # What's new · وش الجديد
 
+## 0.18.2
+
+For **Windows** only.
+
+- **The start screen speaks Arabic**: the line under the logo while the games open ("Checking for updates", "Updating RetroArch" ...) was in English also on an Arabic PC. Now it follows the language of Oasis Play.
+- **No more waiting for an update that does not work**: when a new version of an emulator did not start on a PC, Oasis Play put the old one back, but downloaded the new one again every time the games opened, a minute or two of waiting each time. Now it leaves that version alone for a week, until a newer one comes out, or until you press "Update" on the emulator's page in Settings.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** بس.
+
+- **شاشة البداية بالعربي**: السطر اللي تحت الشعار وقت ما تفتح الألعاب، مثل البحث عن تحديثات وتحديث المحاكيات، كان يطلع بالإنجليزي حتى والبرنامج عربي. الحين يطلع بلغة البرنامج.
+- **بدون انتظار على تحديث ما يشتغل**: لو نسخة جديدة من محاكي ما اشتغلت على الجهاز، كان Oasis Play يرجّع القديمة، بس ينزّل الجديدة من جديد كل مرة تفتح الألعاب، دقيقة أو دقيقتين انتظار كل مرة. الحين يتركها أسبوع، أو لين تطلع نسخة أحدث، أو تضغط "حدّث" في صفحة المحاكي بالإعدادات.
+
+</div>
+
 ## 0.18.1
 
 For **Windows** and **Linux**.
