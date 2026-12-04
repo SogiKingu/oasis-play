@@ -34,6 +34,7 @@ genesis 148719 # 16 Zhang Mahjong II: pornographic
 snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
 snes 129420     # Zelda hack rated Adults Only (crude adult humor)
 snes 24834      # Koryuu no Mimi: based on an erotic manga
+snes 29716      # Doukyuusei 2: port of an adult dating game
 saturn 17648   # Sexy Parodius: sexual
 saturn 131814  # The Yakyuuken Special: striptease
 saturn 23513   # Advanced V.G.: hentai scenes
