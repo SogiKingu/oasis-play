@@ -4,6 +4,7 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+gc 6945       # BMX XXX: nudity, stripper videos
 nes 19358      # Bubble Bath Babes: sexual
 nes 26412      # AV Bishoujo Senshi Girl Fighting: sexual
 psx 11579      # Duke Nukem: Land of the Babes: sexual
