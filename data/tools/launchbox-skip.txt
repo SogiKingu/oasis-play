@@ -111,6 +111,7 @@ genesis 4486   # LHX Attack Chopper: war in the Middle East
 ps3 10924      # Call of Duty 4: war in the Middle East
 nds 21387      # Call of Duty 4: Modern Warfare (DS): same story as the console game, war in the Middle East
 nds 31168      # Call of Duty: Modern Warfare 3 (DS): same series rule as MW3 (Middle East / Somalia)
+nds 95313      # Call of Duty: Modern Warfare: Mobilized: same series rule as Modern Warfare (terrorists in Middle East hotspots)
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
 snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
 genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
