@@ -9,9 +9,12 @@
 # Wikidata's facts are mostly about the game itself (its first release, the original developer), not one system's
 # version: a field a person corrects by hand is named in the game's "keep" list and is never replaced.
 # Wikidata's query service may allow only one request a minute: each system's list is kept in --cache for a week.
+# Then each system's own version is added from libretro-database (libretro-games.py).
 # Nothing here comes from LaunchBox.
 import argparse, glob, json, os, re, sys, time, urllib.parse, urllib.request
+from importlib import import_module
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.dirname(HERE)
 GAMES = os.path.join(DATA, 'games')
@@ -219,8 +222,8 @@ def facts(item, plats, names):
 
 
 def write(path, sysname, games):
-    keyorder = ['title', 'also', 'wikidata', 'keep', 'released', 'developer', 'publisher', 'genre', 'genre_ar', 'modes', 'players', 'reviews']
-    lines = ['{', f'  "system": "{sysname}",', '  "source": "Wikidata (CC0)",', '  "games": [']
+    keyorder = ['title', 'also', 'wikidata', 'libretro', 'keep', 'released', 'developer', 'publisher', 'genre', 'genre_ar', 'modes', 'players', 'reviews']
+    lines = ['{', f'  "system": "{sysname}",', '  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",', '  "games": [']
     for i, g in enumerate(games):
         body = ', '.join(json.dumps(k) + ': ' + json.dumps(g[k], ensure_ascii=False) for k in keyorder if g.get(k))
         lines.append('    { ' + body + ' }' + (',' if i < len(games) - 1 else ''))
@@ -256,7 +259,7 @@ def main():
         if norm(title) not in {norm(t) for g in lst for t in [g['title']] + g.get('also', [])}:
             lst.append({'title': title})
 
-    report = []
+    report, lr_report = [], []
     for sysname in sorted(db):
         if a.only and sysname != a.only:
             continue
@@ -307,6 +310,7 @@ def main():
                     g.pop(k, None)
             if g.get('wikidata') in items:
                 g.update({k: v for k, v in facts(items[g['wikidata']], plats, names).items() if k not in keep})
+        import_module('libretro-games').overlay(sysname, games, a.cache, lr_report)   # this system's own version
         games.sort(key=lambda g: norm(g['title']))
         write(os.path.join(GAMES, f'{sysname}.json'), sysname, games)
         n = len(games)
@@ -315,6 +319,9 @@ def main():
     if report:
         print('\nTo look up by hand (write "wikidata": "Q..." in the game):')
         print('\n'.join(report))
+    if lr_report:
+        print('\nNot in libretro-database (write "libretro": "<its name>" in the game to match it by hand):')
+        print('\n'.join(lr_report))
 
 
 if __name__ == '__main__':

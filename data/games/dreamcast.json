@@ -1,6 +1,6 @@
 {
   "system": "dreamcast",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
     { "title": "Resident Evil Code: Veronica", "wikidata": "Q1050284", "released": "2000-02-03", "developer": ["Capcom"], "publisher": ["Capcom"], "genre": ["survival horror"], "genre_ar": ["رعب البقاء"], "modes": ["single-player video game"] },
     { "title": "Sword of the Berserk: Guts' Rage", "wikidata": "Q3545637", "released": "1999-12-16", "developer": ["Yuke's"], "publisher": ["Eidos Interactive"], "genre": ["action-adventure game", "action game"], "genre_ar": ["لعبة أكشن-مغامرات", "لعبة أكشن"], "modes": ["single-player video game"] },

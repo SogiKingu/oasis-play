@@ -1,6 +1,6 @@
 {
   "system": "switch2",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
     { "title": "Donkey Kong Bananza", "wikidata": "Q133804475", "released": "2025-07-17", "developer": ["Nintendo Entertainment Planning & Development"], "publisher": ["Nintendo"], "genre": ["3D platform game"], "modes": ["single-player video game", "multiplayer video game"], "reviews": [{"by": "CriticDB", "score": "91/100"}] },
     { "title": "The Legend of Zelda: Ocarina of Time", "wikidata": "Q140140365", "released": "2026-11-05", "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"], "reviews": [{"by": "OpenCritic", "score": "96/100"}] },

@@ -1,9 +1,9 @@
 {
   "system": "n64",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
-    { "title": "Doom 64", "wikidata": "Q1071278", "released": "1997-03-31", "developer": ["Midway Games"], "publisher": ["Midway Games", "Bethesda Softworks"], "genre": ["first-person shooter"], "genre_ar": ["تصويب منظور الشخص الأول"], "modes": ["single-player video game"] },
-    { "title": "Gex 64: Enter the Gecko", "wikidata": "Q1143139", "released": "1998-08-26", "developer": ["Crystal Dynamics"], "publisher": ["Midway Games"], "genre": ["3D platform game"], "modes": ["single-player video game"] },
-    { "title": "Mario Kart 64", "wikidata": "Q1046604", "released": "1996-12-14", "developer": ["Nintendo Entertainment Analysis & Development"], "publisher": ["Nintendo"], "genre": ["kart racing game"], "genre_ar": ["لعبة كارتينغ"], "modes": ["multiplayer video game", "single-player video game"] }
+    { "title": "Doom 64", "wikidata": "Q1071278", "libretro": "Doom 64 (USA)", "released": "1997-03-31", "developer": ["Midway Studios San Diego"], "publisher": ["Midway"], "genre": ["first-person shooter"], "genre_ar": ["تصويب منظور الشخص الأول"], "modes": ["single-player video game"], "players": "1" },
+    { "title": "Gex 64: Enter the Gecko", "wikidata": "Q1143139", "libretro": "Gex 64: Enter the Gecko (USA)", "released": "1998-08-26", "developer": ["Realtime Associates"], "publisher": ["GT Interactive"], "genre": ["3D platform game"], "modes": ["single-player video game"], "players": "1" },
+    { "title": "Mario Kart 64", "wikidata": "Q1046604", "libretro": "Mario Kart 64 (USA)", "released": "1996-12-14", "developer": ["Nintendo EAD"], "publisher": ["Nintendo"], "genre": ["kart racing game"], "genre_ar": ["لعبة كارتينغ"], "modes": ["multiplayer video game", "single-player video game"], "players": "4" }
   ]
 }

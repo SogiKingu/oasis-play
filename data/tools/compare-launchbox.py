@@ -60,7 +60,7 @@ def main():
         rows['ar'] += bool(d and d.get('ar'))
         rows['en'] += bool(d and d.get('en'))
         title = name or base
-        if not g or not g.get('wikidata'):
+        if not g or not (g.get('wikidata') or g.get('libretro')):
             missing.append(f'{sysname} | {title}')
             continue
         rows['ours'] += 1
@@ -99,7 +99,7 @@ def main():
         f'| Genre | {pct(rows["genre"])} | |',
         f'| Multiplayer known | {pct(rows["players"])} | |',
         f'| Critics\' score | {pct(rows["reviews"])} | community rating: {pct(rows["lb_rating"])} |', '',
-        f'## Not found in Wikidata yet ({len(missing)})', ''] + [f'- {x}' for x in sorted(missing)] + [
+        f'## Not found in Wikidata or libretro-database yet ({len(missing)})', ''] + [f'- {x}' for x in sorted(missing)] + [
         '', f'## Different from LaunchBox ({len(diffs)})', '', '| System | Game | What | LaunchBox | Ours |', '|---|---|---|---|---|'] + \
         [f'| {x.replace(" | ", " | ")} |' for x in sorted(diffs)] + ['']
     open(a.out, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))

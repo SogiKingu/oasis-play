@@ -1,6 +1,6 @@
 {
   "system": "ps3",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
     { "title": "Castlevania: Harmony of Despair", "wikidata": "Q2761773", "released": "2010-08-04", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["Metroidvania", "crossover fiction"], "genre_ar": ["مترويدفنيا", "تقاطع (خيال)"], "modes": ["single-player video game", "multiplayer video game", "co-op mode"] },
     { "title": "Demon's Souls", "wikidata": "Q1153708", "released": "2009-02-05", "developer": ["FromSoftware"], "publisher": ["Sony Group"], "genre": ["action role-playing game", "dark fantasy video game"], "genre_ar": ["لعبة أكشن تقمص الأدوار"], "modes": ["multiplayer video game", "single-player video game"], "reviews": [{"by": "GameRankings", "score": "90%"}, {"by": "Metacritic", "score": "89/100"}, {"by": "Famitsu", "score": "29/40"}, {"by": "CriticDB", "score": "91/100"}] },

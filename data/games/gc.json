@@ -1,6 +1,6 @@
 {
   "system": "gc",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
     { "title": "Mario Party 5", "wikidata": "Q1206280", "released": "2003-11-11", "developer": ["Hudson Soft"], "publisher": ["Nintendo"], "genre": ["party video game"], "genre_ar": ["لعبة حفلات"], "modes": ["multiplayer video game", "single-player video game"] },
     { "title": "Mario Party 7", "wikidata": "Q1205277", "released": "2005-11-07", "developer": ["Hudson Soft"], "publisher": ["Nintendo"], "genre": ["party video game"], "genre_ar": ["لعبة حفلات"], "modes": ["multiplayer video game", "single-player video game"] },

@@ -1,6 +1,6 @@
 {
   "system": "switch",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
     { "title": "The Legend of Zelda: Link's Awakening", "wikidata": "Q61745904", "released": "2019-09-20", "developer": ["Grezzo"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "modes": ["single-player video game"], "reviews": [{"by": "Metacritic", "score": "87/100"}] },
     { "title": "The Legend of Zelda: Skyward Sword HD", "wikidata": "Q105560569", "released": "2021-07-16", "developer": ["Tantalus Media"], "publisher": ["Nintendo"], "genre": ["action-adventure game"], "genre_ar": ["لعبة أكشن-مغامرات"], "reviews": [{"by": "Metacritic", "score": "81/100"}, {"by": "Gameblog.fr", "score": "7/10"}] },

@@ -1,6 +1,6 @@
 {
   "system": "saturn",
-  "source": "Wikidata (CC0)",
+  "source": "Wikidata (CC0), libretro-database (CC BY-SA 4.0)",
   "games": [
     { "title": "Astal", "wikidata": "Q4810523", "released": "1995-04-27", "developer": ["Sega"], "publisher": ["Sega"], "genre": ["platform game"], "genre_ar": ["لعبة منصات"], "modes": ["multiplayer video game", "single-player video game"] },
     { "title": "Castlevania: Symphony of the Night", "wikidata": "Q2007022", "released": "1997-03-20", "developer": ["Konami"], "publisher": ["Konami"], "genre": ["action role-playing game", "Metroidvania", "fantasy video game"], "genre_ar": ["لعبة أكشن تقمص الأدوار", "مترويدفنيا", "لعبة فيديو فنتازيا"], "modes": ["single-player video game"] },
