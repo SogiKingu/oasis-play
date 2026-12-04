@@ -24,6 +24,7 @@ genesis 4363   # Exile: Crusades, killing a caliph
 genesis 20358  # Exodus: Journey to the Promised Land: plays a prophet (Moses)
 nes 1643       # Bible Adventures: plays prophets (Noah, Moses, David)
 genesis 4287   # Bible Adventures: plays prophets (Noah, Moses, David)
+nes 1820       # Exodus: plays a prophet (Moses)
 snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
 snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
 switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
@@ -37,6 +38,7 @@ ps3 11692      # Assassin's Creed III: same series rule
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
 gc 30804      # Conflict: Desert Storm: the Gulf War against Iraq
 nes 1823       # F-117A Stealth Fighter: shooting Arab forces
+nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
 ps2 5854       # 24: The Game: Middle Eastern terrorists
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
 genesis 20379  # Super Battletank: war against Iraq
