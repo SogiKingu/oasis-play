@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.17.1
+
+For **Linux** only.
+
+- **Updates open by themselves**: after Oasis Play updated itself, the first click did nothing (the second one worked). From the next update on, it opens right away with "What's new" (this one may still need a second click).
+
+<div dir="rtl" align="right">
+
+لـ**لينكس** بس.
+
+- **التحديث يفتح لحاله**: بعد ما يتحدث Oasis Play، كانت أول ضغطة ما تفتح شي (والثانية تشتغل). من التحديث الجاي وطالع، ينفتح على طول ومعه "وش الجديد" (هالتحديث ممكن يحتاج ضغطة ثانية).
+
+</div>
+
 ## 0.17
 
 For **Windows** and **Linux**.
