@@ -6,6 +6,14 @@ They are **not** translations or paraphrases of any other database (LaunchBox, S
 
 These files are planned to move as they are to their own public repository (`oasis-play-data`, CC BY-SA 4.0).
 
+## Translated from LaunchBox (`launchbox/`)
+
+`launchbox/<system>.json` holds LaunchBox Games Database descriptions translated to Arabic (the owner's decision, 2026-12-04), for well-known games
+we have not written a text of our own for: `{ "title", "also"?, "launchbox": "<its DatabaseID>", "ar" }`.
+They are kept apart from ours: they are LaunchBox's texts (often the publisher's box text), not under our license, and do not go to `oasis-play-data`.
+A text of ours always wins over a translated one. Only the Arabic is kept here, never LaunchBox's English.
+Made a batch at a time with `data/tools/launchbox-batch.py` (most voted games first; see the top of the file).
+
 ## Format
 
 ```json

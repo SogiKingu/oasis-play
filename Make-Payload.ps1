@@ -117,6 +117,9 @@ if (Test-Path $thSrc) {
 # the Arabic game descriptions (Oasis Play's own texts, data\descriptions in the repo): build-esde.ps1 puts them in the lists in Arabic
 $dd = Join-Path $out 'Tools\GameLauncher\descriptions'; New-Item -ItemType Directory -Force $dd | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\*.json') $dd -Force
+# and LaunchBox's descriptions translated to Arabic (data\descriptions\launchbox), used when there is no text of ours
+$ddl = Join-Path $dd 'launchbox'; New-Item -ItemType Directory -Force $ddl | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\launchbox\*.json') $ddl -Force -ErrorAction SilentlyContinue
 # what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
 Copy-Item (Join-Path $PSScriptRoot 'CHANGELOG.md') (Join-Path $out 'Tools\GameLauncher\whats-new.md') -Force
 "payload: {0} files, {1:N1} MB" -f (Get-ChildItem $out -Recurse -File).Count, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

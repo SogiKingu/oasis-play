@@ -2,11 +2,11 @@
 
 ## 0.14
 
-- **Game descriptions in Arabic**: in Arabic, a game's info in the game list now has its own Arabic description, written by Oasis Play for more than 500 games, under the line that says whether it plays together or against each other. The English version keeps the descriptions it had.
+- **Game descriptions in Arabic**: in Arabic, a game's info in the game list now has its own Arabic description, written by Oasis Play for more than 500 games, under the line that says whether it plays together or against each other. Other well-known games get LaunchBox's description translated to Arabic. The English version keeps the descriptions it had.
 
 <div dir="rtl" align="right">
 
-- **وصف الألعاب بالعربي**: في النسخة العربية صار لكل لعبة في قائمة الألعاب وصف عربي كتبناه بأنفسنا، لأكثر من 500 لعبة، تحت سطر اللعب الجماعي. والنسخة الإنجليزية باقية على وصفها.
+- **وصف الألعاب بالعربي**: في النسخة العربية صار لكل لعبة في قائمة الألعاب وصف عربي كتبناه بأنفسنا، لأكثر من 500 لعبة، تحت سطر اللعب الجماعي. والألعاب المعروفة الثانية صار وصفها من LaunchBox مترجم للعربي. والنسخة الإنجليزية باقية على وصفها.
 
 </div>
 

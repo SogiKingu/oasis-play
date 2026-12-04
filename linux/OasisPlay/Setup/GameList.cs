@@ -276,14 +276,16 @@ public static class GameList
     }
     static string Fnv(string s) { ulong h = 14695981039346656037; foreach (var c in s) { h ^= c; h *= 1099511628211; } return h.ToString("x16"); }
 
-    /// the game descriptions in Arabic: Oasis Play's own texts (data/descriptions/&lt;system&gt;.json in the repo, built in), "system|name" -> text, the names
+    /// the game descriptions in Arabic: Oasis Play's own texts (data/descriptions/&lt;system&gt;.json in the repo, built in), else LaunchBox's translated (data/descriptions/launchbox), "system|name" -> text, the names
     /// compared like LaunchBox's (Norm); stamp: what they are, so new ones make the lists again (the same files and the same rule as Windows build-esde.ps1)
     static (Dictionary<string, string> map, string stamp)? arDesc;
     static (Dictionary<string, string> map, string stamp) ArDesc()
     {
         if (arDesc != null) return arDesc.Value;
         var map = new Dictionary<string, string>(); var all = new System.Text.StringBuilder();
-        foreach (var r in Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(n => n.StartsWith("descriptions/")).OrderBy(n => n, StringComparer.Ordinal))
+        // ours first (descriptions/), then LaunchBox's translated to Arabic (descriptions-lb/, data/descriptions/launchbox): the first text for a name wins
+        var names = Assembly.GetExecutingAssembly().GetManifestResourceNames();
+        foreach (var r in new[] { "descriptions/", "descriptions-lb/" }.SelectMany(p => names.Where(n => n.StartsWith(p)).OrderBy(n => n, StringComparer.Ordinal)))
             try
             {
                 var text = ResText(r); all.Append(text); var d = JsonNode.Parse(text)!; var sys = (string?)d["system"];

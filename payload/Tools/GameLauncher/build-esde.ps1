@@ -12,10 +12,15 @@ $esde = Join-Path $root 'ES-DE\ES-DE'
 # what the lists were made with (Tools\gamelist-stamp.txt): the language, and in Arabic the game descriptions (a language change or an update makes them again)
 $descDir = Join-Path $here 'descriptions'
 $stampFile = Join-Path $root 'Tools\gamelist-stamp.txt'
+# Oasis Play's own texts first (descriptions\*.json), then LaunchBox's descriptions translated to Arabic (descriptions\launchbox\*.json)
+function Desc-Files {
+  @(Get-ChildItem -LiteralPath $descDir -Filter *.json -ErrorAction SilentlyContinue | Sort-Object Name) +
+  @(Get-ChildItem -LiteralPath (Join-Path $descDir 'launchbox') -Filter *.json -ErrorAction SilentlyContinue | Sort-Object Name)
+}
 function Lists-Stamp {
   if ($global:OasisLang -eq 'en') { return 'en' }
   $all = New-Object IO.MemoryStream
-  foreach ($f in @(Get-ChildItem -LiteralPath $descDir -Filter *.json -ErrorAction SilentlyContinue | Sort-Object Name)) { $b = [IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
+  foreach ($f in @(Desc-Files)) { $b = [IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
   'ar|' + [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($all.ToArray())).Replace('-', '')
 }
 if ($IfChanged) { try { if ([IO.File]::ReadAllText($stampFile).Trim() -eq (Lists-Stamp)) { return } } catch {} }
@@ -154,7 +159,8 @@ function Couch-Players($sys, $name, $info) {
   else { $n = 0; foreach ($m in [regex]::Matches([string]$info, '\d+')) { $n = [Math]::Max($n, [int]$m.Value) }; if (-not $n) { return $null }; $cap = if ($couchMax.ContainsKey($sys)) { $couchMax[$sys] } else { 4 }; $n = [Math]::Min($n, $cap) }
   if ($n -ge 2) { "1-$n" } else { '1' }
 }
-# the game descriptions in Arabic: Oasis Play's own texts (descriptions\<system>.json, from data\descriptions in the repo), found by the game's name
+# the game descriptions in Arabic: Oasis Play's own texts (descriptions\<system>.json, from data\descriptions in the repo), else LaunchBox's
+# translated (descriptions\launchbox\<system>.json, from data\descriptions\launchbox), found by the game's name
 # compared the way get-metadata.ps1 compares names (Norm). English: LaunchBox's description as before.
 function Norm([string]$s) {
   if (-not $s) { return '' }
@@ -164,7 +170,7 @@ function Norm([string]$s) {
 }
 $arDesc = @{}
 if ($global:OasisLang -ne 'en') {
-  foreach ($df in @(Get-ChildItem -LiteralPath $descDir -Filter *.json -ErrorAction SilentlyContinue)) {
+  foreach ($df in @(Desc-Files)) {   # the first text for a name wins: ours before a translated one
     try {
       $d = ConvertFrom-Json ([IO.File]::ReadAllText($df.FullName, [Text.Encoding]::UTF8))
       foreach ($g in $d.games) { if (-not $g.ar) { continue }; foreach ($n in @($g.title) + @($g.also)) { if ($n) { $k = "$($d.system)|$(Norm $n)"; if (-not $arDesc.ContainsKey($k)) { $arDesc[$k] = [string]$g.ar } } } }
