@@ -89,6 +89,7 @@ psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; he
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
 gc 95245       # Knights of the Temple: a Templar on Crusade fighting through the Holy Land
+wii 5028       # Soulcalibur Legends: the hero fights for the Holy Roman Empire in its war against the Ottoman Empire
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
