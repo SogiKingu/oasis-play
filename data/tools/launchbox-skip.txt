@@ -14,6 +14,9 @@ ps2 14399      # 7 Sins: lust and seduction as gameplay
 ps2 9635       # BMX XXX: nudity, stripper videos
 ps2 9770       # Outlaw Volleyball: Remixed: sexual themes
 ps2 5904       # Summer Heat Beach Volleyball: sold on «hot girls in bikinis» (like Outlaw Volleyball)
+ps2 129394     # ShellShock: Nam '67: buying prostitutes at the base camp
+ps2 18765      # Street Racing Syndicate: winning the «affections» of models as rewards
+ps2 108705     # 120 Yen: dating novel from an adult PC fandisk (like Doukyuusei 2)
 ps2 9768       # Outlaw Golf 2: sexual themes
 ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
