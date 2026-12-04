@@ -24,6 +24,7 @@ ps2 23720      # Zombie Hunters (Onee Chanbara): heroines in bikinis as the sell
 ps3 12238      # Shadows of the Damned: built on crude sexual jokes (weapon «Boner» etc.)
 ps3 22959      # Akiba's Trip: Undead & Undressed: stripping enemies' clothes is the core mechanic
 ps3 12819      # Family Guy: Back to the Multiverse: rated M for sexual content and drug use
+ps3 19777      # South Park: The Stick of Truth: explicit sexual scenes and jokes
 ps2 9768       # Outlaw Golf 2: sexual themes
 ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
@@ -77,6 +78,7 @@ ps3 5927       # Assassin's Creed: Crusades, a Muslim leader as villain, religio
 ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same as AC 1)
 ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
 ps3 11692      # Assassin's Creed III: same series rule
+ps3 18148      # Assassin's Creed IV: Black Flag: same series rule (Templars vs Assassins)
 psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
@@ -119,6 +121,7 @@ ps3 6591       # Call of Duty: Modern Warfare 2: missions against insurgents in 
 ps3 8301       # Battlefield 3: campaign against terrorists in Iran and on the Iraq border
 ps3 2256       # Alpha Protocol: assassinating the Arab terrorist «Shaheed» of «Al-Samad» in the Middle East
 ps3 10898      # Battlefield: Bad Company: war in fictional Middle East countries against a «Middle East coalition»
+ps3 8303       # Call of Duty: Modern Warfare 3: same series rule (Middle East / Somalia, like wii 14519)
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
 snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
 genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
