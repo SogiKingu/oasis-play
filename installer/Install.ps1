@@ -148,7 +148,10 @@ function ResRow($panel) {
   $opts = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($opts)
   @($opts, $card)
 }
-function Radio($panel, $group, $text, $checked) { $r = New-Object Windows.Controls.RadioButton; $r.GroupName = $group; $r.Foreground = $white; $r.Margin = '0,2,0,2'; $r.Content = "$text$([char]0x200E)"; $r.IsChecked = $checked; [void]$panel.Children.Add($r); $r }
+# (the words wrap: a long choice, like the OneDrive line in English, was cut off at the window's edge)
+function Radio($panel, $group, $text, $checked) { $r = New-Object Windows.Controls.RadioButton; $r.GroupName = $group; $r.Foreground = $white; $r.Margin = '0,2,0,2'
+  if ($text) { $rt = New-Object Windows.Controls.TextBlock; $rt.Text = "$text$([char]0x200E)"; $rt.TextWrapping = 'Wrap'; $r.Content = $rt } else { $r.Content = '' }
+  $r.IsChecked = $checked; [void]$panel.Children.Add($r); $r }
 
 # ================= the first pages: welcome, where, your PC, (systems...), saves, extras
 function New-Step($title, $sub) { $p = New-Page; $p.Tag = $title; Text $p $title 26 $white $true '0,0,0,4' | Out-Null; if ($sub) { Text $p $sub 15 $gray '0,0,0,14' | Out-Null }; $p }
