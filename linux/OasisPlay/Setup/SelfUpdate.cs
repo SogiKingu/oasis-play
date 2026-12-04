@@ -83,6 +83,10 @@ public static class SelfUpdate
         var ver = File.ReadAllText(ready).Trim(); var have = File.ReadAllText(VerFile).Trim();
         try
         {
+            // every part of this program loaded first: it is one file, and it reads a part from that file the first time the part is
+            // needed. Once the new file is in its place, a part not loaded yet cannot be read any more: 0.16.1 put 0.17 in, then could
+            // not start it (Process: "could not load System.Threading") and closed, and the first click after an update did nothing.
+            LoadEverything();
             foreach (var f in new[] { "oasis-play", "libSDL3.so.0" })
             {
                 var src = Path.Combine(Stage, f); if (!File.Exists(src)) continue;
@@ -99,6 +103,16 @@ public static class SelfUpdate
             return true;
         }
         catch (Exception x) { Log($"{ver}: install failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
+    }
+
+    /// every assembly this program uses, loaded now (and with them what starting a program needs)
+    static void LoadEverything()
+    {
+        var seen = new HashSet<string>(); var q = new Queue<Assembly>(AppDomain.CurrentDomain.GetAssemblies());
+        while (q.Count > 0)
+            foreach (var n in q.Dequeue().GetReferencedAssemblies())
+                if (seen.Add(n.FullName)) try { q.Enqueue(Assembly.Load(n)); } catch { }
+        try { using var me = Process.GetCurrentProcess(); _ = me.Id; _ = new ProcessStartInfo("true") { UseShellExecute = false }; } catch { }
     }
 
     /// the Arabic lines of each version newer than the old one (newest first, as in the file)
