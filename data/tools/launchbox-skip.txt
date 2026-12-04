@@ -76,6 +76,7 @@ ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind con
 ps3 11692      # Assassin's Creed III: same series rule
 psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
+ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
@@ -122,3 +123,4 @@ ps2 23488      # Soldier of Fortune: Gold Edition: missions killing soldiers in 
 ps2 7270       # Full Spectrum Warrior: «Zekistan», a Middle Eastern country of terrorists
 ps2 7208       # Delta Force: Team Sabre: anti-terrorist campaign in Iran / Middle East
 ps2 9653       # Dropship: military campaign in Libya
+ps2 93932      # Top Gun: Combat Zones: a combat zone in «The Gulf» (like Top Gun: The Second Mission)
