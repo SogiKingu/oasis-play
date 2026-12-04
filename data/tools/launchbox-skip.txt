@@ -124,3 +124,8 @@ psp 16910      # Corpse Party: fan service, gore against children
 psp 14058      # Prinny 2: Dawn of Operation Panties: plot about stolen underwear
 psp 7077       # Darkstalkers Chronicle: sexualized (succubi)
 psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
+psp 31175      # Asphalt: Urban GT 2: Pussycat Dolls, betting races
+psp 16911      # Corpse Party: Book of Shadows: same as Corpse Party
+psp 19390      # Prince of Persia: Revelations (Warrior Within): sexualized women
+psp 30613      # The Sims 2: "WooHoo" sexual content
+ps2 23188      # The Sims 2: "WooHoo" sexual content (already translated, removed)
