@@ -105,3 +105,5 @@ ps3 34729      # GTA: San Andreas: sexual content (same as GTA V)
 ps3 6607       # GTA IV: strip clubs, prostitutes
 ps3 11988      # Catherine: sexual themes
 ps3 12000      # Nier: sexualized character (Kaine)
+ps3 12420      # Grand Theft Auto IV: strip clubs, prostitutes
+ps3 12604      # 50 Cent: Blood on the Sand: killing Middle Eastern terrorists
