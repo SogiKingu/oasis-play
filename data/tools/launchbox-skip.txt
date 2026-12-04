@@ -25,6 +25,7 @@ ps3 12238      # Shadows of the Damned: built on crude sexual jokes (weapon «Bo
 ps3 22959      # Akiba's Trip: Undead & Undressed: stripping enemies' clothes is the core mechanic
 ps3 12819      # Family Guy: Back to the Multiverse: rated M for sexual content and drug use
 ps3 19777      # South Park: The Stick of Truth: explicit sexual scenes and jokes
+ps3 12283      # Splatterhouse (2010): topless photos of the girlfriend as collectibles
 ps2 9768       # Outlaw Golf 2: sexual themes
 ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
@@ -79,6 +80,8 @@ ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same
 ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
 ps3 11692      # Assassin's Creed III: same series rule
 ps3 18148      # Assassin's Creed IV: Black Flag: same series rule (Templars vs Assassins)
+ps3 22472      # Assassin's Creed: Rogue: same series rule
+ps3 11909      # Assassin's Creed: Revelations: same series rule (Ottoman Constantinople, Masyaf)
 psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
