@@ -1,36 +1,39 @@
-# LaunchBox games never translated (the owner's rule, 2026-12-04: no sexual games, none that speak badly of Islam or Muslims).
-# One per line: <system> <LaunchBox DatabaseID>  # name: why. launchbox-batch.py pick skips them; their translation was removed.
+# LaunchBox games never translated. The owner's rule (2026-12-04, final): only pornographic games and ones that
+# insult the religion (Islam) or the homeland (Arabs / Arab countries as the enemy or as terrorists). Everything else is fine.
+# One per line: <system> <LaunchBox DatabaseID>  # name: why. launchbox-batch.py pick skips them; add refuses them.
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
+
+# Pornographic / sexual games:
 nes 19358      # Bubble Bath Babes: sexual
 nes 26412      # AV Bishoujo Senshi Girl Fighting: sexual
 psx 11579      # Duke Nukem: Land of the Babes: sexual
 ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
 genesis 5581   # 16 Zhang Mahjong: pornographic
-ps2 9793       # Rumble Roses: sexualized
-ps2 163942     # DOA2: Hardcore: sexualized
-psx 8564       # Dead or Alive: sexualized
-saturn 33047   # Dead or Alive: sexualized
-ps3 11900      # Lollipop Chainsaw: sexualized
-n64 249        # Conker's Bad Fur Day: adult, sexual jokes
+saturn 17648   # Sexy Parodius: sexual
+saturn 131814  # The Yakyuuken Special: striptease
+saturn 23513   # Advanced V.G.: hentai scenes
+psp 16931      # Dead or Alive Paradise: sexual
+
+# Insult the religion:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
 genesis 4697   # True Lies: «Crimson Jihad» terrorists
 nes 366        # Snake's Revenge: mocks an Ayatollah («Higharolla Kockamamie»)
+genesis 4363   # Exile: Crusades, killing a caliph
+genesis 20358  # Exodus: Journey to the Promised Land: plays a prophet (Moses)
+nes 1643       # Bible Adventures: plays prophets (Noah, Moses, David)
+snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
+snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
+switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
+n3ds 93152     # Shin Megami Tensei IV: Apocalypse: God (YHVH) as the final enemy
+ps3 5927       # Assassin's Creed: Crusades, a Muslim leader as villain, religion as mind control
+ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same as AC 1)
+ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
+ps3 11692      # Assassin's Creed III: same series rule
+
+# Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 nes 1823       # F-117A Stealth Fighter: shooting Arab forces
 ps2 5854       # 24: The Game: Middle Eastern terrorists
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
-# Added the same day on the owner's word («شيل»): borderline ones.
-saturn 5688    # Duke Nukem 3D: sexual scenes
-psx 11580      # Duke Nukem: Time to Kill: sexual scenes
-switch 145451  # Bayonetta (1, 2 or 3): sexualized
-switch 216538  # Bayonetta (1, 2 or 3): sexualized
-switch 145452  # Bayonetta (1, 2 or 3): sexualized
-wiiu 16072     # Bayonetta 2: sexualized
-wiiu 24217     # Bayonetta: sexualized
-saturn 23765   # Policenauts: sexual content
-ps2 97824      # Blitz: The League: sexual content
-segacd 5071    # Night Trap: sexualized
-psx 11514      # Parodius: sexualized
-psx 11532      # Battle Arena Toshinden 3: sexualized
 genesis 20379  # Super Battletank: war against Iraq
 snes 6148      # Super Battletank: war against Iraq
 genesis 4368   # F-117 Night Storm: war in the Middle East
@@ -41,95 +44,13 @@ psx 9285       # Nuclear Strike: war in the Middle East
 n64 1174       # Nuclear Strike 64: war in the Middle East
 genesis 4486   # LHX Attack Chopper: war in the Middle East
 ps3 10924      # Call of Duty 4: war in the Middle East
-genesis 4363   # Exile: Crusades, killing a caliph
-ps3 12734      # Dante's Inferno: religious
-psp 19499      # Dante's Inferno: religious
-# Found while translating (games with 30+ votes):
-segacd 5099    # Space Adventure Cobra: The Legendary Bandit: sexualized women (Cobra series)
 segacd 5064    # Midnight Raiders: Middle Eastern terrorists
-wiiu 103506    # Tokyo Mirage Sessions #FE: sexualized (gravure / idol scenes)
-# Already translated, removed on review (same rule):
-ps3 148824     # God of War HD: sex minigame, nudity
-ps3 142462     # God of War II HD: sex minigame, nudity
-ps3 843        # God of War III: sex scene, nudity
-ps3 13359      # God of War: Ascension: nudity
-ps3 12615      # God of War Collection: sex minigames
-ps3 12553      # God of War Origins Collection: sex minigames
-psp 89         # God of War: Chains of Olympus: sex minigame
-psp 8493       # God of War: Ghost of Sparta: sex minigame
-ps3 15448      # Dragon's Crown: sexualized
-ps2 4211       # BloodRayne: sexualized
-ps2 4939       # BloodRayne 2: sexualized
-ps3 7917       # Grand Theft Auto V: strip clubs, prostitutes
-psp 7085       # GTA: Liberty City Stories: prostitutes
-psp 7086       # GTA: Vice City Stories: prostitutes
-snes 25439     # Ghost Sweeper Mikami: Joreishi wa Nice Body: sexualized
 snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
 genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
 nes 1462       # Top Gun: The Second Mission: Persian Gulf
 snes 1793      # D-Force: war against a Middle Eastern dictator
-genesis 20358  # Exodus: Journey to the Promised Land: plays a prophet (Moses)
-nes 1643       # Bible Adventures: plays prophets (Noah, Moses, David)
-snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
-snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
-switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
-n3ds 13342     # Dead or Alive Dimensions: sexualized
-n3ds 93152     # Shin Megami Tensei IV: Apocalypse: God (YHVH) as the final enemy
-n64 15117      # Neon Genesis Evangelion: sexual content and Christian religious symbolism (Angels, Adam, Lilith)
-# Same series as ones already removed (Parodius, Toshinden 3), plus Darkstalkers (succubus characters):
-nes 2003       # Parodius: sexualized (same as psx Parodius)
-snes 2200      # Parodius: sexualized
-snes 14778     # Gokujou Parodius: sexualized
-snes 14779     # Jikkyou Oshaberi Parodius: sexualized
-saturn 17648   # Sexy Parodius: sexual
-psx 10954      # Battle Arena Toshinden: sexualized (same as Toshinden 3)
-psx 11533      # Battle Arena Toshinden 2: sexualized
-saturn 10566   # Battle Arena Toshinden Remix: sexualized
-saturn 7971    # Battle Arena Toshinden URA: sexualized
-psx 11576      # Darkstalkers: The Night Warriors: sexualized (succubi)
-psx 11534      # Darkstalkers 3: sexualized (succubi)
-saturn 7970    # Night Warriors: Darkstalkers' Revenge: sexualized (succubi)
-saturn 34640   # Vampire Savior: sexualized (succubi)
-dreamcast 101263 # Vampire Chronicle: sexualized (succubi)
-saturn 166330  # Sakura Taisen: dating, fan service
-saturn 131814  # The Yakyuuken Special: striptease
-saturn 11314   # Parodius Deluxe Pack: sexualized
-saturn 31355   # Asuka 120% Limited: schoolgirl fan service
-saturn 23513   # Advanced V.G.: hentai scenes
-saturn 105587  # Asuka 120% LimitOver BURNING Fest: schoolgirl fan service
-saturn 7935    # Blazing Dragons: sexual innuendo
 wii 14519      # Call of Duty: Modern Warfare 3: missions against Somali militias / Middle East (same as CoD 4)
-ps3 5927       # Assassin's Creed: Crusades, a Muslim leader as villain, religion as mind control
-ps3 168978     # '&' Sora no Mukou de Sakimasu you ni: adult visual novel port
-ps3 34729      # GTA: San Andreas: sexual content (same as GTA V)
-ps3 6607       # GTA IV: strip clubs, prostitutes
-ps3 11988      # Catherine: sexual themes
-ps3 12000      # Nier: sexualized character (Kaine)
-ps3 12420      # Grand Theft Auto IV: strip clubs, prostitutes
 ps3 12604      # 50 Cent: Blood on the Sand: killing Middle Eastern terrorists
-ps3 319        # Heavy Rain: sex scene, nudity
 ps3 8159       # Army of Two: missions in Afghanistan, Somalia, Iraq
-ps3 17221      # Deadpool: rated for partial nudity and sexual themes
-ps3 12489      # Ninja Gaiden Sigma 2: sexualized characters
 ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
-ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same as AC 1)
-ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
-ps3 641        # Bayonetta: sexualized (same as the other Bayonetta)
-ps3 17655      # Dead or Alive 5 Ultimate: sexualized
-ps3 12880      # The Godfather: brothel rackets
-ps3 11692      # Assassin's Creed III: same series rule
-ps3 15320      # Beyond: Two Souls: sex scene, nudity
-psp 16931      # Dead or Alive Paradise: sexual
-psp 16910      # Corpse Party: fan service, gore against children
-psp 14058      # Prinny 2: Dawn of Operation Panties: plot about stolen underwear
-psp 7077       # Darkstalkers Chronicle: sexualized (succubi)
 psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
-psp 31175      # Asphalt: Urban GT 2: Pussycat Dolls, betting races
-psp 16911      # Corpse Party: Book of Shadows: same as Corpse Party
-psp 19390      # Prince of Persia: Revelations (Warrior Within): sexualized women
-psp 30613      # The Sims 2: "WooHoo" sexual content
-ps2 23188      # The Sims 2: "WooHoo" sexual content (already translated, removed)
-psp 16709      # Fate/Extra: fan service, Holy Grail
-psp 19016      # Fate/Unlimited Codes: based on an adult visual novel
-psp 23907      # Family Guy: sexual humour
-psp 19292      # Manhunt 2: sex club level, extreme content
