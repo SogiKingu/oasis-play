@@ -51,6 +51,8 @@ nes 1822       # F-15 Strike Eagle: missions against Arab countries (Libya, Iraq
 snes 6175      # Super Strike Eagle: F-15 Strike Eagle missions against Arab countries
 nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
 ps2 5854       # 24: The Game: Middle Eastern terrorists
+ps2 4791       # SOCOM II: the Algerian Patriotic Front as the enemy, missions in Algeria
+ps2 4792       # SOCOM 3: the North African Patriotic Front invading Morocco
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
 genesis 20379  # Super Battletank: war against Iraq
 snes 6148      # Super Battletank: war against Iraq
