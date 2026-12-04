@@ -13,6 +13,7 @@ ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
 ps2 14399      # 7 Sins: lust and seduction as gameplay
 ps2 9635       # BMX XXX: nudity, stripper videos
 ps2 9770       # Outlaw Volleyball: Remixed: sexual themes
+ps2 5904       # Summer Heat Beach Volleyball: sold on «hot girls in bikinis» (like Outlaw Volleyball)
 ps2 9768       # Outlaw Golf 2: sexual themes
 ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
@@ -109,3 +110,4 @@ ps3 8159       # Army of Two: missions in Afghanistan, Somalia, Iraq
 ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
 psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
 psx 11712      # Gunship: missions in the Persian Gulf
+ps2 19761      # SOCOM: Combined Assault: war in «Adjekistan», a stand-in for Afghanistan/Pakistan (same series rule as SOCOM II/3)
