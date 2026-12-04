@@ -16,6 +16,8 @@ snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
 saturn 17648   # Sexy Parodius: sexual
 saturn 131814  # The Yakyuuken Special: striptease
 saturn 23513   # Advanced V.G.: hentai scenes
+psx 25049      # Advanced V.G. 2: sequel of the hentai fighter (same as saturn 23513)
+psx 21323      # Sexy Parodius: sexual (same as saturn 17648)
 psp 16931      # Dead or Alive Paradise: sexual
 
 # Insult the religion:
