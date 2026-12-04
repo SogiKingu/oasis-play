@@ -121,3 +121,6 @@ ps3 11692      # Assassin's Creed III: same series rule
 ps3 15320      # Beyond: Two Souls: sex scene, nudity
 psp 16931      # Dead or Alive Paradise: sexual
 psp 16910      # Corpse Party: fan service, gore against children
+psp 14058      # Prinny 2: Dawn of Operation Panties: plot about stolen underwear
+psp 7077       # Darkstalkers Chronicle: sexualized (succubi)
+psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
