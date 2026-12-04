@@ -13,6 +13,8 @@ ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
 ps2 14399      # 7 Sins: lust and seduction as gameplay
 ps2 9635       # BMX XXX: nudity, stripper videos
 ps2 9770       # Outlaw Volleyball: Remixed: sexual themes
+ps2 9768       # Outlaw Golf 2: sexual themes
+ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
 genesis 5581   # 16 Zhang Mahjong: pornographic
 genesis 148719 # 16 Zhang Mahjong II: pornographic
 snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
@@ -58,6 +60,9 @@ ps2 4791       # SOCOM II: the Algerian Patriotic Front as the enemy, missions i
 ps2 4792       # SOCOM 3: the North African Patriotic Front invading Morocco
 ps2 9645       # Conflict: Desert Storm II: war against Iraq (same as gc 30804)
 ps2 7324       # kill.switch: a mission fighting in Middle Eastern cities
+ps2 5935       # Conflict: Desert Storm: the Gulf War against Iraq (same as gc 30804)
+ps2 7207       # Delta Force: Black Hawk Down: fighting Somali militias in Mogadishu
+ps2 18936      # Syphon Filter: Logan's Shadow: extremists in the Middle East (same as psp 16923)
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
 genesis 20379  # Super Battletank: war against Iraq
 snes 6148      # Super Battletank: war against Iraq
