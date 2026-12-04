@@ -20,6 +20,7 @@ ps2 108705     # 120 Yen: dating novel from an adult PC fandisk (like Doukyuusei
 ps2 108710     # 3LDK: dating sim from an adult PC game, living with five girls
 ps2 9707       # The Guy Game: trivia rewarded with topless spring-break clips
 ps2 122181     # The Maid Fuku to Kikanjuu: sold on «sexy maids» (like Summer Heat)
+ps2 23720      # Zombie Hunters (Onee Chanbara): heroines in bikinis as the selling point
 ps2 9768       # Outlaw Golf 2: sexual themes
 ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
@@ -119,3 +120,5 @@ psx 11712      # Gunship: missions in the Persian Gulf
 ps2 19761      # SOCOM: Combined Assault: war in «Adjekistan», a stand-in for Afghanistan/Pakistan (same series rule as SOCOM II/3)
 ps2 23488      # Soldier of Fortune: Gold Edition: missions killing soldiers in Iraq and Sudan
 ps2 7270       # Full Spectrum Warrior: «Zekistan», a Middle Eastern country of terrorists
+ps2 7208       # Delta Force: Team Sabre: anti-terrorist campaign in Iran / Middle East
+ps2 9653       # Dropship: military campaign in Libya
