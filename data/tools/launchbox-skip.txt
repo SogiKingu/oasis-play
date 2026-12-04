@@ -115,3 +115,7 @@ ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
 ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same as AC 1)
 ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
 ps3 641        # Bayonetta: sexualized (same as the other Bayonetta)
+ps3 17655      # Dead or Alive 5 Ultimate: sexualized
+ps3 12880      # The Godfather: brothel rackets
+ps3 11692      # Assassin's Creed III: same series rule
+ps3 15320      # Beyond: Two Souls: sex scene, nudity
