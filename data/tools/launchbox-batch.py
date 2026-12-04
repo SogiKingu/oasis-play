@@ -114,6 +114,9 @@ def main():
         games = {g['launchbox']: g for g in done(a.system)}
         for i, text in ar.items():
             g = byid[i]
+            if text.startswith('COPY:'):   # the same LaunchBox text, already translated on another system: "COPY:<system>:<id>"
+                _, s, other = text.split(':')
+                text = next(x['ar'] for x in done(s) if x['launchbox'] == other)
             if '"' in text:
                 raise SystemExit(f'{g["name"]}: write quotes as «», not "')
             games[i] = {'title': g['name'], 'also': g['alt'], 'launchbox': i, 'ar': text.strip()}
