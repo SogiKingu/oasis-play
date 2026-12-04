@@ -18,6 +18,7 @@ ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
 ps2 23491      # The Sopranos: Road to Respect: strip club scenes
 ps2 5362       # Playboy: The Mansion: sexual
+ps2 25029      # Stretch Panic: sexualized body-stretching gameplay
 genesis 5581   # 16 Zhang Mahjong: pornographic
 genesis 148719 # 16 Zhang Mahjong II: pornographic
 snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
