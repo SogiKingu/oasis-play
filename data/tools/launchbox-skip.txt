@@ -67,6 +67,7 @@ ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same
 ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
 ps3 11692      # Assassin's Creed III: same series rule
 psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
+ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
