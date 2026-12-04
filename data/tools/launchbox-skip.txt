@@ -77,6 +77,7 @@ ps3 11692      # Assassin's Creed III: same series rule
 psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
+gc 95245       # Knights of the Temple: a Templar on Crusade fighting through the Holy Land
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
@@ -93,6 +94,7 @@ ps2 4792       # SOCOM 3: the North African Patriotic Front invading Morocco
 ps2 9645       # Conflict: Desert Storm II: war against Iraq (same as gc 30804)
 ps2 7324       # kill.switch: a mission fighting in Middle Eastern cities
 ps2 5935       # Conflict: Desert Storm: the Gulf War against Iraq (same as gc 30804)
+gc 11619       # Conflict: Desert Storm II: war against Iraq (same as ps2 9645)
 ps2 7207       # Delta Force: Black Hawk Down: fighting Somali militias in Mogadishu
 ps2 18936      # Syphon Filter: Logan's Shadow: extremists in the Middle East (same as psp 16923)
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
