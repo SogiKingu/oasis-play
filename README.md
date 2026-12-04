@@ -51,6 +51,7 @@ The same setup window opens. Oasis Play and **Oasis Play - Settings** go in the 
 - **Settings made for your device**: the setup reads your processor, graphics card and screen and picks the resolution of each emulator.
   It knows the handhelds (Steam Deck, ROG Ally and Xbox Ally, Legion Go, MSI Claw, GPD, AYANEO, OneXPlayer, Zotac Zone), with Windows or Linux on them,
   and never draws far above what their screen shows. Or choose everything yourself in Custom.
+- **Fits your screen**: the setup and Settings fit any resolution from 720p to 4K, and any Windows or Linux scaling (150%, 200% and more).
 - **Handhelds**: plug into a TV and it plays on the big screen (the Switch docked); the battery in the game menu, your spot saved at 5% and before sleep.
 - **Players**: everyone with their own saves, favorites and code; children's accounts with play time and a weekly report.
 - **In-game menu from any controller**: save and load states, rewind, screenshot, settings for this game only, FPS counter, the batteries, close.
@@ -234,6 +235,7 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 - **إعدادات على قد جهازك**: السيت اب يقرا المعالج وكرت الشاشة والشاشة، ويختار دقة كل محاكي.
   ويعرف الأجهزة المحمولة (Steam Deck، وROG Ally وXbox Ally، وLegion Go، وMSI Claw، وGPD، وAYANEO، وOneXPlayer، وZotac Zone)، سواء عليها ويندوز أو لينكس،
   وما يرسم الألعاب بدقة أعلى بكثير من اللي تعرضه شاشتها. أو تختار كل شي بنفسك من المخصص.
+- **يناسب شاشتك**: السيت اب والإعدادات تدخل في أي دقة من 720p إلى 4K، وعلى أي مقياس في ويندوز أو لينكس (150% و200% وأعلى).
 - **الأجهزة المحمولة**: تشبكه على تلفزيون فيلعب على الشاشة الكبيرة (والسويتش زي الـDock)، وبطاريته في القائمة داخل اللعبة، ومكانك ينحفظ عند 5٪ وقبل ما ينام.
 - **اللاعبين**: كل واحد له سيفاته ومفضلته ورمزه، وحسابات للأطفال بوقت لعب وتقرير أسبوعي.
 - **قائمة داخل اللعبة بأي يد**: حفظ وتحميل الحالة، والترجيع، وصورة الشاشة، وإعدادات لهاللعبة بس، وعداد الفريمات، والبطاريات، والإغلاق.
