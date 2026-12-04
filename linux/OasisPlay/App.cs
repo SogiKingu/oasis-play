@@ -75,6 +75,33 @@ public static class Ui
     public static string AssetDir => Path.Combine(AppContext.BaseDirectory, "Assets");
     // oasis-log.txt next to the program: what happened (buttons, keys, why a window closed, errors)
     public static void Log(string s) { try { File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "oasis-log.txt"), $"{DateTime.Now:HH:mm:ss.fff}  {s}\n"); } catch { } }
+    /// a window inside the screen's free area, whatever the scaling (the same as Windows' fit-screen.ps1): the setup (860 x 820) went past
+    /// the bottom at 150% / 200%, with its "Next" button. Taller: as tall as the area (its pages scroll; a message gets a scroll bar).
+    /// Test: OASIS_FAKE_WORKAREA=960x540 (the free area in points).
+    public static void FitScreen(Window w)
+    {
+        try
+        {
+            var scr = w.Screens.ScreenFromWindow(w) ?? w.Screens.Primary; if (scr == null) return;
+            double s = scr.Scaling > 0 ? scr.Scaling : 1; var wa = scr.WorkingArea;
+            double mw = wa.Width / s - 8, mh = wa.Height / s - 8;
+            var fake = System.Text.RegularExpressions.Regex.Match(Environment.GetEnvironmentVariable("OASIS_FAKE_WORKAREA") ?? "", @"^(\d+)x(\d+)$");
+            if (fake.Success) { mw = double.Parse(fake.Groups[1].Value); mh = double.Parse(fake.Groups[2].Value); }
+            if (w.MinWidth > mw) w.MinWidth = mw; if (w.MinHeight > mh) w.MinHeight = mh;
+            if (w.Bounds.Width > mw) { if (w.SizeToContent == SizeToContent.WidthAndHeight) w.SizeToContent = SizeToContent.Height; w.Width = mw; }
+            if (w.Bounds.Height > mh)
+            {
+                bool grew = w.SizeToContent is SizeToContent.Height or SizeToContent.WidthAndHeight;
+                if (grew) w.SizeToContent = SizeToContent.Manual;
+                w.Height = mh;
+                if (grew && w.Content is Control c && c is not ScrollViewer) { w.Content = null; w.Content = new ScrollViewer { Content = c, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }; }
+            }
+            double ww = Math.Min(w.Bounds.Width, mw) * s, wh = Math.Min(w.Bounds.Height, mh) * s;
+            if (w.Position.X < wa.X || w.Position.Y < wa.Y || w.Position.X + ww > wa.Right || w.Position.Y + wh > wa.Bottom)
+                w.Position = new PixelPoint(wa.X + (int)Math.Max(0, (wa.Width - ww) / 2), wa.Y + (int)Math.Max(0, (wa.Height - wh) / 2));
+        }
+        catch (Exception e) { Log("fit screen: " + e.Message); }
+    }
 }
 
 public static class Program

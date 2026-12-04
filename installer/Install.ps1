@@ -12,6 +12,8 @@ $here = $PSScriptRoot
 # installed: this file is in <root>\Tools\Setup and <root> has the same layout as the payload
 $payload = if ($Settings) { Split-Path (Split-Path $here -Parent) -Parent } else { Join-Path (Split-Path $here -Parent) 'payload' }
 if ($TestRoot) { $payload = $TestRoot }   # -Settings -TestRoot <installed folder>: that PC's settings from this copy of the window (pictures for the README)
+# every window here fits the screen at any scaling (150%, 200% ...): fit-screen.ps1 (a PC still on an older Tools has none: nothing changes)
+foreach ($fs in @((Join-Path $payload 'Tools\GameLauncher\fit-screen.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\fit-screen.ps1'))) { if (Test-Path $fs) { try { . $fs; Enable-FitScreen } catch {}; break } }
 # the language of every window: Tools\language.txt on an installed PC ("en" English, anything else Arabic); -Lang when the window reopens in the other language
 if (-not $Lang) { $Lang = try { ([IO.File]::ReadAllText((Join-Path $payload 'Tools\language.txt'))).Trim() } catch { 'ar' } }
 $global:OasisLang = $(if ($Lang -eq 'en') { 'en' } else { 'ar' })
@@ -152,8 +154,8 @@ function Radio($panel, $group, $text, $checked) { $r = New-Object Windows.Contro
 function New-Step($title, $sub) { $p = New-Page; $p.Tag = $title; Text $p $title 26 $white $true '0,0,0,4' | Out-Null; if ($sub) { Text $p $sub 15 $gray '0,0,0,14' | Out-Null }; $p }
 $pWhere = New-Step (L 'وين تثبّت؟' 'Where to install?') (L 'مكان البرنامج ومحاكياته، ومكان ألعابك.' 'Where the program and its emulators go, and where your games are.')
 $pPc = New-Step (L 'جهازك' 'Your PC') (L 'الإعدادات تتضبط حسب جهازك. تقدر تخليها علينا أو تختار بنفسك.' 'The settings are set for your PC. Leave it to us or choose yourself.')
-$pSaves = New-Step (L 'السيفات' 'Saves') (L 'السيفات والإعدادات لك أنت بس: السيت اب ما ينقل شي من جهاز أحد ثاني. اختار وين تنحفظ:' "Saves and settings are yours only: the setup does not bring anything over from someone else's PC. Choose where they are kept:")
-$pExtras = New-Step (L 'إضافات' 'Extras') (L 'كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings' 'All optional, and you can change them later from the Oasis Play - Settings icon')
+$pSaves = New-Step (L 'السيفات' 'Saves') (L 'اختار وين تنحفظ سيفاتك. وتحت: السيفات اللي عندك من محاكيات قبل.' 'Choose where your saves are kept. Below: the saves you have from emulators before.')
+$pExtras = New-Step (L 'إضافات' 'Extras') $(if ($Settings) { (L 'كلها اختيارية.' 'All optional.') } else { (L 'كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings' 'All optional, and you can change them later from the Oasis Play - Settings icon') })
 # ================= page 1: basics
 $p1 = New-Page; $p1.Tag = (L 'أهلاً' 'Welcome')
 $banner = New-Object Windows.Controls.Image; $banner.FlowDirection = 'LeftToRight'; $banner.Stretch = 'Uniform'; $banner.Margin = '0,0,0,14'
@@ -198,6 +200,7 @@ Show-Space; $rootBox.Add_TextChanged({ Show-Space })
 Text $pWhere (L 'مجلد الألعاب' 'Games folder') 18 $white $true '0,14,0,4' | Out-Null
 $gamesBox = PathRow $pWhere $(if ($Settings) { $cur.games } else { Join-Path $defRoot 'Games' })
 Text $pWhere (L 'داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray | Out-Null
+Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null
 # ---- the games folder as the person keeps it (GameDetect.ps1): each folder with the system it holds (a list beside it to correct it),
 #   the games lying loose (a button sorts them into a folder per system), and the systems page ticks what was found.
 #   Their folders stay as they are: Oasis Play's Games folder gets a link per system to them (Install-Steps.ps1, step 3).
@@ -262,7 +265,6 @@ Text $pWhere (L 'مجلد البايوس والفيرموير والمفاتيح
 $biosBox = PathRow $pWhere ''
 Text $pWhere (L 'اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحدد الملفات في صفحة كل محاكي.' 'Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and choose the files on each emulator''s page.') 14 $gray | Out-Null
 $biosText = Text $pWhere '' 14 $green
-Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null
 # the language: عربي / English. The window opens again in the one picked; Settings keeps it for this PC right away (Tools\language.txt)
 $langRow = New-Object Windows.Controls.StackPanel; $langRow.Orientation = 'Horizontal'; $langRow.Margin = '0,14,0,0'
 $langTxt = New-Object Windows.Controls.TextBlock; $langTxt.Text = 'اللغة · Language'; $langTxt.Foreground = $gray; $langTxt.FontSize = 15; $langTxt.VerticalAlignment = 'Center'; $langTxt.Margin = '0,0,12,0'; [void]$langRow.Children.Add($langTxt)
@@ -299,7 +301,7 @@ if ($sacScript) { try { . $sacScript; ${function:global:Get-SacState} = ${functi
     $sacAgain = New-Object Windows.Controls.Button; $sacAgain.Content = (L 'تحقق مرة ثانية' 'Check again'); $sacAgain.Padding = '12,5,12,5'; [void]$sacRow.Children.Add($sacAgain)
     $sacAgain.Add_Click({ if ((Get-SacState) -eq 'off') { $sacH.Text = (L 'تمام، Smart App Control طافي' 'Done, Smart App Control is off'); $sacH.Foreground = $green; $sacB.Text = (L 'تقدر تكمل التثبيت.' 'You can go on with the setup.'); $sacBox.BorderBrush = $green; $sacRow.Visibility = 'Collapsed' }
       else { $sacB.Text = $sacT.Text + "`n`n" + (L 'للحين شغّال. طفّه واضغط "تحقق مرة ثانية".' 'Still on. Turn it off and press "Check again".') } }.GetNewClosure())
-    $p1.Children.Insert([math]::Max(0, $p1.Children.IndexOf($langRow)), $sacBox)
+    $p1.Children.Insert($(if ($p1.Children.IndexOf($banner) -ge 0) { $p1.Children.IndexOf($banner) + 1 } else { 0 }), $sacBox)   # right under the picture: seen first, also on a small or scaled screen
   }
 } catch {} }
 # ================= the controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0, in pics\pads)
@@ -566,6 +568,14 @@ $saveBox.Add_LostFocus({ if ((Get-SaveKind) -eq 'Folder') { Show-SaveChecks } })
 # saves from emulators the person had before (their usual folders on this PC): found when the page opens, copied in (ImportSaves.ps1)
 $global:OasisImportRootBox = $rootBox
 try { . (Join-Path $here 'ImportSaves.ps1'); New-ImportBox $pSaves ([bool]$Settings) } catch { $global:OasisImportUi = $null }
+# the "Ready to install" page: where the saves go, and (the setup) the saves from before that will be copied in
+function global:Get-SaveSummary {
+  $k = Get-SaveKind; $u = $global:OasisSaveUi
+  $where = switch ($k) { 'OneDrive' { 'OneDrive' } 'GoogleDrive' { 'Google Drive' } 'Dropbox' { 'Dropbox' } 'Folder' { (L "سيرفر أو مجلد شبكة: $($u.box.Text.Trim())" "A server or network folder: $($u.box.Text.Trim())") } default { (L 'على هالجهاز بس' 'On this PC only') } }
+  $s = (L "`nالسيفات: $where" "`nSaves: $where")
+  if (-not $global:OasisSettingsMode) { $imp = @(Get-ImportChoices); if ($imp.Count) { $s += (L "`nسيفات من قبل تنتسخ: $(($imp | ForEach-Object name) -join '، ')" "`nSaves from before, copied in: $(($imp | ForEach-Object name) -join ', ')") } }
+  $s
+}
 # restore an older save: the dated copies save-snapshot.ps1 makes after each game (<root>\Backups\Saves); installed PCs only
 if ($Settings) {
   Text $pSaves (L 'استرجاع سيف قديم' 'Restore an old save') 18 $white $true '0,22,0,2' | Out-Null
@@ -1007,6 +1017,8 @@ $w.Dispatcher.Add_UnhandledException({ param($sender, $ev) $ev.Handled = $true; 
   try { Add-Content -Encoding utf8 (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $($m.Message)`n$($m.ErrorRecord.ScriptStackTrace)" } catch {}
   if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show("$(if ($global:OasisLang -eq 'en') { 'Something went wrong; Settings stay open:' } else { 'صار خطأ، والإعدادات باقية مفتوحة:' })`n$($m.Message)", 'Oasis Play') | Out-Null } })
 $w.MinWidth = 760; $w.MinHeight = 640
+# the welcome picture at most about a quarter of the window: on a scaled screen (150%, 200%) it had taken the whole page
+$w.Add_SizeChanged({ try { $banner.MaxHeight = [math]::Max(80, $w.ActualHeight * 0.26) } catch {} })
 $bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
 $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#1B4350')), 0))
 $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#0F2A33')), 1)); $w.Background = $bg
@@ -1088,7 +1100,7 @@ function Show-Page {
     $next.Content = $(if ($Settings) { (L 'حفظ' 'Save') } else { (L 'ثبّت' 'Install') })
     $ids = Chosen; $names = @($catalog | ForEach-Object { $_.systems } | Where-Object { $_.id -in $ids } | ForEach-Object name)
     $missing = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } } | ForEach-Object { $_.files } | Where-Object { $_.required -and (-not $_.system -or $_.system -in $ids) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) } | ForEach-Object label)
-    $summary.Text = (L "المكان: $($rootBox.Text)`nالألعاب: $($gamesBox.Text)`nالإعدادات: $(if ($modeCus.IsChecked) { 'مخصص' } else { 'موصى به' })`nالأجهزة ($($names.Count)): $($names -join '، ')" "Location: $($rootBox.Text)`nGames: $($gamesBox.Text)`nSettings: $(if ($modeCus.IsChecked) { 'Custom' } else { 'Recommended' })`nSystems ($($names.Count)): $($names -join ', ')") + $(if ($missing.Count) { (L "`n`nناقص (تقدر تحطه بعدين): $($missing -join '، ')" "`n`nMissing (you can add it later): $($missing -join ', ')") } else { (L "`n`nكل الملفات المطلوبة محددة." "`n`nAll the required files are chosen.") })
+    $summary.Text = (L "المكان: $($rootBox.Text)`nالألعاب: $($gamesBox.Text)`nالإعدادات: $(if ($modeCus.IsChecked) { 'مخصص' } else { 'موصى به' })`nالأجهزة ($($names.Count)): $($names -join '، ')" "Location: $($rootBox.Text)`nGames: $($gamesBox.Text)`nSettings: $(if ($modeCus.IsChecked) { 'Custom' } else { 'Recommended' })`nSystems ($($names.Count)): $($names -join ', ')") + (Get-SaveSummary) + $(if ($missing.Count) { (L "`n`nناقص (تقدر تحطه بعدين): $($missing -join '، ')" "`n`nMissing (you can add it later): $($missing -join ', ')") } else { (L "`n`nكل الملفات المطلوبة محددة." "`n`nAll the required files are chosen.") })
   } elseif (-not $script:running) { $next.Content = (L 'التالي' 'Next') }
 }
 $back.Add_Click({
@@ -1326,7 +1338,7 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -lik
   }.GetNewClosure()); $tq.Start()
   $w.Dispatcher.BeginInvoke([action]{ if ($TestPage -like 'playstats*') { Show-PlayStats ($TestPage -replace '^playstats:?', '') } elseif ($TestPage -like 'online:*') { Show-OnlineAccounts $TestPage.Substring(7) } elseif ($TestPage -eq 'movesaves') { Show-SaveTransfer } elseif ($TestPage -eq 'codepad') { [void](Show-CodeDialog $w 'main') } else { $id = $TestPage.Substring(7); Show-PlayerDialog $(if ($id -eq 'new') { $null } else { $id }) } }.GetNewClosure()) | Out-Null
 }.GetNewClosure()) }
-elseif ($Shot -and $TestPage -notin 'hubwalk', 'wizwalk') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
+elseif ($Shot -and $TestPage -notin 'hubwalk', 'wizwalk', 'pageshots') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $w.Close() }.GetNewClosure()); $tm2.Start() }.GetNewClosure()) }
 $w.Add_Closed({ Stop-SaveJob })   # a check or a sign-in still running: stopped with the window
@@ -1335,6 +1347,9 @@ $w.Add_Closed({ Stop-SaveJob })   # a check or a sign-in still running: stopped 
 #   -TestFolder all: every option on every page pressed; -TestFolder save: a real save from the home page (dev\settings-walk.ps1, only in the repository)
 #   (no -Settings) -TestPage wizwalk -Shot <log.txt>: the first install's steps with "Next" and "Back" up to "Ready to install", nothing installed
 $walkAll = Join-Path (Split-Path $here -Parent) 'dev\settings-walk.ps1'
+#   -TestPage pageshots -Shot <folder>: every page drawn whole into pictures (dev\page-shots.ps1; nothing pressed or saved)
+$pageShots = Join-Path (Split-Path $here -Parent) 'dev\page-shots.ps1'
+if ($TestPage -eq 'pageshots' -and $Shot -and (Test-Path $pageShots)) { . $pageShots }
 if ((($Settings -and $TestPage -eq 'hubwalk' -and $TestFolder -in 'all', 'save') -or (-not $Settings -and $TestPage -eq 'wizwalk')) -and $Shot -and (Test-Path $walkAll)) { . $walkAll }
 elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRendered({
   $log = $Shot; [IO.File]::WriteAllText($log, '')

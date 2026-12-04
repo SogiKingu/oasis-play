@@ -35,6 +35,7 @@ function Show-SacWindow([string]$fontDir) {
   if (-not (Get-Command L -ErrorAction SilentlyContinue)) { function L($ar, $en) { $ar } }
   $en = ($global:OasisLang -eq 'en'); $t = Get-SacText 'on'
   $br = { param($h) New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$h")) }
+  try { . (Join-Path $PSScriptRoot 'fit-screen.ps1'); Enable-FitScreen } catch {}   # (fits the screen at any scaling)
   $w = New-Object Windows.Window; $w.Title = 'Oasis Play'
   # (our icon in the title bar and the taskbar, not PowerShell's)
   try { $w.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $PSScriptRoot 'icons\oasis-play.png')) } catch {}
