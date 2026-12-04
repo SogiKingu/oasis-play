@@ -43,6 +43,7 @@ ps3 11692      # Assassin's Creed III: same series rule
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
+psx 600        # Rainbow Six: Rogue Spear: a mission with Middle Eastern terrorists (airliner hijacking)
 gc 30804      # Conflict: Desert Storm: the Gulf War against Iraq
 nes 1823       # F-117A Stealth Fighter: shooting Arab forces
 nes 1822       # F-15 Strike Eagle: missions against Arab countries (Libya, Iraq)
