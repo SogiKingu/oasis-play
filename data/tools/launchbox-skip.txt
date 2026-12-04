@@ -11,6 +11,7 @@ nes 8519       # Peek-A-Boo Poker: strip poker
 psx 11579      # Duke Nukem: Land of the Babes: sexual
 ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
 ps2 14399      # 7 Sins: lust and seduction as gameplay
+ps2 9635       # BMX XXX: nudity, stripper videos
 genesis 5581   # 16 Zhang Mahjong: pornographic
 genesis 148719 # 16 Zhang Mahjong II: pornographic
 snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
