@@ -806,7 +806,7 @@ public partial class SetupWindow : Window
             }
             // this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (Setup/GameFilesWindow.cs)
             var gsys = e["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray();
-            var gb = Btn(Tr($"ألعاب {name} وملفاتها: السيفات، حفظ الحالة، حزم الصور، الشيتات، الباتشات", $"{name} games and their files: saves, save states, texture packs, cheats, patches"), pad: "12,5,12,5"); gb.HorizontalAlignment = HorizontalAlignment.Left; gb.Margin = T("0,4,0,2");
+            var gb = Btn(Tr($"ألعاب {name} وملفاتها: السيفات، حفظ الحالة، حزم الصور، الشيتات، الباتشات", $"{name} games and their files: saves, save states, texture packs, cheats, patches"), pad: "12,5,12,5"); gb.HorizontalAlignment = HorizontalAlignment.Left; gb.Margin = T("0,4,0,2"); gb.Content = new TextBlock { Text = gb.Content as string, TextWrapping = TextWrapping.Wrap };   // (it wraps: with a long emulator name the words ran past the window in English)
             gb.Click += async (_, _) => await new GameFilesWindow(gsys, name).ShowDialog(this);
             p.Children.Add(gb);
             Text(p, Tr("اللي تغيّره داخل المحاكي يبقى، مثل حزم الرسوميات والدقة. بس أزرار القائمة وملء الشاشة ترجع لإعداداتنا كل مرة، عشان القائمة تشتغل.", "What you change inside the emulator stays, like graphic packs and resolution. Only the menu buttons and full screen go back to our settings each time, so the menu works."), 13, Gray, false, "0,0,0,6");

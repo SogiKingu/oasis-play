@@ -871,7 +871,8 @@ function New-EmuPage($e, $items) {
     }
     # this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (GameFiles.ps1)
     $gsys = @($e.systems | ForEach-Object id); $gname = $(if ($e.id -like 'RA-*') { $e.name } else { $e.name })
-    $gb = New-Object Windows.Controls.Button; $gb.Content = (L "ألعاب $gname وملفاتها: السيفات، حفظ الحالة، حزم الصور، الشيتات، الباتشات" "$gname games and their files: saves, save states, texture packs, cheats, patches"); $gb.Padding = '12,5,12,5'; $gb.HorizontalAlignment = 'Left'; $gb.Margin = '0,4,0,2'; [void]$p.Children.Add($gb)
+    $gbt = New-Object Windows.Controls.TextBlock; $gbt.TextWrapping = 'Wrap'; $gbt.Text = (L "ألعاب $gname وملفاتها: السيفات، حفظ الحالة، حزم الصور، الشيتات، الباتشات" "$gname games and their files: saves, save states, texture packs, cheats, patches")   # (it wraps: with a long emulator name the words ran past the window in English)
+    $gb = New-Object Windows.Controls.Button; $gb.Content = $gbt; $gb.Padding = '12,5,12,5'; $gb.HorizontalAlignment = 'Left'; $gb.Margin = '0,4,0,2'; [void]$p.Children.Add($gb)
     $gb.Add_Click({ Show-GameFiles $gsys $gname }.GetNewClosure())
     Text $p $global:OasisEmuNote 13 $gray $false '0,0,0,6' | Out-Null
   }
