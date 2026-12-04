@@ -14,6 +14,7 @@ ps2 14399      # 7 Sins: lust and seduction as gameplay
 ps2 9635       # BMX XXX: nudity, stripper videos
 ps2 9770       # Outlaw Volleyball: Remixed: sexual themes
 ps2 9768       # Outlaw Golf 2: sexual themes
+ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
 ps2 23491      # The Sopranos: Road to Respect: strip club scenes
 genesis 5581   # 16 Zhang Mahjong: pornographic
