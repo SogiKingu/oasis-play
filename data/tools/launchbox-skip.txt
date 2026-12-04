@@ -119,3 +119,5 @@ ps3 17655      # Dead or Alive 5 Ultimate: sexualized
 ps3 12880      # The Godfather: brothel rackets
 ps3 11692      # Assassin's Creed III: same series rule
 ps3 15320      # Beyond: Two Souls: sex scene, nudity
+psp 16931      # Dead or Alive Paradise: sexual
+psp 16910      # Corpse Party: fan service, gore against children
