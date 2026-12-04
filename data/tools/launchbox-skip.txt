@@ -69,6 +69,7 @@ ps2 7324       # kill.switch: a mission fighting in Middle Eastern cities
 ps2 5935       # Conflict: Desert Storm: the Gulf War against Iraq (same as gc 30804)
 ps2 7207       # Delta Force: Black Hawk Down: fighting Somali militias in Mogadishu
 ps2 18936      # Syphon Filter: Logan's Shadow: extremists in the Middle East (same as psp 16923)
+ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
 genesis 20379  # Super Battletank: war against Iraq
 snes 6148      # Super Battletank: war against Iraq
