@@ -18,3 +18,29 @@ nes 366        # Snake's Revenge: mocks an Ayatollah («Higharolla Kockamamie»)
 nes 1823       # F-117A Stealth Fighter: shooting Arab forces
 ps2 5854       # 24: The Game: Middle Eastern terrorists
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
+# Added the same day on the owner's word («شيل»): borderline ones.
+saturn 5688    # Duke Nukem 3D: sexual scenes
+psx 11580      # Duke Nukem: Time to Kill: sexual scenes
+switch 145451  # Bayonetta (1, 2 or 3): sexualized
+switch 216538  # Bayonetta (1, 2 or 3): sexualized
+switch 145452  # Bayonetta (1, 2 or 3): sexualized
+wiiu 16072     # Bayonetta 2: sexualized
+wiiu 24217     # Bayonetta: sexualized
+saturn 23765   # Policenauts: sexual content
+ps2 97824      # Blitz: The League: sexual content
+segacd 5071    # Night Trap: sexualized
+psx 11514      # Parodius: sexualized
+psx 11532      # Battle Arena Toshinden 3: sexualized
+genesis 20379  # Super Battletank: war against Iraq
+snes 6148      # Super Battletank: war against Iraq
+genesis 4368   # F-117 Night Storm: war in the Middle East
+genesis 8090   # F-22 Interceptor: war against Iraq
+genesis 4505   # MiG-29: war in the Middle East
+snes 6155      # Super Conflict: war in the Middle East
+psx 9285       # Nuclear Strike: war in the Middle East
+n64 1174       # Nuclear Strike 64: war in the Middle East
+genesis 4486   # LHX Attack Chopper: war in the Middle East
+ps3 10924      # Call of Duty 4: war in the Middle East
+genesis 4363   # Exile: Crusades, killing a caliph
+ps3 12734      # Dante's Inferno: religious
+psp 19499      # Dante's Inferno: religious
