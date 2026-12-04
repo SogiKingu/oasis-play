@@ -282,6 +282,26 @@ function global:Switch-Language($lc) {
 }
 if (-not $Settings) { Text $p1 (L 'السيت اب ياخذك خطوة خطوة: يدك، وين تثبّت، جهازك، الأجهزة اللي عندك ألعابها، ملفات البايوس، السيفات، والإضافات. كل خطوة تقدر ترجع لها.' 'The setup takes you step by step: your controller, where to install, your PC, the systems you have games for, BIOS files, saves and extras. You can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
+# Smart App Control on (or Windows still trying it): Windows blocks ES-DE and many emulator files, so the welcome page says so first,
+# with a button to its settings and one to look again (smart-app-control.ps1; the start shows it too). Linux has nothing like it.
+$sacScript = @((Join-Path $payload 'Tools\GameLauncher\smart-app-control.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\smart-app-control.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($sacScript) { try { . $sacScript; ${function:global:Get-SacState} = ${function:Get-SacState}; ${function:global:Open-SacSettings} = ${function:Open-SacSettings}
+  $sacState = Get-SacState
+  if ($sacState -ne 'off') {
+    $sacT = Get-SacText $sacState
+    $sacBox = New-Object Windows.Controls.Border; $sacBox.Background = $boxBg; $sacBox.BorderBrush = $amber; $sacBox.BorderThickness = 2; $sacBox.CornerRadius = 10; $sacBox.Padding = '16,10,16,12'; $sacBox.Margin = '0,12,0,4'
+    $sacSp = New-Object Windows.Controls.StackPanel; $sacBox.Child = $sacSp
+    $sacH = Text $sacSp $sacT.Title 18 $amber $true '0,0,0,4'
+    $sacB = Text $sacSp $sacT.Text 14 $white $false '0,0,0,10'
+    $sacRow = New-Object Windows.Controls.StackPanel; $sacRow.Orientation = 'Horizontal'; [void]$sacSp.Children.Add($sacRow)
+    $sacOpen = New-Object Windows.Controls.Button; $sacOpen.Content = (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings'); $sacOpen.Padding = '12,5,12,5'; $sacOpen.Margin = '0,0,8,0'; $sacOpen.Background = $amber; $sacOpen.Foreground = Brush '0F2A33'; $sacOpen.FontWeight = 'Bold'; [void]$sacRow.Children.Add($sacOpen)
+    $sacOpen.Add_Click({ Open-SacSettings })
+    $sacAgain = New-Object Windows.Controls.Button; $sacAgain.Content = (L 'تحقق مرة ثانية' 'Check again'); $sacAgain.Padding = '12,5,12,5'; [void]$sacRow.Children.Add($sacAgain)
+    $sacAgain.Add_Click({ if ((Get-SacState) -eq 'off') { $sacH.Text = (L 'تمام، Smart App Control طافي' 'Done, Smart App Control is off'); $sacH.Foreground = $green; $sacB.Text = (L 'تقدر تكمل التثبيت.' 'You can go on with the setup.'); $sacBox.BorderBrush = $green; $sacRow.Visibility = 'Collapsed' }
+      else { $sacB.Text = $sacT.Text + "`n`n" + (L 'للحين شغّال. طفّه واضغط "تحقق مرة ثانية".' 'Still on. Turn it off and press "Check again".') } }.GetNewClosure())
+    $p1.Children.Insert([math]::Max(0, $p1.Children.IndexOf($langRow)), $sacBox)
+  }
+} catch {} }
 # ================= the controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0, in pics\pads)
 $pPad = New-Step (L 'اليد' 'Controller') (L 'كل الأيادي تشتغل. القائمة داخل اللعبة (حفظ، شيتات، إعدادات اللعبة، إغلاق) تنفتح حسب نوع يدك، والأزرار في قوائمنا تطلع بشكل يدك.' 'Every controller works. The in-game menu (save, cheats, game settings, close) opens the way your controller does it, and the buttons in our menus look like yours.')
 function PadPic($name, $size) { $i = New-Object Windows.Controls.Image; $i.Width = $size; $i.Height = $size; $i.Margin = '3,0,3,0'; $i.VerticalAlignment = 'Center'; try { $i.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here "pics\pads\$name.png")) } catch {}; $i }
@@ -543,6 +563,9 @@ $saveCheckBtn.Add_Click({ Show-SaveChecks })
 foreach ($k in $saveRadios.Keys) { $saveRadios[$k].Add_Checked({ Show-SaveChecks }) }
 $saveBox.Add_LostFocus({ if ((Get-SaveKind) -eq 'Folder') { Show-SaveChecks } })
 # (the first checks when the page opens: the install folder is chosen by then)
+# saves from emulators the person had before (their usual folders on this PC): found when the page opens, copied in (ImportSaves.ps1)
+$global:OasisImportRootBox = $rootBox
+try { . (Join-Path $here 'ImportSaves.ps1'); New-ImportBox $pSaves ([bool]$Settings) } catch { $global:OasisImportUi = $null }
 # restore an older save: the dated copies save-snapshot.ps1 makes after each game (<root>\Backups\Saves); installed PCs only
 if ($Settings) {
   Text $pSaves (L 'استرجاع سيف قديم' 'Restore an old save') 18 $white $true '0,22,0,2' | Out-Null
@@ -1058,7 +1081,7 @@ function Build-Pages {
 }
 function Show-Page {
   $sv.Content = $script:pages[$script:at]; $sv.ScrollToTop(); $back.IsEnabled = ($script:at -gt 0 -and -not $script:running)
-  if ($script:pages[$script:at] -eq $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks } }   # checked when it opens (again if the install folder changed)
+  if ($script:pages[$script:at] -eq $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks }; Start-ImportScan }   # checked when it opens (again if the install folder changed)
   $n = $script:pages.Count; $stepText.Text = (L "الخطوة $($script:at + 1) من $n · $($script:pages[$script:at].Tag)" "Step $($script:at + 1) of $n · $($script:pages[$script:at].Tag)")
   $steps.Children.Clear(); for ($k = 0; $k -lt $n; $k++) { $s = New-Object Windows.Controls.Border; $s.CornerRadius = 3; $s.Margin = '2,0,2,0'; $s.Background = $(if ($k -le $script:at) { $amber } else { Brush '2C5D6A' }); [void]$steps.Children.Add($s) }
   if ($script:pages[$script:at] -eq $pEnd -and -not $script:running) {
@@ -1137,6 +1160,7 @@ function Start-Save {
     if ($sy -and $sid -in $ids -and -not $gfo[$sy.folder] -and $p.TrimEnd('') -ne (Join-Path $gRoot $sy.folder).TrimEnd('')) { $gfo[$sy.folder] = $p } } }
   if ($gfo.Count) { $sel.gameFolders = $gfo }
   if ($pHandheld -and -not $Settings) { $sel.handheld = Get-HandheldChoices }   # (Settings writes Tools\handheld.json itself)
+  if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
   $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $amber; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
@@ -1199,7 +1223,7 @@ function Open-Section($title, [object[]]$pgs, $up) {
   $box = New-Object Windows.Controls.StackPanel
   foreach ($pg in $pgs) { if ($pg.Parent -is [Windows.Controls.Panel]) { [void]$pg.Parent.Children.Remove($pg) } elseif ($pg.Parent -is [Windows.Controls.ContentControl]) { $pg.Parent.Content = $null }; [void]$box.Children.Add($pg) }
   $sv.Content = $box; $sv.ScrollToTop(); $script:inSection = $true; $script:secUp = $up; $script:secTitle = $title; $script:secPages = $pgs; Update-HubBar
-  if ($pgs -contains $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks } }   # checked when it opens
+  if ($pgs -contains $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks }; Start-ImportScan }   # checked when it opens
 }
 function Open-Hub($sec) { if ($sec.key -eq 'emus') { Show-Emus } else { Open-Section $sec.name (& $sec.pages) $null } }
 function Show-Home { if ($pHome.Parent -is [Windows.Controls.Panel]) { [void]$pHome.Parent.Children.Remove($pHome) }; $sv.Content = $pHome; $sv.ScrollToTop(); $script:inSection = $false; Update-HubBar }
@@ -1257,7 +1281,9 @@ function Save-FromHub {
   Start-Save
 }
 # checking the look without clicking: -TestPage saves [-TestSaves OneDrive|GoogleDrive|Folder|None] [-TestFolder <path>] -Shot <file.png>
-if ($TestPage -eq 'saves') { if ($TestFolder) { $saveBox.Text = $TestFolder }; if ($TestSaves) { $saveRadios[$TestSaves].IsChecked = $true }; $script:at = [array]::IndexOf($script:pages, $pSaves); Show-SaveChecks }
+if ($TestPage -eq 'saves:copy') { $global:OasisImportTestCopy = $true }   #   -Settings -TestPage saves:copy: the saves from before found and "Copy them now" pressed
+if ($TestPage -like 'saves*') { if ($TestFolder) { $saveBox.Text = $TestFolder }; if ($TestSaves) { $saveRadios[$TestSaves].IsChecked = $true }; $script:at = [array]::IndexOf($script:pages, $pSaves); Show-SaveChecks; Start-ImportScan
+  if ($TestPage -eq 'saves:end') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromMilliseconds(300); $tm2.Add_Tick({ $sv.ScrollToEnd() }); $tm2.Start() }) } }   #   -TestPage saves:end: its bottom (the saves from before)
 #   -TestPage progress:<step> : the install page at that step (nothing is installed: the step is only written for the bar)
 if ($TestPage -like 'progress:*') { $script:at = [array]::IndexOf($script:pages, $pEnd); $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $endTitle.Text = (L 'جاري التثبيت' 'Installing')
   [IO.File]::WriteAllText($statusFile, "$($TestPage.Substring(9))|Downloading the emulators|تنزيل المحاكيات", (New-Object Text.UTF8Encoding $false)); $timer.Start() }

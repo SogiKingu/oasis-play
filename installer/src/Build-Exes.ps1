@@ -1,0 +1,41 @@
+# Builds Oasis Play's own three programs from this repository's source, with the release's name and version in their file details:
+#   Setup.exe       (installer\src\Setup.cs)                       the top of the release zip: opens the setup window
+#   StartGames.exe  (payload\Tools\GameLauncher\src\StartGames.cs)  the desktop icons: the start screen, then ES-DE
+#   GameLauncher.exe (payload\Tools\GameLauncher\src\GameLauncher.cs) ES-DE starts every game through it
+# release.yml runs it on GitHub, then SignPath signs the three (when set up), so what is signed is built in the open from this source.
+# Usage: Build-Exes.ps1 -Version 0.18 -Out <folder>
+param([Parameter(Mandatory)][string]$Version, [Parameter(Mandatory)][string]$Out)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
+New-Item -ItemType Directory -Force $Out | Out-Null
+
+# the file details (Properties > Details): product "Oasis Play" and this version; SignPath checks both before it signs
+$n = @(($Version -split '[^0-9]+') | Where-Object { $_ -ne '' } | Select-Object -First 4); while ($n.Count -lt 4) { $n += '0' }
+$num = $n -join '.'
+$info = Join-Path $Out 'OasisVersion.cs'
+[IO.File]::WriteAllText($info, @"
+using System.Reflection;
+[assembly: AssemblyProduct("Oasis Play")]
+[assembly: AssemblyCompany("Oasis Play")]
+[assembly: AssemblyCopyright("Oasis Play contributors, GPL-3.0")]
+[assembly: AssemblyVersion("$num")]
+[assembly: AssemblyFileVersion("$num")]
+[assembly: AssemblyInformationalVersion("$Version")]
+"@)
+
+$gl = Join-Path $repo 'payload\Tools\GameLauncher'
+$jobs = @(
+  @{ Out = 'Setup.exe'; Src = @((Join-Path $repo 'installer\src\Setup.cs')); Extra = @('/r:System.Windows.Forms.dll', "/win32icon:$(Join-Path $gl 'icons\oasis-play.ico')") },
+  @{ Out = 'StartGames.exe'; Src = @((Join-Path $gl 'src\StartGames.cs')); Extra = @() },
+  @{ Out = 'GameLauncher.exe'; Src = @((Join-Path $gl 'src\GameLauncher.cs')); Extra = @() }
+)
+foreach ($j in $jobs) {
+  $args1 = @('/nologo', '/target:winexe', '/optimize+', "/out:$(Join-Path $Out $j.Out)") + $j.Extra + $j.Src + @($info)
+  & $csc @args1
+  if ($LASTEXITCODE) { throw "$($j.Out) did not build" }
+  $v = (Get-Item (Join-Path $Out $j.Out)).VersionInfo
+  "$($j.Out): $($v.ProductName) $($v.ProductVersion)"
+}
+Remove-Item $info

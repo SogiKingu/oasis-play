@@ -38,6 +38,83 @@ public partial class SetupWindow : Window
     RadioButton modeRec = null!, modeCus = null!;
     readonly Dictionary<string, RadioButton> profRadios = new(), saveRadios = new();
     Action ShowSaveChecks = () => { }; List<SaveBackup.Check> saveChecks = new(); bool saveChecksRunning;   // the saves page: its checks, shown again on each change
+    readonly List<(CheckBox box, ImportSaves.Source src)> importChecks = new();   // the saves page: saves from the emulators of before, ticked
+
+    // ----- the Saves page's "Saves from emulators you had before" (ImportSaves.cs; Windows: installer/ImportSaves.ps1): found when the
+    // page is made, one tick per emulator folder. The setup copies the ticked ones at the end of the install; Settings copies them right away.
+    void BuildImport(StackPanel page)
+    {
+        var sp = new StackPanel(); page.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,12"), Margin = T("0,18,0,0"), Child = sp });
+        Text(sp, Tr("سيفات من محاكيات كانت عندك قبل", "Saves from emulators you had before"), 16, White, true, "0,0,0,4");
+        var msg = Text(sp, Tr("نشوف إذا فيه سيفات من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"), 14, Gray, false, "0,0,0,6");
+        var list = new StackPanel(); sp.Children.Add(list);
+        var note = Text(sp, Tr("تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها سيف في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.", "They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder."), 13, Gray, false, "0,6,0,0"); note.IsVisible = false;
+        var row = new WrapPanel { Margin = T("0,8,0,0") }; sp.Children.Add(row);
+        var more = Btn(Tr("دوّر في مجلد ثاني", "Look in another folder"), pad: "12,4,12,4"); row.Children.Add(more);
+        ComboBox? who = null; Button? go = null;
+        if (settings)
+        {
+            var (own, _, pl) = Players.Load(); var here = pl.Where(p => p.where != "online").ToList();
+            if (own && here.Count > 1)
+            {
+                row.Children.Add(new TextBlock { Text = Tr("لـ:", "For:"), Foreground = Gray, VerticalAlignment = VerticalAlignment.Center, Margin = T("14,0,6,0") });
+                who = new ComboBox { MinWidth = 140, ItemsSource = here.Select(p => p.name).ToList(), SelectedIndex = 0, Tag = here }; row.Children.Add(who);
+            }
+            go = Btn(Tr("انسخها الحين", "Copy them now"), pad: "12,4,12,4"); go.Margin = T("10,0,0,0"); go.IsVisible = false; row.Children.Add(go);
+        }
+        string Date(string s) => DateTime.TryParseExact(s, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("d/M/yyyy", System.Globalization.CultureInfo.InvariantCulture) : s;
+        void Show(List<ImportSaves.Source> found)
+        {
+            list.Children.Clear(); importChecks.Clear();
+            if (found.Count == 0)
+            {
+                msg.Text = Tr("ما لقينا سيفات من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط \"دوّر في مجلد ثاني\" واختاره.", "No saves from other emulators found on this PC. If your old emulator is in another folder, press \"Look in another folder\" and choose it.");
+                msg.Foreground = Gray; note.IsVisible = false; if (go != null) go.IsVisible = false; return;
+            }
+            msg.Text = settings ? Tr("لقينا سيفات في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:", "We found saves from other emulators on this PC. Choose what to copy into Oasis Play:")
+                                : Tr("لقينا سيفات في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:", "We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:");
+            msg.Text += L;   // (a right-to-left mark: the colon after "Oasis Play" stays at the end)
+            msg.Foreground = White;
+            foreach (var s in found)
+            {
+                // three lines: the name, what it has (Arabic words only: an English name and numbers in one Arabic line came out of order), its folder
+                var what = new List<string>();
+                if (s.saves > 0) what.Add(Tr(s.saves == 1 ? "سيف واحد" : s.saves == 2 ? "سيفين" : s.saves <= 10 ? $"{s.saves} سيفات" : $"{s.saves} سيف", $"{s.saves} {(s.saves == 1 ? "save" : "saves")}"));
+                if (s.states > 0) what.Add(Tr(s.states == 1 ? "حفظ حالة واحد" : $"{s.states} حفظ حالة", $"{s.states} save {(s.states == 1 ? "state" : "states")}"));
+                var cs = new StackPanel();
+                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.Bold, FontSize = 15, Foreground = White });
+                cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = 14, Foreground = White });
+                cs.Children.Add(new TextBlock { Text = s.path, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+                var c = new CheckBox { IsChecked = true, Content = cs, Margin = T("0,6,0,2"), VerticalContentAlignment = VerticalAlignment.Top };
+                list.Children.Add(c); importChecks.Add((c, s));
+            }
+            note.IsVisible = true; if (go != null) { go.IsVisible = true; go.IsEnabled = true; }
+        }
+        string? extra = null;
+        async void Scan()
+        {
+            more.IsEnabled = false; msg.Text = Tr("نشوف إذا فيه سيفات من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"); msg.Foreground = Gray;
+            var found = await Task.Run(() => { try { return ImportSaves.Scan(extra); } catch (Exception x) { Ui.Log("import saves: " + x.Message); return new List<ImportSaves.Source>(); } });
+            Show(found); more.IsEnabled = true;
+        }
+        more.Click += async (_, _) => { var d = await PickFolder(); if (d != null) { extra = d; Scan(); } };
+        if (go != null) go.Click += async (_, _) =>
+        {
+            var chosen = importChecks.Where(c => c.box.IsChecked == true).Select(c => c.src).ToList(); if (chosen.Count == 0) return;
+            var p = who?.Tag is List<Player> pl2 && who.SelectedIndex >= 0 ? pl2[who.SelectedIndex] : null;
+            go.IsEnabled = false; more.IsEnabled = false; msg.Text = Tr("جاري النسخ …", "Copying …"); msg.Foreground = White;
+            try
+            {
+                var (done, kept, _, bk) = await Task.Run(() => ImportSaves.Import(chosen, p));
+                msg.Text = (done == 0 && kept == 0 ? Tr("✓ كلها موجودة في Oasis Play من قبل.", "✓ They are all in Oasis Play already.") : Tr($"✓ انتسخت السيفات، وعددها {done}.‏",$"✓ The saves are copied into Oasis Play ({done})."))
+                    + (kept > 0 ? Tr($" و{kept} كانت في Oasis Play أحدث منها، فبقت، والقديمة انحفظت في:\n{bk}", $" {kept} were newer in Oasis Play, so they stayed; the old ones are kept in:\n{bk}") : "");
+                msg.Foreground = Green;
+            }
+            catch (Exception x) { Ui.Log("import saves: " + x.Message); msg.Text = Tr("النسخ ما كمل. جرّب مرة ثانية.", "The copy didn't finish. Try again."); msg.Foreground = Amber; go.IsEnabled = true; }
+            more.IsEnabled = true;
+        };
+        Scan();
+    }
     readonly Dictionary<string, bool> sysOn = new(); readonly Dictionary<string, Border> sysTiles = new();
     readonly Dictionary<string, string> look = new() { ["aspect2d"] = "4:3", ["shader2d"] = "off", ["shader3d"] = "off" }; bool wide3d;
     readonly Dictionary<string, List<string>> found = new();                       // file item id -> the files found
@@ -402,6 +479,7 @@ public partial class SetupWindow : Window
         foreach (var (k, r) in saveRadios) OnCheck(r, on => { if (on) { saveKind = k; ShowSaveChecks(); } });
         saveBox.LostFocus += (_, _) => ShowSaveChecks();
         ShowSaveChecks();
+        BuildImport(ps);
         if (settings)   // restore an older save: the dated copies made after each game (<root>/Backups/Saves)
         {
             Text(ps, Tr("استرجاع سيف قديم", "Restore an old save"), 18, White, true, "0,22,0,2");
@@ -957,7 +1035,8 @@ public partial class SetupWindow : Window
                 .Select(f => new PickedFiles((string)f["id"]!, found[(string)f["id"]!], f["dest"]!.AsArray().Select(d => ((string)d!).Replace('\\', '/')).ToList(), (string?)f["post"], (bool?)f["setsPcsx2Bios"] == true)).ToList(),
             Settings = set, Profile = custom && prof != null && prof != Hardware.Auto ? prof : "", Saves = saveRadios.First(k => k.Value.IsChecked == true).Key, SaveFolder = saveBox.Text?.Trim() ?? "",
             Media = mediaBox.IsChecked == true, ShowFps = fpsBox.IsChecked == true, Steam = steamHere && steamBox.IsChecked == true,
-            RaUser = raOn.IsChecked == true && raToken != "" ? raUser.Text!.Trim() : "", RaToken = raOn.IsChecked == true ? raToken : "", Content = new(contentFrom), Modify = settings
+            RaUser = raOn.IsChecked == true && raToken != "" ? raUser.Text!.Trim() : "", RaToken = raOn.IsChecked == true ? raToken : "", Content = new(contentFrom), Modify = settings,
+            Import = settings ? new() : importChecks.Where(c => c.box.IsChecked == true).Select(c => c.src).ToList()   // (Settings copies them right away)
         };
         running = true; next.IsEnabled = false; back.IsEnabled = false; next.Content = "…"; logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
         var inst = new Installer(sel);
@@ -1025,7 +1104,7 @@ public partial class SetupWindow : Window
         // --page saves [--saves None|Folder] [--savefolder <path>]: the saves page with a choice and its checks
         var sf = a.SkipWhile(x => x != "--savefolder").Skip(1).FirstOrDefault(); if (sf != null) saveBox.Text = sf;
         var sv = a.SkipWhile(x => x != "--saves").Skip(1).FirstOrDefault(); if (sv != null && saveRadios.TryGetValue(sv, out var svr)) svr.IsChecked = true;
-        if (pg == "saves") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); }
+        if (pg is "saves" or "saves:end") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); if (pg == "saves:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromSeconds(3)); }   // saves:end: its bottom (the saves from before; with --shot-wait 4000)
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
         if (pg == "emus" && settings) ShowEmus();   // settings --page emus: "Systems and emulators" (SettingsHub.cs)

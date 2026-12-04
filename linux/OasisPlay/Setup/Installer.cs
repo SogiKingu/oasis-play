@@ -17,6 +17,7 @@ public class Selection
     public bool Media, ShowFps, Steam, Modify;   // Modify: the Settings window on an installed PC (no ES-DE download, only new emulators)
     public Dictionary<string, string> Content = new();
     public Dictionary<string, string> GameFolders = new();   // the person's own folder for a system (the setup read their games folder): our folder name -> theirs
+    public List<ImportSaves.Source> Import = new();   // saves from the emulators of before (ticked on the Saves page): copied in at step 6
 }
 
 public class Installer
@@ -190,7 +191,10 @@ public class Installer
 
             // 6. this PC: icons in the app menu and on the desktop (Oasis Play, Oasis Play - Settings)
             Do(6, "Setting up this PC", "تجهيز الجهاز");
-            var icons = Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
+            // saves from the emulators the person had before (ticked on the Saves page), for the first player; the old emulators keep theirs
+            if (s.Import.Count > 0)
+                try { var (done, kept, _, _) = ImportSaves.Import(s.Import); Log($"   saves from before: {done} copied, {kept} kept aside"); } catch (Exception x) { Log("   saves from before: " + x.Message); }
+            var icons =Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
             foreach (var n in new[] { "oasis-play.png", "oasis-play-admin.png" })
             { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", n); if (File.Exists(f)) File.Copy(f, Path.Combine(icons, n), true); }
             foreach (var (file, name, arg, icon) in new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") })

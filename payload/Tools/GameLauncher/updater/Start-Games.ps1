@@ -34,6 +34,18 @@ if ($Mode) {
 try { . (Join-Path (Split-Path $here -Parent) 'language.ps1'); Set-EsdeLanguage $root } catch {}
 if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { function global:L($ar, $en) { $ar } }   # (the start screen's lines need it)
 
+# a new Oasis Play downloaded last time (Update-OasisPlay.ps1) goes in FIRST, before any window of ours: the start screen holds its
+# font and pictures open (Tools\GameLauncher\fonts, icons) and the copy over them failed ("copying the tools failed (11)": the update
+# from 0.17.1 stopped halfway, found in the test PC 2026-12-04). It takes a few seconds, only on the start after an update came down.
+if (Test-Path (Join-Path $root 'Updates\oasis-staged\ready.txt')) { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {} }
+
+# Smart App Control on: Windows blocks ES-DE's libraries and many emulator files (smart-app-control.ps1). Say so and how to turn it
+# off, instead of ES-DE's "Bad Image" box; the person may still go on (some systems can work)
+try {
+  . (Join-Path (Split-Path $here -Parent) 'smart-app-control.ps1')
+  if ((Get-SacState) -eq 'on' -and -not (Show-SacWindow (Join-Path (Split-Path $here -Parent) 'fonts'))) { return }
+} catch {}
+
 # a handheld or laptop (Settings > Playing > Handheld device): with a screen or TV plugged in and "play on the big screen" chosen,
 # the picture goes to that screen only (before ES-DE opens, so it and the games open there); ES-DE's text larger on the device's own screen
 try {

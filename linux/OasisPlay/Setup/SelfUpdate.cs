@@ -124,10 +124,13 @@ public static class SelfUpdate
         {
             var m = Regex.Match(l, @"^##\s+(\S+)"); if (m.Success) { cur = (m.Groups[1].Value, new List<string>()); o.Add(cur.Value); ar = false; en = true; continue; }
             if (cur == null) continue;
+            if (Regex.IsMatch(l, @"^For \*\*Windows\*\* only|^لـ\*\*ويندوز\*\* بس")) { cur.Value.lines.Clear(); cur = null; continue; }   // a Windows-only version: nothing in it for this PC
             if (l.Contains("<div dir=\"rtl\"")) { ar = true; en = false; continue; }
             if (l.Contains("</div>")) { ar = false; continue; }
-            // the changes only (not the "For Windows and Linux" line), and not the ones marked for Windows only
-            if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, @"\((Windows only|ويندوز بس)\)")) cur.Value.lines.Add(Regex.Replace(l.Trim().TrimStart('-', ' '), @"\*\*|`", ""));   // plain words (no Markdown marks)
+            // the changes only (not the "For Windows and Linux" line), and not the ones marked for Windows only;
+            // the bold name stays marked ("**name**: the rest"): the window shows the names apart; a line under another starts with two spaces
+            if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, @"\((Windows only|ويندوز بس|Windows|ويندوز)\)"))
+                cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", ""));
         }
         var vf = V(from); var vt = V(to);
         return o.Where(s => V(s.Item1) is { } v && (vf == null || v > vf) && (vt == null || v <= vt) && s.Item2.Count > 0).ToList();
@@ -143,14 +146,41 @@ public class WhatsNewWindow : Window
         Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font;
         Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#1B4350"), 0), new GradientStop(Color.Parse("#0C232B"), 1) } };
         var sp = new StackPanel { Width = 1100, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        sp.Children.Add(new TextBlock { Text = Tr("وش الجديد في Oasis Play", "What's new in Oasis Play"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(0, 0, 0, 24) });
+        // the same as Windows: the new version in the title, a line under it, and the whole screen used on a big TV (it stayed small there)
+        var newest = news.Count > 0 ? news[0].ver : "";
+        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(0, 0, 0, 4) });
+        sp.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr("انتحدّث البرنامج من نفسه. أهم التغييرات:", "Oasis Play updated itself. The main changes:") : Tr("انتحدّث البرنامج من نفسه. هذي التغييرات:", "Oasis Play updated itself. Here is what changed:"), FontSize = 24, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 0, 0, 20) });
+        // each change: its bold name ("**Handheld devices**: ...") and the rest. One version: the name and the rest under it.
+        // Several (a device that missed updates): only the names, newest first, at most 8, so the screen stays big and readable
+        // (it once showed every line of 6 versions in tiny letters); the count of the others under them. Same as Show-WhatsNew.ps1.
+        var items = new List<(string ver, string head, string body, bool sub)>();
         foreach (var (ver, lines) in news)
+            foreach (var l in lines)
+            {
+                // ("**name** (Linux only): the rest": the system goes with the name; the rest starts with a capital letter in English)
+                bool sub = l.StartsWith("  "); var raw = l.Trim(); var m = Regex.Match(raw, @"^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$");
+                string Cap(string s) => s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+                items.Add(m.Success ? (ver, m.Groups[1].Value.Trim().TrimEnd(':') + (m.Groups[2].Success ? " " + m.Groups[2].Value : ""), Cap(m.Groups[3].Value.Replace("**", "").Trim()), sub) : (ver, "", raw.Replace("**", ""), sub));
+            }
+        bool many = news.Count > 1;
+        var top = many ? items.Where(i => !i.sub).Take(8).ToList() : items;
+        int more = many ? items.Count(i => !i.sub) - top.Count : 0;
+        string? last = null;
+        foreach (var it in top)
         {
-            sp.Children.Add(new TextBlock { Text = Tr("النسخة ", "Version ") + ver, FontSize = 28, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3C98B"), Margin = new Thickness(0, 14, 0, 8) });
-            foreach (var l in lines) sp.Children.Add(new TextBlock { Text = "• " + l, FontSize = 24, Foreground = Ui.B("#FFF4E2"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4) });
+            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3C98B"), Margin = new Thickness(0, 16, 0, 2) }); }
+            var row = new StackPanel { Margin = it.sub ? new Thickness(36, 3, 0, 3) : new Thickness(0, many ? 5 : 9, 0, many ? 5 : 9) };
+            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), TextWrapping = TextWrapping.Wrap });
+            if ((!many || it.head == "") && it.body != "") row.Children.Add(new TextBlock { Text = (it.head == "" ? "• " : "") + it.body, FontSize = it.sub ? 21 : 23, Foreground = Ui.B(it.head == "" ? "#FFF4E2" : "#C9DCDD"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(it.head == "" ? 0 : 22, 2, 0, 0) });
+            sp.Children.Add(row);
+        }
+        if (more > 0)
+        {
+            string ar = more == 1 ? "تغيير ثاني" : more == 2 ? "تغييرين ثانيين" : more <= 10 ? $"{more} تغييرات ثانية" : $"{more} تغيير ثاني";
+            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar} في الإصدارات اللي قبل.", $"And {more} more {(more == 1 ? "change" : "changes")} in the versions before."), FontSize = 23, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 16, 0, 0) });
         }
         sp.Children.Add(new TextBlock { Text = Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 36, 0, 0) });
-        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(60), Child = sp };
+        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(60), Child = sp };
         KeyDown += (_, _) => Close(); PointerPressed += (_, _) => Close();
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
         timer.Tick += (_, _) => { if (Pads.Poll() >= 0) Close(); };

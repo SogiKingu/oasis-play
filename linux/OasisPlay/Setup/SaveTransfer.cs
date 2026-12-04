@@ -13,23 +13,23 @@ public static class SaveTransfer
 {
     public record Part(string area, string rel, string kind);
     public class Item { public string key = "", name = "", system = "", sys = ""; public List<Part> parts = new(); public int saves, states; public bool theirs; }
-    class Areas { public Dictionary<string, string?> dirs = new(); public string? cemu; }
+    internal class Areas { public Dictionary<string, string?> dirs = new(); public string? cemu; }
     static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS" };
 
-    static string YuzuFile => Path.Combine(EmuDirs.LiData, "nand/system/save/8000000000000010/su/avators/profiles.dat");
-    static List<string> YuzuUuids()
+    internal static string YuzuFile => Path.Combine(EmuDirs.LiData, "nand/system/save/8000000000000010/su/avators/profiles.dat");
+    internal static List<string> YuzuUuids()
     {
         var l = new List<string>(); if (!File.Exists(YuzuFile)) return l; var b = File.ReadAllBytes(YuzuFile);
         for (int i = 0; i < 8; i++) { int o = 0x10 + i * 0xC8; if (o + 0xC8 <= b.Length && b.Skip(o).Take(16).Any(x => x != 0)) l.Add(Convert.ToHexString(b, o, 16).ToLowerInvariant()); }
         return l;
     }
     // Lichii's save folder for a user: the uuid as two little-endian numbers, the second first
-    static string SaveDir(string uuid) { var b = Convert.FromHexString(uuid); return BitConverter.ToUInt64(b, 8).ToString("X16") + BitConverter.ToUInt64(b, 0).ToString("X16"); }
+    internal static string SaveDir(string uuid) { var b = Convert.FromHexString(uuid); return BitConverter.ToUInt64(b, 8).ToString("X16") + BitConverter.ToUInt64(b, 0).ToString("X16"); }
     static string? Tagged(string dir, string tag) =>
         Directory.Exists(dir) ? Directory.GetDirectories(dir).FirstOrDefault(d => File.Exists(Path.Combine(d, "oasis.txt")) && File.ReadAllText(Path.Combine(d, "oasis.txt")).Trim() == tag) is string s ? Path.GetFileName(s) : null : null;
 
     // the folder of each kind of save for a player (null: none there yet); make: their emulator users are made when missing
-    static Areas Get(Player p, bool make, HashSet<string>? need = null)   // (make: only the users in need, all when null)
+    internal static Areas Get(Player p, bool make, HashSet<string>? need = null)   // (make: only the users in need, all when null)
     {
         var b = Players.Base(p); string Pick(string own, string main) => b != null ? Path.Combine(b, own) : main;
         var a = new Areas();

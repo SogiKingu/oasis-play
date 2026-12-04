@@ -28,12 +28,13 @@ an in-game menu that opens from any controller, and an FPS counter. Made for the
 irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | iex
 ```
 
-**Or download it:** **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)** › **OasisPlay-Windows-x.y.zip** › Extract All › **Setup.cmd**.
+**Or download it:** **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)** › **OasisPlay-Windows-x.y.zip** › Extract All › **Setup.exe**.
 If Windows says the file is unknown (it is not signed): **More info** › **Run anyway**.
 
 The setup goes step by step (your controller, where to install, your PC, the systems, BIOS files, saves), and nothing is installed until you press **Install**.
 Then open **Oasis Play** from the desktop and put your games in the folders in [Where your files go](#where-your-files-go).
 **Needs:** Windows 10 or 11 (64-bit), and internet during the setup.
+**Smart App Control has to be off** (Windows 11). With it on, Windows blocks many files of the emulators and of ES-DE, because they are open-source programs without a digital signature, and the games will not open. The setup tells you if it is on. To turn it off: Windows Security › App & browser control › Smart App Control settings › Off. On an up-to-date Windows 11 you can turn it back on later in the same place.
 
 **Linux (SteamOS, Bazzite, Mint, CachyOS).** Open a terminal (on a Steam Deck: Desktop Mode › Konsole) and paste:
 
@@ -57,6 +58,7 @@ The same setup window opens. Oasis Play and **Oasis Play - Settings** go in the 
 - **PS3, Wii U and Switch**: PSN games, updates and DLC installed from their folders, and online play (RPCN for PS3, Nextendo for Switch).
 - **Translated and modded copies** next to a game, **multiplayer games** in their own list, and **another emulator** for one game.
 - **Saves** on the PC, in OneDrive, Google Drive or Dropbox, or on your own server, and a **full backup in one file** (Windows or Linux).
+- **Your saves from before**: the setup finds the saves of emulators you installed yourself (DuckStation, PCSX2, Dolphin, PPSSPP, RetroArch, Cemu, RPCS3, Switch emulators like Eden) and copies them in; the old emulators keep theirs.
 - **Covers and game info**, **RetroAchievements**, continue where you left off, and Oasis Play in **Steam** (optional).
 - **Updates by itself**, **Check and fix** with one press, and **Remove** from Settings when you want (your games and saves can stay).
 
@@ -130,6 +132,18 @@ Master System · Game Gear · Genesis / Mega Drive · Sega 32X · Sega CD · Sat
 - Nothing personal is included: no saves, accounts or game lists. Everyone starts clean.
 - **To remove it**: Settings › "Remove Oasis Play from this PC", or Windows' Installed apps. You choose whether your games, BIOS and saves stay.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+**Status:** being set up with the SignPath Foundation, not accepted yet. Until it is, the releases are not signed and Windows may warn about them.
+
+- **What is signed:** Oasis Play's own Windows programs, **Setup.exe**, **StartGames.exe** and **GameLauncher.exe**. They are built from this repository's source by [GitHub Actions](.github/workflows/release.yml) for every release, and each signing is approved by hand.
+- **What is not signed by us:** the emulators, ES-DE and the other programs the setup downloads from their makers. They keep their makers' own signatures, if they have any.
+- **Committers and reviewers:** [SogiKingu](https://github.com/SogiKingu). Changes from anyone else are reviewed before they are merged.
+- **Approvers:** [SogiKingu](https://github.com/SogiKingu)
+- **Privacy:** see [PRIVACY.md](PRIVACY.md). This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
 ## Legal
 
 - Oasis Play is an independent, free project. It is not affiliated with, endorsed or sponsored by Sony Interactive Entertainment,
@@ -193,12 +207,13 @@ irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | ie
 
 <div dir="rtl" align="right">
 
-**أو نزّله بنفسك:** صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ثم **OasisPlay-Windows-x.y.zip**، ثم Extract All، وشغّل **Setup.cmd**.
+**أو نزّله بنفسك:** صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ثم **OasisPlay-Windows-x.y.zip**، ثم Extract All، وشغّل **Setup.exe**.
 لو ويندوز قال إن الملف مو معروف (لأنه بدون توقيع): **More info** ثم **Run anyway**.
 
 السيت اب يمشي خطوة خطوة (يدك، ومكان التثبيت، وجهازك، والأجهزة، وملفات البايوس، والسيفات)، وما يتثبت شي إلا لما تضغط **ثبّت**.
 بعدها افتح **Oasis Play** من سطح المكتب، وحط ألعابك في المجلدات اللي في [وين تحط ملفاتك](#وين-تحط-ملفاتك).
 **يحتاج:** ويندوز 10 أو 11 (64 بت)، ونت وقت التثبيت.
+**لازم Smart App Control يكون طافي** (في ويندوز 11، واسمه بالعربي "التحكم الذكي في التطبيقات"). لو شغّال، ويندوز يمنع كثير من ملفات المحاكيات وES-DE لأنها برامج مفتوحة المصدر بدون توقيع رقمي، والألعاب ما تفتح. السيت اب يقول لك إذا كان شغّال. تطفّيه من: أمان ويندوز، ثم التحكم في التطبيقات والمستعرض، ثم إعدادات Smart App Control، ثم إيقاف. وفي ويندوز 11 المحدّث تقدر ترجّعه بعدين من نفس المكان.
 
 **لينكس (SteamOS وBazzite وMint وCachyOS).** افتح التيرمنال (في Steam Deck: وضع سطح المكتب ثم Konsole) والصق:
 
@@ -226,6 +241,7 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 - **بلايستيشن 3 وWii U والسويتش**: ألعاب PSN والتحديثات والإضافات تتثبت من مجلداتها، واللعب أونلاين (RPCN لبلايستيشن 3، وNextendo للسويتش).
 - **النسخ المترجمة والمعدّلة** جنب اللعبة، و**الألعاب الجماعية** في قائمة لحالها، و**محاكي ثاني** للعبة وحدة.
 - **السيفات** على الجهاز، أو في OneDrive أو Google Drive أو Dropbox، أو على السيرفر حقك، و**نسخة احتياطية كاملة في ملف واحد** (ويندوز أو لينكس).
+- **سيفاتك القديمة**: السيت اب يلقى سيفات المحاكيات اللي نزّلتها بنفسك (DuckStation وPCSX2 وDolphin وPPSSPP وRetroArch وCemu وRPCS3، ومحاكيات السويتش مثل Eden) وينسخها، والمحاكيات القديمة تبقى سيفاتها عندها.
 - **الأغلفة ومعلومات الألعاب**، و**RetroAchievements**، وكمّل من وين وقفت، وOasis Play في **Steam** (اختياري).
 - **يتحدث لحاله**، و**افحص وصلّح** بضغطة، و**احذفه** من الإعدادات وقت ما تبي (وألعابك وسيفاتك تقدر تبقى).
 
@@ -302,6 +318,18 @@ Oasis Play folder/
 - **ما فيه ألعاب ولا بايوس ولا فيرموير ولا مفاتيح، والسيت اب ما ينزّلها.** استخدم نسخك أنت، من أجهزتك وألعابك اللي تملكها.
 - ما فيه أي شي شخصي: لا سيفات ولا حسابات ولا قوائم ألعاب. كل شخص يبدأ نظيف.
 - **عشان تحذفه**: من الإعدادات، زر "احذف Oasis Play من الجهاز"، أو من التطبيقات المثبتة في ويندوز. وأنت تختار تبقى ألعابك والبايوس والسيفات أو لا.
+
+## سياسة توقيع الملفات (Code signing policy)
+
+التوقيع مجاني من [SignPath.io](https://about.signpath.io)، والشهادة من [SignPath Foundation](https://signpath.org).
+
+**الحالة:** للحين نجهّز التوقيع مع SignPath Foundation، وما انقبل للحين. لين ينقبل، الإصدارات بدون توقيع وممكن ويندوز يحذّر منها.
+
+- **وش ينوقّع:** برامج Oasis Play نفسها في ويندوز، وهي **Setup.exe** و**StartGames.exe** و**GameLauncher.exe**. تنبني من الكود اللي في هالصفحة عن طريق [GitHub Actions](.github/workflows/release.yml) في كل إصدار، وكل توقيع يتوافق عليه يدوي.
+- **وش ما نوقّعه حنا:** المحاكيات وES-DE والبرامج الثانية اللي ينزّلها السيت اب من أصحابها. تبقى بتوقيع أصحابها إذا كان عليها توقيع.
+- **اللي يعدّلون الكود ويراجعونه:** [SogiKingu](https://github.com/SogiKingu). أي تعديل من أحد ثاني ينراجع قبل ما ينضاف.
+- **اللي يوافق على التوقيع:** [SogiKingu](https://github.com/SogiKingu)
+- **الخصوصية:** شوف [PRIVACY.md](PRIVACY.md). البرنامج ما يرسل أي معلومة لأي جهاز أو خدمة ثانية إلا إذا طلبها المستخدم أو الشخص اللي يثبّته أو يشغّله.
 
 ## تنبيه قانوني
 

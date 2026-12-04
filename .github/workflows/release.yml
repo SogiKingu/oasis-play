@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v0.2: the setup (Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
+# Push a tag like v0.2: the setup (Setup.exe + Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
+# Setup.exe, StartGames.exe and GameLauncher.exe are built here from the source (installer\src\Build-Exes.ps1) and signed by SignPath when set up.
 # The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (the Linux setup also takes its
 # payload from the Windows zip; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
 # The release text = that version's "What's new" from CHANGELOG.md, then the install steps (docs/release-notes.md).
@@ -10,12 +11,45 @@ on:
 
 permissions:
   contents: write
+  actions: read   # SignPath reads the uploaded programs from this run
 
 jobs:
   release:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      # our own three programs (Setup.exe, StartGames.exe, GameLauncher.exe) are built here from the source, with the version in them
+      - name: Build our programs
+        id: build
+        shell: pwsh
+        run: |
+          $ver = '${{ github.ref_name }}'.TrimStart('v')
+          "ver=$ver" >> $env:GITHUB_OUTPUT
+          ./installer/src/Build-Exes.ps1 -Version $ver -Out built
+      # signed by SignPath Foundation (free for open source), once it is set up: the repository variable SIGNPATH_ORGANIZATION_ID and
+      # the secret SIGNPATH_API_TOKEN. Until then the release goes out unsigned, as before. Every signing waits for the owner's approval
+      # on signpath.io (up to 5 hours here). Only our own programs are signed: the emulators and ES-DE come from their makers.
+      - name: Upload our programs for signing
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasis-play-programs
+          path: built/*.exe
+      - name: Sign them (SignPath)
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+          organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+          project-slug: '${{ vars.SIGNPATH_PROJECT_SLUG || ''oasis-play'' }}'
+          signing-policy-slug: '${{ vars.SIGNPATH_POLICY_SLUG || ''release-signing'' }}'
+          github-artifact-id: '${{ steps.unsigned.outputs.artifact-id }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: built
+          parameters: |
+            version: "${{ steps.build.outputs.ver }}"
       - name: Zip and publish
         shell: pwsh
         env:
@@ -25,6 +59,10 @@ jobs:
           $name = "OasisPlay-Windows-$ver"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
+          # the programs built above (signed, when SignPath is set up) in place of the copies kept in the repository
+          Copy-Item built\Setup.exe $name
+          Copy-Item built\StartGames.exe, built\GameLauncher.exe "$name\payload\Tools\GameLauncher" -Force
+          Get-ChildItem built\*.exe | ForEach-Object { "$($_.Name): $((Get-AuthenticodeSignature $_.FullName).Status)" }
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases
           Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)
           Compress-Archive -Path "$name\*" -DestinationPath "$name.zip"

@@ -1,0 +1,240 @@
+// Saves from emulators the person had before Oasis Play (the same as Windows: Tools/GameLauncher/import-saves.ps1): found in their usual
+// folders and copied into Oasis Play's save folders, for a player. The setup's Saves page and Settings > Saves show what is found.
+// Oasis Play on Linux uses most emulators' own folders (DuckStation, PCSX2, RPCS3, Dolphin and RetroArch from Flathub ...), so an emulator
+// it shares a folder with needs nothing: what is looked at here is the other copies of them (the Flathub one where Oasis Play uses the
+// AppImage, the system's own RetroArch or Dolphin, Cemu's own mlc01, the Switch emulators of the yuzu family).
+// Copied, never moved. Where Oasis Play has the same game's save already, the newer stays and the other goes to
+// <root>/Backups/Saves/imported-<time>/ first. Not: Ryujinx (its saves are kept another way), RetroArch saves not in a core folder.
+using System.Xml.Linq;
+
+namespace OasisPlay.Setup;
+
+public static class ImportSaves
+{
+    public class Source { public string emu = "", name = "", path = ""; public int saves, states; public string newest = ""; }
+    record Item(string src, int raw, string area, string rel, string kind);   // raw >= 0: a save inside a GameCube .raw card
+
+    static string H => Paths.Home;
+    static string Flat(string app, string sub) => Path.Combine(H, ".var/app", app, sub);
+    static readonly (string emu, string dir, string name)[] Known =
+    {
+        ("duckstation", Flat("org.duckstation.DuckStation", "data/duckstation"), "DuckStation"), ("duckstation", Path.Combine(H, ".local/share/duckstation"), "DuckStation"),
+        ("pcsx2", Flat("net.pcsx2.PCSX2", "config/PCSX2"), "PCSX2"), ("pcsx2", Path.Combine(H, ".config/PCSX2"), "PCSX2"),
+        ("dolphin", Path.Combine(H, ".local/share/dolphin-emu"), "Dolphin"), ("dolphin", Path.Combine(H, ".dolphin-emu"), "Dolphin"), ("dolphin", Flat("org.DolphinEmu.dolphin-emu", "data/dolphin-emu"), "Dolphin"),
+        ("ppsspp", Path.Combine(H, ".config/ppsspp"), "PPSSPP"), ("ppsspp", Flat("org.ppsspp.PPSSPP", "config/ppsspp"), "PPSSPP"),
+        ("retroarch", Path.Combine(H, ".config/retroarch"), "RetroArch"), ("retroarch", Flat("org.libretro.RetroArch", "config/retroarch"), "RetroArch"), ("retroarch", Path.Combine(H, "snap/retroarch/current/.config/retroarch"), "RetroArch"),
+        ("cemu", Path.Combine(H, ".local/share/Cemu"), "Cemu"), ("cemu", Flat("info.cemu.Cemu", "data/Cemu"), "Cemu"),
+        ("rpcs3", Path.Combine(H, ".config/rpcs3"), "RPCS3"), ("rpcs3", Flat("net.rpcs3.RPCS3", "config/rpcs3"), "RPCS3"),
+        ("switch", Path.Combine(H, ".local/share/yuzu"), "Yuzu"), ("switch", Flat("org.yuzu_emu.yuzu", "data/yuzu"), "Yuzu"), ("switch", Path.Combine(H, ".local/share/suyu"), "Suyu"),
+        ("switch", Path.Combine(H, ".local/share/sudachi"), "Sudachi"), ("switch", Path.Combine(H, ".local/share/citron"), "Citron"), ("switch", Path.Combine(H, ".local/share/eden"), "Eden"),
+        ("switch", Path.Combine(H, ".local/share/torzu"), "Torzu"), ("switch", Flat("onion.torzu_emu.torzu", "data/torzu"), "Torzu"),
+    };
+    // Oasis Play's own folder of each emulator (the same folder is not "from before")
+    static string? Own(string emu) => emu switch
+    {
+        "duckstation" => EmuDirs.Ds, "pcsx2" => EmuDirs.Ps2, "dolphin" => EmuDirs.DolData, "retroarch" => EmuDirs.Ra, "rpcs3" => EmuDirs.Rp,
+        "switch" => EmuDirs.LiData, "ppsspp" => Path.Combine(EmuDirs.RaSaves, "PPSSPP"), _ => null,
+    };
+    static bool Same(string a, string? b) => b != null && Directory.Exists(b) && Paths.Real(a).TrimEnd('/') == Paths.Real(b).TrimEnd('/');
+    static bool InRoot(string p) { var r = Paths.Real(Paths.Root).TrimEnd('/') + "/"; var q = Paths.Real(p).TrimEnd('/') + "/"; return new[] { "Emulators/", "Players/", "Backups/", "Tools/" }.Any(s => q.StartsWith(r + s)); }
+
+    static IEnumerable<string> Files(string d, string pat = "*") => Directory.Exists(d) ? Directory.EnumerateFiles(d, pat) : Enumerable.Empty<string>();
+    static IEnumerable<string> Dirs(string d) => Directory.Exists(d) ? Directory.EnumerateDirectories(d) : Enumerable.Empty<string>();
+    static string N(string p) => Path.GetFileName(p);
+
+    static List<Item> Items(string emu, string d)
+    {
+        var l = new List<Item>(); void Add(string src, string area, string rel, string kind, int raw = -1) => l.Add(new(src, raw, area, rel, kind));
+        switch (emu)
+        {
+            case "duckstation":
+                foreach (var f in Files(Path.Combine(d, "memcards"), "*.mcd")) Add(f, "duck-mc", N(f), "save");
+                foreach (var f in Files(Path.Combine(d, "savestates"), "*.sav")) Add(f, "duck-ss", N(f), "state");
+                break;
+            case "pcsx2":
+            {
+                var slot1 = "Mcd001.ps2"; var ini = Path.Combine(d, "inis/PCSX2.ini");
+                if (File.Exists(ini)) foreach (var line in File.ReadLines(ini)) { var m = System.Text.RegularExpressions.Regex.Match(line, @"^\s*Slot1_Filename\s*=\s*(.+)$"); if (m.Success) { slot1 = m.Groups[1].Value.Trim(); break; } }
+                var mc = Path.Combine(d, "memcards");
+                foreach (var f in Files(mc, "*.ps2").Concat(Dirs(mc).Where(x => x.EndsWith(".ps2")))) Add(f, "ps2-mc", N(f) == slot1 ? "Mcd001.ps2" : N(f), "save");
+                foreach (var f in Files(Path.Combine(d, "sstates"), "*.p2s")) Add(f, "ps2-ss", N(f), "state");
+                break;
+            }
+            case "dolphin":
+                foreach (var r in new[] { "USA", "EUR", "JAP" })
+                {
+                    foreach (var f in Files(Path.Combine(d, "GC", r, "Card A"), "*.gci")) Add(f, "dol-gc:" + r, N(f), "save");
+                    var raw = Path.Combine(d, "GC", $"MemoryCardA.{r}.raw"); if (File.Exists(raw)) foreach (var (i, name) in GcRawList(raw)) Add(raw, "dol-gc:" + r, name, "save", i);
+                }
+                foreach (var t in Dirs(Path.Combine(d, "Wii/title/00010000"))) if (Directory.Exists(Path.Combine(t, "data"))) Add(t, "dol-wii", N(t), "save");
+                break;
+            case "ppsspp":
+                foreach (var t in Dirs(Path.Combine(d, "PSP/SAVEDATA"))) Add(t, "ra-saves", "PPSSPP/PSP/SAVEDATA/" + N(t), "save");
+                foreach (var f in Files(Path.Combine(d, "PSP/PPSSPP_STATE"))) Add(f, "ra-saves", "PPSSPP/PSP/PPSSPP_STATE/" + N(f), "state");
+                break;
+            case "retroarch":
+            {
+                string sv = Path.Combine(d, "saves"), st = Path.Combine(d, "states"); var cfg = Path.Combine(d, "retroarch.cfg");
+                if (File.Exists(cfg)) foreach (var line in File.ReadLines(cfg))
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(line, "^\\s*(savefile|savestate)_directory\\s*=\\s*\"(.+)\""); if (!m.Success || m.Groups[2].Value == "default") continue;
+                        var v = m.Groups[2].Value.Replace("~", H); if (m.Groups[1].Value == "savefile") sv = v; else st = v;
+                    }
+                foreach (var c in Dirs(sv)) { if (N(c) is "dolphin-emu" or "PPSSPP") continue; foreach (var f in Files(c)) Add(f, "ra-saves", N(c) + "/" + N(f), "save"); }
+                foreach (var t in Dirs(Path.Combine(sv, "PPSSPP/PSP/SAVEDATA"))) Add(t, "ra-saves", "PPSSPP/PSP/SAVEDATA/" + N(t), "save");
+                foreach (var t in Dirs(Path.Combine(sv, "dolphin-emu/User/Wii/title/00010000"))) Add(t, "dol-wii", N(t), "save");
+                foreach (var c in Dirs(st)) foreach (var f in Files(c)) Add(f, "ra-states", N(c) + "/" + N(f), "state");
+                break;
+            }
+            case "cemu":
+            {
+                // its mlc01 next to its data, and the one its settings.xml names (Oasis Play's own mlc01 is in <root>/Emulators/Cemu: not that one)
+                var mlcs = new List<string> { Path.Combine(d, "mlc01") };
+                var sx = d.Contains("/.var/app/") ? Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(d)!)!, "config/Cemu/settings.xml") : Path.Combine(d, "settings.xml");
+                try { var p = XDocument.Load(sx).Root?.Element("mlc_path")?.Value; if (!string.IsNullOrEmpty(p)) mlcs.Add(p); } catch { }
+                foreach (var mlc in mlcs.Where(m => Directory.Exists(m) && !Same(m, EmuDirs.Mlc) && !InRoot(m)).Distinct())
+                foreach (var t in Dirs(Path.Combine(mlc, "usr/save/00050000")))
+                {
+                    var u = Dirs(Path.Combine(t, "user")).Where(x => System.Text.RegularExpressions.Regex.IsMatch(N(x), "^8000000[0-9a-f]$")).OrderBy(x => x).FirstOrDefault();
+                    if (u != null) Add(u, "cemu", N(t) + "/user/{U}", "save");
+                    var cm = Path.Combine(t, "user/common"); if (Directory.Exists(cm)) Add(cm, "cemu", N(t) + "/user/common", "save");
+                }
+                break;
+            }
+            case "switch":
+            {
+                var b = Path.Combine(d, "nand/user/save/0000000000000000");
+                var u = Dirs(b).Where(x => System.Text.RegularExpressions.Regex.IsMatch(N(x), "^[0-9A-Fa-f]{32}$") && N(x).Trim('0') != "").OrderByDescending(x => Dirs(x).Count()).FirstOrDefault();
+                if (u != null) foreach (var t in Dirs(u)) if (System.Text.RegularExpressions.Regex.IsMatch(N(t), "^[0-9A-Fa-f]{16}$")) Add(t, "switch", N(t).ToUpperInvariant(), "save");
+                break;
+            }
+            case "rpcs3":
+                foreach (var t in Dirs(Path.Combine(d, "dev_hdd0/home/00000001/savedata"))) Add(t, "rpcs3", N(t), "save");
+                break;
+        }
+        return l;
+    }
+
+    // ---------- GameCube: one .raw card (Dolphin's old way) -> each save as a .gci (its 64-byte entry, then its blocks in order)
+    static List<(int, string)> GcRawList(string file)
+    {
+        var o = new List<(int, string)>(); byte[] b; try { b = File.ReadAllBytes(file); } catch { return o; }
+        if (b.Length < 0xA000) return o; int dir = Dir(b);
+        for (int i = 0; i < 127; i++)
+        {
+            int e = dir + i * 0x40; if (b[e] == 0xFF && b[e + 1] == 0xFF) continue;
+            string A(int at, int n) => System.Text.Encoding.ASCII.GetString(b, at, n);
+            var fn = System.Text.RegularExpressions.Regex.Replace(A(e + 8, 32).Split('\0')[0], "[\\\\/:*?\"<>|]", "_");
+            o.Add((i, $"{A(e + 4, 2)}-{A(e, 4)}-{fn}.gci"));
+        }
+        return o;
+    }
+    static int U16(byte[] b, int o) => (b[o] << 8) | b[o + 1];
+    static string GciKey(byte[] b) => b.Length < 0x28 ? "" : Convert.ToHexString(b, 0, 6) + Convert.ToHexString(b, 8, 32);   // game, maker and the save's own name
+    static int Dir(byte[] b) => U16(b, 0x4000 + 0x1FFA) > U16(b, 0x2000 + 0x1FFA) ? 0x4000 : 0x2000;   // the newer of the two copies
+    static byte[] GcRawSave(string file, int index)
+    {
+        var b = File.ReadAllBytes(file); int dir = Dir(b), bat = U16(b, 0x8004) > U16(b, 0x6004) ? 0x8000 : 0x6000, e = dir + index * 0x40;
+        using var ms = new MemoryStream(); ms.Write(b, e, 0x40);
+        int blk = U16(b, e + 0x36), cnt = U16(b, e + 0x38);
+        for (int k = 0; k < cnt && blk >= 5 && (blk + 1) * 0x2000 <= b.Length; k++) { ms.Write(b, blk * 0x2000, 0x2000); blk = U16(b, bat + 0x0A + (blk - 5) * 2); }
+        return ms.ToArray();
+    }
+
+    static DateTime Newest(string p)
+    {
+        if (File.Exists(p)) return File.GetLastWriteTimeUtc(p);
+        if (!Directory.Exists(p)) return DateTime.MinValue;
+        var t = Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(Directory.GetLastWriteTimeUtc(p)).Max(); return t;
+    }
+
+    /// what is on this PC (and in the folder picked by hand, with its folders three levels down)
+    public static List<Source> Scan(string? extra = null)
+    {
+        var list = new List<Source>(); var seen = new HashSet<string>();
+        void Consider(string emu, string d, string name)
+        {
+            if (!Directory.Exists(d) || Same(d, Own(emu)) || InRoot(d) || !seen.Add(emu + "|" + Paths.Real(d))) return;
+            List<Item> it; try { it = Items(emu, d); } catch { return; }
+            if (it.Count == 0) return;
+            var newest = it.Select(x => Newest(x.src)).DefaultIfEmpty(DateTime.MinValue).Max();
+            list.Add(new Source { emu = emu, name = name, path = d, saves = it.Count(x => x.kind != "state"), states = it.Count(x => x.kind == "state"), newest = newest > DateTime.MinValue ? newest.ToLocalTime().ToString("yyyy-MM-dd") : "" });
+        }
+        foreach (var (emu, dir, name) in Known) Consider(emu, dir, name);
+        if (extra != null && Directory.Exists(extra))
+        {
+            var dirs = new List<string> { extra };
+            try { dirs.AddRange(Directory.EnumerateDirectories(extra, "*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })); } catch { }
+            foreach (var d in dirs) foreach (var emu in new[] { "duckstation", "pcsx2", "dolphin", "ppsspp", "retroarch", "cemu", "rpcs3", "switch" })
+                    Consider(emu, d, Known.First(k => k.emu == emu).name);
+        }
+        Ui.Log($"import saves: {list.Count} found{(extra != null ? " (also " + extra + ")" : "")}");
+        return list;
+    }
+
+    /// the chosen sources copied in for a player: (copied, kept aside, there already, backup folder or null)
+    public static (int done, int kept, int same, string? backup) Import(List<Source> src, Player? p = null, Action<int, int>? progress = null)
+    {
+        p ??= Players.Load().list.First(x => x.id == "main");
+        var a = SaveTransfer.Get(p, true);
+        // the Switch: no user in Oasis Play's emulator yet (not opened yet): the old emulator's users come with the saves
+        if (a.dirs["switch"] == null && p.id == "main" && src.FirstOrDefault(s => s.emu == "switch") is { } sw)
+        {
+            var pf = Path.Combine(sw.path, "nand/system/save/8000000000000010/su/avators/profiles.dat");
+            if (File.Exists(pf) && !File.Exists(SaveTransfer.YuzuFile)) { Directory.CreateDirectory(Path.GetDirectoryName(SaveTransfer.YuzuFile)!); File.Copy(pf, SaveTransfer.YuzuFile); Ui.Log("import saves: the Switch users of " + sw.path); a = SaveTransfer.Get(p, true); }
+        }
+        // Dolphin's saves are shared by every player on Linux
+        foreach (var r in new[] { "USA", "EUR", "JAP" }) a.dirs["dol-gc:" + r] = Path.Combine(EmuDirs.DolData, "GC", r, "Card A");
+        a.dirs["dol-wii"] = Path.Combine(EmuDirs.DolData, "Wii/title/00010000");
+        var bk = Path.Combine(Paths.Root, "Backups/Saves", "imported-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm")); bool usedBk = false;
+        var all = src.SelectMany(s => { try { return Items(s.emu, s.path); } catch { return new List<Item>(); } }).ToList();
+        int done = 0, kept = 0, same = 0, n = 0;
+        void Put(Item x, string to)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            if (x.raw >= 0) File.WriteAllBytes(to, GcRawSave(x.src, x.raw));
+            else if (Directory.Exists(x.src)) CopyDir(x.src, to); else { File.Copy(x.src, to, true); File.SetLastWriteTimeUtc(to, File.GetLastWriteTimeUtc(x.src)); }   // (its time kept: a second copy sees it is the same)
+        }
+        foreach (var x in all)
+        {
+            progress?.Invoke(++n, all.Count);
+            if (!a.dirs.TryGetValue(x.area, out var dir) || dir == null) { Ui.Log($"import saves: no place for {x.area}: {x.src}"); continue; }
+            if (x.rel.Contains("{U}") && a.cemu == null) continue;
+            var rel = x.rel.Replace("{U}", a.cemu ?? ""); var dest = Path.Combine(dir, rel);
+            // PS2: a new install has a folder card (Guard.cs): still empty (no game folder in it), the person's card takes its place;
+            // with saves in it and a card file from before (another kind of card), that one goes in slot 2 (Mcd002.ps2) and both are there
+            if (x.area == "ps2-mc" && rel == "Mcd001.ps2" && Directory.Exists(dest))
+            {
+                if (!Directory.EnumerateDirectories(dest).Any()) Directory.Delete(dest, true);
+                else if (!Directory.Exists(x.src)) { rel = "Mcd002.ps2"; dest = Path.Combine(dir, rel); }
+            }
+            // GameCube: the same save may be there under another file name (Dolphin reads every .gci in the folder: no second copy)
+            if (x.area.StartsWith("dol-gc") && !File.Exists(dest) && Directory.Exists(dir))
+            {
+                var key = GciKey(x.raw >= 0 ? GcRawSave(x.src, x.raw) : File.ReadAllBytes(x.src));
+                if (Directory.EnumerateFiles(dir, "*.gci").FirstOrDefault(f => GciKey(File.ReadAllBytes(f)) == key) is { } twin) { dest = twin; rel = Path.GetFileName(twin); }
+            }
+            try
+            {
+                if (File.Exists(dest) || Directory.Exists(dest))
+                {
+                    DateTime tD = Newest(dest), tS = x.raw >= 0 ? File.GetLastWriteTimeUtc(x.src) : Newest(x.src);
+                    if (x.raw < 0 ? Math.Abs((tD - tS).TotalSeconds) <= 2 : File.Exists(dest) && File.ReadAllBytes(dest).AsSpan().SequenceEqual(GcRawSave(x.src, x.raw))) { same++; continue; }   // the same save (copied before)
+                    if (tD >= tS) { Put(x, Path.Combine(bk, "from-" + x.area.Replace(':', '-'), rel)); usedBk = true; kept++; continue; }   // Oasis Play's is newer: it stays
+                    var keep = Path.Combine(bk, "oasis-" + x.area.Replace(':', '-'), rel); Directory.CreateDirectory(Path.GetDirectoryName(keep)!);
+                    if (Directory.Exists(dest)) { CopyDir(dest, keep); Directory.Delete(dest, true); } else File.Copy(dest, keep, true);
+                    usedBk = true;
+                }
+                Put(x, dest); done++;
+            }
+            catch (Exception e) { Ui.Log($"import saves: {x.src}: {e.Message}"); }
+        }
+        Ui.Log($"import saves for {p.id}: {done} copied, {kept} kept aside, {same} there already, from {string.Join("; ", src.Select(s => s.path))}");
+        return (done, kept, same, usedBk ? bk : null);
+    }
+    static void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories)) { var t = Path.Combine(to, Path.GetRelativePath(from, f)); Directory.CreateDirectory(Path.GetDirectoryName(t)!); File.Copy(f, t, true); File.SetLastWriteTimeUtc(t, File.GetLastWriteTimeUtc(f)); }
+    }
+}

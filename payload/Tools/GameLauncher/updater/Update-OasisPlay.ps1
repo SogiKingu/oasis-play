@@ -24,22 +24,26 @@ $have = (Get-Content $verFile -Raw).Trim()
 if ($Install) {
   $ready = Join-Path $stage 'ready.txt'
   if (-not (Test-Path $ready)) { return }
-  $ver = (Get-Content $ready -Raw).Trim()
+  $ver = (Get-Content $ready -Raw).Trim(); $keep = $false
   try {
     $src = (Get-Content (Join-Path $stage 'dir.txt') -Raw).Trim()
     # program files only: the package's Tools has no user data (Make-Payload.ps1), so everything in it can be replaced
-    $r = robocopy (Join-Path $src 'payload\Tools') $tools /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
-    if ($LASTEXITCODE -ge 8) { throw "copying the tools failed ($LASTEXITCODE)" }
+    # (both copies always run, so the tools and the settings window never stay one new and one old; a file in use is named in the log)
+    $r1 = robocopy (Join-Path $src 'payload\Tools') $tools /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP; $c1 = $LASTEXITCODE
     $setup = Join-Path $tools 'Setup'
-    $r = robocopy (Join-Path $src 'installer') $setup /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
-    if ($LASTEXITCODE -ge 8) { throw "copying the settings window failed ($LASTEXITCODE)" }
+    $r2 = robocopy (Join-Path $src 'installer') $setup /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP; $c2 = $LASTEXITCODE
+    if ($c1 -ge 8 -or $c2 -ge 8) {
+      @($r1) + @($r2) | Where-Object { $_ -match 'ERROR' } | Select-Object -First 5 | ForEach-Object { Log "   $($_.Trim())" | Out-Null }
+      $keep = $true; throw "copying the $(if ($c1 -ge 8) { 'tools' } else { 'settings window' }) failed ($c1/$c2): tried again at the next start"
+    }
     Set-Content $verFile $ver
     if (-not $NoNews) { Set-Content (Join-Path $tools 'whats-new-show.txt') "$have|$ver" }   # Start-Games shows what is new, once (Show-WhatsNew.ps1); not after a repair
     try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'make-shortcuts.ps1') | Out-Null } catch {}
     Log "Oasis Play $ver installed (was $have)"
   }
   catch { Log "Oasis Play ${ver}: install failed: $($_.Exception.Message)" }
-  Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+  # a file in use: the downloaded version stays and goes in at the next start (deleted, it came down again only a day later)
+  if (-not $keep) { Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue }
   return
 }
 

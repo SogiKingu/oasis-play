@@ -151,6 +151,9 @@ function Update-One($name) {
 
 function Update-RACores {
   $dir = Join-Path $emuRoot 'RetroArch\cores'
+  # RetroArch's zip has no cores/saves/states/system folders: RetroArch makes them on its first start. Where it could not start
+  # (a PC without a working graphics driver), the cores had nowhere to go and the install stopped at "Setting up this PC".
+  if (Test-Path (Join-Path $emuRoot 'RetroArch\retroarch.exe')) { foreach ($d in 'cores', 'saves', 'states', 'system') { New-Item -ItemType Directory -Force (Join-Path $emuRoot "RetroArch\$d") | Out-Null } }
   if (Running (Join-Path $emuRoot 'RetroArch')) { return }
   foreach ($c in $RACores) {
     $url = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/${c}_libretro.dll.zip"

@@ -132,6 +132,14 @@ public static class Program
             if (!args.Contains("--list")) Setup.Content.Install(f, (en, ar) => { Console.WriteLine(en); Ui.Log("content: " + en); });
             return 0;
         }
+        if (args.FirstOrDefault() == "import-saves")   // oasis-play import-saves [--extra <folder>] [--go]: the saves from emulators of before (the Saves page), --go copies them in
+        {
+            var ex = args.SkipWhile(a => a != "--extra").Skip(1).FirstOrDefault();
+            var found = Setup.ImportSaves.Scan(ex);
+            foreach (var s in found) Console.WriteLine($"{s.name}: {s.saves} saves, {s.states} states, newest {s.newest} @ {s.path}");
+            if (args.Contains("--go")) { var (done, kept, same, bk) = Setup.ImportSaves.Import(found); Console.WriteLine($"copied {done}, kept aside {kept}, there already {same}{(bk != null ? ", backup " + bk : "")}"); }
+            return 0;
+        }
         if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
         if (args.FirstOrDefault() == "lists")   // oasis-play lists [--info]: the game lists again (new games), --info also the game info and pictures (ES-DE closed)
         {

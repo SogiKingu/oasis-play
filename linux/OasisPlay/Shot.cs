@@ -22,6 +22,6 @@ static class Shot
             var size = new PixelSize((int)w.Bounds.Width, (int)w.Bounds.Height);
             using var rtb = new RenderTargetBitmap(size, new Vector(96, 96));
             rtb.Render(w); rtb.Save(f); w.Close();
-        }, TimeSpan.FromMilliseconds(800));
+        }, TimeSpan.FromMilliseconds(int.TryParse(App.Args.SkipWhile(a => a != "--shot-wait").Skip(1).FirstOrDefault(), out var ms) ? ms : 800));   // --shot-wait <ms>: for a page that fills itself in
     }
 }

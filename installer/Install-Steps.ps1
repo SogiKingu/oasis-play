@@ -73,9 +73,12 @@ if (-not $Modify) {
 # the setup window stays on the PC as its settings window (Tools\Setup)
 $setupDir = Join-Path $tools 'Setup'
 if ($PSScriptRoot.TrimEnd('\') -ne $setupDir) { New-Item -ItemType Directory -Force $setupDir | Out-Null; Copy-Item (Join-Path $PSScriptRoot '*') $setupDir -Recurse -Force }
+# no "from the internet" mark on our files: Explorer's Extract All puts it on every file of a downloaded zip and Copy-Item keeps it, and
+# with Smart App Control on, Windows blocked the Oasis Play icon (StartGames.exe with the mark). Settings' Save fixes a PC set up before.
+Get-ChildItem $tools -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 # this PC's Oasis Play version (from the release zip): Update-OasisPlay.ps1 compares it with new releases; a setup not from a release leaves it alone
 $vf = Join-Path (Split-Path $PSScriptRoot -Parent) 'version.txt'
-if ($PSScriptRoot.TrimEnd('\') -ne $setupDir -and (Test-Path $vf)) { Copy-Item $vf (Join-Path $tools 'oasis-version.txt') -Force; Log "Oasis Play $((Get-Content $vf -Raw).Trim())" }
+if ($PSScriptRoot.TrimEnd('\') -ne $setupDir -and (Test-Path $vf)) { Copy-Item $vf (Join-Path $tools 'oasis-version.txt') -Force; Unblock-File (Join-Path $tools 'oasis-version.txt') -ErrorAction SilentlyContinue; Log "Oasis Play $((Get-Content $vf -Raw).Trim())" }
 # the language picked in the window (Tools\language.txt): every window, the in-game menu and ES-DE follow it
 if ($Lang) { [IO.File]::WriteAllText((Join-Path $tools 'language.txt'), $Lang, $utf8) }
 try { . (Join-Path $tools 'GameLauncher\language.ps1'); Set-EsdeLanguage $Root } catch { Log "language: $_" }
@@ -239,6 +242,15 @@ if ($cf -and ($cf.ps3 -or $cf.wiiu)) {
 }
 
 Step 6 'Setting up this PC' 'تجهيز الجهاز'
+# saves from the emulators the person had before (ticked on the Saves page): copied in for the first player, before the cloud sync below
+# (which then uploads them, or brings newer ones); the old emulators keep theirs
+if ($sel -and $sel.importSaves) {
+  $isrc = Join-Path $env:TEMP "oasis-import-$PID.json"; [IO.File]::WriteAllText($isrc, (ConvertTo-Json @($sel.importSaves) -Depth 4), (New-Object Text.UTF8Encoding $false))
+  $ist = Join-Path $env:TEMP "oasis-import-$PID.txt"
+  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\import-saves.ps1') -Action Import -Root $Root -Sources $isrc -Status $ist 2>&1 | ForEach-Object { Log "   $_" }
+  $r = @(try { (Get-Content $ist -Raw) -split '\|' } catch {}); Log "   saves from before: $(if ($r.Count -ge 3 -and $r[0] -eq 'done') { "$($r[1]) copied, $($r[2]) kept aside" } else { 'not done' })"
+  Remove-Item $isrc, $ist -ErrorAction SilentlyContinue
+}
 if (-not $NoPcSetup) {
 $vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
 if (-not $Modify -and -not $adminAsked -and -not ($vc -and $vc.Installed -eq 1 -and $vc.Minor -ge 40)) {   # (asked at the start already: not again)
