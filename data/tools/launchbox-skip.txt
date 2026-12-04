@@ -32,6 +32,7 @@ ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind con
 ps3 11692      # Assassin's Creed III: same series rule
 
 # Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
+gc 30804      # Conflict: Desert Storm: the Gulf War against Iraq
 nes 1823       # F-117A Stealth Fighter: shooting Arab forces
 ps2 5854       # 24: The Game: Middle Eastern terrorists
 msx 102505     # The A-Team (El Equipo A): Arab terrorists
