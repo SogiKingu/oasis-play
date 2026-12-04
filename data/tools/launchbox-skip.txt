@@ -115,3 +115,4 @@ ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
 psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
 psx 11712      # Gunship: missions in the Persian Gulf
 ps2 19761      # SOCOM: Combined Assault: war in «Adjekistan», a stand-in for Afghanistan/Pakistan (same series rule as SOCOM II/3)
+ps2 23488      # Soldier of Fortune: Gold Edition: missions killing soldiers in Iraq and Sudan
