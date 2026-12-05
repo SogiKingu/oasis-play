@@ -1250,6 +1250,7 @@ $next.Add_Click({
   $pg = $script:pages[$script:at]   # not $cur: that is this PC's saved choices
   if (-not (Test-PageOk $pg)) { return }
   if ($pg -ne $pEnd) { $script:at++; Show-Page; return }
+  if (-not $Settings -and (Get-SmartAppControl) -eq 1) { Show-SmartAppControl $true; return }   # (installed now, the games would not open)
   Start-Save
 })
 # the install (or, in Settings, the save): the choices to Install-Steps.ps1, its progress on the last page
@@ -1490,4 +1491,15 @@ if ($script:hub) {   # Settings: the home page, or the section of the page a tes
   else { Show-Home }
 } else { Show-Page }
 if ($script:opening) { $w.Add_ContentRendered({ try { $script:opening.Close() } catch {}; [void]$w.Activate() }) }   # (the "opening" window gives way to this one)
+# Windows' Smart App Control on (or in evaluation) stops ES-DE and the emulators: said once the window shows (setup and Settings),
+# with Windows Security a click away; the setup does not install while it is on (repair.ps1 has the check and the text)
+try { & { . (Join-Path $payload 'Tools\GameLauncher\repair.ps1') } } catch {}
+function global:Show-SmartAppControl([bool]$atInstall) {
+  if (-not (Get-Command Get-SmartAppControl -ErrorAction SilentlyContinue)) { return }
+  $t = Get-SmartAppControlText (Get-SmartAppControl); if (-not $t) { return }
+  $then = @{ ar = ''; en = '' }; if ($atInstall) { $then = @{ ar = "`n`nطفّها، وبعدها اضغط «ثبّت» مرة ثانية."; en = "`n`nTurn it off, then press Install again." } }
+  $q = [Windows.MessageBox]::Show((L "$($t.ar)$($then.ar)`n`nأفتح لك أمان ويندوز الحين؟" "$($t.en)$($then.en)`n`nOpen Windows Security now?"), 'Oasis Play', 'YesNo', 'Warning')
+  if ($q -eq 'Yes') { try { Start-Process 'windowsdefender://appbrowser' } catch {} }
+}
+if (-not $Shot -and -not $TestPage -and (Get-Command Get-SmartAppControl -ErrorAction SilentlyContinue) -and (Get-SmartAppControl) -in 1, 2) { $w.Add_ContentRendered({ Show-SmartAppControl $false }) }
 [void]$w.ShowDialog()

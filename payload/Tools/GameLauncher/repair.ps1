@@ -8,13 +8,30 @@
     lists     : a game list or the systems list ES-DE cannot read: kept in Backup, made again (build-esde.ps1)
     shortcuts : the desktop icons (make-shortcuts.ps1)
   Saves, game lists that are fine, and every choice made in Settings are not touched. BIOS and free space are only shown: the person adds those.
+  Windows' Smart App Control is only shown too, when it is on or in evaluation (it stops ES-DE and the emulators): the person turns it off.
 #>
 param([string]$Fix, [string]$Status)
 $here = $PSScriptRoot
 
+# Windows 11's Smart App Control: 0 off, 1 on (it stops ES-DE and the emulators: their files are not signed, "Bad Image ... 0xc0e90002"),
+# 2 evaluation (nothing stopped yet, but Windows may turn it on by itself later). Only the person can turn it off (Windows Security).
+# (tests on a PC where it is off: $env:OASIS_FAKE_SAC = 1 or 2)
+function global:Get-SmartAppControl { if ($env:OASIS_FAKE_SAC) { return [int]$env:OASIS_FAKE_SAC }; try { [int](Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -ErrorAction Stop).VerifiedAndReputablePolicyState } catch { 0 } }
+function global:Get-SmartAppControlText($state) {
+  $how = @{ ar = 'طفّها من: أمان ويندوز ← التحكم في التطبيقات والمتصفح ← إعدادات التحكم الذكي في التطبيقات ← إيقاف. برنامج الحماية (Microsoft Defender) يظل شغّال.'
+    en = 'Turn it off in: Windows Security > App & browser control > Smart App Control settings > Off. Microsoft Defender stays on.' }
+  if ($state -eq 1) { @{ ar = "ميزة ""التحكم الذكي في التطبيقات"" (Smart App Control) شغّالة في ويندوز، وتوقف ES-DE والمحاكيات لأن ملفاتها مو موقّعة: الألعاب ما تنفتح، أو تطلع رسالة ""Bad Image"".`n`n$($how.ar)"
+      en = "Windows' Smart App Control is on. It stops ES-DE and the emulators because their files are not signed: the games do not open, or a ""Bad Image"" message shows.`n`n$($how.en)" } }
+  elseif ($state -eq 2) { @{ ar = "ميزة ""التحكم الذكي في التطبيقات"" (Smart App Control) في ويندوز على وضع التجربة، وممكن ويندوز يشغّلها بنفسه بعدين. لو اشتغلت توقف ES-DE والمحاكيات، فالأفضل تطفيها الحين.`n`n$($how.ar)"
+      en = "Windows' Smart App Control is in evaluation, and Windows may turn it on by itself later. Then it would stop ES-DE and the emulators, so it is best to turn it off now.`n`n$($how.en)" } }
+}
+
 function global:Get-RepairChecks($root) {
   $tools = Join-Path $root 'Tools'; $gl = Join-Path $tools 'GameLauncher'; $r = @()
   $chk = { param($id, $ok, $ar, $en, $dAr, $dEn, $fix) [pscustomobject]@{ id = $id; ok = [bool]$ok; ar = $ar; en = $en; dAr = $dAr; dEn = $dEn; fix = $fix } }
+  # 0. Smart App Control (only shown: the person turns it off; only when it is not off)
+  $sac = Get-SmartAppControl
+  if ($sac -in 1, 2) { $t = Get-SmartAppControlText $sac; $r += & $chk 'sac' $false 'التحكم الذكي في التطبيقات (ويندوز)' "Windows' Smart App Control" $t.ar $t.en $null }
   # 1. Oasis Play's own files: the main ones there, and every script readable
   $need = @('GameLauncher\Launch.ps1', 'GameLauncher\players.ps1', 'GameLauncher\build-esde.ps1', 'GameLauncher\language.ps1', 'GameLauncher\GameLauncher.exe', 'GameLauncher\StartGames.exe',
     'GameLauncher\updater\Start-Games.ps1', 'GameLauncher\updater\Update-Emulators.ps1', 'GameLauncher\updater\Update-OasisPlay.ps1', 'Setup\Install.ps1', 'Setup\Players.ps1', 'Setup\catalog.json')
