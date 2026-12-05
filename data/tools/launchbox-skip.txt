@@ -64,6 +64,7 @@ psp 28930       # Ikki Tousen: Eloquent Fist: ecchi fan-service (clothing destru
 psp 31457       # Ikki Tousen: Xross Impact: ecchi fan-service (clothing destruction)
 psp 178982      # 1/2 summer+: port of an adult PC visual novel
 psp 143468      # 11 Eyes: CrossOver: port of an adult PC visual novel (11eyes)
+psp 105897      # Brooktown High: dating sim with strip blackjack and «tongue wrestling» minigames
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
