@@ -59,6 +59,9 @@ ps3 15742       # Killer is Dead: «Gigolo» missions (ogling women, sexual)
 ps3 6593        # Conan (2007): semi-nude slave women as collectible rewards
 ps3 11968       # Saints Row 2: escort and streaking activities, explicit sexual jokes
 ps3 8177        # Saints Row: The Third: sex-toy weapon, BDSM club, explicit sexual jokes
+psp 19350       # Zero Cho Aniki: homoerotic imagery (same as SNES/Saturn Cho Aniki)
+psp 28930       # Ikki Tousen: Eloquent Fist: ecchi fan-service (clothing destruction)
+psp 31457       # Ikki Tousen: Xross Impact: ecchi fan-service (clothing destruction)
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
