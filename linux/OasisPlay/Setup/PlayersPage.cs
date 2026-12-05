@@ -435,6 +435,7 @@ public static class PlayersPage
             else if (e.Key == Avalonia.Input.Key.Back) { if (got.Count > 0) { got.RemoveAt(got.Count - 1); Draw(); } e.Handled = true; }
         };
         w.Closed += (_, _) => { if (!closed) { closed = true; done(null); } };
+        w.Tag = new PadNav.CodeKeys(Press, () => { if (got.Count > 0) { got.RemoveAt(got.Count - 1); Draw(); } });   // (a controller: its buttons are the numbers, PadNav)
         Draw();
     }
 

@@ -195,9 +195,20 @@ public static class SelfUpdate
 public class WhatsNewWindow : Window
 {
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
-    public WhatsNewWindow(List<(string ver, List<string> lines)> news)
+    /// window: a normal window in the middle of the screen (Settings opened on the desktop, "What's new in this version"), not the whole screen
+    public WhatsNewWindow(List<(string ver, List<string> lines)> news, bool window = false)
     {
-        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font;
+        Title = "Oasis Play"; FontFamily = Ui.Font;
+        if (window)
+        {
+            Title = Tr("وش الجديد", "What's new"); WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            // 16:9, about two thirds of the screen it opens on, the text scaled to it (the Viewbox below)
+            Opened += (_, _) => { var s = Screens.ScreenFromWindow(this) ?? Screens.Primary; if (s == null) return; var wa = s.WorkingArea.Size.ToSize(s.Scaling);
+                var w = Math.Min(wa.Width * 0.66, wa.Height * 0.8 * 16 / 9); Width = w; Height = w * 9 / 16;
+                Position = new PixelPoint(s.WorkingArea.X + (int)((s.WorkingArea.Width - w * s.Scaling) / 2), s.WorkingArea.Y + (int)((s.WorkingArea.Height - w * 9 / 16 * s.Scaling) / 2)); };
+            Width = 1100; Height = 620;
+        }
+        else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; }
         Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#1B4350"), 0), new GradientStop(Color.Parse("#0C232B"), 1) } };
         var sp = new StackPanel { Width = 1100, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         // the same as Windows: the new version in the title, a line under it, and the whole screen used on a big TV (it stayed small there)
@@ -235,7 +246,7 @@ public class WhatsNewWindow : Window
             string ar = more == 1 ? "تغيير ثاني" : more == 2 ? "تغييرين ثانيين" : more <= 10 ? $"{more} تغييرات ثانية" : $"{more} تغيير ثاني";
             sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar} في الإصدارات اللي قبل.", $"And {more} more {(more == 1 ? "change" : "changes")} in the versions before."), FontSize = 23, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 16, 0, 0) });
         }
-        sp.Children.Add(new TextBlock { Text = Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 36, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = window ? Tr("اضغط أي زر أو انقر عشان تقفلها", "Press any key or button, or click, to close it") : Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 36, 0, 0) });
         Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(60), Child = sp };
         KeyDown += (_, _) => Close(); PointerPressed += (_, _) => Close();
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };

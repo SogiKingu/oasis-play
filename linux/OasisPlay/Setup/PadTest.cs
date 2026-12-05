@@ -21,7 +21,10 @@ public class PadTest : Window
         Title = Tr("جرّب يدك", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
         Background = Ui.B("#14343E"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = root;
         SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
-        var err = Pads.Init();
+        Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
+        // (the controller in Settings, PadNav, already reads the pads: the same list, not opened twice)
+        bool own = !(PadNav.Running && Pads.List.Count > 0);
+        var err = own ? Pads.Init() : null;
         if (err != null) { SetupWindow.Text(root, Tr("ما قدرت أقرأ الأيادي: ", "Couldn't read the controllers: ") + err, 16); return; }
         Fill();
         tm.Tick += (_, _) =>
@@ -30,7 +33,7 @@ public class PadTest : Window
                 box.BorderBrush = need.All(b => b == -1 ? Pads.AxisMax(5) > 20000 : Pads.AnyHeld(b)) ? SetupWindow.Amber : SetupWindow.Dim;
         };
         tm.Start();
-        Closed += (_, _) => { tm.Stop(); Pads.Shutdown(); };
+        Closed += (_, _) => { tm.Stop(); if (own) { Pads.Shutdown(); PadNav.Restart(); } };   // (the controller in Settings goes on)
     }
 
     static Bitmap? Asset(string path) { var u = new Uri("avares://oasis-play/Assets/" + path); return AssetLoader.Exists(u) ? new Bitmap(AssetLoader.Open(u)) : null; }
@@ -70,5 +73,6 @@ public class PadTest : Window
             row.Children.Add(new TextBlock { Text = what, FontSize = 16, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center });
             root.Children.Add(bd); rows.Add((bd, need));
         }
+        root.Children.Add(new TextBlock { Text = Tr("عشان تقفلها بيدك: اضغط زر الرجوع مطوّل ثانيتين.", "To close it with your controller: hold the back button for 2 seconds."), FontSize = 13, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
     }
 }

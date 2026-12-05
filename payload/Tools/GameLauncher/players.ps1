@@ -34,10 +34,11 @@ function global:Save-Players($root, $o) {
 function global:Sync-SettingsTile($root) {
   if (-not (Test-Path -LiteralPath (Join-Path $root 'ES-DE\ES-DE.exe'))) { return }
   $en = ($global:OasisLang -eq 'en'); $es = Join-Path $root 'ES-DE\ES-DE'
-  # the "Settings" tile and, after it, the "Exit" tile (Launch.ps1 -Emu exit: the games screen closes, like ES-DE's own Quit): one entry each
+  # the "Settings" tile and, after it, the "Exit" tile (Launch.ps1 -Emu exit: the games screen closes, like ES-DE's own Quit): one entry each.
+  # Our ES-DE starts a tile's one entry straight from the tile, and asks first when its description is a question (ends with ? or ؟)
   foreach ($t in @(
-      @{ Sys = 'settings'; Name = $(if ($en) { 'Open Settings' } else { 'افتح الإعدادات' }); Desc = $(if ($en) { 'The games close and Settings open. When you are done, "Save and back to games" brings you back here.' } else { 'تنقفل الألعاب وتنفتح الإعدادات. لما تخلص، «احفظ وارجع للعب» يرجّعك هنا.' }) },
-      @{ Sys = 'exit'; Name = $(if ($en) { 'Close the games screen' } else { 'اقفل شاشة الألعاب' }); Desc = $(if ($en) { 'The games screen closes. Open it again any time from the Oasis Play icon.' } else { 'تنقفل شاشة الألعاب، وترجع لها متى ما بغيت من أيقونة البرنامج.' }) })) {
+      @{ Sys = 'settings'; Name = $(if ($en) { 'Open Settings' } else { 'افتح الإعدادات' }); Desc = $(if ($en) { 'Are you sure you want to go to Settings?' } else { 'متأكد تبغى تروح للإعدادات؟' }) },
+      @{ Sys = 'exit'; Name = $(if ($en) { 'Close the games screen' } else { 'اقفل شاشة الألعاب' }); Desc = $(if ($en) { 'Are you sure you want to close the games screen?' } else { 'متأكد تبغى تقفل شاشة الألعاب؟' }) })) {
     $name = $t.Name; $ext = ".$($t.Sys)"
     $dir = Join-Path $root "Tools\GameLauncher\$($t.Sys)-tile"; New-Item -ItemType Directory -Force $dir | Out-Null
     Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -ne "$name$ext" } | Remove-Item   # (the other language's)

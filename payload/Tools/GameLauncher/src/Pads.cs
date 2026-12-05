@@ -399,6 +399,14 @@ namespace GameLauncher
             return m;
         }
 
+        /// the lowest of an axis over all pads (a stick pushed left or up: the setup and Settings with a controller, PadNav.ps1)
+        public static int AxisMin(int axis)
+        {
+            Pump(); int m = 0;
+            foreach (var p in List) if (p.Handle != IntPtr.Zero) m = Math.Min(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
+            return m;
+        }
+
         public static bool AnyHeld(int button)
         {
             Pump();

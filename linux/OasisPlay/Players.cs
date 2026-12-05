@@ -101,10 +101,11 @@ public static class Players
             bool en = Lang.En; var app = Path.Combine(Paths.Root, "Tools", "oasis-play");
             var x = System.Xml.Linq.XDocument.Load(sysFile); bool changed = false;
             foreach (var (id, full, sort, name, desc) in new[] {
+                // (the description is a question: our ES-DE starts the tile's one entry straight from the tile and asks it first)
                 ("settings", en ? "Settings" : "الإعدادات", "zzzz", en ? "Open Settings" : "افتح الإعدادات",
-                 en ? "The games close and Settings open. When you are done, \"Save and back to games\" brings you back here." : "تنقفل الألعاب وتنفتح الإعدادات. لما تخلص، «احفظ وارجع للعب» يرجّعك هنا."),
+                 en ? "Are you sure you want to go to Settings?" : "متأكد تبغى تروح للإعدادات؟"),
                 ("exit", en ? "Exit" : "خروج", "zzzzz", en ? "Close the games screen" : "اقفل شاشة الألعاب",
-                 en ? "The games screen closes. Open it again any time from the Oasis Play icon." : "تنقفل شاشة الألعاب، وترجع لها متى ما بغيت من أيقونة البرنامج.") })
+                 en ? "Are you sure you want to close the games screen?" : "متأكد تبغى تقفل شاشة الألعاب؟") })
             {
                 var dir = Path.Combine(Paths.Root, "Tools", id + "-tile"); Directory.CreateDirectory(dir);
                 foreach (var f in Directory.GetFiles(dir)) if (Path.GetFileName(f) != name + "." + id) File.Delete(f);   // (the other language's)

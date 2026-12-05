@@ -132,6 +132,10 @@ public static class Pads
     }
     public static bool AnyHeld(int button) { if (!Ok) return false; Pump(); return List.Any(p => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button)); }
     public static int AxisMax(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Max(); }
+    /// the lowest of an axis (a stick pushed left or up: the setup and Settings with a controller, Setup/PadNav.cs)
+    public static int AxisMin(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Min(); }
+    /// how many controllers are connected right now (to notice one plugged in later)
+    public static int Connected() { if (!Ok) return 0; Pump(); var a = Sdl.SDL_GetGamepads(out int n); if (a != IntPtr.Zero) Sdl.SDL_free(a); return n; }
     public static bool Held(Pad p, int button) => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button);
 
     // ---- kinds (same as the Windows launcher)

@@ -21,6 +21,7 @@ public class App : Application
             var mode = Args.FirstOrDefault() ?? "menu-demo";
             bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
             if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
+            if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
             if (mode == "launch")
             {
                 // a game: no window of our own until the menu opens; ends when the game closes
@@ -61,7 +62,7 @@ public class App : Application
                 string from = Arg("--from"), to = Arg("--to");
                 if (from == "") { try { var f = File.ReadAllText(Setup.SelfUpdate.FlagFile).Trim().Split('|'); from = f[0]; to = f.Length > 1 ? f[1] : ""; File.Delete(Setup.SelfUpdate.FlagFile); } catch { } }
                 var news = Setup.SelfUpdate.News(from, to);
-                if (news.Count > 0) d.MainWindow = new Setup.WhatsNewWindow(news); else d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                if (news.Count > 0) d.MainWindow = new Setup.WhatsNewWindow(news, Args.Contains("--window")); else   // (--window: from Settings on the desktop) d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 if (news.Count == 0) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
             }
             else d.MainWindow = MenuWindow.Demo();   // the in-game menu with this PC's controllers, to try it

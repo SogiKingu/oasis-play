@@ -40,6 +40,8 @@ $fontDir = Join-Path $payload 'Tools\GameLauncher\fonts\'
 # account: then every grown-up needs one); the same 4 numbers as the admin's buttons on the controller. Cancel closes it.
 $global:OasisFontDir = $fontDir
 . (Join-Path $here 'CodePad.ps1')
+# the setup and Settings with a controller too (PadNav.ps1): from here on, the code pad below included
+. (Join-Path $here 'PadNav.ps1'); try { Start-PadNav -Root $payload } catch {}
 $unlockFile = Join-Path $env:TEMP 'oasis-settings-unlocked.txt'   # (written by Switch-Language: the same person, the window opening again in the other language)
 $unlocked = $false; try { if ((Test-Path $unlockFile) -and ((Get-Date) - (Get-Item $unlockFile).LastWriteTime).TotalSeconds -lt 60) { $unlocked = $true } } catch {}; Remove-Item $unlockFile -ErrorAction SilentlyContinue
 if ($Settings -and -not $Shot -and -not $unlocked) {
@@ -340,8 +342,11 @@ function global:Show-PadTest {
     try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing }
     catch { [Windows.MessageBox]::Show((L "ما قدرت أشغّل قراءة الأيادي: $($_.Exception.Message)" "Couldn't start reading the controllers: $($_.Exception.Message)"), 'Setup') | Out-Null; return }
   }
-  $err = [GameLauncher.Pads]::Init($gl); if ($err) { [Windows.MessageBox]::Show((L "ما قدرت أقرأ الأيادي: $err" "Couldn't read the controllers: $err"), 'Setup') | Out-Null; return }
+  # (the controller in Settings, PadNav.ps1, already reads the pads: the same list, not opened twice)
+  $own = -not ($global:OasisPadNav -and $global:OasisPadNav.ready -and [GameLauncher.Pads]::List.Count)
+  if ($own) { $err = [GameLauncher.Pads]::Init($gl); if ($err) { [Windows.MessageBox]::Show((L "ما قدرت أقرأ الأيادي: $err" "Couldn't read the controllers: $err"), 'Setup') | Out-Null; return } }
   $d = New-Object Windows.Window; $d.Title = (L 'جرّب يدك' 'Try your controller'); $d.Width = 620; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
+  $d.Tag = 'oasis-padtest'   # (PadNav: every button here is being tried; ○ / B held for 2 seconds closes it)
   $d.Background = $global:OasisWindow.Background; $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
   $root = New-Object Windows.Controls.StackPanel; $root.Margin = '24,20,24,20'; $d.Content = $root
   $global:OasisTestRows = @()
@@ -376,6 +381,7 @@ function global:Show-PadTest {
       $tx = New-Object Windows.Controls.TextBlock; $tx.Text = $it[0]; $tx.FontSize = 16; $tx.Foreground = $global:OasisWhite; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
       [void]$root.Children.Add($bd); $global:OasisTestRows += , @($bd, $it[2])
     }
+    $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيدك: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 13; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
   }.GetNewClosure()
   $global:OasisFill = $fill; & $fill
   $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(50)
@@ -386,7 +392,8 @@ function global:Show-PadTest {
     }
   })
   $tm.Start()
-  [void]$d.ShowDialog(); $tm.Stop(); [GameLauncher.Pads]::Shutdown()
+  [void]$d.ShowDialog(); $tm.Stop()
+  if ($own) { [GameLauncher.Pads]::Shutdown(); if ($global:OasisPadNav -and $global:OasisPadNav.ready) { [void][GameLauncher.Pads]::Init($gl) } }   # (the controller in Settings goes on)
 }
 Text $pPad (L 'الاختصارات' 'Shortcuts') 18 $white $true '0,22,0,2' | Out-Null
 Text $pPad (L 'بيد اللاعب الأول بس، وتشتغل في كل الأيادي: الأزرار الأولى لبلايستيشن، والثانية لـ Xbox وباقي الأيادي.' "Player 1's controller only, and they work on every controller: the first buttons are PlayStation, the second Xbox and the rest.") 14 $gray '0,0,0,8' | Out-Null
@@ -859,8 +866,8 @@ function New-AboutBox($page) {
     $prev = if ($i + 1 -lt $heads.Count) { $heads[$i + 1] } else { '0.0' }
     $nb = New-Object Windows.Controls.Button; $nb.Content = (L 'وش الجديد في هالنسخة' "What's new in this version"); $nb.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($nb, 'Left'); [void]$row.Children.Add($nb)
     $script:aboutNews = $nb
-    $wn = Join-Path $tools 'GameLauncher\updater\Show-WhatsNew.ps1'
-    $nb.Add_Click({ try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$wn`"", '-From', $prev, '-To', $have) -WindowStyle Hidden } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } }.GetNewClosure())
+    $wn = Join-Path $tools 'GameLauncher\updater\Show-WhatsNew.ps1'; $fromGames = [bool]$FromGames   # (on the desktop: a window, not the whole screen)
+    $nb.Add_Click({ try { Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$wn`"", '-From', $prev, '-To', $have) + @(if (-not $fromGames) { '-Window' })) -WindowStyle Hidden } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } }.GetNewClosure())
   }
   if ($unBtn) {
     if ($unBtn.Parent) { [void]$unBtn.Parent.Children.Remove($unBtn) }
@@ -1154,6 +1161,7 @@ $steps = New-Object Windows.Controls.Primitives.UniformGrid; $steps.Rows = 1; $s
 $bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '28,10,28,18'; [Windows.Controls.DockPanel]::SetDock($bar, 'Bottom'); [void]$dock.Children.Add($bar)
 $next = New-Object Windows.Controls.Button; $next.Content = (L 'التالي' 'Next'); $next.Width = 170; $next.FontSize = 18; $next.Style = $w.Resources['Main']; [Windows.Controls.DockPanel]::SetDock($next, (L 'Left' 'Right')); [void]$bar.Children.Add($next)
 $back = New-Object Windows.Controls.Button; $back.Content = (L 'رجوع' 'Back'); $back.Width = 120; $back.HorizontalAlignment = (L 'Right' 'Left'); [void]$bar.Children.Add($back)
+try { Start-PadNav -Root $payload -Back $back } catch {}   # (○ / B on the controller presses this window's Back / Close)
 # from the games screen: "Close" next to "Back to games" closes Settings and the games stay closed (settings-from-games.ps1 reads the mark)
 $quit = New-Object Windows.Controls.Button; $quit.Content = (L 'اقفل' 'Close'); $quit.Width = 140; $quit.Visibility = 'Collapsed'
 if ($global:OasisFromGames) {

@@ -178,6 +178,7 @@ public partial class SetupWindow : Window
         var bar = new DockPanel { Margin = new Thickness(28, 10, 28, 18) }; DockPanel.SetDock(bar, Dock.Bottom); dock.Children.Add(bar);
         next = Btn(Tr("التالي", "Next"), main: true); next.Width = 170; next.FontSize = 18; DockPanel.SetDock(next, Lang.En ? Dock.Right : Dock.Left); bar.Children.Add(next);
         back = Btn(Tr("رجوع", "Back")); back.Width = 120; back.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; bar.Children.Add(back);
+        PadNav.Back = back;   // (○ / B on a controller presses it)
         // from the games screen: "Close" next to "Back to games" closes Settings and the games stay closed (Players.SettingsFromGames reads the mark)
         quit = Btn(Tr("اقفل", "Close")); quit.Width = 140; quit.IsVisible = false;
         if (FromGames)
@@ -588,7 +589,7 @@ public partial class SetupWindow : Window
                 }
                 var tile = new Border { Width = 176, MinHeight = 62, Margin = T("0,0,10,10"), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Padding = T("12,6"), Child = sp, Cursor = new Cursor(StandardCursorType.Hand) };
                 sysTiles[id] = tile; SetTile(id, curSystems?.Contains(id) ?? true);
-                tile.PointerPressed += (_, _) => SetTile(id, !sysOn[id]);
+                tile.PointerPressed += (_, _) => SetTile(id, !sysOn[id]); tile.Tag = (Action)(() => SetTile(id, !sysOn[id]));   // (Tag: ✕ / A on a controller, PadNav)
                 tile.PointerEntered += (_, _) => tile.Opacity = 0.85; tile.PointerExited += (_, _) => tile.Opacity = 1;
                 wrap.Children.Add(tile);
             }

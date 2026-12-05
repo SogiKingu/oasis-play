@@ -3,8 +3,9 @@
   Tools\whats-new-show.txt ("<old version>|<new version>", written by Update-OasisPlay.ps1 -Install) says it is due;
   the text is the Arabic part of each newer version in GameLauncher\whats-new.md (the package's CHANGELOG.md).
   Any controller button, key or click closes it. -Preview <png>: draws it into a file instead (to check the look).
+  -Window: a normal window in the middle of the screen, not the whole screen (Settings opened on the desktop, "What's new in this version").
 #>
-param([string]$Preview, [string]$From, [string]$To)
+param([string]$Preview, [string]$From, [string]$To, [switch]$Window)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot; $gl = Split-Path $here -Parent; $tools = Split-Path $gl -Parent
 $flag = Join-Path $tools 'whats-new-show.txt'
@@ -36,12 +37,21 @@ if (-not $show.Count) { return }
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
 $w = New-Object Windows.Window
-$w.WindowStyle = 'None'; $w.ResizeMode = 'NoResize'; $w.Topmost = $true; $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50
-if (-not $Preview) { $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' }) } else { $w.Width = 1600; $w.Height = 900 }
+if ($Window) {
+  # a window of its own over Settings: 16:9, about two thirds of the screen it opens on, the text scaled to it (the Viewbox below)
+  $wa = [Windows.SystemParameters]::WorkArea; $ww = [Math]::Min($wa.Width * 0.66, ($wa.Height * 0.8) * 16 / 9)
+  $w.Width = $ww; $w.Height = $ww * 9 / 16; $w.WindowStartupLocation = 'CenterScreen'; $w.ResizeMode = 'CanResize'
+  $w.Title = (L 'وش الجديد' "What's new")
+  try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.ico')) } catch {}
+}
+else {
+  $w.WindowStyle = 'None'; $w.ResizeMode = 'NoResize'; $w.Topmost = $true; $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50
+  if (-not $Preview) { $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' }) } else { $w.Width = 1600; $w.Height = 900 }
+}
 $bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
 $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#1B4350')), 0)); $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#0F2A33')), 1)); $w.Background = $bg
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'
-$w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $w.Cursor = [Windows.Input.Cursors]::None
+$w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); if (-not $Window) { $w.Cursor = [Windows.Input.Cursors]::None }
 $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.StretchDirection = 'Both'; $w.Content = $vb
 $box = New-Object Windows.Controls.StackPanel; $box.Width = 1500; $box.Margin = '60,50,60,50'; $vb.Child = $box
 $t = New-Object Windows.Controls.TextBlock; $t.Text = (L "وش الجديد في Oasis Play $To$([char]0x200F)" "What's new in Oasis Play $To"); $t.FontSize = 54; $t.FontWeight = 'Bold'; $t.Foreground = Brush 'FFF4E2'; [void]$box.Children.Add($t)
@@ -75,7 +85,7 @@ foreach ($it in $top) {
 }
 $arMore = if ($more -eq 1) { 'تغيير ثاني' } elseif ($more -eq 2) { 'تغييرين ثانيين' } elseif ($more -le 10) { "$more تغييرات ثانية" } else { "$more تغيير ثاني" }
 if ($more -gt 0) { $m = New-Object Windows.Controls.TextBlock; $m.Text = (L "وفيه $arMore في الإصدارات اللي قبل.$rlm" "And $more more $(if ($more -eq 1) { 'change' } else { 'changes' }) in the versions before."); $m.FontSize = 24; $m.Foreground = Brush '9DC4C6'; $m.Margin = '28,16,0,0'; [void]$list.Children.Add($m) }
-$hint = New-Object Windows.Controls.TextBlock; $hint.Text = (L 'اضغط أي زر في يدك عشان تكمل' 'Press any button on your controller to go on'); $hint.FontSize = 24; $hint.Foreground = Brush '9DC4C6'; $hint.Margin = '0,26,0,0'; $hint.HorizontalAlignment = 'Center'; [void]$box.Children.Add($hint)
+$hint = New-Object Windows.Controls.TextBlock; $hint.Text = $(if ($Window) { (L 'اضغط أي زر أو انقر عشان تقفلها' 'Press any key or button, or click, to close it') } else { (L 'اضغط أي زر في يدك عشان تكمل' 'Press any button on your controller to go on') }); $hint.FontSize = 24; $hint.Foreground = Brush '9DC4C6'; $hint.Margin = '0,26,0,0'; $hint.HorizontalAlignment = 'Center'; [void]$box.Children.Add($hint)
 
 if ($Preview) {
   $w.Show(); $w.UpdateLayout(); Start-Sleep -Milliseconds 300

@@ -164,7 +164,7 @@ public partial class SetupWindow
         {
             var prev = i + 1 < heads.Count ? heads[i + 1] : "0.0";
             var nb = Btn(Tr("وش الجديد في هالنسخة", "What's new in this version"), pad: "12,5"); DockPanel.SetDock(nb, Dock.Left); row.Children.Add(nb); aboutNews = nb;
-            nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have } }); } catch (Exception x) { HubError(x); } };
+            nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have, FromGames ? "--full" : "--window" } }); } catch (Exception x) { HubError(x); } };
         }
         if (unBtn != null) { Detach(unBtn); unBtn.Margin = T("0"); if (unBtn is Button b) b.Padding = T("12,5"); DockPanel.SetDock(unBtn, Dock.Right); row.Children.Add(unBtn); }
         if (row.Children.Count == 0) sp.Children.Remove(row);

@@ -96,6 +96,8 @@ function global:Show-CodePad {
     elseif ($k -eq 'Back') { if ($st.got.Count) { $st.got.RemoveAt($st.got.Count - 1); & $draw }; $e.Handled = $true }
   }.GetNewClosure())
   & $draw
+  # a controller (PadNav.ps1): its buttons are the numbers here, L1 deletes one, Select cancels
+  $d.Tag = @{ OasisCodePad = $press; Delete = { if ($st.got.Count) { $st.got.RemoveAt($st.got.Count - 1); & $draw } }.GetNewClosure() }
   if ($global:OasisCodePadTest) { & $global:OasisCodePadTest $d $press }   # (tests: drive it and take its picture)
   [void]$d.ShowDialog()
   if ($Mode -eq 'check') { [bool]$st.result } else { $st.result }
