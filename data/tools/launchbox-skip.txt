@@ -81,6 +81,10 @@ snes 147749  # SM Choukyoushi Hitomi: unlicensed adult game
 snes 147748  # SM Choukyoushi Hitomi Bangai Hen: unlicensed adult strip quiz
 snes 140007  # Super Nichibutsu Mahjong 4: scantily-clad women fan-service
 snes 141016  # Tarot Mystery: tarot simulator, card art with nudity
+snes 133868  # Super Real Mahjong PV: strip mahjong
+snes 133871  # Super Real Mahjong PV All-Star: strip-mahjong franchise
+snes 140003  # Super Nichibutsu Mahjong: bunny-girl fan-service (series)
+snes 140004  # Super Nichibutsu Mahjong 2: bunny-girl fan-service (series)
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
