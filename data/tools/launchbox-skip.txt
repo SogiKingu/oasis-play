@@ -43,6 +43,8 @@ nes 2381       # erotic slot machine (nude pictures as reward)
 nes 169782     # Bootee: semi-naked heroine
 nes 133595     # Hanafuda Yuukyou Den: erotic pictures
 nes 121965     # Honey Peach: strip rock-paper-scissors (the women undress)
+nes 135286     # AV Pachinko: adult (AV) pachinko with erotic pictures
+nes 201071     # Billionaire Banshee: adult party game about dating and sexual preferences
 genesis 33944  # Divine Sealing: adult shooter (undressing scenes)
 genesis 33980  # Megapanel: pin-up picture reward mode
 genesis 5581   # 16 Zhang Mahjong: pornographic
