@@ -54,6 +54,7 @@ nes 27201      # Super Maruo: first unlicensed adult Famicom game
 nes 157560     # Magic Giral: strip rock-paper-scissors (Emi-Chan no Moero Yakyuuken port)
 switch2 184977  # Summertime Saga: adult dating sim (sexual content)
 switch 161963     # South Park: The Fractured But Whole: explicit sexual scenes and jokes (same as Stick of Truth)
+ps3 11495       # Duke Nukem Forever: explicit sexual scenes and jokes (strip club, lap dance)
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
