@@ -57,6 +57,8 @@ switch 161963     # South Park: The Fractured But Whole: explicit sexual scenes 
 ps3 11495       # Duke Nukem Forever: explicit sexual scenes and jokes (strip club, lap dance)
 ps3 15742       # Killer is Dead: «Gigolo» missions (ogling women, sexual)
 ps3 6593        # Conan (2007): semi-nude slave women as collectible rewards
+ps3 11968       # Saints Row 2: escort and streaking activities, explicit sexual jokes
+ps3 8177        # Saints Row: The Third: sex-toy weapon, BDSM club, explicit sexual jokes
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
