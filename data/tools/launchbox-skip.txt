@@ -45,6 +45,8 @@ nes 133595     # Hanafuda Yuukyou Den: erotic pictures
 nes 121965     # Honey Peach: strip rock-paper-scissors (the women undress)
 nes 135286     # AV Pachinko: adult (AV) pachinko with erotic pictures
 nes 201071     # Billionaire Banshee: adult party game about dating and sexual preferences
+nes 135840     # AV Dragon Mahjong: adult mahjong puzzle (naked women)
+nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 genesis 33944  # Divine Sealing: adult shooter (undressing scenes)
 genesis 33980  # Megapanel: pin-up picture reward mode
 genesis 5581   # 16 Zhang Mahjong: pornographic
