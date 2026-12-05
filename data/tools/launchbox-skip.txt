@@ -111,6 +111,7 @@ psp 7070       # Assassin's Creed: Bloodlines: same series rule (Crusades, like 
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
 dreamcast 91168 # Black/Matrix Advanced: demons rule after defeating the angels, an angel serves a demon master; the series makes God the villain
+saturn 31374 # Black/Matrix: same as dreamcast 91168 (demons rule after defeating the angels, an angel serves a demon master)
 switch 129192    # The Binding of Isaac: Afterbirth+: mocks the sacrifice story of the prophet Ibrahim and his son (a mother told by God to kill her son)
 ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
 
