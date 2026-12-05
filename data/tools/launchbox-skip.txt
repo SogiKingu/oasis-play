@@ -64,6 +64,8 @@ dreamcast 157793 # After... Wasureenu Kizuna: port of an adult PC visual novel
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
+saturn 31342 # Angel Paradise Vol. 1: gravure-model video trip in Hollywood
+saturn 108409 # Gals Panic SS: the series is about uncovering pictures of girls
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 genesis 188079   # Mega Cheril Perils: the heroine is naked
 genesis 115067   # Dial Q wo Mawase!: hentai strip mahjong (same makers as Divine Sealing)
