@@ -42,6 +42,7 @@ nes 98694      # AV Hanafuda Club: stripping pictures
 nes 2381       # erotic slot machine (nude pictures as reward)
 nes 169782     # Bootee: semi-naked heroine
 nes 133595     # Hanafuda Yuukyou Den: erotic pictures
+nes 121965     # Honey Peach: strip rock-paper-scissors (the women undress)
 genesis 33944  # Divine Sealing: adult shooter (undressing scenes)
 genesis 33980  # Megapanel: pin-up picture reward mode
 genesis 5581   # 16 Zhang Mahjong: pornographic
