@@ -69,6 +69,7 @@ psp 31611       # Onechanbara Special: «sexy» bikini heroines as the selling p
 psp 134262      # Little Britain: The Video Game: crude sexual jokes (skirt-flashing, «Slut» minigame, groin shots)
 psp 32509       # Queen's Blade: Spiral Chaos: ecchi franchise built on sexualized fan-service
 wii 138112  # strip poker (Strip Poker manga women), sexual
+snes 34630  # Dragon Knight 4: port of adult PC RPG, nudity-focused hero
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
