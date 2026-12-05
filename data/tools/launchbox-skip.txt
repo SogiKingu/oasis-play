@@ -68,6 +68,7 @@ psp 105897      # Brooktown High: dating sim with strip blackjack and «tongue w
 psp 31611       # Onechanbara Special: «sexy» bikini heroines as the selling point (same as PS2/Wii Onechanbara)
 psp 134262      # Little Britain: The Video Game: crude sexual jokes (skirt-flashing, «Slut» minigame, groin shots)
 psp 32509       # Queen's Blade: Spiral Chaos: ecchi franchise built on sexualized fan-service
+wii 138112  # strip poker (Strip Poker manga women), sexual
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
