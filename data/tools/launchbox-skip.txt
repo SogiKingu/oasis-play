@@ -61,6 +61,8 @@ dreamcast 167791 # 21: Two One: visual novel ported from an adult PC game
 dreamcast 157796 # Air: port of an adult PC visual novel
 dreamcast 141529 # Divi-Dead: port of an adult PC game
 dreamcast 157793 # After... Wasureenu Kizuna: port of an adult PC visual novel
+saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
+saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 genesis 188079   # Mega Cheril Perils: the heroine is naked
 genesis 115067   # Dial Q wo Mawase!: hentai strip mahjong (same makers as Divine Sealing)
