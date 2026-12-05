@@ -46,6 +46,8 @@ public static class Start
     public static void Steps(string[] args, Action<string> say, Action<bool> show)
     {
         try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
+        // the games screen's look of this version (after an update: pictures of new tiles, sharper pictures), once, at most two minutes
+        if (Setup.SelfUpdate.ThemeOld()) { say(Tr("جاري تحديث شكل شاشة الألعاب …", "Updating the look of the games screen …")); try { Task.Run(Setup.SelfUpdate.Theme).Wait(TimeSpan.FromSeconds(120)); } catch (Exception e) { Ui.Log("theme: " + e.Message); } }
         // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
         say(Tr("جاري جلب أحدث السيفات …", "Getting the newest saves …"));
         try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }

@@ -510,7 +510,7 @@ namespace GameLauncher
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
-            if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يسكّر اللعبة ويسألك مين يلعب");
+            if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب");
             add("Close", "Close Game", "إغلاق اللعبة", true, "Back to the game list|ترجع لقائمة الألعاب");
 
             // pause the game (RetroArch: only if it is running now, so an already paused game is not un-paused)
@@ -619,7 +619,7 @@ namespace GameLauncher
             Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
             var form = new MenuForm { TakeFocus = true, Page = 2 };
             form.Rows.Add(new Row { En = "Back to games", Ar = "رجوع للألعاب" });
-            form.Rows.Add(new Row { En = "Quit", Ar = "خروج", Hint = "Closes the games screen|يسكّر شاشة الألعاب" });
+            form.Rows.Add(new Row { En = "Quit", Ar = "خروج", Hint = "Closes the games screen|يقفل شاشة الألعاب" });
             var scr = esWindow != IntPtr.Zero ? Screen.FromHandle(esWindow) : Screen.PrimaryScreen;
             int full = (int)(scr.Bounds.Height * 0.88); int w = (int)(full * 0.80);
             int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));          // same row height as the in-game menu
@@ -783,7 +783,7 @@ namespace GameLauncher
                     f.Rows.Add(new Row { En = r[0], Ar = r[1], On = ok, Hint = hint });
                 }
                 if (m.Deadline > 0) { var p = Minutes((int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes))).Split('|'); f.Rows[0].Hint = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
-                if (m.SwitchPlayer) f.Rows.Insert(f.Rows.Count - 1, new Row { En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يسكّر اللعبة ويسألك مين يلعب" });
+                if (m.SwitchPlayer) f.Rows.Insert(f.Rows.Count - 1, new Row { En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب" });
             }
             else
             {

@@ -86,7 +86,7 @@ function Start-Removal([string]$how, [scriptblock]$say) {
   # (only the program's own folders: installed at the top of a drive (E:\), Steam or anything else from that drive is not ours)
   $mine = @('Emulators', 'ES-DE', 'Tools') | ForEach-Object { (Join-Path $Root $_) + '\' }
   $open = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $pp = try { $_.Path } catch { $null }; $pp -and @($mine | Where-Object { $pp.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -and $_.Id -ne $PID })
-  if ($open.Count) { throw (L "سكّر Oasis Play والألعاب أول ($(($open | ForEach-Object Name | Sort-Object -Unique) -join '، '))، وبعدها جرّب مرة ثانية." "Close Oasis Play and the games first ($(($open | ForEach-Object Name | Sort-Object -Unique) -join ', ')), then try again.") }
+  if ($open.Count) { throw (L "اقفل Oasis Play والألعاب أول ($(($open | ForEach-Object Name | Sort-Object -Unique) -join '، '))، وبعدها جرّب مرة ثانية." "Close Oasis Play and the games first ($(($open | ForEach-Object Name | Sort-Object -Unique) -join ', ')), then try again.") }
   $kept = ''
   if ($how -eq 'keep') {
     & $say (L 'نسخة احتياطية من السيفات…' 'A backup of the saves…')

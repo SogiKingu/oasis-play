@@ -211,7 +211,7 @@ function global:PL-Refresh {
 function global:Show-OnlineAccounts($id) {
   $root = $global:OasisPayload; $o = Get-Players $root; $pl = @($o.players | Where-Object { $_.id -eq $id })[0]; if (-not $pl) { return }
   $d, $sp = PL-Window (L "حسابات الأونلاين: $($pl.name)" "Online accounts: $($pl.name)")
-  PL-Text $sp (L "كل حساب هنا يخص $($pl.name) بس. اضغط ""سجّل""، وينفتح المحاكي على صفحة الحساب: سوّ حساب جديد أو سجّل دخولك، وبعدها سكّر المحاكي. بدون حساب يلعب بدون أونلاين." "Every account here is $($pl.name)'s only. Press ""Sign in"" and the emulator opens on its account page: make a new account or sign in, then close the emulator. Without an account they play without online.") 13 $global:OasisGray $false '0,0,0,12' | Out-Null
+  PL-Text $sp (L "كل حساب هنا يخص $($pl.name) بس. اضغط ""سجّل""، وينفتح المحاكي على صفحة الحساب: سوّ حساب جديد أو سجّل دخولك، وبعدها اقفل المحاكي. بدون حساب يلعب بدون أونلاين." "Every account here is $($pl.name)'s only. Press ""Sign in"" and the emulator opens on its account page: make a new account or sign in, then close the emulator. Without an account they play without online.") 13 $global:OasisGray $false '0,0,0,12' | Out-Null
   $rows = @()
   foreach ($e in @(@('rpcs3', (L 'حساب RPCN لبلايستيشن 3' 'PlayStation 3 (RPCN)'), 'Emulators\RPCS3\rpcs3.exe'), @('lichii', (L 'حساب Nextendo للسويتش' 'Switch (Nextendo)'), 'Emulators\Lichii\lichii.exe'))) {
     $exe = Join-Path $root $e[2]; if (-not (Test-Path -LiteralPath $exe)) { continue }
@@ -303,7 +303,7 @@ function global:Show-PlayerDialog($id) {
     $cbFrom = & $combo (L 'يلعب من الساعة' 'Plays from') (@(, @('', (L 'أي وقت' 'Any time'))) + @(6..20 | ForEach-Object { , @(('{0:D2}:00' -f $_), ('{0:D2}:00' -f $_)) })) ([string]$lim.from)
     $cbTo = & $combo (L 'إلى الساعة' 'Until') (@(8..23 | ForEach-Object { , @(('{0:D2}:00' -f $_), ('{0:D2}:00' -f $_)) }) + @(, @('23:59', (L 'منتصف الليل' 'Midnight')))) ([string]$lim.to)
     $cbFrom.Add_SelectionChanged({ $cbTo.IsEnabled = [bool]$cbFrom.SelectedItem.Tag }.GetNewClosure()); $cbTo.IsEnabled = [bool]$cbFrom.SelectedItem.Tag
-    PL-Text $limBox (L 'الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.' 'Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code.') 12 $global:OasisGray $false '0,2,0,0' | Out-Null
+    PL-Text $limBox (L 'الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتنقفل (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.' 'Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code.') 12 $global:OasisGray $false '0,2,0,0' | Out-Null
     $rk['child'].Add_Checked({ $limBox.Visibility = 'Visible' }.GetNewClosure()); $rk['player'].Add_Checked({ $limBox.Visibility = 'Collapsed' }.GetNewClosure()); $rk['admin'].Add_Checked({ $limBox.Visibility = 'Collapsed' }.GetNewClosure())
     $rHere.Add_Checked({ $hostRow.Visibility = 'Collapsed'; $kindBox.Visibility = 'Visible' }.GetNewClosure()); $rOn.Add_Checked({ $hostRow.Visibility = 'Visible'; $kindBox.Visibility = 'Collapsed' }.GetNewClosure())
   }
@@ -371,7 +371,7 @@ function global:Show-SaveTransfer {
   $kStates = New-Object Windows.Controls.CheckBox; $kStates.Content = (L 'حفظ الحالة' 'Save states'); $kStates.IsChecked = $true; $kStates.Padding = '6,0,0,0'; $kStates.Foreground = $global:OasisWhite; [void]$kindRow.Children.Add($kStates)
   $allRow = New-Object Windows.Controls.DockPanel; $allRow.Margin = '0,4,0,4'; [void]$sp.Children.Add($allRow)
   $all = New-Object Windows.Controls.CheckBox; $all.Content = (L 'كل الألعاب' 'Every game'); $all.Foreground = $global:OasisGray; [void]$allRow.Children.Add($all)
-  $sv = New-Object Windows.Controls.ScrollViewer; $sv.MaxHeight = 330; $sv.VerticalScrollBarVisibility = 'Auto'; [void]$sp.Children.Add($sv)
+  $sv = New-Object Windows.Controls.ScrollViewer; $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true }); $sv.MaxHeight = 330; $sv.VerticalScrollBarVisibility = 'Auto'; [void]$sp.Children.Add($sv)
   $list = New-Object Windows.Controls.StackPanel; $sv.Content = $list
   $note = PL-Text $sp '' 12 $global:OasisGray $false '0,8,0,8'
   $err = PL-Text $sp '' 13 $global:OasisAmber $false '0,0,0,8'
@@ -420,7 +420,7 @@ function global:Show-SaveTransfer {
   $kSaves.Add_Click({ & $label }.GetNewClosure()); $kStates.Add_Click({ & $label }.GetNewClosure())
   $go.Add_Click({
     $f, $t = & $names
-    if (Test-EmulatorRunning $root) { $err.Text = (L 'فيه لعبة شغّالة. سكّرها أول.' 'A game is running. Close it first.'); return }
+    if (Test-EmulatorRunning $root) { $err.Text = (L 'فيه لعبة شغّالة. اقفلها أول.' 'A game is running. Close it first.'); return }
     $sel = @($st.boxes | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
     if ($rMove.IsChecked -and [Windows.MessageBox]::Show((L "تنقل $($sel.Count) من $f إلى $t؟ ملفات $f تروح لسلة المحذوفات." "Move $($sel.Count) from $f to $t? $f's files go to the Recycle Bin."), (L 'انقل السيفات' 'Move saves'), 'YesNo') -ne 'Yes') { return }
     $d.Cursor = [Windows.Input.Cursors]::Wait

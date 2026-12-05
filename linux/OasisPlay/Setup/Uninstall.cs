@@ -53,7 +53,7 @@ public static class Uninstall
         failed.Clear();
         // ES-DE or a game still open: nothing is removed
         var open = OpenHere();
-        if (open.Count > 0) throw new Exception(Tr($"سكّر Oasis Play والألعاب أول ({string.Join("، ", open)})، وبعدها جرّب مرة ثانية.", $"Close Oasis Play and the games first ({string.Join(", ", open)}), then try again."));
+        if (open.Count > 0) throw new Exception(Tr($"اقفل Oasis Play والألعاب أول ({string.Join("، ", open)})، وبعدها جرّب مرة ثانية.", $"Close Oasis Play and the games first ({string.Join(", ", open)}), then try again."));
         var kept = "";
         if (how == "keep")
         {

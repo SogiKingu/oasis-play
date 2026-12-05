@@ -218,8 +218,8 @@ public static class SaveBackup
     {
         var snaps = All();
         async Task Say(string t) { var d = new GameFilesWindowMsg(t); await d.ShowDialog(owner); }
-        if (snaps.Count == 0) { await Say(Tr("ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتسكرها.", "No copies yet. The first copy is kept after you play a game and close it.")); return; }
-        if (pick != null && !snaps.Any(s => s.game == pick)) { await Say(Tr($"ما فيه نسخ لسيفات {pick} للحين. تنحفظ نسخة بعد كل مرة تلعبها وتسكرها.", $"No copies of {pick}'s saves yet. A copy is kept each time you play it and close it.")); return; }
+        if (snaps.Count == 0) { await Say(Tr("ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتقفلها.", "No copies yet. The first copy is kept after you play a game and close it.")); return; }
+        if (pick != null && !snaps.Any(s => s.game == pick)) { await Say(Tr($"ما فيه نسخ لسيفات {pick} للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها.", $"No copies of {pick}'s saves yet. A copy is kept each time you play it and close it.")); return; }
         var w = new Window { Title = Tr("استرجاع سيف", "Restore a save"), Width = 760, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Ui.B("#14343E") };
         var g = new DockPanel { Margin = new Thickness(22, 18) }; w.Content = g;
         var t = new TextBlock { Text = Tr("اختار اللعبة، وبعدها النسخة اللي تبي ترجع لها:", "Choose the game, then the copy you want to go back to:"), Foreground = White, FontSize = 16, Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(t, Dock.Top); g.Children.Add(t);
@@ -241,7 +241,7 @@ public static class SaveBackup
         go.Click += async (_, _) =>
         {
             if ((copies.SelectedItem as ListBoxItem)?.Tag is not Snap s) return;
-            if (GameFilesWindow.EmulatorOpen()) { await new GameFilesWindowMsg(Tr("سكّر اللعبة أول، وبعدها استرجع.", "Close the game first, then restore.")).ShowDialog(w); return; }
+            if (GameFilesWindow.EmulatorOpen()) { await new GameFilesWindowMsg(Tr("اقفل اللعبة أول، وبعدها استرجع.", "Close the game first, then restore.")).ShowDialog(w); return; }
             var q = new GameFilesWindowMsg(Tr($"ترجّع سيف {s.game} لنسخة {When(s.time)}؟\n\nالسيف الحالي ينحفظ كنسخة قبلها.", $"Restore {s.game}'s save to the copy from {When(s.time)}?\n\nThe current save is kept as a copy before it."), yesNo: true); await q.ShowDialog(w); if (!q.Ok) return;
             Snapshot(DateTime.Now, s.game, s.emu, s.files, "before-restore");   // the current save first: a copy to come back to
             int bad = 0;

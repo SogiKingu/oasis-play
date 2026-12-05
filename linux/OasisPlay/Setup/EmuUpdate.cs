@@ -118,7 +118,7 @@ public static class EmuUpdate
     /// returns (it worked, what to tell the person)
     public static (bool ok, string msg) UpdateNow(string name, string shown)
     {
-        if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) return (false, Tr($"سكّر الألعاب و{shown} أول، وبعدها اضغط الزر.", $"Close the games and {shown} first, then press the button."));
+        if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) return (false, Tr($"اقفل الألعاب و{shown} أول، وبعدها اضغط الزر.", $"Close the games and {shown} first, then press the button."));
         try
         {
             var flatpak = name switch { "Dolphin" => "org.DolphinEmu.dolphin-emu", "RetroArch" => "org.libretro.RetroArch", _ => null };

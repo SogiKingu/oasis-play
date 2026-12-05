@@ -57,7 +57,7 @@ public partial class SetupWindow
         Text(p, Tr("لما تشبكه على شاشة أو تلفزيون", "When you plug it into a screen or TV"), 18, White, true, "0,8,0,4");
         R("hhdock", Tr("العب على الشاشة الكبيرة (موصى به)", "Play on the big screen (recommended)"), now.Dock == "screen", Tr("لما تفتح Oasis Play والجهاز شابك على شاشة، شاشة الجهاز تطفى، والقوائم والألعاب تطلع على الشاشة الكبيرة بس، والسويتش يشتغل زي لما يكون في الـDock. ولما تفصل الشاشة، كل شي يرجع لشاشة الجهاز. في وضع الألعاب حق Steam، ‏Steam هو اللي ينقل الصورة.", "When Oasis Play opens with a screen plugged in, the device's own screen goes dark, the menus and games show on the big screen only, and the Switch plays as if in its dock. Unplug the screen and everything goes back to the device. In Steam's Game Mode, Steam moves the picture itself."));
         hhDockKeep = R("hhdock", Tr("لا تغيّر الشاشات", "Don't change the screens"), now.Dock == "keep", Tr("يفتح Oasis Play على الشاشات زي ما هي.", "Oasis Play opens on the screens as they are."));
-        Text(p, Tr("شبكت الشاشة وOasis Play مفتوح؟ سكّره وافتحه من جديد.", "Plugged in the screen while Oasis Play is open? Close it and open it again."), 14, Amber, false, "0,0,0,8");
+        Text(p, Tr("شبكت الشاشة وOasis Play مفتوح؟ اقفله وافتحه من جديد.", "Plugged in the screen while Oasis Play is open? Close it and open it again."), 14, Amber, false, "0,0,0,8");
         Text(p, Tr("الجودة على الشاشة الكبيرة", "Quality on the big screen"), 18, White, true, "0,14,0,4");
         R("hhq", Tr("نفس جودة الجهاز (موصى به)", "The same as on the device (recommended)"), now.DockQuality == "same", Tr("نفس الأداء اللي على شاشة الجهاز.", "The same smooth play as on its own screen."));
         hhQHigh = R("hhq", Tr("أعلى", "Higher"), now.DockQuality == "higher", Hardware.Auto == "small" ? Tr("دقة 1080p على الشاشة الكبيرة. بعض الألعاب ممكن تثقل.", "1080p on the big screen. Some games may slow down.") : Tr("دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.", "1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down."));
@@ -85,7 +85,7 @@ public partial class SetupWindow
         Dispatcher.UIThread.UnhandledException += (_, e) => { e.Handled = true; HubError(e.Exception); };
         pHome = Page(); titles[pHome] = Tr("الإعدادات", "Settings");
         Text(pHome, Tr("الإعدادات", "Settings"), 28, White, true, "0,0,0,2");
-        Text(pHome, Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
+        Text(pHome, FromGames ? Tr("اختار وش تبي تغيّر. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "Pick what you want to change. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
         var grid = new UniformGrid { Columns = 2 }; pHome.Children.Add(grid);
         BuildHandheld();
         sections = new()
@@ -108,10 +108,82 @@ public partial class SetupWindow
             Text(tx, s.Name, 18, White, true, "0"); Text(tx, s.Sub, 13, Gray, false, "0,3,0,0");
             Clickable(bd, () => OpenHub(s)); grid.Children.Add(bd);
         }
+        // Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (AboutBox)
+        AboutBox(pHome);
         // the language and ES-DE with full control: at the bottom of the home page
-        foreach (var el in new[] { langRowCtl, advBtn, unBtn }) if (el != null) { Detach(el); pHome.Children.Add(el); }
-        foreach (var el in new[] { advBtn, unBtn }) if (el != null) el.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        foreach (var el in new[] { langRowCtl, advBtn }) if (el != null) { Detach(el); pHome.Children.Add(el); }
+        if (advBtn != null) { advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; if (FromGames) advBtn.IsVisible = false; }   // (from the games screen: the games open again after Settings anyway)
         pEmus = Page(); titles[pEmus] = Tr("الأجهزة والمحاكيات", "Systems and emulators");
+    }
+
+    // ---- Oasis Play itself (like Windows, Install.ps1 New-AboutBox): its version (always), what is new in it, and on a PC installed from a
+    //   release an update now (SelfUpdate.Check; it also updates itself when Oasis Play opens) and "Remove Oasis Play" (unBtn).
+    //   A program not installed from a release (built by hand) shows its version and says why the other two are not there.
+    Button? aboutUpdate, aboutNews;
+    void AboutBox(Panel page)
+    {
+        var have = SelfUpdate.Have; var rel = have != "";
+        var heads = SelfUpdate.Versions();
+        if (!rel) have = SelfUpdate.IsRelease ? SelfUpdate.Version : heads.FirstOrDefault() ?? "";
+        var bx = new Border { CornerRadius = new CornerRadius(10), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Padding = T("16,12,16,12"), Margin = T("6,10,6,0") };
+        page.Children.Add(bx);
+        var sp = new StackPanel(); bx.Child = sp;
+        var hd = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(hd);
+        Text(hd, "Oasis Play", 18, White, true, "0,0,12,0");
+        Text(hd, have == "" ? "" : rel ? Tr($"الإصدار {have}", $"Version {have}") : Tr($"الإصدار {have} (نسخة المطوّر)\u200F", $"Version {have} (developer copy)"), 15, Amber, false, "0").VerticalAlignment = VerticalAlignment.Center;
+        var txt = Text(sp, "", 13, Gray, false, "0,4,0,8");
+        void Say(string s, IBrush b) { txt.Text = s + L; txt.Foreground = b; }
+        var row = new DockPanel { LastChildFill = false }; sp.Children.Add(row);
+        if (rel)
+        {
+            var ub = Btn(Tr("دوّر على تحديث", "Check for an update"), pad: "12,5"); ub.Margin = T("0,0,8,0"); DockPanel.SetDock(ub, Dock.Left); row.Children.Add(ub); aboutUpdate = ub;
+            string? ready = null;
+            void Ready(string v)
+            {
+                ready = v; ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.Bold;
+                Say(Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
+            }
+            Say(Tr("يتحدّث بروحه لما تفتح Oasis Play، وتقدر تدوّر على نسخة جديدة الحين.", "It updates itself when Oasis Play opens, and you can look for a new version now."), Gray);
+            if (SelfUpdate.Staged() is { } sv0) Ready(sv0);   // already downloaded (in the background, or a press before): it can go in now
+            ub.Click += async (_, _) => await GuardAsync(async () =>
+            {
+                if (ready != null) { await InstallNow(ub, Say); return; }
+                ub.IsEnabled = false; Say(Tr("جاري البحث عن نسخة جديدة…", "Looking for a new version…"), Gray);
+                var r = await Task.Run(() => SelfUpdate.Check(true, v => Dispatcher.UIThread.Post(() => Say(Tr($"فيه نسخة جديدة {v}، جاري تنزيلها…", $"A new version {v} is out, downloading it…"), Gray))));
+                ub.IsEnabled = true;
+                if (r.state == "ready") { Ready(r.ver); return; }
+                if (r.state == "newest") Say("✓ " + Tr("عندك آخر نسخة من Oasis Play.", "You have the newest version of Oasis Play."), Green);
+                else if (r.state == "offline") Say("✗ " + Tr("ما قدرت أوصل لـ GitHub. تأكد إن النت شغّال وحاول مرة ثانية.", "Couldn't reach GitHub. Check that the internet works and try again."), Amber);
+                else Say("✗ " + Tr("ما قدرت أنزّل النسخة الجديدة الحين. حاول بعدين.", "Couldn't download the new version now. Try again later."), Amber);
+            });
+        }
+        else Say(Tr("هذا الجهاز تركّب عليه Oasis Play من ملفات المشروع، فما يتحدّث ولا ينحذف من هنا.", "Oasis Play was put on this PC from the project files, so it is not updated or removed from here."), Gray);
+        // what is new in this version: the "What's new" window of an update, for this version (whatsnew --from <the one before> --to <this one>)
+        var i = heads.IndexOf(have);
+        if (have != "" && i >= 0)
+        {
+            var prev = i + 1 < heads.Count ? heads[i + 1] : "0.0";
+            var nb = Btn(Tr("وش الجديد في هالنسخة", "What's new in this version"), pad: "12,5"); DockPanel.SetDock(nb, Dock.Left); row.Children.Add(nb); aboutNews = nb;
+            nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have } }); } catch (Exception x) { HubError(x); } };
+        }
+        if (unBtn != null) { Detach(unBtn); unBtn.Margin = T("0"); if (unBtn is Button b) b.Padding = T("12,5"); DockPanel.SetDock(unBtn, Dock.Right); row.Children.Add(unBtn); }
+        if (row.Children.Count == 0) sp.Children.Remove(row);
+    }
+    // "Install it now": the games closed first; the new program goes in (a running program can be replaced on Linux), then Settings close,
+    // the new program shows what is new and opens Settings again (the same person: not asked for the code again, like a language switch)
+    async Task InstallNow(Button ub, Action<string, IBrush> say)
+    {
+        if (GameFilesWindow.EmulatorOpen() || GameList.EsDeOpen()) { say(Tr("اقفل الألعاب أول، وبعدها اضغط الزر.", "Close the games first, then press the button."), Amber); return; }
+        ub.IsEnabled = false; say(Tr("جاري التركيب…", "Installing…"), Gray);
+        if (!await Task.Run(() => SelfUpdate.Install()))
+        {
+            ub.IsEnabled = true; ub.Content = Tr("دوّر على تحديث", "Check for an update"); ub.Classes.Remove("main"); ub.FontWeight = FontWeight.Normal;
+            say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return;
+        }
+        var prog = Path.Combine(Paths.Root, "Tools", "oasis-play");
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/sh") { UseShellExecute = false, ArgumentList = { "-c", "\"$0\" whatsnew; : > \"$1\"; exec \"$0\" settings $2", prog, UnlockFile, FromGames ? "--from-games" : "" } }); }
+        catch (Exception x) { Ui.Log("update: settings again: " + x.Message); }
+        Close();
     }
 
     // a tile or a line: the border lights up under the mouse, a click opens it (the action also rides in Tag, for the settings test)
@@ -165,10 +237,10 @@ public partial class SetupWindow
         stepText.Text = (inSection ? Tr($"الإعدادات  ›  {secTitle}", $"Settings  ›  {secTitle}") : Tr("الإعدادات", "Settings")) + L;
         if (!running && !finished)
         {
-            next.Content = Tr("احفظ التغييرات", "Save the changes"); back.IsEnabled = true;
-            back.Content = !inSection ? Tr("سكّر", "Close") : secUp != null ? Tr($"→  {titles[secUp]}", $"←  {titles[secUp]}") : Tr("→  الإعدادات", "←  Settings");
+            next.Content = FromGames ? Tr("احفظ وارجع للعب", "Save and back to games") : Tr("احفظ التغييرات", "Save the changes"); back.IsEnabled = true;
+            back.Content = !inSection ? (FromGames ? Tr("ارجع للعب", "Back to games") : Tr("اقفل", "Close")) : secUp != null ? Tr($"→  {titles[secUp]}", $"←  {titles[secUp]}") : Tr("→  الإعدادات", "←  Settings");
         }
-        next.Width = 190; back.Width = 200;
+        next.Width = FromGames ? 250 : 190; back.Width = 200;
     }
 
     // "Systems and emulators": the systems picked, then every emulator in a line (its picture, its systems, its files there or missing)
@@ -245,6 +317,7 @@ public partial class SetupWindow
     {
         base.OnOpened(e);
         if (startAt is { } p) { Position = p; startAt = null; }
+        if (FromGames) WindowState = WindowState.FullScreen;   // from the games screen (a TV, a handheld, Steam's Game Mode): the whole screen, like the games
     }
 
     // ================= the settings test (settings --walk <log> [--walk-save]): every section and every emulator page opened, and in each one
@@ -289,7 +362,7 @@ public partial class SetupWindow
         var closer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
         closer.Tick += (_, _) => { foreach (var w in OwnedWindows.ToList()) { W($"    window opened: '{w.Title}' {w.Bounds.Width:0}x{w.Bounds.Height:0} (closed)"); Audit(w.Content as Control, W); try { w.Close(); } catch { } } };
         closer.Start();
-        var skip = new HashSet<Control> { next, back }; if (advBtn != null) skip.Add(advBtn); if (unBtn != null) skip.Add(unBtn);   // ("Remove Oasis Play" is never pressed by a test)
+        var skip = new HashSet<Control> { next, back }; if (advBtn != null) skip.Add(advBtn); if (unBtn != null) skip.Add(unBtn); if (aboutUpdate != null) skip.Add(aboutUpdate); if (aboutNews != null) skip.Add(aboutNews);   // ("Remove Oasis Play", the update and "What's new" are never pressed by a test)
         if (langRowCtl != null) foreach (var c in langRowCtl.GetLogicalDescendants().OfType<Control>()) skip.Add(c);   // (the language and "ES-DE full control" close the window)
         static string Name(Control c) => $"{c.GetType().Name} '{(c is ContentControl { Content: string s } ? s : c is ContentControl { Content: TextBlock tb } ? tb.Text : c is ComboBox ? "list" : "")}'".Replace(L, "");
         async Task PressAll()

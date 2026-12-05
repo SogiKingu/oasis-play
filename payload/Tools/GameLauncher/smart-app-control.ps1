@@ -51,7 +51,7 @@ function Show-SacWindow([string]$fontDir) {
     if ($main) { $x.Background = & $br 'FFB062'; $x.Foreground = & $br '0F2A33'; $x.FontWeight = 'Bold' }; [void]$row.Children.Add($x); $x }
   $o = & $mk (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings') $true; $o.Add_Click({ Open-SacSettings; $w.Close() })
   $g = & $mk (L 'كمّل على كل حال' 'Go on anyway') $false; $g.Add_Click({ $script:sacGo = $true; $w.Close() })
-  $c = & $mk (L 'سكّر' 'Close') $false; $c.Add_Click({ $w.Close() })
+  $c = & $mk (L 'اقفل' 'Close') $false; $c.Add_Click({ $w.Close() })
   [void]$w.ShowDialog()
   $script:sacGo
 }

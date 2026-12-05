@@ -349,7 +349,7 @@ public class GameFilesWindow : Window
         var tb = new TextBox { Text = saved ?? g.name, FontSize = 15, Padding = new Thickness(6, 4), FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 10) }; sp.Children.Add(tb);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
         var go = Btn(Tr("دوّر ونزّل", "Look and download"), main: true); row.Children.Add(go);
-        var cl = Btn(Tr("سكّر", "Close")); cl.Click += (_, _) => d.Close(); row.Children.Add(cl);
+        var cl = Btn(Tr("اقفل", "Close")); cl.Click += (_, _) => d.Close(); row.Children.Add(cl);
         var st = new TextBlock { FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) }; sp.Children.Add(st);
         async Task DoLook()
         {
@@ -367,7 +367,7 @@ public class GameFilesWindow : Window
                 st.Text = Tr("✓ نزل: " + string.Join("، ", yes.Select(p => p.ar)) + ".", "✓ Downloaded: " + string.Join(", ", yes.Select(p => p.en)) + ".")
                     + (no.Count > 0 ? Tr("\nما لقيت: " + string.Join("، ", no.Select(p => p.ar)) + ".", "\nNot found: " + string.Join(", ", no.Select(p => p.en)) + ".") : "")
                     + (found != null ? Tr($"\nلقيتها باسم: {found}{LRM}", $"\nFound as: {found}") : "")
-                    + (GameList.EsDeOpen() ? Tr("\nتبين في قائمة الألعاب بعد ما تسكّر ES-DE وتفتحه.", "\nIt shows in the game list after ES-DE is closed and opened again.") : "");
+                    + (GameList.EsDeOpen() ? Tr("\nتبين في قائمة الألعاب بعد ما تقفل ES-DE وتفتحه.", "\nIt shows in the game list after ES-DE is closed and opened again.") : "");
             }
             Ui.Log("cover and info: " + st.Text.Replace("\n", " / "));
             var file = g.file; Load(); foreach (var it in list.Items.OfType<ListBoxItem>()) if ((it.Tag as GameInfo)?.file == file) { list.SelectedItem = it; break; }   // the game again, with its new cover
@@ -379,7 +379,7 @@ public class GameFilesWindow : Window
     }
     public void CoverInfoSelected() { if ((list.SelectedItem as ListBoxItem)?.Tag is GameInfo g) _ = CoverInfo(g); else EmuDone = true; }
 
-    async Task<bool> Busy() { if (!EmulatorOpen()) return false; await Msg(Tr("سكّر اللعبة والمحاكي أول.", "Close the game and the emulator first.")); return true; }
+    async Task<bool> Busy() { if (!EmulatorOpen()) return false; await Msg(Tr("اقفل اللعبة والمحاكي أول.", "Close the game and the emulator first.")); return true; }
     public async Task<bool> Msg(string text, string? title = null, bool yesNo = false)
     {
         title ??= Tr("ملفات الألعاب", "Game files");

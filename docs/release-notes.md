@@ -24,7 +24,7 @@ No games, BIOS, firmware or keys are included.
 
 <div dir="rtl" align="right">
 
-> **للحين تحت التجربة:** Oasis Play جديد وللحين ينجرّب، فممكن تواجه مشاكل. اكتبها لنا في صفحة [Issues](https://github.com/SogiKingu/oasis-play/issues).
+> **للحين تحت التجربة:** Oasis Play جديد وللحين يتجرّب، فممكن تواجه مشاكل. اكتبها لنا في صفحة [Issues](https://github.com/SogiKingu/oasis-play/issues).
 
 **تثبيت Oasis Play** · بالعربي والإنجليزي، تختار اللغة من أول صفحة في التثبيت
 

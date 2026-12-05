@@ -45,6 +45,8 @@
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\local-players.json" LogicalName="local-players.json" />
     <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
+    <!-- the ES-DE theme's stamp of this version: a PC with another theme gets this version's theme from the release (SelfUpdate.Theme) -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
   </ItemGroup>
 

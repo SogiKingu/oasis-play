@@ -132,6 +132,30 @@ foreach ($s in $systems) {
 [void]$sb.AppendLine("    <platform>ignore</platform>")
 [void]$sb.AppendLine("    <theme>$(L 'players' 'players-en')</theme>")   # its picture has its name on it (theme: system\systemart\players.webp, players-en.webp)
 [void]$sb.AppendLine("  </system>")
+# the "Settings" tile (players.ps1 Sync-SettingsTile makes its folder): Settings from the games screen (with a controller, on a TV, from Steam),
+# and back to the games after (Launch.ps1 -Emu settings, settings-from-games.ps1); last in the list
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>settings</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc (L 'الإعدادات' 'Settings'))</fullname>")
+[void]$sb.AppendLine("    <systemsortname>zzzz</systemsortname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\settings-tile</path>")
+[void]$sb.AppendLine("    <extension>.settings</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu settings -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'settings' 'settings-en')</theme>")   # its picture has its name on it (theme: system\systemart\settings.webp, settings-en.webp)
+[void]$sb.AppendLine("  </system>")
+# the "Exit" tile (its folder: players.ps1 Sync-SettingsTile): the games screen closes, like ES-DE's own Quit (Launch.ps1 -Emu exit,
+# settings-from-games.ps1 -Exit); for a controller, a TV, a handheld or Steam, where ES-DE's menu is far; the very last
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>exit</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc (L 'خروج' 'Exit'))</fullname>")
+[void]$sb.AppendLine("    <systemsortname>zzzzz</systemsortname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\exit-tile</path>")
+[void]$sb.AppendLine("    <extension>.exit</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu exit -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'exit' 'exit-en')</theme>")
+[void]$sb.AppendLine("  </system>")
 [void]$sb.AppendLine('</systemList>')
 $sysFile = Join-Path $esde 'custom_systems\es_systems.xml'
 New-Item -ItemType Directory -Force (Split-Path $sysFile) | Out-Null

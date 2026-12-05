@@ -1,0 +1,19 @@
+<theme>
+    <variables>
+        <systemName>الإعدادات</systemName>
+        <systemDescription>غيّر خيارات Oasis Play: الأجهزة، اللعب، السيفات، اللاعبين، وأكثر.</systemDescription>
+        <systemManufacturer>Oasis Play</systemManufacturer>
+        <systemReleaseYear />
+        <systemReleaseDate />
+        <systemReleaseDateFormated />
+        <systemHardwareType>الإعدادات</systemHardwareType>
+        <systemCoverSize>1-1</systemCoverSize>
+        <systemCoverSizeType>square</systemCoverSizeType>
+        <systemColor>137A73</systemColor>
+        <systemColorPalette1>3CC4B4</systemColorPalette1>
+        <systemColorPalette2>137A73</systemColorPalette2>
+        <systemColorPalette3>E2BC7E</systemColorPalette3>
+        <systemColorPalette4>0D4F4C</systemColorPalette4>
+        <systemCartSize>1-1</systemCartSize>
+    </variables>
+</theme>

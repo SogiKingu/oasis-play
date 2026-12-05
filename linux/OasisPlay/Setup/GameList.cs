@@ -29,7 +29,7 @@ public static class GameList
     static List<Sys> Systems()
     {
         var f = Path.Combine(EsData, "custom_systems", "es_systems.xml"); var l = new List<Sys>(); if (!File.Exists(f)) return l;
-        foreach (var s in XDocument.Load(f).Root!.Elements("system").Where(s => (string?)s.Element("name") is not ("players" or "multiplayer")))   // (the "Switch player" tile and the multiplayer list, not games)
+        foreach (var s in XDocument.Load(f).Root!.Elements("system").Where(s => (string?)s.Element("name") is not ("players" or "multiplayer" or "settings" or "exit")))   // (the "Switch player" tile and the multiplayer list, not games)
         {
             var folder =((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\').Replace('\\', '/');
             var cmd = Regex.Match((string?)s.Elements("command").FirstOrDefault() ?? "", @"--emu (\S+)(?: --core (\S+))?");   // its main emulator (the multiplayer list starts its games with it)

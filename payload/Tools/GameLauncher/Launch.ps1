@@ -47,7 +47,7 @@ $Emulators = @{
   melonds     = @{ Exe = 'Emulators\melonDS\melonDS.exe';                            Args = { @('-f', $Rom) }; Adapter = 'melonds' }
   flycast     = @{ Exe = 'Emulators\Flycast\flycast.exe';                            Args = { @($Rom) }; Adapter = 'flycast' }
 }   # PSP, DS, 3DS and Dreamcast run on RetroArch; PPSSPP, melonDS and Flycast only for a game switched to them
-if (-not $Emulators.ContainsKey($Emu) -and $Emu -ne 'players') { throw "Unknown emulator: $Emu" }   # (players: the "Switch player" tile in ES-DE, below)
+if (-not $Emulators.ContainsKey($Emu) -and $Emu -notin 'players', 'settings', 'exit') { throw "Unknown emulator: $Emu" }   # (players / settings / exit: the "Switch player", "Settings" and "Exit" tiles in ES-DE, below)
 # this game's own emulator, picked in Game files (Tools\game-emulators.json: { "<game path from the root>": "fritchii" }); the main one when it is not here
 $altFile = Join-Path $root 'Tools\game-emulators.json'
 if ($Rom -and (Test-Path $altFile)) {
@@ -115,6 +115,18 @@ if ($Emu -eq 'players') {
   try { . (Join-Path $here 'players.ps1'); $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player (tile): $picked"
     # another player: ES-DE opens again with their favorites and last played (esde-restart.ps1, after this ends)
     if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player (tile): $_" }
+  [GameLauncher.Pads]::Shutdown(); return
+}
+
+# ---------- the "Settings" tile in ES-DE (players.ps1 Sync-SettingsTile): ES-DE closes, Settings open, then the games again ----------
+# (settings-from-games.ps1, on its own after this ends: ES-DE gets its window back first, then closes like its Quit)
+if ($Emu -eq 'settings') {
+  try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'settings-from-games.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden; Log 'settings (tile)' } catch { Log "settings (tile): $_" }
+  [GameLauncher.Pads]::Shutdown(); return
+}
+# ---------- the "Exit" tile (players.ps1 Sync-SettingsTile): the games screen closes, like ES-DE's own Quit (settings-from-games.ps1 -Exit) ----------
+if ($Emu -eq 'exit') {
+  try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'settings-from-games.ps1')`"", '-WaitPid', $PID, '-Exit') -WindowStyle Hidden; Log 'exit (tile)' } catch { Log "exit (tile): $_" }
   [GameLauncher.Pads]::Shutdown(); return
 }
 
@@ -263,7 +275,7 @@ function Show-PlayerPicker($pads, $max) {
     $w.Left = $scr.Bounds.X * $k; $w.Top = $scr.Bounds.Y * $k; $w.Width = 1920 * $k; $w.Height = 1080 * $k
   }
   $w.Add_Loaded({
-    if ($PreviewPng) {   # للتجربة: يحفظ صورة للشاشة ويسكّر
+    if ($PreviewPng) {   # للتجربة: يحفظ صورة للشاشة ويقفل
       $w.Dispatcher.Invoke([action]{}, 'Render')
       $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$w.ActualWidth), ([int]$w.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
       $bmp.Render($w); $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
@@ -611,7 +623,7 @@ $hNoStates = 'This emulator has no save states: save inside the game|المحا�
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
 $hFpsOn = 'FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين'
 $hNoMute = 'No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون'
-$hNoRestart = 'Not here: use Close Game, then start it again|مو متوفر هنا: سكّر اللعبة وشغّلها من جديد'
+$hNoRestart = 'Not here: use Close Game, then start it again|مو متوفر هنا: اقفل اللعبة وشغّلها من جديد'
 switch ($Emu) {
   'retroarch' {
     $spec.Pause = 'p'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'space'

@@ -142,6 +142,15 @@ public static class Program
             Handheld.BeforeEsDe();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and ES-DE); ES-DE's text larger on the device's own screen (Settings > Playing)
             // the rest behind the start screen (Start.Steps): the saves, the settings guard, the game lists, "Who are you?", then ES-DE
         }
+        // the "Settings" tile in ES-DE (Players.SyncSettingsTile): the helper on its own (ES-DE closes, Settings, then the games again), this ends now
+        // the "Exit" tile: the same helper, which only closes ES-DE (like its Quit)
+        if (args.FirstOrDefault() == "launch" && args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() is "settings" or "exit")
+        {
+            bool exit = args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "exit";
+            try { var si = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "settings-from-games", "--wait", Environment.ProcessId.ToString() } }; if (exit) si.ArgumentList.Add("--exit"); System.Diagnostics.Process.Start(si); } catch (Exception e) { Ui.Log((exit ? "exit" : "settings") + " tile: " + e.Message); }
+            return 0;
+        }
+        if (args.FirstOrDefault() == "settings-from-games") { int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var sw); Players.SettingsFromGames(sw, args.Contains("--exit")); return 0; }
         if (args.FirstOrDefault() == "esde-restart")   // oasis-play esde-restart --wait <pid>: after "Switch player", ES-DE again with the new player's lists (Players.RestartEsDe)
         {
             int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var wp); Players.RestartEsDe(wp); return 0;

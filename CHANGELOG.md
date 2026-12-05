@@ -1,5 +1,27 @@
 # What's new · وش الجديد
 
+## 0.19
+
+For **Windows** and **Linux**: everything below is on both, unless a line says one.
+
+- **Settings from the games screen**: a Settings tile at the end of the list opens Settings over the whole screen, and "Save and back to games" takes you back.
+- **Exit tile**: the last tile closes the games screen, easy with a controller, on a TV or a handheld.
+- **Your version in Settings**: Settings shows the version you have, checks for an update and installs it right away.
+- **Sharp on 4K**: the system pictures and the oasis background are now made for 4K screens.
+- **Scroll with your finger** (Windows only): the setup and Settings pages move with a finger on a touch screen.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت في الثنين، إلا السطر اللي يقول غير كذا.
+
+- **الإعدادات من شاشة الألعاب**: مربع الإعدادات آخر القائمة يفتحها ملء الشاشة، و«احفظ وارجع للعب» يرجّعك للألعاب.
+- **مربع الخروج**: آخر مربع يقفل شاشة الألعاب، سهل بيد التحكم وعلى التلفزيون والأجهزة المحمولة.
+- **نسختك في الإعدادات**: الإعدادات تبيّن رقم نسختك، وتدوّر على تحديث وتركّبه على طول.
+- **واضح على 4K**: صور الأجهزة وخلفية الواحة صارت بدقة تناسب شاشات 4K.
+- **السحب بالإصبع** (ويندوز بس): صفحات السيت اب والإعدادات تتحرك بالإصبع على شاشات اللمس.
+
+</div>
+
 ## 0.18.2
 
 For **Windows** only.

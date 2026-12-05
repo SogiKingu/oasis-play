@@ -444,7 +444,7 @@ namespace GameLauncher
                         if (!spec.TimeKeepsSpot && !grace)
                         {
                             grace = true; spec.Deadline = DateTime.Now.AddMinutes(3).Ticks;
-                            Notice.Show("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تتسكّر بعد 3 دقايق", 12000);
+                            Notice.Show("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تنقفل بعد 3 دقايق", 12000);
                             InGameMenu.Log("play time over: 3 minutes to save");
                         }
                         else

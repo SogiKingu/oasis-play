@@ -130,7 +130,7 @@ public static class PlayersPage
         var d = Dialog(Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 600);
         var sp = new StackPanel { Margin = new Thickness(22, 18, 22, 18) }; d.Content = sp;
         SetupWindow.Text(sp, Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 20, SetupWindow.White, true, "0,0,0,6");
-        SetupWindow.Text(sp, Tr($"كل حساب هنا يخص {pl.name} بس. اضغط \"سجّل\"، وينفتح المحاكي: سوّ حساب جديد أو سجّل دخولك، وبعدها سكّر المحاكي. بدون حساب يلعب بدون أونلاين.", $"Every account here is {pl.name}'s only. Press \"Sign in\" and the emulator opens: make a new account or sign in, then close the emulator. Without an account they play without online."), 13, SetupWindow.Gray, false, "0,0,0,12");
+        SetupWindow.Text(sp, Tr($"كل حساب هنا يخص {pl.name} بس. اضغط \"سجّل\"، وينفتح المحاكي: سوّ حساب جديد أو سجّل دخولك، وبعدها اقفل المحاكي. بدون حساب يلعب بدون أونلاين.", $"Every account here is {pl.name}'s only. Press \"Sign in\" and the emulator opens: make a new account or sign in, then close the emulator. Without an account they play without online."), 13, SetupWindow.Gray, false, "0,0,0,12");
         var rows = new List<(string kind, TextBlock text, Button btn)>();
         foreach (var (kind, label, app) in new[] { ("rpcs3", Tr("حساب RPCN لبلايستيشن 3", "PlayStation 3 (RPCN)"), "RPCS3.AppImage"), ("lichii", Tr("حساب Nextendo للسويتش", "Switch (Nextendo)"), "Lichii.AppImage") })
         {
@@ -157,8 +157,8 @@ public static class PlayersPage
                 }
                 catch (Exception x) { Ui.Log("online account: " + x.Message); }
                 if (owner is SetupWindow sw) await sw.Msg(kind == "rpcs3"
-                    ? Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك، وبعدها سكّر RPCS3.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in, then close RPCS3.")
-                    : Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وبعدها Sign in to Nextendo. سجّل دخولك في المتصفح، ولما يطلع اسمك في Lichii سكّره.", "Lichii opened. Press the gear (Settings) at the top, then Multiplayer, then Sign in to Nextendo. Sign in in the browser, and when Lichii shows your name close it."), "RPCN / Nextendo");
+                    ? Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك، وبعدها اقفل RPCS3.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in, then close RPCS3.")
+                    : Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وبعدها Sign in to Nextendo. سجّل دخولك في المتصفح، ولما يطلع اسمك في Lichii اقفله.", "Lichii opened. Press the gear (Settings) at the top, then Multiplayer, then Sign in to Nextendo. Sign in in the browser, and when Lichii shows your name close it."), "RPCN / Nextendo");
             };
             rows.Add((kind, st, b));
         }
@@ -244,7 +244,7 @@ public static class PlayersPage
             cbFrom = Combo(Tr("يلعب من الساعة", "Plays from"), new[] { ("", Tr("أي وقت", "Any time")) }.Concat(Enumerable.Range(6, 15).Select(h => ($"{h:D2}:00", $"{h:D2}:00"))).ToArray(), lim.from);
             cbTo = Combo(Tr("إلى الساعة", "Until"), Enumerable.Range(8, 16).Select(h => ($"{h:D2}:00", $"{h:D2}:00")).Concat(new[] { ("23:59", Tr("منتصف الليل", "Midnight")) }).ToArray(), lim.to);
             var cf = cbFrom; var ct = cbTo; cf.SelectionChanged += (_, _) => ct.IsEnabled = cf.SelectedIndex > 0; ct.IsEnabled = cf.SelectedIndex > 0;
-            SetupWindow.Text(limBox, Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتتسكّر (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.", "Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code."), 12, SetupWindow.Gray, false, "0,2,0,0");
+            SetupWindow.Text(limBox, Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتنقفل (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.", "Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code."), 12, SetupWindow.Gray, false, "0,2,0,0");
             var lb = limBox; rk["child"].IsCheckedChanged += (_, _) => lb.IsVisible = rk["child"].IsChecked == true;
             var r1 = rOn; var kb = kindBox; rOn.IsCheckedChanged += (_, _) => { hostRow.IsVisible = r1.IsChecked == true; kb.IsVisible = r1.IsChecked != true; };
         }
@@ -526,7 +526,7 @@ public static class PlayersPage
         go.Click += async (_, _) =>
         {
             var (f, t) = Names();
-            if (SaveTransfer.EmulatorRunning()) { err.Text = Tr("فيه لعبة شغّالة. سكّرها أول.", "A game is running. Close it first."); return; }
+            if (SaveTransfer.EmulatorRunning()) { err.Text = Tr("فيه لعبة شغّالة. اقفلها أول.", "A game is running. Close it first."); return; }
             var sel = boxes.Where(b => b.cb.IsChecked == true).Select(b => b.it).ToList();
             if (rMove.IsChecked == true && owner is SetupWindow sw && !await sw.Msg(Tr($"تنقل {sel.Count} من {f} إلى {t}؟ ملفات {f} تروح لسلة المحذوفات.", $"Move {sel.Count} from {f} to {t}? {f}'s files go to the trash."), Tr("انقل السيفات", "Move saves"), yesNo: true)) return;
             try

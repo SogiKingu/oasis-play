@@ -189,7 +189,7 @@ public static class Backup
             {
                 var r = await Task.Run(() => Make(path, Say));
                 msg.Text = Tr($"✓ انحفظت النسخة ({Size(r.size)}):\n{r.file}", $"✓ The backup is made ({Size(r.size)}):\n{r.file}")
-                    + (r.skipped > 0 ? Tr($"\n{r.skipped} ملف ما انحفظ لأن لعبة كانت مفتوحة. سكّر الألعاب وسوّها مرة ثانية.", $"\n{r.skipped} files were not kept because a game was open. Close the games and make it again.") : "");
+                    + (r.skipped > 0 ? Tr($"\n{r.skipped} ملف ما انحفظ لأن لعبة كانت مفتوحة. اقفل الألعاب وسوّها مرة ثانية.", $"\n{r.skipped} files were not kept because a game was open. Close the games and make it again.") : "");
                 msg.Foreground = SetupWindow.Green;
             }
             catch (Exception x) { msg.Text = Tr("ما زبط: ", "It did not work: ") + x.Message; msg.Foreground = SetupWindow.Amber; Ui.Log("backup: " + x); }
@@ -215,7 +215,7 @@ public static class Backup
             }
             catch (Exception x)
             {
-                msg.Text = x.Message.StartsWith("close first: ") ? Tr($"سكّر ES-DE والألعاب أول، وبعدها جرّب مرة ثانية ({x.Message[13..]}).", $"Close ES-DE and the games first, then try again ({x.Message[13..]}).") : Tr("ما زبط: ", "It did not work: ") + x.Message;
+                msg.Text = x.Message.StartsWith("close first: ") ? Tr($"اقفل ES-DE والألعاب أول، وبعدها جرّب مرة ثانية ({x.Message[13..]}).", $"Close ES-DE and the games first, then try again ({x.Message[13..]}).") : Tr("ما زبط: ", "It did not work: ") + x.Message;
                 msg.Foreground = SetupWindow.Amber; Ui.Log("restore: " + x);
             }
             Busy(false);

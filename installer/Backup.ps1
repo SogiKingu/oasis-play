@@ -24,7 +24,7 @@ function global:New-BackupPage {
       $timer.Stop(); $ui.mk.IsEnabled = $true; $ui.rs.IsEnabled = $true
       if ($t[0] -eq 'done' -and $ui.kind -eq 'make') {
         $ui.msg.Text = (L "✓ انحفظت النسخة ($(& $size ([long]$t[3]))):`n$($ui.file)" "✓ The backup is made ($(& $size ([long]$t[3]))):`n$($ui.file)")
-        if ([int]$t[2] -gt 0) { $ui.msg.Text += (L "`n$($t[2]) ملف ما انحفظ لأن لعبة كانت مفتوحة. سكّر الألعاب وسوّها مرة ثانية." "`n$($t[2]) files were not kept because a game was open. Close the games and make it again.") }
+        if ([int]$t[2] -gt 0) { $ui.msg.Text += (L "`n$($t[2]) ملف ما انحفظ لأن لعبة كانت مفتوحة. اقفل الألعاب وسوّها مرة ثانية." "`n$($t[2]) files were not kept because a game was open. Close the games and make it again.") }
         $ui.msg.Foreground = $global:OasisGreen }
       elseif ($t[0] -eq 'done') {
         $ui.msg.Text = (L "✓ رجعت النسخة. نسخة من اللي كان على هالجهاز قبلها في:`n$($t[3])" "✓ The backup is back. A copy of what this PC had before is in:`n$($t[3])")
@@ -32,7 +32,7 @@ function global:New-BackupPage {
         $ui.msg.Foreground = $global:OasisGreen }
       else {
         $why = $(if ($t.Count -gt 1) { $t[1] } else { '' })
-        $ui.msg.Text = $(if ($why -like 'close first*') { (L "سكّر ES-DE والألعاب أول، وبعدها جرّب مرة ثانية ($($why.Substring(13)))." "Close ES-DE and the games first, then try again ($($why.Substring(13))).") } else { (L "ما زبط: $why" "It did not work: $why") })
+        $ui.msg.Text = $(if ($why -like 'close first*') { (L "اقفل ES-DE والألعاب أول، وبعدها جرّب مرة ثانية ($($why.Substring(13)))." "Close ES-DE and the games first, then try again ($($why.Substring(13))).") } else { (L "ما زبط: $why" "It did not work: $why") })
         $ui.msg.Foreground = $global:OasisAmber }
     }
   }.GetNewClosure())

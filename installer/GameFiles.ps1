@@ -12,7 +12,7 @@ function global:GF-Open($path, [switch]$Select) {
 }
 function global:GF-Busy {   # an emulator open: its files are in use
   $root = $global:OasisPayload
-  if (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $root 'Emulators\*') }).Count) { [Windows.MessageBox]::Show((L 'سكّر اللعبة والمحاكي أول.' 'Close the game and the emulator first.'), (L 'ملفات الألعاب' 'Game files')) | Out-Null; return $true }
+  if (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $root 'Emulators\*') }).Count) { [Windows.MessageBox]::Show((L 'اقفل اللعبة والمحاكي أول.' 'Close the game and the emulator first.'), (L 'ملفات الألعاب' 'Game files')) | Out-Null; return $true }
   $false
 }
 function global:GF-Recycle($p) {
@@ -205,7 +205,7 @@ function global:GF-GameInfo($g, $rel, $reload, $lst) {
   $tb.Text = $(if ($saved) { $saved } else { [string]$g.name }); [void]$sp.Children.Add($tb)
   $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
   $go = New-Object Windows.Controls.Button; $go.Content = (L 'دوّر ونزّل' 'Look and download'); $go.Padding = '14,6,14,6'; $go.Margin = '0,0,8,0'; $go.IsDefault = $true; [void]$row.Children.Add($go)
-  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'سكّر' 'Close'); $cl.Padding = '14,6,14,6'; $cl.IsCancel = $true; [void]$row.Children.Add($cl)
+  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'اقفل' 'Close'); $cl.Padding = '14,6,14,6'; $cl.IsCancel = $true; [void]$row.Children.Add($cl)
   $st = & $T '' 13 $Gy; $st.Margin = '0,12,0,0'
   $go.Add_Click({
     $n = $tb.Text.Trim(); $status = Join-Path $env:TEMP "oasis-gameinfo-$PID.txt"; Remove-Item -LiteralPath $status -ErrorAction SilentlyContinue
@@ -229,7 +229,7 @@ function global:GF-GameInfo($g, $rel, $reload, $lst) {
       $job.st.Text = (L "✓ نزل: $($yes -join '، ')." "✓ Downloaded: $($yes -join ', ').") +
         $(if ($no.Count) { (L "`nما لقيت: $($no -join '، ')." "`nNot found: $($no -join ', ').") }) +
         $(if ($found) { (L "`nلقيتها باسم: $found$([char]0x200E)" "`nFound as: $found") }) +
-        $(if ($r.later -eq '1') { (L "`nتبين في قائمة الألعاب بعد ما تسكّر ES-DE وتفتحه." "`nIt shows in the game list after ES-DE is closed and opened again.") })
+        $(if ($r.later -eq '1') { (L "`nتبين في قائمة الألعاب بعد ما تقفل ES-DE وتفتحه." "`nIt shows in the game list after ES-DE is closed and opened again.") })
       & $job.reload; foreach ($it in $job.lst.Items) { if ($it.Tag.file -eq $job.file) { $job.lst.SelectedItem = $it; break } }   # the game again, with its new cover
     }.GetNewClosure())
     $tm.Start()
@@ -251,7 +251,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
   $stat = New-Object Windows.Controls.TextBlock; $stat.Foreground = $Gy; $stat.FontSize = 12; $stat.Margin = '0,0,0,6'; [Windows.Controls.DockPanel]::SetDock($stat, 'Top'); [void]$dock.Children.Add($stat)
   $grid = New-Object Windows.Controls.Grid; [void]$dock.Children.Add($grid)
   $list = New-Object Windows.Controls.ListBox; $list.Background = $Bx; $list.Foreground = $W; $list.FontSize = 14; [Windows.Controls.ScrollViewer]::SetHorizontalScrollBarVisibility($list, 'Disabled'); [void]$grid.Children.Add($list)
-  $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'; [void]$grid.Children.Add($sv)
+  $sv = New-Object Windows.Controls.ScrollViewer; $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true }); $sv.VerticalScrollBarVisibility = 'Auto'; [void]$grid.Children.Add($sv)
   $det = New-Object Windows.Controls.StackPanel; $sv.Content = $det
   if (Get-Command Add-SlimScroll -ErrorAction SilentlyContinue) { Add-SlimScroll $sv; Add-SlimScroll $list }   # (the same slim scroll bar as the Settings pages)
   # the list beside the game's details

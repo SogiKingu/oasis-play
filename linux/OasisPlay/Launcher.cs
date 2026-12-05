@@ -87,7 +87,7 @@ public class GameSession
         if (!keepsSpot && !grace)
         {
             grace = true; deadline = DateTime.Now.AddMinutes(3);
-            Pickers.Notice("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تتسكّر بعد 3 دقايق", 12000); Ui.Log("play time over: 3 minutes to save");
+            Pickers.Notice("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تنقفل بعد 3 دقايق", 12000); Ui.Log("play time over: 3 minutes to save");
             return;
         }
         deadline = null; Ui.Log("play time over: closing the game");

@@ -61,7 +61,7 @@ if (-not $Settings) {
   $w.Add_ContentRendered({ $wt.Start() })
   return
 }
-$skip = @($next, $back) + @($langRow.Children) + @($adv) + @($unBtn | Where-Object { $_ })   # (the bottom buttons are walked by the steps; the language and "ES-DE full control" close the window; "Remove Oasis Play" is never pressed)
+$skip = @($next, $back) + @($langRow.Children) + @($adv) + @($unBtn, $script:aboutUpdate, $script:aboutNews | Where-Object { $_ })   # (the bottom buttons are walked by the steps; the language and "ES-DE full control" close the window; "Remove Oasis Play", the update and "What's new" are never pressed)
 
 $q = New-Object System.Collections.Queue
 foreach ($i in 0..($hubGrid.Children.Count - 1)) { if ($hubGrid.Children[$i].Tag.key -ne 'emus') { $q.Enqueue(@('open', $i)); $q.Enqueue(@('press-all')); $q.Enqueue(@('restore')); $q.Enqueue(@('back')) } }

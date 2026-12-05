@@ -31,21 +31,36 @@ public static class SelfUpdate
     public static bool IsRelease => Version != "0.0.0";
     static Version? V(string s) { s = s.Trim().TrimStart('v'); if (!s.Contains('.')) s += ".0"; return System.Version.TryParse(s, out var v) ? v : null; }
 
-    /// in the background, once a day: a newer release is downloaded (it goes in the next time Oasis Play opens)
-    public static void Check(bool force = false)
+    /// this PC's version (Tools/oasis-version.txt; "" on a PC not installed from a release)
+    public static string Have { get { try { return File.Exists(VerFile) ? File.ReadAllText(VerFile).Trim() : ""; } catch { return ""; } } }
+    /// a newer version already downloaded (it goes in the next time Oasis Play opens, or now from Settings); null when none
+    public static string? Staged()
     {
-        if (!File.Exists(VerFile)) return;
+        try { var r = Path.Combine(Stage, "ready.txt"); if (!File.Exists(r)) return null; var v = File.ReadAllText(r).Trim(); return V(v) is { } nv && V(Have) is { } hv && nv > hv ? v : null; }
+        catch { return null; }
+    }
+
+    /// in the background, once a day: a newer release is downloaded (it goes in the next time Oasis Play opens).
+    /// Settings > "Check for an update" (force): what happened comes back: newest, ready, offline, failed (and the version);
+    /// downloading: called with the new version before its download starts
+    public static (string state, string ver) Check(bool force = false, Action<string>? downloading = null)
+    {
+        if (!File.Exists(VerFile)) return ("failed", "");
         var have = File.ReadAllText(VerFile).Trim();
         var stamp = Path.Combine(Tools, "oasis-checked.txt");
-        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return;
+        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return ("newest", have);
         File.WriteAllText(stamp, DateTime.Now.ToString("s"));
-        JsonNode rel; try { rel = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/{Repo}/releases/latest"))!; } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return; }
+        // (a test: OASIS_UPDATE_TAG=v0.19 takes that release, also while it is still a pre-release nobody else gets: release.yml)
+        var tag = Environment.GetEnvironmentVariable("OASIS_UPDATE_TAG") ?? "";
+        var relUrl = Regex.IsMatch(tag, @"^v[\d.]+$") ? $"https://api.github.com/repos/{Repo}/releases/tags/{tag}" : $"https://api.github.com/repos/{Repo}/releases/latest";
+        JsonNode rel; try { rel = JsonNode.Parse(Net.GetString(relUrl))!; } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return ("offline", ""); }
         var ver = ((string)rel["tag_name"]!).TrimStart('v');
-        if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return; }
-        if (nv <= hv) return;
-        var ready = Path.Combine(Stage, "ready.txt"); if (File.Exists(ready) && File.ReadAllText(ready).Trim() == ver) return;
+        if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return ("failed", ver); }
+        if (nv <= hv) return ("newest", have);
+        var ready = Path.Combine(Stage, "ready.txt"); if (File.Exists(ready) && File.ReadAllText(ready).Trim() == ver) return ("ready", ver);
         var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, @"^OasisPlay-Linux-.*\.tar\.gz$"));
-        if (asset == null) { Log($"{ver}: the release has no Linux package"); return; }
+        if (asset == null) { Log($"{ver}: the release has no Linux package"); return ("failed", ver); }
+        downloading?.Invoke(ver);
         try
         {
             if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
@@ -55,8 +70,9 @@ public static class SelfUpdate
             if (!File.Exists(Path.Combine(Stage, "oasis-play"))) throw new Exception("the package has no oasis-play");
             File.WriteAllText(ready, ver);
             Log($"{ver} downloaded: goes in the next time Oasis Play opens");
+            return ("ready", ver);
         }
-        catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } }
+        catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return ("failed", ver); }
     }
 
     /// a downloaded version goes in; true = it did (the caller starts the new program)
@@ -105,6 +121,38 @@ public static class SelfUpdate
         catch (Exception x) { Log($"{ver}: install failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
     }
 
+    // ---------- the games screen's look (ES-DE theme): an update brings only the program, so the theme of this version comes from its own
+    // release (OasisPlay-Theme-<ver>.tar.gz) once, when the theme's stamp differs from the one built into this program (oasis-stamp.txt,
+    // the same stamp Windows compares in its settings guard). Not reachable: it tries again at the next start. ----------
+    static string ThemeDir => Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
+    static string ThemeWanted { get { try { using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("theme-stamp.txt"); return s == null ? "" : new StreamReader(s).ReadToEnd().Trim(); } catch { return ""; } } }
+    static string ThemeHave { get { try { var f = Path.Combine(ThemeDir, "oasis-stamp.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } } }
+    /// this version's theme is not in ES-DE yet (a release build, with ES-DE installed)
+    public static bool ThemeOld() => IsRelease && Directory.Exists(ThemeDir) && ThemeWanted != "" && ThemeHave != ThemeWanted;
+    public static void Theme()
+    {
+        var want = ThemeWanted; var tmp = Path.Combine(Paths.Root, "Updates", "theme-new");
+        try
+        {
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true); Directory.CreateDirectory(tmp);
+            // (a test: OASIS_THEME_URL=<address of a theme package> takes that one instead of this version's release)
+            var url = Environment.GetEnvironmentVariable("OASIS_THEME_URL") is { Length: > 0 } u ? u : $"https://github.com/{Repo}/releases/download/v{Version}/OasisPlay-Theme-{Version}.tar.gz";
+            var tgz = Path.Combine(tmp, "theme.tar.gz"); Net.Download(url, tgz);
+            var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", tmp } })!; p.WaitForExit(120000);
+            var src = Path.Combine(tmp, "esde-theme"); var got = Path.Combine(src, "oasis-stamp.txt");
+            if (!File.Exists(got) || File.ReadAllText(got).Trim() != want) throw new Exception("the theme package is not this version's");
+            foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+            {
+                if (Path.GetFileName(f) == "oasis-stamp.txt") continue;   // (last: a theme copied halfway is copied again next time)
+                var to = Path.Combine(ThemeDir, Path.GetRelativePath(src, f)); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(f, to, true);
+            }
+            File.Copy(got, Path.Combine(ThemeDir, "oasis-stamp.txt"), true);
+            Log($"games screen theme updated ({want})");
+        }
+        catch (Exception x) { Log("games screen theme: " + x.Message); }
+        try { Directory.Delete(tmp, true); } catch { }
+    }
+
     /// every assembly this program uses, loaded now (and with them what starting a program needs)
     static void LoadEverything()
     {
@@ -116,6 +164,12 @@ public static class SelfUpdate
     }
 
     /// the Arabic lines of each version newer than the old one (newest first, as in the file)
+    /// the versions in Tools/whats-new.md, newest first (Settings: this version's "What's new" goes from the one before it)
+    public static List<string> Versions()
+    {
+        try { var md = Path.Combine(Tools, "whats-new.md"); return File.Exists(md) ? File.ReadLines(md).Select(l => Regex.Match(l, @"^##\s+(\d[\d.]*)\s*$")).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList() : new(); }
+        catch { return new(); }
+    }
     public static List<(string ver, List<string> lines)> News(string from, string to)
     {
         var md = Path.Combine(Tools, "whats-new.md"); var o = new List<(string, List<string>)>(); if (!File.Exists(md)) return o;

@@ -5,7 +5,7 @@
     4. summary -> Install-Steps.ps1 runs hidden, this window shows its progress
 #>
 # -Settings: the same window on an installed PC ("Oasis Play - Settings"): it opens with this PC's choices and saves changes only.
-param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
+param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $here = $PSScriptRoot
@@ -278,7 +278,7 @@ foreach ($lg in @(@('ar', 'عربي'), @('en', 'English'))) {
 $global:OasisSelf = $PSCommandPath
 function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $global:OasisPayload 'Tools\language.txt'), $lc, (New-Object Text.UTF8Encoding $false)) } catch {} }
-  $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$global:OasisSelf`"", '-Lang', $lc); if ($global:OasisSettingsMode) { $a += '-Settings' }
+  $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$global:OasisSelf`"", '-Lang', $lc); if ($global:OasisSettingsMode) { $a += '-Settings' }; if ($global:OasisFromGames) { $a += '-FromGames' }
   # the same folder (a test copy too), the same place on the screen, and no code again (it was typed already)
   if ($global:OasisTestRoot) { $a += '-TestRoot', "`"$global:OasisTestRoot`"" }
   $wl = $global:OasisWindow.Left; $wt = $global:OasisWindow.Top; if (-not ([double]::IsNaN($wl) -or [double]::IsNaN($wt))) { $a += '-WinLeft', [int]$wl, '-WinTop', [int]$wt }   # (NaN until Windows placed it)
@@ -432,7 +432,7 @@ if ($hhScript) { try { . $hhScript; if (Test-HasBattery) { $hhNow = Get-Handheld
   Text $pHandheld (L 'لما تشبكه على شاشة أو تلفزيون' 'When you plug it into a screen or TV') 18 $white $true '0,8,0,4' | Out-Null
   $hhDockScreen = & $hhRadio 'hhdock' (L 'العب على الشاشة الكبيرة (موصى به)' 'Play on the big screen (recommended)') ($hhNow.dock -eq 'screen') (L 'لما تفتح Oasis Play والجهاز شابك على شاشة، شاشة الجهاز تطفى، والقوائم والألعاب تطلع على الشاشة الكبيرة بس، والسويتش يشتغل زي لما يكون في الـDock. ولما تفصل الشاشة، كل شي يرجع لشاشة الجهاز.' 'When Oasis Play opens with a screen plugged in, the device''s own screen goes dark, the menus and games show on the big screen only, and the Switch plays as if in its dock. Unplug the screen and everything goes back to the device.')
   $hhDockKeep = & $hhRadio 'hhdock' (L 'لا تغيّر الشاشات' 'Don''t change the screens') ($hhNow.dock -eq 'keep') (L 'يفتح Oasis Play على الشاشة الرئيسية في ويندوز، زي ما هي.' 'Oasis Play opens on Windows'' main screen, as it is.')
-  Text $pHandheld (L 'شبكت الشاشة وOasis Play مفتوح؟ سكّره وافتحه من جديد.' 'Plugged in the screen while Oasis Play is open? Close it and open it again.') 14 $amber $false '0,0,0,8' | Out-Null
+  Text $pHandheld (L 'شبكت الشاشة وOasis Play مفتوح؟ اقفله وافتحه من جديد.' 'Plugged in the screen while Oasis Play is open? Close it and open it again.') 14 $amber $false '0,0,0,8' | Out-Null
   Text $pHandheld (L 'الجودة على الشاشة الكبيرة' 'Quality on the big screen') 18 $white $true '0,14,0,4' | Out-Null
   $hhQSame = & $hhRadio 'hhq' (L 'نفس جودة الجهاز (موصى به)' 'The same as on the device (recommended)') ($hhNow.dockQuality -eq 'same') (L 'نفس الأداء اللي على شاشة الجهاز.' 'The same smooth play as on its own screen.')
   $hhQHigh = & $hhRadio 'hhq' (L 'أعلى' 'Higher') ($hhNow.dockQuality -eq 'higher') $(if ($hhInfo -and $hhInfo.Profile -eq 'small') { (L 'دقة 1080p على الشاشة الكبيرة. بعض الألعاب ممكن تثقل.' '1080p on the big screen. Some games may slow down.') } else { (L 'دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.' '1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down.') })
@@ -503,6 +503,7 @@ foreach ($k in 'None', 'OneDrive', 'GoogleDrive', 'Dropbox') { $saveRadios[$k].A
 #     Settings: every save on this PC also in the cloud (button: upload now)
 #   Folder: reachable, a test file written and read back; Settings: every save also on the server (button: make a copy now)
 $global:OasisSettingsMode = [bool]$Settings
+$global:OasisFromGames = [bool]($Settings -and $FromGames)   # opened from the games screen's "Settings" tile (settings-from-games.ps1): full screen, "Save and back to games"
 $saveCheckBox = New-Object Windows.Controls.Border; $saveCheckBox.Background = $boxBg; $saveCheckBox.CornerRadius = 8; $saveCheckBox.Padding = '14,10,14,10'; $saveCheckBox.Margin = '0,12,0,0'; [void]$pSaves.Children.Add($saveCheckBox)
 $saveCheckPanel = New-Object Windows.Controls.StackPanel; $saveCheckBox.Child = $saveCheckPanel
 $saveCheckBtn = New-Object Windows.Controls.Button; $saveCheckBtn.Content = (L 'افحص الحين' 'Check now'); $saveCheckBtn.Padding = '12,5,12,5'; $saveCheckBtn.Margin = '0,6,0,0'; $saveCheckBtn.HorizontalAlignment = 'Right'; [void]$pSaves.Children.Add($saveCheckBtn)
@@ -591,8 +592,8 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
   $snaps = @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | ForEach-Object {
       $j = Join-Path $_.FullName 'info.json'
       if (Test-Path $j) { try { $o = Get-Content $j -Raw -Encoding UTF8 | ConvertFrom-Json; [pscustomobject]@{ Dir = $_.FullName; Game = [string]$o.game; Emu = [string]$o.emu; Time = [datetime]$o.time; Kind = [string]$o.kind; Files = @($o.files) } } catch {} } } | Sort-Object Time -Descending)
-  if (-not $snaps.Count) { [Windows.MessageBox]::Show((L 'ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتسكرها.' 'No copies yet. The first copy is kept after you play a game and close it.'), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
-  if ($pick -and -not @($snaps | Where-Object { $_.Game -eq $pick }).Count) { [Windows.MessageBox]::Show((L "ما فيه نسخ لسيفات $pick للحين. تنحفظ نسخة بعد كل مرة تلعبها وتسكرها." "No copies of $pick's saves yet. A copy is kept each time you play it and close it."), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
+  if (-not $snaps.Count) { [Windows.MessageBox]::Show((L 'ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتقفلها.' 'No copies yet. The first copy is kept after you play a game and close it.'), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
+  if ($pick -and -not @($snaps | Where-Object { $_.Game -eq $pick }).Count) { [Windows.MessageBox]::Show((L "ما فيه نسخ لسيفات $pick للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها." "No copies of $pick's saves yet. A copy is kept each time you play it and close it."), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
   $d = New-Object Windows.Window; $d.Title = (L 'استرجاع سيف' 'Restore a save'); $d.Width = 760; $d.Height = 560; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow
   $d.Background = $global:OasisWindow.Background; $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
   $g = New-Object Windows.Controls.DockPanel; $g.Margin = '22,18,22,18'; $d.Content = $g
@@ -620,7 +621,7 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
   $go.Add_Click({
     $s = $copies.SelectedItem.Tag
     $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $root 'Emulators\*') })
-    if ($running.Count) { [Windows.MessageBox]::Show((L 'سكّر اللعبة أول، وبعدها استرجع.' 'Close the game first, then restore.'), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
+    if ($running.Count) { [Windows.MessageBox]::Show((L 'اقفل اللعبة أول، وبعدها استرجع.' 'Close the game first, then restore.'), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
     $q = [Windows.MessageBox]::Show((L "ترجّع سيف $($s.Game) لنسخة $($s.Time.ToString('d/M/yyyy'))، الساعة $($s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)) $(if ($s.Time.Hour -lt 12) { 'ص' } else { 'م' })؟`n`nالسيف الحالي ينحفظ كنسخة قبلها." "Restore $($s.Game)'s save to the copy from $($s.Time.ToString('d/M/yyyy')), $($s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)) $(if ($s.Time.Hour -lt 12) { 'AM' } else { 'PM' })?`n`nThe current save is kept as a copy before it."), (L 'استرجاع سيف' 'Restore a save'), 'YesNo')
     if ($q -ne 'Yes') { return }
     # the current save first (a copy you can come back to), then the chosen copy back in place
@@ -816,7 +817,7 @@ function global:Start-EmuUpdate($un, $uname, $btn, $txt) {
     $all = @(try { Get-Content $job.log -Encoding UTF8 | Where-Object { $_.Length -gt 19 -and [datetime]$_.Substring(0, 19) -ge $job.since.AddSeconds(-2) } } catch {}) -join "`n"
     $n = [regex]::Escape($job.un)
     $r = if ($all -match "$n FAILED") { @($false, (L 'النسخة الجديدة ما اشتغلت، فرجّعت النسخة اللي كانت عندك.' "The new version didn't work, so I put back the version you had.")) }
-      elseif ($all -match "$n skipped \(running\)") { @($false, (L "سكّر $($job.name) أول، وبعدها اضغط الزر." "Close $($job.name) first, then press the button.")) }
+      elseif ($all -match "$n skipped \(running\)") { @($false, (L "اقفل $($job.name) أول، وبعدها اضغط الزر." "Close $($job.name) first, then press the button.")) }
       elseif ($all -match 'no internet') { @($false, (L 'ما فيه نت. تأكد إن النت شغّال وحاول مرة ثانية.' 'No internet. Check that the internet works and try again.')) }
       elseif ($all -match "$n updated OK|core \S+ updated") { @($true, (L "انحدّث $($job.name) لآخر نسخة." "$($job.name) is updated to the newest version.")) }
       elseif ($all -match "$n up to date") { @($true, (L "$($job.name) على آخر نسخة." "$($job.name) is up to date.")) }
@@ -825,6 +826,87 @@ function global:Start-EmuUpdate($un, $uname, $btn, $txt) {
   }.GetNewClosure())
   $tm.Start()
 }
+# ---- Oasis Play itself, a box at the bottom of the Settings home page: its version (always), what is new in it, and on a PC installed from
+#   a release an update now (Update-OasisPlay.ps1 -Now; it also updates itself when the games open) and "Remove Oasis Play" ($unBtn).
+#   The PC Oasis Play is made on (no Tools\oasis-version.txt) shows the version from whats-new.md and says why the other two are not there.
+function New-AboutBox($page) {
+  $tools = Join-Path $payload 'Tools'; $verFile = Join-Path $tools 'oasis-version.txt'; $isRel = Test-Path $verFile
+  $md = Join-Path $tools 'GameLauncher\whats-new.md'
+  $heads = @(); try { foreach ($l in (Get-Content $md -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $heads += $matches[1] } } } catch {}
+  $have = if ($isRel) { try { (Get-Content $verFile -Raw).Trim() } catch { '' } } else { "$($heads | Select-Object -First 1)" }
+  $bx = New-Object Windows.Controls.Border; $bx.CornerRadius = 10; $bx.Background = $boxBg; $bx.BorderBrush = Brush '2C5D6A'; $bx.BorderThickness = 1; $bx.Padding = '16,12,16,12'; $bx.Margin = '6,10,6,0'; [void]$page.Children.Add($bx)
+  $sp = New-Object Windows.Controls.StackPanel; $bx.Child = $sp
+  $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$sp.Children.Add($hd)
+  Text $hd 'Oasis Play' 18 $white $true '0,0,12,0' | Out-Null
+  $vt = Text $hd $(if (-not $have) { '' } elseif ($isRel) { (L "الإصدار $have" "Version $have") } else { (L "الإصدار $have (نسخة المطوّر)$([char]0x200F)" "Version $have (developer copy)") }) 15 $global:OasisAmber $false '0,0,0,0'; $vt.VerticalAlignment = 'Center'
+  $txt = Text $sp '' 13 $gray $false '0,4,0,8'; $txt.TextWrapping = 'Wrap'
+  $row = New-Object Windows.Controls.DockPanel; $row.LastChildFill = $false; [void]$sp.Children.Add($row)
+  $job = @{ txt = $txt; now = Join-Path $tools 'GameLauncher\updater\oasis-now.txt'; ready = $null; btn = $null }
+  if ($isRel) {
+    $ub = New-Object Windows.Controls.Button; $ub.Content = (L 'دوّر على تحديث' 'Check for an update'); $ub.Padding = '12,5,12,5'; $ub.Margin = '0,0,8,0'; [Windows.Controls.DockPanel]::SetDock($ub, 'Left'); [void]$row.Children.Add($ub); $job.btn = $ub
+    $script:aboutUpdate = $ub
+    $txt.Text = (L 'يتحدّث بروحه لما تفتح الألعاب، وتقدر تدوّر على نسخة جديدة الحين.' 'It updates itself when the games open, and you can look for a new version now.')
+    # a new version already downloaded (in the background, or a press before): it can go in now
+    $rdy = Join-Path $payload 'Updates\oasis-staged\ready.txt'
+    $sv0 = try { if (Test-Path $rdy) { (Get-Content $rdy -Raw).Trim() } } catch { $null }
+    if ($sv0 -and $(try { [version]$sv0 -gt [version]$have } catch { $false })) { Set-OasisReady $job $sv0 }
+    $ub.Add_Click({ try { if ($job.ready) { Install-OasisNow $job } else { Start-OasisCheck $job } } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } }.GetNewClosure())
+  }
+  else { $txt.Text = (L 'هذا الجهاز تركّب عليه Oasis Play من ملفات المشروع، فما يتحدّث ولا ينحذف من هنا.' 'Oasis Play was put on this PC from the project files, so it is not updated or removed from here.') }
+  # what is new in this version: the "What's new" screen of an update, for this version (Show-WhatsNew.ps1 -From <the one before> -To <this one>)
+  $i = [array]::IndexOf($heads, $have)
+  if ($have -and $i -ge 0) {
+    $prev = if ($i + 1 -lt $heads.Count) { $heads[$i + 1] } else { '0.0' }
+    $nb = New-Object Windows.Controls.Button; $nb.Content = (L 'وش الجديد في هالنسخة' "What's new in this version"); $nb.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($nb, 'Left'); [void]$row.Children.Add($nb)
+    $script:aboutNews = $nb
+    $wn = Join-Path $tools 'GameLauncher\updater\Show-WhatsNew.ps1'
+    $nb.Add_Click({ try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$wn`"", '-From', $prev, '-To', $have) -WindowStyle Hidden } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } }.GetNewClosure())
+  }
+  if ($unBtn) {
+    if ($unBtn.Parent) { [void]$unBtn.Parent.Children.Remove($unBtn) }
+    $unBtn.Margin = '0'; $unBtn.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($unBtn, 'Right'); [void]$row.Children.Add($unBtn)
+  }
+  if (-not $row.Children.Count) { [void]$sp.Children.Remove($row) }
+}
+# a new version downloaded: the button puts it in now
+function global:Set-OasisReady($j, $v) {
+  $j.ready = $v; $j.btn.Content = (L 'ركّبها الحين' 'Install it now'); $j.btn.Style = $global:OasisWindow.Resources['Main']
+  $j.txt.Text = (L "النسخة الجديدة $v جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها." "The new version $v is ready. Settings close while it goes in and open again, so save any change first.")
+  $j.txt.Foreground = $global:OasisGreen
+}
+# "Check for an update": Update-OasisPlay.ps1 -Now in its own process, what it says (oasis-now.txt) beside the button
+function global:Start-OasisCheck($j) {
+  $upd = Join-Path $global:OasisPayload 'Tools\GameLauncher\updater\Update-OasisPlay.ps1'
+  $j.btn.IsEnabled = $false; $j.txt.Foreground = $global:OasisGray; $j.txt.Text = (L 'جاري البحث عن نسخة جديدة…' 'Looking for a new version…')
+  Remove-Item -LiteralPath $j.now -ErrorAction SilentlyContinue
+  $j.p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$upd`"", '-Now' -WindowStyle Hidden -PassThru
+  $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(500); $j.t = $tm
+  $tm.Add_Tick({
+    $st, $v = "$(try { [IO.File]::ReadAllText($j.now).Trim() } catch { '' })" -split '\|', 2
+    if ($st -eq 'downloading') { $j.txt.Text = (L "فيه نسخة جديدة $v، جاري تنزيلها…" "A new version $v is out, downloading it…") }
+    if (-not $j.p.HasExited) { return }
+    $j.t.Stop(); $j.btn.IsEnabled = $true
+    if ($st -eq 'ready') { Set-OasisReady $j $v; return }
+    $r = switch ($st) {
+      'newest' { @($true, (L 'عندك آخر نسخة من Oasis Play.' 'You have the newest version of Oasis Play.')) }
+      'offline' { @($false, (L 'ما قدرت أوصل لـ GitHub. تأكد إن النت شغّال وحاول مرة ثانية.' "Couldn't reach GitHub. Check that the internet works and try again.")) }
+      default { @($false, (L 'ما قدرت أنزّل النسخة الجديدة الحين. حاول بعدين.' "Couldn't download the new version now. Try again later.")) }
+    }
+    $j.txt.Text = $(if ($r[0]) { '✓ ' } else { '✗ ' }) + $r[1]; $j.txt.Foreground = $(if ($r[0]) { $global:OasisGreen } else { $global:OasisAmber })
+  }.GetNewClosure())
+  $tm.Start()
+}
+# "Install it now": the games closed first (their programs are replaced); then Settings closes, the updater puts the new version in,
+# shows what is new and opens Settings again (Update-OasisPlay.ps1 -InstallNow)
+function global:Install-OasisNow($j) {
+  $root = $global:OasisPayload.TrimEnd('\')
+  $open = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } catch { $false } })
+  if ($open.Count) { $j.txt.Text = (L 'اقفل الألعاب أول، وبعدها اضغط الزر.' 'Close the games first, then press the button.'); $j.txt.Foreground = $global:OasisAmber; return }
+  $upd = Join-Path $root 'Tools\GameLauncher\updater\Update-OasisPlay.ps1'
+  $ua = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$upd`"", '-InstallNow', '-After', $PID); if ($global:OasisFromGames) { $ua += '-FromGames' }
+  Start-Process powershell -ArgumentList $ua -WindowStyle Hidden
+  $global:OasisWindow.Close()
+}
 # RPCS3's RPCN window (Open-Rpcn.ps1 opens RPCS3's menus for the person), then what to do in it
 $global:OasisRpcnScript = Join-Path $here 'Open-Rpcn.ps1'
 function global:Open-Rpcn($exe, $user = 'main') {
@@ -832,7 +914,7 @@ function global:Open-Rpcn($exe, $user = 'main') {
   # the sign-in RPCS3 shows is this player's (players.ps1: each player's own when "share the online accounts" is off; main's here on the RPCS3 page)
   if (Get-Command Use-Rpcs3Online -ErrorAction SilentlyContinue) { try { [void](Use-Rpcs3Online $global:OasisPayload $user) } catch {} }
   Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$global:OasisRpcnScript`"", '-Exe', "`"$exe`"" -WindowStyle Hidden
-  [Windows.MessageBox]::Show((L "ينفتح RPCS3 على نافذة RPCN (لو ما انفتحت: Manage ثم Network Services ثم RPCN).`n`n• ما عندك حساب: اضغط Create Account واكتب اسم وكلمة مرور وإيميلك. يوصلك رمز (Token) على الإيميل، حطه في خانة Token واحفظ.`n• عندك حساب: اضغط Edit Account واكتب اسمك وكلمة المرور والرمز.`n`nبعدها سكّر RPCS3. اللعب أونلاين يشتغل لو مفعّل في صفحة RPCS3." "RPCS3 opens on its RPCN window (if it doesn't: Manage, then Network Services, then RPCN).`n`n• No account: press Create Account and type a name, a password and your email. A code (Token) comes to your email; put it in the Token box and save.`n• You have an account: press Edit Account and type your name, password and the code.`n`nThen close RPCS3. Online play works if it is turned on on the RPCS3 page."), 'RPCN') | Out-Null
+  [Windows.MessageBox]::Show((L "ينفتح RPCS3 على نافذة RPCN (لو ما انفتحت: Manage ثم Network Services ثم RPCN).`n`n• ما عندك حساب: اضغط Create Account واكتب اسم وكلمة مرور وإيميلك. يوصلك رمز (Token) على الإيميل، حطه في خانة Token واحفظ.`n• عندك حساب: اضغط Edit Account واكتب اسمك وكلمة المرور والرمز.`n`nبعدها اقفل RPCS3. اللعب أونلاين يشتغل لو مفعّل في صفحة RPCS3." "RPCS3 opens on its RPCN window (if it doesn't: Manage, then Network Services, then RPCN).`n`n• No account: press Create Account and type a name, a password and your email. A code (Token) comes to your email; put it in the Token box and save.`n• You have an account: press Edit Account and type your name, password and the code.`n`nThen close RPCS3. Online play works if it is turned on on the RPCS3 page."), 'RPCN') | Out-Null
 }
 # Lichii's Nextendo sign-in (Open-Nextendo.ps1 opens Lichii's Settings > Multiplayer and presses "Sign in to Nextendo"), then what to do
 $global:OasisNxScript = Join-Path $here 'Open-Nextendo.ps1'
@@ -841,7 +923,7 @@ function global:Open-Nextendo($exe, $userIndex = 0) {
   # Lichii signs in its current Switch user: main's (the first) here on the Lichii page, a player's from Settings > Players > Online accounts
   if (Get-Command Set-LichiiCurrentUser -ErrorAction SilentlyContinue) { try { Set-LichiiCurrentUser $global:OasisPayload $userIndex } catch {} }
   Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$global:OasisNxScript`"", '-Exe', "`"$exe`"" -WindowStyle Hidden
-  [Windows.MessageBox]::Show((L "ينفتح Lichii على صفحة Multiplayer، وبعدها ينفتح المتصفح على موقع Nextendo (لو ما انفتح: اضغط Sign in to Nextendo).`n`n• ما عندك حساب: سوّ حساب مجاني في الموقع. لازم تأكّد إيميلك وتربط حساب Discord عشان يشتغل الأونلاين.`n• عندك حساب: سجّل دخولك ووافق.`n`nلما يكتب Lichii اسمك بدل Not signed in، سكّره. الأونلاين يشتغل لو مفعّل في صفحة Lichii، واللعبة لازم تكون على آخر تحديث." "Lichii opens on its Multiplayer page, then the browser opens on the Nextendo site (if it doesn't: press Sign in to Nextendo).`n`n• No account: make a free one on the site. Confirm your email and link a Discord account, or online play won't work.`n• You have an account: sign in and allow it.`n`nWhen Lichii shows your name instead of Not signed in, close it. Online play works if it is turned on on the Lichii page, and the game needs its newest update."), 'Nextendo') | Out-Null
+  [Windows.MessageBox]::Show((L "ينفتح Lichii على صفحة Multiplayer، وبعدها ينفتح المتصفح على موقع Nextendo (لو ما انفتح: اضغط Sign in to Nextendo).`n`n• ما عندك حساب: سوّ حساب مجاني في الموقع. لازم تأكّد إيميلك وتربط حساب Discord عشان يشتغل الأونلاين.`n• عندك حساب: سجّل دخولك ووافق.`n`nلما يكتب Lichii اسمك بدل Not signed in، اقفله. الأونلاين يشتغل لو مفعّل في صفحة Lichii، واللعبة لازم تكون على آخر تحديث." "Lichii opens on its Multiplayer page, then the browser opens on the Nextendo site (if it doesn't: press Sign in to Nextendo).`n`n• No account: make a free one on the site. Confirm your email and link a Discord account, or online play won't work.`n• You have an account: sign in and allow it.`n`nWhen Lichii shows your name instead of Not signed in, close it. Online play works if it is turned on on the Lichii page, and the game needs its newest update."), 'Nextendo') | Out-Null
 }
 function global:Get-NxUser($exe) {
   try { $f = Get-ChildItem (Join-Path (Split-Path $exe) 'user\config\nextendo\*.json') -ErrorAction Stop | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($f) { $u = (Get-Content $f.FullName -Raw | ConvertFrom-Json).username; if ($u) { $u } else { '?' } } } catch { '' }
@@ -921,7 +1003,7 @@ function New-EmuPage($e, $items) {
   }
   # updates, DLC and PSN games: RPCS3 installs packages (Tools\GameLauncher\install-content.ps1 presses its Install), Cemu's go into its storage,
   # Lichii reads its own from the folder. Setup: a folder picked here is installed after the emulators; Settings: the folder and an install button.
-  $uc = @{ RPCS3 = @('ps3', 'PS3 Updates & DLC', (L 'ملفات PKG (ألعاب PSN، تحديثات، إضافات) وملفات الرخص RAP' 'PKG files (PSN games, updates, add-ons) and RAP license files'), (L 'تنثبت عن طريق RPCS3 نفسه: ينفتح ويسكّر لحاله لكل ملف.' 'They are installed by RPCS3 itself: it opens and closes by itself for each file.'))
+  $uc = @{ RPCS3 = @('ps3', 'PS3 Updates & DLC', (L 'ملفات PKG (ألعاب PSN، تحديثات، إضافات) وملفات الرخص RAP' 'PKG files (PSN games, updates, add-ons) and RAP license files'), (L 'تنثبت عن طريق RPCS3 نفسه: ينفتح وينقفل لحاله لكل ملف.' 'They are installed by RPCS3 itself: it opens and closes by itself for each file.'))
     Cemu = @('wiiu', 'Wii U Updates & DLC', (L 'مجلدات التحديثات والإضافات (اللي فيها meta و code و content)' 'Update and add-on folders (the ones with meta, code and content inside)'), (L 'تنحط في مكانها في Cemu.' "They go into their place in Cemu."))
     Lichii = @('switch', 'Switch Updates & DLC', (L 'ملفات التحديثات والإضافات (NSP)' 'Update and add-on files (NSP)'), (L 'Lichii يقراها من المجلد بدون تثبيت.' 'Lichii reads them from the folder, no install needed.')) }[$e.id]
   if ($uc) {
@@ -1016,6 +1098,7 @@ function Show-EmuButtons($installRoot) {
 $w = New-Object Windows.Window; $global:OasisWindow = $w
 $w.Title = $(if ($Settings) { 'Oasis Play - Settings' } else { 'Oasis Play - Setup' }); $w.Width = 860; $w.Height = 820; $w.WindowStartupLocation = 'CenterScreen'
 if ($WinLeft -gt -100000 -and $WinTop -gt -100000) { $w.WindowStartupLocation = 'Manual'; $w.Left = $WinLeft; $w.Top = $WinTop }   # (after a language switch: where the other one was)
+if ($global:OasisFromGames) { $w.WindowStyle = 'None'; $w.WindowState = 'Maximized' }   # from the games screen (a TV, a handheld, Steam): the whole screen like the games, over the taskbar
 $global:OasisTestRoot = $TestRoot
 $w.Dispatcher.Add_UnhandledException({ param($sender, $ev) $ev.Handled = $true; $m = $ev.Exception.InnerException; if (-not $m) { $m = $ev.Exception }
   try { Add-Content -Encoding utf8 (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $($m.Message)`n$($m.ErrorRecord.ScriptStackTrace)" } catch {}
@@ -1071,11 +1154,19 @@ $steps = New-Object Windows.Controls.Primitives.UniformGrid; $steps.Rows = 1; $s
 $bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '28,10,28,18'; [Windows.Controls.DockPanel]::SetDock($bar, 'Bottom'); [void]$dock.Children.Add($bar)
 $next = New-Object Windows.Controls.Button; $next.Content = (L 'التالي' 'Next'); $next.Width = 170; $next.FontSize = 18; $next.Style = $w.Resources['Main']; [Windows.Controls.DockPanel]::SetDock($next, (L 'Left' 'Right')); [void]$bar.Children.Add($next)
 $back = New-Object Windows.Controls.Button; $back.Content = (L 'رجوع' 'Back'); $back.Width = 120; $back.HorizontalAlignment = (L 'Right' 'Left'); [void]$bar.Children.Add($back)
+# from the games screen: "Close" next to "Back to games" closes Settings and the games stay closed (settings-from-games.ps1 reads the mark)
+$quit = New-Object Windows.Controls.Button; $quit.Content = (L 'اقفل' 'Close'); $quit.Width = 140; $quit.Visibility = 'Collapsed'
+if ($global:OasisFromGames) {
+  [Windows.Controls.DockPanel]::SetDock($back, (L 'Right' 'Left')); $quit.HorizontalAlignment = (L 'Right' 'Left'); $quit.Margin = (L '0,0,12,0' '12,0,0,0'); $quit.Visibility = 'Visible'; [void]$bar.Children.Add($quit)
+  $quit.Add_Click({ try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-stay-closed.txt'), 'x') } catch {}; $global:OasisWindow.Close() })
+}
 # Arabic reads from right to left: "Next" / "Save the changes" on the left, "Back" / "Close" on the right, as written above
 # (the window's right-to-left flow had mirrored them back); English: the other way round
 if ($global:OasisLang -ne 'en') { $bar.FlowDirection = 'LeftToRight' }
 $line = New-Object Windows.Controls.Border; $line.Height = 1; $line.Background = Brush '2C5D6A'; $line.Margin = '28,0,28,0'; [Windows.Controls.DockPanel]::SetDock($line, 'Bottom'); [void]$dock.Children.Add($line)
 $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'; $sv.Margin = '0,0,10,0'
+# a finger moves the page (touch screens: ROG Ally, Legion Go, tablets; WPF's ScrollViewer does not by itself), and the window does not bounce at the ends
+$sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true })
 # a slim sand scrollbar instead of the gray Windows one
 $sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#3C7486" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))
  [void]$dock.Children.Add($sv); $w.Content = $dock
@@ -1120,7 +1211,9 @@ $timer.Add_Tick({
   elseif ($s[0] -match '^\d+$') {   # step n of 7: the steps before it full, this one creeping towards 90% of its part
     $n = [int]$s[0]; if ($n -ne $script:barStep) { $script:barStep = $n; $script:barT0 = Get-Date }
     Set-Bar ((($n - 1) + 0.9 * (1 - [math]::Exp(-((Get-Date) - $script:barT0).TotalSeconds / 60))) / 7 * 100) }
-  if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
+  if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
+    # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
+    if ($global:OasisFromGames) { $status.Text = (L 'جاري الرجوع للعب…' 'Going back to the games…'); $next.Content = (L 'ارجع للعب' 'Back to games'); $bt = New-Object Windows.Threading.DispatcherTimer; $bt.Interval = [TimeSpan]::FromSeconds(1.5); $bt.Add_Tick({ $this.Stop(); $global:OasisWindow.Close() }); $bt.Start() } }
   elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "صار خطأ: $($s[(L 2 1)])" "Something went wrong: $($s[(L 2 1)])"); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
   else { $status.Text = (L "الخطوة $($s[0]) من 7: $($s[(L 2 1)])" "Step $($s[0]) of 7: $($s[(L 2 1)])") }
 })
@@ -1179,7 +1272,7 @@ function Start-Save {
   if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
-  $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $amber; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
+  $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $quit.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $amber; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
   Remove-Item $statusFile, $logFile -ErrorAction SilentlyContinue
   # a folder in quotes for the command line: a \ just before the closing quote is doubled (a drive like E:\ came through as E:" and
   # swallowed the next arguments, so the save sat waiting for -Payload that never came and Settings stayed at 0% for good)
@@ -1200,7 +1293,7 @@ $script:hub = [bool]$Settings; $script:inSection = $false; $script:secUp = $null
 if ($Settings) {
   $pHome = New-Page; $pHome.Tag = (L 'الإعدادات' 'Settings')
   Text $pHome (L 'الإعدادات' 'Settings') 28 $white $true '0,0,0,2' | Out-Null
-  Text $pHome (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') 15 $gray $false '0,0,0,14' | Out-Null
+  Text $pHome $(if ($global:OasisFromGames) { (L 'اختار وش تبي تغيّر. لما تخلص اضغط "احفظ وارجع للعب" تحت.' 'Pick what you want to change. When you are done, press "Save and back to games" below.') } else { (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') }) 15 $gray $false '0,0,0,14' | Out-Null
   $hubGrid = New-Object Windows.Controls.Primitives.UniformGrid; $hubGrid.Columns = 2; [void]$pHome.Children.Add($hubGrid)
   # the icons: Font Awesome Free (filled; Tools\GameLauncher\fonts\fa-solid-900.ttf, CC BY 4.0); without it Windows' own (Segoe Fluent Icons / MDL2)
   $script:faOk = Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')
@@ -1227,9 +1320,12 @@ if ($Settings) {
     # (no closures: they cannot see this window's functions, and an error in a click or a hover closes the window; the section rides in Tag)
     $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
   }
+  # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
+  New-AboutBox $pHome
   # the language and ES-DE with full control: at the bottom of the home page
-  foreach ($el in @($langRow, $adv, $unBtn)) { if (-not $el) { continue }; if ($el.Parent) { [void]$el.Parent.Children.Remove($el) }; [void]$pHome.Children.Add($el) }
-  $adv.HorizontalAlignment = (L 'Right' 'Left'); if ($unBtn) { $unBtn.HorizontalAlignment = (L 'Right' 'Left') }
+  foreach ($el in @($langRow, $adv)) { if (-not $el) { continue }; if ($el.Parent) { [void]$el.Parent.Children.Remove($el) }; [void]$pHome.Children.Add($el) }
+  $adv.HorizontalAlignment = (L 'Right' 'Left')
+  if ($global:OasisFromGames) { $adv.Visibility = 'Collapsed' }   # (from the games screen: the games open again after Settings anyway)
   $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
 }
 # something went wrong in Settings: say so and stay open (an error in a click must not close the window)
@@ -1246,9 +1342,9 @@ function Show-Home { if ($pHome.Parent -is [Windows.Controls.Panel]) { [void]$pH
 function Update-HubBar {
   $steps.Visibility = 'Collapsed'
   $stepText.Text = $(if ($script:inSection) { (L "الإعدادات  ›  $($script:secTitle)" "Settings  ›  $($script:secTitle)") } else { (L 'الإعدادات' 'Settings') })
-  if (-not $script:running -and -not $script:finished) { $next.Content = (L 'احفظ التغييرات' 'Save the changes'); $back.IsEnabled = $true
-    $back.Content = $(if (-not $script:inSection) { (L 'سكّر' 'Close') } elseif ($script:secUp) { (L "→  $($script:secUp.Tag)" "←  $($script:secUp.Tag)") } else { (L '→  الإعدادات' '←  Settings') }) }
-  $next.Width = 190; $back.Width = 200
+  if (-not $script:running -and -not $script:finished) { $next.Content = $(if ($global:OasisFromGames) { (L 'احفظ وارجع للعب' 'Save and back to games') } else { (L 'احفظ التغييرات' 'Save the changes') }); $back.IsEnabled = $true
+    $back.Content = $(if (-not $script:inSection) { $(if ($global:OasisFromGames) { (L 'ارجع للعب' 'Back to games') } else { (L 'اقفل' 'Close') }) } elseif ($script:secUp) { (L "→  $($script:secUp.Tag)" "←  $($script:secUp.Tag)") } else { (L '→  الإعدادات' '←  Settings') }) }
+  $next.Width = $(if ($global:OasisFromGames) { 250 } else { 190 }); $back.Width = 200
 }
 # "Systems and emulators": the systems picked, then every emulator in a line (its files there or missing); a line opens its page
 function Show-Emus {

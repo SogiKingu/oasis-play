@@ -61,6 +61,7 @@ public static class Players
     /// Made again at every save of players.json and when Oasis Play opens; ES-DE shows a change at its next start.
     public static void SyncTile()
     {
+        SyncSettingsTile();   // (the "Settings" tile: always there, made at the same times)
         try
         {
             var es = Path.Combine(Paths.Root, "ES-DE", "ES-DE"); var sysFile = Path.Combine(es, "custom_systems", "es_systems.xml");
@@ -88,6 +89,74 @@ public static class Players
         }
         catch (Exception e) { Ui.Log("players tile: " + e.Message); }
     }
+    /// the "Settings" tile in ES-DE (like Windows, players.ps1 Sync-SettingsTile): the system "settings" with one entry, always; picking it runs
+    /// "oasis-play launch --emu settings": ES-DE closes, Settings open made for the games screen, and the games open again after (SettingsFromGames).
+    /// After it the "Exit" tile ("launch --emu exit"): the games screen closes, like ES-DE's own Quit (for a controller, a TV, a handheld, Steam)
+    public static void SyncSettingsTile()
+    {
+        try
+        {
+            var es = Path.Combine(Paths.Root, "ES-DE", "ES-DE"); var sysFile = Path.Combine(es, "custom_systems", "es_systems.xml");
+            if (!File.Exists(sysFile)) return;
+            bool en = Lang.En; var app = Path.Combine(Paths.Root, "Tools", "oasis-play");
+            var x = System.Xml.Linq.XDocument.Load(sysFile); bool changed = false;
+            foreach (var (id, full, sort, name, desc) in new[] {
+                ("settings", en ? "Settings" : "الإعدادات", "zzzz", en ? "Open Settings" : "افتح الإعدادات",
+                 en ? "The games close and Settings open. When you are done, \"Save and back to games\" brings you back here." : "تنقفل الألعاب وتنفتح الإعدادات. لما تخلص، «احفظ وارجع للعب» يرجّعك هنا."),
+                ("exit", en ? "Exit" : "خروج", "zzzzz", en ? "Close the games screen" : "اقفل شاشة الألعاب",
+                 en ? "The games screen closes. Open it again any time from the Oasis Play icon." : "تنقفل شاشة الألعاب، وترجع لها متى ما بغيت من أيقونة البرنامج.") })
+            {
+                var dir = Path.Combine(Paths.Root, "Tools", id + "-tile"); Directory.CreateDirectory(dir);
+                foreach (var f in Directory.GetFiles(dir)) if (Path.GetFileName(f) != name + "." + id) File.Delete(f);   // (the other language's)
+                var file = Path.Combine(dir, name + "." + id); if (!File.Exists(file)) File.WriteAllText(file, "");
+                var gl = Path.Combine(es, "gamelists", id, "gamelist.xml"); Directory.CreateDirectory(Path.GetDirectoryName(gl)!);
+                new System.Xml.Linq.XDocument(new System.Xml.Linq.XElement("gameList", new System.Xml.Linq.XElement("game",
+                    new System.Xml.Linq.XElement("path", "./" + name + "." + id), new System.Xml.Linq.XElement("name", name),
+                    new System.Xml.Linq.XElement("desc", desc)))).Save(gl);
+                // the system, last in the list (Windows: build-esde.ps1)
+                var sys = new System.Xml.Linq.XElement("system", new System.Xml.Linq.XElement("name", id), new System.Xml.Linq.XElement("fullname", full),
+                    new System.Xml.Linq.XElement("systemsortname", sort), new System.Xml.Linq.XElement("path", dir), new System.Xml.Linq.XElement("extension", "." + id),
+                    new System.Xml.Linq.XElement("command", new System.Xml.Linq.XAttribute("label", "Default"), $"\"{app}\" launch --emu {id} --rom %ROM%"),
+                    new System.Xml.Linq.XElement("platform", "ignore"), new System.Xml.Linq.XElement("theme", en ? id + "-en" : id));   // (its picture has its name on it)
+                var old = x.Root!.Elements("system").FirstOrDefault(s => (string?)s.Element("name") == id);
+                if (old == null || old.ToString() != sys.ToString()) { old?.Remove(); x.Root.Add(sys); changed = true; }
+            }
+            if (changed) x.Save(sysFile);
+        }
+        catch (Exception e) { Ui.Log("settings tile: " + e.Message); }
+    }
+    /// the "Settings" tile, on its own after the launcher ended: ES-DE closes (like its Quit), Settings open made for the games screen
+    /// (settings --from-games: full screen, "Save and back to games") and the games open again once no Settings window is left
+    /// (the language switch and an update put in from Settings open it again). Under Steam this process keeps the game running meanwhile.
+    public static void SettingsFromGames(int waitPid, bool exitOnly = false)
+    {
+        try { File.Delete(StayClosedFile); } catch { }   // (an old one)
+        if (waitPid > 0) try { System.Diagnostics.Process.GetProcessById(waitPid).WaitForExit(120000); } catch { }
+        var home = Path.Combine(Paths.Root, "ES-DE"); int pid = 0;
+        foreach (var d in Directory.GetDirectories("/proc"))
+        {
+            if (!int.TryParse(Path.GetFileName(d), out var n)) continue;
+            try { var a = File.ReadAllText(Path.Combine(d, "cmdline")).Split('\0', StringSplitOptions.RemoveEmptyEntries); int h = Array.IndexOf(a, "--home"); if (h >= 0 && h + 1 < a.Length && a[h + 1].TrimEnd('/') == home && !a[0].EndsWith("oasis-play")) { pid = n; break; } } catch { }
+        }
+        if (pid > 0)
+        {
+            Thread.Sleep(1500);   // ES-DE back after the "game"
+            try { System.Diagnostics.Process.Start("kill", new[] { "-TERM", pid.ToString() })!.WaitForExit(); } catch { }   // like its Quit (SDL: SIGTERM = quit; its lists were already kept)
+            try { if (!System.Diagnostics.Process.GetProcessById(pid).WaitForExit(15000)) { Ui.Log("settings tile: ES-DE did not close"); return; } } catch { }
+        }
+        if (exitOnly) { Ui.Log("exit tile: ES-DE closed"); return; }   // the "Exit" tile: only that
+        var app = Path.Combine(Paths.Root, "Tools", "oasis-play"); if (!File.Exists(app)) app = Environment.ProcessPath!;
+        Ui.Log("settings tile: ES-DE closed, Settings");
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app) { UseShellExecute = false, ArgumentList = { "settings", "--from-games" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("settings tile: " + e.Message); }
+        // a Settings window opened again by itself: wait until none has been open for 3 s in a row (at most 3 hours)
+        bool Open() => Directory.GetDirectories("/proc").Any(d => { try { var a = File.ReadAllText(Path.Combine(d, "cmdline")).Split('\0', StringSplitOptions.RemoveEmptyEntries); return a.Length > 1 && a[0].EndsWith("oasis-play") && a[1] == "settings"; } catch { return false; } });
+        var t0 = DateTime.Now; int quiet = 0; while (quiet < 3 && (DateTime.Now - t0).TotalHours < 3) { Thread.Sleep(1000); quiet = Open() ? 0 : quiet + 1; }
+        if (File.Exists(StayClosedFile)) { try { File.Delete(StayClosedFile); } catch { } Ui.Log("settings tile: closed with \"Close\", the games stay closed"); return; }
+        Ui.Log("settings tile: Settings closed, the games again");
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app) { UseShellExecute = false, ArgumentList = { "play" } }); } catch (Exception e) { Ui.Log("settings tile: " + e.Message); }
+    }
+    /// written by "Close" in Settings opened from the games screen (SetupWindow): the games stay closed after them
+    public static string StayClosedFile => Path.Combine(Path.GetTempPath(), "oasis-stay-closed");
     /// the player whose saves this game uses ("main" when "own saves" is off)
     public static Player Current() { var (own, cur, list) = Load(); var id = own ? cur : "main"; return list.First(p => p.id == id); }
 
@@ -185,7 +254,7 @@ public static class Players
         var dir = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "gamelists");
         foreach (var gl in Directory.Exists(dir) ? Directory.GetFiles(dir, "gamelist.xml", SearchOption.AllDirectories) : Array.Empty<string>())
         {
-            var sys = Path.GetFileName(Path.GetDirectoryName(gl)!); if (sys == "players") continue;
+            var sys = Path.GetFileName(Path.GetDirectoryName(gl)!); if (sys is "players" or "settings" or "exit") continue;
             System.Xml.Linq.XDocument x; try { x = System.Xml.Linq.XDocument.Load(gl, System.Xml.Linq.LoadOptions.PreserveWhitespace); } catch { continue; }
             bool changed = false;
             foreach (var g in x.Root!.Elements().Where(e => e.Name == "game" || e.Name == "folder"))

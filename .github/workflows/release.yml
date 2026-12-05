@@ -5,6 +5,9 @@ name: Release
 # The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (the Linux setup also takes its
 # payload from the Windows zip; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
 # The release text = that version's "What's new" from CHANGELOG.md, then the install steps (docs/release-notes.md).
+# It goes out as a PRE-RELEASE first: no PC updates itself to it (the updaters and install.sh ask for the latest release, and a
+# pre-release is never that), so the real files are tried first (an update from the version before, with OASIS_UPDATE_TAG=v<version>).
+# Then the tag publish/v<version> makes it the latest release for everyone (publish.yml).
 on:
   push:
     tags: ['v*']
@@ -56,6 +59,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ github.ref_name }}'; $ver = $tag.TrimStart('v')
+          # the ES-DE theme's stamp must match its files, or PCs that update keep their old theme (Windows: the settings guard, Linux: SelfUpdate.Theme)
+          ./dev/theme-stamp.ps1; if (git status --porcelain -- payload) { throw 'oasis-stamp.txt is out of date: run dev/theme-stamp.ps1 and commit it' }
           $name = "OasisPlay-Windows-$ver"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
@@ -70,7 +75,7 @@ jobs:
           $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($ver))\s*\r?\n(.*?)(?=^## |\z)")
           $news = if ($m.Success) { "## What's new · وش الجديد`n`n" + $m.Groups[1].Value.Trim() + "`n`n---`n`n" } else { '' }
           Set-Content notes.md ($news + (Get-Content docs/release-notes.md -Raw)) -Encoding utf8
-          gh release create $tag "$name.zip" --title "Oasis Play $ver" --notes-file notes.md
+          gh release create $tag "$name.zip" --title "Oasis Play $ver" --notes-file notes.md --prerelease
 
   # the Linux program (SteamOS, Bazzite, Mint, CachyOS): one file + our SDL, added to the same release (install.sh downloads it)
   linux:
@@ -89,4 +94,6 @@ jobs:
           dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out -p:Version=$ver   # the version: the program updates itself from newer releases
           cp CHANGELOG.md out/   # its "What's new" screen after an update
           tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md
-          gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz"
+          # the games screen's look of this version: a Linux PC that updated itself takes it once (SelfUpdate.Theme)
+          tar -czf "OasisPlay-Theme-$ver.tar.gz" -C payload/Tools/GameLauncher esde-theme
+          gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz" "OasisPlay-Theme-$ver.tar.gz"
