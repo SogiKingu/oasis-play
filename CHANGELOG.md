@@ -1,5 +1,25 @@
 # What's new · وش الجديد
 
+## 0.20
+
+For **Windows** and **Linux**: everything below is on both.
+
+- **Settings with your controller**: move with the D-pad or the stick, press with ✕ or A, and go back with ○ or B.
+- **Settings and Exit ask first**: the two tiles ask "Are you sure?" and then open straight away, no list in between.
+- **A cleaner multiplayer list**: the system names in it are headings now, and the cursor goes past them.
+- **What's new in a window**: from Settings on the desktop it opens in a window, not over the whole screen.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت في الثنين.
+
+- **الإعدادات بيد التحكم**: تتحرك بالأسهم أو العصا، وتختار بزر الاختيار، وترجع بزر الرجوع.
+- **الإعدادات والخروج يسألون أول**: المربعين يسألونك «متأكد؟» وبعدها ينفتحون على طول بدون قائمة.
+- **قائمة الألعاب الجماعية أرتب**: أسماء الأجهزة فيها صارت عناوين، والمؤشر ما يوقف عليها.
+- **وش الجديد في نافذة**: من الإعدادات على سطح المكتب تنفتح في نافذة، مو على الشاشة كلها.
+
+</div>
+
 ## 0.19
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.
