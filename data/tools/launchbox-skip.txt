@@ -46,6 +46,7 @@ nes 121965     # Honey Peach: strip rock-paper-scissors (the women undress)
 nes 135286     # AV Pachinko: adult (AV) pachinko with erotic pictures
 nes 201071     # Billionaire Banshee: adult party game about dating and sexual preferences
 nes 135840     # AV Dragon Mahjong: adult mahjong puzzle (naked women)
+nes 136452     # Shisen Mahjong: Seifuku Hen: adult images as stage rewards
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
