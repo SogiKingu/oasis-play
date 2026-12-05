@@ -75,6 +75,8 @@ snes 143074  # unlicensed pornographic Othello
 snes 147807  # SM Choukyoushi Hitomi Vol. 3: unlicensed adult game
 snes 141055  # Yuujin Janjuu Gakuen 2: mahjong from eroge artist U-Jin franchise (adult PC origin)
 snes 203743  # Justin Bailey hack: suitless (leotard) Samus fan-service
+snes 141054  # Yuujin Janjuu Gakuen: U-Jin eroge franchise mahjong (same as 141055)
+snes 138567  # Yuujin no Furi Furi Girls: U-Jin eroge-artist girls board game
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
