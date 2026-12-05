@@ -47,6 +47,10 @@ nes 135286     # AV Pachinko: adult (AV) pachinko with erotic pictures
 nes 201071     # Billionaire Banshee: adult party game about dating and sexual preferences
 nes 135840     # AV Dragon Mahjong: adult mahjong puzzle (naked women)
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
+nes 185123     # Cheril Perils NES port: same heroine
+nes 201086     # Cheril (Mojon Twins): same heroine
+nes 201087     # Cheril of the Bosque: same heroine, suggestive furs and lewd stares
+nes 178309     # Cheril (Mojon Twins): same heroine
 genesis 33944  # Divine Sealing: adult shooter (undressing scenes)
 genesis 33980  # Megapanel: pin-up picture reward mode
 genesis 5581   # 16 Zhang Mahjong: pornographic
