@@ -30,7 +30,7 @@ PLATFORMS = {
     'msx': ['Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+'],
 }
 SYS_OF = {p: s for s, ps in PLATFORMS.items() for p in ps}
-SKIP_FILE = os.path.join(HERE, 'launchbox-skip.txt')   # games never translated (sexual, or speaking badly of Islam)
+SKIP_FILE = os.path.join(HERE, 'launchbox-skip.txt')   # games never translated (pornographic, insulting Islam or Saudi Arabia)
 DEFAULT_XML = os.path.join(os.environ.get('TEMP', '/tmp'), 'launchbox-meta', 'Metadata.xml')
 
 

@@ -1,5 +1,6 @@
-# LaunchBox games never translated. The owner's rule (2026-12-04, final): only pornographic games and ones that
-# insult the religion (Islam) or the homeland (Arabs / Arab countries as the enemy or as terrorists). Everything else is fine.
+# LaunchBox games never translated. The owner's rule (2026-12-05, final): only pornographic games, ones that insult
+# Islam as a religion and creed, and ones that insult the homeland (Saudi Arabia). Everything else is fine
+# (wars in Iraq, the Gulf, Afghanistan etc. are fine unless they insult Saudi Arabia).
 # One per line: <system> <LaunchBox DatabaseID>  # name: why. launchbox-batch.py pick skips them; add refuses them.
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
@@ -65,7 +66,7 @@ psx 13248      # Hooters Road Trip: sexualized reward (Hooters girls)
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
-# Insult the religion:
+# Insult Islam as a religion and creed (playing as a prophet, God as the enemy, mocking Islam):
 snes 2656      # True Lies: «Crimson Jihad» terrorists
 genesis 4697   # True Lies: «Crimson Jihad» terrorists
 nes 366        # Snake's Revenge: mocks an Ayatollah («Higharolla Kockamamie»)
@@ -93,72 +94,15 @@ ps3 22472      # Assassin's Creed: Rogue: same series rule
 ps3 11909      # Assassin's Creed: Revelations: same series rule (Ottoman Constantinople, Masyaf)
 wiiu 18149      # Assassin's Creed IV: Black Flag: same series rule (as ps3 18148)
 wiiu 11742      # Assassin's Creed III: same series rule (as ps3 11692)
-psx 143835     # Linda Cubed Again: a dark god (Anubis) recasting Noah's Ark; heroine as the god's surrogate
+nds 11205      # Assassin's Creed II: Discovery: same series rule
+nds 11204      # Assassin's Creed: Altaïr's Chronicles: same series rule (Crusades, like AC 1)
+psp 7070       # Assassin's Creed: Bloodlines: same series rule (Crusades, like AC 1)
 ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
 ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
-gc 95245       # Knights of the Temple: a Templar on Crusade fighting through the Holy Land
-wii 5028       # Soulcalibur Legends: the hero fights for the Holy Roman Empire in its war against the Ottoman Empire
 dreamcast 91168 # Black/Matrix Advanced: demons rule after defeating the angels, an angel serves a demon master; the series makes God the villain
-switch 168409    # Blasphemous: built on a twisted religion whose divine «Miracle» is the curse; the title means blasphemy
 switch 129192    # The Binding of Isaac: Afterbirth+: mocks the sacrifice story of the prophet Ibrahim and his son (a mother told by God to kill her son)
 
-# Insult the homeland (Arabs or Arab countries as the enemy / terrorists):
+# Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
-psx 600        # Rainbow Six: Rogue Spear: a mission with Middle Eastern terrorists (airliner hijacking)
-dreamcast 4442 # Rainbow Six: Rogue Spear: same game as psx 600 (Middle Eastern terrorists)
-gc 30804      # Conflict: Desert Storm: the Gulf War against Iraq
-nes 1823       # F-117A Stealth Fighter: shooting Arab forces
-nes 1822       # F-15 Strike Eagle: missions against Arab countries (Libya, Iraq)
-snes 6175      # Super Strike Eagle: F-15 Strike Eagle missions against Arab countries
-nes 1980       # Operation Desert Storm game: CIA agent fighting Saddam in the Gulf
 nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
-ps2 5854       # 24: The Game: Middle Eastern terrorists
-ps2 4791       # SOCOM II: the Algerian Patriotic Front as the enemy, missions in Algeria
-ps2 4792       # SOCOM 3: the North African Patriotic Front invading Morocco
-ps2 9645       # Conflict: Desert Storm II: war against Iraq (same as gc 30804)
-ps2 7324       # kill.switch: a mission fighting in Middle Eastern cities
-ps2 5935       # Conflict: Desert Storm: the Gulf War against Iraq (same as gc 30804)
-gc 11619       # Conflict: Desert Storm II: war against Iraq (same as ps2 9645)
-ps2 7207       # Delta Force: Black Hawk Down: fighting Somali militias in Mogadishu
-ps2 18936      # Syphon Filter: Logan's Shadow: extremists in the Middle East (same as psp 16923)
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
-msx 102505     # The A-Team (El Equipo A): Arab terrorists
-genesis 20379  # Super Battletank: war against Iraq
-snes 6148      # Super Battletank: war against Iraq
-genesis 4368   # F-117 Night Storm: war in the Middle East
-genesis 8090   # F-22 Interceptor: war against Iraq
-genesis 4505   # MiG-29: war in the Middle East
-snes 6155      # Super Conflict: war in the Middle East
-psx 9285       # Nuclear Strike: war in the Middle East
-n64 1174       # Nuclear Strike 64: war in the Middle East
-genesis 4486   # LHX Attack Chopper: war in the Middle East
-ps3 10924      # Call of Duty 4: war in the Middle East
-nds 21387      # Call of Duty 4: Modern Warfare (DS): same story as the console game, war in the Middle East
-wii 5334       # Call of Duty 4: Modern Warfare - Reflex Edition: same game as CoD4 (Middle Eastern terrorists, war in a Middle Eastern country)
-nds 31168      # Call of Duty: Modern Warfare 3 (DS): same series rule as MW3 (Middle East / Somalia)
-nds 95313      # Call of Duty: Modern Warfare: Mobilized: same series rule as Modern Warfare (terrorists in Middle East hotspots)
-ps3 6591       # Call of Duty: Modern Warfare 2: missions against insurgents in Afghanistan (same series rule as CoD 4)
-ps3 8301       # Battlefield 3: campaign against terrorists in Iran and on the Iraq border
-ps3 2256       # Alpha Protocol: assassinating the Arab terrorist «Shaheed» of «Al-Samad» in the Middle East
-ps3 10898      # Battlefield: Bad Company: war in fictional Middle East countries against a «Middle East coalition»
-ps3 8303       # Call of Duty: Modern Warfare 3: same series rule (Middle East / Somalia, like wii 14519)
-segacd 5064    # Midnight Raiders: Middle Eastern terrorists
-snes 3550      # Desert Strike: Return to the Gulf: war against an Arab dictator
-genesis 4367   # F-15 Strike Eagle II: Persian Gulf, Libya
-nes 1462       # Top Gun: The Second Mission: Persian Gulf
-snes 1793      # D-Force: war against a Middle Eastern dictator
-wii 14519      # Call of Duty: Modern Warfare 3: missions against Somali militias / Middle East (same as CoD 4)
-ps3 12604      # 50 Cent: Blood on the Sand: killing Middle Eastern terrorists
-ps3 8159       # Army of Two: missions in Afghanistan, Somalia, Iraq
-ps3 9936       # Call of Duty: Black Ops II: missions in Yemen and Pakistan
-psp 16923      # Syphon Filter: Logan's Shadow: extremists in the Middle East
-psx 11712      # Gunship: missions in the Persian Gulf
-saturn 11362   # Thunderstrike 2: attack missions in Iraq
-ps2 19761      # SOCOM: Combined Assault: war in «Adjekistan», a stand-in for Afghanistan/Pakistan (same series rule as SOCOM II/3)
-psp 17246      # SOCOM: Fireteam Bravo 2: war in «Adjikistan», the same stand-in for Afghanistan as Combined Assault (series rule)
-ps2 23488      # Soldier of Fortune: Gold Edition: missions killing soldiers in Iraq and Sudan
-ps2 7270       # Full Spectrum Warrior: «Zekistan», a Middle Eastern country of terrorists
-ps2 7208       # Delta Force: Team Sabre: anti-terrorist campaign in Iran / Middle East
-dreamcast 11088 # Spec Ops II: Omega Squad: US missions include Pakistan (same rule as Delta Force: Team Sabre)
-ps2 9653       # Dropship: military campaign in Libya
-ps2 93932      # Top Gun: Combat Zones: a combat zone in «The Gulf» (like Top Gun: The Second Mission)
