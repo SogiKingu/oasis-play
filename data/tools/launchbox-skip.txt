@@ -1,6 +1,6 @@
-# LaunchBox games never translated. The owner's rule (2026-12-05, final): only pornographic games, ones that insult
-# Islam as a religion and creed, and ones that insult the homeland (Saudi Arabia). Everything else is fine
-# (wars in Iraq, the Gulf, Afghanistan etc. are fine unless they insult Saudi Arabia).
+# LaunchBox games never translated. The owner's rule (2026-12-05, final): only pornographic games, ones with an
+# explicit insult or slur aimed at (Sunni) Islam, and ones that insult the homeland (Saudi Arabia). Everything else
+# is fine: wars, fictional gods («آلهة» is fine), playing as Biblical figures, God as a game's enemy, Shia titles.
 # One per line: <system> <LaunchBox DatabaseID>  # name: why. launchbox-batch.py pick skips them; add refuses them.
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
@@ -77,43 +77,10 @@ psx 13248      # Hooters Road Trip: sexualized reward (Hooters girls)
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
-# Insult Islam as a religion and creed (playing as a prophet, God as the enemy, mocking Islam):
+# Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
 genesis 4697   # True Lies: «Crimson Jihad» terrorists
-nes 366        # Snake's Revenge: mocks an Ayatollah («Higharolla Kockamamie»)
 genesis 4363   # Exile: Crusades, killing a caliph
-genesis 20359   # Joshua & the Battle of Jericho: the player is the prophet Joshua (Yusha) leading the Israelites into Canaan
-genesis 20358  # Exodus: Journey to the Promised Land: plays a prophet (Moses)
-nes 1643       # Bible Adventures: plays prophets (Noah, Moses, David)
-genesis 4287   # Bible Adventures: plays prophets (Noah, Moses, David)
-nes 1820       # Exodus: plays a prophet (Moses)
-nes 1977       # Noah's Ark: plays a prophet (Noah)
-nes 103660     # Adan y Eva: plays Adam (a prophet)
-nes 1868       # Joshua & the Battle of Jericho: plays a prophet (Joshua)
-nes 1876       # King of Kings: The Early Years: plays Mary and Jesus (prophet)
-snes 6225      # Super 3D Noah's Ark: plays a prophet (Noah)
-snes 14784     # Shin Megami Tensei: God (YHVH) as an enemy
-snes 14785     # Shin Megami Tensei II: God (YHVH) as the final enemy
-segacd 34310   # Shin Megami Tensei (Mega-CD port of snes 14784): God (YHVH) as an enemy
-switch 172022  # Shin Megami Tensei V: the Creator is dead, the player becomes a god
-n3ds 93152     # Shin Megami Tensei IV: Apocalypse: God (YHVH) as the final enemy
-ps3 5927       # Assassin's Creed: Crusades, a Muslim leader as villain, religion as mind control
-ps3 11913      # Assassin's Creed II: courtesans; religion as mind control (same as AC 1)
-ps3 8170       # Assassin's Creed: Brotherhood: courtesans; religion as mind control
-ps3 11692      # Assassin's Creed III: same series rule
-ps3 18148      # Assassin's Creed IV: Black Flag: same series rule (Templars vs Assassins)
-ps3 22472      # Assassin's Creed: Rogue: same series rule
-ps3 11909      # Assassin's Creed: Revelations: same series rule (Ottoman Constantinople, Masyaf)
-wiiu 18149      # Assassin's Creed IV: Black Flag: same series rule (as ps3 18148)
-wiiu 11742      # Assassin's Creed III: same series rule (as ps3 11692)
-nds 11205      # Assassin's Creed II: Discovery: same series rule
-nds 11204      # Assassin's Creed: Altaïr's Chronicles: same series rule (Crusades, like AC 1)
-psp 7070       # Assassin's Creed: Bloodlines: same series rule (Crusades, like AC 1)
-ps2 23428      # The Da Vinci Code: built on the claim that Jesus (a prophet) had a wife and descendants
-ps2 129008     # The Bible Game: mini-games built on prophets' stories (Jonah, David), like Bible Adventures
-dreamcast 91168 # Black/Matrix Advanced: demons rule after defeating the angels, an angel serves a demon master; the series makes God the villain
-saturn 31374 # Black/Matrix: same as dreamcast 91168 (demons rule after defeating the angels, an angel serves a demon master)
-switch 129192    # The Binding of Isaac: Afterbirth+: mocks the sacrifice story of the prophet Ibrahim and his son (a mother told by God to kill her son)
 ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
 
 # Insult the homeland (Saudi Arabia):
