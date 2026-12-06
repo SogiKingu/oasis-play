@@ -396,6 +396,9 @@ public partial class SetupWindow : Window
         // ----- where
         var pw = Step(Tr("وين تثبّت؟", "Where to install?"), Tr("مكان البرنامج ومحاكياته، ومكان ألعابك.", "Where the program and its emulators go, and where your games are.")); pWhere = pw;
         var defRoot = settings ? Paths.Root : Path.Combine(Home, "Emulation");
+        // what the person used before (EmuDeck, RetroDECK, ES-DE): a box at the top that fills the boxes below from it (a new setup only)
+        var foundPanel = new StackPanel(); var foundBox = new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,12"), Margin = T("0,2,0,10"), BorderBrush = Sand, BorderThickness = new Thickness(1), Child = foundPanel, IsVisible = false };
+        pw.Children.Add(foundBox);
         Text(pw, Tr("مكان التثبيت", "Install location"), 18, White, true, "0,6,0,4");
         rootBox = PathRow(pw, defRoot); if (settings) ((Control)rootBox.Parent!).IsEnabled = false;   // an installed PC stays where it is
         Text(pw, Tr("يحتاج حسب الأجهزة اللي تختارها: من 1 إلى 15 جيجا تقريباً (بدون الألعاب).", "Needs about 1 to 15 GB depending on the systems you choose (games not included)."), 14, Gray);
@@ -426,6 +429,7 @@ public partial class SetupWindow : Window
         var biosTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };   // (typed paths: looked at once the typing stops)
         biosTimer.Tick += (_, _) => { biosTimer.Stop(); ScanBios(); };
         biosBox.TextChanged += (_, _) => { biosTimer.Stop(); biosTimer.Start(); };
+        if (!settings) FindBefore(foundBox, foundPanel);
 
         // ----- your PC
         var pc = Step(Tr("جهازك", "Your PC"), Tr("الإعدادات تتضبط حسب جهازك. تقدر تخليها علينا أو تختار بنفسك.", "The settings are set for your PC. Leave it to us or choose yourself.")); pPc = pc;
@@ -660,6 +664,86 @@ public partial class SetupWindow : Window
 
     // ---- the games folder as the person keeps it
     StackPanel gameScanPanel = null!; Border gameScanBox = null!; GameDetect.Result? gameScan; readonly Dictionary<string, string> gameSys = new(); int gameRound;
+    // ---- what the person used before (Existing.cs): the games stay in their folder, the BIOS folder is looked through, the saves are on the Saves page;
+    // one found: used right away (a button puts the boxes back); more than one: a button on each
+    async void FindBefore(Border box, StackPanel sp)
+    {
+        var list = await Task.Run(() => { try { return Existing.Find(); } catch (Exception x) { Ui.Log("found before: " + x.Message); return new List<Found>(); } });
+        before0 ??= (rootBox.Text ?? "", gamesBox.Text ?? "", biosBox.Text ?? "");
+        ShowFound(box, sp, list, list.Count == 1 ? list[0] : null);
+    }
+    (string root, string games, string bios)? before0;   // the boxes as they were before anything was used (the "put them back" button)
+    void ShowFound(Border box, StackPanel sp, List<Found> list, Found? use)
+    {
+        static bool Inside(string a, string b) { a = a.TrimEnd('/'); b = b.TrimEnd('/'); return a != "" && b != "" && (a == b || a.StartsWith(b + "/")); }
+        static string Systems(int n) => n == 1 ? "لجهاز واحد" : n == 2 ? "لجهازين" : n <= 10 ? $"لـ {n} أجهزة" : $"لـ {n} جهاز";
+        box.IsVisible = true; sp.Children.Clear();
+        if (list.Count == 0)
+        {
+            Text(sp, Tr("كنت تستخدم EmuDeck أو RetroDECK أو ES-DE؟", "Did you use EmuDeck, RetroDECK or ES-DE?"), 17, White, true, "0,0,0,2");
+            Text(sp, Tr("ما لقيت واحد منها في جهازك. لو عندك واحد في مكان ثاني (قرص ثاني أو بطاقة ذاكرة)، اختار مجلده ونستخدم ألعابه والبايوس والسيفات اللي فيه.", "None of them was found on this PC. If you have one somewhere else (another drive or a memory card), choose its folder and we use its games, BIOS files and saves."), 14, Gray, false, "0,0,0,6");
+        }
+        else
+        {
+            Text(sp, list.Count == 1 ? Tr($"لقيت {list[0].Name} في جهازك", $"Found {list[0].Name} on this PC") : Tr("لقيت في جهازك أكثر من برنامج ألعاب", "Found more than one games program on this PC"), 17, White, true, "0,0,0,2");
+            Text(sp, Tr("نقدر نستخدم ألعابك والبايوس والسيفات اللي فيه، بدون ما ننسخ الألعاب ولا ننقلها.", "We can use your games, BIOS files and saves from it, without copying or moving the games."), 14, Gray, false, "0,0,0,6");
+        }
+        var status = new TextBlock { FontSize = 14, Foreground = Green, TextWrapping = TextWrapping.Wrap, Margin = T("0,8,0,0"), IsVisible = false };
+        var useBtns = new List<Button>();
+        var foot = new WrapPanel { Margin = T("0,8,0,0") };
+        var undo = Btn(Tr("لا، رجّع الخانات مثل ما كانت", "No, put the boxes back"), pad: "12,4,12,4"); undo.Margin = T("0,0,10,0"); undo.IsVisible = false;
+        var pick = Btn(list.Count == 0 ? Tr("اختار مجلده", "Choose its folder") : Tr("عندك واحد في مكان ثاني؟ اختار مجلده", "Have one somewhere else? Choose its folder"), pad: "12,4,12,4");
+        void Use(Found f, Button b)
+        {
+            var r = rootBox.Text?.Trim() ?? "";
+            bool moved = Inside(r, f.Home) || Inside(f.Home, r) || Inside(f.Roms, r);
+            if (moved) rootBox.Text = Path.Combine(Home, "OasisPlay");   // our folder apart from theirs (their games and settings stay theirs)
+            gamesBox.Text = f.Roms; biosBox.Text = f.Bios;
+            foreach (var x in useBtns) { x.IsEnabled = x != b; x.Content = x == b ? Tr("✓ مستخدم", "✓ In use") : Tr("استخدمه", "Use it"); }
+            var t = Tr($"✓ عبّيت الخانات تحت من {f.Name}{L}: الألعاب تنقرا من مكانها", $"✓ The boxes below are filled from {f.Name}: the games are read where they are")
+                + (f.Bios != "" ? Tr("، والبايوس من مجلده", ", the BIOS files from its folder") : "")
+                + Tr("، وسيفاته تطلع لك في صفحة السيفات عشان تنسخها.", ", and its saves show on the Saves page for you to copy.");
+            if (moved) t += Tr($"\nوبرنامجنا ينثبت في مجلد ثاني ({rootBox.Text}) عشان ما يتداخل مع مجلد {f.Name}{L}.", $"\nOur program goes in another folder ({rootBox.Text}) so it doesn't mix with {f.Name}'s folder.");
+            if (f.Kind == "emudeck") t += Tr("\nملاحظة: بعض محاكيات EmuDeck (مثل RetroArch و DuckStation و PCSX2) نفس محاكياتنا، فبتاخذ إعداداتنا بعد التثبيت.", "\nNote: some of EmuDeck's emulators (like RetroArch, DuckStation and PCSX2) are the same as ours, so they take our settings after the install.");
+            status.Text = t + L; status.Foreground = Green; status.IsVisible = true; undo.IsVisible = true;
+            Ui.Log($"found before: using {f.Name} ({f.Roms})");
+        }
+        foreach (var f in list)
+        {
+            var row = new DockPanel { Margin = T("0,4,0,2") }; sp.Children.Add(row);
+            var b = Btn(Tr("استخدمه", "Use it"), pad: "14,4,14,4"); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = T("12,0,0,0"); DockPanel.SetDock(b, Dock.Right); row.Children.Add(b); useBtns.Add(b);
+            var info = new StackPanel(); row.Children.Add(info);
+            if (list.Count > 1) info.Children.Add(new TextBlock { Text = f.Name, FontWeight = FontWeight.Bold, FontSize = 15, Foreground = White });
+            int n = Existing.SystemsWithGames(f.Roms);
+            info.Children.Add(new TextBlock { Text = Tr("الألعاب", "Games") + (n > 0 ? Tr(" (فيه ألعاب " + Systems(n) + ")", $" (games for {n} {(n == 1 ? "system" : "systems")})") : Tr(" (فاضي للحين)", " (empty for now)")) + L, FontSize = 14, Foreground = White });
+            info.Children.Add(new TextBlock { Text = f.Roms, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+            if (f.Bios != "")
+            {
+                info.Children.Add(new TextBlock { Text = Tr("البايوس", "BIOS"), FontSize = 14, Foreground = White, Margin = T("0,4,0,0") });
+                info.Children.Add(new TextBlock { Text = f.Bios, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+            }
+            var ff = f; b.Click += (_, _) => Use(ff, b);
+        }
+        sp.Children.Add(status); foot.Children.Add(undo); foot.Children.Add(pick); sp.Children.Add(foot);
+        undo.Click += (_, _) =>
+        {
+            if (before0 is { } o) { rootBox.Text = o.root; gamesBox.Text = o.games; biosBox.Text = o.bios; }
+            status.IsVisible = false; undo.IsVisible = false;
+            foreach (var x in useBtns) { x.IsEnabled = true; x.Content = Tr("استخدمه", "Use it"); }
+            Ui.Log("found before: put back");
+        };
+        pick.Click += async (_, _) =>
+        {
+            var d = await PickFolder(); if (d == null) return;
+            var f = Existing.FromFolder(d);
+            if (f == null) { status.Text = Tr("ما لقيت ألعاب في هالمجلد. اختار المجلد اللي داخله مجلد roms، أو مجلد الألعاب نفسه.", "No games found in that folder. Choose the folder that has the roms folder in it, or the games folder itself.") + L; status.Foreground = Amber; status.IsVisible = true; return; }
+            Existing.Picked.RemoveAll(p => p.Roms == f.Roms); Existing.Picked.Insert(0, f);
+            var l2 = list.Where(x => x.Roms != f.Roms).ToList(); l2.Insert(0, f);
+            ShowFound(box, sp, l2, f);
+        };
+        if (use != null) Use(use, useBtns[list.IndexOf(use)]);
+    }
+
     async void ShowGameScan()
     {
         var dir = gamesBox.Text?.Trim().TrimEnd('/') ?? ""; int me = ++gameRound; gameScan = null; gameSys.Clear(); gameScanPanel.Children.Clear();

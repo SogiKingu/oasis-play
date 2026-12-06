@@ -79,6 +79,7 @@ public static class Guard
     static void Ensure()
     {
         bool ds = Have("DuckStation"), ps2 = Have("PCSX2"), dol = Have("Dolphin"), ra = Have("RetroArch"), rp = Have("RPCS3"), cemu = Have("Cemu"), li = Have("Lichii");
+        if (rp) Setup.Existing.LinkRpcs3Hdd(s => Log(s));   // (a PC installed before this: RPCS3's hard drive in EmuDeck's storage folder)
         // the setup's choices (Tools/emu-settings.json) and this PC's level; they go in when they change (and on a new PC)
         var tools = Path.Combine(R, "Tools"); var esFile = Path.Combine(tools, "emu-settings.json");
         var ES = File.Exists(esFile) ? JsonNode.Parse(File.ReadAllText(esFile))!.AsObject() : new JsonObject();

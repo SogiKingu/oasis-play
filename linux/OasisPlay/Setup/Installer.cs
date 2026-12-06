@@ -57,6 +57,7 @@ public class Installer
 
             // 2. this program and this PC's choices (the launcher and the settings window read them)
             Do(2, "Copying our settings and tools", "نسخ الإعدادات والأدوات");
+            Existing.LinkRpcs3Hdd(Log);   // RPCS3's hard drive kept somewhere else (EmuDeck's storage folder): found where Oasis Play looks for it
             var me = Environment.ProcessPath!; var mine = Path.Combine(tools, "oasis-play");
             if (Paths.Real(me) != Paths.Real(mine))   // (the same file through a link, like /home -> /var/home on Bazzite, is not copied onto itself)
             {

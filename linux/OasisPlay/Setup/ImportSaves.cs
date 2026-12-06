@@ -4,7 +4,10 @@
 // it shares a folder with needs nothing: what is looked at here is the other copies of them (the Flathub one where Oasis Play uses the
 // AppImage, the system's own RetroArch or Dolphin, Cemu's own mlc01, the Switch emulators of the yuzu family).
 // Copied, never moved. Where Oasis Play has the same game's save already, the newer stays and the other goes to
-// <root>/Backups/Saves/imported-<time>/ first. Not: Ryujinx (its saves are kept another way), RetroArch saves not in a core folder.
+// <root>/Backups/Saves/imported-<time>/ first. Not: Ryujinx (its saves are kept another way).
+// RetroArch saves not in one of our core folders (EmuDeck keeps them all in one folder, RetroDECK a folder per system): matched to a game
+// by its name when copied, and put in that game's core folder (a save with no game of that name stays where it is).
+// EmuDeck / RetroDECK / ES-DE (Existing.cs): their own places are looked at too.
 using System.Xml.Linq;
 
 namespace OasisPlay.Setup;
@@ -35,6 +38,7 @@ public static class ImportSaves
         "duckstation" => EmuDirs.Ds, "pcsx2" => EmuDirs.Ps2, "dolphin" => EmuDirs.DolData, "retroarch" => EmuDirs.Ra, "rpcs3" => EmuDirs.Rp,
         "switch" => EmuDirs.LiData, "ppsspp" => Path.Combine(EmuDirs.RaSaves, "PPSSPP"), _ => null,
     };
+    static readonly HashSet<string> OurCores = GameScan.RaCoreDir.Values.ToHashSet();
     static bool Same(string a, string? b) => b != null && Directory.Exists(b) && Paths.Real(a).TrimEnd('/') == Paths.Real(b).TrimEnd('/');
     static bool InRoot(string p) { var r = Paths.Real(Paths.Root).TrimEnd('/') + "/"; var q = Paths.Real(p).TrimEnd('/') + "/"; return new[] { "Emulators/", "Players/", "Backups/", "Tools/" }.Any(s => q.StartsWith(r + s)); }
 
@@ -45,6 +49,13 @@ public static class ImportSaves
     static List<Item> Items(string emu, string d)
     {
         var l = new List<Item>(); void Add(string src, string area, string rel, string kind, int raw = -1) => l.Add(new(src, raw, area, rel, kind));
+        // a RetroArch save or state with no core folder: "ra-flat" / "ra-flat-st", its core found by the game's name at the copy (FlatGames)
+        void Flat(string f, string kind)
+        {
+            var n = N(f); var e = Path.GetExtension(n).ToLowerInvariant();
+            if (kind == "save" ? e is ".srm" or ".sav" or ".rtc" or ".ldci" : System.Text.RegularExpressions.Regex.IsMatch(n, @"\.state(\d+|\.auto)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                Add(f, kind == "save" ? "ra-flat" : "ra-flat-st", n, kind);
+        }
         switch (emu)
         {
             case "duckstation":
@@ -80,10 +91,20 @@ public static class ImportSaves
                         var m = System.Text.RegularExpressions.Regex.Match(line, "^\\s*(savefile|savestate)_directory\\s*=\\s*\"(.+)\""); if (!m.Success || m.Groups[2].Value == "default") continue;
                         var v = m.Groups[2].Value.Replace("~", H); if (m.Groups[1].Value == "savefile") sv = v; else st = v;
                     }
-                foreach (var c in Dirs(sv)) { if (N(c) is "dolphin-emu" or "PPSSPP") continue; foreach (var f in Files(c)) Add(f, "ra-saves", N(c) + "/" + N(f), "save"); }
+                // a folder named like one of our cores: as it is; any other folder and the files loose in it: matched by the game's name
+                foreach (var c in Dirs(sv)) { if (N(c) is "dolphin-emu" or "PPSSPP") continue; foreach (var f in Files(c)) if (OurCores.Contains(N(c))) Add(f, "ra-saves", N(c) + "/" + N(f), "save"); else Flat(f, "save"); }
+                foreach (var f in Files(sv)) Flat(f, "save");
                 foreach (var t in Dirs(Path.Combine(sv, "PPSSPP/PSP/SAVEDATA"))) Add(t, "ra-saves", "PPSSPP/PSP/SAVEDATA/" + N(t), "save");
                 foreach (var t in Dirs(Path.Combine(sv, "dolphin-emu/User/Wii/title/00010000"))) Add(t, "dol-wii", N(t), "save");
-                foreach (var c in Dirs(st)) foreach (var f in Files(c)) Add(f, "ra-states", N(c) + "/" + N(f), "state");
+                foreach (var c in Dirs(st)) foreach (var f in Files(c)) if (OurCores.Contains(N(c))) Add(f, "ra-states", N(c) + "/" + N(f), "state"); else Flat(f, "state");
+                foreach (var f in Files(st)) Flat(f, "state");
+                break;
+            }
+            case "ra-folders":   // RetroDECK: <saves>/<system>/<game>.srm, <states>/<system>/<game>.state (states next to saves)
+            {
+                var st = Path.Combine(Path.GetDirectoryName(d.TrimEnd('/'))!, "states");
+                foreach (var c in Dirs(d)) foreach (var f in Files(c)) Flat(f, "save");
+                foreach (var c in Dirs(st)) foreach (var f in Files(c)) Flat(f, "state");
                 break;
             }
             case "cemu":
@@ -166,8 +187,11 @@ public static class ImportSaves
         var list = new List<Source>(); var seen = new HashSet<string>(); var imported = Imported();
         void Consider(string emu, string d, string name)
         {
-            if (!Directory.Exists(d) || Same(d, Own(emu)) || InRoot(d) || !seen.Add(emu + "|" + Paths.Real(d))) return;
+            // RetroArch's folder is ours too (the Flathub one): only its saves outside a core folder are "from before" (EmuDeck's)
+            bool own = Same(d, Own(emu)); if (own && emu != "retroarch") return;
+            if (!Directory.Exists(d) || InRoot(d) || !seen.Add(emu + "|" + Paths.Real(d))) return;
             List<Item> it; try { it = Items(emu, d); } catch { return; }
+            if (own) it = it.Where(x => x.area.StartsWith("ra-flat")).ToList();
             if (it.Count == 0) return;
             var newest = it.Select(x => Newest(x.src)).DefaultIfEmpty(DateTime.MinValue).Max();
             // copied in before and nothing newer since: not shown again (a folder picked by hand is always shown)
@@ -175,14 +199,22 @@ public static class ImportSaves
             if (!byHand && imported.TryGetValue(Paths.Real(d), out var done) && newest <= done) return;
             list.Add(new Source { emu = emu, name = name, path = d, saves = it.Count(x => x.kind != "state"), states = it.Count(x => x.kind == "state"), newest = newest > DateTime.MinValue ? newest.ToLocalTime().ToString("yyyy-MM-dd") : "" });
         }
-        foreach (var (emu, dir, name) in Known) Consider(emu, dir, name);
-        if (extra != null && Directory.Exists(extra))
+        string KnownName(string emu) => emu == "ra-folders" ? "RetroArch" : Known.First(k => k.emu == emu).name;
+        void Deep(string top)
         {
-            var dirs = new List<string> { extra };
-            try { dirs.AddRange(Directory.EnumerateDirectories(extra, "*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })); } catch { }
+            var dirs = new List<string> { top };
+            try { dirs.AddRange(Directory.EnumerateDirectories(top, "*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })); } catch { }
             foreach (var d in dirs) foreach (var emu in new[] { "duckstation", "pcsx2", "dolphin", "ppsspp", "retroarch", "cemu", "rpcs3", "switch" })
-                    Consider(emu, d, Known.First(k => k.emu == emu).name);
+                    Consider(emu, d, KnownName(emu));
         }
+        // what EmuDeck / RetroDECK keep in their own places first (named after them)
+        foreach (var f in Existing.Find())
+        {
+            foreach (var (emu, dir) in f.Saves) Consider(emu, dir, $"{KnownName(emu)} ({f.Name})");
+            foreach (var top in f.SaveRoots) Deep(top);
+        }
+        foreach (var (emu, dir, name) in Known) Consider(emu, dir, name);
+        if (extra != null && Directory.Exists(extra)) Deep(extra);
         Ui.Log($"import saves: {list.Count} found{(extra != null ? " (also " + extra + ")" : "")}");
         return list;
     }
@@ -202,7 +234,22 @@ public static class ImportSaves
         foreach (var r in new[] { "USA", "EUR", "JAP" }) a.dirs["dol-gc:" + r] = Path.Combine(EmuDirs.DolData, "GC", r, "Card A");
         a.dirs["dol-wii"] = Path.Combine(EmuDirs.DolData, "Wii/title/00010000");
         var bk = Path.Combine(Paths.Root, "Backups/Saves", "imported-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm")); bool usedBk = false;
-        var all = src.SelectMany(s => { try { return Items(s.emu, s.path); } catch { return new List<Item>(); } }).ToList();
+        var all = src.SelectMany(s => { try { var it = Items(s.emu, s.path); return Same(s.path, Own(s.emu)) ? it.Where(x => x.area.StartsWith("ra-flat")).ToList() : it; } catch { return new List<Item>(); } }).ToList();
+        // RetroArch saves with no core folder: the game with that name, and its core's folder (no such game: left where it is)
+        if (all.Any(x => x.area.StartsWith("ra-flat")))
+        {
+            var cores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try { foreach (var g in GameScan.Scan()) if (g.emu == "retroarch" && GameScan.RaCoreDir.TryGetValue(g.core, out var cd)) cores.TryAdd(g.name, cd); } catch (Exception e) { Ui.Log("import saves: the game list: " + e.Message); }
+            int none = 0;
+            all = all.Select(x =>
+            {
+                if (!x.area.StartsWith("ra-flat")) return x;
+                var game = x.area == "ra-flat" ? Path.GetFileNameWithoutExtension(x.rel) : System.Text.RegularExpressions.Regex.Replace(x.rel, @"\.state(\d+|\.auto)?$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (!cores.TryGetValue(game, out var cd)) { none++; return null; }
+                return x with { area = x.area == "ra-flat" ? "ra-saves" : "ra-states", rel = cd + "/" + x.rel };
+            }).Where(x => x != null).Select(x => x!).ToList();
+            if (none > 0) Ui.Log($"import saves: {none} RetroArch saves / states with no game of that name: left where they are");
+        }
         int done = 0, kept = 0, same = 0, n = 0;
         void Put(Item x, string to)
         {
