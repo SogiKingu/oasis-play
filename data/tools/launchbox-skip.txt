@@ -209,6 +209,16 @@ saturn 31347 # Another Memories: relationship-management sim (dating)
 saturn 157020 # Find Love 2: Rhapsody: dating sim
 saturn 175105 # Fushigi no Kuni no Angelique: otome romance
 saturn 175061 # Dream Square Hinagata Akiko: gravure idol disc
+saturn 175158 # Idol Janshi Suchie-Pai Remix: strip mahjong
+saturn 175160 # Idol Janshi Suchie-Pai Special: strip mahjong
+saturn 175161 # Idol Mahjong Final Romance 2: strip mahjong
+saturn 175212 # Koi no Summer Fantasy: dating sim
+saturn 157094 # Mahjong Doukyuusei Special: strip mahjong
+saturn 175336 # Mahjong Gakuensai DX: strip mahjong
+saturn 175342 # Mahjong Kyou Jidai Cebu Island: swimsuit model mahjong
+saturn 175349 # Pretty Samy: fanservice health-exam adventure
+saturn 157103 # MeltyLancer 2086: girl-raising sim (PC origin)
+saturn 171847 # MeltyLancer Re-inforce: dating-sim interaction
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
