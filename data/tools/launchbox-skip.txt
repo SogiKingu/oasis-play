@@ -99,6 +99,7 @@ ps2 122627  # After... Wasureenu Kizuna: port of an adult PC visual novel (same 
 ps2 33808  # Fate/stay night Realta Nua: port of an adult PC visual novel
 ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
 ps2 23479  # Ikkitousen Shining Dragon: fan-service anime (Battle Vixens)
+ps2 122646  # Air: port of an adult PC visual novel (same as dreamcast 157796)
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
