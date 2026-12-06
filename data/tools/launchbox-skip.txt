@@ -415,6 +415,9 @@ psp 171742 # Snow Portable: adult visual novel port, romance
 psp 163713 # Steins;Gate Hiyoku Renri no Darling: dating sim spin-off
 psp 205176 # Suzunone Seven: adult visual novel port
 psp 205195 # Uta no Prince-Sama All Star After Secret: otome idol romance
+psp 172256 # Utawarerumono Portable: adult PC game port
+psp 172264 # Vitamin X Detective B6: otome romance
+psp 173041 # Yarudora Kisetsu o Dakishimete: romance adventure
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
