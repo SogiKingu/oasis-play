@@ -693,6 +693,7 @@ msx 180872 # Azzurro 8-Bit Jam: shot-drinking game in a pub
 msx 113066 # Bishoujo Shashinkan Double Vision: adult schoolgirl photo game
 msx 143220 # Lorna: sold on a sexy heroine (Azpiri art)
 msx 189066 # Nike: Cocktail Soft, adult publisher
+msx 155299 # Sabrina: built on singer Sabrina Salerno sexy image and outfits
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
