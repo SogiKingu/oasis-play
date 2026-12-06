@@ -280,6 +280,10 @@ nes 202110 # Cheril (Mojon Twins): same heroine
 nes 133795 # Sachen 4-in-1 including Lucky 777 (lewd pictures)
 nes 211415 # NSFW homebrew
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
+ps2 122644 # Aikagi: adult VN port
+ps2 122673 # Akai Ito: romance-centered VN
+ps2 139343 # Crusty Demons: babe pictures, soul-selling plot
+ps2 178745 # Combat Queen: gravure FMV
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
