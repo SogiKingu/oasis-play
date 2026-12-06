@@ -201,7 +201,7 @@ public partial class SetupWindow
     {
         Ui.Log("settings: " + x);
         if (Walking) { WalkLog?.Invoke("ERROR " + x.Message + " | " + x.StackTrace?.Split('\n').FirstOrDefault()?.Trim()); return; }
-        _ = Msg(Tr("صار خطأ، والإعدادات باقية مفتوحة:\n", "Something went wrong; Settings stay open:\n") + x.Message, "Oasis Play");
+        _ = Msg(Tr("صار خطأ، والإعدادات باقية مفتوحة:\n", "Something went wrong; Settings stay open:\n") + x.Message + Tr("\n\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\n\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message."), "Oasis Play");
     }
     static void Detach(Control c)
     {

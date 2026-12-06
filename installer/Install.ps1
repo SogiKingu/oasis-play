@@ -1214,7 +1214,7 @@ if ($global:OasisFromGames) { $w.WindowStyle = 'None'; $w.WindowState = 'Maximiz
 $global:OasisTestRoot = $TestRoot
 $w.Dispatcher.Add_UnhandledException({ param($sender, $ev) $ev.Handled = $true; $m = $ev.Exception.InnerException; if (-not $m) { $m = $ev.Exception }
   try { Add-Content -Encoding utf8 (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $($m.Message)`n$($m.ErrorRecord.ScriptStackTrace)" } catch {}
-  if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show("$(if ($global:OasisLang -eq 'en') { 'Something went wrong; Settings stay open:' } else { 'صار خطأ، والإعدادات باقية مفتوحة:' })`n$($m.Message)", 'Oasis Play') | Out-Null } })
+  if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show("$(if ($global:OasisLang -eq 'en') { 'Something went wrong; Settings stay open:' } else { 'صار خطأ، والإعدادات باقية مفتوحة:' })`n$($m.Message)`n`n$(if ($global:OasisLang -eq 'en') { 'Try again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message.' } else { 'جرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.' })", 'Oasis Play') | Out-Null } })
 $w.MinWidth = 760; $w.MinHeight = 640
 # the welcome picture at most about a quarter of the window: on a scaled screen (150%, 200%) it had taken the whole page
 $w.Add_SizeChanged({ try { $banner.MaxHeight = [math]::Max(80, $w.ActualHeight * 0.26) } catch {} })
@@ -1332,7 +1332,7 @@ $timer.Add_Tick({
   if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
     # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
     if ($global:OasisFromGames) { $status.Text = (L 'جاري الرجوع للعب…' 'Going back to the games…'); $next.Content = (L 'ارجع للعب' 'Back to games'); $bt = New-Object Windows.Threading.DispatcherTimer; $bt.Interval = [TimeSpan]::FromSeconds(1.5); $bt.Add_Tick({ $this.Stop(); $global:OasisWindow.Close() }); $bt.Start() } }
-  elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "صار خطأ: $($s[(L 2 1)])" "Something went wrong: $($s[(L 2 1)])"); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
+  elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "التثبيت ما كمل: $($s[(L 2 1)])`nشغّل السيت اب مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "The install didn't finish: $($s[(L 2 1)])`nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message."); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
   else { $status.Text = (L "الخطوة $($s[0]) من 7: $($s[(L 2 1)])" "Step $($s[0]) of 7: $($s[(L 2 1)])") }
 })
 
@@ -1448,7 +1448,7 @@ if ($Settings) {
   $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
 }
 # something went wrong in Settings: say so and stay open (an error in a click must not close the window)
-function Show-HubError($err) { try { Add-Content (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $err`n$($err.ScriptStackTrace)" } catch {}; if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show((L "صار خطأ، والإعدادات باقية مفتوحة:`n$err" "Something went wrong; Settings stay open:`n$err"), 'Oasis Play') | Out-Null } }
+function Show-HubError($err) { try { Add-Content (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $err`n$($err.ScriptStackTrace)" } catch {}; if ($TestPage -ne 'hubwalk') { [Windows.MessageBox]::Show((L "صار خطأ، والإعدادات باقية مفتوحة:`n$err`n`nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "Something went wrong; Settings stay open:`n$err`n`nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message."), 'Oasis Play') | Out-Null } }
 # a section's pages, one under the other ($up: the page "back" goes to, the home page when not given)
 function Open-Section($title, [object[]]$pgs, $up) {
   $box = New-Object Windows.Controls.StackPanel
