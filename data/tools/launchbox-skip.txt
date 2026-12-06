@@ -275,6 +275,7 @@ ps3 17219 # Saints Row IV: sexual jokes and weapons (like Saints Row: The Third)
 ps3 169104 # Hotline Miami 2: sexual assault scene
 ps3 12436 # Record of Agarest War 2: ecchi franchise (soul-breed fanservice)
 ps3 32333 # Saints Row: Gat Out of Hell: Saints Row sexual humour (like the other Saints Row games)
+ps3 12428 # Mugen Souls: sexualised child characters (Western release edited)
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
