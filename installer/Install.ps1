@@ -1422,10 +1422,10 @@ if ($Settings) {
   $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F39A4C')), 1))
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
-    @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
     @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }
-    @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'السيفات والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
     @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = $(if ($pHandheld) { (L 'الجودة وشكل الصورة، ويدك، والجهاز المحمول' 'The quality and the picture, your controller, and the handheld') } else { (L 'الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك' 'The quality and the picture, the menu button and shortcuts, and try your controller') }); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } }
+    @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'السيفات والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
+    @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
     @{ key = 'extras'; icon = 0xf12e; fb = 0xE734; color = 'EC4899'; name = (L 'إضافات' 'Extras'); sub = (L 'الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات' 'Achievements, the frame counter, Steam, pictures and game info'); pages = { @($pExtras) } }
     @{ key = 'repair'; icon = 0xf7d9; fb = 0xE90F; color = '64748B'; name = (L 'افحص وصلّح' 'Check and fix'); sub = (L 'يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة' 'Makes sure everything is fine, and puts back what is missing with one press'); pages = { @($pRepair) } }
   )
@@ -1441,8 +1441,9 @@ if ($Settings) {
   }
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
   New-AboutBox $pHome
-  # the language and ES-DE with full control: at the bottom of the home page
-  foreach ($el in @($langRow, $adv)) { if (-not $el) { continue }; if ($el.Parent) { [void]$el.Parent.Children.Remove($el) }; [void]$pHome.Children.Add($el) }
+  # the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
+  if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow) }
+  if ($adv) { if ($adv.Parent) { [void]$adv.Parent.Children.Remove($adv) }; Text $pExtras (L 'متقدم' 'Advanced') 18 $white $true '0,22,0,4' | Out-Null; [void]$pExtras.Children.Add($adv) }
   $adv.HorizontalAlignment = (L 'Right' 'Left')
   if ($global:OasisFromGames) { $adv.Visibility = 'Collapsed' }   # (from the games screen: the games open again after Settings anyway)
   $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
