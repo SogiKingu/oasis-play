@@ -204,6 +204,8 @@ psp 19010 # Diabolik Lovers: sexualized vampire otome
 psp 143492 # Chaos;Head: port of an adult PC visual novel
 psp 28932 # Kamen no Maid Guy: ecchi fan-service franchise
 psp 19002 # Agarest Senki Mariage: honeymoon/marriage fan-service
+psp 31934 # Sora no Otoshimono: peeping-tom hero, fan-service
+psp 172100 # Railgun: shower and swimsuit scenes as a selling point
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
