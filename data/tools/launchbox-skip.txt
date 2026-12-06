@@ -95,6 +95,9 @@ ps2 125185  # swimsuit-girls water mini-games: sexualized (unlockable swimsuits,
 ps2 108328  # Onechanbara: bikini heroine (same series as ps2 23720)
 ps2 130456  # Chou Aniki PS2: same as other Cho Aniki
 ps2 18657  # Pink Pong: all-female cast with outfit view mode (Tamsoft fan-service, like Fighting Angels)
+ps2 122627  # After... Wasureenu Kizuna: port of an adult PC visual novel (same as dreamcast 157793)
+ps2 33808  # Fate/stay night Realta Nua: port of an adult PC visual novel
+ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
