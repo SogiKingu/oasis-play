@@ -288,6 +288,10 @@ psp 171124 # Hitsuji Kunnara Kiss Shite Ageru: romance visual novel
 psp 169157 # Idol Janshi Suchie-Pai IV: fanservice mahjong series
 psp 147363 # Kokoro Connect Yochi Random: romance routes visual novel
 psp 205037 # Mermaid Gothic: otome romance
+psp 169156 # Mirai Nikki Re:write: yandere romance
+psp 97420 # Saints Row: Undercover (Saints Row series)
+psp 143466 # Saki Portable: fanservice mahjong anime
+psp 205185 # Toki no Kizuna: otome romance
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
