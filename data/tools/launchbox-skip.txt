@@ -380,6 +380,7 @@ switch 418075 # Akiba's Trip: Undead & Undressed: stripping enemies is the core 
 switch 425349 # Amakano Second Season: romance visual novel (adult PC origin)
 switch 162046 # Aokana: port of an adult PC romance visual novel
 switch 185724 # Arcade Spirits: romance visual novel
+switch 168330 # Bulletstorm Duke of Switch: crude sexual humour, Duke Nukem playable
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
