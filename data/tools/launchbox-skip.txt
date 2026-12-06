@@ -305,6 +305,11 @@ ps2 134858 # Johnny Bravo Date-o-Rama: dating premise
 ps2 211495 # high school romance VN
 ps2 93467 # Virtual View R.C.T. Eyes Play: gravure photo collection
 ps2 159978 # bootleg emulator/ROM pack
+ps2 212786 # Amagami: dating sim
+ps2 123013 # Kuro no Zanei: romance-centered sequel
+ps2 123058 # Angelique: otome romance
+ps2 124073 # Asobi ni Iku yo: engagement romcom, fanservice
+ps2 178744 # Chu-Kana Janshi Tenho Pinyan: touch/squeeze bodies
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
