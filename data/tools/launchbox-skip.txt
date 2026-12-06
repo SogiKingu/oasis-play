@@ -384,6 +384,9 @@ switch 168330 # Bulletstorm Duke of Switch: crude sexual humour, Duke Nukem play
 switch 172567 # Dead or School: fanservice (clothing damage)
 switch 203913 # Empire of Sin: speakeasy/brothel crime-empire sim
 switch 167962 # Gal*Gun 2: fanservice dating shooter
+switch 421721 # Jack Jeanne: otome romance
+switch 451036 # Lollipop Chainsaw RePOP: fanservice cheerleader
+switch 172559 # Mary Skelter 2: fanservice dungeon RPG
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
