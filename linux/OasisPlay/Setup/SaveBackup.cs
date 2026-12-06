@@ -190,6 +190,18 @@ public static class SaveBackup
             if (!ok && System.Text.RegularExpressions.Regex.IsMatch(err, "rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached")) { Add(new(false, Tr($"{name} مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي.", $"{name} is busy right now and refused the request (not a problem with your sign-in). Try again in a little while."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
             if (!ok) { Add(new(false, Tr("ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.", "The test file didn't reach the cloud. Check that the internet works, or sign in again."), null, Tr("سجّل دخول من جديد", "Sign in again"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
             Add(new(true, Tr("تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.", "Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.")));
+            // what the cloud has already, and what the first sync of this PC will do with it (a new PC: the cloud's saves are not overwritten)
+            if (!current || !Cloud.FirstSyncDone(kind))
+            {
+                Doing(Tr($"أشوف وش فيه سيفات في {name}", $"Looking at the saves {name} has already"));
+                if (Cloud.List(kind) is { } cl)
+                {
+                    var cnt = cl.Keys.Count(k => !k.StartsWith("oasis-check-"));
+                    Add(new(true, cnt > 0
+                        ? Tr($"في {name} {cnt} ملف سيف من أجهزتك الثانية. أول مزامنة في هالجهاز تنزّلها كلها قبل أي شي، وما ينرفع شي فوقها. ولو فيه سيف بنفس الاسم في هالجهاز، ينحفظ في مجلد Backups.", $"{name} has {cnt} save files from your other devices. The first sync on this PC brings them all down before anything else, and nothing goes up over them. A save of the same name on this PC is kept in the Backups folder.")
+                        : Tr($"{name} ما فيه سيفات للحين، يعني هالجهاز هو الأول، وسيفاته بترتفع له.", $"{name} has no saves yet: this PC is the first, and its saves will go up to it.")));
+                }
+            }
             if (!current) { if (settings) Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
             Doing(Tr("أقارن سيفات هالجهاز باللي في السحابة", "Comparing this PC's saves with the cloud"));
             var c = Cloud.Compare(kind);

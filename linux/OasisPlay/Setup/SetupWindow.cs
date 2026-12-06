@@ -1366,9 +1366,16 @@ public partial class SetupWindow : Window
         var inst = new Installer(sel);
         barRow.IsVisible = true; instBar.Value = 0; instBar.Foreground = Amber; SetBar(0);
         int barStep = 0; var barT0 = DateTime.Now;
-        inst.Step += (n, ar) => Dispatcher.UIThread.Post(() => { status.Text = Tr($"الخطوة {n} من {Installer.Steps}: {ar}", $"Step {n} of {Installer.Steps}: {ar}") + L; barStep = n; barT0 = DateTime.Now; SetBar((n - 1) * 100.0 / Installer.Steps); });
+        string stepText = ""; var textT0 = DateTime.Now;
+        inst.Step += (n, ar) => Dispatcher.UIThread.Post(() => { stepText = Tr($"الخطوة {n} من {Installer.Steps}: {ar}", $"Step {n} of {Installer.Steps}: {ar}"); textT0 = DateTime.Now; status.Text = stepText + L; if (n != barStep) { barStep = n; barT0 = DateTime.Now; SetBar((n - 1) * 100.0 / Installer.Steps); } });
         var barTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };   // the steps before it full, this one creeping towards 90% of its part
-        barTimer.Tick += (_, _) => { if (barStep > 0) SetBar(((barStep - 1) + 0.9 * (1 - Math.Exp(-(DateTime.Now - barT0).TotalSeconds / 60))) / Installer.Steps * 100); };
+        barTimer.Tick += (_, _) =>
+        {
+            if (barStep > 0) SetBar(((barStep - 1) + 0.9 * (1 - Math.Exp(-(DateTime.Now - barT0).TotalSeconds / 60))) / Installer.Steps * 100);
+            // a long part (the saves from the cloud, the PS3 system) shows its time going up, so it does not look stuck
+            var sec = (int)(DateTime.Now - textT0).TotalSeconds;
+            if (stepText != "" && sec >= 15) status.Text = stepText + "\n" + Tr($"⏳ شغّال، صار له {sec / 60}:{sec % 60:00}", $"⏳ Still working: {sec / 60}:{sec % 60:00}") + L;
+        };
         barTimer.Start();
         inst.Line += s => Dispatcher.UIThread.Post(() => { logBox.Text = string.Join("\n", ((logBox.Text ?? "") + "\n" + s).Split('\n').TakeLast(14)).Trim('\n'); logBox.CaretIndex = logBox.Text.Length; });
         string? err = await Task.Run(inst.Run);

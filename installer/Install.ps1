@@ -1471,6 +1471,19 @@ $back.Add_Click({
   if ($script:at -gt 0) { $script:at--; Show-Page } })
 
 $statusFile = Join-Path $env:TEMP 'emu-setup-status.txt'; $logFile = [IO.Path]::ChangeExtension($statusFile, '.log'); $selFile = Join-Path $env:TEMP 'emu-setup-selection.json'
+# this PC's first sync with the cloud, if this install did it (Tools\cloud-first-sync-result.json): what came down, what was kept aside, what went up
+function Get-FirstSyncText($base) {
+  try { $fr = Join-Path $base 'Tools\cloud-first-sync-result.json'; if (-not (Test-Path -LiteralPath $fr) -or (Get-Item -LiteralPath $fr).LastWriteTime -lt $script:instT0) { return $null }
+    $f = [IO.File]::ReadAllText($fr) | ConvertFrom-Json } catch { return $null }
+  $nm = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$f.kind]; $down = [int]$f.down; $kept = [int]$f.kept; $up = [int]$f.up
+  if ($down) {
+    $t = L "☁ نزلت سيفاتك من $nm لهالجهاز ($down ملف)." "☁ Your saves came down from $nm to this PC ($down files)."
+    if ($kept) { $t += ' ' + (L 'وسيفات هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.' "This PC's saves with the same names were not deleted: they are in the Backups folder.") }
+    if ($up) { $t += ' ' + (L "و $up ملف كان في هالجهاز بس، ارتفع للسحابة." "$up files only this PC had went up to the cloud.") }
+    return $t }
+  if ($up) { return (L "☁ $nm كان فاضي، فارتفعت له سيفات هالجهاز ($up ملف)." "☁ $nm was empty, so this PC's saves went up to it ($up files).") }
+  L "☁ $nm جاهز، وأول ما تلعب بترتفع سيفاتك له." "☁ $nm is ready: your saves go up to it as soon as you play."
+}
 $timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromMilliseconds(700)
 $timer.Add_Tick({
   try { $s = [IO.File]::ReadAllText($statusFile) -split '\|' } catch { return }
@@ -1480,10 +1493,17 @@ $timer.Add_Tick({
     $n = [int]$s[0]; if ($n -ne $script:barStep) { $script:barStep = $n; $script:barT0 = Get-Date }
     Set-Bar ((($n - 1) + 0.9 * (1 - [math]::Exp(-((Get-Date) - $script:barT0).TotalSeconds / 60))) / 7 * 100) }
   if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
+    $fl = Get-FirstSyncText $(if ($Settings) { $payload } else { $script:installRoot }); if ($fl) { $status.Text = $fl + "`r`n`r`n" + $status.Text }
     # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
     if ($global:OasisFromGames) { $status.Text = (L 'جاري الرجوع للعب…' 'Going back to the games…'); $next.Content = (L 'ارجع للعب' 'Back to games'); $bt = New-Object Windows.Threading.DispatcherTimer; $bt.Interval = [TimeSpan]::FromSeconds(1.5); $bt.Add_Tick({ $this.Stop(); $global:OasisWindow.Close() }); $bt.Start() } }
   elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "التثبيت ما كمل: $($s[(L 2 1)])`nشغّل السيت اب مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "The install didn't finish: $($s[(L 2 1)])`nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message."); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
-  else { $status.Text = (L "الخطوة $($s[0]) من 7: $($s[(L 2 1)])" "Step $($s[0]) of 7: $($s[(L 2 1)])") }
+  else {
+    # what is being done now, and for how long: a long part (the saves coming from the cloud, the emulators' settings) shows its time
+    # going up, so it does not look stuck
+    $st = L "الخطوة $($s[0]) من 7: $($s[(L 2 1)])" "Step $($s[0]) of 7: $($s[(L 2 1)])"; if ($st -ne $script:lastSt) { $script:lastSt = $st; $script:stT0 = Get-Date }
+    $sec = [int]((Get-Date) - $script:stT0).TotalSeconds; $mm = "$([math]::Floor($sec / 60)):$('{0:d2}' -f ($sec % 60))"
+    if ($sec -ge 15) { $st += L "`n⏳ شغّال، صار له $mm" "`n⏳ Still working: $mm" }
+    $status.Text = $st }
 })
 
 # a page's choices are fine to go on (or to save, in Settings); if not it says why and returns $false
@@ -1543,7 +1563,7 @@ function Start-Save {
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
   $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $quit.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $amber; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
-  Remove-Item $statusFile, $logFile -ErrorAction SilentlyContinue
+  Remove-Item $statusFile, $logFile -ErrorAction SilentlyContinue; $script:instT0 = Get-Date
   # a folder in quotes for the command line: a \ just before the closing quote is doubled (a drive like E:\ came through as E:" and
   # swallowed the next arguments, so the save sat waiting for -Payload that never came and Settings stayed at 0% for good)
   function Q([string]$s) { '"' + ($s -replace '(\\+)$', '$1$1') + '"' }

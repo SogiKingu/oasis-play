@@ -77,7 +77,10 @@ public class Installer
             if (s.ShowFps) File.Delete(Path.Combine(cfg, "fps-off.txt")); else Write(Path.Combine(cfg, "fps-off.txt"), "off");
             // where the saves go (Tools/save-sync.json): on this PC, or a backup copy in a server / network folder (the ones there come in now)
             SaveBackup.SetConfig(s.Saves, s.Saves == "Folder" ? s.SaveFolder : "");
+            // (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs, and its last page what it did)
+            if (Cloud.IsCloud(s.Saves)) Do(2, $"Bringing your saves from {Cloud.Name(s.Saves)}", $"جاري جلب سيفاتك من {Cloud.Name(s.Saves)}");
             try { SaveBackup.Start(); Log("   saves: the ones in the backup folder / cloud brought in (" + s.Saves + ")"); } catch (Exception x) { Log("   saves: " + x.Message); }
+            if (Cloud.FirstText() is { } ft) Notes.Insert(0, ft);
             Log("chosen: " + string.Join(", ", s.Systems));
 
             // 3. the games folder (a link when it is somewhere else) and a folder per system
@@ -342,7 +345,7 @@ public class Installer
     void InstallPs3Firmware(string pup)
     {
         var rp = Paths.Emu("RPCS3.AppImage"); if (!File.Exists(rp)) return;
-        Do(5, "Installing the PS3 firmware", "تركيب تحديث نظام بلايستيشن 3");
+        Do(5, "Installing the PS3 system: the RPCS3 window (the PS3 emulator) opens and installs it. This is normal. If it asks, press Yes, and do not close it: it closes by itself in about a minute", "تركيب نظام بلايستيشن 3: بتطلع نافذة RPCS3 (محاكي بلايستيشن 3) وتركّبه. هذا طبيعي. لو سألك اضغط Yes، ولا تقفلها، بتنقفل لحالها بعد دقيقة تقريباً");
         var ver = Path.Combine(Paths.Home, ".config/rpcs3/dev_flash/vsh/etc/version.txt"); var t0 = DateTime.Now;
         var log = Path.Combine(Paths.Home, ".cache/rpcs3/RPCS3.log");
         static string ReadShared(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); return new StreamReader(s).ReadToEnd(); } catch { return ""; } }

@@ -5,11 +5,13 @@
     Ensure   rclone downloaded from its GitHub releases (once)      SignedIn  exit 0 when this PC is signed in
     SignIn   the browser opens to sign in (Google Drive: the drive.file scope, only what Oasis Play puts there)
     Upload   the saves go up (-Since: only those changed since a game started)      BringIn  the newer saves come down (another PC played)
+             (both run FirstSync instead while this PC has not had its first sync with this cloud)
     Checks   the saves page's steps as JSON in -Out: rclone here, signed in, a test file up and read back from the cloud,
              -Settings: every save on this PC also in the cloud; Folder: reachable, a test file, -Settings: every save also on the server
-  Newer wins both ways; nothing is ever deleted in the cloud.
+    FirstSync  the first sync of this PC with this cloud: the cloud's saves win (see FirstSync below)
+  Newer wins both ways after that; nothing is ever deleted in the cloud.
 #>
-param([ValidateSet('Ensure', 'SignIn', 'SignedIn', 'Upload', 'BringIn', 'Checks')][string]$Action, [string]$Kind, [string]$Folder, [string]$Base, [string]$Since, [switch]$Settings, [string]$Out, [string]$Lang)
+param([ValidateSet('Ensure', 'SignIn', 'SignedIn', 'Upload', 'BringIn', 'FirstSync', 'Checks')][string]$Action, [string]$Kind, [string]$Folder, [string]$Base, [string]$Since, [switch]$Settings, [string]$Out, [string]$Lang)
 $ErrorActionPreference = 'Continue'
 $tools = $PSScriptRoot; $root = Split-Path $tools -Parent
 . (Join-Path $tools 'GameLauncher\language.ps1'); if ($Lang) { $global:OasisLang = $(if ($Lang -eq 'en') { 'en' } else { 'ar' }) }   # the check texts in this PC's language (the setup: the one picked)
@@ -132,6 +134,50 @@ function BringIn($k) {
   }
   Log "cloud download ($($names[$k])): $n newer files"
 }
+# ---------- the first sync of this PC with this cloud (a new PC, or one that moves to it): the cloud's saves win.
+# "Newer wins" is not safe then: the setup makes empty save files itself (the PS2 memory card...), newer than the real ones in the cloud,
+# and they would go up over them. So: every save the cloud has comes down; a file of this PC with the same name that is not the same
+# (or a folder where the cloud has a file) goes to Backups\Saves\before-cloud-<time> first; then only what the cloud does not have goes up.
+# Done once per cloud: Tools\cloud-first-sync.txt. Its numbers in Tools\cloud-first-sync-result.json (the setup's last page says them).
+$firstFile = Join-Path $root 'Tools\cloud-first-sync.txt'
+function Test-FirstSyncDone($k) {
+  if ((Test-Path -LiteralPath $firstFile) -and (@(Get-Content -LiteralPath $firstFile -ErrorAction SilentlyContinue) -contains $k)) { return $true }
+  # a PC that already synced with this cloud before 0.21 (its log says so): not a first sync, its newer saves must still go up
+  $was = try { @(Get-Content -LiteralPath $logFile -Encoding UTF8 -ErrorAction Stop | Where-Object { $_ -match "cloud (upload|download) \($([regex]::Escape($names[$k]))\)" }).Count } catch { 0 }
+  if ($was) { Add-Content -LiteralPath $firstFile $k; return $true }; $false
+}
+# (a save of this PC moved aside, keeping its place under the folder of its kind)
+function Set-Aside($p, $rel, $sub) { $to = Join-Path $script:bk "$rel\$sub"; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Move-Item -LiteralPath $p $to -Force; $script:kept++ }
+function FirstSync($k) {
+  $cl = Cloud-List $k; if ($null -eq $cl) { Log "first sync ($($names[$k])): could not list the cloud, tried again next time"; return $false }
+  $down = 0; $script:kept = 0; $up = 0; $script:bk = Join-Path $root "Backups\Saves\before-cloud-$(Get-Date -Format 'yyyy-MM-dd-HHmm')"
+  $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] })
+  foreach ($rel in $m.Keys) {
+    $name = $m[$rel]; $dir = Join-Path $root $rel
+    $theirs = @($cl.Keys | Where-Object { $_.StartsWith("$name/") })
+    # a folder of this PC where the cloud has a file of that name, or the other way round (a PS2 folder card the setup made where
+    # the cloud has a card file): this PC's one aside first, or the copy down could not put the cloud's there
+    foreach ($top in @($theirs | ForEach-Object { ($_.Substring($name.Length + 1) -split '/')[0] } | Select-Object -Unique)) {
+      $p = Join-Path $dir $top; $cloudFile = $cl.ContainsKey("$name/$top")
+      if (($cloudFile -and (Test-Path -LiteralPath $p -PathType Container)) -or (-not $cloudFile -and (Test-Path -LiteralPath $p -PathType Leaf))) { Set-Aside $p $rel $top } }
+    foreach ($c in $theirs) {
+      $sub = $c.Substring($name.Length + 1) -replace '/', '\'; $p = Join-Path $dir $sub
+      $it = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+      if ($it -and ($it.PSIsContainer -or $it.Length -ne $cl[$c].Size -or [math]::Abs(($it.LastWriteTimeUtc - $cl[$c].Time).TotalSeconds) -gt 2)) { Set-Aside $p $rel $sub }
+    }
+    if ($theirs.Count) { New-Item -ItemType Directory -Force $dir | Out-Null; $r = Invoke-Rclone 900 @('copy', "$(CloudRoot $k)/$name", $dir); if ($r.Code -eq 0) { $down += $theirs.Count } else { Log "first sync $name down: $(Short $r.Err)"; return $false } }
+  }
+  foreach ($rel in $map.Keys) {
+    $dir = Join-Path $root $rel; $mine = @(Local-Files $dir); if (-not $mine.Count) { continue }
+    $dir = (Get-Item -LiteralPath $dir -Force).FullName   # (the files' own spelling of the path: a short 8.3 one in -Base made every file look new)
+    $new = @($mine | Where-Object { -not $cl.ContainsKey("$($map[$rel])/$($_.FullName.Substring($dir.Length + 1) -replace '\\', '/')") }).Count; if (-not $new) { continue }
+    $r = Invoke-Rclone 600 @('copy', $dir, "$(CloudRoot $k)/$($map[$rel])", '--ignore-existing'); if ($r.Code -eq 0) { $up += $new } else { Log "first sync $($map[$rel]) up: $(Short $r.Err)" }
+  }
+  Add-Content -LiteralPath $firstFile $k; $kept = $script:kept; $bk = $script:bk
+  [IO.File]::WriteAllText((Join-Path $root 'Tools\cloud-first-sync-result.json'), (ConvertTo-Json ([ordered]@{ kind = $k; down = $down; kept = $kept; up = $up; backup = $(if ($kept) { $bk } else { '' }); time = (Get-Date).ToString('o') })), (New-Object Text.UTF8Encoding $false))
+  Log "first sync ($($names[$k])): $down files down from the cloud, $kept of this PC's kept aside$(if ($kept) { " in $bk" }), $up only this PC had went up"
+  $true
+}
 # the save files on this PC the cloud does not have yet (or has older)
 function Compare-Cloud($k) {
   $cl = Cloud-List $k; if ($null -eq $cl) { return $null }
@@ -181,6 +227,16 @@ function Checks {
     if (-not $tested -and "$script:testErr" -match 'rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached') { Add $false (L "$nm مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي." "$nm is busy right now and refused the request (not a problem with your sign-in). Try again in a little while.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
     if (-not $tested) { Add $false (L 'ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.' "The test file didn't reach the cloud. Check that the internet works, or sign in again.") $null (L 'سجّل دخول من جديد' 'Sign in again') 'signin'; return $r }
     Add $true (L 'تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.' 'Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.')
+    # what the cloud has already, and what the first sync of this PC will do with it (a new PC: the cloud's saves are not overwritten)
+    if (-not $current -or -not (Test-FirstSyncDone $Kind)) {
+      Doing (L "أشوف وش فيه سيفات في $nm" "Looking at the saves $nm has already")
+      $cl = Cloud-List $Kind
+      if ($null -ne $cl) {
+        $cnt = @($cl.Keys | Where-Object { $_ -notlike 'oasis-check-*' }).Count
+        if ($cnt) { Add $true (L "في $nm $cnt ملف سيف من أجهزتك الثانية. أول مزامنة في هالجهاز تنزّلها كلها قبل أي شي، وما ينرفع شي فوقها. ولو فيه سيف بنفس الاسم في هالجهاز، ينحفظ في مجلد Backups." "$nm has $cnt save files from your other devices. The first sync on this PC brings them all down before anything else, and nothing goes up over them. A save of the same name on this PC is kept in the Backups folder.") }
+        else { Add $true (L "$nm ما فيه سيفات للحين، يعني هالجهاز هو الأول، وسيفاته بترتفع له." "$nm has no saves yet: this PC is the first, and its saves will go up to it.") }
+      }
+    }
     if (-not $current) { if ($Settings) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.') }; return $r }
     $junctions = @($map.Keys | Where-Object { $it = Get-Item -LiteralPath (Join-Path $root $_) -Force -ErrorAction SilentlyContinue; $it -and ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) })
     if ($junctions.Count) { Add $null (L 'هالجهاز للحين على الطريقة القديمة (مجلدات مربوطة ببرنامج السحابة): اضغط "حفظ" تحت، وتنتقل السيفات للطريقة الجديدة بدون ما يضيع شي.' 'This PC is still on the old way (folders linked to the cloud app): press "Save" below, and the saves move to the new way without losing anything.'); return $r }
@@ -213,8 +269,10 @@ switch ($Action) {
   'Ensure' { if (Ensure-Rclone) { exit 0 } else { exit 1 } }
   'SignIn' { if (SignIn $Kind) { exit 0 } else { exit 1 } }
   'SignedIn' { if (SignedIn $Kind) { exit 0 } else { exit 1 } }
-  'Upload' { if (SignedIn $Kind) { Upload $Kind $(if ($Since) { [datetime]$Since } else { $null }) } }
-  'BringIn' { if (SignedIn $Kind) { BringIn $Kind } }
+  # (never "newer wins" before this PC's first sync with this cloud: the first one runs instead, whichever way it is called)
+  'Upload' { if (SignedIn $Kind) { if (-not (Test-FirstSyncDone $Kind)) { [void](FirstSync $Kind) } else { Upload $Kind $(if ($Since) { [datetime]$Since } else { $null }) } } }
+  'BringIn' { if (SignedIn $Kind) { if (-not (Test-FirstSyncDone $Kind)) { [void](FirstSync $Kind) } else { BringIn $Kind } } }
+  'FirstSync' { if ((SignedIn $Kind) -and (FirstSync $Kind)) { exit 0 } else { exit 1 } }
   'Checks' {
     $list = @(Checks); $json = ConvertTo-Json @($list) -Depth 3
     [IO.File]::WriteAllText($Out, $json, (New-Object Text.UTF8Encoding $false))

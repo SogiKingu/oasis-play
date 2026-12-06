@@ -68,9 +68,14 @@ switch ($Provider) {
   }
   default {
     if (-not $signedIn) { Say "save sync: $Provider is not signed in on this PC: skipped"; exit 2 }
-    # the newer saves from the cloud (another PC played); at setup or after the old links also what this PC has that the cloud does not (the first PC)
+    # the newer saves from the cloud (another PC played); at setup or after the old links also what this PC has that the cloud does not (the first PC).
+    # This PC's first sync with this cloud (a new PC): cloud-sync.ps1 runs FirstSync instead (the cloud's saves win, this PC's are kept aside)
+    $fsFile = Join-Path $tools 'cloud-first-sync.txt'; $first = -not ((Test-Path -LiteralPath $fsFile) -and (@(Get-Content -LiteralPath $fsFile) -contains $Provider)); $t0 = Get-Date
+    Say $(if ($first) { "first sync with ${Provider}: bringing every save it has (the first time takes a while)" } else { "bringing the newer saves from $Provider" })
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'cloud-sync.ps1') -Action BringIn -Kind $Provider | Out-Null
-    if ($needClosed -or $given) { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'cloud-sync.ps1') -Action Upload -Kind $Provider | Out-Null }
+    $fr = Join-Path $tools 'cloud-first-sync-result.json'; $didFirst = $first -and (Test-Path -LiteralPath $fr) -and (Get-Item -LiteralPath $fr).LastWriteTime -ge $t0
+    if ($didFirst) { $f = Get-Content -LiteralPath $fr -Raw | ConvertFrom-Json; Say "first sync with ${Provider}: $($f.down) save files down, $($f.kept) of this PC's kept aside, $($f.up) went up" }
+    elseif ($needClosed -or $given) { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'cloud-sync.ps1') -Action Upload -Kind $Provider | Out-Null }
     Say "save sync: $Provider through rclone"
   }
 }

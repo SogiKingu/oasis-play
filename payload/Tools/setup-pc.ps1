@@ -11,7 +11,7 @@
    6. السيفات والسيف ستيت: OneDrive أو Google Drive أو Dropbox أو سيرفر، حسب اختيارك في الإعداد (Tools\setup-save-sync.ps1).
   تقدر تشغله أكثر من مرة بدون مشاكل.
 #>
-param([switch]$NoElevate)   # -NoElevate: the setup asked Windows' permission at its start; no prompt here
+param([switch]$NoElevate, [switch]$NoSaveSync)   # -NoElevate: the setup asked Windows' permission at its start; no prompt here. -NoSaveSync: the setup did step 6 itself just before
 $ErrorActionPreference = 'Stop'
 $tools = $PSScriptRoot
 $root = Split-Path $tools -Parent
@@ -71,8 +71,10 @@ Say "4. $(& (Join-Path $tools 'make-shortcuts.ps1'))"
 $gone = @(foreach ($n in $gamesName, $oldGamesName) { $l = Join-Path ([Environment]::GetFolderPath('Startup')) "$n.lnk"; if (Test-Path -LiteralPath $l) { Remove-Item -LiteralPath $l -Force; $n } })
 Say "5. $(if ($gone) { "removed the old party mode start-up link ($($gone -join ', '))" } else { 'no party mode leftovers' })"
 # 6. مزامنة السيفات (السحابة عن طريق rclone، أو السيرفر)
+if ($NoSaveSync) { Say '6. save sync: done by the setup just before' } else {
 Say '6. save sync'
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'setup-save-sync.ps1') | ForEach-Object { if ($_ -notmatch '^linked:') { Say "   $_" } }
 if ($LASTEXITCODE -eq 2) { Say '   not signed in to the cloud yet (or the server is not reachable): open Oasis Play - Settings > Saves' }
+}
 
 Say '=== done. Open the games shortcut and test one game per system with the controller.'

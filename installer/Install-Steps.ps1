@@ -215,7 +215,7 @@ foreach ($a in @(if ($sel) { $sel.assets })) {
 if ($fwSources['rpcs3fw']) {
   $rp = Join-Path $Root 'Emulators\RPCS3\rpcs3.exe'
   if (Test-Path $rp) {
-    Step 5 'Installing the PS3 firmware' 'تركيب تحديث نظام بلايستيشن 3'
+    Step 5 'Installing the PS3 system: the RPCS3 window (the PS3 emulator) opens and installs it. This is normal. If it asks, press Yes, and do not close it: it closes by itself in about a minute' 'تركيب نظام بلايستيشن 3: بتطلع نافذة RPCS3 (محاكي بلايستيشن 3) وتركّبه. هذا طبيعي. لو سألك اضغط Yes، ولا تقفلها، بتنقفل لحالها بعد دقيقة تقريباً'
     # RPCS3 installs it in its own window, asks "overwrite?" when one is installed already, and stays open after: answer Yes, close it when done
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $UA = [Windows.Automation.AutomationElement]
     $ver = Join-Path $Root 'Emulators\RPCS3\dev_flash\vsh\etc\version.txt'; $t0 = Get-Date
@@ -294,10 +294,22 @@ if (-not $Modify -and -not $adminAsked -and -not ($vc -and $vc.Installed -eq 1 -
 }
 # where the saves go (Tools\save-sync.json; setup-pc links or brings them in)
 $ssa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-save-sync.ps1'), '-Provider', $Saves); if ($SaveFolder) { $ssa += '-Folder', $SaveFolder }   # an empty -Folder would be dropped and break the call
+# (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs)
+$cn = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$Saves]
+if ($cn) { Step 6 "Bringing your saves from $cn" "جاري جلب سيفاتك من $cn" }
 & powershell @ssa 2>&1 | ForEach-Object { Log "   $_" }
+if ($cn) { Step 6 'Setting up this PC' 'تجهيز الجهاز' }
 if (-not $Modify) {
-  $sp = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-pc.ps1'), '-NoElevate')   # (Windows' permission was asked at the start)
-  & powershell @sp 2>&1 | ForEach-Object { Log "   $_" }
+  # (-NoSaveSync: done just above; its parts named in the window as they come, so a long one does not look stuck)
+  $sp = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-pc.ps1'), '-NoElevate', '-NoSaveSync')   # (Windows' permission was asked at the start)
+  & powershell @sp 2>&1 | ForEach-Object {
+    Log "   $_"
+    switch -Regex ("$_") {
+      '^2\. ' { Step 6 'Setting up this PC: Visual C++' 'تجهيز الجهاز: مكتبات Visual C++' }
+      '^2b\. ' { Step 6 'Setting up this PC: the FPS counter' 'تجهيز الجهاز: عدّاد الفريمات' }
+      '^3\. ' { Step 6 'Setting up this PC: our settings into every emulator (takes a minute or two)' 'تجهيز الجهاز: إعداداتنا في كل المحاكيات (ياخذ دقيقة أو دقيقتين)' }
+      '^4\. ' { Step 6 'Setting up this PC: the desktop icons' 'تجهيز الجهاز: أيقونات سطح المكتب' }
+    } }
 } else { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -GuardOnly | Out-Null }   # settings changed: put them in place
 } else { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -GuardOnly | Out-Null }   # -NoPcSetup: test install, this PC untouched
 

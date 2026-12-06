@@ -5,7 +5,8 @@
 //   BringIn: when Oasis Play opens, the newer saves from the cloud come down (another PC played)
 //   Upload:  after each game, the saves changed since it started go up; UploadAll: everything newer (Settings "upload now")
 //   Compare: the save files on this PC that the cloud does not have yet (or has older)
-// Newer wins both ways; nothing is ever deleted in the cloud.
+//   FirstSync: this PC's first sync with this cloud (a new PC): the cloud's saves win (BringIn and Upload run it instead until it is done)
+// Newer wins both ways after that; nothing is ever deleted in the cloud.
 using System.Diagnostics;
 using System.Text.Json.Nodes;
 
@@ -157,9 +158,76 @@ public static class Cloud
         return (all, missing);
     }
 
+    // ---- the first sync of this PC with this cloud (a new PC, or one that moves to it): the cloud's saves win.
+    // "Newer wins" is not safe then: the setup makes empty save files itself (the PS2 memory card...), newer than the real ones in the cloud,
+    // and they would go up over them. So: every save the cloud has comes down; a file of this PC with the same name that is not the same
+    // (or a folder where the cloud has a file, or the other way round) goes to Backups/Saves/before-cloud-<time> first; then only what the
+    // cloud does not have goes up. Done once per cloud: Tools/cloud-first-sync.txt (the same as Windows' cloud-sync.ps1).
+    static string ToolsDir => Path.Combine(Base ?? Paths.Root, "Tools");
+    static string FirstFile => Path.Combine(ToolsDir, "cloud-first-sync.txt");
+    public record FirstResult(string Kind, int Down, int Kept, int Up, string Backup);
+    /// this install's first sync, for the setup's last page
+    public static FirstResult? LastFirst;
+    public static bool FirstSyncDone(string kind)
+    {
+        try { if (File.Exists(FirstFile) && File.ReadAllLines(FirstFile).Contains(kind)) return true; } catch { }
+        // a PC that already synced with this cloud before 0.21 (its log says so): not a first sync, its newer saves must still go up
+        bool was = false; try { was = File.ReadLines(Path.Combine(ToolsDir, "save-sync-log.txt")).Any(l => l.Contains($"cloud upload ({Name(kind)})") || l.Contains($"cloud download ({Name(kind)})")); } catch { }
+        if (was) try { Directory.CreateDirectory(ToolsDir); File.AppendAllText(FirstFile, kind + "\n"); } catch { }
+        return was;
+    }
+    public static FirstResult? FirstSync(string kind)
+    {
+        var cloud = List(kind); if (cloud == null) { Log($"first sync ({Name(kind)}): could not list the cloud, tried again next time"); return null; }
+        int down = 0, kept = 0, up = 0; var bk = Path.Combine(Base ?? Paths.Root, "Backups", "Saves", $"before-cloud-{DateTime.Now:yyyy-MM-dd-HHmm}");
+        void Aside(string p, string name, string sub)
+        {
+            var to = Path.Combine(bk, name, sub); Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to, true); kept++;
+        }
+        foreach (var (dir, name) in SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])))
+        {
+            var theirs = cloud.Keys.Where(k => k.StartsWith(name + "/")).ToList(); if (theirs.Count == 0) continue;
+            // a folder of this PC where the cloud has a file of that name, or the other way round (a PS2 folder card where the cloud has a card file)
+            foreach (var top in theirs.Select(k => k[(name.Length + 1)..].Split('/')[0]).Distinct())
+            {
+                var p = Path.Combine(dir, top); bool cloudFile = cloud.ContainsKey(name + "/" + top);
+                if ((cloudFile && Directory.Exists(p)) || (!cloudFile && File.Exists(p))) Aside(p, name, top);
+            }
+            foreach (var k in theirs)
+            {
+                var sub = k[(name.Length + 1)..]; var p = Path.Combine(dir, sub);
+                if (Directory.Exists(p) || (File.Exists(p) && (new FileInfo(p).Length != cloud[k].size || Math.Abs((File.GetLastWriteTimeUtc(p) - cloud[k].time).TotalSeconds) > 2))) Aside(p, name, sub);
+            }
+            Directory.CreateDirectory(dir);
+            var r = Run(900000, "copy", $"{Root(kind)}/{name}", dir); if (r.code == 0) down += theirs.Count; else { Log($"first sync {name} down: {Short(r.error)}"); return null; }
+        }
+        foreach (var (dir, name) in SaveBackup.Map())
+        {
+            var mine = LocalFiles(dir).Count(f => !cloud.ContainsKey(name + "/" + Path.GetRelativePath(dir, f).Replace('\\', '/'))); if (mine == 0) continue;
+            var r = Run(600000, "copy", dir, $"{Root(kind)}/{name}", "--ignore-existing"); if (r.code == 0) up += mine; else Log($"first sync {name} up: {Short(r.error)}");
+        }
+        try { Directory.CreateDirectory(ToolsDir); File.AppendAllText(FirstFile, kind + "\n"); } catch { }
+        Log($"first sync ({Name(kind)}): {down} files down from the cloud, {kept} of this PC's kept aside" + (kept > 0 ? " in " + bk : "") + $", {up} only this PC had went up");
+        return LastFirst = new(kind, down, kept, up, kept > 0 ? bk : "");
+    }
+    /// the setup's last page: what this install's first sync did
+    public static string? FirstText()
+    {
+        if (LastFirst is not { } f) return null; var nm = Name(f.Kind);
+        if (f.Down > 0)
+            return Tr($"☁ نزلت سيفاتك من {nm} لهالجهاز ({f.Down} ملف).", $"☁ Your saves came down from {nm} to this PC ({f.Down} files).")
+                + (f.Kept > 0 ? " " + Tr("وسيفات هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.", "This PC's saves with the same names were not deleted: they are in the Backups folder.") : "")
+                + (f.Up > 0 ? " " + Tr($"و {f.Up} ملف كان في هالجهاز بس، ارتفع للسحابة.", $"{f.Up} files only this PC had went up to the cloud.") : "");
+        if (f.Up > 0) return Tr($"☁ {nm} كان فاضي، فارتفعت له سيفات هالجهاز ({f.Up} ملف).", $"☁ {nm} was empty, so this PC's saves went up to it ({f.Up} files).");
+        return Tr($"☁ {nm} جاهز، وأول ما تلعب بترتفع سيفاتك له.", $"☁ {nm} is ready: your saves go up to it as soon as you play.");
+    }
+
     /// the saves changed since a game started (or everything newer: since = null) go up
+    /// (this PC's first sync with this cloud instead, until it has had it)
     public static int Upload(string kind, DateTime? since = null)
     {
+        if (!FirstSyncDone(kind)) return FirstSync(kind)?.Up ?? -1;
         int n = 0, bad = 0;
         foreach (var (dir, name) in SaveBackup.Map())
         {
@@ -175,6 +243,7 @@ public static class Cloud
     /// newer saves from the cloud come down (another PC played): only the folders that have some
     public static int BringIn(string kind)
     {
+        if (!FirstSyncDone(kind)) return FirstSync(kind)?.Down ?? -1;
         var cloud = List(kind); if (cloud == null) return -1;
         int n = 0;
         foreach (var (dir, name) in SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])))   // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
