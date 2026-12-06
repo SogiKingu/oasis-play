@@ -135,6 +135,8 @@ wii 160463 # The Bachelor: dating show (win a proposal)
 wii 8849 # We Dare: adult party game (kissing, striptease, spanking)
 wii 188499 # Ai Cho Aniki: homoerotic imagery (same as other Cho Aniki)
 wii 209525 # Pucca's Race for Kisses: romance-centred (chasing Garu for kisses, kissing scene each episode)
+wii 123436 # Pong Toss Pro Frat Party Games: beer-pong drinking game
+wii 138104 # Pucca's Kisses Game: romance-centred chase for kisses
 dreamcast 90661 # Baldr Force EXE: an eroge visual novel (consoles only cut the adult scenes)
 dreamcast 167791 # 21: Two One: visual novel ported from an adult PC game
 dreamcast 157796 # Air: port of an adult PC visual novel
