@@ -383,6 +383,7 @@ switch 185724 # Arcade Spirits: romance visual novel
 switch 168330 # Bulletstorm Duke of Switch: crude sexual humour, Duke Nukem playable
 switch 172567 # Dead or School: fanservice (clothing damage)
 switch 203913 # Empire of Sin: speakeasy/brothel crime-empire sim
+switch 167962 # Gal*Gun 2: fanservice dating shooter
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
