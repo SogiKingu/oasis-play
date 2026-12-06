@@ -529,8 +529,11 @@ function global:Start-SaveJob($job, $script, [string[]]$a, $waitText) {
 }
 function global:Get-SaveArgs($action, $kind) {
   $u = $global:OasisSaveUi; $a = @('-Action', $action, '-Kind', $kind, '-Lang', $global:OasisLang)
-  $rb = $u.root.Text.Trim(); if ([IO.Path]::IsPathRooted($rb)) { $a += '-Base', "`"$rb`"" }   # the setup: rclone and its sign-in go into the chosen install folder
-  if ($kind -eq 'Folder') { $a += '-Folder', "`"$($u.box.Text.Trim())`"" }
+  # (a folder in quotes: a \ just before the closing quote is doubled. Oasis Play on a whole drive (E:\) sent "E:\", the \" ate the quote,
+  # and the arguments after it were lost: the check never wrote its result and Settings said "the check didn't finish" every time)
+  $qa = { param($s) '"' + ($s -replace '(\\+)$', '$1$1') + '"' }
+  $rb = $u.root.Text.Trim(); if ([IO.Path]::IsPathRooted($rb)) { $a += '-Base', (& $qa $rb) }   # the setup: rclone and its sign-in go into the chosen install folder
+  if ($kind -eq 'Folder') { $a += '-Folder', (& $qa $u.box.Text.Trim()) }
   $a
 }
 function global:Show-SaveChecks {
