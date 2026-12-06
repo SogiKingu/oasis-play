@@ -280,6 +280,14 @@ psp 204928 # Arcana Famiglia Festa Regalo: otome romance
 psp 19005 # Brothers Conflict: forbidden romance otome
 psp 31484 # Conception: «please bear my child» premise
 psp 204942 # Daiya no Kuni no Alice: otome romance
+psp 171002 # E'tude Prologue: romance visual novel
+psp 170997 # Elkrone no Atelier: otome romance
+psp 134984 # Grisaia no Kajitsu: port of an adult PC visual novel
+psp 212918 # Nurse Love Syndrome: romance visual novel
+psp 171124 # Hitsuji Kunnara Kiss Shite Ageru: romance visual novel
+psp 169157 # Idol Janshi Suchie-Pai IV: fanservice mahjong series
+psp 147363 # Kokoro Connect Yochi Random: romance routes visual novel
+psp 205037 # Mermaid Gothic: otome romance
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
