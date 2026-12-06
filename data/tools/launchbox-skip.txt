@@ -460,3 +460,5 @@ msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
 msx 206313 # Mahjong Hana no Momoko Gumi: strip mahjong
+msx 168592 # Super Drinker: alcohol-centered
+msx 155671 # Toi Acid Game: disco, drinks, acid-drug theme
