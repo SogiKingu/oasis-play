@@ -335,6 +335,9 @@ psx 162398 # Sotsugyou II: girls'-school raising/dating sim
 psx 185068 # Stressless Lesson Les Les: romance-puzzle
 psx 162408 # Space Adventure Cobra Galaxy Nights: fanservice interactive comic
 psx 162425 # Space Adventure Cobra Psychogun 2: fanservice interactive comic
+psx 162914 # Tokimeki Memorial Drama Series 3: dating-sim heroines
+psx 145719 # Tokimeki Memorial Taisen Puzzledama: dating-sim girls (same as saturn 141454)
+psx 185994 # The Star Bowling DX: meet-the-girls bowling
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
