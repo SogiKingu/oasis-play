@@ -392,6 +392,13 @@ psp 170957 # Death Connection: otome romance
 psp 19012 # Diabolik Lovers Twin Pack: otome vampire romance
 psp 19011 # Diabolik Lovers More Blood: otome vampire romance
 psp 204938 # Dungeon Travelers 2: heavy fanservice, cut abroad
+psp 171011 # Finder Love Hoshino Aki: gravure idol photo sim
+psp 204970 # Flowers: girls romance visual novel
+psp 171036 # Papa no Iukoto o Kikinasai: fanservice light-novel adaptation
+psp 171037 # Garnet Cradle: otome romance
+psp 171070 # Hana to Otome ni Shukufuku o: adult visual novel port
+psp 171169 # Kazoku Keikaku: adult visual novel port, romance
+psp 205007 # Kisaragi Gold Star: boys romance fan disc
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
