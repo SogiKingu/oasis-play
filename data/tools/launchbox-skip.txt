@@ -633,6 +633,10 @@ ps2 178959 # Wrestle Angels Survivor 2: same series
 ps2 178964 # Yumeria: romantic adventure
 ps2 178967 # Zero no Tsukaima: ecchi romance visual novel
 ps2 417902 # Ayakashibito: adult visual novel port
+ps2 200155 # EVE Burst Error Plus: adult PC visual novel remake
+ps2 180464 # EVE New Generation: adult-origin series, sexy agent
+ps2 179568 # Galaxy Angel II Mugen Kairou no Kagi: dating sim hybrid
+ps2 185632 # Green Green Kane no Oto Dynamic: adult visual novel port
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
