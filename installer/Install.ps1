@@ -157,7 +157,7 @@ function Radio($panel, $group, $text, $checked) { $r = New-Object Windows.Contro
 
 # ================= the first pages: welcome, where, your PC, (systems...), saves, extras
 function New-Step($title, $sub) { $p = New-Page; $p.Tag = $title; Text $p $title 26 $white $true '0,0,0,4' | Out-Null; if ($sub) { Text $p $sub 15 $gray '0,0,0,14' | Out-Null }; $p }
-$pWhere = New-Step (L 'وين تثبّت؟' 'Where to install?') (L 'مكان البرنامج ومحاكياته، ومكان ألعابك.' 'Where the program and its emulators go, and where your games are.')
+$pWhere = $(if ($Settings) { New-Step (L 'المجلدات' 'Folders') (L 'مكان البرنامج، ومجلد ألعابك، ومجلد البايوس.' 'Where the program is, your games folder and your BIOS folder.') } else { New-Step (L 'وين تثبّت؟' 'Where to install?') (L 'مكان البرنامج ومحاكياته، ومكان ألعابك.' 'Where the program and its emulators go, and where your games are.') })
 $pPc = New-Step (L 'جهازك' 'Your PC') (L 'الإعدادات تتضبط حسب جهازك. تقدر تخليها علينا أو تختار بنفسك.' 'The settings are set for your PC. Leave it to us or choose yourself.')
 $pSaves = New-Step (L 'السيفات' 'Saves') $(if ($Settings) { (L 'حالة سيفاتك، ووين تنحفظ، واسترجاع سيف قديم.' 'How your saves are, where they are kept, and bringing an old one back.') } else { (L 'اختار وين تنحفظ سيفاتك. وتحت: السيفات اللي عندك من محاكيات قبل.' 'Choose where your saves are kept. Below: the saves you have from emulators before.') })
 $pExtras = New-Step (L 'إضافات' 'Extras') $(if ($Settings) { (L 'كلها اختيارية.' 'All optional.') } else { (L 'كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings' 'All optional, and you can change them later from the Oasis Play - Settings icon') })
@@ -188,8 +188,18 @@ if ($Settings) {
   . (Join-Path $here 'Backup.ps1'); $pBackup = New-BackupPage
 
 }
-$drive = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Sort-Object FreeSpace -Descending | Select-Object -First 1
-$defRoot = if ($Settings) { $payload } else { "$($drive.DeviceID)\Emulation" }
+# the program on Windows' own drive (it is small: 1 to 15 GB, and that drive is the fast one), the games on another drive with more
+# room when there is one (a second disk or an SD card, Get-OtherDrive); one button on the page puts them back with the program
+$defRoot = if ($Settings) { $payload } else { "$($env:SystemDrive)\Emulation" }
+function Get-OtherDrive($root) {
+  try {
+    $rl = if ($root -match '^([A-Za-z]:)') { $matches[1].ToUpper() } else { return $null }
+    $all = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3 OR DriveType=2' | Where-Object { $_.Size -gt 32GB })
+    $mine = $all | Where-Object { $_.DeviceID -eq $rl } | Select-Object -First 1
+    $c = $all | Where-Object { $_.DeviceID -ne $rl -and $_.FreeSpace -gt 32GB -and (-not $mine -or $_.FreeSpace -gt $mine.FreeSpace) } | Sort-Object FreeSpace -Descending | Select-Object -First 1
+    if ($c) { [pscustomobject]@{ Path = "$($c.DeviceID)\"; FreeGb = [math]::Round($c.FreeSpace / 1GB) } }
+  } catch { $null }
+}
 Text $pWhere (L 'مكان التثبيت' 'Install location') 18 $white $true '0,6,0,4' | Out-Null
 $rootBox = PathRow $pWhere $defRoot
 if ($Settings) { $rootBox.Parent.IsEnabled = $false }   # an installed PC stays where it is
@@ -209,9 +219,26 @@ Show-Space; $rootBox.Add_TextChanged({ Show-Space
   try { if ($gamesBox -and $nr -and $gamesBox.Text.Trim().TrimEnd('\') -eq (Join-Path $script:lastRoot 'Games').TrimEnd('\')) { $gamesBox.Text = Join-Path $nr 'Games' } } catch {}
   if ($nr) { $script:lastRoot = $nr } })   # (an emptied box while typing a new one: keeps following)
 Text $pWhere (L 'مجلد الألعاب' 'Games folder') 18 $white $true '0,14,0,4' | Out-Null
-$gamesBox = PathRow $pWhere $(if ($Settings) { $cur.games } else { Join-Path $defRoot 'Games' })
+$od0 = if (-not $Settings) { Get-OtherDrive $defRoot }
+$gamesBox = PathRow $pWhere $(if ($Settings) { $cur.games } elseif ($od0) { Join-Path $od0.Path 'Games' } else { Join-Path $defRoot 'Games' })
+if (-not $Settings) {
+  # what the games folder is: on the other drive (a button keeps them with the program), or with the program while another drive has more room
+  $otherRow = New-Object Windows.Controls.DockPanel; $otherRow.Margin = '0,4,0,4'; $otherRow.Visibility = 'Collapsed'; [void]$pWhere.Children.Add($otherRow)
+  $otherBtn = New-Object Windows.Controls.Button; $otherBtn.Padding = '12,4,12,4'; [Windows.Controls.DockPanel]::SetDock($otherBtn, (L 'Left' 'Right')); [void]$otherRow.Children.Add($otherBtn)
+  $otherText = New-Object Windows.Controls.TextBlock; $otherText.FontSize = 14; $otherText.Foreground = $green; $otherText.TextWrapping = 'Wrap'; $otherText.VerticalAlignment = 'Center'; $otherText.Margin = '0,0,10,0'; [void]$otherRow.Children.Add($otherText)
+  function global:Show-OtherDrive {
+    $r = $rootBox.Text.Trim().TrimEnd('\'); $g = $gamesBox.Text.Trim().TrimEnd('\'); $d = Get-OtherDrive $r
+    $withProgram = Join-Path $r 'Games'; $onOther = if ($d) { Join-Path $d.Path 'Games' } else { $null }
+    if (-not $d -or ($g -ne $withProgram -and $g -ne $onOther)) { $otherRow.Visibility = 'Collapsed'; return }   # (a folder of their own: nothing to say)
+    $otherRow.Visibility = 'Visible'
+    if ($g -eq $onOther) { $otherText.Text = (L "الألعاب على قرص ثاني فيه مساحة أكثر ($($d.FreeGb) جيجا فاضية)، والبرنامج على هالقرص.$([char]0x200F)" "The games go on another drive with more room ($($d.FreeGb) GB free), and the program on this one."); $otherBtn.Content = (L 'خل الألعاب مع البرنامج' 'Keep the games with the program'); $otherBtn.Tag = $withProgram }
+    else { $otherText.Text = (L "فيه قرص ثاني فيه مساحة أكثر ($($d.FreeGb) جيجا فاضية). الأحسن تحط الألعاب فيه.$([char]0x200F)" "Another drive has more room ($($d.FreeGb) GB free). Games are better there."); $otherBtn.Content = (L 'حط الألعاب هناك' 'Put the games there'); $otherBtn.Tag = $onOther }
+  }
+  $otherBtn.Add_Click({ if ($this.Tag) { $gamesBox.Text = $this.Tag } })
+  $gamesBox.Add_TextChanged({ try { Show-OtherDrive } catch {} }); $rootBox.Add_TextChanged({ try { Show-OtherDrive } catch {} }); Show-OtherDrive
+}
 Text $pWhere (L 'داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray | Out-Null
-Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null
+if ($Settings) { Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null }
 # ---- the games folder as the person keeps it (GameDetect.ps1): each folder with the system it holds (a list beside it to correct it),
 #   the games lying loose (a button sorts them into a folder per system), and the systems page ticks what was found.
 #   Their folders stay as they are: Oasis Play's Games folder gets a link per system to them (Install-Steps.ps1, step 3).
@@ -293,7 +320,7 @@ function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {} }
   Start-Process powershell -ArgumentList $a; $global:OasisWindow.Close()
 }
-if (-not $Settings) { Text $p1 (L 'السيت اب ياخذك خطوة خطوة: يدك، وين تثبّت، جهازك، الأجهزة اللي عندك ألعابها، ملفات البايوس، السيفات، والإضافات. كل خطوة تقدر ترجع لها.' 'The setup takes you step by step: your controller, where to install, your PC, the systems you have games for, BIOS files, saves and extras. You can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
+if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ووين تنحفظ سيفاتك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
 # Smart App Control on (or Windows still trying it): Windows blocks ES-DE and many emulator files, so the welcome page says so first,
 # with a button to its settings and one to look again (smart-app-control.ps1; the start shows it too). Linux has nothing like it.
@@ -730,8 +757,8 @@ if ($steamPath) { [void]$pExtras.Children.Add($steamBox) }
 
 # ================= page 2: what to install
 $p2 = New-Page; $p2.Tag = (L 'الأجهزة' 'Systems')
-Text $p2 (L 'وش تبي تثبّت؟' 'What do you want to install?') 26 $white $true '0,0,0,4' | Out-Null
-Text $p2 (L 'اضغط على الأجهزة اللي عندك ألعابها. محاكي الجهاز ينزل بس لو اخترته. تحت اسم كل جهاز اسم مجلد ألعابه.' "Click the systems you have games for. A system's emulator is only downloaded if you choose it. Under each system's name is its games folder.") 14 $gray '0,0,0,6' | Out-Null
+Text $p2 (L 'أجهزتك' 'Your systems') 26 $white $true '0,0,0,4' | Out-Null
+Text $p2 $(if ($Settings) { (L 'اضغط على جهاز تضيفه أو تشيله. محاكي الجهاز الجديد ينزل لما تحفظ.' "Press a system to add or remove it. A new system's emulator is downloaded when you save.") } else { (L 'اختار الأجهزة اللي عندك ألعابها، واللي في مجلد ألعابك مختارة من نفسها. محاكي الجهاز ينزل بس لو اخترته.' "Choose the systems you have games for; the ones in your games folder are chosen already. A system's emulator is only downloaded if you choose it.") }) 14 $gray '0,0,0,6' | Out-Null
 # one tile per system, grouped by maker; a chosen tile is sand-colored
 $tileStyle = [Windows.Markup.XamlReader]::Parse(@"
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="CheckBox">
@@ -769,6 +796,18 @@ foreach ($mk in $makers.Keys) {
   }
 }$allRow = New-Object Windows.Controls.StackPanel; $allRow.Orientation = 'Horizontal'; $allRow.Margin = '0,16,0,0'; [void]$p2.Children.Add($allRow)
 foreach ($v in @(@((L 'اختيار الكل' 'Select all'), $true), @((L 'إلغاء الكل' 'Select none'), $false))) { $b = New-Object Windows.Controls.Button; $b.Content = $v[0]; $b.Padding = '10,4,10,4'; $b.Margin = '0,0,10,0'; $val = $v[1]; $b.Add_Click({ foreach ($c in $sysBoxes.Values) { $c.IsChecked = $val } }.GetNewClosure()); [void]$allRow.Children.Add($b) }
+# the first install: the picture and speed are set for this PC by themselves, said in one line; whoever wants to choose ticks one box
+# and gets the pages for it after this one (the level, the picture, every emulator, the handheld device, the extras)
+if (-not $Settings) {
+  $advCard = New-Object Windows.Controls.Border; $advCard.Background = $boxBg; $advCard.CornerRadius = 10; $advCard.Padding = '16,12,16,12'; $advCard.Margin = '0,22,0,0'; [void]$p2.Children.Add($advCard)
+  $advSp = New-Object Windows.Controls.StackPanel; $advCard.Child = $advSp
+  Text $advSp (L 'الصورة والأداء' 'Picture and speed') 17 $white $true '0,0,0,2' | Out-Null
+  $advRes = @{ high = '4K'; desktop = '1440p'; mid = '1440p'; handheld = '1080p'; small = '720p - 900p' }[$auto]; if (-not $advRes) { $advRes = '1080p' }
+  Text $advSp (L "تنضبط لحالها على جهازك ($(if ($gpu) { $gpu } else { $cpu })$([char]0x200F))، بدقة $advRes تقريباً. أغلب الناس ما يحتاجون يغيّرون شي.$([char]0x200F)" "Set by themselves for your PC ($(if ($gpu) { $gpu } else { $cpu })), at about $advRes. Most people don't need to change anything.") 14 $gray $false '0,0,0,4' | Out-Null
+  $advBox = New-Object Windows.Controls.CheckBox; $advBox.Content = (L 'أبي أختار بنفسي (للمتقدمين): الدقة وشكل الصورة وكل محاكي والإضافات' 'I want to choose myself (advanced): resolution, picture, each emulator and the extras'); $advBox.Foreground = $white; $advBox.Margin = '0,4,0,0'; $advBox.IsChecked = [bool]$modeCus.IsChecked; [void]$advSp.Children.Add($advBox)
+  $advBox.Add_Checked({ $modeCus.IsChecked = $true }); $advBox.Add_Unchecked({ $modeRec.IsChecked = $true })
+  $modeCus.Add_Checked({ $advBox.IsChecked = $true }); $modeRec.Add_Checked({ $advBox.IsChecked = $false })
+}
 $biosMissText = Text $p2 '' 14 $amber $false '0,0,0,6'   # what is missing for the systems ticked (Show-BiosMissing): under the page's title
 [void]$p2.Children.Remove($biosMissText); $p2.Children.Insert([math]::Min(2, $p2.Children.Count), $biosMissText)
 
@@ -1140,6 +1179,8 @@ $endTitle = Text $pEnd $(if ($Settings) { (L 'جاهز للحفظ' 'Ready to sav
 $sumCard = New-Object Windows.Controls.Border; $sumCard.Background = $boxBg; $sumCard.CornerRadius = 10; $sumCard.Padding = '18,12,18,12'; $sumCard.Margin = '0,8,0,0'; [void]$pEnd.Children.Add($sumCard)
 $sumPanel = New-Object Windows.Controls.StackPanel; $sumCard.Child = $sumPanel
 $summary = Text $sumPanel '' 15 $white $false '0'; $summary.LineHeight = 26
+# (the controller page is not a step of the first install any more: the one thing to know, here)
+if (-not $Settings) { Text $pEnd (L "يدك: القائمة داخل اللعبة (حفظ، شيتات، إغلاق) تنفتح بالتاتش باد في يد البلايستيشن، أو بزر Share، أو بـ Select و Start مع بعض. تجرّبها وتشوف كل الاختصارات من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the in-game menu (save, cheats, close) opens with the touchpad on a PlayStation controller, the Share button, or Select and Start together. Try it and see every shortcut in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
 $status = Text $pEnd '' 18 $white $true '0,14,0,4'
 # how far the install is: each of the 7 steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
 $barRow = New-Object Windows.Controls.DockPanel; $barRow.Margin = '0,2,0,10'; $barRow.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($barRow)
@@ -1243,20 +1284,25 @@ $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Han
 $sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#3C7486" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))
  [void]$dock.Children.Add($sv); $w.Content = $dock
 
-$hhStep = @($(if ($pHandheld -and -not $Settings) { $pHandheld }))   # the setup on a handheld or a laptop: its step after "Your PC"
-$script:pages = @($p1, $pPad, $pWhere, $pPc) + $hhStep + @($p2, $pSaves, $pExtras, $pEnd); $script:at = 0; $script:running = $false; $script:finished = $false
+$hhStep = @($(if ($pHandheld -and -not $Settings) { $pHandheld }))   # the setup on a handheld or a laptop: its step after "Your PC" (with "choose myself")
+# the first install: 5 steps (welcome, where, systems, saves, install); the controller page stays in Settings, and "Your PC", the handheld
+# page and the extras come only with "I want to choose myself" on the systems page (Build-Pages)
+$script:pages = $(if ($Settings) { @($p1, $pPad, $pWhere, $pPc, $p2, $pSaves, $pExtras, $pEnd) } else { @($p1, $pWhere, $p2, $pSaves, $pEnd) }); $script:at = 0; $script:running = $false; $script:finished = $false
 function Chosen { @($catalog | ForEach-Object { $_.systems } | Where-Object { $sysBoxes[$_.id].IsChecked } | ForEach-Object id) }
 function Build-Pages {
-  $list = @($p1, $pPad, $pWhere, $pPc) + $hhStep + @($p2); $ids = Chosen; $custom = [bool]$modeCus.IsChecked; $script:emuPages = @()
+  $ids = Chosen; $custom = [bool]$modeCus.IsChecked; $script:emuPages = @()
+  $list = $(if ($Settings) { @($p1, $pPad, $pWhere, $pPc, $p2) } else { @($p1, $pWhere, $p2) + $(if ($custom) { @($pPc) + $hhStep } else { @() }) })   # ("choose myself": the level, then the handheld page)
   $has2d = [bool]($ids | Where-Object { $_ -in $lookIds }); $has3d = [bool]($ids | Where-Object { $_ -in $look3dIds })
   $sec2d.Visibility = $(if ($has2d) { 'Visible' } else { 'Collapsed' }); $sec3d.Visibility = $(if ($has3d) { 'Visible' } else { 'Collapsed' })
   if ($custom -and ($has2d -or $has3d)) { $list += $pLook }
   foreach ($e in $catalog) {
     if (-not ($e.systems | Where-Object { $_.id -in $ids })) { continue }
     $items = @($e.files | Where-Object { -not $_.system -or $_.system -in $ids })
-    if ($custom -or $Settings -or $items.Count) { $ep = New-EmuPage $e $items; $list += $ep; $script:emuPages += , @($e, $ep) }   # custom or Settings: every chosen emulator (files, picture, its settings and games); recommended install: only the ones that need files
+    # custom or Settings: every chosen emulator (files, picture, its settings and games); the first install on "recommended": none (the BIOS
+    # folder on "Where" fills their files; what is still missing is listed on the systems page and the last page, to add later in Settings)
+    if ($custom -or $Settings) { $ep = New-EmuPage $e $items; $list += $ep; $script:emuPages += , @($e, $ep) }
   }
-  $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers, $pRepair, $pBackup) } else { @() }) + @($pExtras) + $pEnd
+  $script:pages = $list + @($pSaves) + $(if ($Settings) { @($pPlayers, $pRepair, $pBackup) } else { @() }) + $(if ($Settings -or $custom) { @($pExtras) } else { @() }) + $pEnd   # (the extras' defaults are kept when the page is not shown)
 }
 function Show-Page {
   $sv.Content = $script:pages[$script:at]; $sv.ScrollToTop(); $back.IsEnabled = ($script:at -gt 0 -and -not $script:running)
@@ -1267,7 +1313,7 @@ function Show-Page {
     $next.Content = $(if ($Settings) { (L 'حفظ' 'Save') } else { (L 'ثبّت' 'Install') })
     $ids = Chosen; $names = @($catalog | ForEach-Object { $_.systems } | Where-Object { $_.id -in $ids } | ForEach-Object name)
     $missing = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } } | ForEach-Object { $_.files } | Where-Object { $_.required -and (-not $_.system -or $_.system -in $ids) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) } | ForEach-Object label)
-    $summary.Text = (L "المكان: $($rootBox.Text)`nالألعاب: $($gamesBox.Text)`nالإعدادات: $(if ($modeCus.IsChecked) { 'مخصص' } else { 'موصى به' })`nالأجهزة ($($names.Count)): $($names -join '، ')" "Location: $($rootBox.Text)`nGames: $($gamesBox.Text)`nSettings: $(if ($modeCus.IsChecked) { 'Custom' } else { 'Recommended' })`nSystems ($($names.Count)): $($names -join ', ')") + (Get-SaveSummary) + $(if ($missing.Count) { (L "`n`nناقص (تقدر تحطه بعدين): $($missing -join '، ')" "`n`nMissing (you can add it later): $($missing -join ', ')") } else { (L "`n`nكل الملفات المطلوبة محددة." "`n`nAll the required files are chosen.") })
+    $summary.Text = (L "المكان: $($rootBox.Text)`nالألعاب: $($gamesBox.Text)`nالإعدادات: $(if ($modeCus.IsChecked) { 'مخصص' } else { 'موصى به' })`nالأجهزة ($($names.Count)): $($names -join '، ')" "Location: $($rootBox.Text)`nGames: $($gamesBox.Text)`nSettings: $(if ($modeCus.IsChecked) { 'Custom' } else { 'Recommended' })`nSystems ($($names.Count)): $($names -join ', ')") + (Get-SaveSummary) + $(if ($missing.Count) { (L "`n`nناقص، وتقدر تحطه بعدين من الإعدادات، قسم الأجهزة والمحاكيات: $($missing -join '، ')" "`n`nMissing; you can add it later in Settings, Systems and emulators: $($missing -join ', ')") } else { (L "`n`nكل الملفات المطلوبة محددة." "`n`nAll the required files are chosen.") })
   } elseif (-not $script:running) { $next.Content = (L 'التالي' 'Next') }
 }
 $back.Add_Click({
@@ -1314,6 +1360,7 @@ function Test-PageOk($pg) {
     }
   }
   if ($pg -eq $p2) { if (-not (Chosen).Count) { [Windows.MessageBox]::Show((L 'اختار جهاز واحد على الأقل' 'Choose at least one system'), 'Setup') | Out-Null; return $false }; Build-Pages }
+  if ($pg -eq $pPc -and -not $Settings) { Build-Pages; if ($script:pages -notcontains $pPc) { $script:at = [array]::IndexOf($script:pages, $p2) } }   # (back on "Recommended" there: the pages of "choose myself" go away; "Next" goes on after the systems)
   $true
 }
 $next.Add_Click({

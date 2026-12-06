@@ -90,11 +90,11 @@ public partial class SetupWindow
         BuildHandheld();
         sections = new()
         {
-            new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
             new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
-            new("saves", 0xf0c7, Tr("السيفات والنسخ الاحتياطية", "Saves and backup"), Tr("وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
             new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة وشكل الصورة، ويدك، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك", "The quality and the picture, the menu button and shortcuts, and try your controller"),
                 () => { BuildPages(); var l = new List<Control> { pPc }; if (pages.Contains(pLook)) l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
+            new("saves", 0xf0c7, Tr("السيفات والنسخ الاحتياطية", "Saves and backup"), Tr("وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
+            new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
             new("extras", 0xf12e, Tr("إضافات", "Extras"), Tr("الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات", "Achievements, the frame counter, Steam, pictures and game info"), () => new[] { pExtras }),
             new("repair", 0xf7d9, Tr("افحص وصلّح", "Check and fix"), Tr("يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة", "Makes sure everything is fine, and puts back what is missing with one press"), () => new[] { pRepair! }),
         };
@@ -111,7 +111,9 @@ public partial class SetupWindow
         // Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (AboutBox)
         AboutBox(pHome);
         // the language and ES-DE with full control: at the bottom of the home page
-        foreach (var el in new[] { langRowCtl, advBtn }) if (el != null) { Detach(el); pHome.Children.Add(el); }
+        // the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
+        if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); }
+        if (advBtn != null && pExtras is Panel pxp) { Detach(advBtn); Text(pxp, Tr("متقدم", "Advanced"), 18, White, true, "0,22,0,4"); pxp.Children.Add(advBtn); }
         if (advBtn != null) { advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; if (FromGames) advBtn.IsVisible = false; }   // (from the games screen: the games open again after Settings anyway)
         pEmus = Page(); titles[pEmus] = Tr("الأجهزة والمحاكيات", "Systems and emulators");
     }

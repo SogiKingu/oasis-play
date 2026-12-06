@@ -106,6 +106,8 @@ foreach ($dir in @(if (-not $Modify) { 'Emulators', 'ES-DE\ES-DE' })) {
 # 3. games folder
 Step 3 'Linking the games folder' 'ربط مجلد الألعاب'
 $gDir = Join-Path $Root 'Games'
+# a games folder not made yet (the setup puts the games on another drive by itself: D:\Games): made first, so the checks below can read it
+if ($Games -and -not (Test-Path -LiteralPath $Games)) { try { New-Item -ItemType Directory -Force $Games -ErrorAction Stop | Out-Null } catch { Fail "could not make the games folder $Games" "ما قدرت أسوي مجلد الألعاب $Games. تأكد إن القرص موجود، أو اختار مجلد ثاني للألعاب." } }
 # the person's own folder for a system (the setup read their games folder, GameDetect.ps1): name -> folder
 $gmap = @{}; if ($sel -and $sel.gameFolders) { foreach ($pp in $sel.gameFolders.PSObject.Properties) { if (Test-Path -LiteralPath $pp.Value) { $gmap[$pp.Name] = $pp.Value } } }
 # an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
