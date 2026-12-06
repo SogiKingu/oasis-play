@@ -226,6 +226,7 @@ psx 162049 # Boys Be... 2nd season: dating sim
 psx 158187 # Doki Doki Pretty League: dating sim part
 psx 178114 # Dragon Knight 4: adult (ELF) franchise port
 psx 185605 # EPS Series Vol. 1 Yukiko Morikawa: idol photo disc
+psx 160675 # Evangelion Girlfriend of Steel: romance-centered, towel scene
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
