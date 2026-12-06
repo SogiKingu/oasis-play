@@ -159,6 +159,13 @@ saturn 141483 # Wangan Dead Heat + Real Arrange: adds race-model video clips (gr
 saturn 31383 # Body Special 264: bikini-model video jigsaw
 saturn 128091 # Playboy Karaoke Collection: Playboy-model videos
 saturn 141441 # Super Real Mahjong P6: strip mahjong
+saturn 146779 # Eve burst error: adult PC visual novel port
+saturn 180462 # Idol Mahjong Final Romance 4: strip mahjong
+saturn 140994 # My Best Friends: topless puzzle rewards
+saturn 157156 # Ruriiro no Yuki: explicit nudity
+saturn 176196 # Yu-No: adult PC visual novel port
+saturn 31387 # Can Can Bunny Extra: seduction game
+saturn 31392 # Can Can Bunny Premier: seduction game
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
