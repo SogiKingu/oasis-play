@@ -235,4 +235,5 @@ nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
 nes 153252 # Leisure Suit Larry port: sexual
 nes 180191 # Lucky 777: lewd pictures as rewards
 nes 136056 # erotic mahjong (Hacker International)
+nes 133645 # Mahjang Companion: strip mahjong
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
