@@ -645,6 +645,14 @@ ps2 178774 # Love Hina Gorgeous: love sim
 ps2 207986 # Lucky Star Ryouou Gakuen Outousai: love adventure
 ps2 178787 # Mahou Sensei Negima 1-Jikanme: fanservice franchise
 ps2 178789 # Mahou Sensei Negima 2-Jikanme: fanservice franchise
+ps2 180925 # Moe Moe 2-ji Daisenryaku 2: moe girl fanservice war game
+ps2 211138 # Motion Gravure Series Mori Hiroko: gravure video disc
+ps2 211506 # Myself; Yourself: romance visual novel
+ps2 178797 # Negima 3-Jikanme: fanservice franchise, romance
+ps2 216215 # Never 7: romance visual novel
+ps2 211146 # New Roommania Porori Seishun: title and content built on nip-slip gags
+ps2 185626 # Oshiete! Popotan: adult visual novel port
+ps2 214352 # Ouran Koukou Host Bu: reverse-harem romance
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
