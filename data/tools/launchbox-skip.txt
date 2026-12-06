@@ -316,6 +316,9 @@ ps2 180860 # Idol Janshi Suchie-Pai IV: strip mahjong
 ps2 177619 # Kakutou Bijin Wulong: fanservice
 ps2 178791 # Negima swimsuit tournament: fanservice
 ps2 182933 # Otona no Gal Jan 2: adult gal mahjong
+ps2 139619 # Power Volleyball: beach girls fanservice
+ps2 208392 # Evangelion Girlfriend of Steel special: romance
+ps2 217061 # The Mini-suke Police: miniskirt fanservice, drug plot
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
