@@ -689,6 +689,8 @@ msx 123952 # High School Story: adult-theme adventure
 msx 206313 # Mahjong Hana no Momoko Gumi: strip mahjong
 msx 168592 # Super Drinker: alcohol-centered
 msx 155671 # Toi Acid Game: disco, drinks, acid-drug theme
+msx 180872 # Azzurro 8-Bit Jam: shot-drinking game in a pub
+msx 113066 # Bishoujo Shashinkan Double Vision: adult schoolgirl photo game
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
