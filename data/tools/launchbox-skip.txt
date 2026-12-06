@@ -378,6 +378,20 @@ psp 97420 # Saints Row: Undercover (Saints Row series)
 psp 143466 # Saki Portable: fanservice mahjong anime
 psp 205185 # Toki no Kizuna: otome romance
 psp 173042 # Yarudora Sampaguita: drinking, sex-trafficking storyline
+psp 109325 # 77 Beyond the Milky Way: adult visual novel port, romance
+psp 169612 # Amatsumi Sora ni: adult visual novel port, gravure idol
+psp 169613 # Amnesia: otome romance
+psp 204930 # Arabians Lost: otome romance about marriage
+psp 204927 # Arcana Famiglia fandisk: otome romance
+psp 170871 # Canvas 3: adult visual novel port, romance
+psp 163708 # Chaos;Head Love Chu Chu: dating sim
+psp 170873 # Cherry Blossom Portable: dating sim
+psp 170876 # Clannad side stories: romance VN (ps2 Clannad skipped too)
+psp 179015 # Code 18: romance visual novel
+psp 170957 # Death Connection: otome romance
+psp 19012 # Diabolik Lovers Twin Pack: otome vampire romance
+psp 19011 # Diabolik Lovers More Blood: otome vampire romance
+psp 204938 # Dungeon Travelers 2: heavy fanservice, cut abroad
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
