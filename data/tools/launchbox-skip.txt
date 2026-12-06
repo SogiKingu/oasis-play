@@ -399,6 +399,14 @@ psp 171037 # Garnet Cradle: otome romance
 psp 171070 # Hana to Otome ni Shukufuku o: adult visual novel port
 psp 171169 # Kazoku Keikaku: adult visual novel port, romance
 psp 205007 # Kisaragi Gold Star: boys romance fan disc
+psp 143469 # Koi to Senkyo to Chocolate: adult visual novel port, romance
+psp 171180 # Koisuru Otome to Shugo no Tate: adult visual novel port
+psp 171197 # Like Life: adult visual novel port
+psp 108976 # Little Busters! Converted: romance visual novel
+psp 174657 # Love Once: romance visual novel
+psp 134270 # Memories Off Yubikiri no Kioku: romance visual novel
+psp 205027 # Mother Goose Blue Label: dating version
+psp 171397 # Ore wa Shoujo Mangaka: crossdressing romance visual novel
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
