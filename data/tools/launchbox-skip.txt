@@ -319,6 +319,10 @@ ps2 182933 # Otona no Gal Jan 2: adult gal mahjong
 ps2 139619 # Power Volleyball: beach girls fanservice
 ps2 208392 # Evangelion Girlfriend of Steel special: romance
 ps2 217061 # The Mini-suke Police: miniskirt fanservice, drug plot
+ps2 178925 # Taisen Hot Gimmick Cosplay-jong: strip mahjong
+ps2 92786 # idol photo collection
+ps2 197340 # duplicate placeholder entry
+ps2 214174 # bootleg compilation
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
