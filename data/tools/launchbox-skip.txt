@@ -273,6 +273,8 @@ ps3 20709 # Mugen Souls Z: ecchi franchise (Compile Heart fanservice)
 ps3 29868 # Ride to Hell: Retribution: sex scenes
 ps3 17219 # Saints Row IV: sexual jokes and weapons (like Saints Row: The Third)
 ps3 169104 # Hotline Miami 2: sexual assault scene
+ps3 12436 # Record of Agarest War 2: ecchi franchise (soul-breed fanservice)
+ps3 32333 # Saints Row: Gat Out of Hell: Saints Row sexual humour (like the other Saints Row games)
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
