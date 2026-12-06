@@ -101,6 +101,7 @@ ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
 ps2 23479  # Ikkitousen Shining Dragon: fan-service anime (Battle Vixens)
 ps2 122646  # Air: port of an adult PC visual novel (same as dreamcast 157796)
 ps2 180922  # Motion Gravure Series: gravure model video clips
+ps2 93468  # Eizo Play: «sexy» model photo-shoot videos
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
