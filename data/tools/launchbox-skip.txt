@@ -376,6 +376,10 @@ switch 460930 # Kamikaze Lassplanes: romance visual novel
 switch 163043 # Mother Russia Bleeds: brothel level with sexual scenes; forced drug addiction is the core mechanic
 switch 165211 # Saints Row: The Third: sex-toy weapon, explicit sexual jokes (like ps3 8177)
 switch 168878 # World End Syndrome: romance adventure visual novel
+switch 418075 # Akiba's Trip: Undead & Undressed: stripping enemies is the core mechanic
+switch 425349 # Amakano Second Season: romance visual novel (adult PC origin)
+switch 162046 # Aokana: port of an adult PC romance visual novel
+switch 185724 # Arcade Spirits: romance visual novel
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
