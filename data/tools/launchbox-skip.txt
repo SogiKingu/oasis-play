@@ -637,6 +637,14 @@ ps2 200155 # EVE Burst Error Plus: adult PC visual novel remake
 ps2 180464 # EVE New Generation: adult-origin series, sexy agent
 ps2 179568 # Galaxy Angel II Mugen Kairou no Kagi: dating sim hybrid
 ps2 185632 # Green Green Kane no Oto Dynamic: adult visual novel port
+ps2 180863 # Interlude: romance visual novel
+ps2 178771 # Kanokon Esuii: ecchi romantic comedy
+ps2 185631 # Koihime Musou: adult PC game port
+ps2 208105 # Kono Aozora ni Yakusoku o: love sim
+ps2 178774 # Love Hina Gorgeous: love sim
+ps2 207986 # Lucky Star Ryouou Gakuen Outousai: love adventure
+ps2 178787 # Mahou Sensei Negima 1-Jikanme: fanservice franchise
+ps2 178789 # Mahou Sensei Negima 2-Jikanme: fanservice franchise
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
