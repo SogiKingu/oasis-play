@@ -310,6 +310,12 @@ psx 163335 # Zutto Issho: dating sim
 psx 185912 # Karan Koron Gakuen Munekyun Hen: dating mahjong
 psx 158047 # Blue Breaker: love RPG (wooing a bride)
 psx 158054 # Boys Be...: dating sim
+psx 158188 # Dokomademo Aoku...: port of a PC romance visual novel
+psx 185519 # Dream Generation: dating sim
+psx 158210 # Eithea: harem RPG, relationships drive the battle system
+psx 185513 # Digital Figure Iina: idol-girl raising sim
+psx 187182 # Cinema Eikaiwa 6 (The Innocent): film with sexual content
+psx 185556 # Entertainment Jansou That's Pon!: live-action girl mahjong
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
