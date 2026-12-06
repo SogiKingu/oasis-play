@@ -236,4 +236,5 @@ nes 153252 # Leisure Suit Larry port: sexual
 nes 180191 # Lucky 777: lewd pictures as rewards
 nes 136056 # erotic mahjong (Hacker International)
 nes 133645 # Mahjang Companion: strip mahjong
+nes 201418 # offensive hack with pornographic and racist imagery
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
