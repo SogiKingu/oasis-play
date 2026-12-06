@@ -174,6 +174,17 @@ dreamcast 183124 # Orange Pocket: Cornet: port of a hentai visual novel
 dreamcast 177030 # Shirotsumesouwa: port of an adult PC visual novel
 dreamcast 177049 # Sister Princess: dating sim
 dreamcast 157879 # Yuki Gatari: bishoujo romance adventure
+dreamcast 176490 # Cafe Little Wish: romance visual novel
+dreamcast 176584 # Close to: Inori no Oka: romance visual novel
+dreamcast 157811 # D+Vine [Luv]: port of an adult PC game
+dreamcast 128026 # Fragrance Tale: romance adventure
+dreamcast 181460 # Happy Breeding: adult visual novel port
+dreamcast 204701 # Hermes: crude dirty humor by its own description
+dreamcast 181462 # Iris: romance visual novel
+dreamcast 157314 # Love Hina: love simulator
+dreamcast 181883 # Majo no Ochakai: romance visual novel
+dreamcast 165692 # Marionette Company: android-girl romance sim
+dreamcast 177083 # Merge: Marginal: adult visual novel port
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
