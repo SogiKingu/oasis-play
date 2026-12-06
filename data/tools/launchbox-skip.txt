@@ -282,6 +282,14 @@ saturn 157142 # Quiz Nanairo Dreams: dating quiz game
 saturn 175506 # Real Mahjong Adventure: dating visual novel (Super Real Mahjong)
 saturn 157155 # Roommate 3: romance sim
 saturn 157160 # Sakura Taisen Jouki Radio Show: fan disc built around a date
+saturn 175634 # Sakura Tsuushin: romance visual novel
+saturn 157172 # Shinseiki Evangelion 2nd Impression: romance with a new girl
+saturn 157208 # Sotsugyou Crossworld: dating sim
+saturn 175725 # Sotsugyou III Wedding Bell: teacher married to a student
+saturn 216744 # The Sacred Pools: sold as an erotic thriller
+saturn 175728 # The Star Bowling: unlock video clips of actresses (gravure-style)
+saturn 175727 # The Star Bowling Vol. 2: same
+saturn 176060 # Tokimeki Mahjong Paradise: strip mahjong
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
