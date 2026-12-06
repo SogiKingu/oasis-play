@@ -1,5 +1,23 @@
 # What's new · وش الجديد
 
+## 0.20.1
+
+For **Windows** and **Linux**: everything below is on both, unless a line says one.
+
+- **A clearer Saves page**: a box at the top tells you at once if your saves are safe, and the check shows each step as it goes.
+- **Old saves stay quiet**: saves you already copied from your old emulators are not shown again, unless there is something new in them.
+- **Saves check fixed** (Windows only): on a PC with Oasis Play on a whole drive, the check never finished.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت في الثنين، إلا السطر اللي يقول غير كذا.
+
+- **صفحة السيفات أوضح**: صندوق فوق يقول لك على طول إذا سيفاتك في أمان، والفحص يبيّن خطواته وحدة وحدة.
+- **السيفات القديمة ما تتكرر**: اللي نسختها من محاكياتك القديمة ما تطلع مرة ثانية، إلا إذا صار فيها شي جديد.
+- **فحص السيفات انصلح** (ويندوز بس): لما يكون البرنامج على قرص كامل، الفحص ما كان يكمل.
+
+</div>
+
 ## 0.20
 
 For **Windows** and **Linux**: everything below is on both.
