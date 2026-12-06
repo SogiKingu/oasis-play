@@ -328,6 +328,12 @@ ps2 174868 # Shinsengumi otome adventure
 ps2 121369 # Chobits: ecchi robot-girl romance
 ps2 179565 # Galaxy Angel: dating sim hybrid
 ps2 211479 # Dokuro-chan: ecchi franchise
+ps2 418125 # GTA SA co-op mod: restores Hot Coffee
+ps2 180857 # Hooligan: adult VN port
+ps2 180858 # Idol Janshi R: strip mahjong series
+ps2 423840 # Kashimashi: romance VN
+ps2 180914 # Kira Kira: adult VN port
+ps2 180924 # idol gravure mahjong
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
