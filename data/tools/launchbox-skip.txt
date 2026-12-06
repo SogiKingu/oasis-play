@@ -334,6 +334,11 @@ ps2 180858 # Idol Janshi R: strip mahjong series
 ps2 423840 # Kashimashi: romance VN
 ps2 180914 # Kira Kira: adult VN port
 ps2 180924 # idol gravure mahjong
+ps2 211137 # motion gravure video collection
+ps2 185042 # NUGA-CEL: clothes-destruction fanservice
+ps2 178803 # Otona no Gal Jan: adult gal mahjong
+ps2 163606 # School Days: adult romance VN
+ps2 178866 # Sekirei: ecchi franchise
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
