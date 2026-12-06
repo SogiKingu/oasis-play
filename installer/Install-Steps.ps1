@@ -12,7 +12,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $ua = @{ 'User-Agent' = 'emu-setup' }
 function Step($n, $en, $ar) { [IO.File]::WriteAllText($StatusFile, "$n|$en|$ar", $utf8); Log "== $en" }
 function Log($m) { [IO.File]::AppendAllText($logFile, "$(Get-Date -Format 'HH:mm:ss')  $m`r`n", $utf8) }
-function Fail($m) { [IO.File]::WriteAllText($StatusFile, "error|$m|$m", $utf8); Log "FAILED: $m"; exit 1 }
+function Fail($m, $ar) { [IO.File]::WriteAllText($StatusFile, "error|$m|$(if ($ar) { $ar } else { $m })", $utf8); Log "FAILED: $m"; exit 1 }
 trap { Fail $_.Exception.Message }
 
 if (-not (Test-Path -LiteralPath "$Root\")) { New-Item -ItemType Directory -Force $Root | Out-Null }   # (a whole drive like E:\ is already there: New-Item on it says "not of a legal form")
@@ -116,22 +116,35 @@ function Clear-GamesLinks {
   if (-not (Get-ChildItem -LiteralPath $gDir -Force)) { Remove-Item -LiteralPath $gDir; return $true }
   $false
 }
+$both = { Fail "$gDir already has files, and so does $Games" "مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختار واحد منهم بس كمجلد الألعاب:`n$gDir`n$Games" }
+$noLink = { Fail "could not link $gDir (the drive does not take links: an SD card or USB drive?)" "ما قدرت أربط مجلد الألعاب على هالقرص (بطاقة الذاكرة والفلاش ما تقبل الربط). ارجع وخلّ مجلد الألعاب داخل مكان التثبيت:`n$gDir" }
+# Games here already holds real games (an install folder filled before, e.g. an SD card copied from another PC) while the games folder
+# picked is empty (the setup suggested one, or made it): the games here are used as they are, nothing is moved and nothing stops
+if ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir) {
+  $gi = Get-Item -LiteralPath $gDir -Force -ErrorAction SilentlyContinue
+  $hereHas = $gi -and -not ($gi.Attributes -band [IO.FileAttributes]::ReparsePoint) -and @(Get-ChildItem -LiteralPath $gDir -Force | Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Select-Object -First 1).Count
+  if ($hereHas -and -not @(Get-ChildItem -LiteralPath $Games -Recurse -File -Force -ErrorAction SilentlyContinue | Select-Object -First 1).Count) {
+    if (-not @(Get-ChildItem -LiteralPath $Games -Force -ErrorAction SilentlyContinue).Count) { try { [IO.Directory]::Delete($Games, $false) } catch {} }   # (only an empty one)
+    Log "Games: $gDir already has games: used as they are ($Games was empty)"; $Games = $null; $gmap = @{}
+    Remove-Item -LiteralPath (Join-Path $tools 'games-folder.txt') -ErrorAction SilentlyContinue
+  }
+}
 if ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir -and $gmap.Count) {
   # their folders kept as they are: Games here holds a link per system, to their folder for it or a new one in their games folder
-  if (-not (Clear-GamesLinks)) { Fail "$gDir already has files" }
+  if (-not (Clear-GamesLinks)) { & $both }
   New-Item -ItemType Directory -Force $gDir | Out-Null
   [xml]$sx = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))
   $names = @($sx.systemList.system | Where-Object { $_.name -notin 'players', 'multiplayer', 'settings', 'exit' -and (-not $sel -or $_.name -in @($sel.systems)) } | ForEach-Object { Split-Path $_.path -Leaf }) + 'PS3 Updates & DLC', 'Wii U Updates & DLC', 'Switch Updates & DLC'
   foreach ($n in $names | Select-Object -Unique) {
     $to = if ($gmap[$n]) { $gmap[$n] } else { $x = Join-Path $Games $n; New-Item -ItemType Directory -Force $x | Out-Null; $x }
-    cmd /c mklink /J "$(Join-Path $gDir $n)" "$to" | Out-Null
+    cmd /c mklink /J "$(Join-Path $gDir $n)" "$to" | Out-Null; if (-not (Test-Path -LiteralPath (Join-Path $gDir $n))) { & $noLink }
     if ($gmap[$n]) { Log "   Games\$n -> $to" }
   }
   New-Item -ItemType Directory -Force $tools | Out-Null; [IO.File]::WriteAllText((Join-Path $tools 'games-folder.txt'), $Games)   # (Settings shows it)
   Log "Games: a link per system into $Games"
 } elseif ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir) {
-  if (-not (Clear-GamesLinks)) { Fail "$gDir already has files" }
-  cmd /c mklink /J "$gDir" "$Games" | Out-Null; Log "Games -> $Games"
+  if (-not (Clear-GamesLinks)) { & $both }
+  cmd /c mklink /J "$gDir" "$Games" | Out-Null; if (-not (Test-Path -LiteralPath $gDir)) { & $noLink }; Log "Games -> $Games"
   Remove-Item -LiteralPath (Join-Path $tools 'games-folder.txt') -ErrorAction SilentlyContinue
 } else { New-Item -ItemType Directory -Force $gDir | Out-Null }
 [xml]$sys = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))

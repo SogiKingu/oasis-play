@@ -35,8 +35,19 @@ function Ensure-Rclone {
     Remove-Item $z; Log "rclone $($rel.tag_name) downloaded"; return $true
   } catch { Log "rclone download: $($_.Exception.Message)"; return $false }
 }
+# the sign-in token: this user only. Modify, not just read and write: rclone saves a refreshed token by renaming the file to
+# rclone.conf.old<n> first, and without delete it could not (before 0.20.2: each run left ~200 empty .old files and the new token unsaved)
+function Protect-Conf { try { & icacls $conf /inheritance:r /grant:r "$($env:USERNAME):(M)" | Out-Null } catch {} }
+# (a saved token is a new file with the folder's permissions: made private again once per run, before rclone and at the end)
+function Repair-Conf {
+  if ($script:confChecked -or -not (Test-Path $conf)) { return }; $script:confChecked = $true
+  $old = @(Get-ChildItem $rdir -Filter 'rclone.conf.old*' -Force -ErrorAction SilentlyContinue)
+  $open = try { -not (Get-Acl $conf).AreAccessRulesProtected } catch { $false }
+  if ($old.Count -or $open) { Protect-Conf }; $old | Where-Object { $_.Length -eq 0 } | Remove-Item -Force -ErrorAction SilentlyContinue
+}
 # rclone with our config; no internet: it says so soon, it does not hang
 function Invoke-Rclone([int]$sec, [string[]]$a) {
+  Repair-Conf
   $o = Join-Path $env:TEMP "oasis-rclone-$([guid]::NewGuid().ToString('N')).txt"; $e = "$o.err"
   $all = @('--config', "`"$conf`"", '--contimeout', '15s', '--timeout', '60s', '--retries', '2', '--low-level-retries', '3') + ($a | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } })
   $p = Start-Process $exe -ArgumentList $all -RedirectStandardOutput $o -RedirectStandardError $e -WindowStyle Hidden -PassThru; $null = $p.Handle   # (without the handle Windows PowerShell loses the exit code)
@@ -73,7 +84,7 @@ function SignIn($k) {
   $rm = $remotes[$k]; [void](Invoke-Rclone 30 @('config', 'delete', $rm[0]))   # a new sign-in replaces the old one
   [void](Invoke-Rclone 600 (@('config', 'create', $rm[0], $rm[1]) + $rm[2]))
   # the sign-in token: this user only
-  try { & icacls $conf /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null } catch {}
+  Protect-Conf
   if ($k -eq 'OneDrive' -and (SignedIn $k)) { [void](Set-OneDriveDrive) }
   $ok = SignedIn $k; Log "$k sign-in: $(if ($ok) { 'ok' } else { 'not done' })"; $ok
 }
@@ -211,3 +222,4 @@ switch ($Action) {
     if ($Settings) { try { [IO.File]::WriteAllText((Join-Path $tools 'save-check-last.json'), (ConvertTo-Json ([ordered]@{ kind = $Kind; folder = $Folder; time = (Get-Date).ToString('o'); steps = @($list) }) -Depth 4), (New-Object Text.UTF8Encoding $false)) } catch {} }
   }
 }
+$script:confChecked = $false; Repair-Conf   # a token rclone saved this run: private again

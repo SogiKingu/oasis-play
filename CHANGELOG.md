@@ -1,5 +1,21 @@
 # What's new · وش الجديد
 
+## 0.20.2
+
+For **Windows** and **Linux**: everything below is on both, unless a line says one.
+
+- **Setup on an SD card**: when you change the install place, the games folder moves with it, and games already there are used instead of the setup stopping.
+- **Cloud sign-in kept** (Windows only): a renewed sign-in was not saved, and each sync left many empty files behind.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت في الثنين، إلا السطر اللي يقول غير كذا.
+
+- **التثبيت على بطاقة الذاكرة**: لما تغيّر مكان التثبيت، مجلد الألعاب يتغيّر معه، والألعاب اللي فيه من قبل تنستخدم بدل ما يوقف التثبيت.
+- **دخول السحابة ينحفظ** (ويندوز بس): لما يتجدّد الدخول ما كان ينحفظ، وكل مزامنة تخلّي ملفات فاضية كثير.
+
+</div>
+
 ## 0.20.1
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.
@@ -95,7 +111,7 @@ For **Windows** and **Linux**.
 For **Windows** and **Linux**: everything below is on both, unless a line says one.
 
 - **Saves from your old emulators**: if you played on this PC before with emulators you installed yourself (DuckStation, PCSX2, Dolphin, PPSSPP, RetroArch, Cemu, RPCS3, or a Switch emulator like Eden or Citron), the setup finds their saves on the Saves page and copies them into Oasis Play. Settings > Saves has the same, with "Copy them now" and the player they are for. Your old emulators keep their saves, and nothing in Oasis Play is lost: the newer save stays and the other is kept in the Backups folder.
-- **Smart App Control** (Windows only): when it is on, Windows blocks many files of the emulators and ES-DE because they are not signed, and the games do not open. The setup now says so on its first page, with a button that opens its settings, and Oasis Play says so before the games open.
+- **Smart App Control** (Windows only): when it is on, Windows blocks many files of the emulators and ES-DE, and the games do not open. The setup now says so on its first page, with a button that opens its settings, and Oasis Play says so before the games open.
 - **What's new after missed updates**: a PC that skipped a few versions saw every change of each one in tiny letters. Now it shows the main changes in big letters, only the ones for this system.
 
 <div dir="rtl" align="right">
@@ -103,7 +119,7 @@ For **Windows** and **Linux**: everything below is on both, unless a line says o
 لـ**ويندوز** و**لينكس**: كل اللي تحت في الثنين، إلا السطر اللي يقول غير كذا.
 
 - **سيفاتك من المحاكيات القديمة**: لو كنت تلعب على هالجهاز قبل بمحاكيات نزّلتها بنفسك (DuckStation وPCSX2 وDolphin وPPSSPP وRetroArch وCemu وRPCS3، أو محاكي سويتش مثل Eden وCitron)، السيت اب يلقى سيفاتها في صفحة السيفات وينسخها لـ Oasis Play. ونفس الشي في الإعدادات > السيفات، مع زر "انسخها الحين" وتختار لأي لاعب. المحاكيات القديمة تبقى سيفاتها عندها، وما يضيع شي من Oasis Play: يبقى السيف الأحدث، والثاني ينحفظ في مجلد Backups.
-- **تنبيه Smart App Control** (ويندوز بس): لو كان شغّال، ويندوز يمنع كثير من ملفات المحاكيات وES-DE لأنها بدون توقيع، والألعاب ما تفتح. صار السيت اب يقولك هذا في أول صفحة، مع زر يفتح إعداداته، وOasis Play يقولك قبل ما تفتح الألعاب.
+- **تنبيه Smart App Control** (ويندوز بس): لو كان شغّال، ويندوز يمنع كثير من ملفات المحاكيات وES-DE، والألعاب ما تفتح. صار السيت اب يقولك هذا في أول صفحة، مع زر يفتح إعداداته، وOasis Play يقولك قبل ما تفتح الألعاب.
 - **"وش الجديد" بعد كذا تحديث**: الجهاز اللي فاته كذا إصدار كانت تطلع له كل تغييرات كل إصدار بخط صغير مرة. الحين تطلع أهم التغييرات بخط كبير، واللي تخص نظام جهازك بس.
 
 </div>

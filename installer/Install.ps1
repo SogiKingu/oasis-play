@@ -201,7 +201,13 @@ function Show-Space {   # free space on the drive of the chosen folder
   if ($d -and $d.Size) { $spaceText.Text = (L "المساحة الفاضية: $([math]::Round($d.FreeSpace / 1GB)) جيجا من أصل $([math]::Round($d.Size / 1GB)) (القرص $($dl.TrimEnd(':')))$([char]0x200F)" "Free space: $([math]::Round($d.FreeSpace / 1GB)) GB of $([math]::Round($d.Size / 1GB)) (drive $($dl.TrimEnd(':')))"); $spaceText.Foreground = $(if ($d.FreeSpace -lt 20GB) { $amber } else { $green }) }
   else { $spaceText.Text = (L 'المساحة: اختار مجلد على قرص في جهازك' 'Space: choose a folder on a drive in your PC'); $spaceText.Foreground = $amber }
 }
-Show-Space; $rootBox.Add_TextChanged({ Show-Space })
+# the games folder follows the install folder while it is still the one suggested (<install>\Games): an install moved to an SD card
+# (D:\Emulation) kept the games on C:\Emulation\Games, while D:\Emulation\Games already had the games, and the setup stopped
+$script:lastRoot = $rootBox.Text.Trim()
+Show-Space; $rootBox.Add_TextChanged({ Show-Space
+  $nr = $rootBox.Text.Trim()
+  try { if ($gamesBox -and $nr -and $gamesBox.Text.Trim().TrimEnd('\') -eq (Join-Path $script:lastRoot 'Games').TrimEnd('\')) { $gamesBox.Text = Join-Path $nr 'Games' } } catch {}
+  if ($nr) { $script:lastRoot = $nr } })   # (an emptied box while typing a new one: keeps following)
 Text $pWhere (L 'مجلد الألعاب' 'Games folder') 18 $white $true '0,14,0,4' | Out-Null
 $gamesBox = PathRow $pWhere $(if ($Settings) { $cur.games } else { Join-Path $defRoot 'Games' })
 Text $pWhere (L 'داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray | Out-Null

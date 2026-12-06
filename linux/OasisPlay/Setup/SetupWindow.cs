@@ -405,6 +405,12 @@ public partial class SetupWindow : Window
         var gamesNow = settings && File.Exists(Path.Combine(defRoot, "Tools", "games-folder.txt")) ? File.ReadAllText(Path.Combine(defRoot, "Tools", "games-folder.txt")).Trim()   // a link per system (the person's own folders)
             : settings && new FileInfo(Path.Combine(defRoot, "Games")).LinkTarget is { } lt ? lt : Path.Combine(defRoot, "Games");
         gamesBox = PathRow(pw, gamesNow);
+        // the games folder follows the install folder while it is still the one suggested (<install>/Games): the install moved to an
+        // SD card that already had the games in <install>/Games while the games folder stayed at the old place
+        var lastRoot = rootBox.Text?.Trim() ?? "";
+        rootBox.TextChanged += (_, _) => { var nr = rootBox.Text?.Trim() ?? "";
+            if (!settings && nr != "" && lastRoot != "" && (gamesBox.Text?.Trim().TrimEnd('/') ?? "") == Path.Combine(lastRoot, "Games").TrimEnd('/')) gamesBox.Text = Path.Combine(nr, "Games");
+            if (nr != "") lastRoot = nr; };   // (an emptied box while typing a new one: keeps following)
         Text(pw, Tr("داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).", "It holds a folder for each system (the setup makes the missing ones; their names are on the next page)."), 14, Gray);
         Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),

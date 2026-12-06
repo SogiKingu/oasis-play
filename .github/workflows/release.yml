@@ -93,7 +93,6 @@ jobs:
           tag='${{ github.ref_name }}'; ver="${tag#v}"
           dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out -p:Version=$ver   # the version: the program updates itself from newer releases
           cp CHANGELOG.md out/   # its "What's new" screen after an update
-          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md
-          # the games screen's look of this version: a Linux PC that updated itself takes it once (SelfUpdate.Theme)
-          tar -czf "OasisPlay-Theme-$ver.tar.gz" -C payload/Tools/GameLauncher esde-theme
-          gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz" "OasisPlay-Theme-$ver.tar.gz"
+          # with the games screen's look of this version (esde-theme): a Linux PC that updated itself takes it once (SelfUpdate.Theme)
+          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme
+          gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz"

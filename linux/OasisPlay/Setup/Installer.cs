@@ -82,6 +82,7 @@ public class Installer
             Do(3, "Linking the games folder", "ربط مجلد الألعاب");
             var gDir = Path.Combine(s.Root, "Games");
             var catalog = JsonNode.Parse(AssetText("catalog.json"))!["emulators"]!.AsArray();
+            var games = s.Games;
             var gmap = s.GameFolders.Where(kv => Directory.Exists(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
             // an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
             void ClearGamesLinks()
@@ -90,27 +91,43 @@ public class Installer
                 if (fi.Exists && fi.LinkTarget != null) { fi.Delete(); return; }
                 if (!Directory.Exists(gDir)) return;
                 foreach (var c in Directory.GetFileSystemEntries(gDir)) { var ci = new FileInfo(c); if (ci.LinkTarget != null) ci.Delete(); }
-                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"{gDir} فيه ملفات", $"{gDir} has files in it"));
+                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختار واحد منهم بس كمجلد الألعاب:\n{gDir}\n{games}", $"{gDir} already has files, and so does {games}. Go back and choose only one of them as the games folder."));
                 Directory.Delete(gDir);
             }
-            if (s.Games != "" && Path.GetFullPath(s.Games) != Path.GetFullPath(gDir) && gmap.Count > 0)
+            // a link the drive does not take (an SD card or USB drive in exFAT): said plainly
+            void Link(string at, string to)
+            {
+                try { Directory.CreateSymbolicLink(at, to); }
+                catch { throw new Exception(Tr($"ما قدرت أربط مجلد الألعاب على هالقرص (بطاقة الذاكرة والفلاش ما تقبل الربط). ارجع وخلّ مجلد الألعاب داخل مكان التثبيت:\n{gDir}", $"Couldn't link the games folder on this drive (an SD card or USB drive does not take links). Go back and keep the games folder inside the install folder:\n{gDir}")); }
+            }
+            // Games here already holds real games (an install folder filled before, e.g. an SD card copied from another PC) while the games
+            // folder picked is empty (the one suggested, or made): the games here are used as they are, nothing is moved and nothing stops
+            if (games != "" && Path.GetFullPath(games) != Path.GetFullPath(gDir) && Directory.Exists(gDir) && new DirectoryInfo(gDir).LinkTarget == null
+                && Directory.EnumerateFileSystemEntries(gDir).Any(c => new FileInfo(c).LinkTarget == null)
+                && !(Directory.Exists(games) && Directory.EnumerateFiles(games, "*", SearchOption.AllDirectories).Any()))
+            {
+                try { if (Directory.Exists(games) && !Directory.EnumerateFileSystemEntries(games).Any()) Directory.Delete(games); } catch { }   // (only an empty one)
+                Log($"Games: {gDir} already has games: used as they are ({games} was empty)"); games = ""; gmap.Clear();
+                try { File.Delete(Path.Combine(s.Root, "Tools", "games-folder.txt")); } catch { }
+            }
+            if (games != "" && Path.GetFullPath(games) != Path.GetFullPath(gDir) && gmap.Count > 0)
             {
                 // their folders kept as they are: Games here holds a link per system, to their folder for it or a new one in their games folder
-                Directory.CreateDirectory(s.Games); ClearGamesLinks(); Directory.CreateDirectory(gDir);
+                Directory.CreateDirectory(games); ClearGamesLinks(); Directory.CreateDirectory(gDir);
                 var names = catalog.SelectMany(e => e!["systems"]!.AsArray()).Where(x => s.Systems.Contains((string)x!["id"]!)).Select(x => (string)x!["folder"]!)
                     .Concat(new[] { "PS3 Updates & DLC", "Wii U Updates & DLC", "Switch Updates & DLC" }).Distinct();
                 foreach (var n in names)
                 {
-                    var to = gmap.TryGetValue(n, out var theirs) ? theirs : Path.Combine(s.Games, n); Directory.CreateDirectory(to);
-                    Directory.CreateSymbolicLink(Path.Combine(gDir, n), to); if (theirs != null) Log($"   Games/{n} -> {to}");
+                    var to = gmap.TryGetValue(n, out var theirs) ? theirs : Path.Combine(games, n); Directory.CreateDirectory(to);
+                    Link(Path.Combine(gDir, n), to); if (theirs != null) Log($"   Games/{n} -> {to}");
                 }
-                Directory.CreateDirectory(Path.Combine(s.Root, "Tools")); File.WriteAllText(Path.Combine(s.Root, "Tools", "games-folder.txt"), s.Games);   // (Settings shows it)
-                Log($"Games: a link per system into {s.Games}");
+                Directory.CreateDirectory(Path.Combine(s.Root, "Tools")); File.WriteAllText(Path.Combine(s.Root, "Tools", "games-folder.txt"), games);   // (Settings shows it)
+                Log($"Games: a link per system into {games}");
             }
-            else if (s.Games != "" && Path.GetFullPath(s.Games) != Path.GetFullPath(gDir))
+            else if (games != "" && Path.GetFullPath(games) != Path.GetFullPath(gDir))
             {
-                Directory.CreateDirectory(s.Games); ClearGamesLinks();
-                Directory.CreateSymbolicLink(gDir, s.Games); Log($"Games -> {s.Games}");
+                Directory.CreateDirectory(games); ClearGamesLinks();
+                Link(gDir, games); Log($"Games -> {games}");
                 try { File.Delete(Path.Combine(s.Root, "Tools", "games-folder.txt")); } catch { }
             }
             else Directory.CreateDirectory(gDir);

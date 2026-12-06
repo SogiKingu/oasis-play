@@ -112,6 +112,9 @@ public static class SelfUpdate
                 File.Move(tmp, to, true);   // a new file in its place: the running one keeps its old copy until it ends
             }
             var log = Path.Combine(Stage, "CHANGELOG.md"); if (File.Exists(log)) File.Copy(log, Path.Combine(Tools, "whats-new.md"), true);
+            // the games screen's look of this version, in the same package (since 0.20.2): kept for Theme() after the restart
+            var th = Path.Combine(Stage, "esde-theme");
+            if (Directory.Exists(th)) { try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); Directory.Move(th, ThemeStaged); } catch (Exception x) { Log("theme kept: " + x.Message); } }
             File.WriteAllText(VerFile, ver);
             if (news) File.WriteAllText(FlagFile, $"{have}|{ver}");   // (not after a repair: the same version)
             Log($"Oasis Play {ver} installed (was {have})");
@@ -121,9 +124,12 @@ public static class SelfUpdate
         catch (Exception x) { Log($"{ver}: install failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
     }
 
-    // ---------- the games screen's look (ES-DE theme): an update brings only the program, so the theme of this version comes from its own
-    // release (OasisPlay-Theme-<ver>.tar.gz) once, when the theme's stamp differs from the one built into this program (oasis-stamp.txt,
-    // the same stamp Windows compares in its settings guard). Not reachable: it tries again at the next start. ----------
+    // ---------- the games screen's look (ES-DE theme): it comes in the Linux package itself (esde-theme, since 0.20.2; before, a third file
+    // OasisPlay-Theme-<ver>.tar.gz) and goes in once, when the theme's stamp differs from the one built into this program (oasis-stamp.txt,
+    // the same stamp Windows compares in its settings guard). Install() keeps the package's theme in Updates/theme-staged; not there (an
+    // update put in by an older version): this version's package is downloaded for it. Not reachable: it tries again at the next start. ----------
+    static string ThemeStaged => Path.Combine(Paths.Root, "Updates", "theme-staged");
+    public static void DropStagedTheme() { try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); } catch { } }
     static string ThemeDir => Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
     static string ThemeWanted { get { try { using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("theme-stamp.txt"); return s == null ? "" : new StreamReader(s).ReadToEnd().Trim(); } catch { return ""; } } }
     static string ThemeHave { get { try { var f = Path.Combine(ThemeDir, "oasis-stamp.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } } }
@@ -135,11 +141,15 @@ public static class SelfUpdate
         try
         {
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true); Directory.CreateDirectory(tmp);
-            // (a test: OASIS_THEME_URL=<address of a theme package> takes that one instead of this version's release)
-            var url = Environment.GetEnvironmentVariable("OASIS_THEME_URL") is { Length: > 0 } u ? u : $"https://github.com/{Repo}/releases/download/v{Version}/OasisPlay-Theme-{Version}.tar.gz";
-            var tgz = Path.Combine(tmp, "theme.tar.gz"); Net.Download(url, tgz);
-            var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", tmp } })!; p.WaitForExit(120000);
-            var src = Path.Combine(tmp, "esde-theme"); var got = Path.Combine(src, "oasis-stamp.txt");
+            var src = ThemeStaged; var got = Path.Combine(src, "oasis-stamp.txt");
+            if (!File.Exists(got) || File.ReadAllText(got).Trim() != want)
+            {
+                // (a test: OASIS_THEME_URL=<address of a package with esde-theme in it> takes that one instead of this version's release)
+                var url = Environment.GetEnvironmentVariable("OASIS_THEME_URL") is { Length: > 0 } u ? u : $"https://github.com/{Repo}/releases/download/v{Version}/OasisPlay-Linux-{Version}.tar.gz";
+                var tgz = Path.Combine(tmp, "package.tar.gz"); Net.Download(url, tgz);
+                var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", tmp, "esde-theme" } })!; p.WaitForExit(120000);
+                src = Path.Combine(tmp, "esde-theme"); got = Path.Combine(src, "oasis-stamp.txt");
+            }
             if (!File.Exists(got) || File.ReadAllText(got).Trim() != want) throw new Exception("the theme package is not this version's");
             foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
             {
@@ -151,6 +161,7 @@ public static class SelfUpdate
         }
         catch (Exception x) { Log("games screen theme: " + x.Message); }
         try { Directory.Delete(tmp, true); } catch { }
+        try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); } catch { }
     }
 
     /// every assembly this program uses, loaded now (and with them what starting a program needs)
