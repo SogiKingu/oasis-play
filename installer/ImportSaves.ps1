@@ -61,7 +61,9 @@ function global:Show-ImportFound {
     $n1 = [int]$s.saves; $n2 = [int]$s.states
     $what = @(); if ($n1) { $what += (L $(if ($n1 -eq 1) { 'سيف واحد' } elseif ($n1 -eq 2) { 'سيفين' } elseif ($n1 -le 10) { "$n1 سيفات" } else { "$n1 سيف" }) "$n1 $(if ($n1 -eq 1) { 'save' } else { 'saves' })") }
     if ($n2) { $what += (L $(if ($n2 -eq 1) { 'حفظ حالة واحد' } else { "$n2 حفظ حالة" }) "$n2 save $(if ($n2 -eq 1) { 'state' } else { 'states' })") }
-    $c = New-Object Windows.Controls.CheckBox; $c.IsChecked = $true; $c.Margin = '0,6,0,2'; $c.Foreground = $global:OasisWhite; $c.Tag = $s; $c.VerticalContentAlignment = 'Top'
+    # (the saves of the program used before, Install.ps1 part 2: ticked unless its tick on the "Where" page was taken off)
+    $fromIt = $script:fromCur -and ("$($s.name)".EndsWith("($($script:fromCur.Name))") -or "$($s.path)".StartsWith("$($script:fromCur.Home)".TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or "$($s.path)".StartsWith("$env:APPDATA\EmuDeck\", [StringComparison]::OrdinalIgnoreCase))
+    $c = New-Object Windows.Controls.CheckBox; $c.IsChecked = -not ($fromIt -and -not $script:fromSaves); $c.Margin = '0,6,0,2'; $c.Foreground = $global:OasisWhite; $c.Tag = $s; $c.VerticalContentAlignment = 'Top'
     $cs = New-Object Windows.Controls.StackPanel; $c.Content = $cs
     $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = $s.name; $l1.FontWeight = 'Bold'; $l1.FontSize = 15; [void]$cs.Children.Add($l1)
     $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = "$($what -join (L ' و' ' and '))$(if ($s.newest) { (L "، آخرها $(Format-ImportDate $s.newest)" ", newest $(Format-ImportDate $s.newest)") })$(L ([string][char]0x200F) '')"; $l2.FontSize = 14; [void]$cs.Children.Add($l2)

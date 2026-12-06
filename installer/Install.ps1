@@ -200,10 +200,10 @@ function Get-OtherDrive($root) {
     if ($c) { [pscustomobject]@{ Path = "$($c.DeviceID)\"; FreeGb = [math]::Round($c.FreeSpace / 1GB) } }
   } catch { $null }
 }
-Text $pWhere (L 'مكان التثبيت' 'Install location') 18 $white $true '0,6,0,4' | Out-Null
+Text $pWhere $(if ($Settings) { (L 'مكان التثبيت' 'Install location') } else { (L '١. البرنامج والمحاكيات' '1. The program and emulators') }) 18 $white $true '0,6,0,4' | Out-Null
 $rootBox = PathRow $pWhere $defRoot
 if ($Settings) { $rootBox.Parent.IsEnabled = $false }   # an installed PC stays where it is
-Text $pWhere (L 'يحتاج حسب الأجهزة اللي تختارها: من 1 إلى 15 جيجا تقريباً (بدون الألعاب).' 'Needs about 1 to 15 GB depending on the systems you choose (games not included).') 14 $gray | Out-Null
+if ($Settings) { Text $pWhere (L 'يحتاج حسب الأجهزة اللي تختارها: من 1 إلى 15 جيجا تقريباً (بدون الألعاب).' 'Needs about 1 to 15 GB depending on the systems you choose (games not included).') 14 $gray | Out-Null }
 $spaceText = Text $pWhere '' 14 $green
 function Show-Space {   # free space on the drive of the chosen folder
   $q = $rootBox.Text.Trim(); $dl = if ($q -match '^([A-Za-z]:)') { $matches[1].ToUpper() } else { $null }
@@ -218,7 +218,11 @@ Show-Space; $rootBox.Add_TextChanged({ Show-Space
   $nr = $rootBox.Text.Trim()
   try { if ($gamesBox -and $nr -and $gamesBox.Text.Trim().TrimEnd('\') -eq (Join-Path $script:lastRoot 'Games').TrimEnd('\')) { $gamesBox.Text = Join-Path $nr 'Games' } } catch {}
   if ($nr) { $script:lastRoot = $nr } })   # (an emptied box while typing a new one: keeps following)
-Text $pWhere (L 'مجلد الألعاب' 'Games folder') 18 $white $true '0,14,0,4' | Out-Null
+Text $pWhere $(if ($Settings) { (L 'مجلد الألعاب' 'Games folder') } else { (L '٢. ألعابك' '2. Your games') }) 18 $white $true '0,16,0,4' | Out-Null
+$foundBox = New-Object Windows.Controls.Border; $foundBox.Background = $boxBg; $foundBox.CornerRadius = 10; $foundBox.Padding = '14,10,14,12'; $foundBox.Margin = '0,2,0,8'; $foundBox.Visibility = 'Collapsed'; [void]$pWhere.Children.Add($foundBox)
+$foundPanel = New-Object Windows.Controls.StackPanel; $foundBox.Child = $foundPanel
+$fromOpts = New-Object Windows.Controls.StackPanel; $fromOpts.Visibility = 'Collapsed'; [void]$pWhere.Children.Add($fromOpts)
+$destLabel = Text $pWhere (L 'وين المجلد الجديد؟' 'Where should the new folder be?') 15 $white $true '0,8,0,4'; $destLabel.Visibility = 'Collapsed'
 $od0 = if (-not $Settings) { Get-OtherDrive $defRoot }
 $gamesBox = PathRow $pWhere $(if ($Settings) { $cur.games } elseif ($od0) { Join-Path $od0.Path 'Games' } else { Join-Path $defRoot 'Games' })
 if (-not $Settings) {
@@ -229,7 +233,7 @@ if (-not $Settings) {
   function global:Show-OtherDrive {
     $r = $rootBox.Text.Trim().TrimEnd('\'); $g = $gamesBox.Text.Trim().TrimEnd('\'); $d = Get-OtherDrive $r
     $withProgram = Join-Path $r 'Games'; $onOther = if ($d) { Join-Path $d.Path 'Games' } else { $null }
-    if (-not $d -or ($g -ne $withProgram -and $g -ne $onOther)) { $otherRow.Visibility = 'Collapsed'; return }   # (a folder of their own: nothing to say)
+    if (-not $d -or ($g -ne $withProgram -and $g -ne $onOther) -or ($script:fromCur -and $script:fromKind -eq 'keep')) { $otherRow.Visibility = 'Collapsed'; return }   # (a folder of their own: nothing to say)
     $otherRow.Visibility = 'Visible'
     if ($g -eq $onOther) { $otherText.Text = (L "الألعاب على قرص ثاني فيه مساحة أكثر ($($d.FreeGb) جيجا فاضية)، والبرنامج على هالقرص.$([char]0x200F)" "The games go on another drive with more room ($($d.FreeGb) GB free), and the program on this one."); $otherBtn.Content = (L 'خل الألعاب مع البرنامج' 'Keep the games with the program'); $otherBtn.Tag = $withProgram }
     else { $otherText.Text = (L "فيه قرص ثاني فيه مساحة أكثر ($($d.FreeGb) جيجا فاضية). الأحسن تحط الألعاب فيه.$([char]0x200F)" "Another drive has more room ($($d.FreeGb) GB free). Games are better there."); $otherBtn.Content = (L 'حط الألعاب هناك' 'Put the games there'); $otherBtn.Tag = $onOther }
@@ -237,7 +241,7 @@ if (-not $Settings) {
   $otherBtn.Add_Click({ if ($this.Tag) { $gamesBox.Text = $this.Tag } })
   $gamesBox.Add_TextChanged({ try { Show-OtherDrive } catch {} }); $rootBox.Add_TextChanged({ try { Show-OtherDrive } catch {} }); Show-OtherDrive
 }
-Text $pWhere (L 'داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray | Out-Null
+$gamesNote = Text $pWhere (L 'داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray
 if ($Settings) { Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null }
 # ---- the games folder as the person keeps it (GameDetect.ps1): each folder with the system it holds (a list beside it to correct it),
 #   the games lying loose (a button sorts them into a folder per system), and the systems page ticks what was found.
@@ -248,11 +252,12 @@ $gameScanPanel = New-Object Windows.Controls.StackPanel; $gameScanBox.Child = $g
 $script:gameScan = $null; $script:gameSys = [ordered]@{}   # folder path -> system id ('' = not games), as found or corrected
 $sysList = @($catalog | ForEach-Object { $_.systems })
 function Show-GameScan {
-  $gameScanPanel.Children.Clear(); $dir = $gamesBox.Text.Trim(); $script:gameScan = $null; $script:gameSys = [ordered]@{}
+  # (copy / move from a program used before: its folder is the one read; the new games folder is still empty)
+  $gameScanPanel.Children.Clear(); $dir = $(if ($script:fromKind -in 'copy', 'move') { $script:fromPath } else { $gamesBox.Text.Trim() }); $script:gameScan = $null; $script:gameSys = [ordered]@{}
   if ($Settings -or -not $dir -or -not (Test-Path -LiteralPath $dir) -or $dir.TrimEnd('\').Length -le 2) { $gameScanBox.Visibility = 'Collapsed'; return }
   $gameScanBox.Visibility = 'Visible'; Text $gameScanPanel (L 'جاري قراءة مجلد ألعابك…' 'Reading your games folder…') 14 $gray | Out-Null; $w.Dispatcher.Invoke([action]{}, 'Render')
   $r = GD-Scan $dir; $script:gameScan = $r; $gameScanPanel.Children.Clear()
-  $found = @($r.Folders | Where-Object { $_.How -notin 'skip', 'empty' })
+  $found = @($r.Folders | Where-Object { $_.How -notin 'skip', 'empty' -and $_.Games -gt 0 })   # (EmuDeck makes a folder for every system it knows, nearly all empty)
   if (-not $found.Count -and -not $r.Loose.Count) { Text $gameScanPanel (L 'المجلد فاضي: السيت اب يسوي فيه مجلد لكل جهاز تختاره.' 'The folder is empty: the setup makes a folder in it for each system you choose.') 14 $gray | Out-Null; return }
   Text $gameScanPanel (L 'لقيت في مجلد ألعابك (لو جهاز غلط، غيّره من القائمة):' 'In your games folder (if a system is wrong, change it in the list):') 15 $white $true '0,0,0,6' | Out-Null
   foreach ($f in $found) {
@@ -277,6 +282,7 @@ function Show-GameScan {
     }
   }
   Set-FoundSystems
+  if ($script:fromCur) { $gameScanBox.Visibility = 'Collapsed' }   # (part 2 says what was found; the systems page is ticked all the same)
 }
 # the loose games into a folder per system, inside the same games folder (the folder already found for that system, or a new one with our name)
 function Start-GameSort {
@@ -299,10 +305,131 @@ function Set-FoundSystems {
 $gameScanTimer = New-Object Windows.Threading.DispatcherTimer; $gameScanTimer.Interval = [TimeSpan]::FromMilliseconds(900)   # (typed paths: read once the typing stops)
 $gameScanTimer.Add_Tick({ $gameScanTimer.Stop(); Show-GameScan })
 $gamesBox.Add_TextChanged({ $gameScanTimer.Stop(); $gameScanTimer.Start() })
-Text $pWhere (L 'مجلد البايوس والفيرموير والمفاتيح (اختياري)' 'BIOS, firmware and keys folder (optional)') 18 $white $true '0,14,0,4' | Out-Null
+$fromLinks = New-Object Windows.Controls.WrapPanel; $fromLinks.Margin = '0,4,0,0'; if (-not $Settings) { [void]$pWhere.Children.Add($fromLinks) }
+$biosTitle = Text $pWhere $(if ($Settings) { (L 'مجلد البايوس والفيرموير والمفاتيح (اختياري)' 'BIOS, firmware and keys folder (optional)') } else { (L '٣. البايوس (اختياري)' '3. BIOS (optional)') }) 18 $white $true '0,16,0,4'
+$fromChecks = New-Object Windows.Controls.StackPanel; $fromChecks.Margin = '0,0,0,4'; $fromChecks.Visibility = 'Collapsed'; [void]$pWhere.Children.Add($fromChecks)
 $biosBox = PathRow $pWhere ''
-Text $pWhere (L 'اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحدد الملفات في صفحة كل محاكي.' 'Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and choose the files on each emulator''s page.') 14 $gray | Out-Null
+$biosHelp = Text $pWhere (L 'اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.' 'Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings.') 14 $gray
 $biosText = Text $pWhere '' 14 $green
+$fromNote = Text $pWhere (L 'تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.' 'You can undo this choice later in Settings, Folders.') 13 $gray $false '0,12,0,0'; $fromNote.Visibility = 'Collapsed'
+. (Join-Path $here 'GamesFrom.ps1')
+# ---- what the person used before (EmuDeck, ES-DE: GamesFrom.ps1), in part 2 of this page (the way the user picked it, 2026-12-07): one found is
+#   used right away with three choices for its games (keep them where they are / copy / move them into a tidy folder; Settings > Folders can go
+#   back), several: a button on each; a folder can be picked by hand (another drive, an SD card). Part 3: its BIOS and its saves, two ticks.
+$script:fromKind = ''; $script:fromPath = ''; $script:fromName = ''; $script:fromCur = $null; $script:found0 = $null; $script:fromMovedRoot = $false
+$script:fromSaves = $true; $script:fromSize = ''; $script:foundList = @(); $global:ExistingPicked = @()
+function global:Get-FoundInside($a, $b) { $a = "$a".TrimEnd('\'); $b = "$b".TrimEnd('\'); $a -and $b -and ($a -eq $b -or $a.StartsWith("$b\", [StringComparison]::OrdinalIgnoreCase)) }
+function global:Use-Found($f) {
+  $r = $rootBox.Text.Trim()
+  $script:fromMovedRoot = (Get-FoundInside $r $f.Home) -or (Get-FoundInside $f.Home $r) -or (Get-FoundInside $f.Roms $r)
+  if ($script:fromMovedRoot) { $rootBox.Text = "$($env:SystemDrive)\OasisPlay" }   # our folder apart from theirs (their games and settings stay theirs)
+  $script:fromCur = $f; $script:fromPath = $f.Roms; $script:fromName = $f.Name; $script:fromSaves = $true; $script:fromSize = ''
+  $biosBox.Text = $f.Bios; Set-FromKind 'keep'
+  try { $gb = [math]::Floor((Get-ChildItem -LiteralPath $f.Roms -File -Recurse -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1GB); if ($gb -gt 0) { $script:fromSize = (L " تحتاج $gb جيجا زيادة." " Needs $gb GB more."); Show-FromPage } } catch {}
+}
+function global:Set-FromKind($k) {
+  $f = $script:fromCur; if (-not $f) { return }; $script:fromKind = $k
+  $r = $rootBox.Text.Trim().TrimEnd('\'); $od = Get-OtherDrive $r
+  $gamesBox.Text = $(if ($k -eq 'keep') { $f.Roms } elseif ($od) { Join-Path $od.Path 'Games' } else { Join-Path $r 'Games' })   # (copy / move: on another drive with more room when there is one)
+  Show-FromPage; Show-GameScan
+}
+function global:Undo-Found {
+  $script:fromCur = $null; $script:fromKind = ''; $script:fromPath = ''; $script:fromName = ''
+  $o = $script:found0; if ($o) { $rootBox.Text = $o.root; $gamesBox.Text = $o.games; $biosBox.Text = $o.bios }
+  Show-FromPage
+}
+function global:Pick-Found {
+  $d = New-Object Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -ne 'OK') { return }
+  $f = Get-ExistingFolder $d.SelectedPath
+  if (-not $f) { [Windows.MessageBox]::Show((L 'ما لقيت ألعاب في هالمجلد. اختار المجلد اللي داخله مجلد roms، أو مجلد الألعاب نفسه.' 'No games found in that folder. Choose the folder that has the roms folder in it, or the games folder itself.'), 'Oasis Play') | Out-Null; return }
+  $global:ExistingPicked = @($f) + @($global:ExistingPicked | Where-Object { $_.Roms -ne $f.Roms })
+  $script:foundList = @($f) + @($script:foundList | Where-Object { $_.Roms -ne $f.Roms }); Use-Found $f
+}
+# the page as it is now: part 2 with the program found and its three choices (the games folder only for a copy or a move), part 3 with two
+# ticks (its BIOS, its saves) instead of the BIOS folder box; nothing found: the boxes as before, and one line to pick a folder
+function global:Show-FromPage {
+  $f = $script:fromCur; $used = [bool]$f; $newFolder = $used -and $script:fromKind -in 'copy', 'move'; $rlm = [char]0x200F; $lrm = [char]0x200E
+  $foundPanel.Children.Clear(); $fromOpts.Children.Clear(); $fromChecks.Children.Clear(); $fromLinks.Children.Clear()
+  $foundBox.Visibility = $(if ($used -or $script:foundList.Count -gt 1) { 'Visible' } else { 'Collapsed' })
+  if ($used) {
+    $n = Get-SystemsWithGames $f.Roms
+    $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
+    Text $foundPanel (L "لقينا ألعابك في $($f.Name)$rlm" "We found your games in $($f.Name)") 16 $white $true '0,0,0,2' | Out-Null
+    Text $foundPanel ($(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { '' }) + "$lrm$($f.Roms)$lrm") 13 $gray $false '0' | Out-Null
+  } elseif ($script:foundList.Count -gt 1) {
+    Text $foundPanel (L 'لقينا ألعابك في أكثر من برنامج. اختار واحد:' 'We found your games in more than one program. Pick one:') 16 $white $true '0,0,0,4' | Out-Null
+    foreach ($x in $script:foundList) {
+      $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,3,0,3'; [void]$foundPanel.Children.Add($row)
+      $b = New-Object Windows.Controls.Button; $b.Content = (L 'استخدمه' 'Use it'); $b.Padding = '14,4,14,4'; $b.VerticalAlignment = 'Center'; $b.Margin = '12,0,0,0'; $b.Tag = $x; [Windows.Controls.DockPanel]::SetDock($b, 'Left'); [void]$row.Children.Add($b)
+      $b.Add_Click({ try { Use-Found $this.Tag } catch { Show-HubError $_ } })
+      $info = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($info)
+      Text $info $x.Name 15 $white $true '0' | Out-Null; $pt = Text $info $x.Roms 12 $gray $false '0'; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'
+    }
+  }
+  # what to do with its games: three cards, the chosen one lit
+  $fromOpts.Visibility = $(if ($used) { 'Visible' } else { 'Collapsed' })
+  if ($used) {
+    Text $fromOpts (L 'وش نسوي فيها؟' 'What should we do with them?') 15 $white $true '0,4,0,4' | Out-Null
+    $nm = $f.Name
+    foreach ($o in @(
+        @('keep', (L 'خلها في مكانها' 'Keep them where they are'), (L "نقراها من مجلد $nm بنفس ترتيبه. ما تاخذ مساحة زيادة، و$nm يبقى يلقاها." "We read them from $nm's folder as they are. No extra space, and $nm still finds them.")),
+        @('copy', (L 'انسخها لمجلد جديد مرتب' 'Copy them to a new, tidy folder'), (L "مجلد لكل جهاز بترتيبنا.$($script:fromSize) والأصل يبقى عند $nm." "A folder per system, our way.$($script:fromSize) The originals stay with $nm.")),
+        @('move', (L 'انقلها لمجلد جديد مرتب' 'Move them to a new, tidy folder'), (L "مجلد لكل جهاز بترتيبنا، بدون مساحة زيادة لو نفس القرص. $nm ما يلقاها بعدها." "A folder per system, our way, no extra space on the same drive. $nm won't find them after that.")))) {
+      $on = $script:fromKind -eq $o[0]
+      $body = New-Object Windows.Controls.StackPanel
+      $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$body.Children.Add($hd)
+      $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 15; $ht.FontWeight = 'SemiBold'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
+      if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '24586A'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 12; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
+      $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 13; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,2,0,0'; [void]$body.Children.Add($st)
+      $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromkind'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $o[0]
+      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 10; $card.Padding = '12,8,12,8'; $card.Margin = '0,0,0,6'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $amber } else { Brush '2C5D6A' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $o[0]
+      $rb.Add_Checked({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
+      $card.Add_MouseLeftButtonUp({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
+      [void]$fromOpts.Children.Add($card)
+    }
+  }
+  # the games folder: as before when nothing is used; for a copy or a move "where should the new folder be?"; for "keep" not shown
+  $destLabel.Visibility = $(if ($newFolder) { 'Visible' } else { 'Collapsed' })
+  foreach ($c in @($gamesBox.Parent, $gamesNote)) { if ($c) { $c.Visibility = $(if (-not $used -or $newFolder) { 'Visible' } else { 'Collapsed' }) } }
+  if ($otherRow -and $used -and -not $newFolder) { $otherRow.Visibility = 'Collapsed' }
+  if ($used) { $gameScanBox.Visibility = 'Collapsed' }   # (still read: the systems page ticks what is there)
+  # the links under part 2
+  if ($used) { $no = New-Object Windows.Controls.Button; $no.Content = (L "لا تستخدم ألعاب $($f.Name)" "Don't use $($f.Name)'s games"); $no.Padding = '12,4,12,4'; $no.Margin = '0,0,10,0'; $no.Add_Click({ try { Undo-Found } catch { Show-HubError $_ } }); [void]$fromLinks.Children.Add($no) }
+  elseif (-not $script:foundList.Count) { $lt = New-Object Windows.Controls.TextBlock; $lt.Text = (L 'عندك ألعاب في EmuDeck أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟' 'Have games in EmuDeck or ES-DE on another drive or a memory card?'); $lt.FontSize = 14; $lt.Foreground = $gray; $lt.VerticalAlignment = 'Center'; $lt.Margin = '0,0,10,0'; [void]$fromLinks.Children.Add($lt) }
+  $pk = New-Object Windows.Controls.Button; $pk.Content = $(if ($used) { (L 'برنامج ثاني؟ اختار مجلده' 'Another one? Choose its folder') } else { (L 'اختار مجلده' 'Choose its folder') }); $pk.Padding = '12,4,12,4'; $pk.Add_Click({ try { Pick-Found } catch { Show-HubError $_ } }); [void]$fromLinks.Children.Add($pk)
+  # part 3: its BIOS and its saves, two ticks; nothing used: the BIOS folder box
+  $biosTitle.Text = $(if ($used) { (L '٣. البايوس والسيفات' '3. BIOS and saves') } else { (L '٣. البايوس (اختياري)' '3. BIOS (optional)') })
+  $fromChecks.Visibility = $(if ($used) { 'Visible' } else { 'Collapsed' })
+  $biosFromIt = $used -and $f.Bios -and $biosBox.Text.Trim() -eq $f.Bios
+  if ($used) {
+    if ($f.Bios) { $cb = New-Object Windows.Controls.CheckBox; $cb.IsChecked = $biosFromIt; $cb.Content = (L "البايوس من مجلد $($f.Name)" "The BIOS files from $($f.Name)'s folder"); $cb.Foreground = $white; $cb.Margin = '0,2,0,2'; $cb.Tag = $f.Bios
+      $cb.Add_Click({ try { $biosBox.Text = $(if ($this.IsChecked) { $this.Tag } else { '' }); Show-FromPage } catch { Show-HubError $_ } }); [void]$fromChecks.Children.Add($cb) }
+    $sv = New-Object Windows.Controls.CheckBox; $sv.IsChecked = $script:fromSaves; $sv.Content = (L "سيفات $($f.Name) تنتسخ لنا آخر التثبيت" "$($f.Name)'s saves are copied in at the end of the install"); $sv.Foreground = $white; $sv.Margin = '0,2,0,2'
+    $sv.Add_Click({ $script:fromSaves = [bool]$this.IsChecked }); [void]$fromChecks.Children.Add($sv)
+  }
+  foreach ($c in @($biosBox.Parent, $biosHelp)) { if ($c) { $c.Visibility = $(if ($biosFromIt) { 'Collapsed' } else { 'Visible' }) } }
+  $fromNote.Text = $(if ($used -and $script:fromMovedRoot) { (L "برنامجنا ينثبت في مجلد ثاني ($lrm$($rootBox.Text)$lrm) عشان ما يتداخل مع مجلد $($f.Name)." "Our program goes in another folder ($($rootBox.Text)) so it doesn't mix with $($f.Name)'s folder.") + $(if ($newFolder) { (L "`nوتقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات." "`nYou can undo this choice later in Settings, Folders.") }) } else { (L 'تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.' 'You can undo this choice later in Settings, Folders.') })
+  $fromNote.Visibility = $(if ($newFolder -or ($used -and $script:fromMovedRoot)) { 'Visible' } else { 'Collapsed' })
+}
+if (-not $Settings) { try { $script:found0 = @{ root = $rootBox.Text; games = $gamesBox.Text; bios = $biosBox.Text }; $script:foundList = @(Find-Existing); if ($script:foundList.Count -eq 1) { Use-Found $script:foundList[0] } else { Show-FromPage } } catch { Add-Content (Join-Path $env:TEMP 'oasis-settings-errors.txt') "found before: $_" } }
+# Settings: the games of a program used before: where they come from, and the way back after a copy or a move (GamesFrom.ps1)
+if ($Settings -and ($gfr = Read-GamesFrom $payload) -and $gfr.source) {
+  $gfCard = New-Object Windows.Controls.Border; $gfCard.Background = $boxBg; $gfCard.CornerRadius = 10; $gfCard.Padding = '14,10,14,12'; $gfCard.Margin = '0,6,0,8'
+  $gfSp = New-Object Windows.Controls.StackPanel; $gfCard.Child = $gfSp; $pWhere.Children.Insert([math]::Min(2, $pWhere.Children.Count), $gfCard)
+  $nm = $gfr.name; $cnt = @($gfr.items | Where-Object { $_ }).Count
+  Text $gfSp (L "ألعابك من $nm" "Your games from $nm") 16 $white $true '0,0,0,2' | Out-Null
+  Text $gfSp $(switch ($gfr.kind) { 'copy' { (L "انتسخت من مجلد $nm لمجلد الألعاب ($cnt). الأصل باقي عنده." "Copied from $nm's folder into the games folder ($cnt). The originals are still there.") } 'move' { (L "انتقلت من مجلد $nm لمجلد الألعاب ($cnt). $nm ما يلقاها هناك." "Moved from $nm's folder into the games folder ($cnt). $nm doesn't find them there.") } default { (L "تنقرا من مجلد $nm بدون نسخ." "Read from $nm's folder, nothing copied.") } }) 14 $gray $false '0,0,0,2' | Out-Null
+  $gp = Text $gfSp $gfr.source 12 $gray $false '0'; $gp.FlowDirection = 'LeftToRight'; $gp.HorizontalAlignment = 'Left'
+  if ($gfr.kind -in 'copy', 'move') {
+    $gb2 = New-Object Windows.Controls.Button; $gb2.Content = $(if ($gfr.kind -eq 'move') { (L "رجّع الألعاب لمجلد $nm" "Put the games back in $nm's folder") } else { (L "ارجع لمجلد $nm" "Go back to $nm's folder") }); $gb2.Padding = '12,4,12,4'; $gb2.Margin = '0,8,0,0'; $gb2.HorizontalAlignment = (L 'Right' 'Left'); $gb2.Tag = $gfr; [void]$gfSp.Children.Add($gb2)
+    $gb2.Add_Click({ try {
+      $g = $this.Tag; $q = $(if ($g.kind -eq 'move') { (L "كل لعبة ترجع لمكانها في مجلد $($g.name)، والألعاب تنقرا من هناك مثل قبل.`n`nتكمّل؟" "Every game goes back to its place in $($g.name)'s folder, and the games are read from there as before.`n`nGo on?") } else { (L "الألعاب ترجع تنقرا من مجلد $($g.name)، والنسخ اللي في مجلد الألعاب تروح لسلة المحذوفات (الأصل باقي).`n`nتكمّل؟" "The games are read from $($g.name)'s folder again, and the copies in the games folder go to the Recycle Bin (the originals stay).`n`nGo on?") })
+      if ([Windows.MessageBox]::Show($q, (L 'الرجوع' 'Going back'), 'YesNo') -ne 'Yes') { return }
+      $script:fromKind = "revert-$($g.kind)"; $script:fromPath = $g.source; $script:fromName = $g.name; $gamesBox.Text = $g.source
+      Save-FromHub   # (the same save as "Save the changes": the games folder is linked again)
+    } catch { Show-HubError $_ } })
+  }
+}
 # the language: عربي / English. The window opens again in the one picked; Settings keeps it for this PC right away (Tools\language.txt)
 $langRow = New-Object Windows.Controls.StackPanel; $langRow.Orientation = 'Horizontal'; $langRow.Margin = '0,14,0,0'
 $langTxt = New-Object Windows.Controls.TextBlock; $langTxt.Text = 'اللغة · Language'; $langTxt.Foreground = $gray; $langTxt.FontSize = 15; $langTxt.VerticalAlignment = 'Center'; $langTxt.Margin = '0,0,12,0'; [void]$langRow.Children.Add($langTxt)
@@ -1384,9 +1511,10 @@ function Start-Save {
   $sel = @{ content = $contentFrom; steam = [bool]($steamPath -and $steamBox.IsChecked); ra = $(if ($raOn.IsChecked -and $script:raToken) { @{ user = $raUser.Text.Trim(); token = $script:raToken } } else { @{ off = $true } }); showFps = [bool]$fpsBox.IsChecked; settings = $set; systems = $ids; emulators = @($emus | ForEach-Object { $_.updater } | Select-Object -Unique); cores = @($cores | Where-Object { $_ } | Select-Object -Unique); assets = @($emus | ForEach-Object { $_.assets } | Where-Object { $_ } | Select-Object -Unique); files = $files }
   # the person's own folder for each system (GameDetect): Games gets a link to it (only those not already named like ours)
   $gfo = @{}; $gRoot = $gamesBox.Text.Trim()
-  if (-not $Settings -and $script:gameScan) { foreach ($p in $script:gameSys.Keys) { $sid = $script:gameSys[$p]; $sy = @($sysList | Where-Object id -eq $sid)[0]
+  if (-not $Settings -and $script:gameScan -and $script:fromKind -notin 'copy', 'move') { foreach ($p in @($script:gameSys.Keys | Sort-Object { $k = $_; -(@($script:gameScan.Folders | Where-Object Path -eq $k)[0].Games) })) { $sid = $script:gameSys[$p]; $sy = @($sysList | Where-Object id -eq $sid)[0]
     if ($sy -and $sid -in $ids -and -not $gfo[$sy.folder] -and $p.TrimEnd('') -ne (Join-Path $gRoot $sy.folder).TrimEnd('')) { $gfo[$sy.folder] = $p } } }
   if ($gfo.Count) { $sel.gameFolders = $gfo }
+  if ($script:fromPath) { $sel.fromKind = $script:fromKind; $sel.fromPath = $script:fromPath; $sel.fromName = $script:fromName }   # (GamesFrom.ps1, step 3)
   if ($pHandheld -and -not $Settings) { $sel.handheld = Get-HandheldChoices }   # (Settings writes Tools\handheld.json itself)
   if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))

@@ -10,7 +10,9 @@
   Found: DuckStation, PCSX2, Dolphin (GameCube cards as .gci folders or one .raw card, Wii), PPSSPP (into RetroArch's PPSSPP), RetroArch
   (saves and states in a folder per core, as RetroArch keeps them), Cemu, the Switch emulators of the yuzu family (yuzu, suyu, sudachi,
   citron, eden, torzu) and RPCS3. Their usual folders, the folders next to a portable copy, and any folder picked with -Extra.
-  Not: Ryujinx (its saves are kept another way), RetroArch saves not in a core folder (RetroArch's old way).
+  Not: Ryujinx (its saves are kept another way).
+  RetroArch saves not in one of our core folders (EmuDeck keeps them all in one folder): matched to a game by its name when copied, and put
+  in that game's core folder (a save with no game of that name stays where it is). EmuDeck's own emulators (%APPDATA%\EmuDeck\Emulators) too.
 #>
 param([ValidateSet('Scan', 'Import')][string]$Action = 'Scan', [Parameter(Mandatory)][string]$Root, [string]$Out, [string]$Extra, [string]$Sources, [string]$Player = 'main', [string]$Status)
 $ErrorActionPreference = 'Continue'
@@ -54,9 +56,12 @@ function Get-DataDir($emu, $dir) {
 }
 
 # ---------- what one source has: items (a game's save: a file or a folder) with the area they go to (save-transfer.ps1's areas)
+$ourCores = @('mGBA', 'Gearsystem', 'Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'Mupen64Plus-Next', 'Beetle Saturn', 'Flycast', 'Beetle PSX HW', 'LRPS2', 'PPSSPP', 'melonDS DS', 'Azahar', 'dolphin-emu')
 function Get-Items($emu, $d) {
   $it = New-Object Collections.Generic.List[object]
   $add = { param($src, $area, $rel, $kind) $it.Add([pscustomobject]@{ src = $src; area = $area; rel = $rel; kind = $kind }) }
+  # a RetroArch save or state with no core folder: 'ra-flat' / 'ra-flat-st', its core found by the game's name at the copy
+  $flat = { param($f, $kind) if ($kind -eq 'save' -and $f.Extension -in '.srm', '.sav', '.rtc', '.ldci') { & $add $f.FullName 'ra-flat' $f.Name 'save' } elseif ($kind -eq 'state' -and $f.Name -match '\.state(\d+|\.auto)?$') { & $add $f.FullName 'ra-flat-st' $f.Name 'state' } }
   $files = { param($p, $f) if (Test-Path -LiteralPath $p) { @(Get-ChildItem -LiteralPath $p -Filter $f -File -Force -ErrorAction SilentlyContinue) } else { @() } }
   $subdirs = { param($p) if (Test-Path -LiteralPath $p) { @(Get-ChildItem -LiteralPath $p -Directory -Force -ErrorAction SilentlyContinue) } else { @() } }
   switch ($emu) {
@@ -89,10 +94,12 @@ function Get-Items($emu, $d) {
       $cfg = Join-Path $d 'retroarch.cfg'; $sv = Join-Path $d 'saves'; $st = Join-Path $d 'states'
       if (Test-Path -LiteralPath $cfg) { foreach ($l in Get-Content -LiteralPath $cfg -ErrorAction SilentlyContinue) {
           if ($l -match '^\s*(savefile|savestate)_directory\s*=\s*"(.+)"') { $v = $matches[2]; if ($v -eq 'default') { continue }; $v = $v -replace '^:\\', ($d.TrimEnd('\') + '\'); if ($matches[1] -eq 'savefile') { $sv = $v } else { $st = $v } } } }
-      foreach ($c in & $subdirs $sv) { if ($c.Name -in 'dolphin-emu', 'PPSSPP') { continue }; foreach ($f in Get-ChildItem -LiteralPath $c.FullName -File -Force -ErrorAction SilentlyContinue) { & $add $f.FullName 'ra-saves' "$($c.Name)\$($f.Name)" 'save' } }
+      foreach ($c in & $subdirs $sv) { if ($c.Name -in 'dolphin-emu', 'PPSSPP') { continue }; foreach ($f in Get-ChildItem -LiteralPath $c.FullName -File -Force -ErrorAction SilentlyContinue) { if ($c.Name -in $ourCores) { & $add $f.FullName 'ra-saves' "$($c.Name)\$($f.Name)" 'save' } else { & $flat $f 'save' } } }
+      foreach ($f in & $files $sv '*') { & $flat $f 'save' }
       foreach ($t in & $subdirs (Join-Path $sv 'PPSSPP\PSP\SAVEDATA')) { & $add $t.FullName 'ra-saves' "PPSSPP\PSP\SAVEDATA\$($t.Name)" 'save' }
       foreach ($t in & $subdirs (Join-Path $sv 'dolphin-emu\User\Wii\title\00010000')) { & $add $t.FullName 'dol-wii' $t.Name 'save' }
-      foreach ($c in & $subdirs $st) { foreach ($f in Get-ChildItem -LiteralPath $c.FullName -File -Force -ErrorAction SilentlyContinue) { & $add $f.FullName 'ra-states' "$($c.Name)\$($f.Name)" 'state' } }
+      foreach ($c in & $subdirs $st) { foreach ($f in Get-ChildItem -LiteralPath $c.FullName -File -Force -ErrorAction SilentlyContinue) { if ($c.Name -in $ourCores) { & $add $f.FullName 'ra-states' "$($c.Name)\$($f.Name)" 'state' } else { & $flat $f 'state' } } }
+      foreach ($f in & $files $st '*') { & $flat $f 'state' }
     }
     'cemu' {
       $mlc = Join-Path $d 'mlc01'; $sx = Join-Path $d 'settings.xml'
@@ -181,7 +188,7 @@ function Get-Sources {
   # portable copies: the drives' top folders and the person's usual places (two levels down), and the folder picked by hand (four)
   # (this PC's own drives only: a network drive is slow to walk, and its folders are not this PC's emulators)
   $tops = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -in 'Fixed', 'Removable' -and $_.IsReady } | ForEach-Object { Get-ChildItem $_.RootDirectory.FullName -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'emu|game|rpcs3|retroarch|pcsx2|duckstation|dolphin|cemu|ppsspp|yuzu|eden|citron|suyu|sudachi|torzu|switch|ps[123]|wii|launchbox|playnite' -and -not (Test-Own $_.FullName) } } | ForEach-Object FullName)
-  $tops += "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", $docs, "$env:USERPROFILE\emudeck", "$env:USERPROFILE\Games"
+  $tops += "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", $docs, "$env:USERPROFILE\emudeck", "$env:USERPROFILE\Games", "$env:APPDATA\EmuDeck\Emulators"
   $found = @(foreach ($t in $tops) { Find-Portable $t 2 }) + @(if ($Extra) { Find-Portable $Extra 4 })
   foreach ($p in $found) { & $consider $p.emu (Get-DataDir $p.emu $p.dir) (& $label $p.emu $p.name) }
   # a picked folder that is a data folder itself, or has them inside, three levels down (a copy of Documents\PCSX2, a backup of the
@@ -216,6 +223,23 @@ if (-not $areas.dirs['switch'] -and $p.id -eq 'main') {
 $bk = Join-Path $Root "Backups\Saves\imported-$(Get-Date -Format 'yyyy-MM-dd-HHmm')"; $usedBk = $false
 $all = New-Object Collections.Generic.List[object]
 foreach ($s in $src) { foreach ($x in @(Get-Items $s.emu $s.path)) { $all.Add($x) } }
+# RetroArch saves with no core folder: the game with that name (es_systems.xml: its system's core, the system's folder in Games), its core's folder
+if (@($all | Where-Object { $_.area -like 'ra-flat*' }).Count) {
+  $coreDir = @{ mgba = 'mGBA'; gearsystem = 'Gearsystem'; mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; mednafen_psx_hw = 'Beetle PSX HW'; pcsx2 = 'LRPS2'; ppsspp = 'PPSSPP'; melondsds = 'melonDS DS'; azahar = 'Azahar'; dolphin = 'dolphin-emu' }
+  $byName = @{}
+  try { [xml]$sx = [IO.File]::ReadAllText((Join-Path $Root 'ES-DE\ES-DE\custom_systems\es_systems.xml'))
+    foreach ($sy in $sx.systemList.system) { $cm = [regex]::Match([string]@($sy.command)[0].InnerText, '-Emu retroarch -Core (\S+)'); if (-not $cm.Success -or -not $coreDir[$cm.Groups[1].Value]) { continue }
+      $dir = ([string]$sy.path).Replace('%ROMPATH%', (Join-Path $Root 'Games'))
+      foreach ($g in Get-ChildItem -LiteralPath $dir -File -Force -ErrorAction SilentlyContinue) { if (-not $byName.ContainsKey($g.BaseName)) { $byName[$g.BaseName] = $coreDir[$cm.Groups[1].Value] } } } } catch { Log "the game list: $($_.Exception.Message)" }
+  $none = 0; $keep = New-Object Collections.Generic.List[object]
+  foreach ($x in $all) {
+    if ($x.area -notlike 'ra-flat*') { $keep.Add($x); continue }
+    $game = if ($x.area -eq 'ra-flat') { [IO.Path]::GetFileNameWithoutExtension($x.rel) } else { $x.rel -replace '\.state(\d+|\.auto)?$', '' }
+    $cd = $byName[$game]; if (-not $cd) { $none++; continue }
+    $keep.Add([pscustomobject]@{ src = $x.src; area = $(if ($x.area -eq 'ra-flat') { 'ra-saves' } else { 'ra-states' }); rel = "$cd\$($x.rel)"; kind = $x.kind }) }
+  if ($none) { Log "$none RetroArch saves / states with no game of that name: left where they are" }
+  $all = $keep
+}
 $done = 0; $kept = 0; $same = 0; $n = 0
 foreach ($x in $all) {
   $n++; if ($n % 10 -eq 1) { Say "work|$n|$($all.Count)" }

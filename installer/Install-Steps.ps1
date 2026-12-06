@@ -110,6 +110,18 @@ $gDir = Join-Path $Root 'Games'
 if ($Games -and -not (Test-Path -LiteralPath $Games)) { try { New-Item -ItemType Directory -Force $Games -ErrorAction Stop | Out-Null } catch { Fail "could not make the games folder $Games" "ما قدرت أسوي مجلد الألعاب $Games. تأكد إن القرص موجود، أو اختار مجلد ثاني للألعاب." } }
 # the person's own folder for a system (the setup read their games folder, GameDetect.ps1): name -> folder
 $gmap = @{}; if ($sel -and $sel.gameFolders) { foreach ($pp in $sel.gameFolders.PSObject.Properties) { if (Test-Path -LiteralPath $pp.Value) { $gmap[$pp.Name] = $pp.Value } } }
+# the games of a program used before (GamesFrom.ps1): copied or moved into the games folder with our names, read where they are
+# ("keep"), or (Settings) put back as they were before a copy or a move
+if ($sel -and $sel.fromKind -and $sel.fromPath) {
+  . (Join-Path $PSScriptRoot 'GameDetect.ps1'); . (Join-Path $PSScriptRoot 'GamesFrom.ps1')
+  $gfCat = @((Get-Content (Join-Path $PSScriptRoot 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).emulators); $gfLog = { param($m) Log $m }
+  if ($sel.fromKind -in 'copy', 'move' -and (Test-Path -LiteralPath $sel.fromPath) -and $Games) {
+    Log "Games: $(if ($sel.fromKind -eq 'move') { 'moving' } else { 'copying' }) the games of $($sel.fromName) from $($sel.fromPath)"
+    $gfN = Move-GamesFrom $sel.fromKind $sel.fromPath $sel.fromName $Games $Root $gfCat $gfLog; Log "   $gfN games"; $gmap = @{}
+  } elseif ($sel.fromKind -in 'revert-copy', 'revert-move') {
+    Log "Games: back to $($sel.fromPath)"; Undo-GamesFrom $Root $gfLog; $Games = $sel.fromPath; $gmap = Get-GamesFromMap $sel.fromPath $gfCat
+  } elseif ($sel.fromKind -eq 'keep') { Write-GamesFrom $Root 'keep' $sel.fromPath $sel.fromName @() }
+}
 # an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
 function Clear-GamesLinks {
   $gi = Get-Item -LiteralPath $gDir -Force -ErrorAction SilentlyContinue; if (-not $gi) { return $true }
