@@ -407,6 +407,9 @@ genesis 4697   # True Lies: «Crimson Jihad» terrorists
 genesis 4363   # Exile: Crusades, killing a caliph
 genesis 454697 # Bishoujo Super Street Fighter II: «bishoujo» fanservice hack
 genesis 156869 # Queen of Poker Club: unlicensed Taiwanese poker, likely strip content
+genesis 132590 # Ma Jiang Qing Ren: unlicensed pornographic mahjong
+genesis 213161 # Mega Casanova 2: visual novel about seducing girls
+genesis 213126 # Mega Casanova 3: same series, beach girls
 ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
 ps3 25955 # Duke Nukem 3D: strip club / sexual content
 ps3 15148 # Leisure Suit Larry: Box Office Bust: sexual
