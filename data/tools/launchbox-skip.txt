@@ -653,6 +653,9 @@ ps2 216215 # Never 7: romance visual novel
 ps2 211146 # New Roommania Porori Seishun: title and content built on nip-slip gags
 ps2 185626 # Oshiete! Popotan: adult visual novel port
 ps2 214352 # Ouran Koukou Host Bu: reverse-harem romance
+ps2 200801 # Pure x Cure Recovery: adult visual novel port
+ps2 200886 # Realize Panorama Luminary: adult visual novel port
+ps2 421220 # Simple 2000 Vol. 114 Onna Okappichi: fanservice beat em up
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
