@@ -372,6 +372,7 @@ ps3 12428 # Mugen Souls: sexualised child characters (Western release edited)
 ps3 13108 # Record of Agarest War Zero: ecchi franchise
 ps3 15291 # Mugen Souls Z: fanservice-heavy Compile Heart RPG
 ps3 15583 # Gal*Gun: fanservice dating shooter
+ps3 16276 # Record of Agarest War 2: ecchi franchise
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
