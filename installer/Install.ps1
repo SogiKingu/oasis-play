@@ -500,6 +500,23 @@ foreach ($c in @(
 $tryBtn = New-Object Windows.Controls.Button; $tryBtn.Content = (L 'جرّب يدك' 'Try your controller'); $tryBtn.Width = 170; $tryBtn.Margin = '5,14,5,0'; $tryBtn.HorizontalAlignment = 'Right'; $tryBtn.FontSize = 16
 [void]$pPad.Children.Add($tryBtn)
 $tryBtn.Add_Click({ Show-PadTest })
+. (Join-Path $here 'BugReport.ps1')
+# "Report a controller problem" at the bottom of "Try your controller": the report saved, then the person's email or the GitHub page (BugReport.ps1)
+function global:Add-PadReportUi($root) {
+  $b = New-Object Windows.Controls.Button; $b.Content = (L 'بلّغ عن مشكلة في اليد' 'Report a controller problem'); $b.Padding = '12,4,12,4'; $b.Margin = '0,12,0,0'; $b.HorizontalAlignment = (L 'Right' 'Left'); [void]$root.Children.Add($b)
+  $box = New-Object Windows.Controls.StackPanel; $box.Margin = '0,6,0,0'; $box.Visibility = 'Collapsed'; [void]$root.Children.Add($box); $b.Tag = $box
+  $b.Add_Click({ try {
+    $bx = $this.Tag; $bx.Children.Clear(); $bx.Visibility = 'Visible'
+    $f = try { Write-PadReport } catch { $null }; $global:OasisBugFile = $f; $global:OasisBugSum = Get-BugSummary 'Controller test'
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($f) { (L "جهّزنا تقرير اليد ($(Split-Path $f -Leaf)). اختار وين ترسله، وحط الملف مع رسالتك:$([char]0x200F)" "The controller report is ready ($(Split-Path $f -Leaf)). Choose where to send it, and add the file to your message:") } else { (L 'اختار وين ترسل المشكلة:' 'Choose where to send the problem:') }); $t.FontSize = 13; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; [void]$bx.Children.Add($t)
+    $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,6,0,0'; [void]$bx.Children.Add($row)
+    $em = New-Object Windows.Controls.Button; $em.Content = (L 'ارسلها بالإيميل' 'Send it by email'); $em.Padding = '12,4,12,4'; $em.Margin = '0,0,8,6'; [void]$row.Children.Add($em)
+    $em.Add_Click({ Open-BugEmail (L 'مشكلة في اليد' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
+    $gh = New-Object Windows.Controls.Button; $gh.Content = (L 'افتح صفحة المشاكل في GitHub' 'Open the GitHub issues page'); $gh.Padding = '12,4,12,4'; $gh.Margin = '0,0,8,6'; [void]$row.Children.Add($gh)
+    $gh.Add_Click({ Open-BugGitHub (L 'مشكلة في اليد' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
+    $n = New-Object Windows.Controls.TextBlock; $n.Text = (L 'صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.' 'The GitHub page needs a GitHub account. Email needs nothing.'); $n.FontSize = 12; $n.Foreground = $global:OasisGray; $n.TextWrapping = 'Wrap'; [void]$bx.Children.Add($n)
+  } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } })
+}
 function global:Show-PadTest {
   $gl = Join-Path $global:OasisPayload 'Tools\GameLauncher'
   if (-not ('GameLauncher.Pads' -as [type])) {
@@ -521,6 +538,7 @@ function global:Show-PadTest {
       $m = New-Object Windows.Controls.TextBlock; $m.Text = (L 'ما لقيت يد. شبّك يدك (سلك أو بلوتوث) واضغط "دوّر مرة ثانية".' 'No controller found. Connect your controller (cable or Bluetooth) and press "Search again".'); $m.Foreground = $global:OasisWhite; $m.FontSize = 16; $m.TextWrapping = 'Wrap'; [void]$root.Children.Add($m)
       $again = New-Object Windows.Controls.Button; $again.Content = (L 'دوّر مرة ثانية' 'Search again'); $again.Margin = '0,16,0,0'; $again.HorizontalAlignment = 'Right'; [void]$root.Children.Add($again)
       $again.Add_Click({ [GameLauncher.Pads]::Shutdown(); [void][GameLauncher.Pads]::Init($gl); & $global:OasisFill }.GetNewClosure())
+      Add-PadReportUi $root
       return
     }
     $kind = [GameLauncher.Pads]::PadKind($pad); $mode = [GameLauncher.Pads]::MenuMode($pad); $set = [GameLauncher.Pads]::PromptSet($pad)
@@ -546,6 +564,7 @@ function global:Show-PadTest {
       [void]$root.Children.Add($bd); $global:OasisTestRows += , @($bd, $it[2])
     }
     $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيدك: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 13; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
+    Add-PadReportUi $root
   }.GetNewClosure()
   $global:OasisFill = $fill; & $fill
   $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(50)

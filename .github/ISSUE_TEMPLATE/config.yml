@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: "No GitHub account? Email us · ما عندك حساب GitHub؟ راسلنا"
+    url: "mailto:oasisplay.app@gmail.com?subject=%5BOasis%20Play%5D%20"
+    about: "Problems and ideas by email · المشاكل والاقتراحات بالإيميل"
   - name: "Games, BIOS or keys? · ألعاب أو بايوس أو مفاتيح؟"
-    url: https://github.com/SogiKingu/oasis-play#legal
+    url: https://github.com/SogiKingu/oasis-play#license-and-credits
     about: "Oasis Play does not provide them, and issues asking for them are closed. · Oasis Play ما يوفّرها، والبلاغات اللي تطلبها تنقفل."

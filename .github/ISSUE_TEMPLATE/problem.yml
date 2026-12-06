@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: "Oasis Play version · إصدار Oasis Play"
-      description: "Shown in What's new, or in Tools/oasis-version.txt · يطلع في شاشة وش الجديد، أو في Tools/oasis-version.txt"
-      placeholder: "0.17"
+      description: "Shown in Settings · يطلع في الإعدادات"
+      placeholder: "0.21.0"
     validations:
       required: true
 
@@ -109,6 +109,9 @@ body:
     attributes:
       label: "Logs · ملفات السجل"
       description: |
+        Oasis Play's "Report a problem" button fills this in, and saves `oasis-play-controller-report.txt` in your user folder: drag it here.
+        زر «بلّغ عن مشكلة» في البرنامج يعبّي هذا، ويحفظ `oasis-play-controller-report.txt` في مجلد المستخدم: اسحبه هنا.
+
         Drag the files here (only the ones that exist). They are in the Oasis Play folder:
         اسحب الملفات هنا (اللي موجودة بس). تلقاها في مجلد Oasis Play:
 

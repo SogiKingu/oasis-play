@@ -115,13 +115,21 @@ public class PadTest : Window
         again.Click += (_, _) => Reopen();
         var compat = SetupWindow.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat);
         compat.Click += (_, _) => { Pads.Compat = !Pads.Compat; Pads.SaveCompat(Pads.Compat); Ui.Log($"pads: compatibility {(Pads.Compat ? "on" : "off")} by hand"); Reopen(); };
-        var rep = SetupWindow.Btn(Tr("احفظ تقرير اليد", "Save a controller report"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
-        var repTxt = new TextBlock { FontSize = 13, Foreground = SetupWindow.Green, TextWrapping = TextWrapping.Wrap, IsVisible = false }; root.Children.Add(repTxt);
+        // "Report a problem": the report saved, then the person's email or the GitHub issue page, filled in (BugReport.cs)
+        var rep = SetupWindow.Btn(Tr("بلّغ عن مشكلة في اليد", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
+        var repBox = new StackPanel { IsVisible = false, Margin = new Thickness(0, 6, 0, 0) }; root.Children.Add(repBox);
         rep.Click += (_, _) =>
         {
-            try { var f = PadReport.Write(seen); repTxt.Text = Tr($"انحفظ التقرير في:\n{f}\nارسل هالملف لنا.", $"The report is saved in:\n{f}\nSend this file to us."); repTxt.Foreground = SetupWindow.Green; }
-            catch (Exception x) { repTxt.Text = Tr("ما قدرت أحفظ التقرير: ", "Couldn't save the report: ") + x.Message; repTxt.Foreground = SetupWindow.Amber; }
-            repTxt.IsVisible = true;
+            repBox.Children.Clear(); repBox.IsVisible = true;
+            string? f = null; try { f = PadReport.Write(seen); } catch (Exception x) { Ui.Log("controller report: " + x.Message); }
+            var sum = BugReport.Summary(seen.Count > 0 ? "Controller test: buttons reached" : "Controller test: no button reached");
+            repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير اليد ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+            var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; repBox.Children.Add(row);
+            var em = SetupWindow.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em);
+            em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في اليد", "Controller problem"), sum, f);
+            var gh = SetupWindow.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh);
+            gh.Click += (_, _) => BugReport.OnGitHub(Tr("مشكلة في اليد", "Controller problem"), sum, f);
+            repBox.Children.Add(new TextBlock { Text = Tr("صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.", "The GitHub page needs a GitHub account. Email needs nothing.") + R, FontSize = 12, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
         };
     }
     // the pads read again (after "Search again" or a change of the way to read them): this window owns them from then on
