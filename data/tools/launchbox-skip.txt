@@ -323,6 +323,11 @@ psx 159793 # KID Mix Section: dating-VN heroines mahjong
 psx 185759 # Kimi ni Steady: dating sim
 psx 185779 # Kimi no Kimochi, Boku no Kokoro: dating sim with body possession
 psx 159817 # Kohni Shogun: dating sim part
+psx 159952 # Love Hina 2: romance (making Naru fall in love)
+psx 186176 # Mahjong de Asobo: girls'-school mahjong with unlockable pictures
+psx 179588 # Melty Lancer The 3rd Planet: girl-unit sim series
+psx 186203 # Memories Off 2nd: romance visual novel
+psx 143837 # Mitsumete Knight R: dating-sim spinoff, girls' outfits
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
