@@ -247,6 +247,7 @@ nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
 nds 178052 # Doki Doki Majo Shinpan: touching girls to find a witch mark (ecchi)
+nds 178051 # Doki Doki Majo Shinpan 2 Duo: same ecchi touching premise
 nds 132916 # Rosario to Vampire: ecchi franchise visual novel
 nds 149895 # teen romance sim (win the boy of your dreams)
 nds 135443 # teen romance sim (choose from 5 guys, flirting)
