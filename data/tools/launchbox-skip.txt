@@ -218,6 +218,7 @@ psx 25048      # Advanced V.G.: hentai fighter (losers stripped)
 psx 13248      # Hooters Road Trip: sexualized reward (Hooters girls)
 psx 178612 # Bakuretsu Hunter (Sorcerer Hunters): ecchi franchise
 psx 185606 # Yukie Nakama EPS disc: gravure idol photo/music disc
+psx 30079 # Tokimeki Memorial: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
