@@ -243,6 +243,8 @@ psx 183970 # Chocolate Kiss: dating VN
 psx 159300 # Cocktail Harmony: alcohol + dating sim
 psx 158205 # Dokyusei 2: dating sim (adult franchise)
 psx 158224 # EPS Series Tomoa Yamamoto: idol photo/music disc
+psx 185362 # Hatsukoi Valentine: dating sim
+psx 185932 # Jang Jang Koi Shimashow: dating mahjong
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
