@@ -163,6 +163,13 @@ dreamcast 122420 # First Kiss Monogatari II: dating sim
 dreamcast 157818 # For Symphony: love simulation
 dreamcast 157846 # Kita e. White Illumination: dating sim
 dreamcast 181880 # Kaitou Apricot: port of an adult PC visual novel
+dreamcast 129520 # Memories Off Complete: romance visual novel
+dreamcast 182228 # Milky Season: dating sim in a girls dorm
+dreamcast 169808 # My Merry May: romance visual novel
+dreamcast 183124 # Orange Pocket: Cornet: port of a hentai visual novel
+dreamcast 177030 # Shirotsumesouwa: port of an adult PC visual novel
+dreamcast 177049 # Sister Princess: dating sim
+dreamcast 157879 # Yuki Gatari: bishoujo romance adventure
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
