@@ -260,6 +260,7 @@ psx 162887 # Tenchi Muyou Toukou Muyou: ecchi harem franchise
 psx 163335 # Zutto Issho: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
+switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
