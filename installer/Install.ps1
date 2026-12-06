@@ -208,7 +208,7 @@ $spaceText = Text $pWhere '' 14 $green
 function Show-Space {   # free space on the drive of the chosen folder
   $q = $rootBox.Text.Trim(); $dl = if ($q -match '^([A-Za-z]:)') { $matches[1].ToUpper() } else { $null }
   $d = if ($dl) { Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$dl'" -ErrorAction SilentlyContinue } else { $null }
-  if ($d -and $d.Size) { $spaceText.Text = (L "المساحة الفاضية: $([math]::Round($d.FreeSpace / 1GB)) جيجا من أصل $([math]::Round($d.Size / 1GB)) (القرص $($dl.TrimEnd(':')))$([char]0x200F)" "Free space: $([math]::Round($d.FreeSpace / 1GB)) GB of $([math]::Round($d.Size / 1GB)) (drive $($dl.TrimEnd(':')))"); $spaceText.Foreground = $(if ($d.FreeSpace -lt 20GB) { $amber } else { $green }) }
+  if ($d -and $d.Size) { $spaceText.Text = (L "المساحة الفاضية: $([math]::Round($d.FreeSpace / 1GB)) جيجا من أصل $([math]::Round($d.Size / 1GB)) (القرص $($dl.TrimEnd(':')))$(if (-not $Settings) { ' · يحتاج من 1 إلى 15 جيجا' })$([char]0x200F)" "Free space: $([math]::Round($d.FreeSpace / 1GB)) GB of $([math]::Round($d.Size / 1GB)) (drive $($dl.TrimEnd(':')))$(if (-not $Settings) { ' · needs 1 to 15 GB' })"); $spaceText.Foreground = $(if ($d.FreeSpace -lt 20GB) { $amber } else { $green }) }
   else { $spaceText.Text = (L 'المساحة: اختار مجلد على قرص في جهازك' 'Space: choose a folder on a drive in your PC'); $spaceText.Foreground = $amber }
 }
 # the games folder follows the install folder while it is still the one suggested (<install>\Games): an install moved to an SD card
@@ -331,7 +331,7 @@ function global:Set-FromKind($k) {
   $f = $script:fromCur; if (-not $f) { return }; $script:fromKind = $k
   $r = $rootBox.Text.Trim().TrimEnd('\'); $od = Get-OtherDrive $r
   $gamesBox.Text = $(if ($k -eq 'keep') { $f.Roms } elseif ($od) { Join-Path $od.Path 'Games' } else { Join-Path $r 'Games' })   # (copy / move: on another drive with more room when there is one)
-  Show-FromPage; Show-GameScan
+  Show-FromPage   # (the games folder box changed: its timer reads the folder again, Show-GameScan; the window may not be up yet)
 }
 function global:Undo-Found {
   $script:fromCur = $null; $script:fromKind = ''; $script:fromPath = ''; $script:fromName = ''

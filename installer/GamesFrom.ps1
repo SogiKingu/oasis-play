@@ -58,7 +58,7 @@ function global:Get-ExistingFolder($dir) {
 }
 
 function global:Get-GFFile($root) { Join-Path $root 'Tools\games-from.json' }
-function global:Read-GamesFrom($root) { try { Get-Content -LiteralPath (Get-GFFile $root) -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $null } }
+function global:Read-GamesFrom($root) { $f = Get-GFFile $root; if (-not (Test-Path -LiteralPath $f)) { return $null }; try { Get-Content -LiteralPath $f -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { $null } }
 function global:Write-GamesFrom($root, $kind, $source, $name, $items) {
   $o = [ordered]@{ kind = $kind; source = $source; name = $name; when = (Get-Date -Format s); items = @($items) }
   New-Item -ItemType Directory -Force (Split-Path (Get-GFFile $root)) | Out-Null
