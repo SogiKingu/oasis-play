@@ -326,6 +326,9 @@ n3ds 154699 # Medarot Girls Mission Kabuto: clothing damage fanservice
 n3ds 154700 # Medarot Girls Mission Kuwagata: clothing damage fanservice
 n3ds 153641 # Dolly Kanon Dokidoki Tokimeki: crossdressing idol romance comedy
 n3ds 154648 # Kobayashi ga Kawai Sugite Tsurai: shoujo romance game
+n3ds 16488 # Senran Kagura Shoujotachi no Shinei: Senran Kagura series
+n3ds 154725 # Starry Sky In Summer 3D: otome romance
+n3ds 149450 # Sweet Memories Blackjack: dating blackjack with a girl
 genesis 188079   # Mega Cheril Perils: the heroine is naked
 genesis 115067   # Dial Q wo Mawase!: hentai strip mahjong (same makers as Divine Sealing)
 psx 25049      # Advanced V.G. 2: sequel of the hentai fighter (same as saturn 23513)
