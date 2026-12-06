@@ -262,6 +262,8 @@ psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
+switch 425077 # adult VN port (Aiyoku no Eustia)
+switch 203305 # dating-sim (Doki Doki Literature Club Plus)
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
