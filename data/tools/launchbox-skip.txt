@@ -220,6 +220,9 @@ psx 178612 # Bakuretsu Hunter (Sorcerer Hunters): ecchi franchise
 psx 185606 # Yukie Nakama EPS disc: gravure idol photo/music disc
 psx 30079 # Tokimeki Memorial: dating sim
 psx 158221 # Elf wo Karu Monotachi: ecchi franchise (stripping elves)
+psx 156934 # Another Memories: dating sim
+psx 174877 # Blackjack vs Bunny Girls: bunny girls + dating sim
+psx 162049 # Boys Be... 2nd season: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
