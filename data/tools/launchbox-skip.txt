@@ -166,6 +166,13 @@ saturn 157156 # Ruriiro no Yuki: explicit nudity
 saturn 176196 # Yu-No: adult PC visual novel port
 saturn 31387 # Can Can Bunny Extra: seduction game
 saturn 31392 # Can Can Bunny Premier: seduction game
+saturn 156999 # Desire: adult PC visual novel port
+saturn 175114 # Gal Jan: strip mahjong
+saturn 128267 # Haunted Casino: nudity
+saturn 157041 # Hiyake no Omoide: gravure video puzzle
+saturn 157060 # Kakyusei: adult PC dating sim port
+saturn 175340 # Mahjong Hyper Reaction R: strip mahjong
+saturn 157095 # Mahjong Kyo Jidai Sexy Idol: strip mahjong
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
