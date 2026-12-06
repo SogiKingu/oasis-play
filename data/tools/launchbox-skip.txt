@@ -131,6 +131,7 @@ saturn 128059  # Steam Hearts: erotic content
 saturn 25013   # Cho Aniki: Kyuukyoku... Otoko no Gyakushuu: semi-nude homoerotic imagery (same as the SNES Chou Aniki)
 wii 13987      # Onechanbara: Bikini Zombie Slayers: sexualized heroines (bikini outfits) as its selling point
 wii 121805 # Babel Rising: the player is God (Abrahamic) smiting the Tower of Babel builders
+wii 160463 # The Bachelor: dating show (win a proposal)
 dreamcast 90661 # Baldr Force EXE: an eroge visual novel (consoles only cut the adult scenes)
 dreamcast 167791 # 21: Two One: visual novel ported from an adult PC game
 dreamcast 157796 # Air: port of an adult PC visual novel
