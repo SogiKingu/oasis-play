@@ -1486,6 +1486,8 @@ public partial class SetupWindow : Window
         if (walk != null && settings) { Opened += async (_, _) => await Walk(walk, a.Contains("--walk-save")); return; }
         var wiz = a.SkipWhile(x => x != "--wizwalk").Skip(1).FirstOrDefault();   // setup --wizwalk <log>: the steps up to "Ready to install" (SettingsHub.cs)
         if (wiz != null && !settings) { Opened += async (_, _) => await WizWalk(wiz); return; }
+        // setup --padtest [--shot f --wait s]: "Try your controller" opens by itself (a picture of it after s seconds, then both close)
+        if (a.Contains("--padtest")) { Opened += async (_, _) => { var t = new PadTest(this); if (Shot.File is { } pf) t.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(t, pf); t.Close(); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var pw) ? pw : 2)); await t.ShowDialog(this); }; return; }
         if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(this, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
     }
 }

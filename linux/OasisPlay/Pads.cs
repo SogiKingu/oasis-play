@@ -55,6 +55,7 @@ public class Pad
 {
     public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare;   // HasShare: a Share / Capture button that reaches us (SDL Misc1)
     public int SdlType;   // what SDL says the pad is: licensed pads from other makers (Nacon, Hori...) are known by it
+    public string OpenError = "", Mapping = "";   // why SDL could not open it (Handle 0); its SDL mapping (the pad report, PadTest)
     // how each emulator knows this pad (same as the Windows launcher's PadInfo)
     public int PlayerIndex = -1, SdlSlot, TouchpadButton = -1;   // SdlSlot: "SDL-n" in DuckStation / PCSX2; TouchpadButton: raw button (Lichii)
     public string Guid = "", GuidNoCrc = "";                     // SDL GUID (Cemu), and with the CRC bytes zeroed (Lichii)
@@ -71,19 +72,36 @@ public static class Pads
     public static uint Leader;   // player 1 (0 = the first pad)
     public static bool Ok;       // SDL3 is there and started
 
+    /// "compatibility": SDL reads the pads through the system's own driver (evdev) and not its own HIDAPI drivers. Turned on by itself when a
+    /// pad is seen but cannot be opened (a third-party Xbox dongle, like a GameSir G7 Pro's, the HIDAPI Xbox driver fails on), and kept on for
+    /// this PC in <root>/Tools/pads-compat.txt; "Try your controller" can turn it on or off by hand. OASIS_PADS_COMPAT=1 forces it (tests).
+    public static bool Compat;
+    static string CompatFile => Path.Combine(Paths.Root, "Tools", "pads-compat.txt");
+    public static bool CompatSaved => File.Exists(CompatFile);
+    public static void SaveCompat(bool on) { try { if (on) { Directory.CreateDirectory(Path.GetDirectoryName(CompatFile)!); File.WriteAllText(CompatFile, "on"); } else File.Delete(CompatFile); } catch { } }
     public static string? Init()
     {
         Sdl.Touch();
+        if (!Compat && (CompatSaved || Environment.GetEnvironmentVariable("OASIS_PADS_COMPAT") == "1")) Compat = true;
         try
         {
             Sdl.SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
             Sdl.SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED", "0");
+            Sdl.SDL_SetHint("SDL_JOYSTICK_HIDAPI", Compat ? "0" : "1");
             if (!Sdl.SDL_Init(0x2000 /*GAMEPAD*/)) return Sdl.Error();
         }
         catch (DllNotFoundException) { return "SDL3 library not found"; }   // the screens still work, without controllers
         Ok = true;
         for (int i = 0; i < 10; i++) { Sdl.SDL_PumpEvents(); Thread.Sleep(30); }
         Open();
+        // a pad seen but not opened: once more through the system's own driver (and kept that way for this PC when it helps)
+        if (!Compat && List.Any(p => p.Handle == IntPtr.Zero))
+        {
+            Ui.Log("pads: " + string.Join("; ", List.Where(p => p.Handle == IntPtr.Zero).Select(p => $"{p.Name} {p.Vendor:X4}:{p.Product:X4} not opened ({p.OpenError})")) + " - trying compatibility");
+            Shutdown(); Compat = true;
+            var e = Init(); if (e != null) return e;
+            if (List.All(p => p.Handle != IntPtr.Zero)) { SaveCompat(true); Ui.Log("pads: compatibility opened them all, kept on"); }
+        }
         return null;
     }
     static void Open()
@@ -105,9 +123,10 @@ public static class Pads
                 int slot = p.PlayerIndex; if (slot < 0 || List.Any(q => q.SdlSlot == slot)) { slot = 0; while (List.Any(q => q.SdlSlot == slot)) slot++; }
                 p.SdlSlot = slot;
                 var mp = Sdl.SDL_GetGamepadMappingForID(id);
-                if (mp != IntPtr.Zero) { var m = System.Text.RegularExpressions.Regex.Match(Marshal.PtrToStringUTF8(mp) ?? "", @"(?:^|,)touchpad:b(\d+)"); if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value); Sdl.SDL_free(mp); }
+                if (mp != IntPtr.Zero) { p.Mapping = Marshal.PtrToStringUTF8(mp) ?? ""; var m = System.Text.RegularExpressions.Regex.Match(p.Mapping, @"(?:^|,)touchpad:b(\d+)"); if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value); Sdl.SDL_free(mp); }
             }
             catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
+            if (p.Handle == IntPtr.Zero) { p.OpenError = Sdl.Error(); Ui.Log($"pad not opened: {p.Name} {p.Vendor:X4}:{p.Product:X4} type {p.SdlType}: {p.OpenError}"); }
             if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); }
             List.Add(p);
         }
@@ -136,6 +155,7 @@ public static class Pads
     public static int AxisMin(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Min(); }
     /// how many controllers are connected right now (to notice one plugged in later)
     public static int Connected() { if (!Ok) return 0; Pump(); var a = Sdl.SDL_GetGamepads(out int n); if (a != IntPtr.Zero) Sdl.SDL_free(a); return n; }
+    public static int Axis(Pad p, int axis) => p.Handle == IntPtr.Zero ? 0 : Sdl.SDL_GetGamepadAxis(p.Handle, axis);   // (one pad's trigger: "Try your controller")
     public static bool Held(Pad p, int button) => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button);
 
     // ---- kinds (same as the Windows launcher)

@@ -244,6 +244,9 @@ public static class Program
             var err = Pads.Init(); if (err != null) { Console.WriteLine("SDL: " + err); return 1; }
             foreach (var p in Pads.List) Console.WriteLine($"{p.Name}  {p.Vendor:X4}:{p.Product:X4}  kind={Pads.Kind(p)} menu={Pads.MenuMode(p)} buttons={Pads.PromptSet(p)} slot=SDL-{p.SdlSlot} guid={p.Guid}");
             if (Pads.List.Count == 0) Console.WriteLine("no controllers");
+            foreach (var p in Pads.List.Where(p => p.Handle == IntPtr.Zero)) Console.WriteLine($"NOT OPENED: {p.Name}: {p.OpenError}");
+            if (Pads.Compat) Console.WriteLine("compatibility: on (SDL HIDAPI off)");
+            if (args.Contains("--report")) Console.WriteLine("report: " + Setup.PadReport.Write());   // oasis-play pads --report: the same file as "Save a controller report"
             Pads.Shutdown(); return 0;
         }
         AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
