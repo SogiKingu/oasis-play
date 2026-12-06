@@ -324,6 +324,7 @@ n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, s
 n3ds 21087      # Conception II: the core mechanic is "classmating" with girls to bear children (sexual innuendo, fan-service)
 n3ds 154699 # Medarot Girls Mission Kabuto: clothing damage fanservice
 n3ds 154700 # Medarot Girls Mission Kuwagata: clothing damage fanservice
+n3ds 153641 # Dolly Kanon Dokidoki Tokimeki: crossdressing idol romance comedy
 genesis 188079   # Mega Cheril Perils: the heroine is naked
 genesis 115067   # Dial Q wo Mawase!: hentai strip mahjong (same makers as Divine Sealing)
 psx 25049      # Advanced V.G. 2: sequel of the hentai fighter (same as saturn 23513)
