@@ -274,6 +274,12 @@ psx 185746 # St. Luminous Jogakuin: suggestive (hidden cameras, cross-dressing)
 psx 162887 # Tenchi Muyou Toukou Muyou: ecchi harem franchise
 psx 163335 # Zutto Issho: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
+psp 168402 # -8 (Minus Eight): otome romance
+psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
+psp 204928 # Arcana Famiglia Festa Regalo: otome romance
+psp 19005 # Brothers Conflict: forbidden romance otome
+psp 31484 # Conception: «please bear my child» premise
+psp 204942 # Daiya no Kuni no Alice: otome romance
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
