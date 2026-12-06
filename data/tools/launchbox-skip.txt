@@ -267,6 +267,7 @@ switch 203305 # dating-sim (Doki Doki Literature Club Plus)
 switch 177088 # Saints Row IV: Re-Elected: sexual jokes and weapons (like the PS3 version)
 switch 157471 # Nights of Azure 2: maidens romance/fanservice
 switch 206747 # Smelter: Eve and Adam (prophet) as fantasy characters, Eve fuses with a demon-like creature
+switch 211631 # Tsukihime remake: CERO 18+, remake of an adult PC visual novel (like Fate/stay night)
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
