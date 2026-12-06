@@ -300,6 +300,7 @@ ps2 123002 # maid prince romance VN
 ps2 123016 # Angelique etoile: otome romance
 ps2 123126 # Aoishiro: romance VN (like Akai Ito)
 ps2 174872 # Baldr Bullet Equilibrium: adult VN port
+ps2 208875 # Clannad: romance VN
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
