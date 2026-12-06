@@ -484,6 +484,7 @@ nds 151422 # Akai Ito DS: romance visual novel
 nds 151379 # Akai Ito Destiny DS: romance visual novel
 nds 152165 # Anna und die Liebe: telenovela romance
 nds 190987 # Beach de Reach!: swimsuit-girl mahjong (Saturn port)
+nds 181206 # Iria no Sora, UFO no Natsu II: romance light-novel visual novel
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
