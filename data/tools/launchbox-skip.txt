@@ -179,6 +179,12 @@ saturn 175381 # Miniskirt Police: underwear-themed
 saturn 141439 # Super Real Mahjong P7: strip mahjong
 saturn 141440 # Super Real Mahjong PV: strip mahjong
 saturn 31393 # Can Can Bunny Premier 2: seduction game
+saturn 175156 # Suchie-Pai 3: strip mahjong
+saturn 175162 # Idol-Mahjong Final Romance R: strip mahjong
+saturn 175317 # Lovely Pop 2 in 1: strip mahjong/hanafuda
+saturn 175331 # Mahjong Gakuensai: strip mahjong
+saturn 175345 # strip mahjong with live-action nudity
+saturn 174850 # Private Idol Disc Cosplayers: gravure photobook
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
