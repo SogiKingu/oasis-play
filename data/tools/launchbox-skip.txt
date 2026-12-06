@@ -245,6 +245,9 @@ psx 158205 # Dokyusei 2: dating sim (adult franchise)
 psx 158224 # EPS Series Tomoa Yamamoto: idol photo/music disc
 psx 185362 # Hatsukoi Valentine: dating sim
 psx 185932 # Jang Jang Koi Shimashow: dating mahjong
+psx 186532 # Next King: dating sim board game
+psx 160689 # Noel 3: romance video-phone series
+psx 186090 # Otona no Asobi: Nichibutsu adult mahjong/gambling
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
