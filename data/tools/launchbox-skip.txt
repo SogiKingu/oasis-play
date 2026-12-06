@@ -387,6 +387,7 @@ switch 167962 # Gal*Gun 2: fanservice dating shooter
 switch 421721 # Jack Jeanne: otome romance
 switch 451036 # Lollipop Chainsaw RePOP: fanservice cheerleader
 switch 172559 # Mary Skelter 2: fanservice dungeon RPG
+switch 168701 # Outlast II: sexual violence and graphic religious-cult content
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
