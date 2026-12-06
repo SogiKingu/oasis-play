@@ -303,6 +303,8 @@ ps2 174872 # Baldr Bullet Equilibrium: adult VN port
 ps2 208875 # Clannad: romance VN
 ps2 134858 # Johnny Bravo Date-o-Rama: dating premise
 ps2 211495 # high school romance VN
+ps2 93467 # Virtual View R.C.T. Eyes Play: gravure photo collection
+ps2 159978 # bootleg emulator/ROM pack
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
