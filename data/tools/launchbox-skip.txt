@@ -256,6 +256,13 @@ saturn 141454 # Tokimeki Memorial Taisen Puzzle Dama: dating-sim girls
 saturn 157305 # Voice Fantasia S: dating with voice actresses
 saturn 141481 # Voice Idol Maniacs Pool Bar Story: date mode with voice actresses
 saturn 176168 # Wizard's Harmony 2: dating sim
+saturn 31357 # Ayakashi Ninden Kunoichiban Plus: kunoichi girls school fanservice
+saturn 31380 # Blue Breaker: RPG built on finding a bride
+saturn 175054 # Digital Ange: android girl raising and romance sim
+saturn 157003 # Doukyuusei if: adult dating sim port
+saturn 157007 # Eberouge: dating sim
+saturn 175075 # Elf o Karu Monotachi: stripping elves to find spell pieces
+saturn 175076 # Elf o Karu Monotachi II: same
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
