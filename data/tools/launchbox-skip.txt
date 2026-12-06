@@ -656,6 +656,10 @@ ps2 214352 # Ouran Koukou Host Bu: reverse-harem romance
 ps2 200801 # Pure x Cure Recovery: adult visual novel port
 ps2 200886 # Realize Panorama Luminary: adult visual novel port
 ps2 421220 # Simple 2000 Vol. 114 Onna Okappichi: fanservice beat em up
+ps2 178654 # Slot! Pro DX Fujiko 2: slot machine built on a sexy character
+ps2 180942 # Tenkuu Danzai Skelter Heaven: love adventure
+ps2 27846 # Tokimeki Memorial 3: dating sim
+ps2 179579 # The Magician's Academy: ecchi light-novel adaptation
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
