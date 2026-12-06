@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.20.3
+
+For **Windows** and **Linux**: everything below is on both.
+
+- **Setup on a folder that has everything**: picking BIOS files that are already inside the install folder stopped the setup. Now it goes on.
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت في الثنين.
+
+- **التثبيت فوق مجلد فيه كل شي**: لو اخترت ملفات البايوس اللي أصلاً داخل مكان التثبيت، التثبيت كان يوقف. الحين يكمّل.
+
+</div>
+
 ## 0.20.2
 
 For **Windows** and **Linux**: everything below is on both, unless a line says one.

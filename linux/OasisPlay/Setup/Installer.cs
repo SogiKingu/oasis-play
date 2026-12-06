@@ -147,7 +147,7 @@ public class Installer
                 }
             foreach (var f in s.Files)
             {
-                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); foreach (var src in f.Sources.Where(File.Exists)) File.Copy(src, Path.Combine(dd, Path.GetFileName(src)), true); }
+                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); foreach (var src in f.Sources.Where(File.Exists)) CopyInto(src, dd); }
                 Log($"   {f.Id}: {f.Sources.Count} file(s) -> {string.Join(", ", f.Dest)}");
             }
 
@@ -196,7 +196,7 @@ public class Installer
             {
                 Do(5, "Copying the Switch updates and DLC", "نسخ تحديثات وإضافات السويتش");
                 var sw = Directory.EnumerateFiles(swFrom, "*", SearchOption.AllDirectories).Where(x => x.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase)).ToList();
-                foreach (var x in sw) File.Copy(x, Path.Combine(gDir, "Switch Updates & DLC", Path.GetFileName(x)), true);
+                foreach (var x in sw) CopyInto(x, Path.Combine(gDir, "Switch Updates & DLC"));
                 Log($"   Switch updates / DLC: {sw.Count} file(s)");
             }
             if (s.Content.ContainsKey("ps3") || s.Content.ContainsKey("wiiu"))
@@ -371,9 +371,17 @@ public class Installer
         {
             if (src.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 using (var z = System.IO.Compression.ZipFile.OpenRead(src)) foreach (var e in z.Entries.Where(e => e.Name.EndsWith(".nca", StringComparison.OrdinalIgnoreCase))) System.IO.Compression.ZipFileExtensions.ExtractToFile(e, Path.Combine(reg, e.Name), true);
-            else if (src.EndsWith(".nca", StringComparison.OrdinalIgnoreCase)) File.Copy(src, Path.Combine(reg, Path.GetFileName(src)), true);
+            else if (src.EndsWith(".nca", StringComparison.OrdinalIgnoreCase)) CopyInto(src, reg);
         }
         Log($"   Switch firmware: {Directory.GetFiles(reg, "*.nca").Length} files");
+    }
+    // a picked file into a folder, unless it is already there (a BIOS folder picked inside this install folder: copying a file onto
+    // itself throws, and the setup stopped)
+    static void CopyInto(string src, string dir)
+    {
+        var to = Path.Combine(dir, Path.GetFileName(src));
+        if (Path.GetFullPath(src).TrimEnd('/') == Path.GetFullPath(to).TrimEnd('/')) return;
+        File.Copy(src, to, true);
     }
 
     static string? DesktopDir()

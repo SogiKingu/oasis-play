@@ -161,12 +161,19 @@ foreach ($b in $list) {
   [IO.File]::WriteAllText((Join-Path $d 'README.txt'), $note, (New-Object Text.UTF8Encoding $true))
 }
 if (Test-Path $listFile) { Remove-Item $listFile }
+# a picked file into a folder, unless it is already there (a BIOS folder picked inside this install folder, e.g. an install folder
+# copied from another PC: "Cannot overwrite the item ... with itself" stopped the setup)
+function Copy-Into($src, $dir) {
+  $to = Join-Path $dir (Split-Path $src -Leaf)
+  if ([IO.Path]::GetFullPath($src).TrimEnd('\') -ieq [IO.Path]::GetFullPath($to).TrimEnd('\')) { return }
+  Copy-Item -LiteralPath $src $to -Force
+}
 # the files picked in the window go where each emulator looks for them
 $fwSources = @{}
 foreach ($f in @(if ($sel) { $sel.files })) {
   foreach ($d in @($f.dest)) {
     $dd = Join-Path $Root $d; New-Item -ItemType Directory -Force $dd | Out-Null
-    foreach ($src in @($f.sources)) { if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src $dd -Force } }
+    foreach ($src in @($f.sources)) { if (Test-Path -LiteralPath $src) { Copy-Into $src $dd } }
   }
   Log "   $($f.id): $(@($f.sources).Count) file(s) -> $(@($f.dest) -join ', ')"
   if ($f.post) { $fwSources[$f.post] = @($f.sources) }
@@ -231,7 +238,7 @@ if ($fwSources['switchfw']) {
   $reg = Join-Path $Root 'Emulators\Lichii\user\nand\system\Contents\registered'; New-Item -ItemType Directory -Force $reg | Out-Null
   foreach ($src in @($fwSources['switchfw'])) {
     if ($src -match '\.zip$') { Add-Type -AssemblyName System.IO.Compression.FileSystem; $za = [IO.Compression.ZipFile]::OpenRead($src); try { foreach ($en in $za.Entries | Where-Object Name -match '\.nca$') { [IO.Compression.ZipFileExtensions]::ExtractToFile($en, (Join-Path $reg $en.Name), $true) } } finally { $za.Dispose() } }
-    elseif ($src -match '\.nca$') { Copy-Item -LiteralPath $src $reg -Force }
+    elseif ($src -match '\.nca$') { Copy-Into $src $reg }
   }
   Log "   Switch firmware: $((Get-ChildItem $reg -Filter *.nca).Count) files"
 }
@@ -243,7 +250,7 @@ $cf = if ($sel -and $sel.content) { $sel.content } else { $null }
 if ($cf -and $cf.switch -and (Test-Path -LiteralPath $cf.switch)) {
   Step 5 'Copying the Switch updates and DLC' 'نسخ تحديثات وإضافات السويتش'
   $sw = @(Get-ChildItem -LiteralPath $cf.switch -Recurse -File | Where-Object { $_.Extension -in '.nsp', '.nsz' })
-  foreach ($x in $sw) { Copy-Item -LiteralPath $x.FullName (Join-Path $gd 'Switch Updates & DLC') -Force }
+  foreach ($x in $sw) { Copy-Into $x.FullName (Join-Path $gd 'Switch Updates & DLC') }
   Log "   Switch updates / DLC: $($sw.Count) file(s)"
 }
 if ($cf -and ($cf.ps3 -or $cf.wiiu)) {
