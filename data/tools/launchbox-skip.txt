@@ -323,6 +323,9 @@ ps2 178925 # Taisen Hot Gimmick Cosplay-jong: strip mahjong
 ps2 92786 # idol photo collection
 ps2 197340 # duplicate placeholder entry
 ps2 214174 # bootleg compilation
+ps2 123054 # Angelique Trois: otome romance
+ps2 174868 # Shinsengumi otome adventure
+ps2 121369 # Chobits: ecchi robot-girl romance
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
