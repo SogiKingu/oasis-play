@@ -452,6 +452,9 @@ ps2 208686 # Fuuraiki 2: travel romance with female characters
 ps2 179569 # Galaxy Angel Eternal Lovers: dating sim
 ps2 179571 # Getsumento Heiki Mina: fanservice anime adventure
 ps2 164286 # Ichigo Mashimaro: get-to-know-the-girls visual novel
+ps2 211504 # Only You: Alice Soft adult visual novel port
+ps2 185625 # Princess Lover!: adult PC visual novel port
+ps2 210840 # Primal Image vol. 1: virtual model photo shoot
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
