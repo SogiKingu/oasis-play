@@ -219,6 +219,13 @@ saturn 175342 # Mahjong Kyou Jidai Cebu Island: swimsuit model mahjong
 saturn 175349 # Pretty Samy: fanservice health-exam adventure
 saturn 157103 # MeltyLancer 2086: girl-raising sim (PC origin)
 saturn 171847 # MeltyLancer Re-inforce: dating-sim interaction
+saturn 157126 # Nonomura Byouin no Hitobito: erotic 18+ visual novel
+saturn 175481 # Ojousama o Nerae!!: love adventure
+saturn 174858 # Private Idol Disc Vol. 3: gravure photobook
+saturn 175507 # Roommate W: love simulation
+saturn 157207 # Sotsugyou Album: fan disc of a girl-raising series
+saturn 175729 # Suchie-Pai Adventure: strip-mahjong spinoff with dating
+saturn 141438 # Super Real Mahjong Graffiti: strip mahjong
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
