@@ -187,7 +187,7 @@ function Get-Sources {
   foreach ($k in $known) { foreach ($d in $k.dirs) { & $consider $k.emu $d (& $label $k.emu $k.name) } }
   # portable copies: the drives' top folders and the person's usual places (two levels down), and the folder picked by hand (four)
   # (this PC's own drives only: a network drive is slow to walk, and its folders are not this PC's emulators)
-  $tops = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -in 'Fixed', 'Removable' -and $_.IsReady } | ForEach-Object { Get-ChildItem $_.RootDirectory.FullName -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'emu|game|rpcs3|retroarch|pcsx2|duckstation|dolphin|cemu|ppsspp|yuzu|eden|citron|suyu|sudachi|torzu|switch|ps[123]|wii|launchbox|playnite' -and -not (Test-Own $_.FullName) } } | ForEach-Object FullName)
+  $tops = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -in 'Fixed', 'Removable' -and $_.IsReady } | ForEach-Object { Get-ChildItem $_.RootDirectory.FullName -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'emu|game|retrobat|rpcs3|retroarch|pcsx2|duckstation|dolphin|cemu|ppsspp|yuzu|eden|citron|suyu|sudachi|torzu|switch|ps[123]|wii|launchbox|playnite' -and -not (Test-Own $_.FullName) } } | ForEach-Object FullName)
   $tops += "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", $docs, "$env:USERPROFILE\emudeck", "$env:USERPROFILE\Games", "$env:APPDATA\EmuDeck\Emulators"
   $found = @(foreach ($t in $tops) { Find-Portable $t 2 }) + @(if ($Extra) { Find-Portable $Extra 4 })
   foreach ($p in $found) { & $consider $p.emu (Get-DataDir $p.emu $p.dir) (& $label $p.emu $p.name) }

@@ -333,6 +333,7 @@ function global:Set-FromKind($k) {
   $gamesBox.Text = $(if ($k -eq 'keep') { $f.Roms } elseif ($od) { Join-Path $od.Path 'Games' } else { Join-Path $r 'Games' })   # (copy / move: on another drive with more room when there is one)
   Show-FromPage   # (the games folder box changed: its timer reads the folder again, Show-GameScan; the window may not be up yet)
 }
+function global:Select-Found($x) { if ($x -eq 'none') { if ($script:fromCur) { Undo-Found } } elseif (-not $script:fromCur -or $script:fromCur.Roms -ne $x.Roms) { Use-Found $x } }
 function global:Undo-Found {
   $script:fromCur = $null; $script:fromKind = ''; $script:fromPath = ''; $script:fromName = ''
   $o = $script:found0; if ($o) { $rootBox.Text = $o.root; $gamesBox.Text = $o.games; $biosBox.Text = $o.bios }
@@ -350,20 +351,23 @@ function global:Pick-Found {
 function global:Show-FromPage {
   $f = $script:fromCur; $used = [bool]$f; $newFolder = $used -and $script:fromKind -in 'copy', 'move'; $rlm = [char]0x200F; $lrm = [char]0x200E
   $foundPanel.Children.Clear(); $fromOpts.Children.Clear(); $fromChecks.Children.Clear(); $fromLinks.Children.Clear()
-  $foundBox.Visibility = $(if ($used -or $script:foundList.Count -gt 1) { 'Visible' } else { 'Collapsed' })
-  if ($used) {
-    $n = Get-SystemsWithGames $f.Roms
-    $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
-    Text $foundPanel (L "لقينا ألعابك في $($f.Name)$rlm" "We found your games in $($f.Name)") 16 $white $true '0,0,0,2' | Out-Null
-    Text $foundPanel ($(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { '' }) + "$lrm$($f.Roms)$lrm") 13 $gray $false '0' | Out-Null
-  } elseif ($script:foundList.Count -gt 1) {
-    Text $foundPanel (L 'لقينا ألعابك في أكثر من برنامج. اختار واحد:' 'We found your games in more than one program. Pick one:') 16 $white $true '0,0,0,4' | Out-Null
-    foreach ($x in $script:foundList) {
-      $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,3,0,3'; [void]$foundPanel.Children.Add($row)
-      $b = New-Object Windows.Controls.Button; $b.Content = (L 'استخدمه' 'Use it'); $b.Padding = '14,4,14,4'; $b.VerticalAlignment = 'Center'; $b.Margin = '12,0,0,0'; $b.Tag = $x; [Windows.Controls.DockPanel]::SetDock($b, 'Left'); [void]$row.Children.Add($b)
-      $b.Add_Click({ try { Use-Found $this.Tag } catch { Show-HubError $_ } })
-      $info = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($info)
-      Text $info $x.Name 15 $white $true '0' | Out-Null; $pt = Text $info $x.Roms 12 $gray $false '0'; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'
+  # part 2: what the search found, every program in a line (the one with the most games chosen first; EmuDeck and another one can both
+  # be there), and "don't use any" as the last line; the chosen line is lit
+  $foundBox.Visibility = $(if ($script:foundList.Count) { 'Visible' } else { 'Collapsed' })
+  if ($script:foundList.Count) {
+    Text $foundPanel $(if ($script:foundList.Count -eq 1) { (L "دوّرنا في جهازك ولقينا برنامج ألعاب:$rlm" 'We searched your PC and found a games program:') } else { (L "دوّرنا في جهازك ولقينا $($script:foundList.Count) برامج ألعاب. اختار اللي تبي ألعابه:$rlm" "We searched your PC and found $($script:foundList.Count) games programs. Pick the one whose games you want:") }) 16 $white $true '0,0,0,6' | Out-Null
+    foreach ($x in @($script:foundList) + @($null)) {
+      $on = $(if ($x) { $f -and $f.Roms -eq $x.Roms } else { -not $f })
+      $body = New-Object Windows.Controls.StackPanel
+      if ($x) {
+        $n = Get-SystemsWithGames $x.Roms; $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
+        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $x.Name; $t1.FontSize = 15; $t1.FontWeight = 'SemiBold'; $t1.Foreground = $white; [void]$body.Children.Add($t1)
+        $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 13; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; [void]$body.Children.Add($t2)
+      } else { $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = (L "لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد$rlm" "Don't use any of them, start with a new games folder"); $t1.FontSize = 14; $t1.Foreground = $gray; [void]$body.Children.Add($t1) }
+      $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromwhich'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $(if ($x) { $x } else { 'none' })
+      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 8; $card.Padding = '10,6,10,6'; $card.Margin = '0,0,0,4'; $card.Background = $(if ($on) { Brush '24586A' } else { $null }); $card.BorderBrush = $(if ($on) { $amber } else { Brush '2C5D6A' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $rb.Tag
+      $rb.Add_Checked({ try { Select-Found $this.Tag } catch { Show-HubError $_ } }); $card.Add_MouseLeftButtonUp({ try { Select-Found $this.Tag } catch { Show-HubError $_ } })
+      [void]$foundPanel.Children.Add($card)
     }
   }
   # what to do with its games: three cards, the chosen one lit
@@ -394,9 +398,9 @@ function global:Show-FromPage {
   if ($otherRow -and $used -and -not $newFolder) { $otherRow.Visibility = 'Collapsed' }
   if ($used) { $gameScanBox.Visibility = 'Collapsed' }   # (still read: the systems page ticks what is there)
   # the links under part 2
-  if ($used) { $no = New-Object Windows.Controls.Button; $no.Content = (L "لا تستخدم ألعاب $($f.Name)" "Don't use $($f.Name)'s games"); $no.Padding = '12,4,12,4'; $no.Margin = '0,0,10,0'; $no.Add_Click({ try { Undo-Found } catch { Show-HubError $_ } }); [void]$fromLinks.Children.Add($no) }
-  elseif (-not $script:foundList.Count) { $lt = New-Object Windows.Controls.TextBlock; $lt.Text = (L 'عندك ألعاب في EmuDeck أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟' 'Have games in EmuDeck or ES-DE on another drive or a memory card?'); $lt.FontSize = 14; $lt.Foreground = $gray; $lt.VerticalAlignment = 'Center'; $lt.Margin = '0,0,10,0'; [void]$fromLinks.Children.Add($lt) }
-  $pk = New-Object Windows.Controls.Button; $pk.Content = $(if ($used) { (L 'برنامج ثاني؟ اختار مجلده' 'Another one? Choose its folder') } else { (L 'اختار مجلده' 'Choose its folder') }); $pk.Padding = '12,4,12,4'; $pk.Add_Click({ try { Pick-Found } catch { Show-HubError $_ } }); [void]$fromLinks.Children.Add($pk)
+  # ("don't use any" is the last line of the list above; here only a program the search can't see: another drive, a memory card)
+  if ($true) { $lt = New-Object Windows.Controls.TextBlock; $lt.Text = $(if ($script:foundList.Count) { (L 'فيه برنامج ثاني على قرص ثاني أو بطاقة ذاكرة؟' 'Another one on another drive or a memory card?') } else { (L 'عندك ألعاب في EmuDeck أو RetroBat أو LaunchBox أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟' 'Have games in EmuDeck, RetroBat, LaunchBox or ES-DE on another drive or a memory card?') }); $lt.FontSize = 14; $lt.Foreground = $gray; $lt.VerticalAlignment = 'Center'; $lt.Margin = '0,0,10,0'; [void]$fromLinks.Children.Add($lt) }
+  $pk = New-Object Windows.Controls.Button; $pk.Content = (L 'اختار مجلده' 'Choose its folder'); $pk.Padding = '12,4,12,4'; $pk.Add_Click({ try { Pick-Found } catch { Show-HubError $_ } }); [void]$fromLinks.Children.Add($pk)
   # part 3: its BIOS and its saves, two ticks; nothing used: the BIOS folder box
   $biosTitle.Text = $(if ($used) { (L '٣. البايوس والسيفات' '3. BIOS and saves') } else { (L '٣. البايوس (اختياري)' '3. BIOS (optional)') })
   $fromChecks.Visibility = $(if ($used) { 'Visible' } else { 'Collapsed' })
@@ -411,7 +415,7 @@ function global:Show-FromPage {
   $fromNote.Text = $(if ($used -and $script:fromMovedRoot) { (L "برنامجنا ينثبت في مجلد ثاني ($lrm$($rootBox.Text)$lrm) عشان ما يتداخل مع مجلد $($f.Name)." "Our program goes in another folder ($($rootBox.Text)) so it doesn't mix with $($f.Name)'s folder.") + $(if ($newFolder) { (L "`nوتقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات." "`nYou can undo this choice later in Settings, Folders.") }) } else { (L 'تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.' 'You can undo this choice later in Settings, Folders.') })
   $fromNote.Visibility = $(if ($newFolder -or ($used -and $script:fromMovedRoot)) { 'Visible' } else { 'Collapsed' })
 }
-if (-not $Settings) { try { $script:found0 = @{ root = $rootBox.Text; games = $gamesBox.Text; bios = $biosBox.Text }; $script:foundList = @(Find-Existing); if ($script:foundList.Count -eq 1) { Use-Found $script:foundList[0] } else { Show-FromPage } } catch { Add-Content (Join-Path $env:TEMP 'oasis-settings-errors.txt') "found before: $_" } }
+if (-not $Settings) { try { $script:found0 = @{ root = $rootBox.Text; games = $gamesBox.Text; bios = $biosBox.Text }; $script:foundList = @(Find-Existing | Sort-Object { -(Get-SystemsWithGames $_.Roms) }); if ($script:foundList.Count) { Use-Found $script:foundList[0] } else { Show-FromPage } } catch { Add-Content (Join-Path $env:TEMP 'oasis-settings-errors.txt') "found before: $_ | $($_.ScriptStackTrace -replace '\r?\n', ' / ')" } }
 # Settings: the games of a program used before: where they come from, and the way back after a copy or a move (GamesFrom.ps1)
 if ($Settings -and ($gfr = Read-GamesFrom $payload) -and $gfr.source) {
   $gfCard = New-Object Windows.Controls.Border; $gfCard.Background = $boxBg; $gfCard.CornerRadius = 10; $gfCard.Padding = '14,10,14,12'; $gfCard.Margin = '0,6,0,8'

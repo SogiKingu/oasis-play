@@ -760,7 +760,8 @@ public partial class SetupWindow : Window
     {
         var list = await Task.Run(() => { try { return Existing.Find(); } catch (Exception x) { Ui.Log("found before: " + x.Message); return new List<Found>(); } });
         before0 ??= (rootBox.Text ?? "", gamesBox.Text ?? "", biosBox.Text ?? "");
-        foundList = list; if (list.Count == 1) UseFound(list[0]); else ShowFromPage();
+        // every program found, the one with the most games first and chosen (the list shows them all, to pick another or none)
+        foundList = list.OrderByDescending(x => Existing.SystemsWithGames(x.Roms)).ToList(); if (foundList.Count > 0) UseFound(foundList[0]); else ShowFromPage();
         if (App.Args.SkipWhile(a => a != "--from-kind").Skip(1).FirstOrDefault() is { } tk && fromCur != null) SetFromKind(tk);   // test: setup --page 2 --from-kind copy|move
     }
     (string root, string games, string bios)? before0;   // the boxes as they were before anything was used ("don't use it")
@@ -800,26 +801,33 @@ public partial class SetupWindow : Window
     {
         var f = fromCur; bool used = f != null, newFolder = used && fromKind is "copy" or "move";
         foundPanel.Children.Clear(); fromOpts.Children.Clear(); fromChecks.Children.Clear(); fromLinks.Children.Clear();
-        // part 2: the program found (one found: in use; several: a button on each)
-        foundCard.IsVisible = used || foundList.Count > 1;
-        if (used)
+        // part 2: what the search found, every program in a line (the first one chosen; EmuDeck and another one can both be there), and
+        // "don't use any" as the last line; the chosen line is lit
+        foundCard.IsVisible = foundList.Count > 0;
+        if (foundList.Count > 0)
         {
-            int n = Existing.SystemsWithGames(f!.Roms);
-            Text(foundPanel, Tr($"لقينا ألعابك في {f.Name}", $"We found your games in {f.Name}") + L, 16, White, true, "0,0,0,2");
-            foundPanel.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {(n == 1 ? "لجهاز واحد" : n == 2 ? "لجهازين" : n <= 10 ? $"لـ {n} أجهزة" : $"لـ {n} جهاز")} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : "") + "‎" + f.Roms + "‎", FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
-        }
-        else if (foundList.Count > 1)
-        {
-            Text(foundPanel, Tr("لقينا ألعابك في أكثر من برنامج. اختار واحد:", "We found your games in more than one program. Pick one:") + L, 16, White, true, "0,0,0,4");
-            foreach (var x in foundList)
+            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختار اللي تبي ألعابه:", $"We searched your PC and found {foundList.Count} games programs. Pick the one whose games you want:")) + L, 16, White, true, "0,0,0,6");
+            string Sys(int n) => n == 1 ? "لجهاز واحد" : n == 2 ? "لجهازين" : n <= 10 ? $"لـ {n} أجهزة" : $"لـ {n} جهاز";
+            void Line(Found? x)
             {
-                var row = new DockPanel { Margin = T("0,3,0,3") }; foundPanel.Children.Add(row);
-                var b = Btn(Tr("استخدمه", "Use it"), pad: "14,4,14,4"); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = T("12,0,0,0"); DockPanel.SetDock(b, Dock.Right); row.Children.Add(b);
-                var info = new StackPanel(); row.Children.Add(info);
-                info.Children.Add(new TextBlock { Text = x.Name, FontWeight = FontWeight.Bold, FontSize = 15, Foreground = White });
-                info.Children.Add(new TextBlock { Text = x.Roms, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
-                var xx = x; b.Click += (_, _) => UseFound(xx);
+                bool on = x == null ? fromCur == null : fromCur != null && fromCur.Roms == x.Roms;
+                var body = new StackPanel();
+                if (x != null)
+                {
+                    int n = Existing.SystemsWithGames(x.Roms);
+                    body.Children.Add(new TextBlock { Text = x.Name, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = White });
+                    body.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "‎" + x.Roms + "‎", FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
+                }
+                else body.Children.Add(new TextBlock { Text = Tr("لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد", "Don't use any of them, start with a new games folder") + L, FontSize = 14, Foreground = Gray });
+                var rb = new RadioButton { GroupName = "fromwhich", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
+                var card = new Border { CornerRadius = new CornerRadius(8), Padding = T("10,6,10,6"), Margin = T("0,0,0,4"), Background = on ? TileOn : Brushes.Transparent, BorderBrush = on ? Amber : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
+                void Pick() { if (x == null) { if (fromCur != null) DontUse(); } else if (fromCur == null || fromCur.Roms != x.Roms) UseFound(x); }
+                rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true) Pick(); };
+                card.PointerPressed += (_, _) => Pick();
+                foundPanel.Children.Add(card);
             }
+            foreach (var x in foundList) Line(x);
+            Line(null);
         }
         // what to do with its games: three cards, the chosen one lit
         fromOpts.IsVisible = used;
@@ -849,12 +857,9 @@ public partial class SetupWindow : Window
         if (otherRow != null && used && !newFolder) otherRow.IsVisible = false;
         if (used) gameScanBox.IsVisible = false;   // (still read: the systems page ticks what is there)
         // the links under part 2
-        if (used)
-        {
-            var no = Btn(Tr($"لا تستخدم ألعاب {f!.Name}", $"Don't use {f.Name}'s games"), pad: "12,4,12,4"); no.Margin = T("0,0,10,0"); no.Click += (_, _) => DontUse(); fromLinks.Children.Add(no);
-        }
-        else if (foundList.Count == 0) fromLinks.Children.Add(new TextBlock { Text = Tr("عندك ألعاب في EmuDeck أو RetroDECK أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟", "Have games in EmuDeck, RetroDECK or ES-DE on another drive or a memory card?") + L, FontSize = 14, Foreground = Gray, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,10,0") });
-        var pick = Btn(used ? Tr("برنامج ثاني؟ اختار مجلده", "Another one? Choose its folder") : Tr("اختار مجلده", "Choose its folder"), pad: "12,4,12,4");
+        // ("don't use any" is the last line of the list above; here only a program the search can't see: another drive, a memory card)
+        fromLinks.Children.Add(new TextBlock { Text = (foundList.Count == 0 ? Tr("عندك ألعاب في EmuDeck أو RetroDECK أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟", "Have games in EmuDeck, RetroDECK or ES-DE on another drive or a memory card?") : Tr("فيه برنامج ثاني على قرص ثاني أو بطاقة ذاكرة؟", "Another one on another drive or a memory card?")) + L, FontSize = 14, Foreground = Gray, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,10,0") });
+        var pick = Btn(Tr("اختار مجلده", "Choose its folder"), pad: "12,4,12,4");
         pick.Click += async (_, _) =>
         {
             var d = await PickFolder(); if (d == null) return;
