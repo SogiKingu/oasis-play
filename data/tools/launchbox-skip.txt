@@ -223,6 +223,9 @@ psx 158221 # Elf wo Karu Monotachi: ecchi franchise (stripping elves)
 psx 156934 # Another Memories: dating sim
 psx 174877 # Blackjack vs Bunny Girls: bunny girls + dating sim
 psx 162049 # Boys Be... 2nd season: dating sim
+psx 158187 # Doki Doki Pretty League: dating sim part
+psx 178114 # Dragon Knight 4: adult (ELF) franchise port
+psx 185605 # EPS Series Vol. 1 Yukiko Morikawa: idol photo disc
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
