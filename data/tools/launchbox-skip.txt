@@ -140,6 +140,7 @@ dreamcast 128077 # Castle Fantasia Seima Taisen: port of an adult PC tactics gam
 dreamcast 141395 # Neppachi II CR Harenchi Gakuen: pachinko of an ecchi manga
 dreamcast 171753 # Patisserie na Nyanko: port of an adult PC dating VN
 dreamcast 176491 # Canvas (Sepia-iro no Motif): port of an adult PC visual novel
+dreamcast 176486 # Angel Wish: port of an adult PC visual novel
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
