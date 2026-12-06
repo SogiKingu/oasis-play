@@ -194,6 +194,8 @@ psp 166294 # night-time seduction scenes and honeymoon
 psp 166525 # AKB1/48: real-idol dating sim
 psp 27853 # Akiba's Trip: stripping clothes off enemies
 psp 90452 # Oreimo P-Zoku: romance with own little sister
+psp 165775 # Queen's Gate: Spiral Chaos: Queen's Blade sequel, ecchi
+psp 16501 # Sengoku Hime 3: port of an adult PC game
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
