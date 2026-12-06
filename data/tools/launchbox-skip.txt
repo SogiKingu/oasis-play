@@ -240,6 +240,9 @@ psx 185913 # Karan Koron Gakuen Pure Love: dating mahjong
 psx 33758 # Blue Breaker Burst: romance/bride-centered
 psx 159290 # Captain Love: dating sim
 psx 183970 # Chocolate Kiss: dating VN
+psx 159300 # Cocktail Harmony: alcohol + dating sim
+psx 158205 # Dokyusei 2: dating sim (adult franchise)
+psx 158224 # EPS Series Tomoa Yamamoto: idol photo/music disc
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
