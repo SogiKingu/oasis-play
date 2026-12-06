@@ -228,6 +228,9 @@ psx 178114 # Dragon Knight 4: adult (ELF) franchise port
 psx 185605 # EPS Series Vol. 1 Yukiko Morikawa: idol photo disc
 psx 160675 # Evangelion Girlfriend of Steel: romance-centered, towel scene
 psx 164444 # Tokimeki Memorial 2: dating sim
+psx 156167 # Aitakute: romance sim
+psx 185342 # Albaria no Otome: romance sim (win a knight's heart)
+psx 206510 # Ano Ko Doko no Ko: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
