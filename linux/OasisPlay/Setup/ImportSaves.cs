@@ -189,6 +189,7 @@ public static class ImportSaves
         {
             // RetroArch's folder is ours too (the Flathub one): only its saves outside a core folder are "from before" (EmuDeck's)
             bool own = Same(d, Own(emu)); if (own && emu != "retroarch") return;
+            if (emu == "rpcs3" && Same(Path.Combine(d, "dev_hdd0"), Path.Combine(EmuDirs.Rp, "dev_hdd0"))) return;   // EmuDeck's RPCS3 drive, linked as ours (Existing.LinkRpcs3Hdd): the same saves
             if (!Directory.Exists(d) || InRoot(d) || !seen.Add(emu + "|" + Paths.Real(d))) return;
             List<Item> it; try { it = Items(emu, d); } catch { return; }
             if (own) it = it.Where(x => x.area.StartsWith("ra-flat")).ToList();

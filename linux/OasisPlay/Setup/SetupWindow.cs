@@ -703,7 +703,7 @@ public partial class SetupWindow : Window
             var t = Tr($"✓ عبّيت الخانات تحت من {f.Name}{L}: الألعاب تنقرا من مكانها", $"✓ The boxes below are filled from {f.Name}: the games are read where they are")
                 + (f.Bios != "" ? Tr("، والبايوس من مجلده", ", the BIOS files from its folder") : "")
                 + Tr("، وسيفاته تطلع لك في صفحة السيفات عشان تنسخها.", ", and its saves show on the Saves page for you to copy.");
-            if (moved) t += Tr($"\nوبرنامجنا ينثبت في مجلد ثاني ({rootBox.Text}) عشان ما يتداخل مع مجلد {f.Name}{L}.", $"\nOur program goes in another folder ({rootBox.Text}) so it doesn't mix with {f.Name}'s folder.");
+            if (moved) t += Tr($"\nوبرنامجنا ينثبت في مجلد ثاني ‏(‎{rootBox.Text}‎)‏ عشان ما يتداخل مع مجلد {f.Name}{L}.", $"\nOur program goes in another folder ({rootBox.Text}) so it doesn't mix with {f.Name}'s folder.");
             if (f.Kind == "emudeck") t += Tr("\nملاحظة: بعض محاكيات EmuDeck (مثل RetroArch و DuckStation و PCSX2) نفس محاكياتنا، فبتاخذ إعداداتنا بعد التثبيت.", "\nNote: some of EmuDeck's emulators (like RetroArch, DuckStation and PCSX2) are the same as ours, so they take our settings after the install.");
             status.Text = t + L; status.Foreground = Green; status.IsVisible = true; undo.IsVisible = true;
             Ui.Log($"found before: using {f.Name} ({f.Roms})");

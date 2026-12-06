@@ -36,15 +36,17 @@ public static class Existing
         return d;
     }
     static bool Dir(string p) => p != "" && Directory.Exists(p);
-    // EmuDeck's empty system folders hold only its own notes (systeminfo.txt, metadata.txt): a folder with anything else has games
+    // EmuDeck's empty system folders hold only its own notes (systeminfo.txt, metadata.txt, readme.txt, and empty folders under them):
+    // a system folder with any other file in it (3 levels down) has games (.md is a Mega Drive game, not a note)
     public static int SystemsWithGames(string roms)
     {
         if (!Dir(roms)) return 0;
+        var o = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true };
         try
         {
             return Directory.EnumerateDirectories(roms).Count(d =>
             {
-                try { return Directory.EnumerateFileSystemEntries(d).Any(e => !(File.Exists(e) && Path.GetExtension(e).ToLowerInvariant() is ".txt" or ".md")); } catch { return false; }
+                try { return Directory.EnumerateFiles(d, "*", o).Any(f => !Path.GetExtension(f).Equals(".txt", StringComparison.OrdinalIgnoreCase)); } catch { return false; }
             });
         }
         catch { return 0; }

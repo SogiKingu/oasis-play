@@ -184,6 +184,15 @@ public static class Program
             if (!args.Contains("--list")) Setup.Content.Install(f, (en, ar) => { Console.WriteLine(en); Ui.Log("content: " + en); });
             return 0;
         }
+        if (args.FirstOrDefault() == "found")   // oasis-play found [--folder <dir>] [--link-rpcs3]: what was used before Oasis Play (EmuDeck, RetroDECK, ES-DE; Setup/Existing.cs)
+        {
+            var fo = args.SkipWhile(a => a != "--folder").Skip(1).FirstOrDefault();
+            var list = fo != null ? new[] { Setup.Existing.FromFolder(fo) }.Where(f => f != null).Select(f => f!).ToList() : Setup.Existing.Find();
+            foreach (var f in list) Console.WriteLine($"{f.Name} ({f.Kind}) at {f.Home}: games {f.Roms} ({Setup.Existing.SystemsWithGames(f.Roms)} systems), BIOS {f.Bios}, saves {string.Join("; ", f.Saves.Select(s => s.emu + "=" + s.dir))}, save folders {string.Join("; ", f.SaveRoots)}");
+            if (list.Count == 0) Console.WriteLine("nothing found");
+            if (args.Contains("--link-rpcs3")) Setup.Existing.LinkRpcs3Hdd(Console.WriteLine);
+            return 0;
+        }
         if (args.FirstOrDefault() == "import-saves")   // oasis-play import-saves [--extra <folder>] [--go]: the saves from emulators of before (the Saves page), --go copies them in
         {
             var ex = args.SkipWhile(a => a != "--extra").Skip(1).FirstOrDefault();
