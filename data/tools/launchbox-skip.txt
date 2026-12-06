@@ -426,6 +426,7 @@ ps3 16276 # Record of Agarest War 2: ecchi franchise
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
+gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
 nes 153252 # Leisure Suit Larry port: sexual
 nes 180191 # Lucky 777: lewd pictures as rewards
