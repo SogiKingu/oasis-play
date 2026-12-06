@@ -660,6 +660,9 @@ ps2 178654 # Slot! Pro DX Fujiko 2: slot machine built on a sexy character
 ps2 180942 # Tenkuu Danzai Skelter Heaven: love adventure
 ps2 27846 # Tokimeki Memorial 3: dating sim
 ps2 179579 # The Magician's Academy: ecchi light-novel adaptation
+ps2 178955 # Utawarerumono: adult PC game port (like the PSP one)
+ps2 178965 # Zero no Tsukaima Koakuma to Harukaze: ecchi romance
+ps2 178966 # Zero no Tsukaima Maigo no Period: ecchi romance
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
