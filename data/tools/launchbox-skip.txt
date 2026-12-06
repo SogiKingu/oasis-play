@@ -448,6 +448,10 @@ ps2 174867 # Bakumatsu Renka Shinsengumi: romance adventure
 ps2 200825 # Fantastic Fortune 2: otome romance sim
 ps2 200833 # Final Approach: romance visual novel
 ps2 178647 # Nadia Inherit the Blue Water: heroine-ending visual novel
+ps2 208686 # Fuuraiki 2: travel romance with female characters
+ps2 179569 # Galaxy Angel Eternal Lovers: dating sim
+ps2 179571 # Getsumento Heiki Mina: fanservice anime adventure
+ps2 164286 # Ichigo Mashimaro: get-to-know-the-girls visual novel
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
