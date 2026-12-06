@@ -271,6 +271,7 @@ switch 211631 # Tsukihime remake: CERO 18+, remake of an adult PC visual novel (
 switch 166495 # Leisure Suit Larry: Wet Dreams Don't Dry: sexual
 switch 163730 # South Park: The Stick of Truth: explicit sexual scenes and jokes (like ps3 19777)
 switch 419007 # Bustafellows: romance visual novel
+switch 183300 # Duke Nukem 3D: 20th Anniversary: strip club / sexual content (like ps3 25955)
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
