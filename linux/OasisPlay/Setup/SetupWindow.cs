@@ -437,6 +437,33 @@ public partial class SetupWindow : Window
             if (!settings && nr != "" && lastRoot != "" && (gamesBox.Text?.Trim().TrimEnd('/') ?? "") == Path.Combine(lastRoot, "Games").TrimEnd('/')) gamesBox.Text = Path.Combine(nr, "Games");
             if (nr != "") lastRoot = nr; };   // (an emptied box while typing a new one: keeps following)
         Text(pw, Tr("داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).", "It holds a folder for each system (the setup makes the missing ones; their names are on the next page)."), 14, Gray);
+        // Settings: the games of a program used before (GamesFrom.cs): where they come from, and the way back after a copy or a move
+        if (settings && GamesFrom.Read(Paths.Root) is { } gf && gf.Source != "")
+        {
+            var gp = new StackPanel(); pw.Children.Add(Card(gp, "14,10,14,12", "0,6,0,8"));
+            Text(gp, Tr($"ألعابك من {gf.Name}", $"Your games from {gf.Name}") + L, 16, White, true, "0,0,0,2");
+            Text(gp, gf.Kind switch
+            {
+                "copy" => Tr($"انتسخت من مجلد {gf.Name}{L} لمجلد الألعاب ({gf.Items.Count}). الأصل باقي عنده.", $"Copied from {gf.Name}'s folder into the games folder ({gf.Items.Count}). The originals are still there."),
+                "move" => Tr($"انتقلت من مجلد {gf.Name}{L} لمجلد الألعاب ({gf.Items.Count}). {gf.Name}{L} ما يلقاها هناك.", $"Moved from {gf.Name}'s folder into the games folder ({gf.Items.Count}). {gf.Name} doesn't find them there."),
+                _ => Tr($"تنقرا من مجلد {gf.Name}{L} بدون نسخ.", $"Read from {gf.Name}'s folder, nothing copied."),
+            } + L, 14, Gray, false, "0,0,0,2");
+            gp.Children.Add(new TextBlock { Text = gf.Source, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+            if (gf.Kind is "copy" or "move")
+            {
+                var back = Btn(gf.Kind == "move" ? Tr($"رجّع الألعاب لمجلد {gf.Name}", $"Put the games back in {gf.Name}'s folder") : Tr($"ارجع لمجلد {gf.Name}", $"Go back to {gf.Name}'s folder"), pad: "12,4,12,4");
+                back.Margin = T("0,8,0,0"); back.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; gp.Children.Add(back);
+                back.Click += async (_, _) =>
+                {
+                    var q = gf.Kind == "move"
+                        ? Tr($"كل لعبة ترجع لمكانها في مجلد {gf.Name}{L}، والألعاب تنقرا من هناك مثل قبل.\n\nتكمّل؟", $"Every game goes back to its place in {gf.Name}'s folder, and the games are read from there as before.\n\nGo on?")
+                        : Tr($"الألعاب ترجع تنقرا من مجلد {gf.Name}{L}، والنسخ اللي في مجلد الألعاب تروح لسلة المحذوفات (الأصل باقي).\n\nتكمّل؟", $"The games are read from {gf.Name}'s folder again, and the copies in the games folder go to the trash (the originals stay).\n\nGo on?");
+                    if (!await Msg(q, Tr("الرجوع", "Going back"), yesNo: true)) return;
+                    fromKind = "revert-" + gf.Kind; fromPath = gf.Source; fromName = gf.Name; gamesBox.Text = gf.Source;
+                    await GuardAsync(SaveFromHub);   // (the same save as "Save the changes": the games folder is linked again)
+                };
+            }
+        }
         if (settings) Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
@@ -729,6 +756,7 @@ public partial class SetupWindow : Window
         ShowFound(box, sp, list, list.Count == 1 ? list[0] : null);
     }
     (string root, string games, string bios)? before0;   // the boxes as they were before anything was used (the "put them back" button)
+    string fromKind = "", fromPath = "", fromName = "";   // the games of the program used before: keep / copy / move (GamesFrom.cs); Settings: revert-copy / revert-move
     void ShowFound(Border box, StackPanel sp, List<Found> list, Found? use)
     {
         static bool Inside(string a, string b) { a = a.TrimEnd('/'); b = b.TrimEnd('/'); return a != "" && b != "" && (a == b || a.StartsWith(b + "/")); }
@@ -748,19 +776,57 @@ public partial class SetupWindow : Window
         var foot = new WrapPanel { Margin = T("0,8,0,0") };
         var undo = Btn(Tr("لا، رجّع الخانات مثل ما كانت", "No, put the boxes back"), pad: "12,4,12,4"); undo.Margin = T("0,0,10,0"); undo.IsVisible = false;
         var pick = Btn(list.Count == 0 ? Tr("اختار مجلده", "Choose its folder") : Tr("عندك واحد في مكان ثاني؟ اختار مجلده", "Have one somewhere else? Choose its folder"), pad: "12,4,12,4");
+        // what to do with the games: read them where they are (nothing copied, the other program still finds them), or copy / move them
+        // into a new games folder with a folder per system in our names; Settings > Folders can go back (GamesFrom.cs)
+        var choice = new StackPanel { IsVisible = false, Margin = T("0,8,0,0") };
+        Text(choice, Tr("وش نسوي بألعابك؟", "What should we do with your games?"), 15, White, true, "0,0,0,2");
+        var rKeep = new RadioButton { GroupName = "fromkind", IsChecked = true };
+        var rCopy = new RadioButton { GroupName = "fromkind" };
+        var rMove = new RadioButton { GroupName = "fromkind" };
+        StackPanel Opt(string head, string sub) { var s = new StackPanel(); s.Children.Add(new TextBlock { Text = head + L, FontSize = 14, Foreground = White, FontWeight = FontWeight.SemiBold }); s.Children.Add(new TextBlock { Text = sub + L, FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap }); return s; }
+        foreach (var rb in new[] { rKeep, rCopy, rMove }) { rb.VerticalContentAlignment = VerticalAlignment.Top; rb.Margin = T("0,3,0,3"); choice.Children.Add(rb); }
+        Found? cur = null; string sizeTxt = ""; bool movedRoot = false;
+        void Say()
+        {
+            if (cur == null) return; var f = cur;
+            rKeep.Content = Opt(Tr("خلها في مكانها (المستحسن)", "Keep them where they are (recommended)"), Tr($"تنقرا من مجلد {f.Name}{L} بنفس ترتيبه. ما تاخذ مساحة زيادة، و{f.Name}{L} يبقى يلقاها.", $"Read from {f.Name}'s folder as they are. No extra space, and {f.Name} still finds them."));
+            rCopy.Content = Opt(Tr("انسخها لمجلد جديد مرتب", "Copy them to a new, tidy folder"), Tr($"مجلد لكل جهاز بترتيبنا، في مجلد الألعاب اللي تحت.{sizeTxt} والأصل يبقى عند {f.Name}{L}.", $"A folder per system in our names, in the games folder below.{sizeTxt} The originals stay with {f.Name}."));
+            rMove.Content = Opt(Tr("انقلها لمجلد جديد مرتب", "Move them to a new, tidy folder"), Tr($"مجلد لكل جهاز بترتيبنا، بدون مساحة زيادة لو نفس القرص. {f.Name}{L} ما يلقاها بعدها.", $"A folder per system in our names, no extra space on the same drive. {f.Name} won't find them after that."));
+            var t = fromKind switch
+            {
+                "copy" => Tr($"✓ الألعاب تنتسخ لمجلد الألعاب اللي تحت وقت التثبيت", $"✓ The games are copied into the games folder below during the install"),
+                "move" => Tr($"✓ الألعاب تنتقل لمجلد الألعاب اللي تحت وقت التثبيت", $"✓ The games are moved into the games folder below during the install"),
+                _ => Tr($"✓ الألعاب تنقرا من مجلد {f.Name}{L} بدون نسخ", $"✓ The games are read from {f.Name}'s folder, nothing copied"),
+            } + (f.Bios != "" ? Tr("، والبايوس من مجلده", ", the BIOS files from its folder") : "") + Tr("، وسيفاته تطلع لك في صفحة السيفات.", ", and its saves show on the Saves page.");
+            if (fromKind != "keep") t += Tr("\nوتقدر ترجع عن هذا بعدين من الإعدادات، قسم المجلدات.", "\nYou can undo this later in Settings, Folders.");
+            if (movedRoot) t += Tr($"\nوبرنامجنا ينثبت في مجلد ثاني ‏(‎{rootBox.Text}‎)‏ عشان ما يتداخل مع مجلد {f.Name}{L}.", $"\nOur program goes in another folder ({rootBox.Text}) so it doesn't mix with {f.Name}'s folder.");
+            if (f.Kind == "emudeck") t += Tr("\nملاحظة: بعض محاكيات EmuDeck (مثل RetroArch و DuckStation و PCSX2) نفس محاكياتنا، فبتاخذ إعداداتنا بعد التثبيت.", "\nNote: some of EmuDeck's emulators (like RetroArch, DuckStation and PCSX2) are the same as ours, so they take our settings after the install.");
+            status.Text = t + L; status.Foreground = Green;
+        }
+        void Kind(string k)
+        {
+            if (cur == null) return; fromKind = k;
+            var r = rootBox.Text?.Trim().TrimEnd('/') ?? "";
+            gamesBox.Text = k == "keep" ? cur.Roms : Path.Combine(OtherDrive(r)?.path ?? r, "Games");   // (copy / move: on another drive with more room when there is one)
+            Say(); ShowGameScan();
+        }
+        rKeep.IsCheckedChanged += (_, _) => { if (rKeep.IsChecked == true) Kind("keep"); };
+        rCopy.IsCheckedChanged += (_, _) => { if (rCopy.IsChecked == true) Kind("copy"); };
+        rMove.IsCheckedChanged += (_, _) => { if (rMove.IsChecked == true) Kind("move"); };
+        async void Size(Found f)
+        {
+            sizeTxt = ""; var gb = await Task.Run(() => { try { return new DirectoryInfo(f.Roms).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Sum(x => x.Length) / (1L << 30); } catch { return 0L; } });
+            if (cur == f && gb > 0) { sizeTxt = Tr($" تحتاج حوالي {gb} جيجا زيادة.", $" Needs about {gb} GB more."); Say(); }
+        }
         void Use(Found f, Button b)
         {
             var r = rootBox.Text?.Trim() ?? "";
-            bool moved = Inside(r, f.Home) || Inside(f.Home, r) || Inside(f.Roms, r);
-            if (moved) rootBox.Text = Path.Combine(Home, "OasisPlay");   // our folder apart from theirs (their games and settings stay theirs)
-            gamesBox.Text = f.Roms; biosBox.Text = f.Bios;
+            movedRoot = Inside(r, f.Home) || Inside(f.Home, r) || Inside(f.Roms, r);
+            if (movedRoot) rootBox.Text = Path.Combine(Home, "OasisPlay");   // our folder apart from theirs (their games and settings stay theirs)
+            cur = f; fromPath = f.Roms; fromName = f.Name; fromKind = "keep"; biosBox.Text = f.Bios;
+            if (rKeep.IsChecked == true) Kind("keep"); else rKeep.IsChecked = true;
             foreach (var x in useBtns) { x.IsEnabled = x != b; x.Content = x == b ? Tr("✓ مستخدم", "✓ In use") : Tr("استخدمه", "Use it"); }
-            var t = Tr($"✓ عبّيت الخانات تحت من {f.Name}{L}: الألعاب تنقرا من مكانها", $"✓ The boxes below are filled from {f.Name}: the games are read where they are")
-                + (f.Bios != "" ? Tr("، والبايوس من مجلده", ", the BIOS files from its folder") : "")
-                + Tr("، وسيفاته تطلع لك في صفحة السيفات عشان تنسخها.", ", and its saves show on the Saves page for you to copy.");
-            if (moved) t += Tr($"\nوبرنامجنا ينثبت في مجلد ثاني ‏(‎{rootBox.Text}‎)‏ عشان ما يتداخل مع مجلد {f.Name}{L}.", $"\nOur program goes in another folder ({rootBox.Text}) so it doesn't mix with {f.Name}'s folder.");
-            if (f.Kind == "emudeck") t += Tr("\nملاحظة: بعض محاكيات EmuDeck (مثل RetroArch و DuckStation و PCSX2) نفس محاكياتنا، فبتاخذ إعداداتنا بعد التثبيت.", "\nNote: some of EmuDeck's emulators (like RetroArch, DuckStation and PCSX2) are the same as ours, so they take our settings after the install.");
-            status.Text = t + L; status.Foreground = Green; status.IsVisible = true; undo.IsVisible = true;
+            choice.IsVisible = true; status.IsVisible = true; undo.IsVisible = true; Say(); Size(f);
             Ui.Log($"found before: using {f.Name} ({f.Roms})");
         }
         foreach (var f in list)
@@ -779,11 +845,12 @@ public partial class SetupWindow : Window
             }
             var ff = f; b.Click += (_, _) => Use(ff, b);
         }
-        sp.Children.Add(status); foot.Children.Add(undo); foot.Children.Add(pick); sp.Children.Add(foot);
+        sp.Children.Add(choice); sp.Children.Add(status); foot.Children.Add(undo); foot.Children.Add(pick); sp.Children.Add(foot);
         undo.Click += (_, _) =>
         {
+            cur = null; fromKind = ""; fromPath = ""; fromName = "";
             if (before0 is { } o) { rootBox.Text = o.root; gamesBox.Text = o.games; biosBox.Text = o.bios; }
-            status.IsVisible = false; undo.IsVisible = false;
+            status.IsVisible = false; undo.IsVisible = false; choice.IsVisible = false;
             foreach (var x in useBtns) { x.IsEnabled = true; x.Content = Tr("استخدمه", "Use it"); }
             Ui.Log("found before: put back");
         };
@@ -801,12 +868,14 @@ public partial class SetupWindow : Window
 
     async void ShowGameScan()
     {
-        var dir = gamesBox.Text?.Trim().TrimEnd('/') ?? ""; int me = ++gameRound; gameScan = null; gameSys.Clear(); gameScanPanel.Children.Clear();
+        // (copy / move from a program used before: its folder is the one read; the games folder is still empty)
+        var dir = (fromKind is "copy" or "move" ? fromPath : gamesBox.Text)?.Trim().TrimEnd('/') ?? ""; int me = ++gameRound; gameScan = null; gameSys.Clear(); gameScanPanel.Children.Clear();
         if (settings || dir == "" || !Directory.Exists(dir) || dir == Paths.Home.TrimEnd('/')) { gameScanBox.IsVisible = false; return; }
         gameScanBox.IsVisible = true; Text(gameScanPanel, Tr("جاري قراءة مجلد ألعابك…", "Reading your games folder…"), 14, Gray);
         var r = await Task.Run(() => GameDetect.Scan(dir)); if (me != gameRound) return;
         gameScan = r; gameScanPanel.Children.Clear();
-        var sysList = AllSystems.ToList(); var found = r.Folders.Where(f => f.How is not ("skip" or "empty")).ToList();
+        // (folders with no game in them are left out: EmuDeck makes one for every system it knows, nearly all of them empty)
+        var sysList = AllSystems.ToList(); var found = r.Folders.Where(f => f.How is not ("skip" or "empty") && f.Games > 0).ToList();
         if (found.Count == 0 && r.Loose.Count == 0) { Text(gameScanPanel, Tr("المجلد فاضي: السيت اب يسوي فيه مجلد لكل جهاز تختاره.", "The folder is empty: the setup makes a folder in it for each system you choose."), 14, Gray); return; }
         Text(gameScanPanel, Tr("لقيت في مجلد ألعابك (لو جهاز غلط، غيّره من القائمة):", "In your games folder (if a system is wrong, change it in the list):"), 15, White, true, "0,0,0,6");
         foreach (var f in found)
@@ -854,8 +923,9 @@ public partial class SetupWindow : Window
     Dictionary<string, string> GameFolders(List<string> ids)
     {
         var map = new Dictionary<string, string>(); var root = gamesBox.Text?.Trim().TrimEnd('/') ?? "";
-        if (settings || gameScan == null) return map;
-        foreach (var (p, sid) in gameSys)
+        if (settings || gameScan == null || fromKind is "copy" or "move") return map;   // (copied / moved: our folder names in the new games folder)
+        // (several folders for one system, like EmuDeck's snes and sfc: the one with the most games)
+        foreach (var (p, sid) in gameSys.OrderByDescending(kv => gameScan.Folders.FirstOrDefault(f => f.Path == kv.Key)?.Games ?? 0))
         {
             var sy = AllSystems.FirstOrDefault(s => (string)s["id"]! == sid); if (sy == null || !ids.Contains(sid)) continue;
             var folder = (string)sy["folder"]!; if (!map.ContainsKey(folder) && p.TrimEnd('/') != Path.Combine(root, folder)) map[folder] = p;
@@ -1254,6 +1324,7 @@ public partial class SetupWindow : Window
         var sel = new Selection
         {
             Root = rootBox.Text!.Trim().TrimEnd('/'), Games = gamesBox.Text?.Trim().TrimEnd('/') ?? "", GameFolders = GameFolders(ids), Systems = ids,
+            FromKind = fromPath != "" ? fromKind : "", FromPath = fromPath, FromName = fromName,
             Emulators = emus.SelectMany(e => e["updater"]!.AsArray().Select(x => (string)x!)).Distinct().ToList(),
             Cores = emus.SelectMany(e => e["cores"]!.AsArray().Select(x => (string)x!)).Concat(emus.SelectMany(e => e["systems"]!.AsArray()).Where(s => ids.Contains((string)s!["id"]!) && s!["core"] != null).Select(s => (string)s!["core"]!)).Distinct().ToList(),
             Assets = emus.SelectMany(e => e["assets"]?.AsArray().Select(x => (string)x!) ?? Enumerable.Empty<string>()).Distinct().ToList(),

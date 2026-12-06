@@ -193,6 +193,16 @@ public static class Program
             if (args.Contains("--link-rpcs3")) Setup.Existing.LinkRpcs3Hdd(Console.WriteLine);
             return 0;
         }
+        if (args.FirstOrDefault() == "games-from")   // test: oasis-play games-from --root <root> (--bring copy|move --from <dir> --to <games> | --revert | --map <dir>)
+        {
+            string A(string k) => args.SkipWhile(a => a != k).Skip(1).FirstOrDefault() ?? "";
+            var root = A("--root"); var cat = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(A("--catalog")))!["emulators"]!.AsArray();   // (--catalog <installer/catalog.json>: no window, no packed files)
+            if (A("--bring") != "") Console.WriteLine($"games: {Setup.GamesFrom.Bring(A("--bring"), A("--from"), "EmuDeck", A("--to"), root, cat, Console.WriteLine)}");
+            if (args.Contains("--revert")) Setup.GamesFrom.Revert(root, Console.WriteLine);
+            if (A("--map") != "") foreach (var (k, v) in Setup.GamesFrom.MapFor(A("--map"), cat)) Console.WriteLine($"{k} -> {v}");
+            var r = Setup.GamesFrom.Read(root); Console.WriteLine(r == null ? "no record" : $"record: {r.Kind}, {r.Items.Count} items, from {r.Source}");
+            return 0;
+        }
         if (args.FirstOrDefault() == "import-saves")   // oasis-play import-saves [--extra <folder>] [--go]: the saves from emulators of before (the Saves page), --go copies them in
         {
             var ex = args.SkipWhile(a => a != "--extra").Skip(1).FirstOrDefault();

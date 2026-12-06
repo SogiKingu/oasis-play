@@ -17,6 +17,7 @@ public class Selection
     public bool Media, ShowFps, Steam, Modify;   // Modify: the Settings window on an installed PC (no ES-DE download, only new emulators)
     public Dictionary<string, string> Content = new();
     public Dictionary<string, string> GameFolders = new();   // the person's own folder for a system (the setup read their games folder): our folder name -> theirs
+    public string FromKind = "", FromPath = "", FromName = "";   // the games of a program used before: keep / copy / move, or (Settings) revert-copy / revert-move (GamesFrom.cs)
     public List<ImportSaves.Source> Import = new();   // saves from the emulators of before (ticked on the Saves page): copied in at step 6
 }
 
@@ -85,6 +86,18 @@ public class Installer
             var catalog = JsonNode.Parse(AssetText("catalog.json"))!["emulators"]!.AsArray();
             var games = s.Games;
             var gmap = s.GameFolders.Where(kv => Directory.Exists(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
+            // the games of a program used before (GamesFrom.cs): copied or moved into the games folder with our names, read where they
+            // are ("keep"), or (Settings) put back as they were before a copy or a move
+            if (s.FromKind is "copy" or "move" && s.FromPath != "" && Directory.Exists(s.FromPath) && games != "")
+            {
+                Directory.CreateDirectory(games); Log($"Games: {(s.FromKind == "move" ? "moving" : "copying")} the games of {s.FromName} from {s.FromPath}");
+                Log($"   {GamesFrom.Bring(s.FromKind, s.FromPath, s.FromName, games, s.Root, catalog, Log)} games"); gmap.Clear();
+            }
+            else if (s.FromKind is "revert-copy" or "revert-move" && s.FromPath != "")
+            {
+                Log($"Games: back to {s.FromPath}"); GamesFrom.Revert(s.Root, Log); games = s.FromPath; gmap = GamesFrom.MapFor(s.FromPath, catalog);
+            }
+            else if (s.FromKind == "keep" && s.FromPath != "") GamesFrom.Write(s.Root, new GamesFrom.Record("keep", s.FromPath, s.FromName, new()));
             // an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
             void ClearGamesLinks()
             {
@@ -406,7 +419,7 @@ public class Installer
 
     static JsonArray Arr(IEnumerable<string> l) => new(l.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
     static void Write(string f, string t) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t); }
-    static string AssetText(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); return r.ReadToEnd(); }
+    public static string AssetText(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); return r.ReadToEnd(); }
     static void Exec(string f) { try { File.SetUnixFileMode(f, File.GetUnixFileMode(f) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute); } catch { } }
     void Download(string url, string to, bool quiet = false)
     {
