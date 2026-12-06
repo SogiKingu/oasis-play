@@ -487,6 +487,7 @@ nds 190987 # Beach de Reach!: swimsuit-girl mahjong (Saturn port)
 nds 181206 # Iria no Sora, UFO no Natsu II: romance light-novel visual novel
 nds 149165 # I Heart Geeks: winning the cheerleader's heart is the goal
 nds 183959 # Moe Star: moe-girl English drill (fanservice characters)
+nds 179141 # Shakugan no Shana DS: fanservice romance anime visual novel
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
