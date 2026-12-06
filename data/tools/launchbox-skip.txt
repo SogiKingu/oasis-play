@@ -250,6 +250,8 @@ psx 160689 # Noel 3: romance video-phone series
 psx 186090 # Otona no Asobi: Nichibutsu adult mahjong/gambling
 psx 162147 # Refrain Love: dating sim
 psx 162303 # Chivas 1-2-3: ecchi franchise
+psx 185746 # St. Luminous Jogakuin: suggestive (hidden cameras, cross-dressing)
+psx 162887 # Tenchi Muyou Toukou Muyou: ecchi harem franchise
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
