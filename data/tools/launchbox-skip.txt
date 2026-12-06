@@ -105,6 +105,7 @@ ps2 93468  # Eizo Play: «sexy» model photo-shoot videos
 ps2 136045  # Baldr Force EXE: eroge visual novel (same as dreamcast 90661)
 ps2 180923  # Motion Gravure Series (Megumi): «sexy» model clips
 ps2 34476  # Super Galdelic Hour: «sexiest» host, puppets turned into girls, photo gallery (fan-service)
+genesis 156781  # Chao Ji Poker: «adult» unlicensed poker
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
