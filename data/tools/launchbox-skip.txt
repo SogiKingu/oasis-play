@@ -270,6 +270,7 @@ switch 206747 # Smelter: Eve and Adam (prophet) as fantasy characters, Eve fuses
 switch 211631 # Tsukihime remake: CERO 18+, remake of an adult PC visual novel (like Fate/stay night)
 switch 166495 # Leisure Suit Larry: Wet Dreams Don't Dry: sexual
 switch 163730 # South Park: The Stick of Truth: explicit sexual scenes and jokes (like ps3 19777)
+switch 419007 # Bustafellows: romance visual novel
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
