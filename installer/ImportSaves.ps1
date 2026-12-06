@@ -47,7 +47,11 @@ function global:Format-ImportDate($s) { try { ([datetime]::ParseExact($s, 'yyyy-
 function global:Show-ImportFound {
   $ui = $global:OasisImportUi; $ui.list.Children.Clear(); $ui.checks = @()
   if (-not $ui.found.Count) {
-    $ui.msg.Text = (L 'ما لقينا سيفات من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط "دوّر في مجلد ثاني" واختاره.' 'No saves from other emulators found on this PC. If your old emulator is in another folder, press "Look in another folder" and choose it.')
+    # copied in before (import-saves.ps1 shows a folder again only when it has a newer save): said so, the folders themselves not listed again
+    $root = Get-ImportRoot; $before = $false
+    try { $before = (Test-Path (Join-Path $root 'Tools\imported-saves.json')) -or [bool](Select-String -Path (Join-Path $root 'Tools\import-saves-log.txt') -Pattern ' import for ' -SimpleMatch -Quiet -ErrorAction SilentlyContinue) } catch {}
+    if ($before) { $ui.msg.Text = (L 'نسخنا سيفاتك من محاكياتك القديمة قبل، وما فيها شي جديد بعدها. لو عندك محاكي في مجلد ثاني، اضغط «دوّر في مجلد ثاني».' 'Your saves from your old emulators were copied in before, and nothing new is in them since. If you have an emulator in another folder, press "Look in another folder".'); $ui.msg.Foreground = $global:OasisGreen }
+    else { $ui.msg.Text = (L 'ما لقينا سيفات من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.' 'No saves from other emulators found on this PC. If your old emulator is in another folder, press "Look in another folder" and choose it.'); $ui.msg.Foreground = $global:OasisGray }
     $ui.note.Visibility = 'Collapsed'; if ($ui.go) { $ui.go.Visibility = 'Collapsed' }; return }
   $ui.msg.Text = $(if ($ui.settings) { (L 'لقينا سيفات في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:' 'We found saves from other emulators on this PC. Choose what to copy into Oasis Play:') } else { (L 'لقينا سيفات في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:' 'We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:') })
   $ui.msg.Text += (L ([string][char]0x200F) '')   # (a right-to-left mark: the colon after "Oasis Play" stays at the end)

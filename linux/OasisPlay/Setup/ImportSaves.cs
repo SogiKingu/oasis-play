@@ -148,16 +148,31 @@ public static class ImportSaves
         var t = Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(Directory.GetLastWriteTimeUtc(p)).Max(); return t;
     }
 
+    // the folders copied in before: Tools/imported-saves.json, { "<folder>": "<when, UTC>" } (like Windows import-saves.ps1). A folder found
+    // again is shown only when a save in it is newer than that: the same saves, already in Oasis Play, made the person think they had never
+    // been copied
+    static string DoneFile => Path.Combine(Paths.Root, "Tools", "imported-saves.json");
+    public static bool CopiedBefore => File.Exists(DoneFile);
+    static Dictionary<string, DateTime> Imported()
+    {
+        var h = new Dictionary<string, DateTime>();
+        try { if (System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(DoneFile)) is System.Text.Json.Nodes.JsonObject o) foreach (var (k, v) in o) if (DateTime.TryParse((string?)v, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var t)) h[k] = t.ToUniversalTime(); } catch { }
+        return h;
+    }
+
     /// what is on this PC (and in the folder picked by hand, with its folders three levels down)
     public static List<Source> Scan(string? extra = null)
     {
-        var list = new List<Source>(); var seen = new HashSet<string>();
+        var list = new List<Source>(); var seen = new HashSet<string>(); var imported = Imported();
         void Consider(string emu, string d, string name)
         {
             if (!Directory.Exists(d) || Same(d, Own(emu)) || InRoot(d) || !seen.Add(emu + "|" + Paths.Real(d))) return;
             List<Item> it; try { it = Items(emu, d); } catch { return; }
             if (it.Count == 0) return;
             var newest = it.Select(x => Newest(x.src)).DefaultIfEmpty(DateTime.MinValue).Max();
+            // copied in before and nothing newer since: not shown again (a folder picked by hand is always shown)
+            bool byHand = extra != null && Paths.Real(d).StartsWith(Paths.Real(extra));
+            if (!byHand && imported.TryGetValue(Paths.Real(d), out var done) && newest <= done) return;
             list.Add(new Source { emu = emu, name = name, path = d, saves = it.Count(x => x.kind != "state"), states = it.Count(x => x.kind == "state"), newest = newest > DateTime.MinValue ? newest.ToLocalTime().ToString("yyyy-MM-dd") : "" });
         }
         foreach (var (emu, dir, name) in Known) Consider(emu, dir, name);
@@ -230,6 +245,14 @@ public static class ImportSaves
             catch (Exception e) { Ui.Log($"import saves: {x.src}: {e.Message}"); }
         }
         Ui.Log($"import saves for {p.id}: {done} copied, {kept} kept aside, {same} there already, from {string.Join("; ", src.Select(s => s.path))}");
+        // these folders are in now: not shown again until one of their saves is newer than this
+        try
+        {
+            var imp = Imported(); foreach (var s in src) imp[Paths.Real(s.path)] = DateTime.UtcNow;
+            var o = new System.Text.Json.Nodes.JsonObject(); foreach (var (k, v) in imp) o[k] = v.ToString("o");
+            File.WriteAllText(DoneFile, o.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception e) { Ui.Log("import saves: the list of copied folders: " + e.Message); }
         return (done, kept, same, usedBk ? bk : null);
     }
     static void CopyDir(string from, string to)

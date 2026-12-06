@@ -159,7 +159,7 @@ function Radio($panel, $group, $text, $checked) { $r = New-Object Windows.Contro
 function New-Step($title, $sub) { $p = New-Page; $p.Tag = $title; Text $p $title 26 $white $true '0,0,0,4' | Out-Null; if ($sub) { Text $p $sub 15 $gray '0,0,0,14' | Out-Null }; $p }
 $pWhere = New-Step (L 'وين تثبّت؟' 'Where to install?') (L 'مكان البرنامج ومحاكياته، ومكان ألعابك.' 'Where the program and its emulators go, and where your games are.')
 $pPc = New-Step (L 'جهازك' 'Your PC') (L 'الإعدادات تتضبط حسب جهازك. تقدر تخليها علينا أو تختار بنفسك.' 'The settings are set for your PC. Leave it to us or choose yourself.')
-$pSaves = New-Step (L 'السيفات' 'Saves') (L 'اختار وين تنحفظ سيفاتك. وتحت: السيفات اللي عندك من محاكيات قبل.' 'Choose where your saves are kept. Below: the saves you have from emulators before.')
+$pSaves = New-Step (L 'السيفات' 'Saves') $(if ($Settings) { (L 'حالة سيفاتك، ووين تنحفظ، واسترجاع سيف قديم.' 'How your saves are, where they are kept, and bringing an old one back.') } else { (L 'اختار وين تنحفظ سيفاتك. وتحت: السيفات اللي عندك من محاكيات قبل.' 'Choose where your saves are kept. Below: the saves you have from emulators before.') })
 $pExtras = New-Step (L 'إضافات' 'Extras') $(if ($Settings) { (L 'كلها اختيارية.' 'All optional.') } else { (L 'كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings' 'All optional, and you can change them later from the Oasis Play - Settings icon') })
 # ================= page 1: basics
 $p1 = New-Page; $p1.Tag = (L 'أهلاً' 'Welcome')
@@ -499,7 +499,10 @@ $radios = @{}; foreach ($k in $profiles.Keys) {
 $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checked({ $profPanel.Visibility = 'Collapsed' })
 
 
-$saveOpts = [ordered]@{ None = (L 'على هالجهاز بس' 'On this PC only'); OneDrive = (L 'OneDrive حقك: نفس السيفات في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح Oasis Play' 'Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play'); GoogleDrive = (L 'Google Drive حقك: نفس الفكرة' 'Your Google Drive: the same idea'); Dropbox = (L 'Dropbox حقك: نفس الفكرة' 'Your Dropbox: the same idea'); Folder = (L 'سيرفر أو مجلد شبكة (مثل Unraid): نسخة احتياطية بعد كل لعبة، والسيفات تبقى على الجهاز' 'A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC') }
+# (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)
+$saveOpts = [ordered]@{ None = (L 'على هالجهاز بس' 'On this PC only'); OneDrive = (L 'حسابك في OneDrive: نفس السيفات في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح البرنامج' 'Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play'); GoogleDrive = (L 'حسابك في Google Drive: نفس الفكرة' 'Your Google Drive: the same idea'); Dropbox = (L 'حسابك في Dropbox: نفس الفكرة' 'Your Dropbox: the same idea'); Folder = (L 'سيرفر أو مجلد في الشبكة، مثل Unraid: نسخة احتياطية بعد كل لعبة، والسيفات تبقى على الجهاز' 'A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC') }
+# Settings: the state of the saves first (the box below, moved up there), then this choice under its own title
+if ($Settings) { Text $pSaves (L 'وين تنحفظ سيفاتك' 'Where your saves are kept') 18 $white $true '0,20,0,6' | Out-Null }
 $saveRadios = @{}; foreach ($k in $saveOpts.Keys) { $saveRadios[$k] = Radio $pSaves 'saves' $saveOpts[$k] ($k -eq $cur.saves) }
 $saveBox = PathRow $pSaves $(if ($cur.saveFolder) { $cur.saveFolder } else { '\\tower\backup' }); $saveBox.Parent.Visibility = $(if ($cur.saves -eq 'Folder') { 'Visible' } else { 'Collapsed' })
 $saveRadios['Folder'].Add_Checked({ $saveBox.Parent.Visibility = 'Visible' }.GetNewClosure())
@@ -511,11 +514,16 @@ foreach ($k in 'None', 'OneDrive', 'GoogleDrive', 'Dropbox') { $saveRadios[$k].A
 #   Folder: reachable, a test file written and read back; Settings: every save also on the server (button: make a copy now)
 $global:OasisSettingsMode = [bool]$Settings
 $global:OasisFromGames = [bool]($Settings -and $FromGames)   # opened from the games screen's "Settings" tile (settings-from-games.ps1): full screen, "Save and back to games"
-$saveCheckBox = New-Object Windows.Controls.Border; $saveCheckBox.Background = $boxBg; $saveCheckBox.CornerRadius = 8; $saveCheckBox.Padding = '14,10,14,10'; $saveCheckBox.Margin = '0,12,0,0'; [void]$pSaves.Children.Add($saveCheckBox)
+# the state box: a headline that says it all (safe / something needs you / checking), the steps under it as they come, and "Check now"
+# in it. Settings: at the top of the page, opening on the last result (Tools\save-check-last.json) while it checks again
+$saveCheckBox = New-Object Windows.Controls.Border; $saveCheckBox.Background = $boxBg; $saveCheckBox.CornerRadius = 10; $saveCheckBox.Padding = '16,12,16,12'; $saveCheckBox.Margin = '0,12,0,0'; $saveCheckBox.BorderThickness = 1; $saveCheckBox.BorderBrush = Brush '2C5D6A'
+if ($Settings) { $pSaves.Children.Insert([Math]::Min(2, $pSaves.Children.Count), $saveCheckBox) } else { [void]$pSaves.Children.Add($saveCheckBox) }
 $saveCheckPanel = New-Object Windows.Controls.StackPanel; $saveCheckBox.Child = $saveCheckPanel
-$saveCheckBtn = New-Object Windows.Controls.Button; $saveCheckBtn.Content = (L 'افحص الحين' 'Check now'); $saveCheckBtn.Padding = '12,5,12,5'; $saveCheckBtn.Margin = '0,6,0,0'; $saveCheckBtn.HorizontalAlignment = 'Right'; [void]$pSaves.Children.Add($saveCheckBtn)
+$saveCheckBtn = New-Object Windows.Controls.Button; $saveCheckBtn.Content = (L 'افحص الحين' 'Check now'); $saveCheckBtn.Padding = '12,5,12,5'; $saveCheckBtn.Margin = '0,10,0,0'; $saveCheckBtn.HorizontalAlignment = 'Left'
 $saveTimer = New-Object Windows.Threading.DispatcherTimer; $saveTimer.Interval = [TimeSpan]::FromMilliseconds(400)
-$global:OasisSaveUi = @{ panel = $saveCheckPanel; radios = $saveRadios; box = $saveBox; root = $rootBox; btn = $saveCheckBtn; white = $white; gray = $gray; green = $green; amber = $amber; last = @(); timer = $saveTimer; proc = $null; job = $null; out = $null }
+$saveIconFont = $(if (Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { $null })
+$global:OasisSaveUi = @{ panel = $saveCheckPanel; radios = $saveRadios; box = $saveBox; root = $rootBox; btn = $saveCheckBtn; white = $white; gray = $gray; green = $green; amber = $amber; last = @(); timer = $saveTimer; proc = $null; job = $null; out = $null
+  card = $saveCheckBox; icons = $saveIconFont; cached = $null; cachedTime = $null; live = @() }
 # a step: Ok $true pass / $false fail (Next waits) / 'wait' still working (Next waits) / $null a note
 function global:New-SaveStep($ok, $text) { [pscustomobject]@{ Ok = $ok; Text = $text; Path = $null; FixLabel = $null; Fix = $null } }
 function global:Get-SaveKind { $u = $global:OasisSaveUi; $u.radios.Keys | Where-Object { $u.radios[$_].IsChecked } | Select-Object -First 1 }
@@ -523,9 +531,10 @@ function global:Get-SaveKind { $u = $global:OasisSaveUi; $u.radios.Keys | Where-
 function global:Stop-SaveJob { $u = $global:OasisSaveUi; $u.timer.Stop(); if ($u.proc -and -not $u.proc.HasExited) { Start-Process taskkill -ArgumentList '/T', '/F', '/PID', $u.proc.Id -WindowStyle Hidden -Wait }; $u.proc = $null; $u.job = $null }
 function global:Start-SaveJob($job, $script, [string[]]$a, $waitText) {
   $u = $global:OasisSaveUi; Stop-SaveJob
-  $u.last = @(New-SaveStep 'wait' $waitText); Show-SaveSteps; $u.btn.IsEnabled = $false
+  $u.last = @(New-SaveStep 'wait' $waitText); $u.btn.IsEnabled = $false
   $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $global:OasisPayload "Tools\$script")`"") + $a
   $u.job = $job; $u.proc = Start-Process powershell -ArgumentList $all -WindowStyle Hidden -PassThru; $u.timer.Start()
+  Show-SaveSteps   # (drawn once the job runs: a check shows the last result at once)
 }
 function global:Get-SaveArgs($action, $kind) {
   $u = $global:OasisSaveUi; $a = @('-Action', $action, '-Kind', $kind, '-Lang', $global:OasisLang)
@@ -539,6 +548,10 @@ function global:Get-SaveArgs($action, $kind) {
 function global:Show-SaveChecks {
   $u = $global:OasisSaveUi; $kind = Get-SaveKind; if (-not $kind) { return }; $u.ranFor = $u.root.Text.Trim()
   $u.out = Join-Path $env:TEMP "oasis-save-checks-$PID.json"; Remove-Item $u.out -ErrorAction SilentlyContinue
+  # Settings: the last result for this same choice shows at once while the new check runs (it takes half a minute or more with a cloud)
+  $u.cached = $null; $u.live = @()
+  if ($global:OasisSettingsMode) { try { $c = Get-Content (Join-Path $global:OasisPayload 'Tools\save-check-last.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($c.kind -eq $kind -and ($kind -ne 'Folder' -or $c.folder -eq $u.box.Text.Trim())) { $u.cached = @($c.steps | Where-Object { $_ }); $u.cachedTime = [datetime]$c.time } } catch {} }
   $a = (Get-SaveArgs 'Checks' $kind) + @('-Out', "`"$($u.out)`""); if ($global:OasisSettingsMode) { $a += '-Settings' }
   Start-SaveJob 'checks' 'cloud-sync.ps1' $a (L 'جاري الفحص' 'Checking')
 }
@@ -552,23 +565,62 @@ function global:Invoke-SaveFix($fix) {
     default { Show-SaveChecks }
   }
 }
+# an icon (Font Awesome, our own copy; a plain sign without it): ✓ done, ✗ needs you, … working, i a note
+function global:New-SaveIcon($ok, [double]$size) {
+  $u = $global:OasisSaveUi; $t = New-Object Windows.Controls.TextBlock; $t.FontSize = $size; $t.VerticalAlignment = 'Top'; $t.Margin = '0,2,0,0'; $t.Width = $size * 1.5
+  $code = $(if ($ok -is [string]) { 0xf254 } elseif ($ok -eq $true) { 0xf00c } elseif ($ok -eq $false) { 0xf071 } else { 0xf05a })
+  if ($u.icons) { $t.FontFamily = $u.icons; $t.FontWeight = 'Black'; $t.Text = [string][char]$code } else { $t.Text = $(if ($ok -is [string]) { '…' } elseif ($ok -eq $true) { '✓' } elseif ($ok -eq $false) { '!' } else { 'i' }) }
+  $t.Foreground = $(if ($ok -is [string]) { $u.white } elseif ($ok -eq $true) { $u.green } elseif ($ok -eq $false) { $u.amber } else { $u.gray }); $t
+}
 function global:Show-SaveSteps {
   $u = $global:OasisSaveUi; $u.panel.Children.Clear()
-  $t0 = New-Object Windows.Controls.TextBlock; $t0.Text = (L 'فحص مكان السيفات' 'Checking where the saves go'); $t0.FontWeight = 'Bold'; $t0.Foreground = $u.white; $t0.Margin = '0,0,0,4'; [void]$u.panel.Children.Add($t0)
-  foreach ($c in $u.last) {
-    $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,2,0,2'
-    if ($c.FixLabel) { $b = New-Object Windows.Controls.Button; $b.Content = $c.FixLabel; $b.Padding = '10,3,10,3'; $b.Margin = '10,0,0,0'; $b.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($b, 'Left'); $fix = $c.Fix
-      $b.Add_Click({ $this.IsEnabled = $false; $this.Content = '…'; Invoke-SaveFix $fix }.GetNewClosure()); [void]$row.Children.Add($b) }
-    $t = New-Object Windows.Controls.TextBlock; $t.TextWrapping = 'Wrap'; $t.FontSize = 14
-    $t.Text = $(if ($c.Ok -is [string]) { '… ' } elseif ($c.Ok -eq $true) { '✓ ' } elseif ($c.Ok -eq $false) { '✗ ' } else { '! ' }) + $c.Text
-    $t.Foreground = $(if ($c.Ok -is [string]) { $u.white } elseif ($c.Ok -eq $true) { $u.green } elseif ($c.Ok -eq $false) { $u.amber } else { $u.gray }); [void]$row.Children.Add($t)
-    [void]$u.panel.Children.Add($row)
-    if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 13; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '0,0,16,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right
+  $running = [bool]$u.proc -and $u.job -eq 'checks'
+  # while a check runs: the last result (Settings) or the steps as they come; then the new result
+  $steps = @($(if ($running -and $u.cached) { $u.cached } elseif ($running -and $u.live.Count) { $u.live } else { $u.last }) | Where-Object { $_ })
+  $kind = Get-SaveKind
+  $nm = switch ($kind) { 'OneDrive' { 'OneDrive' } 'GoogleDrive' { 'Google Drive' } 'Dropbox' { 'Dropbox' } default { (L 'السيرفر' 'the server') } }
+  $busy = @($steps | Where-Object { $_.Ok -is [string] }).Count -or ($running -and -not $u.cached)
+  $bad = @($steps | Where-Object { $_.Ok -eq $false }).Count; $notes = @($steps | Where-Object { $null -eq $_.Ok }).Count
+  # the headline: what the person wants to know, in one line
+  $h = if ($u.proc -and $u.job -ne 'checks') { @('wait', [string]$u.last[0].Text) }   # (a fix running: a sign-in, an upload, a copy)
+       elseif ($busy -and -not $bad) { @('wait', (L 'جاري فحص سيفاتك' 'Checking your saves')) }
+       elseif ($bad) { @($false, (L 'سيفاتك تحتاج منك شي' 'Your saves need something from you')) }
+       elseif ($kind -eq 'None') { @($null, (L 'سيفاتك على هالجهاز بس' 'Your saves are on this PC only')) }
+       elseif ($notes) { @($null, (L 'باقي خطوة: اضغط «احفظ التغييرات» تحت' 'One step left: press "Save the changes" below')) }
+       elseif ($global:OasisSettingsMode) { @($true, (L "سيفاتك في أمان على $nm" "Your saves are safe on $nm")) }
+       else { @($true, (L "جاهز: سيفاتك بتنحفظ على $nm" "Ready: your saves will be kept on $nm")) }
+  $hr = New-Object Windows.Controls.DockPanel; $hr.Margin = '0,0,0,6'
+  $hi = New-SaveIcon $h[0] 20; [Windows.Controls.DockPanel]::SetDock($hi, 'Left'); $hi.Margin = '0,3,0,0'; [void]$hr.Children.Add($hi)
+  $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($h[1])$(if ($busy -and -not $bad) { '…' })$([char]0x200F)"; $ht.FontSize = 19; $ht.FontWeight = 'Bold'; $ht.TextWrapping = 'Wrap'
+  $ht.Foreground = $(if ($h[0] -eq $true) { $u.green } elseif ($h[0] -eq $false) { $u.amber } else { $u.white }); [void]$hr.Children.Add($ht)
+  [void]$u.panel.Children.Add($hr)
+  if ($running -and $u.cached) {   # the last result shown while the new one comes
+    $inv = [Globalization.CultureInfo]::InvariantCulture; $ago = [int]([datetime]::Now - $u.cachedTime).TotalMinutes
+    $when = if ($ago -lt 1) { (L 'قبل شوي' 'just now') } elseif ($ago -lt 60) { (L "قبل $ago دقيقة" "$ago min ago") } else { $u.cachedTime.ToString('d/M h:mm', $inv) }
+    $cn = New-Object Windows.Controls.TextBlock; $cn.Text = (L "هذي نتيجة آخر فحص ($when)، وأفحص من جديد الحين…" "This is the last check ($when); checking again now…"); $cn.FontSize = 13; $cn.Foreground = $u.gray; $cn.Margin = '0,0,0,6'; $cn.TextWrapping = 'Wrap'; [void]$u.panel.Children.Add($cn)
   }
+  foreach ($c in $steps) {
+    $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,2,0,2'
+    if ($c.FixLabel -and -not $running) { $b = New-Object Windows.Controls.Button; $b.Content = $c.FixLabel; $b.Padding = '10,3,10,3'; $b.Margin = '10,0,0,0'; $b.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($b, 'Right'); $fix = $c.Fix
+      $b.Add_Click({ $this.IsEnabled = $false; $this.Content = '…'; Invoke-SaveFix $fix }.GetNewClosure()); [void]$row.Children.Add($b) }
+    $ic = New-SaveIcon $c.Ok 13; [Windows.Controls.DockPanel]::SetDock($ic, 'Left'); [void]$row.Children.Add($ic)
+    $t = New-Object Windows.Controls.TextBlock; $t.TextWrapping = 'Wrap'; $t.FontSize = 14; $t.Text = "$($c.Text)$(if ($c.Ok -is [string]) { '…' })$([char]0x200F)"
+    $t.Foreground = $(if ($c.Ok -is [string]) { $u.white } elseif ($c.Ok -eq $false) { $u.amber } else { $u.gray }); [void]$row.Children.Add($t)
+    [void]$u.panel.Children.Add($row)
+    if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 13; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '22,0,0,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right
+  }
+  if ($u.btn.Parent) { [void]$u.btn.Parent.Children.Remove($u.btn) }; [void]$u.panel.Children.Add($u.btn)   # "Check now" in the box, under the steps
 }
 $saveTimer.Add_Tick({
-  $u = $global:OasisSaveUi; if (-not $u.proc -or -not $u.proc.HasExited) { return }
-  $job = $u.job; $u.timer.Stop(); $u.proc = $null; $u.job = $null
+  $u = $global:OasisSaveUi
+  if ($u.proc -and -not $u.proc.HasExited) {
+    # the steps written so far (cloud-sync.ps1 writes each one as it is done): shown as they come, when no last result is shown instead
+    if ($u.job -eq 'checks' -and -not $u.cached -and (Test-Path $u.out)) { try { $l = @([IO.File]::ReadAllText($u.out, [Text.Encoding]::UTF8) | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_ })
+        $sig = ($l | ForEach-Object { "$($_.Ok)$($_.Text)" }) -join '|'; if ($sig -ne $u.liveSig) { $u.liveSig = $sig; $u.live = $l; Show-SaveSteps } } catch {} }
+    return
+  }
+  if (-not $u.proc) { return }
+  $job = $u.job; $u.timer.Stop(); $u.proc = $null; $u.job = $null; $u.cached = $null; $u.live = @(); $u.liveSig = $null
   if ($job -ne 'checks') { Show-SaveChecks; return }   # after a fix: checked again
   $u.btn.IsEnabled = $true
   $res = try { [IO.File]::ReadAllText($u.out, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { $null }; Remove-Item $u.out -ErrorAction SilentlyContinue
@@ -592,9 +644,12 @@ function global:Get-SaveSummary {
 }
 # restore an older save: the dated copies save-snapshot.ps1 makes after each game (<root>\Backups\Saves); installed PCs only
 if ($Settings) {
-  Text $pSaves (L 'استرجاع سيف قديم' 'Restore an old save') 18 $white $true '0,22,0,2' | Out-Null
-  Text $pSaves (L 'بعد كل لعبة تنحفظ نسخة من سيفاتها بالتاريخ (آخر 10 نسخ لكل لعبة). لو سيف خرب أو انمسح، ترجّعه من هنا.' "After each game a dated copy of its saves is kept (the last 10 per game). If a save breaks or gets deleted, bring it back from here.") 14 $gray | Out-Null
-  $rsBtn = New-Object Windows.Controls.Button; $rsBtn.Content = (L 'استرجاع سيف' 'Restore a save'); $rsBtn.Width = 170; $rsBtn.HorizontalAlignment = 'Right'; $rsBtn.Margin = '0,6,0,0'; [void]$pSaves.Children.Add($rsBtn)
+  # (a box like the others on the page: its title, one line, its button)
+  $rsBox = New-Object Windows.Controls.Border; $rsBox.Background = $boxBg; $rsBox.CornerRadius = 10; $rsBox.Padding = '16,12,16,12'; $rsBox.Margin = '0,18,0,0'; $rsBox.BorderThickness = 1; $rsBox.BorderBrush = Brush '2C5D6A'; [void]$pSaves.Children.Add($rsBox)
+  $rsPanel = New-Object Windows.Controls.StackPanel; $rsBox.Child = $rsPanel
+  Text $rsPanel (L 'استرجاع سيف قديم' 'Restore an old save') 16 $white $true '0,0,0,4' | Out-Null
+  Text $rsPanel (L 'بعد كل لعبة تنحفظ نسخة من سيفاتها بالتاريخ، آخر 10 نسخ لكل لعبة. لو سيف خرب أو انمسح، ترجّعه من هنا.' "After each game a dated copy of its saves is kept, the last 10 per game. If a save breaks or gets deleted, bring it back from here.") 14 $gray | Out-Null
+  $rsBtn = New-Object Windows.Controls.Button; $rsBtn.Content = (L 'استرجاع سيف' 'Restore a save'); $rsBtn.Padding = '12,5,12,5'; $rsBtn.HorizontalAlignment = 'Left'; $rsBtn.Margin = '0,10,0,0'; [void]$rsPanel.Children.Add($rsBtn)
   $rsBtn.Add_Click({ Show-SaveRestore })
 }
 function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Game files")

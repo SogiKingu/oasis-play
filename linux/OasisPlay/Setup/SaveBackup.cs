@@ -166,34 +166,42 @@ public static class SaveBackup
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         return DateTime.TryParseExact(logLine[..19], "yyyy-MM-dd HH:mm:ss", inv, System.Globalization.DateTimeStyles.None, out var d) ? Tr($"{d.ToString("d/M/yyyy", inv)}، الساعة {d.ToString("h:mm", inv)} {(d.Hour < 12 ? "ص" : "م")}", $"{d.ToString("d/M/yyyy", inv)}, {d.ToString("h:mm", inv)} {(d.Hour < 12 ? "AM" : "PM")}") : logLine[..16];
     }
-    public static List<Check> Checks(string kind, string folder, bool settings)
+    /// progress: the steps so far and the one being done now (the page shows each as it comes: a cloud takes half a minute or more)
+    public static List<Check> Checks(string kind, string folder, bool settings, Action<List<Check>, string?>? progress = null)
     {
         var r = new List<Check>();
-        if (kind == "None") { r.Add(new(null, Tr("السيفات بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.", "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."))); return r; }
+        void Add(Check c) { r.Add(c); progress?.Invoke(r.ToList(), null); }
+        void Doing(string what) => progress?.Invoke(r.ToList(), what);
+        if (kind == "None") { Add(new(null, Tr("السيفات بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.", "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."))); return r; }
         var (p0, f0) = Config(); bool current = settings && p0 == kind && (kind != "Folder" || f0 == folder);
         string? LastLog(string what) { try { return File.ReadLines(System.IO.Path.Combine(R, "Tools", "save-sync-log.txt")).LastOrDefault(l => l.Contains(what) && !l.Contains("failed")); } catch { return null; } }
         if (Cloud.IsCloud(kind))
         {
             var name = Cloud.Name(kind);
-            if (!Cloud.Ensure()) { r.Add(new(false, Tr("ما قدرت أنزّل rclone (البرنامج اللي يوصّل السيفات للسحابة). تأكد إن النت شغّال.", "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
-            r.Add(new(true, Tr("rclone جاهز (يوصّل السيفات للسحابة).", "rclone is ready (it takes the saves to the cloud).")));
-            if (!Cloud.SignedIn(kind)) { r.Add(new(false, Tr($"ما سجّلت دخول {name} للحين: اضغط الزر، وبينفتح المتصفح، سجّل دخولك ووافق، وبعدها ارجع هنا.", $"You haven't signed in to {name} yet: press the button, the browser opens; sign in and allow, then come back here."), null, Tr($"سجّل دخول {name}", $"Sign in to {name}"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
-            r.Add(new(true, Tr($"مسجّل دخول {name}.", $"Signed in to {name}.")));
+            Doing(Tr("أتأكد إن برنامج rclone جاهز", "Making sure rclone is ready"));
+            if (!Cloud.Ensure()) { Add(new(false, Tr("ما قدرت أنزّل rclone (البرنامج اللي يوصّل السيفات للسحابة). تأكد إن النت شغّال.", "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
+            Add(new(true, Tr("برنامج rclone جاهز، وهو اللي يوصّل السيفات للسحابة.", "rclone is ready (it takes the saves to the cloud).")));
+            Doing(Tr($"أتأكد من دخولك في {name}", $"Checking your {name} sign-in"));
+            if (!Cloud.SignedIn(kind)) { Add(new(false, Tr($"ما سجّلت دخول {name} للحين: اضغط الزر، وبينفتح المتصفح، سجّل دخولك ووافق، وبعدها ارجع هنا.", $"You haven't signed in to {name} yet: press the button, the browser opens; sign in and allow, then come back here."), null, Tr($"سجّل دخول {name}", $"Sign in to {name}"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
+            Add(new(true, Tr($"مسجّل دخول {name}.", $"Signed in to {name}.")));
             if (kind == "OneDrive") Cloud.SetOneDriveDrive();   // (signed in before this step was there)
+            Doing(Tr("أجرّب أرفع ملف صغير للسحابة وأقراه منها", "Trying a small file up to the cloud and back"));
             var (ok, err) = Cloud.Test(kind);
-            if (!ok && System.Text.RegularExpressions.Regex.IsMatch(err, "rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached")) { r.Add(new(false, Tr($"{name} مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي.", $"{name} is busy right now and refused the request (not a problem with your sign-in). Try again in a little while."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
-            if (!ok) { r.Add(new(false, Tr("ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.", "The test file didn't reach the cloud. Check that the internet works, or sign in again."), null, Tr("سجّل دخول من جديد", "Sign in again"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
-            r.Add(new(true, Tr("تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.", "Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.")));
-            if (!current) { if (settings) r.Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
+            if (!ok && System.Text.RegularExpressions.Regex.IsMatch(err, "rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached")) { Add(new(false, Tr($"{name} مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي.", $"{name} is busy right now and refused the request (not a problem with your sign-in). Try again in a little while."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
+            if (!ok) { Add(new(false, Tr("ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.", "The test file didn't reach the cloud. Check that the internet works, or sign in again."), null, Tr("سجّل دخول من جديد", "Sign in again"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
+            Add(new(true, Tr("تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.", "Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.")));
+            if (!current) { if (settings) Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
+            Doing(Tr("أقارن سيفات هالجهاز باللي في السحابة", "Comparing this PC's saves with the cloud"));
             var c = Cloud.Compare(kind);
             Func<Task> up = () => Task.Run(() => Cloud.Upload(kind));
-            if (c == null) r.Add(new(false, Tr("ما قدرت أقرا قائمة السيفات من السحابة.", "Couldn't read the list of saves from the cloud."), null, Tr("ارفع الحين", "Upload now"), up));
-            else if (c.Value.missing.Count == 0) r.Add(new(true, Tr($"كل السيفات اللي في هالجهاز ({c.Value.all}) موجودة في السحابة.", $"All the saves on this PC ({c.Value.all}) are in the cloud.") + (LastLog("cloud upload") is { } l ? Tr($" آخر رفع: {When(l)}.", $" Last upload: {When(l)}.") : "")));
-            else r.Add(new(false, Tr($"{c.Value.missing.Count} من {c.Value.all} ملف سيف للحين ما ارتفعت للسحابة.", $"{c.Value.missing.Count} of {c.Value.all} save files are not in the cloud yet."), null, Tr("ارفع الحين", "Upload now"), up));
+            if (c == null) Add(new(false, Tr("ما قدرت أقرا قائمة السيفات من السحابة.", "Couldn't read the list of saves from the cloud."), null, Tr("ارفع الحين", "Upload now"), up));
+            else if (c.Value.missing.Count == 0) Add(new(true, Tr($"كل السيفات اللي في هالجهاز ({c.Value.all}) موجودة في السحابة.", $"All the saves on this PC ({c.Value.all}) are in the cloud.") + (LastLog("cloud upload") is { } l ? Tr($" آخر رفع: {When(l)}.", $" Last upload: {When(l)}.") : "")));
+            else Add(new(false, Tr($"{c.Value.missing.Count} من {c.Value.all} ملف سيف للحين ما ارتفعت للسحابة.", $"{c.Value.missing.Count} of {c.Value.all} save files are not in the cloud yet."), null, Tr("ارفع الحين", "Upload now"), up));
             return r;
         }
-        if (folder == "" || !Directory.Exists(folder)) { r.Add(new(false, Tr("ما قدرت أوصل للمجلد. تأكد إن السيرفر شغّال، والمجلد مركّب (mount) في الجهاز، وإن المسار صحيح:", "Couldn't reach the folder. Check that the server is on, the folder is mounted on this PC, and the path is right:"), folder)); return r; }
-        r.Add(new(true, Tr("المجلد موجود ونقدر نوصل له.", "The folder is there and reachable.")));
+        Doing(Tr("أحاول أوصل للمجلد", "Reaching the folder"));
+        if (folder == "" || !Directory.Exists(folder)) { Add(new(false, Tr("ما قدرت أوصل للمجلد. تأكد إن السيرفر شغّال، والمجلد مركّب (mount) في الجهاز، وإن المسار صحيح:", "Couldn't reach the folder. Check that the server is on, the folder is mounted on this PC, and the path is right:"), folder)); return r; }
+        Add(new(true, Tr("المجلد موجود ونقدر نوصل له.", "The folder is there and reachable.")));
         var dest = System.IO.Path.Combine(folder, "EmuSaves");
         try
         {
@@ -202,13 +210,14 @@ public static class SaveBackup
             r.Add(ok ? new(true, Tr("تجربة: انكتب ملف تجربة في مجلد السيفات وانقرى ورجع انمسح:", "Test: a test file was written in the saves folder, read back and deleted:"), dest) : new(false, Tr("الملف اللي انكتب ما انقرى صح:", "The file that was written didn't read back right:"), dest));
             if (!ok) return r;
         }
-        catch { r.Add(new(false, Tr("ما قدرت أكتب في مجلد السيفات. تأكد إن عندك صلاحية الكتابة فيه:", "Couldn't write in the saves folder. Check that you may write in it:"), dest)); return r; }
+        catch { Add(new(false, Tr("ما قدرت أكتب في مجلد السيفات. تأكد إن عندك صلاحية الكتابة فيه:", "Couldn't write in the saves folder. Check that you may write in it:"), dest)); return r; }
         if (settings)
         {
-            if (!current) { r.Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
+            if (!current) { Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
+            Doing(Tr("أقارن سيفات هالجهاز باللي في السيرفر", "Comparing this PC's saves with the server"));
             var (all, missing) = CompareFolder(dest); Func<Task> now = () => Task.Run(() => Backup());
-            if (missing.Count == 0) r.Add(new(true, Tr($"كل السيفات اللي في هالجهاز ({all}) موجودة في السيرفر.", $"All the saves on this PC ({all}) are on the server.") + (LastLog("  save backup: ") is { } l ? Tr($" آخر نسخة: {When(l)}.", $" Last copy: {When(l)}.") : "")));
-            else r.Add(new(false, Tr($"{missing.Count} من {all} ملف سيف للحين ما انحفظت في السيرفر.", $"{missing.Count} of {all} save files are not on the server yet."), null, Tr("سوّ نسخة الحين", "Make a copy now"), now));
+            if (missing.Count == 0) Add(new(true, Tr($"كل السيفات اللي في هالجهاز ({all}) موجودة في السيرفر.", $"All the saves on this PC ({all}) are on the server.") + (LastLog("  save backup: ") is { } l ? Tr($" آخر نسخة: {When(l)}.", $" Last copy: {When(l)}.") : "")));
+            else Add(new(false, Tr($"{missing.Count} من {all} ملف سيف للحين ما انحفظت في السيرفر.", $"{missing.Count} of {all} save files are not on the server yet."), null, Tr("سوّ نسخة الحين", "Make a copy now"), now));
         }
         return r;
     }

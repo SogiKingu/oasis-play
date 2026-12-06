@@ -139,9 +139,28 @@ function Read-GcRaw([string]$file, [int]$only = -1) {
 
 function Get-GciKey([byte[]]$b) { if ($b.Length -lt 0x28) { return '' }; [BitConverter]::ToString($b, 0, 6) + [BitConverter]::ToString($b, 8, 32) }   # game, maker and the save's own name
 
+# ---------- the folders copied in before: Tools\imported-saves.json, { "<folder, lower case>": "<when, UTC>" }. A folder found again is
+# shown only when a save in it is newer than that (the person kept playing on the old emulator): the same saves, already in Oasis Play,
+# made the person think they had never been copied. (Before this list: the times come from the "import for" lines of the log.)
+$doneFile = Join-Path $Root 'Tools\imported-saves.json'
+function Get-Imported {
+  $h = @{}
+  if (Test-Path -LiteralPath $doneFile) { try { $o = Get-Content -LiteralPath $doneFile -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($p in $o.PSObject.Properties) { $h[$p.Name] = [datetime]::Parse($p.Value, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime() } } catch {} }
+  elseif (Test-Path -LiteralPath $logFile) {
+    foreach ($l in Get-Content -LiteralPath $logFile -Encoding UTF8) {
+      if ($l -match '^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\s+import for .*?, from (.+)$') { $t = [datetime]::ParseExact($matches[1], 'yyyy-MM-dd HH:mm:ss', $null).ToUniversalTime(); foreach ($f in $matches[2] -split '; ') { $h[$f.Trim().TrimEnd('\').ToLower()] = $t } }
+    }
+  }
+  $h
+}
+function Save-Imported($h) { $o = [ordered]@{}; foreach ($k in $h.Keys) { $o[$k] = $h[$k].ToString('o') }; try { [IO.File]::WriteAllText($doneFile, (ConvertTo-Json $o), $utf8) } catch {} }
+# a save's newest time (a folder: its newest file), UTC
+$newest = { param($path) $i = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; if (-not $i) { return [datetime]::MinValue }
+  if ($i.PSIsContainer) { $t = @(Get-ChildItem -LiteralPath $path -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object LastWriteTimeUtc | Sort-Object -Descending)[0]; if ($t) { $t } else { $i.LastWriteTimeUtc } } else { $i.LastWriteTimeUtc } }
+
 # ---------- the sources on this PC
 function Get-Sources {
-  $seen = @{}; $list = New-Object Collections.Generic.List[object]
+  $seen = @{}; $list = New-Object Collections.Generic.List[object]; $imported = Get-Imported
   $consider = { param($emu, $d, $label)
     if (-not $d -or -not (Test-Path -LiteralPath $d)) { return }
     $full = (Get-Item -LiteralPath $d -Force).FullName.TrimEnd('\')
@@ -149,6 +168,10 @@ function Get-Sources {
     if ((Test-Own $full) -or $seen[$key]) { return }   # Oasis Play's own, or seen already
     $seen[$key] = $true
     $items = @(Get-Items $emu $full); if (-not $items.Count) { return }
+    $last = @($items | ForEach-Object { & $newest (($_.src -split '\|')[0]) } | Sort-Object -Descending)[0]
+    # copied in before and nothing newer since: not shown again (a folder picked by hand is always shown)
+    $byHand = $Extra -and $full.StartsWith($Extra.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)
+    if (-not $byHand -and $imported.ContainsKey($full.ToLower()) -and $last -le $imported[$full.ToLower()]) { return }
     $times = @($items | ForEach-Object { $p = ($_.src -split '\|')[0]; try { (Get-Item -LiteralPath $p -Force).LastWriteTime } catch {} })
     $list.Add([pscustomobject]@{ emu = $emu; name = $label; path = $full; saves = @($items | Where-Object kind -ne 'state').Count; states = @($items | Where-Object kind -eq 'state').Count
         newest = $(if ($times.Count) { ($times | Sort-Object -Descending)[0].ToString('yyyy-MM-dd') } else { '' }) }) }
@@ -191,8 +214,6 @@ if (-not $areas.dirs['switch'] -and $p.id -eq 'main') {
     if ((Test-Path -LiteralPath $pf) -and -not (Test-Path -LiteralPath $to)) { New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath $pf $to; Log "Switch: the users of $($sw.path)"; $areas = Get-SaveAreas $Root $p } }
 }
 $bk = Join-Path $Root "Backups\Saves\imported-$(Get-Date -Format 'yyyy-MM-dd-HHmm')"; $usedBk = $false
-$newest = { param($path) $i = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; if (-not $i) { return [datetime]::MinValue }
-  if ($i.PSIsContainer) { $t = @(Get-ChildItem -LiteralPath $path -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object LastWriteTimeUtc | Sort-Object -Descending)[0]; if ($t) { $t } else { $i.LastWriteTimeUtc } } else { $i.LastWriteTimeUtc } }
 $all = New-Object Collections.Generic.List[object]
 foreach ($s in $src) { foreach ($x in @(Get-Items $s.emu $s.path)) { $all.Add($x) } }
 $done = 0; $kept = 0; $same = 0; $n = 0
@@ -234,4 +255,6 @@ foreach ($x in $all) {
   } catch { Log "copy $srcPath : $($_.Exception.Message)" }
 }
 Log "import for $($p.id): $done copied, $kept kept aside (Oasis Play's were newer), $same there already, from $(@($src | ForEach-Object path) -join '; ')"
+# these folders are in now: not shown again until one of their saves is newer than this
+$imp = Get-Imported; $now = [datetime]::UtcNow; foreach ($s in $src) { $imp[([string]$s.path).TrimEnd('\').ToLower()] = $now }; Save-Imported $imp
 Say "done|$done|$kept|$(if ($usedBk) { $bk })|$same"

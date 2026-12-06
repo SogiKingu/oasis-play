@@ -139,7 +139,17 @@ function Compare-Folder($dest) {
 # ---- the saves page's steps: Ok true / false / null (a note), Fix: what its button does (the window runs it)
 function Checks {
   $r = New-Object Collections.Generic.List[object]
-  function Add($ok, $text, $path, $label, $fix) { $r.Add([pscustomobject]@{ Ok = $ok; Text = $text; Path = $path; FixLabel = $label; Fix = $fix }) }
+  # each step goes into -Out as soon as it is done, with the one being done now after it (Ok "wait"): the page shows them as they come
+  # (a check of the cloud takes half a minute or more), not one "Checking" for the whole time
+  function Write-Steps($doing) {
+    if (-not $Out) { return }
+    # (@($r) on the list threw "Argument types do not match" in Windows PowerShell)
+    $l = @(foreach ($x in $r) { $x }); if ($doing) {$l += [pscustomobject]@{ Ok = 'wait'; Text = $doing; Path = $null; FixLabel = $null; Fix = $null } }
+    # (written straight: a page that reads it half-written gets bad JSON once and reads it again 0.4 s later)
+    try { [IO.File]::WriteAllText($Out, (ConvertTo-Json @($l) -Depth 3), (New-Object Text.UTF8Encoding $false)) } catch { [Console]::Error.WriteLine("steps: $($_.Exception.Message)") }
+  }
+  function Add($ok, $text, $path, $label, $fix) { $r.Add([pscustomobject]@{ Ok = $ok; Text = $text; Path = $path; FixLabel = $label; Fix = $fix }); Write-Steps $null }
+  function Doing($text) { Write-Steps $text }
   $cfg = try { Get-Content (Join-Path $tools 'save-sync.json') -Raw | ConvertFrom-Json } catch { $null }
   $current = $Settings -and $cfg -and $cfg.provider -eq $Kind -and ($Kind -ne 'Folder' -or $cfg.folder -eq $Folder)
   # a log line's time, the Arabic way (1/12/2026، الساعة 7:38 م): numbers in a row read right in a right-to-left line
@@ -148,11 +158,14 @@ function Checks {
   if ($Kind -eq 'None') { Add $null (L 'السيفات بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.' "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."); return $r }
   if ($remotes.ContainsKey($Kind)) {
     $nm = $names[$Kind]
+    Doing (L 'أتأكد إن برنامج rclone جاهز' 'Making sure rclone is ready')
     if (-not (Ensure-Rclone)) { Add $false (L 'ما قدرت أنزّل rclone (البرنامج اللي يوصّل السيفات للسحابة). تأكد إن النت شغّال.' "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
-    Add $true (L 'rclone جاهز (يوصّل السيفات للسحابة).' 'rclone is ready (it takes the saves to the cloud).')
+    Add $true (L 'برنامج rclone جاهز، وهو اللي يوصّل السيفات للسحابة.' 'rclone is ready (it takes the saves to the cloud).')
+    Doing (L "أتأكد من دخولك في $nm" "Checking your $nm sign-in")
     if (-not (SignedIn $Kind)) { Add $false (L "ما سجّلت دخول $nm للحين: اضغط الزر، وبينفتح المتصفح، سجّل دخولك ووافق، وبعدها ارجع هنا." "You haven't signed in to $nm yet: press the button, the browser opens; sign in and allow, then come back here.") $null (L "سجّل دخول $nm" "Sign in to $nm") 'signin'; return $r }
     Add $true (L "مسجّل دخول $nm." "Signed in to $nm.")
     if ($Kind -eq 'OneDrive') { [void](Set-OneDriveDrive) }   # (signed in before this step was there)
+    Doing (L 'أجرّب أرفع ملف صغير للسحابة وأقراه منها' 'Trying a small file up to the cloud and back')
     $script:testErr = $null; $tested = Test-Cloud $Kind
     if (-not $tested -and "$script:testErr" -match 'rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached') { Add $false (L "$nm مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي." "$nm is busy right now and refused the request (not a problem with your sign-in). Try again in a little while.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
     if (-not $tested) { Add $false (L 'ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.' "The test file didn't reach the cloud. Check that the internet works, or sign in again.") $null (L 'سجّل دخول من جديد' 'Sign in again') 'signin'; return $r }
@@ -160,6 +173,7 @@ function Checks {
     if (-not $current) { if ($Settings) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.') }; return $r }
     $junctions = @($map.Keys | Where-Object { $it = Get-Item -LiteralPath (Join-Path $root $_) -Force -ErrorAction SilentlyContinue; $it -and ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) })
     if ($junctions.Count) { Add $null (L 'هالجهاز للحين على الطريقة القديمة (مجلدات مربوطة ببرنامج السحابة): اضغط "حفظ" تحت، وتنتقل السيفات للطريقة الجديدة بدون ما يضيع شي.' 'This PC is still on the old way (folders linked to the cloud app): press "Save" below, and the saves move to the new way without losing anything.'); return $r }
+    Doing (L 'أقارن سيفات هالجهاز باللي في السحابة' "Comparing this PC's saves with the cloud")
     $c = Compare-Cloud $Kind
     if ($null -eq $c) { Add $false (L 'ما قدرت أقرا قائمة السيفات من السحابة.' "Couldn't read the list of saves from the cloud.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
     elseif (-not $c.Missing) { $l = & $lastLine 'cloud upload'; Add $true (L "كل السيفات اللي في هالجهاز ($($c.All)) موجودة في السحابة.$(if ($l) { ' آخر رفع: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are in the cloud.$(if ($l) { ' Last upload: ' + (& $when $l) + '.' })") }
@@ -167,6 +181,7 @@ function Checks {
     return $r
   }
   # Folder
+  Doing (L 'أحاول أوصل للمجلد' 'Reaching the folder')
   if (-not $Folder -or -not (Test-Path -LiteralPath $Folder)) { Add $false (L 'ما قدرت أوصل للمجلد. تأكد إن السيرفر شغّال والجهاز متصل بالشبكة، وإن المسار صحيح:' "Couldn't reach the folder. Check that the server is on, the PC is on the network, and the path is right:") $Folder; return $r }
   Add $true (L 'المجلد موجود ونقدر نوصل له.' 'The folder is there and reachable.') $Folder
   $dest = Join-Path $Folder 'EmuSaves'
@@ -175,6 +190,7 @@ function Checks {
   Add $true (L 'تجربة: انكتب ملف في مجلد السيفات وانقرى ورجع انمسح:' 'Test: a file was written in the saves folder, read back and deleted:') $dest
   if ($Settings) {
     if (-not $current) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.'); return $r }
+    Doing (L 'أقارن سيفات هالجهاز باللي في السيرفر' "Comparing this PC's saves with the server")
     $c = Compare-Folder $dest
     if (-not $c.Missing) { $l = & $lastLine '  save backup: '; Add $true (L "كل السيفات اللي في هالجهاز ($($c.All)) موجودة في السيرفر.$(if ($l) { ' آخر نسخة: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are on the server.$(if ($l) { ' Last copy: ' + (& $when $l) + '.' })") }
     else { Add $false (L "$($c.Missing) من $($c.All) ملف سيف للحين ما انحفظت في السيرفر." "$($c.Missing) of $($c.All) save files are not on the server yet.") $null (L 'سوّ نسخة الحين' 'Make a copy now') 'backup' }
@@ -188,5 +204,10 @@ switch ($Action) {
   'SignedIn' { if (SignedIn $Kind) { exit 0 } else { exit 1 } }
   'Upload' { if (SignedIn $Kind) { Upload $Kind $(if ($Since) { [datetime]$Since } else { $null }) } }
   'BringIn' { if (SignedIn $Kind) { BringIn $Kind } }
-  'Checks' { $list = @(Checks); [IO.File]::WriteAllText($Out, (ConvertTo-Json @($list) -Depth 3), (New-Object Text.UTF8Encoding $false)) }
+  'Checks' {
+    $list = @(Checks); $json = ConvertTo-Json @($list) -Depth 3
+    [IO.File]::WriteAllText($Out, $json, (New-Object Text.UTF8Encoding $false))
+    # Settings: the last result kept with its time and choice, so the page opens on it at once while it checks again (Tools\save-check-last.json)
+    if ($Settings) { try { [IO.File]::WriteAllText((Join-Path $tools 'save-check-last.json'), (ConvertTo-Json ([ordered]@{ kind = $Kind; folder = $Folder; time = (Get-Date).ToString('o'); steps = @($list) }) -Depth 4), (New-Object Text.UTF8Encoding $false)) } catch {} }
+  }
 }
