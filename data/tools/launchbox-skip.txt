@@ -392,6 +392,8 @@ switch 167818 # Senran Kagura Peach Ball: ecchi fanservice series
 switch 168739 # Senran Kagura Reflexions: intimate massage fanservice
 switch 453465 # Shadows of the Damned: crude sexual humour throughout
 switch 204021 # Telling Lies: sexual webcam content
+switch 168860 # VA-11 Hall-A: bartending (alcohol-centred) with sexual themes
+switch 207151 # Twelve Minutes: incest plot twist
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
