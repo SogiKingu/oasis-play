@@ -205,6 +205,10 @@ saturn 175317 # Lovely Pop 2 in 1: strip mahjong/hanafuda
 saturn 175331 # Mahjong Gakuensai: strip mahjong
 saturn 175345 # strip mahjong with live-action nudity
 saturn 174850 # Private Idol Disc Cosplayers: gravure photobook
+saturn 31347 # Another Memories: relationship-management sim (dating)
+saturn 157020 # Find Love 2: Rhapsody: dating sim
+saturn 175105 # Fushigi no Kuni no Angelique: otome romance
+saturn 175061 # Dream Square Hinagata Akiko: gravure idol disc
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
