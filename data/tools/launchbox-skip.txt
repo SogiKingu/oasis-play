@@ -185,6 +185,14 @@ dreamcast 157314 # Love Hina: love simulator
 dreamcast 181883 # Majo no Ochakai: romance visual novel
 dreamcast 165692 # Marionette Company: android-girl romance sim
 dreamcast 177083 # Merge: Marginal: adult visual novel port
+dreamcast 181884 # Mizu Iro: adult visual novel port, romance
+dreamcast 177013 # Memories Off: romance visual novel
+dreamcast 157364 # Princess Holiday: romance visual novel
+dreamcast 181451 # Revive... Sosei: adult PC game port
+dreamcast 157866 # Sentimental Graffiti 2: dating sim
+dreamcast 181190 # Snow: adult visual novel port, romance
+dreamcast 177052 # Tenohira wo, Taiyou Ni: KID romance visual novel
+dreamcast 157881 # Yuukyuu Gensoukyoku 3: life sim built on romance
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
