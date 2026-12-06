@@ -331,6 +331,10 @@ psx 143837 # Mitsumete Knight R: dating-sim spinoff, girls' outfits
 psx 186104 # Our Graduation: Mahjong de Pon! Hanafuda de Koi!: romance-story mahjong
 psx 186037 # Evangelion Girlfriend of Steel (second entry): romance-centered
 psx 162351 # Sister Princess 2: dating sim
+psx 162398 # Sotsugyou II: girls'-school raising/dating sim
+psx 185068 # Stressless Lesson Les Les: romance-puzzle
+psx 162408 # Space Adventure Cobra Galaxy Nights: fanservice interactive comic
+psx 162425 # Space Adventure Cobra Psychogun 2: fanservice interactive comic
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
