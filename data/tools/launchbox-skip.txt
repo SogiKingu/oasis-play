@@ -245,3 +245,4 @@ nes 211415 # NSFW homebrew
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
+nds 151409 # My Little Baby + My Boyfriend: teen romance sim
