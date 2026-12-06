@@ -108,6 +108,7 @@ ps2 34476  # Super Galdelic Hour: «sexiest» host, puppets turned into girls, p
 genesis 156781  # Chao Ji Poker: «adult» unlicensed poker
 genesis 132745  # unlicensed pornographic mahjong (Sun Green)
 genesis 156890  # Shi San Zhang Ma Jiang 98 Mei Shao Nv: pornographic mahjong
+genesis 213150  # Casanova Jr.: Girl on Girl: erotic visual novel
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
