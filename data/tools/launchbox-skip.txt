@@ -286,6 +286,8 @@ ps2 139343 # Crusty Demons: babe pictures, soul-selling plot
 ps2 178745 # Combat Queen: gravure FMV
 ps2 127730 # Paparazzi: photographing models/idols (gravure)
 ps2 180929 # Renai Kissa: romance sim
+ps2 123443 # Arabians Lost: otome romance (engagement)
+ps2 123613 # Pescatore: otome romance sim
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
