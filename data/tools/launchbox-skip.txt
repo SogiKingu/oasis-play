@@ -87,6 +87,7 @@ snes 140003  # Super Nichibutsu Mahjong: bunny-girl fan-service (series)
 snes 140004  # Super Nichibutsu Mahjong 2: bunny-girl fan-service (series)
 psx 25061  # Cho Aniki: Kyuukyoku Muteki Ginga Saikyou Otoko (same as other Cho Aniki)
 psx 156919  # Aishiau Kotoshika Dekinai: adult romance manga, sexual content
+ps2 29013  # Demolition Girl: giant bikini model fan-service
 nes 178310     # Cheril (Mojon Twins): same naked heroine as Mega Cheril Perils
 nes 185123     # Cheril Perils NES port: same heroine
 nes 201086     # Cheril (Mojon Twins): same heroine
