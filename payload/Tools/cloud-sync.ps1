@@ -47,15 +47,39 @@ function Repair-Conf {
   $open = try { -not (Get-Acl $conf).AreAccessRulesProtected } catch { $false }
   if ($old.Count -or $open) { Protect-Conf }; $old | Where-Object { $_.Length -eq 0 } | Remove-Item -Force -ErrorAction SilentlyContinue
 }
-# rclone with our config; no internet: it says so soon, it does not hang
-function Invoke-Rclone([int]$sec, [string[]]$a) {
+# rclone with our config; no internet: it says so soon, it does not hang.
+# $tick: called each second with the bytes this copy moved so far (rclone's stats line), for the setup's progress
+function Invoke-Rclone([int]$sec, [string[]]$a, [scriptblock]$tick) {
   Repair-Conf
   $o = Join-Path $env:TEMP "oasis-rclone-$([guid]::NewGuid().ToString('N')).txt"; $e = "$o.err"
   $all = @('--config', "`"$conf`"", '--contimeout', '15s', '--timeout', '60s', '--retries', '2', '--low-level-retries', '3') + ($a | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } })
+  if ($tick) { $all += '--stats', '1s', '--stats-one-line', '--stats-log-level', 'NOTICE' }
   $p = Start-Process $exe -ArgumentList $all -RedirectStandardOutput $o -RedirectStandardError $e -WindowStyle Hidden -PassThru; $null = $p.Handle   # (without the handle Windows PowerShell loses the exit code)
-  if (-not $p.WaitForExit($sec * 1000)) { try { $p.Kill() } catch {}; $code = -1 } else { $code = $p.ExitCode }
+  $end = (Get-Date).AddSeconds($sec); $code = $null
+  while (-not $p.WaitForExit(1000)) {
+    if ((Get-Date) -gt $end) { try { $p.Kill() } catch {}; $code = -1; break }
+    if ($tick) { try { & $tick (Get-RcloneBytes $e) } catch {} }
+  }
+  if ($null -eq $code) { $code = $p.ExitCode }
   $r = [pscustomobject]@{ Code = $code; Out = $(try { [IO.File]::ReadAllText($o) } catch { '' }); Err = $(try { [IO.File]::ReadAllText($e) } catch { '' }) }
   Remove-Item $o, $e -ErrorAction SilentlyContinue; $r
+}
+# the bytes moved so far, from the last stats line rclone wrote ("1.234 GiB / 3.000 GiB, 41%, ..."); read while rclone still writes it
+function Get-RcloneBytes($errFile) {
+  $fs = [IO.FileStream]::new($errFile, 'Open', 'Read', 'ReadWrite'); try { $t = (New-Object IO.StreamReader $fs).ReadToEnd() } finally { $fs.Dispose() }
+  $m = [regex]::Matches($t, '([\d.]+) ?([KMGT]?i?B) / [\d.]+ ?[KMGT]?i?B, \d+%'); if (-not $m.Count) { return 0 }
+  $g = $m[$m.Count - 1].Groups; $mul = @{ B = 1; KiB = 1KB; MiB = 1MB; GiB = 1GB; TiB = 1TB; KB = 1KB; MB = 1MB; GB = 1GB }[$g[2].Value]
+  [long]([double]::Parse($g[1].Value, [Globalization.CultureInfo]::InvariantCulture) * $(if ($mul) { $mul } else { 1 }))
+}
+# the setup's status line (Install-Steps passes its file in OASIS_STATUS_FILE): how much of the saves came down so far,
+# so a big first sync (gigabytes of save states) shows it moves, not minutes of the same line
+function Size($b, $ar) { if ($b -ge 1GB) { $v = ([double]$b / 1GB).ToString('0.0', [Globalization.CultureInfo]::InvariantCulture); if ($ar) { "$v جيجا" } else { "$v GB" } } else { $v = [math]::Max(1, [int][math]::Ceiling($b / 1MB)); if ($ar) { "$v ميجا" } else { "$v MB" } } }
+function Say-Progress($k, $doneB, $totalB) {
+  $f = $env:OASIS_STATUS_FILE; if (-not $f -or $totalB -lt 1MB) { return }
+  $doneB = [math]::Min($doneB, $totalB); $pct = [int](100 * $doneB / $totalB); $nm = $names[$k]
+  $en = "Bringing your saves from ${nm}: $(Size $doneB $false) of $(Size $totalB $false) ($pct%)"
+  $ar = "جاري جلب سيفاتك من ${nm}: $(Size $doneB $true) من $(Size $totalB $true) ($pct%)"
+  try { [IO.File]::WriteAllText($f, "$(if ($env:OASIS_STATUS_STEP) { $env:OASIS_STATUS_STEP } else { 6 })|$en|$ar", (New-Object Text.UTF8Encoding $false)) } catch {}
 }
 function Short($s) { (@("$s".Trim() -split "`n") | Select-Object -Last 1).Trim() }
 function SignedIn($k) {
@@ -126,11 +150,15 @@ function Upload($k, $sinceTime) {
 function BringIn($k) {
   $cl = Cloud-List $k; if ($null -eq $cl) { return }
   $n = 0; $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] })
-  foreach ($rel in $m.Keys) {
+  $todo = [ordered]@{}; foreach ($rel in $m.Keys) {
     $name = $m[$rel]; $dir = Join-Path $root $rel
-    $newer = @($cl.Keys | Where-Object { $_.StartsWith("$name/") } | Where-Object { $p = Join-Path $dir ($_.Substring($name.Length + 1) -replace '/', '\'); -not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p -Force).LastWriteTimeUtc -lt $cl[$_].Time.AddSeconds(-1) }).Count
-    if (-not $newer) { continue }
-    $r = Invoke-Rclone 600 @('copy', "$(CloudRoot $k)/$name", $dir, '--update'); if ($r.Code -eq 0) { $n += $newer } else { Log "$k download ${name}: $(Short $r.Err)" }
+    $newer = @($cl.Keys | Where-Object { $_.StartsWith("$name/") } | Where-Object { $p = Join-Path $dir ($_.Substring($name.Length + 1) -replace '/', '\'); -not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p -Force).LastWriteTimeUtc -lt $cl[$_].Time.AddSeconds(-1) })
+    if ($newer.Count) { $todo[$rel] = $newer } }
+  $totalB = [long]0; foreach ($v in $todo.Values) { foreach ($c in $v) { $totalB += $cl[$c].Size } }; $doneB = [long]0
+  foreach ($rel in $todo.Keys) {
+    $name = $m[$rel]; $dir = Join-Path $root $rel; $newer = $todo[$rel]; $sz = [long]0; foreach ($c in $newer) { $sz += $cl[$c].Size }
+    $r = Invoke-Rclone 1800 @('copy', "$(CloudRoot $k)/$name", $dir, '--update') { param($b) Say-Progress $k ($doneB + $b) $totalB }; if ($r.Code -eq 0) { $n += $newer.Count } else { Log "$k download ${name}: $(Short $r.Err)" }
+    $doneB += $sz; Say-Progress $k $doneB $totalB
   }
   Log "cloud download ($($names[$k])): $n newer files"
 }
@@ -152,6 +180,7 @@ function FirstSync($k) {
   $cl = Cloud-List $k; if ($null -eq $cl) { Log "first sync ($($names[$k])): could not list the cloud, tried again next time"; return $false }
   $down = 0; $script:kept = 0; $up = 0; $script:bk = Join-Path $root "Backups\Saves\before-cloud-$(Get-Date -Format 'yyyy-MM-dd-HHmm')"
   $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] })
+  $totalB = [long]0; foreach ($c in $cl.Keys) { if (@($m.Values) -contains ($c -split '/')[0]) { $totalB += $cl[$c].Size } }; $doneB = [long]0; Say-Progress $k 0 $totalB
   foreach ($rel in $m.Keys) {
     $name = $m[$rel]; $dir = Join-Path $root $rel
     $theirs = @($cl.Keys | Where-Object { $_.StartsWith("$name/") })
@@ -165,7 +194,11 @@ function FirstSync($k) {
       $it = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
       if ($it -and ($it.PSIsContainer -or $it.Length -ne $cl[$c].Size -or [math]::Abs(($it.LastWriteTimeUtc - $cl[$c].Time).TotalSeconds) -gt 2)) { Set-Aside $p $rel $sub }
     }
-    if ($theirs.Count) { New-Item -ItemType Directory -Force $dir | Out-Null; $r = Invoke-Rclone 900 @('copy', "$(CloudRoot $k)/$name", $dir); if ($r.Code -eq 0) { $down += $theirs.Count } else { Log "first sync $name down: $(Short $r.Err)"; return $false } }
+    if ($theirs.Count) {
+      $sz = [long]0; foreach ($c in $theirs) { $sz += $cl[$c].Size }
+      New-Item -ItemType Directory -Force $dir | Out-Null; $r = Invoke-Rclone 3600 @('copy', "$(CloudRoot $k)/$name", $dir) { param($b) Say-Progress $k ($doneB + $b) $totalB }
+      if ($r.Code -eq 0) { $down += $theirs.Count } else { Log "first sync $name down: $(Short $r.Err)"; return $false }
+      $doneB += $sz; Say-Progress $k $doneB $totalB }
   }
   foreach ($rel in $map.Keys) {
     $dir = Join-Path $root $rel; $mine = @(Local-Files $dir); if (-not $mine.Count) { continue }

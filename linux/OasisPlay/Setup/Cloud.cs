@@ -60,15 +60,34 @@ public static class Cloud
     }
 
     /// rclone with our config; returns exit code, output, errors
-    static (int code, string output, string error) Run(int timeoutMs, params string[] args)
+    static (int code, string output, string error) Run(int timeoutMs, params string[] args) => Run(timeoutMs, null, args);
+    /// bytes: called with the bytes this copy moved so far (rclone's stats line each second), for the setup's progress
+    static (int code, string output, string error) Run(int timeoutMs, Action<long>? bytes, params string[] args)
     {
         var psi = new ProcessStartInfo(Exe) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         psi.ArgumentList.Add("--config"); psi.ArgumentList.Add(Conf);
         foreach (var f in new[] { "--contimeout", "15s", "--timeout", "60s", "--retries", "2", "--low-level-retries", "3" }) psi.ArgumentList.Add(f);   // no internet: it says so soon, it does not hang
+        if (bytes != null) foreach (var f in new[] { "--stats", "1s", "--stats-one-line", "--stats-log-level", "NOTICE" }) psi.ArgumentList.Add(f);
         foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync();
+        using var p = new Process { StartInfo = psi }; var err = new System.Text.StringBuilder();
+        p.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data == null) return;
+            var m = bytes == null ? null : System.Text.RegularExpressions.Regex.Match(e.Data, @"([\d.]+) ?([KMGT]?i?B) / [\d.]+ ?[KMGT]?i?B, \d+%");
+            if (m is { Success: true }) { try { bytes!((long)(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * (m.Groups[2].Value[0] switch { 'K' => 1024.0, 'M' => 1048576.0, 'G' => 1073741824.0, 'T' => 1099511627776.0, _ => 1.0 }))); } catch { } }
+            else lock (err) err.AppendLine(e.Data);
+        };
+        p.Start(); var o = p.StandardOutput.ReadToEndAsync(); p.BeginErrorReadLine();
         if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (-1, "", "timed out"); }
-        p.WaitForExit(); return (p.ExitCode, o.Result, e.Result);
+        p.WaitForExit(); lock (err) return (p.ExitCode, o.Result, err.ToString());
+    }
+    /// the setup's status line while saves come down: "جاري جلب سيفاتك من OneDrive: 1.2 من 3.4 جيجا (35%)" (Installer sets it)
+    public static Action<string>? Progress;
+    static string Size(long b, bool ar) => b >= 1073741824 ? (b / 1073741824.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + (ar ? " جيجا" : " GB") : Math.Max(1, (int)Math.Ceiling(b / 1048576.0)) + (ar ? " ميجا" : " MB");
+    static void Say(string kind, long done, long total)
+    {
+        if (Progress == null || total < 1048576) return; done = Math.Min(done, total); var pct = (int)(100 * done / total); var nm = Name(kind);
+        Progress(Tr($"جاري جلب سيفاتك من {nm}: {Size(done, true)} من {Size(total, true)} ({pct}%)", $"Bringing your saves from {nm}: {Size(done, false)} of {Size(total, false)} ({pct}%)"));
     }
     static void Private() { try { if (File.Exists(Conf)) File.SetUnixFileMode(Conf, UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch { } }   // the sign-in token: this user only
 
@@ -179,13 +198,15 @@ public static class Cloud
     public static FirstResult? FirstSync(string kind)
     {
         var cloud = List(kind); if (cloud == null) { Log($"first sync ({Name(kind)}): could not list the cloud, tried again next time"); return null; }
+        var map0 = SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])); var names = map0.Select(m => m.name).ToHashSet();
+        long total = cloud.Where(c => names.Contains(c.Key.Split('/')[0])).Sum(c => c.Value.size), done = 0; Say(kind, 0, total);
         int down = 0, kept = 0, up = 0; var bk = Path.Combine(Base ?? Paths.Root, "Backups", "Saves", $"before-cloud-{DateTime.Now:yyyy-MM-dd-HHmm}");
         void Aside(string p, string name, string sub)
         {
             var to = Path.Combine(bk, name, sub); Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to, true); kept++;
         }
-        foreach (var (dir, name) in SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])))
+        foreach (var (dir, name) in map0)
         {
             var theirs = cloud.Keys.Where(k => k.StartsWith(name + "/")).ToList(); if (theirs.Count == 0) continue;
             // a folder of this PC where the cloud has a file of that name, or the other way round (a PS2 folder card where the cloud has a card file)
@@ -200,7 +221,8 @@ public static class Cloud
                 if (Directory.Exists(p) || (File.Exists(p) && (new FileInfo(p).Length != cloud[k].size || Math.Abs((File.GetLastWriteTimeUtc(p) - cloud[k].time).TotalSeconds) > 2))) Aside(p, name, sub);
             }
             Directory.CreateDirectory(dir);
-            var r = Run(900000, "copy", $"{Root(kind)}/{name}", dir); if (r.code == 0) down += theirs.Count; else { Log($"first sync {name} down: {Short(r.error)}"); return null; }
+            var before = done; var r = Run(3600000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir); if (r.code == 0) down += theirs.Count; else { Log($"first sync {name} down: {Short(r.error)}"); return null; }
+            done += theirs.Sum(k => cloud[k].size); Say(kind, done, total);
         }
         foreach (var (dir, name) in SaveBackup.Map())
         {
@@ -246,11 +268,13 @@ public static class Cloud
         if (!FirstSyncDone(kind)) return FirstSync(kind)?.Down ?? -1;
         var cloud = List(kind); if (cloud == null) return -1;
         int n = 0;
-        foreach (var (dir, name) in SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])))   // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
+        // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
+        var todo = SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])).Select(m => (m.dir, m.name, newer: cloud.Where(c => c.Key.StartsWith(m.name + "/") && (!File.Exists(Path.Combine(m.dir, c.Key[(m.name.Length + 1)..])) || File.GetLastWriteTimeUtc(Path.Combine(m.dir, c.Key[(m.name.Length + 1)..])) < c.Value.time.AddSeconds(-1))).ToList())).Where(t => t.newer.Count > 0).ToList();
+        long total = todo.Sum(t => t.newer.Sum(c => c.Value.size)), done = 0;
+        foreach (var (dir, name, newer) in todo)
         {
-            var newer = cloud.Where(c => c.Key.StartsWith(name + "/")).Count(c => { var p = Path.Combine(dir, c.Key[(name.Length + 1)..]); return !File.Exists(p) || File.GetLastWriteTimeUtc(p) < c.Value.time.AddSeconds(-1); });
-            if (newer == 0) continue;
-            var r = Run(600000, "copy", $"{Root(kind)}/{name}", dir, "--update"); if (r.code == 0) n += newer; else Log($"{kind} download {name}: {Short(r.error)}");
+            var before = done; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update"); if (r.code == 0) n += newer.Count; else Log($"{kind} download {name}: {Short(r.error)}");
+            done += newer.Sum(c => c.Value.size); Say(kind, done, total);
         }
         Log($"cloud download ({Name(kind)}): {n} newer files");
         return n;

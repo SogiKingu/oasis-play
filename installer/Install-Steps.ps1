@@ -297,7 +297,9 @@ $ssa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 
 # (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs)
 $cn = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$Saves]
 if ($cn) { Step 6 "Bringing your saves from $cn" "جاري جلب سيفاتك من $cn" }
+$env:OASIS_STATUS_FILE = $StatusFile; $env:OASIS_STATUS_STEP = '6'   # (cloud-sync.ps1 writes how much came down so far into the window's line)
 & powershell @ssa 2>&1 | ForEach-Object { Log "   $_" }
+Remove-Item Env:\OASIS_STATUS_FILE, Env:\OASIS_STATUS_STEP -ErrorAction SilentlyContinue
 if ($cn) { Step 6 'Setting up this PC' 'تجهيز الجهاز' }
 if (-not $Modify) {
   # (-NoSaveSync: done just above; its parts named in the window as they come, so a long one does not look stuck)

@@ -79,7 +79,9 @@ public class Installer
             SaveBackup.SetConfig(s.Saves, s.Saves == "Folder" ? s.SaveFolder : "");
             // (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs, and its last page what it did)
             if (Cloud.IsCloud(s.Saves)) Do(2, $"Bringing your saves from {Cloud.Name(s.Saves)}", $"جاري جلب سيفاتك من {Cloud.Name(s.Saves)}");
+            Cloud.Progress = t => Step?.Invoke(2, t);   // how much came down so far, in the window
             try { SaveBackup.Start(); Log("   saves: the ones in the backup folder / cloud brought in (" + s.Saves + ")"); } catch (Exception x) { Log("   saves: " + x.Message); }
+            finally { Cloud.Progress = null; }
             if (Cloud.FirstText() is { } ft) Notes.Insert(0, ft);
             Log("chosen: " + string.Join(", ", s.Systems));
 
