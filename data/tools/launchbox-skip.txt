@@ -444,6 +444,7 @@ ps2 163606 # School Days: adult romance VN
 ps2 178866 # Sekirei: ecchi franchise
 ps2 119377 # Shakugan no Shana: VN with dating sim elements
 ps2 30083 # To Heart 2: dating VN
+ps2 174867 # Bakumatsu Renka Shinsengumi: romance adventure
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
