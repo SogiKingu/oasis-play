@@ -263,6 +263,15 @@ saturn 157003 # Doukyuusei if: adult dating sim port
 saturn 157007 # Eberouge: dating sim
 saturn 175075 # Elf o Karu Monotachi: stripping elves to find spell pieces
 saturn 175076 # Elf o Karu Monotachi II: same
+saturn 127744 # Ginga Ojousama Densetsu Yuna Illust Works: fanservice art gallery
+saturn 175100 # Ginga Ojousama Densetsu Yuna Illust Works 2: same
+saturn 157045 # Houkago Renai Club: dating sim
+saturn 175154 # Houma Hunter Lime: adult visual novel port
+saturn 175157 # Idol Janshi Suchie-Pai 5th anniversary: strip mahjong series
+saturn 175159 # Idol Janshi Suchie-Pai Secret Album: strip mahjong series
+saturn 175215 # Kuro no Danshou: adult detective series
+saturn 175380 # Mahjong Yonshimai: strip mahjong
+saturn 175346 # Mahou no Janshi Poe Poe Poemy: strip mahjong
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
