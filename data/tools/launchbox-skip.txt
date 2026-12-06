@@ -313,6 +313,9 @@ ps2 178744 # Chu-Kana Janshi Tenho Pinyan: touch/squeeze bodies
 ps2 178752 # DearS: relationship sim
 ps2 178757 # Desire: adult VN port
 ps2 180860 # Idol Janshi Suchie-Pai IV: strip mahjong
+ps2 177619 # Kakutou Bijin Wulong: fanservice
+ps2 178791 # Negima swimsuit tournament: fanservice
+ps2 182933 # Otona no Gal Jan 2: adult gal mahjong
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
