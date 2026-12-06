@@ -283,6 +283,8 @@ snes 173973 # SMW hack with drug references and an adults-only area
 snes 151043 # Teenage Queen: strip poker
 snes 169321 # pornographic adventure
 snes 146668 # stripping game
+snes 206953 # SM Choukyoushi Hitomi: adult erotic adventure
+snes 420025 # SMW The Crown Tale: Bowsette fanservice meme hack
 genesis 4697   # True Lies: «Crimson Jihad» terrorists
 genesis 4363   # Exile: Crusades, killing a caliph
 genesis 454697 # Bishoujo Super Street Fighter II: «bishoujo» fanservice hack
