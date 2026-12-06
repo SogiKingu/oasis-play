@@ -246,3 +246,4 @@ ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
+nds 178052 # Doki Doki Majo Shinpan: touching girls to find a witch mark (ecchi)
