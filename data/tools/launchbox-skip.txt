@@ -240,4 +240,5 @@ nes 201418 # offensive hack with pornographic and racist imagery
 nes 211203 # adult-themed shooter
 nes 201160 # Cheril (Mojon Twins): same heroine
 nes 202110 # Cheril (Mojon Twins): same heroine
+nes 133795 # Sachen 4-in-1 including Lucky 777 (lewd pictures)
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
