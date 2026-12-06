@@ -144,6 +144,11 @@ dreamcast 176486 # Angel Wish: port of an adult PC visual novel
 dreamcast 157365 # Prism Heart: port of an erotic PC game
 dreamcast 139774 # Idol Star Seeker Remix: sold on provocative anime-girl poses
 dreamcast 176583 # Chocolat Maid Cafe Curio: port of an adult PC dating sim
+dreamcast 157277 # Italian-mansion doctor VN: port of an adult PC adventure
+dreamcast 157837 # Idol Janshi wo Tsukucchaou: Suchie-Pai strip-mahjong franchise
+dreamcast 157845 # Kanon: port of an adult PC visual novel
+dreamcast 181881 # Kaze no Uta: port of an erotic PC visual novel
+dreamcast 129518 # Moekan: port of an adult PC visual novel
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
