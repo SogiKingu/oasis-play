@@ -226,6 +226,13 @@ saturn 175507 # Roommate W: love simulation
 saturn 157207 # Sotsugyou Album: fan disc of a girl-raising series
 saturn 175729 # Suchie-Pai Adventure: strip-mahjong spinoff with dating
 saturn 141438 # Super Real Mahjong Graffiti: strip mahjong
+saturn 141444 # Tenchi Muyou Rensa Hitsuyou: ecchi harem franchise
+saturn 157281 # Tenchi Muyou Gokuraku CD-ROM: adult PC fan disc port
+saturn 181894 # Tokimeki Mahjong Graffiti: strip mahjong
+saturn 141454 # Tokimeki Memorial Taisen Puzzle Dama: dating-sim girls
+saturn 157305 # Voice Fantasia S: dating with voice actresses
+saturn 141481 # Voice Idol Maniacs Pool Bar Story: date mode with voice actresses
+saturn 176168 # Wizard's Harmony 2: dating sim
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
