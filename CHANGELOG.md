@@ -1,5 +1,23 @@
 # What's new · وش الجديد
 
+## 0.21.0
+
+- ✨ The setup finds EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE on your PC and brings your games: keep them where they are, copy or move them, and undo it in Settings
+- ✨ A "Report a problem" button in Try your controller: by email or on GitHub
+- 🔧 A simpler setup in 5 steps that says what it is doing at every step, with the games on another drive if it has more room
+- 🔧 A new PC with cloud saves: your saves come down first, nothing is written over them, and you see how much is left
+- 🐛 Controllers that showed nothing in Try your controller are read another way (Linux only)
+
+<div dir="rtl" align="right">
+
+- ✨ السيت اب يلقى EmuDeck أو RetroDECK أو RetroBat أو LaunchBox أو ES-DE في جهازك ويجيب ألعابك: تخليها مكانها أو تنسخها أو تنقلها، وتقدر ترجّعها من الإعدادات
+- ✨ زر «بلّغ عن مشكلة» في «جرّب يدك»: بالإيميل أو في GitHub
+- 🔧 سيت اب أسهل في 5 خطوات، يقول لك وش يسوي في كل خطوة، والألعاب على قرص ثاني لو فيه مساحة أكثر
+- 🔧 جهاز جديد وسيفاتك في السحابة: تنزل سيفاتك أول، وما ينكتب شي فوقها، وتشوف كم باقي
+- 🐛 اليد اللي ما كان يطلع لها شي في «جرّب يدك» تنقرى بطريقة ثانية (لينكس بس)
+
+</div>
+
 ## 0.20.3
 
 - 🐛 Setup no longer stops when the BIOS files you pick are already in the install folder

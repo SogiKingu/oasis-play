@@ -22,9 +22,9 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 
 ## Screenshots
 
-| Main screen | Game library | Settings |
+| Main screen | The setup finds your games | Settings |
 |---|---|---|
-| <img src="docs/screenshots/main-screen.png" alt="Main screen" width="280"> | <img src="docs/screenshots/library.png" alt="Game library" width="280"> | <img src="docs/screenshots/settings.png" alt="Settings" width="280"> |
+| <img src="docs/screenshots/main-screen.png" alt="Main screen" width="280"> | <img src="docs/screenshots/setup-where-en.png" alt="The setup finds your games" width="280"> | <img src="docs/screenshots/settings-en.png" alt="Settings" width="280"> |
 
 ## Features
 
@@ -35,6 +35,7 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 - Players with their own saves, and children's accounts with play time
 - Saves on your PC, in OneDrive, Google Drive or Dropbox, or on your server
 - Saves from emulators you used before, copied in during the setup
+- Games from EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE: kept where they are, copied or moved, with a way back
 - Patches, cheats and mods for each game, switched on with a tick
 - Covers and game info, RetroAchievements, and Oasis Play in Steam
 - Arabic and English, chosen on the first page
@@ -264,9 +265,9 @@ Privacy: this program will not transfer any information to other networked syste
 
 ## صور
 
-| الشاشة الرئيسية | مكتبة الألعاب | الإعدادات |
+| الشاشة الرئيسية | السيت اب يلقى ألعابك | الإعدادات |
 |---|---|---|
-| <img src="docs/screenshots/main-screen.png" alt="الشاشة الرئيسية" width="280"> | <img src="docs/screenshots/library.png" alt="مكتبة الألعاب" width="280"> | <img src="docs/screenshots/settings.png" alt="الإعدادات" width="280"> |
+| <img src="docs/screenshots/main-screen.png" alt="الشاشة الرئيسية" width="280"> | <img src="docs/screenshots/setup-where-ar.png" alt="السيت اب يلقى ألعابك" width="280"> | <img src="docs/screenshots/settings-ar.png" alt="الإعدادات" width="280"> |
 
 ## المميزات
 
@@ -277,6 +278,7 @@ Privacy: this program will not transfer any information to other networked syste
 - كل لاعب له سيفاته، وحسابات للأطفال بوقت لعب محدد
 - السيفات على جهازك، أو في OneDrive أو Google Drive أو Dropbox، أو على السيرفر حقك
 - سيفاتك من المحاكيات اللي كانت عندك قبل، تنتسخ وقت التثبيت
+- ألعابك من EmuDeck أو RetroDECK أو RetroBat أو LaunchBox أو ES-DE: تخليها مكانها أو تنسخها أو تنقلها، وتقدر ترجّعها
 - باتشات وشيتات ومودات لكل لعبة، تشغّلها بعلامة صح
 - الأغلفة ومعلومات الألعاب، وRetroAchievements، وإضافة البرنامج لـ Steam
 - عربي وإنجليزي، تختار من أول صفحة
