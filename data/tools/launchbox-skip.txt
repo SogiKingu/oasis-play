@@ -233,6 +233,8 @@ psx 185342 # Albaria no Otome: romance sim (win a knight's heart)
 psx 206510 # Ano Ko Doko no Ko: dating sim
 psx 131553 # LOVE & DESTROY: romance-centered
 psx 159954 # Lunar Wing: bishojo romance, suggestive
+psx 152800 # Saber Marionette J: ecchi franchise
+psx 186014 # Tentama: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 
