@@ -202,6 +202,8 @@ psp 172097 # To Heart 2: Dungeon Travelers: adult-franchise spin-off, fan-servic
 psp 143488 # Akiba's Trip Plus: stripping clothes off enemies
 psp 19010 # Diabolik Lovers: sexualized vampire otome
 psp 143492 # Chaos;Head: port of an adult PC visual novel
+psp 28932 # Kamen no Maid Guy: ecchi fan-service franchise
+psp 19002 # Agarest Senki Mariage: honeymoon/marriage fan-service
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
