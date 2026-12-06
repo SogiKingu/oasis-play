@@ -294,6 +294,7 @@ ps2 139468 # Heartbeat Boxing: all-female fanservice, outfit viewer
 ps2 180536 # G-Taste Mahjong: ecchi manga franchise
 ps2 178843 # Mai-Otome: fanservice franchise
 ps2 168184 # Evangelion Girlfriend of Steel 2nd: romance-centered
+ps2 216638 # Roommate Asami: schoolgirl married to teacher
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
