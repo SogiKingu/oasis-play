@@ -307,6 +307,9 @@ psx 162303 # Chivas 1-2-3: ecchi franchise
 psx 185746 # St. Luminous Jogakuin: suggestive (hidden cameras, cross-dressing)
 psx 162887 # Tenchi Muyou Toukou Muyou: ecchi harem franchise
 psx 163335 # Zutto Issho: dating sim
+psx 185912 # Karan Koron Gakuen Munekyun Hen: dating mahjong
+psx 158047 # Blue Breaker: love RPG (wooing a bride)
+psx 158054 # Boys Be...: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
