@@ -243,3 +243,4 @@ nes 202110 # Cheril (Mojon Twins): same heroine
 nes 133795 # Sachen 4-in-1 including Lucky 777 (lewd pictures)
 nes 211415 # NSFW homebrew
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
+nds 6883 # Sprung: flirting/dating game with sexual innuendo
