@@ -457,3 +457,4 @@ nds 149895 # teen romance sim (win the boy of your dreams)
 nds 135443 # teen romance sim (choose from 5 guys, flirting)
 nds 417888 # Tingle balloon trip of love: wooing five girls is the core mechanic
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
+msx 156369 # Chaos Angels: ASCII adult dungeon RPG
