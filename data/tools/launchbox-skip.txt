@@ -319,6 +319,10 @@ psx 185556 # Entertainment Jansou That's Pon!: live-action girl mahjong
 psx 158228 # Eternal Melody: relationship-management sim (Yukyu Gensokyoku style)
 psx 139972 # Gute Zeiten Schlechte Zeiten 3: soap-opera love stories
 psx 159758 # Itsuka Kasanariau Ashita e: relationship sim
+psx 159793 # KID Mix Section: dating-VN heroines mahjong
+psx 185759 # Kimi ni Steady: dating sim
+psx 185779 # Kimi no Kimochi, Boku no Kokoro: dating sim with body possession
+psx 159817 # Kohni Shogun: dating sim part
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
