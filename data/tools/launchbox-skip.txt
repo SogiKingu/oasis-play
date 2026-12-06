@@ -267,6 +267,7 @@ genesis 4363   # Exile: Crusades, killing a caliph
 ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
 ps3 25955 # Duke Nukem 3D: strip club / sexual content
 ps3 15148 # Leisure Suit Larry: Box Office Bust: sexual
+ps3 816 # The Saboteur: burlesque club nudity
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
