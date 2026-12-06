@@ -199,6 +199,9 @@ psp 16501 # Sengoku Hime 3: port of an adult PC game
 psp 174584 # Comic Party Portable: port of an adult PC visual novel
 psp 23889 # Criminal Girls: suggestive punishment minigame
 psp 172097 # To Heart 2: Dungeon Travelers: adult-franchise spin-off, fan-service
+psp 143488 # Akiba's Trip Plus: stripping clothes off enemies
+psp 19010 # Diabolik Lovers: sexualized vampire otome
+psp 143492 # Chaos;Head: port of an adult PC visual novel
 n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
 n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
