@@ -661,3 +661,4 @@ msx 155671 # Toi Acid Game: disco, drinks, acid-drug theme
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
+wii 128332 # Physio Fun Pelvic Floor Training: intimate health programme
