@@ -223,6 +223,7 @@ switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos o
 snes 2656      # True Lies: «Crimson Jihad» terrorists
 snes 173973 # SMW hack with drug references and an adults-only area
 snes 151043 # Teenage Queen: strip poker
+snes 169321 # pornographic adventure
 genesis 4697   # True Lies: «Crimson Jihad» terrorists
 genesis 4363   # Exile: Crusades, killing a caliph
 ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
