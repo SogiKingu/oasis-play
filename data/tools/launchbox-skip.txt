@@ -1518,3 +1518,14 @@ switch 192591 # Panty Party Perfect Body: panties fanservice
 switch 216582 # Paradigm Paradox: otome VN
 switch 451234 # Piofiore: Fated Memories: otome VN
 switch 168716 # Please Teach Me Onedari Shogi: fanservice rewards
+switch 204605 # Pretty Girls Panic: reveal-the-girls fanservice
+switch 417561 # Record of Agarest War: fanservice
+switch 472114 # Revenge On Gold Diggers: FMV romance
+switch 204727 # Reverse Memories: romance VN
+switch 218247 # SINce Memories: Off the Starry Sky: romance VN
+switch 207142 # Sakura Succubus III: adult
+switch 449209 # Sakura Succubus VI: adult
+switch 449220 # Sakura Succubus VII: adult
+switch 207145 # Sakura Swim Club: adult
+switch 206559 # Spice and Wolf VR: couple romance
+switch 206560 # Spice and Wolf VR 2: couple romance, bathhouse
