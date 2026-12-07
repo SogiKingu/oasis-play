@@ -1373,3 +1373,36 @@ msx 189074 # Pinky Ponky 3: Battle Lover: adult dating game
 msx 189076 # Playhouse Strippoker: strip poker
 msx 181970 # Samantha Fox Strip Poker: strip poker
 msx 189107 # Urotsukidouji: based on the adult (hentai) manga/anime
+ps2 424739 # D.C. II P.S.: Da Capo II Plus Situation: adult visual novel port
+ps2 211462 # D.C.: The Origin: Da Capo romance visual novel (adult-origin series)
+ps2 424760 # D.C.P.S.: Da Capo Plus Situation: adult visual novel port
+ps2 438174 # Cartagra: adult PC game port (Innocent Gray)
+ps2 424911 # Eien no Aselia: adult PC game port
+ps2 424862 # Elysion: PC hentai game port, maids fanservice
+ps2 424872 # Fantastic Fortune 2: Triple Star: romantic love sim
+ps2 200765 # Full House Kiss 2: otome
+ps2 178770 # Girls Bravo: Romance 15's: ecchi harem romance
+ps2 179572 # Green Green: Kane no Oto Romantic: adult PC game port
+ps2 419100 # Hakuoki: otome (samurai romance)
+ps2 217970 # Hana to Otome ni Shukufuku o: adult PC port, cross-dressing romance
+ps2 425998 # Hanayoi Romanesque: otome
+ps2 425982 # Happiness! De-Lucks: adult PC port, romance
+ps2 425985 # Harukanaru Toki no Naka de 2: otome
+ps2 426265 # Harukanaru Toki no Naka de: Hachiyoushou: otome
+ps2 425997 # Heart no Kuni no Alice: otome
+ps2 429084 # Hiiro no Kakera: otome
+ps2 438163 # I's Pure: romance (ecchi manga)
+ps2 438221 # Itsuka, Todoku, Ano Sora ni: adult PC port, romance
+ps2 439005 # Kanon: romance visual novel (as psp)
+ps2 441458 # Kishin Houkou Demonbane: eroge port
+ps2 439843 # L2: Love x Loop: romance visual novel
+ps2 179578 # Lime-Iro Senkitan: Jun: adult PC port
+ps2 440251 # Little Busters! Converted Edition: romance visual novel (adult EX version)
+ps2 177747 # Mabino Style: dating sim
+ps2 441262 # Memories Off #5: Encore: romance visual novel
+ps2 441290 # Memories Off #5: Togireta Film: romance visual novel
+ps2 419298 # Memories Off After Rain Vol. 1: romance visual novel
+ps2 448259 # Neo Angelique Full Voice: otome
+ps2 442220 # Ojousama Kumikyoku: Sweet Concert: harem romance (boy at girls' school)
+ps2 425882 # Fuuraiki: romance visual novel (meeting girls on a trip)
+ps2 441273 # Meshimase Roman Sabou: otome (dates with six boys)
