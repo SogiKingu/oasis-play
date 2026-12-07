@@ -1057,6 +1057,8 @@ nds 190982 # Kachou Shima Kosaku Love & Success: office romance manga
 nds 152080 # Jig-a-Pix Love Is: romance-themed pictures
 nds 191589 # Kumatanchi: moe animal-girl life sim
 nds 191168 # Love Plus+: girlfriend dating sim (as 33579)
+nds 184909 # Ouran Koukou Host-Bu DS: host club romance
+nds 192034 # Harukanaru Toki no Naka de Mai Hitoyo: otome (as psx)
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
