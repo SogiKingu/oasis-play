@@ -512,6 +512,10 @@ psx 163331 # Yuukyuu Kumikyoku All Star Project: Yuukyuu romance series
 psx 185881 # Yuuwaku Office Renai-ka: office dating sim
 psx 184063 # Elan Plus: gal sim
 psx 163244 # Wizard's Harmony: dating sim (like Saturn)
+psx 156930 # Angelique Duet: otome dating
+psx 185908 # Bishoujo Renai Mahjong 2nd: romance mahjong
+psx 185910 # Bishoujo Renai Mahjong Karan Koron: romance mahjong
+psx 185536 # Combi Mahjong Maboroshi Tsukiyo: dating VN characters
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
