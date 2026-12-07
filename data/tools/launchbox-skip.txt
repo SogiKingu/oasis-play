@@ -411,6 +411,13 @@ psx 156933 # Angelique Tenkuu no Requiem: otome dating RPG
 psx 185163 # Ano Ko Doko no Ko: dating board game
 psx 158031 # Ayakashi Ninden Kunoichiban: dating gal game
 psx 185909 # Bishoujo Renai Mahjong Series 2nd: romance mahjong
+psx 158151 # Debut 21: idol raising gal sim
+psx 185545 # Doki Doki On Air: voice actress idol disc
+psx 183979 # Doukyuusei Mahjong: based on an adult dating series
+psx 185607 # EPS Series Vol. 3 Come and Kiss Me: idol music disc with sexual song titles
+psx 158238 # EVE The Lost One: adult-origin series
+psx 158128 # Eberouge: dating sim
+psx 185549 # Eberouge Special: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
