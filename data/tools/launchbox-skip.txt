@@ -352,6 +352,8 @@ ps2 200870 # Que: Ancient Leaf no Yousei: boy posing as a girl in a girls-only w
 psx 158031 # Ayakashi Ninden Kunoichiban: girls' love content
 psx 186015 # Tenshi na Konamaiki: boy turned into a girl (gender change)
 saturn 31357 # Ayakashi Ninden Kunoichiban Plus: girls' love content
+switch 157471 # Nights of Azure 2: Bride of the New Moon: romance between girls
+switch 421721 # Jack Jeanne: girl disguised as a boy (cross-dressing romance)
 gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
 switch 162955 # Gone Home: same-sex love story
