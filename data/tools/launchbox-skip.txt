@@ -1463,3 +1463,10 @@ nds 191538 # Uwasa no Midori-kun!!: Natsuiro Striker: otome (girl at all-boys sc
 nds 168479 # VIP News: dating your boss
 nds 191145 # Wine no Hajimekata DS: wine-centered
 nds 186470 # Tokyo Twilight Busters: Kindan no Ikenie: remake of an adult PC game (likely)
+switch 200209 # A Normal Lost Phone: gender-identity story (LGBT theme)
+switch 206772 # Agatha Knife: satire about inventing a religion
+switch 212395 # Aikano: Yukizora no Triangle: romance VN
+switch 455347 # Amnesia Memories: otome VN
+switch 455348 # Amnesia: Later x Crowd: otome VN fandisk
+switch 206306 # BDSM: Big Drunk Satanic Massacre: sexual-innuendo title, drunk
+switch 204722 # Beach Bounce Remastered: fanservice dating VN
