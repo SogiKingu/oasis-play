@@ -86,7 +86,8 @@ try {
   if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
   New-Item -ItemType Directory -Force $stage | Out-Null
   $zip = Join-Path $stage 'oasis-play.zip'
-  Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing -Headers @{ 'User-Agent' = 'oasis-play-updater' }
+  . (Join-Path $here 'web-file.ps1')   # (goes on when the connection drops)
+  Get-WebFile $asset.browser_download_url $zip -Headers @{ 'User-Agent' = 'oasis-play-updater' } -Size ([long]$asset.size) -OnRetry { param($m) Log "Oasis Play ${ver}: $m" | Out-Null }
   $files = Join-Path $stage 'files'; Expand-Archive $zip -DestinationPath $files; Remove-Item $zip
   $top = Get-ChildItem $files -Recurse -Filter 'Setup.cmd' | Select-Object -First 1
   if (-not $top -or -not (Test-Path (Join-Path $top.DirectoryName 'payload\Tools'))) { throw 'the zip has no payload\Tools' }

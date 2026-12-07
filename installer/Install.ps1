@@ -1491,7 +1491,9 @@ $timer.Add_Tick({
   if ($s[0] -eq 'done') { Set-Bar 100; $instBar.Foreground = $green }
   elseif ($s[0] -match '^\d+$') {   # step n of 7: the steps before it full, this one creeping towards 90% of its part
     $n = [int]$s[0]; if ($n -ne $script:barStep) { $script:barStep = $n; $script:barT0 = Get-Date }
-    Set-Bar ((($n - 1) + 0.9 * (1 - [math]::Exp(-((Get-Date) - $script:barT0).TotalSeconds / 60))) / 7 * 100) }
+    # (a download says how much came down: the bar goes by that instead)
+    $part = if ($s.Count -ge 6 -and $s[5] -match '^\d+$') { 0.9 * [math]::Min(100, [int]$s[5]) / 100 } else { 0.9 * (1 - [math]::Exp(-((Get-Date) - $script:barT0).TotalSeconds / 60)) }
+    Set-Bar ((($n - 1) + $part) / 7 * 100) }
   if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
     $fl = Get-FirstSyncText $(if ($Settings) { $payload } else { $script:installRoot }); if ($fl) { $status.Text = $fl + "`r`n`r`n" + $status.Text }
     # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
@@ -1502,6 +1504,7 @@ $timer.Add_Tick({
     # going up, so it does not look stuck
     $st = L "الخطوة $($s[0]) من 7: $($s[(L 2 1)])" "Step $($s[0]) of 7: $($s[(L 2 1)])"; if ($st -ne $script:lastSt) { $script:lastSt = $st; $script:stT0 = Get-Date }
     $sec = [int]((Get-Date) - $script:stT0).TotalSeconds; $mm = "$([math]::Floor($sec / 60)):$('{0:d2}' -f ($sec % 60))"
+    if ($s.Count -ge 5 -and $s[(L 4 3)]) { $st += "`n" + $s[(L 4 3)] }   # how much came down so far (Install-Steps' Detail)
     if ($sec -ge 15) { $st += L "`n⏳ شغّال، صار له $mm" "`n⏳ Still working: $mm" }
     $status.Text = $st }
 })

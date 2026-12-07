@@ -18,6 +18,7 @@ $logFile = Join-Path $here 'update-log.txt'
 $stateFile = Join-Path $here 'state.json'
 $tmp = Join-Path $env:TEMP 'emu-updater'
 $ua = @{ 'User-Agent' = 'emu-updater (personal)' }
+. (Join-Path $here 'web-file.ps1')   # downloads that go on from where they stopped when the connection drops
 
 function Status($s) { [IO.File]::WriteAllText($statusFile, $s, (New-Object Text.UTF8Encoding $false)) }
 # the start screen shows these lines: in this PC's language (they were English only, also on an Arabic PC; Linux has them in both)
@@ -146,7 +147,14 @@ function Update-One($name) {
   Log "$name update: '$($state[$name])' -> '$id' ($file)"
   New-Item -ItemType Directory -Force $tmp | Out-Null
   $archive = Join-Path $tmp $file
-  Invoke-WebRequest $url -OutFile $archive -UseBasicParsing -Headers $ua -TimeoutSec 600
+  # (how much came down shows on the start screen, and in the setup window while it installs the emulators)
+  Get-WebFile $url $archive -Headers $ua -OnRetry { param($m) Log "${name}: $m" } -Progress {
+    param($d, $t, $again)
+    if ($t -le 0) { return }; $dm = [math]::Max(1, [math]::Ceiling($d / 1MB)); $tm = [math]::Max(1, [math]::Ceiling($t / 1MB))
+    if ($again) { Status (L "جاري تحديث $name … الإنترنت وقف، جاري المحاولة مرة ثانية (نزل $dm من $tm ميجا)" "Updating $name … the internet stopped, trying again ($dm of $tm MB so far)") }
+    else { Status (L "جاري تحديث $name … نزل $dm من $tm ميجا" "Updating $name … $dm of $tm MB downloaded") }
+  }
+  Status (L "جاري تحديث $name …" "Updating $name …")
   $x = Join-Path $tmp "$name-x"; Extract $archive $x
   $res = Install $name $e $x
   Ensure-Settings   # put our settings back before testing
@@ -173,7 +181,7 @@ function Update-RACores {
     if ($state[$key] -eq $id -and (Test-Path -LiteralPath (Join-Path $dir "${c}_libretro.dll"))) { continue }   # (a core deleted by hand comes back)
     Status (L "جاري تحديث RetroArch ($c)$([char]0x200E) …" "Updating RetroArch ($c) …")   # (the mark keeps the closing bracket with the name in a right-to-left line)
     $zip = Join-Path $tmp "$c.zip"; New-Item -ItemType Directory -Force $tmp | Out-Null
-    Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -Headers $ua -TimeoutSec 300
+    Get-WebFile $url $zip -Headers $ua -OnRetry { param($m) Log "core ${c}: $m" }
     $dll = Join-Path $dir "${c}_libretro.dll"; $bak = "$dll.bak"
     if (Test-Path $dll) { Copy-Item $dll $bak -Force }
     Add-Type -AssemblyName System.IO.Compression.FileSystem

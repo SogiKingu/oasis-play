@@ -30,7 +30,8 @@ public class Installer
     string log = "";
 
     public Installer(Selection sel) { s = sel; }
-    void Do(int n, string en, string ar) { Step?.Invoke(n, Tr(ar, en)); Log("== " + en); }
+    (int n, string en, string ar) now = (0, "", "");   // the step on screen (a download adds its own line under it)
+    void Do(int n, string en, string ar) { now = (n, en, ar); Step?.Invoke(n, Tr(ar, en)); Log("== " + en); }
     void Log(string m) { Line?.Invoke(m); try { File.AppendAllText(log, $"{DateTime.Now:HH:mm:ss}  {m}\n"); } catch { } Ui.Log("setup: " + m); }
     static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
@@ -53,7 +54,18 @@ public class Installer
             var esde = Path.Combine(s.Root, "ES-DE", "ES-DE.AppImage");
             string? esdeId = null;   // its version for the updater (the file's date: a rebuild of the same version counts too)
             if (s.Modify && File.Exists(esde)) Log("ES-DE: already here");
-            else { Download((string)asset["browser_download_url"]!, esde); Exec(esde); esdeId = (string?)asset["updated_at"]; }
+            else
+            {
+                long esdeSize = (long?)asset["size"] ?? 0;
+                try { Download((string)asset["browser_download_url"]!, esde, show: "ES-DE", size: esdeSize); }
+                catch (Exception x)   // (in words a family reads; what happened is in the log)
+                {
+                    Log("   ES-DE download: " + (x.InnerException?.Message ?? x.Message)); var got = File.Exists(esde + ".part") ? new FileInfo(esde + ".part").Length : 0;
+                    throw new Exception(Tr($"الإنترنت وقف وهو ينزّل ES-DE (نزل {Net.Size(got, true)} من {Net.Size(esdeSize, true)}). تأكد إن الإنترنت شغّال؛ واللي نزل ما يضيع، يكمّل من مكانه.",
+                                           $"The internet stopped while downloading ES-DE ({Net.Size(got, false)} of {Net.Size(esdeSize, false)} came down). Check that the internet works; what came down is kept and it goes on from there."));
+                }
+                Exec(esde); esdeId = (string?)asset["updated_at"];
+            }
             Log($"ES-DE {rel["tag_name"]}");
 
             // 2. this program and this PC's choices (the launcher and the settings window read them)
@@ -292,7 +304,7 @@ public class Installer
     {
         if (EmuUpdate.Has(e))   // the same build the updater picks (PCSX2 and Cemu: their newest, like Windows), so it does not download it again
         {
-            var (id, url) = EmuUpdate.Newest(e); var to = Path.Combine(dir, e + ".AppImage"); Download(url, to); Exec(to); return id;
+            var (id, url) = EmuUpdate.Newest(e); var to = Path.Combine(dir, e + ".AppImage"); Download(url, to, show: e); Exec(to); return id;
         }
         switch (e)
         {
@@ -426,10 +438,22 @@ public class Installer
     static void Write(string f, string t) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t); }
     public static string AssetText(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); return r.ReadToEnd(); }
     static void Exec(string f) { try { File.SetUnixFileMode(f, File.GetUnixFileMode(f) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute); } catch { } }
-    void Download(string url, string to, bool quiet = false)
+    // show: its name in a line under the step while it comes down ("ES-DE: 45 of 167 MB downloaded (27%)"); size (from the release): a
+    // part left by a stopped setup goes on from there
+    void Download(string url, string to, bool quiet = false, string? show = null, long size = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(to)!); var tmp = to + ".part";
-        Net.Download(url, tmp);
+        var step = now;
+        Action<long, long, int>? progress = show == null ? null : (done, total, again) =>
+        {
+            var t = total > 0 ? total : size; var p = t > 0 ? (int)(100 * done / t) : 0;
+            var line = again > 0 ? Tr($"{show}: الإنترنت وقف، جاري المحاولة مرة ثانية ({again}/8)… نزل {Net.Size(done, true)}", $"{show}: the internet stopped, trying again ({again}/8)… {Net.Size(done, false)} so far")
+                     : t > 0 ? Tr($"{show}: نزل {Net.Size(done, true)} من {Net.Size(t, true)} ({p}%)", $"{show}: {Net.Size(done, false)} of {Net.Size(t, false)} downloaded ({p}%)")
+                     : Tr($"{show}: نزل {Net.Size(done, true)}", $"{show}: {Net.Size(done, false)} downloaded");
+            Step?.Invoke(step.n, Tr(step.ar, step.en) + "\n" + line);
+        };
+        Net.Download(url, tmp, progress, size, Log);
+        if (show != null) Step?.Invoke(step.n, Tr(step.ar, step.en));   // (its line goes)
         File.Move(tmp, to, true); if (!quiet) Log($"   {Path.GetFileName(to)}: {new FileInfo(to).Length / 1048576} MB");
     }
 }

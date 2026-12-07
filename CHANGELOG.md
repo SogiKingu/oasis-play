@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.21.1
+
+- 🐛 The setup no longer stops at "Getting ES-DE" when the internet stops for a while: it tries again and goes on from where it stopped
+- 🔧 The setup shows how much of ES-DE and the emulators has downloaded
+- 🔧 ES-DE unpacks in seconds instead of half a minute (Windows only)
+
+<div dir="rtl" align="right">
+
+- 🐛 التثبيت ما عاد يوقف عند «تنزيل ES-DE» لو الإنترنت وقف شوي: يحاول مرة ثانية ويكمّل من مكانه
+- 🔧 التثبيت يبيّن كم نزل من ES-DE والمحاكيات
+- 🔧 فك ملفات ES-DE صار ياخذ ثواني بدل نص دقيقة (ويندوز بس)
+
+</div>
+
 ## 0.21.0
 
 - ✨ The setup finds EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE on your PC and brings your games: keep them where they are, copy or move them, and undo it in Settings

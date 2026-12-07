@@ -10,7 +10,13 @@ $Root = $Root.TrimEnd('\')
 $logFile = [IO.Path]::ChangeExtension($StatusFile, '.log')
 $utf8 = New-Object Text.UTF8Encoding $false
 $ua = @{ 'User-Agent' = 'emu-setup' }
-function Step($n, $en, $ar) { [IO.File]::WriteAllText($StatusFile, "$n|$en|$ar", $utf8); Log "== $en" }
+function Step($n, $en, $ar) { $script:stepNow = "$n|$en|$ar"; [IO.File]::WriteAllText($StatusFile, $script:stepNow, $utf8); Log "== $en" }
+# a second line under the step (how much came down so far); $pct moves the bar for real
+function Detail($en, $ar, $pct = '') { try { [IO.File]::WriteAllText($StatusFile, "$script:stepNow|$en|$ar|$pct", $utf8) } catch {} }
+function Size($b, $ar) { if ($b -ge 1GB) { '{0:0.0} {1}' -f ($b / 1GB), $(if ($ar) { 'جيجا' } else { 'GB' }) } else { '{0} {1}' -f [math]::Max(1, [math]::Ceiling($b / 1MB)), $(if ($ar) { 'ميجا' } else { 'MB' }) } }
+# downloads that go on from where they stopped when the connection drops (web-file.ps1 says why)
+. (Join-Path $Payload 'Tools\GameLauncher\updater\web-file.ps1')
+$retryLog = { param($m) Log "   $m" }
 function Log($m) { [IO.File]::AppendAllText($logFile, "$(Get-Date -Format 'HH:mm:ss')  $m`r`n", $utf8) }
 function Fail($m, $ar) { [IO.File]::WriteAllText($StatusFile, "error|$m|$(if ($ar) { $ar } else { $m })", $utf8); Log "FAILED: $m"; exit 1 }
 trap { Fail $_.Exception.Message }
@@ -34,7 +40,7 @@ if (-not $Modify -and -not $NoPcSetup) {
   if ($needVc -or $needGroup -or $needFw) {
     Step 1 "Windows asks for permission once: press Yes, then the install goes on by itself" 'ويندوز بيطلب موافقة مرة وحدة: اضغط "نعم"، وبعدها التثبيت يكمّل لحاله'
     $cmds = @()
-    if ($needVc) { $vr = Join-Path $env:TEMP 'vc_redist.x64.exe'; try { Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vr -UseBasicParsing; $cmds += "Start-Process '$vr' -ArgumentList '/install','/quiet','/norestart' -Wait" } catch { Log "   Visual C++: download failed: $($_.Exception.Message)" } }
+    if ($needVc) { $vr = Join-Path $env:TEMP 'vc_redist.x64.exe'; try { Get-WebFile 'https://aka.ms/vs/17/release/vc_redist.x64.exe' $vr -OnRetry $retryLog; $cmds += "Start-Process '$vr' -ArgumentList '/install','/quiet','/norestart' -Wait" } catch { Log "   Visual C++: download failed: $($_.Exception.Message)" } }
     if ($needGroup) { $cmds += "Add-LocalGroupMember -SID 'S-1-5-32-559' -Member '$([Security.Principal.WindowsIdentity]::GetCurrent().Name)' -ErrorAction SilentlyContinue" }
     if ($needFw) { $cmds += "New-NetFirewallRule -DisplayName '$fwName' -Direction Inbound -Action Allow -Profile Private -Program '$(Join-Path $Root 'Emulators\RetroArch\retroarch.exe')' -ErrorAction SilentlyContinue | Out-Null" }
     if ($cmds) {
@@ -49,11 +55,29 @@ if (-not $Modify -and -not $NoPcSetup) {
 if (-not $Modify) {
 # 1. ES-DE (ready-made with our changes)
 Step 1 'Getting ES-DE' 'تنزيل ES-DE'
-$rel = Invoke-RestMethod 'https://api.github.com/repos/SogiKingu/es-de-arabic/releases/latest' -Headers $ua
+$rel = $null
+foreach ($i in 1..4) { try { $rel = Invoke-RestMethod 'https://api.github.com/repos/SogiKingu/es-de-arabic/releases/latest' -Headers $ua -TimeoutSec 30; break } catch { Log "   GitHub (try $i of 4): $($_.Exception.Message)"; if ($i -lt 4) { Start-Sleep 3 } } }
+if (-not $rel) { Fail 'Could not reach GitHub to download ES-DE. Check that the internet works.' 'ما قدرت أوصل لـ GitHub عشان أنزّل ES-DE. تأكد إن الإنترنت شغّال.' }
 $asset = $rel.assets | Where-Object name -match 'arabic-portable\.zip$' | Select-Object -First 1
-$zip = Join-Path $env:TEMP 'es-de.zip'; Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing -Headers $ua
+# (named by the file's id: a part left by a stopped try goes on, and a part of another build is never mixed in)
+$zip = Join-Path $env:TEMP "es-de-$($asset.id).zip"; $esdeSize = [long]$asset.size
+try {
+  Get-WebFile $asset.browser_download_url $zip -Headers $ua -Size $esdeSize -OnRetry $retryLog -Progress {
+    param($done, $total, $again)
+    $t = if ($total -gt 0) { $total } else { $esdeSize }; $p = if ($t -gt 0) { [int][math]::Floor(100 * $done / $t) } else { '' }
+    if ($again) { Detail "The internet stopped: trying again ($again)… $(Size $done $false) of $(Size $t $false) so far" "الإنترنت وقف، جاري المحاولة مرة ثانية ($again)… نزل $(Size $done $true) من $(Size $t $true)" $p }
+    else { Detail "$(Size $done $false) of $(Size $t $false) downloaded ($p%)" "نزل $(Size $done $true) من $(Size $t $true) ($p%)" $p }
+  }
+} catch {
+  $got = 0; try { $got = (Get-Item -LiteralPath "$zip.part").Length } catch {}
+  Fail "ES-DE download: $($_.Exception.Message)" "الإنترنت وقف وهو ينزّل ES-DE (نزل $(Size $got $true) من $(Size $esdeSize $true)). تأكد إن الإنترنت شغّال؛ واللي نزل ما يضيع، يكمّل من مكانه."
+}
+Log "   ES-DE $($rel.tag_name): $(Size $esdeSize $false) downloaded"
+Get-ChildItem $env:TEMP -Filter 'es-de-*.zip.part' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue   # (parts of older builds)
 $tmp = Join-Path $env:TEMP 'es-de-unpack'; if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-Expand-Archive $zip $tmp; Remove-Item $zip
+Detail 'Unpacking the files (a minute or less)' 'جاري فك الملفات (ياخذ دقيقة أو أقل)' 100
+# (.NET's own unzip: Expand-Archive took 23 seconds for its 2,700 files on a fast PC, this a few)
+Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp); Remove-Item $zip
 $exe = Get-ChildItem $tmp -Recurse -Filter 'ES-DE.exe' | Select-Object -First 1
 New-Item -ItemType Directory -Force (Join-Path $Root 'ES-DE') | Out-Null
 Copy-Item (Join-Path $exe.DirectoryName '*') (Join-Path $Root 'ES-DE') -Recurse -Force
@@ -199,7 +223,11 @@ foreach ($f in @(if ($sel) { $sel.files })) {
 
 # 5. emulators from their official sources (+ RetroArch cores and cheat database)
 Step 5 'Downloading the emulators (this takes a while)' 'تنزيل المحاكيات (ياخذ وقت)'
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -Force | Out-Null
+# (its own line, "Updating RetroArch … 30 of 120 MB downloaded", shows under the step while it works)
+$upd = Join-Path $tools 'GameLauncher\updater'; $us = Join-Path $upd 'status.txt'; Remove-Item $us -ErrorAction SilentlyContinue
+$up = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $upd 'Update-Emulators.ps1')`"", '-Force' -WindowStyle Hidden -PassThru
+while (-not $up.HasExited) { Start-Sleep -Milliseconds 700; try { $u = [IO.File]::ReadAllText($us).Trim(); if ($u -and $u -notin 'جاهز', 'Ready') { Detail $u $u } } catch {} }
+[IO.File]::WriteAllText($StatusFile, $script:stepNow, $utf8)   # (its line goes)
 Get-Content (Join-Path $tools 'GameLauncher\updater\update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Log "   $_" }
 # cheats and patches from each emulator's source (RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs), then the in-game cheat lists
 Step 5 'Downloading cheats and patches' 'تنزيل أكواد الغش والباتشات'
@@ -209,7 +237,7 @@ Get-Content (Join-Path $tools 'cheats-update-log.txt') -ErrorAction SilentlyCont
 # 6. this PC: runtime, FPS counter permission, NVIDIA, settings guard, icons, save sync
 # free system files some RetroArch cores need (libretro's own)
 foreach ($a in @(if ($sel) { $sel.assets })) {
-  try { $az = Join-Path $env:TEMP $a; Invoke-WebRequest "https://buildbot.libretro.com/assets/system/$a" -OutFile $az -UseBasicParsing -Headers $ua; Expand-Archive $az (Join-Path $Root 'BIOS\RetroArch') -Force; Remove-Item $az; Log "   system files: $a" } catch { Log "   $a : $_" }
+  try { $az = Join-Path $env:TEMP $a; Get-WebFile "https://buildbot.libretro.com/assets/system/$a" $az -Headers $ua -OnRetry $retryLog; Expand-Archive $az (Join-Path $Root 'BIOS\RetroArch') -Force; Remove-Item $az; Log "   system files: $a" } catch { Log "   $a : $_" }
 }
 # firmware: PS3 (RPCS3 installs it, its window shows the progress) and Switch (the .nca files into Lichii)
 if ($fwSources['rpcs3fw']) {
@@ -289,7 +317,7 @@ if (-not $NoPcSetup) {
 $vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
 if (-not $Modify -and -not $adminAsked -and -not ($vc -and $vc.Installed -eq 1 -and $vc.Minor -ge 40)) {   # (asked at the start already: not again)
   $vr = Join-Path $env:TEMP 'vc_redist.x64.exe'
-  Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vr -UseBasicParsing
+  Get-WebFile 'https://aka.ms/vs/17/release/vc_redist.x64.exe' $vr -OnRetry $retryLog
   Start-Process $vr -ArgumentList '/install', '/quiet', '/norestart' -Verb RunAs -Wait
 }
 # where the saves go (Tools\save-sync.json; setup-pc links or brings them in)
