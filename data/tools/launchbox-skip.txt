@@ -312,6 +312,14 @@ saturn 172670 # Wangan Trial Love: racing plus love adventure
 saturn 157351 # Wizard's Harmony: dating sim (like part 2)
 saturn 33752 # Yuukyuu Gensoukyoku: life sim built on romance
 saturn 157093 # m Kimi wo Tsutaete: dating sim
+saturn 175042 # Daisuki: dating sim
+saturn 175058 # Doukyuusei 2: dating sim
+saturn 157024 # Friends Seishun no Kagayaki: adult VN port
+saturn 175101 # Girl Doll Toy: android love adventure
+saturn 157034 # Hankou Shashin: bound idol girls photographer
+saturn 175149 # Hatsukoi Monogatari: romance
+saturn 157035 # Heartbeat Scramble: love sim
+saturn 175151 # Highschool Terra Story: love adventure
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
