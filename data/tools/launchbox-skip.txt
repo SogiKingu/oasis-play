@@ -783,6 +783,9 @@ switch 188409 # Collar X Malice: otome romance
 switch 244949 # Cyanide & Happiness Freakpocalypse: crude adult humor
 switch 420185 # Death's Hangover: hangover and crude jokes
 switch 420044 # Decarnation: nudity themes
+switch 472113 # Five Hearts Under One Roof S2: FMV dating sim
+switch 196715 # Florence: romance-centered story
+switch 206462 # Freedom Finger: crude middle-finger theme
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
