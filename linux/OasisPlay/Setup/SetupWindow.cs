@@ -266,6 +266,28 @@ public partial class SetupWindow : Window
     public static bool HasPic(string name) => AssetLoader.Exists(new Uri($"avares://oasis-play/Setup/pics/{name}"));
     static string Asset(string name) { using var r = new StreamReader(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{name}"))); return r.ReadToEnd(); }
     static StackPanel Page() => new() { Margin = new Thickness(28, 20, 28, 20) };
+    /// Settings > Where things go > "The same game from more than one region" (like Windows RegionBox.ps1): one entry, the preferred region first,
+    /// or every copy on its own; written at once to Tools/regions.json, the lists made again now (ES-DE closed) or at the next start
+    void RegionBox(Panel pw)
+    {
+        var sp = new StackPanel(); pw.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,12,0,0"), Child = sp });
+        Text(sp, Tr("نفس اللعبة من أكثر من منطقة", "The same game from more than one region"), 17, null, true, "0,0,0,4");
+        Text(sp, Tr("مثل \"(USA)\" و \"(Europe)\" و \"(Japan)\" في اسم الملف. تطلع لعبة وحدة في القائمة، ولما تشغّلها يسألك أي نسخة.", "Like \"(USA)\", \"(Europe)\" and \"(Japan)\" in the file name. One game shows in the list, and when you play it you are asked which copy."), 13, Gray, false, "0,0,0,4");
+        var keys = new[] { "USA", "Europe", "Japan", "all" };
+        var names = new[] { Tr("لعبة وحدة، والنسخة الأمريكية أول", "One game, the American copy first"), Tr("لعبة وحدة، والنسخة الأوروبية أول", "One game, the European copy first"), Tr("لعبة وحدة، والنسخة اليابانية أول", "One game, the Japanese copy first"), Tr("كل نسخة تطلع لحالها في القائمة", "Every copy on its own in the list") };
+        var (one, prefer) = Regions.Settings();
+        var cb = new ComboBox { Width = 380, HorizontalAlignment = HorizontalAlignment.Left, Margin = T("0,6,0,2"), ItemsSource = names, SelectedIndex = Math.Max(0, Array.IndexOf(keys, one ? prefer : "all")) };
+        sp.Children.Add(cb);
+        var note = Text(sp, "", 13, Gray, false, "0,4,0,0");
+        cb.SelectionChanged += (_, _) =>
+        {
+            var k = keys[Math.Max(0, cb.SelectedIndex)];
+            try { if (k == "all") Regions.Save(false, prefer); else { prefer = k; Regions.Save(true, k); } } catch (Exception x) { Ui.Log("regions: " + x.Message); }
+            if (Start.EsDeOpen()) { note.Text = Tr("تتغير القائمة أول ما تفتح الألعاب المرة الجاية.", "The list changes the next time the games open."); return; }
+            note.Text = Tr("انحفظ. القائمة تتجهز خلال ثواني.", "Saved. The list is ready in a few seconds.");
+            Task.Run(() => { try { GameList.Build(Ui.Log); } catch (Exception x) { Ui.Log("regions: " + x.Message); } });
+        };
+    }
     public static TextBlock Text(Panel? panel, string s, double size = 16, IBrush? brush = null, bool bold = false, string margin = "0,0,0,8")
     {
         var t = new TextBlock { Text = s + L, FontSize = size, Foreground = brush ?? White, TextWrapping = TextWrapping.Wrap, Margin = T(margin), FontWeight = bold ? FontWeight.Bold : FontWeight.Normal };
@@ -469,6 +491,7 @@ public partial class SetupWindow : Window
             }
         }
         if (settings) Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
+        if (settings) RegionBox(pw);   // the same game from more than one region: one entry, which region first (Regions.cs)
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
         gameScanPanel = new StackPanel(); gameScanBox = new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,10"), Margin = T("0,6,0,4"), Child = gameScanPanel, IsVisible = false }; pw.Children.Add(gameScanBox);

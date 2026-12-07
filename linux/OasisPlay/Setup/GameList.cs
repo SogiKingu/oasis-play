@@ -229,6 +229,8 @@ public static class GameList
                 foreach (var line in File.ReadAllLines(m).Select(l => l.Trim()).Where(l => l != "")) inM3u.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m)!, line.Replace('\\', '/'))).ToLowerInvariant());
             var cueDirs = s.Name == "segacd" ? files.Where(f => f.EndsWith(".cue", StringComparison.OrdinalIgnoreCase)).Select(Path.GetDirectoryName).ToHashSet() : new HashSet<string?>();
             var bases = files.Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
+            // one entry per game across regions (Regions.cs): the copy of the preferred region shown, the others hidden (the launcher asks which)
+            var regionHide = Regions.Hidden(files.Where(f => !inM3u.Contains(f.ToLowerInvariant()) && !(cueDirs.Contains(Path.GetDirectoryName(f)) && !f.EndsWith(".cue", StringComparison.OrdinalIgnoreCase))));
             // what the player did in ES-DE stays: favorites, play count, last played, completed (the list is made from the files every time)
             var gl = Path.Combine(EsData, "gamelists", s.Name, "gamelist.xml");
             var keep = new Dictionary<string, List<XElement>>();
@@ -241,6 +243,7 @@ public static class GameList
                     || (cueDirs.Contains(dir) && ext != ".cue")
                     || (s.Name is "ps2" or "dreamcast" && Regex.IsMatch(b, @"\(disc\s*[2-9]\)|disc\s*[2-9]\b", I))
                     || (CopyRx.IsMatch(b) && bases.Contains(CopyRx.Replace(b, "")))   // translated / modded copy: the launcher asks which version when the game is started (a copy with no game stays a game)
+                    || regionHide.Contains(f.ToLowerInvariant())   // another region of a game shown once (Regions.cs)
                     || (s.Name == "ps3" && ext == ".iso" && Directory.Exists(Path.Combine(dir, b)));   // a PS3 ISO beside the same game as a folder: the folder is listed
                 var nm = ext == ".game" ? b : s.Name == "segacd" && dir != s.Dir ? Clean(Path.GetFileName(dir)) : Clean(b);
                 meta.TryGetValue($"{s.Name}|{Path.GetFileName(f)}", out var extra);

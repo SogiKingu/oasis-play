@@ -1,5 +1,5 @@
 // Before a game, like the Windows launcher (Launch.ps1):
-//   "Which version?"  when "<game> - AR" (translated) or "<game> - Mod" (modded) sits next to the game (ES-DE shows only the game itself)
+//   "Which version?"  when "<game> - AR" (translated) or "<game> - Mod" (modded), or the same game from another region, sits next to the game (ES-DE shows only the game itself)
 //   "Who's playing?"  with 2 or more pads: each player presses a button in turn, ✕ / Options plays, ○ undoes, Select starts over
 // Full-screen, black, English on top and Arabic under it (smaller), the pad's own button pictures.
 using Avalonia;
@@ -49,7 +49,8 @@ public static class Pickers
     /// the other versions of a game next to it: (file, English, Arabic), the game itself first
     public static List<(string file, string en, string ar)> Versions(string rom)
     {
-        var l = new List<(string, string, string)> { (rom, "Original", "الأصلية") };
+        // the same game from other regions (Setup/Regions.cs: ES-DE shows one of them): a row each, this one first
+        var l = Setup.Regions.Copies(rom, Setup.Regions.Exts(rom)); if (l.Count == 0) l.Add((rom, "Original", "الأصلية"));
         var dir = Path.GetDirectoryName(rom)!; var name = Path.GetFileNameWithoutExtension(rom);
         foreach (var (suffix, en, ar) in new[] { (" - AR", "Translated", "مترجمة"), (" - Mod", "Modded", "معدّلة") })
             foreach (var x in new[] { ".m3u", ".cue", Path.GetExtension(rom), ".chd", ".iso", ".pbp" })   // a .cue first: its .bin may sit next to an older copy

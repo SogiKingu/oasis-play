@@ -130,11 +130,13 @@ if ($Emu -eq 'exit') {
   [GameLauncher.Pads]::Shutdown(); return
 }
 
-# ---------- other versions next to the game: "<game> - AR.<ext>" (translated), "<game> - Mod.<ext>" (modded) -> ask which one (ES-DE shows only the game itself) ----------
+# ---------- other versions next to the game: "<game> - AR.<ext>" (translated), "<game> - Mod.<ext>" (modded), the same game from other regions -> ask which one (ES-DE shows only the game itself) ----------
 # $arabic = any other version: texture packs are made for the original game
 $arabic = [bool]($Resumed -and $Rom -and ([IO.Path]::GetFileNameWithoutExtension($Rom) -match ' - (AR|Mod)$'))
 if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaunch) {
-  $vRoms = @($Rom); $vEn = @('Original'); $vAr = @('الأصلية')
+  $vRoms = @($Rom); $vEn = @('Original'); $vAr = @('الأصلية'); $vOther = @($false)
+  # the same game from other regions (regions.ps1: ES-DE shows one of them): a row each, this one first
+  try { . (Join-Path $here 'regions.ps1'); $rc = Get-RegionCopies $Rom (Get-RegionExts $Rom $root); if ($rc) { $vEn = @($rc[0].en); $vAr = @($rc[0].ar); foreach ($r in @($rc | Select-Object -Skip 1)) { $vRoms += $r.path; $vEn += $r.en; $vAr += $r.ar; $vOther += $false } } } catch { Log "regions: $_" }
   foreach ($vv in @(@(' - AR', 'Translated', 'مترجمة'), @(' - Mod', 'Modded', 'معدّلة'))) {
     # same type as the game, or another disc format (e.g. the game is .chd and the translation .cue/.bin)
     $p = $null
@@ -142,12 +144,12 @@ if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaun
       $q = Join-Path (Split-Path $Rom -Parent) ([IO.Path]::GetFileNameWithoutExtension($Rom) + $vv[0] + $x)
       if (Test-Path -LiteralPath $q) { $p = $q; break }
     }
-    if ($p) { $vRoms += $p; $vEn += $vv[1]; $vAr += $vv[2] }
+    if ($p) { $vRoms += $p; $vEn += $vv[1]; $vAr += $vv[2]; $vOther += $true }
   }
   if ($vRoms.Count -gt 1) {
     $v = [GameLauncher.InGameMenu]::Pick('Which version?', 'أي نسخة؟', [string[]]$vEn, [string[]]$vAr, [Func[int]] { [GameLauncher.Pads]::Poll() })
     if ($v -lt 0) { Log 'version picker: back'; [GameLauncher.Pads]::Shutdown(); return }
-    if ($v -gt 0) { $Rom = $vRoms[$v]; $arabic = $true; Log "other version: $Rom" }
+    if ($v -gt 0) { $Rom = $vRoms[$v]; $arabic = $vOther[$v]; Log "other version: $Rom" }   # (another region is the game itself: its texture pack, if any, is its own)
   }
 }
 
