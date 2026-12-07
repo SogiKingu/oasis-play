@@ -1321,3 +1321,4 @@ ps3 204043 # Tomoyo After: It's a Wonderful Life CS Edition: adult PC romance VN
 ps3 451055 # Tears to Tiara: Kakan no Daichi: adult PC game port
 ps3 201027 # We Dare: Flirty Fun For All: sexy party game
 ps3 210795 # Zombeer: beer-centered
+n3ds 154625 # Island Days: spin-off of the adult School Days franchise
