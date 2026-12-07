@@ -201,6 +201,13 @@ dreamcast 178610 # Love Hina Smile Again: love sim
 dreamcast 157315 # Marionette Company 2: android-girl romance sim
 dreamcast 176959 # Mei Puru: gal visual novel
 dreamcast 157851 # Memories Off 2nd: dating visual novel
+dreamcast 157363 # Pocke-Kano: dating sim
+dreamcast 157366 # Prismaticallization: romance visual novel
+dreamcast 174976 # Bittersweet Fools: adult PC VN port
+dreamcast 157869 # Natsuiro Celebration: romance VN
+dreamcast 177047 # Okaeritsu: romance adventure
+dreamcast 177054 # Tsuki wa Higashi ni: adult VN port
+dreamcast 177057 # Wind A Breath of Heart: romance VN
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
 saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
