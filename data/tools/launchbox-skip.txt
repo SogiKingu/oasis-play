@@ -1450,3 +1450,8 @@ nds 191640 # Kouenji Joshi Soccer 2: romance VN (as n3ds 154658)
 nds 184177 # Kurayami no Hate de Kimi o Matsu: otome
 nds 184363 # Moe Moe 2-Ji Daisenryaku 2: moe-girl fanservice (as psp 171273)
 nds 179135 # Negima!? Chou Mahora Taisen Kattoiin: fanservice franchise (as nds 179134)
+nds 150282 # Oktoberfest: The Official Game: beer festival, serving beer (alcohol-centered)
+nds 203525 # Real Stories: Amoureux pour la Vie: romance
+nds 185424 # Saikin Koishiteru?: otome
+nds 191346 # Soukoku no Kusabi: Hiiro no Kakera 3 DS: otome (as ps2 429084)
+nds 191992 # Simple DS Vol. 44: The Gal Mahjong: pretty-girl mahjong
