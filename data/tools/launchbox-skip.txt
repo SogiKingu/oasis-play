@@ -779,6 +779,8 @@ switch 419743 # 8-Bit Yu-No: bonus game of adult VN YU-NO (as saturn 176196)
 switch 206707 # Akiba's Trip Hellbound: stripping enemies (as switch 418075)
 switch 185723 # Afterparty: outdrinking Satan, alcohol-centered
 switch 455055 # Anime Girls Highschool of Dead: fanservice shovelware
+switch 188409 # Collar X Malice: otome romance
+switch 244949 # Cyanide & Happiness Freakpocalypse: crude adult humor
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
