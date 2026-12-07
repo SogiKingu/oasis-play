@@ -56,7 +56,7 @@ public static class ArabicPatch
         if (list.Count == 0 || g.variant != null) return new();
         var keys = new[] { Norm(g.name), Norm(Path.GetFileNameWithoutExtension(g.file)) };
         string[] sha = Array.Empty<string>();
-        try { if (new FileInfo(g.Full).Length <= 64 << 20) sha = RomPatch.Sha1s(File.ReadAllBytes(g.Full), g.system); } catch { }
+        try { if (list.Any(e => e.Format != "other") && new FileInfo(g.Full).Length <= 64 << 20) sha = RomPatch.Sha1s(File.ReadAllBytes(g.Full), g.system); } catch { }
         return list.Select(e => new Hit(e, e.Sha1.Any(sha.Contains))).Where(h => h.Exact || h.E.Names.Any(n => keys.Contains(Norm(n)))).ToList();
     }
 
@@ -100,6 +100,7 @@ public static class ArabicPatch
             into.Children.Add(x); return x;
         }
         T(sp, Tr($"{g.name}‏ لها ترجمة عربية سوّاها متطوعين:", $"{g.name} has an Arabic translation made by fans:"), 16, White);
+        T(sp, Tr("الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.", "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is."), 12, Gray);
         foreach (var h in hits)
         {
             var e = h.E; var inner = new StackPanel();
@@ -144,8 +145,7 @@ public static class ArabicPatch
             else T(inner, Tr("هالترجمة تنحط بطريقة مترجمها: الخطوات في صفحتها.", "This one is put on the game the translator's way: the steps are on its page."), 12, Gray);
             inner.Children.Add(st);
         }
-        T(sp, Tr("الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.", "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is."), 12, Gray).Margin = new Thickness(0, 12, 0, 10);
-        var cl = Btn(Tr("سكّر", "Close")); cl.HorizontalAlignment = HorizontalAlignment.Left; cl.Click += (_, _) => d.Close(); sp.Children.Add(cl);
+        var cl = Btn(Tr("سكّر", "Close")); cl.HorizontalAlignment = HorizontalAlignment.Left; cl.Margin = new Thickness(0, 10, 0, 0); cl.Click += (_, _) => d.Close(); sp.Children.Add(cl);
         Look(owner, d);
         await d.ShowDialog(owner);
     }

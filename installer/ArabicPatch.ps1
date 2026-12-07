@@ -25,12 +25,12 @@ function global:AP-Engine {
     Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $global:OasisPayload 'Tools\GameLauncher\rom-patch.cs'))) -ReferencedAssemblies System.IO.Compression, System.IO.Compression.FileSystem
   }
 }
-# the translations for this game: by its name, or by the file itself (small files only: a cartridge reads in a moment)
+# the translations for this game: by its name, or by the file itself (small files, and only where we put the patch on: a cartridge reads in a moment)
 function global:AP-For($g) {
   $cat = @(AP-Catalog | Where-Object { @($_.systems) -contains $g.system }); if (-not $cat.Count) { return @() }
   if ($g.variant) { return @() }   # a translated / modded copy itself
   $path = Join-Path $global:OasisPayload $g.file; $keys = @((AP-Norm $g.name), (AP-Norm ([IO.Path]::GetFileNameWithoutExtension($g.file))))
-  $sha = @(); try { if ((Get-Item -LiteralPath $path).Length -le 64MB) { AP-Engine; $sha = @([OasisPlay.RomPatch]::Sha1s([IO.File]::ReadAllBytes($path), $g.system)) } } catch {}
+  $sha = @(); try { if (@($cat | Where-Object { $_.format -ne 'other' }).Count -and (Get-Item -LiteralPath $path).Length -le 64MB) { AP-Engine; $sha = @([OasisPlay.RomPatch]::Sha1s([IO.File]::ReadAllBytes($path), $g.system)) } } catch {}
   @(foreach ($e in $cat) {
     $exact = [bool](@($e.sha1 | Where-Object { $sha -contains $_ }).Count)
     $named = [bool](@($e.names | Where-Object { $keys -contains (AP-Norm $_) }).Count)
@@ -66,6 +66,7 @@ function global:GF-ArabicPatch($g, $hits, $lst) {
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '22,18,22,18'; $dlg.Content = $sp
   $T = { param($s, $size, $c, $m = '0,0,0,6', $ltr = $false) $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($ltr) { $x.FlowDirection = 'LeftToRight'; $x.TextAlignment = (L 'Right' 'Left') }; [void]$sp.Children.Add($x); $x }
   & $T (L "$($g.name)$([char]0x200F) لها ترجمة عربية سوّاها متطوعين:" "$($g.name) has an Arabic translation made by fans:") 16 $W | Out-Null
+  & $T (L 'الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.' "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is.") 12 $Gy '0,0,0,4' | Out-Null
   foreach ($h in $hits) {
     $e = $h.e
     $box = New-Object Windows.Controls.Border; $box.Background = $global:OasisBox; $box.CornerRadius = 6; $box.Padding = '14,10,14,10'; $box.Margin = '0,8,0,4'; [void]$sp.Children.Add($box)
@@ -107,7 +108,6 @@ function global:GF-ArabicPatch($g, $hits, $lst) {
     }
     [void]$in.Children.Add($st)
   }
-  & $T (L 'الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.' "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is.") 12 $Gy '0,12,0,10' | Out-Null
-  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'سكّر' 'Close'); $cl.Padding = '14,6,14,6'; $cl.IsCancel = $true; $cl.HorizontalAlignment = 'Left'; [void]$sp.Children.Add($cl)
+  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'سكّر' 'Close'); $cl.Padding = '14,6,14,6'; $cl.IsCancel = $true; $cl.HorizontalAlignment = 'Left'; $cl.Margin = '0,10,0,0'; [void]$sp.Children.Add($cl)
   [void]$dlg.ShowDialog()
 }
