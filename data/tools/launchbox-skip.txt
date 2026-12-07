@@ -619,6 +619,18 @@ psp 134804 # Kana Imouto: adult VN port
 psp 171195 # La Corda d'Oro: otome
 psp 171200 # Little Aid: adult VN port
 psp 219827 # Lucky Star Ryoou Gakuen: romance VN
+psp 179519 # Maid Paradise: maid moe adventure
+psp 205034 # Majo-Ou: otome
+psp 171223 # Medical 91: romance VN
+psp 205036 # Meiji Tokyo Renka: otome
+psp 171227 # Memories Off 2nd: romance VN
+psp 171233 # Memories Off Sorekara: romance VN
+psp 171273 # Moe Moe 2-Ji Daisenryaku 2: fanservice strategy
+psp 171272 # Moe Moe Daisensou Gendaiban: fanservice strategy
+psp 171275 # Moegaku: moe romance
+psp 171284 # Moujuutsukai to Oujisama: otome
+psp 171287 # Musketeer Le Sang des Chevaliers: otome
+psp 171289 # My Merry May With Be: romance VN
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
