@@ -498,7 +498,7 @@ public partial class SetupWindow : Window
         }
         if (settings) Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
         if (settings) RegionBox(pw);   // the same game from more than one region: one entry, which region first (Regions.cs)
-        if (settings) Text(pw, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة بنفس اسمها (مثل \"Super Mario World (USA).pdf\")، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
+        if (settings) Text(pw, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
         gameScanPanel = new StackPanel(); gameScanBox = new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,10"), Margin = T("0,6,0,4"), Child = gameScanPanel, IsVisible = false }; pw.Children.Add(gameScanBox);
@@ -719,7 +719,7 @@ public partial class SetupWindow : Window
         try
         {
             var q = rootBox.Text?.Trim() ?? ""; if (!q.StartsWith('/')) { spaceText.Text = Tr("المساحة: اختار مجلد في جهازك", "Space: choose a folder in your PC"); spaceText.Foreground = Amber; return; }
-            var d = DriveInfo.GetDrives().Where(x => x.IsReady && q.StartsWith(x.RootDirectory.FullName)).OrderByDescending(x => x.RootDirectory.FullName.Length).FirstOrDefault();
+            var d = Paths.Disk(q);   // (the folder may not be made yet: the one above it)
             if (d == null) { spaceText.Text = ""; return; }
             spaceText.Text = Tr($"المساحة الفاضية: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} جيجا من أصل {Math.Round(d.TotalSize / 1e9 / 1.073741824)}", $"Free space: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} GB of {Math.Round(d.TotalSize / 1e9 / 1.073741824)}") + (settings ? "" : Tr(" · يحتاج من 1 إلى 15 جيجا", " · needs 1 to 15 GB")) + R;
             spaceText.Foreground = d.AvailableFreeSpace < 20L * 1024 * 1024 * 1024 ? Amber : Green;
@@ -1472,6 +1472,7 @@ public partial class SetupWindow : Window
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
         if (pg == "emus" && settings) ShowEmus();
+        if (pg == "folders" && settings) { ShowEmus(); OpenFolders(); }   // settings --page folders: Systems and emulators > Folders
         if (pg == "storage" && settings) { ShowEmus(); OpenStorage(); }   // settings --page storage: Systems and emulators > Storage   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
         if (pg is "handheld" or "handheld:end" && settings && pHandheld != null) { OpenFor(pHandheld); if (pg == "handheld:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page handheld[:end] (OASIS_FAKE_HANDHELD=device on a PC without a battery)
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")

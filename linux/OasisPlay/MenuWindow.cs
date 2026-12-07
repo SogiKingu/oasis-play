@@ -251,8 +251,8 @@ public class MenuWindow : Window
             if (i >= steps.Length || !IsVisible) { t.Stop(); return; }
             var s = steps[i++]; Ui.Log($"press {s}");
             if (s.StartsWith("shot:")) { Shot.Save(this, s[5..]); return; }
-            int b = names[s]; if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
-            Ui.Log($"  page={(onSettings ? "settings" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
+            int b = names[s]; if (manualView != null) ManualPress(b); else if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
+            Ui.Log($"  page={(manualView != null ? $"manual {pageAt + 1}/{pages.Count}{(zoomed ? " zoomed" : "")}" : onSettings ? "settings" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
         };
         t.Start();
     }
