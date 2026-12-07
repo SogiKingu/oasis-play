@@ -184,6 +184,8 @@ if ($Settings) {
   . (Join-Path $here 'Players.ps1'); $pPlayers = New-PlayersPage
   # everything Oasis Play needs, checked, and what is missing or broken put back with one press (Repair.ps1)
   . (Join-Path $here 'Repair.ps1'); $pRepair = New-RepairPage
+  # how much space each system's games take, and how much is left on the disks (Storage.ps1; Systems and emulators > Storage)
+  . (Join-Path $here 'Storage.ps1'); $pStorage = New-StoragePage
   # everything that is the person's (saves, players, choices) in one file, and back (Backup.ps1)
   . (Join-Path $here 'Backup.ps1'); $pBackup = New-BackupPage
 
@@ -1660,6 +1662,7 @@ function Show-Emus {
   $ids = Chosen
   & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2
   & $line (L 'المجلدات' 'Folders') (L 'مكان البرنامج والألعاب وملفات النظام (BIOS)' 'Where the program, the games and the BIOS are') '' $false $pWhere $null @(0xf07c, 0xE8B7)
+  if ($pStorage) { & $line (L 'المساحة' 'Storage') (L 'كم ياخذ كل جهاز، وكم باقي في القرص' 'How much each system takes, and what is left on the disk') '' $false $pStorage $null @(0xf0a0, 0xEDA2) }
   foreach ($pair in $script:emuPages) {
     $e = $pair[0]; $pg = $pair[1]
     $sys = @($e.systems | Where-Object { $_.id -in $ids } | ForEach-Object { $_.name }) -join $(L '، ' ', ')
@@ -1674,6 +1677,7 @@ function Show-Emus {
 function Open-EmuLine($pg) {
   if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus }
   elseif ($pg -eq $pWhere) { Open-Section (L 'المجلدات' 'Folders') @($pWhere) $pEmus }
+  elseif ($pStorage -and $pg -eq $pStorage) { Open-Section (L 'المساحة' 'Storage') @($pStorage) $pEmus }
   else { Open-Section $pg.Tag @($pg) $pEmus }
 }
 # "Save the changes": the pages that check their choices first (the folders, the saves place, achievements, at least one system), then the save
@@ -1779,6 +1783,7 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
 }.GetNewClosure()) }
 if ($script:hub) {   # Settings: the home page, or the section of the page a test hook picked (-TestPage players / backup / repair / emu:<name> / emus)
   if ($TestPage -eq 'emus') { Show-Emus }
+  elseif ($TestPage -eq 'storage' -and $pStorage) { Show-Emus; Open-EmuLine $pStorage }   # -Settings -TestPage storage: Systems and emulators > Storage
   elseif ($TestPage -like 'handheld*' -and $pHandheld) { Open-Section (L 'الجهاز المحمول' 'Handheld device') @($pHandheld) $null; if ($TestPage -eq 'handheld:end') { $w.Add_ContentRendered({ $sv.ScrollToEnd() }) } }   # (a PC without a battery: $env:OASIS_FAKE_HANDHELD = 'device'; :end its bottom)
   elseif ($TestPage -like 'section:*') { $sec = @($script:sections | Where-Object { $_.key -eq $TestPage.Substring(8) })[0]; if ($sec) { Open-Hub $sec } }   # -TestPage section:<key>: that section
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }

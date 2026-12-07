@@ -1269,10 +1269,10 @@ public partial class SetupWindow : Window
             if (custom || settings) { var ep = EmuPage(e, items); list.Add(ep); emuPages.Add((e, ep)); }
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
-        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
+        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pStorage ??= Storage.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
         pages = list.Concat(custom ? new[] { pSaves, pExtras, pEnd } : new[] { pSaves, pEnd }).ToList();   // (the extras' defaults are kept when the page is not shown)
     }
-    Control? pPlayers, pRepair, pBackup;
+    Control? pPlayers, pRepair, pBackup, pStorage;   // (pStorage: Systems and emulators > Storage, Storage.cs)
 
     void ShowPage()
     {
@@ -1441,7 +1441,8 @@ public partial class SetupWindow : Window
         if (pg is "saves" or "saves:end") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); if (pg == "saves:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromSeconds(3)); }   // saves:end: its bottom (the saves from before; with --shot-wait 4000)
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
-        if (pg == "emus" && settings) ShowEmus();   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
+        if (pg == "emus" && settings) ShowEmus();
+        if (pg == "storage" && settings) { ShowEmus(); OpenStorage(); }   // settings --page storage: Systems and emulators > Storage   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
         if (pg is "handheld" or "handheld:end" && settings && pHandheld != null) { OpenFor(pHandheld); if (pg == "handheld:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page handheld[:end] (OASIS_FAKE_HANDHELD=device on a PC without a battery)
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)

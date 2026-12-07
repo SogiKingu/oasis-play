@@ -231,6 +231,7 @@ public partial class SetupWindow
     // two lines of "Systems and emulators" ("back" goes to the list)
     void OpenSys() => OpenSection(Tr("الأجهزة", "Systems"), new[] { pSys }, pEmus);
     void OpenFolders() => OpenSection(Tr("المجلدات", "Folders"), new[] { pWhere }, pEmus);
+    void OpenStorage() { if (pStorage != null) OpenSection(Tr("المساحة", "Storage"), new[] { pStorage }, pEmus); }
     void ShowHome() { Detach(pHome); sv.Content = pHome; sv.Offset = default; inSection = false; UpdateHubBar(); }
     void HubBack() { if (!inSection) Close(); else if (secUp == pEmus) ShowEmus(); else ShowHome(); }
     void UpdateHubBar()
@@ -254,6 +255,7 @@ public partial class SetupWindow
         var ids = Chosen();
         EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
         EmuLine(Tr("المجلدات", "Folders"), Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
+        if (pStorage != null) EmuLine(Tr("المساحة", "Storage"), Tr("كم ياخذ كل جهاز، وكم باقي في القرص", "How much each system takes, and what is left on the disk"), "", false, null, OpenStorage, 0xf0a0);
         foreach (var (e, pg) in emuPages)
         {
             string id = (string)e["id"]!;
