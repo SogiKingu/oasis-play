@@ -754,6 +754,10 @@ ps3 186118 # Koihime Enbu: spin-off of an adult visual novel series
 ps3 16275 # Record of Agarest War: ecchi franchise (part 2 skipped too)
 ps3 16393 # Ryoufuu no Melt: adult visual novel port
 ps3 12330 # Saints Row The Third Full Package: Saints Row series
+ps3 168995 # Akatsuki no Goei Trinity: adult VN port
+ps3 204033 # Chaos;Head Noah: adult VN port
+ps3 204034 # Clannad: romance VN
+ps3 204035 # Cross Channel: adult VN port
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
