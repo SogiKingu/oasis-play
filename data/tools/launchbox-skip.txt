@@ -1177,3 +1177,68 @@ genesis 460836 # Pretty Girl Mahjongg: pretty-girl mahjong, strip style
 genesis 457206 # Shisan Zhang Mahjong: Zhongguo Meinu Pian: beauties mahjong, strip style
 genesis 465417 # Demon Girls: Helltaker fangame, gathering a harem of demon girls
 wii 138210 # Princess Ai Monogatari: fantasy love story
+psp 166301 # Akaneiro ni Somaru Saka Portable: adult PC romance VN port
+psp 204907 # Akaya Akashiya Ayakashino: otome romance
+psp 169626 # Angelique Maren No Roku Kishi: otome romance
+psp 204931 # Arabians Doubt: otome romance (finding a husband)
+psp 169628 # Arcana Famiglia: otome romance
+psp 204929 # Arcana Famiglia 2: otome romance
+psp 169629 # Arcobaleno Portable: otome romance
+psp 169637 # Bara no Ki ni Bara no Hanasaku: boys' love VN
+psp 169789 # Bullet Butlers Juudan no Kanata: adult PC VN port
+psp 204933 # Chronostacia: otome romance
+psp 170890 # Clover no Kuni no Alice: otome romance
+psp 189760 # Confidential Money: otome romance
+psp 170893 # Crimson Empire: otome romance
+psp 204940 # Danzai no Maria: La Campanella: otome romance
+psp 170956 # Deardrops Distortion: adult PC VN port
+psp 170988 # Dream C Club Portable: hostess club dating
+psp 170999 # Eternal Etude: Canvas 4: adult PC romance VN port
+psp 171006 # FairlyLife: MiracleDays: adult PC romance VN port
+psp 204997 # Geten no Hana: Yume Akari: otome romance
+psp 204974 # Getsuei no Kusari: Kouran Moratorium: otome romance fan disc
+psp 205182 # Getsuei no Kusari: Sakuran Paranoia: otome romance
+psp 171057 # Gift: Prism: adult PC romance VN port
+psp 204976 # Glass Heart Princess Platinum: otome romance fan disc
+psp 204969 # Grimm the Bounty Hunter: otome romance
+psp 171075 # Hanayaka Nari, Waga Ichizoku: otome romance
+psp 171076 # Hanayaka Nari, Waga Ichizoku: Kinema Mosaic: otome romance
+psp 204984 # HatsuKare * Renai Debut Sengen!: otome romance
+psp 204982 # Hentai Ouji to Warawanai Neko: pervert-hero ecchi comedy
+psp 171105 # Hiiro no Kakera: Shin Tamayori Hime Denshou Portable: otome romance
+psp 171104 # Hiiro no Kakera: Piece of Future: otome romance fan disc
+psp 171106 # Himawari: Pebble in the Sky Portable: romance VN
+psp 171130 # Hoshigari Empusa Portable: otome romance
+psp 171131 # Hoshiiro no Okurimono Portable: otome romance
+psp 204978 # Hyaku Monogatari: Kaidan Romance: otome romance fan disc
+psp 123282 # Infinite Loop: Kojjou ga Miseta Yume: romance VN
+psp 171136 # Itsuka Tenma no Kuro Usagi Portable: romance galge
+psp 123283 # Joker No Kuni No Alice: otome romance
+psp 204995 # Jyuzaengi: Engetsu Sangokuden: otome romance
+psp 171155 # Kannou Mukashi Banashi Portable: otome romance
+psp 171156 # Kanon: adult PC VN port (as dreamcast 157845)
+psp 171181 # Kiniro no Corda 2 f: love sim
+psp 205003 # Kiniro no Corda 3: Another Sky feat. Amane Gakuen: love sim
+psp 205006 # Kiniro no Corda 3: Full Voice Special: love sim
+psp 169788 # Kirameki School Life SP: school romance sim
+psp 205008 # Koezaru wa Akai Hana: otome romance
+psp 215206 # Kud Wafter Converted Edition: adult VN port
+psp 205016 # L.G.S Shinsetsu Houshinengi: otome romance
+psp 171204 # L@VE ONCE: dating sim
+psp 171203 # Littlewitch Parfait: adult PC VN port
+psp 171205 # MagusTale Eternity: adult PC romance VN port
+psp 171216 # Mahoutsukai to Goshujin-sama: New Ground: otome romance
+psp 212530 # Mashiro Iro Symphony: *mutsu-no-hana: adult PC romance VN port
+psp 171224 # Megami no Etsubo: galge
+psp 171236 # Memories Off 6: Next Relation: romance VN
+psp 171235 # Memories Off 6: T-Wave: romance VN
+psp 171231 # Memories Off: After Rain: romance VN
+psp 171274 # Moe Moe 2-ji Daisenryaku Deluxe: moe-girl fanservice
+psp 171280 # Mother Goose no Himitsu no Yakata: otome romance
+psp 171283 # Motto Nuga-Cel!: undressing RPG
+psp 171343 # Nise no Chigiri: Omoide no Saki e: otome romance fan disc
+psp 171354 # No Fate! Only the Power of Will: galge
+psp 171358 # Okashi na Shima no Peter Pan: Sweet Never Land: otome romance
+psp 171360 # Omochabako no Kuni no Alice: otome romance fan disc
+psp 205042 # Onigokko! Portable: otome romance
+psp 171395 # Ore no Imouto Maker EX: little-sister romance
