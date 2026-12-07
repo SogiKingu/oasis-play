@@ -333,6 +333,7 @@ ps2 219304 # Strawberry Panic!: yuri romance
 switch 200209 # A Normal Lost Phone: gender-identity story (LGBT theme)
 switch 205634 # Dream Daddy: Dadrector's Cut: gay dating sim
 switch 461679 # Iwakura Aria: romance between two girls
+psp 212918 # Hakuisei Renai Shoukougun: RE:Therapy: romance between women (Nurse Love Syndrome)
 gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
 switch 162955 # Gone Home: same-sex love story
