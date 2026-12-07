@@ -556,6 +556,8 @@ psx 185416 # Simple 1500 Ren'ai Simulation 2: dating sim
 psx 185463 # Simple 1500 Gal Mahjong Love Songs: romance mahjong
 psx 162352 # Sister Princess 2 Premium Fan Disc: dating (as 162351)
 psx 162353 # Sister Princess Pure Stories: dating franchise
+psx 162399 # Sotsugyou III Wedding Bell: dating sim
+psx 178985 # Suchie-Pai Adventure: strip-mahjong franchise
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
