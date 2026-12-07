@@ -700,6 +700,8 @@ nds 183960 # Moetan DS: moe fanservice English study
 nds 213138 # My Boyfriend Verliebt in einen Star: romance with a rock star
 nds 179134 # Negima Chou Mahora Taisen Chuu Onsen: fanservice franchise, hot springs
 nds 149944 # Princess in Love: princess romance sim
+nds 191667 # Shin Hisui no Shizuku Hiiro no Kakera 2: otome romance
+nds 179150 # Strike Witches 2: fanservice franchise
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
