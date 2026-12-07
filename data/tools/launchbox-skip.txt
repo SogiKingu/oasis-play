@@ -538,6 +538,11 @@ psx 160073 # Magical Girl Pretty Samy Part 1: fanservice (as Part 2)
 psx 160281 # MeltyLancer 2086: girl-raising sim (as saturn)
 psx 186184 # Mermaid no Kisetsu Curtain Call: adult VN fan disc
 psx 160373 # Mystic Mind: dating sim
+psx 160691 # NOeL La Neige Special: dating
+psx 160692 # NOeL Not Digital: dating
+psx 186216 # Neko na Kankei: romance VN
+psx 186157 # Nukumori no Naka de: dating
+psx 185331 # Nurse Story: love sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
