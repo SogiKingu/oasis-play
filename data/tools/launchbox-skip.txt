@@ -1326,3 +1326,16 @@ n3ds 154724 # Starry Sky: In Autumn 3D: otome (as n3ds 154723)
 n3ds 195644 # Vitamin Z Revolution: otome romance
 n3ds 154763 # Soni Pro: Super Sonico fanservice idol
 n3ds 154766 # Sousaku Alice to Oujisama!: otome romance
+psx 185580 # Fantastic Fortune: dating sim
+psx 160263 # Meguri Aishite: dating sim
+psx 185784 # Kagayaku Kisetsu e: adult visual novel port
+psx 158246 # Furimukeba Tonari Ni: adult PC visual novel port, romance
+psx 143830 # Happy Salvage: dating adventure
+psx 185783 # Koiyohou: school romance adventure
+psx 185807 # Kizuna toyuu Na no Pendant with Toybox Stories: romance visual novel
+psx 185866 # Natsuiro Kenjutsu Komachi: dating sim
+psx 160690 # NOeL: La Neige: dating (video phone girls)
+psx 185709 # Fushigi no Kuni no Angelique: otome (dating sim events)
+psx 160369 # My Dream: On Air ga Matenakute: heroine raising/dating sim
+psx 160412 # Itsuka Kasanariau Ashita e: Shirou Side: relationship/romance sim
+psx 159196 # No-Appointment Gals Olympos Syokaiban: gals fanservice card game
