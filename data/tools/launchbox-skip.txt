@@ -1,6 +1,8 @@
-# LaunchBox games never translated. The owner's rule (2026-12-05, final): only pornographic games, ones with an
-# explicit insult or slur aimed at (Sunni) Islam, and ones that insult the homeland (Saudi Arabia). Everything else
-# is fine: wars, fictional gods («آلهة» is fine), playing as Biblical figures, God as a game's enemy, Shia titles.
+# LaunchBox games never translated. The owner's rule (2026-12-08, final): only pornographic games, ones with an
+# explicit insult or slur aimed at (Sunni) Islam, ones that insult the homeland (Saudi Arabia), and ones built on
+# homosexuality (or cross-dressing romance) are skipped. Everything else is translated, neutrally: wars, fictional gods
+# («آلهة» is fine), playing as Biblical figures, God as a game's enemy, Shia titles, and (2026-12-08) dating sims,
+# otome, edited ports of adult PC games, fanservice, gravure, alcohol, drugs, crude humour and religious satire.
 # One per line: <system> <LaunchBox DatabaseID>  # name: why. launchbox-batch.py pick skips them; add refuses them.
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
@@ -14,15 +16,8 @@ ps2 4856       # Leisure Suit Larry: Magna Cum Laude: sexual
 ps2 14399      # 7 Sins: lust and seduction as gameplay
 ps2 9635       # BMX XXX: nudity, stripper videos
 ps2 9770       # Outlaw Volleyball: Remixed: sexual themes
-ps2 5904       # Summer Heat Beach Volleyball: sold on «hot girls in bikinis» (like Outlaw Volleyball)
 ps2 129394     # ShellShock: Nam '67: buying prostitutes at the base camp
-ps2 18765      # Street Racing Syndicate: winning the «affections» of models as rewards
-gc 30918        # Street Racing Syndicate: same as ps2 18765
-ps2 108705     # 120 Yen: dating novel from an adult PC fandisk (like Doukyuusei 2)
-ps2 108710     # 3LDK: dating sim from an adult PC game, living with five girls
 ps2 9707       # The Guy Game: trivia rewarded with topless spring-break clips
-ps2 122181     # The Maid Fuku to Kikanjuu: sold on «sexy maids» (like Summer Heat)
-ps2 23720      # Zombie Hunters (Onee Chanbara): heroines in bikinis as the selling point
 ps3 12238      # Shadows of the Damned: built on crude sexual jokes (weapon «Boner» etc.)
 ps3 22959      # Akiba's Trip: Undead & Undressed: stripping enemies' clothes is the core mechanic
 ps3 12819      # Family Guy: Back to the Multiverse: rated M for sexual content and drug use
@@ -33,8 +28,6 @@ ps2 9769       # Outlaw Tennis: sexual themes (Outlaw series)
 ps2 16927      # Backyard Wrestling: strip club arena, suggestive themes
 ps2 23491      # The Sopranos: Road to Respect: strip club scenes
 ps2 5362       # Playboy: The Mansion: sexual
-ps2 25029      # Stretch Panic: sexualized body-stretching gameplay
-ps2 5896       # Backyard Wrestling 2: same series as Backyard Wrestling (suggestive themes)
 ps2 14594      # Michigan: Report from Hell: scoring for voyeuristic shots
 nes 133571     # AV Jiu Ji Ma Jiang II: adult mahjong
 nes 133572     # AV Mahjong Club: adult mahjong
@@ -60,51 +53,22 @@ ps3 6593        # Conan (2007): semi-nude slave women as collectible rewards
 ps3 11968       # Saints Row 2: escort and streaking activities, explicit sexual jokes
 ps3 8177        # Saints Row: The Third: sex-toy weapon, BDSM club, explicit sexual jokes
 psp 19350       # Zero Cho Aniki: homoerotic imagery (same as SNES/Saturn Cho Aniki)
-psp 28930       # Ikki Tousen: Eloquent Fist: ecchi fan-service (clothing destruction)
-psp 31457       # Ikki Tousen: Xross Impact: ecchi fan-service (clothing destruction)
-psp 178982      # 1/2 summer+: port of an adult PC visual novel
-psp 143468      # 11 Eyes: CrossOver: port of an adult PC visual novel (11eyes)
 psp 105897      # Brooktown High: dating sim with strip blackjack and «tongue wrestling» minigames
-psp 31611       # Onechanbara Special: «sexy» bikini heroines as the selling point (same as PS2/Wii Onechanbara)
 psp 134262      # Little Britain: The Video Game: crude sexual jokes (skirt-flashing, «Slut» minigame, groin shots)
-psp 32509       # Queen's Blade: Spiral Chaos: ecchi franchise built on sexualized fan-service
 wii 138112  # strip poker (Strip Poker manga women), sexual
-snes 34630  # Dragon Knight 4: port of adult PC RPG, nudity-focused hero
 snes 147218  # Choukyoushi Hitomi: adult "training" game (BDSM, adult content)
 snes 143074  # unlicensed pornographic Othello
 snes 147807  # SM Choukyoushi Hitomi Vol. 3: unlicensed adult game
-snes 141055  # Yuujin Janjuu Gakuen 2: mahjong from eroge artist U-Jin franchise (adult PC origin)
-snes 203743  # Justin Bailey hack: suitless (leotard) Samus fan-service
 snes 141054  # Yuujin Janjuu Gakuen: U-Jin eroge franchise mahjong (same as 141055)
 snes 138567  # Yuujin no Furi Furi Girls: U-Jin eroge-artist girls board game
 snes 147749  # SM Choukyoushi Hitomi: unlicensed adult game
 snes 147748  # SM Choukyoushi Hitomi Bangai Hen: unlicensed adult strip quiz
-snes 140007  # Super Nichibutsu Mahjong 4: scantily-clad women fan-service
 snes 141016  # Tarot Mystery: tarot simulator, card art with nudity
 snes 133868  # Super Real Mahjong PV: strip mahjong
 snes 133871  # Super Real Mahjong PV All-Star: strip-mahjong franchise
-snes 140003  # Super Nichibutsu Mahjong: bunny-girl fan-service (series)
-snes 140004  # Super Nichibutsu Mahjong 2: bunny-girl fan-service (series)
-psx 25061  # Cho Aniki: Kyuukyoku Muteki Ginga Saikyou Otoko (same as other Cho Aniki)
 psx 156919  # Aishiau Kotoshika Dekinai: adult romance manga, sexual content
-ps2 29013  # Demolition Girl: giant bikini model fan-service
-ps2 23721  # Zombie Hunters 2 (Onee Chanbara 2): same bikini-heroine series as ps2 23720
-ps2 139433  # Fighting Angels: «Sexy Attack» gauge and outfit view mode (fan-service)
 ps2 118079  # Outlaw Golf: strippers and sexual themes (Outlaw series)
-ps2 125185  # swimsuit-girls water mini-games: sexualized (unlockable swimsuits, leg-spreading games)
-ps2 108328  # Onechanbara: bikini heroine (same series as ps2 23720)
-ps2 130456  # Chou Aniki PS2: same as other Cho Aniki
-ps2 18657  # Pink Pong: all-female cast with outfit view mode (Tamsoft fan-service, like Fighting Angels)
-ps2 122627  # After... Wasureenu Kizuna: port of an adult PC visual novel (same as dreamcast 157793)
-ps2 33808  # Fate/stay night Realta Nua: port of an adult PC visual novel
-ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
-ps2 23479  # Ikkitousen Shining Dragon: fan-service anime (Battle Vixens)
-ps2 122646  # Air: port of an adult PC visual novel (same as dreamcast 157796)
-ps2 180922  # Motion Gravure Series: gravure model video clips
-ps2 93468  # Eizo Play: «sexy» model photo-shoot videos
 ps2 136045  # Baldr Force EXE: eroge visual novel (same as dreamcast 90661)
-ps2 180923  # Motion Gravure Series (Megumi): «sexy» model clips
-ps2 34476  # Super Galdelic Hour: «sexiest» host, puppets turned into girls, photo gallery (fan-service)
 genesis 156781  # Chao Ji Poker: «adult» unlicensed poker
 genesis 132745  # unlicensed pornographic mahjong (Sun Green)
 genesis 156890  # Shi San Zhang Ma Jiang 98 Mei Shao Nv: pornographic mahjong
@@ -116,7 +80,6 @@ nes 201087     # Cheril of the Bosque: same heroine, suggestive furs and lewd st
 nes 178309     # Cheril (Mojon Twins): same heroine
 nes 183202     # Cheril (Mojon Twins): same heroine
 genesis 33944  # Divine Sealing: adult shooter (undressing scenes)
-genesis 33980  # Megapanel: pin-up picture reward mode
 genesis 5581   # 16 Zhang Mahjong: pornographic
 genesis 148719 # 16 Zhang Mahjong II: pornographic
 snes 24807     # Chou Aniki: Bakuretsu Rantou Hen: sexual (homoerotic) imagery
@@ -126,749 +89,125 @@ snes 29716      # Doukyuusei 2: port of an adult dating game
 saturn 17648   # Sexy Parodius: sexual
 saturn 131814  # The Yakyuuken Special: striptease
 saturn 23513   # Advanced V.G.: hentai scenes
-saturn 175485  # Ousama Game: girls forced into tasks like showering, shown in video clips
 saturn 128059  # Steam Hearts: erotic content
 saturn 25013   # Cho Aniki: Kyuukyoku... Otoko no Gyakushuu: semi-nude homoerotic imagery (same as the SNES Chou Aniki)
-wii 13987      # Onechanbara: Bikini Zombie Slayers: sexualized heroines (bikini outfits) as its selling point
-wii 121805 # Babel Rising: the player is God (Abrahamic) smiting the Tower of Babel builders
-wii 160463 # The Bachelor: dating show (win a proposal)
 wii 8849 # We Dare: adult party game (kissing, striptease, spanking)
 wii 188499 # Ai Cho Aniki: homoerotic imagery (same as other Cho Aniki)
-wii 209525 # Pucca's Race for Kisses: romance-centred (chasing Garu for kisses, kissing scene each episode)
-wii 123436 # Pong Toss Pro Frat Party Games: beer-pong drinking game
-wii 138104 # Pucca's Kisses Game: romance-centred chase for kisses
 wii 133886 # StarSing International Vol. 2: song list with explicit and sexual titles
-wii 174391 # Twinkle Queen: bishoujo heroines from adult PC games
 dreamcast 90661 # Baldr Force EXE: an eroge visual novel (consoles only cut the adult scenes)
-dreamcast 167791 # 21: Two One: visual novel ported from an adult PC game
-dreamcast 157796 # Air: port of an adult PC visual novel
-dreamcast 141529 # Divi-Dead: port of an adult PC game
-dreamcast 157793 # After... Wasureenu Kizuna: port of an adult PC visual novel
-dreamcast 157795 # Aikagi: port of an adult PC visual novel (Hooksoft)
-dreamcast 128077 # Castle Fantasia Seima Taisen: port of an adult PC tactics game
-dreamcast 141395 # Neppachi II CR Harenchi Gakuen: pachinko of an ecchi manga
-dreamcast 171753 # Patisserie na Nyanko: port of an adult PC dating VN
-dreamcast 176491 # Canvas (Sepia-iro no Motif): port of an adult PC visual novel
-dreamcast 176486 # Angel Wish: port of an adult PC visual novel
 dreamcast 157365 # Prism Heart: port of an erotic PC game
-dreamcast 139774 # Idol Star Seeker Remix: sold on provocative anime-girl poses
-dreamcast 176583 # Chocolat Maid Cafe Curio: port of an adult PC dating sim
-dreamcast 157277 # Italian-mansion doctor VN: port of an adult PC adventure
 dreamcast 157837 # Idol Janshi wo Tsukucchaou: Suchie-Pai strip-mahjong franchise
-dreamcast 157845 # Kanon: port of an adult PC visual novel
 dreamcast 181881 # Kaze no Uta: port of an erotic PC visual novel
-dreamcast 129518 # Moekan: port of an adult PC visual novel
-dreamcast 181188 # Suika: port of an adult PC visual novel (Circus)
-dreamcast 157819 # Blue-Sky-Blue[s]: port of an adult PC visual novel
-dreamcast 176489 # Boku to, Bokura no Natsu: port of an adult PC game
-dreamcast 176621 # Comic Party: dating sim (adult PC original)
-dreamcast 181872 # Dousoukai 2: ports of adult PC dating games
-dreamcast 122420 # First Kiss Monogatari II: dating sim
-dreamcast 157818 # For Symphony: love simulation
-dreamcast 157846 # Kita e. White Illumination: dating sim
-dreamcast 181880 # Kaitou Apricot: port of an adult PC visual novel
-dreamcast 129520 # Memories Off Complete: romance visual novel
-dreamcast 182228 # Milky Season: dating sim in a girls dorm
-dreamcast 169808 # My Merry May: romance visual novel
 dreamcast 183124 # Orange Pocket: Cornet: port of a hentai visual novel
-dreamcast 177030 # Shirotsumesouwa: port of an adult PC visual novel
-dreamcast 177049 # Sister Princess: dating sim
-dreamcast 157879 # Yuki Gatari: bishoujo romance adventure
-dreamcast 176490 # Cafe Little Wish: romance visual novel
-dreamcast 176584 # Close to: Inori no Oka: romance visual novel
-dreamcast 157811 # D+Vine [Luv]: port of an adult PC game
-dreamcast 128026 # Fragrance Tale: romance adventure
-dreamcast 181460 # Happy Breeding: adult visual novel port
-dreamcast 204701 # Hermes: crude dirty humor by its own description
-dreamcast 181462 # Iris: romance visual novel
-dreamcast 157314 # Love Hina: love simulator
-dreamcast 181883 # Majo no Ochakai: romance visual novel
-dreamcast 165692 # Marionette Company: android-girl romance sim
-dreamcast 177083 # Merge: Marginal: adult visual novel port
-dreamcast 181884 # Mizu Iro: adult visual novel port, romance
-dreamcast 177013 # Memories Off: romance visual novel
-dreamcast 157364 # Princess Holiday: romance visual novel
-dreamcast 181451 # Revive... Sosei: adult PC game port
-dreamcast 157866 # Sentimental Graffiti 2: dating sim
-dreamcast 181190 # Snow: adult visual novel port, romance
-dreamcast 177052 # Tenohira wo, Taiyou Ni: KID romance visual novel
-dreamcast 157881 # Yuukyuu Gensoukyoku 3: life sim built on romance
-dreamcast 157823 # Di Gi Charat Fantasy: dating adventure
-dreamcast 157835 # Himitsu Yui ga Ita Natsu: love adventure with heroines
-dreamcast 157310 # Inoue Ryouko Last Scene: dating sim
-dreamcast 181882 # Kimi ga Nozomu Eien: adult visual novel port
-dreamcast 178610 # Love Hina Smile Again: love sim
-dreamcast 157315 # Marionette Company 2: android-girl romance sim
-dreamcast 176959 # Mei Puru: gal visual novel
-dreamcast 157851 # Memories Off 2nd: dating visual novel
-dreamcast 157363 # Pocke-Kano: dating sim
-dreamcast 157366 # Prismaticallization: romance visual novel
-dreamcast 174976 # Bittersweet Fools: adult PC VN port
-dreamcast 157869 # Natsuiro Celebration: romance VN
-dreamcast 177047 # Okaeritsu: romance adventure
-dreamcast 177054 # Tsuki wa Higashi ni: adult VN port
-dreamcast 177057 # Wind A Breath of Heart: romance VN
 saturn 128302 # Virtua Photo Studio: model photo shoots ending in a nude shoot
 saturn 31332 # Good Island Cafe: beach «gravure» photo shoot with a former adult-video actress
-saturn 31343 # Angel Paradise Vol. 2: gravure-idol video trip in Hawaii
-saturn 31342 # Angel Paradise Vol. 1: gravure-model video trip in Hollywood
 saturn 108409 # Gals Panic SS: the series is about uncovering pictures of girls
-saturn 141483 # Wangan Dead Heat + Real Arrange: adds race-model video clips (gravure-style)
-saturn 31383 # Body Special 264: bikini-model video jigsaw
 saturn 128091 # Playboy Karaoke Collection: Playboy-model videos
 saturn 141441 # Super Real Mahjong P6: strip mahjong
-saturn 146779 # Eve burst error: adult PC visual novel port
 saturn 180462 # Idol Mahjong Final Romance 4: strip mahjong
 saturn 140994 # My Best Friends: topless puzzle rewards
 saturn 157156 # Ruriiro no Yuki: explicit nudity
-saturn 176196 # Yu-No: adult PC visual novel port
-saturn 31387 # Can Can Bunny Extra: seduction game
-saturn 31392 # Can Can Bunny Premier: seduction game
-saturn 156999 # Desire: adult PC visual novel port
 saturn 175114 # Gal Jan: strip mahjong
 saturn 128267 # Haunted Casino: nudity
-saturn 157041 # Hiyake no Omoide: gravure video puzzle
-saturn 157060 # Kakyusei: adult PC dating sim port
 saturn 175340 # Mahjong Hyper Reaction R: strip mahjong
 saturn 157095 # Mahjong Kyo Jidai Sexy Idol: strip mahjong
 saturn 175499 # Playboy Karaoke Collection Vol. 2: Playboy-model videos
-saturn 157136 # Private Idol Disc Vol. 1: gravure photobook
-saturn 175381 # Miniskirt Police: underwear-themed
 saturn 141439 # Super Real Mahjong P7: strip mahjong
 saturn 141440 # Super Real Mahjong PV: strip mahjong
-saturn 31393 # Can Can Bunny Premier 2: seduction game
 saturn 175156 # Suchie-Pai 3: strip mahjong
 saturn 175162 # Idol-Mahjong Final Romance R: strip mahjong
 saturn 175317 # Lovely Pop 2 in 1: strip mahjong/hanafuda
 saturn 175331 # Mahjong Gakuensai: strip mahjong
 saturn 175345 # strip mahjong with live-action nudity
-saturn 174850 # Private Idol Disc Cosplayers: gravure photobook
-saturn 31347 # Another Memories: relationship-management sim (dating)
-saturn 157020 # Find Love 2: Rhapsody: dating sim
-saturn 175105 # Fushigi no Kuni no Angelique: otome romance
-saturn 175061 # Dream Square Hinagata Akiko: gravure idol disc
 saturn 175158 # Idol Janshi Suchie-Pai Remix: strip mahjong
 saturn 175160 # Idol Janshi Suchie-Pai Special: strip mahjong
 saturn 175161 # Idol Mahjong Final Romance 2: strip mahjong
-saturn 175212 # Koi no Summer Fantasy: dating sim
 saturn 157094 # Mahjong Doukyuusei Special: strip mahjong
 saturn 175336 # Mahjong Gakuensai DX: strip mahjong
-saturn 175342 # Mahjong Kyou Jidai Cebu Island: swimsuit model mahjong
-saturn 175349 # Pretty Samy: fanservice health-exam adventure
-saturn 157103 # MeltyLancer 2086: girl-raising sim (PC origin)
-saturn 171847 # MeltyLancer Re-inforce: dating-sim interaction
 saturn 157126 # Nonomura Byouin no Hitobito: erotic 18+ visual novel
-saturn 175481 # Ojousama o Nerae!!: love adventure
-saturn 174858 # Private Idol Disc Vol. 3: gravure photobook
-saturn 175507 # Roommate W: love simulation
-saturn 157207 # Sotsugyou Album: fan disc of a girl-raising series
 saturn 175729 # Suchie-Pai Adventure: strip-mahjong spinoff with dating
 saturn 141438 # Super Real Mahjong Graffiti: strip mahjong
-saturn 141444 # Tenchi Muyou Rensa Hitsuyou: ecchi harem franchise
-saturn 157281 # Tenchi Muyou Gokuraku CD-ROM: adult PC fan disc port
 saturn 181894 # Tokimeki Mahjong Graffiti: strip mahjong
-saturn 141454 # Tokimeki Memorial Taisen Puzzle Dama: dating-sim girls
-saturn 157305 # Voice Fantasia S: dating with voice actresses
-saturn 141481 # Voice Idol Maniacs Pool Bar Story: date mode with voice actresses
-saturn 176168 # Wizard's Harmony 2: dating sim
-saturn 31357 # Ayakashi Ninden Kunoichiban Plus: kunoichi girls school fanservice
-saturn 31380 # Blue Breaker: RPG built on finding a bride
-saturn 175054 # Digital Ange: android girl raising and romance sim
-saturn 157003 # Doukyuusei if: adult dating sim port
-saturn 157007 # Eberouge: dating sim
 saturn 175075 # Elf o Karu Monotachi: stripping elves to find spell pieces
-saturn 175076 # Elf o Karu Monotachi II: same
-saturn 127744 # Ginga Ojousama Densetsu Yuna Illust Works: fanservice art gallery
-saturn 175100 # Ginga Ojousama Densetsu Yuna Illust Works 2: same
-saturn 157045 # Houkago Renai Club: dating sim
-saturn 175154 # Houma Hunter Lime: adult visual novel port
 saturn 175157 # Idol Janshi Suchie-Pai 5th anniversary: strip mahjong series
 saturn 175159 # Idol Janshi Suchie-Pai Secret Album: strip mahjong series
 saturn 175215 # Kuro no Danshou: adult detective series
 saturn 175380 # Mahjong Yonshimai: strip mahjong
 saturn 175346 # Mahou no Janshi Poe Poe Poemy: strip mahjong
-saturn 175356 # Mezase Idol Star mahjong: idol-girl mahjong fanservice
-saturn 158625 # Mujintou Monogatari R Love Love Island: love adventure
-saturn 157133 # Photo Genic: dating sim photographing girls
-saturn 128064 # Private Idol Disc Vol. 10: gravure idol photobook
-saturn 174860 # Private Idol Disc Vol. 5: gravure idol photobook
-saturn 157137 # Private Idol Disc Vol. 6: gravure idol photobook
-saturn 157142 # Quiz Nanairo Dreams: dating quiz game
-saturn 175506 # Real Mahjong Adventure: dating visual novel (Super Real Mahjong)
-saturn 157155 # Roommate 3: romance sim
-saturn 157160 # Sakura Taisen Jouki Radio Show: fan disc built around a date
-saturn 175634 # Sakura Tsuushin: romance visual novel
-saturn 157172 # Shinseiki Evangelion 2nd Impression: romance with a new girl
-saturn 157208 # Sotsugyou Crossworld: dating sim
-saturn 175725 # Sotsugyou III Wedding Bell: teacher married to a student
 saturn 216744 # The Sacred Pools: sold as an erotic thriller
-saturn 175728 # The Star Bowling: unlock video clips of actresses (gravure-style)
-saturn 175727 # The Star Bowling Vol. 2: same
 saturn 176060 # Tokimeki Mahjong Paradise: strip mahjong
-saturn 176117 # Virtuacall S: dating sim via video calls
 saturn 176119 # Virtual Mahjong: strip mahjong
 saturn 176125 # Virtual Mahjong 2 My Fair Lady: strip mahjong
-saturn 172670 # Wangan Trial Love: racing plus love adventure
-saturn 157351 # Wizard's Harmony: dating sim (like part 2)
-saturn 33752 # Yuukyuu Gensoukyoku: life sim built on romance
-saturn 157093 # m Kimi wo Tsutaete: dating sim
-saturn 175042 # Daisuki: dating sim
-saturn 175058 # Doukyuusei 2: dating sim
-saturn 157024 # Friends Seishun no Kagayaki: adult VN port
-saturn 175101 # Girl Doll Toy: android love adventure
-saturn 157034 # Hankou Shashin: bound idol girls photographer
-saturn 175149 # Hatsukoi Monogatari: romance
-saturn 157035 # Heartbeat Scramble: love sim
-saturn 175151 # Highschool Terra Story: love adventure
 saturn 181115 # Mahjong Tenshi Angel Lips: strip mahjong
-saturn 175359 # My Dream: heroine sim
-saturn 174845 # Pia Carrot e Youkoso: adult dating sim port
-saturn 174865 # Private Idol Disc 11: gravure photobook
-saturn 174855 # Private Idol Disc 2: gravure photobook
-saturn 174859 # Private Idol Disc 4: gravure photobook
-saturn 174861 # Private Idol Disc 7: gravure photobook
-saturn 174863 # Private Idol Disc 8: gravure photobook
-saturn 174864 # Private Idol Disc 9: gravure photobook
-saturn 174849 # Private Idol Disc Race Queen G: gravure
-saturn 174846 # Private Idol Disc Race Queen F: gravure
-saturn 118242 # Refrain Love: dating sim
-saturn 157154 # Roommate Ryouko: dating sim
-saturn 157167 # Sentimental Graffiti: dating sim
-saturn 157168 # She'sn: love adventure
-saturn 157174 # Evangelion Koutetsu no Girlfriend: romance adventure
-saturn 157288 # Tokimeki Memorial Selection: dating
-saturn 174275 # Etude Prologue: romantic adventure
-n3ds 143482 # Acrylic Palette: real-idol gravure collection
-psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
-psp 94578 # Oreimo: romance with own little sister
-psp 20084 # pool game with glamour-model videos
-psp 126284 # AKB 1/149 Guam: real-idol bikini dating
-psp 166294 # night-time seduction scenes and honeymoon
-psp 166525 # AKB1/48: real-idol dating sim
 psp 27853 # Akiba's Trip: stripping clothes off enemies
-psp 90452 # Oreimo P-Zoku: romance with own little sister
-psp 165775 # Queen's Gate: Spiral Chaos: Queen's Blade sequel, ecchi
-psp 16501 # Sengoku Hime 3: port of an adult PC game
-psp 174584 # Comic Party Portable: port of an adult PC visual novel
-psp 23889 # Criminal Girls: suggestive punishment minigame
 psp 172097 # To Heart 2: Dungeon Travelers: adult-franchise spin-off, fan-service
 psp 143488 # Akiba's Trip Plus: stripping clothes off enemies
-psp 19010 # Diabolik Lovers: sexualized vampire otome
-psp 143492 # Chaos;Head: port of an adult PC visual novel
-psp 28932 # Kamen no Maid Guy: ecchi fan-service franchise
-psp 19002 # Agarest Senki Mariage: honeymoon/marriage fan-service
-psp 31934 # Sora no Otoshimono: peeping-tom hero, fan-service
-psp 172100 # Railgun: shower and swimsuit scenes as a selling point
-n3ds 101929     # Senran Kagura 2: Deep Crimson: fan-service series (clothes torn off in battle, sexualized characters)
-n3ds 18381      # Senran Kagura Burst: fan-service series (sexualized characters, revealing cut-scenes)
 n3ds 132862     # Highschool DxD: visual novel of a fan-service anime (nudity, sexual content)
 n3ds 21087      # Conception II: the core mechanic is "classmating" with girls to bear children (sexual innuendo, fan-service)
-n3ds 154699 # Medarot Girls Mission Kabuto: clothing damage fanservice
-n3ds 154700 # Medarot Girls Mission Kuwagata: clothing damage fanservice
-n3ds 153641 # Dolly Kanon Dokidoki Tokimeki: crossdressing idol romance comedy
-n3ds 154648 # Kobayashi ga Kawai Sugite Tsurai: shoujo romance game
-n3ds 16488 # Senran Kagura Shoujotachi no Shinei: Senran Kagura series
-n3ds 154725 # Starry Sky In Summer 3D: otome romance
-n3ds 149450 # Sweet Memories Blackjack: dating blackjack with a girl
-n3ds 154658 # Kouenji Joshi Soccer 3 Koisuru Eleven: romance VN
-n3ds 154679 # Makai Ouji Devils and Realist: otome VN
-n3ds 154867 # New Love Plus: dating sim
-n3ds 154868 # New Love Plus+: dating sim
-n3ds 154723 # Starry Sky In Spring: otome
-n3ds 154726 # Starry Sky In Winter: otome
 genesis 188079   # Mega Cheril Perils: the heroine is naked
 genesis 115067   # Dial Q wo Mawase!: hentai strip mahjong (same makers as Divine Sealing)
 psx 25049      # Advanced V.G. 2: sequel of the hentai fighter (same as saturn 23513)
 psx 21323      # Sexy Parodius: sexual (same as saturn 17648)
 psx 25048      # Advanced V.G.: hentai fighter (losers stripped)
-psx 13248      # Hooters Road Trip: sexualized reward (Hooters girls)
-psx 178612 # Bakuretsu Hunter (Sorcerer Hunters): ecchi franchise
-psx 185606 # Yukie Nakama EPS disc: gravure idol photo/music disc
-psx 30079 # Tokimeki Memorial: dating sim
 psx 158221 # Elf wo Karu Monotachi: ecchi franchise (stripping elves)
-psx 156934 # Another Memories: dating sim
-psx 174877 # Blackjack vs Bunny Girls: bunny girls + dating sim
-psx 162049 # Boys Be... 2nd season: dating sim
-psx 158187 # Doki Doki Pretty League: dating sim part
-psx 178114 # Dragon Knight 4: adult (ELF) franchise port
-psx 185605 # EPS Series Vol. 1 Yukiko Morikawa: idol photo disc
-psx 160675 # Evangelion Girlfriend of Steel: romance-centered, towel scene
-psx 164444 # Tokimeki Memorial 2: dating sim
-psx 156167 # Aitakute: romance sim
-psx 185342 # Albaria no Otome: romance sim (win a knight's heart)
-psx 206510 # Ano Ko Doko no Ko: dating sim
-psx 131553 # LOVE & DESTROY: romance-centered
-psx 159954 # Lunar Wing: bishojo romance, suggestive
-psx 152800 # Saber Marionette J: ecchi franchise
-psx 186014 # Tentama: dating sim
-psx 186195 # M Kimi wo Tsutaete: dating sim
-psx 185913 # Karan Koron Gakuen Pure Love: dating mahjong
-psx 33758 # Blue Breaker Burst: romance/bride-centered
-psx 159290 # Captain Love: dating sim
-psx 183970 # Chocolate Kiss: dating VN
-psx 159300 # Cocktail Harmony: alcohol + dating sim
 psx 158205 # Dokyusei 2: dating sim (adult franchise)
-psx 158224 # EPS Series Tomoa Yamamoto: idol photo/music disc
-psx 185362 # Hatsukoi Valentine: dating sim
-psx 185932 # Jang Jang Koi Shimashow: dating mahjong
-psx 186532 # Next King: dating sim board game
-psx 160689 # Noel 3: romance video-phone series
 psx 186090 # Otona no Asobi: Nichibutsu adult mahjong/gambling
-psx 162147 # Refrain Love: dating sim
-psx 162303 # Chivas 1-2-3: ecchi franchise
-psx 185746 # St. Luminous Jogakuin: suggestive (hidden cameras, cross-dressing)
-psx 162887 # Tenchi Muyou Toukou Muyou: ecchi harem franchise
-psx 163335 # Zutto Issho: dating sim
-psx 185912 # Karan Koron Gakuen Munekyun Hen: dating mahjong
-psx 158047 # Blue Breaker: love RPG (wooing a bride)
-psx 158054 # Boys Be...: dating sim
-psx 158188 # Dokomademo Aoku...: port of a PC romance visual novel
-psx 185519 # Dream Generation: dating sim
-psx 158210 # Eithea: harem RPG, relationships drive the battle system
-psx 185513 # Digital Figure Iina: idol-girl raising sim
 psx 187182 # Cinema Eikaiwa 6 (The Innocent): film with sexual content
-psx 185556 # Entertainment Jansou That's Pon!: live-action girl mahjong
-psx 158228 # Eternal Melody: relationship-management sim (Yukyu Gensokyoku style)
-psx 139972 # Gute Zeiten Schlechte Zeiten 3: soap-opera love stories
-psx 159758 # Itsuka Kasanariau Ashita e: relationship sim
-psx 159793 # KID Mix Section: dating-VN heroines mahjong
-psx 185759 # Kimi ni Steady: dating sim
-psx 185779 # Kimi no Kimochi, Boku no Kokoro: dating sim with body possession
-psx 159817 # Kohni Shogun: dating sim part
-psx 159952 # Love Hina 2: romance (making Naru fall in love)
-psx 186176 # Mahjong de Asobo: girls'-school mahjong with unlockable pictures
-psx 179588 # Melty Lancer The 3rd Planet: girl-unit sim series
-psx 186203 # Memories Off 2nd: romance visual novel
-psx 143837 # Mitsumete Knight R: dating-sim spinoff, girls' outfits
-psx 186104 # Our Graduation: Mahjong de Pon! Hanafuda de Koi!: romance-story mahjong
-psx 186037 # Evangelion Girlfriend of Steel (second entry): romance-centered
-psx 162351 # Sister Princess 2: dating sim
-psx 162398 # Sotsugyou II: girls'-school raising/dating sim
-psx 185068 # Stressless Lesson Les Les: romance-puzzle
-psx 162408 # Space Adventure Cobra Galaxy Nights: fanservice interactive comic
-psx 162425 # Space Adventure Cobra Psychogun 2: fanservice interactive comic
-psx 162914 # Tokimeki Memorial Drama Series 3: dating-sim heroines
-psx 145719 # Tokimeki Memorial Taisen Puzzledama: dating-sim girls (same as saturn 141454)
-psx 185994 # The Star Bowling DX: meet-the-girls bowling
-psx 163298 # Yarudora Double Cast: drunk protagonist, romance with amnesiac girl
-psx 156928 # Angel Graffiti: romance sim
-psx 156931 # Angelique Special: otome dating sim
-psx 156932 # Angelique Special 2: otome dating sim
-psx 156933 # Angelique Tenkuu no Requiem: otome dating RPG
-psx 185163 # Ano Ko Doko no Ko: dating board game
-psx 158031 # Ayakashi Ninden Kunoichiban: dating gal game
-psx 185909 # Bishoujo Renai Mahjong Series 2nd: romance mahjong
-psx 158151 # Debut 21: idol raising gal sim
-psx 185545 # Doki Doki On Air: voice actress idol disc
 psx 183979 # Doukyuusei Mahjong: based on an adult dating series
 psx 185607 # EPS Series Vol. 3 Come and Kiss Me: idol music disc with sexual song titles
-psx 158238 # EVE The Lost One: adult-origin series
-psx 158128 # Eberouge: dating sim
-psx 185549 # Eberouge Special: dating sim
 psx 158222 # Elf wo Karu Monotachi Kanzenhan: stripping elves (like the Saturn games)
-psx 185555 # Elfin Paradise: dating sim
-psx 185585 # Favorite Dear: RPG with a young-women raising and romance side
-psx 185583 # Favorite Dear Junpaku no Yogensha: same series
-psx 134132 # Fuuraiki: photographer romance adventure meeting girls
-psx 185459 # Hanafuda Graffiti Koi-Koi Monogatari: girls romance card game
-psx 159336 # Hatsukoi Valentine: dating sim
-psx 178615 # Heiwa Parlor Pro Fujiko: pachinko built on a sexy character
-psx 159499 # Hoshi no Oka Gakuen Monogatari: dating sim
-psx 159500 # Houma Hunter Lime Special Collection Vol. 1: adult visual novel port
-psx 159503 # Houma Hunter Lime Special Collection Vol. 2: adult visual novel port
 psx 147607 # Idol Janshi Suchie-Pai II Limited: strip mahjong series
 psx 178978 # Idol Janshi Suchie-Pai Limited: strip mahjong series
-psx 207416 # Infinity (Never 7): romance visual novel
-psx 159759 # JailBreaker: sold on a bikini heroine
-psx 185933 # Jang Jang Koi Shimashow Separate 2: card game to win girls hearts
-psx 143832 # Kojin Kyouju: teacher dating sim with students
-psx 159812 # Konyamo Dorubako 2001: pachinko TV show tie-in starring a gravure actress
-psx 159819 # Kuon no Kizuna: romance drama visual novel
-psx 159884 # L no Kisetsu: romance visual novel
-psx 159953 # Love Hina Ai wa Kotoba no Naka ni: love sim
-psx 185958 # Love Therapy: dating sim
-psx 146223 # Ma-Jyan de Pon Hanahuda de Koi: romance mahjong
-psx 160078 # Magical Girl Pretty Samy Part 2: Tenchi Muyo spin-off, fanservice
-psx 160224 # Maria Kimitachi ga Umareta Wake: romance drama
-psx 185564 # Marionette Company: android-girl romance sim
-psx 186183 # Mermaid no Kisetsu: adult visual novel port
-psx 186185 # Metal Angel 3: female team gal game
-psx 162957 # Mitsumete Knight: dating sim
-psx 160677 # Neues: android-girl romance sim
-psx 185853 # Pururun! with Shape Up Girls: girl group photos as rewards
-psx 185192 # Roommate Inoue Ryoko: romance sim
-psx 207414 # Sentimental Graffiti: dating sim
-psx 162401 # Sotsugyou Vacation: gal-get love sim
-psx 162402 # Sotsugyou Crossworld: dating sim
-psx 211361 # SuperLite 1500 Memories Off: romance visual novel
-psx 162912 # Tokimeki Memorial Drama Series Vol. 1: dating drama
-psx 162913 # Tokimeki Memorial Drama Series Vol. 2: dating drama
-psx 185708 # Tokimeki Memorial Selection Fujisaki Shiori: dating stories
-psx 162916 # Tokimeki no Houkago: quiz to win a girl heart
-psx 163185 # True Love Story: dating sim
-psx 132135 # White Diamond: love-story RPG with dating sim
-psx 185880 # Yume no Tsubasa: romance sim
-psx 163331 # Yuukyuu Kumikyoku All Star Project: Yuukyuu romance series
-psx 185881 # Yuuwaku Office Renai-ka: office dating sim
-psx 184063 # Elan Plus: gal sim
-psx 163244 # Wizard's Harmony: dating sim (like Saturn)
-psx 156930 # Angelique Duet: otome dating
-psx 185908 # Bishoujo Renai Mahjong 2nd: romance mahjong
-psx 185910 # Bishoujo Renai Mahjong Karan Koron: romance mahjong
-psx 185536 # Combi Mahjong Maboroshi Tsukiyo: dating VN characters
-psx 145798 # Doki Doki Shutter Chance: swimsuit photos
 psx 158231 # EVE The Fatal Attraction: hentai-based
-psx 185550 # Eberouge 2: dating sim
-psx 185552 # Efficus: dating sim
 psx 178972 # Elf o Karu Monotachi II: stripping elves
-psx 160375 # Fire Woman Matoigumi: dating sim
-psx 158244 # First Kiss Story: dating sim
-psx 185523 # Hana to Ryuu: yaoi
-psx 159334 # Harukanaru Toki Banue Yuugi: otome
-psx 159504 # Houma Hunter Lime with Paint Maker: adult VN port (as other Lime)
-psx 159705 # Idol Promotion Suzuki Yumie: gravure idol
-psx 185931 # Jan Jan Koi Shimasho: romance mahjong
-psx 185767 # Karyuujou: romance adventure
-psx 159789 # Kekkon Marriage: dating sim
-psx 186527 # Kouyasai: dating sim
-psx 143834 # Kuru kuru Marumaru: dating girls as reward
-psx 185960 # Maboroshi Tsukiyo: romance VN
-psx 159964 # Magical Date: dating
-psx 160073 # Magical Girl Pretty Samy Part 1: fanservice (as Part 2)
-psx 160281 # MeltyLancer 2086: girl-raising sim (as saturn)
-psx 186184 # Mermaid no Kisetsu Curtain Call: adult VN fan disc
-psx 160373 # Mystic Mind: dating sim
-psx 160691 # NOeL La Neige Special: dating
-psx 160692 # NOeL Not Digital: dating
-psx 186216 # Neko na Kankei: romance VN
-psx 186157 # Nukumori no Naka de: dating
-psx 185331 # Nurse Story: love sim
-psx 186103 # Virtua Pachi-Slot II Bishoujo Kouryakuhou: girl-chasing story mode
-psx 184014 # Quiz Nanairo Dreams: dating quiz (as saturn 157142)
-psx 186000 # Renai Kouhosei Starlight Scramble: dating sim
-psx 185976 # Ryuuki Denshou Dragoon: ecchi OVA adaptation
-psx 162273 # Seirei Hata Rayblade: dating
-psx 186141 # Sentimental Graffiti Yakusoku: dating franchise
-psx 162277 # Sentimental Journey: dating franchise
-psx 184074 # Silhouette Stories: girlfriend quest
-psx 185373 # Simple 1500 The Sentou: bathhouse with romance
-psx 185416 # Simple 1500 Ren'ai Simulation 2: dating sim
-psx 185463 # Simple 1500 Gal Mahjong Love Songs: romance mahjong
-psx 162352 # Sister Princess 2 Premium Fan Disc: dating (as 162351)
-psx 162353 # Sister Princess Pure Stories: dating franchise
-psx 162399 # Sotsugyou III Wedding Bell: dating sim
 psx 178985 # Suchie-Pai Adventure: strip-mahjong franchise
-psx 186020 # Taisen Renai Simulation Trifers: dating sim
-psx 186015 # Tenshi na Konamaiki: romance comedy
-psx 186127 # Uranai Renai Seiza: love astrology
-psx 152965 # To Heart: adult VN port
-psx 162905 # Tokimeki Memorial 2 Substories 1: dating
-psx 162908 # Tokimeki Memorial 2 Substories 2: dating
-psx 186444 # Tokimeki Memorial 2 Substories 3: dating
-psx 145720 # Tokimeki Memorial Taisen Tokkaedama: dating-sim girls (as psx 145719)
-psx 163180 # True Love Story: dating sim
-psx 186131 # Voice Idol Collection Pool Bar Story: Pocket Gal sequel
-psx 163300 # Yarudora Vol.2: romance (as psp 173041)
-psx 163299 # Yarudora Vol.3 Sampaguita: trafficking storyline (as psp 173042)
-psx 163326 # Yuukyuu Gensoukyoku 2nd Album: romance life sim (as saturn 33752)
-psx 163327 # Yuukyuu Gensoukyoku 3: romance life sim (as dreamcast 157881)
-psx 186357 # spam URL entry, not a game
 psp 16931      # Dead or Alive Paradise: sexual
-psp 168402 # -8 (Minus Eight): otome romance
-psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
-psp 204928 # Arcana Famiglia Festa Regalo: otome romance
-psp 19005 # Brothers Conflict: forbidden romance otome
 psp 31484 # Conception: «please bear my child» premise
-psp 204942 # Daiya no Kuni no Alice: otome romance
-psp 171002 # E'tude Prologue: romance visual novel
-psp 170997 # Elkrone no Atelier: otome romance
-psp 134984 # Grisaia no Kajitsu: port of an adult PC visual novel
-psp 212918 # Nurse Love Syndrome: romance visual novel
-psp 171124 # Hitsuji Kunnara Kiss Shite Ageru: romance visual novel
-psp 169157 # Idol Janshi Suchie-Pai IV: fanservice mahjong series
-psp 147363 # Kokoro Connect Yochi Random: romance routes visual novel
-psp 205037 # Mermaid Gothic: otome romance
-psp 169156 # Mirai Nikki Re:write: yandere romance
 psp 97420 # Saints Row: Undercover (Saints Row series)
-psp 143466 # Saki Portable: fanservice mahjong anime
-psp 205185 # Toki no Kizuna: otome romance
 psp 173042 # Yarudora Sampaguita: drinking, sex-trafficking storyline
-psp 109325 # 77 Beyond the Milky Way: adult visual novel port, romance
-psp 169612 # Amatsumi Sora ni: adult visual novel port, gravure idol
-psp 169613 # Amnesia: otome romance
-psp 204930 # Arabians Lost: otome romance about marriage
-psp 204927 # Arcana Famiglia fandisk: otome romance
-psp 170871 # Canvas 3: adult visual novel port, romance
-psp 163708 # Chaos;Head Love Chu Chu: dating sim
-psp 170873 # Cherry Blossom Portable: dating sim
-psp 170876 # Clannad side stories: romance VN (ps2 Clannad skipped too)
-psp 179015 # Code 18: romance visual novel
-psp 170957 # Death Connection: otome romance
-psp 19012 # Diabolik Lovers Twin Pack: otome vampire romance
-psp 19011 # Diabolik Lovers More Blood: otome vampire romance
-psp 204938 # Dungeon Travelers 2: heavy fanservice, cut abroad
-psp 171011 # Finder Love Hoshino Aki: gravure idol photo sim
-psp 204970 # Flowers: girls romance visual novel
-psp 171036 # Papa no Iukoto o Kikinasai: fanservice light-novel adaptation
-psp 171037 # Garnet Cradle: otome romance
-psp 171070 # Hana to Otome ni Shukufuku o: adult visual novel port
-psp 171169 # Kazoku Keikaku: adult visual novel port, romance
-psp 205007 # Kisaragi Gold Star: boys romance fan disc
-psp 143469 # Koi to Senkyo to Chocolate: adult visual novel port, romance
-psp 171180 # Koisuru Otome to Shugo no Tate: adult visual novel port
-psp 171197 # Like Life: adult visual novel port
-psp 108976 # Little Busters! Converted: romance visual novel
-psp 174657 # Love Once: romance visual novel
-psp 134270 # Memories Off Yubikiri no Kioku: romance visual novel
-psp 205027 # Mother Goose Blue Label: dating version
-psp 171397 # Ore wa Shoujo Mangaka: crossdressing romance visual novel
 psp 171454 # R-15 Portable: hero writes pornographic novels, risque
-psp 205045 # Rewrite: romance visual novel
-psp 171816 # S.Y.K Shinsetsu Saiyuuki: otome romance
-psp 179449 # Saki Achiga-Hen: fanservice mahjong anime (like Saki Portable)
-psp 171742 # Snow Portable: adult visual novel port, romance
-psp 163713 # Steins;Gate Hiyoku Renri no Darling: dating sim spin-off
-psp 205176 # Suzunone Seven: adult visual novel port
-psp 205195 # Uta no Prince-Sama All Star After Secret: otome idol romance
-psp 172256 # Utawarerumono Portable: adult PC game port
-psp 172264 # Vitamin X Detective B6: otome romance
-psp 173041 # Yarudora Kisetsu o Dakishimete: romance adventure
-psp 204908 # AKB1/149 Renai Sousenkyo: idol dating sim
-psp 196765 # Amnesia Crowd: otome fandisc
-psp 169624 # Amnesia Later: otome fandisc
-psp 204924 # Angelique Retour: otome
-psp 169630 # Are You Alice: otome-oriented VN
-psp 19003 # Armen Noir Portable: otome
-psp 189498 # Bakumatsu Revolution: scandalous lampoon
-psp 178996 # Black Code: otome
-psp 169775 # Black Robinia: otome
-psp 189550 # Boku wa Kimi Dake wo Mitsumeru: romance
-psp 143490 # Boku wa Tomodachi ga Sukunai: harem ecchi
-psp 19006 # Brothers Conflict: otome
-psp 170868 # Bunmei Kaika: otome
-psp 170869 # Burst Error Eve the First: adult VN remake
-psp 170875 # Clannad: romance VN
-psp 170919 # Clannad Hikari Mimamoru: romance VN side stories
-psp 170894 # Cross Channel: adult VN port
-psp 170896 # D.C. Girl's Symphony: otome
-psp 204941 # Daiya no Kuni no Alice: otome
-psp 19009 # Desert Kingdom: otome
-psp 170980 # DokiSui: ecchi dating RPG
-psp 170993 # Eien no Aselia: adult VN port
-psp 19018 # Eikoku Tantei Mysteria: otome
-psp 204957 # Enkeltbillet: otome
-psp 171008 # Fight Ippatsu Juden-chan: ecchi
-psp 171009 # Final Approach 2: romance VN
-psp 171012 # Finder Love Hara Fumina: gravure love sim
-psp 171010 # Finder Love Kudou Risa: gravure love sim
-psp 123314 # For Symphony: romance VN
-psp 171029 # Fushigi Yuugi Genbu Kaiten: otome
-psp 171033 # Gakuen Hetalia: dating sim
-psp 171054 # Gekka Ryouran Romance: otome
-psp 196760 # Geten no Hana: otome
-psp 171064 # Hakuisei Renai Shoukougun: romance
-psp 204989 # Hanaoni: otome
-psp 204988 # Hanasaku Manimani: otome
-psp 171082 # Harukanaru Toki 3 Izayoiki: otome
-psp 171081 # Harukanaru Toki 3 Labyrinth: otome
-psp 171084 # Harukanaru Toki 5: otome
-psp 171098 # Heart no Kuni no Alice: otome
-psp 204981 # Himawari no Kyoukai: adult VN port
 psp 171133 # Idol Janshi Suchie-Pai III: strip mahjong
-psp 171150 # Kaitou Apricot: romance VN
-psp 134804 # Kana Imouto: adult VN port
-psp 171195 # La Corda d'Oro: otome
-psp 171200 # Little Aid: adult VN port
-psp 219827 # Lucky Star Ryoou Gakuen: romance VN
-psp 179519 # Maid Paradise: maid moe adventure
-psp 205034 # Majo-Ou: otome
-psp 171223 # Medical 91: romance VN
-psp 205036 # Meiji Tokyo Renka: otome
-psp 171227 # Memories Off 2nd: romance VN
-psp 171233 # Memories Off Sorekara: romance VN
-psp 171273 # Moe Moe 2-Ji Daisenryaku 2: fanservice strategy
-psp 171272 # Moe Moe Daisensou Gendaiban: fanservice strategy
-psp 171275 # Moegaku: moe romance
-psp 171284 # Moujuutsukai to Oujisama: otome
-psp 171287 # Musketeer Le Sang des Chevaliers: otome
-psp 171289 # My Merry May With Be: romance VN
-psp 171401 # Otome wa Boku ni Koishiteru: crossdressing romance VN
-psp 171404 # Oumagatoki Kaidan Romance: otome
-psp 21337 # Photo Kano: dating sim
-psp 171442 # Pri-Saga: romance VN port
-psp 179448 # Routes Portable: adult VN port
-psp 171815 # S.Y.K Renshouden: otome fandisc
-psp 171473 # Sakura Sakura: romance VN port
-psp 171482 # Secret Game Killer Queen: adult VN origin
-psp 171492 # Sengoku Hime 2: adult PC game port
-psp 179450 # Sengoku Hime 4: adult PC game port
-psp 171491 # Sengoku Hime: adult PC game port
-psp 16510 # Sharin no Kuni: adult VN port
-psp 171525 # Shin Koihime Musou: adult VN port
-psp 171549 # Polyphonica: adult VN port
-psp 205155 # Shinobi Koi Utsutsu: otome
-psp 205157 # Storm Lover Natsukoi: otome
-psp 205179 # Taishou Mebiusline: romance VN
-psp 171985 # Tanteibu: romantic detective VN
-psp 143467 # To Love-Ru Trouble: ecchi
-psp 172102 # Togainu no Chi: adult BL VN port
-psp 143494 # Tokimeki Memorial 4: dating sim
-psp 217281 # Tokyo Yamanote Boys: otome
-psp 172106 # Tomoyo After: romance VN port
-psp 172255 # Uta no Prince-Sama Music: otome
-psp 172303 # Vitamin X to Z: otome
-psp 172304 # Vitamin Z Revolution: otome
-psp 172313 # White Breath: romance VN
-psp 172314 # Will O' Wisp: otome
-psp 173040 # Yarudora Double Cast: drunk protagonist romance
-psp 173043 # Yarudora Yukiwari no Hana: romance
-psp 205216 # Yoiyo Mori no Hime: otome
-psp 173055 # Zettai Meikyuu Grimm: otome
-switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
-switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
-switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
-switch 425077 # adult VN port (Aiyoku no Eustia)
-switch 203305 # dating-sim (Doki Doki Literature Club Plus)
 switch 177088 # Saints Row IV: Re-Elected: sexual jokes and weapons (like the PS3 version)
-switch 157471 # Nights of Azure 2: maidens romance/fanservice
-switch 206747 # Smelter: Eve and Adam (prophet) as fantasy characters, Eve fuses with a demon-like creature
-switch 211631 # Tsukihime remake: CERO 18+, remake of an adult PC visual novel (like Fate/stay night)
 switch 166495 # Leisure Suit Larry: Wet Dreams Don't Dry: sexual
 switch 163730 # South Park: The Stick of Truth: explicit sexual scenes and jokes (like ps3 19777)
-switch 419007 # Bustafellows: romance visual novel
 switch 183300 # Duke Nukem 3D: 20th Anniversary: strip club / sexual content (like ps3 25955)
-switch 460930 # Kamikaze Lassplanes: romance visual novel
 switch 163043 # Mother Russia Bleeds: brothel level with sexual scenes; forced drug addiction is the core mechanic
 switch 165211 # Saints Row: The Third: sex-toy weapon, explicit sexual jokes (like ps3 8177)
-switch 168878 # World End Syndrome: romance adventure visual novel
 switch 418075 # Akiba's Trip: Undead & Undressed: stripping enemies is the core mechanic
-switch 425349 # Amakano Second Season: romance visual novel (adult PC origin)
-switch 162046 # Aokana: port of an adult PC romance visual novel
-switch 185724 # Arcade Spirits: romance visual novel
 switch 168330 # Bulletstorm Duke of Switch: crude sexual humour, Duke Nukem playable
-switch 172567 # Dead or School: fanservice (clothing damage)
 switch 203913 # Empire of Sin: speakeasy/brothel crime-empire sim
-switch 167962 # Gal*Gun 2: fanservice dating shooter
-switch 421721 # Jack Jeanne: otome romance
-switch 451036 # Lollipop Chainsaw RePOP: fanservice cheerleader
-switch 172559 # Mary Skelter 2: fanservice dungeon RPG
 switch 168701 # Outlast II: sexual violence and graphic religious-cult content
-switch 167818 # Senran Kagura Peach Ball: ecchi fanservice series
-switch 168739 # Senran Kagura Reflexions: intimate massage fanservice
 switch 453465 # Shadows of the Damned: crude sexual humour throughout
 switch 204021 # Telling Lies: sexual webcam content
 switch 168860 # VA-11 Hall-A: bartending (alcohol-centred) with sexual themes
 switch 207151 # Twelve Minutes: incest plot twist
-switch 216565 # Birushana Rising Flower of Genpei: otome romance
-switch 457454 # High On Life: premise built on aliens getting high off humans, crude humor
-switch 210741 # Indigo 7 Quest for Love: swimsuit love puzzle game
-switch 168511 # KILL la KILL IF: ecchi franchise
 switch 205925 # Leisure Suit Larry Wet Dreams Dry Twice: sexual comedy
 switch 204747 # Lust for Darkness: erotic occult horror
-switch 192566 # Mary Skelter Finale: Mary Skelter series fanservice
-switch 170900 # Moero Chronicle Hyper: perverted monster-girl fanservice
-switch 192328 # Moero Crystal H: perverted monster-girl fanservice
-switch 205109 # Narcos Rise of the Cartels: drug cartel game
 switch 168702 # Outlast Bundle of Terror: DLC with sexual mutilation (like Outlast II)
-switch 219104 # Samurai Maiden: fanservice with an intimacy system
-switch 204698 # Smashing the Battle Ghost Soul: sold on stunning heroines, fanservice
 switch 201061 # The House in Fata Morgana: mature visual novel with sexual violence themes
-switch 202211 # The Quintessential Quintuplets: dating game
-switch 168811 # The Red Strings Club: bartending (mixing drinks) is the core mechanic
-switch 419743 # 8-Bit Yu-No: bonus game of adult VN YU-NO (as saturn 176196)
 switch 206707 # Akiba's Trip Hellbound: stripping enemies (as switch 418075)
-switch 185723 # Afterparty: outdrinking Satan, alcohol-centered
-switch 455055 # Anime Girls Highschool of Dead: fanservice shovelware
-switch 188409 # Collar X Malice: otome romance
 switch 244949 # Cyanide & Happiness Freakpocalypse: crude adult humor
-switch 420185 # Death's Hangover: hangover and crude jokes
 switch 420044 # Decarnation: nudity themes
-switch 472113 # Five Hearts Under One Roof S2: FMV dating sim
-switch 196715 # Florence: romance-centered story
-switch 206462 # Freedom Finger: crude middle-finger theme
-switch 169039 # Gun Gun Pixies: ecchi (girls' dorm peeping)
-switch 440445 # Genesis Noir: love-triangle affair story
-switch 418932 # Jay and Silent Bob: stoner crude humor
 switch 447009 # Kingdom Come Deliverance: sex scenes and heavy drinking
-switch 200652 # Maglam Lord: soulmate romance system
-switch 213989 # NinNin Days: romance VN, ecchi
-switch 445999 # POSTAL: Brain Damaged: crude humor
 switch 218038 # Perky Little Things: suggestive "naughty" love hidden-object
-switch 424095 # Radiant Tale: otome romance
-switch 207140 # Sakura Succubus: adult VN
-switch 216052 # Seven Pirates H: ecchi
-switch 180078 # Steins;Gate My Darling's Embrace: dating sim spin-off (as psp 163713)
-switch 217203 # Succubus With Guns: succubus theme
-switch 207052 # The Fox Awaits Me: romance VN
-switch 214005 # The Legend of Bum-bo: crude humor
-switch 185436 # Yu-No: adult VN remake (as saturn 176196)
-
-# Explicit insult aimed at Islam:
-snes 2656      # True Lies: «Crimson Jihad» terrorists
 snes 173973 # SMW hack with drug references and an adults-only area
 snes 151043 # Teenage Queen: strip poker
 snes 169321 # pornographic adventure
 snes 146668 # stripping game
 snes 206953 # SM Choukyoushi Hitomi: adult erotic adventure
-snes 420025 # SMW The Crown Tale: Bowsette fanservice meme hack
-snes 460210 # Super Ghouls n Ghosts Artoria Edition: Arthur redrawn as a girl, who loses her armor to underwear when hit
 snes 460034 # Sextris: pornographic
-genesis 4697   # True Lies: «Crimson Jihad» terrorists
-genesis 4363   # Exile: Crusades, killing a caliph
-genesis 454697 # Bishoujo Super Street Fighter II: «bishoujo» fanservice hack
 genesis 156869 # Queen of Poker Club: unlicensed Taiwanese poker, likely strip content
 genesis 132590 # Ma Jiang Qing Ren: unlicensed pornographic mahjong
-genesis 213161 # Mega Casanova 2: visual novel about seducing girls
-genesis 213126 # Mega Casanova 3: same series, beach girls
-ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
 ps3 25955 # Duke Nukem 3D: strip club / sexual content
 ps3 15148 # Leisure Suit Larry: Box Office Bust: sexual
 ps3 816 # The Saboteur: burlesque club nudity
 ps3 27019 # Girl Fight: sexy illustrations as unlockables
-ps3 20709 # Mugen Souls Z: ecchi franchise (Compile Heart fanservice)
 ps3 29868 # Ride to Hell: Retribution: sex scenes
 ps3 17219 # Saints Row IV: sexual jokes and weapons (like Saints Row: The Third)
 ps3 169104 # Hotline Miami 2: sexual assault scene
-ps3 12436 # Record of Agarest War 2: ecchi franchise (soul-breed fanservice)
 ps3 32333 # Saints Row: Gat Out of Hell: Saints Row sexual humour (like the other Saints Row games)
-ps3 12428 # Mugen Souls: sexualised child characters (Western release edited)
-ps3 13108 # Record of Agarest War Zero: ecchi franchise
-ps3 15291 # Mugen Souls Z: fanservice-heavy Compile Heart RPG
-ps3 15583 # Gal*Gun: fanservice dating shooter
-ps3 16276 # Record of Agarest War 2: ecchi franchise
-ps3 143396 # Date A Live Ars Install: dating sim
-ps3 143395 # Date A Live Rinne Utopia: dating sim
-ps3 186118 # Koihime Enbu: spin-off of an adult visual novel series
-ps3 16275 # Record of Agarest War: ecchi franchise (part 2 skipped too)
-ps3 16393 # Ryoufuu no Melt: adult visual novel port
 ps3 12330 # Saints Row The Third Full Package: Saints Row series
-ps3 168995 # Akatsuki no Goei Trinity: adult VN port
-ps3 204033 # Chaos;Head Noah: adult VN port
-ps3 204034 # Clannad: romance VN
-ps3 204035 # Cross Channel: adult VN port
-ps3 201017 # Dream C Club: hostess club fanservice
-ps3 15663 # Hiiro no Kakera: otome romance
-ps3 179583 # Infinite Stratos 2: harem VN
-ps3 15833 # Mahjong Dream C Club: hostess club
-ps3 204072 # Memories Off 6 Complete: romance VN
-ps3 204073 # Memories Off Yubikiri no Kioku: romance VN
-ps3 15911 # Moe Moe Daisensou Gendaiban: fanservice strategy
-ps3 451109 # Muv-Luv Alternative: adult VN port
-ps3 151883 # Onechanbara Z Kagura: bikini fanservice (as other Onechanbara)
-ps3 131970 # Nitroplus Blasterz: heroines from adult VNs, fanservice
 ps3 91598 # Saints Row IV National Treasure: sexual jokes (as ps3 17219)
-ps3 16420 # Sangoku Hime: adult port
-ps3 16499 # Sengoku Hime 3: adult port
-ps3 168968 # Shin Koihime Musou Otome Taisen: adult port
-ps3 16537 # Shutsugeki Otometachi no Senjou 2: moe girl fanservice war game
-ps3 16600 # SingStar Mallorca Party: alcohol party songs (as ps2 16599)
-ps3 204046 # iDOLM@STER Gravure For You Vol 1: gravure
-ps3 201115 # iDOLM@STER Cinderella G4U Vol 9: gravure
-
-# Insult the homeland (Saudi Arabia):
-gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
-gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
-nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
 nes 153252 # Leisure Suit Larry port: sexual
 nes 180191 # Lucky 777: lewd pictures as rewards
 nes 136056 # erotic mahjong (Hacker International)
@@ -880,236 +219,29 @@ nes 202110 # Cheril (Mojon Twins): same heroine
 nes 133795 # Sachen 4-in-1 including Lucky 777 (lewd pictures)
 nes 211415 # NSFW homebrew
 nes 153169 # Castlevania: Vengeance on Hell: rape in the premise
-nes 178022 # Wo Xiang Niao Niao: girl loses clothes when hit, toilet humor
-nes 420958 # Bowsette Jr.: Bowsette fanservice meme hack
 nes 218725 # Bustina and the Search for Booty: innuendo-built pirate girl game
 nes 195302 # Panesian Power: sold as an NSFW adult game
-nes 210639 # Weed N Stiff 2: band named after drug and crude puns
-nes 418133 # Black Lives Matter: political troll hack
-nes 218617 # Brandon You're Going To HELL: mocks religion and hell
-nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
-nes 421632 # Crypto-Fascist: pill pushing
 nes 424210 # Deflower: sexual title
-nes 420081 # LSD One of Us: drug theme
-nes 193089 # NOFX Cover Cart: punk song list with crude titles
-nes 420621 # PERKELE: drunken fights
-nes 200477 # Trump Alley: political troll hack
-nes 210596 # Welcome to Eville: album celebrating evil
-nes 459321 # Witches Weed: drug pun
-ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
-ps2 122644 # Aikagi: adult VN port
-ps2 122673 # Akai Ito: romance-centered VN
-ps2 139343 # Crusty Demons: babe pictures, soul-selling plot
-ps2 178745 # Combat Queen: gravure FMV
-ps2 127730 # Paparazzi: photographing models/idols (gravure)
-ps2 180929 # Renai Kissa: romance sim
-ps2 123443 # Arabians Lost: otome romance (engagement)
-ps2 123613 # Pescatore: otome romance sim
-ps2 139438 # Fitness Fun: virtual idol, costume unlocks
-ps2 179590 # Galaxy Angel II: dating sim hybrid
-ps2 139468 # Heartbeat Boxing: all-female fanservice, outfit viewer
-ps2 180536 # G-Taste Mahjong: ecchi manga franchise
-ps2 178843 # Mai-Otome: fanservice franchise
-ps2 168184 # Evangelion Girlfriend of Steel 2nd: romance-centered
-ps2 216638 # Roommate Asami: schoolgirl married to teacher
-ps2 122674 # fiance romance VN
-ps2 123002 # maid prince romance VN
-ps2 123016 # Angelique etoile: otome romance
-ps2 123126 # Aoishiro: romance VN (like Akai Ito)
-ps2 174872 # Baldr Bullet Equilibrium: adult VN port
-ps2 208875 # Clannad: romance VN
-ps2 134858 # Johnny Bravo Date-o-Rama: dating premise
-ps2 211495 # high school romance VN
-ps2 93467 # Virtual View R.C.T. Eyes Play: gravure photo collection
-ps2 159978 # bootleg emulator/ROM pack
-ps2 212786 # Amagami: dating sim
-ps2 123013 # Kuro no Zanei: romance-centered sequel
-ps2 123058 # Angelique: otome romance
-ps2 124073 # Asobi ni Iku yo: engagement romcom, fanservice
-ps2 178744 # Chu-Kana Janshi Tenho Pinyan: touch/squeeze bodies
-ps2 178752 # DearS: relationship sim
-ps2 178757 # Desire: adult VN port
 ps2 180860 # Idol Janshi Suchie-Pai IV: strip mahjong
-ps2 177619 # Kakutou Bijin Wulong: fanservice
-ps2 178791 # Negima swimsuit tournament: fanservice
 ps2 182933 # Otona no Gal Jan 2: adult gal mahjong
-ps2 139619 # Power Volleyball: beach girls fanservice
-ps2 208392 # Evangelion Girlfriend of Steel special: romance
-ps2 217061 # The Mini-suke Police: miniskirt fanservice, drug plot
 ps2 178925 # Taisen Hot Gimmick Cosplay-jong: strip mahjong
-ps2 92786 # idol photo collection
-ps2 197340 # duplicate placeholder entry
-ps2 214174 # bootleg compilation
-ps2 123054 # Angelique Trois: otome romance
-ps2 174868 # Shinsengumi otome adventure
-ps2 121369 # Chobits: ecchi robot-girl romance
-ps2 179565 # Galaxy Angel: dating sim hybrid
-ps2 211479 # Dokuro-chan: ecchi franchise
 ps2 418125 # GTA SA co-op mod: restores Hot Coffee
-ps2 180857 # Hooligan: adult VN port
 ps2 180858 # Idol Janshi R: strip mahjong series
-ps2 423840 # Kashimashi: romance VN
-ps2 180914 # Kira Kira: adult VN port
-ps2 180924 # idol gravure mahjong
-ps2 211137 # motion gravure video collection
-ps2 185042 # NUGA-CEL: clothes-destruction fanservice
 ps2 178803 # Otona no Gal Jan: adult gal mahjong
-ps2 163606 # School Days: adult romance VN
-ps2 178866 # Sekirei: ecchi franchise
-ps2 119377 # Shakugan no Shana: VN with dating sim elements
-ps2 30083 # To Heart 2: dating VN
-ps2 174867 # Bakumatsu Renka Shinsengumi: romance adventure
-ps2 200825 # Fantastic Fortune 2: otome romance sim
-ps2 200833 # Final Approach: romance visual novel
-ps2 178647 # Nadia Inherit the Blue Water: heroine-ending visual novel
-ps2 208686 # Fuuraiki 2: travel romance with female characters
-ps2 179569 # Galaxy Angel Eternal Lovers: dating sim
-ps2 179571 # Getsumento Heiki Mina: fanservice anime adventure
-ps2 164286 # Ichigo Mashimaro: get-to-know-the-girls visual novel
-ps2 211504 # Only You: Alice Soft adult visual novel port
-ps2 185625 # Princess Lover!: adult PC visual novel port
-ps2 210840 # Primal Image vol. 1: virtual model photo shoot
-ps2 16599 # SingStar Mallorca Party: alcohol party songs
 ps2 178919 # Taisen Hot Gimmick Axes-Jong: strip mahjong series
-ps2 178958 # Wrestle Angels Survivor: fanservice female-wrestler series (adult PC roots)
-ps2 178959 # Wrestle Angels Survivor 2: same series
-ps2 178964 # Yumeria: romantic adventure
-ps2 178967 # Zero no Tsukaima: ecchi romance visual novel
-ps2 417902 # Ayakashibito: adult visual novel port
-ps2 200155 # EVE Burst Error Plus: adult PC visual novel remake
-ps2 180464 # EVE New Generation: adult-origin series, sexy agent
-ps2 179568 # Galaxy Angel II Mugen Kairou no Kagi: dating sim hybrid
-ps2 185632 # Green Green Kane no Oto Dynamic: adult visual novel port
-ps2 180863 # Interlude: romance visual novel
-ps2 178771 # Kanokon Esuii: ecchi romantic comedy
-ps2 185631 # Koihime Musou: adult PC game port
-ps2 208105 # Kono Aozora ni Yakusoku o: love sim
-ps2 178774 # Love Hina Gorgeous: love sim
-ps2 207986 # Lucky Star Ryouou Gakuen Outousai: love adventure
-ps2 178787 # Mahou Sensei Negima 1-Jikanme: fanservice franchise
-ps2 178789 # Mahou Sensei Negima 2-Jikanme: fanservice franchise
-ps2 180925 # Moe Moe 2-ji Daisenryaku 2: moe girl fanservice war game
-ps2 211138 # Motion Gravure Series Mori Hiroko: gravure video disc
-ps2 211506 # Myself; Yourself: romance visual novel
-ps2 178797 # Negima 3-Jikanme: fanservice franchise, romance
-ps2 216215 # Never 7: romance visual novel
 ps2 211146 # New Roommania Porori Seishun: title and content built on nip-slip gags
-ps2 185626 # Oshiete! Popotan: adult visual novel port
-ps2 214352 # Ouran Koukou Host Bu: reverse-harem romance
-ps2 200801 # Pure x Cure Recovery: adult visual novel port
-ps2 200886 # Realize Panorama Luminary: adult visual novel port
-ps2 421220 # Simple 2000 Vol. 114 Onna Okappichi: fanservice beat em up
-ps2 178654 # Slot! Pro DX Fujiko 2: slot machine built on a sexy character
-ps2 180942 # Tenkuu Danzai Skelter Heaven: love adventure
-ps2 27846 # Tokimeki Memorial 3: dating sim
-ps2 179579 # The Magician's Academy: ecchi light-novel adaptation
-ps2 178955 # Utawarerumono: adult PC game port (like the PSP one)
-ps2 178965 # Zero no Tsukaima Koakuma to Harukaze: ecchi romance
-ps2 178966 # Zero no Tsukaima Maigo no Period: ecchi romance
-ps2 418124 # Armen Noir: otome
-ps2 441368 # Canvas Sepia-iro no Motif: adult VN port
-ps2 211470 # Edel Blume: otome
-ps2 211472 # Edel Blume Limited: otome
-ps2 200834 # Final Approach 2: romance VN
-ps2 200764 # Full House Kiss: otome
-ps2 200766 # Furasera Hurrah Sailor: romance VN
-ps2 200773 # Fushigi Yuugi Suzaku Ibun: otome
-ps2 179566 # Galaxy Angel II Eigou Kaiki: dating sim hybrid
-ps2 179594 # Galaxy Angel Moonlit Lovers: dating sim hybrid
-ps2 164285 # Ichigo 100%: harem manga
 ps2 180859 # Idol Janshi Suchie-Pai III Remix: strip mahjong
-ps2 200840 # Jewels Ocean: love sim hybrid
-ps2 211496 # KimiKiss: romance
-ps2 180915 # Kujibiki Unbalance: harem fanservice
-ps2 216625 # Love Smash 5: idol fanservice tennis
-ps2 178842 # Mai-HiME Unmei no Keitouju: romance VN
-ps2 419545 # Memories Off: romance VN
-ps2 108306 # Memories Off 6: romance VN
-ps2 419302 # Memories Off Sorekara Again: romance VN
-ps2 211503 # Moujuutsukai to Oujisama: otome
-ps2 178795 # Negima Dream Tactic: ecchi franchise
-ps2 180919 # Neo Angelique: dating sim
-ps2 200802 # Pure Pure: adult VN port
-ps2 200869 # Quartet Stage of Love: romance VN
-ps2 178810 # Rosario to Vampire: ecchi harem
-ps2 200893 # Rune Princess: love sim
-ps2 180928 # Sengoku Hime 2: adult port
-ps2 447882 # Shin Koihime Musou: adult port
-ps2 178870 # Shuffle On the Stage: harem VN
-ps2 447537 # Simple 2000 Love Mahjong: gravure idol
-ps2 445872 # To Heart: dating VN
-ps2 178943 # Tomak Save the Earth JP: romance routes
-ps2 178953 # Umisho: ecchi
-ps2 201199 # Vitamin X: otome
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
-nds 33579 # LovePlus: girlfriend dating sim
-nds 151409 # My Little Baby + My Boyfriend: teen romance sim
-nds 178052 # Doki Doki Majo Shinpan: touching girls to find a witch mark (ecchi)
-nds 178051 # Doki Doki Majo Shinpan 2 Duo: same ecchi touching premise
 nds 182064 # Idol Janshi Suchie-Pai III: strip mahjong
-nds 33580 # Tokimeki Memorial Girl's Side 3rd Story: dating sim
 nds 128198 # crude microgames incl. Sexy Lawyers, Sex Education
-nds 132916 # Rosario to Vampire: ecchi franchise visual novel
-nds 149895 # teen romance sim (win the boy of your dreams)
-nds 135443 # teen romance sim (choose from 5 guys, flirting)
-nds 417888 # Tingle balloon trip of love: wooing five girls is the core mechanic
-nds 151422 # Akai Ito DS: romance visual novel
-nds 151379 # Akai Ito Destiny DS: romance visual novel
-nds 152165 # Anna und die Liebe: telenovela romance
-nds 190987 # Beach de Reach!: swimsuit-girl mahjong (Saturn port)
-nds 181206 # Iria no Sora, UFO no Natsu II: romance light-novel visual novel
-nds 149165 # I Heart Geeks: winning the cheerleader's heart is the goal
-nds 183959 # Moe Star: moe-girl English drill (fanservice characters)
-nds 179141 # Shakugan no Shana DS: fanservice romance anime visual novel
-nds 151430 # Anan Kanshuu: women magazine self-improvement with a love category
-nds 179082 # Days of Memories: romance love sim
-nds 179085 # Doki Majo Plus: touching game with girls, ecchi
-nds 129607 # Drama Queens: juggling boyfriends
-nds 134117 # Imagine Movie Star: celebrity life sim with night clubs and dates
-nds 184172 # Koisuru Purin: love adventure
-nds 129697 # Lets Play Ballerina: story built on a girl falling in love and a rival
-nds 183960 # Moetan DS: moe fanservice English study
-nds 213138 # My Boyfriend Verliebt in einen Star: romance with a rock star
-nds 179134 # Negima Chou Mahora Taisen Chuu Onsen: fanservice franchise, hot springs
-nds 149944 # Princess in Love: princess romance sim
-nds 191667 # Shin Hisui no Shizuku Hiiro no Kakera 2: otome romance
-nds 179150 # Strike Witches 2: fanservice franchise
-nds 142652 # The Bachelor: dating show game
-nds 154046 # Valentines Day: delivering romantic presents to women
-nds 186635 # Vampire Knight DS: otome romance
-nds 151433 # Angelique Duet: romance sim (as psx)
-nds 182039 # Hayate no Gotoku Romeo: romance-branching VN
-nds 182047 # Hiiro no Kakera DS: otome (as ps3)
-nds 190982 # Kachou Shima Kosaku Love & Success: office romance manga
-nds 152080 # Jig-a-Pix Love Is: romance-themed pictures
-nds 191589 # Kumatanchi: moe animal-girl life sim
-nds 191168 # Love Plus+: girlfriend dating sim (as 33579)
-nds 184909 # Ouran Koukou Host-Bu DS: host club romance
-nds 192034 # Harukanaru Toki no Naka de Mai Hitoyo: otome (as psx)
-nds 185029 # Really? Really! DS: Shuffle! romance fan disc (as ps2 Shuffle)
-nds 185440 # Seitokai no Ichizon: harem
-nds 191137 # Sommelier DS: wine-centered
-nds 179148 # Sora no Otoshimono Forte: ecchi
-nds 179151 # Strike Witches: fanservice (as 179150)
-nds 186389 # Tennis no Oji-Sama Girls Be Gracious: otome dating
-nds 186390 # Tennis no Oji-Sama Gakuensai More Sweet: otome dating
-nds 148524 # Tokimeki Memorial Girl's Side: dating sim
-nds 191541 # VitaminY: otome (as ps2 Vitamin X)
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
 msx 206313 # Mahjong Hana no Momoko Gumi: strip mahjong
-msx 168592 # Super Drinker: alcohol-centered
-msx 155671 # Toi Acid Game: disco, drinks, acid-drug theme
-msx 180872 # Azzurro 8-Bit Jam: shot-drinking game in a pub
 msx 113066 # Bishoujo Shashinkan Double Vision: adult schoolgirl photo game
-msx 143220 # Lorna: sold on a sexy heroine (Azpiri art)
 msx 189066 # Nike: Cocktail Soft, adult publisher
-msx 155299 # Sabrina: built on singer Sabrina Salerno sexy image and outfits
-msx 185099 # Burn Us: masochistic sect self-burning
 msx 188847 # Can Can Bunny Spirits: adult
 msx 188848 # Can Can Bunny Superior: adult
-msx 152964 # Casanova: seducer theme
 msx 156371 # Cybernetic Hi-School 3: strip quiz
 msx 156346 # Cybernetic Hi-School 1: strip quiz
 msx 188893 # DE-JA: Elf adult adventure
@@ -1124,239 +256,22 @@ msx 189077 # Pocky: adult
 msx 194538 # Rance: adult
 msx 189084 # Red Lights of Amsterdam: strip poker
 msx 182911 # Tenshi-tachi no Gogo: adult
-msx 156429 # Turmoil: mocks Arab sheikh (Al Kohol)
 msx 168907 # Yab Yum: adult
-msx 139229 # XZR (Exile): Crusades, killing a caliph (as genesis 4363)
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
-wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
-wii 128332 # Physio Fun Pelvic Floor Training: intimate health programme
-wii 133894 # Super Smash Sisters Generations 2: all-female fan mod, fanservice
 gc 463230      # South Park: Bigger, Longer & Uncut (fan game): title is a sexual innuendo, based on the adult comedy film
-dreamcast 176949 # Erde: Nezu no Ki no Shita de: romance visual novel
-dreamcast 440553 # Extra Cawaii!: fashion magazine disc with tips for dating men
-dreamcast 181887 # Pia Carrot e Youkoso!! 2.5: adult dating sim port
-dreamcast 157871 # Simple 2000 Series DC Vol. 03: Fureai: The Renai Simulation: dating sim
-dreamcast 177053 # Tentama: 1st Sunny Side: dating sim
-dreamcast 181888 # Utau: Tumbling Dice: adult PC dating sim port
-dreamcast 157838 # Izumo: adult PC visual novel port
-n64 423923 # SHITTY BEAR 64: vulgar title and wording
 n64 463232 # South Park: Bigger, Longer, and Uncut (fan game): title is a sexual innuendo, based on the adult comedy film
-n64 449788 # Super Bowsette 64: sexualized character mod
 snes 451270 # Super Metroid: Magaluf: crude sexual jokes (#Shagaluf) in the description
-saturn 123601 # Cross Romance: Koi to Mahjong to Hanafuda to: mahjong with love adventure
-saturn 157014 # EVE: The Lost One: adult-origin series (as psx 158238)
-saturn 157009 # Eberouge Special: Koi to Mahou no Gakuen Seikatsu: love sim
 saturn 175079 # Elf o Karu Monotachi: Hanafuda-hen: stripping elves franchise
-saturn 157012 # Eternal Melody: dating sim
-saturn 157021 # Find Love 2: The Prologue: dating sim promo disc
 saturn 176199 # Zenkoku Seifuku Bishoujo Grand Prix: Find Love: schoolgirl illustrations from an eroge maker, romance
-saturn 157043 # Hop Step Idol: otome-style idol raising sim
-saturn 175164 # Jantei: Battle Cos-Player: costume-girl mahjong, fanservice
-saturn 157061 # Kekkon: Marriage: dating sim
-saturn 157062 # Kidou Senkan Nadesico: Yappari Saigo wa Ai ga Katsu?: love adventure
-saturn 175210 # Kiss yori...: romance with temptation
-saturn 175348 # Mahou Shoujo Pretty Samy: Heart no Kimochi: Tenchi Muyo spin-off, fanservice (as psx 160078)
-saturn 175475 # No-appointment Gals Olympos: gal game
-saturn 157132 # Panic-chan: dating sim
-saturn 174844 # Pia Carrot e Youkoso!! 2: adult dating sim port
-saturn 174854 # Private Idol Disc Tokubetsuhen: Can Gal '97: gravure photobook
-saturn 174851 # Private Idol Disc: Tokubetsu-Hen Kogyaru Daijyakka 100: gravure photobook
-saturn 175508 # Ryouko no Oshaberi Room: Roommate series, virtual girlfriend
-saturn 175674 # Sentimental Graffiti: First Window: dating sim heroines disc
-saturn 157210 # Sotsugyou II Neo Generation: girls'-school raising sim (as psx 162398)
-saturn 157243 # Tanjou S: Debut: girl idol raising sim
-saturn 157280 # Tenchi Muyou! Mimiri Onsen: ecchi harem franchise, hot springs
-saturn 157282 # Tenchi Muyou! Toukou Muyou: ecchi harem franchise (as psx 162887)
-saturn 181898 # Tour Party: Sotsugyou Ryokou ni Ikou: romance board game
-saturn 175386 # With You: Mitsumeteitai: romance
-saturn 33759 # Yuukyuu Gensoukyoku 2nd Album: romance life sim (as psx 163326)
-saturn 176211 # Zoku Hatsukoi Monogatari: Shuugaku Ryokou: love sim
 genesis 419602 # Teenage Queen: strip poker (as snes 151043)
 genesis 460836 # Pretty Girl Mahjongg: pretty-girl mahjong, strip style
 genesis 457206 # Shisan Zhang Mahjong: Zhongguo Meinu Pian: beauties mahjong, strip style
-genesis 465417 # Demon Girls: Helltaker fangame, gathering a harem of demon girls
-wii 138210 # Princess Ai Monogatari: fantasy love story
-psp 166301 # Akaneiro ni Somaru Saka Portable: adult PC romance VN port
-psp 204907 # Akaya Akashiya Ayakashino: otome romance
-psp 169626 # Angelique Maren No Roku Kishi: otome romance
-psp 204931 # Arabians Doubt: otome romance (finding a husband)
-psp 169628 # Arcana Famiglia: otome romance
-psp 204929 # Arcana Famiglia 2: otome romance
-psp 169629 # Arcobaleno Portable: otome romance
-psp 169637 # Bara no Ki ni Bara no Hanasaku: boys' love VN
-psp 169789 # Bullet Butlers Juudan no Kanata: adult PC VN port
-psp 204933 # Chronostacia: otome romance
-psp 170890 # Clover no Kuni no Alice: otome romance
-psp 189760 # Confidential Money: otome romance
-psp 170893 # Crimson Empire: otome romance
-psp 204940 # Danzai no Maria: La Campanella: otome romance
-psp 170956 # Deardrops Distortion: adult PC VN port
-psp 170988 # Dream C Club Portable: hostess club dating
-psp 170999 # Eternal Etude: Canvas 4: adult PC romance VN port
-psp 171006 # FairlyLife: MiracleDays: adult PC romance VN port
-psp 204997 # Geten no Hana: Yume Akari: otome romance
-psp 204974 # Getsuei no Kusari: Kouran Moratorium: otome romance fan disc
-psp 205182 # Getsuei no Kusari: Sakuran Paranoia: otome romance
-psp 171057 # Gift: Prism: adult PC romance VN port
-psp 204976 # Glass Heart Princess Platinum: otome romance fan disc
-psp 204969 # Grimm the Bounty Hunter: otome romance
-psp 171075 # Hanayaka Nari, Waga Ichizoku: otome romance
-psp 171076 # Hanayaka Nari, Waga Ichizoku: Kinema Mosaic: otome romance
-psp 204984 # HatsuKare * Renai Debut Sengen!: otome romance
-psp 204982 # Hentai Ouji to Warawanai Neko: pervert-hero ecchi comedy
-psp 171105 # Hiiro no Kakera: Shin Tamayori Hime Denshou Portable: otome romance
-psp 171104 # Hiiro no Kakera: Piece of Future: otome romance fan disc
-psp 171106 # Himawari: Pebble in the Sky Portable: romance VN
-psp 171130 # Hoshigari Empusa Portable: otome romance
-psp 171131 # Hoshiiro no Okurimono Portable: otome romance
-psp 204978 # Hyaku Monogatari: Kaidan Romance: otome romance fan disc
-psp 123282 # Infinite Loop: Kojjou ga Miseta Yume: romance VN
-psp 171136 # Itsuka Tenma no Kuro Usagi Portable: romance galge
-psp 123283 # Joker No Kuni No Alice: otome romance
-psp 204995 # Jyuzaengi: Engetsu Sangokuden: otome romance
-psp 171155 # Kannou Mukashi Banashi Portable: otome romance
-psp 171156 # Kanon: adult PC VN port (as dreamcast 157845)
-psp 171181 # Kiniro no Corda 2 f: love sim
-psp 205003 # Kiniro no Corda 3: Another Sky feat. Amane Gakuen: love sim
-psp 205006 # Kiniro no Corda 3: Full Voice Special: love sim
-psp 169788 # Kirameki School Life SP: school romance sim
-psp 205008 # Koezaru wa Akai Hana: otome romance
-psp 215206 # Kud Wafter Converted Edition: adult VN port
-psp 205016 # L.G.S Shinsetsu Houshinengi: otome romance
-psp 171204 # L@VE ONCE: dating sim
-psp 171203 # Littlewitch Parfait: adult PC VN port
-psp 171205 # MagusTale Eternity: adult PC romance VN port
-psp 171216 # Mahoutsukai to Goshujin-sama: New Ground: otome romance
-psp 212530 # Mashiro Iro Symphony: *mutsu-no-hana: adult PC romance VN port
-psp 171224 # Megami no Etsubo: galge
-psp 171236 # Memories Off 6: Next Relation: romance VN
-psp 171235 # Memories Off 6: T-Wave: romance VN
-psp 171231 # Memories Off: After Rain: romance VN
-psp 171274 # Moe Moe 2-ji Daisenryaku Deluxe: moe-girl fanservice
-psp 171280 # Mother Goose no Himitsu no Yakata: otome romance
 psp 171283 # Motto Nuga-Cel!: undressing RPG
-psp 171343 # Nise no Chigiri: Omoide no Saki e: otome romance fan disc
-psp 171354 # No Fate! Only the Power of Will: galge
-psp 171358 # Okashi na Shima no Peter Pan: Sweet Never Land: otome romance
-psp 171360 # Omochabako no Kuni no Alice: otome romance fan disc
-psp 205042 # Onigokko! Portable: otome romance
-psp 171395 # Ore no Imouto Maker EX: little-sister romance
-psp 205041 # Ore no Kanojo no Uraomote: Pure Sweet Heart: romance VN
-psp 171400 # Otome wa Boku ni Koishiteru Portable: adult PC VN port, crossdressing romance
-psp 171402 # Otometeki Koi Kakumei * Love Revo! Portable: dating sim
-psp 205040 # Otometeki Koi Kakumei * Love Revo!! 100kg Kara Hajimaru Koi Monogatari: dating sim
-psp 171407 # Panic Palette Portable: otome romance
-psp 171408 # Pastel Chime Continue: adult PC game port
-psp 171443 # Princess Evangile Portable: adult PC romance VN port
-psp 171453 # R.U.R.U.R.: Petit Prince: adult PC romance VN port
-psp 171463 # Ro-Kyu-Bu!: coaching young girls, fanservice
-psp 205048 # Romeo VS Juliet: otome romance
-psp 171464 # Ryu-koku: adult PC VN port
-psp 171472 # Saka Agari Hurricane Portable: adult PC romance VN port
-psp 171476 # Sangoku Hime: Sangoku Ransei: Haruten no Saihai: adult PC strategy port
-psp 205069 # Satomi Hakkenden: Murasamemaru no Ki: otome romance
-psp 171479 # Scared Rider Xechs I+FD Portable: otome romance
-psp 171481 # Second Novel: Kanojo no Natsu, 15-Bun no Kioku: romance VN
-psp 212617 # Seitokai no Ichizon Lv. 2 Portable: harem comedy with ecchi jokes
-psp 171485 # Sekai De Ichiban NG na Koi: Full House: romance VN
-psp 171531 # Shin Koihime Musou: Shoku hen: adult PC harem port
-psp 171521 # Shin Koihime Musou: Wu hen: adult PC harem port
-psp 205143 # Shirahana no Ori: Hiiro no Kakera 4: otome romance
-psp 171712 # Shukufuku no Campanella Portable: adult PC romance VN port
-psp 174594 # Simple 2500 Series Portable Vol. 8: The Dokodemo Girl Mahjong: pretty-girl mahjong
-psp 205169 # Snow Bound Land: otome romance
-psp 192387 # Solomon's Ring: Chi no Shou: otome romance built on the prophet Solomon (Sulaiman)
-psp 205168 # Solomon's Ring: Hi no Shou: same
-psp 171743 # Sorayume Portable: otome romance
-psp 171798 # Starry * Sky: In Autumn: Portable: otome (as n3ds 154723)
-psp 171803 # Starry * Sky: In Winter: Portable: otome
-psp 205161 # Stellar * Theater Portable: romance galge
-psp 171804 # Storm Lover: otome romance
-psp 205160 # Storm Lover 2nd: otome romance
-psp 217270 # SuGirly Wish Limited: adult PC romance VN port
-psp 171809 # Suigetsu Portable: adult PC romance VN port
-psp 205156 # Suiheisenma de Nani Mile? Original Flight: adult PC romance VN port
-psp 171890 # Takuyo Mix Box: First Anniversary: otome fan disc
-psp 171892 # Tamayura: Mitama Okuri no Uta: galge
-psp 171988 # Tanteibu: The Detective Club: romance detective story
-psp 205178 # Tasogare no Sinsemillas Portable: adult PC romance VN port
-psp 171989 # Te to Te Try On! Tropical: adult PC romance VN port
-psp 172055 # Tenjin Ranman: Happy GO Lucky!!: adult PC romance VN port
-psp 205184 # Toki no Kizuna: Hanayui Tsuzuri: otome fan disc
-psp 138651 # Tokimeki Memorial: Forever With You: dating sim
-psp 217280 # Tokyo Yamanote Boys Portable: Dark Cherry: otome romance
-psp 172135 # Tsukumonogatari: otome romance
-psp 172245 # Tsuyo Kiss 2: Gakki Portable: adult PC romance VN port
-psp 172056 # Twinkle * Crusaders GoGo!: adult PC romance VN port
-psp 205208 # Urakata Hakuouki: otome romance
-psp 205207 # Urakata Hakuouki: Akatsuki no Shirabe: otome romance
-psp 172250 # Uta no * Prince-Sama: otome romance
-psp 205196 # Uta no * Prince-Sama: All Star: otome romance
-psp 203905 # Uta no * Prince-Sama: Debut: otome romance
-psp 172253 # Uta no * Prince-Sama: Repeat: otome romance
-psp 205212 # Wand of Fortune 2 FD: otome romance fan disc
-psp 205211 # Wand of Fortune Portable: otome romance
-psp 173054 # Your Memories Off: Girl's Style: otome romance
-psp 205214 # your diary+: adult PC romance VN port
-nes 211337 # Slappin' Bitches: vulgar, demeaning title and premise
-ps3 129491 # Babel Rising: the player is God (Abrahamic) smiting the Tower of Babel builders (as wii 121805)
-ps3 214186 # Dream C Club Gogo: hostess club dating
-ps3 204060 # Dream C Club Zero Special Edipyon!: hostess club dating, drinking parties
-ps3 450839 # Eiyuu Senki: The World Conquest: adult PC game port
-ps3 216535 # Harlem Tengoku Dato Omottara Yandere Jigoku Datta: harem dating sim
-ps3 204069 # L@ve Once Mermaids Tears: dating sim (as psp 171204)
-ps3 451065 # Muv-Luv: adult PC romance VN port (as ps3 451109)
-ps3 168998 # Muv-Luv: photonflowers*: Muv-Luv romance shorts
-ps3 168999 # Muv-Luv: photonmelodies: Muv-Luv romance shorts
 ps3 143397 # Natsuiro High School: Seishun Hakusho: upskirt photo game
-ps3 204040 # THE iDOLM@STER: Gravure For You! Vol. 3: gravure
-ps3 140516 # THE iDOLM@STER: Gravure For You! Vol. 6: gravure
-ps3 204048 # THE iDOLM@STER: Gravure For You! Vol. 7: gravure
-ps3 204041 # THE iDOLM@STER: Gravure For You! Vol. 8: gravure
-ps3 169001 # THE iDOLM@STER: Gravure For You! Vol. 9: gravure
-ps3 201035 # TV Anime IDOLM@STER Cinderella G4U! Pack Vol.1: gravure
-ps3 201121 # TV Anime IDOLM@STER Cinderella G4U! Pack Vol.3: gravure
-ps3 204043 # Tomoyo After: It's a Wonderful Life CS Edition: adult PC romance VN port
-ps3 451055 # Tears to Tiara: Kakan no Daichi: adult PC game port
-ps3 201027 # We Dare: Flirty Fun For All: sexy party game
-ps3 210795 # Zombeer: beer-centered
 n3ds 154625 # Island Days: spin-off of the adult School Days franchise
-n3ds 154724 # Starry Sky: In Autumn 3D: otome (as n3ds 154723)
-n3ds 195644 # Vitamin Z Revolution: otome romance
-n3ds 154763 # Soni Pro: Super Sonico fanservice idol
-n3ds 154766 # Sousaku Alice to Oujisama!: otome romance
-psx 185580 # Fantastic Fortune: dating sim
-psx 160263 # Meguri Aishite: dating sim
-psx 185784 # Kagayaku Kisetsu e: adult visual novel port
-psx 158246 # Furimukeba Tonari Ni: adult PC visual novel port, romance
-psx 143830 # Happy Salvage: dating adventure
-psx 185783 # Koiyohou: school romance adventure
-psx 185807 # Kizuna toyuu Na no Pendant with Toybox Stories: romance visual novel
-psx 185866 # Natsuiro Kenjutsu Komachi: dating sim
-psx 160690 # NOeL: La Neige: dating (video phone girls)
-psx 185709 # Fushigi no Kuni no Angelique: otome (dating sim events)
-psx 160369 # My Dream: On Air ga Matenakute: heroine raising/dating sim
-psx 160412 # Itsuka Kasanariau Ashita e: Shirou Side: relationship/romance sim
-psx 159196 # No-Appointment Gals Olympos Syokaiban: gals fanservice card game
-psx 161888 # Pocke-Kano: Shizuka Houjouin: "pocket girlfriend" dating
-psx 161887 # Pocke-Kano: Yumi Aida: "pocket girlfriend" dating
-psx 161881 # Photo Genic: dating sim
-psx 185830 # Prismaticallization: romance visual novel
-psx 162148 # Refrain Love 2: dating sim (as psx 162147)
-psx 207751 # Screen: dating adventure (find love, six girls)
-psx 162152 # Simple 1500 Vol. 81: The Renai Adventure: Okaeri!: dating adventure
-psx 162350 # Sister Princess: dating sim
 psx 186115 # Sotsugyou M: based on a hentai PC game
-psx 162400 # Sotsugyou R: teacher-student romance/marriage
 psx 463229 # South Park: Bigger, Longer, & Uncut (fan game): sexual-innuendo title (as n64 463232)
-psx 186059 # Water Summer: adult PC visual novel port
-psx 163301 # Yarudora Vol.4: Yukiwari no Hana: romance, stalking (as psp 173043)
-psx 474158 # Yarudora Fan Book: Double Cast: fan disc of a skipped romance game
-psx 474198 # Yarudora Fan Book: Kisetsu o Dakishimete: fan disc of a skipped romance game
-psx 474199 # Yarudora Fan Book: Yukiwari no Hana: fan disc of a skipped romance game
-psx 185496 # The Bistro: Ryouri & Wine no Shokunin-tachi: wine-centered (230 wines), like nds 191137
-psx 160694 # Omiai Commando: matchmaking dating sim
 msx 214365 # Erika: adult adventure
 msx 190577 # Cheating Wives: adultery-themed, sexual
 msx 188846 # Cal II: adult (Birdy Soft Cal series), goddesses of love
@@ -1366,175 +281,66 @@ msx 186754 # Cosmos Club: adult (Jast), likely
 msx 206302 # Kurutta Kajitsu: adult adventure (likely)
 msx 189050 # Lipstick Adventure: adult adventure (Fairytale)
 msx 133024 # Karuizawa Yuukai Annai: erotic elements
-msx 141339 # Ke Rulen los Petas: drug-addict heroes, drug-themed title
 msx 33318 # Exterlien: rescue the beauty-contest girls, adult (likely)
 msx 189072 # Pinky Ponky 1: Beautiful Dream: adult dating game
 msx 189074 # Pinky Ponky 3: Battle Lover: adult dating game
 msx 189076 # Playhouse Strippoker: strip poker
 msx 181970 # Samantha Fox Strip Poker: strip poker
 msx 189107 # Urotsukidouji: based on the adult (hentai) manga/anime
-ps2 424739 # D.C. II P.S.: Da Capo II Plus Situation: adult visual novel port
-ps2 211462 # D.C.: The Origin: Da Capo romance visual novel (adult-origin series)
-ps2 424760 # D.C.P.S.: Da Capo Plus Situation: adult visual novel port
-ps2 438174 # Cartagra: adult PC game port (Innocent Gray)
-ps2 424911 # Eien no Aselia: adult PC game port
 ps2 424862 # Elysion: PC hentai game port, maids fanservice
-ps2 424872 # Fantastic Fortune 2: Triple Star: romantic love sim
-ps2 200765 # Full House Kiss 2: otome
-ps2 178770 # Girls Bravo: Romance 15's: ecchi harem romance
-ps2 179572 # Green Green: Kane no Oto Romantic: adult PC game port
-ps2 419100 # Hakuoki: otome (samurai romance)
-ps2 217970 # Hana to Otome ni Shukufuku o: adult PC port, cross-dressing romance
-ps2 425998 # Hanayoi Romanesque: otome
-ps2 425982 # Happiness! De-Lucks: adult PC port, romance
-ps2 425985 # Harukanaru Toki no Naka de 2: otome
-ps2 426265 # Harukanaru Toki no Naka de: Hachiyoushou: otome
-ps2 425997 # Heart no Kuni no Alice: otome
-ps2 429084 # Hiiro no Kakera: otome
-ps2 438163 # I's Pure: romance (ecchi manga)
-ps2 438221 # Itsuka, Todoku, Ano Sora ni: adult PC port, romance
-ps2 439005 # Kanon: romance visual novel (as psp)
 ps2 441458 # Kishin Houkou Demonbane: eroge port
-ps2 439843 # L2: Love x Loop: romance visual novel
-ps2 179578 # Lime-Iro Senkitan: Jun: adult PC port
-ps2 440251 # Little Busters! Converted Edition: romance visual novel (adult EX version)
-ps2 177747 # Mabino Style: dating sim
-ps2 441262 # Memories Off #5: Encore: romance visual novel
-ps2 441290 # Memories Off #5: Togireta Film: romance visual novel
-ps2 419298 # Memories Off After Rain Vol. 1: romance visual novel
-ps2 448259 # Neo Angelique Full Voice: otome
-ps2 442220 # Ojousama Kumikyoku: Sweet Concert: harem romance (boy at girls' school)
-ps2 425882 # Fuuraiki: romance visual novel (meeting girls on a trip)
-ps2 441273 # Meshimase Roman Sabou: otome (dates with six boys)
-ps2 218343 # Otome wa Boku ni Koishiteru: adult PC port, cross-dressing romance
-ps2 211529 # Pandora: Kimi no Namae o Boku wa Shiru: otome (likely)
-ps2 442393 # Patissier na Nyanko: Hatsukoi wa Ichigo Aji: romance (first love)
-ps2 214063 # Phantom: Phantom of Inferno: adult PC visual novel port (Nitroplus)
-ps2 443017 # Princess Holiday: adult PC port, romance
-ps2 443007 # Princess Nightmare: otome (likely)
-ps2 443009 # Princess Princess: boys dressed as girls, BL-tinged
 ps2 178805 # Prism Ark: Awake: erotic game sequel
-ps2 200870 # Que: Ancient Leaf no Yousei: boy posing as a girl among girls, romance VN
-ps2 200881 # Ramune: Glass Bin ni Utsuru Umi: romance VN, adult PC port
-ps2 200884 # Real Rode: otome
-ps2 444298 # Saishuu Heiki Kanojo: romance at its core (manga love story)
-ps2 417706 # Sentimental Prelude: romance sim
-ps2 447992 # Simple 2000 Vol. 29: The Ren'ai Board Game: romance board game
-ps2 448080 # Simple 2000 Vol. 90: The OneeChambara 2: bikini fanservice (as other Onechanbara)
-ps2 447543 # Simple 2000 Ultimate Vol. 20: Love: Mahjong! 2: scantily-clad women
-ps2 187641 # Skip Beat!: otome (love choices)
 ps2 463237 # South Park: Bigger, Longer, & Uncut (fan game): sexual-innuendo title (as n64 463232)
-ps2 219304 # Strawberry Panic!: yuri romance
-ps2 178902 # Strike Witches: A Little Peaceful Days: fanservice franchise, romance VN (as nds 179151)
-ps2 178910 # Suzunone Seven! Rebirth Knot: adult PC port
-ps2 211597 # Tokimeki Memorial: Girl's Side: otome dating sim
-ps2 446107 # Tsuyokiss 2-gakki: adult PC port, romance
-ps2 446186 # Tsuyokiss: Mighty Heart: adult PC port, romance
-ps2 444335 # Typing Ren'ai Hakusho: Boys Be...: romance manga typing game
-ps2 446016 # Yoake Mae yori Ruriiro na: adult PC port, romance
-nds 190985 # Bartender DS: cocktail recipes, alcohol-centered
-nds 181180 # Datenshi no Amai Yuuwaku x Kaikan Phrase: otome
-nds 179083 # Days of Memories 2: romantic love sim
-nds 179084 # Days of Memories 3: romantic love sim
-nds 191477 # Dekiru Otoko no Mote Life: Hiru: dating sim teaching men to attract women
-nds 191478 # Dekiru Otoko no Mote Life: Yoru: dating sim, "nighttime" edition
-nds 191494 # Duel Love: otome
-nds 191493 # DS Dengeki Bunko: Inukami!: ecchi romantic comedy VN
-nds 191118 # Fuyu no Sonata DS: romance drama adventure (Winter Sonata)
-nds 191367 # Hakuouki: Zuisouroku DS: otome
-nds 181802 # Hana Yori Dango: Koi Seyo Otome: otome romance
-nds 191544 # Kimi ni Todoke: Tsutaeru Kimochi: romance
-nds 182062 # Hoshizora No Comic Garden: otome (likely), living with boys
-nds 179098 # Kemeko Deluxe! DS: ecchi anime
-nds 191640 # Kouenji Joshi Soccer 2: romance VN (as n3ds 154658)
-nds 184177 # Kurayami no Hate de Kimi o Matsu: otome
-nds 184363 # Moe Moe 2-Ji Daisenryaku 2: moe-girl fanservice (as psp 171273)
-nds 179135 # Negima!? Chou Mahora Taisen Kattoiin: fanservice franchise (as nds 179134)
-nds 150282 # Oktoberfest: The Official Game: beer festival, serving beer (alcohol-centered)
-nds 203525 # Real Stories: Amoureux pour la Vie: romance
-nds 185424 # Saikin Koishiteru?: otome
-nds 191346 # Soukoku no Kusabi: Hiiro no Kakera 3 DS: otome (as ps2 429084)
-nds 191992 # Simple DS Vol. 44: The Gal Mahjong: pretty-girl mahjong
-nds 148525 # Tokimeki Memorial: Girl's Side: 2nd Season: otome dating sim
-nds 191789 # Tennis no Ouji-sama: Gyutto! Dokidoki Survival: Love Passion: otome dating
-nds 191788 # Tennis no Ouji-sama: Doubles no Ouji-sama: otome-style (getting closer to partner)
-nds 191539 # Uwasa no Midori-kun!! 2: otome (Idea Factory)
-nds 191538 # Uwasa no Midori-kun!!: Natsuiro Striker: otome (girl at all-boys school)
-nds 168479 # VIP News: dating your boss
-nds 191145 # Wine no Hajimekata DS: wine-centered
-nds 186470 # Tokyo Twilight Busters: Kindan no Ikenie: remake of an adult PC game (likely)
-switch 200209 # A Normal Lost Phone: gender-identity story (LGBT theme)
-switch 206772 # Agatha Knife: satire about inventing a religion
-switch 212395 # Aikano: Yukizora no Triangle: romance VN
-switch 455347 # Amnesia Memories: otome VN
-switch 455348 # Amnesia: Later x Crowd: otome VN fandisk
 switch 206306 # BDSM: Big Drunk Satanic Massacre: sexual-innuendo title, drunk
-switch 204722 # Beach Bounce Remastered: fanservice dating VN
-switch 448887 # Bum Simulator: vulgar humor, drinking
-switch 448875 # Bunny Garden: hostess-club dating sim with drinking
-switch 421171 # Café Enchanté: otome VN
-switch 199682 # Code: Realize ~Guardian of Rebirth~: otome VN
-switch 206886 # Cupid Parasite: otome VN
-switch 418282 # Demoniaca: Everlasting Night: seductive fanservice art
-switch 205634 # Dream Daddy: Dadrector's Cut: gay dating sim
-switch 204737 # Empire of Angels IV: armor-breaking fanservice
-switch 418286 # Fallen Angel: play as Lucifer attacking Heaven and the archangels
-switch 481680 # Fate/Stay Night Remastered: adult PC VN port
-switch 454426 # Fingun: sexy anime-girl bosses
-switch 203981 # Gal*Gun Returns: fanservice
-switch 418099 # Gal*Gun: Double Peace: fanservice
-switch 198571 # Garage: play as a drug dealer
-switch 162955 # Gone Home: same-sex love story
-switch 205872 # Haven: couple romance with sexual innuendo
 switch 453863 # Hell Pie: obscene humor, Satan's birthday
 switch 455109 # Hentai Golf: adult
-switch 204696 # Highschool Romance: dating sim
-switch 168683 # If My Heart Had Wings: adult PC VN port
-switch 439984 # Idol Mahjong Final Romance 4 Remaster: gal mahjong
-switch 219976 # Iris School of Wizardry: Vinculum Hearts: otome romance
-switch 461679 # Iwakura Aria: romance between two girls
-switch 472332 # Knowledge, or Know Lady: romance sim
-switch 193182 # KonoSuba: Love for this Tempting Attire: fanservice romance VN
-switch 170918 # Kotodama: The 7 Mysteries of Fujisawa: fanservice
-switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
-switch 455151 # Love Too Easily: romance
-switch 472264 # Love Too Easily 2: Summer Pocha: romance
-switch 455053 # Lover Pretend: otome VN
 switch 216742 # Made in Abyss: Binary Star Falling into Darkness: child nudity in the franchise
-switch 205298 # Maitetsu: Pure Station: adult PC VN port
-switch 193295 # Memories Off: Innocent Fille: romance VN
-switch 193297 # Memories Off: Innocent Fille for Dearest: romance VN
-switch 217683 # Monster Prom: XXL: dating sim
-switch 481678 # Muv-Luv Alternative Remastered: adult PC VN port (as ps3 451109)
-switch 481679 # Muv-Luv Remastered: adult PC romance VN port
-switch 213953 # NEKOPARA Vol.4: adult PC VN port
-switch 477401 # Neko-nin exHeart: adult PC VN port
-switch 215088 # Neptunia x Senran Kagura: Ninja Wars: Senran Kagura fanservice
 switch 213990 # NinNin Days 2: naughty roommate romance
-switch 455365 # Norn9: Last Era: otome VN
-switch 207164 # Nurse Love Syndrome: same-sex romance VN
-switch 168982 # Panty Party: panties fanservice
-switch 192591 # Panty Party Perfect Body: panties fanservice
-switch 216582 # Paradigm Paradox: otome VN
-switch 451234 # Piofiore: Fated Memories: otome VN
-switch 168716 # Please Teach Me Onedari Shogi: fanservice rewards
-switch 204605 # Pretty Girls Panic: reveal-the-girls fanservice
-switch 417561 # Record of Agarest War: fanservice
-switch 472114 # Revenge On Gold Diggers: FMV romance
-switch 204727 # Reverse Memories: romance VN
-switch 218247 # SINce Memories: Off the Starry Sky: romance VN
 switch 207142 # Sakura Succubus III: adult
 switch 449209 # Sakura Succubus VI: adult
 switch 449220 # Sakura Succubus VII: adult
 switch 207145 # Sakura Swim Club: adult
-switch 206559 # Spice and Wolf VR: couple romance
-switch 206560 # Spice and Wolf VR 2: couple romance, bathhouse
-switch 421170 # Suicide Guy Collection: suicide theme, saving beers
-switch 455027 # Sympathy Kiss: otome VN
-switch 204816 # The Grisaia Trilogy: adult PC VN port
-switch 425149 # The Quintessential Quintuplets: Gotopazu Story: bride romance
-switch 481688 # To Heart: adult PC romance VN port
-switch 420816 # Variable Barricade NS: otome VN
-switch 202509 # Waifu Uncovered: clothes-destroying fanservice
 switch 470266 # Wife Quest: naughty monster-girl fanservice
-switch 439982 # Yuuna and the Haunted Hot Springs: The Thrilling Steamy Maze Kiwami: clothes-ripping fanservice
+
+# Explicit insult aimed at Islam (or its prophets):
+switch 206747 # Smelter: Eve and Adam (prophet) as fantasy characters, Eve fuses with a demon-like creature
+snes 2656      # True Lies: «Crimson Jihad» terrorists
+genesis 4697   # True Lies: «Crimson Jihad» terrorists
+genesis 4363   # Exile: Crusades, killing a caliph
+ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
+gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
+ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
+msx 139229 # XZR (Exile): Crusades, killing a caliph (as genesis 4363)
+psp 192387 # Solomon's Ring: Chi no Shou: otome romance built on the prophet Solomon (Sulaiman)
+psp 205168 # Solomon's Ring: Hi no Shou: same
+
+# Insult the homeland (Saudi Arabia) or Arabs:
+nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
+msx 156429 # Turmoil: mocks Arab sheikh (Al Kohol)
+
+# Homosexuality or cross-dressing romance:
+psx 25061  # Cho Aniki: Kyuukyoku Muteki Ginga Saikyou Otoko (same as other Cho Aniki)
+ps2 130456  # Chou Aniki PS2: same as other Cho Aniki
+ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
+n3ds 153641 # Dolly Kanon Dokidoki Tokimeki: crossdressing idol romance comedy
+psx 185746 # St. Luminous Jogakuin: suggestive (hidden cameras, cross-dressing)
+psx 185523 # Hana to Ryuu: yaoi
+psp 171397 # Ore wa Shoujo Mangaka: crossdressing romance visual novel
+psp 171401 # Otome wa Boku ni Koishiteru: crossdressing romance VN
+psp 169637 # Bara no Ki ni Bara no Hanasaku: boys' love VN
+ps2 443009 # Princess Princess: boys dressed as girls, BL-tinged
+ps2 219304 # Strawberry Panic!: yuri romance
+switch 200209 # A Normal Lost Phone: gender-identity story (LGBT theme)
+switch 205634 # Dream Daddy: Dadrector's Cut: gay dating sim
+switch 461679 # Iwakura Aria: romance between two girls
+gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
+nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
+switch 162955 # Gone Home: same-sex love story
+switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
+switch 207164 # Nurse Love Syndrome: same-sex romance VN
+
+# Not games (duplicates, bootlegs, spam):
+psx 186357 # spam URL entry, not a game
+ps2 159978 # bootleg emulator/ROM pack
+ps2 197340 # duplicate placeholder entry
+ps2 214174 # bootleg compilation
