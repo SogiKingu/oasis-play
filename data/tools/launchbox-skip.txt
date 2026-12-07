@@ -776,6 +776,8 @@ switch 201061 # The House in Fata Morgana: mature visual novel with sexual viole
 switch 202211 # The Quintessential Quintuplets: dating game
 switch 168811 # The Red Strings Club: bartending (mixing drinks) is the core mechanic
 switch 419743 # 8-Bit Yu-No: bonus game of adult VN YU-NO (as saturn 176196)
+switch 206707 # Akiba's Trip Hellbound: stripping enemies (as switch 418075)
+switch 185723 # Afterparty: outdrinking Satan, alcohol-centered
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
