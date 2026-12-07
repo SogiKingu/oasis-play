@@ -256,7 +256,13 @@ public partial class SetupWindow : Window
                 try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
             };
         }
-        return row;
+        if (!settings) return row;
+        // Ramadan's look (Season.cs): on by itself in the month of Ramadan; this switches it off (Tools/season.json)
+        var both = new StackPanel(); both.Children.Add(row);
+        var ram = new CheckBox { Foreground = White, Margin = T("0,14,0,0"), IsChecked = Season.RamadanOn(), Content = Tr("زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)", "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)") };
+        ram.IsCheckedChanged += (_, _) => { try { Season.SetRamadanOn(ram.IsChecked == true); } catch (Exception x) { Ui.Log("season: " + x.Message); } };
+        both.Children.Add(ram);
+        return both;
     }
 
     // ================= small builders (the same ones as Install.ps1)

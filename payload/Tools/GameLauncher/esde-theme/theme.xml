@@ -123,6 +123,15 @@
                 <path>./assets/images/oasis-bg.jpg</path>
                 <zIndex>1</zIndex>
             </image>
+            <!-- Oasis Play: the season's decorations over the oasis (Ramadan: crescent, lanterns, lights); season.ps1 / Season.cs put the
+                 picture of the season in season.png before ES-DE opens, a see-through dot the rest of the year -->
+            <image name="seasonDecor">
+                <pos>0 0</pos>
+                <size>1 1</size>
+                <origin>0 0</origin>
+                <path>./assets/images/season.png</path>
+                <zIndex>1.5</zIndex>
+            </image>
             <carousel name="systemCarousel">
                 <pos>0.5 0.5</pos>
                 <size>1 1</size>

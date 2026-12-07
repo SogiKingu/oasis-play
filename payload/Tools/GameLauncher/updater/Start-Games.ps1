@@ -81,6 +81,19 @@ $t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعا
 $t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'; $t2.FlowDirection = (L 'RightToLeft' 'LeftToRight')   # (an Arabic line reads from the right: its dots at the end, an emulator's name inside it)
 $t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
 [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
+# Ramadan (season.ps1): two lanterns hanging at the top corners, and "رمضان كريم" under the names
+try {
+  . (Join-Path $gl 'season.ps1')
+  if (Test-Ramadan $root) {
+    $lp = Join-Path $gl 'icons\ramadan-lantern.png'
+    if (Test-Path $lp) {
+      $lsrc = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$lp)
+      foreach ($side in 'Left', 'Right') { $li = New-Object Windows.Controls.Image; $li.Source = $lsrc; $li.Height = 520; $li.VerticalAlignment = 'Top'; $li.HorizontalAlignment = $side; $li.Margin = $(if ($side -eq 'Left') { '120,0,0,0' } else { '0,0,120,0' }); [Windows.Media.RenderOptions]::SetBitmapScalingMode($li, 'HighQuality'); [void]$shade.Children.Insert(0, $li) }
+    }
+    $tr = New-Object Windows.Controls.TextBlock; $tr.Text = (L 'رمضان كريم' 'Ramadan Kareem'); $tr.FontSize = 34; $tr.FontWeight = 'SemiBold'; $tr.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 214, 120)); $tr.HorizontalAlignment = 'Center'; $tr.Margin = '0,18,0,0'; $tr.FlowDirection = (L 'RightToLeft' 'LeftToRight')
+    $sp.Children.Insert(2, $tr)
+  }
+} catch {}
 # the screen stays alive while the steps below run in this script: Tick draws it (the status line, the dots) between them
 $script:tick = 0; $script:lastDot = [Diagnostics.Stopwatch]::StartNew()
 function Pump { $f = New-Object Windows.Threading.DispatcherFrame; [void]$w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Windows.Threading.DispatcherOperationCallback]{ param($o) $o.Continue = $false; $null }, $f); [Windows.Threading.Dispatcher]::PushFrame($f) }
@@ -171,6 +184,8 @@ try {
   try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-AccountsOn $po) { [string]$po.current } else { 'main' })) } catch {}
 } catch {}
 
+# the season's look on the games screen (season.ps1: Ramadan's crescent and lanterns, nothing the rest of the year)
+try { Set-SeasonDecor $root } catch {}
 $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
 if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
 $es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru

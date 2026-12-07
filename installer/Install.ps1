@@ -457,6 +457,15 @@ function global:Switch-Language($lc) {
 }
 if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
+# Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json)
+if ($Settings) {
+  $seasonFile = Join-Path $global:OasisPayload 'Tools\season.json'
+  $ram = New-Object Windows.Controls.CheckBox; $ram.Foreground = $white; $ram.Margin = '0,14,0,0'; $ram.IsChecked = $true
+  try { if ((Get-Content -LiteralPath $seasonFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).ramadan -eq $false) { $ram.IsChecked = $false } } catch {}
+  $ram.Content = (L 'زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)' "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)")
+  $ram.Add_Click({ try { [IO.File]::WriteAllText($seasonFile, (@{ ramadan = [bool]$this.IsChecked } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }.GetNewClosure())
+  [void]$p1.Children.Add($ram)
+}
 # Smart App Control on (or Windows still trying it): Windows blocks ES-DE and many emulator files, so the welcome page says so first,
 # with a button to its settings and one to look again (smart-app-control.ps1; the start shows it too). Linux has nothing like it.
 $sacScript = @((Join-Path $payload 'Tools\GameLauncher\smart-app-control.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\smart-app-control.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
