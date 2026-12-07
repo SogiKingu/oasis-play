@@ -425,6 +425,15 @@ psx 185583 # Favorite Dear Junpaku no Yogensha: same series
 psx 134132 # Fuuraiki: photographer romance adventure meeting girls
 psx 185459 # Hanafuda Graffiti Koi-Koi Monogatari: girls romance card game
 psx 159336 # Hatsukoi Valentine: dating sim
+psx 178615 # Heiwa Parlor Pro Fujiko: pachinko built on a sexy character
+psx 159499 # Hoshi no Oka Gakuen Monogatari: dating sim
+psx 159500 # Houma Hunter Lime Special Collection Vol. 1: adult visual novel port
+psx 159503 # Houma Hunter Lime Special Collection Vol. 2: adult visual novel port
+psx 147607 # Idol Janshi Suchie-Pai II Limited: strip mahjong series
+psx 178978 # Idol Janshi Suchie-Pai Limited: strip mahjong series
+psx 207416 # Infinity (Never 7): romance visual novel
+psx 159759 # JailBreaker: sold on a bikini heroine
+psx 185933 # Jang Jang Koi Shimashow Separate 2: card game to win girls hearts
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
