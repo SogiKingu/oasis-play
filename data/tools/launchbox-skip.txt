@@ -1406,3 +1406,29 @@ ps2 448259 # Neo Angelique Full Voice: otome
 ps2 442220 # Ojousama Kumikyoku: Sweet Concert: harem romance (boy at girls' school)
 ps2 425882 # Fuuraiki: romance visual novel (meeting girls on a trip)
 ps2 441273 # Meshimase Roman Sabou: otome (dates with six boys)
+ps2 218343 # Otome wa Boku ni Koishiteru: adult PC port, cross-dressing romance
+ps2 211529 # Pandora: Kimi no Namae o Boku wa Shiru: otome (likely)
+ps2 442393 # Patissier na Nyanko: Hatsukoi wa Ichigo Aji: romance (first love)
+ps2 214063 # Phantom: Phantom of Inferno: adult PC visual novel port (Nitroplus)
+ps2 443017 # Princess Holiday: adult PC port, romance
+ps2 443007 # Princess Nightmare: otome (likely)
+ps2 443009 # Princess Princess: boys dressed as girls, BL-tinged
+ps2 178805 # Prism Ark: Awake: erotic game sequel
+ps2 200870 # Que: Ancient Leaf no Yousei: boy posing as a girl among girls, romance VN
+ps2 200881 # Ramune: Glass Bin ni Utsuru Umi: romance VN, adult PC port
+ps2 200884 # Real Rode: otome
+ps2 444298 # Saishuu Heiki Kanojo: romance at its core (manga love story)
+ps2 417706 # Sentimental Prelude: romance sim
+ps2 447992 # Simple 2000 Vol. 29: The Ren'ai Board Game: romance board game
+ps2 448080 # Simple 2000 Vol. 90: The OneeChambara 2: bikini fanservice (as other Onechanbara)
+ps2 447543 # Simple 2000 Ultimate Vol. 20: Love: Mahjong! 2: scantily-clad women
+ps2 187641 # Skip Beat!: otome (love choices)
+ps2 463237 # South Park: Bigger, Longer, & Uncut (fan game): sexual-innuendo title (as n64 463232)
+ps2 219304 # Strawberry Panic!: yuri romance
+ps2 178902 # Strike Witches: A Little Peaceful Days: fanservice franchise, romance VN (as nds 179151)
+ps2 178910 # Suzunone Seven! Rebirth Knot: adult PC port
+ps2 211597 # Tokimeki Memorial: Girl's Side: otome dating sim
+ps2 446107 # Tsuyokiss 2-gakki: adult PC port, romance
+ps2 446186 # Tsuyokiss: Mighty Heart: adult PC port, romance
+ps2 444335 # Typing Ren'ai Hakusho: Boys Be...: romance manga typing game
+ps2 446016 # Yoake Mae yori Ruriiro na: adult PC port, romance
