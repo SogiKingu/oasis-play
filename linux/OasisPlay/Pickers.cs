@@ -88,6 +88,46 @@ public static class Pickers
         Test(w, "version");
     }
 
+    /// a question before a game starts (e.g. its BIOS is missing), like Windows InGameMenu.Ask: what it is about in gold on top,
+    /// then the choices, with the selected one's hint (English, Arabic) under them. done gets the choice, or -1 for ○ (back).
+    public static void Ask(string titleEn, string titleAr, string infoEn, string infoAr, (string en, string ar, string hintEn, string hintAr)[] opts, Action<int> done)
+    {
+        var w = Screen(); int sel = 0; bool closed = false;
+        var root = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Width = 1100 };
+        root.Children.Add(Bi(titleEn, titleAr, 64, Brushes.White, true)); ((Control)root.Children[0]).Margin = new Thickness(0, 0, 0, 16);
+        var info = Bi(infoEn, infoAr, 40, Ui.B("#F3C98B"), true, 0.9); info.Margin = new Thickness(0, 0, 0, 32); root.Children.Add(info);
+        var rows = new List<Border>();
+        foreach (var o in opts)
+        {
+            var b = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 8), Padding = new Thickness(28, 18), Child = Bi(o.en, o.ar, 40, Brushes.White, true) };
+            rows.Add(b); root.Children.Add(b);
+        }
+        var hintBox = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 24, 0, 0), Padding = new Thickness(28, 16), Background = new SolidColorBrush(Color.FromRgb(40, 44, 56)), MinHeight = 110 };
+        root.Children.Add(hintBox);
+        var keys = Bi("✕ = Choose        ○ = Back", "✕ = اختيار        ○ = رجوع", 26, Brushes.DimGray, false, 0.9); keys.Margin = new Thickness(0, 32, 0, 0); root.Children.Add(keys);
+        w.Content = root;
+        void Paint()
+        {
+            for (int i = 0; i < rows.Count; i++) rows[i].Background = new SolidColorBrush(i == sel ? Color.FromRgb(0, 112, 204) : Color.FromRgb(34, 34, 40));
+            hintBox.Child = Bi(opts[sel].hintEn, opts[sel].hintAr, 28, Brushes.LightSkyBlue, false, 1); hintBox.Opacity = opts[sel].hintEn != "" ? 1 : 0;
+        }
+        Paint();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        void Finish(int r) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log($"ask ({titleEn}): " + (r < 0 ? "back" : opts[r].en)); done(r); }
+        t.Tick += (_, _) =>
+        {
+            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            if (btn is Pads.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); }
+            else if (btn is Pads.Down) { sel = (sel + 1) % rows.Count; Paint(); }
+            else if (btn is Pads.South) Finish(sel);
+            else if (btn is Pads.East) Finish(-1);
+        };
+        w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Enter) Finish(sel); else if (e.Key == Avalonia.Input.Key.Escape) Finish(-1); };
+        w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
+        w.Show(); w.Activate();
+        Test(w, "ask");
+    }
+
     // ---------------- who's playing
     public static void PickPlayers(int max, Action<List<int>> done)
     {

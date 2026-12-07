@@ -151,6 +151,44 @@ if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaun
   }
 }
 
+# ---------- BIOS, firmware or keys this game's system needs and this PC does not have (Setup\catalog.json, as the Repair page checks):
+# say which and where they go, instead of the emulator's own error. "Play anyway" goes on (a firmware put straight into the emulator counts too).
+function Get-MissingFiles($romPath) {
+  $cat = Get-Content (Join-Path $root 'Tools\Setup\catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  $sysOf = @{}; foreach ($ce in $cat.emulators) { foreach ($cs in $ce.systems) { $sysOf[[string]$cs.folder] = @($ce, [string]$cs.id); if (-not $sysOf[[string]$cs.id]) { $sysOf[[string]$cs.id] = $sysOf[[string]$cs.folder] } } }   # (a games folder of another program: named by the id, e.g. "psx")
+  $hit = $null; $d = Split-Path $romPath -Parent   # the system: the nearest folder above the game named like a system's games folder
+  while ($d -and -not $hit) { $n = Split-Path $d -Leaf; if ($sysOf.ContainsKey($n)) { $hit = $sysOf[$n] }; $d = Split-Path $d -Parent }
+  $alsoIn = @{ ps3fw = @('Emulators\RPCS3\dev_flash\vsh\module'); swfw = @('Emulators\Lichii\user\nand\system\Contents\registered', 'Emulators\Fritchii\user\nand\system\Contents\registered') }
+  $miss = @()
+  if ($hit) { foreach ($it in @($hit[0].files)) {
+    if (-not $it.required -or ($it.system -and $it.system -ne $hit[1])) { continue }
+    $have = $false
+    foreach ($dd in @(@($it.dest) + @($alsoIn[[string]$it.id]))) { if (-not $dd) { continue }; $p = Join-Path $root $dd; if (-not (Test-Path -LiteralPath $p)) { continue }
+      $m = @($it.match) + $(if ($alsoIn[[string]$it.id] -contains $dd) { @('*.self', '*.nca') })
+      if (@(Get-ChildItem -LiteralPath $p -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $f = $_; @($m | Where-Object { $f.Name -like $_ }).Count } | Select-Object -First 1).Count) { $have = $true; break } }
+    if (-not $have) { $miss += $it }
+  } }
+  , $miss
+}
+if (-not $Resumed -and -not $NoLaunch -and $romListed) {
+  try {
+    $miss = Get-MissingFiles $romListed
+    if ($miss.Count) {
+      $where = [string]@($miss[0].dest)[0]
+      $what = @($miss | ForEach-Object { [string]$_.label_en }) -join ' and '; $whatAr = @($miss | ForEach-Object { [string]$_.label }) -join ' و'
+      Log "missing for this game: $what"
+      $a = [GameLauncher.InGameMenu]::Ask('Missing files', 'ملفات ناقصة', "$what|$whatAr",
+        [string[]]@('Back to the games', 'Try to play anyway'), [string[]]@('رجوع للألعاب', 'جرّب تشغّلها كذا'),
+        [string[]]@($(if ($miss.Count -eq 1) { "Put them in the $where folder, then start the game again|حطها في مجلد $where وشغّل اللعبة مرة ثانية" }
+                      else { 'Put them in the BIOS folder: each folder in it says what goes there|حطها في مجلد BIOS: كل مجلد فيه ملف يقول وش ينحط فيه' }),
+                    'The emulator will most likely stop with its own error|غالباً المحاكي بيوقف ويطلع خطأ'),
+        [Func[int]] { [GameLauncher.Pads]::Poll() })
+      if ($a -ne 1) { Log 'missing files: back'; [GameLauncher.Pads]::Shutdown(); return }
+      Log 'missing files: played anyway'
+    }
+  } catch { Log "missing files check: $_" }
+}
+
 # ---------- شاشة اختيار اللاعبين ----------
 function Show-PlayerPicker($pads, $max) {
   Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase

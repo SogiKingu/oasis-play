@@ -232,7 +232,7 @@ namespace GameLauncher
                     var it = Rows[i];
                     var r = new Rectangle(pad / 2, y, W - pad, row - (int)(8 * s));
                     if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 0, 112, 204) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
-                    var col = it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);
+                    var col = it.Header ? Color.FromArgb(243, 201, 139) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
                     using (var br = new SolidBrush(col))
                     {
                         float half = UiLang.En ? r.Width - pad : r.Width / 2f - pad / 2f;   // English only: the whole row
@@ -759,6 +759,55 @@ namespace GameLauncher
             }
             form.Close(); form.Dispose();
             return result;
+        }
+
+        /// <summary>A question before a game starts (e.g. its BIOS is missing): info = "English|Arabic" on a grey row at the top,
+        /// then the choices, each with a hint line ("English|Arabic") under them. Returns the choice, or -1 for ○ (back).</summary>
+        public static int Ask(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, Func<int> poll)
+        {
+            var form = AskForm(titleEn, titleAr, info, en, ar, hints, true);
+            IntPtr front = GetForegroundWindow();
+            var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
+            AskBounds(form, scr.Bounds);
+            form.Show(); form.Activate(); form.Refresh();
+            Thread.Sleep(200); while (poll() >= 0) { }
+            int result = -1, n = en.Length;
+            while (true)
+            {
+                Application.DoEvents();
+                int b = poll(); if (b < 0) { Thread.Sleep(30); continue; }
+                int btn = b % 100, i = form.Sel - 1;
+                if (btn == 11) { form.Sel = 1 + (i + n - 1) % n; form.Refresh(); continue; }
+                if (btn == 12) { form.Sel = 1 + (i + 1) % n; form.Refresh(); continue; }
+                if (btn == 0) { result = i; break; }
+                if (btn == 1) break;
+            }
+            form.Close(); form.Dispose();
+            return result;
+        }
+        static MenuForm AskForm(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, bool takeFocus)
+        {
+            var form = new MenuForm { TakeFocus = takeFocus, Page = en.Length + 1, TitleEn = titleEn, TitleAr = titleAr };
+            var p = (info ?? "").Split('|');
+            form.Rows.Add(new Row { En = p[0], Ar = p.Length > 1 ? p[1] : p[0], On = false, Header = true });
+            for (int i = 0; i < en.Length; i++) form.Rows.Add(new Row { En = en[i], Ar = ar[i], Hint = hints != null && i < hints.Length ? hints[i] : "" });
+            form.Sel = 1;
+            return form;
+        }
+        static void AskBounds(MenuForm form, Rectangle sc)
+        {
+            int full = (int)(sc.Height * 0.88); int w = (int)(full * 1.05);   // wider than a picker: the row at the top says what is missing
+            int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
+            int h = (int)(row * (form.Rows.Count + 5.2f) / 0.93f);
+            form.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (sc.Height - h) / 2, w, h);
+        }
+        /// <summary>For checking the look: draws Ask's window into a PNG (screen of w × h).</summary>
+        public static void PreviewAsk(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, string png, int w, int h)
+        {
+            var form = AskForm(titleEn, titleAr, info, en, ar, hints, false);
+            AskBounds(form, new Rectangle(-5000, -5000, w, h));
+            using (var bmp = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height)); bmp.Save(png); }
+            form.Dispose();
         }
 
         /// <summary>For checking the look without a game: draws the main menu (or the cheat page) into a PNG.</summary>

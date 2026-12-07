@@ -148,9 +148,56 @@ public class GameSession
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
             if (i > 0) { rom = versions[i].file; emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
-            Players();
+            Missing(Players);
         });
-        else Players();
+        else Missing(Players);
+    }
+
+    /// BIOS, firmware or keys this game's system needs and this PC does not have (the setup's catalog, as the Check and fix page checks):
+    /// which and where they go, instead of the emulator's own error; "Try to play anyway" goes on (like Windows Launch.ps1)
+    void Missing(Action go)
+    {
+        List<System.Text.Json.Nodes.JsonNode> miss;
+        try { miss = MissingFiles(rom); } catch (Exception x) { Ui.Log("missing files check: " + x.Message); go(); return; }
+        if (miss.Count == 0) { go(); return; }
+        string L(System.Text.Json.Nodes.JsonNode it, string k) => (string?)it[k] ?? (string?)it["label"] ?? "";
+        var where = (((string?)(miss[0]["dest"] is System.Text.Json.Nodes.JsonArray da ? da[0] : miss[0]["dest"])) ?? "BIOS").Replace('\\', '/');
+        string what = string.Join(" and ", miss.Select(m => L(m, "label_en"))), whatAr = string.Join(" و", miss.Select(m => L(m, "label")));
+        Ui.Log("missing for this game: " + what);
+        Pickers.Ask("Missing files", "ملفات ناقصة", what, whatAr, new[] {
+            ("Back to the games", "رجوع للألعاب",
+             miss.Count == 1 ? $"Put them in the {where} folder, then start the game again" : "Put them in the BIOS folder: each folder in it says what goes there",
+             miss.Count == 1 ? $"حطها في مجلد {where} وشغّل اللعبة مرة ثانية" : "حطها في مجلد BIOS: كل مجلد فيه ملف يقول وش ينحط فيه"),
+            ("Try to play anyway", "جرّب تشغّلها كذا", "The emulator will most likely stop with its own error", "غالباً المحاكي بيوقف ويطلع خطأ") }, i =>
+        {
+            if (i != 1) { Pads.Shutdown(); life.Shutdown(); return; }
+            Ui.Log("missing files: played anyway"); go();
+        });
+    }
+    /// the catalog's required files for the system of this game (the nearest folder above it named like a system's folder or id) that are nowhere
+    public static List<System.Text.Json.Nodes.JsonNode> MissingFiles(string romPath, System.Text.Json.Nodes.JsonArray? catalog = null)
+    {
+        catalog ??= System.Text.Json.Nodes.JsonNode.Parse(Setup.Installer.AssetText("catalog.json"))!["emulators"]!.AsArray();
+        var sysOf = new Dictionary<string, (System.Text.Json.Nodes.JsonNode e, string id)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in catalog.Select(x => x!)) foreach (var s in e["systems"]!.AsArray().Select(x => x!)) { sysOf[(string)s["folder"]!] = (e, (string)s["id"]!); sysOf.TryAdd((string)s["id"]!, (e, (string)s["id"]!)); }
+        (System.Text.Json.Nodes.JsonNode e, string id)? hit = null;
+        for (var d = Path.GetDirectoryName(romPath); hit == null && !string.IsNullOrEmpty(d); d = Path.GetDirectoryName(d)) if (sysOf.TryGetValue(Path.GetFileName(d), out var h)) hit = h;
+        var miss = new List<System.Text.Json.Nodes.JsonNode>(); if (hit == null) return miss;
+        var H = Paths.Home;   // where the emulators keep what was put straight into them
+        var also = new Dictionary<string, (string dir, string pat)[]> {
+            ["ps3fw"] = new[] { (Path.Combine(H, ".config/rpcs3/dev_flash/vsh/module"), "*.self") },
+            ["swfw"] = new[] { (Path.Combine(H, ".local/share/lichii/nand/system/Contents/registered"), "*.nca"), (Path.Combine(H, ".local/share/fritchii/nand/system/Contents/registered"), "*.nca") },
+            ["prodkeys"] = new[] { (Path.Combine(H, ".local/share/lichii/keys"), "prod.keys"), (Path.Combine(H, ".local/share/fritchii/keys"), "prod.keys") } };
+        var opt = new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = true };
+        foreach (var it in hit.Value.e["files"]!.AsArray().Select(x => x!))
+        {
+            if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && s0 != hit.Value.id)) continue;
+            var dests = it["dest"] is System.Text.Json.Nodes.JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
+            bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && Setup.SetupWindow.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)
+                || (also.TryGetValue((string)it["id"]!, out var al) && al.Any(a => Directory.Exists(a.dir) && Directory.EnumerateFiles(a.dir, a.pat, opt).Any()));
+            if (!have) miss.Add(it);
+        }
+        return miss;
     }
     void Players()
     {
