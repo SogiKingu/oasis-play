@@ -781,6 +781,8 @@ switch 185723 # Afterparty: outdrinking Satan, alcohol-centered
 switch 455055 # Anime Girls Highschool of Dead: fanservice shovelware
 switch 188409 # Collar X Malice: otome romance
 switch 244949 # Cyanide & Happiness Freakpocalypse: crude adult humor
+switch 420185 # Death's Hangover: hangover and crude jokes
+switch 420044 # Decarnation: nudity themes
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
