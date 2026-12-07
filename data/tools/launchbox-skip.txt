@@ -1470,3 +1470,9 @@ switch 455347 # Amnesia Memories: otome VN
 switch 455348 # Amnesia: Later x Crowd: otome VN fandisk
 switch 206306 # BDSM: Big Drunk Satanic Massacre: sexual-innuendo title, drunk
 switch 204722 # Beach Bounce Remastered: fanservice dating VN
+switch 448887 # Bum Simulator: vulgar humor, drinking
+switch 448875 # Bunny Garden: hostess-club dating sim with drinking
+switch 421171 # Café Enchanté: otome VN
+switch 199682 # Code: Realize ~Guardian of Rebirth~: otome VN
+switch 206886 # Cupid Parasite: otome VN
+switch 418282 # Demoniaca: Everlasting Night: seductive fanservice art
