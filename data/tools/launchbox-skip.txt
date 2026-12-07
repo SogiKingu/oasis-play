@@ -544,6 +544,9 @@ psx 186216 # Neko na Kankei: romance VN
 psx 186157 # Nukumori no Naka de: dating
 psx 185331 # Nurse Story: love sim
 psx 186103 # Virtua Pachi-Slot II Bishoujo Kouryakuhou: girl-chasing story mode
+psx 184014 # Quiz Nanairo Dreams: dating quiz (as saturn 157142)
+psx 186000 # Renai Kouhosei Starlight Scramble: dating sim
+psx 185976 # Ryuuki Denshou Dragoon: ecchi OVA adaptation
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
