@@ -459,6 +459,8 @@ psx 162913 # Tokimeki Memorial Drama Series Vol. 2: dating drama
 psx 185708 # Tokimeki Memorial Selection Fujisaki Shiori: dating stories
 psx 162916 # Tokimeki no Houkago: quiz to win a girl heart
 psx 163185 # True Love Story: dating sim
+psx 132135 # White Diamond: love-story RPG with dating sim
+psx 163244 # Wizard's Harmony: dating sim (like Saturn)
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
