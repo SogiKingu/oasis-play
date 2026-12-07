@@ -354,6 +354,9 @@ psx 186015 # Tenshi na Konamaiki: boy turned into a girl (gender change)
 saturn 31357 # Ayakashi Ninden Kunoichiban Plus: girls' love content
 switch 157471 # Nights of Azure 2: Bride of the New Moon: romance between girls
 switch 421721 # Jack Jeanne: girl disguised as a boy (cross-dressing romance)
+nds 184909 # Ouran Koukou Host-Bu DS: cross-dressing romance (girl disguised as a boy)
+nds 191538 # Uwasa no Midori-kun!!: girl disguised as a boy at a boys' school
+nds 191539 # Uwasa no Midori-kun!! 2: girl disguised as a boy at a boys' school
 gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
 switch 162955 # Gone Home: same-sex love story
