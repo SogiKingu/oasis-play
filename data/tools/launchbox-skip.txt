@@ -613,6 +613,12 @@ psp 171081 # Harukanaru Toki 3 Labyrinth: otome
 psp 171084 # Harukanaru Toki 5: otome
 psp 171098 # Heart no Kuni no Alice: otome
 psp 204981 # Himawari no Kyoukai: adult VN port
+psp 171133 # Idol Janshi Suchie-Pai III: strip mahjong
+psp 171150 # Kaitou Apricot: romance VN
+psp 134804 # Kana Imouto: adult VN port
+psp 171195 # La Corda d'Oro: otome
+psp 171200 # Little Aid: adult VN port
+psp 219827 # Lucky Star Ryoou Gakuen: romance VN
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
