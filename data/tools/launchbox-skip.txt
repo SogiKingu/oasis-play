@@ -1455,3 +1455,11 @@ nds 203525 # Real Stories: Amoureux pour la Vie: romance
 nds 185424 # Saikin Koishiteru?: otome
 nds 191346 # Soukoku no Kusabi: Hiiro no Kakera 3 DS: otome (as ps2 429084)
 nds 191992 # Simple DS Vol. 44: The Gal Mahjong: pretty-girl mahjong
+nds 148525 # Tokimeki Memorial: Girl's Side: 2nd Season: otome dating sim
+nds 191789 # Tennis no Ouji-sama: Gyutto! Dokidoki Survival: Love Passion: otome dating
+nds 191788 # Tennis no Ouji-sama: Doubles no Ouji-sama: otome-style (getting closer to partner)
+nds 191539 # Uwasa no Midori-kun!! 2: otome (Idea Factory)
+nds 191538 # Uwasa no Midori-kun!!: Natsuiro Striker: otome (girl at all-boys school)
+nds 168479 # VIP News: dating your boss
+nds 191145 # Wine no Hajimekata DS: wine-centered
+nds 186470 # Tokyo Twilight Busters: Kindan no Ikenie: remake of an adult PC game (likely)
