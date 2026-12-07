@@ -766,6 +766,8 @@ ps3 204072 # Memories Off 6 Complete: romance VN
 ps3 204073 # Memories Off Yubikiri no Kioku: romance VN
 ps3 15911 # Moe Moe Daisensou Gendaiban: fanservice strategy
 ps3 451109 # Muv-Luv Alternative: adult VN port
+ps3 151883 # Onechanbara Z Kagura: bikini fanservice (as other Onechanbara)
+ps3 131970 # Nitroplus Blasterz: heroines from adult VNs, fanservice
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
