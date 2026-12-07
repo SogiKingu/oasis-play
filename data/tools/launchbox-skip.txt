@@ -801,6 +801,7 @@ switch 180078 # Steins;Gate My Darling's Embrace: dating sim spin-off (as psp 16
 switch 217203 # Succubus With Guns: succubus theme
 switch 207052 # The Fox Awaits Me: romance VN
 switch 214005 # The Legend of Bum-bo: crude humor
+switch 185436 # Yu-No: adult VN remake (as saturn 176196)
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
