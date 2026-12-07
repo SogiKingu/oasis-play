@@ -601,6 +601,7 @@ snes 146668 # stripping game
 snes 206953 # SM Choukyoushi Hitomi: adult erotic adventure
 snes 420025 # SMW The Crown Tale: Bowsette fanservice meme hack
 snes 460210 # Super Ghouls n Ghosts Artoria Edition: Arthur redrawn as a girl, who loses her armor to underwear when hit
+snes 460034 # Sextris: pornographic
 genesis 4697   # True Lies: «Crimson Jihad» terrorists
 genesis 4363   # Exile: Crusades, killing a caliph
 genesis 454697 # Bishoujo Super Street Fighter II: «bishoujo» fanservice hack
