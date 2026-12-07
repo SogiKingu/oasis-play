@@ -799,6 +799,8 @@ switch 207140 # Sakura Succubus: adult VN
 switch 216052 # Seven Pirates H: ecchi
 switch 180078 # Steins;Gate My Darling's Embrace: dating sim spin-off (as psp 163713)
 switch 217203 # Succubus With Guns: succubus theme
+switch 207052 # The Fox Awaits Me: romance VN
+switch 214005 # The Legend of Bum-bo: crude humor
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
