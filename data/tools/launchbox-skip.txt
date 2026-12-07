@@ -1242,3 +1242,60 @@ psp 171358 # Okashi na Shima no Peter Pan: Sweet Never Land: otome romance
 psp 171360 # Omochabako no Kuni no Alice: otome romance fan disc
 psp 205042 # Onigokko! Portable: otome romance
 psp 171395 # Ore no Imouto Maker EX: little-sister romance
+psp 205041 # Ore no Kanojo no Uraomote: Pure Sweet Heart: romance VN
+psp 171400 # Otome wa Boku ni Koishiteru Portable: adult PC VN port, crossdressing romance
+psp 171402 # Otometeki Koi Kakumei * Love Revo! Portable: dating sim
+psp 205040 # Otometeki Koi Kakumei * Love Revo!! 100kg Kara Hajimaru Koi Monogatari: dating sim
+psp 171407 # Panic Palette Portable: otome romance
+psp 171408 # Pastel Chime Continue: adult PC game port
+psp 171443 # Princess Evangile Portable: adult PC romance VN port
+psp 171453 # R.U.R.U.R.: Petit Prince: adult PC romance VN port
+psp 171463 # Ro-Kyu-Bu!: coaching young girls, fanservice
+psp 205048 # Romeo VS Juliet: otome romance
+psp 171464 # Ryu-koku: adult PC VN port
+psp 171472 # Saka Agari Hurricane Portable: adult PC romance VN port
+psp 171476 # Sangoku Hime: Sangoku Ransei: Haruten no Saihai: adult PC strategy port
+psp 205069 # Satomi Hakkenden: Murasamemaru no Ki: otome romance
+psp 171479 # Scared Rider Xechs I+FD Portable: otome romance
+psp 171481 # Second Novel: Kanojo no Natsu, 15-Bun no Kioku: romance VN
+psp 212617 # Seitokai no Ichizon Lv. 2 Portable: harem comedy with ecchi jokes
+psp 171485 # Sekai De Ichiban NG na Koi: Full House: romance VN
+psp 171531 # Shin Koihime Musou: Shoku hen: adult PC harem port
+psp 171521 # Shin Koihime Musou: Wu hen: adult PC harem port
+psp 205143 # Shirahana no Ori: Hiiro no Kakera 4: otome romance
+psp 171712 # Shukufuku no Campanella Portable: adult PC romance VN port
+psp 174594 # Simple 2500 Series Portable Vol. 8: The Dokodemo Girl Mahjong: pretty-girl mahjong
+psp 205169 # Snow Bound Land: otome romance
+psp 192387 # Solomon's Ring: Chi no Shou: otome romance built on the prophet Solomon (Sulaiman)
+psp 205168 # Solomon's Ring: Hi no Shou: same
+psp 171743 # Sorayume Portable: otome romance
+psp 171798 # Starry * Sky: In Autumn: Portable: otome (as n3ds 154723)
+psp 171803 # Starry * Sky: In Winter: Portable: otome
+psp 205161 # Stellar * Theater Portable: romance galge
+psp 171804 # Storm Lover: otome romance
+psp 205160 # Storm Lover 2nd: otome romance
+psp 217270 # SuGirly Wish Limited: adult PC romance VN port
+psp 171809 # Suigetsu Portable: adult PC romance VN port
+psp 205156 # Suiheisenma de Nani Mile? Original Flight: adult PC romance VN port
+psp 171890 # Takuyo Mix Box: First Anniversary: otome fan disc
+psp 171892 # Tamayura: Mitama Okuri no Uta: galge
+psp 171988 # Tanteibu: The Detective Club: romance detective story
+psp 205178 # Tasogare no Sinsemillas Portable: adult PC romance VN port
+psp 171989 # Te to Te Try On! Tropical: adult PC romance VN port
+psp 172055 # Tenjin Ranman: Happy GO Lucky!!: adult PC romance VN port
+psp 205184 # Toki no Kizuna: Hanayui Tsuzuri: otome fan disc
+psp 138651 # Tokimeki Memorial: Forever With You: dating sim
+psp 217280 # Tokyo Yamanote Boys Portable: Dark Cherry: otome romance
+psp 172135 # Tsukumonogatari: otome romance
+psp 172245 # Tsuyo Kiss 2: Gakki Portable: adult PC romance VN port
+psp 172056 # Twinkle * Crusaders GoGo!: adult PC romance VN port
+psp 205208 # Urakata Hakuouki: otome romance
+psp 205207 # Urakata Hakuouki: Akatsuki no Shirabe: otome romance
+psp 172250 # Uta no * Prince-Sama: otome romance
+psp 205196 # Uta no * Prince-Sama: All Star: otome romance
+psp 203905 # Uta no * Prince-Sama: Debut: otome romance
+psp 172253 # Uta no * Prince-Sama: Repeat: otome romance
+psp 205212 # Wand of Fortune 2 FD: otome romance fan disc
+psp 205211 # Wand of Fortune Portable: otome romance
+psp 173054 # Your Memories Off: Girl's Style: otome romance
+psp 205214 # your diary+: adult PC romance VN port
