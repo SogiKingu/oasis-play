@@ -1051,6 +1051,8 @@ nds 142652 # The Bachelor: dating show game
 nds 154046 # Valentines Day: delivering romantic presents to women
 nds 186635 # Vampire Knight DS: otome romance
 nds 151433 # Angelique Duet: romance sim (as psx)
+nds 182039 # Hayate no Gotoku Romeo: romance-branching VN
+nds 182047 # Hiiro no Kakera DS: otome (as ps3)
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
