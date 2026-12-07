@@ -434,6 +434,11 @@ psx 178978 # Idol Janshi Suchie-Pai Limited: strip mahjong series
 psx 207416 # Infinity (Never 7): romance visual novel
 psx 159759 # JailBreaker: sold on a bikini heroine
 psx 185933 # Jang Jang Koi Shimashow Separate 2: card game to win girls hearts
+psx 143832 # Kojin Kyouju: teacher dating sim with students
+psx 159812 # Konyamo Dorubako 2001: pachinko TV show tie-in starring a gravure actress
+psx 159819 # Kuon no Kizuna: romance drama visual novel
+psx 159884 # L no Kisetsu: romance visual novel
+psx 159953 # Love Hina Ai wa Kotoba no Naka ni: love sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
