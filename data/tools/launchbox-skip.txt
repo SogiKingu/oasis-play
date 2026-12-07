@@ -768,6 +768,12 @@ ps3 15911 # Moe Moe Daisensou Gendaiban: fanservice strategy
 ps3 451109 # Muv-Luv Alternative: adult VN port
 ps3 151883 # Onechanbara Z Kagura: bikini fanservice (as other Onechanbara)
 ps3 131970 # Nitroplus Blasterz: heroines from adult VNs, fanservice
+ps3 91598 # Saints Row IV National Treasure: sexual jokes (as ps3 17219)
+ps3 16420 # Sangoku Hime: adult port
+ps3 16499 # Sengoku Hime 3: adult port
+ps3 168968 # Shin Koihime Musou Otome Taisen: adult port
+ps3 16537 # Shutsugeki Otometachi no Senjou 2: moe girl fanservice war game
+ps3 16600 # SingStar Mallorca Party: alcohol party songs (as ps2 16599)
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
