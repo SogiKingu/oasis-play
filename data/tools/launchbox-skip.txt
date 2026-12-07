@@ -592,6 +592,27 @@ psp 170894 # Cross Channel: adult VN port
 psp 170896 # D.C. Girl's Symphony: otome
 psp 204941 # Daiya no Kuni no Alice: otome
 psp 19009 # Desert Kingdom: otome
+psp 170980 # DokiSui: ecchi dating RPG
+psp 170993 # Eien no Aselia: adult VN port
+psp 19018 # Eikoku Tantei Mysteria: otome
+psp 204957 # Enkeltbillet: otome
+psp 171008 # Fight Ippatsu Juden-chan: ecchi
+psp 171009 # Final Approach 2: romance VN
+psp 171012 # Finder Love Hara Fumina: gravure love sim
+psp 171010 # Finder Love Kudou Risa: gravure love sim
+psp 123314 # For Symphony: romance VN
+psp 171029 # Fushigi Yuugi Genbu Kaiten: otome
+psp 171033 # Gakuen Hetalia: dating sim
+psp 171054 # Gekka Ryouran Romance: otome
+psp 196760 # Geten no Hana: otome
+psp 171064 # Hakuisei Renai Shoukougun: romance
+psp 204989 # Hanaoni: otome
+psp 204988 # Hanasaku Manimani: otome
+psp 171082 # Harukanaru Toki 3 Izayoiki: otome
+psp 171081 # Harukanaru Toki 3 Labyrinth: otome
+psp 171084 # Harukanaru Toki 5: otome
+psp 171098 # Heart no Kuni no Alice: otome
+psp 204981 # Himawari no Kyoukai: adult VN port
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
