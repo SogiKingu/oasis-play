@@ -527,6 +527,9 @@ psx 185523 # Hana to Ryuu: yaoi
 psx 159334 # Harukanaru Toki Banue Yuugi: otome
 psx 159504 # Houma Hunter Lime with Paint Maker: adult VN port (as other Lime)
 psx 159705 # Idol Promotion Suzuki Yumie: gravure idol
+psx 185931 # Jan Jan Koi Shimasho: romance mahjong
+psx 185767 # Karyuujou: romance adventure
+psx 159789 # Kekkon Marriage: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
