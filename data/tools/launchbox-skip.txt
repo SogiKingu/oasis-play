@@ -574,6 +574,8 @@ switch 168702 # Outlast Bundle of Terror: DLC with sexual mutilation (like Outla
 switch 219104 # Samurai Maiden: fanservice with an intimacy system
 switch 204698 # Smashing the Battle Ghost Soul: sold on stunning heroines, fanservice
 switch 201061 # The House in Fata Morgana: mature visual novel with sexual violence themes
+switch 202211 # The Quintessential Quintuplets: dating game
+switch 168811 # The Red Strings Club: bartending (mixing drinks) is the core mechanic
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
