@@ -660,6 +660,9 @@ nes 424210 # Deflower: sexual title
 nes 420081 # LSD One of Us: drug theme
 nes 193089 # NOFX Cover Cart: punk song list with crude titles
 nes 420621 # PERKELE: drunken fights
+nes 200477 # Trump Alley: political troll hack
+nes 210596 # Welcome to Eville: album celebrating evil
+nes 459321 # Witches Weed: drug pun
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
 ps2 122644 # Aikagi: adult VN port
 ps2 122673 # Akai Ito: romance-centered VN
