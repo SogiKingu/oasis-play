@@ -898,6 +898,14 @@ ps2 178965 # Zero no Tsukaima Koakuma to Harukaze: ecchi romance
 ps2 178966 # Zero no Tsukaima Maigo no Period: ecchi romance
 ps2 418124 # Armen Noir: otome
 ps2 441368 # Canvas Sepia-iro no Motif: adult VN port
+ps2 211470 # Edel Blume: otome
+ps2 211472 # Edel Blume Limited: otome
+ps2 200834 # Final Approach 2: romance VN
+ps2 200764 # Full House Kiss: otome
+ps2 200766 # Furasera Hurrah Sailor: romance VN
+ps2 200773 # Fushigi Yuugi Suzaku Ibun: otome
+ps2 179566 # Galaxy Angel II Eigou Kaiki: dating sim hybrid
+ps2 179594 # Galaxy Angel Moonlit Lovers: dating sim hybrid
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
