@@ -1368,3 +1368,8 @@ msx 189050 # Lipstick Adventure: adult adventure (Fairytale)
 msx 133024 # Karuizawa Yuukai Annai: erotic elements
 msx 141339 # Ke Rulen los Petas: drug-addict heroes, drug-themed title
 msx 33318 # Exterlien: rescue the beauty-contest girls, adult (likely)
+msx 189072 # Pinky Ponky 1: Beautiful Dream: adult dating game
+msx 189074 # Pinky Ponky 3: Battle Lover: adult dating game
+msx 189076 # Playhouse Strippoker: strip poker
+msx 181970 # Samantha Fox Strip Poker: strip poker
+msx 189107 # Urotsukidouji: based on the adult (hentai) manga/anime
