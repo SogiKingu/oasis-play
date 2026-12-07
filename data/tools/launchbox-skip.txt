@@ -1065,6 +1065,8 @@ nds 191137 # Sommelier DS: wine-centered
 nds 179148 # Sora no Otoshimono Forte: ecchi
 nds 179151 # Strike Witches: fanservice (as 179150)
 nds 186389 # Tennis no Oji-Sama Girls Be Gracious: otome dating
+nds 186390 # Tennis no Oji-Sama Gakuensai More Sweet: otome dating
+nds 148524 # Tokimeki Memorial Girl's Side: dating sim
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
