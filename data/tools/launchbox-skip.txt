@@ -1476,3 +1476,13 @@ switch 421171 # Café Enchanté: otome VN
 switch 199682 # Code: Realize ~Guardian of Rebirth~: otome VN
 switch 206886 # Cupid Parasite: otome VN
 switch 418282 # Demoniaca: Everlasting Night: seductive fanservice art
+switch 205634 # Dream Daddy: Dadrector's Cut: gay dating sim
+switch 204737 # Empire of Angels IV: armor-breaking fanservice
+switch 418286 # Fallen Angel: play as Lucifer attacking Heaven and the archangels
+switch 481680 # Fate/Stay Night Remastered: adult PC VN port
+switch 454426 # Fingun: sexy anime-girl bosses
+switch 203981 # Gal*Gun Returns: fanservice
+switch 418099 # Gal*Gun: Double Peace: fanservice
+switch 198571 # Garage: play as a drug dealer
+switch 162955 # Gone Home: same-sex love story
+switch 205872 # Haven: couple romance with sexual innuendo
