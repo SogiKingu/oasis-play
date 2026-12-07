@@ -343,6 +343,7 @@ psp 171400 # Otome wa Boku ni Koishiteru Portable: cross-dressing romance at a g
 ps2 423840 # Kashimashi! Girl Meets Girl: romance between girls
 ps2 123126 # Aoishiro: girls' love visual novel
 ps2 122673 # Akai Ito: girls' love visual novel
+ps2 214352 # Ouran Koukou Host Bu: cross-dressing romance (girl disguised as a boy)
 gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
 switch 162955 # Gone Home: same-sex love story
