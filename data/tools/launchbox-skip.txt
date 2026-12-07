@@ -1172,3 +1172,7 @@ saturn 181898 # Tour Party: Sotsugyou Ryokou ni Ikou: romance board game
 saturn 175386 # With You: Mitsumeteitai: romance
 saturn 33759 # Yuukyuu Gensoukyoku 2nd Album: romance life sim (as psx 163326)
 saturn 176211 # Zoku Hatsukoi Monogatari: Shuugaku Ryokou: love sim
+genesis 419602 # Teenage Queen: strip poker (as snes 151043)
+genesis 460836 # Pretty Girl Mahjongg: pretty-girl mahjong, strip style
+genesis 457206 # Shisan Zhang Mahjong: Zhongguo Meinu Pian: beauties mahjong, strip style
+genesis 465417 # Demon Girls: Helltaker fangame, gathering a harem of demon girls
