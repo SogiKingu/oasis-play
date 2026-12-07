@@ -774,6 +774,8 @@ ps3 16499 # Sengoku Hime 3: adult port
 ps3 168968 # Shin Koihime Musou Otome Taisen: adult port
 ps3 16537 # Shutsugeki Otometachi no Senjou 2: moe girl fanservice war game
 ps3 16600 # SingStar Mallorca Party: alcohol party songs (as ps2 16599)
+ps3 204046 # iDOLM@STER Gravure For You Vol 1: gravure
+ps3 201115 # iDOLM@STER Cinderella G4U Vol 9: gravure
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
