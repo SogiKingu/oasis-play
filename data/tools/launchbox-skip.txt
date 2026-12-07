@@ -334,6 +334,9 @@ switch 200209 # A Normal Lost Phone: gender-identity story (LGBT theme)
 switch 205634 # Dream Daddy: Dadrector's Cut: gay dating sim
 switch 461679 # Iwakura Aria: romance between two girls
 psp 212918 # Hakuisei Renai Shoukougun: RE:Therapy: romance between women (Nurse Love Syndrome)
+psp 204970 # Flowers: Le Volume sur ete: romance between girls
+psp 171180 # Koisuru Otome to Shugo no Tate Portable: cross-dressing romance at a girls' school
+psp 171070 # Hana to Otome ni Shukufuku o: Harukaze no Okurimono Portable: cross-dressing romance at a girls' school
 gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
 switch 162955 # Gone Home: same-sex love story
