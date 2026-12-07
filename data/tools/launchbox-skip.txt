@@ -1322,3 +1322,7 @@ ps3 451055 # Tears to Tiara: Kakan no Daichi: adult PC game port
 ps3 201027 # We Dare: Flirty Fun For All: sexy party game
 ps3 210795 # Zombeer: beer-centered
 n3ds 154625 # Island Days: spin-off of the adult School Days franchise
+n3ds 154724 # Starry Sky: In Autumn 3D: otome (as n3ds 154723)
+n3ds 195644 # Vitamin Z Revolution: otome romance
+n3ds 154763 # Soni Pro: Super Sonico fanservice idol
+n3ds 154766 # Sousaku Alice to Oujisama!: otome romance
