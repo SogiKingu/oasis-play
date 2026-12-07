@@ -1132,3 +1132,4 @@ wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
 wii 128332 # Physio Fun Pelvic Floor Training: intimate health programme
 wii 133894 # Super Smash Sisters Generations 2: all-female fan mod, fanservice
+gc 463230      # South Park: Bigger, Longer & Uncut (fan game): title is a sexual innuendo, based on the adult comedy film
