@@ -52,6 +52,8 @@ public static class Start
         // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
         say(Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …"));
         try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+        // a save changed here and on another device before they synced (Setup/SaveConflicts.cs): said once, for 7 seconds
+        if (Setup.SaveConflicts.TakeNotice() is { } cn) { say(cn); Thread.Sleep(7000); }
         // after an update: what is new, once (any button closes it)
         if (File.Exists(Setup.SelfUpdate.FlagFile)) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); } show(true); }
         say(Tr("جاري تجهيز الإعدادات …", "Checking the settings …"));

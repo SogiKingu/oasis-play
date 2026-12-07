@@ -14,11 +14,11 @@ $c = Get-Content $cfgFile -Raw | ConvertFrom-Json
 if ($c.provider -in 'OneDrive', 'GoogleDrive', 'Dropbox') { $a = @{ Action = 'Upload'; Kind = $c.provider }; if ($Since) { $a.Since = $Since }; & (Join-Path $tools 'cloud-sync.ps1') @a; return }
 if ($c.provider -ne 'Folder' -or -not $c.folder -or -not (Test-Path $c.folder)) { return }
 . (Join-Path $tools 'save-folders.ps1')
+. (Join-Path $tools 'save-conflicts.ps1')   # a save changed here and in the backup folder (another PC): the one replaced is kept
 $dest = Join-Path $c.folder 'EmuSaves'
 $n = 0
 foreach ($rel in $map.Keys) {
   $src = Join-Path $root $rel; if (-not (Test-Path $src)) { continue }
-  & robocopy $src (Join-Path $dest $map[$rel]) /E /XO /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-  if ($LASTEXITCODE -lt 8) { $n++ }
+  if ((Sync-SaveFolder $rel (Join-Path $dest $map[$rel]) $false) -lt 8) { $n++ }
 }
 Add-Content -LiteralPath (Join-Path $tools 'save-sync-log.txt') "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  save backup: $n folders -> $dest" -Encoding UTF8

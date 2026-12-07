@@ -861,7 +861,7 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
     foreach ($s in @($snaps | Where-Object { $_.Game -eq $games.SelectedItem.Tag })) {
       $it = New-Object Windows.Controls.ListBoxItem; $it.Tag = $s
       $ampm = if ($s.Time.Hour -lt 12) { (L 'ص' 'AM') } else { (L 'م' 'PM') }; $h12 = $s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)
-      $it.Content = (L "$($s.Time.ToString('d/M/yyyy'))، الساعة $h12 $ampm" "$($s.Time.ToString('d/M/yyyy')), $h12 $ampm") + $(if ($s.Kind -eq 'before-restore') { (L '، قبل استرجاع' ', before a restore') } else { '' }) + (L "$([char]0x200F)" '')
+      $it.Content = (L "$($s.Time.ToString('d/M/yyyy'))، الساعة $h12 $ampm" "$($s.Time.ToString('d/M/yyyy')), $h12 $ampm") + $(switch ($s.Kind) { 'before-restore' { (L '، قبل استرجاع' ', before a restore') } 'conflict-here' { (L '، نسخة هالجهاز قبل ما تجي نسخة الجهاز الثاني' ", this PC's copy before the other device's came") } 'conflict-there' { (L '، نسخة الجهاز الثاني قبل ما تروح نسخة هالجهاز' ", the other device's copy before this PC's went") } default { '' } }) + (L "$([char]0x200F)" '')
       [void]$copies.Items.Add($it)
     }
     $go.IsEnabled = $false
@@ -877,7 +877,7 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
     # the current save first (a copy you can come back to), then the chosen copy back in place
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\save-snapshot.ps1') -Files $s.Files -Game $s.Game -Emu $s.Emu -Kind 'before-restore' | Out-Null
     $bad = 0
-    foreach ($r in $s.Files) { try { $to = Join-Path $root $r; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath (Join-Path $s.Dir $r) $to -Force -ErrorAction Stop } catch { $bad++ } }
+    foreach ($r in $s.Files) { try { $to = Join-Path $root $r; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath (Join-Path $s.Dir $r) $to -Force -ErrorAction Stop; (Get-Item -LiteralPath $to -Force).LastWriteTime = Get-Date } catch { $bad++ } }   # (now: newer than the cloud's copy, so it goes up and is not replaced by it)
     [Windows.MessageBox]::Show($(if ($bad) { (L "رجعت النسخة، بس $bad ملف ما قدرت أرجعه." "The copy is back, but $bad file(s) could not be restored.") } else { (L "رجع ملف حفظ $($s.Game). شغّل اللعبة وتأكد." "$($s.Game)'s save is back. Start the game and check.") }), (L 'استرجاع ملف حفظ' 'Restore a save')) | Out-Null
     $d.Close()
   }.GetNewClosure())

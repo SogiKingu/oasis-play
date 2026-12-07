@@ -119,6 +119,24 @@ if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-
 # saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
 Status (L 'جاري جلب أحدث ملفات الحفظ …' 'Getting the newest saves …')
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $root 'Tools\setup-save-sync.ps1')`"", '-Quiet') 60000
+# a save changed here and on another device before they synced (save-conflicts.ps1): said once, for 7 seconds; the copy replaced is in Restore a save
+try {
+  $cf = Join-Path $root 'Tools\save-conflicts.json'
+  if (Test-Path -LiteralPath $cf) {
+    $cl = @(); foreach ($x in (Get-Content -LiteralPath $cf -Raw -Encoding UTF8 | ConvertFrom-Json)) { $cl += $x }
+    $new = @($cl | Where-Object { -not $_.seen })
+    if ($new.Count) {
+      $nm = @($new | ForEach-Object name | Select-Object -Unique)
+      $what = if ($nm.Count -eq 1) { $nm[0] } else { $null }
+      Status $(if ($what) { (L "ملف حفظ $what تغيّر في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ" "$what's save changed here and on another device: the newer one is used, the other is kept in Settings > Saves > Restore a save") }
+        else { (L "$($nm.Count) ملفات حفظ تغيّرت في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ" "$($nm.Count) saves changed here and on another device: the newer ones are used, the others are kept in Settings > Saves > Restore a save") })
+      $t2.TextWrapping = 'Wrap'; $t2.TextAlignment = 'Center'
+      $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 7000) { Tick; Start-Sleep -Milliseconds 60 }
+      foreach ($x in $cl) { $x.seen = $true }
+      [IO.File]::WriteAllText($cf, (ConvertTo-Json @($cl) -Depth 3), (New-Object Text.UTF8Encoding $false))
+    }
+  }
+} catch {}
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
 # Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
 Tick; try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}

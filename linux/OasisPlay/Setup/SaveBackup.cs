@@ -106,16 +106,6 @@ public static class SaveBackup
         Directory.CreateDirectory(Path.GetDirectoryName(ConfigFile)!);
         File.WriteAllText(ConfigFile, new JsonObject { ["provider"] = provider, ["folder"] = folder }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
-    static int CopyNewer(string from, string to)
-    {
-        int n = 0; if (!Directory.Exists(from)) return 0;
-        foreach (var f in Directory.EnumerateFiles(from, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }))
-        {
-            var t = Path.Combine(to, Path.GetRelativePath(from, f));
-            try { if (File.Exists(t) && File.GetLastWriteTimeUtc(t) >= File.GetLastWriteTimeUtc(f)) continue; Directory.CreateDirectory(Path.GetDirectoryName(t)!); File.Copy(f, t, true); File.SetLastWriteTimeUtc(t, File.GetLastWriteTimeUtc(f)); n++; } catch { }
-        }
-        return n;
-    }
     /// new and changed saves to their place (after each game: since = when it started): the backup folder, or the cloud through rclone
     public static void Backup(DateTime? since = null)
     {
@@ -123,14 +113,14 @@ public static class SaveBackup
         if (Cloud.IsCloud(p)) { if (Cloud.SignedIn(p)) Cloud.Upload(p, since); return; }
         if (p != "Folder" || folder == "" || !Directory.Exists(folder)) return;
         var dest = Path.Combine(folder, "EmuSaves"); int n = 0;
-        foreach (var (dir, name) in Map()) n += CopyNewer(dir, Path.Combine(dest, name));
+        foreach (var (dir, name) in Map()) n += SaveConflicts.CopyNewer(dir, Path.Combine(dest, name), name, false);   // (a save changed here and there too: the one replaced is kept)
         Log($"save backup: {n} files -> {dest}");
     }
     /// the saves already in the backup folder, to this PC (the setup)
     public static string BringIn(string folder)
     {
         var src = Path.Combine(folder, "EmuSaves"); if (!Directory.Exists(src)) return "nothing in the backup folder yet";
-        int n = 0; foreach (var (dir, name) in MapWith(Directory.GetDirectories(src).Select(d => Path.GetFileName(d)!))) n += CopyNewer(Path.Combine(src, name), dir);
+        int n = 0; foreach (var (dir, name) in MapWith(Directory.GetDirectories(src).Select(d => Path.GetFileName(d)!))) n += SaveConflicts.CopyNewer(dir, Path.Combine(src, name), name, true);
         Log($"save backup: {n} files brought in from {src}"); return $"{n} save files brought in from {src}";
     }
     /// when Oasis Play opens: the newer saves from the backup folder or the cloud (another PC played); quiet when it cannot be reached
@@ -255,7 +245,7 @@ public static class SaveBackup
         games.SelectionChanged += (_, _) =>
         {
             copies.Items.Clear(); go.IsEnabled = false;
-            foreach (var s in snaps.Where(s => s.game == (string?)(games.SelectedItem as ListBoxItem)?.Tag)) copies.Items.Add(new ListBoxItem { Tag = s, Content = When(s.time) + (s.kind == "before-restore" ? Tr("، قبل استرجاع", ", before a restore") : "") + "‏" });
+            foreach (var s in snaps.Where(s => s.game == (string?)(games.SelectedItem as ListBoxItem)?.Tag)) copies.Items.Add(new ListBoxItem { Tag = s, Content = When(s.time) + s.kind switch { "before-restore" => Tr("، قبل استرجاع", ", before a restore"), "conflict-here" => Tr("، نسخة هالجهاز قبل ما تجي نسخة الجهاز الثاني", ", this PC's copy before the other device's came"), "conflict-there" => Tr("، نسخة الجهاز الثاني قبل ما تروح نسخة هالجهاز", ", the other device's copy before this PC's went"), _ => "" } + "‏" });
         };
         copies.SelectionChanged += (_, _) => go.IsEnabled = copies.SelectedItem != null;
         if (pick != null) foreach (var gi in games.Items.OfType<ListBoxItem>()) if ((string?)gi.Tag == pick) { games.SelectedItem = gi; break; }
@@ -266,7 +256,7 @@ public static class SaveBackup
             var q = new GameFilesWindowMsg(Tr($"ترجّع ملف حفظ {s.game} لنسخة {When(s.time)}؟\n\nملف الحفظ الحالي ينحفظ كنسخة قبلها.", $"Restore {s.game}'s save to the copy from {When(s.time)}?\n\nThe current save is kept as a copy before it."), yesNo: true); await q.ShowDialog(w); if (!q.Ok) return;
             Snapshot(DateTime.Now, s.game, s.emu, s.files, "before-restore");   // the current save first: a copy to come back to
             int bad = 0;
-            foreach (var k in s.files) try { var to = ToLocal(k)!; Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(Path.Combine(s.dir, k), to, true); } catch { bad++; }
+            foreach (var k in s.files) try { var to = ToLocal(k)!; Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(Path.Combine(s.dir, k), to, true); File.SetLastWriteTimeUtc(to, DateTime.UtcNow); } catch { bad++; }   // (now: newer than the cloud's copy, so it goes up and is not replaced by it)
             await new GameFilesWindowMsg(bad > 0 ? Tr($"رجعت النسخة، بس {bad} ملف ما قدرت أرجعه.", $"The copy is back, but {bad} file(s) could not be restored.") : Tr($"رجع ملف حفظ {s.game}. شغّل اللعبة وتأكد.", $"{s.game}'s save is back. Start the game and check.")).ShowDialog(w);
             w.Close();
         };
