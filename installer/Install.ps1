@@ -682,6 +682,8 @@ $radios = @{}; foreach ($k in $profiles.Keys) {
   if ($k -notin 'handheld', 'small' -and $global:OasisLang -ne 'en') { $l2.FlowDirection = 'LeftToRight'; $l2.HorizontalAlignment = 'Right' }; [void]$sp.Children.Add($l2)
   $r.Content = $sp; $radios[$k] = $r }$profPanel.Visibility = $(if ($cur.mode -eq 'custom') { 'Visible' } else { 'Collapsed' })
 $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checked({ $profPanel.Visibility = 'Collapsed' })
+# "While you play": Windows' notifications quiet and apps the player picked closed during a game (PlayMode.ps1, Tools\GameLauncher\play-mode.ps1)
+if ($Settings) { try { . (Join-Path $here 'PlayMode.ps1'); New-PlayModeBox $pPc } catch {} }
 
 
 # (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)

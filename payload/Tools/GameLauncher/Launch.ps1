@@ -959,6 +959,8 @@ if ($Emu -eq 'retroarch' -and $Core -in $netCores -and -not $Resumed) {
   } catch { Log "online: $_" }
 }
 $playStart = Get-Date   # the saves changed from here on get a dated copy when the game closes (save-snapshot.ps1)
+# play mode (Settings > Playing > Your PC > "While you play"): Windows' notifications quiet, the apps the player picked closed, until the game closes
+. (Join-Path $here 'play-mode.ps1'); if (-not $NoLaunch) { Enter-PlayMode }
 if ($Emu -eq 'duckstation' -and $resumeNow) { $extra += '-resume' }
 if ($Emu -eq 'pcsx2' -and $resumeNow) { $extra += '-statefile', [string]$resumeMap[$pcsx2Key] }
 if ($Emu -eq 'pcsx2') { $f = Join-Path $root $E.Ini; $t = Read-Raw $f; $t2 = Set-Key $t 'EmuCore' 'SaveStateOnShutdown' 'true'; if ($t2 -ne $t) { Write-Raw $f $t2 } }   # its spot kept when the game is closed
@@ -1055,6 +1057,7 @@ try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListe
 if ($result -eq 6) { try { $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
     if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player: $_" } }   # (ES-DE again with their lists)
 [GameLauncher.Pads]::Shutdown()
+if ($result -ne 4) { Exit-PlayMode }   # (a new controller: the launcher starts again for the same game, still playing)
 # the saves this game changed: up to the cloud or to the backup server, if this PC uses one (Tools\save-sync.json); quiet and in the background
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"", '-Since', $playStart.ToString('s')) -WindowStyle Hidden } catch {}
 # a dated copy of the saves this game changed (Settings > Saves > "Restore a save"); quiet and in the background

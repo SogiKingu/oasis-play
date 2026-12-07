@@ -50,6 +50,7 @@ public static class Start
         if (Setup.SelfUpdate.ThemeOld()) { say(Tr("جاري تحديث شكل شاشة الألعاب …", "Updating the look of the games screen …")); try { Task.Run(Setup.SelfUpdate.Theme).Wait(TimeSpan.FromSeconds(120)); } catch (Exception e) { Ui.Log("theme: " + e.Message); } }
         else Setup.SelfUpdate.DropStagedTheme();   // the theme an update brought, not needed (the same look as before)
         // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
+        PlayMode.Exit();   // left on by a launcher stopped halfway: back now, no game runs yet
         say(Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …"));
         try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
         // a save changed here and on another device before they synced (Setup/SaveConflicts.cs): said once, for 7 seconds

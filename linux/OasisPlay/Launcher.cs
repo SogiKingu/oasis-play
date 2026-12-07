@@ -252,6 +252,7 @@ public class GameSession
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
         keepsSpot = emuName is "retroarch" or "duckstation";   // these keep the spot when the game is closed (play time over)
         DeviceStart();
+        PlayMode.Enter();   // the desktop's notifications quiet while playing (PlayMode.cs; the same Tools/play-mode.json as Windows)
         Run();
         timer.Tick += (_, _) => Tick(); timer.Start();
         MenuHint();
@@ -294,7 +295,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            Ui.Log("game closed"); timer.Stop(); DeviceEnd(); emu.Finish(); LearnId(); Pads.Shutdown();
+            Ui.Log("game closed"); timer.Stop(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
             var since = playStart; var game = Path.GetFileNameWithoutExtension(rom); var en = emuName;
             System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));

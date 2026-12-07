@@ -117,6 +117,8 @@ Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $
 if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)
 # saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
+# play mode left on by a launcher stopped halfway (Windows' notifications quiet, apps closed): back now, no game runs yet
+try { . (Join-Path (Split-Path $here -Parent) 'play-mode.ps1'); Exit-PlayMode } catch {}
 Status (L 'جاري جلب أحدث ملفات الحفظ …' 'Getting the newest saves …')
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $root 'Tools\setup-save-sync.ps1')`"", '-Quiet') 60000
 # a save changed here and on another device before they synced (save-conflicts.ps1): said once, for 7 seconds; the copy replaced is in Restore a save
