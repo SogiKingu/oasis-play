@@ -454,6 +454,11 @@ psx 207414 # Sentimental Graffiti: dating sim
 psx 162401 # Sotsugyou Vacation: gal-get love sim
 psx 162402 # Sotsugyou Crossworld: dating sim
 psx 211361 # SuperLite 1500 Memories Off: romance visual novel
+psx 162912 # Tokimeki Memorial Drama Series Vol. 1: dating drama
+psx 162913 # Tokimeki Memorial Drama Series Vol. 2: dating drama
+psx 185708 # Tokimeki Memorial Selection Fujisaki Shiori: dating stories
+psx 162916 # Tokimeki no Houkago: quiz to win a girl heart
+psx 163185 # True Love Story: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
