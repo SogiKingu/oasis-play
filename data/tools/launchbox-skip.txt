@@ -336,6 +336,8 @@ saturn 157154 # Roommate Ryouko: dating sim
 saturn 157167 # Sentimental Graffiti: dating sim
 saturn 157168 # She'sn: love adventure
 saturn 157174 # Evangelion Koutetsu no Girlfriend: romance adventure
+saturn 157288 # Tokimeki Memorial Selection: dating
+saturn 174275 # Etude Prologue: romantic adventure
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
