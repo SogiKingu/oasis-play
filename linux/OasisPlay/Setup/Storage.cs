@@ -94,7 +94,7 @@ public static class Storage
                 if (dr == null || !seen.Add(dr.RootDirectory.FullName)) continue;
                 long used = dr.TotalSize - dr.AvailableFreeSpace; bool low = dr.AvailableFreeSpace < Math.Max(20L << 30, dr.TotalSize / 20);
                 var what = pp == games && pp != Paths.Root ? Tr("الألعاب", "Games") : "Oasis Play";
-                disks.Children.Add(Line(Tr($"القرص {dr.RootDirectory.FullName}، فيه {what}", $"Disk {dr.RootDirectory.FullName}, with {what}"), Tr($"باقي {Size(dr.AvailableFreeSpace)} من {Size(dr.TotalSize)}", $"{Size(dr.AvailableFreeSpace)} free of {Size(dr.TotalSize)}"),
+                disks.Children.Add(Line(Tr($"القرص {dr.RootDirectory.FullName}‏، فيه {what}", $"Disk {dr.RootDirectory.FullName}, with {what}"), Tr($"باقي {Size(dr.AvailableFreeSpace)} من {Size(dr.TotalSize)}", $"{Size(dr.AvailableFreeSpace)} free of {Size(dr.TotalSize)}"),
                     dr.TotalSize > 0 ? used / (double)dr.TotalSize : 0, low ? SetupWindow.Amber : SetupWindow.Green, dr.RootDirectory.FullName));
                 if (low) SetupWindow.Text(disks, Tr("المساحة الباقية قليلة: الألعاب الكبيرة والتحديثات تحتاج مكان.", "Little space is left: big games and updates need room."), 13, SetupWindow.Amber, false, "4,-2,0,8");
             }

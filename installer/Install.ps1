@@ -246,7 +246,7 @@ if (-not $Settings) {
 $gamesNote = Text $pWhere (L 'داخله مجلد لكل جهاز (برنامج التثبيت يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray
 if ($Settings) { Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null }
 if ($Settings) { try { . (Join-Path $here 'RegionBox.ps1'); New-RegionBox $pWhere } catch {} }   # the same game from more than one region: one entry, which region first (RegionBox.ps1, Tools/GameLauncher/regions.ps1)
-if ($Settings) { Text $pWhere (L 'دليل اللعبة: حط ملف PDF جنب اللعبة بنفس اسمها (مثل "Super Mario World (USA).pdf")، ويطلع "دليل اللعبة" في قائمة اللعبة وأنت تلعب.' 'Game manual: put a PDF next to the game with the same name (like "Super Mario World (USA).pdf"), and "Game Manual" shows in the in-game menu.') 14 $gray '0,12,0,8' | Out-Null }   # (manual.ps1)
+if ($Settings) { Text $pWhere (L 'دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع "دليل اللعبة" في قائمة اللعبة وأنت تلعب.' 'Game manual: put a PDF next to the game with the same name (like "Super Mario World (USA).pdf"), and "Game Manual" shows in the in-game menu.') 14 $gray $false '0,12,0,8' | Out-Null }   # (manual.ps1)
 # ---- the games folder as the person keeps it (GameDetect.ps1): each folder with the system it holds (a list beside it to correct it),
 #   the games lying loose (a button sorts them into a folder per system), and the systems page ticks what was found.
 #   Their folders stay as they are: Oasis Play's Games folder gets a link per system to them (Install-Steps.ps1, step 3).
@@ -460,11 +460,11 @@ if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثب
 # Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json)
 if ($Settings) {
   $seasonFile = Join-Path $global:OasisPayload 'Tools\season.json'
-  $ram = New-Object Windows.Controls.CheckBox; $ram.Foreground = $white; $ram.Margin = '0,14,0,0'; $ram.IsChecked = $true
-  try { if ((Get-Content -LiteralPath $seasonFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).ramadan -eq $false) { $ram.IsChecked = $false } } catch {}
-  $ram.Content = (L 'زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)' "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)")
-  $ram.Add_Click({ try { [IO.File]::WriteAllText($seasonFile, (@{ ramadan = [bool]$this.IsChecked } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }.GetNewClosure())
-  [void]$p1.Children.Add($ram)
+  $ramadanBox = New-Object Windows.Controls.CheckBox; $ramadanBox.Foreground = $white; $ramadanBox.Margin = '0,14,0,0'; $ramadanBox.IsChecked = $true
+  try { if ((Get-Content -LiteralPath $seasonFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).ramadan -eq $false) { $ramadanBox.IsChecked = $false } } catch {}
+  $ramadanBox.Content = (L 'زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)' "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)")
+  $ramadanBox.Add_Click({ try { [IO.File]::WriteAllText($seasonFile, (@{ ramadan = [bool]$this.IsChecked } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }.GetNewClosure())
+  [void]$p1.Children.Add($ramadanBox)
 }
 # Smart App Control on (or Windows still trying it): Windows blocks ES-DE and many emulator files, so the welcome page says so first,
 # with a button to its settings and one to look again (smart-app-control.ps1; the start shows it too). Linux has nothing like it.
@@ -1633,6 +1633,7 @@ if ($Settings) {
   New-AboutBox $pHome
   # the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
   if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow) }
+  if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox) }   # (Ramadan's look: under the language)
   if ($adv) { if ($adv.Parent) { [void]$adv.Parent.Children.Remove($adv) }; Text $pExtras (L 'متقدم' 'Advanced') 18 $white $true '0,22,0,4' | Out-Null; [void]$pExtras.Children.Add($adv) }
   $adv.HorizontalAlignment = (L 'Right' 'Left')
   if ($global:OasisFromGames) { $adv.Visibility = 'Collapsed' }   # (from the games screen: the games open again after Settings anyway)

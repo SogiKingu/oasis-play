@@ -28,7 +28,12 @@ function global:New-PlayModeBox($parent) {
   $shown = @{}
   $add = { param($path, $name, $mem)
     $cb = New-Object Windows.Controls.CheckBox; $cb.Foreground = $global:OasisWhite; $cb.Margin = '0,3,0,3'; $cb.ToolTip = $path
-    $cb.Content = "$name$([char]0x200E)$(if ($mem) { '   · ' + $(if ($mem -ge 1GB) { (L ('{0:N1} جيجا' -f ($mem / 1GB)) ('{0:N1} GB' -f ($mem / 1GB))) } else { (L ('{0:N0} ميجا' -f ($mem / 1MB)) ('{0:N0} MB' -f ($mem / 1MB))) }) } else { (L '   · مو شغّال الحين' '   · not running now') })"
+    # the name and its size side by side, each in its own text (an English name inside an Arabic line put the size's number away from its word)
+    $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'
+    $tn = New-Object Windows.Controls.TextBlock; $tn.Text = $name; $tn.FlowDirection = 'LeftToRight'; [void]$row.Children.Add($tn)
+    $ts = New-Object Windows.Controls.TextBlock; $ts.Foreground = $global:OasisGray; $ts.Margin = '10,0,10,0'
+    $ts.Text = $(if ($mem) { $(if ($mem -ge 1GB) { (L ('{0:N1} جيجا' -f ($mem / 1GB)) ('{0:N1} GB' -f ($mem / 1GB))) } else { (L ('{0:N0} ميجا' -f ($mem / 1MB)) ('{0:N0} MB' -f ($mem / 1MB))) }) } else { (L 'مو شغّال الحين' 'not running now') })
+    [void]$row.Children.Add($ts); $cb.Content = $row
     $cb.IsChecked = [bool]@($cfg.close | Where-Object { $_.path -eq $path }).Count
     $pp = $path; $nn = $name
     $cb.Add_Click({ $cfg.close = @($cfg.close | Where-Object { $_.path -ne $pp }); if ($this.IsChecked) { $cfg.close += [ordered]@{ name = $nn; path = $pp } }; & $save }.GetNewClosure())

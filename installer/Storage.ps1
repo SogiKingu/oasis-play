@@ -58,7 +58,7 @@ function global:New-StoragePage {
       $bd.Add_MouseEnter({ $this.BorderBrush = $global:OasisAmber }); $bd.Add_MouseLeave({ $this.BorderBrush = $global:OasisDim })
       $bd.Add_MouseLeftButtonUp({ try { Start-Process explorer.exe -ArgumentList "`"$($this.Tag)`"" } catch {} }) }
     $bd
-  }
+  }.GetNewClosure()
   # the disks: the install's and the games' (when they are on another disk)
   $ui.showDisks = { param($games)
     $ui.disks.Children.Clear(); $seen = @{}
@@ -70,7 +70,7 @@ function global:New-StoragePage {
       $nm = $dr.Name.TrimEnd('\'); $lbl = $(if ($dr.VolumeLabel) { " ($($dr.VolumeLabel))" } else { '' })
       $what = $(if ($pp -eq $games -and $pp -ne $global:OasisPayload) { (L 'الألعاب' 'Games') } else { 'Oasis Play' })
       $right = (L "باقي $(ST-Size $dr.AvailableFreeSpace) من $(ST-Size $dr.TotalSize)" "$(ST-Size $dr.AvailableFreeSpace) free of $(ST-Size $dr.TotalSize)")
-      [void]$ui.disks.Children.Add((& $ui.line (L "القرص $nm$lbl، فيه $what" "Disk $nm$lbl, with $what") $right $frac $(if ($low) { $global:OasisAmber } else { $global:OasisGreen }) $dr.RootDirectory.FullName))
+      [void]$ui.disks.Children.Add((& $ui.line (L "القرص $($nm.TrimEnd(':'))$([char]0x200F)، فيه $what" "Disk $nm$lbl, with $what") $right $frac $(if ($low) { $global:OasisAmber } else { $global:OasisGreen }) $dr.RootDirectory.FullName))
       if ($low) { PL-Text $ui.disks (L 'المساحة الباقية قليلة: الألعاب الكبيرة والتحديثات تحتاج مكان.' 'Little space is left: big games and updates need room.') 13 $global:OasisAmber $false '4,-2,0,8' | Out-Null }
     }
   }.GetNewClosure()
@@ -82,17 +82,17 @@ function global:New-StoragePage {
     foreach ($kind in 'system', 'other') {
       $grp = @($done | Where-Object { $_.kind -eq $kind -and ($kind -eq 'other' -or [long]$res[$_.path] -gt 0) } | Sort-Object { -[long]$res[$_.path] }); if (-not $grp.Count) { continue }   # (a system's folder with nothing in it: not shown)
       PL-Text $ui.list $(if ($kind -eq 'system') { (L 'الألعاب' 'Games') } else { (L 'الباقي' 'The rest') }) 18 $global:OasisWhite $true '0,10,0,6' | Out-Null
-      foreach ($it in $grp) { [void]$ui.list.Children.Add((& $ui.line $(if ($global:OasisLang -eq 'en') { $it.en } else { $it.ar }) (ST-Size ([long]$res[$it.path])) ([long]$res[$it.path] / $max) (Brush '3B82F6') $it.path)) }
+      foreach ($it in $grp) { [void]$ui.list.Children.Add((& $ui.line $(if ($global:OasisLang -eq 'en') { $it.en } else { $it.ar }) (ST-Size ([long]$res[$it.path])) ([long]$res[$it.path] / $max) (PL-Brush '#3B82F6') $it.path)) }
     }
     $left = $ui.items.Count - $done.Count
     $ui.msg.Text = $(if ($left) { (L "جاري الحساب … باقي $left (المجلدات الكبيرة تاخذ دقيقة أو أكثر)" "Counting … $left to go (big folders take a minute or more)") } else { $tot = [long]0; foreach ($it in $ui.items) { $tot += [long]$res[$it.path] }; (L "✓ المجموع: $(ST-Size $tot)" "✓ All together: $(ST-Size $tot)") })
   }.GetNewClosure()
-  $timer.Add_Tick({ $n = $ui.res.Count; if ($n -ne $ui.shown) { $ui.shown = $n; & $ui.paint }; if ($ui.job.IsCompleted) { $timer.Stop(); & $ui.paint; $ui.again.IsEnabled = $true; try { $ui.ps.EndInvoke($ui.job); $ui.ps.Dispose() } catch {} } }.GetNewClosure())
+  $timer.Add_Tick({ $n = $ui.res.Count; if ($n -ne $ui.shown) { $ui.shown = $n; & $ui.paint }; if ($ui.job.IsCompleted) { $timer.Stop(); & $ui.paint; $ui.again.IsEnabled = $true; try { $ui.ps.EndInvoke($ui.job); $ui.ps.Dispose() } catch { $ui.msg.Text = (L 'ما قدرنا نحسب المساحة: ' 'Could not count the space: ') + $_.Exception.InnerException.Message } } }.GetNewClosure())
   $ui.start = {
     $r = Get-StorageItems $global:OasisPayload; $ui.items = @($r[0]); & $ui.showDisks $r[1]
     $ui.res = [hashtable]::Synchronized(@{}); $ui.shown = -1; $ui.again.IsEnabled = $false; $ui.list.Children.Clear()
     $ui.ps = [PowerShell]::Create(); $fn = ${function:Get-FolderBytes}.ToString()
-    [void]$ui.ps.AddScript("function Get-FolderBytes(`$path) { $fn }`nforeach (`$pp in `$args[0]) { `$args[1][`$pp] = Get-FolderBytes `$pp }").AddArgument([string[]]@($ui.items | ForEach-Object { $_.path })).AddArgument($ui.res)
+    [void]$ui.ps.AddScript("function Get-FolderBytes { $fn }`nforeach (`$pp in `$args[0]) { `$args[1][`$pp] = Get-FolderBytes `$pp }").AddArgument([string[]]@($ui.items | ForEach-Object { $_.path })).AddArgument($ui.res)
     $ui.job = $ui.ps.BeginInvoke(); $timer.Start(); & $ui.paint
   }.GetNewClosure()
   $again.Add_Click({ try { & $ui.start } catch { $ui.msg.Text = "$_" } }.GetNewClosure())
