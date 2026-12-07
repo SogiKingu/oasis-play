@@ -694,6 +694,8 @@ nds 179082 # Days of Memories: romance love sim
 nds 179085 # Doki Majo Plus: touching game with girls, ecchi
 nds 129607 # Drama Queens: juggling boyfriends
 nds 134117 # Imagine Movie Star: celebrity life sim with night clubs and dates
+nds 184172 # Koisuru Purin: love adventure
+nds 129697 # Lets Play Ballerina: story built on a girl falling in love and a rival
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
