@@ -1446,3 +1446,7 @@ nds 181802 # Hana Yori Dango: Koi Seyo Otome: otome romance
 nds 191544 # Kimi ni Todoke: Tsutaeru Kimochi: romance
 nds 182062 # Hoshizora No Comic Garden: otome (likely), living with boys
 nds 179098 # Kemeko Deluxe! DS: ecchi anime
+nds 191640 # Kouenji Joshi Soccer 2: romance VN (as n3ds 154658)
+nds 184177 # Kurayami no Hate de Kimi o Matsu: otome
+nds 184363 # Moe Moe 2-Ji Daisenryaku 2: moe-girl fanservice (as psp 171273)
+nds 179135 # Negima!? Chou Mahora Taisen Kattoiin: fanservice franchise (as nds 179134)
