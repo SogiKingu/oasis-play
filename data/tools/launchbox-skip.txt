@@ -758,6 +758,7 @@ ps3 168995 # Akatsuki no Goei Trinity: adult VN port
 ps3 204033 # Chaos;Head Noah: adult VN port
 ps3 204034 # Clannad: romance VN
 ps3 204035 # Cross Channel: adult VN port
+ps3 201017 # Dream C Club: hostess club fanservice
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
