@@ -906,6 +906,11 @@ ps2 200766 # Furasera Hurrah Sailor: romance VN
 ps2 200773 # Fushigi Yuugi Suzaku Ibun: otome
 ps2 179566 # Galaxy Angel II Eigou Kaiki: dating sim hybrid
 ps2 179594 # Galaxy Angel Moonlit Lovers: dating sim hybrid
+ps2 164285 # Ichigo 100%: harem manga
+ps2 180859 # Idol Janshi Suchie-Pai III Remix: strip mahjong
+ps2 200840 # Jewels Ocean: love sim hybrid
+ps2 211496 # KimiKiss: romance
+ps2 180915 # Kujibiki Unbalance: harem fanservice
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
