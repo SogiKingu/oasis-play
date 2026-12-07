@@ -988,6 +988,7 @@ msx 188893 # DE-JA: Elf adult adventure
 msx 188898 # Dragon City X: H game
 msx 156349 # Dragon Knight: adult
 msx 156350 # Dragon Knight II: adult
+msx 179789 # Girl's Control: adults only
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
