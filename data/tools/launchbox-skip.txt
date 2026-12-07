@@ -1300,3 +1300,13 @@ psp 205211 # Wand of Fortune Portable: otome romance
 psp 173054 # Your Memories Off: Girl's Style: otome romance
 psp 205214 # your diary+: adult PC romance VN port
 nes 211337 # Slappin' Bitches: vulgar, demeaning title and premise
+ps3 129491 # Babel Rising: the player is God (Abrahamic) smiting the Tower of Babel builders (as wii 121805)
+ps3 214186 # Dream C Club Gogo: hostess club dating
+ps3 204060 # Dream C Club Zero Special Edipyon!: hostess club dating, drinking parties
+ps3 450839 # Eiyuu Senki: The World Conquest: adult PC game port
+ps3 216535 # Harlem Tengoku Dato Omottara Yandere Jigoku Datta: harem dating sim
+ps3 204069 # L@ve Once Mermaids Tears: dating sim (as psp 171204)
+ps3 451065 # Muv-Luv: adult PC romance VN port (as ps3 451109)
+ps3 168998 # Muv-Luv: photonflowers*: Muv-Luv romance shorts
+ps3 168999 # Muv-Luv: photonmelodies: Muv-Luv romance shorts
+ps3 143397 # Natsuiro High School: Seishun Hakusho: upskirt photo game
