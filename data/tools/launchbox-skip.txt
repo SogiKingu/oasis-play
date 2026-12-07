@@ -566,6 +566,8 @@ psx 162905 # Tokimeki Memorial 2 Substories 1: dating
 psx 162908 # Tokimeki Memorial 2 Substories 2: dating
 psx 186444 # Tokimeki Memorial 2 Substories 3: dating
 psx 145720 # Tokimeki Memorial Taisen Tokkaedama: dating-sim girls (as psx 145719)
+psx 163180 # True Love Story: dating sim
+psx 186131 # Voice Idol Collection Pool Bar Story: Pocket Gal sequel
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
