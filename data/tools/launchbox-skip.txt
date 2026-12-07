@@ -530,6 +530,10 @@ psx 159705 # Idol Promotion Suzuki Yumie: gravure idol
 psx 185931 # Jan Jan Koi Shimasho: romance mahjong
 psx 185767 # Karyuujou: romance adventure
 psx 159789 # Kekkon Marriage: dating sim
+psx 186527 # Kouyasai: dating sim
+psx 143834 # Kuru kuru Marumaru: dating girls as reward
+psx 185960 # Maboroshi Tsukiyo: romance VN
+psx 159964 # Magical Date: dating
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
