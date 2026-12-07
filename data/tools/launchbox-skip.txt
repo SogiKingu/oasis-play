@@ -1143,3 +1143,4 @@ dreamcast 157838 # Izumo: adult PC visual novel port
 n64 423923 # SHITTY BEAR 64: vulgar title and wording
 n64 463232 # South Park: Bigger, Longer, and Uncut (fan game): title is a sexual innuendo, based on the adult comedy film
 n64 449788 # Super Bowsette 64: sexualized character mod
+snes 451270 # Super Metroid: Magaluf: crude sexual jokes (#Shagaluf) in the description
