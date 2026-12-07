@@ -320,6 +320,17 @@ saturn 157034 # Hankou Shashin: bound idol girls photographer
 saturn 175149 # Hatsukoi Monogatari: romance
 saturn 157035 # Heartbeat Scramble: love sim
 saturn 175151 # Highschool Terra Story: love adventure
+saturn 181115 # Mahjong Tenshi Angel Lips: strip mahjong
+saturn 175359 # My Dream: heroine sim
+saturn 174845 # Pia Carrot e Youkoso: adult dating sim port
+saturn 174865 # Private Idol Disc 11: gravure photobook
+saturn 174855 # Private Idol Disc 2: gravure photobook
+saturn 174859 # Private Idol Disc 4: gravure photobook
+saturn 174861 # Private Idol Disc 7: gravure photobook
+saturn 174863 # Private Idol Disc 8: gravure photobook
+saturn 174864 # Private Idol Disc 9: gravure photobook
+saturn 174849 # Private Idol Disc Race Queen G: gravure
+saturn 174846 # Private Idol Disc Race Queen F: gravure
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
