@@ -339,6 +339,7 @@ psp 171180 # Koisuru Otome to Shugo no Tate Portable: cross-dressing romance at 
 psp 171070 # Hana to Otome ni Shukufuku o: Harukaze no Okurimono Portable: cross-dressing romance at a girls' school
 psp 171064 # Hakuisei Renai Shoukougun: romance between women (Nurse Love Syndrome)
 psp 172102 # Togainu no Chi: True Blood Portable: boys' love game
+psp 171400 # Otome wa Boku ni Koishiteru Portable: cross-dressing romance at a girls' school
 gc 210941      # Harvest Moon: Another Proud Life: fan mod made only to add romance (same-sex relationships)
 nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
 switch 162955 # Gone Home: same-sex love story
