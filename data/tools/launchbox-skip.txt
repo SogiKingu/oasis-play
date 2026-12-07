@@ -649,6 +649,20 @@ psp 205155 # Shinobi Koi Utsutsu: otome
 psp 205157 # Storm Lover Natsukoi: otome
 psp 205179 # Taishou Mebiusline: romance VN
 psp 171985 # Tanteibu: romantic detective VN
+psp 143467 # To Love-Ru Trouble: ecchi
+psp 172102 # Togainu no Chi: adult BL VN port
+psp 143494 # Tokimeki Memorial 4: dating sim
+psp 217281 # Tokyo Yamanote Boys: otome
+psp 172106 # Tomoyo After: romance VN port
+psp 172255 # Uta no Prince-Sama Music: otome
+psp 172303 # Vitamin X to Z: otome
+psp 172304 # Vitamin Z Revolution: otome
+psp 172313 # White Breath: romance VN
+psp 172314 # Will O' Wisp: otome
+psp 173040 # Yarudora Double Cast: drunk protagonist romance
+psp 173043 # Yarudora Yukiwari no Hana: romance
+psp 205216 # Yoiyo Mori no Hime: otome
+psp 173055 # Zettai Meikyuu Grimm: otome
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
