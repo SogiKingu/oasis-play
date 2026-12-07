@@ -10,7 +10,7 @@ $out = Join-Path $PSScriptRoot 'payload'
 if (Test-Path $out) {
   $ahead = foreach ($f in Get-ChildItem $out -Recurse -File -Include *.ps1, *.cs, *.json, *.xml) {
     $rel = $f.FullName.Substring($out.Length + 1)
-    if ($rel -eq 'BIOS\bios-list.json' -or $rel -like 'Tools\GameLauncher\esde-theme\*' -or $rel -like 'Tools\GameLauncher\descriptions\*') { continue }   # (made by this script)
+    if ($rel -eq 'BIOS\bios-list.json' -or $rel -like 'Tools\GameLauncher\esde-theme\*' -or $rel -like 'Tools\GameLauncher\descriptions\*' -or $rel -like 'Tools\GameLauncher\patches\*') { continue }   # (made by this script)
     $live = Join-Path $root $rel
     if (-not (Test-Path -LiteralPath $live)) { $rel + '   (not on this PC)'; continue }
     $a = [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n").TrimEnd(); $b = [IO.File]::ReadAllText($live).Replace("`r`n", "`n").TrimEnd()
@@ -35,7 +35,7 @@ function Take($rel, [string[]]$include = @('*'), [switch]$Recurse, [int]$maxKB =
 }
 # --- our scripts (no logs, state, backups, build leftovers)
 $gl = 'Tools\GameLauncher'
-Take $gl @('*.ps1', '*.exe', '*.dll') -maxKB 4096   # no *.json: game info is made from each person's own games
+Take $gl @('*.ps1', '*.exe', '*.dll', 'rom-patch.cs') -maxKB 4096   # no *.json: game info is made from each person's own games
 Take $gl @('local-players.json')   # except how many play together in known games (the multiplayer collection)
 foreach ($d in 'src', 'fonts', 'presentmon', 'cheats', 'templates', 'esde', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }   # (theme-art: the Switch 2 picture's sources, in dev\theme-art, not in the package)
 Take "$gl\updater" @('*.ps1', '*.exe')
@@ -123,6 +123,9 @@ Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\launchbox\*.json') $ddl -F
 # the Arabic names people know games by (data\names): build-esde.ps1 shows them beside the game's name in Arabic
 $ddn = Join-Path $dd 'names'; New-Item -ItemType Directory -Force $ddn | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'data\names\*.json') $ddn -Force -ErrorAction SilentlyContinue
+# the Arabic fan translations (data\patches): Game files > a game > "Arabic translation…" (installer\ArabicPatch.ps1, with rom-patch.cs)
+$dp = Join-Path $out 'Tools\GameLauncher\patches'; New-Item -ItemType Directory -Force $dp | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'data\patches\*.json') $dp -Force -ErrorAction SilentlyContinue
 # what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
 Copy-Item (Join-Path $PSScriptRoot 'CHANGELOG.md') (Join-Path $out 'Tools\GameLauncher\whats-new.md') -Force
 "payload: {0} files, {1:N1} MB" -f (Get-ChildItem $out -Recurse -File).Count, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

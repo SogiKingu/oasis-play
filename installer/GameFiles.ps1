@@ -4,6 +4,8 @@
   its patches and Switch mods on/off, play time, size, update / DLC and PS3 status. Data: Tools\game-files.json (game-files.ps1).
   Dot-sourced by Install.ps1 (settings mode); everything the window's buttons call is global (button handlers cannot see script functions).
 #>
+# the Arabic fan translations ("Arabic translation…" on a game's page)
+. (Join-Path $PSScriptRoot 'ArabicPatch.ps1')
 function global:GF-Open($path, [switch]$Select) {
   if (-not $path) { return }
   if ($Select -and (Test-Path -LiteralPath $path)) { Start-Process explorer.exe "/select,`"$path`""; return }
@@ -374,6 +376,8 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     # the cover, pictures and info again ($load / $list come in here first: the click's closure keeps only this scope's own variables)
     $ld0 = $load; $ls0 = $list; $rel0 = ([string]$g.file -split '\\', 3)[2]
     & $B (L 'الغلاف والمعلومات…' 'Cover and info…') { GF-GameInfo $g $rel0 $ld0 $ls0 }.GetNewClosure() ([bool]$rel0)
+    # an Arabic fan translation of this game (ArabicPatch.ps1): its page, and the downloaded patch put on the game as "<game> - AR"
+    $ap0 = @(AP-For $g); if ($ap0.Count) { & $B (L 'ترجمة عربية…' 'Arabic translation…') { GF-ArabicPatch $g $ap0 $ls0 }.GetNewClosure() }
 
     # three kinds, each in its own part:
     #   patches  the same game, better (widescreen, 60 FPS, resolution, fixes): PCSX2 / DuckStation patches, the community's Switch 60 FPS / resolution cheats

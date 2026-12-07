@@ -4,11 +4,13 @@
 
 - **Game descriptions in Arabic**: in Arabic, a game's info in the game list now has its own Arabic description, written by Oasis Play for more than 500 games, under the line that says whether it plays together or against each other. Other well-known games get LaunchBox's description translated to Arabic. The English version keeps the descriptions it had.
 - **The Arabic names you grew up with**: in Arabic, a game known by its Arabic dub's name shows it beside its own name, and you can search for it: Captain Tsubasa · الكابتن ماجد, UFO Robot Grendizer · جريندايزر, Detective Conan · المحقق كونان, Saint Seiya · فرسان الأبراج and more.
+- **Arabic fan translations in one place**: in Game files, a game that volunteers translated to Arabic (Dragon Warrior, Chrono Trigger, Super Mario Bros. 3, Captain Tsubasa and many more) has an "Arabic translation…" button. It opens the translation's own page to download it, then puts it on your own game file as a translated copy next to it; when you open the game, it asks which version to play. Your original file stays as it is.
 
 <div dir="rtl" align="right">
 
 - **وصف الألعاب بالعربي**: في النسخة العربية صار لكل لعبة في قائمة الألعاب وصف عربي كتبناه بأنفسنا، لأكثر من 500 لعبة، تحت سطر اللعب الجماعي. والألعاب المعروفة الثانية صار وصفها من LaunchBox مترجم للعربي. والنسخة الإنجليزية باقية على وصفها.
 - **الأسماء العربية اللي تعرفها**: في النسخة العربية، اللعبة اللي لها اسم معروف من الدبلجة العربية يطلع اسمها العربي جنب اسمها، وتقدر تدوّر عليه: Captain Tsubasa · الكابتن ماجد، وUFO Robot Grendizer · جريندايزر، وDetective Conan · المحقق كونان، وSaint Seiya · فرسان الأبراج وغيرها.
+- **الترجمات العربية اللي سوّاها متطوعين في مكان واحد**: في ملفات الألعاب، اللعبة اللي لها ترجمة عربية (Dragon Warrior وChrono Trigger وSuper Mario Bros. 3 والكابتن ماجد وغيرها كثير) صار فيها زر «ترجمة عربية…». يفتح لك صفحة الترجمة تنزّلها، وبعدين يحطها على ملف لعبتك ويسوي منها نسخة مترجمة جنبها، وأول ما تفتح اللعبة يسألك أي نسخة تبي. وملف لعبتك الأصلي يبقى زي ما هو.
 
 </div>
 

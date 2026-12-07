@@ -139,6 +139,8 @@ public class GameFilesWindow : Window
         B(Tr("استرجاع سيف", "Restore a save"), () => SaveBackup.ShowRestore(this, Path.GetFileNameWithoutExtension(g.file)));
         B(Tr("الصور", "Screenshots"), () => { Open(g.screenshots!); return Task.CompletedTask; }, g.screenshots != null);
         B(Tr("الغلاف والمعلومات…", "Cover and info…"), () => CoverInfo(g), g.file.Split('/', 3).Length == 3);
+        // an Arabic fan translation of this game (ArabicPatch): its page, and the downloaded patch put on the game as "<game> - AR"
+        var ap = ArabicPatch.For(g); if (ap.Count > 0) B(Tr("ترجمة عربية…", "Arabic translation…"), () => ArabicPatch.Show(this, g, ap));
 
         // three kinds, each in its own part: patches (the same game, better), cheats (the play changes), mods (content added or changed)
         CheatList? cl = null; int[] vals = Array.Empty<int>();

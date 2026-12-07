@@ -42,6 +42,9 @@
     <EmbeddedResource Include="..\..\data\descriptions\*.json" LogicalName="descriptions/%(Filename).json" />
     <EmbeddedResource Include="..\..\data\descriptions\launchbox\*.json" LogicalName="descriptions-lb/%(Filename).json" />
     <EmbeddedResource Include="..\..\data\names\*.json" LogicalName="names/%(Filename).json" />
+    <!-- the Arabic fan translations (Setup/ArabicPatch.cs): their list; the patching code is the one Windows uses too -->
+    <EmbeddedResource Include="..\..\data\patches\*.json" LogicalName="patches/%(Filename).json" />
+    <Compile Include="..\..\payload\Tools\GameLauncher\rom-patch.cs" Link="Setup\RomPatch.cs" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
   </ItemGroup>
 
