@@ -331,6 +331,11 @@ saturn 174863 # Private Idol Disc 8: gravure photobook
 saturn 174864 # Private Idol Disc 9: gravure photobook
 saturn 174849 # Private Idol Disc Race Queen G: gravure
 saturn 174846 # Private Idol Disc Race Queen F: gravure
+saturn 118242 # Refrain Love: dating sim
+saturn 157154 # Roommate Ryouko: dating sim
+saturn 157167 # Sentimental Graffiti: dating sim
+saturn 157168 # She'sn: love adventure
+saturn 157174 # Evangelion Koutetsu no Girlfriend: romance adventure
 n3ds 143482 # Acrylic Palette: real-idol gravure collection
 psp 166211 # Air: port of an adult PC visual novel (same as PS2 Air)
 psp 94578 # Oreimo: romance with own little sister
