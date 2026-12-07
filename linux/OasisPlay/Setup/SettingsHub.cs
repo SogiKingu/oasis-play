@@ -91,7 +91,7 @@ public partial class SetupWindow
         sections = new()
         {
             new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
-            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة وشكل الصورة، ويد التحكم، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يد التحكم", "The quality and the picture, the menu button and shortcuts, and try your controller"),
+            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة والصورة، ويد التحكم، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة والصورة، والاختصارات، وجرّب يد التحكم", "The quality and the picture, the menu button and shortcuts, and try your controller"),
                 () => { BuildPages(); var l = new List<Control> { pPc }; if (pages.Contains(pLook)) l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
             new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
             new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
