@@ -1053,6 +1053,8 @@ nds 186635 # Vampire Knight DS: otome romance
 nds 151433 # Angelique Duet: romance sim (as psx)
 nds 182039 # Hayate no Gotoku Romeo: romance-branching VN
 nds 182047 # Hiiro no Kakera DS: otome (as ps3)
+nds 190982 # Kachou Shima Kosaku Love & Success: office romance manga
+nds 152080 # Jig-a-Pix Love Is: romance-themed pictures
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
