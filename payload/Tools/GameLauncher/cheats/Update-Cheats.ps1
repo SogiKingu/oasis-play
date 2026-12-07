@@ -42,7 +42,7 @@ try {
   if ($Online) {
     # ---------- RetroArch: libretro's cheat database (folders named after the systems; ours are named after the cores)
     if ($Sources -contains 'retroarch' -and (Test-Path "$EM\RetroArch")) { try {   # (each one only where that emulator is: no folders for one this PC does not have)
-      Say 'Downloading the RetroArch cheat list' 'تنزيل شيتات RetroArch'
+      Say 'Downloading the RetroArch cheat list' 'تنزيل أكواد غش RetroArch'
       $z = Join-Path $env:TEMP 'oasis-ra-cheats.zip'
       Invoke-WebRequest 'https://buildbot.libretro.com/assets/frontend/cheats.zip' -OutFile $z -UseBasicParsing -Headers $ua -TimeoutSec 300
       $ch = "$EM\RetroArch\cheats"; New-Item -ItemType Directory -Force $ch | Out-Null
@@ -116,7 +116,7 @@ try {
     # (files named <CRC>.pnach or <SERIAL>_<CRC>.pnach) goes into PCSX2\cheats-db (PCSX2 does not read it); Build-CheatMenus makes the tidied Arabic files in PCSX2\cheats for the games on disk
     if ($Sources -contains 'pcsx2') { try {
       if (Test-Path "$EM\PCSX2") {
-        Say 'Downloading the PS2 cheats' 'تنزيل شيتات PS2'
+        Say 'Downloading the PS2 cheats' 'تنزيل أكواد غش PS2'
         $z = Join-Path $env:TEMP 'oasis-ps2-cheats.zip'
         Invoke-WebRequest 'https://codeload.github.com/xs1l3n7x/pcsx2_cheats_collection/zip/refs/heads/main' -OutFile $z -UseBasicParsing -Headers $ua -TimeoutSec 120
         $cd = "$EM\PCSX2\cheats-db"; [void][IO.Directory]::CreateDirectory($cd); $n = 0
@@ -136,7 +136,7 @@ try {
         $repo = 'ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats'; $inRepo = @{}
         if ($tids) { $ls = Invoke-RestMethod "https://api.github.com/repos/$repo/contents/titles" -Headers $ua -TimeoutSec 30; foreach ($x in $ls) { $inRepo[$x.name.ToUpper()] = 1 } }   # (a JSON list comes back as one object: into a variable first, then one by one)
         foreach ($tid in $tids | Where-Object { $inRepo[$_] }) {
-          Say "Switch cheats: $tid" "شيتات السويتش: $tid"
+          Say "Switch cheats: $tid" "أكواد غش السويتش: $tid"
           $made = @()
           $ls = Invoke-RestMethod "https://api.github.com/repos/$repo/contents/titles/$tid/cheats" -Headers $ua -TimeoutSec 30
           foreach ($f in @($ls) | Where-Object { $_.name -match '^[0-9A-Fa-f]{16}\.txt$' }) {
@@ -166,7 +166,7 @@ try {
   # ---------- the games and their cheat lists
   Say 'Reading the games' 'قراءة الألعاب'
   & "$R\Tools\GameLauncher\game-files.ps1" -Root $R | Out-Null
-  Say 'Building the cheat lists' 'تجهيز قوائم الشيتات'
+  Say 'Building the cheat lists' 'تجهيز قوائم أكواد الغش'
   & "$PSScriptRoot\Build-CheatMenus.ps1" -Root $R | ForEach-Object { Log "   $_" }
   [IO.File]::WriteAllText($gamesStamp, (Games-Now))
   Say 'Done' 'خلص'

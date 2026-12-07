@@ -61,7 +61,7 @@ if (-not $Shot -and -not $TestPage) {
     $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(18, 49, 59)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 98)); $ow.BorderThickness = 1
     try { $ow.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } catch {}
     $ot = New-Object Windows.Controls.TextBlock; $ot.Margin = '40,22,40,24'; $ot.FontSize = 20; $ot.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 244, 226))
-    $ot.Text = $(if ($Settings) { (L 'جاري فتح الإعدادات …' 'Opening Settings …') } else { (L 'جاري فتح السيت اب …' 'Opening the setup …') }); $ot.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' }); $ow.Content = $ot
+    $ot.Text = $(if ($Settings) { (L 'جاري فتح الإعدادات …' 'Opening Settings …') } else { (L 'جاري فتح برنامج التثبيت …' 'Opening the setup …') }); $ot.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' }); $ow.Content = $ot
     $ow.Show(); $ow.Dispatcher.Invoke([action]{}, [Windows.Threading.DispatcherPriority]::Render); $script:opening = $ow
   } catch {}
 }
@@ -157,16 +157,16 @@ function Radio($panel, $group, $text, $checked) { $r = New-Object Windows.Contro
 
 # ================= the first pages: welcome, where, your PC, (systems...), saves, extras
 function New-Step($title, $sub) { $p = New-Page; $p.Tag = $title; Text $p $title 26 $white $true '0,0,0,4' | Out-Null; if ($sub) { Text $p $sub 15 $gray '0,0,0,14' | Out-Null }; $p }
-$pWhere = $(if ($Settings) { New-Step (L 'المجلدات' 'Folders') (L 'مكان البرنامج، ومجلد ألعابك، ومجلد البايوس.' 'Where the program is, your games folder and your BIOS folder.') } else { New-Step (L 'وين تثبّت؟' 'Where to install?') (L 'مكان البرنامج ومحاكياته، ومكان ألعابك.' 'Where the program and its emulators go, and where your games are.') })
+$pWhere = $(if ($Settings) { New-Step (L 'المجلدات' 'Folders') (L 'مكان البرنامج، ومجلد ألعابك، ومجلد ملفات النظام (BIOS).' 'Where the program is, your games folder and your BIOS folder.') } else { New-Step (L 'وين تثبّت؟' 'Where to install?') (L 'مكان البرنامج ومحاكياته، ومكان ألعابك.' 'Where the program and its emulators go, and where your games are.') })
 $pPc = New-Step (L 'جهازك' 'Your PC') (L 'الإعدادات تتضبط حسب جهازك. تقدر تخليها علينا أو تختار بنفسك.' 'The settings are set for your PC. Leave it to us or choose yourself.')
-$pSaves = New-Step (L 'السيفات' 'Saves') $(if ($Settings) { (L 'حالة سيفاتك، ووين تنحفظ، واسترجاع سيف قديم.' 'How your saves are, where they are kept, and bringing an old one back.') } else { (L 'اختار وين تنحفظ سيفاتك. وتحت: السيفات اللي عندك من محاكيات قبل.' 'Choose where your saves are kept. Below: the saves you have from emulators before.') })
+$pSaves = New-Step (L 'ملفات الحفظ' 'Saves') $(if ($Settings) { (L 'حالة ملفات حفظك، ووين تنحفظ، واسترجاع ملف حفظ قديم.' 'How your saves are, where they are kept, and bringing an old one back.') } else { (L 'اختار مكان ملفات حفظك. وتحت: ملفات الحفظ اللي عندك من محاكيات قبل.' 'Choose where your saves are kept. Below: the saves you have from emulators before.') })
 $pExtras = New-Step (L 'إضافات' 'Extras') $(if ($Settings) { (L 'كلها اختيارية.' 'All optional.') } else { (L 'كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings' 'All optional, and you can change them later from the Oasis Play - Settings icon') })
 # ================= page 1: basics
 $p1 = New-Page; $p1.Tag = (L 'أهلاً' 'Welcome')
 $banner = New-Object Windows.Controls.Image; $banner.FlowDirection = 'LeftToRight'; $banner.Stretch = 'Uniform'; $banner.Margin = '0,0,0,14'
 try { $banner.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here 'pics\header.jpg')); [void]$p1.Children.Add($banner) } catch {}
 Text $p1 $(if ($Settings) { (L 'إعدادات Oasis Play' 'Oasis Play Settings') } else { (L 'أهلاً بك' 'Welcome') }) 28 $white $true '0,0,0,4' | Out-Null
-Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.' 'Change what you like and press "Save" on the last page. New systems get their emulators; everything else stays as it is.') } else { (L 'ES-DE، والمحاكيات من مصادرها الرسمية، وإعداداتنا والقائمة داخل اللعبة. البايوس والألعاب منك.' 'ES-DE, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours.') }) 15 $gray | Out-Null
+Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.' 'Change what you like and press "Save" on the last page. New systems get their emulators; everything else stays as it is.') } else { (L 'ES-DE، والمحاكيات من مصادرها الرسمية، وإعداداتنا والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.' 'ES-DE, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours.') }) 15 $gray | Out-Null
 if ($Settings) {
   $adv = New-Object Windows.Controls.Button; $adv.Content = (L 'فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)' 'Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)'); $adv.Padding = '10,4,10,4'; $adv.Margin = '0,6,0,0'; $adv.HorizontalAlignment = 'Right'; [void]$p1.Children.Add($adv)
   $adv.Add_Click({ Start-Process (Join-Path $payload 'Tools\GameLauncher\StartGames.exe') -ArgumentList 'full'; $w.Close() })
@@ -241,7 +241,7 @@ if (-not $Settings) {
   $otherBtn.Add_Click({ if ($this.Tag) { $gamesBox.Text = $this.Tag } })
   $gamesBox.Add_TextChanged({ try { Show-OtherDrive } catch {} }); $rootBox.Add_TextChanged({ try { Show-OtherDrive } catch {} }); Show-OtherDrive
 }
-$gamesNote = Text $pWhere (L 'داخله مجلد لكل جهاز (السيت اب يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray
+$gamesNote = Text $pWhere (L 'داخله مجلد لكل جهاز (برنامج التثبيت يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray
 if ($Settings) { Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null }
 # ---- the games folder as the person keeps it (GameDetect.ps1): each folder with the system it holds (a list beside it to correct it),
 #   the games lying loose (a button sorts them into a folder per system), and the systems page ticks what was found.
@@ -258,7 +258,7 @@ function Show-GameScan {
   $gameScanBox.Visibility = 'Visible'; Text $gameScanPanel (L 'جاري قراءة مجلد ألعابك…' 'Reading your games folder…') 14 $gray | Out-Null; $w.Dispatcher.Invoke([action]{}, 'Render')
   $r = GD-Scan $dir; $script:gameScan = $r; $gameScanPanel.Children.Clear()
   $found = @($r.Folders | Where-Object { $_.How -notin 'skip', 'empty' -and $_.Games -gt 0 })   # (EmuDeck makes a folder for every system it knows, nearly all empty)
-  if (-not $found.Count -and -not $r.Loose.Count) { Text $gameScanPanel (L 'المجلد فاضي: السيت اب يسوي فيه مجلد لكل جهاز تختاره.' 'The folder is empty: the setup makes a folder in it for each system you choose.') 14 $gray | Out-Null; return }
+  if (-not $found.Count -and -not $r.Loose.Count) { Text $gameScanPanel (L 'المجلد فاضي: برنامج التثبيت يسوي فيه مجلد لكل جهاز تختاره.' 'The folder is empty: the setup makes a folder in it for each system you choose.') 14 $gray | Out-Null; return }
   Text $gameScanPanel (L 'لقيت في مجلد ألعابك (لو جهاز غلط، غيّره من القائمة):' 'In your games folder (if a system is wrong, change it in the list):') 15 $white $true '0,0,0,6' | Out-Null
   foreach ($f in $found) {
     $script:gameSys[$f.Path] = $(if ($f.System) { $f.System } else { '' })
@@ -306,7 +306,7 @@ $gameScanTimer = New-Object Windows.Threading.DispatcherTimer; $gameScanTimer.In
 $gameScanTimer.Add_Tick({ $gameScanTimer.Stop(); Show-GameScan })
 $gamesBox.Add_TextChanged({ $gameScanTimer.Stop(); $gameScanTimer.Start() })
 $fromLinks = New-Object Windows.Controls.WrapPanel; $fromLinks.Margin = '0,4,0,0'; if (-not $Settings) { [void]$pWhere.Children.Add($fromLinks) }
-$biosTitle = Text $pWhere $(if ($Settings) { (L 'مجلد البايوس والفيرموير والمفاتيح (اختياري)' 'BIOS, firmware and keys folder (optional)') } else { (L '٣. البايوس (اختياري)' '3. BIOS (optional)') }) 18 $white $true '0,16,0,4'
+$biosTitle = Text $pWhere $(if ($Settings) { (L 'مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)' 'BIOS, firmware and keys folder (optional)') } else { (L '٣. ملفات النظام (BIOS) (اختياري)' '3. BIOS (optional)') }) 18 $white $true '0,16,0,4'
 $fromChecks = New-Object Windows.Controls.StackPanel; $fromChecks.Margin = '0,0,0,4'; $fromChecks.Visibility = 'Collapsed'; [void]$pWhere.Children.Add($fromChecks)
 $biosBox = PathRow $pWhere ''
 $biosHelp = Text $pWhere (L 'اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.' 'Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings.') 14 $gray
@@ -402,13 +402,13 @@ function global:Show-FromPage {
   if ($true) { $lt = New-Object Windows.Controls.TextBlock; $lt.Text = $(if ($script:foundList.Count) { (L 'فيه برنامج ثاني على قرص ثاني أو بطاقة ذاكرة؟' 'Another one on another drive or a memory card?') } else { (L 'عندك ألعاب في EmuDeck أو RetroBat أو LaunchBox أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟' 'Have games in EmuDeck, RetroBat, LaunchBox or ES-DE on another drive or a memory card?') }); $lt.FontSize = 14; $lt.Foreground = $gray; $lt.VerticalAlignment = 'Center'; $lt.Margin = '0,0,10,0'; [void]$fromLinks.Children.Add($lt) }
   $pk = New-Object Windows.Controls.Button; $pk.Content = (L 'اختار مجلده' 'Choose its folder'); $pk.Padding = '12,4,12,4'; $pk.Add_Click({ try { Pick-Found } catch { Show-HubError $_ } }); [void]$fromLinks.Children.Add($pk)
   # part 3: its BIOS and its saves, two ticks; nothing used: the BIOS folder box
-  $biosTitle.Text = $(if ($used) { (L '٣. البايوس والسيفات' '3. BIOS and saves') } else { (L '٣. البايوس (اختياري)' '3. BIOS (optional)') })
+  $biosTitle.Text = $(if ($used) { (L '٣. ملفات النظام (BIOS) وملفات الحفظ' '3. BIOS and saves') } else { (L '٣. ملفات النظام (BIOS) (اختياري)' '3. BIOS (optional)') })
   $fromChecks.Visibility = $(if ($used) { 'Visible' } else { 'Collapsed' })
   $biosFromIt = $used -and $f.Bios -and $biosBox.Text.Trim() -eq $f.Bios
   if ($used) {
-    if ($f.Bios) { $cb = New-Object Windows.Controls.CheckBox; $cb.IsChecked = $biosFromIt; $cb.Content = (L "البايوس من مجلد $($f.Name)" "The BIOS files from $($f.Name)'s folder"); $cb.Foreground = $white; $cb.Margin = '0,2,0,2'; $cb.Tag = $f.Bios
+    if ($f.Bios) { $cb = New-Object Windows.Controls.CheckBox; $cb.IsChecked = $biosFromIt; $cb.Content = (L "ملفات النظام (BIOS) من مجلد $($f.Name)" "The BIOS files from $($f.Name)'s folder"); $cb.Foreground = $white; $cb.Margin = '0,2,0,2'; $cb.Tag = $f.Bios
       $cb.Add_Click({ try { $biosBox.Text = $(if ($this.IsChecked) { $this.Tag } else { '' }); Show-FromPage } catch { Show-HubError $_ } }); [void]$fromChecks.Children.Add($cb) }
-    $sv = New-Object Windows.Controls.CheckBox; $sv.IsChecked = $script:fromSaves; $sv.Content = (L "سيفات $($f.Name) تنتسخ لنا آخر التثبيت" "$($f.Name)'s saves are copied in at the end of the install"); $sv.Foreground = $white; $sv.Margin = '0,2,0,2'
+    $sv = New-Object Windows.Controls.CheckBox; $sv.IsChecked = $script:fromSaves; $sv.Content = (L "ملفات حفظ $($f.Name) تنتسخ لنا آخر التثبيت" "$($f.Name)'s saves are copied in at the end of the install"); $sv.Foreground = $white; $sv.Margin = '0,2,0,2'
     $sv.Add_Click({ $script:fromSaves = [bool]$this.IsChecked }); [void]$fromChecks.Children.Add($sv)
   }
   foreach ($c in @($biosBox.Parent, $biosHelp)) { if ($c) { $c.Visibility = $(if ($biosFromIt) { 'Collapsed' } else { 'Visible' }) } }
@@ -451,7 +451,7 @@ function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {} }
   Start-Process powershell -ArgumentList $a; $global:OasisWindow.Close()
 }
-if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ووين تنحفظ سيفاتك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
+if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
 # Smart App Control on (or Windows still trying it): Windows blocks ES-DE and many emulator files, so the welcome page says so first,
 # with a button to its settings and one to look again (smart-app-control.ps1; the start shows it too). Linux has nothing like it.
@@ -474,7 +474,7 @@ if ($sacScript) { try { . $sacScript; ${function:global:Get-SacState} = ${functi
   }
 } catch {} }
 # ================= the controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0, in pics\pads)
-$pPad = New-Step (L 'اليد' 'Controller') (L 'كل الأيادي تشتغل. القائمة داخل اللعبة (حفظ، شيتات، إعدادات اللعبة، إغلاق) تنفتح حسب نوع يدك، والأزرار في قوائمنا تطلع بشكل يدك.' 'Every controller works. The in-game menu (save, cheats, game settings, close) opens the way your controller does it, and the buttons in our menus look like yours.')
+$pPad = New-Step (L 'يد التحكم' 'Controller') (L 'كل الأيادي تشتغل. القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح حسب نوع يد التحكم، والأزرار في قوائمنا تطلع بشكل يد التحكم.' 'Every controller works. The in-game menu (save, cheats, game settings, close) opens the way your controller does it, and the buttons in our menus look like yours.')
 function PadPic($name, $size) { $i = New-Object Windows.Controls.Image; $i.Width = $size; $i.Height = $size; $i.Margin = '3,0,3,0'; $i.VerticalAlignment = 'Center'; try { $i.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here "pics\pads\$name.png")) } catch {}; $i }
 # buttons as pictures, joined by "+", left to right like on the pad
 function Buttons($set, $names, $size) {
@@ -484,8 +484,8 @@ function Buttons($set, $names, $size) {
 }
 $cards = New-Object Windows.Controls.Primitives.UniformGrid; $cards.Columns = 3; $cards.Margin = '0,4,0,0'; [void]$pPad.Children.Add($cards)
 foreach ($c in @(
-    @('ps5', (L 'بلايستيشن 4 و 5' 'PlayStation 4 and 5'), (L 'وأي يد فيها تاتش باد مثل Nacon' 'And any controller with a touchpad, like Nacon'), 'ps5', @('touchpad'), (L 'اضغط التاتش باد' 'Press the touchpad')),
-    @('xboxseries', (L 'أي يد فيها زر Share' 'Any controller with a Share button'), (L 'Xbox Series، والأيادي اللي عليها شعار Xbox وفيها زر Share' 'Xbox Series, and controllers with the Xbox logo and a Share button'), 'xbox', @('share'), (L 'اضغط زر Share، ولو ما ضبط: Select و Start مع بعض' "Press Share; if that doesn't work: Select and Start together")),
+    @('ps5', (L 'بلايستيشن 4 و 5' 'PlayStation 4 and 5'), (L 'وأي يد تحكم فيها تاتش باد مثل Nacon' 'And any controller with a touchpad, like Nacon'), 'ps5', @('touchpad'), (L 'اضغط التاتش باد' 'Press the touchpad')),
+    @('xboxseries', (L 'أي يد تحكم فيها زر Share' 'Any controller with a Share button'), (L 'Xbox Series، والأيادي اللي عليها شعار Xbox وفيها زر Share' 'Xbox Series, and controllers with the Xbox logo and a Share button'), 'xbox', @('share'), (L 'اضغط زر Share، ولو ما ضبط: Select و Start مع بعض' "Press Share; if that doesn't work: Select and Start together")),
     @('generic', (L 'أي يد ثانية' 'Any other controller'), (L 'Xbox One و 360 و 8BitDo وغيرها' 'Xbox One and 360, 8BitDo and others'), 'xbox', @('select', 'options'), (L 'اضغط الزرين مع بعض ضغطة سريعة' 'Press both buttons together, quickly')))) {
   $bd = New-Object Windows.Controls.Border; $bd.Background = $boxBg; $bd.CornerRadius = 12; $bd.Padding = '12,14,12,14'; $bd.Margin = '5,0,5,0'
   $sp = New-Object Windows.Controls.StackPanel; $bd.Child = $sp; [void]$cards.Children.Add($bd)
@@ -497,23 +497,23 @@ foreach ($c in @(
   $t4 = Text $sp $c[5] 13 $gray $false '0,4,0,0'; $t4.TextAlignment = 'Center'
 }
 # "try your controller": a window that finds the pad, shows its own buttons, and lights each shortcut while it is held
-$tryBtn = New-Object Windows.Controls.Button; $tryBtn.Content = (L 'جرّب يدك' 'Try your controller'); $tryBtn.Width = 170; $tryBtn.Margin = '5,14,5,0'; $tryBtn.HorizontalAlignment = 'Right'; $tryBtn.FontSize = 16
+$tryBtn = New-Object Windows.Controls.Button; $tryBtn.Content = (L 'جرّب يد التحكم' 'Try your controller'); $tryBtn.Width = 170; $tryBtn.Margin = '5,14,5,0'; $tryBtn.HorizontalAlignment = 'Right'; $tryBtn.FontSize = 16
 [void]$pPad.Children.Add($tryBtn)
 $tryBtn.Add_Click({ Show-PadTest })
 . (Join-Path $here 'BugReport.ps1')
 # "Report a controller problem" at the bottom of "Try your controller": the report saved, then the person's email or the GitHub page (BugReport.ps1)
 function global:Add-PadReportUi($root) {
-  $b = New-Object Windows.Controls.Button; $b.Content = (L 'بلّغ عن مشكلة في اليد' 'Report a controller problem'); $b.Padding = '12,4,12,4'; $b.Margin = '0,12,0,0'; $b.HorizontalAlignment = (L 'Right' 'Left'); [void]$root.Children.Add($b)
+  $b = New-Object Windows.Controls.Button; $b.Content = (L 'بلّغ عن مشكلة في يد التحكم' 'Report a controller problem'); $b.Padding = '12,4,12,4'; $b.Margin = '0,12,0,0'; $b.HorizontalAlignment = (L 'Right' 'Left'); [void]$root.Children.Add($b)
   $box = New-Object Windows.Controls.StackPanel; $box.Margin = '0,6,0,0'; $box.Visibility = 'Collapsed'; [void]$root.Children.Add($box); $b.Tag = $box
   $b.Add_Click({ try {
     $bx = $this.Tag; $bx.Children.Clear(); $bx.Visibility = 'Visible'
     $f = try { Write-PadReport } catch { $null }; $global:OasisBugFile = $f; $global:OasisBugSum = Get-BugSummary 'Controller test'
-    $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($f) { (L "جهّزنا تقرير اليد ($(Split-Path $f -Leaf)). اختار وين ترسله، وحط الملف مع رسالتك:$([char]0x200F)" "The controller report is ready ($(Split-Path $f -Leaf)). Choose where to send it, and add the file to your message:") } else { (L 'اختار وين ترسل المشكلة:' 'Choose where to send the problem:') }); $t.FontSize = 13; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; [void]$bx.Children.Add($t)
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($f) { (L "جهّزنا تقرير يد التحكم ($(Split-Path $f -Leaf)). اختار وين ترسله، وحط الملف مع رسالتك:$([char]0x200F)" "The controller report is ready ($(Split-Path $f -Leaf)). Choose where to send it, and add the file to your message:") } else { (L 'اختار وين ترسل المشكلة:' 'Choose where to send the problem:') }); $t.FontSize = 13; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; [void]$bx.Children.Add($t)
     $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,6,0,0'; [void]$bx.Children.Add($row)
     $em = New-Object Windows.Controls.Button; $em.Content = (L 'ارسلها بالإيميل' 'Send it by email'); $em.Padding = '12,4,12,4'; $em.Margin = '0,0,8,6'; [void]$row.Children.Add($em)
-    $em.Add_Click({ Open-BugEmail (L 'مشكلة في اليد' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
+    $em.Add_Click({ Open-BugEmail (L 'مشكلة في يد التحكم' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
     $gh = New-Object Windows.Controls.Button; $gh.Content = (L 'افتح صفحة المشاكل في GitHub' 'Open the GitHub issues page'); $gh.Padding = '12,4,12,4'; $gh.Margin = '0,0,8,6'; [void]$row.Children.Add($gh)
-    $gh.Add_Click({ Open-BugGitHub (L 'مشكلة في اليد' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
+    $gh.Add_Click({ Open-BugGitHub (L 'مشكلة في يد التحكم' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
     $n = New-Object Windows.Controls.TextBlock; $n.Text = (L 'صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.' 'The GitHub page needs a GitHub account. Email needs nothing.'); $n.FontSize = 12; $n.Foreground = $global:OasisGray; $n.TextWrapping = 'Wrap'; [void]$bx.Children.Add($n)
   } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } })
 }
@@ -526,7 +526,7 @@ function global:Show-PadTest {
   # (the controller in Settings, PadNav.ps1, already reads the pads: the same list, not opened twice)
   $own = -not ($global:OasisPadNav -and $global:OasisPadNav.ready -and [GameLauncher.Pads]::List.Count)
   if ($own) { $err = [GameLauncher.Pads]::Init($gl); if ($err) { [Windows.MessageBox]::Show((L "ما قدرت أقرأ الأيادي: $err" "Couldn't read the controllers: $err"), 'Setup') | Out-Null; return } }
-  $d = New-Object Windows.Window; $d.Title = (L 'جرّب يدك' 'Try your controller'); $d.Width = 620; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
+  $d = New-Object Windows.Window; $d.Title = (L 'جرّب يد التحكم' 'Try your controller'); $d.Width = 620; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
   $d.Tag = 'oasis-padtest'   # (PadNav: every button here is being tried; ○ / B held for 2 seconds closes it)
   $d.Background = $global:OasisWindow.Background; $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
   $root = New-Object Windows.Controls.StackPanel; $root.Margin = '24,20,24,20'; $d.Content = $root
@@ -535,7 +535,7 @@ function global:Show-PadTest {
     $root.Children.Clear(); $global:OasisTestRows = @()
     $pad = [GameLauncher.Pads]::LeaderPad()
     if (-not $pad) {
-      $m = New-Object Windows.Controls.TextBlock; $m.Text = (L 'ما لقيت يد. شبّك يدك (سلك أو بلوتوث) واضغط "دوّر مرة ثانية".' 'No controller found. Connect your controller (cable or Bluetooth) and press "Search again".'); $m.Foreground = $global:OasisWhite; $m.FontSize = 16; $m.TextWrapping = 'Wrap'; [void]$root.Children.Add($m)
+      $m = New-Object Windows.Controls.TextBlock; $m.Text = (L 'ما لقيت يد تحكم. شبّك يد التحكم (سلك أو بلوتوث) واضغط "دوّر مرة ثانية".' 'No controller found. Connect your controller (cable or Bluetooth) and press "Search again".'); $m.Foreground = $global:OasisWhite; $m.FontSize = 16; $m.TextWrapping = 'Wrap'; [void]$root.Children.Add($m)
       $again = New-Object Windows.Controls.Button; $again.Content = (L 'دوّر مرة ثانية' 'Search again'); $again.Margin = '0,16,0,0'; $again.HorizontalAlignment = 'Right'; [void]$root.Children.Add($again)
       $again.Add_Click({ [GameLauncher.Pads]::Shutdown(); [void][GameLauncher.Pads]::Init($gl); & $global:OasisFill }.GetNewClosure())
       Add-PadReportUi $root
@@ -546,7 +546,7 @@ function global:Show-PadTest {
     $img = New-Object Windows.Controls.Image; $img.Width = 96; $img.Height = 96; $img.Margin = '0,0,16,0'; try { $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl "icons\pads\$kind.png")) } catch {}
     [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$head.Children.Add($img)
     $hs = New-Object Windows.Controls.StackPanel; $hs.VerticalAlignment = 'Center'; [void]$head.Children.Add($hs)
-    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = (L 'لقيت يدك' 'Found your controller'); $n1.FontSize = 22; $n1.FontWeight = 'Bold'; $n1.Foreground = $global:OasisWhite; [void]$hs.Children.Add($n1)
+    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = (L 'لقيت يد التحكم' 'Found your controller'); $n1.FontSize = 22; $n1.FontWeight = 'Bold'; $n1.Foreground = $global:OasisWhite; [void]$hs.Children.Add($n1)
     $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = $pad.Name; $n2.FontSize = 14; $n2.Foreground = $global:OasisGray; [void]$hs.Children.Add($n2)
     $n3 = New-Object Windows.Controls.TextBlock; $n3.Text = (L 'اضغط كل اختصار، ويضيء لما يشتغل.' 'Press each shortcut; it lights up when it works.'); $n3.FontSize = 14; $n3.Foreground = $global:OasisGray; $n3.Margin = '0,14,0,6'; [void]$root.Children.Add($n3)
     # [what, buttons (pictures), test: SDL buttons that must be held (-1 = R2 trigger)]
@@ -563,7 +563,7 @@ function global:Show-PadTest {
       $tx = New-Object Windows.Controls.TextBlock; $tx.Text = $it[0]; $tx.FontSize = 16; $tx.Foreground = $global:OasisWhite; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
       [void]$root.Children.Add($bd); $global:OasisTestRows += , @($bd, $it[2])
     }
-    $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيدك: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 13; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
+    $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيد التحكم: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 13; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
     Add-PadReportUi $root
   }.GetNewClosure()
   $global:OasisFill = $fill; & $fill
@@ -627,13 +627,13 @@ if ($hhScript) { try { . $hhScript; if (Test-HasBattery) { $hhNow = Get-Handheld
   $hhQSame = & $hhRadio 'hhq' (L 'نفس جودة الجهاز (موصى به)' 'The same as on the device (recommended)') ($hhNow.dockQuality -eq 'same') (L 'نفس الأداء اللي على شاشة الجهاز.' 'The same smooth play as on its own screen.')
   $hhQHigh = & $hhRadio 'hhq' (L 'أعلى' 'Higher') ($hhNow.dockQuality -eq 'higher') $(if ($hhInfo -and $hhInfo.Profile -eq 'small') { (L 'دقة 1080p على الشاشة الكبيرة. بعض الألعاب ممكن تثقل.' '1080p on the big screen. Some games may slow down.') } else { (L 'دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.' '1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down.') })
   Text $pHandheld (L 'البطارية' 'Battery') 18 $white $true '0,14,0,4' | Out-Null
-  Text $pHandheld (L 'نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية اليد، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.' 'The device''s battery shows in the in-game menu next to the controllers'', and a notice shows over the game at 15% and again at 10%.') 14 $gray $false '0,0,0,8' | Out-Null
+  Text $pHandheld (L 'نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية يد التحكم، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.' 'The device''s battery shows in the in-game menu next to the controllers'', and a notice shows over the game at 15% and again at 10%.') 14 $gray $false '0,0,0,8' | Out-Null
   $hhSaveLow = & $hhCheck (L 'احفظ مكانك لما توصل البطارية 5٪' 'Save your spot when the battery reaches 5%') $hhNow.saveLow (L 'تنحفظ حالة اللعبة لحالها (زي Select + R1، في نفس الخانة)، وتطلع لك رسالة تقول اشبك الشاحن.' 'The game''s state is saved by itself (like Select + R1, in the same slot), and a message tells you to plug in the charger.')
   $hhSaveSleep = & $hhCheck (L 'احفظ مكانك قبل ما ينام الجهاز' 'Save your spot before the device sleeps') $hhNow.saveSleep (L 'لما تضغط زر التشغيل أو تطفى الشاشة وأنت تلعب، تنحفظ حالة اللعبة أول. ترجع لها بـ Select مع L1 من "تحميل الحالة".' 'When you press the power button or the screen goes off mid-game, the game''s state is saved first. Get back to it with Load State (Select + L1).')
   $hhSaver = & $hhCheck (L 'وفّر البطارية وأنت تلعب بدون شاحن' 'Save battery while playing without the charger') $hhNow.saver (L 'ويندوز يشتغل على "أفضل توفير للطاقة" طول ما اللعبة شغّالة والجهاز مو على الشاحن، ويرجع زي ما كان بعدها. البطارية تطوّل، بس الألعاب الثقيلة ممكن تصير أبطأ. (برامج مثل Armoury Crate لها أوضاعها بعد.)' 'Windows runs on "Best power efficiency" while a game plays and the device is not on the charger, and goes back to how it was after. The battery lasts longer, but heavy games may run slower. (Apps like Armoury Crate have their own modes too.)')
   Text $pHandheld (L 'الخط' 'Text') 18 $white $true '0,14,0,4' | Out-Null
   $hhBigText = & $hhCheck (L 'خط أكبر على شاشة الجهاز' 'Larger text on the device''s screen') $hhNow.bigText (L 'قائمة الألعاب تكبر خطوطها على شاشة الجهاز الصغيرة، وترجع عادية على الشاشة الكبيرة. تتغير لما تفتح البرنامج.' 'The game list''s text is larger on the device''s small screen, and normal on a big screen. It changes when Oasis Play opens.')
-  Text $pHandheld (L 'أزرار الجهاز نفسه تشتغل كيد للاعب الأول: القائمة داخل اللعبة تنفتح بضغط الزرين (View و Menu) مع بعض ضغطة سريعة، زي يد Xbox بالضبط.' 'The device''s own buttons work as player 1''s controller: the in-game menu opens with a quick press of the two buttons (View and Menu) together, like an Xbox controller.') 14 $gray $false '0,10,0,0' | Out-Null
+  Text $pHandheld (L 'أزرار الجهاز نفسه تشتغل كيد تحكم للاعب الأول: القائمة داخل اللعبة تنفتح بضغط الزرين (View و Menu) مع بعض ضغطة سريعة، زي يد Xbox بالضبط.' 'The device''s own buttons work as player 1''s controller: the in-game menu opens with a quick press of the two buttons (View and Menu) together, like an Xbox controller.') 14 $gray $false '0,10,0,0' | Out-Null
 } } catch { $pHandheld = $null } }
 # the choices of the page above, for Tools\handheld.json (read by handheld.ps1)
 function Get-HandheldChoices { [ordered]@{ dock = $(if ($hhDockKeep.IsChecked) { 'keep' } else { 'screen' }); dockQuality = $(if ($hhQHigh.IsChecked) { 'higher' } else { 'same' }); bigText = [bool]$hhBigText.IsChecked; saveLow = [bool]$hhSaveLow.IsChecked; saveSleep = [bool]$hhSaveSleep.IsChecked; saver = [bool]$hhSaver.IsChecked } }
@@ -683,9 +683,9 @@ $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checke
 
 
 # (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)
-$saveOpts = [ordered]@{ None = (L 'على هالجهاز بس' 'On this PC only'); OneDrive = (L 'حسابك في OneDrive: نفس السيفات في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح البرنامج' 'Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play'); GoogleDrive = (L 'حسابك في Google Drive: نفس الفكرة' 'Your Google Drive: the same idea'); Dropbox = (L 'حسابك في Dropbox: نفس الفكرة' 'Your Dropbox: the same idea'); Folder = (L 'سيرفر أو مجلد في الشبكة، مثل Unraid: نسخة احتياطية بعد كل لعبة، والسيفات تبقى على الجهاز' 'A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC') }
+$saveOpts = [ordered]@{ None = (L 'على هالجهاز بس' 'On this PC only'); OneDrive = (L 'حسابك في OneDrive: نفس ملفات الحفظ في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح البرنامج' 'Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play'); GoogleDrive = (L 'حسابك في Google Drive: نفس الفكرة' 'Your Google Drive: the same idea'); Dropbox = (L 'حسابك في Dropbox: نفس الفكرة' 'Your Dropbox: the same idea'); Folder = (L 'سيرفر أو مجلد في الشبكة، مثل Unraid: نسخة احتياطية بعد كل لعبة، وملفات الحفظ تبقى على الجهاز' 'A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC') }
 # Settings: the state of the saves first (the box below, moved up there), then this choice under its own title
-if ($Settings) { Text $pSaves (L 'وين تنحفظ سيفاتك' 'Where your saves are kept') 18 $white $true '0,20,0,6' | Out-Null }
+if ($Settings) { Text $pSaves (L 'مكان ملفات حفظك' 'Where your saves are kept') 18 $white $true '0,20,0,6' | Out-Null }
 $saveRadios = @{}; foreach ($k in $saveOpts.Keys) { $saveRadios[$k] = Radio $pSaves 'saves' $saveOpts[$k] ($k -eq $cur.saves) }
 $saveBox = PathRow $pSaves $(if ($cur.saveFolder) { $cur.saveFolder } else { '\\tower\backup' }); $saveBox.Parent.Visibility = $(if ($cur.saves -eq 'Folder') { 'Visible' } else { 'Collapsed' })
 $saveRadios['Folder'].Add_Checked({ $saveBox.Parent.Visibility = 'Visible' }.GetNewClosure())
@@ -743,8 +743,8 @@ function global:Invoke-SaveFix($fix) {
   $kind = Get-SaveKind
   switch ($fix) {
     'signin' { Start-SaveJob 'fix' 'cloud-sync.ps1' (Get-SaveArgs 'SignIn' $kind) (L 'انفتح المتصفح: سجّل دخولك ووافق، وبعدها ارجع هنا.' 'The browser opened: sign in and allow, then come back here.') }
-    'upload' { Start-SaveJob 'fix' 'cloud-sync.ps1' (Get-SaveArgs 'Upload' $kind) (L 'جاري رفع السيفات للسحابة' 'Uploading the saves to the cloud') }
-    'backup' { Start-SaveJob 'fix' 'save-backup.ps1' @() (L 'جاري نسخ السيفات للسيرفر' 'Copying the saves to the server') }
+    'upload' { Start-SaveJob 'fix' 'cloud-sync.ps1' (Get-SaveArgs 'Upload' $kind) (L 'جاري رفع ملفات الحفظ للسحابة' 'Uploading the saves to the cloud') }
+    'backup' { Start-SaveJob 'fix' 'save-backup.ps1' @() (L 'جاري نسخ ملفات الحفظ للسيرفر' 'Copying the saves to the server') }
     default { Show-SaveChecks }
   }
 }
@@ -766,12 +766,12 @@ function global:Show-SaveSteps {
   $bad = @($steps | Where-Object { $_.Ok -eq $false }).Count; $notes = @($steps | Where-Object { $null -eq $_.Ok }).Count
   # the headline: what the person wants to know, in one line
   $h = if ($u.proc -and $u.job -ne 'checks') { @('wait', [string]$u.last[0].Text) }   # (a fix running: a sign-in, an upload, a copy)
-       elseif ($busy -and -not $bad) { @('wait', (L 'جاري فحص سيفاتك' 'Checking your saves')) }
-       elseif ($bad) { @($false, (L 'سيفاتك تحتاج منك شي' 'Your saves need something from you')) }
-       elseif ($kind -eq 'None') { @($null, (L 'سيفاتك على هالجهاز بس' 'Your saves are on this PC only')) }
+       elseif ($busy -and -not $bad) { @('wait', (L 'جاري فحص ملفات حفظك' 'Checking your saves')) }
+       elseif ($bad) { @($false, (L 'ملفات حفظك تحتاج منك شي' 'Your saves need something from you')) }
+       elseif ($kind -eq 'None') { @($null, (L 'ملفات حفظك على هالجهاز بس' 'Your saves are on this PC only')) }
        elseif ($notes) { @($null, (L 'باقي خطوة: اضغط «احفظ التغييرات» تحت' 'One step left: press "Save the changes" below')) }
-       elseif ($global:OasisSettingsMode) { @($true, (L "سيفاتك في أمان على $nm" "Your saves are safe on $nm")) }
-       else { @($true, (L "جاهز: سيفاتك بتنحفظ على $nm" "Ready: your saves will be kept on $nm")) }
+       elseif ($global:OasisSettingsMode) { @($true, (L "ملفات حفظك في أمان على $nm" "Your saves are safe on $nm")) }
+       else { @($true, (L "جاهز: ملفات حفظك بتكون على $nm" "Ready: your saves will be kept on $nm")) }
   $hr = New-Object Windows.Controls.DockPanel; $hr.Margin = '0,0,0,6'
   $hi = New-SaveIcon $h[0] 20; [Windows.Controls.DockPanel]::SetDock($hi, 'Left'); $hi.Margin = '0,3,0,0'; [void]$hr.Children.Add($hi)
   $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($h[1])$(if ($busy -and -not $bad) { '…' })$([char]0x200F)"; $ht.FontSize = 19; $ht.FontWeight = 'Bold'; $ht.TextWrapping = 'Wrap'
@@ -821,8 +821,8 @@ try { . (Join-Path $here 'ImportSaves.ps1'); New-ImportBox $pSaves ([bool]$Setti
 function global:Get-SaveSummary {
   $k = Get-SaveKind; $u = $global:OasisSaveUi
   $where = switch ($k) { 'OneDrive' { 'OneDrive' } 'GoogleDrive' { 'Google Drive' } 'Dropbox' { 'Dropbox' } 'Folder' { (L "سيرفر أو مجلد شبكة: $($u.box.Text.Trim())" "A server or network folder: $($u.box.Text.Trim())") } default { (L 'على هالجهاز بس' 'On this PC only') } }
-  $s = (L "`nالسيفات: $where" "`nSaves: $where")
-  if (-not $global:OasisSettingsMode) { $imp = @(Get-ImportChoices); if ($imp.Count) { $s += (L "`nسيفات من قبل تنتسخ: $(($imp | ForEach-Object name) -join '، ')" "`nSaves from before, copied in: $(($imp | ForEach-Object name) -join ', ')") } }
+  $s = (L "`nملفات الحفظ: $where" "`nSaves: $where")
+  if (-not $global:OasisSettingsMode) { $imp = @(Get-ImportChoices); if ($imp.Count) { $s += (L "`nملفات حفظ من قبل تنتسخ: $(($imp | ForEach-Object name) -join '، ')" "`nSaves from before, copied in: $(($imp | ForEach-Object name) -join ', ')") } }
   $s
 }
 # restore an older save: the dated copies save-snapshot.ps1 makes after each game (<root>\Backups\Saves); installed PCs only
@@ -830,9 +830,9 @@ if ($Settings) {
   # (a box like the others on the page: its title, one line, its button)
   $rsBox = New-Object Windows.Controls.Border; $rsBox.Background = $boxBg; $rsBox.CornerRadius = 10; $rsBox.Padding = '16,12,16,12'; $rsBox.Margin = '0,18,0,0'; $rsBox.BorderThickness = 1; $rsBox.BorderBrush = Brush '2C5D6A'; [void]$pSaves.Children.Add($rsBox)
   $rsPanel = New-Object Windows.Controls.StackPanel; $rsBox.Child = $rsPanel
-  Text $rsPanel (L 'استرجاع سيف قديم' 'Restore an old save') 16 $white $true '0,0,0,4' | Out-Null
-  Text $rsPanel (L 'بعد كل لعبة تنحفظ نسخة من سيفاتها بالتاريخ، آخر 10 نسخ لكل لعبة. لو سيف خرب أو انمسح، ترجّعه من هنا.' "After each game a dated copy of its saves is kept, the last 10 per game. If a save breaks or gets deleted, bring it back from here.") 14 $gray | Out-Null
-  $rsBtn = New-Object Windows.Controls.Button; $rsBtn.Content = (L 'استرجاع سيف' 'Restore a save'); $rsBtn.Padding = '12,5,12,5'; $rsBtn.HorizontalAlignment = 'Left'; $rsBtn.Margin = '0,10,0,0'; [void]$rsPanel.Children.Add($rsBtn)
+  Text $rsPanel (L 'استرجاع ملف حفظ قديم' 'Restore an old save') 16 $white $true '0,0,0,4' | Out-Null
+  Text $rsPanel (L 'بعد كل لعبة تنحفظ نسخة من ملفات حفظها بالتاريخ، آخر 10 نسخ لكل لعبة. لو ملف حفظ خرب أو انمسح، ترجّعه من هنا.' "After each game a dated copy of its saves is kept, the last 10 per game. If a save breaks or gets deleted, bring it back from here.") 14 $gray | Out-Null
+  $rsBtn = New-Object Windows.Controls.Button; $rsBtn.Content = (L 'استرجاع ملف حفظ' 'Restore a save'); $rsBtn.Padding = '12,5,12,5'; $rsBtn.HorizontalAlignment = 'Left'; $rsBtn.Margin = '0,10,0,0'; [void]$rsPanel.Children.Add($rsBtn)
   $rsBtn.Add_Click({ Show-SaveRestore })
 }
 function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Game files")
@@ -840,15 +840,15 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
   $snaps = @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | ForEach-Object {
       $j = Join-Path $_.FullName 'info.json'
       if (Test-Path $j) { try { $o = Get-Content $j -Raw -Encoding UTF8 | ConvertFrom-Json; [pscustomobject]@{ Dir = $_.FullName; Game = [string]$o.game; Emu = [string]$o.emu; Time = [datetime]$o.time; Kind = [string]$o.kind; Files = @($o.files) } } catch {} } } | Sort-Object Time -Descending)
-  if (-not $snaps.Count) { [Windows.MessageBox]::Show((L 'ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتقفلها.' 'No copies yet. The first copy is kept after you play a game and close it.'), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
-  if ($pick -and -not @($snaps | Where-Object { $_.Game -eq $pick }).Count) { [Windows.MessageBox]::Show((L "ما فيه نسخ لسيفات $pick للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها." "No copies of $pick's saves yet. A copy is kept each time you play it and close it."), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
-  $d = New-Object Windows.Window; $d.Title = (L 'استرجاع سيف' 'Restore a save'); $d.Width = 760; $d.Height = 560; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow
+  if (-not $snaps.Count) { [Windows.MessageBox]::Show((L 'ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتقفلها.' 'No copies yet. The first copy is kept after you play a game and close it.'), (L 'استرجاع ملف حفظ' 'Restore a save')) | Out-Null; return }
+  if ($pick -and -not @($snaps | Where-Object { $_.Game -eq $pick }).Count) { [Windows.MessageBox]::Show((L "ما فيه نسخ لملفات حفظ $pick للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها." "No copies of $pick's saves yet. A copy is kept each time you play it and close it."), (L 'استرجاع ملف حفظ' 'Restore a save')) | Out-Null; return }
+  $d = New-Object Windows.Window; $d.Title = (L 'استرجاع ملف حفظ' 'Restore a save'); $d.Width = 760; $d.Height = 560; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow
   $d.Background = $global:OasisWindow.Background; $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
   $g = New-Object Windows.Controls.DockPanel; $g.Margin = '22,18,22,18'; $d.Content = $g
   $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'اختار اللعبة، وبعدها النسخة اللي تبي ترجع لها:' 'Choose the game, then the copy you want to go back to:'); $t.Foreground = $global:OasisWhite; $t.FontSize = 16; $t.Margin = '0,0,0,10'; [Windows.Controls.DockPanel]::SetDock($t, 'Top'); [void]$g.Children.Add($t)
   $bar = New-Object Windows.Controls.StackPanel; $bar.Orientation = 'Horizontal'; $bar.Margin = '0,12,0,0'; [Windows.Controls.DockPanel]::SetDock($bar, 'Bottom'); [void]$g.Children.Add($bar)
   $go = New-Object Windows.Controls.Button; $go.Content = (L 'استرجع هالنسخة' 'Restore this copy'); $go.Width = 180; $go.IsEnabled = $false; $go.Style = $global:OasisWindow.Resources['Main']; [void]$bar.Children.Add($go)
-  $note = New-Object Windows.Controls.TextBlock; $note.Text = (L 'السيف الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.' 'The current save is kept as a copy before restoring, so you can go back to it.'); $note.Foreground = $global:OasisGray; $note.FontSize = 13; $note.Margin = '14,0,0,0'; $note.VerticalAlignment = 'Center'; [void]$bar.Children.Add($note)
+  $note = New-Object Windows.Controls.TextBlock; $note.Text = (L 'ملف الحفظ الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.' 'The current save is kept as a copy before restoring, so you can go back to it.'); $note.Foreground = $global:OasisGray; $note.FontSize = 13; $note.Margin = '14,0,0,0'; $note.VerticalAlignment = 'Center'; [void]$bar.Children.Add($note)
   $cols = New-Object Windows.Controls.Grid; [void]$g.Children.Add($cols)
   foreach ($w0 in '*', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w0; $cols.ColumnDefinitions.Add($cd) }
   $games = New-Object Windows.Controls.ListBox; $games.Background = $global:OasisBox; $games.Foreground = $global:OasisWhite; $games.FontSize = 15; $games.Margin = '0,0,0,0'; [void]$cols.Children.Add($games)
@@ -869,20 +869,20 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
   $go.Add_Click({
     $s = $copies.SelectedItem.Tag
     $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $root 'Emulators\*') })
-    if ($running.Count) { [Windows.MessageBox]::Show((L 'اقفل اللعبة أول، وبعدها استرجع.' 'Close the game first, then restore.'), (L 'استرجاع سيف' 'Restore a save')) | Out-Null; return }
-    $q = [Windows.MessageBox]::Show((L "ترجّع سيف $($s.Game) لنسخة $($s.Time.ToString('d/M/yyyy'))، الساعة $($s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)) $(if ($s.Time.Hour -lt 12) { 'ص' } else { 'م' })؟`n`nالسيف الحالي ينحفظ كنسخة قبلها." "Restore $($s.Game)'s save to the copy from $($s.Time.ToString('d/M/yyyy')), $($s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)) $(if ($s.Time.Hour -lt 12) { 'AM' } else { 'PM' })?`n`nThe current save is kept as a copy before it."), (L 'استرجاع سيف' 'Restore a save'), 'YesNo')
+    if ($running.Count) { [Windows.MessageBox]::Show((L 'اقفل اللعبة أول، وبعدها استرجع.' 'Close the game first, then restore.'), (L 'استرجاع ملف حفظ' 'Restore a save')) | Out-Null; return }
+    $q = [Windows.MessageBox]::Show((L "ترجّع ملف حفظ $($s.Game) لنسخة $($s.Time.ToString('d/M/yyyy'))، الساعة $($s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)) $(if ($s.Time.Hour -lt 12) { 'ص' } else { 'م' })؟`n`nملف الحفظ الحالي ينحفظ كنسخة قبلها." "Restore $($s.Game)'s save to the copy from $($s.Time.ToString('d/M/yyyy')), $($s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)) $(if ($s.Time.Hour -lt 12) { 'AM' } else { 'PM' })?`n`nThe current save is kept as a copy before it."), (L 'استرجاع ملف حفظ' 'Restore a save'), 'YesNo')
     if ($q -ne 'Yes') { return }
     # the current save first (a copy you can come back to), then the chosen copy back in place
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\save-snapshot.ps1') -Files $s.Files -Game $s.Game -Emu $s.Emu -Kind 'before-restore' | Out-Null
     $bad = 0
     foreach ($r in $s.Files) { try { $to = Join-Path $root $r; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath (Join-Path $s.Dir $r) $to -Force -ErrorAction Stop } catch { $bad++ } }
-    [Windows.MessageBox]::Show($(if ($bad) { (L "رجعت النسخة، بس $bad ملف ما قدرت أرجعه." "The copy is back, but $bad file(s) could not be restored.") } else { (L "رجع سيف $($s.Game). شغّل اللعبة وتأكد." "$($s.Game)'s save is back. Start the game and check.") }), (L 'استرجاع سيف' 'Restore a save')) | Out-Null
+    [Windows.MessageBox]::Show($(if ($bad) { (L "رجعت النسخة، بس $bad ملف ما قدرت أرجعه." "The copy is back, but $bad file(s) could not be restored.") } else { (L "رجع ملف حفظ $($s.Game). شغّل اللعبة وتأكد." "$($s.Game)'s save is back. Start the game and check.") }), (L 'استرجاع ملف حفظ' 'Restore a save')) | Out-Null
     $d.Close()
   }.GetNewClosure())
   [void]$d.ShowDialog()
 }
 $fpsBox = New-Object Windows.Controls.CheckBox; $fpsBox.Content = (L 'عداد الفريمات فوق اللعبة (تقدر تطفيه وتشغّله من القائمة داخل اللعبة)' 'Frame counter over the game (you can turn it off and on from the in-game menu)'); $fpsBox.Foreground = $white; $fpsBox.IsChecked = $cur.fps; $fpsBox.Margin = '0,0,0,6'; [void]$pExtras.Children.Add($fpsBox)
-$media = New-Object Windows.Controls.CheckBox; $media.Content = (L 'تنزيل الأغلفة والصور ومعلومات الألعاب من النت (موصى به)' 'Download covers, pictures and game info from the internet (recommended)'); $media.Foreground = $white; $media.IsChecked = (-not $Settings); [void]$pExtras.Children.Add($media)
+$media = New-Object Windows.Controls.CheckBox; $media.Content = (L 'تنزيل الأغلفة والصور ومعلومات الألعاب من الإنترنت (موصى به)' 'Download covers, pictures and game info from the internet (recommended)'); $media.Foreground = $white; $media.IsChecked = (-not $Settings); [void]$pExtras.Children.Add($media)
 # 6. RetroAchievements: trophies for the old games (RetroArch, DuckStation, PCSX2, Dolphin); the password is only sent to retroachievements.org for a sign-in token
 Text $pExtras (L 'الإنجازات: RetroAchievements' 'Achievements: RetroAchievements') 18 $white $true '0,18,0,4' | Out-Null
 $raBox, $raImg = PicRow $pExtras; SetPic $raImg 'ra'
@@ -1041,7 +1041,7 @@ function Show-BiosMissing {
   $miss = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } } | ForEach-Object { $_.files } | Where-Object { $_.required -and (-not $_.system -or $_.system -in $ids) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) } | ForEach-Object label | Select-Object -Unique)
   if (-not $ids.Count) { $biosMissText.Text = '' }
   elseif ($miss.Count) { $biosMissText.Text = (L "ناقص للأجهزة اللي اخترتها (تقدر تكمّل وتحطه بعدين في مجلد BIOS): $($miss -join '، ')" "Missing for the systems you picked (you can go on and put it in the BIOS folder later): $($miss -join ', ')"); $biosMissText.Foreground = $amber }
-  else { $biosMissText.Text = (L '✓ كل ملفات البايوس والفيرموير المطلوبة للأجهزة اللي اخترتها موجودة.' '✓ All the BIOS and firmware files the systems you picked need are here.'); $biosMissText.Foreground = $green }
+  else { $biosMissText.Text = (L '✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.' '✓ All the BIOS and firmware files the systems you picked need are here.'); $biosMissText.Foreground = $green }
 }
 $biosTimer = New-Object Windows.Threading.DispatcherTimer; $biosTimer.Interval = [TimeSpan]::FromMilliseconds(900)   # (typed paths: looked at once the typing stops)
 $biosTimer.Add_Tick({ $biosTimer.Stop(); Scan-Bios })
@@ -1078,7 +1078,7 @@ function global:Start-EmuUpdate($un, $uname, $btn, $txt) {
     $n = [regex]::Escape($job.un)
     $r = if ($all -match "$n FAILED") { @($false, (L 'النسخة الجديدة ما اشتغلت، فرجّعت النسخة اللي كانت عندك.' "The new version didn't work, so I put back the version you had.")) }
       elseif ($all -match "$n skipped \(running\)") { @($false, (L "اقفل $($job.name) أول، وبعدها اضغط الزر." "Close $($job.name) first, then press the button.")) }
-      elseif ($all -match 'no internet') { @($false, (L 'ما فيه نت. تأكد إن النت شغّال وحاول مرة ثانية.' 'No internet. Check that the internet works and try again.')) }
+      elseif ($all -match 'no internet') { @($false, (L 'ما فيه إنترنت. تأكد إن الإنترنت شغّال وحاول مرة ثانية.' 'No internet. Check that the internet works and try again.')) }
       elseif ($all -match "$n updated OK|core \S+ updated") { @($true, (L "انحدّث $($job.name) لآخر نسخة." "$($job.name) is updated to the newest version.")) }
       elseif ($all -match "$n up to date") { @($true, (L "$($job.name) على آخر نسخة." "$($job.name) is up to date.")) }
       else { @($false, (L 'ما قدرت أحدّثه الحين. حاول بعدين.' "Couldn't update it now. Try again later.")) }
@@ -1149,7 +1149,7 @@ function global:Start-OasisCheck($j) {
     if ($st -eq 'ready') { Set-OasisReady $j $v; return }
     $r = switch ($st) {
       'newest' { @($true, (L 'عندك آخر نسخة من Oasis Play.' 'You have the newest version of Oasis Play.')) }
-      'offline' { @($false, (L 'ما قدرت أوصل لـ GitHub. تأكد إن النت شغّال وحاول مرة ثانية.' "Couldn't reach GitHub. Check that the internet works and try again.")) }
+      'offline' { @($false, (L 'ما قدرت أوصل لـ GitHub. تأكد إن الإنترنت شغّال وحاول مرة ثانية.' "Couldn't reach GitHub. Check that the internet works and try again.")) }
       default { @($false, (L 'ما قدرت أنزّل النسخة الجديدة الحين. حاول بعدين.' "Couldn't download the new version now. Try again later.")) }
     }
     $j.txt.Text = $(if ($r[0]) { '✓ ' } else { '✗ ' }) + $r[1]; $j.txt.Foreground = $(if ($r[0]) { $global:OasisGreen } else { $global:OasisAmber })
@@ -1213,7 +1213,7 @@ function New-EmuPage($e, $items) {
     }
     # this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (GameFiles.ps1)
     $gsys = @($e.systems | ForEach-Object id); $gname = $(if ($e.id -like 'RA-*') { $e.name } else { $e.name })
-    $gbt = New-Object Windows.Controls.TextBlock; $gbt.TextWrapping = 'Wrap'; $gbt.Text = (L "ألعاب $gname وملفاتها: السيفات، حفظ الحالة، حزم الصور، الشيتات، الباتشات" "$gname games and their files: saves, save states, texture packs, cheats, patches")   # (it wraps: with a long emulator name the words ran past the window in English)
+    $gbt = New-Object Windows.Controls.TextBlock; $gbt.TextWrapping = 'Wrap'; $gbt.Text = (L "ألعاب $gname وملفاتها: ملفات الحفظ، حفظ الحالة، حزم الصور، أكواد الغش، الباتشات" "$gname games and their files: saves, save states, texture packs, cheats, patches")   # (it wraps: with a long emulator name the words ran past the window in English)
     $gb = New-Object Windows.Controls.Button; $gb.Content = $gbt; $gb.Padding = '12,5,12,5'; $gb.HorizontalAlignment = 'Left'; $gb.Margin = '0,4,0,2'; [void]$p.Children.Add($gb)
     $gb.Add_Click({ Show-GameFiles $gsys $gname }.GetNewClosure())
     Text $p $global:OasisEmuNote 13 $gray $false '0,0,0,6' | Out-Null
@@ -1294,7 +1294,7 @@ function New-EmuPage($e, $items) {
         }.GetNewClosure())
       }
     } else {
-      Text $p (L "اختياري: اختار مجلد فيه $($uc[2])، والسيت اب $(if ($uc[0] -eq 'switch') { 'ينسخها لمجلد التحديثات' } else { 'يثبّتها' }) بعد ما يثبّت المحاكي. بعدين تحط الجديد في <مكان التثبيت>\Games\$($uc[1]) وتثبّته من برنامج الإعدادات." "Optional: choose a folder with $($uc[2]), and the setup $(if ($uc[0] -eq 'switch') { 'copies them to the updates folder' } else { 'installs them' }) after it installs the emulator. Later, put new ones in <install location>\Games\$($uc[1]) and install them from the Settings program.") 14 $gray | Out-Null
+      Text $p (L "اختياري: اختار مجلد فيه $($uc[2])، وبرنامج التثبيت $(if ($uc[0] -eq 'switch') { 'ينسخها لمجلد التحديثات' } else { 'يثبّتها' }) بعد ما يثبّت المحاكي. بعدين تحط الجديد في <مكان التثبيت>\Games\$($uc[1]) وتثبّته من برنامج الإعدادات." "Optional: choose a folder with $($uc[2]), and the setup $(if ($uc[0] -eq 'switch') { 'copies them to the updates folder' } else { 'installs them' }) after it installs the emulator. Later, put new ones in <install location>\Games\$($uc[1]) and install them from the Settings program.") 14 $gray | Out-Null
       [void]$p.Children.Add($ucRow)
       $pb = New-Object Windows.Controls.Button; $pb.Content = (L 'وين ملفاتها؟ اختار المجلد…' 'Where are they? Choose the folder…'); $pb.Padding = '10,4,10,4'; $pb.Margin = '0,0,8,4'; [void]$ucRow.Children.Add($pb)
       $pst = New-Object Windows.Controls.TextBlock; $pst.Margin = '4,4,0,0'; $pst.TextWrapping = 'Wrap'; $pst.Foreground = $gray; $pst.Text = $(if ($contentFrom[$uc[0]]) { "✓ $($contentFrom[$uc[0]])" } else { (L 'ما حددت مجلد (اختياري).' 'No folder chosen (optional).') }); [void]$ucRow.Children.Add($pst)
@@ -1330,7 +1330,7 @@ $sumCard = New-Object Windows.Controls.Border; $sumCard.Background = $boxBg; $su
 $sumPanel = New-Object Windows.Controls.StackPanel; $sumCard.Child = $sumPanel
 $summary = Text $sumPanel '' 15 $white $false '0'; $summary.LineHeight = 26
 # (the controller page is not a step of the first install any more: the one thing to know, here)
-if (-not $Settings) { Text $pEnd (L "يدك: القائمة داخل اللعبة (حفظ، شيتات، إغلاق) تنفتح بالتاتش باد في يد البلايستيشن، أو بزر Share، أو بـ Select و Start مع بعض. تجرّبها وتشوف كل الاختصارات من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the in-game menu (save, cheats, close) opens with the touchpad on a PlayStation controller, the Share button, or Select and Start together. Try it and see every shortcut in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
+if (-not $Settings) { Text $pEnd (L "يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إغلاق) تنفتح بالتاتش باد في يد البلايستيشن، أو بزر Share، أو بـ Select و Start مع بعض. تجرّبها وتشوف كل الاختصارات من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the in-game menu (save, cheats, close) opens with the touchpad on a PlayStation controller, the Share button, or Select and Start together. Try it and see every shortcut in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
 $status = Text $pEnd '' 18 $white $true '0,14,0,4'
 # how far the install is: each of the 7 steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
 $barRow = New-Object Windows.Controls.DockPanel; $barRow.Margin = '0,2,0,10'; $barRow.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($barRow)
@@ -1477,12 +1477,12 @@ function Get-FirstSyncText($base) {
     $f = [IO.File]::ReadAllText($fr) | ConvertFrom-Json } catch { return $null }
   $nm = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$f.kind]; $down = [int]$f.down; $kept = [int]$f.kept; $up = [int]$f.up
   if ($down) {
-    $t = L "☁ نزلت سيفاتك من $nm لهالجهاز ($down ملف)." "☁ Your saves came down from $nm to this PC ($down files)."
-    if ($kept) { $t += ' ' + (L 'وسيفات هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.' "This PC's saves with the same names were not deleted: they are in the Backups folder.") }
+    $t = L "☁ نزلت ملفات حفظك من $nm لهالجهاز ($down ملف)." "☁ Your saves came down from $nm to this PC ($down files)."
+    if ($kept) { $t += ' ' + (L 'وملفات حفظ هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.' "This PC's saves with the same names were not deleted: they are in the Backups folder.") }
     if ($up) { $t += ' ' + (L "و $up ملف كان في هالجهاز بس، ارتفع للسحابة." "$up files only this PC had went up to the cloud.") }
     return $t }
-  if ($up) { return (L "☁ $nm كان فاضي، فارتفعت له سيفات هالجهاز ($up ملف)." "☁ $nm was empty, so this PC's saves went up to it ($up files).") }
-  L "☁ $nm جاهز، وأول ما تلعب بترتفع سيفاتك له." "☁ $nm is ready: your saves go up to it as soon as you play."
+  if ($up) { return (L "☁ $nm كان فاضي، فارتفعت له ملفات حفظ هالجهاز ($up ملف)." "☁ $nm was empty, so this PC's saves went up to it ($up files).") }
+  L "☁ $nm جاهز، وأول ما تلعب بترتفع ملفات حفظك له." "☁ $nm is ready: your saves go up to it as soon as you play."
 }
 $timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromMilliseconds(700)
 $timer.Add_Tick({
@@ -1496,7 +1496,7 @@ $timer.Add_Tick({
     $fl = Get-FirstSyncText $(if ($Settings) { $payload } else { $script:installRoot }); if ($fl) { $status.Text = $fl + "`r`n`r`n" + $status.Text }
     # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
     if ($global:OasisFromGames) { $status.Text = (L 'جاري الرجوع للعب…' 'Going back to the games…'); $next.Content = (L 'ارجع للعب' 'Back to games'); $bt = New-Object Windows.Threading.DispatcherTimer; $bt.Interval = [TimeSpan]::FromSeconds(1.5); $bt.Add_Tick({ $this.Stop(); $global:OasisWindow.Close() }); $bt.Start() } }
-  elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "التثبيت ما كمل: $($s[(L 2 1)])`nشغّل السيت اب مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "The install didn't finish: $($s[(L 2 1)])`nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message."); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
+  elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "التثبيت ما كمل: $($s[(L 2 1)])`nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "The install didn't finish: $($s[(L 2 1)])`nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message."); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
   else {
     # what is being done now, and for how long: a long part (the saves coming from the cloud, the emulators' settings) shows its time
     # going up, so it does not look stuck
@@ -1511,8 +1511,8 @@ function Test-PageOk($pg) {
   if ($pg -eq $pWhere) { if (-not [IO.Path]::IsPathRooted($rootBox.Text.Trim())) { [Windows.MessageBox]::Show((L 'اختار مكان التثبيت' 'Choose the install location'), 'Setup') | Out-Null; return $false } }
   if ($pg -eq $pSaves) {   # the checks again: a failed one (not signed in, folder not reachable, no write) waits here
     $u = $global:OasisSaveUi; $bad = @($u.last | Where-Object { $_.Ok -eq $false })
-    if ($u.proc) { [Windows.MessageBox]::Show((L 'لسا نفحص مكان السيفات. انتظر لين يخلص الفحص، وبعدها اضغط "التالي".' 'Still checking where the saves go. Wait until the check finishes, then press "Next".'), 'Setup') | Out-Null; return $false }
-    if ($bad.Count) { [Windows.MessageBox]::Show((L "مكان السيفات للحين ما يشتغل:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار ""على هالجهاز بس""." "Where the saves go doesn't work yet:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nPress the button next to it to fix it, or choose ""On this PC only""."), 'Setup') | Out-Null; return $false }
+    if ($u.proc) { [Windows.MessageBox]::Show((L 'لسا نفحص مكان ملفات الحفظ. انتظر لين يخلص الفحص، وبعدها اضغط "التالي".' 'Still checking where the saves go. Wait until the check finishes, then press "Next".'), 'Setup') | Out-Null; return $false }
+    if ($bad.Count) { [Windows.MessageBox]::Show((L "مكان ملفات الحفظ للحين ما يشتغل:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار ""على هالجهاز بس""." "Where the saves go doesn't work yet:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nPress the button next to it to fix it, or choose ""On this PC only""."), 'Setup') | Out-Null; return $false }
   }
   if ($pg -eq $pExtras) {
     if ($raOn.IsChecked) {
@@ -1525,7 +1525,7 @@ function Test-PageOk($pg) {
           $r = Invoke-RestMethod -Method Post -Uri 'https://retroachievements.org/dorequest.php' -Body @{ r = 'login2'; u = $u; p = $raPass.Password } -Headers @{ 'User-Agent' = 'OasisPlay' } -TimeoutSec 20
           if (-not $r.Success -or -not $r.Token) { [Windows.MessageBox]::Show((L 'ما قدرت أسجّل دخول: اسم المستخدم أو كلمة المرور غلط.' "Couldn't sign in: the username or password is wrong."), 'Setup') | Out-Null; return $false }
           $script:raToken = $r.Token; $raUser.Text = $r.User; $raPass.Clear()
-        } catch { [Windows.MessageBox]::Show((L 'ما قدرت أوصل لـ RetroAchievements. تأكد من النت، أو طفّ الإنجازات وكمّل.' "Couldn't reach RetroAchievements. Check the internet, or turn achievements off and go on."), 'Setup') | Out-Null; return $false }
+        } catch { [Windows.MessageBox]::Show((L 'ما قدرت أوصل لـ RetroAchievements. تأكد من الإنترنت، أو طفّ الإنجازات وكمّل.' "Couldn't reach RetroAchievements. Check the internet, or turn achievements off and go on."), 'Setup') | Out-Null; return $false }
       }
     }
   }
@@ -1594,8 +1594,8 @@ if ($Settings) {
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
     @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }
-    @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = $(if ($pHandheld) { (L 'الجودة وشكل الصورة، ويدك، والجهاز المحمول' 'The quality and the picture, your controller, and the handheld') } else { (L 'الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك' 'The quality and the picture, the menu button and shortcuts, and try your controller') }); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } }
-    @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'السيفات والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
+    @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = $(if ($pHandheld) { (L 'الجودة وشكل الصورة، ويد التحكم، والجهاز المحمول' 'The quality and the picture, your controller, and the handheld') } else { (L 'الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يد التحكم' 'The quality and the picture, the menu button and shortcuts, and try your controller') }); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } }
+    @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'ملفات الحفظ والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
     @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
     @{ key = 'extras'; icon = 0xf12e; fb = 0xE734; color = 'EC4899'; name = (L 'إضافات' 'Extras'); sub = (L 'الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات' 'Achievements, the frame counter, Steam, pictures and game info'); pages = { @($pExtras) } }
     @{ key = 'repair'; icon = 0xf7d9; fb = 0xE90F; color = '64748B'; name = (L 'افحص وصلّح' 'Check and fix'); sub = (L 'يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة' 'Makes sure everything is fine, and puts back what is missing with one press'); pages = { @($pRepair) } }
@@ -1655,7 +1655,7 @@ function Show-Emus {
     $bd.Add_MouseLeftButtonUp({ try { Open-EmuLine $this.Tag } catch { Show-HubError $_ } }) }
   $ids = Chosen
   & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2
-  & $line (L 'المجلدات' 'Folders') (L 'مكان البرنامج والألعاب والبايوس' 'Where the program, the games and the BIOS are') '' $false $pWhere $null @(0xf07c, 0xE8B7)
+  & $line (L 'المجلدات' 'Folders') (L 'مكان البرنامج والألعاب وملفات النظام (BIOS)' 'Where the program, the games and the BIOS are') '' $false $pWhere $null @(0xf07c, 0xE8B7)
   foreach ($pair in $script:emuPages) {
     $e = $pair[0]; $pg = $pair[1]
     $sys = @($e.systems | Where-Object { $_.id -in $ids } | ForEach-Object { $_.name }) -join $(L '، ' ', ')

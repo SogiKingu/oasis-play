@@ -26,8 +26,8 @@ public static class PlayersPage
         SetupWindow.Text(p, Tr("اللي يلعبون على هالجهاز، واللي تلعب معهم أونلاين من جهاز ثاني. التغييرات تنحفظ على طول.", "Who plays on this PC, and the people you play with online from another PC. Changes are kept at once."), 15, SetupWindow.Gray, false, "0,0,0,14");
         var (own0, _, _) = Players.Load();
         var ob = new StackPanel();
-        var own = new CheckBox { Content = Tr("كل لاعب له سيفاته", "Every player has their own saves"), FontSize = 16, IsChecked = own0 }; ob.Children.Add(own);
-        SetupWindow.Text(ob, Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), 13, SetupWindow.Gray, false, "26,4,0,2");
+        var own = new CheckBox { Content = Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), FontSize = 16, IsChecked = own0 }; ob.Children.Add(own);
+        SetupWindow.Text(ob, Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), 13, SetupWindow.Gray, false, "26,4,0,2");
         SetupWindow.Text(ob, Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 12, SetupWindow.Gray, false, "26,0,0,2");
         own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); Refresh(); };
         // online accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U): every player with the first player's, or each with their own (Players.UseRpcs3Online...)
@@ -44,7 +44,7 @@ public static class PlayersPage
         var stats = SetupWindow.Btn(Tr("تقرير وقت اللعب", "Play time report")); stats.Margin = new Thickness(0, 8, 0, 0); stats.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(stats);
         stats.Click += async (_, _) => await Stats();
         // move saves between players (with their own saves on)
-        move = SetupWindow.Btn(Tr("انقل السيفات", "Move saves")); move.Margin = new Thickness(0, 8, 0, 0); move.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(move);
+        move = SetupWindow.Btn(Tr("انقل ملفات الحفظ", "Move saves")); move.Margin = new Thickness(0, 8, 0, 0); move.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(move);
         move.Click += async (_, _) => await MoveSaves();
         // Settings' lock (an admin's code), and the weekend days for children's time
         var sp2 = new StackPanel();
@@ -108,7 +108,7 @@ public static class PlayersPage
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(info);
             SetupWindow.Text(info, pl.name, 16, SetupWindow.White, true, "0,0,0,0");
             var sub = new List<string> { pl.where == "online" ? Tr($"أونلاين من جهاز ثاني: {pl.host}", $"Online from another PC: {pl.host}") : Tr("هذا الجهاز", "This PC") };
-            if (pl.id == "main") sub.Add(Tr("السيفات اللي عندك الحين", "The saves you have now"));
+            if (pl.id == "main") sub.Add(Tr("ملفات الحفظ اللي عندك الحين", "The saves you have now"));
             var kd = Players.Kind(pl);
             if (pl.where != "online") sub.Add(kd == "admin" ? Tr("مسؤول", "Admin") : kd == "child" ? Tr("طفل", "Child") : Tr("لاعب", "Player"));
             if (kd == "child" && pl.where != "online")
@@ -190,7 +190,7 @@ public static class PlayersPage
     {
         var (own, cur, players) = Players.Load(); var pl = players.FirstOrDefault(x => x.id == id); if (pl == null) return;
         var saves = System.IO.Path.Combine(Paths.Root, "Players", id);
-        if (owner is not SetupWindow sw || !await sw.Msg(Tr($"تشيل {pl.name} من اللاعبين؟" + (Directory.Exists(saves) ? $"\n\nسيفاته ما تنحذف: تبقى في {saves} لو احتجتها." : ""), $"Remove {pl.name} from the players?" + (Directory.Exists(saves) ? $"\n\nTheir saves are not deleted: they stay in {saves} in case you need them." : "")), Tr("اللاعبين", "Players"), yesNo: true)) return;
+        if (owner is not SetupWindow sw || !await sw.Msg(Tr($"تشيل {pl.name} من اللاعبين؟" + (Directory.Exists(saves) ? $"\n\nملفات حفظه ما تنحذف: تبقى في {saves} لو احتجتها." : ""), $"Remove {pl.name} from the players?" + (Directory.Exists(saves) ? $"\n\nTheir saves are not deleted: they stay in {saves} in case you need them." : "")), Tr("اللاعبين", "Players"), yesNo: true)) return;
         players.Remove(pl); Players.Save(own, cur == id ? "main" : cur, players); Refresh();
     }
 
@@ -217,7 +217,7 @@ public static class PlayersPage
         if (!isMain)
         {
             SetupWindow.Text(sp, Tr("يلعب من", "Plays from"), 13, SetupWindow.Gray);
-            var rHere = new RadioButton { GroupName = "plwhere", Content = Tr("هذا الجهاز (له سيفاته هنا)", "This PC (their saves are here)"), IsChecked = pl?.where != "online" }; sp.Children.Add(rHere);
+            var rHere = new RadioButton { GroupName = "plwhere", Content = Tr("هذا الجهاز (له ملفات حفظه هنا)", "This PC (their saves are here)"), IsChecked = pl?.where != "online" }; sp.Children.Add(rHere);
             rOn = new RadioButton { GroupName = "plwhere", Content = Tr("جهاز ثاني، نلعب أونلاين", "Another PC, we play online"), IsChecked = pl?.where == "online" }; sp.Children.Add(rOn);
             var hostRow = new StackPanel { Margin = new Thickness(26, 0, 0, 10), IsVisible = pl?.where == "online" }; sp.Children.Add(hostRow);
             SetupWindow.Text(hostRow, Tr("اسم جهازه أو عنوانه في البيت (مثلاً KIDS-PC أو 192.168.1.20)", "Their PC name or address at home (e.g. KIDS-PC or 192.168.1.20)"), 12, SetupWindow.Gray);
@@ -461,9 +461,9 @@ public static class PlayersPage
     static async Task MoveSaves()
     {
         var (_, _, pl0) = Players.Load(); var here = pl0.Where(x => x.where != "online").ToList();
-        var d = Dialog(Tr("انقل السيفات", "Move saves"), 640);
+        var d = Dialog(Tr("انقل ملفات الحفظ", "Move saves"), 640);
         var sp = new StackPanel { Margin = new Thickness(22, 18), Width = 600 }; d.Content = sp; d.SizeToContent = SizeToContent.WidthAndHeight;   // (the window takes its content's width)
-        SetupWindow.Text(sp, Tr("تنقل سيفات لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.", "Move a player's saves and save states to another player, game by game."), 13, SetupWindow.Gray);
+        SetupWindow.Text(sp, Tr("تنقل ملفات حفظ لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.", "Move a player's saves and save states to another player, game by game."), 13, SetupWindow.Gray);
         ComboBox Pick(string label)
         {
             var r = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 6) }; sp.Children.Add(r);
@@ -475,7 +475,7 @@ public static class PlayersPage
         var rCopy = new RadioButton { GroupName = "svmode", IsChecked = true }; modeRow.Children.Add(rCopy);
         var rMove = new RadioButton { GroupName = "svmode" }; modeRow.Children.Add(rMove);
         var kindRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(kindRow);
-        var kSaves = new CheckBox { Content = Tr("السيفات", "Saves"), IsChecked = true }; kindRow.Children.Add(kSaves);
+        var kSaves = new CheckBox { Content = Tr("ملفات الحفظ", "Saves"), IsChecked = true }; kindRow.Children.Add(kSaves);
         var kStates = new CheckBox { Content = Tr("حفظ الحالة", "Save states"), IsChecked = true }; kindRow.Children.Add(kStates);
         var all = new CheckBox { Content = Tr("كل الألعاب", "Every game"), Foreground = SetupWindow.Gray, Margin = new Thickness(0, 4) }; sp.Children.Add(all);
         var listP = new StackPanel(); sp.Children.Add(new ScrollViewer { MaxHeight = 330, Content = listP, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
@@ -503,22 +503,22 @@ public static class PlayersPage
             var fid = here[cFrom.SelectedIndex].id; var tid = here[cTo.SelectedIndex].id; var (f, t) = Names();
             if (fid == tid) { note.Text = Tr("اختار لاعبين مختلفين.", "Pick two different players."); Label(); return; }
             List<SaveTransfer.Item> items; try { items = SaveTransfer.Items(fid, tid); } catch (Exception x) { items = new(); err.Text = x.Message; }
-            if (items.Count == 0) SetupWindow.Text(listP, Tr($"ما لقيت سيفات عند {f}.", $"No saves found for {f}."), 14, SetupWindow.Gray);
+            if (items.Count == 0) SetupWindow.Text(listP, Tr($"ما لقيت ملفات حفظ عند {f}.", $"No saves found for {f}."), 14, SetupWindow.Gray);
             foreach (var it in items)
             {
                 var tx = new StackPanel();
                 tx.Children.Add(new TextBlock { Text = it.name, FontSize = 14, Foreground = SetupWindow.White, FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(it.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
-                var what = new List<string>(); if (it.saves > 0) what.Add(Tr("سيف", "save")); if (it.states > 0) what.Add(Tr($"{it.states} حفظ حالة", $"{it.states} save state(s)"));
-                var sub = string.Join(" + ", what); if (it.sys == "ps2-card") sub += Tr("، وفيها سيفات كل ألعاب PS2 مع بعض", ", it holds every PS2 game's saves together");
+                var what = new List<string>(); if (it.saves > 0) what.Add(Tr("ملف حفظ", "save")); if (it.states > 0) what.Add(Tr($"{it.states} حفظ حالة", $"{it.states} save state(s)"));
+                var sub = string.Join(" + ", what); if (it.sys == "ps2-card") sub += Tr("، وفيها ملفات حفظ كل ألعاب PS2 مع بعض", ", it holds every PS2 game's saves together");
                 // what it has, then the system (English) in a box of its own
                 var sr = new StackPanel { Orientation = Orientation.Horizontal }; tx.Children.Add(sr);
                 sr.Children.Add(new TextBlock { Text = sub, FontSize = 12, Foreground = SetupWindow.Gray });
                 sr.Children.Add(new TextBlock { Text = "  ·  ", FontSize = 12, Foreground = SetupWindow.Gray });
                 sr.Children.Add(new TextBlock { Text = it.system, FontSize = 12, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight });
-                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} سيف لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 12, Foreground = SetupWindow.Amber });
+                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 12, Foreground = SetupWindow.Amber });
                 var cb = new CheckBox { Content = tx, Margin = new Thickness(0, 3) }; cb.IsCheckedChanged += (_, _) => Label(); listP.Children.Add(cb); boxes.Add((cb, it));
             }
-            note.Text = Tr($"أي سيف بيتبدّل عند {t} ينحفظ نسخة احتياطية أول في مجلد Backups/Saves. والنقل يودّي سيفات {f} لسلة المحذوفات.", $"Anything of {t}'s that gets replaced is backed up first in Backups/Saves. Moving sends {f}'s files to the trash.");
+            note.Text = Tr($"أي ملف حفظ بيتبدّل عند {t} ينحفظ نسخة احتياطية أول في مجلد Backups/Saves. والنقل يودّي ملفات حفظ {f} لسلة المحذوفات.", $"Anything of {t}'s that gets replaced is backed up first in Backups/Saves. Moving sends {f}'s files to the trash.");
             all.IsChecked = false; Label();
         }
         all.IsCheckedChanged += (_, _) => { foreach (var b in boxes) b.cb.IsChecked = all.IsChecked; Label(); };
@@ -529,12 +529,12 @@ public static class PlayersPage
             var (f, t) = Names();
             if (SaveTransfer.EmulatorRunning()) { err.Text = Tr("فيه لعبة شغّالة. اقفلها أول.", "A game is running. Close it first."); return; }
             var sel = boxes.Where(b => b.cb.IsChecked == true).Select(b => b.it).ToList();
-            if (rMove.IsChecked == true && owner is SetupWindow sw && !await sw.Msg(Tr($"تنقل {sel.Count} من {f} إلى {t}؟ ملفات {f} تروح لسلة المحذوفات.", $"Move {sel.Count} from {f} to {t}? {f}'s files go to the trash."), Tr("انقل السيفات", "Move saves"), yesNo: true)) return;
+            if (rMove.IsChecked == true && owner is SetupWindow sw && !await sw.Msg(Tr($"تنقل {sel.Count} من {f} إلى {t}؟ ملفات {f} تروح لسلة المحذوفات.", $"Move {sel.Count} from {f} to {t}? {f}'s files go to the trash."), Tr("انقل ملفات الحفظ", "Move saves"), yesNo: true)) return;
             try
             {
                 var (done, backup) = SaveTransfer.Run(here[cFrom.SelectedIndex].id, here[cTo.SelectedIndex].id, sel, rMove.IsChecked == true, kSaves.IsChecked == true, kStates.IsChecked == true);
-                var m = (rMove.IsChecked == true ? Tr($"انتقلت {done} إلى {t}.", $"Moved {done} to {t}.") : Tr($"انتسخت {done} إلى {t}.", $"Copied {done} to {t}.")) + (backup != null ? Tr($"\n\nسيفات {t} القديمة محفوظة في:\n{backup}", $"\n\n{t}'s old saves are kept in:\n{backup}") : "");
-                if (owner is SetupWindow sw2) await sw2.Msg(m, Tr("انقل السيفات", "Move saves"));
+                var m = (rMove.IsChecked == true ? Tr($"انتقلت {done} إلى {t}.", $"Moved {done} to {t}.") : Tr($"انتسخت {done} إلى {t}.", $"Copied {done} to {t}.")) + (backup != null ? Tr($"\n\nملفات حفظ {t} القديمة محفوظة في:\n{backup}", $"\n\n{t}'s old saves are kept in:\n{backup}") : "");
+                if (owner is SetupWindow sw2) await sw2.Msg(m, Tr("انقل ملفات الحفظ", "Move saves"));
             }
             catch (Exception x) { err.Text = x.Message; return; }
             Fill();

@@ -159,19 +159,19 @@ function global:GF-EmuChoices($g) {
   switch ($c) {
     'switch' { @{ main = 'Lichii'; alts = @(@{ id = 'fritchii'; name = 'Fritchii'; up = 'Fritchii'; exe = 'Emulators\Fritchii\fritchii.exe'; size = 75
       note = (L 'نسخة من Lichii متخصصة في زيلدا أوكارينا (سويتش 2): أسرع فيها وفيها إصلاحات لها.' "A Lichii made for Zelda: Ocarina of Time (Switch 2): faster in it, with fixes for it.")
-      moves = (L 'السيفات، والمودات، والتحديثات والإضافات، والمفاتيح: Fritchii يقرا من نفس مجلدات Lichii.' "Saves, mods, updates and add-ons, and keys: Fritchii reads from Lichii's own folders.")
+      moves = (L 'ملفات الحفظ، والمودات، والتحديثات والإضافات، والمفاتيح: Fritchii يقرا من نفس مجلدات Lichii.' "Saves, mods, updates and add-ons, and keys: Fritchii reads from Lichii's own folders.")
       stays = (L 'إعدادات اللعبة الخاصة داخل المحاكي، والكاش (يتسوى من جديد أول مرة، وFritchii يجهّز الشيدرات مرة وحدة).' "The game's own settings inside the emulator, and the cache (made again the first time; Fritchii prepares its shaders once).") }) } }
     'ppsspp' { @{ main = 'RetroArch (PPSSPP)'; alts = @(@{ id = 'ppsspp'; name = 'PPSSPP'; up = 'PPSSPP'; exe = 'Emulators\PPSSPP\PPSSPPWindows64.exe'; size = 20
       note = (L 'برنامج PPSSPP نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.' 'The PPSSPP program itself instead of its copy inside RetroArch, if the game has a problem there.')
-      moves = (L 'السيفات، والغش، وحزم الصور: نفس مجلد PSP.' 'Saves, cheats and texture packs: the same PSP folder.')
+      moves = (L 'ملفات الحفظ، والغش، وحزم الصور: نفس مجلد PSP.' 'Saves, cheats and texture packs: the same PSP folder.')
       stays = (L 'حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.' 'Save states (each emulator has its own), and the in-game cheat list.') }) } }
     'melondsds' { @{ main = 'RetroArch (melonDS DS)'; alts = @(@{ id = 'melonds'; name = 'melonDS'; up = 'melonDS'; exe = 'Emulators\melonDS\melonDS.exe'; size = 20
       note = (L 'برنامج melonDS نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.' 'The melonDS program itself instead of its copy inside RetroArch, if the game has a problem there.')
-      moves = (L 'السيف: ينتسخ الأحدث للمحاكي اللي تشغّل فيه، كل مرة تشغّل اللعبة.' 'The save: the newest is copied for the emulator you play with, each time the game starts.')
+      moves = (L 'ملف الحفظ: ينتسخ الأحدث للمحاكي اللي تشغّل فيه، كل مرة تشغّل اللعبة.' 'The save: the newest is copied for the emulator you play with, each time the game starts.')
       stays = (L 'حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.' 'Save states (each emulator has its own), and the in-game cheat list.') }) } }
     'flycast' { @{ main = 'RetroArch (Flycast)'; alts = @(@{ id = 'flycast'; name = 'Flycast'; up = 'Flycast'; exe = 'Emulators\Flycast\flycast.exe'; size = 10
       note = (L 'برنامج Flycast نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.' 'The Flycast program itself instead of its copy inside RetroArch, if the game has a problem there.')
-      moves = (L 'بطاقة الذاكرة (VMU) والبايوس: نفس الملفات.' 'The memory card (VMU) and the BIOS: the same files.')
+      moves = (L 'بطاقة الذاكرة (VMU) وملفات النظام (BIOS): نفس الملفات.' 'The memory card (VMU) and the BIOS: the same files.')
       stays = (L 'حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة، وإعدادات الصورة الخاصة باللعبة.' "Save states (each emulator has its own), the in-game cheat list, and the game's own picture settings.") }) } }
     default { $null }
   }
@@ -220,7 +220,7 @@ function global:GF-GameInfo($g, $rel, $reload, $lst) {
       $s = ''; try { $s = [IO.File]::ReadAllText($job.status).Trim() } catch {}
       if (-not $job.p.HasExited) { if ($s -and $s -notlike 'result:*') { $job.st.Text = ($s -split '\|')[(L -1 0)] + '…' }; return }
       $job.t.Stop(); $job.go.IsEnabled = $true; $job.tb.IsEnabled = $true; Remove-Item -LiteralPath $job.status -ErrorAction SilentlyContinue
-      if ($s -notlike 'result:*') { $job.st.Foreground = $global:OasisAmber; $job.st.Text = (L 'ما قدرت أكمّل. تأكد إن النت شغّال وجرّب مرة ثانية.' "Couldn't finish. Check that the internet works and try again."); return }
+      if ($s -notlike 'result:*') { $job.st.Foreground = $global:OasisAmber; $job.st.Text = (L 'ما قدرت أكمّل. تأكد إن الإنترنت شغّال وجرّب مرة ثانية.' "Couldn't finish. Check that the internet works and try again."); return }
       $r = @{}; foreach ($m in [regex]::Matches($s, '(\w+)=([^ ]*)')) { $r[$m.Groups[1].Value] = $m.Groups[2].Value }; $found = ($s -split 'found=', 2)[1]
       $parts = [ordered]@{ covers = (L 'الغلاف' 'the cover'); screenshots = (L 'صورة اللعب' 'a screenshot'); titlescreens = (L 'شاشة العنوان' 'the title screen'); info = (L 'المعلومات' 'the info') }
       $yes = @($parts.Keys | Where-Object { $r[$_] -eq '1' } | ForEach-Object { $parts[$_] }); $no = @($parts.Keys | Where-Object { $r[$_] -ne '1' } | ForEach-Object { $parts[$_] })
@@ -245,7 +245,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
   $dock = New-Object Windows.Controls.DockPanel; $dock.Margin = '20,16,20,16'; $d.Content = $dock
   $top = New-Object Windows.Controls.DockPanel; $top.Margin = '0,0,0,10'; [Windows.Controls.DockPanel]::SetDock($top, 'Top'); [void]$dock.Children.Add($top)
   $rescan = New-Object Windows.Controls.Button; $rescan.Content = (L 'امسح الألعاب من جديد' 'Scan the games again'); $rescan.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($rescan, 'Left'); [void]$top.Children.Add($rescan)
-  $upd = New-Object Windows.Controls.Button; $upd.Content = (L 'حدّث الشيتات والباتشات' 'Update cheats and patches'); $upd.Padding = '12,5,12,5'; $upd.Margin = '8,0,0,0'; $upd.ToolTip = (L 'آخر الشيتات والباتشات من مصدر كل محاكي: شيتات RetroArch، أكواد Dolphin، باتشات RPCS3، حزم Cemu' "The newest cheats and patches from each emulator's source: RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs"); [Windows.Controls.DockPanel]::SetDock($upd, 'Left'); [void]$top.Children.Add($upd)
+  $upd = New-Object Windows.Controls.Button; $upd.Content = (L 'حدّث أكواد الغش والباتشات' 'Update cheats and patches'); $upd.Padding = '12,5,12,5'; $upd.Margin = '8,0,0,0'; $upd.ToolTip = (L 'آخر أكواد الغش والباتشات من مصدر كل محاكي: أكواد غش RetroArch، أكواد Dolphin، باتشات RPCS3، حزم Cemu' "The newest cheats and patches from each emulator's source: RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs"); [Windows.Controls.DockPanel]::SetDock($upd, 'Left'); [void]$top.Children.Add($upd)
   $state = @{ games = @() }
   $search = New-Object Windows.Controls.TextBox; $search.FontSize = 15; $search.Margin = '0,0,12,0'; $search.Background = $Bx; $search.Foreground = $W; $search.Padding = '6,4,6,4'; [void]$top.Children.Add($search)
   $stat = New-Object Windows.Controls.TextBlock; $stat.Foreground = $Gy; $stat.FontSize = 12; $stat.Margin = '0,0,0,6'; [Windows.Controls.DockPanel]::SetDock($stat, 'Top'); [void]$dock.Children.Add($stat)
@@ -290,7 +290,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     # (a cartridge game has no ID: its files go by the file's name, so the line says "File name")
     $idt.Text = if ($g.id -and $g.file -and $g.id -eq [IO.Path]::GetFileNameWithoutExtension([string]$g.file)) { (L "اسم الملف: $($g.id)$([char]0x200E)" "File name: $($g.id)") } elseif ($g.id) { (L "رقم اللعبة: $($g.id)$(if ($g.crc) { " ($($g.crc))" })$([char]0x200E)" "Game ID: $($g.id)$(if ($g.crc) { " ($($g.crc))" })") } else { (L 'رقم اللعبة: ما انعرف للحين' 'Game ID: not known yet') }; [void]$idRow.Children.Add($idt)
     if ($g.id) { $cp = New-Object Windows.Controls.Button; $cp.Content = (L 'نسخ' 'Copy'); $cp.Padding = '10,2,10,2'; $cp.Margin = '10,0,0,0'; $idv = if ($g.crc) { "$($g.id) $($g.crc)" } else { [string]$g.id }; $cp.Add_Click({ [Windows.Clipboard]::SetText($idv) }.GetNewClosure()); [void]$idRow.Children.Add($cp) }
-    $info = @((L "وقت اللعب: $(GF-Time $g.playSeconds)" "Play time: $(GF-Time $g.playSeconds)"), (L "المساحة (سيفات وحالات وكاش وحزم صور): $(GF-Size $g.size)" "Space (saves, states, cache and texture packs): $(GF-Size $g.size)"))
+    $info = @((L "وقت اللعب: $(GF-Time $g.playSeconds)" "Play time: $(GF-Time $g.playSeconds)"), (L "المساحة (ملفات حفظ وحالات وكاش وحزم صور): $(GF-Size $g.size)" "Space (saves, states, cache and texture packs): $(GF-Size $g.size)"))
     if ($g.compat) { $info += (L "حالة التشغيل في RPCS3: $(@{ Playable = 'تشتغل كامل'; Ingame = 'تشتغل بس فيها مشاكل'; Intro = 'توقف عند البداية'; Loadable = 'تفتح بس ما تشتغل'; Nothing = 'ما تشتغل' }[$g.compat])" "Status in RPCS3: $(@{ Playable = 'Plays fully'; Ingame = 'Plays, with problems'; Intro = 'Stops at the start'; Loadable = "Opens but doesn't play"; Nothing = "Doesn't work" }[$g.compat])") }
     if ($g.update) { $info += (L "التحديثات والإضافات: $(([string]$g.update -split '\|')[-1])" "Updates and add-ons: $(([string]$g.update -split '\|')[0])") }
     foreach ($i in $info) { & $T $i 14 $W | Out-Null }
@@ -304,7 +304,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     $ch = GF-EmuChoices $g
     if ($ch) {
       & $T (L 'المحاكي' 'Emulator') 17 $W $true '0,12,0,2' | Out-Null
-      & $T (L 'لو اللعبة فيها مشكلة في المحاكي الأساسي، جرّب محاكي ثاني لها بس. السيفات تبقى نفسها.' 'If the game has a problem in the main emulator, try another one for it alone. The saves stay the same.') 12 $Gy | Out-Null
+      & $T (L 'لو اللعبة فيها مشكلة في المحاكي الأساسي، جرّب محاكي ثاني لها بس. ملفات الحفظ تبقى نفسها.' 'If the game has a problem in the main emulator, try another one for it alone. The saves stay the same.') 12 $Gy | Out-Null
       $erow = New-Object Windows.Controls.StackPanel; $erow.Orientation = 'Horizontal'; $erow.Margin = '0,4,0,2'; [void]$det.Children.Add($erow)
       $eco = New-Object Windows.Controls.ComboBox; $eco.MinWidth = 260; [void]$eco.Items.Add((L "$($ch.main) (الأساسي)" "$($ch.main) (main)")); foreach ($a in $ch.alts) { [void]$eco.Items.Add($a.name) }
       $cur = GF-GameEmu $g; $ix = 0; for ($i = 0; $i -lt $ch.alts.Count; $i++) { if ($ch.alts[$i].id -eq $cur) { $ix = $i + 1 } }; $eco.SelectedIndex = $ix; [void]$erow.Children.Add($eco)
@@ -346,7 +346,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
             $job.p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($job.upd)`"", '-GuardOnly' -WindowStyle Hidden -PassThru; return }
           $job.t.Stop(); $job.co.IsEnabled = $true
           if ($job.step -eq 2) { & $job.done }
-          else { & $job.back; $job.est.Text = (L "✗ ما قدرت أنزّل $($job.to.name). تأكد من النت وجرّب مرة ثانية." "✗ Couldn't download $($job.to.name). Check the internet and try again."); $job.est.Foreground = $global:OasisAmber }
+          else { & $job.back; $job.est.Text = (L "✗ ما قدرت أنزّل $($job.to.name). تأكد من الإنترنت وجرّب مرة ثانية." "✗ Couldn't download $($job.to.name). Check the internet and try again."); $job.est.Foreground = $global:OasisAmber }
         }.GetNewClosure())
         $tm.Start()
       }.GetNewClosure())
@@ -355,7 +355,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     $wrap = New-Object Windows.Controls.WrapPanel; $wrap.Margin = '0,10,0,0'; [void]$det.Children.Add($wrap)
     $B = { param($label, $act, $enabled = $true) $b = New-Object Windows.Controls.Button; $b.Content = $label; $b.Padding = '12,6,12,6'; $b.Margin = '0,0,8,8'; $b.IsEnabled = $enabled; $b.Add_Click($act); [void]$wrap.Children.Add($b) }
     $saves = @($g.saves); $states = @($g.states)
-    & $B (L 'السيف' 'Save') { if ($saves.Count -eq 1) { GF-Open $saves[0] -Select } elseif ($saves.Count) { GF-Open (Split-Path $saves[0]) } }.GetNewClosure() ($saves.Count -gt 0)
+    & $B (L 'ملف الحفظ' 'Save') { if ($saves.Count -eq 1) { GF-Open $saves[0] -Select } elseif ($saves.Count) { GF-Open (Split-Path $saves[0]) } }.GetNewClosure() ($saves.Count -gt 0)
     & $B (L 'حفظ الحالة' 'Save states') { $n = $states | Sort-Object { (Get-Item -LiteralPath $_).LastWriteTime } -Descending | Select-Object -First 1; GF-Open $n -Select }.GetNewClosure() ($states.Count -gt 0)
     $texLabel = if ($g.emu -eq 'lichii') { (L 'المودات وحزم الصور' 'Mods and texture packs') } elseif ($g.emu -eq 'cemu') { (L 'حزم الرسوميات' 'Graphic packs') } else { (L 'حزم الصور' 'Texture packs') }
     & $B $texLabel { GF-Open $g.textures }.GetNewClosure() ([bool]$g.textures)
@@ -371,7 +371,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     $cache = @($g.cache)
     & $B (L 'امسح الكاش' 'Delete the cache') { if (GF-Busy) { return }; if ([Windows.MessageBox]::Show((L "تمسح كاش الرسوميات حق $($g.name)؟ يتسوى من جديد أول ما تلعب (أول دقايق ممكن تقطّع شوي)." "Delete $($g.name)'s graphics cache? It is made again as soon as you play (the first minutes may stutter a little)."), (L 'ملفات الألعاب' 'Game files'), 'YesNo') -ne 'Yes') { return }; foreach ($c in $cache) { GF-Recycle $c }; [Windows.MessageBox]::Show((L 'انمسح الكاش (في سلة المحذوفات).' 'The cache is deleted (in the Recycle Bin).'), (L 'ملفات الألعاب' 'Game files')) | Out-Null }.GetNewClosure() ($cache.Count -gt 0)
     $gname = [IO.Path]::GetFileNameWithoutExtension($g.file)
-    & $B (L 'استرجاع سيف' 'Restore a save') { Show-SaveRestore $gname }.GetNewClosure()
+    & $B (L 'استرجاع ملف حفظ' 'Restore a save') { Show-SaveRestore $gname }.GetNewClosure()
     & $B (L 'الصور' 'Screenshots') { GF-Open $g.screenshots }.GetNewClosure() ([bool]$g.screenshots)
     # the cover, pictures and info again ($load / $list come in here first: the click's closure keeps only this scope's own variables)
     $ld0 = $load; $ls0 = $list; $rel0 = ([string]$g.file -split '\\', 3)[2]
@@ -477,15 +477,15 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
   $upd.IsEnabled = (Test-Path $uc)
   $upd.Add_Click({
     if (GF-Busy) { return }
-    $upd.IsEnabled = $false; $rescan.IsEnabled = $false; $stat.Text = (L 'جاري تحديث الشيتات والباتشات…' 'Updating cheats and patches…')
+    $upd.IsEnabled = $false; $rescan.IsEnabled = $false; $stat.Text = (L 'جاري تحديث أكواد الغش والباتشات…' 'Updating cheats and patches…')
     Remove-Item -LiteralPath $ucStatus -ErrorAction SilentlyContinue
     # (a closure made in here only keeps this handler's own variables: everything the timer needs goes in $job)
     $job = @{ upd = $upd; rescan = $rescan; stat = $stat; load = $load; status = $ucStatus
       p = (Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$uc`"", '-Online', '-Root', "`"$($root.TrimEnd('\'))`"" -WindowStyle Hidden -PassThru) }
     $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(700); $job.t = $tm
     $tm.Add_Tick({
-      try { $s = ([IO.File]::ReadAllText($job.status) -split '\|')[(L -1 0)]; if ($s) { $job.stat.Text = (L "جاري تحديث الشيتات والباتشات: $s" "Updating cheats and patches: $s") } } catch {}
-      if ($job.p.HasExited) { $job.t.Stop(); $job.upd.IsEnabled = $true; $job.rescan.IsEnabled = $true; & $job.load; $job.stat.Text = (L "$($job.stat.Text)   ·   تحدّثت الشيتات والباتشات." "$($job.stat.Text)   ·   Cheats and patches are updated.") }
+      try { $s = ([IO.File]::ReadAllText($job.status) -split '\|')[(L -1 0)]; if ($s) { $job.stat.Text = (L "جاري تحديث أكواد الغش والباتشات: $s" "Updating cheats and patches: $s") } } catch {}
+      if ($job.p.HasExited) { $job.t.Stop(); $job.upd.IsEnabled = $true; $job.rescan.IsEnabled = $true; & $job.load; $job.stat.Text = (L "$($job.stat.Text)   ·   تحدّثت أكواد الغش والباتشات." "$($job.stat.Text)   ·   Cheats and patches are updated.") }
     }.GetNewClosure())
     $tm.Start()
   }.GetNewClosure())

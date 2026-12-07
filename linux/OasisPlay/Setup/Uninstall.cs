@@ -57,10 +57,10 @@ public static class Uninstall
         var kept = "";
         if (how == "keep")
         {
-            say(Tr("نسخة احتياطية من السيفات…", "A backup of the saves…"));
+            say(Tr("نسخة احتياطية من ملفات الحفظ…", "A backup of the saves…"));
             var zip = Path.Combine(Root, $"Oasis Play - saves {DateTime.Now:yyyy-MM-dd HH-mm}.zip");
             try { Backup.Make(zip); } catch (Exception e) { Note("backup: " + e.Message); }
-            if (!File.Exists(zip)) throw new Exception(Tr("ما قدرت أسوي النسخة الاحتياطية للسيفات، فما حذفت شي.", "The backup of the saves could not be made, so nothing was removed."));
+            if (!File.Exists(zip)) throw new Exception(Tr("ما قدرت أسوي النسخة الاحتياطية لملفات الحفظ، فما حذفت شي.", "The backup of the saves could not be made, so nothing was removed."));
             kept = zip; Note("backup: " + zip);
         }
         // Steam: the library entry (only when there is one: removing it closes Steam for a moment)
@@ -101,7 +101,7 @@ public static class Uninstall
             }
             foreach (var z in Directory.GetFiles(Root, "Oasis Play - saves *.zip")) Trash(z);
             // the emulators' own saves and settings in the home folder
-            say(Tr("أودّي سيفات المحاكيات وإعداداتها لسلة المحذوفات…", "Moving the emulators' saves and settings to the trash…"));
+            say(Tr("أودّي ملفات حفظ المحاكيات وإعداداتها لسلة المحذوفات…", "Moving the emulators' saves and settings to the trash…"));
             var h = Paths.Home;
             foreach (var p in new[] { EmuDirs.Ds, EmuDirs.Ps2, EmuDirs.Rp, EmuDirs.RpCache, EmuDirs.CemuCfg, EmuDirs.CemuData, EmuDirs.CemuCache, EmuDirs.LiData, EmuDirs.LiCfg, EmuDirs.LiCache,
                          Path.Combine(h, ".var/app/org.libretro.RetroArch"), Path.Combine(h, ".var/app/org.DolphinEmu.dolphin-emu") })
@@ -204,13 +204,13 @@ public static class Uninstall
             var r = new RadioButton { GroupName = "how", Foreground = White, FontSize = 16, Margin = new Thickness(0, 10, 0, 2), IsChecked = on, Content = new TextBlock { Text = text + "‎", TextWrapping = TextWrapping.Wrap } };
             sp.Children.Add(r); T(what, 14, Gray, false, "26,0,0,4"); return r;
         }
-        var rKeep = R(Tr("احذف البرنامج، وخلّ ألعابي والبايوس والسيفات (موصى به)", "Remove the program, keep my games, BIOS and saves (recommended)"),
-            Tr("قبل الحذف تنحفظ نسخة احتياطية من سيفات كل اللاعبين في نفس المجلد، وترجّعها بعدين من الإعدادات، قسم \"السيفات والنسخ الاحتياطية\". وتبقى مجلدات الألعاب والبايوس والتحديثات زي ما هي، وسيفات المحاكيات وإعداداتها اللي في مجلدك الشخصي.",
+        var rKeep = R(Tr("احذف البرنامج، وخلّ ألعابي وملفات النظام (BIOS) وملفات الحفظ (موصى به)", "Remove the program, keep my games, BIOS and saves (recommended)"),
+            Tr("قبل الحذف تنحفظ نسخة احتياطية من ملفات حفظ كل اللاعبين في نفس المجلد، وترجّعها بعدين من الإعدادات، قسم \"ملفات الحفظ والنسخ الاحتياطية\". وتبقى مجلدات الألعاب وملفات النظام (BIOS) والتحديثات زي ما هي، وملفات حفظ المحاكيات وإعداداتها اللي في مجلدك الشخصي.",
                "First a backup of every player's saves goes into the same folder (Settings › Saves and backup can bring it back). The games, BIOS and updates folders stay as they are, and so do the emulators' saves and settings in your home folder."), true);
         var rAll = R(Tr("احذف كل شي", "Remove everything"),
-            Tr("البرنامج، والألعاب والبايوس والسيفات اللي داخل مجلد Oasis Play، وسيفات المحاكيات وإعداداتها اللي في مجلدك الشخصي. هذي تروح لسلة المحذوفات وتقدر ترجعها منها. مجلد ألعابك اللي اخترته بنفسك برا مجلد البرنامج ما ينحذف.",
+            Tr("البرنامج، والألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play، وملفات حفظ المحاكيات وإعداداتها اللي في مجلدك الشخصي. هذي تروح لسلة المحذوفات وتقدر ترجعها منها. مجلد ألعابك اللي اخترته بنفسك برا مجلد البرنامج ما ينحذف.",
                "The program, the games, BIOS and saves inside the Oasis Play folder, and the emulators' saves and settings in your home folder. These go to the trash, so you can bring them back. A games folder of your own outside it is not removed."), false);
-        T(Tr("وتنشال أيقونات قائمة البرامج وسطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam، وتنشال برامج Flathub اللي نزّلها (RetroArch و Dolphin). والسيفات اللي في السحابة (OneDrive أو Google Drive أو Dropbox) تبقى هناك.",
+        T(Tr("وتنشال أيقونات قائمة البرامج وسطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam، وتنشال برامج Flathub اللي نزّلها (RetroArch و Dolphin). وملفات الحفظ اللي في السحابة (OneDrive أو Google Drive أو Dropbox) تبقى هناك.",
              "The icons in the app menu and on the desktop, Oasis Play in your Steam library, RetroArch and Dolphin from Flathub and the program's settings go too. Saves in your cloud (OneDrive, Google Drive or Dropbox) stay there."), 14, Gray, false, "0,12,0,6");
         var msg = T("", 15, Amber, true, "0,8,0,8");
         // the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
@@ -231,7 +231,7 @@ public static class Uninstall
             if (how == "all" && !sure)   // asked once more, in the window
             {
                 sure = true; go.Content = Tr("أكيد، احذف", "Yes, remove");
-                msg.Foreground = Amber; msg.Text = Tr("متأكد؟ بتنحذف الألعاب والبايوس والسيفات اللي داخل مجلد Oasis Play، وسيفات المحاكيات في مجلدك الشخصي (تروح لسلة المحذوفات). اضغط \"أكيد، احذف\".", "Sure? The games, BIOS and saves inside the Oasis Play folder and the emulators' saves in your home folder will be removed (to the trash). Press \"Yes, remove\".") + "‎";
+                msg.Foreground = Amber; msg.Text = Tr("متأكد؟ بتنحذف الألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play، وملفات حفظ المحاكيات في مجلدك الشخصي (تروح لسلة المحذوفات). اضغط \"أكيد، احذف\".", "Sure? The games, BIOS and saves inside the Oasis Play folder and the emulators' saves in your home folder will be removed (to the trash). Press \"Yes, remove\".") + "‎";
                 return;
             }
             go.IsEnabled = no.IsEnabled = rKeep.IsEnabled = rAll.IsEnabled = false;
@@ -240,8 +240,8 @@ public static class Uninstall
             {
                 var kept = await Task.Run(() => Run(how, Say));
                 msg.Foreground = SetupWindow.Green;
-                msg.Text = (kept != "" ? Tr($"انحذف Oasis Play. نسخة سيفاتك هنا:\n{kept}", $"Oasis Play is removed. Your saves' backup is here:\n{kept}") : Tr("انحذف Oasis Play.", "Oasis Play is removed.")) + "‎";
-                if (failed.Count > 0) { msg.Foreground = Amber; msg.Text += Tr($"\nبعض الملفات ما انحذفت (احذفها بيدك): {failed[0]}", $"\nSome files stayed (delete them by hand): {failed[0]}"); }
+                msg.Text = (kept != "" ? Tr($"انحذف Oasis Play. نسخة ملفات حفظك هنا:\n{kept}", $"Oasis Play is removed. Your saves' backup is here:\n{kept}") : Tr("انحذف Oasis Play.", "Oasis Play is removed.")) + "‎";
+                if (failed.Count > 0) { msg.Foreground = Amber; msg.Text += Tr($"\nبعض الملفات ما انحذفت (احذفها بنفسك): {failed[0]}", $"\nSome files stayed (delete them by hand): {failed[0]}"); }
                 done = true; go.Content = Tr("تم", "Done"); go.Background = Ui.B("#FFB062"); go.Foreground = Ui.B("#12313B"); go.IsEnabled = true;
             }
             catch (Exception e)

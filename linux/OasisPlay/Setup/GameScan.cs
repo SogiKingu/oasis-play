@@ -296,7 +296,7 @@ public static class GameScan
                     g.textures = Path.Combine(d, "textures", g.id, "replacements"); g.playKey = g.id;
                     if (g.crc != null) { g.cheats = Path.Combine(d, "cheats", $"{g.id}_{g.crc}.pnach"); g.settings = Path.Combine(d, "gamesettings", $"{g.id}_{g.crc}.ini"); }
                 }
-                if (!folderCard) g.note = "PCSX2 keeps every game's saves on one memory card|PCSX2 يحفظ سيفات كل الألعاب في بطاقة ذاكرة وحدة";
+                if (!folderCard) g.note = "PCSX2 keeps every game's saves on one memory card|PCSX2 يخلي ملفات حفظ كل الألعاب في بطاقة ذاكرة وحدة";
                 break;
             }
             case "dolphin":

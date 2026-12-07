@@ -89,12 +89,12 @@ function Start-Removal([string]$how, [scriptblock]$say) {
   if ($open.Count) { throw (L "اقفل Oasis Play والألعاب أول ($(($open | ForEach-Object Name | Sort-Object -Unique) -join '، '))، وبعدها جرّب مرة ثانية." "Close Oasis Play and the games first ($(($open | ForEach-Object Name | Sort-Object -Unique) -join ', ')), then try again.") }
   $kept = ''
   if ($how -eq 'keep') {
-    & $say (L 'نسخة احتياطية من السيفات…' 'A backup of the saves…')
+    & $say (L 'نسخة احتياطية من ملفات الحفظ…' 'A backup of the saves…')
     $zip = Join-Path $Root ("Oasis Play - saves $(Get-Date -Format 'yyyy-MM-dd HH-mm').zip")
     $bk = Join-Path $Root 'Tools\GameLauncher\backup.ps1'
     if (Test-Path $bk) {
       & powershell -NoProfile -ExecutionPolicy Bypass -File $bk -Make $zip | Out-Null
-      if (-not (Test-Path -LiteralPath $zip)) { throw (L 'ما قدرت أسوي النسخة الاحتياطية للسيفات، فما حذفت شي.' 'The backup of the saves could not be made, so nothing was removed.') }
+      if (-not (Test-Path -LiteralPath $zip)) { throw (L 'ما قدرت أسوي النسخة الاحتياطية لملفات الحفظ، فما حذفت شي.' 'The backup of the saves could not be made, so nothing was removed.') }
       $kept = $zip; Note "backup: $zip"
     }
   }
@@ -128,7 +128,7 @@ function Start-Removal([string]$how, [scriptblock]$say) {
   }
   $own = @($own | ForEach-Object { $_.TrimEnd('\') } | Where-Object { Test-Path -LiteralPath $_ } | Sort-Object -Unique)
   if ($how -eq 'keep') { $script:keep = $own; foreach ($o in $own) { Note "kept $o" } }
-  else { foreach ($o in $own) { if (Test-Path -LiteralPath $o) { & $say (L 'أودّي السيفات والألعاب المثبتة لسلة المحذوفات…' 'Moving the saves and installed games to the Recycle Bin…'); Recycle $o; Note "recycled $o" } } }
+  else { foreach ($o in $own) { if (Test-Path -LiteralPath $o) { & $say (L 'أودّي ملفات الحفظ والألعاب المثبتة لسلة المحذوفات…' 'Moving the saves and installed games to the Recycle Bin…'); Recycle $o; Note "recycled $o" } } }
   # the program itself
   foreach ($d in 'Emulators', 'ES-DE', 'Tools', 'Build') {   # (Build: an ES-DE update waiting to go in, and its version)
     $p = Join-Path $Root $d; if (-not (Test-Path -LiteralPath $p)) { continue }
@@ -172,9 +172,9 @@ function T($s, $size = 15, $brush = $white, $bold = $false, $m = '0,0,0,8') { $t
 T (L 'احذف Oasis Play' 'Remove Oasis Play') 24 $white $true '0,0,0,6' | Out-Null
 T (L "من: $Root" "From: $Root") 14 $gray | Out-Null
 function New-HowRadio($text, $what, $on) { $r = New-Object Windows.Controls.RadioButton; $r.GroupName = 'how'; $r.Foreground = $white; $r.FontSize = 16; $r.Margin = '0,10,0,2'; $r.Content = "$text$([char]0x200E)"; $r.IsChecked = $on; [void]$sp.Children.Add($r); T $what 14 $gray $false '26,0,0,4' | Out-Null; $r }
-$rKeep = New-HowRadio (L 'احذف البرنامج، وخلّ ألعابي والبايوس والسيفات (موصى به)' 'Remove the program, keep my games, BIOS and saves (recommended)') (L 'قبل الحذف تنحفظ نسخة احتياطية من سيفات كل اللاعبين في نفس المجلد، وترجّعها بعدين من الإعدادات، قسم "السيفات والنسخ الاحتياطية". وتبقى مجلدات الألعاب والبايوس والتحديثات زي ما هي، وألعاب PS3 وتحديثات السويتش ووي يو اللي ثبّتها.' 'First a backup of every player''s saves goes into the same folder (Settings › Saves and backup can bring it back). The games, BIOS and updates folders stay as they are, and so do the PS3 games and the Switch and Wii U updates you installed.') $true
-$rAll = New-HowRadio (L 'احذف كل شي' 'Remove everything') (L 'البرنامج، والألعاب والبايوس والسيفات اللي داخل مجلد Oasis Play. هذي تروح لسلة المحذوفات وتقدر ترجعها منها. مجلد ألعابك اللي اخترته بنفسك برا مجلد البرنامج ما ينحذف.' 'The program, and the games, BIOS and saves inside the Oasis Play folder. These go to the Recycle Bin, so you can bring them back. A games folder of your own outside it is not removed.') $false
-T (L 'وتنشال أيقونات سطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam. والسيفات اللي في السحابة (OneDrive أو Google Drive أو Dropbox) تبقى هناك.' 'The desktop icons, Oasis Play in your Steam library and the program''s settings go too. Saves in your cloud (OneDrive, Google Drive or Dropbox) stay there.') 14 $gray $false '0,12,0,6' | Out-Null
+$rKeep = New-HowRadio (L 'احذف البرنامج، وخلّ ألعابي وملفات النظام (BIOS) وملفات الحفظ (موصى به)' 'Remove the program, keep my games, BIOS and saves (recommended)') (L 'قبل الحذف تنحفظ نسخة احتياطية من ملفات حفظ كل اللاعبين في نفس المجلد، وترجّعها بعدين من الإعدادات، قسم "ملفات الحفظ والنسخ الاحتياطية". وتبقى مجلدات الألعاب وملفات النظام (BIOS) والتحديثات زي ما هي، وألعاب PS3 وتحديثات السويتش ووي يو اللي ثبّتها.' 'First a backup of every player''s saves goes into the same folder (Settings › Saves and backup can bring it back). The games, BIOS and updates folders stay as they are, and so do the PS3 games and the Switch and Wii U updates you installed.') $true
+$rAll = New-HowRadio (L 'احذف كل شي' 'Remove everything') (L 'البرنامج، والألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play. هذي تروح لسلة المحذوفات وتقدر ترجعها منها. مجلد ألعابك اللي اخترته بنفسك برا مجلد البرنامج ما ينحذف.' 'The program, and the games, BIOS and saves inside the Oasis Play folder. These go to the Recycle Bin, so you can bring them back. A games folder of your own outside it is not removed.') $false
+T (L 'وتنشال أيقونات سطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam. وملفات الحفظ اللي في السحابة (OneDrive أو Google Drive أو Dropbox) تبقى هناك.' 'The desktop icons, Oasis Play in your Steam library and the program''s settings go too. Saves in your cloud (OneDrive, Google Drive or Dropbox) stay there.') 14 $gray $false '0,12,0,6' | Out-Null
 $msg = T '' 15 $amber $true '0,8,0,8'
 $bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '0,12,0,0'; $bar.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($bar)
 # the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
@@ -187,7 +187,7 @@ $go.Add_Click({
   if ($script:done) { $w.Close(); return }
   $how = $(if ($rAll.IsChecked) { 'all' } else { 'keep' })
   if ($how -eq 'all') {
-    $sure = [Windows.MessageBox]::Show((L 'متأكد؟ بتنحذف الألعاب والبايوس والسيفات اللي داخل مجلد Oasis Play (تروح لسلة المحذوفات).' 'Sure? The games, BIOS and saves inside the Oasis Play folder will be removed (to the Recycle Bin).'), (L 'احذف كل شي' 'Remove everything'), 'YesNo', 'Warning')
+    $sure = [Windows.MessageBox]::Show((L 'متأكد؟ بتنحذف الألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play (تروح لسلة المحذوفات).' 'Sure? The games, BIOS and saves inside the Oasis Play folder will be removed (to the Recycle Bin).'), (L 'احذف كل شي' 'Remove everything'), 'YesNo', 'Warning')
     if ($sure -ne 'Yes') { return }
   }
   $go.IsEnabled = $false; $no.IsEnabled = $false; $rKeep.IsEnabled = $false; $rAll.IsEnabled = $false
@@ -195,8 +195,8 @@ $go.Add_Click({
   try {
     $kept = Start-Removal $how $say
     $msg.Foreground = B '6FE0B0'
-    $msg.Text = $(if ($kept) { (L "انحذف Oasis Play. نسخة سيفاتك هنا:`n$kept" "Oasis Play is removed. Your saves' backup is here:`n$kept") } else { (L 'انحذف Oasis Play.' 'Oasis Play is removed.') })
-    if ($script:failed.Count) { $msg.Foreground = $amber; $msg.Text += (L "`nبعض الملفات ما انحذفت لأنها مفتوحة (أعد تشغيل الجهاز واحذفها بيدك): $($script:failed[0])" "`nSome files were in use and stayed (restart the PC and delete them by hand): $($script:failed[0])") }
+    $msg.Text = $(if ($kept) { (L "انحذف Oasis Play. نسخة ملفات حفظك هنا:`n$kept" "Oasis Play is removed. Your saves' backup is here:`n$kept") } else { (L 'انحذف Oasis Play.' 'Oasis Play is removed.') })
+    if ($script:failed.Count) { $msg.Foreground = $amber; $msg.Text += (L "`nبعض الملفات ما انحذفت لأنها مفتوحة (أعد تشغيل الجهاز واحذفها بنفسك): $($script:failed[0])" "`nSome files were in use and stayed (restart the PC and delete them by hand): $($script:failed[0])") }
     $script:done = $true; $go.Content = (L 'تم' 'Done'); $go.Background = B 'FFB062'; $go.Foreground = B '12313B'; $go.IsEnabled = $true
   } catch {
     $msg.Text = "$($_.Exception.Message)"; $go.IsEnabled = $true; $no.IsEnabled = $true; $rKeep.IsEnabled = $true; $rAll.IsEnabled = $true

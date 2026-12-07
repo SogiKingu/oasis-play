@@ -53,13 +53,13 @@ function global:Get-RepairChecks($root) {
     if (-not $have) { $nb += [string]$(if ($global:OasisLang -eq 'en' -and $it.label_en) { $it.label_en } else { $it.label }) }
   } } }
   $nb = @($nb | Select-Object -Unique)
-  $r += & $chk 'bios' (-not $nb.Count) 'البايوس والفيرموير' 'BIOS and firmware' $(if (-not $nb.Count) { 'كل اللي تحتاجه الأجهزة اللي اخترتها موجود.' } else { "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): $($nb -join '، ')" }) $(if (-not $nb.Count) { 'Everything the systems you chose need is here.' } else { "Missing (put it in the BIOS folder; each folder has a file that says what it needs): $($nb -join ', ')" }) $null
+  $r += & $chk 'bios' (-not $nb.Count) 'ملفات النظام (BIOS) ونظام الجهاز' 'BIOS and firmware' $(if (-not $nb.Count) { 'كل اللي تحتاجه الأجهزة اللي اخترتها موجود.' } else { "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): $($nb -join '، ')" }) $(if (-not $nb.Count) { 'Everything the systems you chose need is here.' } else { "Missing (put it in the BIOS folder; each folder has a file that says what it needs): $($nb -join ', ')" }) $null
   # 5. the desktop icons
   $desk = [Environment]::GetFolderPath('Desktop'); $ic = @(@('Oasis Play', 'Oasis Play - Settings') | Where-Object { -not (Test-Path -LiteralPath (Join-Path $desk "$_.lnk")) })
   $r += & $chk 'shortcuts' (-not $ic.Count) 'أيقونات سطح المكتب' 'The desktop icons' $(if (-not $ic.Count) { 'موجودة.' } else { "ناقص: $($ic -join '، ')" }) $(if (-not $ic.Count) { 'There.' } else { "Missing: $($ic -join ', ')" }) $(if ($ic.Count) { 'shortcuts' })
   # 6. free space on the games' drive (only shown)
   $free = 0; try { $free = [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($root))).AvailableFreeSpace / 1GB) } catch {}
-  $r += & $chk 'space' ($free -ge 10) 'المساحة الفاضية' 'Free space' "$free جيجا فاضية في القرص$(if ($free -lt 10) { ': قليلة، التحديثات والسيفات تحتاج مساحة.' } else { '.' })" "$free GB free on the drive$(if ($free -lt 10) { ': low, updates and saves need room.' } else { '.' })" $null
+  $r += & $chk 'space' ($free -ge 10) 'المساحة الفاضية' 'Free space' "$free جيجا فاضية في القرص$(if ($free -lt 10) { ': قليلة، التحديثات وملفات الحفظ تحتاج مساحة.' } else { '.' })" "$free GB free on the drive$(if ($free -lt 10) { ': low, updates and saves need room.' } else { '.' })" $null
   $r
 }
 

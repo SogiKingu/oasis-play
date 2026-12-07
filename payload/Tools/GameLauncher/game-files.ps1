@@ -153,7 +153,7 @@ foreach ($s in $systems) {
           $g.textures = "$d\textures\$($g.id)\replacements"; $g.playKey = $g.id
           if ($g.crc) { $g.cheats = "$d\cheats\$($g.id)_$($g.crc).pnach"; $g.settings = "$d\gamesettings\$($g.id)_$($g.crc).ini" }
         }
-        if (-not $folderCard) { $g.note = 'PCSX2 keeps every game''s saves on one memory card|PCSX2 يحفظ سيفات كل الألعاب في بطاقة ذاكرة وحدة' }
+        if (-not $folderCard) { $g.note = 'PCSX2 keeps every game''s saves on one memory card|PCSX2 يخلي ملفات حفظ كل الألعاب في بطاقة ذاكرة وحدة' }
       }
       'dolphin' {
         if ($f.Name -match '\[([GRSDHW][A-Z0-9]{5})\]') { $g.id = $Matches[1] } else { $g.id = Disc-Id $f.FullName }; if (-not $g.id -and $f.Extension -eq '.m3u') { $l = Get-Content -LiteralPath $f.FullName -Encoding UTF8 | Where-Object { $_.Trim() } | Select-Object -First 1; if ($l) { $g.id = Disc-Id (Join-Path $f.DirectoryName $l.Trim()) } }

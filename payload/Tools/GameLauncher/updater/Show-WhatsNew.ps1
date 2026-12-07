@@ -85,7 +85,7 @@ foreach ($it in $top) {
 }
 $arMore = if ($more -eq 1) { 'تغيير ثاني' } elseif ($more -eq 2) { 'تغييرين ثانيين' } elseif ($more -le 10) { "$more تغييرات ثانية" } else { "$more تغيير ثاني" }
 if ($more -gt 0) { $m = New-Object Windows.Controls.TextBlock; $m.Text = (L "وفيه $arMore في الإصدارات اللي قبل.$rlm" "And $more more $(if ($more -eq 1) { 'change' } else { 'changes' }) in the versions before."); $m.FontSize = 24; $m.Foreground = Brush '9DC4C6'; $m.Margin = '28,16,0,0'; [void]$list.Children.Add($m) }
-$hint = New-Object Windows.Controls.TextBlock; $hint.Text = $(if ($Window) { (L 'اضغط أي زر أو انقر عشان تقفلها' 'Press any key or button, or click, to close it') } else { (L 'اضغط أي زر في يدك عشان تكمل' 'Press any button on your controller to go on') }); $hint.FontSize = 24; $hint.Foreground = Brush '9DC4C6'; $hint.Margin = '0,26,0,0'; $hint.HorizontalAlignment = 'Center'; [void]$box.Children.Add($hint)
+$hint = New-Object Windows.Controls.TextBlock; $hint.Text = $(if ($Window) { (L 'اضغط أي زر أو انقر عشان تقفلها' 'Press any key or button, or click, to close it') } else { (L 'اضغط أي زر في يد التحكم عشان تكمل' 'Press any button on your controller to go on') }); $hint.FontSize = 24; $hint.Foreground = Brush '9DC4C6'; $hint.Margin = '0,26,0,0'; $hint.HorizontalAlignment = 'Center'; [void]$box.Children.Add($hint)
 
 if ($Preview) {
   $w.Show(); $w.UpdateLayout(); Start-Sleep -Milliseconds 300

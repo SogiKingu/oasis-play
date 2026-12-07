@@ -172,15 +172,15 @@ public static class SaveBackup
         var r = new List<Check>();
         void Add(Check c) { r.Add(c); progress?.Invoke(r.ToList(), null); }
         void Doing(string what) => progress?.Invoke(r.ToList(), what);
-        if (kind == "None") { Add(new(null, Tr("السيفات بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.", "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."))); return r; }
+        if (kind == "None") { Add(new(null, Tr("ملفات الحفظ بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.", "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."))); return r; }
         var (p0, f0) = Config(); bool current = settings && p0 == kind && (kind != "Folder" || f0 == folder);
         string? LastLog(string what) { try { return File.ReadLines(System.IO.Path.Combine(R, "Tools", "save-sync-log.txt")).LastOrDefault(l => l.Contains(what) && !l.Contains("failed")); } catch { return null; } }
         if (Cloud.IsCloud(kind))
         {
             var name = Cloud.Name(kind);
             Doing(Tr("أتأكد إن برنامج rclone جاهز", "Making sure rclone is ready"));
-            if (!Cloud.Ensure()) { Add(new(false, Tr("ما قدرت أنزّل rclone (البرنامج اللي يوصّل السيفات للسحابة). تأكد إن النت شغّال.", "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
-            Add(new(true, Tr("برنامج rclone جاهز، وهو اللي يوصّل السيفات للسحابة.", "rclone is ready (it takes the saves to the cloud).")));
+            if (!Cloud.Ensure()) { Add(new(false, Tr("ما قدرت أنزّل rclone (البرنامج اللي يوصّل ملفات الحفظ للسحابة). تأكد إن الإنترنت شغّال.", "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
+            Add(new(true, Tr("برنامج rclone جاهز، وهو اللي يوصّل ملفات الحفظ للسحابة.", "rclone is ready (it takes the saves to the cloud).")));
             Doing(Tr($"أتأكد من دخولك في {name}", $"Checking your {name} sign-in"));
             if (!Cloud.SignedIn(kind)) { Add(new(false, Tr($"ما سجّلت دخول {name} للحين: اضغط الزر، وبينفتح المتصفح، سجّل دخولك ووافق، وبعدها ارجع هنا.", $"You haven't signed in to {name} yet: press the button, the browser opens; sign in and allow, then come back here."), null, Tr($"سجّل دخول {name}", $"Sign in to {name}"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
             Add(new(true, Tr($"مسجّل دخول {name}.", $"Signed in to {name}.")));
@@ -188,27 +188,27 @@ public static class SaveBackup
             Doing(Tr("أجرّب أرفع ملف صغير للسحابة وأقراه منها", "Trying a small file up to the cloud and back"));
             var (ok, err) = Cloud.Test(kind);
             if (!ok && System.Text.RegularExpressions.Regex.IsMatch(err, "rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached")) { Add(new(false, Tr($"{name} مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي.", $"{name} is busy right now and refused the request (not a problem with your sign-in). Try again in a little while."), null, Tr("حاول مرة ثانية", "Try again"), () => Task.CompletedTask)); return r; }
-            if (!ok) { Add(new(false, Tr("ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.", "The test file didn't reach the cloud. Check that the internet works, or sign in again."), null, Tr("سجّل دخول من جديد", "Sign in again"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
-            Add(new(true, Tr("تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.", "Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.")));
+            if (!ok) { Add(new(false, Tr("ملف التجربة ما وصل للسحابة. تأكد إن الإنترنت شغّال، أو سجّل دخولك من جديد.", "The test file didn't reach the cloud. Check that the internet works, or sign in again."), null, Tr("سجّل دخول من جديد", "Sign in again"), () => Task.Run(() => Cloud.SignIn(kind)))); return r; }
+            Add(new(true, Tr("تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. ملفات الحفظ توصل صح.", "Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.")));
             // what the cloud has already, and what the first sync of this PC will do with it (a new PC: the cloud's saves are not overwritten)
             if (!current || !Cloud.FirstSyncDone(kind))
             {
-                Doing(Tr($"أشوف وش فيه سيفات في {name}", $"Looking at the saves {name} has already"));
+                Doing(Tr($"أشوف وش فيه ملفات حفظ في {name}", $"Looking at the saves {name} has already"));
                 if (Cloud.List(kind) is { } cl)
                 {
                     var cnt = cl.Keys.Count(k => !k.StartsWith("oasis-check-"));
                     Add(new(true, cnt > 0
-                        ? Tr($"في {name} {cnt} ملف سيف من أجهزتك الثانية. أول مزامنة في هالجهاز تنزّلها كلها قبل أي شي، وما ينرفع شي فوقها. ولو فيه سيف بنفس الاسم في هالجهاز، ينحفظ في مجلد Backups.", $"{name} has {cnt} save files from your other devices. The first sync on this PC brings them all down before anything else, and nothing goes up over them. A save of the same name on this PC is kept in the Backups folder.")
-                        : Tr($"{name} ما فيه سيفات للحين، يعني هالجهاز هو الأول، وسيفاته بترتفع له.", $"{name} has no saves yet: this PC is the first, and its saves will go up to it.")));
+                        ? Tr($"في {name} {cnt} ملف حفظ من أجهزتك الثانية. أول مزامنة في هالجهاز تنزّلها كلها قبل أي شي، وما ينرفع شي فوقها. ولو فيه ملف حفظ بنفس الاسم في هالجهاز، ينحفظ في مجلد Backups.", $"{name} has {cnt} save files from your other devices. The first sync on this PC brings them all down before anything else, and nothing goes up over them. A save of the same name on this PC is kept in the Backups folder.")
+                        : Tr($"{name} ما فيه ملفات حفظ للحين، يعني هالجهاز هو الأول، وملفات حفظه بترتفع له.", $"{name} has no saves yet: this PC is the first, and its saves will go up to it.")));
                 }
             }
             if (!current) { if (settings) Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
-            Doing(Tr("أقارن سيفات هالجهاز باللي في السحابة", "Comparing this PC's saves with the cloud"));
+            Doing(Tr("أقارن ملفات حفظ هالجهاز باللي في السحابة", "Comparing this PC's saves with the cloud"));
             var c = Cloud.Compare(kind);
             Func<Task> up = () => Task.Run(() => Cloud.Upload(kind));
-            if (c == null) Add(new(false, Tr("ما قدرت أقرا قائمة السيفات من السحابة.", "Couldn't read the list of saves from the cloud."), null, Tr("ارفع الحين", "Upload now"), up));
-            else if (c.Value.missing.Count == 0) Add(new(true, Tr($"كل السيفات اللي في هالجهاز ({c.Value.all}) موجودة في السحابة.", $"All the saves on this PC ({c.Value.all}) are in the cloud.") + (LastLog("cloud upload") is { } l ? Tr($" آخر رفع: {When(l)}.", $" Last upload: {When(l)}.") : "")));
-            else Add(new(false, Tr($"{c.Value.missing.Count} من {c.Value.all} ملف سيف للحين ما ارتفعت للسحابة.", $"{c.Value.missing.Count} of {c.Value.all} save files are not in the cloud yet."), null, Tr("ارفع الحين", "Upload now"), up));
+            if (c == null) Add(new(false, Tr("ما قدرت أقرا قائمة ملفات الحفظ من السحابة.", "Couldn't read the list of saves from the cloud."), null, Tr("ارفع الحين", "Upload now"), up));
+            else if (c.Value.missing.Count == 0) Add(new(true, Tr($"كل ملفات الحفظ اللي في هالجهاز ({c.Value.all}) موجودة في السحابة.", $"All the saves on this PC ({c.Value.all}) are in the cloud.") + (LastLog("cloud upload") is { } l ? Tr($" آخر رفع: {When(l)}.", $" Last upload: {When(l)}.") : "")));
+            else Add(new(false, Tr($"{c.Value.missing.Count} من {c.Value.all} ملف حفظ للحين ما ارتفعت للسحابة.", $"{c.Value.missing.Count} of {c.Value.all} save files are not in the cloud yet."), null, Tr("ارفع الحين", "Upload now"), up));
             return r;
         }
         Doing(Tr("أحاول أوصل للمجلد", "Reaching the folder"));
@@ -219,17 +219,17 @@ public static class SaveBackup
         {
             Directory.CreateDirectory(dest); var f = System.IO.Path.Combine(dest, "oasis-check.txt"); var v = Guid.NewGuid().ToString();
             File.WriteAllText(f, v); var ok = File.ReadAllText(f) == v; File.Delete(f);
-            r.Add(ok ? new(true, Tr("تجربة: انكتب ملف تجربة في مجلد السيفات وانقرى ورجع انمسح:", "Test: a test file was written in the saves folder, read back and deleted:"), dest) : new(false, Tr("الملف اللي انكتب ما انقرى صح:", "The file that was written didn't read back right:"), dest));
+            r.Add(ok ? new(true, Tr("تجربة: انكتب ملف تجربة في مجلد ملفات الحفظ وانقرى ورجع انمسح:", "Test: a test file was written in the saves folder, read back and deleted:"), dest) : new(false, Tr("الملف اللي انكتب ما انقرى صح:", "The file that was written didn't read back right:"), dest));
             if (!ok) return r;
         }
-        catch { Add(new(false, Tr("ما قدرت أكتب في مجلد السيفات. تأكد إن عندك صلاحية الكتابة فيه:", "Couldn't write in the saves folder. Check that you may write in it:"), dest)); return r; }
+        catch { Add(new(false, Tr("ما قدرت أكتب في مجلد ملفات الحفظ. تأكد إن عندك صلاحية الكتابة فيه:", "Couldn't write in the saves folder. Check that you may write in it:"), dest)); return r; }
         if (settings)
         {
             if (!current) { Add(new(null, Tr("هالجهاز للحين على خيار ثاني: اضغط \"حفظ\" تحت عشان ينتقل لهالخيار.", "This PC is still on another choice: press \"Save\" below to move it to this one."))); return r; }
-            Doing(Tr("أقارن سيفات هالجهاز باللي في السيرفر", "Comparing this PC's saves with the server"));
+            Doing(Tr("أقارن ملفات حفظ هالجهاز باللي في السيرفر", "Comparing this PC's saves with the server"));
             var (all, missing) = CompareFolder(dest); Func<Task> now = () => Task.Run(() => Backup());
-            if (missing.Count == 0) Add(new(true, Tr($"كل السيفات اللي في هالجهاز ({all}) موجودة في السيرفر.", $"All the saves on this PC ({all}) are on the server.") + (LastLog("  save backup: ") is { } l ? Tr($" آخر نسخة: {When(l)}.", $" Last copy: {When(l)}.") : "")));
-            else Add(new(false, Tr($"{missing.Count} من {all} ملف سيف للحين ما انحفظت في السيرفر.", $"{missing.Count} of {all} save files are not on the server yet."), null, Tr("سوّ نسخة الحين", "Make a copy now"), now));
+            if (missing.Count == 0) Add(new(true, Tr($"كل ملفات الحفظ اللي في هالجهاز ({all}) موجودة في السيرفر.", $"All the saves on this PC ({all}) are on the server.") + (LastLog("  save backup: ") is { } l ? Tr($" آخر نسخة: {When(l)}.", $" Last copy: {When(l)}.") : "")));
+            else Add(new(false, Tr($"{missing.Count} من {all} ملف حفظ للحين ما انحفظت في السيرفر.", $"{missing.Count} of {all} save files are not on the server yet."), null, Tr("سوّ نسخة الحين", "Make a copy now"), now));
         }
         return r;
     }
@@ -240,13 +240,13 @@ public static class SaveBackup
         var snaps = All();
         async Task Say(string t) { var d = new GameFilesWindowMsg(t); await d.ShowDialog(owner); }
         if (snaps.Count == 0) { await Say(Tr("ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتقفلها.", "No copies yet. The first copy is kept after you play a game and close it.")); return; }
-        if (pick != null && !snaps.Any(s => s.game == pick)) { await Say(Tr($"ما فيه نسخ لسيفات {pick} للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها.", $"No copies of {pick}'s saves yet. A copy is kept each time you play it and close it.")); return; }
-        var w = new Window { Title = Tr("استرجاع سيف", "Restore a save"), Width = 760, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Ui.B("#14343E") };
+        if (pick != null && !snaps.Any(s => s.game == pick)) { await Say(Tr($"ما فيه نسخ لملفات حفظ {pick} للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها.", $"No copies of {pick}'s saves yet. A copy is kept each time you play it and close it.")); return; }
+        var w = new Window { Title = Tr("استرجاع ملف حفظ", "Restore a save"), Width = 760, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Ui.B("#14343E") };
         var g = new DockPanel { Margin = new Thickness(22, 18) }; w.Content = g;
         var t = new TextBlock { Text = Tr("اختار اللعبة، وبعدها النسخة اللي تبي ترجع لها:", "Choose the game, then the copy you want to go back to:"), Foreground = White, FontSize = 16, Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(t, Dock.Top); g.Children.Add(t);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(bar, Dock.Bottom); g.Children.Add(bar);
         var go = Btn(Tr("استرجع هالنسخة", "Restore this copy"), main: true); go.Width = 180; go.IsEnabled = false; bar.Children.Add(go);
-        bar.Children.Add(new TextBlock { Text = Tr("السيف الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.", "The current save is kept as a copy before restoring, so you can go back to it."), Foreground = Gray, FontSize = 13, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        bar.Children.Add(new TextBlock { Text = Tr("ملف الحفظ الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.", "The current save is kept as a copy before restoring, so you can go back to it."), Foreground = Gray, FontSize = 13, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         var cols = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") }; g.Children.Add(cols);
         var games = new ListBox { Background = Box, Foreground = White, FontSize = 15 }; cols.Children.Add(games);
         var copies = new ListBox { Background = Box, Foreground = White, FontSize = 15, Margin = new Thickness(10, 0, 0, 0) }; Grid.SetColumn(copies, 1); cols.Children.Add(copies);
@@ -263,11 +263,11 @@ public static class SaveBackup
         {
             if ((copies.SelectedItem as ListBoxItem)?.Tag is not Snap s) return;
             if (GameFilesWindow.EmulatorOpen()) { await new GameFilesWindowMsg(Tr("اقفل اللعبة أول، وبعدها استرجع.", "Close the game first, then restore.")).ShowDialog(w); return; }
-            var q = new GameFilesWindowMsg(Tr($"ترجّع سيف {s.game} لنسخة {When(s.time)}؟\n\nالسيف الحالي ينحفظ كنسخة قبلها.", $"Restore {s.game}'s save to the copy from {When(s.time)}?\n\nThe current save is kept as a copy before it."), yesNo: true); await q.ShowDialog(w); if (!q.Ok) return;
+            var q = new GameFilesWindowMsg(Tr($"ترجّع ملف حفظ {s.game} لنسخة {When(s.time)}؟\n\nملف الحفظ الحالي ينحفظ كنسخة قبلها.", $"Restore {s.game}'s save to the copy from {When(s.time)}?\n\nThe current save is kept as a copy before it."), yesNo: true); await q.ShowDialog(w); if (!q.Ok) return;
             Snapshot(DateTime.Now, s.game, s.emu, s.files, "before-restore");   // the current save first: a copy to come back to
             int bad = 0;
             foreach (var k in s.files) try { var to = ToLocal(k)!; Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(Path.Combine(s.dir, k), to, true); } catch { bad++; }
-            await new GameFilesWindowMsg(bad > 0 ? Tr($"رجعت النسخة، بس {bad} ملف ما قدرت أرجعه.", $"The copy is back, but {bad} file(s) could not be restored.") : Tr($"رجع سيف {s.game}. شغّل اللعبة وتأكد.", $"{s.game}'s save is back. Start the game and check.")).ShowDialog(w);
+            await new GameFilesWindowMsg(bad > 0 ? Tr($"رجعت النسخة، بس {bad} ملف ما قدرت أرجعه.", $"The copy is back, but {bad} file(s) could not be restored.") : Tr($"رجع ملف حفظ {s.game}. شغّل اللعبة وتأكد.", $"{s.game}'s save is back. Start the game and check.")).ShowDialog(w);
             w.Close();
         };
         Look(owner, w);

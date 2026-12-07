@@ -81,13 +81,13 @@ public static class Cloud
         if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (-1, "", "timed out"); }
         p.WaitForExit(); lock (err) return (p.ExitCode, o.Result, err.ToString());
     }
-    /// the setup's status line while saves come down: "جاري جلب سيفاتك من OneDrive: 1.2 من 3.4 جيجا (35%)" (Installer sets it)
+    /// the setup's status line while saves come down: "جاري جلب ملفات حفظك من OneDrive: 1.2 من 3.4 جيجا (35%)" (Installer sets it)
     public static Action<string>? Progress;
     static string Size(long b, bool ar) => b >= 1073741824 ? (b / 1073741824.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + (ar ? " جيجا" : " GB") : Math.Max(1, (int)Math.Ceiling(b / 1048576.0)) + (ar ? " ميجا" : " MB");
     static void Say(string kind, long done, long total)
     {
         if (Progress == null || total < 1048576) return; done = Math.Min(done, total); var pct = (int)(100 * done / total); var nm = Name(kind);
-        Progress(Tr($"جاري جلب سيفاتك من {nm}: {Size(done, true)} من {Size(total, true)} ({pct}%)", $"Bringing your saves from {nm}: {Size(done, false)} of {Size(total, false)} ({pct}%)"));
+        Progress(Tr($"جاري جلب ملفات حفظك من {nm}: {Size(done, true)} من {Size(total, true)} ({pct}%)", $"Bringing your saves from {nm}: {Size(done, false)} of {Size(total, false)} ({pct}%)"));
     }
     static void Private() { try { if (File.Exists(Conf)) File.SetUnixFileMode(Conf, UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch { } }   // the sign-in token: this user only
 
@@ -238,11 +238,11 @@ public static class Cloud
     {
         if (LastFirst is not { } f) return null; var nm = Name(f.Kind);
         if (f.Down > 0)
-            return Tr($"☁ نزلت سيفاتك من {nm} لهالجهاز ({f.Down} ملف).", $"☁ Your saves came down from {nm} to this PC ({f.Down} files).")
-                + (f.Kept > 0 ? " " + Tr("وسيفات هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.", "This PC's saves with the same names were not deleted: they are in the Backups folder.") : "")
+            return Tr($"☁ نزلت ملفات حفظك من {nm} لهالجهاز ({f.Down} ملف).", $"☁ Your saves came down from {nm} to this PC ({f.Down} files).")
+                + (f.Kept > 0 ? " " + Tr("وملفات حفظ هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.", "This PC's saves with the same names were not deleted: they are in the Backups folder.") : "")
                 + (f.Up > 0 ? " " + Tr($"و {f.Up} ملف كان في هالجهاز بس، ارتفع للسحابة.", $"{f.Up} files only this PC had went up to the cloud.") : "");
-        if (f.Up > 0) return Tr($"☁ {nm} كان فاضي، فارتفعت له سيفات هالجهاز ({f.Up} ملف).", $"☁ {nm} was empty, so this PC's saves went up to it ({f.Up} files).");
-        return Tr($"☁ {nm} جاهز، وأول ما تلعب بترتفع سيفاتك له.", $"☁ {nm} is ready: your saves go up to it as soon as you play.");
+        if (f.Up > 0) return Tr($"☁ {nm} كان فاضي، فارتفعت له ملفات حفظ هالجهاز ({f.Up} ملف).", $"☁ {nm} was empty, so this PC's saves went up to it ({f.Up} files).");
+        return Tr($"☁ {nm} جاهز، وأول ما تلعب بترتفع ملفات حفظك له.", $"☁ {nm} is ready: your saves go up to it as soon as you play.");
     }
 
     /// the saves changed since a game started (or everything newer: since = null) go up

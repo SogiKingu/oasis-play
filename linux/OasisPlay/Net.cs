@@ -16,7 +16,7 @@ public static class Net
     static string? Tool(string n) => new[] { "/usr/bin/", "/bin/", "/usr/local/bin/" }.Select(d => d + n).FirstOrDefault(File.Exists);
     /// null when this system can download at all, else what to install (in Arabic)
     public static string? Missing() => http.Value != null || Tool("curl") != null || Tool("wget") != null ? null
-        : Tr("التنزيل يحتاج curl أو OpenSSL 3، وهالجهاز ما فيه. ثبّت curl بالأمر: ", "Downloading needs curl or OpenSSL 3, and this PC has neither. Install curl with: ") + (File.Exists("/usr/bin/pacman") ? "sudo pacman -S curl" : File.Exists("/usr/bin/apt") ? "sudo apt install curl" : "sudo dnf install curl") + Tr("، وبعدها شغّل السيت اب مرة ثانية.", ", then run the setup again.");
+        : Tr("التنزيل يحتاج curl أو OpenSSL 3، وهالجهاز ما فيه. ثبّت curl بالأمر: ", "Downloading needs curl or OpenSSL 3, and this PC has neither. Install curl with: ") + (File.Exists("/usr/bin/pacman") ? "sudo pacman -S curl" : File.Exists("/usr/bin/apt") ? "sudo apt install curl" : "sudo dnf install curl") + Tr("، وبعدها شغّل برنامج التثبيت مرة ثانية.", ", then run the setup again.");
 
     public static bool Offline;   // the settings test (SetupWindow.Walk): nothing goes to the internet
     public static string GetString(string url)

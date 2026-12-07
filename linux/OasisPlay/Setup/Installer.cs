@@ -78,7 +78,7 @@ public class Installer
             // where the saves go (Tools/save-sync.json): on this PC, or a backup copy in a server / network folder (the ones there come in now)
             SaveBackup.SetConfig(s.Saves, s.Saves == "Folder" ? s.SaveFolder : "");
             // (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs, and its last page what it did)
-            if (Cloud.IsCloud(s.Saves)) Do(2, $"Bringing your saves from {Cloud.Name(s.Saves)}", $"جاري جلب سيفاتك من {Cloud.Name(s.Saves)}");
+            if (Cloud.IsCloud(s.Saves)) Do(2, $"Bringing your saves from {Cloud.Name(s.Saves)}", $"جاري جلب ملفات حفظك من {Cloud.Name(s.Saves)}");
             Cloud.Progress = t => Step?.Invoke(2, t);   // how much came down so far, in the window
             try { SaveBackup.Start(); Log("   saves: the ones in the backup folder / cloud brought in (" + s.Saves + ")"); } catch (Exception x) { Log("   saves: " + x.Message); }
             finally { Cloud.Progress = null; }
@@ -155,14 +155,14 @@ public class Installer
             foreach (var n in new[] { "PS3 Updates & DLC", "Wii U Updates & DLC", "Switch Updates & DLC" }) Directory.CreateDirectory(Path.Combine(gDir, n));
 
             // 4. BIOS folders with a note of the file names, and the files picked in the window where each emulator looks
-            Do(4, "BIOS folders", "مجلدات البايوس");
+            Do(4, "BIOS folders", "مجلدات ملفات النظام (BIOS)");
             foreach (var e in catalog)
                 foreach (var f in e!["files"]!.AsArray())
                 {
                     var dest = ((string)f!["dest"]![0]!).Replace('\\', '/'); if (!dest.StartsWith("BIOS/")) continue;
                     var d = Path.Combine(s.Root, dest); Directory.CreateDirectory(d);
                     var names = ((string)f["example"]!).Replace("\\n", "\n");
-                    Write(Path.Combine(d, "README.txt"), $"Put your own BIOS / firmware / key files for {dest[5..]} here. Names our setup uses:\n{names}\n\nحط هنا ملفات البايوس أو الفيرموير أو المفاتيح حقتك لـ {dest[5..]}. الأسماء اللي فوق هي اللي يستخدمها السيت اب.\n");
+                    Write(Path.Combine(d, "README.txt"), $"Put your own BIOS / firmware / key files for {dest[5..]} here. Names our setup uses:\n{names}\n\nحط هنا ملفات النظام (BIOS) أو نظام الجهاز أو المفاتيح حقتك لـ {dest[5..]}. الأسماء اللي فوق هي اللي يستخدمها برنامج التثبيت.\n");
                 }
             foreach (var f in s.Files)
             {
@@ -266,7 +266,7 @@ public class Installer
             Media.Copies(m => Log("   " + m));                                   // translated / modded copies: one game in the list
             try { GameList.Labels(m => Log("   " + m)); } catch (Exception x) { Log("   labels: " + x.Message); }   // and its cover says so
             // cheats and patches from each emulator's source, then every game's cheat list (needs the game lists above)
-            Do(7, "Downloading cheats and patches", "تنزيل الشيتات والباتشات");
+            Do(7, "Downloading cheats and patches", "تنزيل أكواد الغش والباتشات");
             try { CheatUpdate.Run(online: true, auto: false, (en, ar) => Log("   " + en)); } catch (Exception x) { Log("   cheats: " + x.Message); }
             return null;
         }

@@ -25,7 +25,7 @@ public class PadTest : Window
 
     public PadTest(SetupWindow owner)
     {
-        Title = Tr("جرّب يدك", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
+        Title = Tr("جرّب يد التحكم", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
         Background = Ui.B("#14343E"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = new ScrollViewer { Content = root, MaxHeight = 820 };
         SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
@@ -61,14 +61,14 @@ public class PadTest : Window
         var pad = Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader) ?? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero) ?? Pads.LeaderPad();
         if (pad == null)
         {
-            SetupWindow.Text(root, Tr("ما لقيت يد. شبّك يدك (سلك أو بلوتوث أو الدونقل حقها) واضغط \"دوّر مرة ثانية\".", "No controller found. Connect your controller (cable, Bluetooth or its dongle) and press \"Search again\"."), 16);
+            SetupWindow.Text(root, Tr("ما لقيت يد تحكم. شبّك يد التحكم (سلك أو بلوتوث أو الدونقل حقها) واضغط \"دوّر مرة ثانية\".", "No controller found. Connect your controller (cable, Bluetooth or its dongle) and press \"Search again\"."), 16);
             Footer(); return;
         }
         string kind = Pads.Kind(pad), mode = Pads.MenuMode(pad), set = Pads.PromptSet(pad);
         var head = new DockPanel(); root.Children.Add(head);
         var img = new Image { Width = 96, Height = 96, Margin = new Thickness(0, 0, 16, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("لقيت يدك", "Found your controller"), FontSize = 22, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
+        hs.Children.Add(new TextBlock { Text = Tr("لقيت يد التحكم", "Found your controller"), FontSize = 22, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad.Name, FontSize = 14, Foreground = SetupWindow.Gray });
         root.Children.Add(new TextBlock { Text = Tr("اضغط كل اختصار، ويضيء لما يشتغل.", "Press each shortcut; it lights up when it works."), FontSize = 14, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 14, 0, 6) });
         // [what, buttons (pictures), SDL buttons that must be held (-1 = R2 trigger)]
@@ -95,7 +95,7 @@ public class PadTest : Window
     void Footer()
     {
         SetupWindow.Text(root, Tr("الأيادي المتوصلة", "Connected controllers"), 17, SetupWindow.White, true, "0,16,0,4");
-        if (Pads.List.Count == 0) SetupWindow.Text(root, Tr("ولا يد.", "None."), 14, SetupWindow.Gray);
+        if (Pads.List.Count == 0) SetupWindow.Text(root, Tr("ولا يد تحكم.", "None."), 14, SetupWindow.Gray);
         foreach (var p in Pads.List)
         {
             var sp = new StackPanel();
@@ -109,26 +109,26 @@ public class PadTest : Window
             var box = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = sp };
             root.Children.Add(box); padRows.Add((p, box, last));
         }
-        SetupWindow.Text(root, Tr("لو تضغط ولا شي يتغيّر: جرّب الطريقة الثانية لقراءة الأيادي، أو شبّك اليد بسلك، أو اقفل Steam وجرّب. وإذا ما ضبط، احفظ تقرير اليد وارسله لنا.", "If nothing changes when you press: try the other way to read controllers, connect it with a cable, or close Steam and try again. If it still doesn't work, save a controller report and send it to us.") + R, 13, SetupWindow.Gray, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
+        SetupWindow.Text(root, Tr("لو تضغط ولا شي يتغيّر: جرّب الطريقة الثانية لقراءة الأيادي، أو شبّك يد التحكم بسلك، أو اقفل Steam وجرّب. وإذا ما ضبط، احفظ تقرير يد التحكم وارسله لنا.", "If nothing changes when you press: try the other way to read controllers, connect it with a cable, or close Steam and try again. If it still doesn't work, save a controller report and send it to us.") + R, 13, SetupWindow.Gray, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
         var btns = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; root.Children.Add(btns);
         var again = SetupWindow.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again);
         again.Click += (_, _) => Reopen();
         var compat = SetupWindow.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat);
         compat.Click += (_, _) => { Pads.Compat = !Pads.Compat; Pads.SaveCompat(Pads.Compat); Ui.Log($"pads: compatibility {(Pads.Compat ? "on" : "off")} by hand"); Reopen(); };
         // "Report a problem": the report saved, then the person's email or the GitHub issue page, filled in (BugReport.cs)
-        var rep = SetupWindow.Btn(Tr("بلّغ عن مشكلة في اليد", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
+        var rep = SetupWindow.Btn(Tr("بلّغ عن مشكلة في يد التحكم", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
         var repBox = new StackPanel { IsVisible = false, Margin = new Thickness(0, 6, 0, 0) }; root.Children.Add(repBox);
         rep.Click += (_, _) =>
         {
             repBox.Children.Clear(); repBox.IsVisible = true;
             string? f = null; try { f = PadReport.Write(seen); } catch (Exception x) { Ui.Log("controller report: " + x.Message); }
             var sum = BugReport.Summary(seen.Count > 0 ? "Controller test: buttons reached" : "Controller test: no button reached");
-            repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير اليد ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+            repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير يد التحكم ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; repBox.Children.Add(row);
             var em = SetupWindow.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em);
-            em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في اليد", "Controller problem"), sum, f);
+            em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
             var gh = SetupWindow.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh);
-            gh.Click += (_, _) => BugReport.OnGitHub(Tr("مشكلة في اليد", "Controller problem"), sum, f);
+            gh.Click += (_, _) => BugReport.OnGitHub(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
             repBox.Children.Add(new TextBlock { Text = Tr("صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.", "The GitHub page needs a GitHub account. Email needs nothing.") + R, FontSize = 12, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
         };
     }

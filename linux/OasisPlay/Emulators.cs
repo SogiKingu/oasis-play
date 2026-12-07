@@ -331,7 +331,7 @@ public class Dolphin : KeysEmulator
 public class Rpcs3 : KeysEmulator
 {
     static string Exe => Paths.Emu("RPCS3.AppImage");
-    public Rpcs3() { Hints["Cheats"] = "PS3: no cheats, only performance patches|PS3: ما فيه شيتات، بس باتشات أداء"; }   // no keys: frozen under the menu, like Windows
+    public Rpcs3() { Hints["Cheats"] = "PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء"; }   // no keys: frozen under the menu, like Windows
     public static string? User;   // this player's PS3 user (Players.Apply; main: 00000001)
     public override void Start(int slot, bool resume = false) { if (User != null) Launch(Exe, "--user-id", User, "--no-gui", Rom); else Launch(Exe, "--no-gui", Rom); }
 }

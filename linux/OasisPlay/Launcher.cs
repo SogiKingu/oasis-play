@@ -191,13 +191,13 @@ public class GameSession
         Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");
         cheatHint = emuName switch
         {
-            "ppsspp" or "melonds" or "flycast" => "Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)",
-            "lichii" or "fritchii" => "On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش الشيتات تجي على شكل مودات (إضافات)، وما فيه شيتات مركّبة لهاللعبة",
-            "cemu" => "Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها شيتات في Cemu",
-            "dolphin" when rom.Contains("Mario Kart Wii") => "No useful cheats for Mario Kart Wii|ما فيه شيتات مفيدة لماريو كارت وي",
-            "retroarch" when core == "azahar" => "No cheats for 3DS games|ما فيه شيتات لألعاب 3DS",
-            "retroarch" when core is "mednafen_psx_hw" or "pcsx2" or "dolphin" => "Cheats are set up in the main emulator: start the game with it|الشيتات مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه",
-            _ => "No cheats found for this game|ما لقيت شيتات لهاللعبة"
+            "ppsspp" or "melonds" or "flycast" => "Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)",
+            "lichii" or "fritchii" => "On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش أكواد الغش تجي على شكل مودات (إضافات)، وما فيه أكواد غش مركّبة لهاللعبة",
+            "cemu" => "Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu",
+            "dolphin" when rom.Contains("Mario Kart Wii") => "No useful cheats for Mario Kart Wii|ما فيه أكواد غش مفيدة لماريو كارت وي",
+            "retroarch" when core == "azahar" => "No cheats for 3DS games|ما فيه أكواد غش لألعاب 3DS",
+            "retroarch" when core is "mednafen_psx_hw" or "pcsx2" or "dolphin" => "Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه",
+            _ => "No cheats found for this game|ما لقيت أكواد غش لهاللعبة"
         };
         playStart = DateTime.Now;
         // the player (Settings > Players): their own saves in each emulator when "every player has their own saves" is on (like Windows)

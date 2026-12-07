@@ -304,7 +304,7 @@ namespace GameLauncher
                 int done; if (battWarned.TryGetValue(p.Id, out done) && done <= level) continue;
                 battWarned[p.Id] = level;
                 InGameMenu.Log("battery low: P" + no + " " + pct + "%");
-                Notice.Show("Controller " + no + " battery: " + pct + "%", "بطارية اليد " + no + ": " + pct + "٪، اشحنها", 6000, new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = 1 });
+                Notice.Show("Controller " + no + " battery: " + pct + "%", "بطارية يد التحكم " + no + ": " + pct + "٪، اشحنها", 6000, new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = 1 });
             }
         }
         // Player 1 (first in the player picker) is the only one whose touchpad / Select opens our menu

@@ -65,14 +65,14 @@ public static class Repair
                 if (!dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && SetupWindow.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)) nb.Add((string?)it["label"] ?? (string)it["id"]!);
             }
         nb = nb.Distinct().ToList();
-        r.Add(new("bios", nb.Count == 0, "البايوس والفيرموير", "BIOS and firmware", nb.Count == 0 ? "كل اللي تحتاجه الأجهزة اللي اخترتها موجود." : "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): " + string.Join("، ", nb),
+        r.Add(new("bios", nb.Count == 0, "ملفات النظام (BIOS) ونظام الجهاز", "BIOS and firmware", nb.Count == 0 ? "كل اللي تحتاجه الأجهزة اللي اخترتها موجود." : "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): " + string.Join("، ", nb),
             nb.Count == 0 ? "Everything the systems you chose need is here." : "Missing (put it in the BIOS folder; each folder has a file that says what it needs): " + string.Join(", ", nb), null));
         // 5. the menu icons
         var ic = Icons.Where(i => !File.Exists(Path.Combine(Apps, i.file))).Select(i => i.name).ToList();
         r.Add(new("shortcuts", ic.Count == 0, "أيقونات القائمة وسطح المكتب", "The menu and desktop icons", ic.Count == 0 ? "موجودة." : "ناقص: " + string.Join("، ", ic), ic.Count == 0 ? "There." : "Missing: " + string.Join(", ", ic), ic.Count > 0 ? "shortcuts" : null));
         // 6. free space (only shown)
         long free = 0; try { free = new DriveInfo(Paths.Root).AvailableFreeSpace / (1L << 30); } catch { }
-        r.Add(new("space", free >= 10, "المساحة الفاضية", "Free space", $"{free} جيجا فاضية في القرص" + (free < 10 ? ": قليلة، التحديثات والسيفات تحتاج مساحة." : "."), $"{free} GB free on the drive" + (free < 10 ? ": low, updates and saves need room." : "."), null));
+        r.Add(new("space", free >= 10, "المساحة الفاضية", "Free space", $"{free} جيجا فاضية في القرص" + (free < 10 ? ": قليلة، التحديثات وملفات الحفظ تحتاج مساحة." : "."), $"{free} GB free on the drive" + (free < 10 ? ": low, updates and saves need room." : "."), null));
         return r;
     }
 
@@ -137,7 +137,7 @@ public static class Repair
     {
         var p = new StackPanel { Margin = new Thickness(28, 20, 28, 20) }; titles[p] = Tr("افحص وصلّح", "Check and fix");
         SetupWindow.Text(p, Tr("افحص وصلّح", "Check and fix"), 26, SetupWindow.White, true, "0,0,0,4");
-        SetupWindow.Text(p, Tr("يتأكد إن كل شي يحتاجه Oasis Play موجود وسليم، والناقص أو الخربان يرجّعه بضغطة، بدون ما تثبّت من جديد. السيفات واختياراتك في الإعدادات ما تتغير.", "Makes sure everything Oasis Play needs is here and working, and puts back what is missing or broken with one press, without installing again. Saves and your choices in Settings stay as they are."), 15, SetupWindow.Gray, false, "0,0,0,14");
+        SetupWindow.Text(p, Tr("يتأكد إن كل شي يحتاجه Oasis Play موجود وسليم، والناقص أو الخربان يرجّعه بضغطة، بدون ما تثبّت من جديد. ملفات الحفظ واختياراتك في الإعدادات ما تتغير.", "Makes sure everything Oasis Play needs is here and working, and puts back what is missing or broken with one press, without installing again. Saves and your choices in Settings stay as they are."), 15, SetupWindow.Gray, false, "0,0,0,14");
         var list = new StackPanel(); p.Children.Add(list);
         var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = SetupWindow.Gray }; p.Children.Add(msg);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 8, 0, 0) }; p.Children.Add(row);
@@ -159,7 +159,7 @@ public static class Repair
             todo = checks.Where(c => !c.ok && c.fix != null).Select(c => c.fix!).ToList();
             fix.Content = Tr($"صلّح الناقص ({todo.Count})", $"Fix what is missing ({todo.Count})"); fix.IsVisible = todo.Count > 0;
             left = checks.Count(c => !c.ok);
-            msg.Text = left == 0 ? Tr("✓ كل شي تمام.", "✓ Everything is fine.") : todo.Count == 0 ? Tr("اللي باقي ما ينصلح من هنا: شوف المكتوب تحته.", "What is left cannot be fixed from here: see what it says.") : Tr("بعض الإصلاحات تنزّل من النت (ملفات البرنامج، المحاكيات، ES-DE).", "Some fixes download from the internet (the program files, emulators, ES-DE).");
+            msg.Text = left == 0 ? Tr("✓ كل شي تمام.", "✓ Everything is fine.") : todo.Count == 0 ? Tr("اللي باقي ما ينصلح من هنا: شوف المكتوب تحته.", "What is left cannot be fixed from here: see what it says.") : Tr("بعض الإصلاحات تنزّل من الإنترنت (ملفات البرنامج، المحاكيات، ES-DE).", "Some fixes download from the internet (the program files, emulators, ES-DE).");
             msg.Foreground = SetupWindow.Gray;
         }
         again.Click += (_, _) => Show();
@@ -169,7 +169,7 @@ public static class Repair
             fix.IsEnabled = again.IsEnabled = false; msg.Text = Tr("جاري الإصلاح …", "Fixing …"); msg.Foreground = SetupWindow.White; var what = todo.ToList();
             await Task.Run(() => Fix(what, (en, ar) => Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …")));
             fix.IsEnabled = again.IsEnabled = true; Show();
-            msg.Text = todo.Count == 0 ? (left > 0 ? Tr("✓ خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب فوق.", "✓ Fixed. What is left is yours to add: see what it says above.") : Tr("✓ خلص الإصلاح، وكل شي تمام.", "✓ Fixed: everything is fine.")) : Tr("خلص، بس فيه شي ما انصلح (يمكن النت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.");
+            msg.Text = todo.Count == 0 ? (left > 0 ? Tr("✓ خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب فوق.", "✓ Fixed. What is left is yours to add: see what it says above.") : Tr("✓ خلص الإصلاح، وكل شي تمام.", "✓ Fixed: everything is fine.")) : Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.");
             msg.Foreground = todo.Count == 0 ? SetupWindow.Green : SetupWindow.Amber;
         };
         // checked the first time the page shows (not when Settings opens)

@@ -11,7 +11,7 @@
     { "id": "RPCS3", "name": "RPCS3", "systems": [ { "id": "ps3", "name": "PlayStation 3", "folder": "PS3" } ], "updater": ["RPCS3"], "cores": [],
       "files": [ { "id": "ps3fw", "label": "تحديث نظام بلايستيشن 3 (Firmware)", "label_en": "PlayStation 3 system update (Firmware)", "required": true, "match": ["PS3UPDAT.PUP"],
                    "example": "PS3UPDAT.PUP", "dest": ["BIOS\\PS3"], "post": "rpcs3fw",
-                   "note": "الملف الرسمي من موقع بلايستيشن. السيت اب يركّبه في RPCS3.", "note_en": "The official file from the PlayStation website. The setup installs it in RPCS3." } ] },
+                   "note": "الملف الرسمي من موقع بلايستيشن. برنامج التثبيت يركّبه في RPCS3.", "note_en": "The official file from the PlayStation website. The setup installs it in RPCS3." } ] },
     { "id": "PPSSPP", "name": "PPSSPP", "systems": [ { "id": "psp", "name": "PSP", "folder": "PSP" } ], "updater": ["RetroArch"], "cores": ["ppsspp"], "assets": ["PPSSPP.zip"], "files": [] },
     { "id": "Lichii", "name": "Lichii", "systems": [ { "id": "switch", "name": "Nintendo Switch", "folder": "Switch" }, { "id": "switch2", "name": "Nintendo Switch 2", "folder": "Switch 2" } ], "updater": ["Lichii"], "cores": [],
       "files": [ { "id": "prodkeys", "label": "مفاتيح السويتش", "label_en": "Switch keys", "required": true, "match": ["prod.keys", "title.keys"],
@@ -19,7 +19,7 @@
                    "note": "من جهاز السويتش حقك.", "note_en": "From your own Switch." },
                  { "id": "swfw", "label": "Firmware السويتش", "label_en": "Switch Firmware", "required": true, "match": ["*.nca", "Firmware*.zip", "*firmware*.zip"],
                    "example": "Firmware.22.5.0.zip\nأو مجلد فيه ملفات .nca", "example_en": "Firmware.22.5.0.zip\nor a folder of .nca files", "dest": ["BIOS\\Switch\\Firmware"], "post": "switchfw",
-                   "note": "ملف zip أو مجلد ملفات .nca. السيت اب يركّبه في Lichii.", "note_en": "A zip file or a folder of .nca files. The setup installs it in Lichii." } ] },
+                   "note": "ملف zip أو مجلد ملفات .nca. برنامج التثبيت يركّبه في Lichii.", "note_en": "A zip file or a folder of .nca files. The setup installs it in Lichii." } ] },
     { "id": "Cemu", "name": "Cemu", "systems": [ { "id": "wiiu", "name": "Wii U", "folder": "Wii U" } ], "updater": ["Cemu"], "cores": [],
       "files": [ { "id": "wiiukeys", "label": "مفاتيح Wii U (للألعاب المشفّرة بس)", "label_en": "Wii U keys (only for encrypted games)", "required": false, "match": ["keys.txt"],
                    "example": "keys.txt", "dest": ["Emulators\\Cemu"],
@@ -35,7 +35,7 @@
                  { "id": "saturnbios", "label": "BIOS سيجا ساتورن", "label_en": "Sega Saturn BIOS", "required": true, "system": "saturn", "match": ["sega_101.bin", "mpr-17933.bin"],
                    "example": "mpr-17933.bin   (أمريكي وأوروبي)\nsega_101.bin    (ياباني)", "example_en": "mpr-17933.bin   (USA and Europe)\nsega_101.bin    (Japan)", "dest": ["BIOS\\RetroArch"], "note": "على الأقل واحد حسب منطقة ألعابك.", "note_en": "At least one, for your games' region." },
                  { "id": "dcbios", "label": "BIOS دريم كاست", "label_en": "Dreamcast BIOS", "required": false, "system": "dreamcast", "match": ["dc_boot.bin", "dc_flash.bin"],
-                   "example": "dc_boot.bin\ndc_flash.bin", "dest": ["BIOS\\RetroArch\\dc", "BIOS\\Dreamcast"], "note": "مستحسن: بدونها يشتغل ببايوس بديل، وبعض الألعاب ما تشتغل.", "note_en": "Recommended: without them a replacement BIOS is used, and some games don't work." } ] },
+                   "example": "dc_boot.bin\ndc_flash.bin", "dest": ["BIOS\\RetroArch\\dc", "BIOS\\Dreamcast"], "note": "مستحسن: بدونها يشتغل بملفات نظام (BIOS) بديلة، وبعض الألعاب ما تشتغل.", "note_en": "Recommended: without them a replacement BIOS is used, and some games don't work." } ] },
     { "id": "RA-MSX", "name": "RetroArch (MSX)", "systems": [ { "id": "msx", "name": "MSX", "folder": "MSX", "core": "bluemsx" } ], "updater": ["RetroArch"], "cores": [], "assets": ["blueMSX.zip"], "files": [] }
   ]
 }

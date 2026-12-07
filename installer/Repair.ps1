@@ -9,7 +9,7 @@
 function global:New-RepairPage {
   $p = New-Object Windows.Controls.StackPanel; $p.Margin = '28,20,28,20'; $p.Tag = (L 'افحص وصلّح' 'Check and fix')
   PL-Text $p (L 'افحص وصلّح' 'Check and fix') 26 $global:OasisWhite $true '0,0,0,4' | Out-Null
-  PL-Text $p (L 'يتأكد إن كل شي يحتاجه Oasis Play موجود وسليم، والناقص أو الخربان يرجّعه بضغطة، بدون ما تثبّت من جديد. السيفات واختياراتك في الإعدادات ما تتغير.' 'Makes sure everything Oasis Play needs is here and working, and puts back what is missing or broken with one press, without installing again. Saves and your choices in Settings stay as they are.') 15 $global:OasisGray $false '0,0,0,14' | Out-Null
+  PL-Text $p (L 'يتأكد إن كل شي يحتاجه Oasis Play موجود وسليم، والناقص أو الخربان يرجّعه بضغطة، بدون ما تثبّت من جديد. ملفات الحفظ واختياراتك في الإعدادات ما تتغير.' 'Makes sure everything Oasis Play needs is here and working, and puts back what is missing or broken with one press, without installing again. Saves and your choices in Settings stay as they are.') 15 $global:OasisGray $false '0,0,0,14' | Out-Null
   $list = New-Object Windows.Controls.StackPanel; [void]$p.Children.Add($list)
   # what it found or is doing, above the buttons (seen without scrolling)
   $msg = New-Object Windows.Controls.TextBlock; $msg.FontSize = 14; $msg.Margin = '0,4,0,0'; $msg.TextWrapping = 'Wrap'; $msg.Foreground = $global:OasisGray; [void]$p.Children.Add($msg)
@@ -32,7 +32,7 @@ function global:New-RepairPage {
     $ui.todo = @($checks | Where-Object { -not $_.ok -and $_.fix } | ForEach-Object { $_.fix })
     $ui.fix.Content = (L "صلّح الناقص ($($ui.todo.Count))" "Fix what is missing ($($ui.todo.Count))"); $ui.fix.Visibility = $(if ($ui.todo.Count) { 'Visible' } else { 'Collapsed' })
     $left = @($checks | Where-Object { -not $_.ok })
-    $ui.msg.Text = $(if (-not $left.Count) { (L '✓ كل شي تمام.' '✓ Everything is fine.') } elseif (-not $ui.todo.Count) { (L 'اللي باقي ما ينصلح من هنا: شوف المكتوب تحته.' 'What is left cannot be fixed from here: see what it says.') } else { (L 'بعض الإصلاحات تنزّل من النت (ملفات البرنامج، المحاكيات، ES-DE).' 'Some fixes download from the internet (the program files, emulators, ES-DE).') })
+    $ui.msg.Text = $(if (-not $left.Count) { (L '✓ كل شي تمام.' '✓ Everything is fine.') } elseif (-not $ui.todo.Count) { (L 'اللي باقي ما ينصلح من هنا: شوف المكتوب تحته.' 'What is left cannot be fixed from here: see what it says.') } else { (L 'بعض الإصلاحات تنزّل من الإنترنت (ملفات البرنامج، المحاكيات، ES-DE).' 'Some fixes download from the internet (the program files, emulators, ES-DE).') })
   }.GetNewClosure()
   $again.Add_Click({ & $ui.show }.GetNewClosure())
   # the fixes in their own process; their steps from the status file
@@ -44,7 +44,7 @@ function global:New-RepairPage {
       $timer.Stop(); $ui.fix.IsEnabled = $true; $ui.again.IsEnabled = $true; & $ui.show
       $left = @($ui.list.Children | Where-Object { $_.Child.Children[0].Text -eq '!' }).Count   # (what is left: BIOS, space: the person's to add)
       if (-not $ui.todo.Count) { $ui.msg.Text = $(if ($left) { (L '✓ خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب فوق.' '✓ Fixed. What is left is yours to add: see what it says above.') } else { (L '✓ خلص الإصلاح، وكل شي تمام.' '✓ Fixed: everything is fine.') }); $ui.msg.Foreground = $global:OasisGreen }
-      else { $ui.msg.Text = (L 'خلص، بس فيه شي ما انصلح (يمكن النت). جرّب مرة ثانية.' 'Done, but something was not fixed (maybe the internet). Try again.'); $ui.msg.Foreground = $global:OasisAmber }
+      else { $ui.msg.Text = (L 'خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.' 'Done, but something was not fixed (maybe the internet). Try again.'); $ui.msg.Foreground = $global:OasisAmber }
     }
   }.GetNewClosure())
   $fix.Add_Click({

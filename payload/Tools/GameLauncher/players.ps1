@@ -63,7 +63,7 @@ function global:Sync-PlayersTile($root) {
   if (-not (Test-AccountsOn (Get-Players $root))) { if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }; return }
   $en = ($global:OasisLang -eq 'en')
   $name = $(if ($en) { 'Switch Player' } else { 'غيّر اللاعب' })
-  $desc = $(if ($en) { 'Pick who plays now. Their saves and play time go with them.' } else { 'اختار مين يلعب الحين، وسيفاته ووقت لعبه يمشون معه.' })
+  $desc = $(if ($en) { 'Pick who plays now. Their saves and play time go with them.' } else { 'اختار مين يلعب الحين، وملفات حفظه ووقت لعبه يمشون معه.' })
   New-Item -ItemType Directory -Force $dir | Out-Null
   Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -ne "$name.player" } | Remove-Item   # (the other language's)
   $f = Join-Path $dir "$name.player"; if (-not (Test-Path -LiteralPath $f)) { [IO.File]::WriteAllText($f, '') }

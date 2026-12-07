@@ -78,7 +78,7 @@ function Say-Progress($k, $doneB, $totalB) {
   $f = $env:OASIS_STATUS_FILE; if (-not $f -or $totalB -lt 1MB) { return }
   $doneB = [math]::Min($doneB, $totalB); $pct = [int](100 * $doneB / $totalB); $nm = $names[$k]
   $en = "Bringing your saves from ${nm}: $(Size $doneB $false) of $(Size $totalB $false) ($pct%)"
-  $ar = "جاري جلب سيفاتك من ${nm}: $(Size $doneB $true) من $(Size $totalB $true) ($pct%)"
+  $ar = "جاري جلب ملفات حفظك من ${nm}: $(Size $doneB $true) من $(Size $totalB $true) ($pct%)"
   try { [IO.File]::WriteAllText($f, "$(if ($env:OASIS_STATUS_STEP) { $env:OASIS_STATUS_STEP } else { 6 })|$en|$ar", (New-Object Text.UTF8Encoding $false)) } catch {}
 }
 function Short($s) { (@("$s".Trim() -split "`n") | Select-Object -Last 1).Trim() }
@@ -245,12 +245,12 @@ function Checks {
   # a log line's time, the Arabic way (1/12/2026، الساعة 7:38 م): numbers in a row read right in a right-to-left line
   $when = { param($l) try { $inv = [Globalization.CultureInfo]::InvariantCulture; $d = [datetime]::ParseExact($l.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $inv); (L "$($d.ToString('d/M/yyyy', $inv))، الساعة $($d.ToString('h:mm', $inv)) $(if ($d.Hour -lt 12) { 'ص' } else { 'م' })" "$($d.ToString('d/M/yyyy', $inv)), $($d.ToString('h:mm', $inv)) $(if ($d.Hour -lt 12) { 'AM' } else { 'PM' })") } catch { $l.Substring(0, 16) } }
   $lastLine = { param($what) try { Get-Content $logFile -Encoding UTF8 | Where-Object { $_ -match $what -and $_ -notmatch 'failed' } | Select-Object -Last 1 } catch { $null } }   # (only a copy that went through)
-  if ($Kind -eq 'None') { Add $null (L 'السيفات بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.' "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."); return $r }
+  if ($Kind -eq 'None') { Add $null (L 'ملفات الحفظ بتكون على هالجهاز بس: لو خرب الجهاز أو انمسح، تروح. النسخ اللي بالتاريخ بعد كل لعبة تبقى على نفس الجهاز.' "The saves will be on this PC only: if the PC breaks or is wiped, they are gone. The dated copies after each game stay on the same PC."); return $r }
   if ($remotes.ContainsKey($Kind)) {
     $nm = $names[$Kind]
     Doing (L 'أتأكد إن برنامج rclone جاهز' 'Making sure rclone is ready')
-    if (-not (Ensure-Rclone)) { Add $false (L 'ما قدرت أنزّل rclone (البرنامج اللي يوصّل السيفات للسحابة). تأكد إن النت شغّال.' "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
-    Add $true (L 'برنامج rclone جاهز، وهو اللي يوصّل السيفات للسحابة.' 'rclone is ready (it takes the saves to the cloud).')
+    if (-not (Ensure-Rclone)) { Add $false (L 'ما قدرت أنزّل rclone (البرنامج اللي يوصّل ملفات الحفظ للسحابة). تأكد إن الإنترنت شغّال.' "Couldn't download rclone (the program that takes the saves to the cloud). Check that the internet works.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
+    Add $true (L 'برنامج rclone جاهز، وهو اللي يوصّل ملفات الحفظ للسحابة.' 'rclone is ready (it takes the saves to the cloud).')
     Doing (L "أتأكد من دخولك في $nm" "Checking your $nm sign-in")
     if (-not (SignedIn $Kind)) { Add $false (L "ما سجّلت دخول $nm للحين: اضغط الزر، وبينفتح المتصفح، سجّل دخولك ووافق، وبعدها ارجع هنا." "You haven't signed in to $nm yet: press the button, the browser opens; sign in and allow, then come back here.") $null (L "سجّل دخول $nm" "Sign in to $nm") 'signin'; return $r }
     Add $true (L "مسجّل دخول $nm." "Signed in to $nm.")
@@ -258,26 +258,26 @@ function Checks {
     Doing (L 'أجرّب أرفع ملف صغير للسحابة وأقراه منها' 'Trying a small file up to the cloud and back')
     $script:testErr = $null; $tested = Test-Cloud $Kind
     if (-not $tested -and "$script:testErr" -match 'rateLimitExceeded|RATE_LIMIT|too_many_requests|activityLimitReached') { Add $false (L "$nm مشغول الحين ورفض الطلب (مو مشكلة في تسجيل دخولك). حاول بعد شوي." "$nm is busy right now and refused the request (not a problem with your sign-in). Try again in a little while.") $null (L 'حاول مرة ثانية' 'Try again') 'recheck'; return $r }
-    if (-not $tested) { Add $false (L 'ملف التجربة ما وصل للسحابة. تأكد إن النت شغّال، أو سجّل دخولك من جديد.' "The test file didn't reach the cloud. Check that the internet works, or sign in again.") $null (L 'سجّل دخول من جديد' 'Sign in again') 'signin'; return $r }
-    Add $true (L 'تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. السيفات توصل صح.' 'Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.')
+    if (-not $tested) { Add $false (L 'ملف التجربة ما وصل للسحابة. تأكد إن الإنترنت شغّال، أو سجّل دخولك من جديد.' "The test file didn't reach the cloud. Check that the internet works, or sign in again.") $null (L 'سجّل دخول من جديد' 'Sign in again') 'signin'; return $r }
+    Add $true (L 'تجربة: ملف انرفع للسحابة وانقرى منها نفسها وانمسح. ملفات الحفظ توصل صح.' 'Test: a file went up to the cloud, was read back from it and deleted. The saves get there fine.')
     # what the cloud has already, and what the first sync of this PC will do with it (a new PC: the cloud's saves are not overwritten)
     if (-not $current -or -not (Test-FirstSyncDone $Kind)) {
-      Doing (L "أشوف وش فيه سيفات في $nm" "Looking at the saves $nm has already")
+      Doing (L "أشوف وش فيه ملفات حفظ في $nm" "Looking at the saves $nm has already")
       $cl = Cloud-List $Kind
       if ($null -ne $cl) {
         $cnt = @($cl.Keys | Where-Object { $_ -notlike 'oasis-check-*' }).Count
-        if ($cnt) { Add $true (L "في $nm $cnt ملف سيف من أجهزتك الثانية. أول مزامنة في هالجهاز تنزّلها كلها قبل أي شي، وما ينرفع شي فوقها. ولو فيه سيف بنفس الاسم في هالجهاز، ينحفظ في مجلد Backups." "$nm has $cnt save files from your other devices. The first sync on this PC brings them all down before anything else, and nothing goes up over them. A save of the same name on this PC is kept in the Backups folder.") }
-        else { Add $true (L "$nm ما فيه سيفات للحين، يعني هالجهاز هو الأول، وسيفاته بترتفع له." "$nm has no saves yet: this PC is the first, and its saves will go up to it.") }
+        if ($cnt) { Add $true (L "في $nm $cnt ملف حفظ من أجهزتك الثانية. أول مزامنة في هالجهاز تنزّلها كلها قبل أي شي، وما ينرفع شي فوقها. ولو فيه ملف حفظ بنفس الاسم في هالجهاز، ينحفظ في مجلد Backups." "$nm has $cnt save files from your other devices. The first sync on this PC brings them all down before anything else, and nothing goes up over them. A save of the same name on this PC is kept in the Backups folder.") }
+        else { Add $true (L "$nm ما فيه ملفات حفظ للحين، يعني هالجهاز هو الأول، وملفات حفظه بترتفع له." "$nm has no saves yet: this PC is the first, and its saves will go up to it.") }
       }
     }
     if (-not $current) { if ($Settings) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.') }; return $r }
     $junctions = @($map.Keys | Where-Object { $it = Get-Item -LiteralPath (Join-Path $root $_) -Force -ErrorAction SilentlyContinue; $it -and ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) })
-    if ($junctions.Count) { Add $null (L 'هالجهاز للحين على الطريقة القديمة (مجلدات مربوطة ببرنامج السحابة): اضغط "حفظ" تحت، وتنتقل السيفات للطريقة الجديدة بدون ما يضيع شي.' 'This PC is still on the old way (folders linked to the cloud app): press "Save" below, and the saves move to the new way without losing anything.'); return $r }
-    Doing (L 'أقارن سيفات هالجهاز باللي في السحابة' "Comparing this PC's saves with the cloud")
+    if ($junctions.Count) { Add $null (L 'هالجهاز للحين على الطريقة القديمة (مجلدات مربوطة ببرنامج السحابة): اضغط "حفظ" تحت، وتنتقل ملفات الحفظ للطريقة الجديدة بدون ما يضيع شي.' 'This PC is still on the old way (folders linked to the cloud app): press "Save" below, and the saves move to the new way without losing anything.'); return $r }
+    Doing (L 'أقارن ملفات حفظ هالجهاز باللي في السحابة' "Comparing this PC's saves with the cloud")
     $c = Compare-Cloud $Kind
-    if ($null -eq $c) { Add $false (L 'ما قدرت أقرا قائمة السيفات من السحابة.' "Couldn't read the list of saves from the cloud.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
-    elseif (-not $c.Missing) { $l = & $lastLine 'cloud upload'; Add $true (L "كل السيفات اللي في هالجهاز ($($c.All)) موجودة في السحابة.$(if ($l) { ' آخر رفع: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are in the cloud.$(if ($l) { ' Last upload: ' + (& $when $l) + '.' })") }
-    else { Add $false (L "$($c.Missing) من $($c.All) ملف سيف للحين ما ارتفعت للسحابة." "$($c.Missing) of $($c.All) save files are not in the cloud yet.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
+    if ($null -eq $c) { Add $false (L 'ما قدرت أقرا قائمة ملفات الحفظ من السحابة.' "Couldn't read the list of saves from the cloud.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
+    elseif (-not $c.Missing) { $l = & $lastLine 'cloud upload'; Add $true (L "كل ملفات الحفظ اللي في هالجهاز ($($c.All)) موجودة في السحابة.$(if ($l) { ' آخر رفع: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are in the cloud.$(if ($l) { ' Last upload: ' + (& $when $l) + '.' })") }
+    else { Add $false (L "$($c.Missing) من $($c.All) ملف حفظ للحين ما ارتفعت للسحابة." "$($c.Missing) of $($c.All) save files are not in the cloud yet.") $null (L 'ارفع الحين' 'Upload now') 'upload' }
     return $r
   }
   # Folder
@@ -286,14 +286,14 @@ function Checks {
   Add $true (L 'المجلد موجود ونقدر نوصل له.' 'The folder is there and reachable.') $Folder
   $dest = Join-Path $Folder 'EmuSaves'
   try { New-Item -ItemType Directory -Force $dest | Out-Null; $f = Join-Path $dest "oasis-check-$([guid]::NewGuid().ToString('N').Substring(0, 8)).txt"; $v = [guid]::NewGuid().ToString(); [IO.File]::WriteAllText($f, $v); $ok = ([IO.File]::ReadAllText($f) -eq $v); Remove-Item -LiteralPath $f -Force } catch { $ok = $false }
-  if (-not $ok) { Add $false (L 'ما قدرت أكتب في مجلد السيفات. تأكد إن عندك صلاحية الكتابة فيه:' "Couldn't write in the saves folder. Check that you may write in it:") $dest; return $r }
-  Add $true (L 'تجربة: انكتب ملف في مجلد السيفات وانقرى ورجع انمسح:' 'Test: a file was written in the saves folder, read back and deleted:') $dest
+  if (-not $ok) { Add $false (L 'ما قدرت أكتب في مجلد ملفات الحفظ. تأكد إن عندك صلاحية الكتابة فيه:' "Couldn't write in the saves folder. Check that you may write in it:") $dest; return $r }
+  Add $true (L 'تجربة: انكتب ملف في مجلد ملفات الحفظ وانقرى ورجع انمسح:' 'Test: a file was written in the saves folder, read back and deleted:') $dest
   if ($Settings) {
     if (-not $current) { Add $null (L 'هالجهاز للحين على خيار ثاني: اضغط "حفظ" تحت عشان ينتقل لهالخيار.' 'This PC is still on another choice: press "Save" below to move it to this one.'); return $r }
-    Doing (L 'أقارن سيفات هالجهاز باللي في السيرفر' "Comparing this PC's saves with the server")
+    Doing (L 'أقارن ملفات حفظ هالجهاز باللي في السيرفر' "Comparing this PC's saves with the server")
     $c = Compare-Folder $dest
-    if (-not $c.Missing) { $l = & $lastLine '  save backup: '; Add $true (L "كل السيفات اللي في هالجهاز ($($c.All)) موجودة في السيرفر.$(if ($l) { ' آخر نسخة: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are on the server.$(if ($l) { ' Last copy: ' + (& $when $l) + '.' })") }
-    else { Add $false (L "$($c.Missing) من $($c.All) ملف سيف للحين ما انحفظت في السيرفر." "$($c.Missing) of $($c.All) save files are not on the server yet.") $null (L 'سوّ نسخة الحين' 'Make a copy now') 'backup' }
+    if (-not $c.Missing) { $l = & $lastLine '  save backup: '; Add $true (L "كل ملفات الحفظ اللي في هالجهاز ($($c.All)) موجودة في السيرفر.$(if ($l) { ' آخر نسخة: ' + (& $when $l) + '.' })" "All the saves on this PC ($($c.All)) are on the server.$(if ($l) { ' Last copy: ' + (& $when $l) + '.' })") }
+    else { Add $false (L "$($c.Missing) من $($c.All) ملف حفظ للحين ما انحفظت في السيرفر." "$($c.Missing) of $($c.All) save files are not on the server yet.") $null (L 'سوّ نسخة الحين' 'Make a copy now') 'backup' }
   }
   return $r
 }

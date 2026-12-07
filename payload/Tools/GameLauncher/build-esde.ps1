@@ -161,7 +161,7 @@ $sysFile = Join-Path $esde 'custom_systems\es_systems.xml'
 New-Item -ItemType Directory -Force (Split-Path $sysFile) | Out-Null
 [IO.File]::WriteAllText($sysFile, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
 
-# ---------- gamelist.xml: الأسماء + إخفاء الديسكات اللي داخل m3u ----------
+# ---------- gamelist.xml: الأسماء + إخفاء الأقراص اللي داخل m3u ----------
 # معلومات يدوية لألعاب معينة (metadata.json): اسم، وصف، مطوّر...
 # metadata-auto.json (من LaunchBox، يبنيه get-metadata.ps1) + metadata.json (يدوي، له الأولوية)
 $metaMap = @{}
@@ -208,7 +208,7 @@ foreach ($s in $systems) {
   # Sega CD: لو فيه .cue نخفي .iso/.chd في نفس المجلد
   $bases = @{}; foreach ($f in $files) { $bases[$f.BaseName] = $true }
   $cueDirs = @{}; if ($s[0] -eq 'segacd') { $files | Where-Object Extension -eq '.cue' | ForEach-Object { $cueDirs[$_.DirectoryName] = $true } }
-  # PS2 و Dreamcast: الديسك 2+ مخفي
+  # PS2 و Dreamcast: القرص 2+ مخفي
   # what the player did in ES-DE stays: favorites, play count, last played, completed (the list is rebuilt from the files every time)
   $glFile = Join-Path $esde "gamelists\$($s[0])\gamelist.xml"
   $keep = @{}

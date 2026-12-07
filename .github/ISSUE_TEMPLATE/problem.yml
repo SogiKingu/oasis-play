@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for testing Oasis Play. Please do not attach games, BIOS, firmware or keys.
-        شكراً إنك تجرّب Oasis Play. لا ترفق ألعاب ولا بايوس ولا فيرموير ولا مفاتيح.
+        شكراً إنك تجرّب Oasis Play. لا ترفق ألعاب ولا ملفات نظام (BIOS) ولا نظام الجهاز ولا مفاتيح.
 
   - type: input
     id: version
@@ -61,11 +61,11 @@ body:
         - "Settings · الإعدادات"
         - "Handheld: screen, TV, battery, resolution · الجهاز المحمول: الشاشة والتلفزيون والبطارية والدقة"
         - "Players and accounts · اللاعبين والحسابات"
-        - "Saves, cloud, backup · السيفات والسحابة والنسخة الاحتياطية"
+        - "Saves, cloud, backup · ملفات الحفظ والسحابة والنسخة الاحتياطية"
         - "Starting a game · تشغيل لعبة"
         - "In-game menu · القائمة داخل اللعبة"
         - "Controller · يد التحكم"
-        - "Patches, cheats, mods · الباتشات والشيتات والمودات"
+        - "Patches, cheats, mods · الباتشات وأكواد الغش والمودات"
         - "Game list, covers, game info · قائمة الألعاب والأغلفة والمعلومات"
         - "Online play (RPCN, Nextendo) · اللعب أونلاين"
         - "Update · التحديث"

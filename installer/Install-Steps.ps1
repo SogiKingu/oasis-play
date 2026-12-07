@@ -165,13 +165,13 @@ if ($Games -and (Resolve-Path $Games).Path.TrimEnd('\') -ne $gDir -and $gmap.Cou
 foreach ($s in $sys.systemList.system) { if ($s.name -in 'players', 'multiplayer', 'settings', 'exit' -or ($sel -and $s.name -notin @($sel.systems))) { continue }; $p =$s.path.Replace('%ROMPATH%', $gDir); if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Force $p | Out-Null } }
 
 # 4. BIOS folders with a note of what goes in each
-Step 4 'BIOS folders' 'مجلدات البايوس'
+Step 4 'BIOS folders' 'مجلدات ملفات النظام (BIOS)'
 $listFile = Join-Path $Root 'BIOS\bios-list.json'
 $list = if (Test-Path $listFile) { Get-Content $listFile -Raw | ConvertFrom-Json } else { @() }
 foreach ($b in $list) {
   $d = Join-Path $Root "BIOS\$($b.Folder)"; New-Item -ItemType Directory -Force $d | Out-Null
   $note = "Put your own BIOS / firmware / key files for $($b.Folder) here. Names our setup uses:`r`n" + ((@($b.Files) | ForEach-Object { "  $_" }) -join "`r`n") +
-          "`r`n`r`nحط هنا ملفات البايوس أو الفيرموير أو المفاتيح حقتك لـ $($b.Folder). الأسماء اللي فوق هي اللي يستخدمها السيت اب.`r`n"
+          "`r`n`r`nحط هنا ملفات النظام (BIOS) أو نظام الجهاز أو المفاتيح حقتك لـ $($b.Folder). الأسماء اللي فوق هي اللي يستخدمها برنامج التثبيت.`r`n"
   [IO.File]::WriteAllText((Join-Path $d 'README.txt'), $note, (New-Object Text.UTF8Encoding $true))
 }
 if (Test-Path $listFile) { Remove-Item $listFile }
@@ -202,7 +202,7 @@ Step 5 'Downloading the emulators (this takes a while)' 'تنزيل المحاك
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\updater\Update-Emulators.ps1') -Force | Out-Null
 Get-Content (Join-Path $tools 'GameLauncher\updater\update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Log "   $_" }
 # cheats and patches from each emulator's source (RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs), then the in-game cheat lists
-Step 5 'Downloading cheats and patches' 'تنزيل الشيتات والباتشات'
+Step 5 'Downloading cheats and patches' 'تنزيل أكواد الغش والباتشات'
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\cheats\Update-Cheats.ps1') -Online -Root $Root.TrimEnd('\') | Out-Null
 Get-Content (Join-Path $tools 'cheats-update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 12 | ForEach-Object { Log "   $_" }
 
@@ -296,7 +296,7 @@ if (-not $Modify -and -not $adminAsked -and -not ($vc -and $vc.Installed -eq 1 -
 $ssa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-save-sync.ps1'), '-Provider', $Saves); if ($SaveFolder) { $ssa += '-Folder', $SaveFolder }   # an empty -Folder would be dropped and break the call
 # (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs)
 $cn = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$Saves]
-if ($cn) { Step 6 "Bringing your saves from $cn" "جاري جلب سيفاتك من $cn" }
+if ($cn) { Step 6 "Bringing your saves from $cn" "جاري جلب ملفات حفظك من $cn" }
 $env:OASIS_STATUS_FILE = $StatusFile; $env:OASIS_STATUS_STEP = '6'   # (cloud-sync.ps1 writes how much came down so far into the window's line)
 & powershell @ssa 2>&1 | ForEach-Object { Log "   $_" }
 Remove-Item Env:\OASIS_STATUS_FILE, Env:\OASIS_STATUS_STEP -ErrorAction SilentlyContinue

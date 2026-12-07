@@ -60,7 +60,7 @@ public static class CheatUpdate
             }
             Say("Reading the games", "قراءة الألعاب");
             scan = GameScan.Scan();
-            Say("Building the cheat lists", "تجهيز قوائم الشيتات");
+            Say("Building the cheat lists", "تجهيز قوائم أكواد الغش");
             Cheats.Build(scan, m => Ui.Log("cheats: " + m));
             File.WriteAllText(gamesStamp, GamesNow());
             Say("Done", "خلص");
@@ -74,7 +74,7 @@ public static class CheatUpdate
     static void RetroArchList(Action<string, string> say)
     {
         if (!Directory.Exists(EmuDirs.Ra)) return;
-        say("Downloading the RetroArch cheat list", "تنزيل شيتات RetroArch");
+        say("Downloading the RetroArch cheat list", "تنزيل أكواد غش RetroArch");
         var z = Tmp("ra-cheats.zip");
         try
         {
@@ -156,7 +156,7 @@ public static class CheatUpdate
     static void Ps2Collection(Action<string, string> say)
     {
         if (!File.Exists(Paths.Emu("PCSX2.AppImage"))) return;
-        say("Downloading the PS2 cheats", "تنزيل شيتات PS2");
+        say("Downloading the PS2 cheats", "تنزيل أكواد غش PS2");
         var z = Tmp("ps2-cheats.zip");
         try
         {
@@ -179,7 +179,7 @@ public static class CheatUpdate
         var inRepo = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/{repo}/contents/titles"))!.AsArray().Select(x => ((string)x!["name"]!).ToUpperInvariant()).ToHashSet();
         foreach (var tid in tids.Where(inRepo.Contains))
         {
-            say($"Switch cheats: {tid}", $"شيتات السويتش: {tid}");
+            say($"Switch cheats: {tid}", $"أكواد غش السويتش: {tid}");
             var made = new List<string>();
             foreach (var f in JsonNode.Parse(Net.GetString($"https://api.github.com/repos/{repo}/contents/titles/{tid}/cheats"))!.AsArray().Where(f => Regex.IsMatch((string)f!["name"]!, "^[0-9A-Fa-f]{16}\\.txt$")))
             {

@@ -8,11 +8,11 @@
 function global:New-ImportBox($page, [bool]$settingsMode) {
   $box = New-Object Windows.Controls.Border; $box.Background = $global:OasisBox; $box.CornerRadius = 8; $box.Padding = '14,10,14,12'; $box.Margin = '0,18,0,0'; [void]$page.Children.Add($box)
   $sp = New-Object Windows.Controls.StackPanel; $box.Child = $sp
-  $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'سيفات من محاكيات كانت عندك قبل' 'Saves from emulators you had before'); $t.FontSize = 16; $t.FontWeight = 'Bold'; $t.Foreground = $global:OasisWhite; [void]$sp.Children.Add($t)
+  $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'ملفات حفظ من محاكيات كانت عندك قبل' 'Saves from emulators you had before'); $t.FontSize = 16; $t.FontWeight = 'Bold'; $t.Foreground = $global:OasisWhite; [void]$sp.Children.Add($t)
   $msg = New-Object Windows.Controls.TextBlock; $msg.FontSize = 14; $msg.TextWrapping = 'Wrap'; $msg.Foreground = $global:OasisGray; $msg.Margin = '0,4,0,6'; [void]$sp.Children.Add($msg)
   $list = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($list)
   $note = New-Object Windows.Controls.TextBlock; $note.FontSize = 13; $note.TextWrapping = 'Wrap'; $note.Foreground = $global:OasisGray; $note.Margin = '0,6,0,0'; $note.Visibility = 'Collapsed'
-  $note.Text = (L 'تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها سيف في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.' 'They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder.'); [void]$sp.Children.Add($note)
+  $note.Text = (L 'تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.' 'They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder.'); [void]$sp.Children.Add($note)
   $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,8,0,0'; [void]$sp.Children.Add($row)
   $more = New-Object Windows.Controls.Button; $more.Content = (L 'دوّر في مجلد ثاني' 'Look in another folder'); $more.Padding = '12,4,12,4'; [void]$row.Children.Add($more)
   $ui = @{ box = $box; msg = $msg; list = $list; note = $note; more = $more; settings = $settingsMode; proc = $null; out = $null; extra = ''; ranFor = $null; found = @(); checks = @(); player = $null; go = $null; status = $null; job = '' }
@@ -30,7 +30,7 @@ function global:New-ImportBox($page, [bool]$settingsMode) {
   $timer.Add_Tick({ Watch-Import })
   $more.Add_Click({ $d = New-Object Windows.Forms.FolderBrowserDialog; $d.Description = (L 'اختار مجلد المحاكي القديم (أو المجلد اللي فيه محاكياتك)' 'Choose the old emulator''s folder (or the folder with your emulators)')
     if ($d.ShowDialog() -eq 'OK') { $global:OasisImportUi.extra = $d.SelectedPath; Start-ImportScan -Force } })
-  $msg.Text = (L 'نشوف إذا فيه سيفات من محاكيات ثانية في جهازك …' 'Looking for saves from other emulators on this PC …')
+  $msg.Text = (L 'نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …' 'Looking for saves from other emulators on this PC …')
 }
 function global:Get-ImportRoot { if ($global:OasisImportRootBox) { $global:OasisImportRootBox.Text.Trim() } else { $global:OasisPayload } }
 function global:Start-ImportScan([switch]$Force) {
@@ -39,7 +39,7 @@ function global:Start-ImportScan([switch]$Force) {
   $ui.ranFor = $root; $ui.job = 'scan'; $ui.out = Join-Path $env:TEMP "oasis-import-scan-$PID.json"; Remove-Item $ui.out -ErrorAction SilentlyContinue
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $global:OasisPayload 'Tools\GameLauncher\import-saves.ps1')`"", '-Action', 'Scan', '-Root', "`"$($root.TrimEnd('\'))`"", '-Out', "`"$($ui.out)`"")
   if ($ui.extra) { $a += '-Extra', "`"$($ui.extra.TrimEnd('\'))`"" }
-  $ui.msg.Text = (L 'نشوف إذا فيه سيفات من محاكيات ثانية في جهازك …' 'Looking for saves from other emulators on this PC …'); $ui.msg.Foreground = $global:OasisGray; $ui.more.IsEnabled = $false
+  $ui.msg.Text = (L 'نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …' 'Looking for saves from other emulators on this PC …'); $ui.msg.Foreground = $global:OasisGray; $ui.more.IsEnabled = $false
   $ui.proc = Start-Process powershell -ArgumentList $a -WindowStyle Hidden -PassThru; $ui.timer.Start()
 }
 # a date the Arabic way (26/10/2026)
@@ -50,16 +50,16 @@ function global:Show-ImportFound {
     # copied in before (import-saves.ps1 shows a folder again only when it has a newer save): said so, the folders themselves not listed again
     $root = Get-ImportRoot; $before = $false
     try { $before = (Test-Path (Join-Path $root 'Tools\imported-saves.json')) -or [bool](Select-String -Path (Join-Path $root 'Tools\import-saves-log.txt') -Pattern ' import for ' -SimpleMatch -Quiet -ErrorAction SilentlyContinue) } catch {}
-    if ($before) { $ui.msg.Text = (L 'نسخنا سيفاتك من محاكياتك القديمة قبل، وما فيها شي جديد بعدها. لو عندك محاكي في مجلد ثاني، اضغط «دوّر في مجلد ثاني».' 'Your saves from your old emulators were copied in before, and nothing new is in them since. If you have an emulator in another folder, press "Look in another folder".'); $ui.msg.Foreground = $global:OasisGreen }
-    else { $ui.msg.Text = (L 'ما لقينا سيفات من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.' 'No saves from other emulators found on this PC. If your old emulator is in another folder, press "Look in another folder" and choose it.'); $ui.msg.Foreground = $global:OasisGray }
+    if ($before) { $ui.msg.Text = (L 'نسخنا ملفات حفظك من محاكياتك القديمة قبل، وما فيها شي جديد بعدها. لو عندك محاكي في مجلد ثاني، اضغط «دوّر في مجلد ثاني».' 'Your saves from your old emulators were copied in before, and nothing new is in them since. If you have an emulator in another folder, press "Look in another folder".'); $ui.msg.Foreground = $global:OasisGreen }
+    else { $ui.msg.Text = (L 'ما لقينا ملفات حفظ من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.' 'No saves from other emulators found on this PC. If your old emulator is in another folder, press "Look in another folder" and choose it.'); $ui.msg.Foreground = $global:OasisGray }
     $ui.note.Visibility = 'Collapsed'; if ($ui.go) { $ui.go.Visibility = 'Collapsed' }; return }
-  $ui.msg.Text = $(if ($ui.settings) { (L 'لقينا سيفات في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:' 'We found saves from other emulators on this PC. Choose what to copy into Oasis Play:') } else { (L 'لقينا سيفات في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:' 'We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:') })
+  $ui.msg.Text = $(if ($ui.settings) { (L 'لقينا ملفات حفظ في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:' 'We found saves from other emulators on this PC. Choose what to copy into Oasis Play:') } else { (L 'لقينا ملفات حفظ في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:' 'We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:') })
   $ui.msg.Text += (L ([string][char]0x200F) '')   # (a right-to-left mark: the colon after "Oasis Play" stays at the end)
   $ui.msg.Foreground = $global:OasisWhite
   foreach ($s in $ui.found) {
     # three lines: the emulator's name, what it has (Arabic words only: an English name and numbers in one Arabic line came out of order), its folder
     $n1 = [int]$s.saves; $n2 = [int]$s.states
-    $what = @(); if ($n1) { $what += (L $(if ($n1 -eq 1) { 'سيف واحد' } elseif ($n1 -eq 2) { 'سيفين' } elseif ($n1 -le 10) { "$n1 سيفات" } else { "$n1 سيف" }) "$n1 $(if ($n1 -eq 1) { 'save' } else { 'saves' })") }
+    $what = @(); if ($n1) { $what += (L $(if ($n1 -eq 1) { 'ملف حفظ واحد' } elseif ($n1 -eq 2) { 'ملفين حفظ' } elseif ($n1 -le 10) { "$n1 ملفات حفظ" } else { "$n1 ملف حفظ" }) "$n1 $(if ($n1 -eq 1) { 'save' } else { 'saves' })") }
     if ($n2) { $what += (L $(if ($n2 -eq 1) { 'حفظ حالة واحد' } else { "$n2 حفظ حالة" }) "$n2 save $(if ($n2 -eq 1) { 'state' } else { 'states' })") }
     # (the saves of the program used before, Install.ps1 part 2: ticked unless its tick on the "Where" page was taken off)
     $fromIt = $script:fromCur -and ("$($s.name)".EndsWith("($($script:fromCur.Name))") -or "$($s.path)".StartsWith("$($script:fromCur.Home)".TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or "$($s.path)".StartsWith("$env:APPDATA\EmuDeck\", [StringComparison]::OrdinalIgnoreCase))
@@ -96,7 +96,7 @@ function global:Watch-ImportTick {
     Show-ImportFound; if ($global:OasisImportTestCopy -and $ui.go) { Start-ImportCopy }; return }   # (Install.ps1 -Settings -TestPage saves:copy: "Copy them now" pressed)
   $t = @(try { [IO.File]::ReadAllText($ui.status) -split '\|' } catch {})
   if ($t.Count -ge 3 -and $t[0] -eq 'done') {
-    $ui.msg.Text = $(if ([int]$t[1] -eq 0 -and [int]$t[2] -eq 0) { (L '✓ كلها موجودة في Oasis Play من قبل.' '✓ They are all in Oasis Play already.') } else { (L "✓ انتسخت السيفات، وعددها $($t[1]).$([char]0x200F)" "✓ The saves are copied into Oasis Play ($($t[1])).") }) + $(if ([int]$t[2] -gt 0) { (L " و$($t[2]) كانت في Oasis Play أحدث منها، فبقت، والقديمة انحفظت في:`n$($t[3])" " $($t[2]) were newer in Oasis Play, so they stayed; the old ones are kept in:`n$($t[3])") } else { '' })
+    $ui.msg.Text = $(if ([int]$t[1] -eq 0 -and [int]$t[2] -eq 0) { (L '✓ كلها موجودة في Oasis Play من قبل.' '✓ They are all in Oasis Play already.') } else { (L "✓ انتسخت ملفات الحفظ، وعددها $($t[1]).$([char]0x200F)" "✓ The saves are copied into Oasis Play ($($t[1])).") }) + $(if ([int]$t[2] -gt 0) { (L " و$($t[2]) كانت في Oasis Play أحدث منها، فبقت، والقديمة انحفظت في:`n$($t[3])" " $($t[2]) were newer in Oasis Play, so they stayed; the old ones are kept in:`n$($t[3])") } else { '' })
     $ui.msg.Foreground = $global:OasisGreen
   } else { $ui.msg.Text = (L 'النسخ ما كمل. جرّب مرة ثانية.' "The copy didn't finish. Try again."); $ui.msg.Foreground = $global:OasisAmber; $ui.go.IsEnabled = $true }
 }

@@ -197,7 +197,7 @@ function Show-PlayerPicker($pads, $max) {
     $label.Foreground = (New-Object Windows.Media.BrushConverter).ConvertFromString($colors[$i % 4])
     $state = New-Object System.Windows.Controls.TextBlock
     $state.FontSize = 32; $state.VerticalAlignment = 'Center'; $state.Foreground = [Windows.Media.Brushes]::Gray
-    if ($i -eq 0) { SetBi $state 'Press any button on your controller…' 'اضغط أي زر في يدك…' } else { SetBi $state 'Waiting…' 'ينتظر…' }
+    if ($i -eq 0) { SetBi $state 'Press any button on your controller…' 'اضغط أي زر في يد التحكم…' } else { SetBi $state 'Waiting…' 'ينتظر…' }
     [void]$g.Children.Add($label); [void]$g.Children.Add($state); $b.Child = $g
     [void]$stack.Children.Add($b); $rows += , @($b, $state)
   }
@@ -228,7 +228,7 @@ function Show-PlayerPicker($pads, $max) {
         $st.Text = "✔  $($pads[$script:order[$i]].Name)"; $st.Foreground = [Windows.Media.Brushes]::White
         $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(48, 52, 64))
       } elseif ($i -eq $script:order.Count) {
-        SetBi $st 'Press any button on your controller…' 'اضغط أي زر في يدك…'; $st.Foreground = [Windows.Media.Brushes]::Gray
+        SetBi $st 'Press any button on your controller…' 'اضغط أي زر في يد التحكم…'; $st.Foreground = [Windows.Media.Brushes]::Gray
         $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(34, 34, 40))
       } else {
         SetBi $st 'Waiting…' 'ينتظر…'; $st.Foreground = [Windows.Media.Brushes]::DimGray
@@ -514,7 +514,7 @@ Buttons/Home = Guide
     Write-Raw $ini $t
   }
   'yuzu' {
-    # Lichii: نفس أزرار اللاعب 1 لكل لاعب، مع تغيير اليد (guid + port).
+    # Lichii: نفس أزرار اللاعب 1 لكل لاعب، مع تغيير يد التحكم (guid + port).
     $ini = Join-Path $root $E.Ini
     $t = Read-Raw $ini
     $lines = @((Get-Section $t 'Controls') -split '\r?\n' | Where-Object { $_ -ne '' })
@@ -647,48 +647,48 @@ switch ($Emu) {
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'
     $spec.Screenshot = 'f9'; $spec.Restart = 'home'; $spec.Mute = 'f8'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn
-    if ($Rom -match 'Mario Kart Wii') { $spec.Hints['Cheats'] = 'No useful cheats for Mario Kart Wii|ما فيه شيتات مفيدة لماريو كارت وي' }
+    if ($Rom -match 'Mario Kart Wii') { $spec.Hints['Cheats'] = 'No useful cheats for Mario Kart Wii|ما فيه أكواد غش مفيدة لماريو كارت وي' }
   }
   'ppsspp' {   # keys set in its controls.ini by the settings guard
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'
     $spec.Screenshot = 'f8'; $spec.Restart = 'h'; $spec.Mute = 'f9'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn
-    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)'
+    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   'melonds' {   # melonDS's own Shift+F1 / F1 (slot 1); the rest set in its melonDS.toml by the settings guard
     $spec.Pause = 'p'; $spec.Save = 'shift+f1'; $spec.Load = 'f1'; $spec.FastForward = 'tab'; $spec.Restart = 'h'
     $spec.Hints['Slot'] = 'melonDS here keeps one save state per game|melonDS هنا يحفظ حالة وحدة لكل لعبة'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Mute'] = $hNoMute
     $spec.Hints['Fps'] = 'melonDS has no FPS counter|melonDS ما فيه عداد فريمات'; $spec.Hints['Screenshot'] = 'melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة'
-    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)'
+    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   'flycast' {   # keys set in its mappings\SDL_Keyboard.cfg by the settings guard
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'; $spec.Screenshot = 'f8'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; $spec.Hints['Restart'] = $hNoRestart
-    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)'
+    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   { $_ -in 'lichii', 'fritchii' } {
     $spec.Pause = 'f4'; $spec.FastForward = 'ctrl+u'; $spec.Screenshot = 'ctrl+p'; $spec.Restart = 'f6'; $spec.Fps = 'ctrl+v'; $spec.Mute = 'ctrl+m'
     $spec.TriggerSelectTap = ($Rom -match 'Tears of the Kingdom|Super Mario Odyssey')
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
-    $spec.Hints['Cheats'] = 'On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش الشيتات تجي على شكل مودات (إضافات)، وما فيه شيتات مركّبة لهاللعبة'
+    $spec.Hints['Cheats'] = 'On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش أكواد الغش تجي على شكل مودات (إضافات)، وما فيه أكواد غش مركّبة لهاللعبة'
   }
   'cemu' {
     $spec.Screenshot = 'f12'
     $spec.TriggerSelectTap = ($Rom -match 'Breath of the Wild|U-King')   # BOTW: touchpad = map (Wii U minus), a lone Select tap opens the menu
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
     $spec.Hints['Fast'] = 'Cemu has no fast forward|Cemu ما فيه تسريع'; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; $spec.Hints['Restart'] = $hNoRestart
-    $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها شيتات في Cemu'
+    $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu'
   }
-  'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه شيتات، بس باتشات أداء' }
+  'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء' }
 }
 if ($Emu -eq 'retroarch') {
   switch ($Core) {
-    'azahar' { $spec.Hints['Cheats'] = 'No cheats for 3DS games|ما فيه شيتات لألعاب 3DS' }
-    { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|الشيتات مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
+    'azahar' { $spec.Hints['Cheats'] = 'No cheats for 3DS games|ما فيه أكواد غش لألعاب 3DS' }
+    { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
   }
 }
-if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت شيتات لهاللعبة' }
+if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ($allow.until) { $spec.Deadline = $allow.until.Ticks; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
@@ -743,7 +743,7 @@ foreach ($id in $gsDefs.Keys) {
   $codes = New-Object 'string[][]' ($d[2].Count + 1); $codes[0] = [string[]]@(''); for ($j = 0; $j -lt $d[2].Count; $j++) { $codes[$j + 1] = [string[]]@($d[2][$j]) }
   $c.Codes = $codes; $c.Value = [math]::Max(0, [array]::IndexOf($d[2], $gsMine[$id]) + 1); $spec.Settings.Add($c)
 }
-if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من السيت اب' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
+if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من برنامج التثبيت' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
 $gsIds = @($gsDefs.Keys)
 
 $gsRestore = @{}   # file -> its text before this game's settings

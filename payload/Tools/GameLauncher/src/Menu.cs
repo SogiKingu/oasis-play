@@ -501,10 +501,10 @@ namespace GameLauncher
             add("Fast", "Frame Unlock on/off", "فك الفريمات (تسريع)", m.FastForward != "", "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف");
             if (m.MultiDisc) add("Disc", "Swap Disc", "تبديل القرص", m.Disc != "" || m.DiscSequence != null, "Use when the game asks for the next disc|استخدمه لما اللعبة تطلب القرص الثاني");
             add("Shot", "Screenshot", "صورة الشاشة", m.Screenshot != "", "");
-            string cheatHint = m.CheatMode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ الشيتات، تشتغل على طول"
-                             : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختار الشيتات، واللعبة تعيد التحميل من نفس مكانك"
-                             : "Choose cheats, they work after the game restarts|اختار الشيتات، تشتغل بعد ما تعيد تشغيل اللعبة";
-            add("Cheats", "Cheats (" + m.Cheats.Count + ")", "الشيتات (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
+            string cheatHint = m.CheatMode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ أكواد الغش، تشتغل على طول"
+                             : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختار أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
+                             : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
+            add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
             add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)");
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
@@ -772,7 +772,7 @@ namespace GameLauncher
                     new[]{"Resume","كمّل اللعب","Resume","1"}, new[]{"Save State","حفظ الحالة","Save", m.Save}, new[]{"Load State","تحميل الحالة","Load", m.Load},
                     new[]{"Save Slot: 1","خانة الحفظ: 1","Slot", m.SlotNext}, new[]{"Rewind: hold ✕","ترجيع: اضغط مطوّل ✕","Rewind", m.Rewind},
                     new[]{"Frame Unlock on/off","فك الفريمات (تسريع)","Fast", m.FastForward}, new[]{"Screenshot","صورة الشاشة","Shot", m.Screenshot},
-                    new[]{"Cheats (" + m.Cheats.Count + ")","الشيتات (" + m.Cheats.Count + ")","Cheats", m.Cheats.Count > 0 ? "1" : ""},
+                    new[]{"Cheats (" + m.Cheats.Count + ")","أكواد الغش (" + m.Cheats.Count + ")","Cheats", m.Cheats.Count > 0 ? "1" : ""},
                     new[]{"Game Settings","إعدادات اللعبة","Settings", m.Settings.Count > 0 ? "1" : ""},
                     new[]{"Show FPS on/off","إظهار الفريمات","Fps", m.Fps}, new[]{"Mute on/off","كتم الصوت","Mute", m.Mute},
                     new[]{"Restart Game","إعادة اللعبة","Restart", m.Restart}, new[]{"Close Game","إغلاق اللعبة","Close","1"} };
@@ -787,7 +787,7 @@ namespace GameLauncher
             }
             else
             {
-                f.TitleEn = "Cheats"; f.TitleAr = "الشيتات"; f.FootEn = "✕ Change     ○ Back"; f.FootAr = "✕ تغيير     ○ رجوع";
+                f.TitleEn = "Cheats"; f.TitleAr = "أكواد الغش"; f.FootEn = "✕ Change     ○ Back"; f.FootAr = "✕ تغيير     ○ رجوع";
                 foreach (var c in m.Cheats) f.Rows.Add(new Row { En = c.En, Ar = c.Ar, ValEn = c.OptEn[c.Value], ValAr = c.OptAr[c.Value], Hint = c.OptEn.Length > 2 ? "✕ changes the level: " + string.Join(" / ", c.OptEn) + "|✕ يغيّر المستوى: " + string.Join(" / ", c.OptAr) : "" });
                 if (m.CheatMode == "restart") { f.Rows.Add(new Row { En = "Apply & restart now", Ar = "طبّق وأعد التشغيل الحين", Hint = "Save inside the game first! Unsaved progress is lost|احفظ من داخل اللعبة أول! اللي ما حفظته يروح" }); f.Rows.Add(new Row { En = "Apply next time I play", Ar = "طبّق المرة الجاية" }); }
                 else if (m.CheatMode == "state") f.Rows.Add(new Row { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)" });
@@ -819,16 +819,16 @@ namespace GameLauncher
             var acts = new List<int>();   // extra rows at the bottom
             if (m.CheatMode == "live")
             {
-                rows.Add(new Row { En = "Done", Ar = "تم", Hint = "Back to the game with these cheats|رجوع للعبة بهالشيتات" }); acts.Add(CloseGame);
+                rows.Add(new Row { En = "Done", Ar = "تم", Hint = "Back to the game with these cheats|رجوع للعبة بأكواد الغش هذي" }); acts.Add(CloseGame);
             }
             else if (m.CheatMode == "state")
             {
-                rows.Add(new Row { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)", Hint = "Saves your spot, restarts the game with the cheats, and puts you back|يحفظ مكانك، يعيد تشغيل اللعبة بالشيتات، ويرجعك لنفس المكان" }); acts.Add(RelaunchKeepSpot);
+                rows.Add(new Row { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)", Hint = "Saves your spot, restarts the game with the cheats, and puts you back|يحفظ مكانك، يعيد تشغيل اللعبة بأكواد الغش، ويرجعك لنفس المكان" }); acts.Add(RelaunchKeepSpot);
             }
             else
             {
                 rows.Add(new Row { En = "Apply & restart now", Ar = "طبّق وأعد التشغيل الحين", Hint = "Save inside the game first! Unsaved progress is lost|احفظ من داخل اللعبة أول! اللي ما حفظته يروح" }); acts.Add(RelaunchFresh);
-                rows.Add(new Row { En = "Apply next time I play", Ar = "طبّق المرة الجاية", Hint = "Keeps playing now; the cheats work next time you start the game|تكمل لعبك الحين، والشيتات تشتغل المرة الجاية" }); acts.Add(Stay);
+                rows.Add(new Row { En = "Apply next time I play", Ar = "طبّق المرة الجاية", Hint = "Keeps playing now; the cheats work next time you start the game|تكمل لعبك الحين، وأكواد الغش تشتغل المرة الجاية" }); acts.Add(Stay);
             }
             rows.Add(new Row { En = "Back (no changes)", Ar = "رجوع (بدون تغيير)" }); acts.Add(-1);
             int first = m.Cheats.Count;
@@ -841,7 +841,7 @@ namespace GameLauncher
                 }
             };
             refreshVals();
-            form.TitleEn = "Cheats"; form.TitleAr = "الشيتات"; form.FootEn = "✕ Change     ○ Back"; form.FootAr = "✕ تغيير     ○ رجوع";
+            form.TitleEn = "Cheats"; form.TitleAr = "أكواد الغش"; form.FootEn = "✕ Change     ○ Back"; form.FootAr = "✕ تغيير     ○ رجوع";
             form.Rows = rows; form.Sel = 0; form.FirstRow = 0; form.Status = ""; form.Refresh();
             Func<bool> changed = () => { for (int i = 0; i < old.Length; i++) if (old[i] != m.Cheats[i].Value) return true; return false; };
             Action undo = () => { for (int i = 0; i < old.Length; i++) m.Cheats[i].Value = old[i]; };
@@ -883,7 +883,7 @@ namespace GameLauncher
         {
             var rows = new List<Row>(); acts = new List<int>();
             foreach (var c in m.Settings) rows.Add(new Row { En = c.En, Ar = c.Ar, ValEn = c.OptEn[c.Value], ValAr = c.OptAr[c.Value], Hint = "✕ changes it: " + string.Join(" / ", c.OptEn) + "|✕ يغيّره: " + string.Join(" / ", c.OptAr) });
-            rows.Add(new Row { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في السيت اب" }); acts.Add(-2);
+            rows.Add(new Row { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في برنامج التثبيت" }); acts.Add(-2);
             if (m.Save != "") { rows.Add(new Row { En = "Save for this game & apply", Ar = "احفظ لهاللعبة وطبّق", Hint = "The game restarts with them and puts you back at the same spot|اللعبة تعيد التشغيل فيها وترجعك لنفس مكانك" }); acts.Add(RelaunchKeepSpot); }
             else
             {

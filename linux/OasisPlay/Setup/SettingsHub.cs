@@ -62,13 +62,13 @@ public partial class SetupWindow
         R("hhq", Tr("نفس جودة الجهاز (موصى به)", "The same as on the device (recommended)"), now.DockQuality == "same", Tr("نفس الأداء اللي على شاشة الجهاز.", "The same smooth play as on its own screen."));
         hhQHigh = R("hhq", Tr("أعلى", "Higher"), now.DockQuality == "higher", Hardware.Auto == "small" ? Tr("دقة 1080p على الشاشة الكبيرة. بعض الألعاب ممكن تثقل.", "1080p on the big screen. Some games may slow down.") : Tr("دقة 1440p للأجهزة الخفيفة، و1080p لبلايستيشن 3 والسويتش ووي يو. بعض الألعاب ممكن تثقل.", "1440p for the lighter systems, 1080p for PlayStation 3, Switch and Wii U. Some games may slow down."));
         Text(p, Tr("البطارية", "Battery"), 18, White, true, "0,14,0,4");
-        Text(p, Tr("نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية اليد، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.", "The device's battery shows in the in-game menu next to the controllers', and a notice shows over the game at 15% and again at 10%."), 14, Gray, false, "0,0,0,8");
+        Text(p, Tr("نسبة بطارية الجهاز تطلع في القائمة داخل اللعبة جنب بطارية يد التحكم، ويطلع تنبيه فوق اللعبة لما تنزل لـ15٪ ثم 10٪.", "The device's battery shows in the in-game menu next to the controllers', and a notice shows over the game at 15% and again at 10%."), 14, Gray, false, "0,0,0,8");
         hhSaveLow = C(Tr("احفظ مكانك لما توصل البطارية 5٪", "Save your spot when the battery reaches 5%"), now.SaveLow, Tr("تنحفظ حالة اللعبة لحالها (زي Select + R1، في نفس الخانة)، وتطلع لك رسالة تقول اشبك الشاحن.", "The game's state is saved by itself (like Select + R1, in the same slot), and a message tells you to plug in the charger."));
         hhSaveSleep = C(Tr("احفظ مكانك قبل ما ينام الجهاز", "Save your spot before the device sleeps"), now.SaveSleep, Tr("لما تضغط زر التشغيل أو ينام الجهاز وأنت تلعب، تنحفظ حالة اللعبة أول. ترجع لها بـ Select مع L1 من \"تحميل الحالة\".", "When you press the power button or the device goes to sleep mid-game, the game's state is saved first. Get back to it with Load State (Select + L1)."));
         hhSaver = C(Tr("وفّر البطارية وأنت تلعب بدون شاحن", "Save battery while playing without the charger"), now.Saver, Tr("النظام يشتغل على وضع \"توفير الطاقة\" طول ما اللعبة شغّالة والجهاز مو على الشاحن، ويرجع زي ما كان بعدها. البطارية تطوّل، بس الألعاب الثقيلة ممكن تصير أبطأ.", "The system runs in \"power saver\" while a game plays and the device is not on the charger, and goes back to how it was after. The battery lasts longer, but heavy games may run slower."));
         Text(p, Tr("الخط", "Text"), 18, White, true, "0,14,0,4");
         hhBigText = C(Tr("خط أكبر على شاشة الجهاز", "Larger text on the device's screen"), now.BigText, Tr("قائمة الألعاب تكبر خطوطها على شاشة الجهاز الصغيرة، وترجع عادية على الشاشة الكبيرة. تتغير لما تفتح البرنامج.", "The game list's text is larger on the device's small screen, and normal on a big screen. It changes when Oasis Play opens."));
-        Text(p, Tr("أزرار الجهاز نفسه تشتغل كيد للاعب الأول.", "The device's own buttons work as player 1's controller."), 14, Gray, false, "0,10,0,0");
+        Text(p, Tr("أزرار الجهاز نفسه تشتغل كيد تحكم للاعب الأول.", "The device's own buttons work as player 1's controller."), 14, Gray, false, "0,10,0,0");
     }
     /// the page's choices into Tools/handheld.json (when "Save the changes" is pressed)
     void SaveHandheld()
@@ -91,9 +91,9 @@ public partial class SetupWindow
         sections = new()
         {
             new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
-            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة وشكل الصورة، ويدك، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يدك", "The quality and the picture, the menu button and shortcuts, and try your controller"),
+            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة وشكل الصورة، ويد التحكم، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة وشكل الصورة، وزر القائمة والاختصارات، وجرّب يد التحكم", "The quality and the picture, the menu button and shortcuts, and try your controller"),
                 () => { BuildPages(); var l = new List<Control> { pPc }; if (pages.Contains(pLook)) l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
-            new("saves", 0xf0c7, Tr("السيفات والنسخ الاحتياطية", "Saves and backup"), Tr("وين تنحفظ السيفات، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
+            new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
             new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
             new("extras", 0xf12e, Tr("إضافات", "Extras"), Tr("الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات", "Achievements, the frame counter, Steam, pictures and game info"), () => new[] { pExtras }),
             new("repair", 0xf7d9, Tr("افحص وصلّح", "Check and fix"), Tr("يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة", "Makes sure everything is fine, and puts back what is missing with one press"), () => new[] { pRepair! }),
@@ -155,7 +155,7 @@ public partial class SetupWindow
                 ub.IsEnabled = true;
                 if (r.state == "ready") { Ready(r.ver); return; }
                 if (r.state == "newest") Say("✓ " + Tr("عندك آخر نسخة من Oasis Play.", "You have the newest version of Oasis Play."), Green);
-                else if (r.state == "offline") Say("✗ " + Tr("ما قدرت أوصل لـ GitHub. تأكد إن النت شغّال وحاول مرة ثانية.", "Couldn't reach GitHub. Check that the internet works and try again."), Amber);
+                else if (r.state == "offline") Say("✗ " + Tr("ما قدرت أوصل لـ GitHub. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't reach GitHub. Check that the internet works and try again."), Amber);
                 else Say("✗ " + Tr("ما قدرت أنزّل النسخة الجديدة الحين. حاول بعدين.", "Couldn't download the new version now. Try again later."), Amber);
             });
         }
@@ -253,7 +253,7 @@ public partial class SetupWindow
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();
         EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
-        EmuLine(Tr("المجلدات", "Folders"), Tr("مكان البرنامج والألعاب والبايوس", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
+        EmuLine(Tr("المجلدات", "Folders"), Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
         foreach (var (e, pg) in emuPages)
         {
             string id = (string)e["id"]!;

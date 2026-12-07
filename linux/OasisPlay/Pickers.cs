@@ -116,7 +116,7 @@ public static class Pickers
             {
                 var (box, st) = rows[i];
                 if (i < order.Count) { st.Content = new TextBlock { Text = "✔  " + Pads.List[order[i]].Name, FontSize = 32, Foreground = Brushes.White }; box.Background = new SolidColorBrush(Color.FromRgb(48, 52, 64)); }
-                else if (i == order.Count) { st.Content = Bi("Press any button on your controller…", "اضغط أي زر في يدك…", 32, Brushes.Gray, false, 0.7, HorizontalAlignment.Left); box.Background = new SolidColorBrush(Color.FromRgb(34, 34, 40)); }
+                else if (i == order.Count) { st.Content = Bi("Press any button on your controller…", "اضغط أي زر في يد التحكم…", 32, Brushes.Gray, false, 0.7, HorizontalAlignment.Left); box.Background = new SolidColorBrush(Color.FromRgb(34, 34, 40)); }
                 else { st.Content = Bi("Waiting…", "ينتظر…", 32, Brushes.DimGray, false, 0.7, HorizontalAlignment.Left); box.Background = new SolidColorBrush(Color.FromRgb(34, 34, 40)); }
             }
         }

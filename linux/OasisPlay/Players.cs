@@ -69,7 +69,7 @@ public static class Players
             var dir = Path.Combine(Paths.Root, "Tools", "players-tile");
             if (!AccountsOn()) { if (Directory.Exists(dir)) Directory.Delete(dir, true); return; }
             bool en = Lang.En; string name = en ? "Switch Player" : "غيّر اللاعب";
-            string desc = en ? "Pick who plays now. Their saves and play time go with them." : "اختار مين يلعب الحين، وسيفاته ووقت لعبه يمشون معه.";
+            string desc = en ? "Pick who plays now. Their saves and play time go with them." : "اختار مين يلعب الحين، وملفات حفظه ووقت لعبه يمشون معه.";
             Directory.CreateDirectory(dir);
             foreach (var f in Directory.GetFiles(dir)) if (Path.GetFileName(f) != name + ".player") File.Delete(f);   // (the other language's)
             var file = Path.Combine(dir, name + ".player"); if (!File.Exists(file)) File.WriteAllText(file, "");

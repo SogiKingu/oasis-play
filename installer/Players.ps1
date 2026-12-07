@@ -34,8 +34,8 @@ function global:New-PlayersPage {
   $o = Get-Players $global:OasisPayload
   $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 10; $bd.Background = $global:OasisBox; $bd.Padding = '14,10,14,10'; $bd.Margin = '0,0,0,14'; [void]$p.Children.Add($bd)
   $ob = New-Object Windows.Controls.StackPanel; $bd.Child = $ob
-  $own = New-Object Windows.Controls.CheckBox; $own.Content = (L 'كل لاعب له سيفاته' 'Every player has their own saves'); $own.FontSize = 16; $own.Foreground = $global:OasisWhite; $own.IsChecked = $o.own; [void]$ob.Children.Add($own)
-  PL-Text $ob (L 'أول ما تفتح Oasis Play يسألك "مين أنت؟" (بيد التحكم)، وكل لاعب يلعب على سيفاته وحفظ حالته، ويكمّل من وين وقف هو. اللاعب الأول يكمّل على السيفات اللي عندك الحين. طافي: الكل يلعب على نفس السيفات مثل ما كان.' 'When Oasis Play opens it asks "Who are you?" (with the controller), and every player plays on their own saves and save states, and continues from their own spot. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before.') 13 $global:OasisGray $false '26,4,0,2' | Out-Null
+  $own = New-Object Windows.Controls.CheckBox; $own.Content = (L 'كل لاعب له ملفات حفظه' 'Every player has their own saves'); $own.FontSize = 16; $own.Foreground = $global:OasisWhite; $own.IsChecked = $o.own; [void]$ob.Children.Add($own)
+  PL-Text $ob (L 'أول ما تفتح Oasis Play يسألك "مين أنت؟" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته، ويكمّل من وين وقف هو. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.' 'When Oasis Play opens it asks "Who are you?" (with the controller), and every player plays on their own saves and save states, and continues from their own spot. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before.') 13 $global:OasisGray $false '26,4,0,2' | Out-Null
   PL-Text $ob (L 'في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست، وحفظ الحالة في Dolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.' 'On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card, Dolphin save states, and PPSSPP, melonDS and Flycast when picked for a game stay shared.') 12 $global:OasisGray $false '26,0,0,2' | Out-Null
   $own.Add_Click({ $o = Get-Players $global:OasisPayload; $o.own = [bool]$this.IsChecked; Save-Players $global:OasisPayload $o; PL-Refresh })
   # online accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U): every player with the first player's, or each with their own (players.ps1)
@@ -51,7 +51,7 @@ function global:New-PlayersPage {
   $stats = New-Object Windows.Controls.Button; $stats.Content = (L 'تقرير وقت اللعب' 'Play time report'); $stats.Padding = '14,6,14,6'; $stats.Margin = '0,8,0,0'; $stats.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($stats)
   $stats.Add_Click({ Show-PlayStats })
   # move saves between players (with their own saves on)
-  $move = New-Object Windows.Controls.Button; $move.Content = (L 'انقل السيفات' 'Move saves'); $move.Padding = '14,6,14,6'; $move.Margin = '0,8,0,0'; $move.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($move)
+  $move = New-Object Windows.Controls.Button; $move.Content = (L 'انقل ملفات الحفظ' 'Move saves'); $move.Padding = '14,6,14,6'; $move.Margin = '0,8,0,0'; $move.HorizontalAlignment = (L 'Right' 'Left'); [void]$p.Children.Add($move)
   $move.Add_Click({ Show-SaveTransfer })
   # Settings' lock (an admin's code), and the weekend days for children's time
   $sb = New-Object Windows.Controls.Border; $sb.CornerRadius = 10; $sb.Background = $global:OasisBox; $sb.Padding = '14,10,14,10'; $sb.Margin = '0,18,0,0'; [void]$p.Children.Add($sb)
@@ -193,7 +193,7 @@ function global:PL-Refresh {
     $info = New-Object Windows.Controls.StackPanel; $info.VerticalAlignment = 'Center'; [void]$dp.Children.Add($info)
     PL-Text $info ([string]$pl.name) 16 $global:OasisWhite $true '0,0,0,0' | Out-Null
     $sub = @($(if ($pl.where -eq 'online') { (L "أونلاين من جهاز ثاني: $($pl.host)" "Online from another PC: $($pl.host)") } else { (L 'هذا الجهاز' 'This PC') }))
-    if ($pl.id -eq 'main') { $sub += (L 'السيفات اللي عندك الحين' 'The saves you have now') }
+    if ($pl.id -eq 'main') { $sub += (L 'ملفات الحفظ اللي عندك الحين' 'The saves you have now') }
     $kd = Get-PlayerKind $pl
     if ($pl.where -ne 'online') { $sub += $(switch ($kd) { 'admin' { (L 'مسؤول' 'Admin') } 'child' { (L 'طفل' 'Child') } default { (L 'لاعب' 'Player') } }) }
     if ($kd -eq 'child' -and $pl.where -ne 'online') {
@@ -250,7 +250,7 @@ function global:Show-OnlineAccounts($id) {
 function global:PL-Remove($id) {
   $o = Get-Players $global:OasisPayload; $pl = @($o.players | Where-Object { $_.id -eq $id })[0]; if (-not $pl) { return }
   $saves = Join-Path $global:OasisPayload "Players\$id"
-  if ([Windows.MessageBox]::Show((L "تشيل $($pl.name) من اللاعبين؟$(if (Test-Path $saves) { "`n`nسيفاته ما تنحذف: تبقى في $saves لو احتجتها." })" "Remove $($pl.name) from the players?$(if (Test-Path $saves) { "`n`nTheir saves are not deleted: they stay in $saves in case you need them." })"), (L 'اللاعبين' 'Players'), 'YesNo') -ne 'Yes') { return }
+  if ([Windows.MessageBox]::Show((L "تشيل $($pl.name) من اللاعبين؟$(if (Test-Path $saves) { "`n`nملفات حفظه ما تنحذف: تبقى في $saves لو احتجتها." })" "Remove $($pl.name) from the players?$(if (Test-Path $saves) { "`n`nTheir saves are not deleted: they stay in $saves in case you need them." })"), (L 'اللاعبين' 'Players'), 'YesNo') -ne 'Yes') { return }
   $o.players = @($o.players | Where-Object { $_.id -ne $id }); if ($o.current -eq $id) { $o.current = 'main' }
   Save-Players $global:OasisPayload $o; PL-Refresh
 }
@@ -272,7 +272,7 @@ function global:Show-PlayerDialog($id) {
   $isMain = ($st.id -eq 'main')
   if (-not $isMain) {
     PL-Text $sp (L 'يلعب من' 'Plays from') 13 $global:OasisGray | Out-Null
-    $rHere = New-Object Windows.Controls.RadioButton; $rHere.GroupName = 'plwhere'; $rHere.Content = (L 'هذا الجهاز (له سيفاته هنا)' 'This PC (their saves are here)'); $rHere.Foreground = $global:OasisWhite; $rHere.Margin = '0,2,0,2'; [void]$sp.Children.Add($rHere)
+    $rHere = New-Object Windows.Controls.RadioButton; $rHere.GroupName = 'plwhere'; $rHere.Content = (L 'هذا الجهاز (له ملفات حفظه هنا)' 'This PC (their saves are here)'); $rHere.Foreground = $global:OasisWhite; $rHere.Margin = '0,2,0,2'; [void]$sp.Children.Add($rHere)
     $rOn = New-Object Windows.Controls.RadioButton; $rOn.GroupName = 'plwhere'; $rOn.Content = (L 'جهاز ثاني، نلعب أونلاين' 'Another PC, we play online'); $rOn.Foreground = $global:OasisWhite; $rOn.Margin = '0,2,0,4'; [void]$sp.Children.Add($rOn)
     $hostRow = New-Object Windows.Controls.StackPanel; $hostRow.Margin = '26,0,0,10'; [void]$sp.Children.Add($hostRow)
     PL-Text $hostRow (L 'اسم جهازه أو عنوانه في البيت (مثلاً KIDS-PC أو 192.168.1.20)' 'Their PC name or address at home (e.g. KIDS-PC or 192.168.1.20)') 12 $global:OasisGray | Out-Null
@@ -356,8 +356,8 @@ function global:Show-SaveTransfer {
   . (Join-Path $global:OasisPayload 'Tools\GameLauncher\save-transfer.ps1')
   $root = $global:OasisPayload
   $o = Get-Players $root; $here = @($o.players | Where-Object { $_.where -ne 'online' })
-  $d, $sp = PL-Window (L 'انقل السيفات' 'Move saves') 640
-  PL-Text $sp (L 'تنقل سيفات لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.' "Move a player's saves and save states to another player, game by game.") 13 $global:OasisGray | Out-Null
+  $d, $sp = PL-Window (L 'انقل ملفات الحفظ' 'Move saves') 640
+  PL-Text $sp (L 'تنقل ملفات حفظ لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.' "Move a player's saves and save states to another player, game by game.") 13 $global:OasisGray | Out-Null
   $mk = { param($label) $r = New-Object Windows.Controls.StackPanel; $r.Orientation = 'Horizontal'; $r.Margin = '0,4,0,8'; [void]$sp.Children.Add($r)
     $t = New-Object Windows.Controls.TextBlock; $t.Text = $label; $t.Width = 60; $t.Foreground = $global:OasisWhite; $t.VerticalAlignment = 'Center'; [void]$r.Children.Add($t)
     $c = New-Object Windows.Controls.ComboBox; $c.MinWidth = 180; [void]$r.Children.Add($c); foreach ($pl in $here) { $ci = New-Object Windows.Controls.ComboBoxItem; $ci.Content = [string]$pl.name; $ci.Tag = [string]$pl.id; [void]$c.Items.Add($ci) }; $c }
@@ -367,7 +367,7 @@ function global:Show-SaveTransfer {
   $rCopy = New-Object Windows.Controls.RadioButton; $rCopy.GroupName = 'svmode'; $rCopy.IsChecked = $true; $rCopy.Foreground = $global:OasisWhite; $rCopy.Margin = '0,0,22,0'; [void]$modeRow.Children.Add($rCopy)
   $rMove = New-Object Windows.Controls.RadioButton; $rMove.GroupName = 'svmode'; $rMove.Foreground = $global:OasisWhite; [void]$modeRow.Children.Add($rMove)
   $kindRow = New-Object Windows.Controls.StackPanel; $kindRow.Orientation = 'Horizontal'; $kindRow.Margin = '0,0,0,8'; [void]$sp.Children.Add($kindRow)
-  $kSaves = New-Object Windows.Controls.CheckBox; $kSaves.Content = (L 'السيفات' 'Saves'); $kSaves.IsChecked = $true; $kSaves.Foreground = $global:OasisWhite; $kSaves.Margin = '22,0,22,0'; $kSaves.Padding = '6,0,0,0'; [void]$kindRow.Children.Add($kSaves)
+  $kSaves = New-Object Windows.Controls.CheckBox; $kSaves.Content = (L 'ملفات الحفظ' 'Saves'); $kSaves.IsChecked = $true; $kSaves.Foreground = $global:OasisWhite; $kSaves.Margin = '22,0,22,0'; $kSaves.Padding = '6,0,0,0'; [void]$kindRow.Children.Add($kSaves)
   $kStates = New-Object Windows.Controls.CheckBox; $kStates.Content = (L 'حفظ الحالة' 'Save states'); $kStates.IsChecked = $true; $kStates.Padding = '6,0,0,0'; $kStates.Foreground = $global:OasisWhite; [void]$kindRow.Children.Add($kStates)
   $allRow = New-Object Windows.Controls.DockPanel; $allRow.Margin = '0,4,0,4'; [void]$sp.Children.Add($allRow)
   $all = New-Object Windows.Controls.CheckBox; $all.Content = (L 'كل الألعاب' 'Every game'); $all.Foreground = $global:OasisGray; [void]$allRow.Children.Add($all)
@@ -395,23 +395,23 @@ function global:Show-SaveTransfer {
     $d.Cursor = [Windows.Input.Cursors]::Wait
     try { $st.items = @(Get-SaveItems $root $fid $tid) } catch { $st.items = @(); $err.Text = "$_" }
     $d.Cursor = $null
-    if (-not $st.items.Count) { PL-Text $list (L "ما لقيت سيفات عند $f." "No saves found for $f.") 14 $global:OasisGray | Out-Null }
+    if (-not $st.items.Count) { PL-Text $list (L "ما لقيت ملفات حفظ عند $f." "No saves found for $f.") 14 $global:OasisGray | Out-Null }
     foreach ($it in $st.items) {
       $cb = New-Object Windows.Controls.CheckBox; $cb.Margin = '0,3,0,3'; $cb.Tag = $it; $cb.VerticalContentAlignment = 'Center'
       $tx = New-Object Windows.Controls.StackPanel
       $nm = New-Object Windows.Controls.TextBlock; $nm.Text = $it.name; $nm.FontSize = 14; $nm.Foreground = $global:OasisWhite; if ($it.name -notmatch '[؀-ۿ]') { $nm.FlowDirection = 'LeftToRight'; $nm.HorizontalAlignment = (L 'Right' 'Left') }; [void]$tx.Children.Add($nm)
-      $what = @(); if ($it.saves) { $what += (L 'سيف' 'save') }; if ($it.states) { $what += (L "$($it.states) حفظ حالة" "$($it.states) save state(s)") }
+      $what = @(); if ($it.saves) { $what += (L 'ملف حفظ' 'save') }; if ($it.states) { $what += (L "$($it.states) حفظ حالة" "$($it.states) save state(s)") }
       $sub = $what -join (L ' + ' ' + ')
-      if ($it.sys -eq 'ps2-card') { $sub += (L '، وفيها سيفات كل ألعاب PS2 مع بعض' ', it holds every PS2 game''s saves together') }
+      if ($it.sys -eq 'ps2-card') { $sub += (L '، وفيها ملفات حفظ كل ألعاب PS2 مع بعض' ', it holds every PS2 game''s saves together') }
       # what it has, then the system (English) in a box of its own
       $sr = New-Object Windows.Controls.StackPanel; $sr.Orientation = 'Horizontal'; [void]$tx.Children.Add($sr)
       $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = $sub; $s2.FontSize = 12; $s2.Foreground = $global:OasisGray; [void]$sr.Children.Add($s2)
       $s5 = New-Object Windows.Controls.TextBlock; $s5.Text = '  ·  '; $s5.FontSize = 12; $s5.Foreground = $global:OasisGray; [void]$sr.Children.Add($s5); $s4 = New-Object Windows.Controls.TextBlock; $s4.Text = [string]$it.system; $s4.FontSize = 12; $s4.Foreground = $global:OasisGray; $s4.FlowDirection = 'LeftToRight'; [void]$sr.Children.Add($s4)
-      if ($it.theirs) { $s3 = New-Object Windows.Controls.TextBlock; $s3.Text = (L "عند $t سيف لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول" "$t has a save for this game: it is replaced, after a backup"); $s3.FontSize = 12; $s3.Foreground = $global:OasisAmber; [void]$tx.Children.Add($s3) }
+      if ($it.theirs) { $s3 = New-Object Windows.Controls.TextBlock; $s3.Text = (L "عند $t ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول" "$t has a save for this game: it is replaced, after a backup"); $s3.FontSize = 12; $s3.Foreground = $global:OasisAmber; [void]$tx.Children.Add($s3) }
       $cb.Content = $tx; [void]$list.Children.Add($cb); $st.boxes += $cb
       $cb.Add_Click({ & $label }.GetNewClosure())
     }
-    $note.Text = (L "أي سيف بيتبدّل عند $t ينحفظ نسخة احتياطية أول في مجلد Backups\Saves. والنقل يودّي سيفات $f لسلة المحذوفات." "Anything of $t's that gets replaced is backed up first in Backups\Saves. Moving sends $f's files to the Recycle Bin.")
+    $note.Text = (L "أي ملف حفظ بيتبدّل عند $t ينحفظ نسخة احتياطية أول في مجلد Backups\Saves. والنقل يودّي ملفات حفظ $f لسلة المحذوفات." "Anything of $t's that gets replaced is backed up first in Backups\Saves. Moving sends $f's files to the Recycle Bin.")
     $all.IsChecked = $false; & $label
   }.GetNewClosure()
   $all.Add_Click({ foreach ($b in $st.boxes) { $b.IsChecked = $all.IsChecked }; & $label }.GetNewClosure())
@@ -422,11 +422,11 @@ function global:Show-SaveTransfer {
     $f, $t = & $names
     if (Test-EmulatorRunning $root) { $err.Text = (L 'فيه لعبة شغّالة. اقفلها أول.' 'A game is running. Close it first.'); return }
     $sel = @($st.boxes | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
-    if ($rMove.IsChecked -and [Windows.MessageBox]::Show((L "تنقل $($sel.Count) من $f إلى $t؟ ملفات $f تروح لسلة المحذوفات." "Move $($sel.Count) from $f to $t? $f's files go to the Recycle Bin."), (L 'انقل السيفات' 'Move saves'), 'YesNo') -ne 'Yes') { return }
+    if ($rMove.IsChecked -and [Windows.MessageBox]::Show((L "تنقل $($sel.Count) من $f إلى $t؟ ملفات $f تروح لسلة المحذوفات." "Move $($sel.Count) from $f to $t? $f's files go to the Recycle Bin."), (L 'انقل ملفات الحفظ' 'Move saves'), 'YesNo') -ne 'Yes') { return }
     $d.Cursor = [Windows.Input.Cursors]::Wait
     try { $r = Move-PlayerSaves $root ([string]$cFrom.SelectedItem.Tag) ([string]$cTo.SelectedItem.Tag) $sel -Move:([bool]$rMove.IsChecked) -Saves:([bool]$kSaves.IsChecked) -States:([bool]$kStates.IsChecked) } catch { $d.Cursor = $null; $err.Text = "$_"; return }
     $d.Cursor = $null
-    [Windows.MessageBox]::Show($(if ($rMove.IsChecked) { (L "انتقلت $($r.done) إلى $t." "Moved $($r.done) to $t.") } else { (L "انتسخت $($r.done) إلى $t." "Copied $($r.done) to $t.") }) + $(if ($r.backup) { (L "`n`nسيفات $t القديمة محفوظة في:`n$($r.backup)" "`n`n$t's old saves are kept in:`n$($r.backup)") } else { '' }), (L 'انقل السيفات' 'Move saves')) | Out-Null
+    [Windows.MessageBox]::Show($(if ($rMove.IsChecked) { (L "انتقلت $($r.done) إلى $t." "Moved $($r.done) to $t.") } else { (L "انتسخت $($r.done) إلى $t." "Copied $($r.done) to $t.") }) + $(if ($r.backup) { (L "`n`nملفات حفظ $t القديمة محفوظة في:`n$($r.backup)" "`n`n$t's old saves are kept in:`n$($r.backup)") } else { '' }), (L 'انقل ملفات الحفظ' 'Move saves')) | Out-Null
     & $fill
   }.GetNewClosure())
   $d.Add_ContentRendered({ & $fill }.GetNewClosure())
