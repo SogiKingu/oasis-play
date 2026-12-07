@@ -565,6 +565,10 @@ switch 457454 # High On Life: premise built on aliens getting high off humans, c
 switch 210741 # Indigo 7 Quest for Love: swimsuit love puzzle game
 switch 168511 # KILL la KILL IF: ecchi franchise
 switch 205925 # Leisure Suit Larry Wet Dreams Dry Twice: sexual comedy
+switch 204747 # Lust for Darkness: erotic occult horror
+switch 192566 # Mary Skelter Finale: Mary Skelter series fanservice
+switch 170900 # Moero Chronicle Hyper: perverted monster-girl fanservice
+switch 192328 # Moero Crystal H: perverted monster-girl fanservice
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
