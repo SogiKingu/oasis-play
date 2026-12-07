@@ -156,6 +156,10 @@ public static class Program
         {
             int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var wp); Players.RestartEsDe(wp); return 0;
         }
+        if (args.FirstOrDefault() == "check-copy" && args.Length >= 3)   // test: oasis-play check-copy <system> <file>: the game copy against the official lists (Setup/GameCheck.cs)
+        {
+            var r = Setup.GameCheck.Check(args[1], Path.GetFullPath(args[2]), (en, ar) => Console.WriteLine(en)); Console.WriteLine($"result:{r.kind}|{r.detail}"); return 0;
+        }
         if (args.FirstOrDefault() == "saves")   // oasis-play saves --upload [since] | --start: the saves to / from the backup folder or the cloud
         {
             if (args.Contains("--start")) Setup.SaveBackup.Start();

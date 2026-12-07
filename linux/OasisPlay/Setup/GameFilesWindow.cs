@@ -140,6 +140,7 @@ public class GameFilesWindow : Window
         B(Tr("استرجاع ملف حفظ", "Restore a save"), () => SaveBackup.ShowRestore(this, Path.GetFileNameWithoutExtension(g.file)));
         B(Tr("الصور", "Screenshots"), () => { Open(g.screenshots!); return Task.CompletedTask; }, g.screenshots != null);
         B(Tr("الغلاف والمعلومات…", "Cover and info…"), () => CoverInfo(g), g.file.Split('/', 3).Length == 3);
+        if (GameCheck.Can(g.system) && g.file != "") B(Tr("افحص نسخة اللعبة…", "Check the game copy…"), () => CheckCopy(g));
 
         // three kinds, each in its own part: patches (the same game, better), cheats (the play changes), mods (content added or changed)
         CheatList? cl = null; int[] vals = Array.Empty<int>();
@@ -374,6 +375,44 @@ public class GameFilesWindow : Window
         }
         go.Click += async (_, _) => await DoLook();
         if (AutoCover) d.Opened += async (_, _) => { if (AutoCoverName != null) tb.Text = AutoCoverName; await DoLook(); await Task.Delay(500); if (Shot.File is { } f) Shot.Save(d, Path.ChangeExtension(f, null) + "-dialog.png"); d.Close(); EmuDone = true; };
+        Look(this, d);
+        await d.ShowDialog(this);
+    }
+    // "Check the game copy": the game's file against the official lists of good copies (GameCheck), in the background
+    async Task CheckCopy(GameInfo g)
+    {
+        var d = new Window { Title = Tr("فحص نسخة اللعبة", "Check the game copy"), Width = 560, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
+        TextBlock T(string s, double size, IBrush c) { var x = new TextBlock { Text = s, FontSize = size, Foreground = c, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(x); return x; }
+        T(g.name + LRM, 18, White);
+        T(Tr("يقارن ملف اللعبة بالقائمة الرسمية للنسخ السليمة (No-Intro للكارتريج، Redump للأقراص). ما يتغيّر شي في اللعبة.", "Compares the game's file with the official list of good copies (No-Intro for cartridges, Redump for discs). Nothing in the game changes."), 14, White);
+        T(GameCheck.IsDisc(g.system) ? Tr("الأقراص تاخذ من ثواني لدقيقتين (المضغوطة تنفك أول في مجلد مؤقت وتنمسح بعدها). أول مرة لكل جهاز تنزل قائمته من الإنترنت.", "Discs take from seconds to two minutes (a compressed one is unpacked to a temporary folder first, then deleted). The first time for each system, its list downloads from the internet.")
+            : Tr("تاخذ ثواني. أول مرة لكل جهاز تنزل قائمته من الإنترنت.", "It takes seconds. The first time for each system, its list downloads from the internet."), 12, Gray);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
+        var go = Btn(Tr("افحص", "Check"), main: true); row.Children.Add(go);
+        var cl = Btn(Tr("اقفل", "Close")); cl.Click += (_, _) => d.Close(); row.Children.Add(cl);
+        var st = T("", 15, Gray); st.Margin = new Thickness(0, 14, 0, 0); var st2 = T("", 13, Gray);
+        var stop = new CancellationTokenSource(); d.Closed += (_, _) => stop.Cancel();   // (closed while it unpacks: stopped, its temporary folder deleted)
+        go.Click += async (_, _) =>
+        {
+            go.IsEnabled = false; st.Foreground = Gray; st.Text = Tr("جاري الفحص…", "Checking…"); st2.Text = "";
+            var r = await Task.Run(() => GameCheck.Check(g.system, Path.Combine(Paths.Root, g.file), (en, ar) => Dispatcher.UIThread.Post(() => st.Text = Tr(ar, en)), stop.Token));
+            go.IsEnabled = true; bool? ok = null; string main, more;
+            switch (r.kind)
+            {
+                case "good": ok = true; main = Tr("✓ نسخة سليمة: تطابق القائمة الرسمية.", "✓ A good copy: it matches the official list."); more = Tr($"اسمها في القائمة: {r.detail}{LRM}", $"Its name in the list: {r.detail}"); break;
+                case "unknown": ok = false; main = Tr("✗ ما تطابق القائمة الرسمية.", "✗ It doesn't match the official list.");
+                    more = g.variant != null ? Tr("هالنسخة مترجمة أو معدّلة، فطبيعي ما تطابق.", "This copy is translated or modded, so it's normal that it doesn't match.")
+                        : Tr("عادي لو النسخة مترجمة أو معدّلة أو فيها باتش. لو اللعبة تشتغل زين فما عليك؛ لو فيها مشاكل (تعلق، تطفي، صوت خربان) جرّب نسخة ثانية منها.", "That's normal for a translated, modded or patched copy. If the game plays well, it's fine; if it has problems (freezes, closes, broken sound), try another copy of it."); break;
+                case "format": main = Tr($"ما أقدر أفحص ملفات {r.detail}{LRM}.", $"Files of type {r.detail} can't be checked."); more = Tr("القائمة الرسمية فيها اللعبة قبل الضغط أو التحويل لهالصيغة.", "The official list has the game before it was compressed or converted to this type."); break;
+                case "nochdman": main = Tr("اللعبة مضغوطة (CHD) وما أقدر أفكها على هالجهاز.", "The game is compressed (CHD) and can't be unpacked on this PC."); more = Tr("تحتاج أداة chdman من MAME (حزمة mame-tools).", "It needs MAME's chdman tool (the mame-tools package)."); break;
+                case "space": main = Tr($"تحتاج {r.detail} جيجا فاضية عشان تنفك اللعبة وتتفحص.", $"It needs {r.detail} GB free to unpack the game and check it."); more = ""; break;
+                case "nolist": main = Tr("ما قدرت أجيب القائمة الرسمية لهالجهاز.", "Couldn't get the official list for this system."); more = Tr("تأكد إن الإنترنت شغّال وجرّب مرة ثانية.", "Check that the internet works and try again."); break;
+                default: main = Tr("ما قدرت أكمّل الفحص.", "Couldn't finish the check."); more = r.detail; break;
+            }
+            st.Text = main; st.Foreground = ok == true ? Green : ok == false ? Amber : White; st2.Text = more;
+            Ui.Log($"check copy {g.file}: {r.kind} {r.detail}");
+        };
         Look(this, d);
         await d.ShowDialog(this);
     }
