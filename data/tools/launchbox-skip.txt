@@ -1140,3 +1140,6 @@ dreamcast 157871 # Simple 2000 Series DC Vol. 03: Fureai: The Renai Simulation: 
 dreamcast 177053 # Tentama: 1st Sunny Side: dating sim
 dreamcast 181888 # Utau: Tumbling Dice: adult PC dating sim port
 dreamcast 157838 # Izumo: adult PC visual novel port
+n64 423923 # SHITTY BEAR 64: vulgar title and wording
+n64 463232 # South Park: Bigger, Longer, and Uncut (fan game): title is a sexual innuendo, based on the adult comedy film
+n64 449788 # Super Bowsette 64: sexualized character mod
