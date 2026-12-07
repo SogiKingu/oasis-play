@@ -698,6 +698,7 @@ nds 184172 # Koisuru Purin: love adventure
 nds 129697 # Lets Play Ballerina: story built on a girl falling in love and a rival
 nds 183960 # Moetan DS: moe fanservice English study
 nds 213138 # My Boyfriend Verliebt in einen Star: romance with a rock star
+nds 179134 # Negima Chou Mahora Taisen Chuu Onsen: fanservice franchise, hot springs
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
