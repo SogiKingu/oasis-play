@@ -654,6 +654,9 @@ nes 195302 # Panesian Power: sold as an NSFW adult game
 nes 210639 # Weed N Stiff 2: band named after drug and crude puns
 nes 418133 # Black Lives Matter: political troll hack
 nes 218617 # Brandon You're Going To HELL: mocks religion and hell
+nes 421590 # Computers Are Easy Love is Kind: same-sex marriage demo
+nes 421632 # Crypto-Fascist: pill pushing
+nes 424210 # Deflower: sexual title
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
 ps2 122644 # Aikagi: adult VN port
 ps2 122673 # Akai Ito: romance-centered VN
