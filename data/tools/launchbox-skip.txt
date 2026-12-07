@@ -535,6 +535,9 @@ ps3 16276 # Record of Agarest War 2: ecchi franchise
 ps3 143396 # Date A Live Ars Install: dating sim
 ps3 143395 # Date A Live Rinne Utopia: dating sim
 ps3 186118 # Koihime Enbu: spin-off of an adult visual novel series
+ps3 16275 # Record of Agarest War: ecchi franchise (part 2 skipped too)
+ps3 16393 # Ryoufuu no Melt: adult visual novel port
+ps3 12330 # Saints Row The Third Full Package: Saints Row series
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
