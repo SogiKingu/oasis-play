@@ -563,6 +563,8 @@ switch 207151 # Twelve Minutes: incest plot twist
 switch 216565 # Birushana Rising Flower of Genpei: otome romance
 switch 457454 # High On Life: premise built on aliens getting high off humans, crude humor
 switch 210741 # Indigo 7 Quest for Love: swimsuit love puzzle game
+switch 168511 # KILL la KILL IF: ecchi franchise
+switch 205925 # Leisure Suit Larry Wet Dreams Dry Twice: sexual comedy
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
