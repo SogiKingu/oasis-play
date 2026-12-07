@@ -572,6 +572,26 @@ psp 205195 # Uta no Prince-Sama All Star After Secret: otome idol romance
 psp 172256 # Utawarerumono Portable: adult PC game port
 psp 172264 # Vitamin X Detective B6: otome romance
 psp 173041 # Yarudora Kisetsu o Dakishimete: romance adventure
+psp 204908 # AKB1/149 Renai Sousenkyo: idol dating sim
+psp 196765 # Amnesia Crowd: otome fandisc
+psp 169624 # Amnesia Later: otome fandisc
+psp 204924 # Angelique Retour: otome
+psp 169630 # Are You Alice: otome-oriented VN
+psp 19003 # Armen Noir Portable: otome
+psp 189498 # Bakumatsu Revolution: scandalous lampoon
+psp 178996 # Black Code: otome
+psp 169775 # Black Robinia: otome
+psp 189550 # Boku wa Kimi Dake wo Mitsumeru: romance
+psp 143490 # Boku wa Tomodachi ga Sukunai: harem ecchi
+psp 19006 # Brothers Conflict: otome
+psp 170868 # Bunmei Kaika: otome
+psp 170869 # Burst Error Eve the First: adult VN remake
+psp 170875 # Clannad: romance VN
+psp 170919 # Clannad Hikari Mimamoru: romance VN side stories
+psp 170894 # Cross Channel: adult VN port
+psp 170896 # D.C. Girl's Symphony: otome
+psp 204941 # Daiya no Kuni no Alice: otome
+psp 19009 # Desert Kingdom: otome
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
