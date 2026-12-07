@@ -569,6 +569,8 @@ switch 204747 # Lust for Darkness: erotic occult horror
 switch 192566 # Mary Skelter Finale: Mary Skelter series fanservice
 switch 170900 # Moero Chronicle Hyper: perverted monster-girl fanservice
 switch 192328 # Moero Crystal H: perverted monster-girl fanservice
+switch 205109 # Narcos Rise of the Cartels: drug cartel game
+switch 168702 # Outlast Bundle of Terror: DLC with sexual mutilation (like Outlast II)
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
