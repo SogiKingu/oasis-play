@@ -1529,3 +1529,8 @@ switch 449220 # Sakura Succubus VII: adult
 switch 207145 # Sakura Swim Club: adult
 switch 206559 # Spice and Wolf VR: couple romance
 switch 206560 # Spice and Wolf VR 2: couple romance, bathhouse
+switch 421170 # Suicide Guy Collection: suicide theme, saving beers
+switch 455027 # Sympathy Kiss: otome VN
+switch 204816 # The Grisaia Trilogy: adult PC VN port
+switch 425149 # The Quintessential Quintuplets: Gotopazu Story: bride romance
+switch 481688 # To Heart: adult PC romance VN port
