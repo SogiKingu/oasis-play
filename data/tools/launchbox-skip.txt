@@ -450,6 +450,7 @@ psx 162957 # Mitsumete Knight: dating sim
 psx 160677 # Neues: android-girl romance sim
 psx 185853 # Pururun! with Shape Up Girls: girl group photos as rewards
 psx 185192 # Roommate Inoue Ryoko: romance sim
+psx 207414 # Sentimental Graffiti: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
