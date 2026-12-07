@@ -759,6 +759,8 @@ ps3 204033 # Chaos;Head Noah: adult VN port
 ps3 204034 # Clannad: romance VN
 ps3 204035 # Cross Channel: adult VN port
 ps3 201017 # Dream C Club: hostess club fanservice
+ps3 15663 # Hiiro no Kakera: otome romance
+ps3 179583 # Infinite Stratos 2: harem VN
 
 # Insult the homeland (Saudi Arabia):
 gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
