@@ -418,6 +418,13 @@ psx 185607 # EPS Series Vol. 3 Come and Kiss Me: idol music disc with sexual son
 psx 158238 # EVE The Lost One: adult-origin series
 psx 158128 # Eberouge: dating sim
 psx 185549 # Eberouge Special: dating sim
+psx 158222 # Elf wo Karu Monotachi Kanzenhan: stripping elves (like the Saturn games)
+psx 185555 # Elfin Paradise: dating sim
+psx 185585 # Favorite Dear: RPG with a young-women raising and romance side
+psx 185583 # Favorite Dear Junpaku no Yogensha: same series
+psx 134132 # Fuuraiki: photographer romance adventure meeting girls
+psx 185459 # Hanafuda Graffiti Koi-Koi Monogatari: girls romance card game
+psx 159336 # Hatsukoi Valentine: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
