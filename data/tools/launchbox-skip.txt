@@ -525,6 +525,8 @@ psx 160375 # Fire Woman Matoigumi: dating sim
 psx 158244 # First Kiss Story: dating sim
 psx 185523 # Hana to Ryuu: yaoi
 psx 159334 # Harukanaru Toki Banue Yuugi: otome
+psx 159504 # Houma Hunter Lime with Paint Maker: adult VN port (as other Lime)
+psx 159705 # Idol Promotion Suzuki Yumie: gravure idol
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
