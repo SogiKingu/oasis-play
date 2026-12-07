@@ -982,6 +982,12 @@ msx 185099 # Burn Us: masochistic sect self-burning
 msx 188847 # Can Can Bunny Spirits: adult
 msx 188848 # Can Can Bunny Superior: adult
 msx 152964 # Casanova: seducer theme
+msx 156371 # Cybernetic Hi-School 3: strip quiz
+msx 156346 # Cybernetic Hi-School 1: strip quiz
+msx 188893 # DE-JA: Elf adult adventure
+msx 188898 # Dragon City X: H game
+msx 156349 # Dragon Knight: adult
+msx 156350 # Dragon Knight II: adult
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
