@@ -547,6 +547,11 @@ psx 186103 # Virtua Pachi-Slot II Bishoujo Kouryakuhou: girl-chasing story mode
 psx 184014 # Quiz Nanairo Dreams: dating quiz (as saturn 157142)
 psx 186000 # Renai Kouhosei Starlight Scramble: dating sim
 psx 185976 # Ryuuki Denshou Dragoon: ecchi OVA adaptation
+psx 162273 # Seirei Hata Rayblade: dating
+psx 186141 # Sentimental Graffiti Yakusoku: dating franchise
+psx 162277 # Sentimental Journey: dating franchise
+psx 184074 # Silhouette Stories: girlfriend quest
+psx 185373 # Simple 1500 The Sentou: bathhouse with romance
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
