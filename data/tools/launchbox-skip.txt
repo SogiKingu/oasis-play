@@ -460,6 +460,10 @@ psx 185708 # Tokimeki Memorial Selection Fujisaki Shiori: dating stories
 psx 162916 # Tokimeki no Houkago: quiz to win a girl heart
 psx 163185 # True Love Story: dating sim
 psx 132135 # White Diamond: love-story RPG with dating sim
+psx 185880 # Yume no Tsubasa: romance sim
+psx 163331 # Yuukyuu Kumikyoku All Star Project: Yuukyuu romance series
+psx 185881 # Yuuwaku Office Renai-ka: office dating sim
+psx 184063 # Elan Plus: gal sim
 psx 163244 # Wizard's Harmony: dating sim (like Saturn)
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
