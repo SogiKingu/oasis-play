@@ -989,6 +989,8 @@ msx 188898 # Dragon City X: H game
 msx 156349 # Dragon Knight: adult
 msx 156350 # Dragon Knight II: adult
 msx 179789 # Girl's Control: adults only
+msx 188881 # Lady Safari: sexist photo game
+msx 189052 # Lipstick Adventure 2: Fairytale adult
 wiiu 162673 # Electronic Super Joy Groove City: robot stripper, sexual jokes
 wiiu 149702 # Electronic Super Joy: sexual moaning sounds and crude jokes
 wiiu 134387 # Wii U Panorama View Carnival in Rio: carnival dancers video
