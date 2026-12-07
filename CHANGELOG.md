@@ -1,5 +1,23 @@
 # What's new · وش الجديد
 
+## 0.22.0
+
+- ✨ Before a game: which BIOS, firmware or keys are missing, and the first time, which button opens our menu
+- ✨ In the game menu: the game's manual (a PDF next to the game) and the old TV look for PS1 and PS2 games
+- ✨ Settings: a Storage page, a check of your game copies, and quiet notifications while you play (closing apps you pick: Windows only)
+- 🔧 A game you have from several regions shows once and you pick the region when you start it, and Ramadan decorations in Ramadan
+- 🐛 A save changed on two devices before they synced is no longer lost: both copies are kept
+
+<div dir="rtl" align="right">
+
+- ✨ قبل اللعبة: يقول لك وش الناقص من ملفات النظام (BIOS) أو المفاتيح، وأول مرة يقول لك أي زر يفتح القائمة
+- ✨ في قائمة اللعبة: دليل اللعبة (ملف PDF جنبها) وشكل التلفزيون القديم لألعاب PS1 و PS2
+- ✨ في الإعدادات: صفحة للمساحة، وفحص نسخ ألعابك، وإشعارات ساكتة وأنت تلعب (قفل البرامج اللي تختارها: ويندوز بس)
+- 🔧 اللعبة اللي عندك من أكثر من منطقة تطلع مرة وحدة وتختار المنطقة لما تشغّلها، وزينة رمضان في رمضان
+- 🐛 ملف الحفظ اللي تغيّر في جهازين قبل ما يتزامنون ما عاد يضيع: تنحفظ النسختين
+
+</div>
+
 ## 0.21.1
 
 - 🐛 The setup no longer stops at "Getting ES-DE" when the internet stops for a while: it tries again and goes on from where it stopped
