@@ -1487,6 +1487,7 @@ function Get-FirstSyncText($base) {
 $timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromMilliseconds(700)
 $timer.Add_Tick({
   try { $s = [IO.File]::ReadAllText($statusFile) -split '\|' } catch { return }
+  if (-not $s[0]) { return }   # (read while it was being written: the next look has it)
   try { $log.Text = (Get-Content $logFile -Tail 14) -join "`r`n"; $log.ScrollToEnd() } catch {}
   if ($s[0] -eq 'done') { Set-Bar 100; $instBar.Foreground = $green }
   elseif ($s[0] -match '^\d+$') {   # step n of 7: the steps before it full, this one creeping towards 90% of its part
