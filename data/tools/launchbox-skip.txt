@@ -652,6 +652,8 @@ nes 420958 # Bowsette Jr.: Bowsette fanservice meme hack
 nes 218725 # Bustina and the Search for Booty: innuendo-built pirate girl game
 nes 195302 # Panesian Power: sold as an NSFW adult game
 nes 210639 # Weed N Stiff 2: band named after drug and crude puns
+nes 418133 # Black Lives Matter: political troll hack
+nes 218617 # Brandon You're Going To HELL: mocks religion and hell
 ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
 ps2 122644 # Aikagi: adult VN port
 ps2 122673 # Akai Ito: romance-centered VN
