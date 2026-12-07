@@ -120,6 +120,9 @@ Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\*.json') $dd -Force
 # and LaunchBox's descriptions translated to Arabic (data\descriptions\launchbox), used when there is no text of ours
 $ddl = Join-Path $dd 'launchbox'; New-Item -ItemType Directory -Force $ddl | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\launchbox\*.json') $ddl -Force -ErrorAction SilentlyContinue
+# the Arabic names people know games by (data\names): build-esde.ps1 shows them beside the game's name in Arabic
+$ddn = Join-Path $dd 'names'; New-Item -ItemType Directory -Force $ddn | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'data\names\*.json') $ddn -Force -ErrorAction SilentlyContinue
 # what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
 Copy-Item (Join-Path $PSScriptRoot 'CHANGELOG.md') (Join-Path $out 'Tools\GameLauncher\whats-new.md') -Force
 "payload: {0} files, {1:N1} MB" -f (Get-ChildItem $out -Recurse -File).Count, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

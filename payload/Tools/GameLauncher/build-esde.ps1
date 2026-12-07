@@ -17,10 +17,12 @@ function Desc-Files {
   @(Get-ChildItem -LiteralPath $descDir -Filter *.json -ErrorAction SilentlyContinue | Sort-Object Name) +
   @(Get-ChildItem -LiteralPath (Join-Path $descDir 'launchbox') -Filter *.json -ErrorAction SilentlyContinue | Sort-Object Name)
 }
+# the Arabic names people know games by (descriptions\names\ar.json, from data\names in the repo): "الكابتن ماجد" beside Captain Tsubasa
+$namesFile = Join-Path $descDir 'names\ar.json'
 function Lists-Stamp {
   if ($global:OasisLang -eq 'en') { return 'en' }
   $all = New-Object IO.MemoryStream
-  foreach ($f in @(Desc-Files)) { $b = [IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
+  foreach ($f in @(Desc-Files) + @(Get-Item -LiteralPath $namesFile -ErrorAction SilentlyContinue)) { $b = [IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
   'ar|' + [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($all.ToArray())).Replace('-', '')
 }
 if ($IfChanged) { try { if ([IO.File]::ReadAllText($stampFile).Trim() -eq (Lists-Stamp)) { return } } catch {} }
@@ -177,6 +179,17 @@ if ($global:OasisLang -ne 'en') {
     } catch {}
   }
 }
+# the Arabic name people know a game by (its Arabic dub), found by the start of the game's name (Norm): shown after the name in Arabic,
+# so the game is found by either name in ES-DE's text filter. A name someone wrote in Arabic (metadata.json) stays as it is.
+$arNames = @()
+if ($global:OasisLang -ne 'en' -and (Test-Path -LiteralPath $namesFile)) {
+  try { foreach ($n in (ConvertFrom-Json ([IO.File]::ReadAllText($namesFile, [Text.Encoding]::UTF8))).names) { foreach ($st in @($n.starts)) { $k = Norm $st; if ($k) { $arNames += , @($k, [string]$n.ar) } } } } catch {}
+}
+function Ar-Name([string]$nm, [string]$file) {
+  if (-not $arNames.Count -or $nm -match '[؀-ۿ]') { return $null }
+  foreach ($k in @((Norm $nm), (Norm $file))) { if (-not $k) { continue }; foreach ($r in $arNames) { if ($k.StartsWith($r[0], [StringComparison]::Ordinal)) { return $r[1] } } }
+  return $null
+}
 # a game played together on one screen: a line at the top of its description, together (co-op) or against each other (LaunchBox's "Cooperative"), in this PC's language
 function Mp-Line($pl, $coop) {
   if (-not $pl -or $pl -eq '1' -or $coop -notin 'true', 'false') { return $null }
@@ -224,7 +237,8 @@ foreach ($s in $systems) {
     if ($extra -and $extra.name) { $nm = $extra.name }
     [void]$gl.AppendLine('  <game>')
     [void]$gl.AppendLine("    <path>$(Esc $rel)</path>")
-    [void]$gl.AppendLine("    <name>$(Esc $nm)</name>")
+    $an = Ar-Name $nm $f.BaseName
+    [void]$gl.AppendLine("    <name>$(Esc $(if ($an) { "$nm · $an" } else { $nm }))</name>")
     $pl = Couch-Players $s[0] $nm $(if ($extra) { $extra['players'] })
     $mp = Mp-Line $pl $(if ($extra) { [string]$extra['coop'] })
     $desc = $(if ($extra -and $extra['desc']) { [string]$extra['desc'] } else { '' })

@@ -186,7 +186,7 @@ public static class GameList
         foreach (var d in new[] { Path.Combine(Paths.Games, "PS3"), Path.Combine(Paths.Games, "Wii U"), Path.Combine(Paths.Home, ".config/rpcs3/dev_hdd0/game") })
             if (Directory.Exists(d)) foreach (var x in Directory.GetDirectories(d)) sig.Append(x).Append('\n');
         if (File.Exists(MetaFile)) sig.Append(File.GetLastWriteTimeUtc(MetaFile).Ticks);
-        sig.Append('\n').Append(Lang.Code); if (!Lang.En) sig.Append(ArDesc().stamp);   // a language change or new game descriptions (an update): the lists again
+        sig.Append('\n').Append(Lang.Code); if (!Lang.En) sig.Append(ArDesc().stamp).Append(ArNames().stamp);   // a language change or new game descriptions or Arabic names (an update): the lists again
         var stateFile = Path.Combine(Tools, "gamelist-state.txt"); var state = Fnv(sig.ToString());
         if (!force && File.Exists(stateFile) && File.ReadAllText(stateFile).Trim() == state) return;
 
@@ -240,7 +240,8 @@ public static class GameList
                 var nm = ext == ".game" ? b : s.Name == "segacd" && dir != s.Dir ? Clean(Path.GetFileName(dir)) : Clean(b);
                 meta.TryGetValue($"{s.Name}|{Path.GetFileName(f)}", out var extra);
                 if (extra != null && extra.TryGetValue("name", out var mn)) nm = mn;
-                var g = new XElement("game", new XElement("path", rel), new XElement("name", nm));
+                var an = Lang.En || Regex.IsMatch(nm, @"[؀-ۿ]") ? null : ArName(nm, b);   // the Arabic name people know it by (like Windows build-esde.ps1)
+                var g = new XElement("game", new XElement("path", rel), new XElement("name", an != null ? $"{nm} · {an}" : nm));
                 var pl = Couch(s.Name, nm, extra?.GetValueOrDefault("players"));
                 // a game played together on one screen: a line at the top of its description, together (co-op) or against each other (like Windows build-esde.ps1)
                 var desc = extra?.GetValueOrDefault("desc") ?? "";
@@ -299,6 +300,30 @@ public static class GameList
             catch { }
         arDesc = (map, Fnv(all.ToString()));
         return arDesc.Value;
+    }
+
+    /// the Arabic names people know games by (data/names/ar.json, built in): "Captain Tsubasa" -> "الكابتن ماجد", found by the start of the game's name (Norm),
+    /// shown after the name in Arabic so ES-DE's text filter finds the game by either name (the same file and rule as Windows build-esde.ps1)
+    static (List<(string start, string ar)> list, string stamp)? arNames;
+    static (List<(string start, string ar)> list, string stamp) ArNames()
+    {
+        if (arNames != null) return arNames.Value;
+        var list = new List<(string, string)>(); var text = "";
+        try
+        {
+            text = ResText("names/ar.json");
+            foreach (var n in JsonNode.Parse(text)!["names"]!.AsArray())
+                foreach (var st in n!["starts"]!.AsArray()) { var k = Norm((string?)st); var ar = (string?)n["ar"]; if (k != "" && !string.IsNullOrEmpty(ar)) list.Add((k, ar)); }
+        }
+        catch { }
+        arNames = (list, Fnv(text));
+        return arNames.Value;
+    }
+    static string? ArName(string name, string file)
+    {
+        foreach (var k in new[] { Norm(name), Norm(file) }.Where(k => k != ""))
+            foreach (var (start, ar) in ArNames().list) if (k.StartsWith(start, StringComparison.Ordinal)) return ar;
+        return null;
     }
 
     static string? MpLine(string? pl, string? coop)

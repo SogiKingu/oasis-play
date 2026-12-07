@@ -1,0 +1,17 @@
+{
+  "about": "Arabic names people in the Arab world know a game by (the name of its Arabic dub), shown beside the game's own name when Oasis Play is in Arabic. Only where a known Arabic name really exists; a plain spelling of the same name in Arabic letters is not added. Each entry: the Arabic name, and the start of every game name it is for (compared like data/descriptions: lower case, only a-z and 0-9).",
+  "names": [
+    { "ar": "الكابتن ماجد", "starts": ["Captain Tsubasa", "Capitan Tsubasa"] },
+    { "ar": "جريندايزر", "starts": ["UFO Robot Grendizer", "Grendizer", "Goldorak"] },
+    { "ar": "مازنجر", "starts": ["Mazinger"] },
+    { "ar": "المحقق كونان", "starts": ["Detective Conan", "Meitantei Conan", "Case Closed"] },
+    { "ar": "عدنان ولينا", "starts": ["Mirai Shounen Conan", "Future Boy Conan"] },
+    { "ar": "ساموراي إكس", "starts": ["Rurouni Kenshin"] },
+    { "ar": "فرسان الأبراج", "starts": ["Saint Seiya"] },
+    { "ar": "القناص", "starts": ["Hunter x Hunter"] },
+    { "ar": "أبطال الديجيتال", "starts": ["Digimon", "Pocket Digimon"] },
+    { "ar": "ماروكو الصغيرة", "starts": ["Chibi Maruko-chan"] },
+    { "ar": "سباق الأبطال", "starts": ["Bakusou Kyoudai Let's & Go", "Mini-Yonku Bakusou Kyoudai Let's & Go", "Mini Yonku Let's & Go", "Mini Yonku Shining Scorpion: Let's & Go"] },
+    { "ar": "هجوم العمالقة", "starts": ["Attack on Titan", "Shingeki no Kyojin"] }
+  ]
+}

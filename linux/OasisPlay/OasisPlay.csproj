@@ -41,6 +41,7 @@
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\local-players.json" LogicalName="local-players.json" />
     <EmbeddedResource Include="..\..\data\descriptions\*.json" LogicalName="descriptions/%(Filename).json" />
     <EmbeddedResource Include="..\..\data\descriptions\launchbox\*.json" LogicalName="descriptions-lb/%(Filename).json" />
+    <EmbeddedResource Include="..\..\data\names\*.json" LogicalName="names/%(Filename).json" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
   </ItemGroup>
 
