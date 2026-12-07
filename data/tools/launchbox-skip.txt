@@ -639,6 +639,16 @@ psp 179448 # Routes Portable: adult VN port
 psp 171815 # S.Y.K Renshouden: otome fandisc
 psp 171473 # Sakura Sakura: romance VN port
 psp 171482 # Secret Game Killer Queen: adult VN origin
+psp 171492 # Sengoku Hime 2: adult PC game port
+psp 179450 # Sengoku Hime 4: adult PC game port
+psp 171491 # Sengoku Hime: adult PC game port
+psp 16510 # Sharin no Kuni: adult VN port
+psp 171525 # Shin Koihime Musou: adult VN port
+psp 171549 # Polyphonica: adult VN port
+psp 205155 # Shinobi Koi Utsutsu: otome
+psp 205157 # Storm Lover Natsukoi: otome
+psp 205179 # Taishou Mebiusline: romance VN
+psp 171985 # Tanteibu: romantic detective VN
 switch 165071    # Dead or Alive Xtreme 3 Scarlet: swimsuit «gravure» photos of the girls
 switch 206697 # 20 Ladies: find "beautiful female companions", unlock alluring images
 switch 159967 # SNK Heroines: Tag Team Frenzy: all-female fanservice fighter (lingerie/swimsuit costumes)
