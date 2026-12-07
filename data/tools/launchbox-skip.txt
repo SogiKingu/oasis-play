@@ -1299,3 +1299,4 @@ psp 205212 # Wand of Fortune 2 FD: otome romance fan disc
 psp 205211 # Wand of Fortune Portable: otome romance
 psp 173054 # Your Memories Off: Girl's Style: otome romance
 psp 205214 # your diary+: adult PC romance VN port
+nes 211337 # Slappin' Bitches: vulgar, demeaning title and premise
