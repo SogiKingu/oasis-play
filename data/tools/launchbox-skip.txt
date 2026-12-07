@@ -559,6 +559,13 @@ psx 162353 # Sister Princess Pure Stories: dating franchise
 psx 162399 # Sotsugyou III Wedding Bell: dating sim
 psx 178985 # Suchie-Pai Adventure: strip-mahjong franchise
 psx 186020 # Taisen Renai Simulation Trifers: dating sim
+psx 186015 # Tenshi na Konamaiki: romance comedy
+psx 186127 # Uranai Renai Seiza: love astrology
+psx 152965 # To Heart: adult VN port
+psx 162905 # Tokimeki Memorial 2 Substories 1: dating
+psx 162908 # Tokimeki Memorial 2 Substories 2: dating
+psx 186444 # Tokimeki Memorial 2 Substories 3: dating
+psx 145720 # Tokimeki Memorial Taisen Tokkaedama: dating-sim girls (as psx 145719)
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
