@@ -778,6 +778,7 @@ switch 168811 # The Red Strings Club: bartending (mixing drinks) is the core mec
 switch 419743 # 8-Bit Yu-No: bonus game of adult VN YU-NO (as saturn 176196)
 switch 206707 # Akiba's Trip Hellbound: stripping enemies (as switch 418075)
 switch 185723 # Afterparty: outdrinking Satan, alcohol-centered
+switch 455055 # Anime Girls Highschool of Dead: fanservice shovelware
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
