@@ -1144,3 +1144,31 @@ n64 423923 # SHITTY BEAR 64: vulgar title and wording
 n64 463232 # South Park: Bigger, Longer, and Uncut (fan game): title is a sexual innuendo, based on the adult comedy film
 n64 449788 # Super Bowsette 64: sexualized character mod
 snes 451270 # Super Metroid: Magaluf: crude sexual jokes (#Shagaluf) in the description
+saturn 123601 # Cross Romance: Koi to Mahjong to Hanafuda to: mahjong with love adventure
+saturn 157014 # EVE: The Lost One: adult-origin series (as psx 158238)
+saturn 157009 # Eberouge Special: Koi to Mahou no Gakuen Seikatsu: love sim
+saturn 175079 # Elf o Karu Monotachi: Hanafuda-hen: stripping elves franchise
+saturn 157012 # Eternal Melody: dating sim
+saturn 157021 # Find Love 2: The Prologue: dating sim promo disc
+saturn 176199 # Zenkoku Seifuku Bishoujo Grand Prix: Find Love: schoolgirl illustrations from an eroge maker, romance
+saturn 157043 # Hop Step Idol: otome-style idol raising sim
+saturn 175164 # Jantei: Battle Cos-Player: costume-girl mahjong, fanservice
+saturn 157061 # Kekkon: Marriage: dating sim
+saturn 157062 # Kidou Senkan Nadesico: Yappari Saigo wa Ai ga Katsu?: love adventure
+saturn 175210 # Kiss yori...: romance with temptation
+saturn 175348 # Mahou Shoujo Pretty Samy: Heart no Kimochi: Tenchi Muyo spin-off, fanservice (as psx 160078)
+saturn 175475 # No-appointment Gals Olympos: gal game
+saturn 157132 # Panic-chan: dating sim
+saturn 174844 # Pia Carrot e Youkoso!! 2: adult dating sim port
+saturn 174854 # Private Idol Disc Tokubetsuhen: Can Gal '97: gravure photobook
+saturn 174851 # Private Idol Disc: Tokubetsu-Hen Kogyaru Daijyakka 100: gravure photobook
+saturn 175508 # Ryouko no Oshaberi Room: Roommate series, virtual girlfriend
+saturn 175674 # Sentimental Graffiti: First Window: dating sim heroines disc
+saturn 157210 # Sotsugyou II Neo Generation: girls'-school raising sim (as psx 162398)
+saturn 157243 # Tanjou S: Debut: girl idol raising sim
+saturn 157280 # Tenchi Muyou! Mimiri Onsen: ecchi harem franchise, hot springs
+saturn 157282 # Tenchi Muyou! Toukou Muyou: ecchi harem franchise (as psx 162887)
+saturn 181898 # Tour Party: Sotsugyou Ryokou ni Ikou: romance board game
+saturn 175386 # With You: Mitsumeteitai: romance
+saturn 33759 # Yuukyuu Gensoukyoku 2nd Album: romance life sim (as psx 163326)
+saturn 176211 # Zoku Hatsukoi Monogatari: Shuugaku Ryokou: love sim
