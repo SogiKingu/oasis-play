@@ -919,6 +919,10 @@ ps2 419302 # Memories Off Sorekara Again: romance VN
 ps2 211503 # Moujuutsukai to Oujisama: otome
 ps2 178795 # Negima Dream Tactic: ecchi franchise
 ps2 180919 # Neo Angelique: dating sim
+ps2 200802 # Pure Pure: adult VN port
+ps2 200869 # Quartet Stage of Love: romance VN
+ps2 178810 # Rosario to Vampire: ecchi harem
+ps2 200893 # Rune Princess: love sim
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
