@@ -44,6 +44,7 @@ namespace GameLauncher
         // TimeKeepsSpot: the emulator keeps the spot when it closes (RetroArch, DuckStation, PCSX2), else the player gets 3 minutes to save
         public long Deadline; public bool TimeKeepsSpot;
         public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
+        public string Manual = "";          // the game's manual (manual.ps1): the folder of its pages (001.jpg...; pages.txt once all are made), "" = none
         // a handheld or laptop (Settings > Playing > Handheld device, Tools\handheld.json): its battery in the menu and notices (Device),
         // the spot saved at 5% battery and before it sleeps, Windows' best power efficiency while it plays on battery
         public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
@@ -132,8 +133,8 @@ namespace GameLauncher
     public static class Rich
     {
         // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share: the first-game hint (Notice.MenuHint)
-        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" } };
-        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙' };
+        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◀', "left" }, { '▶', "right" } };
+        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◀', '▶' };   // (◀ ▶ the d-pad: the manual's pages)
         public static bool Has(string s) { return !string.IsNullOrEmpty(s) && s.IndexOfAny(Keys) >= 0; }
         /// One line, no wrapping. rtl: an Arabic line (pieces placed from the right, like the text itself).
         public static void Draw(Graphics g, string s, Font f, Brush b, RectangleF r, bool rtl)
@@ -182,6 +183,51 @@ namespace GameLauncher
             catch { im = null; }
             cache[key] = im; return im;
         }
+    }
+
+    /// the manual's pages, the whole screen (InGameMenu.ManualPage)
+    class ManualForm : Form
+    {
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 /*NOACTIVATE*/ | 0x00000008 /*TOPMOST*/ | 0x00000080 /*TOOLWINDOW*/; return cp; } }
+        public List<string> Pages; public string Dir; public int At; bool zoom; float down;   // down: how far down the zoomed page (0..1)
+        Image img; int imgAt = -1;
+        public ManualForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(18, 18, 22); }
+        /// pages still being made when it opened: the ones made since are added
+        void More()
+        {
+            if (Pages.Count > 0 && System.IO.File.Exists(System.IO.Path.Combine(Dir, "pages.txt")) && At < Pages.Count - 1) return;
+            try { var all = new List<string>(System.IO.Directory.GetFiles(Dir, "*.jpg")); all.Sort(StringComparer.OrdinalIgnoreCase); if (all.Count > Pages.Count) Pages = all; } catch { }
+        }
+        public void Turn(int d) { More(); int n = Math.Max(0, Math.Min(Pages.Count - 1, At + d)); if (n != At) { At = n; down = 0; } }
+        public void Zoom() { zoom = !zoom; down = 0; }
+        public void Down(int d) { if (zoom) down = Math.Max(0f, Math.Min(1f, down + d * 0.12f)); else Turn(d); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            if (imgAt != At) { if (img != null) img.Dispose(); img = null; try { using (var fs = new System.IO.FileStream(Pages[At], System.IO.FileMode.Open, System.IO.FileAccess.Read)) img = Image.FromStream(fs); } catch { } imgAt = At; }
+            float foot = Height * 0.055f;
+            if (img != null)
+            {
+                float avail = Height - foot;
+                float sc = zoom ? Width * 0.96f / img.Width : avail / img.Height;
+                float w = img.Width * sc, h = img.Height * sc;
+                float x = (Width - w) / 2, y = zoom ? -(h - avail) * down : (avail - h) / 2;
+                if (zoom && h <= avail) y = (avail - h) / 2;
+                g.SetClip(new RectangleF(0, 0, Width, avail)); g.DrawImage(img, x, y, w, h); g.ResetClip();
+            }
+            using (var b = new SolidBrush(Color.FromArgb(18, 18, 22))) g.FillRectangle(b, 0, Height - foot, Width, foot);
+            float px = foot * 0.42f;
+            using (var f = UiFont.Get(px, false)) using (var br = new SolidBrush(Color.FromArgb(220, 255, 255, 255)))
+            {
+                var r = new RectangleF(foot * 0.5f, Height - foot, Width - foot, foot);
+                string num = (At + 1) + " / " + Pages.Count;
+                g.DrawString(num, f, br, r, new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+                string en = "◀ ▶ Page     ✕ " + (zoom ? "Whole page" : "Zoom in") + "     ○ Back", ar = "◀ ▶ صفحة     ✕ " + (zoom ? "الصفحة كاملة" : "تكبير") + "     ○ رجوع";
+                Rich.Draw(g, UiLang.En ? en : ar, f, br, r, !UiLang.En);
+            }
+        }
+        protected override void Dispose(bool disposing) { if (disposing && img != null) { img.Dispose(); img = null; } base.Dispose(disposing); }
     }
 
     class MenuForm : Form
@@ -562,6 +608,7 @@ namespace GameLauncher
             add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
             add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)");
+            if (m.Manual != "") add("Manual", "Game Manual", "دليل اللعبة", true, "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة");
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
@@ -647,6 +694,12 @@ namespace GameLauncher
                             }
                             else if (r == RelaunchFresh) { result = RelaunchFresh; done = true; }
                             else { form.TitleEn = "Menu"; form.TitleAr = "القائمة"; form.FootEn = "✕ Select      ○ Back"; form.FootAr = "✕ اختيار     ○ رجوع"; form.Rows = rows; form.Sel = ids.IndexOf("Settings"); form.FirstRow = 0; form.Fix(); form.Status = ""; form.Refresh(); }
+                            break;
+                        }
+                    case "Manual":
+                        {
+                            string why = ManualPage(form, m, pollButton);
+                            form.Status = why; form.Refresh();
                             break;
                         }
                     case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else Keys2.Tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
@@ -997,6 +1050,41 @@ namespace GameLauncher
             rows.Add(new Row { En = "Back (no changes)", Ar = "رجوع (بدون تغيير)" }); acts.Add(-1);
             return rows;
         }
+        /// The game's manual over the game, a page at a time (the menu steps aside): ◀ ▶ or L1 R1 turn the pages, ✕ zooms in to the page's
+        /// width (▲ ▼ move down the page), ○ back to the menu. Returns what the menu says after ("" = nothing).
+        static string ManualPage(MenuForm form, MenuSpec m, Func<int> poll)
+        {
+            var pages = new List<string>();
+            try { pages.AddRange(System.IO.Directory.GetFiles(m.Manual, "*.jpg")); pages.Sort(StringComparer.OrdinalIgnoreCase); } catch { }
+            bool ready = System.IO.File.Exists(System.IO.Path.Combine(m.Manual, "pages.txt"));
+            if (pages.Count == 0)
+                return System.IO.File.Exists(System.IO.Path.Combine(m.Manual, "error.txt")) ? "This manual could not be opened|ما قدرت أفتح هالدليل" : "The manual is being prepared, try again in a moment|الدليل يتجهز، جرّب بعد شوي";
+            Log("menu: manual (" + pages.Count + " pages" + (ready ? "" : ", more coming") + ")");
+            var scr = Screen.FromControl(form);
+            var v = new ManualForm { Pages = pages, Dir = m.Manual };
+            v.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height);
+            form.Hide(); v.Show(); v.Refresh();
+            Thread.Sleep(200); while (poll() >= 0) { }
+            while (true)
+            {
+                Application.DoEvents();
+                int b = poll();
+                if (b < 0) { Thread.Sleep(30); continue; }
+                int btn = b % 100;
+                if (btn == 1 || btn == 4 || btn == 20 || btn == 15) break;
+                if (btn == 13 || btn == 9) v.Turn(-1);
+                else if (btn == 14 || btn == 10) v.Turn(1);
+                else if (btn == 0) v.Zoom();
+                else if (btn == 11) v.Down(-1);
+                else if (btn == 12) v.Down(1);
+                else continue;
+                v.Refresh();
+            }
+            v.Close(); v.Dispose();
+            form.Show(); form.Refresh();
+            return "";
+        }
+
         static int SettingsPage(MenuForm form, MenuSpec m, Func<int> poll)
         {
             var old = new int[m.Settings.Count]; for (int i = 0; i < old.Length; i++) old[i] = m.Settings[i].Value;

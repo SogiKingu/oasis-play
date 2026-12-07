@@ -13,6 +13,7 @@ namespace OasisPlay;
 public class GameSession
 {
     Emulator emu; string rom; readonly string emuName, core;
+    string manual = "";   // the game's manual: the folder of its pages (Manual.cs)
     MenuWindow? menu;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly IClassicDesktopStyleApplicationLifetime life;
@@ -253,6 +254,7 @@ public class GameSession
         keepsSpot = emuName is "retroarch" or "duckstation";   // these keep the spot when the game is closed (play time over)
         DeviceStart();
         PlayMode.Enter();   // the desktop's notifications quiet while playing (PlayMode.cs; the same Tools/play-mode.json as Windows)
+        try { if (Manual.Find(rom) is { } mp) { manual = Manual.Pages(mp); Ui.Log("manual: " + mp); } } catch (Exception x) { Ui.Log("manual: " + x.Message); }   // "Game Manual" in the menu (Manual.cs)
         Run();
         timer.Tick += (_, _) => Tick(); timer.Start();
         MenuHint();
@@ -347,7 +349,7 @@ public class GameSession
         bool wasPaused = emu.Pause();
         Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
         later.Clear();
-        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline);
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual);
         menu.Closed += (_, _) =>
         {
             var m = menu!; var c = m.Chosen; menu = null;
