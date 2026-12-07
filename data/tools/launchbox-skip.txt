@@ -1339,3 +1339,21 @@ psx 185709 # Fushigi no Kuni no Angelique: otome (dating sim events)
 psx 160369 # My Dream: On Air ga Matenakute: heroine raising/dating sim
 psx 160412 # Itsuka Kasanariau Ashita e: Shirou Side: relationship/romance sim
 psx 159196 # No-Appointment Gals Olympos Syokaiban: gals fanservice card game
+psx 161888 # Pocke-Kano: Shizuka Houjouin: "pocket girlfriend" dating
+psx 161887 # Pocke-Kano: Yumi Aida: "pocket girlfriend" dating
+psx 161881 # Photo Genic: dating sim
+psx 185830 # Prismaticallization: romance visual novel
+psx 162148 # Refrain Love 2: dating sim (as psx 162147)
+psx 207751 # Screen: dating adventure (find love, six girls)
+psx 162152 # Simple 1500 Vol. 81: The Renai Adventure: Okaeri!: dating adventure
+psx 162350 # Sister Princess: dating sim
+psx 186115 # Sotsugyou M: based on a hentai PC game
+psx 162400 # Sotsugyou R: teacher-student romance/marriage
+psx 463229 # South Park: Bigger, Longer, & Uncut (fan game): sexual-innuendo title (as n64 463232)
+psx 186059 # Water Summer: adult PC visual novel port
+psx 163301 # Yarudora Vol.4: Yukiwari no Hana: romance, stalking (as psp 173043)
+psx 474158 # Yarudora Fan Book: Double Cast: fan disc of a skipped romance game
+psx 474198 # Yarudora Fan Book: Kisetsu o Dakishimete: fan disc of a skipped romance game
+psx 474199 # Yarudora Fan Book: Yukiwari no Hana: fan disc of a skipped romance game
+psx 185496 # The Bistro: Ryouri & Wine no Shokunin-tachi: wine-centered (230 wines), like nds 191137
+psx 160694 # Omiai Commando: matchmaking dating sim
