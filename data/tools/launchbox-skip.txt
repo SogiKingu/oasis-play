@@ -927,6 +927,10 @@ ps2 180928 # Sengoku Hime 2: adult port
 ps2 447882 # Shin Koihime Musou: adult port
 ps2 178870 # Shuffle On the Stage: harem VN
 ps2 447537 # Simple 2000 Love Mahjong: gravure idol
+ps2 445872 # To Heart: dating VN
+ps2 178943 # Tomak Save the Earth JP: romance routes
+ps2 178953 # Umisho: ecchi
+ps2 201199 # Vitamin X: otome
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
