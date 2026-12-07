@@ -36,12 +36,15 @@ public class GameSetting
         var res = Make("res", "Resolution", "الدقة", ResV, ResN, ResN);
         var wide = Make("wide", "Widescreen 16:9", "شاشة عريضة 16:9", new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
         if (emu is "duckstation" or "pcsx2" or "dolphin") { l.Add(res); l.Add(wide); }
+        // the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below (as on Windows)
+        if (emu == "duckstation") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "crt" }, new[] { "Off", "CRT" }, new[] { "بدون", "شاشة CRT" }));
+        if (emu == "pcsx2") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
         else if (emu is "ppsspp" or "rpcs3" or "lichii" or "fritchii") l.Add(res);
         else if (emu == "retroarch")
         {
             if (core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx") l.Add(Make("aspect", "Aspect ratio", "نسبة العرض", new[] { "4:3", "pixel", "16:9" }, new[] { "4:3", "Square pixel", "16:9" }, new[] { "4:3", "بكسل مربع", "16:9" }));
             if (core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx" or "mupen64plus_next" or "mednafen_saturn" or "flycast")
-                l.Add(Make("shader", "Scanlines", "سكان لاين", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
+                l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
         }
         return l;
     }

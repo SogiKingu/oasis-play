@@ -769,10 +769,13 @@ $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('108
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
 switch ($Emu) {
   { $_ -in 'duckstation', 'pcsx2', 'dolphin' } { $gsDefs['res'] = $resDef; $gsDefs['wide'] = $wideDef }
+  # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
+  'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
+  'pcsx2' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp' } { $gsDefs['res'] = $resDef }
   'retroarch' {
     if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
-    if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Scanlines', 'سكان لاين', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
+    if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   }
 }
 foreach ($id in $gsDefs.Keys) {
@@ -815,12 +818,14 @@ function Apply-GameSettings($v) {
       Edit-GameFile "$er\DuckStation\settings.ini" { param($t)
         if ($res) { $t = Set-Key $t 'GPU' 'ResolutionScale' (@{ handheld = '4'; desktop = '8'; high = '9' }[$res]) }
         if ($wide) { $t = Set-Key $t 'GPU' 'WidescreenHack' $(if ($wide -eq 'on') { 'true' } else { 'false' }); $t = Set-Key $t 'Display' 'AspectRatio' $(if ($wide -eq 'on') { '16:9' } else { 'Auto (Game Native)' }) }
+        if ($v['shader']) { $on = $v['shader'] -eq 'crt'; $t = Set-Key $t 'PostProcessing' 'Enabled' $(if ($on) { 'true' } else { 'false' }); if ($on) { $t = Set-Key $t 'PostProcessing' 'StageCount' '1'; $t = Set-Key $t 'PostProcessing' 'Stage1' 'crt-lottes' } }
         $t }
     }
     'pcsx2' {
       Edit-GameFile "$er\PCSX2\inis\PCSX2.ini" { param($t)
         if ($res) { $t = Set-Key $t 'EmuCore/GS' 'upscale_multiplier' (@{ handheld = '2'; desktop = '5'; high = '6' }[$res]) }
         if ($wide) { $t = Set-Key $t 'EmuCore' 'EnableWideScreenPatches' $(if ($wide -eq 'on') { 'true' } else { 'false' }) }
+        if ($v['shader']) { $t = Set-Key $t 'EmuCore/GS' 'TVShader' (@{ off = '0'; scanlines = '1'; crt = '5' }[$v['shader']]) }   # (5 = Lottes CRT)
         $t }
       # the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
       # (only those lines come back after the game: cheats turned on in the menu meanwhile are in the same file and stay)

@@ -250,15 +250,16 @@ public class DuckStation : KeysEmulator
     public override void Start(int slot, bool resume = false) { if (resume) Launch(Exe, "-batch", "-fullscreen", "-resume", "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom); }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
-        if (res == null && wide == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader);
+        if (res == null && wide == null && shader == null) return;
         EditIni(t =>
         {
             if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
             if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
+            if (shader != null) { t = SetKey(t, "PostProcessing", "Enabled", shader == "crt" ? "true" : "false"); if (shader == "crt") { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }   // the old TV look: DuckStation's own CRT shader
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"} shader={shader ?? "setup"}");
     }
 }
 
@@ -281,15 +282,16 @@ public class Pcsx2 : KeysEmulator
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
-        if (res == null && wide == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader);
+        if (res == null && wide == null && shader == null) return;
         EditIni(t =>
         {
             if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
             if (wide != null) t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false");
+            if (shader != null) t = SetKey(t, "EmuCore/GS", "TVShader", new Dictionary<string, string> { ["off"] = "0", ["scanlines"] = "1", ["crt"] = "5" }[shader]);   // PCSX2's TV shaders (5 = Lottes CRT)
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"} shader={shader ?? "setup"}");
     }
 }
 public class Dolphin : KeysEmulator
