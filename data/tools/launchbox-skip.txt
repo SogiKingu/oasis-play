@@ -1502,3 +1502,19 @@ switch 472264 # Love Too Easily 2: Summer Pocha: romance
 switch 455053 # Lover Pretend: otome VN
 switch 216742 # Made in Abyss: Binary Star Falling into Darkness: child nudity in the franchise
 switch 205298 # Maitetsu: Pure Station: adult PC VN port
+switch 193295 # Memories Off: Innocent Fille: romance VN
+switch 193297 # Memories Off: Innocent Fille for Dearest: romance VN
+switch 217683 # Monster Prom: XXL: dating sim
+switch 481678 # Muv-Luv Alternative Remastered: adult PC VN port (as ps3 451109)
+switch 481679 # Muv-Luv Remastered: adult PC romance VN port
+switch 213953 # NEKOPARA Vol.4: adult PC VN port
+switch 477401 # Neko-nin exHeart: adult PC VN port
+switch 215088 # Neptunia x Senran Kagura: Ninja Wars: Senran Kagura fanservice
+switch 213990 # NinNin Days 2: naughty roommate romance
+switch 455365 # Norn9: Last Era: otome VN
+switch 207164 # Nurse Love Syndrome: same-sex romance VN
+switch 168982 # Panty Party: panties fanservice
+switch 192591 # Panty Party Perfect Body: panties fanservice
+switch 216582 # Paradigm Paradox: otome VN
+switch 451234 # Piofiore: Fated Memories: otome VN
+switch 168716 # Please Teach Me Onedari Shogi: fanservice rewards
