@@ -1061,6 +1061,10 @@ nds 184909 # Ouran Koukou Host-Bu DS: host club romance
 nds 192034 # Harukanaru Toki no Naka de Mai Hitoyo: otome (as psx)
 nds 185029 # Really? Really! DS: Shuffle! romance fan disc (as ps2 Shuffle)
 nds 185440 # Seitokai no Ichizon: harem
+nds 191137 # Sommelier DS: wine-centered
+nds 179148 # Sora no Otoshimono Forte: ecchi
+nds 179151 # Strike Witches: fanservice (as 179150)
+nds 186389 # Tennis no Oji-Sama Girls Be Gracious: otome dating
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
