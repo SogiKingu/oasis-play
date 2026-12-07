@@ -439,6 +439,14 @@ psx 159812 # Konyamo Dorubako 2001: pachinko TV show tie-in starring a gravure a
 psx 159819 # Kuon no Kizuna: romance drama visual novel
 psx 159884 # L no Kisetsu: romance visual novel
 psx 159953 # Love Hina Ai wa Kotoba no Naka ni: love sim
+psx 185958 # Love Therapy: dating sim
+psx 146223 # Ma-Jyan de Pon Hanahuda de Koi: romance mahjong
+psx 160078 # Magical Girl Pretty Samy Part 2: Tenchi Muyo spin-off, fanservice
+psx 160224 # Maria Kimitachi ga Umareta Wake: romance drama
+psx 185564 # Marionette Company: android-girl romance sim
+psx 186183 # Mermaid no Kisetsu: adult visual novel port
+psx 186185 # Metal Angel 3: female team gal game
+psx 162957 # Mitsumete Knight: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
