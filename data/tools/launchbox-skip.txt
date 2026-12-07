@@ -1056,6 +1056,7 @@ nds 182047 # Hiiro no Kakera DS: otome (as ps3)
 nds 190982 # Kachou Shima Kosaku Love & Success: office romance manga
 nds 152080 # Jig-a-Pix Love Is: romance-themed pictures
 nds 191589 # Kumatanchi: moe animal-girl life sim
+nds 191168 # Love Plus+: girlfriend dating sim (as 33579)
 msx 189099 # Abunai Tengu Densetsu: Alice Soft adult adventure
 msx 156369 # Chaos Angels: ASCII adult dungeon RPG
 msx 123952 # High School Story: adult-theme adventure
