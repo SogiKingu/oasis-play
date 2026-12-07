@@ -516,6 +516,13 @@ psx 156930 # Angelique Duet: otome dating
 psx 185908 # Bishoujo Renai Mahjong 2nd: romance mahjong
 psx 185910 # Bishoujo Renai Mahjong Karan Koron: romance mahjong
 psx 185536 # Combi Mahjong Maboroshi Tsukiyo: dating VN characters
+psx 145798 # Doki Doki Shutter Chance: swimsuit photos
+psx 158231 # EVE The Fatal Attraction: hentai-based
+psx 185550 # Eberouge 2: dating sim
+psx 185552 # Efficus: dating sim
+psx 178972 # Elf o Karu Monotachi II: stripping elves
+psx 160375 # Fire Woman Matoigumi: dating sim
+psx 158244 # First Kiss Story: dating sim
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
