@@ -131,8 +131,9 @@ namespace GameLauncher
     /// Text with button pictures: ✕ ○ □ △ in a string are drawn as the PlayStation buttons (Kenney Input Prompts, CC0)
     public static class Rich
     {
-        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" } };
-        static readonly char[] Keys = { '✕', '○', '□', '△' };
+        // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share: the first-game hint (Notice.MenuHint)
+        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" } };
+        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙' };
         public static bool Has(string s) { return !string.IsNullOrEmpty(s) && s.IndexOfAny(Keys) >= 0; }
         /// One line, no wrapping. rtl: an Arabic line (pieces placed from the right, like the text itself).
         public static void Draw(Graphics g, string s, Font f, Brush b, RectangleF r, bool rtl)
@@ -418,16 +419,70 @@ namespace GameLauncher
             });
             t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
+
+        /// The first games on this PC: once the game is up (after delayMs), which button of player 1's pad opens our menu, for ms.
+        /// Two lines (English, then Arabic under it), the buttons as pictures, a bit lower and bigger than a plain notice.
+        public static void MenuHint(MenuSpec m, int delayMs, int ms)
+        {
+            string en, ar; MenuHintText(m, out en, out ar);
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    Thread.Sleep(delayMs);
+                    var f = HintForm(en, ar, Screen.PrimaryScreen.Bounds);
+                    var tm = new System.Windows.Forms.Timer { Interval = ms }; tm.Tick += (s, e) => { tm.Stop(); f.Close(); }; tm.Start();
+                    Application.Run(f);
+                }
+                catch { }
+            });
+            t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
+        }
+        public static void MenuHintText(MenuSpec m, out string en, out string ar)
+        {
+            string mode = Pads.MenuMode(Pads.LeaderPad());
+            if (mode == "share") { en = "Press ⎙ (Share) for the menu: save, load, settings, close"; ar = "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (mode == "combo") { en = "Tap ▣ + ☰ together for the menu: save, load, settings, close"; ar = "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (m != null && m.TriggerSelectTap) { en = "Press ▣ (Select) for the menu: save, load, settings, close"; ar = "اضغط ▣ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else { en = "Press ⊡ (the touchpad) for the menu: save, load, settings, close"; ar = "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+        }
+        static NoticeForm HintForm(string en, string ar, Rectangle sc)
+        {
+            int h = (int)(sc.Height * (UiLang.En ? 0.08 : 0.13)), w = (int)(sc.Width * 0.56);
+            var f = new NoticeForm { En = en, Ar = ar, TwoLines = true }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.06), w, h);
+            return f;
+        }
+        /// For checking the look: the menu hint into a PNG (screen of w × h)
+        public static void PreviewMenuHint(MenuSpec m, string png, int w, int h)
+        {
+            string en, ar; MenuHintText(m, out en, out ar);
+            var f = HintForm(en, ar, new Rectangle(-5000, -5000, w, h));
+            using (var bmp = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(png); }
+            f.Dispose();
+        }
     }
     class NoticeForm : Form
     {
-        public string En = "", Ar = ""; public Pads.BattInfo Batt;
+        public string En = "", Ar = ""; public Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: English, then Arabic under it (with button pictures)
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080; return cp; } }
         public NoticeForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(21, 57, 74); Opacity = 0.96; }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; float s = Height / 80f; int pad = (int)(18 * s);
+            var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            if (TwoLines)
+            {
+                float u = Width / 1075f; int p2 = (int)(26 * u);   // (sizes from the width: 1075 px on a 1920 screen)
+                using (var edge = new Pen(Color.FromArgb(243, 201, 139), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
+                using (var fe = UiFont.Get(27 * u, true)) using (var fa = UiFont.Get(27 * u, true))
+                {
+                    float lh = UiLang.En ? Height : (Height - 2 * p2 * 0.6f) / 2f, top = UiLang.En ? 0 : p2 * 0.6f;
+                    Rich.Draw(g, En, fe, Brushes.White, new RectangleF(p2, top, Width - 2 * p2, lh), false);
+                    if (!UiLang.En) Rich.Draw(g, Ar, fa, Brushes.White, new RectangleF(p2, top + lh, Width - 2 * p2, lh), true);
+                }
+                return;
+            }
+            float s = Height / 80f; int pad = (int)(18 * s);
             using (var fe = UiFont.Get(22 * s, true)) using (var fa = UiFont.Get(22 * s, true))
             {
                 float left = pad;

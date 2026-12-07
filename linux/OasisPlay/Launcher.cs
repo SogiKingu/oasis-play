@@ -254,6 +254,30 @@ public class GameSession
         DeviceStart();
         Run();
         timer.Tick += (_, _) => Tick(); timer.Start();
+        MenuHint();
+    }
+
+    /// the first 3 games with each kind of pad (touchpad / Share / Select+Start): once the game is up, which button opens our menu
+    /// (<config>/menu-hint.json: { "touch": 2, ... }), like Windows Notice.MenuHint
+    void MenuHint()
+    {
+        try
+        {
+            if (Pads.List.Count == 0) return;
+            string mode = Pads.MenuMode(Pads.LeaderPad()), f = Path.Combine(Paths.Config, "menu-hint.json");
+            var h = File.Exists(f) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f))!.AsObject() : new System.Text.Json.Nodes.JsonObject();
+            int n = (int?)h[mode] ?? 0; if (n >= 3) return;
+            h[mode] = n + 1; Directory.CreateDirectory(Paths.Config); File.WriteAllText(f, h.ToJsonString());
+            var (en, ar) = mode switch
+            {
+                "share" => ("Press ⎙ (Share) for the menu: save, load, settings, close", "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
+                "combo" => ("Tap ▣ + ☰ together for the menu: save, load, settings, close", "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
+                _ => ("Press ⊡ (the touchpad) for the menu: save, load, settings, close", "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج")
+            };
+            Ui.Log($"menu hint ({mode}, {n + 1} of 3)");
+            Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Pickers.Notice(en, ar, 9000); }, TimeSpan.FromSeconds(7));
+        }
+        catch (Exception x) { Ui.Log("menu hint: " + x.Message); }
     }
 
     void Run(bool resume = false)

@@ -999,6 +999,15 @@ do {
   if ($fpsErr) { Log "fps counter: $fpsErr" } else { $spec.Fps = '@overlay'; $spec.Hints.Remove('Fps') | Out-Null }
   # player 1 only: the menu (touchpad / Select tap), Select combos and close; player 2+ are plain controllers
   if ($players.Count -ge 2) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
+  # the first 3 games with each kind of pad (touchpad / Share / Select+Start): once the game is up, which button opens our menu
+  # (runtime\menu-hint.json: { "touch": 2, ... }; not after a restart for cheats or a new controller)
+  if ($pads.Count -and $result -notin 2, 3, 4) {
+    try {
+      $hf = Join-Path $here 'runtime\menu-hint.json'; $hm = [string]$(if ($spec.TriggerSelectTap -and [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) -eq 'touch') { 'select' } else { [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) })
+      $hc = @{}; if (Test-Path $hf) { (Get-Content $hf -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $hc[$_.Name] = [int]$_.Value } }
+      if ([int]$hc[$hm] -lt 3) { [GameLauncher.Notice]::MenuHint($spec, 7000, 9000); $hc[$hm] = [int]$hc[$hm] + 1; $hc | ConvertTo-Json | Set-Content $hf -Encoding UTF8; Log "menu hint ($hm, $($hc[$hm]) of 3)" }
+    } catch { Log "menu hint: $_" }
+  }
   $result = [GameLauncher.Pads]::WatchWithMenu($proc, 1500, $spec, $stateKeys[0], $stateKeys[1], $stateKeys[2])
   [GameLauncher.FpsOverlay]::Stop()
   Log $(switch ($result) { 1 { 'Closed by the player' } 2 { 'Restart for cheats (keep spot)' } 3 { 'Restart for cheats' } 4 { 'New controller: choose players' } 5 { 'Play time over' } 6 { 'Switch player' } default { "Exited (code $($proc.ExitCode))" } })
