@@ -568,6 +568,11 @@ psx 186444 # Tokimeki Memorial 2 Substories 3: dating
 psx 145720 # Tokimeki Memorial Taisen Tokkaedama: dating-sim girls (as psx 145719)
 psx 163180 # True Love Story: dating sim
 psx 186131 # Voice Idol Collection Pool Bar Story: Pocket Gal sequel
+psx 163300 # Yarudora Vol.2: romance (as psp 173041)
+psx 163299 # Yarudora Vol.3 Sampaguita: trafficking storyline (as psp 173042)
+psx 163326 # Yuukyuu Gensoukyoku 2nd Album: romance life sim (as saturn 33752)
+psx 163327 # Yuukyuu Gensoukyoku 3: romance life sim (as dreamcast 157881)
+psx 186357 # spam URL entry, not a game
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
