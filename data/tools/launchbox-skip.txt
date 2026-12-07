@@ -523,6 +523,8 @@ psx 185552 # Efficus: dating sim
 psx 178972 # Elf o Karu Monotachi II: stripping elves
 psx 160375 # Fire Woman Matoigumi: dating sim
 psx 158244 # First Kiss Story: dating sim
+psx 185523 # Hana to Ryuu: yaoi
+psx 159334 # Harukanaru Toki Banue Yuugi: otome
 psp 16931      # Dead or Alive Paradise: sexual
 psp 168402 # -8 (Minus Eight): otome romance
 psp 166306 # Akatsuki no Goei Trinity: port of adult PC visual novels
