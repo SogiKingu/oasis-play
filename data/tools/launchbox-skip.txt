@@ -794,6 +794,7 @@ switch 200652 # Maglam Lord: soulmate romance system
 switch 213989 # NinNin Days: romance VN, ecchi
 switch 445999 # POSTAL: Brain Damaged: crude humor
 switch 218038 # Perky Little Things: suggestive "naughty" love hidden-object
+switch 424095 # Radiant Tale: otome romance
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
