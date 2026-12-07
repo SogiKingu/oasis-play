@@ -790,6 +790,7 @@ switch 169039 # Gun Gun Pixies: ecchi (girls' dorm peeping)
 switch 440445 # Genesis Noir: love-triangle affair story
 switch 418932 # Jay and Silent Bob: stoner crude humor
 switch 447009 # Kingdom Come Deliverance: sex scenes and heavy drinking
+switch 200652 # Maglam Lord: soulmate romance system
 
 # Explicit insult aimed at Islam:
 snes 2656      # True Lies: «Crimson Jihad» terrorists
