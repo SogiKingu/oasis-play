@@ -911,6 +911,14 @@ ps2 180859 # Idol Janshi Suchie-Pai III Remix: strip mahjong
 ps2 200840 # Jewels Ocean: love sim hybrid
 ps2 211496 # KimiKiss: romance
 ps2 180915 # Kujibiki Unbalance: harem fanservice
+ps2 216625 # Love Smash 5: idol fanservice tennis
+ps2 178842 # Mai-HiME Unmei no Keitouju: romance VN
+ps2 419545 # Memories Off: romance VN
+ps2 108306 # Memories Off 6: romance VN
+ps2 419302 # Memories Off Sorekara Again: romance VN
+ps2 211503 # Moujuutsukai to Oujisama: otome
+ps2 178795 # Negima Dream Tactic: ecchi franchise
+ps2 180919 # Neo Angelique: dating sim
 nds 6883 # Sprung: flirting/dating game with sexual innuendo
 nds 33579 # LovePlus: girlfriend dating sim
 nds 151409 # My Little Baby + My Boyfriend: teen romance sim
