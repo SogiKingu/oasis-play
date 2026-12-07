@@ -1486,3 +1486,19 @@ switch 418099 # Gal*Gun: Double Peace: fanservice
 switch 198571 # Garage: play as a drug dealer
 switch 162955 # Gone Home: same-sex love story
 switch 205872 # Haven: couple romance with sexual innuendo
+switch 453863 # Hell Pie: obscene humor, Satan's birthday
+switch 455109 # Hentai Golf: adult
+switch 204696 # Highschool Romance: dating sim
+switch 168683 # If My Heart Had Wings: adult PC VN port
+switch 439984 # Idol Mahjong Final Romance 4 Remaster: gal mahjong
+switch 219976 # Iris School of Wizardry: Vinculum Hearts: otome romance
+switch 461679 # Iwakura Aria: romance between two girls
+switch 472332 # Knowledge, or Know Lady: romance sim
+switch 193182 # KonoSuba: Love for this Tempting Attire: fanservice romance VN
+switch 170918 # Kotodama: The 7 Mysteries of Fujisawa: fanservice
+switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
+switch 455151 # Love Too Easily: romance
+switch 472264 # Love Too Easily 2: Summer Pocha: romance
+switch 455053 # Lover Pretend: otome VN
+switch 216742 # Made in Abyss: Binary Star Falling into Darkness: child nudity in the franchise
+switch 205298 # Maitetsu: Pure Station: adult PC VN port
