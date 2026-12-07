@@ -1440,3 +1440,9 @@ nds 191477 # Dekiru Otoko no Mote Life: Hiru: dating sim teaching men to attract
 nds 191478 # Dekiru Otoko no Mote Life: Yoru: dating sim, "nighttime" edition
 nds 191494 # Duel Love: otome
 nds 191493 # DS Dengeki Bunko: Inukami!: ecchi romantic comedy VN
+nds 191118 # Fuyu no Sonata DS: romance drama adventure (Winter Sonata)
+nds 191367 # Hakuouki: Zuisouroku DS: otome
+nds 181802 # Hana Yori Dango: Koi Seyo Otome: otome romance
+nds 191544 # Kimi ni Todoke: Tsutaeru Kimochi: romance
+nds 182062 # Hoshizora No Comic Garden: otome (likely), living with boys
+nds 179098 # Kemeko Deluxe! DS: ecchi anime
