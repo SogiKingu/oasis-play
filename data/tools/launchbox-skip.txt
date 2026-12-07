@@ -1357,3 +1357,14 @@ psx 474198 # Yarudora Fan Book: Kisetsu o Dakishimete: fan disc of a skipped rom
 psx 474199 # Yarudora Fan Book: Yukiwari no Hana: fan disc of a skipped romance game
 psx 185496 # The Bistro: Ryouri & Wine no Shokunin-tachi: wine-centered (230 wines), like nds 191137
 psx 160694 # Omiai Commando: matchmaking dating sim
+msx 214365 # Erika: adult adventure
+msx 190577 # Cheating Wives: adultery-themed, sexual
+msx 188846 # Cal II: adult (Birdy Soft Cal series), goddesses of love
+msx 188890 # Dream Program System SG: nudity and sexual scenarios
+msx 189033 # Intruder: Sakura Yashiki no Tansaku: erotic adventure
+msx 186754 # Cosmos Club: adult (Jast), likely
+msx 206302 # Kurutta Kajitsu: adult adventure (likely)
+msx 189050 # Lipstick Adventure: adult adventure (Fairytale)
+msx 133024 # Karuizawa Yuukai Annai: erotic elements
+msx 141339 # Ke Rulen los Petas: drug-addict heroes, drug-themed title
+msx 33318 # Exterlien: rescue the beauty-contest girls, adult (likely)
