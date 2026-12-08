@@ -351,6 +351,30 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+ps2 445871 # Togainu no Chi: boys-love game
+ps2 445050 # Uragiri wa Boku no Namae o Shitteiru: boys-love series
+ps2 219306 # Strawberry Panic!: girls-love game
+ps2 447954 # Sukisho! First Limit: boys-love game
+ps2 447955 # Sukisho! Rain: boys-love game
+ps2 447051 # Sweet Legacy: boy disguised as a girl in a girls' school
+ps2 182932 # Simoun: girls-love series
+ps2 444297 # Saint Beast: boys-love series
+ps2 446739 # Shi no Homura: boys-love game
+ps2 422312 # Simoun: girls-love series
+ps2 442200 # Ore no Shita de Agake: boys-love game
+ps2 441401 # Monochrome Factor: boys-love series
+ps2 439798 # Kohitsuji Hokaku Keikaku: boys-love game
+ps2 439870 # Kyo Kara Maoh!: series built on a male-male engagement
+ps2 439875 # Kyo Kara Maoh! Shin Makoku no Kyuujitsu: same series
+ps2 438995 # Junjou Romantica: boys-love game
+ps2 426585 # Hanakisou: boys-love game (its description says so)
+ps2 425943 # Gakuen Heaven: boys-love game
+ps2 425934 # Gakuen Heaven Type B: boys-love game
+ps2 425944 # Gakuen Heaven Okawari: boys-love game
+ps2 424789 # Double Reaction! Plus: girl/boy body-swap romance
+ps2 479915 # Angel's Feather: boys-love game
+ps2 441341 # Bara no Ki ni Bara no Hanasaku: boys-love game
+ps2 438190 # Cafe Lindbergh: boys-love game (its description says so)
 ps3 450921 # Rui wa Tomo o Yobu: boy raised as a girl (cross-dressing romance)
 psp 171747 # Solfege: Sweet Harmony: romance between girls (yuri)
 psp 205066 # Satomi Hakkenden: Hachitama no Ki: girl living as a man (cross-dressing romance)
@@ -402,4 +426,7 @@ switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
 switch 207164 # Nurse Love Syndrome: same-sex romance VN
 
 # Not games (duplicates, bootlegs, spam):
+ps2 450402 # Raging Bless: duplicate of Raging Blades (entry says so)
+ps2 438348 # Jikkyou World Soccer 2002: duplicate of International Superstar Soccer 3 (entry says so)
+ps2 461132 # Futebol: not a PS2 game (entry says so)
 nds 467485 # Tele 7 Jeux Inedits - Echecs: duplicate entry (LaunchBox says so itself)
