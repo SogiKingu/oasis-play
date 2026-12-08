@@ -239,6 +239,55 @@ function global:GF-GameInfo($g, $rel, $reload, $lst) {
   [void]$dlg.ShowDialog()
 }
 
+# "Check the game copy": the game's file against the official lists of good copies (Tools\GameLauncher\check-game.ps1), in the background
+$global:GFCheckSystems = @('nes', 'snes', 'n64', 'nds', 'n3ds', 'gb', 'gbc', 'gba', 'genesis', 'megadrive', 'sega32x', 'mastersystem', 'gamegear', 'msx', 'psx', 'ps2', 'psp', 'gc', 'wii', 'saturn', 'segacd', 'dreamcast')
+function global:GF-CheckGame($g, $owner) {
+  $root = $global:OasisPayload; $sc = Join-Path $root 'Tools\GameLauncher\check-game.ps1'; $W = $global:OasisWhite; $Gy = $global:OasisGray
+  $dlg = New-Object Windows.Window; $dlg.Title = (L 'فحص نسخة اللعبة' 'Check the game copy'); $dlg.Width = 560; $dlg.SizeToContent = 'Height'; $dlg.ResizeMode = 'NoResize'; $dlg.WindowStartupLocation = 'CenterOwner'
+  $dlg.Owner = [Windows.Window]::GetWindow($owner); $dlg.Background = $global:OasisWindow.Background; $dlg.FontFamily = $global:OasisWindow.FontFamily; $dlg.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $dlg.Resources = $global:OasisWindow.Resources
+  $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '22,18,22,18'; $dlg.Content = $sp
+  $T = { param($s, $size, $c) $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = '0,0,0,8'; [void]$sp.Children.Add($x); $x }
+  & $T "$($g.name)$([char]0x200E)" 18 $W | Out-Null
+  & $T (L 'يقارن ملف اللعبة بالقائمة الرسمية للنسخ السليمة (No-Intro للكارتريج، Redump للأقراص). ما يتغيّر شي في اللعبة.' "Compares the game's file with the official list of good copies (No-Intro for cartridges, Redump for discs). Nothing in the game changes.") 14 $W | Out-Null
+  $disc = $g.system -in 'psx', 'ps2', 'psp', 'gc', 'wii', 'saturn', 'segacd', 'dreamcast'
+  & $T $(if ($disc) { (L 'الأقراص تاخذ من ثواني لدقيقتين (المضغوطة تنفك أول في مجلد مؤقت وتنمسح بعدها). أول مرة لكل جهاز تنزل قائمته من الإنترنت.' 'Discs take from seconds to two minutes (a compressed one is unpacked to a temporary folder first, then deleted). The first time for each system, its list downloads from the internet.') }
+    else { (L 'تاخذ ثواني. أول مرة لكل جهاز تنزل قائمته من الإنترنت.' 'It takes seconds. The first time for each system, its list downloads from the internet.') }) 12 $Gy | Out-Null
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
+  $go = New-Object Windows.Controls.Button; $go.Content = (L 'افحص' 'Check'); $go.Padding = '18,6,18,6'; $go.Margin = '0,0,8,0'; $go.IsDefault = $true; [void]$row.Children.Add($go)
+  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'اقفل' 'Close'); $cl.Padding = '14,6,14,6'; $cl.IsCancel = $true; [void]$row.Children.Add($cl)
+  $st = & $T '' 15 $Gy; $st.Margin = '0,14,0,0'; $st2 = & $T '' 13 $Gy
+  $job = @{ p = $null }
+  $go.Add_Click({
+    $status = Join-Path $env:TEMP "oasis-check-$PID.txt"; Remove-Item -LiteralPath $status -ErrorAction SilentlyContinue
+    $go.IsEnabled = $false; $st.Foreground = $Gy; $st.Text = (L 'جاري الفحص…' 'Checking…'); $st2.Text = ''
+    # (a closure made in here only keeps this handler's own variables: everything the timer needs goes in $job)
+    $job.status = $status; $job.go = $go; $job.st = $st; $job.st2 = $st2; $job.g = $g
+    $job.p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$sc`"", '-System', $g.system, '-File', "`"$(Join-Path $root $g.file)`"", '-Status', "`"$status`"" -WindowStyle Hidden -PassThru
+    $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(500); $job.t = $tm
+    $tm.Add_Tick({
+      $s = ''; try { $s = [IO.File]::ReadAllText($job.status).Trim() } catch {}
+      if (-not $job.p.HasExited) { if ($s -and $s -notlike 'result:*') { $job.st.Text = ($s -split '\|')[(L -1 0)] }; return }
+      $job.t.Stop(); $job.go.IsEnabled = $true; Remove-Item -LiteralPath $job.status -ErrorAction SilentlyContinue
+      $kind, $detail = (($s -replace '^result:', '') -split '\|', 2); $amber = $global:OasisAmber
+      $ok, $main, $more = switch ($kind) {
+        'good' { $true, (L '✓ نسخة سليمة: تطابق القائمة الرسمية.' '✓ A good copy: it matches the official list.'), (L "اسمها في القائمة: $detail$([char]0x200E)" "Its name in the list: $detail") }
+        'unknown' { $false, (L '✗ ما تطابق القائمة الرسمية.' "✗ It doesn't match the official list."),
+          $(if ($job.g.variant) { (L 'هالنسخة مترجمة أو معدّلة، فطبيعي ما تطابق.' "This copy is translated or modded, so it's normal that it doesn't match.") }
+            else { (L 'عادي لو النسخة مترجمة أو معدّلة أو فيها باتش. لو اللعبة تشتغل زين فما عليك؛ لو فيها مشاكل (تعلق، تطفي، صوت خربان) جرّب نسخة ثانية منها.' "That's normal for a translated, modded or patched copy. If the game plays well, it's fine; if it has problems (freezes, closes, broken sound), try another copy of it.") }) }
+        'format' { $null, (L "ما أقدر أفحص ملفات $detail$([char]0x200E)." "Files of type $detail can't be checked."), (L 'القائمة الرسمية فيها اللعبة قبل الضغط أو التحويل لهالصيغة.' 'The official list has the game before it was compressed or converted to this type.') }
+        'nochdman' { $null, (L 'اللعبة مضغوطة (CHD) وما أقدر أفكها على هالجهاز.' "The game is compressed (CHD) and can't be unpacked on this PC."), (L 'ما قدرت أنزّل الأداة اللي تفكها (chdman من MAME). تأكد إن الإنترنت شغّال وجرّب مرة ثانية.' "The tool that unpacks it (MAME's chdman) couldn't be downloaded. Check the internet connection and try again.") }
+        'space' { $null, (L "تحتاج $detail جيجا فاضية في القرص C عشان تنفك اللعبة وتتفحص." "It needs $detail GB free on drive C to unpack the game and check it."), '' }
+        'nolist' { $null, (L 'ما قدرت أجيب القائمة الرسمية لهالجهاز.' "Couldn't get the official list for this system."), (L 'تأكد إن الإنترنت شغّال وجرّب مرة ثانية.' 'Check that the internet works and try again.') }
+        default { $null, (L 'ما قدرت أكمّل الفحص.' "Couldn't finish the check."), "$detail" }
+      }
+      $job.st.Text = $main; $job.st.Foreground = $(if ($ok -eq $true) { $global:OasisGreen } elseif ($ok -eq $false) { $amber } else { $global:OasisWhite }); $job.st2.Text = $more
+    }.GetNewClosure())
+    $tm.Start()
+  }.GetNewClosure())
+  $dlg.Add_Closed({ if ($job.p -and -not $job.p.HasExited) { try { Stop-Process -Id $job.p.Id -Force } catch {} } }.GetNewClosure())   # (closed while it unpacks: stopped; its temporary folder is left in %TEMP%)
+  [void]$dlg.ShowDialog()
+}
+
 function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emulator's games (its page in the settings): its systems
   $root = $global:OasisPayload; $data = Join-Path $root 'Tools\game-files.json'; $scan = Join-Path $root 'Tools\GameLauncher\game-files.ps1'
   $W = $global:OasisWhite; $Gy = $global:OasisGray; $Bx = $global:OasisBox
@@ -380,6 +429,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
     & $B (L 'الغلاف والمعلومات…' 'Cover and info…') { GF-GameInfo $g $rel0 $ld0 $ls0 }.GetNewClosure() ([bool]$rel0)
     # an Arabic fan translation of this game (ArabicPatch.ps1): its page, and the downloaded patch put on the game as "<game> - AR"
     $ap0 = @(AP-For $g); if ($ap0.Count) { & $B (L 'ترجمة عربية…' 'Arabic translation…') { GF-ArabicPatch $g $ap0 $ls0 }.GetNewClosure() }
+    if ($g.system -in $global:GFCheckSystems -and $g.file) { & $B (L 'افحص نسخة اللعبة…' 'Check the game copy…') { GF-CheckGame $g $ls0 }.GetNewClosure() }
 
     # three kinds, each in its own part:
     #   patches  the same game, better (widescreen, 60 FPS, resolution, fixes): PCSX2 / DuckStation patches, the community's Switch 60 FPS / resolution cheats

@@ -28,6 +28,8 @@ PLATFORMS = {
     'snes': ['Super Nintendo Entertainment System'], 'nes': ['Nintendo Entertainment System'], 'dreamcast': ['Sega Dreamcast'],
     'saturn': ['Sega Saturn'], 'genesis': ['Sega Genesis'], 'segacd': ['Sega CD'], 'sega32x': ['Sega 32X'],
     'msx': ['Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+'],
+    'gb': ['Nintendo Game Boy'], 'gbc': ['Nintendo Game Boy Color'], 'gba': ['Nintendo Game Boy Advance'],
+    'mastersystem': ['Sega Master System'], 'gamegear': ['Sega Game Gear'],
 }
 SYS_OF = {p: s for s, ps in PLATFORMS.items() for p in ps}
 SKIP_FILE = os.path.join(HERE, 'launchbox-skip.txt')   # games never translated (pornographic, insulting Islam or Saudi Arabia)

@@ -35,6 +35,8 @@
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
     <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
+    <!-- Ramadan's lantern on the start screen (Season.cs; made by dev/ramadan-art.py) -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\ramadan-lantern.png" Link="Setup\ramadan-lantern.png" />
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
          the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->
     <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

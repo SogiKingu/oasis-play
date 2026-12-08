@@ -52,6 +52,15 @@ if ($Settings -and -not $Shot -and -not $unlocked) {
     if (-not $ok) { return }
   }
 }
+# a PC that already has Oasis Play: "Update and repair" first (Found.ps1); "install a new copy somewhere else" goes on to the pages
+#   -TestPage found[:running|:work|:done] -TestFolder <installed folder> -Shot <file.png>: a picture of that window
+if ((-not $Settings -and -not $Shot -and -not $TestPage) -or $TestPage -like 'found*') {
+  . (Join-Path $here 'Found.ps1')
+  $found = $null; try { $found = Find-OasisInstall $(if ($TestPage -like 'found*') { $TestFolder } else { '' }) } catch {}
+  # (in the language of the Oasis Play found, like its own windows: a setup from the browser has no language.txt of its own; Linux: Lang.En reads the same file)
+  if ($found -and -not $PSBoundParameters.ContainsKey('Lang')) { try { if (([IO.File]::ReadAllText((Join-Path $found.root 'Tools\language.txt'))).Trim() -eq 'en') { $Lang = 'en'; $global:OasisLang = 'en' } } catch {} }
+  if ($found) { if ((Show-FoundInstall $found (Split-Path $here -Parent) -Shot $Shot -State ($TestPage -replace '^found:?', '')) -ne 'new' -or $TestPage) { return } }
+}
 # a small "opening" window right away: building the pages takes a few seconds, and with nothing on the screen it looked like the
 # double-click did nothing (it closes when the real window is drawn)
 $script:opening = $null
@@ -184,6 +193,8 @@ if ($Settings) {
   . (Join-Path $here 'Players.ps1'); $pPlayers = New-PlayersPage
   # everything Oasis Play needs, checked, and what is missing or broken put back with one press (Repair.ps1)
   . (Join-Path $here 'Repair.ps1'); $pRepair = New-RepairPage
+  # how much space each system's games take, and how much is left on the disks (Storage.ps1; Systems and emulators > Storage)
+  . (Join-Path $here 'Storage.ps1'); $pStorage = New-StoragePage
   # everything that is the person's (saves, players, choices) in one file, and back (Backup.ps1)
   . (Join-Path $here 'Backup.ps1'); $pBackup = New-BackupPage
 
@@ -243,6 +254,8 @@ if (-not $Settings) {
 }
 $gamesNote = Text $pWhere (L 'داخله مجلد لكل جهاز (برنامج التثبيت يسوي الناقص، وأسماءها في الصفحة الجاية).' 'It holds a folder for each system (the setup makes the missing ones; their names are on the next page).') 14 $gray
 if ($Settings) { Text $pWhere (L 'ملاحظة: لو جنب اللعبة نسخة اسمها "<اسم اللعبة> - AR" تنحسب نسخة مترجمة، و "<اسم اللعبة> - Mod" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه "مترجمة" أو "معدّلة"، ولما تشغّلها يسألك أي نسخة.' 'Note: a copy next to a game named "<game name> - AR" counts as a translated copy, and "<game name> - Mod" as a modded copy. It does not show up as another game in the list: the cover says "Translated" or "Modded", and when you play it you are asked which version.') 14 $gray | Out-Null }
+if ($Settings) { try { . (Join-Path $here 'RegionBox.ps1'); New-RegionBox $pWhere } catch {} }   # the same game from more than one region: one entry, which region first (RegionBox.ps1, Tools/GameLauncher/regions.ps1)
+if ($Settings) { Text $pWhere (L 'دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع "دليل اللعبة" في قائمة اللعبة وأنت تلعب.' 'Game manual: put a PDF next to the game with the same name (like "Super Mario World (USA).pdf"), and "Game Manual" shows in the in-game menu.') 14 $gray $false '0,12,0,8' | Out-Null }   # (manual.ps1)
 # ---- the games folder as the person keeps it (GameDetect.ps1): each folder with the system it holds (a list beside it to correct it),
 #   the games lying loose (a button sorts them into a folder per system), and the systems page ticks what was found.
 #   Their folders stay as they are: Oasis Play's Games folder gets a link per system to them (Install-Steps.ps1, step 3).
@@ -453,6 +466,15 @@ function global:Switch-Language($lc) {
 }
 if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
+# Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json)
+if ($Settings) {
+  $seasonFile = Join-Path $global:OasisPayload 'Tools\season.json'
+  $ramadanBox = New-Object Windows.Controls.CheckBox; $ramadanBox.Foreground = $white; $ramadanBox.Margin = '0,14,0,0'; $ramadanBox.IsChecked = $true
+  try { if ((Get-Content -LiteralPath $seasonFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).ramadan -eq $false) { $ramadanBox.IsChecked = $false } } catch {}
+  $ramadanBox.Content = (L 'زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)' "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)")
+  $ramadanBox.Add_Click({ try { [IO.File]::WriteAllText($seasonFile, (@{ ramadan = [bool]$this.IsChecked } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }.GetNewClosure())
+  [void]$p1.Children.Add($ramadanBox)
+}
 # Smart App Control on (or Windows still trying it): Windows blocks ES-DE and many emulator files, so the welcome page says so first,
 # with a button to its settings and one to look again (smart-app-control.ps1; the start shows it too). Linux has nothing like it.
 $sacScript = @((Join-Path $payload 'Tools\GameLauncher\smart-app-control.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\smart-app-control.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -680,6 +702,8 @@ $radios = @{}; foreach ($k in $profiles.Keys) {
   if ($k -notin 'handheld', 'small' -and $global:OasisLang -ne 'en') { $l2.FlowDirection = 'LeftToRight'; $l2.HorizontalAlignment = 'Right' }; [void]$sp.Children.Add($l2)
   $r.Content = $sp; $radios[$k] = $r }$profPanel.Visibility = $(if ($cur.mode -eq 'custom') { 'Visible' } else { 'Collapsed' })
 $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checked({ $profPanel.Visibility = 'Collapsed' })
+# "While you play": Windows' notifications quiet and apps the player picked closed during a game (PlayMode.ps1, Tools\GameLauncher\play-mode.ps1)
+if ($Settings) { try { . (Join-Path $here 'PlayMode.ps1'); New-PlayModeBox $pPc } catch {} }
 
 
 # (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)
@@ -859,7 +883,7 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
     foreach ($s in @($snaps | Where-Object { $_.Game -eq $games.SelectedItem.Tag })) {
       $it = New-Object Windows.Controls.ListBoxItem; $it.Tag = $s
       $ampm = if ($s.Time.Hour -lt 12) { (L 'ص' 'AM') } else { (L 'م' 'PM') }; $h12 = $s.Time.ToString('h:mm', [Globalization.CultureInfo]::InvariantCulture)
-      $it.Content = (L "$($s.Time.ToString('d/M/yyyy'))، الساعة $h12 $ampm" "$($s.Time.ToString('d/M/yyyy')), $h12 $ampm") + $(if ($s.Kind -eq 'before-restore') { (L '، قبل استرجاع' ', before a restore') } else { '' }) + (L "$([char]0x200F)" '')
+      $it.Content = (L "$($s.Time.ToString('d/M/yyyy'))، الساعة $h12 $ampm" "$($s.Time.ToString('d/M/yyyy')), $h12 $ampm") + $(switch ($s.Kind) { 'before-restore' { (L '، قبل استرجاع' ', before a restore') } 'conflict-here' { (L '، نسخة هالجهاز قبل ما تجي نسخة الجهاز الثاني' ", this PC's copy before the other device's came") } 'conflict-there' { (L '، نسخة الجهاز الثاني قبل ما تروح نسخة هالجهاز' ", the other device's copy before this PC's went") } default { '' } }) + (L "$([char]0x200F)" '')
       [void]$copies.Items.Add($it)
     }
     $go.IsEnabled = $false
@@ -875,7 +899,7 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
     # the current save first (a copy you can come back to), then the chosen copy back in place
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\save-snapshot.ps1') -Files $s.Files -Game $s.Game -Emu $s.Emu -Kind 'before-restore' | Out-Null
     $bad = 0
-    foreach ($r in $s.Files) { try { $to = Join-Path $root $r; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath (Join-Path $s.Dir $r) $to -Force -ErrorAction Stop } catch { $bad++ } }
+    foreach ($r in $s.Files) { try { $to = Join-Path $root $r; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath (Join-Path $s.Dir $r) $to -Force -ErrorAction Stop; (Get-Item -LiteralPath $to -Force).LastWriteTime = Get-Date } catch { $bad++ } }   # (now: newer than the cloud's copy, so it goes up and is not replaced by it)
     [Windows.MessageBox]::Show($(if ($bad) { (L "رجعت النسخة، بس $bad ملف ما قدرت أرجعه." "The copy is back, but $bad file(s) could not be restored.") } else { (L "رجع ملف حفظ $($s.Game). شغّل اللعبة وتأكد." "$($s.Game)'s save is back. Start the game and check.") }), (L 'استرجاع ملف حفظ' 'Restore a save')) | Out-Null
     $d.Close()
   }.GetNewClosure())
@@ -1618,6 +1642,7 @@ if ($Settings) {
   New-AboutBox $pHome
   # the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
   if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow) }
+  if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox) }   # (Ramadan's look: under the language)
   if ($adv) { if ($adv.Parent) { [void]$adv.Parent.Children.Remove($adv) }; Text $pExtras (L 'متقدم' 'Advanced') 18 $white $true '0,22,0,4' | Out-Null; [void]$pExtras.Children.Add($adv) }
   $adv.HorizontalAlignment = (L 'Right' 'Left')
   if ($global:OasisFromGames) { $adv.Visibility = 'Collapsed' }   # (from the games screen: the games open again after Settings anyway)
@@ -1660,6 +1685,7 @@ function Show-Emus {
   $ids = Chosen
   & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2
   & $line (L 'المجلدات' 'Folders') (L 'مكان البرنامج والألعاب وملفات النظام (BIOS)' 'Where the program, the games and the BIOS are') '' $false $pWhere $null @(0xf07c, 0xE8B7)
+  if ($pStorage) { & $line (L 'المساحة' 'Storage') (L 'كم ياخذ كل جهاز، وكم باقي في القرص' 'How much each system takes, and what is left on the disk') '' $false $pStorage $null @(0xf0a0, 0xEDA2) }
   foreach ($pair in $script:emuPages) {
     $e = $pair[0]; $pg = $pair[1]
     $sys = @($e.systems | Where-Object { $_.id -in $ids } | ForEach-Object { $_.name }) -join $(L '، ' ', ')
@@ -1674,6 +1700,7 @@ function Show-Emus {
 function Open-EmuLine($pg) {
   if ($pg -eq $p2) { Open-Section (L 'الأجهزة' 'Systems') @($p2) $pEmus }
   elseif ($pg -eq $pWhere) { Open-Section (L 'المجلدات' 'Folders') @($pWhere) $pEmus }
+  elseif ($pStorage -and $pg -eq $pStorage) { Open-Section (L 'المساحة' 'Storage') @($pStorage) $pEmus }
   else { Open-Section $pg.Tag @($pg) $pEmus }
 }
 # "Save the changes": the pages that check their choices first (the folders, the saves place, achievements, at least one system), then the save
@@ -1779,6 +1806,7 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
 }.GetNewClosure()) }
 if ($script:hub) {   # Settings: the home page, or the section of the page a test hook picked (-TestPage players / backup / repair / emu:<name> / emus)
   if ($TestPage -eq 'emus') { Show-Emus }
+  elseif ($TestPage -eq 'storage' -and $pStorage) { Show-Emus; Open-EmuLine $pStorage }   # -Settings -TestPage storage: Systems and emulators > Storage
   elseif ($TestPage -like 'handheld*' -and $pHandheld) { Open-Section (L 'الجهاز المحمول' 'Handheld device') @($pHandheld) $null; if ($TestPage -eq 'handheld:end') { $w.Add_ContentRendered({ $sv.ScrollToEnd() }) } }   # (a PC without a battery: $env:OASIS_FAKE_HANDHELD = 'device'; :end its bottom)
   elseif ($TestPage -like 'section:*') { $sec = @($script:sections | Where-Object { $_.key -eq $TestPage.Substring(8) })[0]; if ($sec) { Open-Hub $sec } }   # -TestPage section:<key>: that section
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }

@@ -125,6 +125,7 @@ function Test-Cloud($k) {
   } finally { Remove-Item $f -ErrorAction SilentlyContinue }
 }
 . (Join-Path $tools 'save-folders.ps1')   # $map: <path from the root> -> <name in the cloud>
+. (Join-Path $tools 'save-conflicts.ps1')   # the same save changed here and on another device: the copy replaced is kept (Restore a save)
 # the map plus the RetroArch core folders the cloud has that this PC does not have yet (a new PC gets them too)
 function Map-With($cloudNames) { $m = [ordered]@{}; foreach ($k in $map.Keys) { $m[$k] = $map[$k] }; $known = @($map.Values)
   foreach ($n in @($cloudNames | Select-Object -Unique)) { if ($n -like 'RetroArch-saves-*' -and $n -notin $known) { $m["Emulators\RetroArch\saves\$($n.Substring(16))"] = $n } }; $m }
@@ -137,29 +138,60 @@ function Cloud-List($k) {
     $d[$e.Path] = [pscustomobject]@{ Size = $e.Size; Time = ([datetime]$e.ModTime).ToUniversalTime() } }; $d
 }
 function Local-Files($dir) { if (Test-Path -LiteralPath $dir) { Get-ChildItem -LiteralPath $dir -Recurse -File -Force -ErrorAction SilentlyContinue } }
+# one folder's files in the cloud (keys "<name>/<path>", like Cloud-List): $null when it could not be read
+function Cloud-ListDir($k, $name) {
+  $r = Invoke-Rclone 120 @('lsjson', '-R', '--files-only', "$(CloudRoot $k)/$name"); if ($r.Code -eq 3) { return @{} }
+  if ($r.Code -ne 0) { Log "$k list ${name}: $(Short $r.Err)"; return $null }
+  $d = @{}; foreach ($e in ($r.Out | ConvertFrom-Json)) { $d["$name/$($e.Path)"] = [pscustomobject]@{ Size = $e.Size; Time = ([datetime]$e.ModTime).ToUniversalTime() } }; $d
+}
 function Upload($k, $sinceTime) {
-  $n = 0; $bad = 0
+  $n = 0; $bad = 0; $st = Get-SyncState; $all = $null; $listed = $false
   foreach ($rel in $map.Keys) {
     $dir = Join-Path $root $rel; $changed = @(Local-Files $dir | Where-Object { -not $sinceTime -or $_.LastWriteTime -ge $sinceTime.AddSeconds(-10) }); if (-not $changed.Count) { continue }
-    $a = @('copy', $dir, "$(CloudRoot $k)/$($map[$rel])", '--update')
+    $dir = (Get-Item -LiteralPath $dir -Force).FullName; $name = $map[$rel]
+    # this folder's times in the cloud: a copy another device put there after the last sync, that ours (newer) is about to replace, is kept first
+    # (after a game: only its folders, one by one; when the games open, every folder changed: the whole cloud once, 12-14 s)
+    if ($sinceTime) { $cl = Cloud-ListDir $k $name } else { if (-not $listed) { $listed = $true; $all = Cloud-List $k }; $cl = $all }; $cps = @{}
+    foreach ($f in $changed) {
+      $sub = $f.FullName.Substring($dir.Length).TrimStart('\'); $frel = Join-Path $rel $sub; $cp = "$name/$($sub -replace '\\', '/')"; $cps[$frel] = @($f, $cp)
+      if ($cl -and $cl.ContainsKey($cp) -and $f.LastWriteTimeUtc -gt $cl[$cp].Time.AddSeconds(1) -and (Test-ChangedThere $st $frel $cl[$cp].Time) -and (Test-ChangedHere $st $frel)) {
+        $tmp = Join-Path $env:TEMP "oasis-conflict-$([guid]::NewGuid().ToString('N')).tmp"
+        $r0 = Invoke-Rclone 300 @('copyto', "$(CloudRoot $k)/$cp", $tmp); if ($r0.Code -eq 0) { Save-ConflictCopy $frel $tmp 'there' } else { Log "$k conflict copy ${cp}: $(Short $r0.Err)" }
+        Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+      }
+    }
+    $a = @('copy', $dir, "$(CloudRoot $k)/$name", '--update')
     if ($sinceTime) { $a += '--max-age', "$([int]((Get-Date) - $sinceTime).TotalMinutes + 2)m", '--no-traverse' }   # only those files, without listing the cloud folder
-    $r = Invoke-Rclone 600 $a; if ($r.Code -eq 0) { $n += $changed.Count } else { $bad++; Log "$k upload $($map[$rel]): $(Short $r.Err)" }
+    $r = Invoke-Rclone 600 $a
+    if ($r.Code -eq 0) { $n += $changed.Count
+      # the same here and there now (not when the cloud's was newer: --update left it there, and it comes down next time)
+      if ($null -ne $cl) { foreach ($frel in $cps.Keys) { $f, $cp = $cps[$frel]; if (-not $cl.ContainsKey($cp) -or $f.LastWriteTimeUtc -ge $cl[$cp].Time.AddSeconds(-1)) { Set-Synced $st $frel } } } }
+    else { $bad++; Log "$k upload ${name}: $(Short $r.Err)" }
   }
+  Save-SyncState $st
   Log "cloud upload ($($names[$k])): $n files$(if ($bad) { ", $bad folders failed" })"
 }
 function BringIn($k) {
   $cl = Cloud-List $k; if ($null -eq $cl) { return }
-  $n = 0; $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] })
+  $n = 0; $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] }); $st = Get-SyncState
   $todo = [ordered]@{}; foreach ($rel in $m.Keys) {
-    $name = $m[$rel]; $dir = Join-Path $root $rel
-    $newer = @($cl.Keys | Where-Object { $_.StartsWith("$name/") } | Where-Object { $p = Join-Path $dir ($_.Substring($name.Length + 1) -replace '/', '\'); -not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p -Force).LastWriteTimeUtc -lt $cl[$_].Time.AddSeconds(-1) })
+    $name = $m[$rel]; $dir = Join-Path $root $rel; $newer = @()
+    foreach ($c in @($cl.Keys | Where-Object { $_.StartsWith("$name/") })) {
+      $frel = Join-Path $rel ($c.Substring($name.Length + 1) -replace '/', '\'); $lp = Get-Item -LiteralPath (Join-Path $root $frel) -Force -ErrorAction SilentlyContinue
+      if (-not $lp -or $lp.LastWriteTimeUtc -lt $cl[$c].Time.AddSeconds(-1)) { $newer += $c }
+      elseif (-not $st.ContainsKey($frel) -and [math]::Abs(($lp.LastWriteTimeUtc - $cl[$c].Time).TotalSeconds) -le 2) { Set-Synced $st $frel }   # the same on both: its time noted
+    }
     if ($newer.Count) { $todo[$rel] = $newer } }
   $totalB = [long]0; foreach ($v in $todo.Values) { foreach ($c in $v) { $totalB += $cl[$c].Size } }; $doneB = [long]0
   foreach ($rel in $todo.Keys) {
     $name = $m[$rel]; $dir = Join-Path $root $rel; $newer = $todo[$rel]; $sz = [long]0; foreach ($c in $newer) { $sz += $cl[$c].Size }
-    $r = Invoke-Rclone 1800 @('copy', "$(CloudRoot $k)/$name", $dir, '--update') { param($b) Say-Progress $k ($doneB + $b) $totalB }; if ($r.Code -eq 0) { $n += $newer.Count } else { Log "$k download ${name}: $(Short $r.Err)" }
+    # this PC changed one too since the last sync (played offline): its copy is kept before the newer one comes over it
+    foreach ($c in $newer) { $frel = Join-Path $rel ($c.Substring($name.Length + 1) -replace '/', '\'); if (Test-ChangedHere $st $frel) { Save-ConflictCopy $frel (Join-Path $root $frel) 'here' } }
+    $r = Invoke-Rclone 1800 @('copy', "$(CloudRoot $k)/$name", $dir, '--update') { param($b) Say-Progress $k ($doneB + $b) $totalB }
+    if ($r.Code -eq 0) { $n += $newer.Count; foreach ($c in $newer) { Set-Synced $st (Join-Path $rel ($c.Substring($name.Length + 1) -replace '/', '\')) } } else { Log "$k download ${name}: $(Short $r.Err)" }
     $doneB += $sz; Say-Progress $k $doneB $totalB
   }
+  Save-SyncState $st
   Log "cloud download ($($names[$k])): $n newer files"
 }
 # ---------- the first sync of this PC with this cloud (a new PC, or one that moves to it): the cloud's saves win.
@@ -206,6 +238,9 @@ function FirstSync($k) {
     $new = @($mine | Where-Object { -not $cl.ContainsKey("$($map[$rel])/$($_.FullName.Substring($dir.Length + 1) -replace '\\', '/')") }).Count; if (-not $new) { continue }
     $r = Invoke-Rclone 600 @('copy', $dir, "$(CloudRoot $k)/$($map[$rel])", '--ignore-existing'); if ($r.Code -eq 0) { $up += $new } else { Log "first sync $($map[$rel]) up: $(Short $r.Err)" }
   }
+  # every save is the same here and in the cloud now: their times noted (a later change on both sides is a conflict)
+  $st = Get-SyncState; foreach ($rel in $m.Keys) { $dir = Join-Path $root $rel; if (-not (Test-Path -LiteralPath $dir)) { continue }; $dir = (Get-Item -LiteralPath $dir -Force).FullName
+    foreach ($f in Local-Files $dir) { $st[(Join-Path $rel $f.FullName.Substring($dir.Length + 1))] = $f.LastWriteTimeUtc.Ticks } }; Save-SyncState $st
   Add-Content -LiteralPath $firstFile $k; $kept = $script:kept; $bk = $script:bk
   [IO.File]::WriteAllText((Join-Path $root 'Tools\cloud-first-sync-result.json'), (ConvertTo-Json ([ordered]@{ kind = $k; down = $down; kept = $kept; up = $up; backup = $(if ($kept) { $bk } else { '' }); time = (Get-Date).ToString('o') })), (New-Object Text.UTF8Encoding $false))
   Log "first sync ($($names[$k])): $down files down from the cloud, $kept of this PC's kept aside$(if ($kept) { " in $bk" }), $up only this PC had went up"

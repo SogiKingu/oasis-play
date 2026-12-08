@@ -81,6 +81,19 @@ $t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعا
 $t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'; $t2.FlowDirection = (L 'RightToLeft' 'LeftToRight')   # (an Arabic line reads from the right: its dots at the end, an emulator's name inside it)
 $t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
 [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
+# Ramadan (season.ps1): two lanterns hanging at the top corners, and "رمضان كريم" under the names
+try {
+  . (Join-Path $gl 'season.ps1')
+  if (Test-Ramadan $root) {
+    $lp = Join-Path $gl 'icons\ramadan-lantern.png'
+    if (Test-Path $lp) {
+      $lsrc = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$lp)
+      foreach ($side in 'Left', 'Right') { $li = New-Object Windows.Controls.Image; $li.Source = $lsrc; $li.Height = 520; $li.VerticalAlignment = 'Top'; $li.HorizontalAlignment = $side; $li.Margin = $(if ($side -eq 'Left') { '120,0,0,0' } else { '0,0,120,0' }); [Windows.Media.RenderOptions]::SetBitmapScalingMode($li, 'HighQuality'); [void]$shade.Children.Insert(0, $li) }
+    }
+    $tr = New-Object Windows.Controls.TextBlock; $tr.Text = (L 'رمضان كريم' 'Ramadan Kareem'); $tr.FontSize = 34; $tr.FontWeight = 'SemiBold'; $tr.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 214, 120)); $tr.HorizontalAlignment = 'Center'; $tr.Margin = '0,18,0,0'; $tr.FlowDirection = (L 'RightToLeft' 'LeftToRight')
+    $sp.Children.Insert(2, $tr)
+  }
+} catch {}
 # the screen stays alive while the steps below run in this script: Tick draws it (the status line, the dots) between them
 $script:tick = 0; $script:lastDot = [Diagnostics.Stopwatch]::StartNew()
 function Pump { $f = New-Object Windows.Threading.DispatcherFrame; [void]$w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Windows.Threading.DispatcherOperationCallback]{ param($o) $o.Continue = $false; $null }, $f); [Windows.Threading.Dispatcher]::PushFrame($f) }
@@ -117,8 +130,28 @@ Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $
 if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)
 # saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
+# play mode left on by a launcher stopped halfway (Windows' notifications quiet, apps closed): back now, no game runs yet
+try { . (Join-Path (Split-Path $here -Parent) 'play-mode.ps1'); Exit-PlayMode } catch {}
 Status (L 'جاري جلب أحدث ملفات الحفظ …' 'Getting the newest saves …')
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $root 'Tools\setup-save-sync.ps1')`"", '-Quiet') 60000
+# a save changed here and on another device before they synced (save-conflicts.ps1): said once, for 7 seconds; the copy replaced is in Restore a save
+try {
+  $cf = Join-Path $root 'Tools\save-conflicts.json'
+  if (Test-Path -LiteralPath $cf) {
+    $cl = @(); foreach ($x in (Get-Content -LiteralPath $cf -Raw -Encoding UTF8 | ConvertFrom-Json)) { $cl += $x }
+    $new = @($cl | Where-Object { -not $_.seen })
+    if ($new.Count) {
+      $nm = @($new | ForEach-Object name | Select-Object -Unique)
+      $what = if ($nm.Count -eq 1) { $nm[0] } else { $null }
+      Status $(if ($what) { (L "ملف حفظ $what تغيّر في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ" "$what's save changed here and on another device: the newer one is used, the other is kept in Settings > Saves > Restore a save") }
+        else { (L "$($nm.Count) ملفات حفظ تغيّرت في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ" "$($nm.Count) saves changed here and on another device: the newer ones are used, the others are kept in Settings > Saves > Restore a save") })
+      $t2.TextWrapping = 'Wrap'; $t2.TextAlignment = 'Center'
+      $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 7000) { Tick; Start-Sleep -Milliseconds 60 }
+      foreach ($x in $cl) { $x.seen = $true }
+      [IO.File]::WriteAllText($cf, (ConvertTo-Json @($cl) -Depth 3), (New-Object Text.UTF8Encoding $false))
+    }
+  }
+} catch {}
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
 # Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
 Tick; try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}
@@ -151,6 +184,8 @@ try {
   try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-AccountsOn $po) { [string]$po.current } else { 'main' })) } catch {}
 } catch {}
 
+# the season's look on the games screen (season.ps1: Ramadan's crescent and lanterns, nothing the rest of the year)
+try { Set-SeasonDecor $root } catch {}
 $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
 if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
 $es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru

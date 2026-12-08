@@ -16,11 +16,12 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 | [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (controller and button pictures) | `Tools/GameLauncher/icons/` | CC0 1.0 (public domain) |
 | Emulator logos in the setup (Cemu, Dolphin, DuckStation, Lichii, PCSX2, PPSSPP, RetroArch, RPCS3) | the setup's `pics/emus/` | belong to each emulator's project; shown unchanged, only to name the emulator the setup installs |
 | Cheat lists for some PS1 and PS2 games, tidied and with Arabic names | `Emulators/DuckStation/cheats/`, `Emulators/PCSX2/cheats/` | from the community lists credited in the README |
+| Arabic translations of [LaunchBox Games Database](https://gamesdb.launchbox-app.com) game descriptions | `Tools/GameLauncher/descriptions/launchbox/` (Linux: inside the program), source in `data/descriptions/launchbox/` | the original texts and their rights belong to LaunchBox and their authors; Oasis Play only translated them and shares the translations openly |
 
 ## Downloaded on your PC, not included
 
 The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), ES-DE, covers and game information,
-cheat and patch lists, Cemu graphic packs, and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox) are downloaded from their own sources during the setup or later.
+cheat and patch lists, Cemu graphic packs, and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked), and MAME's chdman ([MAME](https://github.com/mamedev/mame), GPL-2.0-or-later; Windows: taken from MAME's own release into `Tools/chdman/`, Linux: MAME from Flathub, only when a .chd game copy is checked) are downloaded from their own sources during the setup or later.
 Each one comes with its own license.
 
 ## License texts

@@ -138,7 +138,7 @@ public static class Guard
         Edit(Path.Combine(Ps2Dir, "inis/PCSX2.ini"), ps2, t =>
         {
             if (!Regex.IsMatch(t, @"(?m)^SettingsVersion\s*=")) t = Ini(t, "UI", "SettingsVersion", "1");
-            t = Ini(t, ("UI", "SetupWizardIncomplete", "false"), ("GameList", "RecursivePaths", $"{R}/Games/PS2"), ("InputSources", "SDL", "true"),
+            t = Ini(t, ("UI", "SetupWizardIncomplete", "false"), ("UI", "PauseOnFocusLoss", "false"), ("GameList", "RecursivePaths", $"{R}/Games/PS2"), ("InputSources", "SDL", "true"),
                 ("Hotkeys", "TogglePause", "Keyboard/Space"), ("Hotkeys", "Screenshot", "Keyboard/F8"), ("Hotkeys", "OpenPauseMenu", "Keyboard/Escape"), ("Hotkeys", "CycleAspectRatio", ""),
                 ("EmuCore", "EnableCheats", "true"), ("EmuCore/GS", "LoadTextureReplacements", "true"), ("EmuCore", "McdFolderAutoManage", "true"),
                 ("AutoUpdater", "CheckAtStartup", "false"), ("UI", "ConfirmShutdown", "false"), ("Folders", "Bios", $"{R}/BIOS/PS2"), ("EmuCore", "EnableFastBoot", "true"),

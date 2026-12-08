@@ -36,12 +36,15 @@ public class GameSetting
         var res = Make("res", "Resolution", "الدقة", ResV, ResN, ResN);
         var wide = Make("wide", "Widescreen 16:9", "شاشة عريضة 16:9", new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
         if (emu is "duckstation" or "pcsx2" or "dolphin") { l.Add(res); l.Add(wide); }
+        // the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below (as on Windows)
+        if (emu == "duckstation") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "crt" }, new[] { "Off", "CRT" }, new[] { "بدون", "شاشة CRT" }));
+        if (emu == "pcsx2") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
         else if (emu is "ppsspp" or "rpcs3" or "lichii" or "fritchii") l.Add(res);
         else if (emu == "retroarch")
         {
             if (core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx") l.Add(Make("aspect", "Aspect ratio", "نسبة العرض", new[] { "4:3", "pixel", "16:9" }, new[] { "4:3", "Square pixel", "16:9" }, new[] { "4:3", "بكسل مربع", "16:9" }));
             if (core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx" or "mupen64plus_next" or "mednafen_saturn" or "flycast")
-                l.Add(Make("shader", "Scanlines", "سكان لاين", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
+                l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
         }
         return l;
     }
@@ -118,13 +121,15 @@ public class MenuWindow : Window
     const string NotHere = "Not available in this emulator|غير متوفر في هالمحاكي";
 
     /// the menu over a running game; act: things done while it stays open (Save, Slot)
-    public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "", bool switchPlayer = false, DateTime? deadline = null)
+    public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "", bool switchPlayer = false, DateTime? deadline = null, string manual = "")
     {
         bool has = GameSetting.For(emu, core).Count > 0;
         var rows = GameRows(slot, has, "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز");
         // accounts (Settings > Players): "Switch Player" before "Close Game", and a child's time left on "Resume" (like Windows)
         if (switchPlayer) rows.Insert(rows.Count - 1, new() { Id = "Player", En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب" });
         if (deadline != null) { int m = (int)Math.Max(0, Math.Ceiling((deadline.Value - DateTime.Now).TotalMinutes)); rows[0].Hint = $"{Players.Minutes(m, true)} of play time left|باقي لك {Players.Minutes(m, false)} من وقت اللعب"; }
+        // the game's manual (Manual.cs): "Game Manual" after Game Settings, only when there is one (like Windows)
+        if (manual != "") rows.Insert(rows.FindIndex(r => r.Id == "Settings") + 1, new() { Id = "Manual", En = "Game Manual", Ar = "دليل اللعبة", Hint = "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة" });
         var cr = rows.First(r => r.Id == "Cheats");
         if (cheats != null && cheats.items.Count > 0)
         {
@@ -135,7 +140,7 @@ public class MenuWindow : Window
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
-        return new MenuWindow(rows) { Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>() };
+        return new MenuWindow(rows) { Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual };
     }
     public Action<string>? Act; int slot = 1;
 
@@ -167,6 +172,7 @@ public class MenuWindow : Window
         KeyDown += (_, e) =>
         {
             var k = e.Key;
+            if (manualView != null) { ManualPress(k switch { Avalonia.Input.Key.Escape => Pads.East, Avalonia.Input.Key.Left => Pads.Left, Avalonia.Input.Key.Right => Pads.Right, Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Enter => Pads.South, _ => -1 }); return; }
             if (k == Avalonia.Input.Key.Escape) Back(); else if (k == Avalonia.Input.Key.Down) Move(1); else if (k == Avalonia.Input.Key.Up) Move(-1);
             else if (k == Avalonia.Input.Key.Left) Press(Pads.Left); else if (k == Avalonia.Input.Key.Right) Press(Pads.Right); else if (k == Avalonia.Input.Key.Enter) Press(Pads.South);
         };
@@ -231,6 +237,7 @@ public class MenuWindow : Window
     void Tick()
     {
         int b = Pads.Poll(); if (b < 0) return; int btn = b % 100; Ui.Log($"pad {b / 100} button {btn}");
+        if (manualView != null) { ManualPress(btn); return; }
         if (btn == Pads.Up) Move(-1); else if (btn == Pads.Down) Move(1);
         else if (btn is Pads.East or Pads.Touchpad or Pads.Back or Pads.Misc1) Back();
         else Press(btn);
@@ -244,8 +251,8 @@ public class MenuWindow : Window
             if (i >= steps.Length || !IsVisible) { t.Stop(); return; }
             var s = steps[i++]; Ui.Log($"press {s}");
             if (s.StartsWith("shot:")) { Shot.Save(this, s[5..]); return; }
-            int b = names[s]; if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
-            Ui.Log($"  page={(onSettings ? "settings" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
+            int b = names[s]; if (manualView != null) ManualPress(b); else if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
+            Ui.Log($"  page={(manualView != null ? $"manual {pageAt + 1}/{pages.Count}{(zoomed ? " zoomed" : "")}" : onSettings ? "settings" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
         };
         t.Start();
     }
@@ -272,6 +279,7 @@ public class MenuWindow : Window
             if (btn != Pads.South || !rows[sel].On) return;
             if (rows[sel].Id == "Settings") { OpenSettings(); return; }
             if (rows[sel].Id == "Cheats") { OpenCheats(); return; }
+            if (rows[sel].Id == "Manual") { OpenManual(); return; }
             if (rows[sel].Id == "Slot")   // cycle 1..4, the menu stays
             {
                 Act?.Invoke("Slot"); slot = slot % 4 + 1;
@@ -381,6 +389,53 @@ public class MenuWindow : Window
         Chosen = "Cheats:" + a; Close();   // apply / restart: the launcher writes them and starts the game again
     }
 
+    // ---------- the game's manual: its pages over the whole screen (like Windows Menu.cs ManualPage) ----------
+    public string ManualDir = "";
+    Grid? manualView; object? menuContent; Image? page; ScrollViewer? pageScroll; Panel? manualFoot; TextBlock? pageNum;
+    List<string> pages = new(); int pageAt; bool zoomed; Bitmap? pageBmp;
+    void OpenManual()
+    {
+        var why = Manual.Why(ManualDir); if (why != "") { status = why; Draw(); return; }
+        pages = Manual.List(ManualDir); pageAt = 0; zoomed = false; Ui.Log($"menu: manual ({pages.Count} pages)");
+        page = new Image { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+        pageScroll = new ScrollViewer { Content = page, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        manualFoot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), Background = Ui.B("#121216"), Height = 60 };
+        pageNum = new TextBlock { FontSize = 26, Foreground = Ui.B("#DCFFFFFF"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }; Grid.SetColumn(pageNum, 1);
+        manualView = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Background = Ui.B("#121216") };
+        manualView.Children.Add(pageScroll); Grid.SetRow(manualFoot, 1); manualView.Children.Add(manualFoot);
+        menuContent = Content; Content = manualView; ShowPage();
+    }
+    void ShowPage()
+    {
+        if (manualView == null || page == null || pageScroll == null || manualFoot == null || pageNum == null) return;
+        try { var old = pageBmp; pageBmp = new Bitmap(pages[pageAt]); page.Source = pageBmp; old?.Dispose(); } catch { }
+        double vw = Bounds.Width > 0 ? Bounds.Width : 1920, vh = (Bounds.Height > 0 ? Bounds.Height : 1080) - 60;
+        if (zoomed) { page.Width = vw * 0.96; page.Height = double.NaN; } else { page.Width = double.NaN; page.Height = vh; }
+        pageScroll.Offset = new Vector(0, 0);
+        pageNum.Text = $"{pageAt + 1} / {pages.Count}";
+        manualFoot.Children.Clear(); manualFoot.Children.Add(pageNum);
+        var f = Prompts.Rich(Lang.En ? "◀ ▶ Page     ✕ " + (zoomed ? "Whole page" : "Zoom in") + "     ○ Back" : "◀ ▶ صفحة     ✕ " + (zoomed ? "الصفحة كاملة" : "تكبير") + "     ○ رجوع", 24, Ui.B("#DCFFFFFF"), !Lang.En);
+        f.Margin = new Thickness(30, 0); if (!Lang.En) { Grid.SetColumn(f, 2); f.HorizontalAlignment = HorizontalAlignment.Right; }
+        manualFoot.Children.Add(f);
+    }
+    void ManualPress(int btn)
+    {
+        if (btn is Pads.East or Pads.Back or Pads.Touchpad or Pads.Misc1) { Content = menuContent; manualView = null; page = null; pageBmp?.Dispose(); pageBmp = null; Draw(); return; }
+        if (btn is Pads.Left or Pads.L1) { if (pageAt > 0) { pageAt--; ShowPage(); } }
+        else if (btn is Pads.Right or Pads.R1)
+        {
+            if (pageAt >= pages.Count - 1) { var more = Manual.List(ManualDir); if (more.Count > pages.Count) pages = more; }   // (still being made when it opened)
+            if (pageAt < pages.Count - 1) { pageAt++; ShowPage(); }
+        }
+        else if (btn == Pads.South) { zoomed = !zoomed; ShowPage(); }
+        else if (btn is Pads.Up or Pads.Down && pageScroll != null)
+        {
+            if (!zoomed) { ManualPress(btn == Pads.Up ? Pads.Left : Pads.Right); return; }
+            double step = pageScroll.Viewport.Height * 0.3, max = Math.Max(0, pageScroll.Extent.Height - pageScroll.Viewport.Height);
+            pageScroll.Offset = new Vector(0, Math.Clamp(pageScroll.Offset.Y + (btn == Pads.Up ? -step : step), 0, max));
+        }
+    }
+
     void ShowMenu()
     {
         onSettings = false; onCheats = false; rows = menuRows; sel = menuSel; status = "";
@@ -458,7 +513,7 @@ public static class Prompts
 {
     public static string Set = "ps5";
     static readonly Dictionary<string, Bitmap?> cache = new();
-    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options" };   // ▣ ☰: Select and Options/Start pictures
+    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◀'] = "left", ['▶'] = "right" };   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
     public static Bitmap? Get(string name)
     {
         string key = Set + "/" + name;

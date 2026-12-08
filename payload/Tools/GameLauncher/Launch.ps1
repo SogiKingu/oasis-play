@@ -130,11 +130,13 @@ if ($Emu -eq 'exit') {
   [GameLauncher.Pads]::Shutdown(); return
 }
 
-# ---------- other versions next to the game: "<game> - AR.<ext>" (translated), "<game> - Mod.<ext>" (modded) -> ask which one (ES-DE shows only the game itself) ----------
+# ---------- other versions next to the game: "<game> - AR.<ext>" (translated), "<game> - Mod.<ext>" (modded), the same game from other regions -> ask which one (ES-DE shows only the game itself) ----------
 # $arabic = any other version: texture packs are made for the original game
 $arabic = [bool]($Resumed -and $Rom -and ([IO.Path]::GetFileNameWithoutExtension($Rom) -match ' - (AR|Mod)$'))
 if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaunch) {
-  $vRoms = @($Rom); $vEn = @('Original'); $vAr = @('الأصلية')
+  $vRoms = @($Rom); $vEn = @('Original'); $vAr = @('الأصلية'); $vOther = @($false)
+  # the same game from other regions (regions.ps1: ES-DE shows one of them): a row each, this one first
+  try { . (Join-Path $here 'regions.ps1'); $rc = Get-RegionCopies $Rom (Get-RegionExts $Rom $root); if ($rc) { $vEn = @($rc[0].en); $vAr = @($rc[0].ar); foreach ($r in @($rc | Select-Object -Skip 1)) { $vRoms += $r.path; $vEn += $r.en; $vAr += $r.ar; $vOther += $false } } } catch { Log "regions: $_" }
   foreach ($vv in @(@(' - AR', 'Translated', 'مترجمة'), @(' - Mod', 'Modded', 'معدّلة'))) {
     # same type as the game, or another disc format (e.g. the game is .chd and the translation .cue/.bin)
     $p = $null
@@ -142,13 +144,51 @@ if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaun
       $q = Join-Path (Split-Path $Rom -Parent) ([IO.Path]::GetFileNameWithoutExtension($Rom) + $vv[0] + $x)
       if (Test-Path -LiteralPath $q) { $p = $q; break }
     }
-    if ($p) { $vRoms += $p; $vEn += $vv[1]; $vAr += $vv[2] }
+    if ($p) { $vRoms += $p; $vEn += $vv[1]; $vAr += $vv[2]; $vOther += $true }
   }
   if ($vRoms.Count -gt 1) {
     $v = [GameLauncher.InGameMenu]::Pick('Which version?', 'أي نسخة؟', [string[]]$vEn, [string[]]$vAr, [Func[int]] { [GameLauncher.Pads]::Poll() })
     if ($v -lt 0) { Log 'version picker: back'; [GameLauncher.Pads]::Shutdown(); return }
-    if ($v -gt 0) { $Rom = $vRoms[$v]; $arabic = $true; Log "other version: $Rom" }
+    if ($v -gt 0) { $Rom = $vRoms[$v]; $arabic = $vOther[$v]; Log "other version: $Rom" }   # (another region is the game itself: its texture pack, if any, is its own)
   }
+}
+
+# ---------- BIOS, firmware or keys this game's system needs and this PC does not have (Setup\catalog.json, as the Repair page checks):
+# say which and where they go, instead of the emulator's own error. "Play anyway" goes on (a firmware put straight into the emulator counts too).
+function Get-MissingFiles($romPath) {
+  $cat = Get-Content (Join-Path $root 'Tools\Setup\catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  $sysOf = @{}; foreach ($ce in $cat.emulators) { foreach ($cs in $ce.systems) { $sysOf[[string]$cs.folder] = @($ce, [string]$cs.id); if (-not $sysOf[[string]$cs.id]) { $sysOf[[string]$cs.id] = $sysOf[[string]$cs.folder] } } }   # (a games folder of another program: named by the id, e.g. "psx")
+  $hit = $null; $d = Split-Path $romPath -Parent   # the system: the nearest folder above the game named like a system's games folder
+  while ($d -and -not $hit) { $n = Split-Path $d -Leaf; if ($sysOf.ContainsKey($n)) { $hit = $sysOf[$n] }; $d = Split-Path $d -Parent }
+  $alsoIn = @{ ps3fw = @('Emulators\RPCS3\dev_flash\vsh\module'); swfw = @('Emulators\Lichii\user\nand\system\Contents\registered', 'Emulators\Fritchii\user\nand\system\Contents\registered') }
+  $miss = @()
+  if ($hit) { foreach ($it in @($hit[0].files)) {
+    if (-not $it.required -or ($it.system -and $it.system -ne $hit[1])) { continue }
+    $have = $false
+    foreach ($dd in @(@($it.dest) + @($alsoIn[[string]$it.id]))) { if (-not $dd) { continue }; $p = Join-Path $root $dd; if (-not (Test-Path -LiteralPath $p)) { continue }
+      $m = @($it.match) + $(if ($alsoIn[[string]$it.id] -contains $dd) { @('*.self', '*.nca') })
+      if (@(Get-ChildItem -LiteralPath $p -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $f = $_; @($m | Where-Object { $f.Name -like $_ }).Count } | Select-Object -First 1).Count) { $have = $true; break } }
+    if (-not $have) { $miss += $it }
+  } }
+  , $miss
+}
+if (-not $Resumed -and -not $NoLaunch -and $romListed) {
+  try {
+    $miss = Get-MissingFiles $romListed
+    if ($miss.Count) {
+      $where = [string]@($miss[0].dest)[0]
+      $what = @($miss | ForEach-Object { [string]$_.label_en }) -join ' and '; $whatAr = @($miss | ForEach-Object { [string]$_.label }) -join ' و'
+      Log "missing for this game: $what"
+      $a = [GameLauncher.InGameMenu]::Ask('Missing files', 'ملفات ناقصة', "$what|$whatAr",
+        [string[]]@('Back to the games', 'Try to play anyway'), [string[]]@('رجوع للألعاب', 'جرّب تشغّلها كذا'),
+        [string[]]@($(if ($miss.Count -eq 1) { "Put them in the $where folder, then start the game again|حطها في مجلد $where وشغّل اللعبة مرة ثانية" }
+                      else { 'Put them in the BIOS folder: each folder in it says what goes there|حطها في مجلد BIOS: كل مجلد فيه ملف يقول وش ينحط فيه' }),
+                    'The emulator will most likely stop with its own error|غالباً المحاكي بيوقف ويطلع خطأ'),
+        [Func[int]] { [GameLauncher.Pads]::Poll() })
+      if ($a -ne 1) { Log 'missing files: back'; [GameLauncher.Pads]::Shutdown(); return }
+      Log 'missing files: played anyway'
+    }
+  } catch { Log "missing files check: $_" }
 }
 
 # ---------- شاشة اختيار اللاعبين ----------
@@ -618,6 +658,8 @@ $exe = Join-Path $root $E.Exe
 # ---------- in-game menu (touchpad; in TOTK / Odyssey a lone Select tap): keyboard shortcuts of each emulator ----------
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
+# the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
+if (-not $NoLaunch) { try { . (Join-Path $here 'manual.ps1'); $mp = Find-Manual $Rom $root; if ($mp) { $spec.Manual = Start-ManualPages $mp $here; Log "manual: $mp" } } catch { Log "manual: $_" } }
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these
 $hNoStates = 'This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ الحالة: احفظ من داخل اللعبة'
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
@@ -731,10 +773,13 @@ $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('108
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
 switch ($Emu) {
   { $_ -in 'duckstation', 'pcsx2', 'dolphin' } { $gsDefs['res'] = $resDef; $gsDefs['wide'] = $wideDef }
+  # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
+  'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
+  'pcsx2' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp' } { $gsDefs['res'] = $resDef }
   'retroarch' {
     if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
-    if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Scanlines', 'سكان لاين', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
+    if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   }
 }
 foreach ($id in $gsDefs.Keys) {
@@ -777,12 +822,15 @@ function Apply-GameSettings($v) {
       Edit-GameFile "$er\DuckStation\settings.ini" { param($t)
         if ($res) { $t = Set-Key $t 'GPU' 'ResolutionScale' (@{ handheld = '4'; desktop = '8'; high = '9' }[$res]) }
         if ($wide) { $t = Set-Key $t 'GPU' 'WidescreenHack' $(if ($wide -eq 'on') { 'true' } else { 'false' }); $t = Set-Key $t 'Display' 'AspectRatio' $(if ($wide -eq 'on') { '16:9' } else { 'Auto (Game Native)' }) }
+        if ($v['shader']) { $on = $v['shader'] -eq 'crt'; $t = Set-Key $t 'PostProcessing' 'Enabled' $(if ($on) { 'true' } else { 'false' }); if ($on) { $t = Set-Key $t 'PostProcessing' 'StageCount' '1'; $t = Set-Key $t 'PostProcessing' 'Stage1' 'crt-lottes' } }
         $t }
     }
     'pcsx2' {
       Edit-GameFile "$er\PCSX2\inis\PCSX2.ini" { param($t)
         if ($res) { $t = Set-Key $t 'EmuCore/GS' 'upscale_multiplier' (@{ handheld = '2'; desktop = '5'; high = '6' }[$res]) }
-        if ($wide) { $t = Set-Key $t 'EmuCore' 'EnableWideScreenPatches' $(if ($wide -eq 'on') { 'true' } else { 'false' }) }
+        # 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
+        if ($wide) { $t = Set-Key $t 'EmuCore' 'EnableWideScreenPatches' $(if ($wide -eq 'on') { 'true' } else { 'false' }); $t = Set-Key $t 'EmuCore/GS' 'AspectRatio' $(if ($wide -eq 'on') { '16:9' } else { 'Auto 4:3/3:2' }) }
+        if ($v['shader']) { $t = Set-Key $t 'EmuCore/GS' 'TVShader' (@{ off = '0'; scanlines = '1'; crt = '5' }[$v['shader']]) }   # (5 = Lottes CRT)
         $t }
       # the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
       # (only those lines come back after the game: cheats turned on in the menu meanwhile are in the same file and stay)
@@ -916,6 +964,8 @@ if ($Emu -eq 'retroarch' -and $Core -in $netCores -and -not $Resumed) {
   } catch { Log "online: $_" }
 }
 $playStart = Get-Date   # the saves changed from here on get a dated copy when the game closes (save-snapshot.ps1)
+# play mode (Settings > Playing > Your PC > "While you play"): Windows' notifications quiet, the apps the player picked closed, until the game closes
+. (Join-Path $here 'play-mode.ps1'); if (-not $NoLaunch) { Enter-PlayMode }
 if ($Emu -eq 'duckstation' -and $resumeNow) { $extra += '-resume' }
 if ($Emu -eq 'pcsx2' -and $resumeNow) { $extra += '-statefile', [string]$resumeMap[$pcsx2Key] }
 if ($Emu -eq 'pcsx2') { $f = Join-Path $root $E.Ini; $t = Read-Raw $f; $t2 = Set-Key $t 'EmuCore' 'SaveStateOnShutdown' 'true'; if ($t2 -ne $t) { Write-Raw $f $t2 } }   # its spot kept when the game is closed
@@ -961,6 +1011,15 @@ do {
   if ($fpsErr) { Log "fps counter: $fpsErr" } else { $spec.Fps = '@overlay'; $spec.Hints.Remove('Fps') | Out-Null }
   # player 1 only: the menu (touchpad / Select tap), Select combos and close; player 2+ are plain controllers
   if ($players.Count -ge 2) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
+  # the first 3 games with each kind of pad (touchpad / Share / Select+Start): once the game is up, which button opens our menu
+  # (runtime\menu-hint.json: { "touch": 2, ... }; not after a restart for cheats or a new controller)
+  if ($pads.Count -and $result -notin 2, 3, 4) {
+    try {
+      $hf = Join-Path $here 'runtime\menu-hint.json'; $hm = [string]$(if ($spec.TriggerSelectTap -and [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) -eq 'touch') { 'select' } else { [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) })
+      $hc = @{}; if (Test-Path $hf) { (Get-Content $hf -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $hc[$_.Name] = [int]$_.Value } }
+      if ([int]$hc[$hm] -lt 3) { [GameLauncher.Notice]::MenuHint($spec, 7000, 9000); $hc[$hm] = [int]$hc[$hm] + 1; $hc | ConvertTo-Json | Set-Content $hf -Encoding UTF8; Log "menu hint ($hm, $($hc[$hm]) of 3)" }
+    } catch { Log "menu hint: $_" }
+  }
   $result = [GameLauncher.Pads]::WatchWithMenu($proc, 1500, $spec, $stateKeys[0], $stateKeys[1], $stateKeys[2])
   [GameLauncher.FpsOverlay]::Stop()
   Log $(switch ($result) { 1 { 'Closed by the player' } 2 { 'Restart for cheats (keep spot)' } 3 { 'Restart for cheats' } 4 { 'New controller: choose players' } 5 { 'Play time over' } 6 { 'Switch player' } default { "Exited (code $($proc.ExitCode))" } })
@@ -1003,6 +1062,7 @@ try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListe
 if ($result -eq 6) { try { $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
     if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player: $_" } }   # (ES-DE again with their lists)
 [GameLauncher.Pads]::Shutdown()
+if ($result -ne 4) { Exit-PlayMode }   # (a new controller: the launcher starts again for the same game, still playing)
 # the saves this game changed: up to the cloud or to the backup server, if this PC uses one (Tools\save-sync.json); quiet and in the background
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"", '-Since', $playStart.ToString('s')) -WindowStyle Hidden } catch {}
 # a dated copy of the saves this game changed (Settings > Saves > "Restore a save"); quiet and in the background

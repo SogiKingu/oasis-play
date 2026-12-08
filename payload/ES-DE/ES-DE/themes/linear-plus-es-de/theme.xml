@@ -123,6 +123,15 @@
                 <path>./assets/images/oasis-bg.jpg</path>
                 <zIndex>1</zIndex>
             </image>
+            <!-- Oasis Play: the season's oasis (Ramadan: crescent, lanterns, lights); season.ps1 / Season.cs copy ramadan.jpg or oasis-bg.jpg
+                 to season.jpg before ES-DE opens (oasis-bg.jpg under it, if season.jpg is not there yet) -->
+            <image name="seasonDecor">
+                <pos>0 0</pos>
+                <size>1 1</size>
+                <origin>0 0</origin>
+                <path>./assets/images/season.jpg</path>
+                <zIndex>1.5</zIndex>
+            </image>
             <carousel name="systemCarousel">
                 <pos>0.5 0.5</pos>
                 <size>1 1</size>

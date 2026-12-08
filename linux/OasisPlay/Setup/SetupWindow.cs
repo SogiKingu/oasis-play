@@ -221,19 +221,27 @@ public partial class SetupWindow : Window
         foreach (var state in new[] { "", ":pointerover", ":pressed", ":disabled" })
             foreach (var main in new[] { false, true })
             {
-                var st = new Style(x => { var b = x.OfType<Button>(); b = main ? b.Class("main") : b.Not(y => y.Class("main")); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
+                var st = new Style(x => { var b = x.OfType<Button>(); b = main ? b.Class("main") : b.Not(y => y.Class("main")).Not(y => y.Class("link")); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
                 st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, main ? Amber : BtnBg));
                 st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, main ? Ui.B("#FFC88A") : BtnLine));
                 st.Setters.Add(new Setter(ContentPresenter.ForegroundProperty, main ? Dark : White));
                 w.Styles.Add(st);
             }
+        // a "link" button: underlined words with no box, still reached with Tab, the arrows and the controller (a frame when it has the focus)
+        foreach (var state in new[] { "", ":pointerover", ":pressed", ":focus-visible" })
+        {
+            var st = new Style(x => { var b = x.OfType<Button>().Class("link"); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
+            st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent));
+            st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, state == ":focus-visible" ? White : Brushes.Transparent));
+            w.Styles.Add(st);
+        }
         w.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover")) { Setters = { new Setter(OpacityProperty, 0.85) } });
         w.Styles.Add(new Style(x => x.OfType<Button>().Class(":disabled")) { Setters = { new Setter(OpacityProperty, 0.35) } });
         w.Styles.Add(new Style(x => x.OfType<RadioButton>()) { Setters = { new Setter(MarginProperty, new Thickness(0, 4)), new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Center), new Setter(ForegroundProperty, White) } });
         w.Styles.Add(new Style(x => x.OfType<CheckBox>()) { Setters = { new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Center), new Setter(ForegroundProperty, White) } });
     }
 
-    static void UseEnglish(JsonNode? n)
+    internal static void UseEnglish(JsonNode? n)
     {
         if (n is JsonArray a) foreach (var x in a) UseEnglish(x);
         else if (n is JsonObject o) foreach (var (k, v) in o.ToList()) { if (k.EndsWith("_en")) o[k[..^3]] = v?.DeepClone(); else UseEnglish(v); }
@@ -256,7 +264,13 @@ public partial class SetupWindow : Window
                 try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
             };
         }
-        return row;
+        if (!settings) return row;
+        // Ramadan's look (Season.cs): on by itself in the month of Ramadan; this switches it off (Tools/season.json)
+        var both = new StackPanel(); both.Children.Add(row);
+        var ram = new CheckBox { Foreground = White, Margin = T("0,14,0,0"), IsChecked = Season.RamadanOn(), Content = Tr("زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)", "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)") };
+        ram.IsCheckedChanged += (_, _) => { try { Season.SetRamadanOn(ram.IsChecked == true); } catch (Exception x) { Ui.Log("season: " + x.Message); } };
+        both.Children.Add(ram);
+        return both;
     }
 
     // ================= small builders (the same ones as Install.ps1)
@@ -266,6 +280,28 @@ public partial class SetupWindow : Window
     public static bool HasPic(string name) => AssetLoader.Exists(new Uri($"avares://oasis-play/Setup/pics/{name}"));
     static string Asset(string name) { using var r = new StreamReader(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{name}"))); return r.ReadToEnd(); }
     static StackPanel Page() => new() { Margin = new Thickness(28, 20, 28, 20) };
+    /// Settings > Where things go > "The same game from more than one region" (like Windows RegionBox.ps1): one entry, the preferred region first,
+    /// or every copy on its own; written at once to Tools/regions.json, the lists made again now (ES-DE closed) or at the next start
+    void RegionBox(Panel pw)
+    {
+        var sp = new StackPanel(); pw.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,12,0,0"), Child = sp });
+        Text(sp, Tr("نفس اللعبة من أكثر من منطقة", "The same game from more than one region"), 17, null, true, "0,0,0,4");
+        Text(sp, Tr("مثل \"(USA)\" و \"(Europe)\" و \"(Japan)\" في اسم الملف. تطلع لعبة وحدة في القائمة، ولما تشغّلها يسألك أي نسخة.", "Like \"(USA)\", \"(Europe)\" and \"(Japan)\" in the file name. One game shows in the list, and when you play it you are asked which copy."), 13, Gray, false, "0,0,0,4");
+        var keys = new[] { "USA", "Europe", "Japan", "all" };
+        var names = new[] { Tr("لعبة وحدة، والنسخة الأمريكية أول", "One game, the American copy first"), Tr("لعبة وحدة، والنسخة الأوروبية أول", "One game, the European copy first"), Tr("لعبة وحدة، والنسخة اليابانية أول", "One game, the Japanese copy first"), Tr("كل نسخة تطلع لحالها في القائمة", "Every copy on its own in the list") };
+        var (one, prefer) = Regions.Settings();
+        var cb = new ComboBox { Width = 380, HorizontalAlignment = HorizontalAlignment.Left, Margin = T("0,6,0,2"), ItemsSource = names, SelectedIndex = Math.Max(0, Array.IndexOf(keys, one ? prefer : "all")) };
+        sp.Children.Add(cb);
+        var note = Text(sp, "", 13, Gray, false, "0,4,0,0");
+        cb.SelectionChanged += (_, _) =>
+        {
+            var k = keys[Math.Max(0, cb.SelectedIndex)];
+            try { if (k == "all") Regions.Save(false, prefer); else { prefer = k; Regions.Save(true, k); } } catch (Exception x) { Ui.Log("regions: " + x.Message); }
+            if (Start.EsDeOpen()) { note.Text = Tr("تتغير القائمة أول ما تفتح الألعاب المرة الجاية.", "The list changes the next time the games open."); return; }
+            note.Text = Tr("انحفظ. القائمة تتجهز خلال ثواني.", "Saved. The list is ready in a few seconds.");
+            Task.Run(() => { try { GameList.Build(Ui.Log); } catch (Exception x) { Ui.Log("regions: " + x.Message); } });
+        };
+    }
     public static TextBlock Text(Panel? panel, string s, double size = 16, IBrush? brush = null, bool bold = false, string margin = "0,0,0,8")
     {
         var t = new TextBlock { Text = s + L, FontSize = size, Foreground = brush ?? White, TextWrapping = TextWrapping.Wrap, Margin = T(margin), FontWeight = bold ? FontWeight.Bold : FontWeight.Normal };
@@ -298,6 +334,7 @@ public partial class SetupWindow : Window
         IStorageFolder? from = null;
         try { if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) from = await StorageProvider.TryGetFolderFromPathAsync(start); } catch { }
         if (Walking) return null;   // (the settings test: a picker is "cancelled")
+        if (await PadNav.NoPicker(this)) return null;
         var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
         return r.Count > 0 ? r[0].TryGetLocalPath() : null;
     }
@@ -469,6 +506,8 @@ public partial class SetupWindow : Window
             }
         }
         if (settings) Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
+        if (settings) RegionBox(pw);   // the same game from more than one region: one entry, which region first (Regions.cs)
+        if (settings) Text(pw, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
         gameScanPanel = new StackPanel(); gameScanBox = new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,10"), Margin = T("0,6,0,4"), Child = gameScanPanel, IsVisible = false }; pw.Children.Add(gameScanBox);
@@ -689,7 +728,7 @@ public partial class SetupWindow : Window
         try
         {
             var q = rootBox.Text?.Trim() ?? ""; if (!q.StartsWith('/')) { spaceText.Text = Tr("المساحة: اختار مجلد في جهازك", "Space: choose a folder in your PC"); spaceText.Foreground = Amber; return; }
-            var d = DriveInfo.GetDrives().Where(x => x.IsReady && q.StartsWith(x.RootDirectory.FullName)).OrderByDescending(x => x.RootDirectory.FullName.Length).FirstOrDefault();
+            var d = Paths.Disk(q);   // (the folder may not be made yet: the one above it)
             if (d == null) { spaceText.Text = ""; return; }
             spaceText.Text = Tr($"المساحة الفاضية: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} جيجا من أصل {Math.Round(d.TotalSize / 1e9 / 1.073741824)}", $"Free space: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} GB of {Math.Round(d.TotalSize / 1e9 / 1.073741824)}") + (settings ? "" : Tr(" · يحتاج من 1 إلى 15 جيجا", " · needs 1 to 15 GB")) + R;
             spaceText.Foreground = d.AvailableFreeSpace < 20L * 1024 * 1024 * 1024 ? Amber : Green;
@@ -1269,10 +1308,10 @@ public partial class SetupWindow : Window
             if (custom || settings) { var ep = EmuPage(e, items); list.Add(ep); emuPages.Add((e, ep)); }
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
-        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
+        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pStorage ??= Storage.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
         pages = list.Concat(custom ? new[] { pSaves, pExtras, pEnd } : new[] { pSaves, pEnd }).ToList();   // (the extras' defaults are kept when the page is not shown)
     }
-    Control? pPlayers, pRepair, pBackup;
+    Control? pPlayers, pRepair, pBackup, pStorage;   // (pStorage: Systems and emulators > Storage, Storage.cs)
 
     void ShowPage()
     {
@@ -1441,7 +1480,9 @@ public partial class SetupWindow : Window
         if (pg is "saves" or "saves:end") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); if (pg == "saves:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromSeconds(3)); }   // saves:end: its bottom (the saves from before; with --shot-wait 4000)
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
-        if (pg == "emus" && settings) ShowEmus();   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
+        if (pg == "emus" && settings) ShowEmus();
+        if (pg == "folders" && settings) { ShowEmus(); OpenFolders(); }   // settings --page folders: Systems and emulators > Folders
+        if (pg == "storage" && settings) { ShowEmus(); OpenStorage(); }   // settings --page storage: Systems and emulators > Storage   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
         if (pg is "handheld" or "handheld:end" && settings && pHandheld != null) { OpenFor(pHandheld); if (pg == "handheld:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page handheld[:end] (OASIS_FAKE_HANDHELD=device on a PC without a battery)
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
