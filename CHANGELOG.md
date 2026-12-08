@@ -5,7 +5,7 @@
 - ✨ Your games in Arabic: Arabic descriptions in the game list, the Arabic names you know (Captain Tsubasa · الكابتن ماجد), and Arabic fan translations in Game files
 - ✨ Before a game: which BIOS, firmware or keys are missing; in the game menu: the game's manual and the old TV look for PS1 and PS2
 - ✨ Settings: a Storage page, a check of your game copies, quiet notifications while you play (closing apps you pick: Windows only), and the controller no longer opens the on-screen keyboard by itself
-- 🔧 A new setup on a PC that has Oasis Play offers "Update and repair", a game you have from several regions shows once, and Ramadan decorations in Ramadan
+- 🔧 A new setup on a PC that has Oasis Play offers "Update and repair", and a game you have from several regions shows once
 - 🐛 A save changed on two devices before they synced is no longer lost (both copies are kept), and the PCSX2 game menu no longer leaves the game stuck
 
 <div dir="rtl" align="right">
@@ -13,7 +13,7 @@
 - ✨ ألعابك بالعربي: وصف عربي للألعاب، والأسماء العربية اللي تعرفها (الكابتن ماجد)، والترجمات العربية اللي سوّاها متطوعين من ملفات الألعاب
 - ✨ قبل اللعبة: يقول لك وش الناقص من ملفات النظام (BIOS) أو المفاتيح، وفي قائمة اللعبة: دليل اللعبة وشكل التلفزيون القديم لألعاب PS1 و PS2
 - ✨ في الإعدادات: صفحة للمساحة، وفحص نسخ ألعابك، وإشعارات ساكتة وأنت تلعب (قفل البرامج اللي تختارها: ويندوز بس)، ويد التحكم ما عاد تفتح الكيبورد لحالها
-- 🔧 برنامج التثبيت الجديد على جهاز فيه Oasis Play يعطيك «تحديث وإصلاح»، واللعبة اللي عندك من أكثر من منطقة تطلع مرة وحدة، وزينة رمضان في رمضان
+- 🔧 برنامج التثبيت الجديد على جهاز فيه Oasis Play يعطيك «تحديث وإصلاح»، واللعبة اللي عندك من أكثر من منطقة تطلع مرة وحدة
 - 🐛 ملف الحفظ اللي تغيّر في جهازين قبل ما يتزامنون ما عاد يضيع (تنحفظ النسختين)، وقائمة اللعبة في PCSX2 ما عاد تعلّق اللعبة
 
 </div>
