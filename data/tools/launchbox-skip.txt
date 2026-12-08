@@ -406,6 +406,8 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 485139 # The Town of Nie Iromusubi (BL)
+switch 478451 # The Fairy's Secret (lesbian couple)
 switch 457758 # Synergia (yuri romance)
 switch 484972 # Spirit Swap (sapphic romance)
 switch 449729 # Sakura Cupid (yuri, Winged Cloud)
