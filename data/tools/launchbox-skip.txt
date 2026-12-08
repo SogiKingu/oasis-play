@@ -7,6 +7,7 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+n64 471759 # Princess Peach Sex Hack: sexual hack (mature content)
 saturn 31387 # Can Can Bunny Extra: sex is the goal of the game
 genesis 213161 # Mega Casanova 2: seduction game
 genesis 213126 # Mega Casanova 3: seduction game with a massage mini-game
@@ -310,6 +311,12 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+psp 171747 # Solfege: Sweet Harmony: romance between girls (yuri)
+psp 205066 # Satomi Hakkenden: Hachitama no Ki: girl living as a man (cross-dressing romance)
+psp 204968 # Flowers: Le Volume sur Printemps: romance between girls (yuri)
+psp 171031 # Gakuen Heaven: Boy's Love Scramble!: boys' love
+psp 171032 # Gakuen Heaven: Okawari! Boy's Love Attack!: boys' love
+psp 343338 # Hanakisou: boys' love visual novel
 psx 25061  # Cho Aniki: Kyuukyoku Muteki Ginga Saikyou Otoko (same as other Cho Aniki)
 ps2 130456  # Chou Aniki PS2: same as other Cho Aniki
 ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
