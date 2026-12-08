@@ -63,7 +63,8 @@ switch ($Provider) {
   'Folder' {
     if (-not $Folder -or -not (Test-Path $Folder)) { Say "backup folder not reachable: $Folder"; exit 2 }
     $cloud = Join-Path $Folder 'EmuSaves'; New-Item -ItemType Directory -Force $cloud | Out-Null; $n = 0
-    foreach ($rel in $map.Keys) { $src = Join-Path $cloud $map[$rel]; if (Test-Path $src) { $dst = Join-Path $root $rel; New-Item -ItemType Directory -Force $dst | Out-Null; & robocopy $src $dst /E /XO /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; $n++ } }
+    . (Join-Path $tools 'save-conflicts.ps1')   # a save changed here and in the backup folder (another PC): the one replaced is kept
+    foreach ($rel in $map.Keys) { $src = Join-Path $cloud $map[$rel]; if (Test-Path $src) { [void](Sync-SaveFolder $rel $src $true); $n++ } }
     Say "save backup: $n folders brought in from $cloud; a copy goes there after each game"
   }
   default {

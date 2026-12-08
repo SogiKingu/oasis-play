@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1100" width="360" height="1100">
+  <defs>
+    
+    <filter id="warm-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="32" />
+    </filter>
+
+    
+    <linearGradient id="amber-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFD27A" />
+      <stop offset="100%" stop-color="#F29B38" />
+    </linearGradient>
+
+    
+    <linearGradient id="amber-glass-side" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5BE5B" />
+      <stop offset="100%" stop-color="#DE8526" />
+    </linearGradient>
+
+    
+    <linearGradient id="gold-metal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B88232" />
+      <stop offset="30%" stop-color="#E8BA61" />
+      <stop offset="70%" stop-color="#D9A54A" />
+      <stop offset="100%" stop-color="#A8752B" />
+    </linearGradient>
+
+    
+    <radialGradient id="core-glow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#FFF5CC" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#FFD27A" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#F29B38" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  
+  <line x1="180" y1="0" x2="180" y2="385" stroke="#D9A54A" stroke-width="3" />
+  <line x1="181" y1="0" x2="181" y2="385" stroke="#A8752B" stroke-width="1" />
+
+  
+  <ellipse cx="180" cy="655" rx="115" ry="175" fill="#F29B38" opacity="0.32" filter="url(#warm-glow)" />
+  <ellipse cx="180" cy="655" rx="75" ry="125" fill="#FFD27A" opacity="0.28" filter="url(#warm-glow)" />
+
+  
+  <g stroke-linejoin="round" stroke-linecap="round">
+    
+    <circle cx="180" cy="401" r="16" fill="none" stroke="#D9A54A" stroke-width="5" />
+    <circle cx="180" cy="401" r="16" fill="none" stroke="#A8752B" stroke-width="1.5" />
+
+    
+    <rect x="171" y="415" width="18" height="10" rx="2" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+
+    
+    <circle cx="180" cy="427" r="6" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+    <path d="M 180 431 C 212 444, 224 472, 228 496 L 132 496 C 136 472, 148 444, 180 431 Z" fill="url(#gold-metal)" stroke="#A8752B" stroke-width="2.5" />
+
+    
+    <path d="M 180 431 C 194 450, 200 474, 202 496" fill="none" stroke="#A8752B" stroke-width="1.5" />
+    <path d="M 180 431 C 166 450, 160 474, 158 496" fill="none" stroke="#A8752B" stroke-width="1.5" />
+
+    
+    <polygon points="122,496 238,496 246,512 114,512" fill="#D9A54A" stroke="#A8752B" stroke-width="2.5" />
+    <polygon points="104,512 256,512 264,532 96,532" fill="url(#gold-metal)" stroke="#A8752B" stroke-width="2.5" />
+
+    
+    
+    <polygon points="108,532 146,532 138,768 114,768" fill="url(#amber-glass-side)" />
+    
+    <polygon points="146,532 214,532 222,768 138,768" fill="url(#amber-glass)" />
+    
+    <polygon points="214,532 252,532 246,768 222,768" fill="url(#amber-glass-side)" />
+
+    
+    <ellipse cx="180" cy="645" rx="42" ry="85" fill="url(#core-glow)" />
+
+    
+    <path d="M 152 768 L 152 605 Q 152 565 180 548 Q 208 565 208 605 L 208 768" fill="none" stroke="#A8752B" stroke-width="3" />
+    <path d="M 158 768 L 158 608 Q 158 574 180 559 Q 202 574 202 608 L 202 768" fill="none" stroke="#D9A54A" stroke-width="2" />
+
+    
+    <path d="M 118 768 L 118 605 Q 118 575 130 562 Q 140 575 140 605 L 140 768" fill="none" stroke="#A8752B" stroke-width="2" />
+    <path d="M 220 768 L 220 605 Q 220 575 230 562 Q 242 575 242 605 L 242 768" fill="none" stroke="#A8752B" stroke-width="2" />
+
+    
+    
+    <polygon points="103,532 113,532 119,768 109,768" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+    
+    <polygon points="142,532 150,532 142,768 134,768" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+    
+    <polygon points="210,532 218,532 226,768 218,768" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+    
+    <polygon points="247,532 257,532 251,768 241,768" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+
+    
+    <polygon points="96,532 102,516 108,532" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+    <polygon points="252,532 258,516 264,532" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+
+    
+    <polygon points="104,768 256,768 248,786 112,786" fill="url(#gold-metal)" stroke="#A8752B" stroke-width="2.5" />
+    <polygon points="116,786 244,786 234,804 126,804" fill="#D9A54A" stroke="#A8752B" stroke-width="2.5" />
+
+    
+    <polygon points="130,804 230,804 180,876" fill="url(#gold-metal)" stroke="#A8752B" stroke-width="2.5" />
+    
+    <line x1="180" y1="804" x2="180" y2="876" stroke="#A8752B" stroke-width="1.5" />
+
+    
+    <circle cx="180" cy="884" r="7" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+    <polygon points="175,890 185,890 180,906" fill="#D9A54A" stroke="#A8752B" stroke-width="2" />
+  </g>
+</svg>

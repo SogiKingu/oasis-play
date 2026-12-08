@@ -161,6 +161,15 @@ public static class Cloud
         foreach (var e in JsonNode.Parse(r.output)!.AsArray()) d[(string)e!["Path"]!] = ((long)e["Size"]!, DateTime.Parse((string)e["ModTime"]!).ToUniversalTime());
         return d;
     }
+    /// one folder's files in the cloud (keys "<name>/<path>", like List)
+    static Dictionary<string, (long size, DateTime time)>? ListDir(string kind, string name)
+    {
+        var r = Run(120000, "lsjson", "-R", "--files-only", $"{Root(kind)}/{name}"); if (r.code == 3) return new();
+        if (r.code != 0) { Log($"{kind} list {name}: {Short(r.error)}"); return null; }
+        var d = new Dictionary<string, (long, DateTime)>();
+        foreach (var e in JsonNode.Parse(r.output)!.AsArray()) d[name + "/" + (string)e!["Path"]!] = ((long)e["Size"]!, DateTime.Parse((string)e["ModTime"]!).ToUniversalTime());
+        return d;
+    }
     static IEnumerable<string> LocalFiles(string dir) => Directory.Exists(dir) ? Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }) : Enumerable.Empty<string>();
 
     /// the save files on this PC that the cloud does not have yet, or has older (1 s of clock difference allowed)
@@ -229,6 +238,8 @@ public static class Cloud
             var mine = LocalFiles(dir).Count(f => !cloud.ContainsKey(name + "/" + Path.GetRelativePath(dir, f).Replace('\\', '/'))); if (mine == 0) continue;
             var r = Run(600000, "copy", dir, $"{Root(kind)}/{name}", "--ignore-existing"); if (r.code == 0) up += mine; else Log($"first sync {name} up: {Short(r.error)}");
         }
+        // every save is the same here and in the cloud now: their times noted (a later change on both sides is a conflict)
+        var st = SaveConflicts.Load(); foreach (var (dir, _) in map0) foreach (var f in LocalFiles(dir)) SaveConflicts.Synced(st, f); SaveConflicts.Save(st);
         try { Directory.CreateDirectory(ToolsDir); File.AppendAllText(FirstFile, kind + "\n"); } catch { }
         Log($"first sync ({Name(kind)}): {down} files down from the cloud, {kept} of this PC's kept aside" + (kept > 0 ? " in " + bk : "") + $", {up} only this PC had went up");
         return LastFirst = new(kind, down, kept, up, kept > 0 ? bk : "");
@@ -250,14 +261,34 @@ public static class Cloud
     public static int Upload(string kind, DateTime? since = null)
     {
         if (!FirstSyncDone(kind)) return FirstSync(kind)?.Up ?? -1;
-        int n = 0, bad = 0;
+        int n = 0, bad = 0; var st = SaveConflicts.Load(); Dictionary<string, (long size, DateTime time)>? all = null; bool listed = false;
         foreach (var (dir, name) in SaveBackup.Map())
         {
             var changed = LocalFiles(dir).Where(f => since == null || File.GetLastWriteTime(f) >= since.Value.AddSeconds(-10)).ToList(); if (changed.Count == 0) continue;
+            // the cloud's times: a copy another device put there after the last sync, that ours (newer) is about to replace, is kept first
+            // (after a game: only its folders, one by one; when the games open, every folder changed: the whole cloud once, 12-14 s)
+            Dictionary<string, (long size, DateTime time)>? cl; if (since != null) cl = ListDir(kind, name); else { if (!listed) { listed = true; all = List(kind); } cl = all; }
+            var keys = changed.ToDictionary(f => f, f => name + "/" + Path.GetRelativePath(dir, f).Replace('\\', '/'));
+            if (cl != null)
+                foreach (var (f, k) in keys)
+                    if (cl.TryGetValue(k, out var c) && File.GetLastWriteTimeUtc(f) > c.time.AddSeconds(1) && SaveConflicts.ChangedThere(st, f, c.time) && SaveConflicts.ChangedHere(st, f))
+                    {
+                        var tmp = Path.Combine(Path.GetTempPath(), $"oasis-conflict-{Guid.NewGuid():N}.tmp");
+                        var r0 = Run(300000, "copyto", $"{Root(kind)}/{k}", tmp); if (r0.code == 0) SaveConflicts.Keep(k, tmp, "there"); else Log($"{kind} conflict copy {k}: {Short(r0.error)}");
+                        try { File.Delete(tmp); } catch { }
+                    }
             var args = new List<string> { "copy", dir, $"{Root(kind)}/{name}", "--update" };
             if (since != null) { args.Add("--max-age"); args.Add($"{(int)(DateTime.Now - since.Value).TotalMinutes + 2}m"); args.Add("--no-traverse"); }   // only those files, without listing the cloud folder
-            var r = Run(600000, args.ToArray()); if (r.code == 0) n += changed.Count; else { bad++; Log($"{kind} upload {name}: {Short(r.error)}"); }
+            var r = Run(600000, args.ToArray());
+            if (r.code == 0)
+            {
+                n += changed.Count;
+                // the same here and there now (not when the cloud's was newer: --update left it there, and it comes down next time)
+                if (cl != null) foreach (var (f, k) in keys) if (!cl.TryGetValue(k, out var c) || File.GetLastWriteTimeUtc(f) >= c.time.AddSeconds(-1)) SaveConflicts.Synced(st, f);
+            }
+            else { bad++; Log($"{kind} upload {name}: {Short(r.error)}"); }
         }
+        SaveConflicts.Save(st);
         Log($"cloud upload ({Name(kind)}): {n} files" + (bad > 0 ? $", {bad} folders failed" : ""));
         return bad == 0 ? n : -1;
     }
@@ -267,15 +298,30 @@ public static class Cloud
     {
         if (!FirstSyncDone(kind)) return FirstSync(kind)?.Down ?? -1;
         var cloud = List(kind); if (cloud == null) return -1;
-        int n = 0;
+        int n = 0; var st = SaveConflicts.Load();
         // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
-        var todo = SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])).Select(m => (m.dir, m.name, newer: cloud.Where(c => c.Key.StartsWith(m.name + "/") && (!File.Exists(Path.Combine(m.dir, c.Key[(m.name.Length + 1)..])) || File.GetLastWriteTimeUtc(Path.Combine(m.dir, c.Key[(m.name.Length + 1)..])) < c.Value.time.AddSeconds(-1))).ToList())).Where(t => t.newer.Count > 0).ToList();
+        var todo = new List<(string dir, string name, List<KeyValuePair<string, (long size, DateTime time)>> newer)>();
+        foreach (var (dir, name) in SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])))
+        {
+            var newer = new List<KeyValuePair<string, (long size, DateTime time)>>();
+            foreach (var c in cloud.Where(c => c.Key.StartsWith(name + "/")))
+            {
+                var p = Path.Combine(dir, c.Key[(name.Length + 1)..]);
+                if (!File.Exists(p) || File.GetLastWriteTimeUtc(p) < c.Value.time.AddSeconds(-1)) newer.Add(c);
+                else if (!st.ContainsKey(p) && Math.Abs((File.GetLastWriteTimeUtc(p) - c.Value.time).TotalSeconds) <= 2) SaveConflicts.Synced(st, p);   // the same on both: its time noted
+            }
+            if (newer.Count > 0) todo.Add((dir, name, newer));
+        }
         long total = todo.Sum(t => t.newer.Sum(c => c.Value.size)), done = 0;
         foreach (var (dir, name, newer) in todo)
         {
-            var before = done; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update"); if (r.code == 0) n += newer.Count; else Log($"{kind} download {name}: {Short(r.error)}");
+            // this PC changed one too since the last sync (played offline): its copy is kept before the newer one comes over it
+            foreach (var c in newer) { var p = Path.Combine(dir, c.Key[(name.Length + 1)..]); if (SaveConflicts.ChangedHere(st, p)) SaveConflicts.Keep(c.Key, p, "here"); }
+            var before = done; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update");
+            if (r.code == 0) { n += newer.Count; foreach (var c in newer) SaveConflicts.Synced(st, Path.Combine(dir, c.Key[(name.Length + 1)..])); } else Log($"{kind} download {name}: {Short(r.error)}");
             done += newer.Sum(c => c.Value.size); Say(kind, done, total);
         }
+        SaveConflicts.Save(st);
         Log($"cloud download ({Name(kind)}): {n} newer files");
         return n;
     }

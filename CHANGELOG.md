@@ -1,16 +1,20 @@
 # What's new · وش الجديد
 
-## 0.22
+## 0.22.0
 
-- ✨ Game descriptions in Arabic: in the Arabic version, a game's info in the game list has an Arabic description, written by Oasis Play for more than 500 games, and LaunchBox's description translated to Arabic for thousands more. The English version keeps its descriptions
-- ✨ The Arabic names you grew up with: in the Arabic version, a game known by its Arabic dub's name shows it beside its own name, and you can search for it (Captain Tsubasa · الكابتن ماجد, UFO Robot Grendizer · جريندايزر, Detective Conan · المحقق كونان, Saint Seiya · فرسان الأبراج and more)
-- ✨ Arabic fan translations in one place: in Game files, a game that volunteers translated to Arabic (Dragon Warrior, Chrono Trigger, Super Mario Bros. 3, Captain Tsubasa and many more) has an "Arabic translation…" button. It opens the translation's page to download it, then makes a translated copy next to your game; when you open the game, it asks which one to play. Your own file stays as it is
+- ✨ Your games in Arabic: Arabic descriptions in the game list, the Arabic names you know (Captain Tsubasa · الكابتن ماجد), and Arabic fan translations in Game files
+- ✨ Before a game: which BIOS, firmware or keys are missing; in the game menu: the game's manual and the old TV look for PS1 and PS2
+- ✨ Settings: a Storage page, a check of your game copies, quiet notifications while you play (closing apps you pick: Windows only), and the controller no longer opens the on-screen keyboard by itself
+- 🔧 A new setup on a PC that has Oasis Play offers "Update and repair", a game you have from several regions shows once, and Ramadan decorations in Ramadan
+- 🐛 A save changed on two devices before they synced is no longer lost (both copies are kept), and the PCSX2 game menu no longer leaves the game stuck
 
 <div dir="rtl" align="right">
 
-- ✨ وصف الألعاب بالعربي: في النسخة العربية صار لكل لعبة في قائمة الألعاب وصف عربي، كتبناه بأنفسنا لأكثر من 500 لعبة، وآلاف الألعاب الثانية وصفها من LaunchBox مترجم للعربي. والنسخة الإنجليزية باقية على وصفها
-- ✨ الأسماء العربية اللي تعرفها: في النسخة العربية، اللعبة اللي لها اسم معروف من الدبلجة العربية يطلع اسمها العربي جنب اسمها، وتقدر تدوّر عليه (Captain Tsubasa · الكابتن ماجد، وUFO Robot Grendizer · جريندايزر، وDetective Conan · المحقق كونان، وSaint Seiya · فرسان الأبراج وغيرها)
-- ✨ الترجمات العربية اللي سوّاها متطوعين في مكان واحد: في ملفات الألعاب، اللعبة اللي لها ترجمة عربية (Dragon Warrior وChrono Trigger وSuper Mario Bros. 3 والكابتن ماجد وغيرها كثير) صار فيها زر «ترجمة عربية…». يفتح لك صفحة الترجمة تنزّلها، وبعدين يسوي نسخة مترجمة جنب لعبتك، وأول ما تفتح اللعبة يسألك أي نسخة تبي. وملف لعبتك الأصلي يبقى زي ما هو
+- ✨ ألعابك بالعربي: وصف عربي للألعاب، والأسماء العربية اللي تعرفها (الكابتن ماجد)، والترجمات العربية اللي سوّاها متطوعين من ملفات الألعاب
+- ✨ قبل اللعبة: يقول لك وش الناقص من ملفات النظام (BIOS) أو المفاتيح، وفي قائمة اللعبة: دليل اللعبة وشكل التلفزيون القديم لألعاب PS1 و PS2
+- ✨ في الإعدادات: صفحة للمساحة، وفحص نسخ ألعابك، وإشعارات ساكتة وأنت تلعب (قفل البرامج اللي تختارها: ويندوز بس)، ويد التحكم ما عاد تفتح الكيبورد لحالها
+- 🔧 برنامج التثبيت الجديد على جهاز فيه Oasis Play يعطيك «تحديث وإصلاح»، واللعبة اللي عندك من أكثر من منطقة تطلع مرة وحدة، وزينة رمضان في رمضان
+- 🐛 ملف الحفظ اللي تغيّر في جهازين قبل ما يتزامنون ما عاد يضيع (تنحفظ النسختين)، وقائمة اللعبة في PCSX2 ما عاد تعلّق اللعبة
 
 </div>
 

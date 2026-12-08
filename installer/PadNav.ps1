@@ -2,6 +2,8 @@
   The setup and Settings with a controller (any pad SDL reads: PlayStation, Xbox, the handhelds' own pads), next to the mouse and keyboard:
     D-pad or left stick  : the highlight (an amber ring) moves to the next button, box or choice that way (held: it keeps going)
     ✕ / A (south)        : presses it (a section tile, a button, a tick box, a list: opens it, then picks the highlighted line)
+                           a box to write in: the highlight goes on it without going in (no on-screen keyboard pops up on its own);
+                           ✕ / A goes in to write, and ○ / B comes out again
     ○ / B (east)         : back: closes a list or a small window, or presses the window's own "Back" / "Close" / "Back to games"
     L1 / R1              : scrolls the page up / down
   The code pad (CodePad.ps1) takes the controller's buttons as its numbers instead, like "Who are you?" (✕ 1, ○ 2, □ 3, △ 4, ↑ 5 ↓ 6 ← 7 → 8),
@@ -135,6 +137,22 @@ namespace OasisPad
 
         public static Button Back;
         static Ring ring; static UIElement ringOn;
+        /// a box to write in that the highlight is on without being in it (it has no keyboard focus, so no on-screen keyboard)
+        static UIElement field;
+
+        static bool IsField(UIElement e) { var t = e as TextBox; return t != null ? !t.IsReadOnly : e is PasswordBox; }
+        /// the highlight on a box to write in, from outside: the focus leaves whatever had it (the on-screen keyboard goes away with it)
+        static void Park(Window w, UIElement e)
+        {
+            field = e; FocusManager.SetFocusedElement(w, null); Keyboard.ClearFocus(); Show(e);
+        }
+        /// what the highlight is on: the box to write in it waits on, else what has the focus
+        static UIElement Current(Window w)
+        {
+            if (field != null && field.IsVisible && Window.GetWindow(field) == w && Keyboard.FocusedElement == null) return field;
+            field = null; return Focused(w);
+        }
+        static bool Go(Window w, UIElement e) { if (IsField(e)) { Park(w, e); return true; } field = null; return e.Focus(); }
         static DateTime lastUse = DateTime.MinValue;
 
         /// this program's window in front (a WPF window), or null
@@ -197,8 +215,10 @@ namespace OasisPad
                 double x = w.FlowDirection == FlowDirection.RightToLeft ? -(p.X + e.RenderSize.Width) : p.X;   // (Arabic: the line starts on the right)
                 if (p.Y < by - 4 || (Math.Abs(p.Y - by) <= 4 && x < bx)) { best = e; by = p.Y; bx = x; }
             }
-            if (best != null) return best.Focus();
-            return w.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            if (best != null) return Go(w, best);
+            bool ok = w.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            var f = Focused(w); if (f != null && IsField(f)) Park(w, f);
+            return ok;
         }
         static System.Collections.Generic.IEnumerable<UIElement> Focusables(DependencyObject d)
         {
@@ -232,7 +252,7 @@ namespace OasisPad
         {
             if (ringOn == null && (DateTime.Now - lastUse).TotalSeconds > 60) return;
             var w = FrontWindow(); if (w == null) return;
-            var f = Focused(w);
+            var f = Current(w);
             if (f != ringOn || (ringOn != null && (!ringOn.IsVisible || AdornerLayer.GetAdornerLayer(ringOn) == null)))
             { if (f != null && f.IsVisible) Show(f); else Unmark(); }
         }
@@ -241,6 +261,7 @@ namespace OasisPad
         public static string Where()
         {
             var f = Keyboard.FocusedElement as FrameworkElement;
+            if (f == null && field != null) return "field (not in it) '" + (field is TextBox ? ((TextBox)field).Text : "") + "'";
             if (f == null) return "(nothing)";
             string text = "";
             var cc = f as ContentControl; if (cc != null && cc.Content is string) text = (string)cc.Content;
@@ -276,20 +297,22 @@ namespace OasisPad
             w.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
                 var f = Focused(w);
+                if (f != null && IsField(f)) { Park(w, f); return; }   // (a page that put the focus in a box to write in: only the highlight)
+                if (!top && f == null && Current(w) != null) { Show(field); return; }
                 if (top || f == null || !f.IsVisible) First(w);
-                var g = Focused(w); if (g != null) Show(g);
+                var g = Current(w); if (g != null) Show(g);
             }));
         }
 
         public static bool Act(Window w, string press)
         {
             Prepare(w);
-            var f = Focused(w);
+            var f = Current(w);
             // nothing highlighted yet: the first press only shows where it is
             if (f == null || !f.IsVisible)
             {
                 if (press == "b") { PressBack(w); return true; }
-                bool ok = First(w); var g = Focused(w); if (g != null) Show(g); return ok;
+                bool ok = First(w); var g = Current(w); if (g != null) Show(g); return ok;
             }
             var item = f as ComboBoxItem;
             var combo = item != null ? ItemsControl.ItemsControlFromItemContainer(item) as ComboBox : null;
@@ -307,12 +330,22 @@ namespace OasisPad
                     }
                     var d = press == "up" ? FocusNavigationDirection.Up : press == "down" ? FocusNavigationDirection.Down :
                             (press == "left") != rtl ? FocusNavigationDirection.Left : FocusNavigationDirection.Right;
-                    bool moved = f.MoveFocus(new TraversalRequest(d));
+                    bool moved = false;
+                    if (item == null)
+                    {
+                        // where it would go, without going there yet: a box to write in only takes the highlight
+                        var p = f.PredictFocus(d) as UIElement;
+                        if (p != null && p != f && Usable(p) && Window.GetWindow(p) == w) moved = Go(w, p);
+                    }
+                    else moved = f.MoveFocus(new TraversalRequest(d));
                     if (!moved && item == null && (press == "up" || press == "down"))
+                    {
                         moved = f.MoveFocus(new TraversalRequest(press == "down" ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous));
-                    var g = Keyboard.FocusedElement as UIElement;
+                        var n = Focused(w); if (moved && n != null && n != f) { if (IsField(n)) Park(w, n); else field = null; } else moved = false;
+                    }
+                    var g = Current(w);
                     if (!moved || g == null) { Scroll(f, press == "down" ? 1 : press == "up" ? -1 : 0); g = f; }
-                    Show(Focused(w) ?? g);
+                    Show(g ?? f);
                     return moved;
                 }
                 case "a":
@@ -333,10 +366,17 @@ namespace OasisPad
                         }));
                         return true;
                     }
-                    if (f is TextBox) return true;   // (typing needs a keyboard)
+                    if (IsField(f))
+                    {
+                        // into the box to write in (the on-screen keyboard can come up now); ○ / B comes out again
+                        if (Keyboard.FocusedElement != f) { field = null; f.Focus(); Show(f); }
+                        return true;
+                    }
+                    if (f is TextBox) return true;   // (one that only shows words)
                     Click(f); Settle(w); return true;
                 case "b":
                     if (combo != null) { combo.IsDropDownOpen = false; combo.Focus(); Show(combo); return true; }
+                    if (IsField(f) && Keyboard.FocusedElement == f) { Park(w, f); return true; }   // (out of the box written in: the highlight stays on it)
                     PressBack(w); return true;
                 case "l1": case "r1":
                     Scroll(f, press == "r1" ? 8 : -8); return true;

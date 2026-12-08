@@ -132,6 +132,7 @@ foreach ($s in $systems) {
 }
 # the "Switch player" tile (Settings > Players with accounts on): its folder is made only then (players.ps1 Sync-PlayersTile), so ES-DE shows it only then; last in the list
 . (Join-Path $here 'language.ps1')
+. (Join-Path $here 'regions.ps1')
 # "ألعاب جماعية" (Local Multiplayer): one list of every game for 2 players or more, a title row before each system's games (made below)
 [void]$sb.AppendLine("  <system>")
 [void]$sb.AppendLine("    <name>multiplayer</name>")
@@ -257,6 +258,8 @@ foreach ($s in $systems) {
   $bases = @{}; foreach ($f in $files) { $bases[$f.BaseName] = $true }
   $cueDirs = @{}; if ($s[0] -eq 'segacd') { $files | Where-Object Extension -eq '.cue' | ForEach-Object { $cueDirs[$_.DirectoryName] = $true } }
   # PS2 و Dreamcast: القرص 2+ مخفي
+  # one entry per game across regions (regions.ps1): the copy of the preferred region shown, the others hidden (the launcher asks which)
+  $regionHide = Get-RegionHidden @($files | Where-Object { -not $inM3u.ContainsKey($_.FullName.ToLower()) -and -not ($cueDirs.ContainsKey($_.DirectoryName) -and $_.Extension -ne '.cue') })
   # what the player did in ES-DE stays: favorites, play count, last played, completed (the list is rebuilt from the files every time)
   $glFile = Join-Path $esde "gamelists\$($s[0])\gamelist.xml"
   $keep = @{}
@@ -277,6 +280,7 @@ foreach ($s in $systems) {
               ($cueDirs.ContainsKey($f.DirectoryName) -and $f.Extension -ne '.cue') -or
               ($s[0] -in 'ps2', 'dreamcast' -and $f.BaseName -match '(?i)\(disc\s*[2-9]\)|disc\s*[2-9]\b') -or
               ($f.BaseName -match ' - (AR|Mod)$' -and $bases.ContainsKey(($f.BaseName -replace ' - (AR|Mod)$', ''))) -or   # translated / modded copy: the launcher asks which version when the game itself is started (a copy with no game stays a game)
+              $regionHide.ContainsKey($f.FullName.ToLower()) -or   # another region of a game shown once (regions.ps1)
               ($s[0] -eq 'ps3' -and $f.Extension -eq '.iso' -and (Test-Path -LiteralPath (Join-Path $f.DirectoryName $f.BaseName) -PathType Container))   # a PS3 ISO beside the same game as a folder: the folder is listed
     $nm = if ($f.Extension -eq '.game') { $f.BaseName } elseif ($s[0] -eq 'segacd') { Clean $f.Directory.Name } else { Clean $f.BaseName }
     $extra = $metaMap["$($s[0])|$($f.Name)"]

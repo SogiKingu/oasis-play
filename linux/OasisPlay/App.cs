@@ -54,6 +54,14 @@ public class App : Application
                 pw.Show();
             }
             else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then ES-DE (Start.cs)
+            else if (mode == "setup" && !Args.Contains("--walk") && (!Args.Contains("--shot") || Args.Contains("--found")) && Setup.FoundWindow.Find() is { } foundRoot)
+            {
+                // a PC that already has Oasis Play: "Update and repair" first (FoundWindow); "install a new copy somewhere else" opens the setup's pages
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var fw = new Setup.FoundWindow(foundRoot);
+                fw.Closed += (_, _) => { if (fw.New) { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); } else d.Shutdown(); };
+                fw.Show();
+            }
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupWindow();   // the setup window (same pages as Windows)
             else if (mode == "uninstall") d.MainWindow = Setup.Uninstall.Window();   // Settings' "Remove Oasis Play": the program only, or everything
             else if (mode == "whatsnew")   // after an update (whatsnew --from 0.8 --to 0.9: to check the look)
@@ -155,6 +163,10 @@ public static class Program
         if (args.FirstOrDefault() == "esde-restart")   // oasis-play esde-restart --wait <pid>: after "Switch player", ES-DE again with the new player's lists (Players.RestartEsDe)
         {
             int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var wp); Players.RestartEsDe(wp); return 0;
+        }
+        if (args.FirstOrDefault() == "check-copy" && args.Length >= 3)   // test: oasis-play check-copy <system> <file>: the game copy against the official lists (Setup/GameCheck.cs)
+        {
+            var r = Setup.GameCheck.Check(args[1], Path.GetFullPath(args[2]), (en, ar) => Console.WriteLine(en)); Console.WriteLine($"result:{r.kind}|{r.detail}"); return 0;
         }
         if (args.FirstOrDefault() == "saves")   // oasis-play saves --upload [since] | --start: the saves to / from the backup folder or the cloud
         {

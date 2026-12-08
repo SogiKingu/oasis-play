@@ -50,8 +50,11 @@ public static class Start
         if (Setup.SelfUpdate.ThemeOld()) { say(Tr("جاري تحديث شكل شاشة الألعاب …", "Updating the look of the games screen …")); try { Task.Run(Setup.SelfUpdate.Theme).Wait(TimeSpan.FromSeconds(120)); } catch (Exception e) { Ui.Log("theme: " + e.Message); } }
         else Setup.SelfUpdate.DropStagedTheme();   // the theme an update brought, not needed (the same look as before)
         // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
+        PlayMode.Exit();   // left on by a launcher stopped halfway: back now, no game runs yet
         say(Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …"));
         try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+        // a save changed here and on another device before they synced (Setup/SaveConflicts.cs): said once, for 7 seconds
+        if (Setup.SaveConflicts.TakeNotice() is { } cn) { say(cn); Thread.Sleep(7000); }
         // after an update: what is new, once (any button closes it)
         if (File.Exists(Setup.SelfUpdate.FlagFile)) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); } show(true); }
         say(Tr("جاري تجهيز الإعدادات …", "Checking the settings …"));
@@ -67,6 +70,7 @@ public static class Start
         Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
         if (Players.AccountsOn()) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); } show(true); }
         try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
+        Season.SetDecor();   // the season's look on the games screen (Season.cs: Ramadan's crescent and lanterns, nothing the rest of the year)
         say(Tr("جاري فتح الألعاب …", "Opening the games …"));
         var psi = new ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
         foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
@@ -112,7 +116,13 @@ public class StartWindow : Window
         status = new TextBlock { FontSize = 28, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 40, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         dots = new TextBlock { FontSize = 40, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
         sp.Children.Add(status); sp.Children.Add(dots);
+        // Ramadan (Season.cs): "رمضان كريم" under the names, and two lanterns hanging at the top corners (added below)
+        bool ramadan = Season.Ramadan();
+        if (ramadan) sp.Children.Insert(2, new TextBlock { Text = Tr("رمضان كريم", "Ramadan Kareem"), FontSize = 34, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#FFD678"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft });
         // the same look on a 1080p or a 4K screen, and on a handheld's small one
+        if (ramadan && Pic("ramadan-lantern.png") is { } lan)
+            foreach (var side in new[] { HorizontalAlignment.Left, HorizontalAlignment.Right })
+                grid.Children.Add(new Image { Source = lan, Height = 520, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = side, Margin = side == HorizontalAlignment.Left ? new Thickness(120, 0, 0, 0) : new Thickness(0, 0, 120, 0) });
         grid.Children.Add(new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, MaxHeight = 640, Margin = new Thickness(60), Child = sp });
         Content = grid;
         timer.Tick += (_, _) => { tick++; dots.Text = new string('●', tick % 3 + 1).PadRight(3, '○'); };

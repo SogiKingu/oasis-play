@@ -182,10 +182,11 @@ public abstract class KeysEmulator : Emulator
     public override void Prepare() => Keyboard.Open();
     /// keys go to the window in front: after our menu, the game window gets the keyboard back first
     public override void Refocus() { if (Proc != null) { Desktop.Focus(Tree()); Thread.Sleep(300); } }
-    // a toggle key, like on Windows; no pause key (Cemu, RPCS3): the emulator is frozen while the menu is open, or it keeps reading the controller under it
+    // frozen while the menu is open (like Windows), so it does not read the controller under it. Not the pause key: it only
+    // flips pause on and off, so a game paused already, or a key that went to another window, came back the wrong way round.
     bool frozen;
-    public override bool Pause() { if (PauseKey != "") Keyboard.Tap(PauseKey); else Freeze(true); return false; }
-    public override void Resume() { if (PauseKey != "") Keyboard.Tap(PauseKey); else Freeze(false); }
+    public override bool Pause() { Freeze(true); return false; }
+    public override void Resume() { Freeze(false); }
     protected void Freeze(bool on)
     {
         if (on == frozen) return; frozen = on;
@@ -208,7 +209,7 @@ public abstract class KeysEmulator : Emulator
         }
         Ui.Log($"{Name}: {what}");
     }
-    public override void Slot(int from, int to) { if (to == 1) { for (int i = 0; i < 3; i++) Keyboard.Tap(SlotPrevKey); } else Keyboard.Tap(SlotNextKey); }
+    public override void Slot(int from, int to) { if (frozen) { Freeze(false); Thread.Sleep(150); } if (to == 1) { for (int i = 0; i < 3; i++) Keyboard.Tap(SlotPrevKey); } else Keyboard.Tap(SlotNextKey); }
     public override void Rewind(bool on) => Keyboard.Key(RewindKey, on);
     /// why a row is greyed out: this emulator's own words, else "not available" (like Windows: a row without a key is greyed)
     protected readonly Dictionary<string, string> Hints = new();
@@ -250,15 +251,16 @@ public class DuckStation : KeysEmulator
     public override void Start(int slot, bool resume = false) { if (resume) Launch(Exe, "-batch", "-fullscreen", "-resume", "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom); }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
-        if (res == null && wide == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader);
+        if (res == null && wide == null && shader == null) return;
         EditIni(t =>
         {
             if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
             if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
+            if (shader != null) { t = SetKey(t, "PostProcessing", "Enabled", shader == "crt" ? "true" : "false"); if (shader == "crt") { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }   // the old TV look: DuckStation's own CRT shader
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"} shader={shader ?? "setup"}");
     }
 }
 
@@ -281,15 +283,17 @@ public class Pcsx2 : KeysEmulator
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
-        if (res == null && wide == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader);
+        if (res == null && wide == null && shader == null) return;
         EditIni(t =>
         {
             if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
-            if (wide != null) t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false");
+            // 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
+            if (wide != null) { t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false"); t = SetKey(t, "EmuCore/GS", "AspectRatio", wide == "on" ? "16:9" : "Auto 4:3/3:2"); }
+            if (shader != null) t = SetKey(t, "EmuCore/GS", "TVShader", new Dictionary<string, string> { ["off"] = "0", ["scanlines"] = "1", ["crt"] = "5" }[shader]);   // PCSX2's TV shaders (5 = Lottes CRT)
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"} shader={shader ?? "setup"}");
     }
 }
 public class Dolphin : KeysEmulator

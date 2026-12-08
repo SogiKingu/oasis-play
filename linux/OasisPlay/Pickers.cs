@@ -1,5 +1,5 @@
 // Before a game, like the Windows launcher (Launch.ps1):
-//   "Which version?"  when "<game> - AR" (translated) or "<game> - Mod" (modded) sits next to the game (ES-DE shows only the game itself)
+//   "Which version?"  when "<game> - AR" (translated) or "<game> - Mod" (modded), or the same game from another region, sits next to the game (ES-DE shows only the game itself)
 //   "Who's playing?"  with 2 or more pads: each player presses a button in turn, ✕ / Options plays, ○ undoes, Select starts over
 // Full-screen, black, English on top and Arabic under it (smaller), the pad's own button pictures.
 using Avalonia;
@@ -49,7 +49,8 @@ public static class Pickers
     /// the other versions of a game next to it: (file, English, Arabic), the game itself first
     public static List<(string file, string en, string ar)> Versions(string rom)
     {
-        var l = new List<(string, string, string)> { (rom, "Original", "الأصلية") };
+        // the same game from other regions (Setup/Regions.cs: ES-DE shows one of them): a row each, this one first
+        var l = Setup.Regions.Copies(rom, Setup.Regions.Exts(rom)); if (l.Count == 0) l.Add((rom, "Original", "الأصلية"));
         var dir = Path.GetDirectoryName(rom)!; var name = Path.GetFileNameWithoutExtension(rom);
         foreach (var (suffix, en, ar) in new[] { (" - AR", "Translated", "مترجمة"), (" - Mod", "Modded", "معدّلة") })
             foreach (var x in new[] { ".m3u", ".cue", Path.GetExtension(rom), ".chd", ".iso", ".pbp" })   // a .cue first: its .bin may sit next to an older copy
@@ -86,6 +87,46 @@ public static class Pickers
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
         w.Show(); w.Activate();
         Test(w, "version");
+    }
+
+    /// a question before a game starts (e.g. its BIOS is missing), like Windows InGameMenu.Ask: what it is about in gold on top,
+    /// then the choices, with the selected one's hint (English, Arabic) under them. done gets the choice, or -1 for ○ (back).
+    public static void Ask(string titleEn, string titleAr, string infoEn, string infoAr, (string en, string ar, string hintEn, string hintAr)[] opts, Action<int> done)
+    {
+        var w = Screen(); int sel = 0; bool closed = false;
+        var root = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Width = 1100 };
+        root.Children.Add(Bi(titleEn, titleAr, 64, Brushes.White, true)); ((Control)root.Children[0]).Margin = new Thickness(0, 0, 0, 16);
+        var info = Bi(infoEn, infoAr, 40, Ui.B("#F3C98B"), true, 0.9); info.Margin = new Thickness(0, 0, 0, 32); root.Children.Add(info);
+        var rows = new List<Border>();
+        foreach (var o in opts)
+        {
+            var b = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 8), Padding = new Thickness(28, 18), Child = Bi(o.en, o.ar, 40, Brushes.White, true) };
+            rows.Add(b); root.Children.Add(b);
+        }
+        var hintBox = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 24, 0, 0), Padding = new Thickness(28, 16), Background = new SolidColorBrush(Color.FromRgb(40, 44, 56)), MinHeight = 110 };
+        root.Children.Add(hintBox);
+        var keys = Bi("✕ = Choose        ○ = Back", "✕ = اختيار        ○ = رجوع", 26, Brushes.DimGray, false, 0.9); keys.Margin = new Thickness(0, 32, 0, 0); root.Children.Add(keys);
+        w.Content = root;
+        void Paint()
+        {
+            for (int i = 0; i < rows.Count; i++) rows[i].Background = new SolidColorBrush(i == sel ? Color.FromRgb(0, 112, 204) : Color.FromRgb(34, 34, 40));
+            hintBox.Child = Bi(opts[sel].hintEn, opts[sel].hintAr, 28, Brushes.LightSkyBlue, false, 1); hintBox.Opacity = opts[sel].hintEn != "" ? 1 : 0;
+        }
+        Paint();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        void Finish(int r) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log($"ask ({titleEn}): " + (r < 0 ? "back" : opts[r].en)); done(r); }
+        t.Tick += (_, _) =>
+        {
+            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            if (btn is Pads.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); }
+            else if (btn is Pads.Down) { sel = (sel + 1) % rows.Count; Paint(); }
+            else if (btn is Pads.South) Finish(sel);
+            else if (btn is Pads.East) Finish(-1);
+        };
+        w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Enter) Finish(sel); else if (e.Key == Avalonia.Input.Key.Escape) Finish(-1); };
+        w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
+        w.Show(); w.Activate();
+        Test(w, "ask");
     }
 
     // ---------------- who's playing

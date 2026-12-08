@@ -44,6 +44,7 @@ namespace GameLauncher
         // TimeKeepsSpot: the emulator keeps the spot when it closes (RetroArch, DuckStation, PCSX2), else the player gets 3 minutes to save
         public long Deadline; public bool TimeKeepsSpot;
         public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
+        public string Manual = "";          // the game's manual (manual.ps1): the folder of its pages (001.jpg...; pages.txt once all are made), "" = none
         // a handheld or laptop (Settings > Playing > Handheld device, Tools\handheld.json): its battery in the menu and notices (Device),
         // the spot saved at 5% battery and before it sleeps, Windows' best power efficiency while it plays on battery
         public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
@@ -131,8 +132,9 @@ namespace GameLauncher
     /// Text with button pictures: ✕ ○ □ △ in a string are drawn as the PlayStation buttons (Kenney Input Prompts, CC0)
     public static class Rich
     {
-        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" } };
-        static readonly char[] Keys = { '✕', '○', '□', '△' };
+        // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share: the first-game hint (Notice.MenuHint)
+        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◀', "left" }, { '▶', "right" } };
+        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◀', '▶' };   // (◀ ▶ the d-pad: the manual's pages)
         public static bool Has(string s) { return !string.IsNullOrEmpty(s) && s.IndexOfAny(Keys) >= 0; }
         /// One line, no wrapping. rtl: an Arabic line (pieces placed from the right, like the text itself).
         public static void Draw(Graphics g, string s, Font f, Brush b, RectangleF r, bool rtl)
@@ -181,6 +183,51 @@ namespace GameLauncher
             catch { im = null; }
             cache[key] = im; return im;
         }
+    }
+
+    /// the manual's pages, the whole screen (InGameMenu.ManualPage)
+    class ManualForm : Form
+    {
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 /*NOACTIVATE*/ | 0x00000008 /*TOPMOST*/ | 0x00000080 /*TOOLWINDOW*/; return cp; } }
+        public List<string> Pages; public string Dir; public int At; bool zoom; float down;   // down: how far down the zoomed page (0..1)
+        Image img; int imgAt = -1;
+        public ManualForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(18, 18, 22); }
+        /// pages still being made when it opened: the ones made since are added
+        void More()
+        {
+            if (Pages.Count > 0 && System.IO.File.Exists(System.IO.Path.Combine(Dir, "pages.txt")) && At < Pages.Count - 1) return;
+            try { var all = new List<string>(System.IO.Directory.GetFiles(Dir, "*.jpg")); all.Sort(StringComparer.OrdinalIgnoreCase); if (all.Count > Pages.Count) Pages = all; } catch { }
+        }
+        public void Turn(int d) { More(); int n = Math.Max(0, Math.Min(Pages.Count - 1, At + d)); if (n != At) { At = n; down = 0; } }
+        public void Zoom() { zoom = !zoom; down = 0; }
+        public void Down(int d) { if (zoom) down = Math.Max(0f, Math.Min(1f, down + d * 0.12f)); else Turn(d); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            if (imgAt != At) { if (img != null) img.Dispose(); img = null; try { using (var fs = new System.IO.FileStream(Pages[At], System.IO.FileMode.Open, System.IO.FileAccess.Read)) img = Image.FromStream(fs); } catch { } imgAt = At; }
+            float foot = Height * 0.055f;
+            if (img != null)
+            {
+                float avail = Height - foot;
+                float sc = zoom ? Width * 0.96f / img.Width : avail / img.Height;
+                float w = img.Width * sc, h = img.Height * sc;
+                float x = (Width - w) / 2, y = zoom ? -(h - avail) * down : (avail - h) / 2;
+                if (zoom && h <= avail) y = (avail - h) / 2;
+                g.SetClip(new RectangleF(0, 0, Width, avail)); g.DrawImage(img, x, y, w, h); g.ResetClip();
+            }
+            using (var b = new SolidBrush(Color.FromArgb(18, 18, 22))) g.FillRectangle(b, 0, Height - foot, Width, foot);
+            float px = foot * 0.42f;
+            using (var f = UiFont.Get(px, false)) using (var br = new SolidBrush(Color.FromArgb(220, 255, 255, 255)))
+            {
+                var r = new RectangleF(foot * 0.5f, Height - foot, Width - foot, foot);
+                string num = (At + 1) + " / " + Pages.Count;
+                g.DrawString(num, f, br, r, new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+                string en = "◀ ▶ Page     ✕ " + (zoom ? "Whole page" : "Zoom in") + "     ○ Back", ar = "◀ ▶ صفحة     ✕ " + (zoom ? "الصفحة كاملة" : "تكبير") + "     ○ رجوع";
+                Rich.Draw(g, UiLang.En ? en : ar, f, br, r, !UiLang.En);
+            }
+        }
+        protected override void Dispose(bool disposing) { if (disposing && img != null) { img.Dispose(); img = null; } base.Dispose(disposing); }
     }
 
     class MenuForm : Form
@@ -232,7 +279,7 @@ namespace GameLauncher
                     var it = Rows[i];
                     var r = new Rectangle(pad / 2, y, W - pad, row - (int)(8 * s));
                     if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 0, 112, 204) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
-                    var col = it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);
+                    var col = it.Header ? Color.FromArgb(243, 201, 139) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
                     using (var br = new SolidBrush(col))
                     {
                         float half = UiLang.En ? r.Width - pad : r.Width / 2f - pad / 2f;   // English only: the whole row
@@ -418,16 +465,70 @@ namespace GameLauncher
             });
             t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
+
+        /// The first games on this PC: once the game is up (after delayMs), which button of player 1's pad opens our menu, for ms.
+        /// Two lines (English, then Arabic under it), the buttons as pictures, a bit lower and bigger than a plain notice.
+        public static void MenuHint(MenuSpec m, int delayMs, int ms)
+        {
+            string en, ar; MenuHintText(m, out en, out ar);
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    Thread.Sleep(delayMs);
+                    var f = HintForm(en, ar, Screen.PrimaryScreen.Bounds);
+                    var tm = new System.Windows.Forms.Timer { Interval = ms }; tm.Tick += (s, e) => { tm.Stop(); f.Close(); }; tm.Start();
+                    Application.Run(f);
+                }
+                catch { }
+            });
+            t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
+        }
+        public static void MenuHintText(MenuSpec m, out string en, out string ar)
+        {
+            string mode = Pads.MenuMode(Pads.LeaderPad());
+            if (mode == "share") { en = "Press ⎙ (Share) for the menu: save, load, settings, close"; ar = "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (mode == "combo") { en = "Tap ▣ + ☰ together for the menu: save, load, settings, close"; ar = "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (m != null && m.TriggerSelectTap) { en = "Press ▣ (Select) for the menu: save, load, settings, close"; ar = "اضغط ▣ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else { en = "Press ⊡ (the touchpad) for the menu: save, load, settings, close"; ar = "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+        }
+        static NoticeForm HintForm(string en, string ar, Rectangle sc)
+        {
+            int h = (int)(sc.Height * (UiLang.En ? 0.08 : 0.13)), w = (int)(sc.Width * 0.56);
+            var f = new NoticeForm { En = en, Ar = ar, TwoLines = true }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.06), w, h);
+            return f;
+        }
+        /// For checking the look: the menu hint into a PNG (screen of w × h)
+        public static void PreviewMenuHint(MenuSpec m, string png, int w, int h)
+        {
+            string en, ar; MenuHintText(m, out en, out ar);
+            var f = HintForm(en, ar, new Rectangle(-5000, -5000, w, h));
+            using (var bmp = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(png); }
+            f.Dispose();
+        }
     }
     class NoticeForm : Form
     {
-        public string En = "", Ar = ""; public Pads.BattInfo Batt;
+        public string En = "", Ar = ""; public Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: English, then Arabic under it (with button pictures)
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080; return cp; } }
         public NoticeForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(21, 57, 74); Opacity = 0.96; }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; float s = Height / 80f; int pad = (int)(18 * s);
+            var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            if (TwoLines)
+            {
+                float u = Width / 1075f; int p2 = (int)(26 * u);   // (sizes from the width: 1075 px on a 1920 screen)
+                using (var edge = new Pen(Color.FromArgb(243, 201, 139), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
+                using (var fe = UiFont.Get(27 * u, true)) using (var fa = UiFont.Get(27 * u, true))
+                {
+                    float lh = UiLang.En ? Height : (Height - 2 * p2 * 0.6f) / 2f, top = UiLang.En ? 0 : p2 * 0.6f;
+                    Rich.Draw(g, En, fe, Brushes.White, new RectangleF(p2, top, Width - 2 * p2, lh), false);
+                    if (!UiLang.En) Rich.Draw(g, Ar, fa, Brushes.White, new RectangleF(p2, top + lh, Width - 2 * p2, lh), true);
+                }
+                return;
+            }
+            float s = Height / 80f; int pad = (int)(18 * s);
             using (var fe = UiFont.Get(22 * s, true)) using (var fa = UiFont.Get(22 * s, true))
             {
                 float left = pad;
@@ -507,19 +608,31 @@ namespace GameLauncher
             add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
             add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)");
+            if (m.Manual != "") add("Manual", "Game Manual", "دليل اللعبة", true, "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة");
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
             if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب");
             add("Close", "Close Game", "إغلاق اللعبة", true, "Back to the game list|ترجع لقائمة الألعاب");
 
-            // pause the game (RetroArch: only if it is running now, so an already paused game is not un-paused)
-            bool paused = false;
-            if (m.Pause != "") { string st = m.RetroArch ? RaStatus(m.RaPort) : ""; if (st != "PAUSED") { Keys2.Tap(m.Pause); paused = true; } Log("menu: pause (" + (st == "" ? "toggle" : st) + ")"); }
-            // no pause key (Cemu): freeze it, or it keeps reading the controller under the menu
-            bool frozen = false; if (m.Pause == "") { frozen = NtSuspendProcess(proc.Handle) == 0; Log("menu: frozen " + frozen); }
+            // pause the game. A pause key only flips pause on and off: when the game was paused already, or the key went to
+            // another window (Steam comes to the front with the PlayStation button), the menu turned it the wrong way for good.
+            // So the game window comes to the front, RetroArch is asked whether it plays, and every other emulator is frozen.
+            GameToFront(proc);
+            bool paused = false, frozen = false, wasPaused = false;
+            string st = m.RetroArch && m.Pause != "" ? RaStatus(m.RaPort) : "";
+            if (st == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
+            else if (st == "PAUSED") wasPaused = true;   // paused before the menu: Resume lets it play
+            else frozen = NtSuspendProcess(proc.Handle) == 0;   // also keeps it from reading the controller under the menu
+            Log("menu: " + (paused ? "paused" : wasPaused ? "was paused" : "frozen " + frozen));
+            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
+            // a key for the game while the menu stays open: a frozen game is let go for it, then frozen again
+            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else Keys2.Tap(k); };
+            var raFlips = new HashSet<int>();
             int result = Stay;
             var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries() };
+            try
+            {
             // the screen of the window in front (the game picture); the "main window" of PCSX2 / Cemu / RPCS3 can be a hidden window on another screen
             IntPtr front = GetForegroundWindow();
             var scr = Screen.FromHandle(front != IntPtr.Zero ? front : proc.MainWindowHandle);
@@ -530,8 +643,7 @@ namespace GameLauncher
             form.Show(); form.Refresh();
             Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
 
-            var raFlips = new HashSet<int>();
-            bool done = false; Action resume = () => { if (paused && m.Pause != "") { Keys2.Tap(m.Pause); paused = false; } if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } };
+            bool done = false;
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
@@ -547,11 +659,11 @@ namespace GameLauncher
                 switch (ids[form.Sel])
                 {
                     case "Resume": done = true; break;
-                    case "Save": Keys2.Tap(m.Save); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
-                    case "Load": Keys2.Tap(m.Load); done = true; break;
+                    case "Save": tap(m.Save); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
+                    case "Load": tap(m.Load); done = true; break;
                     case "Slot":
                         Slot = Slot % 4 + 1;   // cycle 1..4 (emulator slot moves with it)
-                        if (Slot == 1) { for (int i = 0; i < 3; i++) Keys2.Tap(m.SlotPrev); } else Keys2.Tap(m.SlotNext);
+                        if (Slot == 1) { for (int i = 0; i < 3; i++) tap(m.SlotPrev); } else tap(m.SlotNext);
                         rows[form.Sel].En = "Save Slot: " + Slot; rows[form.Sel].Ar = "خانة الحفظ: " + Slot;
                         rows[1].Hint = "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")";
                         form.Refresh(); break;
@@ -565,7 +677,7 @@ namespace GameLauncher
                         if (m.DiscSequence != null) { foreach (var k in m.DiscSequence) { Keys2.Tap(k); Thread.Sleep(400); } }
                         else Keys2.Tap(m.Disc);
                         done = true; break;
-                    case "Shot": form.Hide(); if (frozen) resume(); Thread.Sleep(150); Keys2.Tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
+                    case "Shot": form.Hide(); if (frozen) resume(); Thread.Sleep(150); tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
                     case "Cheats":
                         {
                             int r = CheatPage(form, m, pollButton, raFlips);
@@ -594,20 +706,57 @@ namespace GameLauncher
                             else { form.TitleEn = "Menu"; form.TitleAr = "القائمة"; form.FootEn = "✕ Select      ○ Back"; form.FootAr = "✕ اختيار     ○ رجوع"; form.Rows = rows; form.Sel = ids.IndexOf("Settings"); form.FirstRow = 0; form.Fix(); form.Status = ""; form.Refresh(); }
                             break;
                         }
-                    case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else Keys2.Tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
-                    case "Mute": Keys2.Tap(m.Mute); done = true; break;
+                    case "Manual":
+                        {
+                            string why = ManualPage(form, m, pollButton);
+                            form.Status = why; form.Refresh();
+                            break;
+                        }
+                    case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
+                    case "Mute": tap(m.Mute); done = true; break;
                     case "Restart": form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; break;
                     case "Player": result = SwitchPlayer; done = true; break;
                     case "Close": result = CloseGame; done = true; break;
                 }
             }
-            form.Close(); form.Dispose();
+            }
+            catch (Exception e) { Log("menu error: " + e.Message); result = Stay; }   // the game is never left paused or frozen
+            finally { try { form.Close(); form.Dispose(); } catch { } }
             if (result == Stay || frozen) resume();   // a frozen game is always let go (Close needs it running)
             if (raFlips.Count > 0 && !proc.HasExited) { Thread.Sleep(400); SendRetroArch(m, raFlips); }
             return result;
         }
 
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        delegate bool EnumWin(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumWin f, IntPtr l);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out WinRect r);
+        struct WinRect { public int L, T, R, B; }
+        /// <summary>Keys go to the window in front. When another window has it (Steam after the PlayStation button), the game's
+        /// biggest window comes back to the front first.</summary>
+        public static void GameToFront(Process proc)
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow(); uint fpid; GetWindowThreadProcessId(fg, out fpid);
+                if (fpid == (uint)proc.Id) return;
+                IntPtr best = IntPtr.Zero; long area = 0;
+                EnumWindows((h, l) => { uint pid; WinRect r; GetWindowThreadProcessId(h, out pid);
+                    if (pid == (uint)proc.Id && IsWindowVisible(h) && GetWindowRect(h, out r)) { long a = (long)(r.R - r.L) * (r.B - r.T); if (a > area) { area = a; best = h; } }
+                    return true; }, IntPtr.Zero);
+                if (best == IntPtr.Zero) return;
+                uint me = GetCurrentThreadId(), ft = GetWindowThreadProcessId(fg, IntPtr.Zero);
+                AttachThreadInput(me, ft, true); SetForegroundWindow(best); AttachThreadInput(me, ft, false);
+                Thread.Sleep(120);
+                // Windows lets only the program with the last key press take the front: a press of F24 (no key has it) makes that us
+                if (GetForegroundWindow() != best) { Keys2.Tap("f24"); SetForegroundWindow(best); Thread.Sleep(120); }
+                string who = ""; try { who = Process.GetProcessById((int)fpid).ProcessName; } catch { }
+                Log("game window " + (GetForegroundWindow() == best ? "back in front" : "NOT in front") + " (it was " + (who == "" ? "nothing" : who) + ")");
+            }
+            catch { }
+        }
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
@@ -676,8 +825,9 @@ namespace GameLauncher
             bool keeps = m.Save != "", paused = false, frozen = false; int r = -1;
             try
             {
-                if (m.Pause != "") { if (!m.RetroArch || RaStatus(m.RaPort) != "PAUSED") { Keys2.Tap(m.Pause); paused = true; } }
-                else frozen = NtSuspendProcess(proc.Handle) == 0;   // no pause key (Cemu, RPCS3...): freeze it
+                GameToFront(proc);
+                if (m.RetroArch && m.Pause != "" && RaStatus(m.RaPort) == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
+                else frozen = NtSuspendProcess(proc.Handle) == 0;   // a pause key only flips (see Show): every other emulator is frozen
                 Thread.Sleep(200);
                 string[] en = keeps ? new[] { "Choose who plays", "Keep playing" } : new[] { "Keep playing", "Choose (game restarts!)" };
                 string[] ar = keeps ? new[] { "اختيار من يلعب", "كمّل بدون تغيير" } : new[] { "كمّل بدون تغيير", "اختيار (اللعبة تنعاد!)" };
@@ -686,10 +836,10 @@ namespace GameLauncher
             finally
             {
                 if (frozen) NtResumeProcess(proc.Handle);
-                if (paused && !proc.HasExited) Keys2.Tap(m.Pause);
+                if (paused && !proc.HasExited) { GameToFront(proc); Keys2.Tap(m.Pause); }
             }
             if (proc.HasExited || r != (keeps ? 0 : 1)) return Stay;
-            if (keeps && !m.RetroArch) { Thread.Sleep(300); Keys2.Tap(m.Save); Thread.Sleep(2500); }   // RetroArch saves by itself when it closes
+            if (keeps && !m.RetroArch) { Thread.Sleep(300); GameToFront(proc); Keys2.Tap(m.Save); Thread.Sleep(2500); }   // RetroArch saves by itself when it closes
             return ChoosePlayers;
         }
 
@@ -759,6 +909,55 @@ namespace GameLauncher
             }
             form.Close(); form.Dispose();
             return result;
+        }
+
+        /// <summary>A question before a game starts (e.g. its BIOS is missing): info = "English|Arabic" on a grey row at the top,
+        /// then the choices, each with a hint line ("English|Arabic") under them. Returns the choice, or -1 for ○ (back).</summary>
+        public static int Ask(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, Func<int> poll)
+        {
+            var form = AskForm(titleEn, titleAr, info, en, ar, hints, true);
+            IntPtr front = GetForegroundWindow();
+            var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
+            AskBounds(form, scr.Bounds);
+            form.Show(); form.Activate(); form.Refresh();
+            Thread.Sleep(200); while (poll() >= 0) { }
+            int result = -1, n = en.Length;
+            while (true)
+            {
+                Application.DoEvents();
+                int b = poll(); if (b < 0) { Thread.Sleep(30); continue; }
+                int btn = b % 100, i = form.Sel - 1;
+                if (btn == 11) { form.Sel = 1 + (i + n - 1) % n; form.Refresh(); continue; }
+                if (btn == 12) { form.Sel = 1 + (i + 1) % n; form.Refresh(); continue; }
+                if (btn == 0) { result = i; break; }
+                if (btn == 1) break;
+            }
+            form.Close(); form.Dispose();
+            return result;
+        }
+        static MenuForm AskForm(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, bool takeFocus)
+        {
+            var form = new MenuForm { TakeFocus = takeFocus, Page = en.Length + 1, TitleEn = titleEn, TitleAr = titleAr };
+            var p = (info ?? "").Split('|');
+            form.Rows.Add(new Row { En = p[0], Ar = p.Length > 1 ? p[1] : p[0], On = false, Header = true });
+            for (int i = 0; i < en.Length; i++) form.Rows.Add(new Row { En = en[i], Ar = ar[i], Hint = hints != null && i < hints.Length ? hints[i] : "" });
+            form.Sel = 1;
+            return form;
+        }
+        static void AskBounds(MenuForm form, Rectangle sc)
+        {
+            int full = (int)(sc.Height * 0.88); int w = (int)(full * 1.05);   // wider than a picker: the row at the top says what is missing
+            int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
+            int h = (int)(row * (form.Rows.Count + 5.2f) / 0.93f);
+            form.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (sc.Height - h) / 2, w, h);
+        }
+        /// <summary>For checking the look: draws Ask's window into a PNG (screen of w × h).</summary>
+        public static void PreviewAsk(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, string png, int w, int h)
+        {
+            var form = AskForm(titleEn, titleAr, info, en, ar, hints, false);
+            AskBounds(form, new Rectangle(-5000, -5000, w, h));
+            using (var bmp = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height)); bmp.Save(png); }
+            form.Dispose();
         }
 
         /// <summary>For checking the look without a game: draws the main menu (or the cheat page) into a PNG.</summary>
@@ -893,6 +1092,41 @@ namespace GameLauncher
             rows.Add(new Row { En = "Back (no changes)", Ar = "رجوع (بدون تغيير)" }); acts.Add(-1);
             return rows;
         }
+        /// The game's manual over the game, a page at a time (the menu steps aside): ◀ ▶ or L1 R1 turn the pages, ✕ zooms in to the page's
+        /// width (▲ ▼ move down the page), ○ back to the menu. Returns what the menu says after ("" = nothing).
+        static string ManualPage(MenuForm form, MenuSpec m, Func<int> poll)
+        {
+            var pages = new List<string>();
+            try { pages.AddRange(System.IO.Directory.GetFiles(m.Manual, "*.jpg")); pages.Sort(StringComparer.OrdinalIgnoreCase); } catch { }
+            bool ready = System.IO.File.Exists(System.IO.Path.Combine(m.Manual, "pages.txt"));
+            if (pages.Count == 0)
+                return System.IO.File.Exists(System.IO.Path.Combine(m.Manual, "error.txt")) ? "This manual could not be opened|ما قدرت أفتح هالدليل" : "The manual is being prepared, try again in a moment|الدليل يتجهز، جرّب بعد شوي";
+            Log("menu: manual (" + pages.Count + " pages" + (ready ? "" : ", more coming") + ")");
+            var scr = Screen.FromControl(form);
+            var v = new ManualForm { Pages = pages, Dir = m.Manual };
+            v.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height);
+            form.Hide(); v.Show(); v.Refresh();
+            Thread.Sleep(200); while (poll() >= 0) { }
+            while (true)
+            {
+                Application.DoEvents();
+                int b = poll();
+                if (b < 0) { Thread.Sleep(30); continue; }
+                int btn = b % 100;
+                if (btn == 1 || btn == 4 || btn == 20 || btn == 15) break;
+                if (btn == 13 || btn == 9) v.Turn(-1);
+                else if (btn == 14 || btn == 10) v.Turn(1);
+                else if (btn == 0) v.Zoom();
+                else if (btn == 11) v.Down(-1);
+                else if (btn == 12) v.Down(1);
+                else continue;
+                v.Refresh();
+            }
+            v.Close(); v.Dispose();
+            form.Show(); form.Refresh();
+            return "";
+        }
+
         static int SettingsPage(MenuForm form, MenuSpec m, Func<int> poll)
         {
             var old = new int[m.Settings.Count]; for (int i = 0; i < old.Length; i++) old[i] = m.Settings[i].Value;

@@ -26,6 +26,19 @@ public static class Paths
         try { var r = realpath(p, IntPtr.Zero); if (r == IntPtr.Zero) return Path.GetFullPath(p); var s = System.Runtime.InteropServices.Marshal.PtrToStringUTF8(r)!; free(r); return s; }
         catch { return Path.GetFullPath(p); }
     }
+    /// the disk (mount) a folder is on: links followed, the deepest mount that holds it (Bazzite and Fedora Atomic: /home is /var/home,
+    /// and / is a small read-only image); a folder not made yet: the nearest one above it that is there
+    public static DriveInfo? Disk(string path)
+    {
+        try
+        {
+            string p = path; while (p != "" && !Directory.Exists(p)) p = Path.GetDirectoryName(p) ?? ""; if (p == "") return null;
+            var real = Real(p).TrimEnd('/') + "/";
+            return DriveInfo.GetDrives().Where(d => { try { return d.IsReady && d.TotalSize > 0 && real.StartsWith(d.RootDirectory.FullName.TrimEnd('/') + "/"); } catch { return false; } })
+                .OrderByDescending(d => d.RootDirectory.FullName.Length).FirstOrDefault();
+        }
+        catch { return null; }
+    }
     /// AppImages mount themselves with FUSE 2 (libfuse.so.2); a system without it (Ubuntu, some Mint and Arch installs) can still run them unpacked
     public static void AppImageEnv(System.Diagnostics.ProcessStartInfo psi)
     {
