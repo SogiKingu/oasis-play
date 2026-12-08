@@ -7,6 +7,105 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+switch 420234 # Waifu Discovered 2 (shoot off the girls' clothing)
+switch 420219 # Waifu Space Conquest (reveal-the-girl image gallery)
+switch 474323 # TroubleDays (living with a succubus, naughty)
+switch 476303 # Take Me To The Dungeon!! (R-18)
+switch 485107 # Swordbreaker The Game (nudity / sexual scenes)
+switch 485069 # Succubus Sexy Devils (sexualised demoness)
+switch 479022 # Sugar Daddy Crush (adult sugar-daddy romance)
+switch 485050 # Sugoi Girls: Dragon Love (pretty girls puzzle gallery)
+switch 460937 # Steam-Heart's & Advanced Variable Geo (same as saturn 23513/128059)
+switch 485024 # Steam Girls (pin-up girls puzzle gallery)
+switch 450581 # Sakura Agent (Winged Cloud adult-original fanservice VN)
+switch 454806 # Sakura Alien (Winged Cloud adult-original)
+switch 454807 # Sakura Alien 2 (Winged Cloud adult-original)
+switch 449724 # Sakura Dungeon (Winged Cloud adult-original monster girls)
+switch 449732 # Sakura Santa (Winged Cloud adult-original)
+switch 450583 # Sakura Space (Winged Cloud adult-original)
+switch 449824 # Sakura Spirit (Winged Cloud adult-original)
+switch 207141 # Sakura Succubus II (adult)
+switch 207143 # Sakura Succubus IV (adult)
+switch 449235 # Sakura Succubus V (adult)
+switch 484755 # SAEKO: Giantess Dating Sim (giantess fetish)
+switch 484562 # PumPum (sexy girls in poses)
+switch 484566 # Puzzle Girls: Seductive Nights (seductive women puzzles)
+switch 481611 # Queen's Blade Re:Build (erotic franchise)
+switch 483320 # Pretty Girls Game Collection (pin-up gallery, adult artwork)
+switch 483322 # Pretty Girls Game Collection II (pin-up gallery)
+switch 483327 # Pretty Girls Game Collection III (pin-up gallery)
+switch 483321 # Pretty Girls Game Collection IV (pin-up gallery)
+switch 483319 # Pretty Girls Game Collection V (pin-up gallery)
+switch 454973 # Pretty Girls Panic! PLUS (pin-up outfits)
+switch 214001 # Prison Princess (ecchi special events)
+switch 172575 # Pantsu Hunter: Back to the 90s (panties ecchi)
+switch 168985 # Omega Labyrinth Life (ecchi dungeon crawler)
+switch 464272 # NetherWorld (sexual encounter mini-games, prostitutes)
+switch 168686 # NEKOPARA Vol.1 (adult-original catgirl game)
+switch 168687 # NEKOPARA Vol.2 (adult-original catgirl game)
+switch 168688 # NEKOPARA Vol.3 (adult-original catgirl game)
+switch 475262 # Merry Bunny Garden (drunk bunny-girl hostesses, wardrobe malfunctions)
+switch 468725 # Metropolis: Lux Obscura (adult match-3, seductive women)
+switch 484498 # Meatshaker (sexual innuendo joke game)
+switch 425165 # Math, BFF, and Notes (romance chasing married women, adult-original)
+switch 484309 # Lust for Darkness: Dawn Edition (erotic occult horror)
+switch 455994 # LoveKami Trilogy (ecchi goddess harem)
+switch 484169 # Kawaii Girls: Mighty Mongolian (pin-up anime girls puzzles)
+switch 483999 # Hentai Girls: Mandarin Love
+switch 484000 # Hentai RPG: Isekai Journey
+switch 455200 # Hentai: Japanese Goblins
+switch 474852 # Hakoniwa Explorer Plus (monster-girl fetish, adult original)
+switch 483950 # GoodNightGirls (pajama girls puzzles)
+switch 474583 # Girls Force: Underwear Academy
+switch 425317 # Erogods: Asgard
+switch 483741 # Ecchi Crush
+switch 483744 # Ecchi Secrets
+switch 483784 # EmyLiveShow: King of Desires (undressing)
+switch 205081 # Bunny Bounce (ecchi visual novel)
+switch 472263 # Bunny Garden 2 (hostess club romance)
+switch 204723 # Beauty Bounce (ecchi visual novel)
+switch 483360 # Bad Girls: Naughty Hands (pin-up women puzzles)
+nes 453809 # Mahou Shoujo Serena: erotic Famicom game (its description says so)
+nes 453812 # Custer's Revenge: Reimagined: remake of the Atari porn game (sexual assault theme)
+nds 134808 # Teenage Queen NDS: strip poker
+genesis 458124 # Wonderful Date: dating joke ending in the Doom «Terry trap» (obscene shock content)
+genesis 465424 # Go to Terry House: joke game built around the Doom «Terry trap» (obscene shock content)
+genesis 464731 # Dr. Sukebe x-boobs: sexual title and theme
+genesis 472171 # Bunny Girl Casino: slot game whose picture changes as the score rises (strip game)
+msx 485599 # Yumeji: Asakusa Kitan: FairyTale adult, strip show
+msx 188956 # Strip Poker II Plus
+msx 189103 # Toushin Toshi: erotic RPG (MSX original)
+msx 472123 # Sweet Emotion: adult adventure
+msx 189083 # Ray Gun: Elf RPG with nudity
+msx 485461 # Rouge: Manatsu no Kuchibeni: Birdy Soft adult
+msx 485512 # Sekai de Ichiban Kimi ga Suki!: sexual photos
+msx 454958 # Paragon Sex a Doll: sex-doll robots
+msx 168209 # Playhouse Strippoker
+msx 485580 # Private School: sexual mischief
+msx 189079 # Rance II: AliceSoft adult RPG
+msx 440319 # Pias: adult adventure
+msx 440324 # Nagakute Amai Yoru: Twilight Zone III: sexual content
+msx 168011 # Leather Skirts: adults-only, red-light district
+msx 188901 # L Elle: Elf adult adventure
+msx 189019 # Hacchake Ayayo-san: sexual scenes
+msx 456078 # Himitsu no Hanazono: adult adventure
+msx 189094 # Hoshi no Suna Monogatari: adult adventure
+msx 206295 # Cosmic Psycho: adult adventure
+msx 181423 # Creamy Lemon: Star Trap: adult visual novel
+msx 188854 # Crescent Moon Girl: adult adventure
+msx 188891 # D.P.S. SG Set 2: nudity, sexual situations
+msx 188892 # D.P.S. SG Set 3: nudity, sexual situations
+msx 188897 # Dr. Stop!: Alicesoft adult adventure
+msx 440370 # Beast: bondage, sexual favors
+msx 188835 # Block Terminator: adult strip breakout
+msx 194670 # CAL: Bit2 adult visual novel
+snes 470593 # Super Metroid nude mod
+snes 477130 # NBA Jam XXX: explicit sexual voice lines
+psx 462582 # Rendezvous with a Stranger 3: erotic video quest
+psx 471743 # Rendezvous with a Stranger: erotic video quest
+psx 457759 # One Click: erotic games and striptease
+psx 462363 # Riana Rouge: adults-only (AO) game
+n64 471759 # Princess Peach Sex Hack: sexual hack (mature content)
 saturn 31387 # Can Can Bunny Extra: sex is the goal of the game
 genesis 213161 # Mega Casanova 2: seduction game
 genesis 213126 # Mega Casanova 3: seduction game with a massage mini-game
@@ -310,6 +409,59 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 449779 # Yumeutsutsu Re:Master (girls-love)
+switch 449781 # Yumeutsutsu Re:After (girls-love, same-sex marriages)
+switch 485343 # UsoNatsu (yuri visual novel)
+switch 485139 # The Town of Nie Iromusubi (BL)
+switch 478451 # The Fairy's Secret (lesbian couple)
+switch 457758 # Synergia (yuri romance)
+switch 484972 # Spirit Swap (sapphic romance)
+switch 449729 # Sakura Cupid (yuri, Winged Cloud)
+switch 449756 # Sakura Fantasy (yuri, Winged Cloud)
+switch 449736 # Sakura Gamer (yuri, Winged Cloud)
+switch 207144 # Sakura Nova (yuri, Winged Cloud)
+switch 450810 # SeaBed (yuri visual novel)
+switch 484707 # Roommates (same-sex romance options listed)
+switch 449725 # Perfect Gold: The Alchemy of Happiness (WLW romance)
+switch 207162 # Nurse Love Addiction (yuri romance)
+switch 482308 # No Longer Home (queer couple)
+switch 484291 # Lily of the Hollow: Resurrection (yuri romance)
+switch 450702 # Dream Daddy (male-male dating)
+switch 483687 # Doll Defenders (Male Doll BL series)
+switch 477605 # Clover Reset (yuri)
+switch 456537 # Accidental Queens Collection: includes A Normal Lost Phone (LGBT story)
+switch 449231 # 7 Days of Rose: boy disguised as a girl, dating game
+ps2 445871 # Togainu no Chi: boys-love game
+ps2 445050 # Uragiri wa Boku no Namae o Shitteiru: boys-love series
+ps2 219306 # Strawberry Panic!: girls-love game
+ps2 447954 # Sukisho! First Limit: boys-love game
+ps2 447955 # Sukisho! Rain: boys-love game
+ps2 447051 # Sweet Legacy: boy disguised as a girl in a girls' school
+ps2 182932 # Simoun: girls-love series
+ps2 444297 # Saint Beast: boys-love series
+ps2 446739 # Shi no Homura: boys-love game
+ps2 422312 # Simoun: girls-love series
+ps2 442200 # Ore no Shita de Agake: boys-love game
+ps2 441401 # Monochrome Factor: boys-love series
+ps2 439798 # Kohitsuji Hokaku Keikaku: boys-love game
+ps2 439870 # Kyo Kara Maoh!: series built on a male-male engagement
+ps2 439875 # Kyo Kara Maoh! Shin Makoku no Kyuujitsu: same series
+ps2 438995 # Junjou Romantica: boys-love game
+ps2 426585 # Hanakisou: boys-love game (its description says so)
+ps2 425943 # Gakuen Heaven: boys-love game
+ps2 425934 # Gakuen Heaven Type B: boys-love game
+ps2 425944 # Gakuen Heaven Okawari: boys-love game
+ps2 424789 # Double Reaction! Plus: girl/boy body-swap romance
+ps2 479915 # Angel's Feather: boys-love game
+ps2 441341 # Bara no Ki ni Bara no Hanasaku: boys-love game
+ps2 438190 # Cafe Lindbergh: boys-love game (its description says so)
+ps3 450921 # Rui wa Tomo o Yobu: boy raised as a girl (cross-dressing romance)
+psp 171747 # Solfege: Sweet Harmony: romance between girls (yuri)
+psp 205066 # Satomi Hakkenden: Hachitama no Ki: girl living as a man (cross-dressing romance)
+psp 204968 # Flowers: Le Volume sur Printemps: romance between girls (yuri)
+psp 171031 # Gakuen Heaven: Boy's Love Scramble!: boys' love
+psp 171032 # Gakuen Heaven: Okawari! Boy's Love Attack!: boys' love
+psp 343338 # Hanakisou: boys' love visual novel
 psx 25061  # Cho Aniki: Kyuukyoku Muteki Ginga Saikyou Otoko (same as other Cho Aniki)
 ps2 130456  # Chou Aniki PS2: same as other Cho Aniki
 ps2 123073  # Apocripha/0: boys-love game; angels vs fallen angel theme
@@ -354,3 +506,7 @@ switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
 switch 207164 # Nurse Love Syndrome: same-sex romance VN
 
 # Not games (duplicates, bootlegs, spam):
+ps2 450402 # Raging Bless: duplicate of Raging Blades (entry says so)
+ps2 438348 # Jikkyou World Soccer 2002: duplicate of International Superstar Soccer 3 (entry says so)
+ps2 461132 # Futebol: not a PS2 game (entry says so)
+nds 467485 # Tele 7 Jeux Inedits - Echecs: duplicate entry (LaunchBox says so itself)
