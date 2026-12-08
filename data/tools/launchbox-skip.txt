@@ -7,6 +7,8 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+nes 453809 # Mahou Shoujo Serena: erotic Famicom game (its description says so)
+nes 453812 # Custer's Revenge: Reimagined: remake of the Atari porn game (sexual assault theme)
 nds 134808 # Teenage Queen NDS: strip poker
 genesis 458124 # Wonderful Date: dating joke ending in the Doom «Terry trap» (obscene shock content)
 genesis 465424 # Go to Terry House: joke game built around the Doom «Terry trap» (obscene shock content)
