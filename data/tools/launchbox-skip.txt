@@ -7,6 +7,10 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+genesis 458124 # Wonderful Date: dating joke ending in the Doom «Terry trap» (obscene shock content)
+genesis 465424 # Go to Terry House: joke game built around the Doom «Terry trap» (obscene shock content)
+genesis 464731 # Dr. Sukebe x-boobs: sexual title and theme
+genesis 472171 # Bunny Girl Casino: slot game whose picture changes as the score rises (strip game)
 msx 485599 # Yumeji: Asakusa Kitan: FairyTale adult, strip show
 msx 188956 # Strip Poker II Plus
 msx 189103 # Toushin Toshi: erotic RPG (MSX original)
