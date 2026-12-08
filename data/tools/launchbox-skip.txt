@@ -7,6 +7,8 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+snes 470593 # Super Metroid nude mod
+snes 477130 # NBA Jam XXX: explicit sexual voice lines
 psx 462582 # Rendezvous with a Stranger 3: erotic video quest
 psx 471743 # Rendezvous with a Stranger: erotic video quest
 psx 457759 # One Click: erotic games and striptease
