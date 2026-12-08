@@ -7,6 +7,16 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+switch 483950 # GoodNightGirls (pajama girls puzzles)
+switch 474583 # Girls Force: Underwear Academy
+switch 425317 # Erogods: Asgard
+switch 483741 # Ecchi Crush
+switch 483744 # Ecchi Secrets
+switch 483784 # EmyLiveShow: King of Desires (undressing)
+switch 205081 # Bunny Bounce (ecchi visual novel)
+switch 472263 # Bunny Garden 2 (hostess club romance)
+switch 204723 # Beauty Bounce (ecchi visual novel)
+switch 483360 # Bad Girls: Naughty Hands (pin-up women puzzles)
 nes 453809 # Mahou Shoujo Serena: erotic Famicom game (its description says so)
 nes 453812 # Custer's Revenge: Reimagined: remake of the Atari porn game (sexual assault theme)
 nds 134808 # Teenage Queen NDS: strip poker
@@ -351,6 +361,11 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 450702 # Dream Daddy (male-male dating)
+switch 483687 # Doll Defenders (Male Doll BL series)
+switch 477605 # Clover Reset (yuri)
+switch 456537 # Accidental Queens Collection: includes A Normal Lost Phone (LGBT story)
+switch 449231 # 7 Days of Rose: boy disguised as a girl, dating game
 ps2 445871 # Togainu no Chi: boys-love game
 ps2 445050 # Uragiri wa Boku no Namae o Shitteiru: boys-love series
 ps2 219306 # Strawberry Panic!: girls-love game
