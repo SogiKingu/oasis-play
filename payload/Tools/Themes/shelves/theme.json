@@ -1,0 +1,29 @@
+// Shelves: every system as a tile, then the games' covers in rows, in warm sand colours
+// How to make your own theme: docs/themes.md
+{
+  "id": "shelves",
+  "name": { "ar": "رفوف", "en": "Shelves" },
+  "author": "Oasis Play",
+  "colors": {
+    "background": "#2B2118",
+    "helpBar": "#1C150F",
+    "text": "#FFF4E2",
+    "text2": "#E2B97F",
+    "listText": "#C9B79C",
+    "selected": "#FFB062",
+    "panel": "#3A2C20",
+    "label": "#E2B97F",
+    "line": "#E2B97F"
+  },
+  "systems": {
+    "layout": "grid",
+    "background": null
+  },
+  "games": {
+    "layout": "grid",
+    "image": "covers",
+    "columns": 6
+  },
+  "corner": 14,
+  "textScale": 1
+}

@@ -56,6 +56,9 @@
     <!-- the ES-DE theme's stamp of this version: a PC with another theme gets this version's theme from the release (SelfUpdate.Theme) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
+    <!-- the game browser's themes that come with Oasis Play (Library/Theme.cs; a player's own go in <root>/Themes) -->
+    <EmbeddedResource Include="..\..\payload\Tools\Themes\oasis\theme.json" LogicalName="themes/oasis.json" />
+    <EmbeddedResource Include="..\..\payload\Tools\Themes\shelves\theme.json" LogicalName="themes/shelves.json" />
   </ItemGroup>
 
   <ItemGroup>

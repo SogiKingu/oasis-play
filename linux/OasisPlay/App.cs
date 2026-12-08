@@ -53,6 +53,7 @@ public class App : Application
                 var pw = Setup.PlayersPage.AskCode(admins, () => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
                 pw.Show();
             }
+            else if (mode == "library") Library.LibraryWindow.Start(d);   // Oasis Play's own game browser (phase 0, to try it beside ES-DE: Library/LibraryWindow.cs)
             else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then ES-DE (Start.cs)
             else if (mode == "setup" && !Args.Contains("--walk") && (!Args.Contains("--shot") || Args.Contains("--found")) && Setup.FoundWindow.Find() is { } foundRoot)
             {
@@ -261,7 +262,14 @@ public static class Program
             if (args.Contains("--report")) Console.WriteLine("report: " + Setup.PadReport.Write());   // oasis-play pads --report: the same file as "Save a controller report"
             Pads.Shutdown(); return 0;
         }
+        // (test: OASIS_RENDER=glx|egl|vulkan|software picks how Linux draws the screen; the game browser's speed test measures each)
+        var rm = Environment.GetEnvironmentVariable("OASIS_RENDER");
+        var x11 = rm switch { "glx" => new[] { X11RenderingMode.Glx }, "egl" => new[] { X11RenderingMode.Egl }, "vulkan" => new[] { X11RenderingMode.Vulkan, X11RenderingMode.Glx }, "software" => new[] { X11RenderingMode.Software }, _ => null };
+        // the game browser: EGL (the graphics card) first, the processor only when there is none. Avalonia's own choice on Linux is GLX,
+        // which crashed or fell back to the processor on the test PC: 176 ms a frame at 1080p there, 18.5 ms with EGL (2026-12-08)
+        if (x11 == null && args.FirstOrDefault() == "library") x11 = new[] { X11RenderingMode.Egl, X11RenderingMode.Software };
         AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
+            .With(x11 != null ? new X11PlatformOptions { RenderingMode = x11 } : new X11PlatformOptions())
             .With(new FontManagerOptions { DefaultFamilyName = "avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic" })   // our own font, also on a system with no fonts of its own
             .StartWithClassicDesktopLifetime(args);
         return 0;

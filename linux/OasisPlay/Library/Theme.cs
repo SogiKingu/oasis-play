@@ -1,0 +1,113 @@
+// The game browser's themes (phase 0 of Oasis Play's own browser, in place of ES-DE one day).
+// A theme is a folder with a theme.json and its pictures; anyone can make one (docs/themes.md says how):
+//   <root>/Tools/Themes/<id>/   the ones that come with Oasis Play (payload/Tools/Themes in the repo)
+//   <root>/Themes/<id>/         the player's own (copied there by hand, kept by updates)
+// The themes that come with Oasis Play are also built into the program (payload/Tools/Themes/*/theme.json), so the browser always has them.
+// A picture a theme names is looked for in its own folder first, then in the shared pictures of today's ES-DE theme
+// (linear-plus-es-de: the oasis at night, the system pictures), so a theme can be only colours.
+using System.Reflection;
+using System.Text.Json.Nodes;
+using Avalonia.Media;
+
+namespace OasisPlay.Library;
+
+public sealed class Theme
+{
+    public string Id = "oasis", NameAr = "الواحة", NameEn = "Oasis", Author = "Oasis Play", Dir = "";
+    // colours (the names in theme.json)
+    public Color Background = Color.Parse("#1B4350"), HelpBar = Color.Parse("#0F2A33"), Text = Color.Parse("#FFF4E2"), Text2 = Color.Parse("#F3C98B"),
+        ListText = Color.Parse("#8FBFC2"), Selected = Color.Parse("#FFB062"), Panel = Color.Parse("#15394A"), Label = Color.Parse("#5FD1CB"), Line = Color.Parse("#FFF4E2");
+    // the systems screen: "carousel" (a row, the chosen one big in the middle, like today) or "grid" (tiles in rows)
+    public string SystemsLayout = "carousel";
+    public string? SystemsBackground = "oasis-bg.jpg", RamadanBackground = "ramadan.jpg", GamesBackground;
+    public double VisibleSystems = 9.2, SelectedScale = 3, BandOpacity = 0.55;
+    public bool Band = true;   // the two lines and the darker band behind the systems
+    // the games screen: "list" (names on one side, picture and info on the other, like today) or "grid" (covers in rows)
+    public string GamesLayout = "list";
+    public string GameImage = "screenshots";   // the big picture: screenshots, titlescreens or covers
+    public int GridColumns = 6;
+    public double Corner, TextScale = 1;
+
+    public string Name => Lang.Tr(NameAr, NameEn);
+    static string SharedDir => Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
+
+    /// a picture of the theme (its folder first, then the shared ones of today's theme), or null
+    public string? Picture(string? file)
+    {
+        if (string.IsNullOrEmpty(file)) return null;
+        foreach (var d in new[] { Dir, Path.Combine(SharedDir, "assets", "images") })
+            if (d != "" && File.Exists(Path.Combine(d, file))) return Path.Combine(d, file);
+        return null;
+    }
+    /// a system's picture in the systems screen: the theme's own systems/<theme>.*, else the shared one (English one first in English)
+    public string? SystemArt(string theme)
+    {
+        var names = Lang.En ? new[] { theme + "-en", theme } : new[] { theme };
+        foreach (var d in new[] { Dir == "" ? "" : Path.Combine(Dir, "systems"), Path.Combine(SharedDir, "system", "systemart") })
+            if (d != "") foreach (var n in names) foreach (var e in new[] { ".webp", ".png", ".jpg" })
+                    if (File.Exists(Path.Combine(d, n + e))) return Path.Combine(d, n + e);
+        return null;
+    }
+    public static string MetadataDir => Path.Combine(SharedDir, "system", "metadata");
+
+    // ---------------- loading
+    static IEnumerable<string> Folders() => new[] { Path.Combine(Paths.Root, "Tools", "Themes"), Path.Combine(Paths.Root, "Themes") };
+    /// every theme: the built-in one, then the folders (a folder with the same id wins over the built-in one)
+    public static List<Theme> All()
+    {
+        var l = new List<Theme>();
+        var asm = Assembly.GetExecutingAssembly();
+        foreach (var r in asm.GetManifestResourceNames().Where(n => n.StartsWith("themes/")).OrderBy(n => n == "themes/oasis.json" ? 0 : 1).ThenBy(n => n, StringComparer.Ordinal))
+            try { using var s = asm.GetManifestResourceStream(r)!; l.Add(Parse(new StreamReader(s).ReadToEnd(), "")); } catch (Exception e) { Ui.Log($"theme {r}: {e.Message}"); }
+        foreach (var f in Folders())
+        {
+            if (!Directory.Exists(f)) continue;
+            foreach (var d in Directory.GetDirectories(f).OrderBy(x => x, StringComparer.Ordinal))
+            {
+                var j = Path.Combine(d, "theme.json"); if (!File.Exists(j)) continue;
+                try { var t = Parse(File.ReadAllText(j), d); l.RemoveAll(x => x.Id == t.Id); l.Add(t); }
+                catch (Exception e) { Ui.Log($"theme {d}: {e.Message}"); }   // a broken theme is left out, never stops the browser
+            }
+        }
+        if (l.Count == 0) l.Add(new Theme());
+        return l;
+    }
+    public static Theme Load(string? id) { var all = All(); return all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == "oasis") ?? all[0]; }
+    /// the theme picked in Settings (<root>/Tools/library-theme.txt), else "oasis"
+    public static string? Chosen() { try { return File.ReadAllText(Path.Combine(Paths.Root, "Tools", "library-theme.txt")).Trim(); } catch { return null; } }
+
+    public static Theme Parse(string json, string dir)
+    {
+        var j = JsonNode.Parse(json, documentOptions: new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject();
+        var t = new Theme { Dir = dir };
+        string? S(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        double D(JsonNode? n, double def) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : def;
+        t.Id = S(j["id"]) ?? (dir != "" ? Path.GetFileName(dir) : "oasis");
+        if (j["name"] is JsonObject nm) { t.NameAr = S(nm["ar"]) ?? S(nm["en"]) ?? t.Id; t.NameEn = S(nm["en"]) ?? t.NameAr; }
+        else if (S(j["name"]) is { } one) t.NameAr = t.NameEn = one;
+        t.Author = S(j["author"]) ?? "";
+        if (j["colors"] is JsonObject c)
+        {
+            Color C(string k, Color def) { var s = S(c[k]); return s != null && Color.TryParse(s, out var col) ? col : def; }
+            t.Background = C("background", t.Background); t.HelpBar = C("helpBar", t.HelpBar); t.Text = C("text", t.Text); t.Text2 = C("text2", t.Text2);
+            t.ListText = C("listText", t.ListText); t.Selected = C("selected", t.Selected); t.Panel = C("panel", t.Panel); t.Label = C("label", t.Label); t.Line = C("line", t.Line);
+        }
+        if (j["systems"] is JsonObject s)
+        {
+            t.SystemsLayout = S(s["layout"]) is "grid" ? "grid" : "carousel";
+            if (s.ContainsKey("background")) t.SystemsBackground = S(s["background"]);
+            if (s.ContainsKey("ramadanBackground")) t.RamadanBackground = S(s["ramadanBackground"]);
+            t.VisibleSystems = Math.Clamp(D(s["visible"], t.VisibleSystems), 3, 15); t.SelectedScale = Math.Clamp(D(s["selectedScale"], t.SelectedScale), 1, 4);
+            t.Band = s["band"] is JsonValue b && b.TryGetValue<bool>(out var bv) ? bv : t.Band; t.BandOpacity = Math.Clamp(D(s["bandOpacity"], t.BandOpacity), 0, 1);
+        }
+        if (j["games"] is JsonObject g)
+        {
+            t.GamesLayout = S(g["layout"]) is "grid" ? "grid" : "list";
+            t.GamesBackground = S(g["background"]);
+            t.GameImage = S(g["image"]) is "titlescreens" or "covers" ? S(g["image"])! : "screenshots";
+            t.GridColumns = (int)Math.Clamp(D(g["columns"], t.GridColumns), 3, 10);
+        }
+        t.Corner = Math.Clamp(D(j["corner"], 0), 0, 40); t.TextScale = Math.Clamp(D(j["textScale"], 1), 0.7, 1.6);
+        return t;
+    }
+}

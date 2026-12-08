@@ -10,9 +10,11 @@ public static class Paths
     public static string DataHome => Xdg("XDG_DATA_HOME", ".local/share");
     static string Xdg(string env, string def) { var v = Environment.GetEnvironmentVariable(env); return !string.IsNullOrEmpty(v) && Path.IsPathRooted(v) ? v : Path.Combine(Home, def); }
     public static string Config => Path.Combine(ConfigHome, "oasis-play");
+    /// a folder given on the command line (library --root <dir>: the game browser on a Windows test PC, where root.txt is not used)
+    public static string? RootOverride;
     public static string Root
     {
-        get { try { var r = File.ReadAllText(Path.Combine(Config, "root.txt")).Trim(); if (Directory.Exists(r)) return r; } catch { } return Home; }
+        get { if (RootOverride != null) return RootOverride; try { var r = File.ReadAllText(Path.Combine(Config, "root.txt")).Trim(); if (Directory.Exists(r)) return r; } catch { } return Home; }
     }
     /// an emulator's AppImage: <root>/Emulators, else ~/Emulators
     public static string Emu(string file) { var a = Path.Combine(Root, "Emulators", file); return File.Exists(a) ? a : Path.Combine(Home, "Emulators", file); }

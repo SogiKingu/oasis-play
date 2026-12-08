@@ -1,0 +1,169 @@
+// What the game browser shows: the same files ES-DE reads today, so nothing has to be made twice and a player keeps everything
+//   systems:  <root>/ES-DE/ES-DE/custom_systems/es_systems.xml (written by the setup: build-esde.ps1 / GameList.cs)
+//   games:    <root>/ES-DE/ES-DE/gamelists/<system>/gamelist.xml (names, Arabic descriptions, favourites, last played...)
+//   pictures: <root>/ES-DE/ES-DE/downloaded_media/<system>/<covers|screenshots|titlescreens>/<game>.png
+//   systems' maker, year and kind: today's ES-DE theme (system/metadata/<theme>.xml)
+// The "settings", "exit", "players" and "multiplayer" tiles are systems too (the setup makes them), started with their own command.
+using System.Diagnostics;
+using System.Text.RegularExpressions;
+using System.Xml;
+
+namespace OasisPlay.Library;
+
+public sealed class LibGame
+{
+    public string File = "", Rel = "", Name = "", Desc = "", Genre = "", Developer = "", Publisher = "", Players = "", Year = "", LastPlayed = "";
+    public double Rating = -1; public bool Favorite, Kid; public int PlayCount;
+    public string? Cover, Shot, Title;   // pictures found (null: none)
+}
+
+public sealed class LibSystem
+{
+    public string Name = "", FullName = "", Theme = "", Dir = "", Command = "", Maker = "", Year = "", Kind = "";
+    public List<LibGame> Games = new();
+    public bool Tile => Name is "settings" or "exit" or "players";   // a tile that does something, not a list of games
+}
+
+public static class LibData
+{
+    static string EsData => Path.Combine(Paths.Root, "ES-DE", "ES-DE");
+
+    /// every system with games, in ES-DE's order (game systems by name, then Settings, Exit and the multiplayer list), and how long it took
+    public static (List<LibSystem> list, long ms) Load()
+    {
+        var sw = Stopwatch.StartNew(); var list = new List<LibSystem>();
+        var f = Path.Combine(EsData, "custom_systems", "es_systems.xml");
+        if (!System.IO.File.Exists(f)) { Ui.Log("library: no " + f); return (list, sw.ElapsedMilliseconds); }
+        var doc = new XmlDocument(); doc.Load(f);
+        var tasks = new List<Task<LibSystem?>>();
+        foreach (XmlElement s in doc.SelectNodes("/systemList/system")!)
+        {
+            var sys = new LibSystem
+            {
+                Name = s["name"]?.InnerText ?? "", FullName = s["fullname"]?.InnerText ?? "", Theme = s["theme"]?.InnerText ?? "",
+                Command = s.SelectSingleNode("command")?.InnerText ?? "",
+                Dir = (s["path"]?.InnerText ?? "").Replace("%ROMPATH%", Paths.Games).Replace('\\', Path.DirectorySeparatorChar)
+            };
+            if (sys.Name == "") continue;
+            tasks.Add(Task.Run(() => { try { Games(sys); Info(sys); return sys.Games.Count > 0 ? sys : null; } catch (Exception e) { Ui.Log($"library {sys.Name}: {e.Message}"); return null; } }));
+        }
+        foreach (var t in tasks) if (t.Result is { } s) list.Add(s);
+        int Order(LibSystem s) => s.Name switch { "settings" => 2, "players" => 3, "exit" => 4, "multiplayer" => 5, _ => 1 };
+        list = list.OrderBy(Order).ThenBy(s => s.FullName, StringComparer.OrdinalIgnoreCase).ToList();
+        return (list, sw.ElapsedMilliseconds);
+    }
+
+    /// the system's games from its gamelist.xml (hidden ones left out), sorted by name like ES-DE, with their pictures
+    static void Games(LibSystem sys)
+    {
+        var gl = Path.Combine(EsData, "gamelists", sys.Name, "gamelist.xml");
+        if (!System.IO.File.Exists(gl)) return;
+        var media = Path.Combine(EsData, "downloaded_media", sys.Name);
+        var pics = new Dictionary<string, HashSet<string>>();   // kind -> the files there (one folder read, not a check per game)
+        foreach (var k in new[] { "covers", "screenshots", "titlescreens" })
+        {
+            var set = new HashSet<string>(StringComparer.Ordinal); pics[k] = set;
+            var d = Path.Combine(media, k);
+            if (Directory.Exists(d)) foreach (var p in Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)) set.Add(p);
+        }
+        string? Pic(string kind, string rel)
+        {
+            foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = Path.Combine(media, kind, rel + e); if (pics[kind].Contains(p)) return p; }
+            return null;
+        }
+        using var r = XmlReader.Create(gl, new XmlReaderSettings { IgnoreComments = true, IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
+        while (r.ReadToFollowing("game"))
+        {
+            var g = new LibGame(); bool hidden = false;
+            using var sub = r.ReadSubtree(); sub.Read(); sub.Read();   // <game>, then its first field
+            while (!sub.EOF)
+            {
+                if (sub.NodeType != XmlNodeType.Element) { sub.Read(); continue; }
+                var name = sub.Name; var v = sub.ReadElementContentAsString();   // (moves on to the next field by itself)
+                switch (name)
+                {
+                    case "path": g.Rel = v; break;
+                    case "name": g.Name = v; break;
+                    case "desc": g.Desc = v; break;
+                    case "genre": g.Genre = v; break;
+                    case "developer": g.Developer = v; break;
+                    case "publisher": g.Publisher = v; break;
+                    case "players": g.Players = v; break;
+                    case "releasedate": g.Year = v.Length >= 4 ? v[..4] : ""; break;
+                    case "lastplayed": g.LastPlayed = v; break;
+                    case "rating": if (double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rt)) g.Rating = rt; break;
+                    case "favorite": g.Favorite = v == "true"; break;
+                    case "kidgame": g.Kid = v == "true"; break;
+                    case "hidden": hidden = v == "true"; break;
+                    case "playcount": int.TryParse(v, out g.PlayCount); break;
+                }
+            }
+            if (hidden || g.Rel == "") continue;
+            var rel = g.Rel.StartsWith("./") ? g.Rel[2..] : g.Rel;
+            g.File = Path.IsPathRooted(rel) ? rel : Path.Combine(sys.Dir, rel.Replace('/', Path.DirectorySeparatorChar));
+            if (g.Name == "") g.Name = Path.GetFileNameWithoutExtension(rel);
+            var key = Path.ChangeExtension(rel, null)!.Replace('/', Path.DirectorySeparatorChar);
+            g.Cover = Pic("covers", key); g.Shot = Pic("screenshots", key); g.Title = Pic("titlescreens", key);
+            sys.Games.Add(g);
+        }
+        sys.Games.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// the system's maker, year and kind (portable / home console), from today's theme (the Arabic kind when it has one)
+    static void Info(LibSystem sys)
+    {
+        var f = Path.Combine(Theme.MetadataDir, sys.Theme + ".xml"); if (!System.IO.File.Exists(f)) return;
+        var x = System.IO.File.ReadAllText(f);
+        string V(string tag, string text) { var m = Regex.Match(text, $"<{tag}>([^<]*)</{tag}>"); return m.Success ? m.Groups[1].Value.Trim() : ""; }
+        sys.Maker = V("systemManufacturer", x); sys.Year = V("systemReleaseYear", x); sys.Kind = V("systemHardwareType", x);
+        if (!Lang.En) { var ar = Regex.Match(x, "<language name=\"ar_SA\">(.*?)</language>", RegexOptions.Singleline); if (ar.Success && V("systemHardwareType", ar.Groups[1].Value) is { Length: > 0 } k) sys.Kind = k; }
+    }
+
+    /// "لعبتين", "5 ألعاب", "120 لعبة" (Arabic counts), "12 games"
+    public static string Count(int n)
+    {
+        if (Lang.En) return n == 1 ? "1 game" : $"{n} games";
+        return n switch { 0 => "ما فيه ألعاب", 1 => "لعبة وحدة", 2 => "لعبتين", <= 10 => $"{n} ألعاب", _ => $"{n} لعبة" };
+    }
+
+    // ---------------- speed test: a made-up system with many games and covers (library --bench N)
+    /// N games with made-up names and descriptions, and a cover each (drawn once into the cache folder, kept for the next test)
+    public static LibSystem Bench(int n, Action<string> say)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "oasis-bench-covers"); Directory.CreateDirectory(dir);
+        var sys = new LibSystem { Name = "bench", FullName = "Speed test", Theme = "snes", Maker = "Oasis Play", Year = "2026", Kind = Lang.Tr("تجربة", "Test") };
+        var rnd = new Random(7); string[] w = { "Dragon", "Quest", "Star", "Legend", "Night", "Castle", "Sky", "Racer", "Ninja", "Island", "Hero", "Shadow", "Tale", "Kingdom", "Storm" };
+        var sw = Stopwatch.StartNew(); int made = 0;
+        Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount - 1) }, i =>
+        {
+            var f = Path.Combine(dir, $"cover-{i:00000}.png"); if (System.IO.File.Exists(f)) return;
+            MakeCover(f, i); Interlocked.Increment(ref made);
+        });
+        for (int i = 0; i < n; i++)
+        {
+            var name = $"{w[rnd.Next(w.Length)]} {w[rnd.Next(w.Length)]} {i + 1}";
+            sys.Games.Add(new LibGame
+            {
+                Name = name, Rel = name, File = name, Year = (1985 + i % 30).ToString(), Genre = "Action", Developer = "Studio " + (i % 40), Publisher = "Publisher " + (i % 25), Players = (1 + i % 4).ToString(), Rating = (i % 10) / 10.0,
+                Desc = "لعبة تجربة رقم " + (i + 1) + ": وصف عربي طويل شوي عشان نشوف كيف ينكتب النص ويلتف على أكثر من سطر، مع كلمات English في النص مثل Super Mario: بدون ما تخترب الجملة.",
+                Cover = Path.Combine(dir, $"cover-{i:00000}.png"), Shot = Path.Combine(dir, $"cover-{i:00000}.png")
+            });
+        }
+        say($"bench: {n} games, {made} covers drawn in {sw.ElapsedMilliseconds} ms ({dir})");
+        return sys;
+    }
+    static void MakeCover(string file, int i)
+    {
+        // 512 x 720 like a real box cover (libretro-thumbnails' are about this size), a colour and the number
+        using var bmp = new SkiaSharp.SKBitmap(512, 720);
+        using var c = new SkiaSharp.SKCanvas(bmp);
+        var hue = i * 37 % 360;
+        c.Clear(SkiaSharp.SKColor.FromHsl(hue, 55, 38));
+        using var p = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColor.FromHsl((hue + 180) % 360, 60, 70), IsAntialias = true };
+        c.DrawCircle(256, 300, 150 + i % 60, p);
+        using var tp = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.White, IsAntialias = true, TextSize = 90, TextAlign = SkiaSharp.SKTextAlign.Center };
+        c.DrawText((i + 1).ToString(), 256, 640, tp);
+        using var img = SkiaSharp.SKImage.FromBitmap(bmp); using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 90);
+        using var fs = System.IO.File.Create(file); data.SaveTo(fs);
+    }
+}

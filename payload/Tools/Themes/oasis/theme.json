@@ -1,0 +1,33 @@
+// Oasis: today's look (the oasis at night behind a row of systems, then the list of games)
+// How to make your own theme: docs/themes.md
+{
+  "id": "oasis",
+  "name": { "ar": "الواحة", "en": "Oasis" },
+  "author": "Oasis Play",
+  "colors": {
+    "background": "#1B4350",
+    "helpBar": "#0F2A33",
+    "text": "#FFF4E2",
+    "text2": "#F3C98B",
+    "listText": "#8FBFC2",
+    "selected": "#FFB062",
+    "panel": "#15394A",
+    "label": "#5FD1CB",
+    "line": "#FFF4E2"
+  },
+  "systems": {
+    "layout": "carousel",
+    "background": "oasis-bg.jpg",
+    "ramadanBackground": "ramadan.jpg",
+    "visible": 9.2,
+    "selectedScale": 3,
+    "band": true,
+    "bandOpacity": 0.55
+  },
+  "games": {
+    "layout": "list",
+    "image": "screenshots"
+  },
+  "corner": 0,
+  "textScale": 1
+}
