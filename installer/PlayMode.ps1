@@ -35,8 +35,9 @@ function global:New-PlayModeBox($parent) {
     $ts.Text = $(if ($mem) { $(if ($mem -ge 1GB) { (L ('{0:N1} جيجا' -f ($mem / 1GB)) ('{0:N1} GB' -f ($mem / 1GB))) } else { (L ('{0:N0} ميجا' -f ($mem / 1MB)) ('{0:N0} MB' -f ($mem / 1MB))) }) } else { (L 'مو شغّال الحين' 'not running now') })
     [void]$row.Children.Add($ts); $cb.Content = $row
     $cb.IsChecked = [bool]@($cfg.close | Where-Object { $_.path -eq $path }).Count
-    $pp = $path; $nn = $name
-    $cb.Add_Click({ $cfg.close = @($cfg.close | Where-Object { $_.path -ne $pp }); if ($this.IsChecked) { $cfg.close += [ordered]@{ name = $nn; path = $pp } }; & $save }.GetNewClosure())
+    # (local copies: a closure made inside this closure only keeps this scope's own variables; $cfg and $save from the outer one were $null there, and a pick was never saved)
+    $pp = $path; $nn = $name; $cf = $cfg; $sv = $save
+    $cb.Add_Click({ $cf.close = @($cf.close | Where-Object { $_.path -ne $pp }); if ($this.IsChecked) { $cf.close += [ordered]@{ name = $nn; path = $pp } }; & $sv }.GetNewClosure())
     [void]$list.Children.Add($cb); $shown[$path] = $true }.GetNewClosure()
   foreach ($a in $cfg.close) { $r = @($running | Where-Object { $_.path -eq $a.path })[0]; & $add $a.path $a.name $(if ($r) { $r.mem } else { 0 }) }
   foreach ($r in $running) { if (-not $shown[$r.path]) { & $add $r.path $r.name $r.mem } }
