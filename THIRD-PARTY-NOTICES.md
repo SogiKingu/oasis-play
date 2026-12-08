@@ -16,6 +16,7 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 | [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (controller and button pictures) | `Tools/GameLauncher/icons/` | CC0 1.0 (public domain) |
 | Emulator logos in the setup (Cemu, Dolphin, DuckStation, Lichii, PCSX2, PPSSPP, RetroArch, RPCS3) | the setup's `pics/emus/` | belong to each emulator's project; shown unchanged, only to name the emulator the setup installs |
 | Cheat lists for some PS1 and PS2 games, tidied and with Arabic names | `Emulators/DuckStation/cheats/`, `Emulators/PCSX2/cheats/` | from the community lists credited in the README |
+| Arabic translations of [LaunchBox Games Database](https://gamesdb.launchbox-app.com) game descriptions | `Tools/GameLauncher/descriptions/launchbox/` (Linux: inside the program), source in `data/descriptions/launchbox/` | the original texts and their rights belong to LaunchBox and their authors; Oasis Play only translated them and shares the translations openly |
 
 ## Downloaded on your PC, not included
 

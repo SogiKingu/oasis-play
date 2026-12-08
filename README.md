@@ -233,6 +233,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](PRIVACY.md).
 **Data and services**
 
 - [libretro-thumbnails](https://github.com/libretro-thumbnails) and [LaunchBox Games Database](https://gamesdb.launchbox-app.com): covers and game info
+- Arabic game descriptions: our own texts, and [LaunchBox Games Database](https://gamesdb.launchbox-app.com) descriptions we translated to Arabic. The original texts and their rights belong to LaunchBox and their authors: we only translated them. The translations are open in [data/descriptions/launchbox](data/descriptions/launchbox) for anyone to use and share.
 - Cheats and patches: [libretro-database](https://github.com/libretro/libretro-database), [pcsx2_cheats_collection](https://github.com/xs1l3n7x/pcsx2_cheats_collection), [NX-60FPS-RES-GFX-Cheats](https://github.com/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats), [GeckoCodes](https://codes.rc24.xyz), [Cemu graphic packs](https://github.com/cemu-project/cemu_graphic_packs), [GameHacking.org](https://gamehacking.org)
 - Online services run by others: [RetroAchievements](https://retroachievements.org), RPCN (PS3), Nextendo Network (Switch)
 
@@ -446,6 +447,8 @@ dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
 
 **ما فيه ألعاب ولا ملفات نظام (BIOS).** البرنامج ما فيه ولا ينزّل أي ألعاب أو ملفات نظام (BIOS) أو نظام الجهاز أو مفاتيح.
 وأنت المسؤول إنك تجيبها بطريقة نظامية، مثلاً من أجهزتك وألعابك اللي تملكها، وحسب قانون بلدك.
+
+**وصف الألعاب.** بعض الوصف العربي مترجم من [قاعدة ألعاب LaunchBox](https://gamesdb.launchbox-app.com)، وإحنا ترجمناه بس: النص الأصلي وحقوقه لـ LaunchBox وأصحابه. والترجمة مفتوحة في [data/descriptions/launchbox](data/descriptions/launchbox) لأي أحد يستخدمها ويشاركها.
 
 Oasis Play مشروع مستقل، وما له علاقة بسوني ولا نينتندو ولا سيجا ولا مايكروسوفت ولا Valve ولا فرق المحاكيات.
 وكل العلامات التجارية لأصحابها. وشوف بعد [PRIVACY.md](PRIVACY.md).
