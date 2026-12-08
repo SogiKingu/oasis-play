@@ -7,6 +7,9 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+switch 420234 # Waifu Discovered 2 (shoot off the girls' clothing)
+switch 420219 # Waifu Space Conquest (reveal-the-girl image gallery)
+switch 474323 # TroubleDays (living with a succubus, naughty)
 switch 476303 # Take Me To The Dungeon!! (R-18)
 switch 485107 # Swordbreaker The Game (nudity / sexual scenes)
 switch 485069 # Succubus Sexy Devils (sexualised demoness)
@@ -406,6 +409,7 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 485343 # UsoNatsu (yuri visual novel)
 switch 485139 # The Town of Nie Iromusubi (BL)
 switch 478451 # The Fairy's Secret (lesbian couple)
 switch 457758 # Synergia (yuri romance)
