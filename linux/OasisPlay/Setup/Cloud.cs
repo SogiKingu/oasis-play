@@ -5,7 +5,8 @@
 //   BringIn: when Oasis Play opens, the newer saves from the cloud come down (another PC played)
 //   Upload:  after each game, the saves changed since it started go up; UploadAll: everything newer (Settings "upload now")
 //   Compare: the save files on this PC that the cloud does not have yet (or has older)
-// Newer wins both ways; nothing is ever deleted in the cloud.
+//   FirstSync: this PC's first sync with this cloud (a new PC): the cloud's saves win (BringIn and Upload run it instead until it is done)
+// Newer wins both ways after that; nothing is ever deleted in the cloud.
 using System.Diagnostics;
 using System.Text.Json.Nodes;
 
@@ -59,15 +60,34 @@ public static class Cloud
     }
 
     /// rclone with our config; returns exit code, output, errors
-    static (int code, string output, string error) Run(int timeoutMs, params string[] args)
+    static (int code, string output, string error) Run(int timeoutMs, params string[] args) => Run(timeoutMs, null, args);
+    /// bytes: called with the bytes this copy moved so far (rclone's stats line each second), for the setup's progress
+    static (int code, string output, string error) Run(int timeoutMs, Action<long>? bytes, params string[] args)
     {
         var psi = new ProcessStartInfo(Exe) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         psi.ArgumentList.Add("--config"); psi.ArgumentList.Add(Conf);
         foreach (var f in new[] { "--contimeout", "15s", "--timeout", "60s", "--retries", "2", "--low-level-retries", "3" }) psi.ArgumentList.Add(f);   // no internet: it says so soon, it does not hang
+        if (bytes != null) foreach (var f in new[] { "--stats", "1s", "--stats-one-line", "--stats-log-level", "NOTICE" }) psi.ArgumentList.Add(f);
         foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync();
+        using var p = new Process { StartInfo = psi }; var err = new System.Text.StringBuilder();
+        p.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data == null) return;
+            var m = bytes == null ? null : System.Text.RegularExpressions.Regex.Match(e.Data, @"([\d.]+) ?([KMGT]?i?B) / [\d.]+ ?[KMGT]?i?B, \d+%");
+            if (m is { Success: true }) { try { bytes!((long)(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * (m.Groups[2].Value[0] switch { 'K' => 1024.0, 'M' => 1048576.0, 'G' => 1073741824.0, 'T' => 1099511627776.0, _ => 1.0 }))); } catch { } }
+            else lock (err) err.AppendLine(e.Data);
+        };
+        p.Start(); var o = p.StandardOutput.ReadToEndAsync(); p.BeginErrorReadLine();
         if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (-1, "", "timed out"); }
-        p.WaitForExit(); return (p.ExitCode, o.Result, e.Result);
+        p.WaitForExit(); lock (err) return (p.ExitCode, o.Result, err.ToString());
+    }
+    /// the setup's status line while saves come down: "جاري جلب ملفات حفظك من OneDrive: 1.2 من 3.4 جيجا (35%)" (Installer sets it)
+    public static Action<string>? Progress;
+    static string Size(long b, bool ar) => b >= 1073741824 ? (b / 1073741824.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + (ar ? " جيجا" : " GB") : Math.Max(1, (int)Math.Ceiling(b / 1048576.0)) + (ar ? " ميجا" : " MB");
+    static void Say(string kind, long done, long total)
+    {
+        if (Progress == null || total < 1048576) return; done = Math.Min(done, total); var pct = (int)(100 * done / total); var nm = Name(kind);
+        Progress(Tr($"جاري جلب ملفات حفظك من {nm}: {Size(done, true)} من {Size(total, true)} ({pct}%)", $"Bringing your saves from {nm}: {Size(done, false)} of {Size(total, false)} ({pct}%)"));
     }
     static void Private() { try { if (File.Exists(Conf)) File.SetUnixFileMode(Conf, UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch { } }   // the sign-in token: this user only
 
@@ -134,7 +154,8 @@ public static class Cloud
     /// every save file in the cloud: "<folder name>/<path>" -> (size, time)
     public static Dictionary<string, (long size, DateTime time)>? List(string kind)
     {
-        var r = Run(300000, "lsjson", "-R", "--files-only", Root(kind)); if (r.code == 3) return new();   // no EmuSaves yet (a new cloud): nothing there
+        // (--checkers 32: the folders listed side by side; one by one OneDrive took 25-33 s each time the games opened, this way 12-14 s)
+        var r = Run(300000, "lsjson", "-R", "--files-only", "--checkers", "32", Root(kind)); if (r.code == 3) return new();   // no EmuSaves yet (a new cloud): nothing there
         if (r.code != 0) { Log($"{kind} list: {Short(r.error)}"); return null; }
         var d = new Dictionary<string, (long, DateTime)>();
         foreach (var e in JsonNode.Parse(r.output)!.AsArray()) d[(string)e!["Path"]!] = ((long)e["Size"]!, DateTime.Parse((string)e["ModTime"]!).ToUniversalTime());
@@ -156,9 +177,79 @@ public static class Cloud
         return (all, missing);
     }
 
+    // ---- the first sync of this PC with this cloud (a new PC, or one that moves to it): the cloud's saves win.
+    // "Newer wins" is not safe then: the setup makes empty save files itself (the PS2 memory card...), newer than the real ones in the cloud,
+    // and they would go up over them. So: every save the cloud has comes down; a file of this PC with the same name that is not the same
+    // (or a folder where the cloud has a file, or the other way round) goes to Backups/Saves/before-cloud-<time> first; then only what the
+    // cloud does not have goes up. Done once per cloud: Tools/cloud-first-sync.txt (the same as Windows' cloud-sync.ps1).
+    static string ToolsDir => Path.Combine(Base ?? Paths.Root, "Tools");
+    static string FirstFile => Path.Combine(ToolsDir, "cloud-first-sync.txt");
+    public record FirstResult(string Kind, int Down, int Kept, int Up, string Backup);
+    /// this install's first sync, for the setup's last page
+    public static FirstResult? LastFirst;
+    public static bool FirstSyncDone(string kind)
+    {
+        try { if (File.Exists(FirstFile) && File.ReadAllLines(FirstFile).Contains(kind)) return true; } catch { }
+        // a PC that already synced with this cloud before 0.21 (its log says so): not a first sync, its newer saves must still go up
+        bool was = false; try { was = File.ReadLines(Path.Combine(ToolsDir, "save-sync-log.txt")).Any(l => l.Contains($"cloud upload ({Name(kind)})") || l.Contains($"cloud download ({Name(kind)})")); } catch { }
+        if (was) try { Directory.CreateDirectory(ToolsDir); File.AppendAllText(FirstFile, kind + "\n"); } catch { }
+        return was;
+    }
+    public static FirstResult? FirstSync(string kind)
+    {
+        var cloud = List(kind); if (cloud == null) { Log($"first sync ({Name(kind)}): could not list the cloud, tried again next time"); return null; }
+        var map0 = SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])); var names = map0.Select(m => m.name).ToHashSet();
+        long total = cloud.Where(c => names.Contains(c.Key.Split('/')[0])).Sum(c => c.Value.size), done = 0; Say(kind, 0, total);
+        int down = 0, kept = 0, up = 0; var bk = Path.Combine(Base ?? Paths.Root, "Backups", "Saves", $"before-cloud-{DateTime.Now:yyyy-MM-dd-HHmm}");
+        void Aside(string p, string name, string sub)
+        {
+            var to = Path.Combine(bk, name, sub); Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to, true); kept++;
+        }
+        foreach (var (dir, name) in map0)
+        {
+            var theirs = cloud.Keys.Where(k => k.StartsWith(name + "/")).ToList(); if (theirs.Count == 0) continue;
+            // a folder of this PC where the cloud has a file of that name, or the other way round (a PS2 folder card where the cloud has a card file)
+            foreach (var top in theirs.Select(k => k[(name.Length + 1)..].Split('/')[0]).Distinct())
+            {
+                var p = Path.Combine(dir, top); bool cloudFile = cloud.ContainsKey(name + "/" + top);
+                if ((cloudFile && Directory.Exists(p)) || (!cloudFile && File.Exists(p))) Aside(p, name, top);
+            }
+            foreach (var k in theirs)
+            {
+                var sub = k[(name.Length + 1)..]; var p = Path.Combine(dir, sub);
+                if (Directory.Exists(p) || (File.Exists(p) && (new FileInfo(p).Length != cloud[k].size || Math.Abs((File.GetLastWriteTimeUtc(p) - cloud[k].time).TotalSeconds) > 2))) Aside(p, name, sub);
+            }
+            Directory.CreateDirectory(dir);
+            var before = done; var r = Run(3600000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir); if (r.code == 0) down += theirs.Count; else { Log($"first sync {name} down: {Short(r.error)}"); return null; }
+            done += theirs.Sum(k => cloud[k].size); Say(kind, done, total);
+        }
+        foreach (var (dir, name) in SaveBackup.Map())
+        {
+            var mine = LocalFiles(dir).Count(f => !cloud.ContainsKey(name + "/" + Path.GetRelativePath(dir, f).Replace('\\', '/'))); if (mine == 0) continue;
+            var r = Run(600000, "copy", dir, $"{Root(kind)}/{name}", "--ignore-existing"); if (r.code == 0) up += mine; else Log($"first sync {name} up: {Short(r.error)}");
+        }
+        try { Directory.CreateDirectory(ToolsDir); File.AppendAllText(FirstFile, kind + "\n"); } catch { }
+        Log($"first sync ({Name(kind)}): {down} files down from the cloud, {kept} of this PC's kept aside" + (kept > 0 ? " in " + bk : "") + $", {up} only this PC had went up");
+        return LastFirst = new(kind, down, kept, up, kept > 0 ? bk : "");
+    }
+    /// the setup's last page: what this install's first sync did
+    public static string? FirstText()
+    {
+        if (LastFirst is not { } f) return null; var nm = Name(f.Kind);
+        if (f.Down > 0)
+            return Tr($"☁ نزلت ملفات حفظك من {nm} لهالجهاز ({f.Down} ملف).", $"☁ Your saves came down from {nm} to this PC ({f.Down} files).")
+                + (f.Kept > 0 ? " " + Tr("وملفات حفظ هالجهاز اللي كانت بنفس الأسماء ما انمسحت، انحفظت في مجلد Backups.", "This PC's saves with the same names were not deleted: they are in the Backups folder.") : "")
+                + (f.Up > 0 ? " " + Tr($"و {f.Up} ملف كان في هالجهاز بس، ارتفع للسحابة.", $"{f.Up} files only this PC had went up to the cloud.") : "");
+        if (f.Up > 0) return Tr($"☁ {nm} كان فاضي، فارتفعت له ملفات حفظ هالجهاز ({f.Up} ملف).", $"☁ {nm} was empty, so this PC's saves went up to it ({f.Up} files).");
+        return Tr($"☁ {nm} جاهز، وأول ما تلعب بترتفع ملفات حفظك له.", $"☁ {nm} is ready: your saves go up to it as soon as you play.");
+    }
+
     /// the saves changed since a game started (or everything newer: since = null) go up
+    /// (this PC's first sync with this cloud instead, until it has had it)
     public static int Upload(string kind, DateTime? since = null)
     {
+        if (!FirstSyncDone(kind)) return FirstSync(kind)?.Up ?? -1;
         int n = 0, bad = 0;
         foreach (var (dir, name) in SaveBackup.Map())
         {
@@ -174,13 +265,16 @@ public static class Cloud
     /// newer saves from the cloud come down (another PC played): only the folders that have some
     public static int BringIn(string kind)
     {
+        if (!FirstSyncDone(kind)) return FirstSync(kind)?.Down ?? -1;
         var cloud = List(kind); if (cloud == null) return -1;
         int n = 0;
-        foreach (var (dir, name) in SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])))   // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
+        // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
+        var todo = SaveBackup.MapWith(cloud.Keys.Select(k => k.Split('/')[0])).Select(m => (m.dir, m.name, newer: cloud.Where(c => c.Key.StartsWith(m.name + "/") && (!File.Exists(Path.Combine(m.dir, c.Key[(m.name.Length + 1)..])) || File.GetLastWriteTimeUtc(Path.Combine(m.dir, c.Key[(m.name.Length + 1)..])) < c.Value.time.AddSeconds(-1))).ToList())).Where(t => t.newer.Count > 0).ToList();
+        long total = todo.Sum(t => t.newer.Sum(c => c.Value.size)), done = 0;
+        foreach (var (dir, name, newer) in todo)
         {
-            var newer = cloud.Where(c => c.Key.StartsWith(name + "/")).Count(c => { var p = Path.Combine(dir, c.Key[(name.Length + 1)..]); return !File.Exists(p) || File.GetLastWriteTimeUtc(p) < c.Value.time.AddSeconds(-1); });
-            if (newer == 0) continue;
-            var r = Run(600000, "copy", $"{Root(kind)}/{name}", dir, "--update"); if (r.code == 0) n += newer; else Log($"{kind} download {name}: {Short(r.error)}");
+            var before = done; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update"); if (r.code == 0) n += newer.Count; else Log($"{kind} download {name}: {Short(r.error)}");
+            done += newer.Sum(c => c.Value.size); Say(kind, done, total);
         }
         Log($"cloud download ({Name(kind)}): {n} newer files");
         return n;

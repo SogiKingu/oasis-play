@@ -79,16 +79,22 @@ public static class Guard
     static void Ensure()
     {
         bool ds = Have("DuckStation"), ps2 = Have("PCSX2"), dol = Have("Dolphin"), ra = Have("RetroArch"), rp = Have("RPCS3"), cemu = Have("Cemu"), li = Have("Lichii");
+        if (rp) Setup.Existing.LinkRpcs3Hdd(s => Log(s));   // (a PC installed before this: RPCS3's hard drive in EmuDeck's storage folder)
         // the setup's choices (Tools/emu-settings.json) and this PC's level; they go in when they change (and on a new PC)
         var tools = Path.Combine(R, "Tools"); var esFile = Path.Combine(tools, "emu-settings.json");
         var ES = File.Exists(esFile) ? JsonNode.Parse(File.ReadAllText(esFile))!.AsObject() : new JsonObject();
         var prof = File.Exists(Path.Combine(Paths.Config, "profile.txt")) ? File.ReadAllText(Path.Combine(Paths.Config, "profile.txt")).Trim() : "";
-        if (prof is not ("high" or "desktop" or "mid" or "handheld")) { Setup.Hardware.Scan(); prof = Setup.Hardware.Auto; }
+        if (prof is not ("high" or "desktop" or "mid" or "handheld" or "small")) { Setup.Hardware.Scan(); prof = Setup.Hardware.Auto; }
+        // a handheld on a screen or TV (Settings > Playing > Handheld device, Handheld.cs): the Switch docked, and "higher" = the mid level there
+        bool tv = false; try { var hs = Handheld.State(); tv = hs.Docked; if (tv && hs.Settings.DockQuality == "higher" && prof is "handheld" or "small") prof = prof == "small" ? "handheld" : "mid"; } catch (Exception e) { Log("handheld: " + e.Message); }
+        if (tv) Log("on the big screen (quality " + prof + ")");
         var chFile = Path.Combine(tools, "choices-applied.txt");
-        var chNow = prof + "|" + (File.Exists(esFile) ? Fnv(File.ReadAllBytes(esFile)) : "none");
+        var chNow = prof + "|" + (tv ? "tv|" : "") + (File.Exists(esFile) ? Fnv(File.ReadAllBytes(esFile)) : "none");
         bool choose = !File.Exists(chFile) || File.ReadAllText(chFile).Trim() != chNow;
         if (choose) Log("the setup choices go in (picture settings)");
-        string PQ(string id) { var q = (string?)ES[id]?["quality"]; return q is "handheld" or "desktop" or "high" ? q : Setup.Hardware.Resolve(prof, id); }
+        string PQ(string id) { var q = (string?)ES[id]?["quality"]; if (q is "handheld" or "desktop" or "high") return q; var r = Setup.Hardware.Resolve(prof, id); return r == "small" ? "handheld" : r; }
+        // small (Steam Deck and the like, Hardware.cs): the 1080p level, and lower where 1080p is more than the screen and the chip need (by its own choice only)
+        bool SQ(string id) => (string?)ES[id]?["quality"] is not ("handheld" or "desktop" or "high") && prof == "small";
         bool Wide(string id) => (bool?)ES[id]?["widescreen"] == true;
         var look = ES["_look"]; bool wide3d = (bool?)look?["wide3d"] == true;
         // RetroAchievements: the sign-in picked in the setup (user + token, never the password); off: signed out everywhere; neither: left as it is
@@ -113,7 +119,7 @@ public static class Guard
             if (raSet) t = Ini(t, ("Cheevos", "Enabled", raOn ? "true" : "false"), ("Cheevos", "ChallengeMode", "false"));   // (its token is encrypted with this PC's id: signing in stays inside DuckStation on Linux)
             if (choose)
             {
-                t = Ini(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["high"] = "9", ["desktop"] = "8", ["handheld"] = "4" }[PQ("DuckStation")]);
+                t = Ini(t, "GPU", "ResolutionScale", SQ("DuckStation") ? "3" : new Dictionary<string, string> { ["high"] = "9", ["desktop"] = "8", ["handheld"] = "4" }[PQ("DuckStation")]);   // (small: 3x = 720p)
                 t = Ini(t, ("GPU", "WidescreenHack", Wide("DuckStation") ? "true" : "false"), ("Display", "AspectRatio", Wide("DuckStation") ? "16:9" : "Auto (Game Native)"));
             }
             return t;
@@ -263,12 +269,13 @@ public static class Guard
             t = Regex.IsMatch(t, @"(?s)<Graphic>\s*<api>") ? Regex.Replace(t, @"(?s)(<Graphic>\s*<api>)\d+(</api>)", "${1}1${2}") : t.Replace("<Graphic>", "<Graphic>\n        <api>1</api>");
             t = Regex.Replace(t, @"(?s)(<Overlay>\s*<Position>)\d+(</Position>)", "${1}" + (fpsOn ? "3" : "0") + "${2}");
             t = Regex.Replace(t, @"(?s)(<Overlay>.*?<FPS>)(true|false)(</FPS>)", "${1}" + (fpsOn ? "true" : "false") + "${3}");
-            if (!choose) return t;
-            // the Zelda resolution packs, by this PC's level
-            bool hh = PQ("Cemu") == "handheld"; var botw = hh ? "1920x1080 (Full HD)" : "3840x2160 (4K)";
+            // the Zelda resolution packs, by this PC's level: a setup choice, and also when they are not there yet (on a new PC Cemu
+            // makes this file after the choices went in, as on Windows)
+            if (!choose && t.Contains("BreathOfTheWild/Graphics/rules")) return t;
+            bool hh = PQ("Cemu") == "handheld", sm = SQ("Cemu"); var botw = sm ? "1280x720 (HD, Default)" : hh ? "1920x1080 (Full HD)" : "3840x2160 (4K)";   // (small: the Wii U's own 720p)
             t = Regex.Replace(t, @"(BreathOfTheWild/Graphics/rules\.txt""[^>]*>(?:(?!</Entry>).)*?<category>Resolution</category>\s*<preset>)[^<]*(</preset>)", "${1}" + botw + "${2}", RegexOptions.Singleline);
             if (!t.Contains("BreathOfTheWild/Graphics/rules")) t = t.Replace("</GraphicPack>", $"    <Entry filename=\"graphicPacks/downloadedGraphicPacks/BreathOfTheWild/Graphics/rules.txt\"><Preset><category>Resolution</category><preset>{botw}</preset></Preset></Entry>\n    </GraphicPack>");
-            foreach (var (zk, zv) in new[] { ("WindWakerHD_Resolution", hh ? "1920x1080 (Default)" : "3840x2160 AO fix - light res x2"), ("TwilightPrincessHD_Resolution", hh ? "1920x1080 (Native)" : "3840x2160 (4k - Native x2)") })
+            foreach (var (zk, zv) in new[] { ("WindWakerHD_Resolution", sm ? "1280x720" : hh ? "1920x1080 (Default)" : "3840x2160 AO fix - light res x2"), ("TwilightPrincessHD_Resolution", hh ? "1920x1080 (Native)" : "3840x2160 (4k - Native x2)") })
             {
                 var rx = new Regex($@"({zk}/rules\.txt""[^>]*>(?:(?!</Entry>).)*?<preset>)[^<]*(</preset>)", RegexOptions.Singleline);
                 if (rx.IsMatch(t)) t = rx.Replace(t, "${1}" + zv + "${2}");
@@ -284,7 +291,8 @@ public static class Guard
         // (PadSetup makes player 1 the "handheld" controller then); the resolution when the setup choices change, never above 2x (4K):
         // weak: handheld 1.5x = 1080p; mid: docked 1x; strong: docked 1.5x; very strong: docked 2x
         var liP = (string?)ES["Lichii"]?["quality"] is "handheld" or "desktop" or "high" ? (string)ES["Lichii"]!["quality"]! : prof;
-        var (dock, scale) = liP switch { "high" => ("1", "6"), "desktop" => ("1", "5"), "handheld" => ("0", "5"), _ => ("1", "3") };
+        var (dock, scale) = liP switch { "high" => ("1", "6"), "desktop" => ("1", "5"), "handheld" => ("0", "5"), "small" => ("0", "3"), _ => ("1", "3") };   // (small: handheld 1x = 720p)
+        if (tv && dock == "0") (dock, scale) = ("1", "3");   // a handheld on the big screen: docked like a Switch in its dock, the same 1080p (docked 1x)
         var liCustom = Path.Combine(H, ".config/lichii/custom");   // a game's own settings: never above 2x either
         if (li && Directory.Exists(liCustom))
             foreach (var f in Directory.GetFiles(liCustom, "*.ini")) { var g = File.ReadAllText(f); var n = Regex.Replace(g, @"(?m)^resolution_setup=([7-9]|1[0-2])\b", "resolution_setup=6"); if (n != g) File.WriteAllText(f, n); }

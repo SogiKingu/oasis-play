@@ -17,6 +17,8 @@ public class Selection
     public bool Media, ShowFps, Steam, Modify;   // Modify: the Settings window on an installed PC (no ES-DE download, only new emulators)
     public Dictionary<string, string> Content = new();
     public Dictionary<string, string> GameFolders = new();   // the person's own folder for a system (the setup read their games folder): our folder name -> theirs
+    public string FromKind = "", FromPath = "", FromName = "";   // the games of a program used before: keep / copy / move, or (Settings) revert-copy / revert-move (GamesFrom.cs)
+    public List<ImportSaves.Source> Import = new();   // saves from the emulators of before (ticked on the Saves page): copied in at step 6
 }
 
 public class Installer
@@ -28,7 +30,8 @@ public class Installer
     string log = "";
 
     public Installer(Selection sel) { s = sel; }
-    void Do(int n, string en, string ar) { Step?.Invoke(n, Tr(ar, en)); Log("== " + en); }
+    (int n, string en, string ar) now = (0, "", "");   // the step on screen (a download adds its own line under it)
+    void Do(int n, string en, string ar) { now = (n, en, ar); Step?.Invoke(n, Tr(ar, en)); Log("== " + en); }
     void Log(string m) { Line?.Invoke(m); try { File.AppendAllText(log, $"{DateTime.Now:HH:mm:ss}  {m}\n"); } catch { } Ui.Log("setup: " + m); }
     static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
@@ -51,11 +54,23 @@ public class Installer
             var esde = Path.Combine(s.Root, "ES-DE", "ES-DE.AppImage");
             string? esdeId = null;   // its version for the updater (the file's date: a rebuild of the same version counts too)
             if (s.Modify && File.Exists(esde)) Log("ES-DE: already here");
-            else { Download((string)asset["browser_download_url"]!, esde); Exec(esde); esdeId = (string?)asset["updated_at"]; }
+            else
+            {
+                long esdeSize = (long?)asset["size"] ?? 0;
+                try { Download((string)asset["browser_download_url"]!, esde, show: "ES-DE", size: esdeSize); }
+                catch (Exception x)   // (in words a family reads; what happened is in the log)
+                {
+                    Log("   ES-DE download: " + (x.InnerException?.Message ?? x.Message)); var got = File.Exists(esde + ".part") ? new FileInfo(esde + ".part").Length : 0;
+                    throw new Exception(Tr($"الإنترنت وقف وهو ينزّل ES-DE (نزل {Net.Size(got, true)} من {Net.Size(esdeSize, true)}). تأكد إن الإنترنت شغّال؛ واللي نزل ما يضيع، يكمّل من مكانه.",
+                                           $"The internet stopped while downloading ES-DE ({Net.Size(got, false)} of {Net.Size(esdeSize, false)} came down). Check that the internet works; what came down is kept and it goes on from there."));
+                }
+                Exec(esde); esdeId = (string?)asset["updated_at"];
+            }
             Log($"ES-DE {rel["tag_name"]}");
 
             // 2. this program and this PC's choices (the launcher and the settings window read them)
             Do(2, "Copying our settings and tools", "نسخ الإعدادات والأدوات");
+            Existing.LinkRpcs3Hdd(Log);   // RPCS3's hard drive kept somewhere else (EmuDeck's storage folder): found where Oasis Play looks for it
             var me = Environment.ProcessPath!; var mine = Path.Combine(tools, "oasis-play");
             if (Paths.Real(me) != Paths.Real(mine))   // (the same file through a link, like /home -> /var/home on Bazzite, is not copied onto itself)
             {
@@ -74,14 +89,32 @@ public class Installer
             if (s.ShowFps) File.Delete(Path.Combine(cfg, "fps-off.txt")); else Write(Path.Combine(cfg, "fps-off.txt"), "off");
             // where the saves go (Tools/save-sync.json): on this PC, or a backup copy in a server / network folder (the ones there come in now)
             SaveBackup.SetConfig(s.Saves, s.Saves == "Folder" ? s.SaveFolder : "");
+            // (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs, and its last page what it did)
+            if (Cloud.IsCloud(s.Saves)) Do(2, $"Bringing your saves from {Cloud.Name(s.Saves)}", $"جاري جلب ملفات حفظك من {Cloud.Name(s.Saves)}");
+            Cloud.Progress = t => Step?.Invoke(2, t);   // how much came down so far, in the window
             try { SaveBackup.Start(); Log("   saves: the ones in the backup folder / cloud brought in (" + s.Saves + ")"); } catch (Exception x) { Log("   saves: " + x.Message); }
+            finally { Cloud.Progress = null; }
+            if (Cloud.FirstText() is { } ft) Notes.Insert(0, ft);
             Log("chosen: " + string.Join(", ", s.Systems));
 
             // 3. the games folder (a link when it is somewhere else) and a folder per system
             Do(3, "Linking the games folder", "ربط مجلد الألعاب");
             var gDir = Path.Combine(s.Root, "Games");
             var catalog = JsonNode.Parse(AssetText("catalog.json"))!["emulators"]!.AsArray();
+            var games = s.Games;
             var gmap = s.GameFolders.Where(kv => Directory.Exists(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
+            // the games of a program used before (GamesFrom.cs): copied or moved into the games folder with our names, read where they
+            // are ("keep"), or (Settings) put back as they were before a copy or a move
+            if (s.FromKind is "copy" or "move" && s.FromPath != "" && Directory.Exists(s.FromPath) && games != "")
+            {
+                Directory.CreateDirectory(games); Log($"Games: {(s.FromKind == "move" ? "moving" : "copying")} the games of {s.FromName} from {s.FromPath}");
+                Log($"   {GamesFrom.Bring(s.FromKind, s.FromPath, s.FromName, games, s.Root, catalog, Log)} games"); gmap.Clear();
+            }
+            else if (s.FromKind is "revert-copy" or "revert-move" && s.FromPath != "")
+            {
+                Log($"Games: back to {s.FromPath}"); GamesFrom.Revert(s.Root, Log); games = s.FromPath; gmap = GamesFrom.MapFor(s.FromPath, catalog);
+            }
+            else if (s.FromKind == "keep" && s.FromPath != "") GamesFrom.Write(s.Root, new GamesFrom.Record("keep", s.FromPath, s.FromName, new()));
             // an earlier run's Games: a link to the games folder, or a folder of links (only the links go, never what they point to)
             void ClearGamesLinks()
             {
@@ -89,27 +122,43 @@ public class Installer
                 if (fi.Exists && fi.LinkTarget != null) { fi.Delete(); return; }
                 if (!Directory.Exists(gDir)) return;
                 foreach (var c in Directory.GetFileSystemEntries(gDir)) { var ci = new FileInfo(c); if (ci.LinkTarget != null) ci.Delete(); }
-                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"{gDir} فيه ملفات", $"{gDir} has files in it"));
+                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختار واحد منهم بس كمجلد الألعاب:\n{gDir}\n{games}", $"{gDir} already has files, and so does {games}. Go back and choose only one of them as the games folder."));
                 Directory.Delete(gDir);
             }
-            if (s.Games != "" && Path.GetFullPath(s.Games) != Path.GetFullPath(gDir) && gmap.Count > 0)
+            // a link the drive does not take (an SD card or USB drive in exFAT): said plainly
+            void Link(string at, string to)
+            {
+                try { Directory.CreateSymbolicLink(at, to); }
+                catch { throw new Exception(Tr($"ما قدرت أربط مجلد الألعاب على هالقرص (بطاقة الذاكرة والفلاش ما تقبل الربط). ارجع وخلّ مجلد الألعاب داخل مكان التثبيت:\n{gDir}", $"Couldn't link the games folder on this drive (an SD card or USB drive does not take links). Go back and keep the games folder inside the install folder:\n{gDir}")); }
+            }
+            // Games here already holds real games (an install folder filled before, e.g. an SD card copied from another PC) while the games
+            // folder picked is empty (the one suggested, or made): the games here are used as they are, nothing is moved and nothing stops
+            if (games != "" && Path.GetFullPath(games) != Path.GetFullPath(gDir) && Directory.Exists(gDir) && new DirectoryInfo(gDir).LinkTarget == null
+                && Directory.EnumerateFileSystemEntries(gDir).Any(c => new FileInfo(c).LinkTarget == null)
+                && !(Directory.Exists(games) && Directory.EnumerateFiles(games, "*", SearchOption.AllDirectories).Any()))
+            {
+                try { if (Directory.Exists(games) && !Directory.EnumerateFileSystemEntries(games).Any()) Directory.Delete(games); } catch { }   // (only an empty one)
+                Log($"Games: {gDir} already has games: used as they are ({games} was empty)"); games = ""; gmap.Clear();
+                try { File.Delete(Path.Combine(s.Root, "Tools", "games-folder.txt")); } catch { }
+            }
+            if (games != "" && Path.GetFullPath(games) != Path.GetFullPath(gDir) && gmap.Count > 0)
             {
                 // their folders kept as they are: Games here holds a link per system, to their folder for it or a new one in their games folder
-                Directory.CreateDirectory(s.Games); ClearGamesLinks(); Directory.CreateDirectory(gDir);
+                Directory.CreateDirectory(games); ClearGamesLinks(); Directory.CreateDirectory(gDir);
                 var names = catalog.SelectMany(e => e!["systems"]!.AsArray()).Where(x => s.Systems.Contains((string)x!["id"]!)).Select(x => (string)x!["folder"]!)
                     .Concat(new[] { "PS3 Updates & DLC", "Wii U Updates & DLC", "Switch Updates & DLC" }).Distinct();
                 foreach (var n in names)
                 {
-                    var to = gmap.TryGetValue(n, out var theirs) ? theirs : Path.Combine(s.Games, n); Directory.CreateDirectory(to);
-                    Directory.CreateSymbolicLink(Path.Combine(gDir, n), to); if (theirs != null) Log($"   Games/{n} -> {to}");
+                    var to = gmap.TryGetValue(n, out var theirs) ? theirs : Path.Combine(games, n); Directory.CreateDirectory(to);
+                    Link(Path.Combine(gDir, n), to); if (theirs != null) Log($"   Games/{n} -> {to}");
                 }
-                Directory.CreateDirectory(Path.Combine(s.Root, "Tools")); File.WriteAllText(Path.Combine(s.Root, "Tools", "games-folder.txt"), s.Games);   // (Settings shows it)
-                Log($"Games: a link per system into {s.Games}");
+                Directory.CreateDirectory(Path.Combine(s.Root, "Tools")); File.WriteAllText(Path.Combine(s.Root, "Tools", "games-folder.txt"), games);   // (Settings shows it)
+                Log($"Games: a link per system into {games}");
             }
-            else if (s.Games != "" && Path.GetFullPath(s.Games) != Path.GetFullPath(gDir))
+            else if (games != "" && Path.GetFullPath(games) != Path.GetFullPath(gDir))
             {
-                Directory.CreateDirectory(s.Games); ClearGamesLinks();
-                Directory.CreateSymbolicLink(gDir, s.Games); Log($"Games -> {s.Games}");
+                Directory.CreateDirectory(games); ClearGamesLinks();
+                Link(gDir, games); Log($"Games -> {games}");
                 try { File.Delete(Path.Combine(s.Root, "Tools", "games-folder.txt")); } catch { }
             }
             else Directory.CreateDirectory(gDir);
@@ -118,18 +167,18 @@ public class Installer
             foreach (var n in new[] { "PS3 Updates & DLC", "Wii U Updates & DLC", "Switch Updates & DLC" }) Directory.CreateDirectory(Path.Combine(gDir, n));
 
             // 4. BIOS folders with a note of the file names, and the files picked in the window where each emulator looks
-            Do(4, "BIOS folders", "مجلدات البايوس");
+            Do(4, "BIOS folders", "مجلدات ملفات النظام (BIOS)");
             foreach (var e in catalog)
                 foreach (var f in e!["files"]!.AsArray())
                 {
                     var dest = ((string)f!["dest"]![0]!).Replace('\\', '/'); if (!dest.StartsWith("BIOS/")) continue;
                     var d = Path.Combine(s.Root, dest); Directory.CreateDirectory(d);
                     var names = ((string)f["example"]!).Replace("\\n", "\n");
-                    Write(Path.Combine(d, "README.txt"), $"Put your own BIOS / firmware / key files for {dest[5..]} here. Names our setup uses:\n{names}\n\nحط هنا ملفات البايوس أو الفيرموير أو المفاتيح حقتك لـ {dest[5..]}. الأسماء اللي فوق هي اللي يستخدمها السيت اب.\n");
+                    Write(Path.Combine(d, "README.txt"), $"Put your own BIOS / firmware / key files for {dest[5..]} here. Names our setup uses:\n{names}\n\nحط هنا ملفات النظام (BIOS) أو نظام الجهاز أو المفاتيح حقتك لـ {dest[5..]}. الأسماء اللي فوق هي اللي يستخدمها برنامج التثبيت.\n");
                 }
             foreach (var f in s.Files)
             {
-                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); foreach (var src in f.Sources.Where(File.Exists)) File.Copy(src, Path.Combine(dd, Path.GetFileName(src)), true); }
+                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); foreach (var src in f.Sources.Where(File.Exists)) CopyInto(src, dd); }
                 Log($"   {f.Id}: {f.Sources.Count} file(s) -> {string.Join(", ", f.Dest)}");
             }
 
@@ -178,7 +227,7 @@ public class Installer
             {
                 Do(5, "Copying the Switch updates and DLC", "نسخ تحديثات وإضافات السويتش");
                 var sw = Directory.EnumerateFiles(swFrom, "*", SearchOption.AllDirectories).Where(x => x.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase)).ToList();
-                foreach (var x in sw) File.Copy(x, Path.Combine(gDir, "Switch Updates & DLC", Path.GetFileName(x)), true);
+                foreach (var x in sw) CopyInto(x, Path.Combine(gDir, "Switch Updates & DLC"));
                 Log($"   Switch updates / DLC: {sw.Count} file(s)");
             }
             if (s.Content.ContainsKey("ps3") || s.Content.ContainsKey("wiiu"))
@@ -190,7 +239,10 @@ public class Installer
 
             // 6. this PC: icons in the app menu and on the desktop (Oasis Play, Oasis Play - Settings)
             Do(6, "Setting up this PC", "تجهيز الجهاز");
-            var icons = Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
+            // saves from the emulators the person had before (ticked on the Saves page), for the first player; the old emulators keep theirs
+            if (s.Import.Count > 0)
+                try { var (done, kept, _, _) = ImportSaves.Import(s.Import); Log($"   saves from before: {done} copied, {kept} kept aside"); } catch (Exception x) { Log("   saves from before: " + x.Message); }
+            var icons =Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
             foreach (var n in new[] { "oasis-play.png", "oasis-play-admin.png" })
             { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", n); if (File.Exists(f)) File.Copy(f, Path.Combine(icons, n), true); }
             foreach (var (file, name, arg, icon) in new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") })
@@ -226,7 +278,7 @@ public class Installer
             Media.Copies(m => Log("   " + m));                                   // translated / modded copies: one game in the list
             try { GameList.Labels(m => Log("   " + m)); } catch (Exception x) { Log("   labels: " + x.Message); }   // and its cover says so
             // cheats and patches from each emulator's source, then every game's cheat list (needs the game lists above)
-            Do(7, "Downloading cheats and patches", "تنزيل الشيتات والباتشات");
+            Do(7, "Downloading cheats and patches", "تنزيل أكواد الغش والباتشات");
             try { CheatUpdate.Run(online: true, auto: false, (en, ar) => Log("   " + en)); } catch (Exception x) { Log("   cheats: " + x.Message); }
             return null;
         }
@@ -252,7 +304,7 @@ public class Installer
     {
         if (EmuUpdate.Has(e))   // the same build the updater picks (PCSX2 and Cemu: their newest, like Windows), so it does not download it again
         {
-            var (id, url) = EmuUpdate.Newest(e); var to = Path.Combine(dir, e + ".AppImage"); Download(url, to); Exec(to); return id;
+            var (id, url) = EmuUpdate.Newest(e); var to = Path.Combine(dir, e + ".AppImage"); Download(url, to, show: e); Exec(to); return id;
         }
         switch (e)
         {
@@ -307,7 +359,7 @@ public class Installer
     void InstallPs3Firmware(string pup)
     {
         var rp = Paths.Emu("RPCS3.AppImage"); if (!File.Exists(rp)) return;
-        Do(5, "Installing the PS3 firmware", "تركيب تحديث نظام بلايستيشن 3");
+        Do(5, "Installing the PS3 system: the RPCS3 window (the PS3 emulator) opens and installs it. This is normal. If it asks, press Yes, and do not close it: it closes by itself in about a minute", "تركيب نظام بلايستيشن 3: بتطلع نافذة RPCS3 (محاكي بلايستيشن 3) وتركّبه. هذا طبيعي. لو سألك اضغط Yes، ولا تقفلها، بتنقفل لحالها بعد دقيقة تقريباً");
         var ver = Path.Combine(Paths.Home, ".config/rpcs3/dev_flash/vsh/etc/version.txt"); var t0 = DateTime.Now;
         var log = Path.Combine(Paths.Home, ".cache/rpcs3/RPCS3.log");
         static string ReadShared(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); return new StreamReader(s).ReadToEnd(); } catch { return ""; } }
@@ -350,9 +402,17 @@ public class Installer
         {
             if (src.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 using (var z = System.IO.Compression.ZipFile.OpenRead(src)) foreach (var e in z.Entries.Where(e => e.Name.EndsWith(".nca", StringComparison.OrdinalIgnoreCase))) System.IO.Compression.ZipFileExtensions.ExtractToFile(e, Path.Combine(reg, e.Name), true);
-            else if (src.EndsWith(".nca", StringComparison.OrdinalIgnoreCase)) File.Copy(src, Path.Combine(reg, Path.GetFileName(src)), true);
+            else if (src.EndsWith(".nca", StringComparison.OrdinalIgnoreCase)) CopyInto(src, reg);
         }
         Log($"   Switch firmware: {Directory.GetFiles(reg, "*.nca").Length} files");
+    }
+    // a picked file into a folder, unless it is already there (a BIOS folder picked inside this install folder: copying a file onto
+    // itself throws, and the setup stopped)
+    static void CopyInto(string src, string dir)
+    {
+        var to = Path.Combine(dir, Path.GetFileName(src));
+        if (Path.GetFullPath(src).TrimEnd('/') == Path.GetFullPath(to).TrimEnd('/')) return;
+        File.Copy(src, to, true);
     }
 
     static string? DesktopDir()
@@ -376,12 +436,24 @@ public class Installer
 
     static JsonArray Arr(IEnumerable<string> l) => new(l.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
     static void Write(string f, string t) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t); }
-    static string AssetText(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); return r.ReadToEnd(); }
+    public static string AssetText(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); return r.ReadToEnd(); }
     static void Exec(string f) { try { File.SetUnixFileMode(f, File.GetUnixFileMode(f) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute); } catch { } }
-    void Download(string url, string to, bool quiet = false)
+    // show: its name in a line under the step while it comes down ("ES-DE: 45 of 167 MB downloaded (27%)"); size (from the release): a
+    // part left by a stopped setup goes on from there
+    void Download(string url, string to, bool quiet = false, string? show = null, long size = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(to)!); var tmp = to + ".part";
-        Net.Download(url, tmp);
+        var step = now;
+        Action<long, long, int>? progress = show == null ? null : (done, total, again) =>
+        {
+            var t = total > 0 ? total : size; var p = t > 0 ? (int)(100 * done / t) : 0;
+            var line = again > 0 ? Tr($"{show}: الإنترنت وقف، جاري المحاولة مرة ثانية ({again}/8)… نزل {Net.Size(done, true)}", $"{show}: the internet stopped, trying again ({again}/8)… {Net.Size(done, false)} so far")
+                     : t > 0 ? Tr($"{show}: نزل {Net.Size(done, true)} من {Net.Size(t, true)} ({p}%)", $"{show}: {Net.Size(done, false)} of {Net.Size(t, false)} downloaded ({p}%)")
+                     : Tr($"{show}: نزل {Net.Size(done, true)}", $"{show}: {Net.Size(done, false)} downloaded");
+            Step?.Invoke(step.n, Tr(step.ar, step.en) + "\n" + line);
+        };
+        Net.Download(url, tmp, progress, size, Log);
+        if (show != null) Step?.Invoke(step.n, Tr(step.ar, step.en));   // (its line goes)
         File.Move(tmp, to, true); if (!quiet) Log($"   {Path.GetFileName(to)}: {new FileInfo(to).Length / 1048576} MB");
     }
 }

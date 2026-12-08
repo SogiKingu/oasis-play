@@ -40,6 +40,13 @@ namespace GameLauncher
         // settings of this game (resolution, 16:9, aspect, scanlines): option 0 = the setup's choice; Codes[i][0] = the value Launch.ps1 writes
         public List<CheatItem> Settings = new List<CheatItem>();
         public string SettingsHint = "";     // why there are none (Cemu...): "English|Arabic"
+        // play time (Settings > Players, a child's account): the game closes at Deadline (DateTime ticks, 0 = no end);
+        // TimeKeepsSpot: the emulator keeps the spot when it closes (RetroArch, DuckStation, PCSX2), else the player gets 3 minutes to save
+        public long Deadline; public bool TimeKeepsSpot;
+        public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
+        // a handheld or laptop (Settings > Playing > Handheld device, Tools\handheld.json): its battery in the menu and notices (Device),
+        // the spot saved at 5% battery and before it sleeps, Windows' best power efficiency while it plays on battery
+        public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
         // results for Launch.ps1
         public bool CheatsChanged, SettingsChanged;
     }
@@ -187,6 +194,7 @@ namespace GameLauncher
         public const int PageRows = 13;
         public int Page = PageRows;   // rows shown at once (the window height is made for this many)
         public List<Pads.BattInfo> Batts;   // controller batteries, shown in the middle of the title row
+        int head;   // the title band's height (taller with batteries)
         public string TitleEn = "Menu", TitleAr = "القائمة", Status = "", FootEn = "✕ Select      ○ Back", FootAr = "✕ اختيار     ○ رجوع";
         public List<Row> Rows = new List<Row>(); public int Sel, FirstRow;
         public List<Row> Side; public int SideW;   // controller shortcuts, always visible at the left of the menu (En = buttons, Ar = what they do, ValEn = in English)
@@ -202,19 +210,21 @@ namespace GameLauncher
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            int W = Width - SideW; int pad = (int)(Height * 0.035f); int row = (int)((Height - 2 * pad) / (Page + 5.2f)); float s = row / 62f;
+            bool batts = Batts != null && Batts.Count > 0;
+            int W = Width - SideW; int pad = (int)(Height * 0.035f); int row = (int)((Height - 2 * pad) / (Page + (batts ? 6.05f : 5.2f))); float s = row / 62f;
+            head = batts ? (int)(row * 1.85f) : row;   // with batteries the title band is taller: the badges big, with room above and below them
             if (Side != null && SideW > 0) { PaintSide(g, pad, row, s); g.TranslateTransform(SideW, 0); }
             var rtl = new StringFormat(StringFormatFlags.DirectionRightToLeft) { LineAlignment = StringAlignment.Center };
             var ltr = new StringFormat { LineAlignment = StringAlignment.Center };
             var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             using (var f = UiFont.Get(30 * s, true)) using (var fa = UiFont.Get(30 * s, true))
             {
-                g.DrawString(TitleEn, f, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, row), ltr);
-                if (!UiLang.En) g.DrawString(TitleAr, fa, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, row), rtl);
+                g.DrawString(TitleEn, f, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, head), ltr);
+                if (!UiLang.En) g.DrawString(TitleAr, fa, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, head), rtl);
             }
-            if (Batts != null && Batts.Count > 0) BattBadge.Row(g, Batts, W / 2f, pad + row / 2f, row * 0.86f);   // the pills nearly as tall as the title row: the percent reads from the sofa
-            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, pad, pad + row, W - pad, pad + row);
-            int y = pad + row + (int)(12 * s);
+            if (batts) BattBadge.Row(g, Batts, W / 2f, pad + head / 2f, row * 1.28f);   // big enough to read from the sofa, clear of the line under them
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, pad, pad + head, W - pad, pad + head);
+            int y = pad + head + (int)(12 * s);
             using (var fe = UiFont.Get(25 * s, false)) using (var fa = UiFont.Get(25 * s, false))
             using (var fv = UiFont.Get(21 * s, true)) using (var fva = UiFont.Get(21 * s, true))
                 for (int i = FirstRow; i < Rows.Count && i < FirstRow + Page; i++)
@@ -246,7 +256,7 @@ namespace GameLauncher
             // scroll marks
             using (var br = new SolidBrush(Color.FromArgb(150, 255, 255, 255))) using (var f = new Font("Segoe UI", 20 * s, GraphicsUnit.Pixel))
             {
-                if (FirstRow > 0) g.DrawString("▲", f, br, new RectangleF(0, pad + row * 0.55f, W, row * 0.5f), mid);
+                if (FirstRow > 0) g.DrawString("▲", f, br, new RectangleF(0, pad + head - row * 0.45f, W, row * 0.5f), mid);
                 if (FirstRow + Page < Rows.Count) g.DrawString("▼", f, br, new RectangleF(0, y - 6 * s, W, row * 0.5f), mid);
             }
             // hint of the selected row (why it is greyed out / what it does), or a status message
@@ -282,11 +292,11 @@ namespace GameLauncher
             float x = pad * 0.6f, w = SideW - 2 * x;
             using (var f = UiFont.Get(23 * s, true))
             {
-                g.DrawString("Shortcuts", f, Brushes.White, new RectangleF(x, pad, w, row), ltr);
-                if (!UiLang.En) g.DrawString("الاختصارات", f, Brushes.White, new RectangleF(x, pad, w, row), rtl);
+                g.DrawString("Shortcuts", f, Brushes.White, new RectangleF(x, pad, w, head), ltr);
+                if (!UiLang.En) g.DrawString("الاختصارات", f, Brushes.White, new RectangleF(x, pad, w, head), rtl);
             }
-            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, x, pad + row, SideW - x, pad + row);
-            float y = pad + row + 16 * s, h = row * 2.15f;
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, x, pad + head, SideW - x, pad + head);
+            float y = pad + head + 16 * s, h = row * 2.15f;
             using (var fb = UiFont.Get(20 * s, true)) using (var ft = UiFont.Get(18 * s, false)) using (var dim = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
                 foreach (var it in Side)
                 {
@@ -326,45 +336,56 @@ namespace GameLauncher
             icons[kind] = im; return im;
         }
         public static Color Level(Pads.BattInfo b) { return b.State == 3 ? Color.FromArgb(95, 209, 203) : b.Pct <= 10 ? Color.FromArgb(230, 70, 60) : b.Pct <= 25 ? Color.FromArgb(255, 176, 98) : Color.FromArgb(120, 220, 140); }
-        /// one badge (a pill, h tall): the pad's picture, P1, the percent big; the pill's edge and the percent in the level's colour
-        /// (green, orange at 25% or less, red at 10% or less, turquoise while charging, with a bolt). A pad on a cable says USB,
-        /// one that gives no level "?" (cream). Left edge x, vertically centred on cy; returns its width.
+        /// the colours: green, orange at 25% or less, red at 10% or less, turquoise while charging
+        static void DrawIcon(Graphics g, string kind, float cx, float cy, float size)
+        {
+            var im = Icon(kind); if (im == null) return;
+            var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix00 = 0.95f; cm.Matrix11 = 0.79f; cm.Matrix22 = 0.55f; cm.Matrix33 = 1; cm.Matrix44 = 1;
+            var ia = new System.Drawing.Imaging.ImageAttributes(); ia.SetColorMatrix(cm);
+            g.DrawImage(im, new Rectangle((int)(cx - size / 2f), (int)(cy - size / 2f), (int)size, (int)size), 0, 0, im.Width, im.Height, GraphicsUnit.Pixel, ia);
+        }
+        static void Bolt(Graphics g, Color col, float x, float cy, float s)
+        {
+            var pts = new[] { new PointF(x + 0.65f * s, cy - 0.5f * s), new PointF(x + 0.2f * s, cy + 0.08f * s), new PointF(x + 0.48f * s, cy + 0.08f * s), new PointF(x + 0.35f * s, cy + 0.5f * s), new PointF(x + 0.8f * s, cy - 0.1f * s), new PointF(x + 0.52f * s, cy - 0.1f * s) };
+            using (var br = new SolidBrush(col)) g.FillPolygon(br, pts);
+        }
+        static GraphicsPath Pill(float x, float y, float w, float h)
+        {
+            var p = new GraphicsPath(); p.AddArc(x, y, h, h, 90, 180); p.AddArc(x + w - h, y, h, h, 270, 180); p.CloseFigure(); return p;
+        }
+        /// one badge (chosen 2026-12-04): a pill, h tall, that fills from the left up to the level in its colour, its edge in that colour;
+        /// the pad's or device's picture, P1 (the device has none: its picture takes that place), a bolt while charging, the percent.
+        /// Every badge is as wide as the others (the row looks even). A pad on a cable says USB (no fill), one that gives no level "?".
+        /// Left edge x, vertically centred on cy; returns its width.
         public static float Draw(Graphics g, Pads.BattInfo b, float x, float cy, float h)
         {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
             var cream = Color.FromArgb(255, 244, 226); var panel = Color.FromArgb(235, 32, 78, 96);
-            bool known = b.Pct >= 0; var col = known ? Level(b) : cream;
-            string pl = "P" + b.Player, pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";
-            using (var fP = UiFont.Get(h * 0.36f, true)) using (var fN = UiFont.Get(h * 0.52f, true))
+            bool known = b.Pct >= 0, dev = b.Kind == "device"; var col = known ? Level(b) : cream; float lv = known ? Math.Max(0.05f, b.Pct / 100f) : 0f;
+            string pl = b.Player > 0 ? "P" + b.Player : "", pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";
+            var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            var left = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
+            using (var fP = UiFont.Get(h * 0.3f, true)) using (var fN = UiFont.Get(h * 0.42f, true))
             {
-                SizeF sP = g.MeasureString(pl, fP), sN = g.MeasureString(pc, fN);
-                float icon = h * 0.7f, bolt = b.State == 3 ? h * 0.42f : 0f;
-                float w = h * 0.26f + icon + h * 0.12f + sP.Width + h * 0.16f + (bolt > 0 ? bolt + h * 0.06f : 0f) + sN.Width + h * 0.28f;
-                float y = cy - h / 2f, lw = Math.Max(2f, h * 0.055f), r = h / 2f;
-                using (var path = new System.Drawing.Drawing2D.GraphicsPath())
+                float y = cy - h / 2f, lw = Math.Max(2f, h * 0.05f);
+                float padL = h * 0.28f, box = h * 1.15f, gap = h * 0.12f, labW = g.MeasureString("P4", fP).Width, boltW = h * 0.36f, pctW = g.MeasureString("100%", fN).Width, padR = h * 0.32f;
+                float w = padL + box + gap + labW + gap + boltW + gap + pctW + padR;
+                using (var p = Pill(x, y, w, h))
                 {
-                    path.AddArc(x, y, h, h, 90, 180); path.AddArc(x + w - h, y, h, h, 270, 180); path.CloseFigure();
-                    using (var br = new SolidBrush(panel)) g.FillPath(br, path);
-                    using (var pen = new Pen(col, lw)) g.DrawPath(pen, path);
+                    using (var br = new SolidBrush(panel)) g.FillPath(br, p);
+                    if (known) { var clip = g.Clip; g.SetClip(p); using (var br = new SolidBrush(Color.FromArgb(110, col))) g.FillRectangle(br, x, y, w * lv, h); g.Clip = clip; }
+                    using (var pen = new Pen(col, lw)) g.DrawPath(pen, p);
                 }
-                float cx = x + h * 0.26f;
-                var im = Icon(b.Kind);
-                if (im != null)
-                {
-                    var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix00 = 0.95f; cm.Matrix11 = 0.79f; cm.Matrix22 = 0.55f; cm.Matrix33 = 1; cm.Matrix44 = 1;
-                    var ia = new System.Drawing.Imaging.ImageAttributes(); ia.SetColorMatrix(cm);
-                    g.DrawImage(im, new Rectangle((int)cx, (int)(cy - icon / 2f), (int)icon, (int)icon), 0, 0, im.Width, im.Height, GraphicsUnit.Pixel, ia);
-                }
-                cx += icon + h * 0.12f;
-                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, cx, cy - sP.Height / 2f);
-                cx += sP.Width + h * 0.16f;
-                if (bolt > 0)
-                {
-                    float s = bolt;
-                    var pts = new[] { new PointF(cx + 0.65f * s, cy - 0.5f * s), new PointF(cx + 0.2f * s, cy + 0.08f * s), new PointF(cx + 0.48f * s, cy + 0.08f * s), new PointF(cx + 0.35f * s, cy + 0.5f * s), new PointF(cx + 0.8f * s, cy - 0.1f * s), new PointF(cx + 0.52f * s, cy - 0.1f * s) };
-                    using (var br = new SolidBrush(col)) g.FillPolygon(br, pts);
-                    cx += bolt + h * 0.06f;
-                }
-                using (var br = new SolidBrush(col)) g.DrawString(pc, fN, br, cx, cy - sN.Height / 2f);
+                float cx = x + padL;
+                // a pad's picture fills its box (the shapes have room around them); the device's wide shape takes P1's place too
+                if (dev) DrawIcon(g, b.Kind, cx + (box + gap + labW) / 2f, cy, box + gap + labW);
+                else DrawIcon(g, b.Kind, cx + box / 2f, cy, box * 1.08f);
+                cx += box + gap;
+                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, new RectangleF(cx, y, labW, h), mid);
+                cx += labW + gap;
+                if (b.State == 3) Bolt(g, cream, cx + boltW / 2f - h * 0.17f, cy, h * 0.34f);
+                cx += boltW + gap;
+                using (var br = new SolidBrush(cream)) g.DrawString(pc, fN, br, new RectangleF(cx, y, pctW, h), left);
                 return w;
             }
         }
@@ -445,7 +466,18 @@ namespace GameLauncher
         }
 
         // Show() results
-        public const int Stay = 0, CloseGame = 1, RelaunchKeepSpot = 2, RelaunchFresh = 3, ChoosePlayers = 4;
+        public const int Stay = 0, CloseGame = 1, RelaunchKeepSpot = 2, RelaunchFresh = 3, ChoosePlayers = 4, TimeUp = 5, SwitchPlayer = 6;
+
+        /// "1 h 20 min|ساعة و20 دقيقة" (minutes left of a child's play time)
+        public static string Minutes(int m)
+        {
+            int h = m / 60, mm = m % 60;
+            string en = (h > 0 ? h + " h" : "") + (mm > 0 || h == 0 ? (h > 0 ? " " : "") + mm + " min" : "");
+            string hs = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h + " ساعات";
+            string ms = mm == 0 ? "" : mm == 1 ? "دقيقة" : mm == 2 ? "دقيقتين" : mm <= 10 ? mm + " دقايق" : mm + " دقيقة";
+            string ar = hs != "" && ms != "" ? hs + " و" + ms : hs != "" ? hs : ms != "" ? ms : "أقل من دقيقة";
+            return en + "|" + ar;
+        }
 
         static string H(MenuSpec m, string id, string fallback)
         {
@@ -459,7 +491,9 @@ namespace GameLauncher
             Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
             var ids = new List<string>(); var rows = new List<Row>();
             Action<string, string, string, bool, string> add = (id, e, ar, ok, hint) => { ids.Add(id); rows.Add(new Row { En = e, Ar = ar, On = ok, Hint = ok ? hint : H(m, id, NotHere) }); };
-            add("Resume", "Resume", "كمّل اللعب", true, "");
+            string left = "";
+            if (m.Deadline > 0) { int mins = (int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes)); var p = Minutes(mins).Split('|'); left = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
+            add("Resume", "Resume", "كمّل اللعب", true, left);
             add("Save", "Save State", "حفظ الحالة", m.Save != "", "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")");
             add("Load", "Load State", "تحميل الحالة", m.Load != "", "Goes back to your last Save State|يرجعك لآخر حفظ حالة");
             add("Slot", "Save Slot: " + Slot, "خانة الحفظ: " + Slot, m.SlotNext != "", "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل");
@@ -467,15 +501,16 @@ namespace GameLauncher
             add("Fast", "Frame Unlock on/off", "فك الفريمات (تسريع)", m.FastForward != "", "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف");
             if (m.MultiDisc) add("Disc", "Swap Disc", "تبديل القرص", m.Disc != "" || m.DiscSequence != null, "Use when the game asks for the next disc|استخدمه لما اللعبة تطلب القرص الثاني");
             add("Shot", "Screenshot", "صورة الشاشة", m.Screenshot != "", "");
-            string cheatHint = m.CheatMode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ الشيتات، تشتغل على طول"
-                             : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختار الشيتات، واللعبة تعيد التحميل من نفس مكانك"
-                             : "Choose cheats, they work after the game restarts|اختار الشيتات، تشتغل بعد ما تعيد تشغيل اللعبة";
-            add("Cheats", "Cheats (" + m.Cheats.Count + ")", "الشيتات (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
+            string cheatHint = m.CheatMode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ أكواد الغش، تشتغل على طول"
+                             : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختار أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
+                             : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
+            add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
             add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)");
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
+            if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب");
             add("Close", "Close Game", "إغلاق اللعبة", true, "Back to the game list|ترجع لقائمة الألعاب");
 
             // pause the game (RetroArch: only if it is running now, so an already paused game is not un-paused)
@@ -562,6 +597,7 @@ namespace GameLauncher
                     case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else Keys2.Tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
                     case "Mute": Keys2.Tap(m.Mute); done = true; break;
                     case "Restart": form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; break;
+                    case "Player": result = SwitchPlayer; done = true; break;
                     case "Close": result = CloseGame; done = true; break;
                 }
             }
@@ -583,7 +619,7 @@ namespace GameLauncher
             Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
             var form = new MenuForm { TakeFocus = true, Page = 2 };
             form.Rows.Add(new Row { En = "Back to games", Ar = "رجوع للألعاب" });
-            form.Rows.Add(new Row { En = "Quit", Ar = "خروج", Hint = "Closes the games screen|يسكّر شاشة الألعاب" });
+            form.Rows.Add(new Row { En = "Quit", Ar = "خروج", Hint = "Closes the games screen|يقفل شاشة الألعاب" });
             var scr = esWindow != IntPtr.Zero ? Screen.FromHandle(esWindow) : Screen.PrimaryScreen;
             int full = (int)(scr.Bounds.Height * 0.88); int w = (int)(full * 0.80);
             int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));          // same row height as the in-game menu
@@ -666,15 +702,17 @@ namespace GameLauncher
         {
             var names = new Dictionary<int, string> { { 0, "cross" }, { 1, "circle" }, { 2, "square" }, { 3, "triangle" }, { 11, "up" }, { 12, "down" }, { 13, "left" }, { 14, "right" } };
             var dots = new Row(); var info = new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false };
-            var form = new MenuForm { TakeFocus = true, Page = 2, TitleEn = titleEn, TitleAr = titleAr, FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع" };
-            form.Rows.Add(dots); form.Rows.Add(info);
+            // the same code is typed as numbers in Settings: each button's number (1 ✕ 2 ○ 3 □ 4 △ 5 ↑ 6 ↓ 7 ← 8 →)
+            var keys = new Row { En = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", Ar = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", On = false };
+            var form = new MenuForm { TakeFocus = true, Page = 3, TitleEn = titleEn, TitleAr = titleAr, FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع" };
+            form.Rows.Add(dots); form.Rows.Add(info); form.Rows.Add(keys);
             var got = new List<string>();
             Action draw = () => { var sb = new StringBuilder(); for (int i = 0; i < length; i++) sb.Append(i < got.Count ? "● " : "○ "); dots.En = dots.Ar = sb.ToString().Trim(); form.Refresh(); };
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
             int full = (int)(scr.Bounds.Height * 0.88); int w = (int)(full * 0.80);
             int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
-            int h = (int)(row * (2 + 5.2f) / 0.93f);
+            int h = (int)(row * (3 + 5.2f) / 0.93f);
             form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             form.Show(); form.Activate(); draw();
             Thread.Sleep(200); while (poll() >= 0) { }
@@ -734,7 +772,7 @@ namespace GameLauncher
                     new[]{"Resume","كمّل اللعب","Resume","1"}, new[]{"Save State","حفظ الحالة","Save", m.Save}, new[]{"Load State","تحميل الحالة","Load", m.Load},
                     new[]{"Save Slot: 1","خانة الحفظ: 1","Slot", m.SlotNext}, new[]{"Rewind: hold ✕","ترجيع: اضغط مطوّل ✕","Rewind", m.Rewind},
                     new[]{"Frame Unlock on/off","فك الفريمات (تسريع)","Fast", m.FastForward}, new[]{"Screenshot","صورة الشاشة","Shot", m.Screenshot},
-                    new[]{"Cheats (" + m.Cheats.Count + ")","الشيتات (" + m.Cheats.Count + ")","Cheats", m.Cheats.Count > 0 ? "1" : ""},
+                    new[]{"Cheats (" + m.Cheats.Count + ")","أكواد الغش (" + m.Cheats.Count + ")","Cheats", m.Cheats.Count > 0 ? "1" : ""},
                     new[]{"Game Settings","إعدادات اللعبة","Settings", m.Settings.Count > 0 ? "1" : ""},
                     new[]{"Show FPS on/off","إظهار الفريمات","Fps", m.Fps}, new[]{"Mute on/off","كتم الصوت","Mute", m.Mute},
                     new[]{"Restart Game","إعادة اللعبة","Restart", m.Restart}, new[]{"Close Game","إغلاق اللعبة","Close","1"} };
@@ -744,10 +782,12 @@ namespace GameLauncher
                     string hint = !ok ? H(m, r[2], NotHere) : r[3] == "@cemu" ? "Cemu: changes from the next time you start the game|Cemu: يتغيّر من المرة الجاية اللي تشغّل فيها اللعبة" : "";
                     f.Rows.Add(new Row { En = r[0], Ar = r[1], On = ok, Hint = hint });
                 }
+                if (m.Deadline > 0) { var p = Minutes((int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes))).Split('|'); f.Rows[0].Hint = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
+                if (m.SwitchPlayer) f.Rows.Insert(f.Rows.Count - 1, new Row { En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب" });
             }
             else
             {
-                f.TitleEn = "Cheats"; f.TitleAr = "الشيتات"; f.FootEn = "✕ Change     ○ Back"; f.FootAr = "✕ تغيير     ○ رجوع";
+                f.TitleEn = "Cheats"; f.TitleAr = "أكواد الغش"; f.FootEn = "✕ Change     ○ Back"; f.FootAr = "✕ تغيير     ○ رجوع";
                 foreach (var c in m.Cheats) f.Rows.Add(new Row { En = c.En, Ar = c.Ar, ValEn = c.OptEn[c.Value], ValAr = c.OptAr[c.Value], Hint = c.OptEn.Length > 2 ? "✕ changes the level: " + string.Join(" / ", c.OptEn) + "|✕ يغيّر المستوى: " + string.Join(" / ", c.OptAr) : "" });
                 if (m.CheatMode == "restart") { f.Rows.Add(new Row { En = "Apply & restart now", Ar = "طبّق وأعد التشغيل الحين", Hint = "Save inside the game first! Unsaved progress is lost|احفظ من داخل اللعبة أول! اللي ما حفظته يروح" }); f.Rows.Add(new Row { En = "Apply next time I play", Ar = "طبّق المرة الجاية" }); }
                 else if (m.CheatMode == "state") f.Rows.Add(new Row { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)" });
@@ -779,16 +819,16 @@ namespace GameLauncher
             var acts = new List<int>();   // extra rows at the bottom
             if (m.CheatMode == "live")
             {
-                rows.Add(new Row { En = "Done", Ar = "تم", Hint = "Back to the game with these cheats|رجوع للعبة بهالشيتات" }); acts.Add(CloseGame);
+                rows.Add(new Row { En = "Done", Ar = "تم", Hint = "Back to the game with these cheats|رجوع للعبة بأكواد الغش هذي" }); acts.Add(CloseGame);
             }
             else if (m.CheatMode == "state")
             {
-                rows.Add(new Row { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)", Hint = "Saves your spot, restarts the game with the cheats, and puts you back|يحفظ مكانك، يعيد تشغيل اللعبة بالشيتات، ويرجعك لنفس المكان" }); acts.Add(RelaunchKeepSpot);
+                rows.Add(new Row { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)", Hint = "Saves your spot, restarts the game with the cheats, and puts you back|يحفظ مكانك، يعيد تشغيل اللعبة بأكواد الغش، ويرجعك لنفس المكان" }); acts.Add(RelaunchKeepSpot);
             }
             else
             {
                 rows.Add(new Row { En = "Apply & restart now", Ar = "طبّق وأعد التشغيل الحين", Hint = "Save inside the game first! Unsaved progress is lost|احفظ من داخل اللعبة أول! اللي ما حفظته يروح" }); acts.Add(RelaunchFresh);
-                rows.Add(new Row { En = "Apply next time I play", Ar = "طبّق المرة الجاية", Hint = "Keeps playing now; the cheats work next time you start the game|تكمل لعبك الحين، والشيتات تشتغل المرة الجاية" }); acts.Add(Stay);
+                rows.Add(new Row { En = "Apply next time I play", Ar = "طبّق المرة الجاية", Hint = "Keeps playing now; the cheats work next time you start the game|تكمل لعبك الحين، وأكواد الغش تشتغل المرة الجاية" }); acts.Add(Stay);
             }
             rows.Add(new Row { En = "Back (no changes)", Ar = "رجوع (بدون تغيير)" }); acts.Add(-1);
             int first = m.Cheats.Count;
@@ -801,7 +841,7 @@ namespace GameLauncher
                 }
             };
             refreshVals();
-            form.TitleEn = "Cheats"; form.TitleAr = "الشيتات"; form.FootEn = "✕ Change     ○ Back"; form.FootAr = "✕ تغيير     ○ رجوع";
+            form.TitleEn = "Cheats"; form.TitleAr = "أكواد الغش"; form.FootEn = "✕ Change     ○ Back"; form.FootAr = "✕ تغيير     ○ رجوع";
             form.Rows = rows; form.Sel = 0; form.FirstRow = 0; form.Status = ""; form.Refresh();
             Func<bool> changed = () => { for (int i = 0; i < old.Length; i++) if (old[i] != m.Cheats[i].Value) return true; return false; };
             Action undo = () => { for (int i = 0; i < old.Length; i++) m.Cheats[i].Value = old[i]; };
@@ -843,7 +883,7 @@ namespace GameLauncher
         {
             var rows = new List<Row>(); acts = new List<int>();
             foreach (var c in m.Settings) rows.Add(new Row { En = c.En, Ar = c.Ar, ValEn = c.OptEn[c.Value], ValAr = c.OptAr[c.Value], Hint = "✕ changes it: " + string.Join(" / ", c.OptEn) + "|✕ يغيّره: " + string.Join(" / ", c.OptAr) });
-            rows.Add(new Row { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في السيت اب" }); acts.Add(-2);
+            rows.Add(new Row { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في برنامج التثبيت" }); acts.Add(-2);
             if (m.Save != "") { rows.Add(new Row { En = "Save for this game & apply", Ar = "احفظ لهاللعبة وطبّق", Hint = "The game restarts with them and puts you back at the same spot|اللعبة تعيد التشغيل فيها وترجعك لنفس مكانك" }); acts.Add(RelaunchKeepSpot); }
             else
             {

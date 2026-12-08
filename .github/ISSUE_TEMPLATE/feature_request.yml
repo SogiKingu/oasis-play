@@ -1,0 +1,16 @@
+name: "Idea · اقتراح"
+description: "Something that would make Oasis Play better · شي يخلي البرنامج أحسن"
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Your idea · اقتراحك"
+      description: "What you would like, and why · وش تبي، وليش"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "System and device · النظام والجهاز"
+      placeholder: "Windows 11 · Bazzite on a Steam Deck · ..."

@@ -1,5 +1,7 @@
 // "Try your controller" (setup, controller page): finds the pad, shows its own buttons, and lights each shortcut while it is held.
 // Same as Show-PadTest in installer/Install.ps1.
+// Every pad connected is listed too: working or not opened (and why), and the name of each button pressed on it right away, so a pad that is
+// seen but sends nothing shows at once; "the other way to read controllers" (Pads.Compat) and "Save a controller report" for a friend to send.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -12,45 +14,61 @@ namespace OasisPlay.Setup;
 
 public class PadTest : Window
 {
+    const string R = "‏";
     readonly StackPanel root = new() { Margin = new Thickness(24, 20, 24, 20) };
     readonly List<(Border box, int[] need)> rows = new();
+    readonly List<(Pad pad, Border box, TextBlock last)> padRows = new();
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    readonly HashSet<uint> seen = new();
+    bool own;
+    static readonly string[] BtnName = { "A / ✕", "B / ○", "X / □", "Y / △", "Select / Back", "Home", "Start", "L3", "R3", "L1 / LB", "R1 / RB", "↑", "↓", "←", "→", "Share", "R4", "L4", "R5", "L5", "Touchpad", "Misc 2", "Misc 3", "Misc 4", "Misc 5", "Misc 6" };
 
     public PadTest(SetupWindow owner)
     {
-        Title = Tr("جرّب يدك", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
-        Background = Ui.B("#14343E"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = root;
-        foreach (var s in owner.Styles) Styles.Add(s); foreach (var k in owner.Resources) Resources[k.Key] = k.Value;
-        var err = Pads.Init();
+        Title = Tr("جرّب يد التحكم", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
+        Background = Ui.B("#14343E"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = new ScrollViewer { Content = root, MaxHeight = 820 };
+        SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
+        Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
+        // (the controller in Settings, PadNav, already reads the pads: the same list, not opened twice)
+        own = !(PadNav.Running && Pads.List.Count > 0);
+        var err = own ? Pads.Init() : null;
         if (err != null) { SetupWindow.Text(root, Tr("ما قدرت أقرأ الأيادي: ", "Couldn't read the controllers: ") + err, 16); return; }
         Fill();
         tm.Tick += (_, _) =>
         {
             foreach (var (box, need) in rows)
                 box.BorderBrush = need.All(b => b == -1 ? Pads.AxisMax(5) > 20000 : Pads.AnyHeld(b)) ? SetupWindow.Amber : SetupWindow.Dim;
+            // each pad: the buttons held on it right now (a pad that sends nothing stays dark)
+            foreach (var (pad, box, last) in padRows)
+            {
+                if (pad.Handle == IntPtr.Zero) continue;
+                var held = Enumerable.Range(0, BtnName.Length).Where(b => Pads.Held(pad, b)).Select(b => BtnName[b]).ToList();
+                if (Pads.Axis(pad, 5) > 20000) held.Add("R2 / RT"); if (Pads.Axis(pad, 4) > 20000) held.Add("L2 / LT");
+                if (held.Count > 0) { last.Text = Tr("ينضغط: ", "Pressed: ") + string.Join(" + ", held); last.Foreground = SetupWindow.Amber; box.BorderBrush = SetupWindow.Amber; seen.Add(pad.Id); }
+                else box.BorderBrush = SetupWindow.Dim;
+            }
         };
         tm.Start();
-        Closed += (_, _) => { tm.Stop(); Pads.Shutdown(); };
+        Closed += (_, _) => { tm.Stop(); if (own) { Pads.Shutdown(); PadNav.Restart(); } };   // (the controller in Settings goes on)
     }
 
     static Bitmap? Asset(string path) { var u = new Uri("avares://oasis-play/Assets/" + path); return AssetLoader.Exists(u) ? new Bitmap(AssetLoader.Open(u)) : null; }
 
     void Fill()
     {
-        root.Children.Clear(); rows.Clear();
-        var pad = Pads.LeaderPad();
+        root.Children.Clear(); rows.Clear(); padRows.Clear();
+        // (the first pad that opened: one seen but not opened can't light anything)
+        var pad = Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader) ?? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero) ?? Pads.LeaderPad();
         if (pad == null)
         {
-            SetupWindow.Text(root, Tr("ما لقيت يد. شبّك يدك (سلك أو بلوتوث) واضغط \"دوّر مرة ثانية\".", "No controller found. Connect your controller (cable or Bluetooth) and press \"Search again\"."), 16);
-            var again = SetupWindow.Btn(Tr("دوّر مرة ثانية", "Search again")); again.Margin = new Thickness(0, 16, 0, 0); again.HorizontalAlignment = HorizontalAlignment.Right; root.Children.Add(again);
-            again.Click += (_, _) => { Pads.Shutdown(); Pads.Init(); Fill(); };
-            return;
+            SetupWindow.Text(root, Tr("ما لقيت يد تحكم. شبّك يد التحكم (سلك أو بلوتوث أو الدونقل حقها) واضغط \"دوّر مرة ثانية\".", "No controller found. Connect your controller (cable, Bluetooth or its dongle) and press \"Search again\"."), 16);
+            Footer(); return;
         }
         string kind = Pads.Kind(pad), mode = Pads.MenuMode(pad), set = Pads.PromptSet(pad);
         var head = new DockPanel(); root.Children.Add(head);
         var img = new Image { Width = 96, Height = 96, Margin = new Thickness(0, 0, 16, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("لقيت يدك", "Found your controller"), FontSize = 22, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
+        hs.Children.Add(new TextBlock { Text = Tr("لقيت يد التحكم", "Found your controller"), FontSize = 22, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad.Name, FontSize = 14, Foreground = SetupWindow.Gray });
         root.Children.Add(new TextBlock { Text = Tr("اضغط كل اختصار، ويضيء لما يشتغل.", "Press each shortcut; it lights up when it works."), FontSize = 14, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 14, 0, 6) });
         // [what, buttons (pictures), SDL buttons that must be held (-1 = R2 trigger)]
@@ -70,5 +88,91 @@ public class PadTest : Window
             row.Children.Add(new TextBlock { Text = what, FontSize = 16, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center });
             root.Children.Add(bd); rows.Add((bd, need));
         }
+        Footer();
+    }
+
+    // every pad connected, its state and the buttons pressed on it; the buttons for a pad that sends nothing
+    void Footer()
+    {
+        SetupWindow.Text(root, Tr("الأيادي المتوصلة", "Connected controllers"), 17, SetupWindow.White, true, "0,16,0,4");
+        if (Pads.List.Count == 0) SetupWindow.Text(root, Tr("ولا يد تحكم.", "None."), 14, SetupWindow.Gray);
+        foreach (var p in Pads.List)
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = p.Name == "" ? Tr("يد بدون اسم", "A controller with no name") : p.Name, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
+            var ok = p.Handle != IntPtr.Zero;
+            string how = Pads.MenuMode(p) switch { "share" => "Share", "touch" => Tr("التاتش باد", "the touchpad"), _ => "Select + Start" };
+            sp.Children.Add(new TextBlock { Text = ok ? Tr($"شغّالة · تفتح القائمة بـ {how}", $"Working · opens the menu with {how}") + R
+                : Tr("ما انفتحت: البرنامج يشوفها بس ما يقدر يقرا أزرارها", "Not opened: seen, but its buttons can't be read") + (p.OpenError != "" ? $" ({p.OpenError})" : "") + R, FontSize = 13, Foreground = ok ? SetupWindow.Green : SetupWindow.Amber, TextWrapping = TextWrapping.Wrap });
+            var last = new TextBlock { Text = ok ? Tr("اضغط أي زر فيها…", "Press any button on it…") : "", FontSize = 13, Foreground = SetupWindow.Gray };
+            sp.Children.Add(last);
+            var box = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = sp };
+            root.Children.Add(box); padRows.Add((p, box, last));
+        }
+        SetupWindow.Text(root, Tr("لو تضغط ولا شي يتغيّر: جرّب الطريقة الثانية لقراءة الأيادي، أو شبّك يد التحكم بسلك، أو اقفل Steam وجرّب. وإذا ما ضبط، احفظ تقرير يد التحكم وارسله لنا.", "If nothing changes when you press: try the other way to read controllers, connect it with a cable, or close Steam and try again. If it still doesn't work, save a controller report and send it to us.") + R, 13, SetupWindow.Gray, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
+        var btns = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; root.Children.Add(btns);
+        var again = SetupWindow.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again);
+        again.Click += (_, _) => Reopen();
+        var compat = SetupWindow.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat);
+        compat.Click += (_, _) => { Pads.Compat = !Pads.Compat; Pads.SaveCompat(Pads.Compat); Ui.Log($"pads: compatibility {(Pads.Compat ? "on" : "off")} by hand"); Reopen(); };
+        // "Report a problem": the report saved, then the person's email or the GitHub issue page, filled in (BugReport.cs)
+        var rep = SetupWindow.Btn(Tr("بلّغ عن مشكلة في يد التحكم", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
+        var repBox = new StackPanel { IsVisible = false, Margin = new Thickness(0, 6, 0, 0) }; root.Children.Add(repBox);
+        rep.Click += (_, _) =>
+        {
+            repBox.Children.Clear(); repBox.IsVisible = true;
+            string? f = null; try { f = PadReport.Write(seen); } catch (Exception x) { Ui.Log("controller report: " + x.Message); }
+            var sum = BugReport.Summary(seen.Count > 0 ? "Controller test: buttons reached" : "Controller test: no button reached");
+            repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير يد التحكم ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+            var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; repBox.Children.Add(row);
+            var em = SetupWindow.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em);
+            em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
+            var gh = SetupWindow.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh);
+            gh.Click += (_, _) => BugReport.OnGitHub(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
+            repBox.Children.Add(new TextBlock { Text = Tr("صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.", "The GitHub page needs a GitHub account. Email needs nothing.") + R, FontSize = 12, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
+        };
+    }
+    // the pads read again (after "Search again" or a change of the way to read them): this window owns them from then on
+    void Reopen() { Pads.Shutdown(); Pads.Init(); own = true; seen.Clear(); Fill(); }
+}
+
+/// what a friend sends when a controller doesn't work: every pad as SDL sees it, the programs that can take pads (Steam, InputPlumber,
+/// Handheld Daemon), and the input devices with whether they can be read. Saved as ~/oasis-play-controller-report.txt
+public static class PadReport
+{
+    public static string Write(HashSet<uint>? pressed = null)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"Oasis Play {SelfUpdate.Version} · {DateTime.Now:yyyy-MM-dd HH:mm} · compatibility {(Pads.Compat ? "on" : "off")}");
+        try { sb.AppendLine("system: " + File.ReadLines("/etc/os-release").FirstOrDefault(l => l.StartsWith("PRETTY_NAME"))); } catch { }
+        sb.AppendLine("\n== controllers (SDL)");
+        foreach (var p in Pads.List)
+            sb.AppendLine($"- {p.Name} | {p.Vendor:X4}:{p.Product:X4} | SDL type {p.SdlType} | kind {Pads.Kind(p)} | menu {Pads.MenuMode(p)} | opened {(p.Handle != IntPtr.Zero ? "yes" : "NO: " + p.OpenError)} | share {p.HasShare} | touchpad {p.HasTouchpad} | pressed in the test {(pressed?.Contains(p.Id) == true ? "yes" : "no")}\n  guid {p.Guid}\n  mapping {p.Mapping}");
+        if (Pads.List.Count == 0) sb.AppendLine("(none)");
+        sb.AppendLine("\n== programs that can take the pads");
+        foreach (var n in new[] { "steam", "inputplumber", "hhd", "handygccs", "sc-controller", "ds4drv", "xboxdrv", "antimicrox" })
+            try { if (System.Diagnostics.Process.GetProcessesByName(n).Length > 0) sb.AppendLine($"- {n} running"); } catch { }
+        sb.AppendLine("\n== input devices");
+        try
+        {
+            foreach (var d in Directory.GetDirectories("/sys/class/input", "event*").OrderBy(x => x))
+            {
+                var name = File.Exists(Path.Combine(d, "device/name")) ? File.ReadAllText(Path.Combine(d, "device/name")).Trim() : "";
+                string Id(string f) { var p = Path.Combine(d, "device/id", f); return File.Exists(p) ? File.ReadAllText(p).Trim() : "?"; }
+                var dev = "/dev/input/" + Path.GetFileName(d); string read; try { using var fs = File.OpenRead(dev); read = "can read"; } catch (Exception x) { read = "CANNOT read (" + x.GetType().Name + ")"; }
+                if (name != "") sb.AppendLine($"- {Path.GetFileName(d)} {Id("vendor")}:{Id("product")} {name} · {read}");
+            }
+            foreach (var h in Directory.GetFiles("/dev", "hidraw*").OrderBy(x => x))
+            {
+                string read; try { using var fs = File.OpenRead(h); read = "can read"; } catch (Exception x) { read = "CANNOT read (" + x.GetType().Name + ")"; }
+                var u = Path.Combine("/sys/class/hidraw", Path.GetFileName(h), "device/uevent"); var hn = File.Exists(u) ? File.ReadLines(u).FirstOrDefault(l => l.StartsWith("HID_NAME="))?[9..] ?? "" : "";
+                sb.AppendLine($"- {Path.GetFileName(h)} {hn} · {read}");
+            }
+        }
+        catch (Exception x) { sb.AppendLine("(could not list: " + x.Message + ")"); }
+        try { sb.AppendLine("\n== log (pads)"); var lg = Path.Combine(AppContext.BaseDirectory, "oasis-log.txt"); if (File.Exists(lg)) foreach (var l in File.ReadLines(lg).Where(l => l.Contains("pad", StringComparison.OrdinalIgnoreCase)).TakeLast(30)) sb.AppendLine(l); } catch { }
+        var f = Path.Combine(Paths.Home, "oasis-play-controller-report.txt"); File.WriteAllText(f, sb.ToString());
+        Ui.Log("controller report: " + f);
+        return f;
     }
 }

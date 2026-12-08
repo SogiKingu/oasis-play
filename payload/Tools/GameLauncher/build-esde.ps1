@@ -130,12 +130,58 @@ foreach ($s in $systems) {
   [void]$sb.AppendLine("    <theme>$($s[3])</theme>")
   [void]$sb.AppendLine("  </system>")
 }
+# the "Switch player" tile (Settings > Players with accounts on): its folder is made only then (players.ps1 Sync-PlayersTile), so ES-DE shows it only then; last in the list
+. (Join-Path $here 'language.ps1')
+# "ألعاب جماعية" (Local Multiplayer): one list of every game for 2 players or more, a title row before each system's games (made below)
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>multiplayer</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc $global:OasisMpNames[$global:OasisLang])</fullname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\multiplayer-list</path>")
+[void]$sb.AppendLine("    <extension>.mp</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu mp -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'multiplayer' 'multiplayer-en')</theme>")   # its picture has its name on it (theme: system\systemart\multiplayer.webp, multiplayer-en.webp)
+[void]$sb.AppendLine("  </system>")
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>players</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc (L 'غيّر اللاعب' 'Switch Player'))</fullname>")
+[void]$sb.AppendLine("    <systemsortname>zzz</systemsortname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\players-tile</path>")
+[void]$sb.AppendLine("    <extension>.player</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu players -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'players' 'players-en')</theme>")   # its picture has its name on it (theme: system\systemart\players.webp, players-en.webp)
+[void]$sb.AppendLine("  </system>")
+# the "Settings" tile (players.ps1 Sync-SettingsTile makes its folder): Settings from the games screen (with a controller, on a TV, from Steam),
+# and back to the games after (Launch.ps1 -Emu settings, settings-from-games.ps1); last in the list
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>settings</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc (L 'الإعدادات' 'Settings'))</fullname>")
+[void]$sb.AppendLine("    <systemsortname>zzzz</systemsortname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\settings-tile</path>")
+[void]$sb.AppendLine("    <extension>.settings</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu settings -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'settings' 'settings-en')</theme>")   # its picture has its name on it (theme: system\systemart\settings.webp, settings-en.webp)
+[void]$sb.AppendLine("  </system>")
+# the "Exit" tile (its folder: players.ps1 Sync-SettingsTile): the games screen closes, like ES-DE's own Quit (Launch.ps1 -Emu exit,
+# settings-from-games.ps1 -Exit); for a controller, a TV, a handheld or Steam, where ES-DE's menu is far; the very last
+[void]$sb.AppendLine("  <system>")
+[void]$sb.AppendLine("    <name>exit</name>")
+[void]$sb.AppendLine("    <fullname>$(Esc (L 'خروج' 'Exit'))</fullname>")
+[void]$sb.AppendLine("    <systemsortname>zzzzz</systemsortname>")
+[void]$sb.AppendLine("    <path>%ROMPATH%\..\Tools\GameLauncher\exit-tile</path>")
+[void]$sb.AppendLine("    <extension>.exit</extension>")
+[void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu exit -Rom %ROM%")</command>")
+[void]$sb.AppendLine("    <platform>ignore</platform>")
+[void]$sb.AppendLine("    <theme>$(L 'exit' 'exit-en')</theme>")
+[void]$sb.AppendLine("  </system>")
 [void]$sb.AppendLine('</systemList>')
 $sysFile = Join-Path $esde 'custom_systems\es_systems.xml'
 New-Item -ItemType Directory -Force (Split-Path $sysFile) | Out-Null
 [IO.File]::WriteAllText($sysFile, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
 
-# ---------- gamelist.xml: الأسماء + إخفاء الديسكات اللي داخل m3u ----------
+# ---------- gamelist.xml: الأسماء + إخفاء الأقراص اللي داخل m3u ----------
 # معلومات يدوية لألعاب معينة (metadata.json): اسم، وصف، مطوّر...
 # metadata-auto.json (من LaunchBox، يبنيه get-metadata.ps1) + metadata.json (يدوي، له الأولوية)
 $metaMap = @{}
@@ -210,7 +256,7 @@ foreach ($s in $systems) {
   # Sega CD: لو فيه .cue نخفي .iso/.chd في نفس المجلد
   $bases = @{}; foreach ($f in $files) { $bases[$f.BaseName] = $true }
   $cueDirs = @{}; if ($s[0] -eq 'segacd') { $files | Where-Object Extension -eq '.cue' | ForEach-Object { $cueDirs[$_.DirectoryName] = $true } }
-  # PS2 و Dreamcast: الديسك 2+ مخفي
+  # PS2 و Dreamcast: القرص 2+ مخفي
   # what the player did in ES-DE stays: favorites, play count, last played, completed (the list is rebuilt from the files every time)
   $glFile = Join-Path $esde "gamelists\$($s[0])\gamelist.xml"
   $keep = @{}
@@ -261,29 +307,72 @@ foreach ($s in $systems) {
 "visible: $total   hidden: $hiddenCount"
 [IO.File]::WriteAllText($stampFile, (Lists-Stamp), (New-Object Text.UTF8Encoding $false))   # (-IfChanged compares with it)
 
-# ---------- collection "ألعاب جماعية": every visible game for 2 players or more (from the game info) ----------
-# the collection's name in this PC's language (English: Local Multiplayer)
-$mpName = $global:OasisMpNames[$global:OasisLang]   # ألعاب جماعية
-$mp = New-Object System.Collections.Generic.List[string]
+# ---------- "ألعاب جماعية" (Local Multiplayer): every visible game for 2 players or more (from the game info) in one list ----------
+# ES-DE's system "multiplayer" (above): a title row with each system's name and picture, then that system's games, system by system.
+# One .mp file per row in Tools\GameLauncher\multiplayer-list: a game's says "<emulator>|<core>|<the game from the root>" (Launch.ps1 -Emu mp
+# starts it as its own system would), a title row's says "title" (nothing starts). The game info is the system list's; the pictures are
+# hard links to the system's (no extra space). Favorites, play count and last played in this list stay (ES-DE keeps them by file).
+$utf8 = New-Object Text.UTF8Encoding $false
+$mpDir = Join-Path $here 'multiplayer-list'; $mpGl = Join-Path $esde 'gamelists\multiplayer\gamelist.xml'
+$es = Join-Path $esde 'settings\es_settings.xml'
+$media = Join-Path $esde 'downloaded_media'
+if (Test-Path $es) { $mdm = [regex]::Match([IO.File]::ReadAllText($es, [Text.Encoding]::UTF8), '<string name="MediaDirectory" value="([^"]+)" />'); if ($mdm.Success) { $media = $mdm.Groups[1].Value.Replace('%ESPATH%', (Split-Path $esde -Parent)) } }
+$mpMedia = Join-Path $media 'multiplayer'
+$keepMp = @{}
+if (Test-Path -LiteralPath $mpGl) {
+  try { [xml]$old = [IO.File]::ReadAllText($mpGl, [Text.Encoding]::UTF8)
+    foreach ($og in $old.gameList.game) { $v = [ordered]@{}; foreach ($k in 'favorite', 'completed', 'playcount', 'lastplayed') { $n = $og.SelectSingleNode($k); if ($n -and $n.InnerText) { $v[$k] = $n.InnerText } }; if ($v.Count) { $keepMp[[string]$og.path] = $v } } } catch {}
+}
+foreach ($d in $mpDir, $mpMedia) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }   # (made from the lists every time; the pictures are only links)
+New-Item -ItemType Directory -Force $mpDir | Out-Null
+if (-not ('Oasis.HardLink' -as [type])) { Add-Type -Namespace Oasis -Name HardLink -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool CreateHardLink(string link, string target, IntPtr sa);' }
+function Link-Media($src, $dst) {
+  New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+  if (-not [Oasis.HardLink]::CreateHardLink($dst, $src, [IntPtr]::Zero)) { Copy-Item -LiteralPath $src $dst -Force }   # (another drive or not NTFS: a copy)
+}
+$artDir = Join-Path $esde 'themes\linear-plus-es-de\system\systemart'
+$rows = New-Object Text.StringBuilder; [void]$rows.AppendLine('<?xml version="1.0"?>'); [void]$rows.AppendLine('<gameList>')
+$mpCount = 0; $order = 10
 foreach ($s in $systems) {
   $glFile = Join-Path $esde "gamelists\$($s[0])\gamelist.xml"; if (-not (Test-Path -LiteralPath $glFile)) { continue }
   [xml]$x = [IO.File]::ReadAllText($glFile, [Text.Encoding]::UTF8)
-  foreach ($g in $x.gameList.game) {
-    if ($g.hidden -eq 'true') { continue }
-    $most = 0; foreach ($m in [regex]::Matches([string]$g.players, '\d+')) { $most = [Math]::Max($most, [int]$m.Value) }
-    if ($most -ge 2) { $mp.Add('%ROMPATH%/' + $s[2] + '/' + ([string]$g.path).Substring(2)) }
+  $games = @($x.gameList.game | Where-Object { $_.hidden -ne 'true' -and (@([regex]::Matches([string]$_.players, '\d+') | ForEach-Object { [int]$_.Value }) | Measure-Object -Maximum).Maximum -ge 2 } | Sort-Object { [string]$_.name })
+  if (-not $games.Count) { continue }
+  # this system's pictures by file (covers\<sub folder>\<game>.png ...)
+  $pics = @{}
+  foreach ($t in Get-ChildItem -LiteralPath (Join-Path $media $s[0]) -Directory -ErrorAction SilentlyContinue) {
+    foreach ($m in Get-ChildItem -LiteralPath $t.FullName -File -Recurse -ErrorAction SilentlyContinue) {
+      $k = ($m.FullName.Substring($t.FullName.Length + 1) -replace '\.[^.\\]+$', '').ToLower(); if (-not $pics[$k]) { $pics[$k] = @() }; $pics[$k] += , @($t.Name, $m) } }
+  # the title row: the system's name, its picture (as the big picture only: no small cover under it)
+  $tf = "$($s[0]).mp"; [IO.File]::WriteAllText((Join-Path $mpDir $tf), 'title', $utf8)
+  $art = Join-Path $artDir "$($s[3]).webp"; if (Test-Path -LiteralPath $art) { Link-Media $art (Join-Path $mpMedia "screenshots\$($s[0]).webp") }
+  # under its picture: how many games (all Arabic with the number first: an English word or a colon in the line comes out jumbled in ES-DE)
+  $n = $games.Count
+  $cnt = L $(if ($n -eq 1) { 'لعبة جماعية وحدة' } elseif ($n -eq 2) { 'لعبتين جماعيتين' } elseif ($n -le 10) { "$n ألعاب جماعية" } else { "$n لعبة جماعية" }) $(if ($n -eq 1) { '1 local multiplayer game' } else { "$n local multiplayer games" })
+  [void]$rows.AppendLine("  <game>`n    <path>./$(Esc $tf)</path>`n    <name>$(Esc "━━  $($s[1])  ━━")</name>`n    <sortname>$order</sortname>`n    <desc>$(Esc $cnt)</desc>`n    <kidgame>true</kidgame>`n  </game>")
+  foreach ($g in $games) {
+    $rel = ([string]$g.path).Substring(2); $base = $rel -replace '\.[^./]+$', ''
+    $pf = "$($s[0]) - $($base -replace '/', ' ~ ')"; $pp = "./$pf.mp"
+    [IO.File]::WriteAllText((Join-Path $mpDir "$pf.mp"), "$($s[5])|$($s[6])|Games\$($s[2])\$($rel -replace '/', '\')", $utf8)
+    foreach ($pic in @($pics[($base -replace '/', '\').ToLower()])) { if ($pic) { Link-Media $pic[1].FullName (Join-Path $mpMedia "$($pic[0])\$pf$($pic[1].Extension)") } }
+    [void]$rows.AppendLine('  <game>'); [void]$rows.AppendLine("    <path>$(Esc $pp)</path>"); [void]$rows.AppendLine("    <name>$(Esc ([string]$g.name))</name>")
+    [void]$rows.AppendLine("    <sortname>$(Esc "$order $($g.name)")</sortname>")
+    foreach ($k in 'desc', 'rating', 'releasedate', 'developer', 'publisher', 'genre', 'players') { $n = $g.SelectSingleNode($k); if ($n -and $n.InnerText) { [void]$rows.AppendLine("    <$k>$(Esc $n.InnerText)</$k>") } }
+    [void]$rows.AppendLine('    <kidgame>true</kidgame>')
+    if ($keepMp.ContainsKey($pp)) { foreach ($k in $keepMp[$pp].Keys) { [void]$rows.AppendLine("    <$k>$(Esc $keepMp[$pp][$k])</$k>") } }
+    [void]$rows.AppendLine('  </game>'); $mpCount++
   }
+  $order++
 }
-$colDir = Join-Path $esde 'collections'; New-Item -ItemType Directory -Force $colDir | Out-Null
-[IO.File]::WriteAllText((Join-Path $colDir "custom-$mpName.cfg"), (($mp | Sort-Object) -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
-foreach ($o in $global:OasisMpNames.Values) { if ($o -ne $mpName) { Remove-Item -LiteralPath (Join-Path $colDir "custom-$o.cfg") -ErrorAction SilentlyContinue } }   # the other language's copy
-# show it (ES-DE lists only the custom collections named in its settings)
-$es = Join-Path $esde 'settings\es_settings.xml'
+[void]$rows.AppendLine('</gameList>')
+New-Item -ItemType Directory -Force (Split-Path $mpGl) | Out-Null
+[IO.File]::WriteAllText($mpGl, $rows.ToString(), $utf8)
+# the collection of 0.14 and before (custom-ألعاب جماعية.cfg / custom-Local Multiplayer.cfg) goes: the list above is it now
+$colDir = Join-Path $esde 'collections'
+foreach ($o in $global:OasisMpNames.Values) { Remove-Item -LiteralPath (Join-Path $colDir "custom-$o.cfg") -ErrorAction SilentlyContinue }
 if (Test-Path $es) {
   $t = [IO.File]::ReadAllText($es, [Text.Encoding]::UTF8)
-  $n = [regex]::Replace($t, '<string name="CollectionSystemsCustom" value="[^"]*" />', "<string name=`"CollectionSystemsCustom`" value=`"$mpName`" />")
-  $n = [regex]::Replace($n, '<string name="CollectionCustomGrouping" value="[^"]*" />', '<string name="CollectionCustomGrouping" value="never" />')   # its own entry, not inside a "Custom collections" folder
-  if ($n -notmatch 'name="CollectionSystemsCustom"') { $n = $n -replace '</config>', "<string name=`"CollectionSystemsCustom`" value=`"$mpName`" />`r`n</config>" }
-  if ($n -ne $t) { [IO.File]::WriteAllText($es, $n, (New-Object Text.UTF8Encoding $false)) }
+  $n = [regex]::Replace($t, '<string name="CollectionSystemsCustom" value="([^"]*)" />', { param($m) $left = @($m.Groups[1].Value -split ',' | Where-Object { $_ -and $_ -notin $global:OasisMpNames.Values }); "<string name=`"CollectionSystemsCustom`" value=`"$($left -join ',')`" />" })
+  if ($n -ne $t) { [IO.File]::WriteAllText($es, $n, $utf8) }
 }
-"$mpName : $($mp.Count) games"
+"$($global:OasisMpNames[$global:OasisLang]) : $mpCount games"

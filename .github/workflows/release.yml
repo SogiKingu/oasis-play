@@ -1,35 +1,81 @@
 name: Release
 
-# Push a tag like v0.2: the setup (Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
+# Push a tag like v0.2: the setup (Setup.exe + Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
+# Setup.exe, StartGames.exe and GameLauncher.exe are built here from the source (installer\src\Build-Exes.ps1) and signed by SignPath when set up.
+# The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (the Linux setup also takes its
+# payload from the Windows zip; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
 # The release text = that version's "What's new" from CHANGELOG.md, then the install steps (docs/release-notes.md).
+# It goes out as a PRE-RELEASE first: no PC updates itself to it (the updaters and install.sh ask for the latest release, and a
+# pre-release is never that), so the real files are tried first (an update from the version before, with OASIS_UPDATE_TAG=v<version>).
+# Then the tag publish/v<version> makes it the latest release for everyone (publish.yml).
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: write
+  actions: read   # SignPath reads the uploaded programs from this run
 
 jobs:
   release:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      # our own three programs (Setup.exe, StartGames.exe, GameLauncher.exe) are built here from the source, with the version in them
+      - name: Build our programs
+        id: build
+        shell: pwsh
+        run: |
+          $ver = '${{ github.ref_name }}'.TrimStart('v')
+          "ver=$ver" >> $env:GITHUB_OUTPUT
+          ./installer/src/Build-Exes.ps1 -Version $ver -Out built
+      # signed by SignPath Foundation (free for open source), once it is set up: the repository variable SIGNPATH_ORGANIZATION_ID and
+      # the secret SIGNPATH_API_TOKEN. Until then the release goes out unsigned, as before. Every signing waits for the owner's approval
+      # on signpath.io (up to 5 hours here). Only our own programs are signed: the emulators and ES-DE come from their makers.
+      - name: Upload our programs for signing
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasis-play-programs
+          path: built/*.exe
+      - name: Sign them (SignPath)
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+          organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+          project-slug: '${{ vars.SIGNPATH_PROJECT_SLUG || ''oasis-play'' }}'
+          signing-policy-slug: '${{ vars.SIGNPATH_POLICY_SLUG || ''release-signing'' }}'
+          github-artifact-id: '${{ steps.unsigned.outputs.artifact-id }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: built
+          parameters: |
+            version: "${{ steps.build.outputs.ver }}"
       - name: Zip and publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ github.ref_name }}'; $ver = $tag.TrimStart('v')
-          $name = "OasisPlay-$ver"
+          # the ES-DE theme's stamp must match its files, or PCs that update keep their old theme (Windows: the settings guard, Linux: SelfUpdate.Theme)
+          ./dev/theme-stamp.ps1; if (git status --porcelain -- payload) { throw 'oasis-stamp.txt is out of date: run dev/theme-stamp.ps1 and commit it' }
+          $name = "OasisPlay-Windows-$ver"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
+          # the programs built above (signed, when SignPath is set up) in place of the copies kept in the repository
+          Copy-Item built\Setup.exe $name
+          Copy-Item built\StartGames.exe, built\GameLauncher.exe "$name\payload\Tools\GameLauncher" -Force
+          Get-ChildItem built\*.exe | ForEach-Object { "$($_.Name): $((Get-AuthenticodeSignature $_.FullName).Status)" }
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases
+          Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)
           Compress-Archive -Path "$name\*" -DestinationPath "$name.zip"
           $log = Get-Content CHANGELOG.md -Raw
           $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($ver))\s*\r?\n(.*?)(?=^## |\z)")
           $news = if ($m.Success) { "## What's new · وش الجديد`n`n" + $m.Groups[1].Value.Trim() + "`n`n---`n`n" } else { '' }
           Set-Content notes.md ($news + (Get-Content docs/release-notes.md -Raw)) -Encoding utf8
-          gh release create $tag "$name.zip" --title "Oasis Play $ver" --notes-file notes.md
+          gh release create $tag "$name.zip" --title "Oasis Play $ver" --notes-file notes.md --prerelease
 
   # the Linux program (SteamOS, Bazzite, Mint, CachyOS): one file + our SDL, added to the same release (install.sh downloads it)
   linux:
@@ -47,5 +93,6 @@ jobs:
           tag='${{ github.ref_name }}'; ver="${tag#v}"
           dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out -p:Version=$ver   # the version: the program updates itself from newer releases
           cp CHANGELOG.md out/   # its "What's new" screen after an update
-          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md
+          # with the games screen's look of this version (esde-theme): a Linux PC that updated itself takes it once (SelfUpdate.Theme)
+          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme
           gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz"

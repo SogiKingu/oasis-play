@@ -102,11 +102,23 @@ public static class EmuUpdate
         if (changed) File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
+    /// Settings > "Check and fix": a missing emulator or ES-DE comes back now (its newest version)
+    public static bool Restore(string name)
+    {
+        try
+        {
+            var (id, url) = Newest(name); Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
+            Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id); Log($"{name} {id} downloaded (Check and fix)");
+            Install(); return File.Exists(Target(name));
+        }
+        catch (Exception x) { Log($"{name}: restore: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return false; }
+    }
+
     /// Settings > an emulator's page > "update": that emulator to its newest version now (Dolphin and RetroArch: their Flathub app);
     /// returns (it worked, what to tell the person)
     public static (bool ok, string msg) UpdateNow(string name, string shown)
     {
-        if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) return (false, Tr($"سكّر الألعاب و{shown} أول، وبعدها اضغط الزر.", $"Close the games and {shown} first, then press the button."));
+        if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) return (false, Tr($"اقفل الألعاب و{shown} أول، وبعدها اضغط الزر.", $"Close the games and {shown} first, then press the button."));
         try
         {
             var flatpak = name switch { "Dolphin" => "org.DolphinEmu.dolphin-emu", "RetroArch" => "org.libretro.RetroArch", _ => null };
@@ -117,7 +129,7 @@ public static class EmuUpdate
                 using var p = System.Diagnostics.Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); var er = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(30 * 60000)) { try { p.Kill(true); } catch { } return (false, Tr("التحديث طوّل كثير. حاول بعدين.", "The update took too long. Try again later.")); }
                 var all = o.Result + er.Result; Log($"{name} (Flathub): exit {p.ExitCode} {all.Trim().Split('\n').LastOrDefault()}");
-                if (p.ExitCode != 0) return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن النت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again."));
+                if (p.ExitCode != 0) return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again."));
                 return (true, Regex.IsMatch(all, "Nothing to do|لا شيء", RegexOptions.IgnoreCase) ? Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.") : Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version."));
             }
             if (!Sources.ContainsKey(name) || (!File.Exists(Target(name)) && !Optional(name))) return (false, Tr("هالمحاكي ما يتحدّث من هنا.", "This emulator isn't updated from here."));
@@ -130,6 +142,6 @@ public static class EmuUpdate
             Install();   // in place now (nothing is open)
             return (string?)Versions()[name] == id ? (true, Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version.")) : (false, Tr("ما قدرت أركّب النسخة الجديدة. حاول بعدين.", "Couldn't install the new version. Try again later."));
         }
-        catch (Exception x) { Log($"{name}: update now: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن النت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again.")); }
+        catch (Exception x) { Log($"{name}: update now: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again.")); }
     }
 }

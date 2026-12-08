@@ -7,7 +7,8 @@
     desktop  score 110+   1440p in every emulator                      (RTX 3060 Ti, 4060 Ti, 3070, 3080 Ti, 4070 Super, RX 6700 XT, 7800 XT...)
     mid      score 55+    1440p for the light systems, 1080p for PS3 / Switch / Wii U (RTX 2060, 3050, 3060, 4060, RX 6600, GTX 1660...)
     handheld below 55     1080p or less (graphics inside the processor, older cards), and handhelds like the ROG Ally
-  Override on one PC: high / desktop / mid / handheld in %LOCALAPPDATA%\EmuLauncher\profile.txt
+    small    handhelds with a small screen or a weak chip (Steam Deck): about 720p-900p (Get-HandheldInfo)
+  Override on one PC: high / desktop / mid / handheld / small in %LOCALAPPDATA%\EmuLauncher\profile.txt
 #>
 $script:GpuTable = @(
   # ---- NVIDIA GeForce (most specific first; laptop versions say "Laptop GPU" and get 30% less below)
@@ -64,15 +65,45 @@ function Get-GpuInfo {
   if (-not $best) { $best = [pscustomobject]@{ Name = ''; Score = 50 } }
   $best
 }
+# ---- handhelds (handhelds.json via handheld.ps1): the level from the device's own screen AND its strength, the lower of the two.
+#   No point drawing a game far above what the screen shows: a Steam Deck (1280x800) gets "small" (about 720p-900p), a 1080p or
+#   1200p handheld "handheld" (about 1080p), a 1440p-1600p one "mid" at most; a weak chip (Steam Deck, Z2 A, Z2 Go, Z1) "small" whatever the screen.
+#   Windows on the handheld or Linux on it: the same list and the same rule (Linux: Setup/Hardware.cs).
+$script:OasisGL = Split-Path $PSScriptRoot -Parent   # Tools\GameLauncher (handheld.ps1, handhelds.json)
+$script:Levels = @('small', 'handheld', 'mid', 'desktop', 'high')
+function Get-ScoreLevel([int]$s) { if ($s -ge 180) { 'high' } elseif ($s -ge 110) { 'desktop' } elseif ($s -ge 55) { 'mid' } elseif ($s -ge 35) { 'handheld' } else { 'small' } }
+function Get-ScreenLevel([int]$h) { if ($h -le 900) { 'small' } elseif ($h -le 1300) { 'handheld' } elseif ($h -le 1700) { 'mid' } else { 'desktop' } }
+# this PC as a handheld: name, screen, score and level; $null on a PC that is not one (a known handheld, or Windows' "hand held" case with a battery)
+function Get-HandheldInfo {
+  if (-not (Get-Command Find-HandheldDevice -ErrorAction SilentlyContinue)) { try { . (Join-Path $script:OasisGL 'handheld.ps1') } catch { return $null } }
+  $d = Find-HandheldDevice
+  if (-not $d) {
+    $case = try { @((Get-CimInstance Win32_SystemEnclosure -ErrorAction Stop).ChassisTypes | ForEach-Object { [int]$_ }) -contains 11 } catch { $false }
+    if (-not $case -or -not (Test-HasBattery)) { return $null }
+  }
+  # the screen: the list's, else what Windows shows now (the device's own screen when nothing is plugged in); held sideways = width x height
+  $w = 0; $h = 0
+  if ($env:OASIS_FAKE_SCREEN -match '^(\d+)x(\d+)$') { $w = [int]$matches[1]; $h = [int]$matches[2] }
+  elseif ($d -and $d.screen) { $w = [int]$d.screen[0]; $h = [int]$d.screen[1] }
+  else { $vc = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Where-Object { $_.CurrentVerticalResolution -gt 0 })[0]; if ($vc) { $w = [int]$vc.CurrentHorizontalResolution; $h = [int]$vc.CurrentVerticalResolution } }
+  if ($h -gt $w) { $w, $h = $h, $w }   # (the Steam Deck's panel is portrait inside)
+  if (-not $h) { $w = 1920; $h = 1080 }
+  $cpu = if ($env:OASIS_FAKE_CPU) { $env:OASIS_FAKE_CPU } else { ((Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1).Name -replace '\((R|TM)\)', '' -replace '\s+', ' ').Trim() }
+  $chip = Get-ChipScore $cpu; if ($null -eq $chip -and $d) { $chip = [int]$d.score }
+  $gpu = if ($env:OASIS_FAKE_MODEL) { 0 } else { (Get-GpuInfo).Score }   # (a test: only the fake device counts)
+  $score = [math]::Max([int]$gpu, [int]$chip)
+  $a = Get-ScoreLevel $score; $b = Get-ScreenLevel $h
+  $lvl = $script:Levels[[math]::Min($script:Levels.IndexOf($a), $script:Levels.IndexOf($b))]
+  [pscustomobject]@{ Name = $(if ($d) { $d.name } else { '' }); Width = $w; Height = $h; Cpu = $cpu; Score = $score; Profile = $lvl }
+}
 function Get-ScannedProfile {
-  $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
-  if ($cs -and $cs.Model -match 'ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Claw') { return 'handheld' }   # battery first
+  $hi = Get-HandheldInfo; if ($hi) { return $hi.Profile }   # a handheld: by its screen and its chip
   $s = (Get-GpuInfo).Score
   if ($s -ge 180) { 'high' } elseif ($s -ge 110) { 'desktop' } elseif ($s -ge 55) { 'mid' } else { 'handheld' }
 }
 function Get-DeviceProfile {
   $o = Join-Path $env:LOCALAPPDATA 'EmuLauncher\profile.txt'
-  if (Test-Path $o) { $v = (Get-Content $o -Raw).Trim().ToLower(); if ($v -in 'high', 'desktop', 'mid', 'handheld') { return $v } }
+  if (Test-Path $o) { $v = (Get-Content $o -Raw).Trim().ToLower(); if ($v -in 'high', 'desktop', 'mid', 'handheld', 'small') { return $v } }
   Get-ScannedProfile
 }
 # the level one emulator gets: "mid" is 1440p for the light ones and 1080p for the heavy ones (PS3, Switch, Wii U)

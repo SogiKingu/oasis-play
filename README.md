@@ -1,94 +1,75 @@
-<p align="center"><img src="docs/header.jpg" alt="Oasis Play - واحة الألعاب" width="100%"></p>
-
-<p align="center">
-<img src="docs/icon-play.png" alt="Oasis Play icon" width="96">
-&nbsp;&nbsp;
-<img src="docs/icon-admin.png" alt="Oasis Play - Settings icon" width="96">
-</p>
+<p align="center"><img src="docs/header.jpg" alt="Oasis Play" width="100%"></p>
 
 <p align="center"><b>English</b> · <a href="#عربي">عربي</a></p>
 
 # Oasis Play
 
-One setup that turns a Windows or Linux PC (Steam Deck too) into a game console for your own retro and console games:
-[ES-DE](https://es-de.org) in proper Arabic, the emulators from their official sources, ready-made settings for your PC,
-an in-game menu that opens from any controller, and an FPS counter. Made for the TV, for kids and for friends.
+One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, into a game console for your own games.
+
+[![Latest release](https://img.shields.io/github/v/release/SogiKingu/oasis-play?label=release)](https://github.com/SogiKingu/oasis-play/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/github/license/SogiKingu/oasis-play)](LICENSE)
+[![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#install)
+[![Linux](https://img.shields.io/badge/Linux-SteamOS%20%7C%20Bazzite%20%7C%20Mint%20%7C%20CachyOS-FCC624)](#install)
+
+> [!WARNING]
+> **Oasis Play is new and still in development.** You may run into problems, and things may change from one version to the next.
+> It gets better with every release, and your feedback helps: [open an issue](https://github.com/SogiKingu/oasis-play/issues) or email **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
+> Keep a backup of your saves (Settings › Saves and backup › Backup).
+>
+> **On Windows 11?** Read [Smart App Control](#windows-smart-app-control) before you install.
+
+**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Install](#install) · [Where your files go](#where-your-files-go) · [Windows: Smart App Control](#windows-smart-app-control) · [For developers](#for-developers) · [Issues and ideas](#issues-and-ideas) · [License and credits](#license-and-credits)
+
+## Screenshots
+
+| Main screen | The setup finds your games | Settings |
+|---|---|---|
+| <img src="docs/screenshots/main-screen.png" alt="Main screen" width="280"> | <img src="docs/screenshots/setup-where-en.png" alt="The setup finds your games" width="280"> | <img src="docs/screenshots/settings-en.png" alt="Settings" width="280"> |
+
+## Features
+
+- One setup for 25 systems, from NES to PS3, Wii U and Switch
+- Emulators downloaded from their official sources, and kept up to date
+- Settings picked for your PC, handheld or TV, with no questions
+- An in-game menu on any controller: save, load, rewind, cheats, close
+- Players with their own saves, and children's accounts with play time
+- Saves on your PC, in OneDrive, Google Drive or Dropbox, or on your server
+- Saves from emulators you used before, copied in during the setup
+- Games from EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE: kept where they are, copied or moved, with a way back
+- Patches, cheats and mods for each game, switched on with a tick
+- Covers and game info, RetroAchievements, and Oasis Play in Steam
+- Arabic and English, chosen on the first page
+- Updates itself, and repairs itself with one press
 
 ## Install
 
-**PowerShell (one line).** Open PowerShell or Windows Terminal and paste:
+**Windows 10 or 11 (64-bit)**
+
+1. Download **OasisPlay-Windows-x.y.z.zip** from the [latest release](https://github.com/SogiKingu/oasis-play/releases/latest).
+2. Right-click it › **Extract All**.
+3. Open the folder and run **Setup.exe**. If Windows says it is unknown: **More info** › **Run anyway**.
+4. Follow the steps and press **Install**.
+5. Open **Oasis Play** from the desktop.
+
+Or paste this in PowerShell, which does steps 1 to 3 for you:
 
 ```powershell
 irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | iex
 ```
 
-It downloads the newest version and opens the setup window. Nothing is installed until you press **Install**.
+**Linux (SteamOS, Bazzite, Mint, CachyOS)**
 
-**Or download it:** open **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**, download **OasisPlay-x.y.zip** under *Assets*,
-right-click it › **Extract All**, and run **Setup.cmd** inside. If Windows warns that the file is unknown (it is not signed): **More info** › **Run anyway**.
-
-**In the setup window:**
-
-1. Your controller, where to install, and **Recommended** or **Custom**.
-2. The systems you want (only their emulators are downloaded).
-3. Custom only: the picture page, and a page for each emulator (resolution and its options).
-4. Where your BIOS, firmware or key files are. You can skip this and add them later.
-5. Saves, extras, then **Install**.
-
-Then open **Oasis Play** from the desktop. Put your games in the folders shown in [Where your files go](#where-your-files-go).
-
-**Needs:** Windows 10 or 11 (64-bit), and internet during the setup.
-
-**Linux (SteamOS, Bazzite, Mint, CachyOS).** Open a terminal (on a Steam Deck: Desktop Mode › Konsole) and paste:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.sh | bash
-```
-
-The same setup window opens. Oasis Play and **Oasis Play - Settings** go in the app menu and on the desktop, and the setup can add Oasis Play to your Steam library.
-
-## What you get
-
-- **Two desktop icons**
-  - **Oasis Play**: just play. Settings are locked.
-  - **Oasis Play - Settings**: the setup window again, with this PC's choices: systems, BIOS files, picture, saves, updates and DLC.
-- **ES-DE in proper Arabic**: joined letters, the right reading order for words and numbers, and a corrected translation.
-- **Your PC, Recommended or Custom**: the setup reads your processor, graphics card and RAM and picks the settings.
-  Custom lets you choose the level, the resolution of each emulator, and the look of the old systems (aspect ratio, scanlines, CRT).
-- **Each emulator starts from its own recommended settings**, and each page in the setup has a button that opens the emulator's own settings.
-- **In-game menu** from any controller: the PlayStation touchpad, Xbox Series Share, or a quick Select + Start on any other.
-  Save and load states, rewind, frame unlock, screenshot, game settings for this game only, FPS counter, mute, restart, close.
-  It shows your own controller's buttons and each controller's battery.
-- **Patches, cheats and mods for each game**, in English and Arabic, kept up to date: widescreen and 60 FPS patches,
-  cheats for most systems, and a button to add your own from GameHacking.org.
-- **PlayStation 3**: disc games, decrypted ISOs, PSN games, updates and DLC, and online play with an RPCN account made from the setup.
-- **Another emulator for one game**: Fritchii for Zelda: Ocarina of Time, PPSSPP, melonDS or Flycast instead of RetroArch, picked in the game's page; the saves stay.
-- **Switch online**: Mario Kart 8, Splatoon, Smash and more through Nextendo Network (free, in place of Nintendo's), signed in from the setup.
-- **Updates and DLC** for PS3, Wii U and Switch: put them in their folder and the setup installs them.
-- **A second controller mid-game**: the game pauses and asks who plays.
-- **Multiplayer games** in their own list, with the number of players who can play together on one screen.
-- **Translated and modded versions**: put `<game> - AR` or `<game> - Mod` next to a game. The list shows one game and asks which version to start.
-- **Continue where you left off** (RetroArch and DuckStation), and **RetroAchievements** for the old games.
-- **Covers, screenshots and game info** downloaded from the internet.
-- **Saves** on this PC, in your OneDrive, Google Drive or Dropbox (sign in once in the browser, on Windows and Linux), or backed up to your own server or network folder.
-- **Oasis Play in Steam** (optional), to start it from Steam, Big Picture or Armoury Crate.
-- **Updates by itself**: Oasis Play, your emulators and ES-DE. Your saves and settings stay.
-
-## Screenshots
-
-| Your controller | Your PC: Recommended or Custom |
-|---|---|
-| <img src="docs/en/setup-controller.png" width="420"> | <img src="docs/en/setup-your-pc.png" width="420"> |
-| **Choose systems** | **Picture: aspect ratio and scanlines** |
-| <img src="docs/en/setup-systems.png" width="420"> | <img src="docs/en/setup-picture.png" width="420"> |
-| **PlayStation 3: firmware, online play, updates** | **Extras** |
-| <img src="docs/en/setup-ps3.png" width="420"> | <img src="docs/en/setup-extras.png" width="420"> |
-| **Patches, cheats, mods, cover and info for each game** | **In-game menu with controller batteries** |
-| <img src="docs/en/game-files.png" width="420"> | <img src="docs/en/in-game-menu.png" width="420"> |
+1. Open a terminal. On a Steam Deck: **Desktop Mode** › **Konsole**.
+2. Paste this and press Enter:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.sh | bash
+   ```
+3. Follow the steps and press **Install**.
+4. Open **Oasis Play** from the app menu or the desktop.
 
 ## Where your files go
 
-Everything lives in the folder you picked in the setup. If you picked your own games folder, the same system folders are made inside it.
+Everything lives in the folder you chose in the setup. If your games are in another folder (or on another drive), the same system folders are made there.
 New games show up the next time you open Oasis Play.
 
 ```text
@@ -123,58 +104,148 @@ Oasis Play folder/
     └── Cemu/                   keys.txt (only for encrypted Wii U games)
 ```
 
-- **The setup places BIOS, firmware and keys for you**: point it at the folder that has them, and it copies each file where it belongs.
-  Each BIOS folder also has a README with the file names it needs.
-- **Games on more than one disc**: put the discs in a folder and add a `.m3u` file that lists them, so the list shows one game.
-- **PS3 and Wii U updates and DLC**: put them in their *Updates & DLC* folder, then press **Install new** on that emulator's page
-  in **Oasis Play - Settings**. Switch updates and DLC are read from their folder without installing.
-- **Translated or modded copies**: name them `<game> - AR` or `<game> - Mod`, next to the original game.
+- **BIOS, firmware and keys:** choose the folder that has them during the setup, and each file goes where it belongs. Each BIOS folder has a README with the file names.
+- **More than one disc:** put the discs in a folder with a `.m3u` file that lists them.
+- **Translated or modded copies:** name them `<game> - AR` or `<game> - Mod`, next to the game.
+- **PS3 and Wii U updates and DLC:** put them in their *Updates & DLC* folder, then press **Install new** on the emulator's page in Settings.
 
-## Systems
+## Windows: Smart App Control
 
-PlayStation 1, 2, 3 · PSP · Nintendo Switch and Switch 2 · Wii U · Wii · GameCube · NES · SNES · Nintendo 64 · Game Boy · Game Boy Color · Game Boy Advance · DS · 3DS ·
-Master System · Game Gear · Genesis / Mega Drive · Sega 32X · Sega CD · Saturn · Dreamcast · MSX
+**What it is.** Smart App Control (SAC) is a Windows 11 feature that blocks programs Windows does not recognize.
+It blocks many files of Oasis Play, the emulators and ES-DE, because they are not digitally signed.
+That is not because they are harmful: free, open-source projects often cannot pay for code signing.
+With SAC on, the games do not open. The setup tells you if it is on.
 
-## Good to know
+**How to turn it off**
 
-- **No games, BIOS, firmware or keys are included or downloaded.** Use your own copies, dumped from consoles and games you own.
-- Nothing personal is included: no saves, accounts or game lists. Everyone starts clean.
+1. Open **Start** and type **Windows Security**, then open it.
+2. Go to **App & browser control**.
+3. Under **Smart App Control**, click **Smart App Control settings**.
+4. Choose **Off**, and confirm.
+5. Run the setup again, or open Oasis Play.
 
-## Legal
+**What turning it off means**
 
-- Oasis Play is an independent, free project. It is not affiliated with, endorsed or sponsored by Sony Interactive Entertainment,
-  Nintendo, Sega, Microsoft, Valve or the makers of any emulator. PlayStation, Nintendo Switch, Wii U, Xbox, Steam and the other names
-  are trademarks of their owners and are used here only to say which systems and controllers work.
-- Oasis Play includes and downloads **no** games, BIOS, firmware, keys or other copyrighted console files, and it does not explain how to get them.
-  Use only copies you made yourself from consoles and games you own, as the law in your country allows. Please do not use it for piracy,
-  and do not ask for games, BIOS or keys in the issues.
-- **License:** Oasis Play's own code is under the [GNU General Public License v3.0](LICENSE) (GPL-3.0). Anyone who shares a changed copy must share it
-  under the same license with its source code, keep the credit to Oasis Play, and say what they changed. The tools included with it (PresentMon, SDL,
-  7-Zip, the font, the theme, the button pictures) keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- Online services the setup can connect you to (Nextendo, RPCN, RetroAchievements) and the sites covers and game information come from (libretro-thumbnails, LaunchBox Games Database) are run by others, not by Oasis Play, and have their own rules.
-- **The name:** "Oasis Play" (واحة الألعاب) and its logo are not part of the license. A changed copy that is shared must use another name.
-- **Privacy:** Oasis Play collects nothing and has no servers. Cloud sign-ins stay on your PC, and in Google Drive it sees only the saves folder it makes: see [PRIVACY.md](PRIVACY.md).
-- **Contact:** report problems in [Issues](https://github.com/SogiKingu/oasis-play/issues). For anything else (permissions, credits, press), email oasisplay.app@gmail.com.
+- Microsoft Defender Antivirus keeps protecting your PC. Only the extra check on unknown programs stops.
+- **On older Windows 11 versions, you cannot turn SAC back on** without resetting or reinstalling Windows.
+- On up-to-date Windows 11, you can turn it back on from the same page later. Oasis Play will not work while it is on.
+- Windows 10 does not have SAC: nothing to do there.
 
-## Credits
+We are working on a way to make Oasis Play run with SAC on.
 
-[ES-DE](https://es-de.org) · [RetroArch](https://www.retroarch.com) and the libretro cores (PPSSPP, melonDS DS, Flycast, Azahar, Mesen, Snes9x, Mupen64Plus-Next, Genesis Plus GX, PicoDrive, Beetle Saturn, blueMSX, mGBA, Gearsystem) ·
-[DuckStation](https://github.com/stenzek/duckstation) · [PCSX2](https://pcsx2.net) · [RPCS3](https://rpcs3.net) ·
-[Dolphin](https://dolphin-emu.org) · [Cemu](https://cemu.info) · [Lichii](https://github.com/zortos293/Lichii) ·
-[Fritchii](https://github.com/Frizti/Fritchii) · [PPSSPP](https://www.ppsspp.org) · [melonDS](https://melonds.kuribo64.net) · [Flycast](https://github.com/flyinghead/flycast) · Nextendo Network (Switch online) ·
-[PresentMon](https://github.com/GameTechDev/PresentMon) (FPS counter) · [IBM Plex Sans Arabic](https://github.com/IBM/plex) (font) ·
-[libretro-thumbnails](https://github.com/libretro-thumbnails) and [LaunchBox Games Database](https://gamesdb.launchbox-app.com) (covers and game info) ·
-[Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (controller and button pictures, CC0).
+## For developers
 
-**Patches and cheats:** [libretro cheats](https://github.com/libretro/libretro-database) ·
-[pcsx2_cheats_collection](https://github.com/xs1l3n7x/pcsx2_cheats_collection) ·
-[NX-60FPS-RES-GFX-Cheats](https://github.com/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats) ·
-[GeckoCodes](https://codes.rc24.xyz) · [RPCS3 patches](https://rpcs3.net) ·
-[Cemu graphic packs](https://github.com/cemu-project/cemu_graphic_packs) · [GameHacking.org](https://gamehacking.org).
+**Layout**
 
+- `installer/`: the Windows setup and Settings (PowerShell and WPF)
+- `payload/`: what goes on the player's PC: the game launcher, the in-game menu, the ES-DE theme and settings
+- `linux/OasisPlay/`: the Linux app, setup and Settings (C#, .NET 8, Avalonia)
+- `.github/workflows/`: the release builds
+
+**Requirements**
+
+- Windows: Windows 10 or 11 with Windows PowerShell 5.1 (built in)
+- Linux app: the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+
+**Run and build**
+
+- Windows setup from source: clone the repository and run `Setup.cmd`.
+- Windows programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`):
+  ```powershell
+  ./installer/src/Build-Exes.ps1 -Version 0.0.0 -Out built
+  ```
+- Linux app:
+  ```bash
+  dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
+  ```
+- Releases are built by GitHub Actions from a `vX.Y.Z` tag ([release.yml](.github/workflows/release.yml)).
+
+**Contributing**
+
+1. Open an issue first for anything bigger than a small fix, so we can agree on it.
+2. Fork the repository and make a branch.
+3. Keep Windows and Linux working the same way, and test on the system you changed.
+4. Open a pull request that says what changed and how you tested it.
+
+Contributions are under the project's license, GPL-3.0.
+
+## Issues and ideas
+
+Report problems and suggest ideas in [GitHub Issues](https://github.com/SogiKingu/oasis-play/issues).
+For anything else (permissions, credits, press), email **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
+Include your Oasis Play version (shown in Settings), your system (Windows or Linux, and the device), and the steps that lead to the problem.
+
+Please do not ask for games, BIOS files, firmware or keys.
+
+## License and credits
+
+**License.** Oasis Play's own code is under the [GNU General Public License v3.0](LICENSE).
+The name "Oasis Play" and its logo are not part of the license: a shared, changed copy must use another name.
+
+**No games or BIOS included.** Oasis Play does not include or download any games, BIOS, firmware or keys.
+You are responsible for getting them legally, for example by dumping them from consoles and games you own, as the law in your country allows.
+
+Oasis Play is an independent project, not affiliated with Sony, Nintendo, Sega, Microsoft, Valve or any emulator's team.
+All trademarks belong to their owners. See also [PRIVACY.md](PRIVACY.md).
+
+**Emulators** (downloaded from their makers during the setup)
+
+- [RetroArch](https://www.retroarch.com) · GPL-3.0
+- [DuckStation](https://github.com/stenzek/duckstation) · CC BY-NC-ND 4.0
+- [PCSX2](https://pcsx2.net) · GPL-3.0
+- [RPCS3](https://rpcs3.net) · GPL-2.0
+- [Dolphin](https://dolphin-emu.org) · GPL-2.0-or-later
+- [Cemu](https://cemu.info) · MPL-2.0
+- [Lichii](https://github.com/zortos293/Lichii) · GPL-3.0
+- [Fritchii](https://github.com/Frizti/Fritchii) · GPL-3.0
+- [PPSSPP](https://www.ppsspp.org) · GPL-2.0-or-later
+- [melonDS](https://melonds.kuribo64.net) · GPL-3.0
+- [Flycast](https://github.com/flyinghead/flycast) · GPL-2.0
+
+**RetroArch cores**
+
+- [Mesen](https://github.com/SourMesen/Mesen2) · GPL-3.0
+- [Snes9x](https://github.com/libretro/snes9x) · Snes9x license (non-commercial)
+- [Mupen64Plus-Next](https://github.com/libretro/mupen64plus-libretro-nx) · GPL-2.0
+- [Genesis Plus GX](https://github.com/libretro/Genesis-Plus-GX) · Genesis Plus GX license (non-commercial)
+- [PicoDrive](https://github.com/libretro/picodrive) · PicoDrive license (non-commercial)
+- [Beetle Saturn](https://github.com/libretro/beetle-saturn-libretro) · GPL-2.0
+- [blueMSX](https://github.com/libretro/blueMSX-libretro) · blueMSX license (non-commercial)
+- [mGBA](https://mgba.io) · MPL-2.0
+- [Gearsystem](https://github.com/drhelius/Gearsystem) · GPL-3.0
+- [melonDS DS](https://github.com/JesseTG/melonds-ds) · GPL-3.0
+- [Azahar](https://azahar-emu.org) · GPL-3.0
+
+**Front end, tools and libraries**
+
+- [ES-DE](https://es-de.org) · MIT (front end, downloaded)
+- [Linear ES-DE theme](https://es-de.org) · MIT (included, with our changes)
+- [PresentMon](https://github.com/GameTechDev/PresentMon) · MIT (FPS counter, included)
+- [SDL](https://www.libsdl.org) · zlib (controllers, included)
+- [7-Zip](https://www.7-zip.org) · LGPL-2.1 with unRAR restriction (included)
+- [rclone](https://rclone.org) · MIT (cloud saves, downloaded)
+- [Avalonia](https://avaloniaui.net) · MIT (Linux app)
+- [.NET](https://dotnet.microsoft.com) · MIT (Linux app)
+- [IBM Plex Sans Arabic](https://github.com/IBM/plex) · SIL OFL 1.1 (font, included)
+- [Font Awesome Free](https://fontawesome.com) · icons CC BY 4.0, font SIL OFL 1.1 (included)
+- [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) · CC0 (button pictures, included)
+
+**Data and services**
+
+- [libretro-thumbnails](https://github.com/libretro-thumbnails) and [LaunchBox Games Database](https://gamesdb.launchbox-app.com): covers and game info
+- Cheats and patches: [libretro-database](https://github.com/libretro/libretro-database), [pcsx2_cheats_collection](https://github.com/xs1l3n7x/pcsx2_cheats_collection), [NX-60FPS-RES-GFX-Cheats](https://github.com/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats), [GeckoCodes](https://codes.rc24.xyz), [Cemu graphic packs](https://github.com/cemu-project/cemu_graphic_packs), [GameHacking.org](https://gamehacking.org)
+- Online services run by others: [RetroAchievements](https://retroachievements.org), RPCN (PS3), Nextendo Network (Switch)
+
+Full license texts for the included parts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+The icons, the header image and the setup background were made with Google Gemini.
 Thanks to [EmuDeck](https://www.emudeck.com) for the inspiration.
 
-**The icons, the header image and the setup background were made with Google Gemini (AI image generation).**
+**Code signing policy**
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (being set up, not active yet).
+Only Oasis Play's own programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`) are signed, built from this repository by GitHub Actions, and every signing is approved by hand.
+Committers, reviewers and approvers: [SogiKingu](https://github.com/SogiKingu).
+Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it (see [PRIVACY.md](PRIVACY.md)).
 
 ---
 
@@ -182,13 +253,48 @@ Thanks to [EmuDeck](https://www.emudeck.com) for the inspiration.
 
 <h1 id="عربي">Oasis Play — واحة الألعاب</h1>
 
-سيت اب واحد يحوّل جهاز ويندوز أو لينكس (وحتى Steam Deck) لجهاز ألعاب لألعابك القديمة والحديثة:
-[ES-DE](https://es-de.org) بعربي صحيح، والمحاكيات من مصادرها الرسمية، وإعدادات جاهزة تناسب جهازك،
-وقائمة داخل اللعبة تفتحها بأي يد، وعداد فريمات. مسوّى للتلفزيون وللعيال وللأصحاب.
+برنامج تثبيت واحد يحوّل جهاز ويندوز أو لينكس، أو جهاز محمول مثل Steam Deck، لجهاز ألعاب لألعابك أنت.
+
+> ⚠️ **البرنامج جديد وللحين تحت التطوير.** ممكن تواجه مشاكل، وممكن أشياء تتغيّر من إصدار للثاني.
+> كل إصدار أحسن من اللي قبله، وملاحظاتك تفرق: اكتبها في [Issues](https://github.com/SogiKingu/oasis-play/issues) أو على **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
+> خلّ عندك نسخة من ملفات حفظك (الإعدادات › ملفات الحفظ والنسخ الاحتياطية › نسخة احتياطية).
+>
+> **عندك ويندوز 11؟** اقرا [التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) قبل ما تثبّت.
+
+**المحتويات:** [صور](#صور) · [المميزات](#المميزات) · [التثبيت](#التثبيت) · [وين تحط ملفاتك](#وين-تحط-ملفاتك) · [ويندوز: التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) · [للمطورين](#للمطورين) · [المشاكل والاقتراحات](#المشاكل-والاقتراحات) · [الرخصة والحقوق](#الرخصة-والحقوق)
+
+## صور
+
+| الشاشة الرئيسية | برنامج التثبيت يلقى ألعابك | الإعدادات |
+|---|---|---|
+| <img src="docs/screenshots/main-screen.png" alt="الشاشة الرئيسية" width="280"> | <img src="docs/screenshots/setup-where-ar.png" alt="برنامج التثبيت يلقى ألعابك" width="280"> | <img src="docs/screenshots/settings-ar.png" alt="الإعدادات" width="280"> |
+
+## المميزات
+
+- برنامج تثبيت واحد لـ 25 جهاز، من NES إلى بلايستيشن 3 وWii U والسويتش
+- المحاكيات تنزل من مصادرها الرسمية، وتتحدّث لحالها
+- إعدادات مضبوطة لجهازك أو جهازك المحمول أو التلفزيون، بدون أسئلة
+- قائمة داخل اللعبة بأي يد تحكم: حفظ، وتحميل، وترجيع، وأكواد غش، وإغلاق
+- كل لاعب له ملفات حفظه، وحسابات للأطفال بوقت لعب محدد
+- ملفات الحفظ على جهازك، أو في OneDrive أو Google Drive أو Dropbox، أو على السيرفر حقك
+- ملفات حفظك من المحاكيات اللي كانت عندك قبل، تنتسخ وقت التثبيت
+- ألعابك من EmuDeck أو RetroDECK أو RetroBat أو LaunchBox أو ES-DE: تخليها مكانها أو تنسخها أو تنقلها، وتقدر ترجّعها
+- باتشات وأكواد غش ومودات لكل لعبة، تشغّلها بعلامة صح
+- الأغلفة ومعلومات الألعاب، وRetroAchievements، وإضافة البرنامج لـ Steam
+- عربي وإنجليزي، تختار من أول صفحة
+- يحدّث نفسه، ويصلّح نفسه بضغطة
 
 ## التثبيت
 
-**PowerShell (سطر واحد).** افتح PowerShell أو Windows Terminal والصق:
+**ويندوز 10 أو 11 (64 بت)**
+
+1. نزّل **OasisPlay-Windows-x.y.z.zip** من [آخر إصدار](https://github.com/SogiKingu/oasis-play/releases/latest).
+2. اضغط عليه يمين › **Extract All**.
+3. افتح المجلد وشغّل **Setup.exe**. لو ويندوز قال إنه مو معروف: **More info** › **Run anyway**.
+4. امشِ مع الخطوات واضغط **ثبّت**.
+5. افتح **Oasis Play** من سطح المكتب.
+
+أو الصق هذا في PowerShell، ويسوي الخطوات من 1 إلى 3 عنك:
 
 </div>
 
@@ -198,24 +304,12 @@ irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | ie
 
 <div dir="rtl" align="right">
 
-ينزّل آخر نسخة ويفتح نافذة السيت اب. وما يتثبت شي إلا لما تضغط **ثبّت**.
+**لينكس (SteamOS وBazzite وMint وCachyOS)**
 
-**أو نزّله بنفسك:** افتح صفحة **[Releases](https://github.com/SogiKingu/oasis-play/releases/latest)**، ونزّل **OasisPlay-x.y.zip** من تحت *Assets*،
-واضغط عليه زر يمين ثم **Extract All**، وشغّل **Setup.cmd** اللي داخله. لو ويندوز قال إن الملف مو معروف (لأنه بدون توقيع): **More info** ثم **Run anyway**.
-
-**في نافذة السيت اب:**
-
-1. يدك، ومكان التثبيت، و**موصى به** أو **مخصص**.
-2. الأجهزة اللي تبيها (ينزل بس المحاكيات حقتها).
-3. للمخصص بس: صفحة شكل الصورة، وصفحة لكل محاكي (الدقة وخياراته).
-4. وين ملفات البايوس أو الفيرموير أو المفاتيح حقتك. تقدر تتخطاها وتضيفها بعدين.
-5. السيفات والإضافات، وبعدها **ثبّت**.
-
-بعدها افتح **Oasis Play** من سطح المكتب، وحط ألعابك في المجلدات اللي في [وين تحط ملفاتك](#وين-تحط-ملفاتك).
-
-**يحتاج:** ويندوز 10 أو 11 (64 بت)، ونت وقت التثبيت.
-
-**لينكس (SteamOS وBazzite وMint وCachyOS).** افتح التيرمنال (في Steam Deck: وضع سطح المكتب ثم Konsole) والصق:
+1. افتح التيرمنال. في Steam Deck: **وضع سطح المكتب** › **Konsole**.
+2. الصق الأمر اللي تحت واضغط Enter.
+3. امشِ مع الخطوات واضغط **ثبّت**.
+4. افتح **Oasis Play** من قائمة البرامج أو سطح المكتب.
 
 </div>
 
@@ -225,50 +319,9 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 
 <div dir="rtl" align="right">
 
-تنفتح نفس نافذة السيت اب. و**Oasis Play** و**Oasis Play - Settings** ينحطون في قائمة البرامج وسطح المكتب، والسيت اب يقدر يضيف Oasis Play لمكتبة Steam.
-
-## وش فيه
-
-- **أيقونتين على سطح المكتب**
-  - **Oasis Play**: للعب بس، والإعدادات مقفلة.
-  - **Oasis Play - Settings**: نافذة السيت اب نفسها بإعدادات جهازك: الأجهزة، والبايوس، والصورة، والسيفات، والتحديثات والإضافات.
-- **ES-DE بعربي صحيح**: الحروف متصلة، والكلام والأرقام بترتيبها الصحيح، والترجمة مصححة.
-- **جهازك، موصى به أو مخصص**: السيت اب يقرا المعالج وكرت الشاشة والرام ويختار الإعدادات.
-  والمخصص تختار فيه المستوى، ودقة كل محاكي، وشكل الأجهزة القديمة (نسبة العرض، والسكان لاين، وشكل شاشة CRT).
-- **كل محاكي يبدأ من إعداداته الموصى بها**، وكل صفحة في السيت اب فيها زر يفتح إعدادات المحاكي نفسه.
-- **قائمة داخل اللعبة** بأي يد: التاتش باد في البلايستيشن، وزر Share في Xbox Series، وضغطة سريعة على Select + Start في أي يد ثانية.
-  فيها حفظ وتحميل الحالة، والترجيع، وفك الفريمات، وصورة الشاشة، وإعدادات لهاللعبة بس، وعداد الفريمات، وكتم الصوت، وإعادة اللعبة، وإغلاقها.
-  والأزرار تطلع بشكل أزرار يدك، ومعها بطارية كل يد.
-- **باتشات وشيتات ومودات لكل لعبة**، بالعربي والإنقليزي، وتتحدث لحالها: باتشات الشاشة العريضة و60 فريم،
-  وشيتات لأغلب الأجهزة، وزر تضيف فيه شيتاتك من GameHacking.org.
-- **بلايستيشن 3**: ألعاب الديسك، والـ ISO المفكوك، وألعاب PSN، والتحديثات والإضافات، واللعب أونلاين بحساب RPCN تسويه من السيت اب.
-- **محاكي ثاني للعبة وحدة**: Fritchii لزيلدا أوكارينا، وPPSSPP أو melonDS أو Flycast بدل RetroArch، تختاره من صفحة اللعبة، والسيفات تبقى.
-- **السويتش أونلاين**: ماريو كارت 8 وسبلاتون وسماش وغيرها عن طريق شبكة Nextendo (مجانية، بدل شبكة نينتندو)، وتسجّل دخولك من السيت اب.
-- **التحديثات والإضافات** لبلايستيشن 3 وWii U والسويتش: تحطها في مجلدها، والسيت اب يثبتها.
-- **يد ثانية وسط اللعبة**: اللعبة توقف وتسألك مين يلعب.
-- **الألعاب الجماعية** في قائمة لحالها، ومعها عدد اللاعبين اللي يلعبون مع بعض على نفس الشاشة.
-- **النسخ المترجمة والمعدّلة**: حط `<اسم اللعبة> - AR` أو `<اسم اللعبة> - Mod` جنب اللعبة. القائمة تعرض لعبة وحدة وتسألك أي نسخة تشغّل.
-- **كمّل من وين وقفت** (RetroArch وDuckStation)، و**RetroAchievements** للألعاب القديمة.
-- **الأغلفة والصور ومعلومات الألعاب** تنزل من النت.
-- **السيفات** على الجهاز، أو في OneDrive أو Google Drive أو Dropbox حقك (تسجّل دخول مرة وحدة من المتصفح، في ويندوز ولينكس)، أو نسخة احتياطية للسيرفر أو مجلد الشبكة حقك.
-- **Oasis Play في Steam** (اختياري)، عشان تشغّله من Steam أو Big Picture أو Armoury Crate.
-- **يتحدث لحاله**: Oasis Play، ومحاكياتك، وES-DE. وسيفاتك وإعداداتك تبقى.
-
-## صور
-
-| يدك | جهازك: موصى به أو مخصص |
-|---|---|
-| <img src="docs/ar/setup-controller.png" width="420"> | <img src="docs/ar/setup-your-pc.png" width="420"> |
-| **اختيار الأجهزة** | **شكل الصورة: نسبة العرض والسكان لاين** |
-| <img src="docs/ar/setup-systems.png" width="420"> | <img src="docs/ar/setup-picture.png" width="420"> |
-| **بلايستيشن 3: تحديث النظام واللعب أونلاين والتحديثات** | **الإضافات** |
-| <img src="docs/ar/setup-ps3.png" width="420"> | <img src="docs/ar/setup-extras.png" width="420"> |
-| **الباتشات والغش والمودات والغلاف والمعلومات لكل لعبة** | **القائمة داخل اللعبة مع شحن الأيادي** |
-| <img src="docs/ar/game-files.png" width="420"> | <img src="docs/ar/in-game-menu.png" width="420"> |
-
 ## وين تحط ملفاتك
 
-كل شي داخل المجلد اللي اخترته في السيت اب. ولو اخترت مجلد ألعاب ثاني، تنسوّى داخله نفس مجلدات الأجهزة.
+كل شي داخل المجلد اللي اخترته في برنامج التثبيت. ولو ألعابك في مجلد ثاني (أو على قرص ثاني)، تنسوّى فيه نفس مجلدات الأجهزة.
 والألعاب الجديدة تطلع لك أول ما تفتح Oasis Play المرة الجاية.
 
 </div>
@@ -307,50 +360,97 @@ Oasis Play folder/
 
 <div dir="rtl" align="right">
 
-- **السيت اب يحط البايوس والفيرموير والمفاتيح بنفسه**: تختار المجلد اللي فيه ملفاتك، وهو ينسخ كل ملف لمكانه.
-  وكل مجلد بايوس فيه ملف README بأسماء الملفات اللي يحتاجها.
-- **بايوس بلايستيشن 1 و2**: ملف واحد يكفي. **سيجا CD وساتورن**: ملف واحد على الأقل حسب منطقة ألعابك (أمريكي أو أوروبي أو ياباني).
-  **دريم كاست** وملفات **DS**: اختيارية. **keys.txt** لـ Wii U: بس للألعاب المشفّرة.
-- **الألعاب اللي لها أكثر من ديسك**: حط الديسكات في مجلد، ومعها ملف `.m3u` فيه أسماءها، عشان تطلع لعبة وحدة في القائمة.
-- **تحديثات وإضافات بلايستيشن 3 وWii U**: حطها في مجلد *Updates & DLC* حقها، وبعدها اضغط **ثبّت الجديد** في صفحة المحاكي
-  في **Oasis Play - Settings**. والسويتش يقرا تحديثاته وإضافاته من مجلدها بدون تثبيت.
-- **النسخ المترجمة والمعدّلة**: سمّها `<اسم اللعبة> - AR` أو `<اسم اللعبة> - Mod`، جنب اللعبة الأصلية.
+- **ملفات النظام (BIOS) ونظام الجهاز والمفاتيح:** اختار المجلد اللي فيه ملفاتك وقت التثبيت، وكل ملف يروح لمكانه. وكل مجلد ملفات نظام (BIOS) فيه README بأسماء الملفات.
+- **أكثر من قرص:** حط الأقراص في مجلد ومعها ملف `.m3u` فيه أسماءها.
+- **النسخ المترجمة والمعدّلة:** سمّها `<اسم اللعبة> - AR` أو `<اسم اللعبة> - Mod`، جنب اللعبة.
+- **تحديثات وإضافات بلايستيشن 3 وWii U:** حطها في مجلد *Updates & DLC* حقها، وبعدها اضغط **ثبّت الجديد** في صفحة المحاكي في الإعدادات.
 
-## الأجهزة
+## ويندوز: التحكم الذكي في التطبيقات
 
-بلايستيشن 1 و2 و3 · PSP · نينتندو سويتش وسويتش 2 · Wii U · Wii · GameCube · NES · SNES · نينتندو 64 · جيم بوي · جيم بوي كلر · جيم بوي أدفانس · DS · 3DS ·
-ماستر سيستم · جيم جير · جينيسيس / ميجا درايف · سيجا 32X · سيجا CD · ساتورن · دريم كاست · MSX
+**وش هو.** التحكم الذكي في التطبيقات (Smart App Control) ميزة في ويندوز 11 تمنع البرامج اللي ويندوز ما يعرفها.
+تمنع كثير من ملفات Oasis Play والمحاكيات وES-DE لأنها مو موقّعة رقمياً.
+وهذا مو لأنها ضارة: البرامج المجانية مفتوحة المصدر غالباً ما تقدر تدفع على التوقيع.
+ولو كانت الميزة شغّالة، الألعاب ما تفتح. وبرنامج التثبيت يقول لك إذا كانت شغّالة.
 
-## مهم تعرفه
+**كيف تطفّيها**
 
-- **ما فيه ألعاب ولا بايوس ولا فيرموير ولا مفاتيح، والسيت اب ما ينزّلها.** استخدم نسخك أنت، من أجهزتك وألعابك اللي تملكها.
-- ما فيه أي شي شخصي: لا سيفات ولا حسابات ولا قوائم ألعاب. كل شخص يبدأ نظيف.
+1. افتح **ابدأ** واكتب **أمان Windows**، وافتحه.
+2. ادخل **التحكم في التطبيقات والمستعرض**.
+3. تحت **التحكم الذكي في التطبيقات**، اضغط **إعدادات التحكم الذكي في التطبيقات**.
+4. اختار **إيقاف**، وأكّد.
+5. شغّل برنامج التثبيت مرة ثانية، أو افتح Oasis Play.
 
-## تنبيه قانوني
+**وش يعني إنك تطفّيها**
 
-- Oasis Play مشروع مستقل ومجاني، وما له أي علاقة بسوني ولا نينتندو ولا سيجا ولا مايكروسوفت ولا Valve ولا أصحاب المحاكيات، وما هم داعمينه.
-  PlayStation وNintendo Switch وWii U وXbox وSteam وباقي الأسماء علامات تجارية لأصحابها، ونذكرها بس عشان نقول أي أجهزة وأيادي تشتغل.
-- Oasis Play ما فيه ولا ينزّل أي ألعاب أو بايوس أو فيرموير أو مفاتيح أو ملفات أجهزة لها حقوق، وما يشرح كيف تجيبها.
-  استخدم بس النسخ اللي سويتها بنفسك من أجهزتك وألعابك اللي تملكها، وحسب قانون بلدك. لا تستخدمه للقرصنة، ولا تطلب ألعاب أو بايوس أو مفاتيح في صفحة المشاكل (Issues).
-- **الرخصة:** كود Oasis Play نفسه برخصة [GNU GPL الإصدار 3](LICENSE) (GPL-3.0). اللي يعدّل عليه وينشر نسخته لازم ينشرها بنفس الرخصة ومعها الكود،
-  ويخلي ذكر Oasis Play، ويقول وش غيّر. والأدوات اللي معه (PresentMon وSDL و7-Zip والخط والثيم وصور الأزرار) لها رخصها الخاصة:
-  تلقاها في [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- خدمات الأونلاين اللي يربطك فيها السيت اب (Nextendo وRPCN وRetroAchievements)، والمواقع اللي تجي منها الأغلفة ومعلومات الألعاب (libretro-thumbnails وقاعدة بيانات LaunchBox)، يشغّلها ناس ثانيين مو Oasis Play، ولها شروطها الخاصة.
-- **الاسم:** اسم "Oasis Play" (واحة الألعاب) وشعاره مو داخل الرخصة. اللي ينشر نسخة معدّلة لازم يسمّيها اسم ثاني.
-- **الخصوصية:** Oasis Play ما يجمع أي شي وما عنده سيرفرات. تسجيلات دخول السحابة تبقى على جهازك، وفي Google Drive ما يشوف إلا مجلد السيفات اللي يسويه: التفاصيل في [PRIVACY.md](PRIVACY.md).
-- **التواصل:** المشاكل تنكتب في صفحة [Issues](https://github.com/SogiKingu/oasis-play/issues). وأي شي ثاني (أذونات، شكر وذكر، صحافة) راسلنا على oasisplay.app@gmail.com.
+- مكافح الفيروسات في ويندوز يبقى يحمي جهازك. اللي يوقف بس الفحص الزيادة على البرامج اللي ما يعرفها.
+- **في نسخ ويندوز 11 القديمة ما تقدر ترجّعها** إلا لو سوّيت Reset لويندوز أو ثبّته من جديد.
+- في ويندوز 11 المحدّث تقدر ترجّعها بعدين من نفس الصفحة، بس Oasis Play ما يشتغل وهي شغّالة.
+- ويندوز 10 ما فيه هالميزة، فما تحتاج تسوي شي.
 
-## الشكر
+وإحنا نشتغل على طريقة تخلي Oasis Play يشتغل والميزة شغّالة.
 
-ES-DE، وRetroArch وأنويته (PPSSPP وmelonDS DS وFlycast وAzahar وغيرها)، وDuckStation، وPCSX2، وRPCS3، وDolphin، وCemu، وLichii، وFritchii، وPPSSPP، وmelonDS، وFlycast، وشبكة Nextendo (السويتش أونلاين)،
-وPresentMon (عداد الفريمات)، وخط IBM Plex Sans Arabic، وlibretro-thumbnails وقاعدة بيانات LaunchBox (الأغلفة ومعلومات الألعاب)،
-ورسومات الأيادي والأزرار من Kenney Input Prompts (مجانية للكل).
+## للمطورين
 
-**الباتشات والشيتات:** شيتات libretro، وpcsx2_cheats_collection، وNX-60FPS-RES-GFX-Cheats، وGeckoCodes، وباتشات RPCS3،
-وCemu graphic packs، وGameHacking.org.
+**ترتيب المشروع**
 
-وشكر لـ EmuDeck على الإلهام. الروابط في قسم Credits فوق.
+- `installer/`: برنامج التثبيت في ويندوز والإعدادات (PowerShell وWPF)
+- `payload/`: اللي ينحط في جهاز اللاعب: مشغّل الألعاب، والقائمة داخل اللعبة، وثيم ES-DE وإعداداته
+- `linux/OasisPlay/`: برنامج لينكس وبرنامج التثبيت والإعدادات (C# و.NET 8 وAvalonia)
+- `.github/workflows/`: بناء الإصدارات
 
-**الأيقونات وصورة الهيدر وخلفية السيت اب مصممة بـ Google Gemini (توليد صور بالذكاء الاصطناعي).**
+**المتطلبات**
+
+- ويندوز: ويندوز 10 أو 11 مع Windows PowerShell 5.1 (موجود فيه)
+- برنامج لينكس: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+
+**التشغيل والبناء**
+
+- برنامج التثبيت في ويندوز من الكود: انسخ المستودع وشغّل `Setup.cmd`.
+- برامج ويندوز (`Setup.exe` و`StartGames.exe` و`GameLauncher.exe`): الأمر الأول تحت.
+- برنامج لينكس: الأمر الثاني تحت.
+- الإصدارات تنبني في GitHub Actions من تاق `vX.Y.Z` ([release.yml](.github/workflows/release.yml)).
+
+</div>
+
+```powershell
+./installer/src/Build-Exes.ps1 -Version 0.0.0 -Out built
+```
+
+```bash
+dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
+```
+
+<div dir="rtl" align="right">
+
+**المساهمة**
+
+1. افتح Issue أول لأي شي أكبر من إصلاح صغير، عشان نتفق عليه.
+2. سوّ Fork للمستودع وفرع جديد.
+3. خلّ ويندوز ولينكس يشتغلون بنفس الطريقة، وجرّب على النظام اللي غيّرت فيه.
+4. افتح Pull Request يقول وش تغيّر وكيف جرّبته.
+
+المساهمات تكون تحت رخصة المشروع، GPL-3.0.
+
+## المشاكل والاقتراحات
+
+اكتب المشاكل والاقتراحات في [GitHub Issues](https://github.com/SogiKingu/oasis-play/issues).
+واكتب معها رقم نسختك (يطلع في الإعدادات)، ونظامك (ويندوز أو لينكس، ونوع الجهاز)، والخطوات اللي توصّل للمشكلة.
+ولأي شي ثاني (إذن، أو حقوق، أو صحافة): **[oasisplay.app@gmail.com](mailto:oasisplay.app@gmail.com)**.
+
+لا تطلب ألعاب ولا ملفات نظام (BIOS) ولا نظام الجهاز ولا مفاتيح.
+
+## الرخصة والحقوق
+
+**الرخصة.** كود Oasis Play تحت رخصة [GNU General Public License v3.0](LICENSE).
+اسم "Oasis Play" وشعاره مو داخلين في الرخصة: النسخة المعدّلة اللي تنتشر لازم يكون لها اسم ثاني.
+
+**ما فيه ألعاب ولا ملفات نظام (BIOS).** البرنامج ما فيه ولا ينزّل أي ألعاب أو ملفات نظام (BIOS) أو نظام الجهاز أو مفاتيح.
+وأنت المسؤول إنك تجيبها بطريقة نظامية، مثلاً من أجهزتك وألعابك اللي تملكها، وحسب قانون بلدك.
+
+Oasis Play مشروع مستقل، وما له علاقة بسوني ولا نينتندو ولا سيجا ولا مايكروسوفت ولا Valve ولا فرق المحاكيات.
+وكل العلامات التجارية لأصحابها. وشوف بعد [PRIVACY.md](PRIVACY.md).
+
+قائمة المحاكيات والأدوات والمكتبات، مع روابطها ورخصها، في [القسم الإنجليزي فوق](#license-and-credits)، ونصوص الرخص الكاملة في [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+وشكر لـ [EmuDeck](https://www.emudeck.com) على الإلهام.
 
 </div>

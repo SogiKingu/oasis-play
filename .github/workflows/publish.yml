@@ -1,0 +1,28 @@
+name: Publish
+
+# A new version first goes out as a pre-release (release.yml): nobody's Oasis Play updates to it, and it is tried from its real files.
+# Pushing the tag publish/v<version> (for example publish/v0.19) then makes it the latest release, which every PC updates itself to.
+# The helper tag is removed right after: only the v<version> tags stay.
+on:
+  push:
+    tags: ['publish/v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Make it the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME#publish/}"
+          gh release view "$tag" --json tagName,isPrerelease,assets --jq '"\(.tagName): pre-release \(.isPrerelease), files \(.assets | length)"'
+          # both files must be there (the Linux one is added by a second job): a release without them is not made the latest
+          n=$(gh release view "$tag" --json assets --jq '[.assets[].name | select(startswith("OasisPlay-Windows-") or startswith("OasisPlay-Linux-"))] | length')
+          if [ "$n" -lt 2 ]; then echo "the release $tag does not have both files yet"; exit 1; fi
+          gh release edit "$tag" --prerelease=false --latest
+          gh api -X DELETE "repos/$GH_REPO/git/refs/tags/publish/$tag"

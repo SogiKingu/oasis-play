@@ -108,6 +108,7 @@ function Disc-Id($file) {   # GameCube / Wii: the 6-character ID at the start of
 # ---------- which emulator runs each system (from ES-DE's systems, the first command)
 [xml]$sys = Get-Content "$R\ES-DE\ES-DE\custom_systems\es_systems.xml" -Raw -Encoding UTF8
 $systems = foreach ($s in $sys.systemList.system) {
+  if ($s.name -in 'players', 'multiplayer', 'settings', 'exit') { continue }   # the "Switch player", "Settings" and "Exit" tiles and the multiplayer list, not games
   $c = @($s.command)[0]; $txt = if ($c -is [string]) { $c } else { $c.'#text' }
   $m = [regex]::Match($txt, '-Emu (\S+)(?: -Core (\S+))?')
   [pscustomobject]@{ name = $s.name; full = $s.fullname; dir = ($s.path -replace '%ROMPATH%[\\/]', ''); ext = @($s.extension -split '\s+' | Where-Object { $_ }); emu = $m.Groups[1].Value; core = $m.Groups[2].Value }
@@ -152,7 +153,7 @@ foreach ($s in $systems) {
           $g.textures = "$d\textures\$($g.id)\replacements"; $g.playKey = $g.id
           if ($g.crc) { $g.cheats = "$d\cheats\$($g.id)_$($g.crc).pnach"; $g.settings = "$d\gamesettings\$($g.id)_$($g.crc).ini" }
         }
-        if (-not $folderCard) { $g.note = 'PCSX2 keeps every game''s saves on one memory card|PCSX2 يحفظ سيفات كل الألعاب في بطاقة ذاكرة وحدة' }
+        if (-not $folderCard) { $g.note = 'PCSX2 keeps every game''s saves on one memory card|PCSX2 يخلي ملفات حفظ كل الألعاب في بطاقة ذاكرة وحدة' }
       }
       'dolphin' {
         if ($f.Name -match '\[([GRSDHW][A-Z0-9]{5})\]') { $g.id = $Matches[1] } else { $g.id = Disc-Id $f.FullName }; if (-not $g.id -and $f.Extension -eq '.m3u') { $l = Get-Content -LiteralPath $f.FullName -Encoding UTF8 | Where-Object { $_.Trim() } | Select-Object -First 1; if ($l) { $g.id = Disc-Id (Join-Path $f.DirectoryName $l.Trim()) } }

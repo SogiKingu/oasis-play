@@ -10,33 +10,59 @@ public class App : Application
 {
     public static string[] Args = Array.Empty<string>();
     public override void Initialize() { Styles.Add(new FluentTheme()); RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark; }
+    // every window fits the screen when it opens (Ui.FitScreen): the setup, Settings and every dialog of theirs
+    // (this event comes before the window has its size (it was 0 x 0 and its height was never fitted): the fit waits for the window's own Opened)
+    static App() { Window.WindowOpenedEvent.AddClassHandler(typeof(Window), (sender, _) => { if (sender is Window w) w.Opened += (_, _) => Ui.FitScreen(w); }); }
 
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d)
         {
             var mode = Args.FirstOrDefault() ?? "menu-demo";
+            bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
+            if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
+            if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
             if (mode == "launch")
             {
                 // a game: no window of our own until the menu opens; ends when the game closes
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                new GameSession(d, Arg("--emu"), Arg("--core"), Arg("--rom")).Start();
+                string emu = Arg("--emu"), core = Arg("--core"), rom = Arg("--rom");
+                // a row of ES-DE's "ألعاب جماعية" list (GameList.MultiplayerList): a game's .mp file says its emulator, core and file; a title row starts nothing
+                bool title = false;
+                if (emu == "mp")
+                {
+                    var row = ""; try { row = File.ReadAllText(rom).Trim(); } catch { }
+                    var m = System.Text.RegularExpressions.Regex.Match(row, @"^([^|]+)\|([^|]*)\|(.+)$");
+                    if (!m.Success) { title = true; Ui.Log("multiplayer list: title row " + Path.GetFileName(rom)); }
+                    else { emu = m.Groups[1].Value; core = m.Groups[2].Value; rom = m.Groups[3].Value; Ui.Log("multiplayer list: " + rom); }
+                }
+                if (title) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());   // (once the app runs: a shutdown before that throws)
+                else new GameSession(d, emu, core, rom).Start();
             }
             else if (mode == "who")   // "Who are you?" (Settings > Players, every player with their own saves): before ES-DE opens
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var err = Pads.Init(); Ui.Log("who: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());
-                Pickers.PickWho(_ => { Pads.Shutdown(); d.Shutdown(); });
+                Pickers.PickWho(_ => { Pads.Shutdown(); if (tile) Players.RestartEsDeLater(); d.Shutdown(); });   // (the tile: ES-DE again with the new player's lists)
             }
+            else if (mode == "settings" && !Args.Contains("--shot") && !Args.Contains("--walk") && !Setup.SetupWindow.TakeUnlock() && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
+            {
+                // Settings open with an admin's code (Settings > Players; with a child's account every grown-up has one): asked first; Cancel closes
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var pw = Setup.PlayersPage.AskCode(admins, () => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
+                pw.Show();
+            }
+            else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then ES-DE (Start.cs)
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupWindow();   // the setup window (same pages as Windows)
+            else if (mode == "uninstall") d.MainWindow = Setup.Uninstall.Window();   // Settings' "Remove Oasis Play": the program only, or everything
             else if (mode == "whatsnew")   // after an update (whatsnew --from 0.8 --to 0.9: to check the look)
             {
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
                 string from = Arg("--from"), to = Arg("--to");
                 if (from == "") { try { var f = File.ReadAllText(Setup.SelfUpdate.FlagFile).Trim().Split('|'); from = f[0]; to = f.Length > 1 ? f[1] : ""; File.Delete(Setup.SelfUpdate.FlagFile); } catch { } }
                 var news = Setup.SelfUpdate.News(from, to);
-                if (news.Count > 0) d.MainWindow = new Setup.WhatsNewWindow(news); else d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                if (news.Count > 0) d.MainWindow = new Setup.WhatsNewWindow(news, Args.Contains("--window")); else   // (--window: from Settings on the desktop) d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 if (news.Count == 0) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
             }
             else d.MainWindow = MenuWindow.Demo();   // the in-game menu with this PC's controllers, to try it
@@ -53,8 +79,47 @@ public static class Ui
     public static string AssetDir => Path.Combine(AppContext.BaseDirectory, "Assets");
     // oasis-log.txt next to the program: what happened (buttons, keys, why a window closed, errors)
     public static void Log(string s) { try { File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "oasis-log.txt"), $"{DateTime.Now:HH:mm:ss.fff}  {s}\n"); } catch { } }
+    /// every window inside the screen's free area, whatever the scaling (the same as Windows' fit-screen.ps1): the setup (860 x 820) went
+    /// past the bottom at 150% / 200%, with its "Next" button. Taller than the area: as tall as it (the setup's pages scroll; a dialog that
+    /// grows with its content gets a scroll bar). Its least width, or the width it was made for, more than the area: the content drawn a
+    /// little smaller, so nothing is cut at the side. Put back inside the area when partly outside.
+    /// Full-screen windows and the ones without a frame (the start screen, the in-game menu, the pickers) place themselves: left alone.
+    /// Test: OASIS_FAKE_WORKAREA=960x540 (the free area in points); OASIS_LAYOUT_AUDIT=1 writes each window's result to oasis-log.txt.
+    public static void FitScreen(Window w)
+    {
+        try
+        {
+            if (w.WindowState != WindowState.Normal || w.SystemDecorations == SystemDecorations.None) return;
+            var scr = w.Screens.ScreenFromWindow(w) ?? w.Screens.Primary; if (scr == null) return;
+            double s = scr.Scaling > 0 ? scr.Scaling : 1; var wa = scr.WorkingArea;
+            double mw = wa.Width / s - 8, mh = wa.Height / s - 8;
+            var fake = System.Text.RegularExpressions.Regex.Match(Environment.GetEnvironmentVariable("OASIS_FAKE_WORKAREA") ?? "", @"^(\d+)x(\d+)$");
+            if (fake.Success) { mw = double.Parse(fake.Groups[1].Value); mh = double.Parse(fake.Groups[2].Value); }
+            mh -= Math.Max(0, (w.FrameSize?.Height ?? w.ClientSize.Height + 36) - w.ClientSize.Height);   // the title bar is not in the window's own height
+            double need = w.MinWidth > 0 ? w.MinWidth : w.SizeToContent is SizeToContent.Width or SizeToContent.WidthAndHeight ? w.Bounds.Width : double.IsNaN(w.Width) ? 0 : w.Width, f = 1;
+            if (need > mw && w.Content is Control c0 && c0 is not LayoutTransformControl)
+            {
+                f = Math.Max(0.6, mw / need); w.Content = null;
+                w.Content = new LayoutTransformControl { LayoutTransform = new Avalonia.Media.ScaleTransform(f, f), Child = c0 };
+            }
+            if (w.MinWidth > mw) w.MinWidth = mw; if (w.MinHeight > mh) w.MinHeight = mh;
+            if (w.Bounds.Width > mw) { if (w.SizeToContent == SizeToContent.WidthAndHeight) w.SizeToContent = SizeToContent.Height; else if (w.SizeToContent == SizeToContent.Width) w.SizeToContent = SizeToContent.Manual; w.Width = mw; }
+            if (w.Bounds.Height > mh)
+            {
+                bool grew = w.SizeToContent is SizeToContent.Height or SizeToContent.WidthAndHeight;
+                if (grew) w.SizeToContent = SizeToContent.Manual;
+                w.Height = mh;
+                if (grew && w.Content is Control c && c is not ScrollViewer) { w.Content = null; w.Content = new ScrollViewer { Content = c, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }; }
+            }
+            double ww = Math.Min(w.Bounds.Width, mw) * s, wh = Math.Min(w.Bounds.Height, mh) * s;
+            if (w.Position.X < wa.X || w.Position.Y < wa.Y || w.Position.X + ww > wa.Right || w.Position.Y + wh > wa.Bottom)
+                w.Position = new PixelPoint(wa.X + (int)Math.Max(0, (wa.Width - ww) / 2), wa.Y + (int)Math.Max(0, (wa.Height - wh) / 2));
+            if (Environment.GetEnvironmentVariable("OASIS_LAYOUT_AUDIT") != null)
+                Log($"fit: '{w.Title}' {Math.Min(w.Bounds.Width, mw):0}x{Math.Min(w.Bounds.Height, mh):0} in {mw:0}x{mh:0}, drawn at {f:0.00}{(w.Content is ScrollViewer ? ", with a scroll bar" : "")}");
+        }
+        catch (Exception e) { Log("fit screen: " + e.Message); }
+    }
 }
-
 public static class Program
 {
     [STAThread]
@@ -73,23 +138,23 @@ public static class Program
                 foreach (var a in args) again.ArgumentList.Add(a);
                 System.Diagnostics.Process.Start(again); return 0;
             }
-            // after an update: what is new, once (any button closes it)
-            try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
-            // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
-            try { System.Threading.Tasks.Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
-            if (File.Exists(Setup.SelfUpdate.FlagFile)) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); }
-            Guard.Run();
-            try { Setup.GameList.Build(Ui.Log); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }   // new games: in the list with clean names
-            try { Setup.Media.Copies(); } catch (Exception e) { Ui.Log("copies: " + e.Message); }   // new translated / modded copies: hidden (the launcher asks which version)
-            try { Setup.GameList.Labels(Ui.Log); } catch (Exception e) { Ui.Log("labels: " + e.Message); }
-            try { Setup.GameList.EsLanguage(); } catch (Exception e) { Ui.Log("language: " + e.Message); }   // ES-DE in this PC's language (changed in Settings)   // and the game's cover says "مترجمة" / "معدّلة"
-            // cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background, like Windows)
-            try { var bg = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto" } }; System.Diagnostics.Process.Start(bg); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
-            // who plays (Settings > Players, "every player has their own saves" on): their saves in every game until Oasis Play opens again
-            try { var (own, _, pl) = Players.Load(); if (own && pl.Count(p => p.where != "online") > 1) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); }
-            var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
-            foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
-            Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); return 0;
+            // already open, or a second click while the first one is still getting ready: only one goes on (Start.cs)
+            if (!args.Contains("--shot") && (Start.EsDeOpen() || !Start.TakeLock())) { Ui.Log("play: already starting or open"); return 0; }
+            Handheld.BeforeEsDe();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and ES-DE); ES-DE's text larger on the device's own screen (Settings > Playing)
+            // the rest behind the start screen (Start.Steps): the saves, the settings guard, the game lists, "Who are you?", then ES-DE
+        }
+        // the "Settings" tile in ES-DE (Players.SyncSettingsTile): the helper on its own (ES-DE closes, Settings, then the games again), this ends now
+        // the "Exit" tile: the same helper, which only closes ES-DE (like its Quit)
+        if (args.FirstOrDefault() == "launch" && args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() is "settings" or "exit")
+        {
+            bool exit = args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "exit";
+            try { var si = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "settings-from-games", "--wait", Environment.ProcessId.ToString() } }; if (exit) si.ArgumentList.Add("--exit"); System.Diagnostics.Process.Start(si); } catch (Exception e) { Ui.Log((exit ? "exit" : "settings") + " tile: " + e.Message); }
+            return 0;
+        }
+        if (args.FirstOrDefault() == "settings-from-games") { int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var sw); Players.SettingsFromGames(sw, args.Contains("--exit")); return 0; }
+        if (args.FirstOrDefault() == "esde-restart")   // oasis-play esde-restart --wait <pid>: after "Switch player", ES-DE again with the new player's lists (Players.RestartEsDe)
+        {
+            int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var wp); Players.RestartEsDe(wp); return 0;
         }
         if (args.FirstOrDefault() == "saves")   // oasis-play saves --upload [since] | --start: the saves to / from the backup folder or the cloud
         {
@@ -119,6 +184,34 @@ public static class Program
             if (!args.Contains("--list")) Setup.Content.Install(f, (en, ar) => { Console.WriteLine(en); Ui.Log("content: " + en); });
             return 0;
         }
+        if (args.FirstOrDefault() == "found")   // oasis-play found [--folder <dir>] [--link-rpcs3]: what was used before Oasis Play (EmuDeck, RetroDECK, ES-DE; Setup/Existing.cs)
+        {
+            var fo = args.SkipWhile(a => a != "--folder").Skip(1).FirstOrDefault();
+            var list = fo != null ? new[] { Setup.Existing.FromFolder(fo) }.Where(f => f != null).Select(f => f!).ToList() : Setup.Existing.Find();
+            foreach (var f in list) Console.WriteLine($"{f.Name} ({f.Kind}) at {f.Home}: games {f.Roms} ({Setup.Existing.SystemsWithGames(f.Roms)} systems), BIOS {f.Bios}, saves {string.Join("; ", f.Saves.Select(s => s.emu + "=" + s.dir))}, save folders {string.Join("; ", f.SaveRoots)}");
+            if (list.Count == 0) Console.WriteLine("nothing found");
+            if (args.Contains("--link-rpcs3")) Setup.Existing.LinkRpcs3Hdd(Console.WriteLine);
+            return 0;
+        }
+        if (args.FirstOrDefault() == "games-from")   // test: oasis-play games-from --root <root> (--bring copy|move --from <dir> --to <games> | --revert | --map <dir>)
+        {
+            string A(string k) => args.SkipWhile(a => a != k).Skip(1).FirstOrDefault() ?? "";
+            var root = A("--root"); var cat = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(A("--catalog")))!["emulators"]!.AsArray();   // (--catalog <installer/catalog.json>: no window, no packed files)
+            if (A("--bring") != "") Console.WriteLine($"games: {Setup.GamesFrom.Bring(A("--bring"), A("--from"), "EmuDeck", A("--to"), root, cat, Console.WriteLine)}");
+            if (args.Contains("--revert")) Setup.GamesFrom.Revert(root, Console.WriteLine);
+            if (A("--map") != "") foreach (var (k, v) in Setup.GamesFrom.MapFor(A("--map"), cat)) Console.WriteLine($"{k} -> {v}");
+            var r = Setup.GamesFrom.Read(root); Console.WriteLine(r == null ? "no record" : $"record: {r.Kind}, {r.Items.Count} items, from {r.Source}");
+            return 0;
+        }
+        if (args.FirstOrDefault() == "import-saves")   // oasis-play import-saves [--extra <folder>] [--go]: the saves from emulators of before (the Saves page), --go copies them in
+        {
+            var ex = args.SkipWhile(a => a != "--extra").Skip(1).FirstOrDefault();
+            var found = Setup.ImportSaves.Scan(ex);
+            foreach (var s in found) Console.WriteLine($"{s.name}: {s.saves} saves, {s.states} states, newest {s.newest} @ {s.path}");
+            if (args.Contains("--go")) { var (done, kept, same, bk) = Setup.ImportSaves.Import(found); Console.WriteLine($"copied {done}, kept aside {kept}, there already {same}{(bk != null ? ", backup " + bk : "")}"); }
+            return 0;
+        }
+        if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
         if (args.FirstOrDefault() == "lists")   // oasis-play lists [--info]: the game lists again (new games), --info also the game info and pictures (ES-DE closed)
         {
             void Say(string m) { Console.WriteLine(m); Ui.Log(m); }
@@ -137,6 +230,7 @@ public static class Program
             foreach (var l in r.Loose) Console.WriteLine($"  loose: {l.Name,-36} {l.System ?? "?",-14} ({l.Paths.Count}) from {Path.GetFileName(l.From)}");
             return 0;
         }
+        if (args.FirstOrDefault() == "uninstall" && args.Contains("--yes")) return Setup.Uninstall.Cli(args);   // oasis-play uninstall --choice keep|all --yes [--log <file>]: no window (tests)
         if (args.FirstOrDefault() == "vpad") return VPad.Run(args);   // test: a virtual pad
         if (args.FirstOrDefault() == "steam")   // oasis-play steam [--remove] [--test <steam folder>]: Oasis Play in (or out of) the Steam library
         {
@@ -150,6 +244,9 @@ public static class Program
             var err = Pads.Init(); if (err != null) { Console.WriteLine("SDL: " + err); return 1; }
             foreach (var p in Pads.List) Console.WriteLine($"{p.Name}  {p.Vendor:X4}:{p.Product:X4}  kind={Pads.Kind(p)} menu={Pads.MenuMode(p)} buttons={Pads.PromptSet(p)} slot=SDL-{p.SdlSlot} guid={p.Guid}");
             if (Pads.List.Count == 0) Console.WriteLine("no controllers");
+            foreach (var p in Pads.List.Where(p => p.Handle == IntPtr.Zero)) Console.WriteLine($"NOT OPENED: {p.Name}: {p.OpenError}");
+            if (Pads.Compat) Console.WriteLine("compatibility: on (SDL HIDAPI off)");
+            if (args.Contains("--report")) Console.WriteLine("report: " + Setup.PadReport.Write());   // oasis-play pads --report: the same file as "Save a controller report"
             Pads.Shutdown(); return 0;
         }
         AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()

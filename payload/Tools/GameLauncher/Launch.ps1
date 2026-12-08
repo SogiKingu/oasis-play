@@ -22,6 +22,13 @@ $root = Split-Path (Split-Path $here -Parent) -Parent      # القرص اللي
 foreach ($d in 'bin', 'logs', 'runtime') { New-Item -ItemType Directory -Force (Join-Path $here $d) | Out-Null }   # a fresh install has none of them
 $logFile = Join-Path $here 'logs\launcher.log'
 function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Out-File $logFile -Append -Encoding utf8 }
+# a row of ES-DE's "ألعاب جماعية" list (build-esde.ps1): a game's .mp file says its emulator, core and file (then it starts as from its own
+# system); a title row (a system's name) starts nothing
+if ($Emu -eq 'mp') {
+  $mpRow = try { [IO.File]::ReadAllText($Rom, [Text.Encoding]::UTF8).Trim() } catch { '' }
+  if ($mpRow -notmatch '^([^|]+)\|([^|]*)\|(.+)$') { Log "multiplayer list: title row $([IO.Path]::GetFileName($Rom))"; return }
+  $Emu = $matches[1]; $Core = $matches[2]; $Rom = $matches[3]; Log "multiplayer list: $Rom"
+}
 
 # ---------- الايميليترات ----------
 $Emulators = @{
@@ -40,7 +47,7 @@ $Emulators = @{
   melonds     = @{ Exe = 'Emulators\melonDS\melonDS.exe';                            Args = { @('-f', $Rom) }; Adapter = 'melonds' }
   flycast     = @{ Exe = 'Emulators\Flycast\flycast.exe';                            Args = { @($Rom) }; Adapter = 'flycast' }
 }   # PSP, DS, 3DS and Dreamcast run on RetroArch; PPSSPP, melonDS and Flycast only for a game switched to them
-if (-not $Emulators.ContainsKey($Emu)) { throw "Unknown emulator: $Emu" }
+if (-not $Emulators.ContainsKey($Emu) -and $Emu -notin 'players', 'settings', 'exit') { throw "Unknown emulator: $Emu" }   # (players / settings / exit: the "Switch player", "Settings" and "Exit" tiles in ES-DE, below)
 # this game's own emulator, picked in Game files (Tools\game-emulators.json: { "<game path from the root>": "fritchii" }); the main one when it is not here
 $altFile = Join-Path $root 'Tools\game-emulators.json'
 if ($Rom -and (Test-Path $altFile)) {
@@ -100,6 +107,26 @@ Log "Start emu=$Emu core=$Core rom=$Rom pads=$($pads.Count): $(($pads | ForEach-
 
 if ($Test) {
   $pads | Select-Object Name, Vendor, Product, PlayerIndex, SdlSlot, Sdl2Index | Format-Table -AutoSize | Out-String
+  [GameLauncher.Pads]::Shutdown(); return
+}
+
+# ---------- the "Switch player" tile in ES-DE (players.ps1 Sync-PlayersTile): who plays from now on, then back to the games ----------
+if ($Emu -eq 'players') {
+  try { . (Join-Path $here 'players.ps1'); $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player (tile): $picked"
+    # another player: ES-DE opens again with their favorites and last played (esde-restart.ps1, after this ends)
+    if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player (tile): $_" }
+  [GameLauncher.Pads]::Shutdown(); return
+}
+
+# ---------- the "Settings" tile in ES-DE (players.ps1 Sync-SettingsTile): ES-DE closes, Settings open, then the games again ----------
+# (settings-from-games.ps1, on its own after this ends: ES-DE gets its window back first, then closes like its Quit)
+if ($Emu -eq 'settings') {
+  try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'settings-from-games.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden; Log 'settings (tile)' } catch { Log "settings (tile): $_" }
+  [GameLauncher.Pads]::Shutdown(); return
+}
+# ---------- the "Exit" tile (players.ps1 Sync-SettingsTile): the games screen closes, like ES-DE's own Quit (settings-from-games.ps1 -Exit) ----------
+if ($Emu -eq 'exit') {
+  try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'settings-from-games.ps1')`"", '-WaitPid', $PID, '-Exit') -WindowStyle Hidden; Log 'exit (tile)' } catch { Log "exit (tile): $_" }
   [GameLauncher.Pads]::Shutdown(); return
 }
 
@@ -170,7 +197,7 @@ function Show-PlayerPicker($pads, $max) {
     $label.Foreground = (New-Object Windows.Media.BrushConverter).ConvertFromString($colors[$i % 4])
     $state = New-Object System.Windows.Controls.TextBlock
     $state.FontSize = 32; $state.VerticalAlignment = 'Center'; $state.Foreground = [Windows.Media.Brushes]::Gray
-    if ($i -eq 0) { SetBi $state 'Press any button on your controller…' 'اضغط أي زر في يدك…' } else { SetBi $state 'Waiting…' 'ينتظر…' }
+    if ($i -eq 0) { SetBi $state 'Press any button on your controller…' 'اضغط أي زر في يد التحكم…' } else { SetBi $state 'Waiting…' 'ينتظر…' }
     [void]$g.Children.Add($label); [void]$g.Children.Add($state); $b.Child = $g
     [void]$stack.Children.Add($b); $rows += , @($b, $state)
   }
@@ -201,7 +228,7 @@ function Show-PlayerPicker($pads, $max) {
         $st.Text = "✔  $($pads[$script:order[$i]].Name)"; $st.Foreground = [Windows.Media.Brushes]::White
         $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(48, 52, 64))
       } elseif ($i -eq $script:order.Count) {
-        SetBi $st 'Press any button on your controller…' 'اضغط أي زر في يدك…'; $st.Foreground = [Windows.Media.Brushes]::Gray
+        SetBi $st 'Press any button on your controller…' 'اضغط أي زر في يد التحكم…'; $st.Foreground = [Windows.Media.Brushes]::Gray
         $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(34, 34, 40))
       } else {
         SetBi $st 'Waiting…' 'ينتظر…'; $st.Foreground = [Windows.Media.Brushes]::DimGray
@@ -248,7 +275,7 @@ function Show-PlayerPicker($pads, $max) {
     $w.Left = $scr.Bounds.X * $k; $w.Top = $scr.Bounds.Y * $k; $w.Width = 1920 * $k; $w.Height = 1080 * $k
   }
   $w.Add_Loaded({
-    if ($PreviewPng) {   # للتجربة: يحفظ صورة للشاشة ويسكّر
+    if ($PreviewPng) {   # للتجربة: يحفظ صورة للشاشة ويقفل
       $w.Dispatcher.Invoke([action]{}, 'Render')
       $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$w.ActualWidth), ([int]$w.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
       $bmp.Render($w); $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
@@ -304,13 +331,33 @@ function Set-Key($text, $section, $key, $value) {
 $who = $null; try { $who = Get-CurrentPlayer $root } catch { Log "players: $_" }
 $pBase = Get-PlayerBase $root $who
 if ($pBase) { Log "player: $($who.name) ($($who.id)), saves in $pBase" }
+
+# ---------- play time (Settings > Players): a child plays only in their hours and for their time today; the admin can add 30 minutes ----------
+$active = $null; try { $active = Get-ActivePlayer $root } catch { Log "play time: $_" }
+$allow = @{ ok = $true; why = ''; until = $null; left = -1 }
+if ($active -and (Get-PlayerKind $active) -eq 'child') {
+  try {
+    $allow = Get-PlayAllowance $root $active (Get-Date)
+    while (-not $allow.ok) {
+      Log "play time: $($active.name) may not play now ($($allow.why))"
+      $lim = $active.limit
+      $tEn = $(if ($allow.why -eq 'hours') { "Play time is $($lim.from) to $($lim.to)" } else { 'No play time left today' })
+      $tAr = $(if ($allow.why -eq 'hours') { "وقت اللعب من $($lim.from) إلى $($lim.to)" } else { 'خلص وقت لعبك اليوم' })
+      $c = [GameLauncher.InGameMenu]::Pick($tEn, $tAr, [string[]]@('Back to the games', 'Admin: 30 more minutes'), [string[]]@('رجوع للألعاب', 'المسؤول: 30 دقيقة زيادة'), [Func[int]] { [GameLauncher.Pads]::Poll() })
+      if ($c -ne 1) { [GameLauncher.Pads]::Shutdown(); return }
+      if (Test-AdminCode $root) { Grant-PlayTime $root $active.id 30; Log 'play time: the admin added 30 minutes' }
+      $allow = Get-PlayAllowance $root $active (Get-Date)
+    }
+    if ($allow.until) { Log "play time: $($active.name) until $($allow.until.ToString('HH:mm'))" }
+  } catch { Log "play time: $_" }
+}
 $raStates = if ($pBase) { Join-Path $pBase 'RetroArch\states' } else { Join-Path $root 'Emulators\RetroArch\states' }
 $raPlayerCfg = Join-Path $here 'runtime\retroarch-player.cfg'
 try {
   $pDir = { param($rel) $d = Join-Path $pBase $rel; New-Item -ItemType Directory -Force $d | Out-Null; $d }
   switch ($Emu) {
     'retroarch' {   # (its own copy of the Dolphin and PPSSPP cores' folders comes with "saves"; the Dreamcast memory card stays shared: it is in the BIOS folder)
-      $l = if ($pBase) { @("savefile_directory = `"$(& $pDir 'RetroArch\saves')`"", "savestate_directory = `"$(& $pDir 'RetroArch\states')`"") } else { @() }
+      $l = @(if ($pBase) { "savefile_directory = `"$(& $pDir 'RetroArch\saves')`"", "savestate_directory = `"$(& $pDir 'RetroArch\states')`"" })   # (@(...) around the if: "else { @() }" gave $null, the file was not written and the last player's folders stayed)
       New-Item -ItemType Directory -Force (Split-Path $raPlayerCfg) | Out-Null; [IO.File]::WriteAllLines($raPlayerCfg, [string[]]$l, (New-Object Text.UTF8Encoding $false))
     }
     'duckstation' { $f = Join-Path $root $E.Ini; $t = Read-Raw $f
@@ -324,12 +371,15 @@ try {
       $ix = 0
       if ($pBase) { $o = Get-Players $root; $pp = @($o.players | Where-Object { $_.id -eq $who.id })[0]
         $r = Set-YuzuUser (Join-Path $root 'Emulators\Lichii\user') $who ([string]$pp.yuzu); $ix = $r.index
-        if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o } }
+        if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o }
+        Use-LichiiOnline $root $pp (Get-OnlineUser $o $pp) }   # online: main's Nextendo sign-in (sharing on) or their own
       $f = Join-Path $root $E.Ini; $t = Read-Raw $f
       $t = [regex]::Replace($t, '(?m)^current_user\\default=.*$', 'current_user\default=false'); $t = [regex]::Replace($t, '(?m)^current_user=.*$', "current_user=$ix"); Write-Raw $f $t }
     'cemu' { $cid = if ($pBase) { Set-CemuUser (Join-Path $root 'Emulators\Cemu') $who } else { 0x80000001 }
+      if ($pBase) { Use-CemuOnline $root $who $cid (Get-OnlineUser (Get-Players $root) $who) }   # online: main's Pretendo sign-in (sharing on) or their own
       $f = Join-Path $root 'Emulators\Cemu\settings.xml'; $t = Read-Raw $f; $t2 = [regex]::Replace($t, '(?s)(<Account>\s*<PersistentId>)\d+(</PersistentId>)', "`${1}$cid`${2}"); if ($t2 -ne $t) { Write-Raw $f $t2 } }
-    'rpcs3' { $ruser = Set-Rpcs3User (Join-Path $root 'Emulators\RPCS3') $(if ($pBase) { $who } else { [pscustomobject]@{ id = 'main' } }) }
+    'rpcs3' { $ruser = Set-Rpcs3User (Join-Path $root 'Emulators\RPCS3') $(if ($pBase) { $who } else { [pscustomobject]@{ id = 'main' } })
+      $rpcn = Use-Rpcs3Online $root $(if ($pBase) { Get-OnlineUser (Get-Players $root) $who } else { 'main' }); Log "RPCN: $(if ($rpcn) { 'signed in' } else { 'none (offline)' })" }   # online: main's RPCN sign-in (sharing on) or their own
   }
 } catch { Log "player saves: $_" }
 
@@ -377,7 +427,7 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     if ($Rom -match '\\GameCube\\' -and $Rom -match 'Wind Waker|Twilight Princess') {
       $tpl = $tpl -replace 'C-Stick/Left = `Right X-`', 'C-Stick/Left = `Right X+`' -replace 'C-Stick/Right = `Right X\+`', 'C-Stick/Right = `Right X-`'
     }
-    $gc = Read-Raw "$cfg\GCPadNew.ini"; $core = Read-Raw "$cfg\Dolphin.ini"; $wm = Read-Raw "$cfg\WiimoteNew.ini"
+    $gc = Read-Raw "$cfg\GCPadNew.ini"; $dolIni = Read-Raw "$cfg\Dolphin.ini"; $wm = Read-Raw "$cfg\WiimoteNew.ini"
     # Wii games: Wii Remote + Classic Controller on the pad (button prompt packs for Wii use Classic). A = right face button (○).
     # off: Wii games use the GameCube controller too (set to $Rom -match '\\Games\\Wii\\' for Wii Remote + Classic Controller)
     $isWii = $false
@@ -411,7 +461,7 @@ Buttons/Home = Guide
 '@
     for ($i = 0; $i -lt 4; $i++) {
       if ($isWii) {
-        $core = Set-Key $core 'Core' "SIDevice$i" '0'
+        $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '0'
         $gc = Set-Section $gc "GCPad$($i + 1)" 'Device = '
         if ($i -lt $players.Count) {
           $p = $players[$i]; $same = @($pads | Where-Object { $_.RawName -eq $p.RawName }); $n = [array]::IndexOf($same, $p)
@@ -423,14 +473,14 @@ Buttons/Home = Guide
         $p = $players[$i]
         $same = @($pads | Where-Object { $_.RawName -eq $p.RawName }); $n = [array]::IndexOf($same, $p)
         $gc = Set-Section $gc "GCPad$($i + 1)" ("Device = SDL/$n/$($p.RawName)`r`n" + $tpl)
-        $core = Set-Key $core 'Core' "SIDevice$i" '6'
+        $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '6'
       } else {
         $gc = Set-Section $gc "GCPad$($i + 1)" 'Device = '
-        $core = Set-Key $core 'Core' "SIDevice$i" '0'
+        $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '0'
       }
       $wm = Set-Key $wm "Wiimote$($i + 1)" 'Source' '0'
     }
-    Write-Raw "$cfg\GCPadNew.ini" $gc; Write-Raw "$cfg\Dolphin.ini" $core; Write-Raw "$cfg\WiimoteNew.ini" $wm
+    Write-Raw "$cfg\GCPadNew.ini" $gc; Write-Raw "$cfg\Dolphin.ini" $dolIni; Write-Raw "$cfg\WiimoteNew.ini" $wm
   }
   'flycast' {
     # Dreamcast (Flycast, picked for this game): each controller on its own port (0-3), keyboard and mouse off
@@ -464,7 +514,7 @@ Buttons/Home = Guide
     Write-Raw $ini $t
   }
   'yuzu' {
-    # Lichii: نفس أزرار اللاعب 1 لكل لاعب، مع تغيير اليد (guid + port).
+    # Lichii: نفس أزرار اللاعب 1 لكل لاعب، مع تغيير يد التحكم (guid + port).
     $ini = Join-Path $root $E.Ini
     $t = Read-Raw $ini
     $lines = @((Get-Section $t 'Controls') -split '\r?\n' | Where-Object { $_ -ne '' })
@@ -573,7 +623,7 @@ $hNoStates = 'This emulator has no save states: save inside the game|المحا�
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
 $hFpsOn = 'FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين'
 $hNoMute = 'No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون'
-$hNoRestart = 'Not here: use Close Game, then start it again|مو متوفر هنا: سكّر اللعبة وشغّلها من جديد'
+$hNoRestart = 'Not here: use Close Game, then start it again|مو متوفر هنا: اقفل اللعبة وشغّلها من جديد'
 switch ($Emu) {
   'retroarch' {
     $spec.Pause = 'p'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'space'
@@ -597,49 +647,57 @@ switch ($Emu) {
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'
     $spec.Screenshot = 'f9'; $spec.Restart = 'home'; $spec.Mute = 'f8'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn
-    if ($Rom -match 'Mario Kart Wii') { $spec.Hints['Cheats'] = 'No useful cheats for Mario Kart Wii|ما فيه شيتات مفيدة لماريو كارت وي' }
+    if ($Rom -match 'Mario Kart Wii') { $spec.Hints['Cheats'] = 'No useful cheats for Mario Kart Wii|ما فيه أكواد غش مفيدة لماريو كارت وي' }
   }
   'ppsspp' {   # keys set in its controls.ini by the settings guard
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'
     $spec.Screenshot = 'f8'; $spec.Restart = 'h'; $spec.Mute = 'f9'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn
-    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)'
+    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   'melonds' {   # melonDS's own Shift+F1 / F1 (slot 1); the rest set in its melonDS.toml by the settings guard
     $spec.Pause = 'p'; $spec.Save = 'shift+f1'; $spec.Load = 'f1'; $spec.FastForward = 'tab'; $spec.Restart = 'h'
     $spec.Hints['Slot'] = 'melonDS here keeps one save state per game|melonDS هنا يحفظ حالة وحدة لكل لعبة'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Mute'] = $hNoMute
     $spec.Hints['Fps'] = 'melonDS has no FPS counter|melonDS ما فيه عداد فريمات'; $spec.Hints['Screenshot'] = 'melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة'
-    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)'
+    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   'flycast' {   # keys set in its mappings\SDL_Keyboard.cfg by the settings guard
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'; $spec.Screenshot = 'f8'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; $spec.Hints['Restart'] = $hNoRestart
-    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|شيتات اللعبة في المحاكي الأساسي (RetroArch)'
+    $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   { $_ -in 'lichii', 'fritchii' } {
     $spec.Pause = 'f4'; $spec.FastForward = 'ctrl+u'; $spec.Screenshot = 'ctrl+p'; $spec.Restart = 'f6'; $spec.Fps = 'ctrl+v'; $spec.Mute = 'ctrl+m'
     $spec.TriggerSelectTap = ($Rom -match 'Tears of the Kingdom|Super Mario Odyssey')
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
-    $spec.Hints['Cheats'] = 'On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش الشيتات تجي على شكل مودات (إضافات)، وما فيه شيتات مركّبة لهاللعبة'
+    $spec.Hints['Cheats'] = 'On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش أكواد الغش تجي على شكل مودات (إضافات)، وما فيه أكواد غش مركّبة لهاللعبة'
   }
   'cemu' {
     $spec.Screenshot = 'f12'
     $spec.TriggerSelectTap = ($Rom -match 'Breath of the Wild|U-King')   # BOTW: touchpad = map (Wii U minus), a lone Select tap opens the menu
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
     $spec.Hints['Fast'] = 'Cemu has no fast forward|Cemu ما فيه تسريع'; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; $spec.Hints['Restart'] = $hNoRestart
-    $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها شيتات في Cemu'
+    $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu'
   }
-  'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه شيتات، بس باتشات أداء' }
+  'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء' }
 }
 if ($Emu -eq 'retroarch') {
   switch ($Core) {
-    'azahar' { $spec.Hints['Cheats'] = 'No cheats for 3DS games|ما فيه شيتات لألعاب 3DS' }
-    { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|الشيتات مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
+    'azahar' { $spec.Hints['Cheats'] = 'No cheats for 3DS games|ما فيه أكواد غش لألعاب 3DS' }
+    { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
   }
 }
-if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت شيتات لهاللعبة' }
+if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
+# play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
+if ($allow.until) { $spec.Deadline = $allow.until.Ticks; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
+try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
+# a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
+try {
+  . (Join-Path $here 'handheld.ps1')
+  if (Test-HasBattery) { $hsl = Get-HandheldSettings $root; $spec.Device = $true; $spec.SaveOnLow = [bool]$hsl.saveLow; $spec.SaveOnSleep = [bool]$hsl.saveSleep; $spec.BatterySaver = [bool]$hsl.saver }
+} catch { Log "handheld: $_" }
 
 # cheats of this game (lists made by cheats\Build-CheatMenus.ps1)
 $cheatMenu = $null
@@ -685,7 +743,7 @@ foreach ($id in $gsDefs.Keys) {
   $codes = New-Object 'string[][]' ($d[2].Count + 1); $codes[0] = [string[]]@(''); for ($j = 0; $j -lt $d[2].Count; $j++) { $codes[$j + 1] = [string[]]@($d[2][$j]) }
   $c.Codes = $codes; $c.Value = [math]::Max(0, [array]::IndexOf($d[2], $gsMine[$id]) + 1); $spec.Settings.Add($c)
 }
-if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من السيت اب' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
+if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من برنامج التثبيت' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
 $gsIds = @($gsDefs.Keys)
 
 $gsRestore = @{}   # file -> its text before this game's settings
@@ -905,7 +963,7 @@ do {
   if ($players.Count -ge 2) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
   $result = [GameLauncher.Pads]::WatchWithMenu($proc, 1500, $spec, $stateKeys[0], $stateKeys[1], $stateKeys[2])
   [GameLauncher.FpsOverlay]::Stop()
-  Log $(switch ($result) { 1 { 'Closed by the player' } 2 { 'Restart for cheats (keep spot)' } 3 { 'Restart for cheats' } 4 { 'New controller: choose players' } default { "Exited (code $($proc.ExitCode))" } })
+  Log $(switch ($result) { 1 { 'Closed by the player' } 2 { 'Restart for cheats (keep spot)' } 3 { 'Restart for cheats' } 4 { 'New controller: choose players' } 5 { 'Play time over' } 6 { 'Switch player' } default { "Exited (code $($proc.ExitCode))" } })
   $extra = @()
   if ($result -eq 4) { $playerState = Get-FreshState }
   if ($result -eq 2) {
@@ -929,9 +987,9 @@ do {
 [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 300; Undo-GameSettings
 if ($spec.SettingsChanged) { try { [void](Save-GameSettings) } catch { Log "game settings: $_" } }
 # DuckStation saved its spot on the way out (SaveStateOnExit): offer "continue" next time
-if ($Emu -eq 'duckstation' -and $result -in 0, 1) { $resumeMap[$resumeKey] = (Get-Date -Format s); try { [IO.File]::WriteAllText($resumeFile, ($resumeMap | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }
+if ($Emu -eq 'duckstation' -and $result -in 0, 1, 5, 6) { $resumeMap[$resumeKey] = (Get-Date -Format s); try { [IO.File]::WriteAllText($resumeFile, ($resumeMap | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {} }
 # PCSX2 too (SaveStateOnShutdown): "<serial> (<crc>).resume.p2s" in this player's states folder
-if ($Emu -eq 'pcsx2' -and $result -in 0, 1) {
+if ($Emu -eq 'pcsx2' -and $result -in 0, 1, 5, 6) {
   [void]$proc.WaitForExit(10000)
   $sd = if ($pBase) { Join-Path $pBase 'PCSX2\sstates' } else { Join-Path $root 'Emulators\PCSX2\sstates' }
   $rs = Get-ChildItem $sd -File -Filter '*.resume.p2s' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $playStart } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -939,6 +997,11 @@ if ($Emu -eq 'pcsx2' -and $result -in 0, 1) {
 }
 if ($arabic -and $Emu -eq 'duckstation' -and -not ($dsv -and $dsv.Textures)) { [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 500; $t = Read-Raw $duckIni; Write-Raw $duckIni (Set-Key $t 'TextureReplacements' 'EnableTextureReplacements' 'true'); Log 'texture replacements back on' }
 if ($dsv) { [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 500; Write-Raw $dsGameIni $dsGameOld; Log "version settings back: $($dsv.Serial)" }
+# play time: this player's time today and their time in this game (Settings > Players)
+try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListed.Substring($root.TrimEnd('\').Length + 1) } else { [IO.Path]::GetFileName($Rom) }) $playStart (Get-Date) } } catch { Log "play time: $_" }
+# "Switch player" in the game menu: who plays from now on (the game was closed like "Close Game")
+if ($result -eq 6) { try { $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
+    if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player: $_" } }   # (ES-DE again with their lists)
 [GameLauncher.Pads]::Shutdown()
 # the saves this game changed: up to the cloud or to the backup server, if this PC uses one (Tools\save-sync.json); quiet and in the background
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"", '-Since', $playStart.ToString('s')) -WindowStyle Hidden } catch {}

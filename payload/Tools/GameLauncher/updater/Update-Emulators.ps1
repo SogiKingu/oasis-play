@@ -18,8 +18,12 @@ $logFile = Join-Path $here 'update-log.txt'
 $stateFile = Join-Path $here 'state.json'
 $tmp = Join-Path $env:TEMP 'emu-updater'
 $ua = @{ 'User-Agent' = 'emu-updater (personal)' }
+. (Join-Path $here 'web-file.ps1')   # downloads that go on from where they stopped when the connection drops
 
 function Status($s) { [IO.File]::WriteAllText($statusFile, $s, (New-Object Text.UTF8Encoding $false)) }
+# the start screen shows these lines: in this PC's language (they were English only, also on an Arabic PC; Linux has them in both)
+try { . (Join-Path (Split-Path $here -Parent) 'language.ps1') } catch {}
+if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { function global:L($ar, $en) { $ar } }
 function Log($s) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $s" | Out-File $logFile -Append -Encoding utf8 }
 
 $state = @{}
@@ -132,34 +136,52 @@ function Update-One($name) {
   }
   # its program gone (the folder deleted by hand): not "up to date", it comes back
   if ($state[$name] -eq $id -and (-not $e.Exe -or (Test-Path -LiteralPath (Join-Path $dir $e.Exe)))) { Log "$name up to date ($id)"; return }
-  Status "Updating $name …"
+  # a version that did not start on this PC (rolled back below) is not downloaded again at every start (a minute or two of waiting each
+  # time, seen on a PC whose graphics could not open RetroArch): a newer version, a week later, or "update" on its Settings page tries again
+  $fk = "failed:$name"
+  if (-not $Only -and "$($state[$fk])".StartsWith("$id|")) {
+    $fd = [datetime]::MinValue; try { $fd = [datetime]::Parse(("$($state[$fk])" -split '\|')[-1], [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind) } catch {}
+    if (((Get-Date) - $fd).TotalDays -lt 7) { Log "$name $id did not start on this PC ($($fd.ToString('yyyy-MM-dd'))): not tried again for a week"; return }
+  }
+  Status (L "جاري تحديث $name …" "Updating $name …")
   Log "$name update: '$($state[$name])' -> '$id' ($file)"
   New-Item -ItemType Directory -Force $tmp | Out-Null
   $archive = Join-Path $tmp $file
-  Invoke-WebRequest $url -OutFile $archive -UseBasicParsing -Headers $ua -TimeoutSec 600
+  # (how much came down shows on the start screen, and in the setup window while it installs the emulators)
+  Get-WebFile $url $archive -Headers $ua -OnRetry { param($m) Log "${name}: $m" } -Progress {
+    param($d, $t, $again)
+    if ($t -le 0) { return }; $dm = [math]::Max(1, [math]::Ceiling($d / 1MB)); $tm = [math]::Max(1, [math]::Ceiling($t / 1MB))
+    if ($again) { Status (L "جاري تحديث $name … الإنترنت وقف، جاري المحاولة مرة ثانية (نزل $dm من $tm ميجا)" "Updating $name … the internet stopped, trying again ($dm of $tm MB so far)") }
+    else { Status (L "جاري تحديث $name … نزل $dm من $tm ميجا" "Updating $name … $dm of $tm MB downloaded") }
+  }
+  Status (L "جاري تحديث $name …" "Updating $name …")
   $x = Join-Path $tmp "$name-x"; Extract $archive $x
   $res = Install $name $e $x
   Ensure-Settings   # put our settings back before testing
   if (Smoke (Join-Path $dir $e.Exe)) {
-    $state[$name] = $id; Save-State; Log "$name updated OK ($($res.Changed) files)"
+    $state[$name] = $id; $state.Remove($fk); Save-State; Log "$name updated OK ($($res.Changed) files)"
     Remove-Item -LiteralPath $res.Backup -Recurse -Force -ErrorAction SilentlyContinue   # worked: no need to keep the old files
   } else {
     Rollback $e $res.Backup; Ensure-Settings; Log "$name FAILED to start after update -> rolled back"
+    $state[$fk] = "$id|$((Get-Date).ToString('o'))"; Save-State
   }
   Remove-Item $archive, $x -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 function Update-RACores {
   $dir = Join-Path $emuRoot 'RetroArch\cores'
+  # RetroArch's zip has no cores/saves/states/system folders: RetroArch makes them on its first start. Where it could not start
+  # (a PC without a working graphics driver), the cores had nowhere to go and the install stopped at "Setting up this PC".
+  if (Test-Path (Join-Path $emuRoot 'RetroArch\retroarch.exe')) { foreach ($d in 'cores', 'saves', 'states', 'system') { New-Item -ItemType Directory -Force (Join-Path $emuRoot "RetroArch\$d") | Out-Null } }
   if (Running (Join-Path $emuRoot 'RetroArch')) { return }
   foreach ($c in $RACores) {
     $url = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/${c}_libretro.dll.zip"
     $h = Invoke-WebRequest $url -Method Head -UseBasicParsing -Headers $ua -TimeoutSec 20
     $id = "size:$($h.Headers['Content-Length'])"; $key = "core:$c"
-    if ($state[$key] -eq $id) { continue }
-    Status "Updating RetroArch ($c) …"
+    if ($state[$key] -eq $id -and (Test-Path -LiteralPath (Join-Path $dir "${c}_libretro.dll"))) { continue }   # (a core deleted by hand comes back)
+    Status (L "جاري تحديث RetroArch ($c)$([char]0x200E) …" "Updating RetroArch ($c) …")   # (the mark keeps the closing bracket with the name in a right-to-left line)
     $zip = Join-Path $tmp "$c.zip"; New-Item -ItemType Directory -Force $tmp | Out-Null
-    Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -Headers $ua -TimeoutSec 300
+    Get-WebFile $url $zip -Headers $ua -OnRetry { param($m) Log "core ${c}: $m" }
     $dll = Join-Path $dir "${c}_libretro.dll"; $bak = "$dll.bak"
     if (Test-Path $dll) { Copy-Item $dll $bak -Force }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -271,6 +293,9 @@ function Ensure-Settings {
       Log "guard: ES-DE theme updated ($((Get-Content $sNew -Raw).Trim()))"
     }
   }  # portable markers
+  # Windows' Installed apps: "Oasis Play" with Uninstall, kept right (the version after an update, a moved drive); only a PC installed
+  # from a release (Tools\oasis-version.txt): the PC Oasis Play is made on is never offered for removal there
+  if (Test-Path (Join-Path $root 'Tools\oasis-version.txt')) { try { & (Join-Path $root 'Tools\uninstall.ps1') -Register -Root $root } catch { Log "guard: installed apps entry: $_" } }
   # (only where that emulator is on this PC: a PC without it stopped the whole guard here)
   foreach ($m in "$emuRoot\DuckStation\portable.txt", "$emuRoot\Dolphin\portable.txt") { if ((Test-Path (Split-Path $m)) -and -not (Test-Path $m)) { New-Item -ItemType File $m | Out-Null; Log "guard: restored $m" } }
   # RetroArch: our newer SDL2 (better PS5 support) + our controller profiles
@@ -293,24 +318,31 @@ function Ensure-Settings {
   Edit-Text "$emuRoot\RetroArch\config\PPSSPP\PPSSPP.opt" { param($t) $line = 'ppsspp_cheats = "enabled"'; if ($t -match '(?m)^ppsspp_cheats = ') { $t -replace '(?m)^ppsspp_cheats = "[^"\r\n]*"', $line } else { $t.TrimEnd() + "`r`n$line`r`n" } }
   # RetroArch core options: skip intros, higher resolution, 16:9 only via real per-game patches, texture packs on
   # resolution per device profile (high = RTX 5080 PC, desktop = kids PC, handheld = ROG Ally X)
-  $P = Get-DeviceProfile; $hh = $P -eq 'handheld'   # (mid counts as not handheld)
+  $P = Get-DeviceProfile; $hh = $P -in 'handheld', 'small'   # (mid counts as not handheld; small = a handheld with a small screen or a weak chip, gpu-tiers.ps1)
+  # a handheld on a screen or TV (Settings > Playing > Handheld device, handheld.ps1): the Switch docked, and "higher" = the mid level there
+  $hs = $null; try { . (Join-Path (Split-Path $here -Parent) 'handheld.ps1'); $hs = Get-HandheldState $root } catch {}
+  $tv = [bool]($hs -and $hs.docked); if ($tv -and $hs.settings.dockQuality -eq 'higher' -and $P -in 'handheld', 'small') { $P = @{ handheld = 'mid'; small = 'handheld' }[$P] }
+  if ($tv) { Log "guard: on the big screen (quality $P)" }
   # per emulator, from the setup (Tools\emu-settings.json): quality auto | handheld (1080p) | desktop (1440p) | high (4K), widescreen on/off
   $ES = @{}; $esFile = Join-Path $root 'Tools\emu-settings.json'
   if (Test-Path $esFile) { try { (Get-Content $esFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $ES[$_.Name] = $_.Value } } catch {} }
   # the setup's choices go into the emulators when they change (and on a new PC): after that, what the person changes inside an emulator stays.
   # What Oasis Play needs (keys, full screen, no questions...) goes in every time.
   $chFile = Join-Path $root 'Tools\choices-applied.txt'
-  $chNow = "$P|" + $(if (Test-Path $esFile) { (Get-FileHash $esFile).Hash } else { 'none' })
+  $chNow = "$P|$(if ($tv) { 'tv|' })" + $(if (Test-Path $esFile) { (Get-FileHash $esFile).Hash } else { 'none' })
   $choose = -not (Test-Path $chFile) -or ([IO.File]::ReadAllText($chFile).Trim() -ne $chNow)
   if ($choose) { Log 'guard: the setup choices go in (picture settings)' }
-  function PQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; if ($q -in 'handheld', 'desktop', 'high') { $q } else { Resolve-Profile $P $id } }   # "mid": light emulators 1440p, PS3 / Switch / Wii U 1080p
+  function PQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; if ($q -in 'handheld', 'desktop', 'high') { $q } else { $r = Resolve-Profile $P $id; if ($r -eq 'small') { 'handheld' } else { $r } } }   # "mid": light emulators 1440p, PS3 / Switch / Wii U 1080p
+  # small (Steam Deck and the like, gpu-tiers.ps1): the 1080p level, and lower where 1080p is more than the screen and the chip need (by its own choice only, not one picked in the setup)
+  function SQ($id) { $q = if ($ES[$id]) { $ES[$id].quality } else { $null }; $q -notin 'handheld', 'desktop', 'high' -and $P -eq 'small' }
   # Lichii (Switch): docked (1080p base) on mid and stronger PCs, handheld (720p base) on the weak ones, never above 2x (4K)
   #   weak: handheld 1.5x = 1080p; mid: docked 1x = 1080p; strong: docked 1.5x = 1620p; very strong: docked 2x = 2160p
   $liP = if ($ES['Lichii'] -and $ES['Lichii'].quality -in 'handheld', 'desktop', 'high') { $ES['Lichii'].quality } else { $P }
-  $li = @{ high = @('1', '6'); desktop = @('1', '5'); mid = @('1', '3'); handheld = @('0', '5') }[$liP]; if (-not $li) { $li = @('1', '3') }
+  $li = @{ high = @('1', '6'); desktop = @('1', '5'); mid = @('1', '3'); handheld = @('0', '5'); small = @('0', '3') }[$liP]; if (-not $li) { $li = @('1', '3') }   # (small: handheld 1x = 720p)
+  if ($tv -and $li[0] -eq '0') { $li = @('1', '3') }   # a handheld on the big screen: docked like a Switch in its dock, the same 1080p (docked 1x)
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { if (Test-Path $q) { Edit-Text $q { param($t) Set-QtKey $t 'System' 'use_docked_mode' $li[0] } } }   # the mode: every time (the PC's strength decides it)
   $res = @{
-    ds = @{ high = '9'; desktop = '8'; handheld = '4' }[(PQ 'DuckStation')]; pcsx2 = @{ high = '6'; desktop = '5'; handheld = '2' }[(PQ 'PCSX2')]
+    ds = $(if (SQ 'DuckStation') { '3' } else { @{ high = '9'; desktop = '8'; handheld = '4' }[(PQ 'DuckStation')] }); pcsx2 = @{ high = '6'; desktop = '5'; handheld = '2' }[(PQ 'PCSX2')]
     switch = $li[1]   # Lichii enum: 0=0.25x 1=0.5x 2=0.75x 3=1x 4=1.25x 5=1.5x 6=2x 7=3x 8=4x; docked 2x = 2160p (4K), 1.5x = 1620p, 1x = 1080p
   }
   # standalone Dolphin (GameCube/Wii): no exit prompt, fullscreen, cheats on (16:9 Gecko codes), custom/dynamic textures on
@@ -322,12 +354,14 @@ function Ensure-Settings {
   if ($choose) { Edit-Text "$emuRoot\Dolphin\User\Config\GFX.ini" { param($t) Set-IniKey $t 'Settings' 'InternalResolution' $dolRes } }
   # Cemu (Wii U): background shader compiling (less stutter), the Zelda games in 4K on the PC and the kids' PC, 1080p on the Ally (chosen 2026-11-25)
   $botwRes = @{ high = '3840x2160 (4K)'; desktop = '3840x2160 (4K)'; handheld = '1920x1080 (Full HD)' }[(PQ 'Cemu')]; $cemuHh = (PQ 'Cemu') -eq 'handheld'
-  $zeldaRes = [ordered]@{ WindWakerHD_Resolution = $(if ($cemuHh) { '1920x1080 (Default)' } else { '3840x2160 AO fix - light res x2' }); TwilightPrincessHD_Resolution = $(if ($cemuHh) { '1920x1080 (Native)' } else { '3840x2160 (4k - Native x2)' }) }
+  if (SQ 'Cemu') { $botwRes = '1280x720 (HD, Default)' }   # small: the Wii U's own 720p
+  $zeldaRes = [ordered]@{ WindWakerHD_Resolution = $(if (SQ 'Cemu') { '1280x720' } elseif ($cemuHh) { '1920x1080 (Default)' } else { '3840x2160 AO fix - light res x2' }); TwilightPrincessHD_Resolution = $(if ($cemuHh) { '1920x1080 (Native)' } else { '3840x2160 (4k - Native x2)' }) }
   Edit-Text "$emuRoot\Cemu\settings.xml" { param($t)
     $t = $t -replace '<AsyncCompile>false</AsyncCompile>', '<AsyncCompile>true</AsyncCompile>'
     # Vulkan: OpenGL full screen hides the in-game menu on NVIDIA (same as PCSX2, RetroArch, RPCS3)
     if ($t -match '(?s)<Graphic>\s*<api>') { $t = [regex]::Replace($t, '(?s)(<Graphic>\s*<api>)\d+(</api>)', '${1}1${2}') } else { $t = $t -replace '<Graphic>', "<Graphic>`r`n        <api>1</api>" }
-    if (-not $choose) { return $t }   # (below: the Zelda resolution packs, a setup choice)
+    # (below: the Zelda resolution packs, a setup choice; also when they are not there yet: on a new PC Cemu makes this file after the choices went in)
+    if (-not $choose -and $t -match 'BreathOfTheWild/Graphics/rules') { return $t }
     if ($botwRes) { $t = [regex]::Replace($t, '(BreathOfTheWild/Graphics/rules\.txt"[^>]*>(?:(?!</Entry>).)*?<category>Resolution</category>\s*<preset>)[^<]*(</preset>)', "`${1}$botwRes`${2}", 'Singleline') }
     if ($botwRes -and $t -notmatch 'BreathOfTheWild/Graphics/rules') { $t = $t -replace '</GraphicPack>', ("    <Entry filename=`"graphicPacks/downloadedGraphicPacks/BreathOfTheWild/Graphics/rules.txt`"><Preset><category>Resolution</category><preset>$botwRes</preset></Preset></Entry>`r`n    </GraphicPack>") }   # a new PC: the pack switched on with its resolution
     foreach ($zk in $zeldaRes.Keys) {
@@ -650,7 +684,7 @@ function Ensure-Settings {
 
 # ---------------------------------------------------------------- main
 try {
-  Status 'Checking settings …'
+  Status (L 'جاري تجهيز الإعدادات …' 'Checking the settings …')
   if (-not (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$emuRoot\*" })) {
     Ensure-Settings
     # the old party mode is gone: its link that opened the games when the PC started (TV PC) goes too
@@ -669,14 +703,14 @@ try {
     $uc = Join-Path $root 'Tools\GameLauncher\cheats\Update-Cheats.ps1'
     if (Test-Path $uc) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$uc`"", '-Auto', '-Root', "`"$($root.TrimEnd('\'))`"" -WindowStyle Hidden }
   }
-  if ($GuardOnly) { Status 'Ready'; return }
+  if ($GuardOnly) { Status (L 'جاهز' 'Ready'); return }
 
   $last = if ($state['lastCheck']) { [datetime]$state['lastCheck'] } else { [datetime]::MinValue }
-  if (-not $Force -and ((Get-Date) - $last).TotalMinutes -lt 20) { Log 'skip: checked less than 20 min ago'; Status 'Ready'; return }
+  if (-not $Force -and ((Get-Date) - $last).TotalMinutes -lt 20) { Log 'skip: checked less than 20 min ago'; Status (L 'جاهز' 'Ready'); return }
 
-  Status 'Checking for updates …'
+  Status (L 'جاري البحث عن تحديثات …' 'Checking for updates …')
   try { Invoke-WebRequest 'https://api.github.com' -Method Head -UseBasicParsing -TimeoutSec 5 -Headers $ua | Out-Null }
-  catch { Log 'no internet: skipping updates'; Status 'Ready'; return }
+  catch { Log 'no internet: skipping updates'; Status (L 'جاهز' 'Ready'); return }
 
   foreach ($n in $E.Keys) {
     if ($Only -and $n -ne $Only) { continue }
@@ -686,4 +720,4 @@ try {
   if (-not $Only -or $Only -eq 'RetroArch') { try { Update-RACores } catch { Log "cores ERROR: $($_.Exception.Message)" } }
   if (-not $Only) { $state['lastCheck'] = (Get-Date).ToString('o'); Save-State }
 } catch { Log "FATAL: $($_.Exception.Message)" }
-finally { Status 'Ready' }
+finally { Status (L 'جاهز' 'Ready') }

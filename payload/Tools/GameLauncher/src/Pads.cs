@@ -260,6 +260,7 @@ namespace GameLauncher
         public static List<BattInfo> Batteries()
         {
             var r = new List<BattInfo>(); int n = 0;
+            var dev = Device.Battery(); if (dev != null) r.Add(dev);   // a handheld or laptop: its own battery first (Player 0)
             foreach (var p in List)
             {
                 n++; if (p.Handle == IntPtr.Zero) continue;
@@ -269,7 +270,7 @@ namespace GameLauncher
                 if ((st == 1 || st == 3 || st == 4) && pct >= 0) r.Add(new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = st });
                 else r.Add(new BattInfo { Kind = PadKind(p), Player = no, Pct = -1, State = st == 2 ? 2 : 0 });
             }
-            r.Sort((a, b) => a.Player.CompareTo(b.Player));
+            r.Sort((a, b) => a.Player.CompareTo(b.Player));   // (the device is Player 0: it stays first)
             return r;
         }
         /// "P1 80%   P2 15%" (charging: "P1 +60%"); empty when no pad reports a battery
@@ -303,7 +304,7 @@ namespace GameLauncher
                 int done; if (battWarned.TryGetValue(p.Id, out done) && done <= level) continue;
                 battWarned[p.Id] = level;
                 InGameMenu.Log("battery low: P" + no + " " + pct + "%");
-                Notice.Show("Controller " + no + " battery: " + pct + "%", "بطارية اليد " + no + ": " + pct + "٪، اشحنها", 6000, new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = 1 });
+                Notice.Show("Controller " + no + " battery: " + pct + "%", "بطارية يد التحكم " + no + ": " + pct + "٪، اشحنها", 6000, new BattInfo { Kind = PadKind(p), Player = no, Pct = pct, State = 1 });
             }
         }
         // Player 1 (first in the player picker) is the only one whose touchpad / Select opens our menu
@@ -331,6 +332,7 @@ namespace GameLauncher
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
 
+        public static void TapVk(int vk) { TapKey(vk); }   // (Device: the save state key)
         static void TapKey(int vk)
         {
             byte sc = (byte)MapVirtualKey((uint)vk, 0);
@@ -397,6 +399,14 @@ namespace GameLauncher
             return m;
         }
 
+        /// the lowest of an axis over all pads (a stick pushed left or up: the setup and Settings with a controller, PadNav.ps1)
+        public static int AxisMin(int axis)
+        {
+            Pump(); int m = 0;
+            foreach (var p in List) if (p.Handle != IntPtr.Zero) m = Math.Min(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
+            return m;
+        }
+
         public static bool AnyHeld(int button)
         {
             Pump();
@@ -411,13 +421,48 @@ namespace GameLauncher
         /// Returns 0 = game exited, 1 = closed by the player, 2 = restart keeping the spot (cheats), 3 = restart (cheats).
         public static int WatchWithMenu(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
         {
+            Device.Begin(spec);   // a handheld or laptop: its battery, saving before it runs out or sleeps, battery saver (Settings > Playing)
+            try { return Watch(proc, holdMs, spec, saveKey, loadKey, ffKey); }
+            finally { Device.End(); }
+        }
+        static int Watch(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
+        {
             var sw = new Stopwatch(); var selSw = new Stopwatch();
             var touchPrev = new bool[List.Count]; var selPrev = new bool[List.Count]; var selDirty = new bool[List.Count];
             var r1Prev = new bool[List.Count]; var l1Prev = new bool[List.Count]; var r2Prev = new bool[List.Count];
             var ffHeld = new bool[List.Count]; var miscPrev = new bool[List.Count]; var comboDown = new bool[List.Count]; var comboSw = new Stopwatch[List.Count]; for (int k = 0; k < comboSw.Length; k++) comboSw[k] = new Stopwatch();
             var padCheck = Stopwatch.StartNew(); int most = List.Count, lastSeen = List.Count;
+            int warned = 0; bool grace = false;
             while (!proc.HasExited)
             {
+                // play time (a child's account): a notice 10 and 2 minutes before, then the game closes
+                // (its spot kept by the emulator; one without that first gives 3 minutes to save in the game)
+                if (spec.Deadline > 0)
+                {
+                    double left = (new DateTime(spec.Deadline) - DateTime.Now).TotalMinutes;
+                    if (left <= 10 && left > 2 && warned < 1) { warned = 1; var t = InGameMenu.Minutes((int)Math.Ceiling(left)).Split('|'); Notice.Show(t[0] + " of play time left", "باقي " + t[1] + " من وقت اللعب", 6000); InGameMenu.Log("play time: " + (int)Math.Ceiling(left) + " min left"); }
+                    if (left <= 2 && left > 0 && warned < 2 && !grace)
+                    {
+                        warned = 2;
+                        if (spec.TimeKeepsSpot) Notice.Show("2 minutes of play time left: the game keeps your spot", "باقي دقيقتين من وقت اللعب، واللعبة بتحفظ مكانك", 8000);
+                        else Notice.Show("2 minutes of play time left: save your game", "باقي دقيقتين من وقت اللعب: احفظ لعبتك", 8000);
+                    }
+                    if (left <= 0)
+                    {
+                        if (!spec.TimeKeepsSpot && !grace)
+                        {
+                            grace = true; spec.Deadline = DateTime.Now.AddMinutes(3).Ticks;
+                            Notice.Show("Play time is over: save now, the game closes in 3 minutes", "خلص وقت اللعب: احفظ الحين، اللعبة تنقفل بعد 3 دقايق", 12000);
+                            InGameMenu.Log("play time over: 3 minutes to save");
+                        }
+                        else
+                        {
+                            InGameMenu.Log("play time over: closing the game");
+                            Notice.Show("Play time is over", "خلص وقت اللعب", 6000); Thread.Sleep(3000);
+                            Close(proc); return InGameMenu.TimeUp;
+                        }
+                    }
+                }
                 // a controller was connected or lost (same count twice in a row): open the pads again
                 if (padCheck.ElapsedMilliseconds > 1500)
                 {
@@ -439,7 +484,7 @@ namespace GameLauncher
                     }
                     lastSeen = now;
                 }
-                Pump(); CheckBatteries();
+                Pump(); CheckBatteries(); Device.Check(spec, saveKey);
                 bool combo = false, open = false;
                 for (int i = 0; i < List.Count; i++)
                 {
@@ -524,6 +569,143 @@ namespace GameLauncher
             Pump(); int n; IntPtr a = Sdl3.SDL_GetGamepads(out n);
             if (a != IntPtr.Zero) Sdl3.SDL_free(a);
             return n;
+        }
+    }
+
+    /// <summary>
+    /// A handheld or laptop while a game runs (Settings > Playing > Handheld device; Launch.ps1 fills the spec from Tools\handheld.json):
+    /// its battery in the game menu, a notice at 15% and 10%, the game's spot saved at 5% and before the device sleeps
+    /// (the screen goes off: the power button, the lid), and Windows' "best power efficiency" while it plays on battery.
+    /// Test without a battery: OASIS_FAKE_BATTERY=<percent>[,charging].
+    /// </summary>
+    public static class Device
+    {
+        static MenuSpec spec; static Stopwatch check = new Stopwatch(); static int warned = 100; static bool savedLow;
+        static bool overlaySet; static Guid overlayBefore;
+        public static volatile bool SleepSoon;   // the screen went off or Windows is suspending (PowerWindow)
+        static bool sleepDone;
+        static PowerWindow win;
+
+        /// the device's battery now: percent (0-100) and on the charger; null when there is none (a desktop PC) or the game has no device
+        public static Pads.BattInfo Battery()
+        {
+            if (spec == null || !spec.Device) return null;
+            int pct; bool ac;
+            if (!Read(out pct, out ac)) return null;
+            return new Pads.BattInfo { Kind = "device", Player = 0, Pct = pct, State = ac ? (pct >= 100 ? 4 : 3) : 1 };
+        }
+        static bool Read(out int pct, out bool ac)
+        {
+            pct = -1; ac = true;
+            string fake = Environment.GetEnvironmentVariable("OASIS_FAKE_BATTERY");
+            if (!string.IsNullOrEmpty(fake)) { var f = fake.Split(','); int.TryParse(f[0], out pct); ac = f.Length > 1 && f[1] == "charging"; return pct >= 0; }
+            try
+            {
+                var ps = System.Windows.Forms.SystemInformation.PowerStatus;
+                if ((ps.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) != 0) return false;
+                if (ps.BatteryLifePercent < 0 || ps.BatteryLifePercent > 1) return false;
+                pct = (int)Math.Round(ps.BatteryLifePercent * 100); ac = ps.PowerLineStatus != System.Windows.Forms.PowerLineStatus.Offline; return true;
+            }
+            catch { return false; }
+        }
+
+        public static void Begin(MenuSpec s)
+        {
+            spec = s; warned = 100; savedLow = false; SleepSoon = false; sleepDone = false; check.Restart();
+            if (s == null || !s.Device) return;
+            int pct; bool ac;
+            if (s.SaveOnSleep) try { if (win == null) win = PowerWindow.Start(); } catch (Exception e) { InGameMenu.Log("device: no sleep watch: " + e.Message); }
+            if (s.BatterySaver && Read(out pct, out ac) && !ac) Saver(true);
+            if (Read(out pct, out ac)) InGameMenu.Log("device: battery " + pct + "%" + (ac ? " (charger)" : "") + (s.SaveOnLow ? ", save at 5%" : "") + (s.SaveOnSleep ? ", save before sleep" : "") + (s.BatterySaver ? ", battery saver" : ""));
+        }
+        public static void End() { Saver(false); spec = null; }
+
+        /// in the game's loop (every 40 ms): the sleep flag at once, the battery every 20 seconds
+        public static void Check(MenuSpec s, int saveKey)
+        {
+            if (s == null || !s.Device) return;
+            if (SleepSoon && !sleepDone)
+            {
+                sleepDone = true;
+                if (!s.SaveOnSleep) { }
+                else if (SaveNow(s, saveKey)) { InGameMenu.Log("device: going to sleep: spot saved"); Notice.Show("Saved your spot before the device slept", "انحفظ مكانك قبل ما ينام الجهاز", 6000); }
+                else InGameMenu.Log("device: going to sleep: no save state in this emulator");
+            }
+            if (!SleepSoon) sleepDone = false;
+            if (check.ElapsedMilliseconds < 20000) return; check.Restart();
+            int pct; bool ac; if (!Read(out pct, out ac)) return;
+            if (s.BatterySaver) Saver(!ac);   // the charger plugged in or pulled out while playing
+            if (ac) { warned = 100; savedLow = false; return; }
+            if (pct <= 5 && !savedLow && s.SaveOnLow)
+            {
+                savedLow = true; warned = 5;
+                bool ok = SaveNow(s, saveKey); InGameMenu.Log("device: battery " + pct + "%: " + (ok ? "spot saved" : "no save state in this emulator"));
+                if (ok) Notice.Show("Battery " + pct + "%: your spot is saved. Plug in the charger", "البطارية " + pct + "٪: انحفظ مكانك. اشبك الشاحن", 10000, Battery());
+                else Notice.Show("Battery " + pct + "%: save your game and plug in the charger", "البطارية " + pct + "٪: احفظ لعبتك واشبك الشاحن", 10000, Battery());
+                return;
+            }
+            int level = pct <= 10 ? 10 : pct <= 15 ? 15 : 100;
+            if (level < warned) { warned = level; InGameMenu.Log("device: battery low " + pct + "%"); Notice.Show("Device battery: " + pct + "%", "بطارية الجهاز: " + pct + "٪، اشبك الشاحن", 6000, Battery()); }
+        }
+        /// the save state key, as Select+R1 does (the current slot); false when this emulator has none
+        static bool SaveNow(MenuSpec s, int saveKey)
+        {
+            if (saveKey > 0) { Pads.TapVk(saveKey); return true; }
+            if (!string.IsNullOrEmpty(s.Save)) { Keys2.Tap(s.Save); return true; }
+            return false;
+        }
+
+        // Windows' power mode (Settings > System > Power): "Best power efficiency" while a game plays on battery, back to what it was after
+        [DllImport("powrprof.dll")] static extern uint PowerGetEffectiveOverlayScheme(out Guid g);
+        [DllImport("powrprof.dll")] static extern uint PowerSetActiveOverlayScheme(Guid g);
+        static readonly Guid BestEfficiency = new Guid("961cc777-2547-4f9d-8174-7d86181b8a7a");
+        static void Saver(bool on)
+        {
+            try
+            {
+                if (on && !overlaySet)
+                {
+                    Guid g; if (PowerGetEffectiveOverlayScheme(out g) != 0) g = Guid.Empty;
+                    if (g == BestEfficiency) return;   // already
+                    if (PowerSetActiveOverlayScheme(BestEfficiency) == 0) { overlaySet = true; overlayBefore = g; InGameMenu.Log("device: battery saver on"); }
+                }
+                else if (!on && overlaySet) { PowerSetActiveOverlayScheme(overlayBefore); overlaySet = false; InGameMenu.Log("device: battery saver off"); }
+            }
+            catch (Exception e) { InGameMenu.Log("device: battery saver: " + e.Message); }
+        }
+    }
+
+    /// a hidden window on its own thread: Windows tells it when the screen goes off (the power button, the lid) or the PC suspends
+    class PowerWindow : System.Windows.Forms.NativeWindow
+    {
+        [DllImport("user32.dll")] static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid g, int flags);
+        static Guid DisplayState = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");   // GUID_CONSOLE_DISPLAY_STATE: 0 off, 1 on, 2 dimmed
+        public static PowerWindow Start()
+        {
+            PowerWindow w = null; var ready = new ManualResetEvent(false);
+            var t = new Thread(() =>
+            {
+                try { w = new PowerWindow(); w.CreateHandle(new System.Windows.Forms.CreateParams()); RegisterPowerSettingNotification(w.Handle, ref DisplayState, 0); }
+                catch (Exception e) { InGameMenu.Log("device: power window: " + e.Message); }
+                ready.Set(); System.Windows.Forms.Application.Run();
+            });
+            t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start(); ready.WaitOne(3000);
+            return w;
+        }
+        protected override void WndProc(ref System.Windows.Forms.Message m)
+        {
+            if (m.Msg == 0x0218)   // WM_POWERBROADCAST
+            {
+                int ev = m.WParam.ToInt32();
+                if (ev == 0x0004) Device.SleepSoon = true;   // PBT_APMSUSPEND
+                else if (ev == 0x0012 || ev == 0x0007) Device.SleepSoon = false;   // resumed
+                else if (ev == 0x8013 && m.LParam != IntPtr.Zero)   // PBT_POWERSETTINGCHANGE: { GUID, DWORD length, data }
+                {
+                    var g = (Guid)Marshal.PtrToStructure(m.LParam, typeof(Guid));
+                    if (g == DisplayState) { int v = Marshal.ReadInt32(m.LParam, 20); Device.SleepSoon = v == 0; }
+                }
+            }
+            base.WndProc(ref m);
         }
     }
 }

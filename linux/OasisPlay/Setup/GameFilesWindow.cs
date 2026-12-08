@@ -19,7 +19,7 @@ public class GameFilesWindow : Window
 {
     readonly string[] systems; readonly ListBox list = new(); readonly StackPanel det = new(); readonly TextBlock stat = new() { Foreground = Gray, FontSize = 12, Margin = new Thickness(0, 0, 0, 6) };
     readonly TextBox search = new() { FontSize = 15, Margin = new Thickness(0, 0, 12, 0), Padding = new Thickness(6, 4) };
-    readonly Button rescan = Btn(Tr("امسح الألعاب من جديد", "Scan the games again"), pad: "12,5,12,5"), upd = Btn(Tr("حدّث الشيتات والباتشات", "Update cheats and patches"), pad: "12,5,12,5");
+    readonly Button rescan = Btn(Tr("امسح الألعاب من جديد", "Scan the games again"), pad: "12,5,12,5"), upd = Btn(Tr("حدّث أكواد الغش والباتشات", "Update cheats and patches"), pad: "12,5,12,5");
     List<GameInfo> games = new();
     const string LRM = "‎";
 
@@ -31,7 +31,7 @@ public class GameFilesWindow : Window
         var dock = new DockPanel { Margin = new Thickness(20, 16, 20, 16) }; Content = dock;
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(top, Dock.Top); dock.Children.Add(top);
         DockPanel.SetDock(rescan, Dock.Left); top.Children.Add(rescan);
-        upd.Margin = new Thickness(8, 0, 0, 0); ToolTip.SetTip(upd, Tr("آخر الشيتات والباتشات من مصدر كل محاكي: شيتات RetroArch، أكواد Dolphin، باتشات RPCS3، حزم Cemu", "The newest cheats and patches from each emulator's source: RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs")); DockPanel.SetDock(upd, Dock.Left); top.Children.Add(upd);
+        upd.Margin = new Thickness(8, 0, 0, 0); ToolTip.SetTip(upd, Tr("آخر أكواد الغش والباتشات من مصدر كل محاكي: أكواد غش RetroArch، أكواد Dolphin، باتشات RPCS3، حزم Cemu", "The newest cheats and patches from each emulator's source: RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs")); DockPanel.SetDock(upd, Dock.Left); top.Children.Add(upd);
         top.Children.Add(search);
         DockPanel.SetDock(stat, Dock.Top); dock.Children.Add(stat);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("360,*") }; dock.Children.Add(grid);
@@ -43,9 +43,9 @@ public class GameFilesWindow : Window
         upd.Click += async (_, _) =>
         {
             if (await Busy()) return;
-            upd.IsEnabled = rescan.IsEnabled = false; stat.Text = Tr("جاري تحديث الشيتات والباتشات…", "Updating cheats and patches…");
-            await Task.Run(() => CheatUpdate.Run(true, false, (en, ar) => Dispatcher.UIThread.Post(() => stat.Text = Tr("جاري تحديث الشيتات والباتشات: ", "Updating cheats and patches: ") + Tr(ar, en))));
-            upd.IsEnabled = rescan.IsEnabled = true; Load(); stat.Text += Tr("   ·   تحدّثت الشيتات والباتشات.", "   ·   Cheats and patches are updated.");
+            upd.IsEnabled = rescan.IsEnabled = false; stat.Text = Tr("جاري تحديث أكواد الغش والباتشات…", "Updating cheats and patches…");
+            await Task.Run(() => CheatUpdate.Run(true, false, (en, ar) => Dispatcher.UIThread.Post(() => stat.Text = Tr("جاري تحديث أكواد الغش والباتشات: ", "Updating cheats and patches: ") + Tr(ar, en))));
+            upd.IsEnabled = rescan.IsEnabled = true; Load(); stat.Text += Tr("   ·   تحدّثت أكواد الغش والباتشات.", "   ·   Cheats and patches are updated.");
         };
         Opened += async (_, _) =>
         {
@@ -78,7 +78,7 @@ public class GameFilesWindow : Window
             if (!Regex.IsMatch(g.name, "[؀-ۿ]")) { n.FlowDirection = FlowDirection.LeftToRight; n.TextAlignment = TextAlignment.Right; }
             st.Children.Add(n);
             var sub = new[] { systems.Length > 1 ? g.systemName : null, g.id, g.variant == null ? null : Variant(g.variant) }.Where(x => !string.IsNullOrEmpty(x)).ToList();
-            if (sub.Count > 0) st.Children.Add(new TextBlock { Text = string.Join(" · ", sub) + LRM, FontSize = 12, Foreground = Gray });
+            if (sub.Count > 0) st.Children.Add(new TextBlock { Text = string.Join(" · ", sub) + LRM, FontSize = 12, Foreground = Gray, TextTrimming = TextTrimming.CharacterEllipsis });   // (a long file name ends in "…", like the name above it: it was cut at the edge)
             row.Children.Add(st);
             var it = new ListBoxItem { Tag = g, Content = row }; list.Items.Add(it);
             if (keep != null && keep.file == g.file) list.SelectedItem = it;
@@ -107,10 +107,11 @@ public class GameFilesWindow : Window
         T(g.name + LRM, 22, White, true, "0,0,0,2");
         if (g.variant != null) T(Tr("النسخة ", "Version ") + Variant(g.variant), 14, Amber, true, "0,0,0,2");
         T($"{g.systemName} — {g.emu}{(g.core != "" ? $" ({g.core})" : "")}{LRM}", 13, Gray);
-        var idRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6) }; into.Children.Add(idRow);
-        idRow.Children.Add(new TextBlock { FontSize = 16, Foreground = White, VerticalAlignment = VerticalAlignment.Center, Text = g.id != null ? Tr($"رقم اللعبة: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}", $"Game ID: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}") : Tr("رقم اللعبة: ما انعرف للحين", "Game ID: not known yet") });
+        var idRow = new WrapPanel { Margin = new Thickness(0, 6) }; into.Children.Add(idRow);   // (it wraps: a long file name pushed the Copy button out of the window)
+        idRow.Children.Add(new TextBlock { FontSize = 16, Foreground = White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Text = g.id != null && g.id == Path.GetFileNameWithoutExtension(g.file) ? Tr($"اسم الملف: {g.id}{LRM}", $"File name: {g.id}{LRM}")   // (a cartridge game has no ID: its files go by the file's name, so the line says that)
+                : g.id != null ? Tr($"رقم اللعبة: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}", $"Game ID: {g.id}{(g.crc != null ? $" ({g.crc})" : "")}{LRM}") : Tr("رقم اللعبة: ما انعرف للحين", "Game ID: not known yet") });
         if (g.id != null) { var cp = Btn(Tr("نسخ", "Copy"), pad: "10,2,10,2"); cp.Margin = new Thickness(10, 0, 0, 0); var v = g.crc != null ? $"{g.id} {g.crc}" : g.id; cp.Click += async (_, _) => { if (Clipboard != null) await Clipboard.SetTextAsync(v); }; idRow.Children.Add(cp); }
-        T(Tr("وقت اللعب: ", "Play time: ") + Time(g.playSeconds)); T(Tr("المساحة (سيفات وحالات وكاش وحزم صور): ", "Space (saves, states, cache and texture packs): ") + Size(g.size));
+        T(Tr("وقت اللعب: ", "Play time: ") + Time(g.playSeconds)); T(Tr("المساحة (ملفات حفظ وحالات وكاش وحزم صور): ", "Space (saves, states, cache and texture packs): ") + Size(g.size));
         if (g.compat != null) T(Tr("حالة التشغيل في RPCS3: ", "Status in RPCS3: ") + (g.compat switch { "Playable" => Tr("تشتغل كامل", "Plays fully"), "Ingame" => Tr("تشتغل بس فيها مشاكل", "Plays, with problems"), "Intro" => Tr("توقف عند البداية", "Stops at the start"), "Loadable" => Tr("تفتح بس ما تشتغل", "Opens but doesn't play"), "Nothing" => Tr("ما تشتغل", "Doesn't work"), _ => g.compat }));
         if (g.update != null) T(Tr("التحديثات والإضافات: ", "Updates and add-ons: ") + Pick(g.update));
         if (g.note != null) T(Pick(g.note), 13, Gray);
@@ -123,7 +124,7 @@ public class GameFilesWindow : Window
 
         var wrap = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; det.Children.Add(wrap);
         void B(string label, Func<Task> act, bool on = true) { var b = Btn(label, pad: "12,6,12,6"); b.Margin = new Thickness(0, 0, 8, 8); b.IsEnabled = on; b.Click += async (_, _) => await act(); wrap.Children.Add(b); }
-        B(Tr("السيف", "Save"), () => { if (g.saves.Count == 1) OpenSelect(g.saves[0]); else if (g.saves.Count > 1) Open(Path.GetDirectoryName(g.saves[0])!); return Task.CompletedTask; }, g.saves.Count > 0);
+        B(Tr("ملف الحفظ", "Save"), () => { if (g.saves.Count == 1) OpenSelect(g.saves[0]); else if (g.saves.Count > 1) Open(Path.GetDirectoryName(g.saves[0])!); return Task.CompletedTask; }, g.saves.Count > 0);
         B(Tr("حفظ الحالة", "Save state"), () => { OpenSelect(g.states.OrderByDescending(File.GetLastWriteTime).First()); return Task.CompletedTask; }, g.states.Count > 0);
         B(g.emu == "lichii" ? Tr("المودات وحزم الصور", "Mods and texture packs") : g.emu == "cemu" ? Tr("حزم الرسوميات", "Graphic packs") : Tr("حزم الصور", "Texture packs"), () => { Open(g.textures!); return Task.CompletedTask; }, g.textures != null);
         B(Tr("ملف الغش", "Cheat file"), () =>
@@ -136,7 +137,7 @@ public class GameFilesWindow : Window
         B(Tr("إعدادات اللعبة في المحاكي", "The game's settings in the emulator"), async () => { if (File.Exists(g.settings)) Run("xdg-open", g.settings!); else await Msg(Tr("ما فيه إعدادات خاصة لهاللعبة، هي على الإعدادات العامة للمحاكي.", "No settings of its own for this game; it uses the emulator's general settings.")); }, g.settings != null);
         B(Tr("رجّع إعداداتها للأساسي", "Reset its settings"), async () => { if (await Busy()) return; if (!await Msg(Tr($"ترجّع إعدادات {g.name} داخل المحاكي لإعداداته العامة؟ الباتشات حقتها تبقى.", $"Reset {g.name}'s settings in the emulator to its general settings? Its patches stay."), yesNo: true)) return; await Msg(ResetSettings(g)); }, g.settings != null && File.Exists(g.settings));
         B(Tr("امسح الكاش", "Delete the cache"), async () => { if (await Busy()) return; if (!await Msg(Tr($"تمسح كاش الرسوميات حق {g.name}؟ يتسوى من جديد أول ما تلعب (أول دقايق ممكن تقطّع شوي).", $"Delete {g.name}'s graphics cache? It is made again as soon as you play (the first minutes may stutter a little)."), yesNo: true)) return; foreach (var c in g.cache) Trash(c); await Msg(Tr("انمسح الكاش (في سلة المحذوفات).", "The cache is deleted (in the Recycle Bin).")); }, g.cache.Count > 0);
-        B(Tr("استرجاع سيف", "Restore a save"), () => SaveBackup.ShowRestore(this, Path.GetFileNameWithoutExtension(g.file)));
+        B(Tr("استرجاع ملف حفظ", "Restore a save"), () => SaveBackup.ShowRestore(this, Path.GetFileNameWithoutExtension(g.file)));
         B(Tr("الصور", "Screenshots"), () => { Open(g.screenshots!); return Task.CompletedTask; }, g.screenshots != null);
         B(Tr("الغلاف والمعلومات…", "Cover and info…"), () => CoverInfo(g), g.file.Split('/', 3).Length == 3);
         // an Arabic fan translation of this game (ArabicPatch): its page, and the downloaded patch put on the game as "<game> - AR"
@@ -280,16 +281,16 @@ public class GameFilesWindow : Window
     record Alt(string id, string name, string up, string note, string moves, string stays);
     static (string main, Alt alt)? Choices(GameInfo g) => g.emu == "lichii" ? ("Lichii", new Alt("fritchii", "Fritchii", "Fritchii",
             Tr("نسخة من Lichii متخصصة في زيلدا أوكارينا (سويتش 2): أسرع فيها وفيها إصلاحات لها.", "A Lichii made for Zelda: Ocarina of Time (Switch 2): faster in it, with fixes for it."),
-            Tr("كل شي: السيفات والمودات والتحديثات والإعدادات، لأن Fritchii يستخدم نفس مجلدات Lichii في لينكس.", "Everything: saves, mods, updates and settings, as Fritchii uses Lichii's own folders on Linux."),
+            Tr("كل شي: ملفات الحفظ والمودات والتحديثات والإعدادات، لأن Fritchii يستخدم نفس مجلدات Lichii في لينكس.", "Everything: saves, mods, updates and settings, as Fritchii uses Lichii's own folders on Linux."),
             Tr("الكاش (يتسوى من جديد أول مرة، وFritchii يجهّز الشيدرات مرة وحدة).", "The cache (made again the first time; Fritchii prepares its shaders once).")))
         : g.emu != "retroarch" ? null : g.core switch
         {
             "ppsspp" => ("RetroArch (PPSSPP)", new Alt("ppsspp", "PPSSPP", "PPSSPP", Tr("برنامج PPSSPP نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The PPSSPP program itself instead of its copy inside RetroArch, if the game has a problem there."),
-                Tr("السيفات، والغش، وحزم الصور: نفس مجلد PSP.", "Saves, cheats and texture packs: the same PSP folder."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.", "Save states (each emulator has its own), and the in-game cheat list."))),
+                Tr("ملفات الحفظ، والغش، وحزم الصور: نفس مجلد PSP.", "Saves, cheats and texture packs: the same PSP folder."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.", "Save states (each emulator has its own), and the in-game cheat list."))),
             "melondsds" => ("RetroArch (melonDS DS)", new Alt("melonds", "melonDS", "melonDS", Tr("برنامج melonDS نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The melonDS program itself instead of its copy inside RetroArch, if the game has a problem there."),
-                Tr("السيف: ينتسخ الأحدث للمحاكي اللي تشغّل فيه، كل مرة تشغّل اللعبة.", "The save: the newest is copied for the emulator you play with, each time the game starts."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.", "Save states (each emulator has its own), and the in-game cheat list."))),
+                Tr("ملف الحفظ: ينتسخ الأحدث للمحاكي اللي تشغّل فيه، كل مرة تشغّل اللعبة.", "The save: the newest is copied for the emulator you play with, each time the game starts."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.", "Save states (each emulator has its own), and the in-game cheat list."))),
             "flycast" => ("RetroArch (Flycast)", new Alt("flycast", "Flycast", "Flycast", Tr("برنامج Flycast نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The Flycast program itself instead of its copy inside RetroArch, if the game has a problem there."),
-                Tr("بطاقة الذاكرة (VMU) والبايوس: نفس الملفات.", "The memory card (VMU) and the BIOS: the same files."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة، وإعدادات الصورة الخاصة باللعبة.", "Save states (each emulator has its own), the in-game cheat list, and the game's own picture settings."))),
+                Tr("بطاقة الذاكرة (VMU) وملفات النظام (BIOS): نفس الملفات.", "The memory card (VMU) and the BIOS: the same files."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة، وإعدادات الصورة الخاصة باللعبة.", "Save states (each emulator has its own), the in-game cheat list, and the game's own picture settings."))),
             _ => null
         };
     static string ChoiceFile => Path.Combine(Paths.Root, "Tools", "game-emulators.json");
@@ -307,7 +308,7 @@ public class GameFilesWindow : Window
         if (Choices(g) is not { } ch) return;
         var a = ch.alt; bool runs = a.id != "fritchii" || EmuDirs.FritchiiRuns;
         T(Tr("المحاكي", "Emulator"), 17, White, true, "0,12,0,2");
-        T(Tr("لو اللعبة فيها مشكلة في المحاكي الأساسي، جرّب محاكي ثاني لها بس. السيفات تبقى نفسها.", "If the game has a problem in the main emulator, try another one for it alone. The saves stay the same."), 12, Gray);
+        T(Tr("لو اللعبة فيها مشكلة في المحاكي الأساسي، جرّب محاكي ثاني لها بس. ملفات الحفظ تبقى نفسها.", "If the game has a problem in the main emulator, try another one for it alone. The saves stay the same."), 12, Gray);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) }; det.Children.Add(row);
         int ix = GameEmu(g) == a.id ? 1 : 0;
         var co = new ComboBox { MinWidth = 260, ItemsSource = new[] { ch.main + Tr(" (الأساسي)", " (main)"), a.name }, SelectedIndex = ix, IsEnabled = runs || ix == 1 }; row.Children.Add(co); emuBox = co;
@@ -328,7 +329,7 @@ public class GameFilesWindow : Window
                 var (ok, _) = await Task.Run(() => EmuUpdate.UpdateNow(a.up, a.name));
                 if (ok) { st.Text = Tr($"جاري ضبط {a.name}…", $"Setting up {a.name}…"); await Task.Run(() => Guard.Run(Ui.Log)); }   // its settings: saves where the main one keeps them...
                 co.IsEnabled = true;
-                if (!ok || !File.Exists(Paths.Emu(a.up + ".AppImage"))) { Back(); st.Text = Tr($"✗ ما قدرت أنزّل {a.name}. تأكد من النت وجرّب مرة ثانية.", $"✗ Couldn't download {a.name}. Check the internet and try again."); st.Foreground = Amber; Ui.Log("game files: " + st.Text); EmuDone = true; return; }
+                if (!ok || !File.Exists(Paths.Emu(a.up + ".AppImage"))) { Back(); st.Text = Tr($"✗ ما قدرت أنزّل {a.name}. تأكد من الإنترنت وجرّب مرة ثانية.", $"✗ Couldn't download {a.name}. Check the internet and try again."); st.Foreground = Amber; Ui.Log("game files: " + st.Text); EmuDone = true; return; }
             }
             SetGameEmu(g, to ? a.id : ""); ix = co.SelectedIndex; note.IsVisible = to;
             st.Text = Tr($"✓ تشتغل الحين بـ {tname}", $"✓ It now starts with {tname}"); st.Foreground = Green;
@@ -350,7 +351,7 @@ public class GameFilesWindow : Window
         var tb = new TextBox { Text = saved ?? g.name, FontSize = 15, Padding = new Thickness(6, 4), FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 10) }; sp.Children.Add(tb);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
         var go = Btn(Tr("دوّر ونزّل", "Look and download"), main: true); row.Children.Add(go);
-        var cl = Btn(Tr("سكّر", "Close")); cl.Click += (_, _) => d.Close(); row.Children.Add(cl);
+        var cl = Btn(Tr("اقفل", "Close")); cl.Click += (_, _) => d.Close(); row.Children.Add(cl);
         var st = new TextBlock { FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) }; sp.Children.Add(st);
         async Task DoLook()
         {
@@ -358,7 +359,7 @@ public class GameFilesWindow : Window
             go.IsEnabled = tb.IsEnabled = false; st.Foreground = Gray; st.Text = Tr("جاري البحث…", "Looking…");
             var (got, found) = await Task.Run(() => { try { return GameList.GameInfo(g.system, rel, lookFor, (en, ar) => Dispatcher.UIThread.Post(() => st.Text = Tr(ar, en) + "…")); } catch (Exception x) { Ui.Log("cover and info: " + x.Message); return (new List<string>(), (string?)"!"); } });
             go.IsEnabled = tb.IsEnabled = true;
-            if (found == "!") { st.Foreground = Amber; st.Text = Tr("ما قدرت أكمّل. تأكد إن النت شغّال وجرّب مرة ثانية.", "Couldn't finish. Check that the internet works and try again."); return; }
+            if (found == "!") { st.Foreground = Amber; st.Text = Tr("ما قدرت أكمّل. تأكد إن الإنترنت شغّال وجرّب مرة ثانية.", "Couldn't finish. Check that the internet works and try again."); return; }
             var parts = new (string k, string ar, string en)[] { ("covers", "الغلاف", "the cover"), ("screenshots", "صورة اللعب", "a screenshot"), ("titlescreens", "شاشة العنوان", "the title screen"), ("info", "المعلومات", "the info") };
             var yes = parts.Where(p => got.Contains(p.k)).ToList(); var no = parts.Where(p => !got.Contains(p.k)).ToList();
             if (yes.Count == 0) { st.Foreground = Amber; st.Text = Tr($"ما لقيت شي باسم \"{(n != "" ? n : g.name)}\". اكتب اسمها بشكل ثاني وجرّب.", $"Nothing found as \"{(n != "" ? n : g.name)}\". Write its name another way and try again."); }
@@ -368,7 +369,7 @@ public class GameFilesWindow : Window
                 st.Text = Tr("✓ نزل: " + string.Join("، ", yes.Select(p => p.ar)) + ".", "✓ Downloaded: " + string.Join(", ", yes.Select(p => p.en)) + ".")
                     + (no.Count > 0 ? Tr("\nما لقيت: " + string.Join("، ", no.Select(p => p.ar)) + ".", "\nNot found: " + string.Join(", ", no.Select(p => p.en)) + ".") : "")
                     + (found != null ? Tr($"\nلقيتها باسم: {found}{LRM}", $"\nFound as: {found}") : "")
-                    + (GameList.EsDeOpen() ? Tr("\nتبين في قائمة الألعاب بعد ما تسكّر ES-DE وتفتحه.", "\nIt shows in the game list after ES-DE is closed and opened again.") : "");
+                    + (GameList.EsDeOpen() ? Tr("\nتبين في قائمة الألعاب بعد ما تقفل ES-DE وتفتحه.", "\nIt shows in the game list after ES-DE is closed and opened again.") : "");
             }
             Ui.Log("cover and info: " + st.Text.Replace("\n", " / "));
             var file = g.file; Load(); foreach (var it in list.Items.OfType<ListBoxItem>()) if ((it.Tag as GameInfo)?.file == file) { list.SelectedItem = it; break; }   // the game again, with its new cover
@@ -380,7 +381,7 @@ public class GameFilesWindow : Window
     }
     public void CoverInfoSelected() { if ((list.SelectedItem as ListBoxItem)?.Tag is GameInfo g) _ = CoverInfo(g); else EmuDone = true; }
 
-    async Task<bool> Busy() { if (!EmulatorOpen()) return false; await Msg(Tr("سكّر اللعبة والمحاكي أول.", "Close the game and the emulator first.")); return true; }
+    async Task<bool> Busy() { if (!EmulatorOpen()) return false; await Msg(Tr("اقفل اللعبة والمحاكي أول.", "Close the game and the emulator first.")); return true; }
     public async Task<bool> Msg(string text, string? title = null, bool yesNo = false)
     {
         title ??= Tr("ملفات الألعاب", "Game files");

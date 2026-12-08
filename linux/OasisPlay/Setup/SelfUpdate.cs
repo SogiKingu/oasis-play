@@ -31,21 +31,36 @@ public static class SelfUpdate
     public static bool IsRelease => Version != "0.0.0";
     static Version? V(string s) { s = s.Trim().TrimStart('v'); if (!s.Contains('.')) s += ".0"; return System.Version.TryParse(s, out var v) ? v : null; }
 
-    /// in the background, once a day: a newer release is downloaded (it goes in the next time Oasis Play opens)
-    public static void Check(bool force = false)
+    /// this PC's version (Tools/oasis-version.txt; "" on a PC not installed from a release)
+    public static string Have { get { try { return File.Exists(VerFile) ? File.ReadAllText(VerFile).Trim() : ""; } catch { return ""; } } }
+    /// a newer version already downloaded (it goes in the next time Oasis Play opens, or now from Settings); null when none
+    public static string? Staged()
     {
-        if (!File.Exists(VerFile)) return;
+        try { var r = Path.Combine(Stage, "ready.txt"); if (!File.Exists(r)) return null; var v = File.ReadAllText(r).Trim(); return V(v) is { } nv && V(Have) is { } hv && nv > hv ? v : null; }
+        catch { return null; }
+    }
+
+    /// in the background, once a day: a newer release is downloaded (it goes in the next time Oasis Play opens).
+    /// Settings > "Check for an update" (force): what happened comes back: newest, ready, offline, failed (and the version);
+    /// downloading: called with the new version before its download starts
+    public static (string state, string ver) Check(bool force = false, Action<string>? downloading = null)
+    {
+        if (!File.Exists(VerFile)) return ("failed", "");
         var have = File.ReadAllText(VerFile).Trim();
         var stamp = Path.Combine(Tools, "oasis-checked.txt");
-        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return;
+        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return ("newest", have);
         File.WriteAllText(stamp, DateTime.Now.ToString("s"));
-        JsonNode rel; try { rel = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/{Repo}/releases/latest"))!; } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return; }
+        // (a test: OASIS_UPDATE_TAG=v0.19 takes that release, also while it is still a pre-release nobody else gets: release.yml)
+        var tag = Environment.GetEnvironmentVariable("OASIS_UPDATE_TAG") ?? "";
+        var relUrl = Regex.IsMatch(tag, @"^v[\d.]+$") ? $"https://api.github.com/repos/{Repo}/releases/tags/{tag}" : $"https://api.github.com/repos/{Repo}/releases/latest";
+        JsonNode rel; try { rel = JsonNode.Parse(Net.GetString(relUrl))!; } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return ("offline", ""); }
         var ver = ((string)rel["tag_name"]!).TrimStart('v');
-        if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return; }
-        if (nv <= hv) return;
-        var ready = Path.Combine(Stage, "ready.txt"); if (File.Exists(ready) && File.ReadAllText(ready).Trim() == ver) return;
+        if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return ("failed", ver); }
+        if (nv <= hv) return ("newest", have);
+        var ready = Path.Combine(Stage, "ready.txt"); if (File.Exists(ready) && File.ReadAllText(ready).Trim() == ver) return ("ready", ver);
         var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, @"^OasisPlay-Linux-.*\.tar\.gz$"));
-        if (asset == null) { Log($"{ver}: the release has no Linux package"); return; }
+        if (asset == null) { Log($"{ver}: the release has no Linux package"); return ("failed", ver); }
+        downloading?.Invoke(ver);
         try
         {
             if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
@@ -55,17 +70,39 @@ public static class SelfUpdate
             if (!File.Exists(Path.Combine(Stage, "oasis-play"))) throw new Exception("the package has no oasis-play");
             File.WriteAllText(ready, ver);
             Log($"{ver} downloaded: goes in the next time Oasis Play opens");
+            return ("ready", ver);
         }
-        catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } }
+        catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return ("failed", ver); }
     }
 
     /// a downloaded version goes in; true = it did (the caller starts the new program)
-    public static bool Install()
+    /// Settings > "Check and fix": this same version again from its own release, in place now (no "What's new")
+    public static bool Repair()
+    {
+        if (!File.Exists(VerFile)) return false; var ver = File.ReadAllText(VerFile).Trim();
+        try
+        {
+            if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
+            var tgz = Path.Combine(Stage, "oasis-play.tar.gz"); Net.Download($"https://github.com/{Repo}/releases/download/v{ver}/OasisPlay-Linux-{ver}.tar.gz", tgz);
+            var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", Stage } })!; p.WaitForExit(120000);
+            File.Delete(tgz);
+            if (!File.Exists(Path.Combine(Stage, "oasis-play"))) throw new Exception("the package has no oasis-play");
+            File.WriteAllText(Path.Combine(Stage, "ready.txt"), ver);
+        }
+        catch (Exception x) { Log($"{ver}: repair download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
+        var ok = Install(news: false); if (ok) Log($"Oasis Play {ver} repaired"); return ok;
+    }
+
+    public static bool Install(bool news = true)
     {
         var ready = Path.Combine(Stage, "ready.txt"); if (!File.Exists(ready) || !File.Exists(VerFile)) return false;
         var ver = File.ReadAllText(ready).Trim(); var have = File.ReadAllText(VerFile).Trim();
         try
         {
+            // every part of this program loaded first: it is one file, and it reads a part from that file the first time the part is
+            // needed. Once the new file is in its place, a part not loaded yet cannot be read any more: 0.16.1 put 0.17 in, then could
+            // not start it (Process: "could not load System.Threading") and closed, and the first click after an update did nothing.
+            LoadEverything();
             foreach (var f in new[] { "oasis-play", "libSDL3.so.0" })
             {
                 var src = Path.Combine(Stage, f); if (!File.Exists(src)) continue;
@@ -75,8 +112,11 @@ public static class SelfUpdate
                 File.Move(tmp, to, true);   // a new file in its place: the running one keeps its old copy until it ends
             }
             var log = Path.Combine(Stage, "CHANGELOG.md"); if (File.Exists(log)) File.Copy(log, Path.Combine(Tools, "whats-new.md"), true);
+            // the games screen's look of this version, in the same package (since 0.20.2): kept for Theme() after the restart
+            var th = Path.Combine(Stage, "esde-theme");
+            if (Directory.Exists(th)) { try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); Directory.Move(th, ThemeStaged); } catch (Exception x) { Log("theme kept: " + x.Message); } }
             File.WriteAllText(VerFile, ver);
-            File.WriteAllText(FlagFile, $"{have}|{ver}");
+            if (news) File.WriteAllText(FlagFile, $"{have}|{ver}");   // (not after a repair: the same version)
             Log($"Oasis Play {ver} installed (was {have})");
             Directory.Delete(Stage, true);
             return true;
@@ -84,7 +124,63 @@ public static class SelfUpdate
         catch (Exception x) { Log($"{ver}: install failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
     }
 
+    // ---------- the games screen's look (ES-DE theme): it comes in the Linux package itself (esde-theme, since 0.20.2; before, a third file
+    // OasisPlay-Theme-<ver>.tar.gz) and goes in once, when the theme's stamp differs from the one built into this program (oasis-stamp.txt,
+    // the same stamp Windows compares in its settings guard). Install() keeps the package's theme in Updates/theme-staged; not there (an
+    // update put in by an older version): this version's package is downloaded for it. Not reachable: it tries again at the next start. ----------
+    static string ThemeStaged => Path.Combine(Paths.Root, "Updates", "theme-staged");
+    public static void DropStagedTheme() { try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); } catch { } }
+    static string ThemeDir => Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
+    static string ThemeWanted { get { try { using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("theme-stamp.txt"); return s == null ? "" : new StreamReader(s).ReadToEnd().Trim(); } catch { return ""; } } }
+    static string ThemeHave { get { try { var f = Path.Combine(ThemeDir, "oasis-stamp.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } } }
+    /// this version's theme is not in ES-DE yet (a release build, with ES-DE installed)
+    public static bool ThemeOld() => IsRelease && Directory.Exists(ThemeDir) && ThemeWanted != "" && ThemeHave != ThemeWanted;
+    public static void Theme()
+    {
+        var want = ThemeWanted; var tmp = Path.Combine(Paths.Root, "Updates", "theme-new");
+        try
+        {
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true); Directory.CreateDirectory(tmp);
+            var src = ThemeStaged; var got = Path.Combine(src, "oasis-stamp.txt");
+            if (!File.Exists(got) || File.ReadAllText(got).Trim() != want)
+            {
+                // (a test: OASIS_THEME_URL=<address of a package with esde-theme in it> takes that one instead of this version's release)
+                var url = Environment.GetEnvironmentVariable("OASIS_THEME_URL") is { Length: > 0 } u ? u : $"https://github.com/{Repo}/releases/download/v{Version}/OasisPlay-Linux-{Version}.tar.gz";
+                var tgz = Path.Combine(tmp, "package.tar.gz"); Net.Download(url, tgz);
+                var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", tmp, "esde-theme" } })!; p.WaitForExit(120000);
+                src = Path.Combine(tmp, "esde-theme"); got = Path.Combine(src, "oasis-stamp.txt");
+            }
+            if (!File.Exists(got) || File.ReadAllText(got).Trim() != want) throw new Exception("the theme package is not this version's");
+            foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+            {
+                if (Path.GetFileName(f) == "oasis-stamp.txt") continue;   // (last: a theme copied halfway is copied again next time)
+                var to = Path.Combine(ThemeDir, Path.GetRelativePath(src, f)); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(f, to, true);
+            }
+            File.Copy(got, Path.Combine(ThemeDir, "oasis-stamp.txt"), true);
+            Log($"games screen theme updated ({want})");
+        }
+        catch (Exception x) { Log("games screen theme: " + x.Message); }
+        try { Directory.Delete(tmp, true); } catch { }
+        try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); } catch { }
+    }
+
+    /// every assembly this program uses, loaded now (and with them what starting a program needs)
+    static void LoadEverything()
+    {
+        var seen = new HashSet<string>(); var q = new Queue<Assembly>(AppDomain.CurrentDomain.GetAssemblies());
+        while (q.Count > 0)
+            foreach (var n in q.Dequeue().GetReferencedAssemblies())
+                if (seen.Add(n.FullName)) try { q.Enqueue(Assembly.Load(n)); } catch { }
+        try { using var me = Process.GetCurrentProcess(); _ = me.Id; _ = new ProcessStartInfo("true") { UseShellExecute = false }; } catch { }
+    }
+
     /// the Arabic lines of each version newer than the old one (newest first, as in the file)
+    /// the versions in Tools/whats-new.md, newest first (Settings: this version's "What's new" goes from the one before it)
+    public static List<string> Versions()
+    {
+        try { var md = Path.Combine(Tools, "whats-new.md"); return File.Exists(md) ? File.ReadLines(md).Select(l => Regex.Match(l, @"^##\s+(\d[\d.]*)\s*$")).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList() : new(); }
+        catch { return new(); }
+    }
     public static List<(string ver, List<string> lines)> News(string from, string to)
     {
         var md = Path.Combine(Tools, "whats-new.md"); var o = new List<(string, List<string>)>(); if (!File.Exists(md)) return o;
@@ -93,9 +189,13 @@ public static class SelfUpdate
         {
             var m = Regex.Match(l, @"^##\s+(\S+)"); if (m.Success) { cur = (m.Groups[1].Value, new List<string>()); o.Add(cur.Value); ar = false; en = true; continue; }
             if (cur == null) continue;
+            if (Regex.IsMatch(l, @"^For \*\*Windows\*\* only|^لـ\*\*ويندوز\*\* بس")) { cur.Value.lines.Clear(); cur = null; continue; }   // a Windows-only version: nothing in it for this PC
             if (l.Contains("<div dir=\"rtl\"")) { ar = true; en = false; continue; }
             if (l.Contains("</div>")) { ar = false; continue; }
-            if ((Lang.En ? en : ar) && l.Trim() != "") cur.Value.lines.Add(Regex.Replace(l.Trim().TrimStart('-', ' '), @"\*\*|`", ""));   // plain words (no Markdown marks)
+            // the changes only (not the "For Windows and Linux" line), and not the ones marked for Windows only;
+            // the bold name stays marked ("**name**: the rest"): the window shows the names apart; a line under another starts with two spaces
+            if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, @"\((Windows only|ويندوز بس|Windows|ويندوز)\)"))
+                cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", ""));
         }
         var vf = V(from); var vt = V(to);
         return o.Where(s => V(s.Item1) is { } v && (vf == null || v > vf) && (vt == null || v <= vt) && s.Item2.Count > 0).ToList();
@@ -106,19 +206,59 @@ public static class SelfUpdate
 public class WhatsNewWindow : Window
 {
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
-    public WhatsNewWindow(List<(string ver, List<string> lines)> news)
+    /// window: a normal window in the middle of the screen (Settings opened on the desktop, "What's new in this version"), not the whole screen
+    public WhatsNewWindow(List<(string ver, List<string> lines)> news, bool window = false)
     {
-        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font;
+        Title = "Oasis Play"; FontFamily = Ui.Font;
+        if (window)
+        {
+            Title = Tr("وش الجديد", "What's new"); WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            // 16:9, about two thirds of the screen it opens on, the text scaled to it (the Viewbox below)
+            Opened += (_, _) => { var s = Screens.ScreenFromWindow(this) ?? Screens.Primary; if (s == null) return; var wa = s.WorkingArea.Size.ToSize(s.Scaling);
+                var w = Math.Min(wa.Width * 0.66, wa.Height * 0.8 * 16 / 9); Width = w; Height = w * 9 / 16;
+                Position = new PixelPoint(s.WorkingArea.X + (int)((s.WorkingArea.Width - w * s.Scaling) / 2), s.WorkingArea.Y + (int)((s.WorkingArea.Height - w * 9 / 16 * s.Scaling) / 2)); };
+            Width = 1100; Height = 620;
+        }
+        else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; }
         Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#1B4350"), 0), new GradientStop(Color.Parse("#0C232B"), 1) } };
         var sp = new StackPanel { Width = 1100, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        sp.Children.Add(new TextBlock { Text = Tr("وش الجديد في Oasis Play", "What's new in Oasis Play"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(0, 0, 0, 24) });
+        // the same as Windows: the new version in the title, a line under it, and the whole screen used on a big TV (it stayed small there)
+        var newest = news.Count > 0 ? news[0].ver : "";
+        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(0, 0, 0, 4) });
+        sp.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr("انتحدّث البرنامج من نفسه. أهم التغييرات:", "Oasis Play updated itself. The main changes:") : Tr("انتحدّث البرنامج من نفسه. هذي التغييرات:", "Oasis Play updated itself. Here is what changed:"), FontSize = 24, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 0, 0, 20) });
+        // each change: its bold name ("**Handheld devices**: ...") and the rest. One version: the name and the rest under it.
+        // Several (a device that missed updates): only the names, newest first, at most 8, so the screen stays big and readable
+        // (it once showed every line of 6 versions in tiny letters); the count of the others under them. Same as Show-WhatsNew.ps1.
+        var items = new List<(string ver, string head, string body, bool sub)>();
         foreach (var (ver, lines) in news)
+            foreach (var l in lines)
+            {
+                // ("**name** (a note): the rest": a note in brackets goes with the name, but not "Linux only" itself: this is a Linux PC, and
+                // the lines for Windows are left out above; the rest starts with a capital letter in English)
+                bool sub = l.StartsWith("  "); var raw = l.Trim(); var m = Regex.Match(raw, @"^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$");
+                string Cap(string s) => s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+                bool note = m.Groups[2].Success && !Regex.IsMatch(m.Groups[2].Value, @"^\((Linux only|Linux|لينكس بس|لينكس)\)$");
+                items.Add(m.Success ? (ver, m.Groups[1].Value.Trim().TrimEnd(':') + (note ? " " + m.Groups[2].Value : ""),Cap(m.Groups[3].Value.Replace("**", "").Trim()), sub) : (ver, "", raw.Replace("**", ""), sub));
+            }
+        bool many = news.Count > 1;
+        var top = many ? items.Where(i => !i.sub).Take(8).ToList() : items;
+        int more = many ? items.Count(i => !i.sub) - top.Count : 0;
+        string? last = null;
+        foreach (var it in top)
         {
-            sp.Children.Add(new TextBlock { Text = Tr("النسخة ", "Version ") + ver, FontSize = 28, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3C98B"), Margin = new Thickness(0, 14, 0, 8) });
-            foreach (var l in lines) sp.Children.Add(new TextBlock { Text = "• " + l, FontSize = 24, Foreground = Ui.B("#FFF4E2"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4) });
+            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3C98B"), Margin = new Thickness(0, 16, 0, 2) }); }
+            var row = new StackPanel { Margin = it.sub ? new Thickness(36, 3, 0, 3) : new Thickness(0, many ? 5 : 9, 0, many ? 5 : 9) };
+            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), TextWrapping = TextWrapping.Wrap });
+            if ((!many || it.head == "") && it.body != "") row.Children.Add(new TextBlock { Text = (it.head == "" ? "• " : "") + it.body, FontSize = it.sub ? 21 : 23, Foreground = Ui.B(it.head == "" ? "#FFF4E2" : "#C9DCDD"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(it.head == "" ? 0 : 22, 2, 0, 0) });
+            sp.Children.Add(row);
         }
-        sp.Children.Add(new TextBlock { Text = Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 36, 0, 0) });
-        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(60), Child = sp };
+        if (more > 0)
+        {
+            string ar = more == 1 ? "تغيير ثاني" : more == 2 ? "تغييرين ثانيين" : more <= 10 ? $"{more} تغييرات ثانية" : $"{more} تغيير ثاني";
+            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar} في الإصدارات اللي قبل.", $"And {more} more {(more == 1 ? "change" : "changes")} in the versions before."), FontSize = 23, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 16, 0, 0) });
+        }
+        sp.Children.Add(new TextBlock { Text = window ? Tr("اضغط أي زر أو انقر عشان تقفلها", "Press any key or button, or click, to close it") : Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 36, 0, 0) });
+        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(60), Child = sp };
         KeyDown += (_, _) => Close(); PointerPressed += (_, _) => Close();
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
         timer.Tick += (_, _) => { if (Pads.Poll() >= 0) Close(); };

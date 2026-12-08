@@ -238,9 +238,9 @@ public static class GameScan
         foreach (var m3 in Directory.Exists(Paths.Games) ? Directory.EnumerateFiles(Paths.Games, "*.m3u", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive }) : Enumerable.Empty<string>())
             foreach (var l in File.ReadLines(m3).Select(x => x.Trim()).Where(x => x != "")) inM3u.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m3)!, l)).ToLowerInvariant());
 
-        foreach (var s in XDocument.Load(sysFile).Root!.Elements("system"))
+        foreach (var s in XDocument.Load(sysFile).Root!.Elements("system").Where(s => (string?)s.Element("name") is not ("players" or "multiplayer" or "settings" or "exit")))   // (the "Switch player" tile and the multiplayer list, not games)
         {
-            var cmd = (string?)s.Elements("command").FirstOrDefault() ?? "";
+            var cmd =(string?)s.Elements("command").FirstOrDefault() ?? "";
             var m = Regex.Match(cmd, @"--emu (\S+)(?: --core (\S+))?");
             string sys = (string)s.Element("name")!, full = (string?)s.Element("fullname") ?? sys, emu = m.Groups[1].Value, core = m.Groups[2].Value;
             var dir = Path.Combine(Paths.Games, ((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\'));
@@ -296,7 +296,7 @@ public static class GameScan
                     g.textures = Path.Combine(d, "textures", g.id, "replacements"); g.playKey = g.id;
                     if (g.crc != null) { g.cheats = Path.Combine(d, "cheats", $"{g.id}_{g.crc}.pnach"); g.settings = Path.Combine(d, "gamesettings", $"{g.id}_{g.crc}.ini"); }
                 }
-                if (!folderCard) g.note = "PCSX2 keeps every game's saves on one memory card|PCSX2 يحفظ سيفات كل الألعاب في بطاقة ذاكرة وحدة";
+                if (!folderCard) g.note = "PCSX2 keeps every game's saves on one memory card|PCSX2 يخلي ملفات حفظ كل الألعاب في بطاقة ذاكرة وحدة";
                 break;
             }
             case "dolphin":

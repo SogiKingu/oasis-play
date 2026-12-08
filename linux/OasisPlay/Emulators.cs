@@ -18,7 +18,7 @@ public abstract class Emulator
     protected const string FpsOn = "FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين";
     protected const string NoRewind = "This emulator has no rewind|المحاكي هذا ما فيه ترجيع";
     protected const string NoMute = "No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون";
-    protected const string NoRestart = "Not here: use Close Game, then start it again|مو متوفر هنا: سكّر اللعبة وشغّلها من جديد";
+    protected const string NoRestart = "Not here: use Close Game, then start it again|مو متوفر هنا: اقفل اللعبة وشغّلها من جديد";
     protected const string NoStates = "This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ الحالة: احفظ من داخل اللعبة";
     protected const string NotAvailable = "Not available in this emulator|غير متوفر في هالمحاكي";
     [DllImport("libc", SetLastError = true)] protected static extern int kill(int pid, int sig);
@@ -331,7 +331,7 @@ public class Dolphin : KeysEmulator
 public class Rpcs3 : KeysEmulator
 {
     static string Exe => Paths.Emu("RPCS3.AppImage");
-    public Rpcs3() { Hints["Cheats"] = "PS3: no cheats, only performance patches|PS3: ما فيه شيتات، بس باتشات أداء"; }   // no keys: frozen under the menu, like Windows
+    public Rpcs3() { Hints["Cheats"] = "PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء"; }   // no keys: frozen under the menu, like Windows
     public static string? User;   // this player's PS3 user (Players.Apply; main: 00000001)
     public override void Start(int slot, bool resume = false) { if (User != null) Launch(Exe, "--user-id", User, "--no-gui", Rom); else Launch(Exe, "--no-gui", Rom); }
 }

@@ -109,7 +109,7 @@ public class MenuWindow : Window
         new() { Id = "Rewind", En = "Rewind: hold ✕", Ar = "ترجيع: اضغط مطوّل ✕", Hint = "Hold ✕ to go back in time, let go to play|اضغط ✕ مطوّل ترجع اللعبة لورا، وفكّه تكمل" },
         new() { Id = "Fast", En = "Frame Unlock on/off", Ar = "فك الفريمات (تسريع)", Hint = "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف" },
         new() { Id = "Shot", En = "Screenshot", Ar = "صورة الشاشة" },
-        new() { Id = "Cheats", En = "Cheats (0)", Ar = "الشيتات (0)", On = false, Hint = NotHere },
+        new() { Id = "Cheats", En = "Cheats (0)", Ar = "أكواد الغش (0)", On = false, Hint = NotHere },
         new() { Id = "Settings", En = "Game Settings", Ar = "إعدادات اللعبة", On = settingsOn, Hint = settingsOn ? "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)" : settingsHint != "" ? settingsHint : NotHere },
         new() { Id = "Fps", En = "Show FPS on/off", Ar = "إظهار الفريمات" },
         new() { Id = "Mute", En = "Mute on/off", Ar = "كتم الصوت" },
@@ -118,17 +118,20 @@ public class MenuWindow : Window
     const string NotHere = "Not available in this emulator|غير متوفر في هالمحاكي";
 
     /// the menu over a running game; act: things done while it stays open (Save, Slot)
-    public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "")
+    public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "", bool switchPlayer = false, DateTime? deadline = null)
     {
         bool has = GameSetting.For(emu, core).Count > 0;
         var rows = GameRows(slot, has, "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز");
+        // accounts (Settings > Players): "Switch Player" before "Close Game", and a child's time left on "Resume" (like Windows)
+        if (switchPlayer) rows.Insert(rows.Count - 1, new() { Id = "Player", En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب" });
+        if (deadline != null) { int m = (int)Math.Max(0, Math.Ceiling((deadline.Value - DateTime.Now).TotalMinutes)); rows[0].Hint = $"{Players.Minutes(m, true)} of play time left|باقي لك {Players.Minutes(m, false)} من وقت اللعب"; }
         var cr = rows.First(r => r.Id == "Cheats");
         if (cheats != null && cheats.items.Count > 0)
         {
-            cr.On = true; cr.En = $"Cheats ({cheats.items.Count})"; cr.Ar = $"الشيتات ({cheats.items.Count})";
-            cr.Hint = cheats.mode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ الشيتات، تشتغل على طول"
-                    : cheats.mode == "state" ? "Choose cheats, the game reloads at the same spot|اختار الشيتات، واللعبة تعيد التحميل من نفس مكانك"
-                    : "Choose cheats, they work after the game restarts|اختار الشيتات، تشتغل بعد ما تعيد تشغيل اللعبة";
+            cr.On = true; cr.En = $"Cheats ({cheats.items.Count})"; cr.Ar = $"أكواد الغش ({cheats.items.Count})";
+            cr.Hint = cheats.mode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ أكواد الغش، تشتغل على طول"
+                    : cheats.mode == "state" ? "Choose cheats, the game reloads at the same spot|اختار أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
+                    : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
@@ -169,9 +172,56 @@ public class MenuWindow : Window
         };
     }
 
+    // the batteries in the middle of the title row, as on Windows (Menu.cs BattBadge): the device's own (a handheld or laptop) first, then each controller's
+    static Control Badges()
+    {
+        var list = new List<Battery>();
+        try { if (Handheld.HasBattery() && Handheld.ReadBattery(out int dp, out bool ac)) list.Add(new Battery("device", 0, dp, ac ? (dp >= 100 ? 4 : 3) : 1)); } catch { }
+        try { list.AddRange(Pads.Batteries()); } catch { }
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = BH * 0.5, FlowDirection = FlowDirection.LeftToRight };
+        foreach (var b in list) row.Children.Add(Badge(b));
+        return row;
+    }
+    /// one badge, as on Windows (Menu.cs BattBadge.Draw, chosen 2026-12-04): a pill that fills from the left up to the level in its colour
+    /// (green, orange at 25% or less, red at 10% or less, turquoise while charging), its edge in that colour; the picture (warm, like
+    /// Windows), P1 (the device has none: its picture takes that place), a bolt while charging, the percent. Every badge as wide as
+    /// the others; a pad on a cable says USB (no fill), one that gives no level "?".
+    const double BH = 58;   // the badge's height; the widths below follow from it
+    static Control Badge(Battery b)
+    {
+        bool known = b.Pct >= 0, dev = b.Kind == "device";
+        var colHex = b.State == 3 ? "#5FD1CB" : !known ? "#FFF4E2" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#78DC8C";
+        double padL = BH * 0.28, box = BH * 1.15, gap = BH * 0.12, lab = BH * 0.52, bolt = BH * 0.36, pct = BH * 1.12, padR = BH * 0.32;
+        double w = padL + box + gap + lab + gap + bolt + gap + pct + padR;
+        var cream = Ui.B("#FFF4E2");
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{padL},{box},{gap},{lab},{gap},{bolt},{gap},{pct},{padR}") };
+        try
+        {
+            var u = new Uri($"avares://oasis-play/Assets/pads/{b.Kind}.png");
+            if (Avalonia.Platform.AssetLoader.Exists(u))
+            {
+                double size = dev ? box + gap + lab : box * 1.08;   // the device's wide shape takes P1's place too
+                var pic = new Border { Width = size, Height = size, Background = Ui.B("#EDC589"), OpacityMask = new ImageBrush(new Bitmap(Avalonia.Platform.AssetLoader.Open(u))) { Stretch = Stretch.Uniform }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, ClipToBounds = false };
+                Grid.SetColumn(pic, 1); if (dev) Grid.SetColumnSpan(pic, 3); g.Children.Add(pic);
+            }
+        }
+        catch { }
+        if (b.Player > 0) { var p = new TextBlock { Text = "P" + b.Player, FontSize = BH * 0.27, FontWeight = FontWeight.Bold, Foreground = cream, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(p, 3); g.Children.Add(p); }
+        if (b.State == 3) { var z = new TextBlock { Text = "⚡", FontSize = BH * 0.34, Foreground = cream, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(z, 5); g.Children.Add(z); }
+        var t = new TextBlock { Text = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?", FontSize = BH * 0.38, FontWeight = FontWeight.Bold, Foreground = cream, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(t, 7); g.Children.Add(t);
+        var fill = new Border { Width = known ? w * Math.Max(0.05, b.Pct / 100.0) : 0, HorizontalAlignment = HorizontalAlignment.Left, Background = Ui.B(colHex.Replace("#", "#6E")) };
+        return new Border
+        {
+            Width = w, Height = BH, CornerRadius = new CornerRadius(BH / 2), ClipToBounds = true, Background = Ui.B("#EB204E60"),
+            BorderBrush = Ui.B(colHex), BorderThickness = new Thickness(BH * 0.05), Child = new Panel { Children = { fill, g } }
+        };
+    }
+
     void Header(string en, string ar, string footEn, string footAr)
     {
-        titleHost.Content = Bi(en, ar, 34, true);
+        var badges = Badges(); var title = Bi(en, ar, 34, true); title.VerticalAlignment = VerticalAlignment.Center;   // with batteries the title band is taller: the badges big, clear of the line under them (as on Windows)
+        titleHost.Content = new Grid { MinHeight = badges is Panel { Children.Count: > 0 } ? BH + 30 : 0, Children = { title, badges } };
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
         foot.Children.Add(Prompts.Rich(footEn, 20, Ui.B("#C8FFFFFF"), false));
         if (!Lang.En) { var fa = Prompts.Rich(footAr, 20, Ui.B("#C8FFFFFF"), true); fa.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(fa, 1); foot.Children.Add(fa); }   // English: the English half only
@@ -262,7 +312,7 @@ public class MenuWindow : Window
         if (settings.Count == 0) { status = "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز"; Draw(); return; }
         menuSel = Math.Max(0, menuRows.FindIndex(r => r.Id == "Settings")); onSettings = true;   // back from it = the "Game Settings" row, like Windows acts.Clear();
         var r = settings.Select(s => new MenuRow { Id = s.Id, En = s.En, Ar = s.Ar, Hint = "✕ changes it: " + string.Join(" / ", s.OptEn) + "|✕ يغيّره: " + string.Join(" / ", s.OptAr) }).ToList();
-        r.Add(new MenuRow { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في السيت اب" }); acts.Add("setup");
+        r.Add(new MenuRow { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في برنامج التثبيت" }); acts.Add("setup");
         if (HasStates) { r.Add(new MenuRow { En = "Save for this game & apply", Ar = "احفظ لهاللعبة وطبّق", Hint = "The game restarts with them and puts you back at the same spot|اللعبة تعيد التشغيل فيها وترجعك لنفس مكانك" }); acts.Add("apply"); }
         else
         {
@@ -285,15 +335,15 @@ public class MenuWindow : Window
         var r = CheatList.items.Select(c => new MenuRow { En = c.en, Ar = c.ar }).ToList();
         switch (CheatList.mode)
         {
-            case "live": r.Add(new MenuRow { En = "Done", Ar = "تم", Hint = "Back to the game with these cheats|رجوع للعبة بهالشيتات" }); acts.Add("done"); break;
-            case "state": r.Add(new MenuRow { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)", Hint = "Saves your spot, restarts the game with the cheats, and puts you back|يحفظ مكانك، يعيد تشغيل اللعبة بالشيتات، ويرجعك لنفس المكان" }); acts.Add("apply"); break;
+            case "live": r.Add(new MenuRow { En = "Done", Ar = "تم", Hint = "Back to the game with these cheats|رجوع للعبة بأكواد الغش هذي" }); acts.Add("done"); break;
+            case "state": r.Add(new MenuRow { En = "Apply (keeps your spot)", Ar = "طبّق (يرجعك لنفس مكانك)", Hint = "Saves your spot, restarts the game with the cheats, and puts you back|يحفظ مكانك، يعيد تشغيل اللعبة بأكواد الغش، ويرجعك لنفس المكان" }); acts.Add("apply"); break;
             default:
                 r.Add(new MenuRow { En = "Apply & restart now", Ar = "طبّق وأعد التشغيل الحين", Hint = "Save inside the game first! Unsaved progress is lost|احفظ من داخل اللعبة أول! اللي ما حفظته يروح" }); acts.Add("restart");
-                r.Add(new MenuRow { En = "Apply next time I play", Ar = "طبّق المرة الجاية", Hint = "Keeps playing now; the cheats work next time you start the game|تكمل لعبك الحين، والشيتات تشتغل المرة الجاية" }); acts.Add("later"); break;
+                r.Add(new MenuRow { En = "Apply next time I play", Ar = "طبّق المرة الجاية", Hint = "Keeps playing now; the cheats work next time you start the game|تكمل لعبك الحين، وأكواد الغش تشتغل المرة الجاية" }); acts.Add("later"); break;
         }
         r.Add(new MenuRow { En = "Back (no changes)", Ar = "رجوع (بدون تغيير)" }); acts.Add("back");
         rows = r; sel = 0; status = ""; CheatRowVals();
-        Header("Cheats", "الشيتات", "✕ Change      ○ Back", "✕ تغيير      ○ رجوع");
+        Header("Cheats", "أكواد الغش", "✕ Change      ○ Back", "✕ تغيير      ○ رجوع");
         Draw();
     }
     void CheatRowVals()

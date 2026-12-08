@@ -1,4 +1,4 @@
-<#
+﻿<#
   Kenney Input Prompts (CC0) vector files -> sharp PNGs at any size, drawn with WPF (no extra program).
   The SVGs are plain filled paths (M / L / Q), which WPF's path language reads as they are.
   Run: powershell -STA -File dev\kenney-svg-to-png.ps1 -Kenney <folder of the unzipped pack>
@@ -34,13 +34,16 @@ $ps = "$Kenney\PlayStation Series\Vector"; $xb = "$Kenney\Xbox Series\Vector"; $
 $sets = @{
   ps5  = @{ cross = "$ps\playstation_button_cross"; circle = "$ps\playstation_button_circle"; square = "$ps\playstation_button_square"; triangle = "$ps\playstation_button_triangle"
             touchpad = "$ps\playstation5_touchpad"; select = "$ps\playstation5_button_create"; options = "$ps\playstation5_button_options"
-            l1 = "$ps\playstation_trigger_l1"; r1 = "$ps\playstation_trigger_r1"; r2 = "$ps\playstation_trigger_r2" }
+            l1 = "$ps\playstation_trigger_l1"; r1 = "$ps\playstation_trigger_r1"; r2 = "$ps\playstation_trigger_r2"
+            up = "$ps\playstation_dpad_up"; down = "$ps\playstation_dpad_down"; left = "$ps\playstation_dpad_left"; right = "$ps\playstation_dpad_right" }   # (the D-pad: the code pad in Settings)
   ps4  = @{ cross = "$ps\playstation_button_cross"; circle = "$ps\playstation_button_circle"; square = "$ps\playstation_button_square"; triangle = "$ps\playstation_button_triangle"
             touchpad = "$ps\playstation4_touchpad"; select = "$ps\playstation4_button_share"; options = "$ps\playstation4_button_options"
-            l1 = "$ps\playstation_trigger_l1"; r1 = "$ps\playstation_trigger_r1"; r2 = "$ps\playstation_trigger_r2" }
+            l1 = "$ps\playstation_trigger_l1"; r1 = "$ps\playstation_trigger_r1"; r2 = "$ps\playstation_trigger_r2"
+            up = "$ps\playstation_dpad_up"; down = "$ps\playstation_dpad_down"; left = "$ps\playstation_dpad_left"; right = "$ps\playstation_dpad_right" }   # (the D-pad: the code pad in Settings)
   xbox = @{ cross = "$xb\xbox_button_a"; circle = "$xb\xbox_button_b"; square = "$xb\xbox_button_x"; triangle = "$xb\xbox_button_y"
             share = "$xb\xbox_button_share"; select = "$xb\xbox_button_view"; options = "$xb\xbox_button_menu"
-            l1 = "$xb\xbox_lb"; r1 = "$xb\xbox_rb"; r2 = "$xb\xbox_rt" }
+            l1 = "$xb\xbox_lb"; r1 = "$xb\xbox_rb"; r2 = "$xb\xbox_rt"
+            up = "$xb\xbox_dpad_up"; down = "$xb\xbox_dpad_down"; left = "$xb\xbox_dpad_left"; right = "$xb\xbox_dpad_right" }
 }
 $pads = @{ ps4 = "$ps\controller_playstation4"; ps5 = "$ps\controller_playstation5"; xbox360 = "$xb\controller_xbox360"; xboxone = "$xb\controller_xboxone"; xboxseries = "$xb\controller_xboxseries"; generic = "$fl\controller_generic" }
 $n = 0

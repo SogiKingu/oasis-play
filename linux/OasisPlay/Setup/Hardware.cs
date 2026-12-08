@@ -10,8 +10,17 @@ public static class Hardware
     public static string Cpu = "", Gpu = "", Model = "";
     public static int RamGb, Cores, GpuScore = 50;
     public static bool CpuWeak;
-    public static string Auto = "desktop";   // high / desktop / mid / handheld
-    public static bool Handheld => Regex.IsMatch(Model, "ROG Ally|RC71L|RC72L|Legion Go|Steam Deck|Jupiter|Galileo|Claw", RegexOptions.IgnoreCase);
+    public static string Auto = "desktop";   // high / desktop / mid / handheld / small
+    // a handheld (handhelds.json, or the firmware's "hand held" case with a battery): its name and screen; the level is the lower of
+    // what its screen needs and what its chip can do (the same rule as Windows' gpu-tiers.ps1 Get-HandheldInfo):
+    //   screen up to 900 lines (Steam Deck 1280x800) "small", up to 1300 "handheld" (1080p / 1200p), up to 1700 "mid", else "desktop";
+    //   chip: below 35 "small" (Steam Deck, Z2 A, Z2 Go, Z1), below 55 "handheld", then the graphics card levels
+    public static bool Handheld;
+    public static string HandheldName = "";
+    public static int ScreenW, ScreenH;
+    static readonly string[] Levels = { "small", "handheld", "mid", "desktop", "high" };
+    public static string ScoreLevel(int s) => s >= 180 ? "high" : s >= 110 ? "desktop" : s >= 55 ? "mid" : s >= 35 ? "handheld" : "small";
+    public static string ScreenLevel(int h) => h <= 900 ? "small" : h <= 1300 ? "handheld" : h <= 1700 ? "mid" : "desktop";
 
     public static void Scan()
     {
@@ -37,7 +46,18 @@ public static class Hardware
         var sep = gpus.Where(g => !Regex.IsMatch(g, @"^AMD Radeon Graphics$|^AMD Radeon\s*\d*M?\s*Graphics$|Intel.*(UHD|Iris|HD Graphics|Arc Graphics)", RegexOptions.IgnoreCase)).ToList();
         Gpu = string.Join(" + ", sep.Count > 0 ? sep : gpus);
         GpuScore = gpus.Count == 0 ? 50 : gpus.Max(Score);
-        Auto = Handheld ? "handheld" : GpuScore >= 180 ? "high" : GpuScore >= 110 ? "desktop" : GpuScore >= 55 ? "mid" : "handheld";
+        Auto = GpuScore >= 180 ? "high" : GpuScore >= 110 ? "desktop" : GpuScore >= 55 ? "mid" : "handheld";
+        var dev = OasisPlay.Handheld.Find();
+        Handheld = dev != null || (Read("/sys/class/dmi/id/chassis_type") == "11" && OasisPlay.Handheld.HasBattery());
+        if (Handheld)
+        {
+            var fakeCpu = Environment.GetEnvironmentVariable("OASIS_FAKE_CPU");
+            var chip = OasisPlay.Handheld.ChipScore(fakeCpu is { Length: > 0 } ? fakeCpu : Cpu) ?? dev?.Score ?? 0;
+            var score = Math.Max(Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL") is { Length: > 0 } ? 0 : GpuScore, chip);   // (a test: only the fake device counts)
+            (ScreenW, ScreenH) = OasisPlay.Handheld.Screen(dev); HandheldName = dev?.Name ?? "";
+            Auto = Levels[Math.Min(Array.IndexOf(Levels, ScoreLevel(score)), Array.IndexOf(Levels, ScreenLevel(ScreenH)))];
+            Ui.Log($"handheld: {HandheldName} {ScreenW}x{ScreenH} chip score {score} -> {Auto}");
+        }
         // PS3 and Switch lean on the processor (same rule as gpu-tiers.ps1 Get-CpuInfo)
         var cm = Regex.Match(Cpu, @"Core i\d-(\d{4,5})"); var rm = Regex.Match(Cpu, @"Ryzen \d (\d)\d{3}");
         if (Cores > 0 && Cores < 6) CpuWeak = true;

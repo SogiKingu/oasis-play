@@ -1,6 +1,6 @@
 // ES-DE's game lists on Linux, the same as Windows makes them:
 //   Build():       build-esde.ps1: PS3 / Wii U game folders as .game files, every game's clean name (names.ps1), the extra discs and
-//                  translated / modded copies hidden, the game info (metadata-auto.json), couch players, the "ألعاب جماعية" collection,
+//                  translated / modded copies hidden, the game info (metadata-auto.json), couch players, the "ألعاب جماعية" list (MultiplayerList),
 //                  in Arabic our own game descriptions (data/descriptions)
 //   Info():        get-metadata.ps1 + get-screenshots.ps1: LaunchBox's free game database (description, date, genre, players...) and
 //                  the screenshots / title screens libretro-thumbnails did not have
@@ -26,14 +26,16 @@ public static class GameList
     static string ResText(string name) { using var r = new StreamReader(Res(name)); return r.ReadToEnd(); }
 
     /// each system: its ES-DE name, its folder under Games, its games folder, its file types
-    record Sys(string Name, string Folder, string Dir, string[] Ext);
+    record Sys(string Name, string Folder, string Dir, string[] Ext, string FullName = "", string Theme = "", string Emu = "", string Core = "");
     static List<Sys> Systems()
     {
         var f = Path.Combine(EsData, "custom_systems", "es_systems.xml"); var l = new List<Sys>(); if (!File.Exists(f)) return l;
-        foreach (var s in XDocument.Load(f).Root!.Elements("system"))
+        foreach (var s in XDocument.Load(f).Root!.Elements("system").Where(s => (string?)s.Element("name") is not ("players" or "multiplayer" or "settings" or "exit")))   // (the "Switch player" tile and the multiplayer list, not games)
         {
-            var folder = ((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\').Replace('\\', '/');
-            l.Add(new((string)s.Element("name")!, folder, Path.Combine(Paths.Games, folder), ((string?)s.Element("extension") ?? "").ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray()));
+            var folder =((string?)s.Element("path") ?? "").Replace("%ROMPATH%", "").Trim('/', '\\').Replace('\\', '/');
+            var cmd = Regex.Match((string?)s.Elements("command").FirstOrDefault() ?? "", @"--emu (\S+)(?: --core (\S+))?");   // its main emulator (the multiplayer list starts its games with it)
+            l.Add(new((string)s.Element("name")!, folder, Path.Combine(Paths.Games, folder), ((string?)s.Element("extension") ?? "").ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray(),
+                (string?)s.Element("fullname") ?? "", (string?)s.Element("theme") ?? "", cmd.Groups[1].Value, cmd.Groups[2].Value));
         }
         return l;
     }
@@ -152,23 +154,28 @@ public static class GameList
 
     // ================= the game lists
     static readonly Dictionary<string, int> CouchMax = new() { ["psp"] = 0, ["nds"] = 0, ["n3ds"] = 0, ["gb"] = 0, ["gbc"] = 0, ["gba"] = 0, ["gamegear"] = 0, ["mastersystem"] = 2, ["msx"] = 2, ["segacd"] = 2, ["sega32x"] = 2, ["saturn"] = 2, ["snes"] = 2, ["nes"] = 2, ["genesis"] = 4, ["psx"] = 4, ["ps2"] = 4, ["ps3"] = 4, ["n64"] = 4, ["gc"] = 4, ["wii"] = 4, ["dreamcast"] = 4, ["wiiu"] = 5, ["switch"] = 8, ["switch2"] = 8 };
-    static string Group => Tr("ألعاب جماعية", "Local Multiplayer");   // the multiplayer collection, in this PC's language (English: on one screen, not online; the theme has a picture for each name)
+    static string Group => Tr("ألعاب جماعية", "Local Multiplayer");   // the multiplayer list's name, in this PC's language (English: on one screen, not online; the theme has a picture for each name)
     static readonly string[] Groups = { "ألعاب جماعية", "Local Multiplayer" };
-    /// ES-DE in this PC's language (Tools/language.txt): its menus and the theme's system names (en_US / ar_SA), and the multiplayer collection's name; ES-DE closed
+    /// ES-DE in this PC's language (Tools/language.txt): its menus and the theme's system names (en_US / ar_SA), and the multiplayer list's name; ES-DE closed
     public static void EsLanguage()
     {
         var es = Path.Combine(EsData, "settings", "es_settings.xml"); if (!File.Exists(es)) return;
         var t = File.ReadAllText(es); var n = t; var code = Tr("ar_SA", "en_US");
         foreach (var k in new[] { "ApplicationLanguage", "ThemeLanguage" })
             n = Regex.IsMatch(n, $@"<string name=""{k}"" value=""[^""]*"" />") ? Regex.Replace(n, $@"<string name=""{k}"" value=""[^""]*"" />", $"<string name=\"{k}\" value=\"{code}\" />") : n.Replace("</config>", $"<string name=\"{k}\" value=\"{code}\" />\n</config>");
-        var col = Path.Combine(EsData, "collections");
-        foreach (var o in Groups.Where(g => g != Group))
-        {
-            string from = Path.Combine(col, $"custom-{o}.cfg"), to = Path.Combine(col, $"custom-{Group}.cfg");
-            try { if (File.Exists(from)) { if (File.Exists(to)) File.Delete(from); else File.Move(from, to); } } catch { }
-            n = n.Replace($"<string name=\"CollectionSystemsCustom\" value=\"{o}\" />", $"<string name=\"CollectionSystemsCustom\" value=\"{Group}\" />");
-        }
         if (n != t) File.WriteAllText(es, n);
+        // the multiplayer list (ES-DE system "multiplayer", MultiplayerList): its name and picture follow the language
+        var sysFile = Path.Combine(EsData, "custom_systems", "es_systems.xml");
+        if (File.Exists(sysFile))
+        {
+            var x = File.ReadAllText(sysFile);
+            var y = Regex.Replace(x, @"(<name>multiplayer</name>\s*<fullname>)[^<]*(</fullname>)", m => m.Groups[1].Value + Group + m.Groups[2].Value);
+            y = Regex.Replace(y, @"<theme>multiplayer(-en)?</theme>", $"<theme>{(Lang.En ? "multiplayer-en" : "multiplayer")}</theme>");
+            if (y != x) File.WriteAllText(sysFile, y);
+        }
+        // the list's lines (each system's number of games) in the other language: the lists are made again at the next Build
+        var mpl = Path.Combine(EsData, "gamelists", "multiplayer", "gamelist.xml");
+        try { if (File.Exists(mpl) && Regex.IsMatch(File.ReadAllText(mpl), Lang.En ? @"<desc>[^<]{0,24}جماعي[^<]{0,6}</desc>" : @"<desc>\d+ local multiplayer game")) File.Delete(Path.Combine(Tools, "gamelist-state.txt")); } catch { }
     }
     static readonly Regex CopyRx = new(@" - (AR|Mod)$");
 
@@ -181,7 +188,7 @@ public static class GameList
     {
         var systems = Systems(); if (systems.Count == 0) return;
         // quick check first: the same games and the same game info as last time = nothing to do
-        var sig = new System.Text.StringBuilder();
+        var sig = new System.Text.StringBuilder("multiplayer-list\n");   // (0.15: the multiplayer collection became a list, made once on the first start)
         foreach (var s in systems) foreach (var f in Files(s)) sig.Append(s.Name).Append('|').Append(f).Append('\n');
         foreach (var d in new[] { Path.Combine(Paths.Games, "PS3"), Path.Combine(Paths.Games, "Wii U"), Path.Combine(Paths.Home, ".config/rpcs3/dev_hdd0/game") })
             if (Directory.Exists(d)) foreach (var x in Directory.GetDirectories(d)) sig.Append(x).Append('\n');
@@ -214,7 +221,7 @@ public static class GameList
             return n >= 2 ? $"1-{n}" : "1";
         }
 
-        int total = 0, hiddenCount = 0; var group = new List<string>();
+        int total = 0, hiddenCount = 0; var group = new List<(Sys s, List<XElement> games)>();
         foreach (var s in systems)
         {
             if (!Directory.Exists(s.Dir)) continue;
@@ -228,7 +235,7 @@ public static class GameList
             var gl = Path.Combine(EsData, "gamelists", s.Name, "gamelist.xml");
             var keep = new Dictionary<string, List<XElement>>();
             try { if (File.Exists(gl)) foreach (var og in XDocument.Load(gl).Root!.Elements("game")) { var v = og.Elements().Where(e => e.Name.LocalName is "favorite" or "completed" or "broken" or "playcount" or "lastplayed" && e.Value != "").ToList(); if (v.Count > 0) keep[(string?)og.Element("path") ?? ""] = v; } } catch { }
-            var list = new XElement("gameList");
+            var list = new XElement("gameList"); var together = new List<XElement>(); group.Add((s, together));
             foreach (var f in files)
             {
                 var rel = "./" + Path.GetRelativePath(s.Dir, f).Replace('\\', '/'); var b = Path.GetFileNameWithoutExtension(f); var ext = Path.GetExtension(f).ToLowerInvariant(); var dir = Path.GetDirectoryName(f)!;
@@ -254,26 +261,92 @@ public static class GameList
                 g.Add(new XElement("kidgame", "true"));   // Just Play uses ES-DE kid mode, which lists only kid games
                 if (keep.TryGetValue(rel, out var kv)) foreach (var e in kv) g.Add(new XElement(e));
                 if (hidden) { g.Add(new XElement("hidden", "true")); hiddenCount++; }
-                else { total++; if (pl != null && pl != "1") group.Add($"%ROMPATH%/{s.Folder}/{rel[2..]}"); }
+                else { total++; if (pl != null && pl != "1") together.Add(g); }
                 list.Add(g);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(gl)!); File.WriteAllText(gl, "<?xml version=\"1.0\"?>\n" + list + "\n");   // like Windows: no BOM
         }
-        // the collection "ألعاب جماعية": every visible game for 2 players or more
-        var col = Path.Combine(EsData, "collections"); Directory.CreateDirectory(col);
-        File.WriteAllText(Path.Combine(col, $"custom-{Group}.cfg"), string.Join("\n", group.OrderBy(x => x, StringComparer.Ordinal)) + "\n");
-        foreach (var o in Groups.Where(g => g != Group)) try { File.Delete(Path.Combine(col, $"custom-{o}.cfg")); } catch { }   // the other language's copy
+        var mpCount = 0; try { mpCount = MultiplayerList(group); } catch (Exception x) { log?.Invoke("multiplayer list: " + x.Message); }
+        Directory.CreateDirectory(Tools); File.WriteAllText(stateFile, state);
+        log?.Invoke($"game lists: {total} games, {hiddenCount} hidden, {mpCount} for 2 players or more");
+    }
+
+    /// "ألعاب جماعية" (like Windows build-esde.ps1): ES-DE's system "multiplayer", one list of every game for 2 players or more: a title row
+    /// with each system's name and picture, then that system's games, system by system. One .mp file per row in Tools/multiplayer-list: a game's
+    /// says "<emulator>|<core>|<the game>" ("oasis-play launch --emu mp" starts it as its own system would), a title row's says "title" (nothing
+    /// starts). The game info is the system list's; the pictures are links to the system's. Favorites, play count and last played here stay.
+    static int MultiplayerList(List<(Sys s, List<XElement> games)> systems)
+    {
+        var dir = Path.Combine(Tools, "multiplayer-list"); var gl = Path.Combine(EsData, "gamelists", "multiplayer", "gamelist.xml");
+        var media = Path.Combine(EsData, "downloaded_media"); var mm = Path.Combine(media, "multiplayer");
+        var keep = new Dictionary<string, List<XElement>>();
+        try { if (File.Exists(gl)) foreach (var og in XDocument.Load(gl).Root!.Elements("game")) { var v = og.Elements().Where(e => e.Name.LocalName is "favorite" or "completed" or "playcount" or "lastplayed" && e.Value != "").ToList(); if (v.Count > 0) keep[(string?)og.Element("path") ?? ""] = v; } } catch { }
+        foreach (var d in new[] { dir, mm }) if (Directory.Exists(d)) Directory.Delete(d, true);   // (made from the lists every time; the pictures are only links)
+        Directory.CreateDirectory(dir);
+        static void Link(string src, string dst)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+            try { File.CreateSymbolicLink(dst, src); } catch { File.Copy(src, dst, true); }
+        }
+        var art = Path.Combine(EsData, "themes", "linear-plus-es-de", "system", "systemart");
+        var list = new XElement("gameList"); int order = 10, count = 0;
+        foreach (var (s, games) in systems)
+        {
+            if (games.Count == 0) continue;
+            // this system's pictures by file (covers/<sub folder>/<game>.png ...)
+            var pics = new Dictionary<string, List<(string type, string file)>>();
+            var sm = Path.Combine(media, s.Name);
+            if (Directory.Exists(sm))
+                foreach (var t in Directory.GetDirectories(sm))
+                    foreach (var f in Directory.EnumerateFiles(t, "*", SearchOption.AllDirectories))
+                    {
+                        var k = Regex.Replace(Path.GetRelativePath(t, f), @"\.[^./]+$", "").ToLowerInvariant();
+                        if (!pics.TryGetValue(k, out var pl)) pics[k] = pl = new(); pl.Add((Path.GetFileName(t), f));
+                    }
+            // the title row: the system's name, its picture (as the big picture only: no small cover under it)
+            File.WriteAllText(Path.Combine(dir, s.Name + ".mp"), "title");
+            var a = Path.Combine(art, s.Theme + ".webp"); if (File.Exists(a)) Link(a, Path.Combine(mm, "screenshots", s.Name + ".webp"));
+            // under its picture: how many games (all Arabic with the number first: an English word or a colon in the line comes out jumbled in ES-DE)
+            int n = games.Count;
+            var cnt = Tr(n == 1 ? "لعبة جماعية وحدة" : n == 2 ? "لعبتين جماعيتين" : n <= 10 ? $"{n} ألعاب جماعية" : $"{n} لعبة جماعية", n == 1 ? "1 local multiplayer game" : $"{n} local multiplayer games");
+            list.Add(new XElement("game", new XElement("path", $"./{s.Name}.mp"), new XElement("name", $"━━  {s.FullName}  ━━"), new XElement("sortname", order.ToString()), new XElement("desc", cnt), new XElement("kidgame", "true")));
+            foreach (var g in games)
+            {
+                var rel = ((string?)g.Element("path") ?? "./")[2..]; var b = Regex.Replace(rel, @"\.[^./]+$", "");
+                var pf = $"{s.Name} - {b.Replace("/", " ~ ")}"; var pp = $"./{pf}.mp"; var name = (string?)g.Element("name") ?? b;
+                File.WriteAllText(Path.Combine(dir, pf + ".mp"), $"{s.Emu}|{s.Core}|{Path.Combine(s.Dir, rel)}");
+                if (pics.TryGetValue(b.ToLowerInvariant(), out var mine)) foreach (var (t, f) in mine) Link(f, Path.Combine(mm, t, pf + Path.GetExtension(f)));
+                var e = new XElement("game", new XElement("path", pp), new XElement("name", name), new XElement("sortname", $"{order} {name}"));
+                foreach (var k in new[] { "desc", "rating", "releasedate", "developer", "publisher", "genre", "players" }) if (g.Element(k) is { } v && v.Value != "") e.Add(new XElement(v));
+                e.Add(new XElement("kidgame", "true"));
+                if (keep.TryGetValue(pp, out var kv)) foreach (var x in kv) e.Add(new XElement(x));
+                list.Add(e); count++;
+            }
+            order++;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(gl)!); File.WriteAllText(gl, "<?xml version=\"1.0\"?>\n" + list + "\n");
+        // its system in ES-DE (its picture has its name on it)
+        var sysFile = Path.Combine(EsData, "custom_systems", "es_systems.xml");
+        if (File.Exists(sysFile))
+        {
+            var app = Path.Combine(Paths.Root, "Tools", "oasis-play");
+            var sys = new XElement("system", new XElement("name", "multiplayer"), new XElement("fullname", Group), new XElement("path", dir), new XElement("extension", ".mp"),
+                new XElement("command", new XAttribute("label", "Default"), $"\"{app}\" launch --emu mp --rom %ROM%"),
+                new XElement("platform", "ignore"), new XElement("theme", Lang.En ? "multiplayer-en" : "multiplayer"));
+            var x = XDocument.Load(sysFile); var old = x.Root!.Elements("system").FirstOrDefault(s => (string?)s.Element("name") == "multiplayer");
+            if (old == null || old.ToString() != sys.ToString()) { old?.Remove(); x.Root.Add(sys); x.Save(sysFile); }
+        }
+        // the collection of 0.14 and before (custom-ألعاب جماعية.cfg / custom-Local Multiplayer.cfg) goes: this list is it now
+        var col = Path.Combine(EsData, "collections");
+        foreach (var o in Groups) try { File.Delete(Path.Combine(col, $"custom-{o}.cfg")); } catch { }
         var es = Path.Combine(EsData, "settings", "es_settings.xml");
         if (File.Exists(es))
         {
             var t = File.ReadAllText(es);
-            var n = Regex.Replace(t, @"<string name=""CollectionSystemsCustom"" value=""[^""]*"" />", $"<string name=\"CollectionSystemsCustom\" value=\"{Group}\" />");
-            n = Regex.Replace(n, @"<string name=""CollectionCustomGrouping"" value=""[^""]*"" />", "<string name=\"CollectionCustomGrouping\" value=\"never\" />");
-            if (!n.Contains("name=\"CollectionSystemsCustom\"")) n = n.Replace("</config>", $"<string name=\"CollectionSystemsCustom\" value=\"{Group}\" />\n</config>");
+            var n = Regex.Replace(t, @"<string name=""CollectionSystemsCustom"" value=""([^""]*)"" />", m => $"<string name=\"CollectionSystemsCustom\" value=\"{string.Join(",", m.Groups[1].Value.Split(',').Where(v => v != "" && !Groups.Contains(v)))}\" />");
             if (n != t) File.WriteAllText(es, n);
         }
-        Directory.CreateDirectory(Tools); File.WriteAllText(stateFile, state);
-        log?.Invoke($"game lists: {total} games, {hiddenCount} hidden, {group.Count} for 2 players or more");
+        return count;
     }
     static string Fnv(string s) { ulong h = 14695981039346656037; foreach (var c in s) { h ^= c; h *= 1099511628211; } return h.ToString("x16"); }
 

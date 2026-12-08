@@ -74,7 +74,7 @@ foreach ($sys in $platforms.Keys) {
     }
     $rank++
   }
-  foreach ($e in ($x.gameList.game | Where-Object { $_.hidden -ne 'true' })) {
+  foreach ($e in ($x.gameList.game | Where-Object { $_ -and $_.hidden -ne 'true' })) {   # ($_: an empty list gives one $null)
     $file = [IO.Path]::GetFileName(($e.path -replace '^\./', ''))
     $keys = @((Norm $e.name), (Norm ([IO.Path]::GetFileNameWithoutExtension($file)))) | Where-Object { $_ } | Select-Object -Unique
     if ($aliases.ContainsKey($e.name)) { $keys = @(Norm $aliases[$e.name]) + $keys }

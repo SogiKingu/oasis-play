@@ -53,7 +53,7 @@ try {
   if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
   New-Item -ItemType Directory -Force $stage | Out-Null
   $zip = Join-Path $stage 'es-de.zip'
-  Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
+  . (Join-Path $here 'web-file.ps1'); Get-WebFile $asset.browser_download_url $zip -Size ([long]$asset.size) -OnRetry { param($m) Log "ES-DE ${tag}: $m" | Out-Null }   # (goes on when the connection drops)
   Expand-Archive $zip -DestinationPath (Join-Path $stage 'files'); Remove-Item $zip
   $exe = Get-ChildItem (Join-Path $stage 'files') -Recurse -Filter 'ES-DE.exe' | Select-Object -First 1
   if (-not $exe) { throw 'ES-DE.exe not in the zip' }

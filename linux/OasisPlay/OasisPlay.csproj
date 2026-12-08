@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -29,8 +29,12 @@
     <!-- the setup: the same pictures, list of emulators and graphics card levels as the Windows setup (one copy of each, in the repo) -->
     <AvaloniaResource Include="..\..\installer\pics\**\*.png;..\..\installer\pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />
+    <!-- the icons in Settings: Font Awesome Free, solid (CC BY 4.0, font OFL 1.1; the same file as Windows) -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\fonts\fa-solid-900.ttf" Link="Assets\fa\fa-solid-900.ttf" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\updater\gpu-tiers.ps1" Link="Setup\gpu-tiers.ps1" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
+    <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
          the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->
     <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
@@ -45,6 +49,10 @@
     <!-- the Arabic fan translations (Setup/ArabicPatch.cs): their list; the patching code is the one Windows uses too -->
     <EmbeddedResource Include="..\..\data\patches\*.json" LogicalName="patches/%(Filename).json" />
     <Compile Include="..\..\payload\Tools\GameLauncher\rom-patch.cs" Link="Setup\RomPatch.cs" />
+    <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
+    <!-- the ES-DE theme's stamp of this version: a PC with another theme gets this version's theme from the release (SelfUpdate.Theme) -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
   </ItemGroup>
 
