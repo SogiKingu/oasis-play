@@ -1,6 +1,8 @@
 // The setup and Settings with a controller, next to the mouse and keyboard (same as Windows installer/PadNav.ps1):
 //   D-pad or left stick : the highlight (an amber ring) moves to the next button, box or choice that way (held: it keeps going)
 //   ✕ / A (south)       : presses it (a section tile, a button, a tick box; a list opens, then up / down pick a line and ✕ / A keeps it)
+//                         a box to write in: the highlight goes on it without going in (no on-screen keyboard pops up on its own);
+//                         ✕ / A goes in to write, and ○ / B comes out again
 //   ○ / B (east)        : back: closes an open list or a small window, or presses the window's own "Back" / "Close" / "Back to games"
 //   L1 / R1             : scrolls the page up / down
 // The code pad (PlayersPage.CodePad) takes the controller's buttons as its numbers instead, like "Who are you?" (✕ 1, ○ 2, □ 3, △ 4,
@@ -37,6 +39,19 @@ public static class PadNav
     static readonly string log = Environment.GetEnvironmentVariable("OASIS_PADNAV_LOG") ?? "";
     static Border? ring; static Control? ringOn; static DateTime lastUse = DateTime.MinValue;
     static ComboBox? openCombo; static int comboWas = -1;
+    /// a box to write in that the highlight is on without being in it (it has no focus, so no on-screen keyboard)
+    static TextBox? field;
+
+    static bool IsField(object? e) => e is TextBox { IsReadOnly: false };
+    /// the highlight on a box to write in, from outside: the focus goes to the window itself (the on-screen keyboard goes away with it)
+    static void Park(Window w, TextBox t) { field = t; w.FocusManager?.ClearFocus(); if (Focused(w) != null) w.Focus(); Show(t); }
+    /// what the highlight is on: the box to write in it waits on, else what has the focus
+    static InputElement? Current(Window w)
+    {
+        if (field != null && field.IsEffectivelyVisible && TopLevel.GetTopLevel(field) == w && Focused(w) == null) return field;
+        field = null; return Focused(w);
+    }
+    static bool Go(Window w, InputElement e) { if (e is TextBox t && IsField(t)) { Park(w, t); return true; } field = null; return e.Focus(NavigationMethod.Directional); }
 
     public static bool Running => ready && test == null && Pads.Ok;
 
@@ -131,8 +146,8 @@ public static class PadNav
             double x = w.FlowDirection == FlowDirection.RightToLeft ? -(p.X + e.Bounds.Width) : p.X;
             if (p.Y < by - 4 || (Math.Abs(p.Y - by) <= 4 && x < bx)) { best = e; by = p.Y; bx = x; }
         }
-        if (best != null) return best.Focus(NavigationMethod.Directional);
-        return KeyboardNavigationHandler.GetNext(w, NavigationDirection.Next) is InputElement ie && ie.Focus(NavigationMethod.Directional);
+        if (best != null) return Go(w, best);
+        return KeyboardNavigationHandler.GetNext(w, NavigationDirection.Next) is InputElement ie && Go(w, ie);
     }
 
     static void Show(Control? c)
@@ -142,6 +157,8 @@ public static class PadNav
         Unmark();
         if (c == null || c is Window) return;
         ring = new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(255, 176, 60)), BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(9), Margin = new Thickness(-4), IsHitTestVisible = false };
+        // (not cut to the thing it is around: it sits just outside it, so cut it showed only as a dot in one corner)
+        AdornerLayer.SetIsClipEnabled(ring, false);
         try { AdornerLayer.SetAdorner(c, ring); ringOn = c; } catch { ring = null; }
         c.BringIntoView();
     }
@@ -150,7 +167,7 @@ public static class PadNav
     {
         if (ringOn == null && (DateTime.Now - lastUse).TotalSeconds > 60) return;
         var w = Front(); if (w == null) return;
-        var f = Focused(w) as Control;
+        var f = Current(w) as Control;
         if (f != ringOn || (ringOn != null && !ringOn.IsAttachedToVisualTree())) { if (f != null) Show(f); else Unmark(); }
     }
 
@@ -158,6 +175,7 @@ public static class PadNav
     {
         var f = w.FocusManager?.GetFocusedElement() as Control;
         if (openCombo != null) return $"ComboBox (open) '{openCombo.SelectedItem}'";
+        if (f == null && field != null) return $"field (not in it) '{field.Text}' in '{w.Title}'";
         if (f == null) return "(nothing)";
         string text = f is ContentControl { Content: string s } ? s : string.Join(" ", f.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").Where(t => t.Length > 1).Take(2));
         return $"{f.GetType().Name} '{text.Replace("\n", " ")}' in '{w.Title}'";
@@ -171,7 +189,14 @@ public static class PadNav
     }
 
     /// after a press that may change the page: something on the new page takes the highlight
-    static void Settle(Window w, bool top = false) => Dispatcher.UIThread.Post(() => { var f = Focused(w); if (top || f == null) First(w); Show(Focused(w) as Control); }, DispatcherPriority.Background);
+    static void Settle(Window w, bool top = false) => Dispatcher.UIThread.Post(() =>
+    {
+        var f = Focused(w);
+        if (f is TextBox t && IsField(t)) { Park(w, t); return; }   // (a page that put the focus in a box to write in: only the highlight)
+        if (!top && f == null && Current(w) is Control c) { Show(c); return; }
+        if (top || f == null) First(w);
+        Show(Current(w) as Control);
+    }, DispatcherPriority.Background);
 
     static void Act(Window w, string press)
     {
@@ -189,11 +214,11 @@ public static class PadNav
                 return;
             }
         }
-        var f = Focused(w);
+        var f = Current(w);
         if (f == null)
         {
             if (press == "b") { PressBack(w); return; }
-            First(w); Show(Focused(w) as Control); return;
+            First(w); Show(Current(w) as Control); return;
         }
         switch (press)
         {
@@ -209,16 +234,24 @@ public static class PadNav
                 var d = press == "up" ? NavigationDirection.Up : press == "down" ? NavigationDirection.Down : (press == "left") != rtl ? NavigationDirection.Left : NavigationDirection.Right;
                 var next = KeyboardNavigationHandler.GetNext(f, d) as InputElement;
                 if (next == null && press is "up" or "down") next = KeyboardNavigationHandler.GetNext(f, press == "down" ? NavigationDirection.Next : NavigationDirection.Previous) as InputElement;
-                if (next != null && next != w && next.Focus(NavigationMethod.Directional)) Show(next as Control);
+                if (next != null && next != w && next != f && Go(w, next)) Show(Current(w) as Control);
                 else Scroll(f, press == "down" ? 1 : press == "up" ? -1 : 0);
                 return;
             }
             case "a":
                 if (f is ComboBox combo) { comboWas = combo.SelectedIndex; combo.IsDropDownOpen = true; openCombo = combo; return; }
-                if (f is TextBox) return;   // (typing needs a keyboard)
+                if (f is TextBox tb && IsField(tb))
+                {
+                    // into the box to write in (the on-screen keyboard can come up now); ○ / B comes out again
+                    if (Focused(w) != tb) { field = null; tb.Focus(NavigationMethod.Pointer); Show(tb); }
+                    return;
+                }
+                if (f is TextBox) return;   // (one that only shows words)
                 if (f is Control c) { Click(c); Settle(w); }
                 return;
-            case "b": PressBack(w); return;
+            case "b":
+                if (f is TextBox tx && IsField(tx) && Focused(w) == tx) { Park(w, tx); return; }   // (out of the box written in: the highlight stays on it)
+                PressBack(w); return;
             case "l1": case "r1": Scroll(f, press == "r1" ? 8 : -8); return;
         }
     }
