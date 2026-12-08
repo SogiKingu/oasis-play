@@ -7,6 +7,18 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+switch 172575 # Pantsu Hunter: Back to the 90s (panties ecchi)
+switch 168985 # Omega Labyrinth Life (ecchi dungeon crawler)
+switch 464272 # NetherWorld (sexual encounter mini-games, prostitutes)
+switch 168686 # NEKOPARA Vol.1 (adult-original catgirl game)
+switch 168687 # NEKOPARA Vol.2 (adult-original catgirl game)
+switch 168688 # NEKOPARA Vol.3 (adult-original catgirl game)
+switch 475262 # Merry Bunny Garden (drunk bunny-girl hostesses, wardrobe malfunctions)
+switch 468725 # Metropolis: Lux Obscura (adult match-3, seductive women)
+switch 484498 # Meatshaker (sexual innuendo joke game)
+switch 425165 # Math, BFF, and Notes (romance chasing married women, adult-original)
+switch 484309 # Lust for Darkness: Dawn Edition (erotic occult horror)
+switch 455994 # LoveKami Trilogy (ecchi goddess harem)
 switch 484169 # Kawaii Girls: Mighty Mongolian (pin-up anime girls puzzles)
 switch 483999 # Hentai Girls: Mandarin Love
 switch 484000 # Hentai RPG: Isekai Journey
@@ -366,6 +378,9 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 449725 # Perfect Gold: The Alchemy of Happiness (WLW romance)
+switch 207162 # Nurse Love Addiction (yuri romance)
+switch 482308 # No Longer Home (queer couple)
 switch 484291 # Lily of the Hollow: Resurrection (yuri romance)
 switch 450702 # Dream Daddy (male-male dating)
 switch 483687 # Doll Defenders (Male Doll BL series)
