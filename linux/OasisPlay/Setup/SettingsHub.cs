@@ -105,7 +105,7 @@ public partial class SetupWindow
             var ib = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Background = OasisTile(), Margin = T("0,0,12,0"), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(s.Icon, 22, Dark) };
             DockPanel.SetDock(ib, Dock.Left); dp.Children.Add(ib);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            bool off = FromGames && s.Key is "saves" or "players" or "repair";   // from the games screen: only what changes the games; the rest greyed out
+            bool off = FromGames && s.Key is "saves" or "players";   // from the games screen: only what changes the games; the rest greyed out
             Text(tx, s.Name, 18, White, true, "0"); Text(tx, off ? DesktopOnly : s.Sub, 13, Gray, false, "0,3,0,0");
             Clickable(bd, () => OpenHub(s)); grid.Children.Add(bd);
             if (off) Lock(bd);
@@ -199,7 +199,7 @@ public partial class SetupWindow
     }
     void Guard(Action a) { try { a(); } catch (Exception x) { HubError(x); } }
     // Settings opened from the games screen (FromGames) are the game settings: the rest shows greyed out, and the controller and the mouse pass it by
-    // (it is changed in Settings on the desktop: the folders, the systems, saves, players, the language, the update and "Remove")
+    // (it is changed in Settings on the desktop: the folders, the systems, saves, players, the language, the update and "Remove"; "Check and fix" stays: a game that will not start)
     string DesktopOnly => Tr("تغيّره من الإعدادات في سطح المكتب", "Changed in Settings on the desktop");
     static void Lock(Control c) { c.IsEnabled = false; c.Opacity = 0.4; c.Cursor = Cursor.Default; }
     async Task GuardAsync(Func<Task> a) { try { await a(); } catch (Exception x) { HubError(x); } }

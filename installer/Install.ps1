@@ -1610,7 +1610,7 @@ function Start-Save {
 # Each section opens its page(s); "Systems and emulators" lists every emulator on one page. "Save the changes" is always at the bottom.
 # The first install stays step by step.
 # Settings opened from the games screen (-FromGames) are the game settings: the rest shows greyed out, and the controller and the mouse pass it by
-# (it is changed in Settings on the desktop: the folders, the systems, saves, players, the language, the update and "Remove")
+# (it is changed in Settings on the desktop: the folders, the systems, saves, players, the language, the update and "Remove"; "Check and fix" stays: a game that will not start)
 $script:desktopOnly = (L 'تغيّره من الإعدادات في سطح المكتب' 'Changed in Settings on the desktop')
 function Lock-Ui($c) { $c.IsEnabled = $false; $c.Opacity = 0.4; $c.Cursor = $null }
 $script:hub = [bool]$Settings; $script:inSection = $false; $script:secUp = $null; $script:emuPages = @()
@@ -1640,7 +1640,7 @@ if ($Settings) {
     $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 12; $ib.Background = $(switch ($script:hubStyle) { 'colors' { Brush $sec.color } 'oasis' { $script:oasisTile } default { Brush '1C4652' } }); $ib.Margin = '0,0,12,0'; $ib.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
     $ic = New-Object Windows.Controls.TextBlock; $ic.Text = [string][char]$(if ($script:faOk) { $sec.icon } else { $sec.fb }); $ic.FontFamily = $iconFont; $ic.FontWeight = 'Black'; $ic.FontSize = 22; $ic.Foreground = $(switch ($script:hubStyle) { 'colors' { Brush 'FFFFFF' } 'oasis' { Brush '0F2A33' } default { $amber } }); $ic.HorizontalAlignment = 'Center'; $ic.VerticalAlignment = 'Center'; $ic.FlowDirection = 'LeftToRight'; $ib.Child = $ic
     $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-    $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players', 'repair'   # from the games screen: only what changes the games; the rest greyed out (Lock-Ui)
+    $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players'   # from the games screen: only what changes the games; the rest greyed out (Lock-Ui)
     Text $tx $sec.name 18 $white $true '0,0,0,0' | Out-Null; Text $tx $(if ($off) { $script:desktopOnly } else { $sec.sub }) 13 $gray $false '0,3,0,0' | Out-Null
     # (no closures: they cannot see this window's functions, and an error in a click or a hover closes the window; the section rides in Tag)
     $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
