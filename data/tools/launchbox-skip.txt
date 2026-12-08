@@ -369,4 +369,3 @@ switch 207164 # Nurse Love Syndrome: same-sex romance VN
 psx 186357 # spam URL entry, not a game
 ps2 159978 # bootleg emulator/ROM pack
 ps2 197340 # duplicate placeholder entry
-ps2 214174 # bootleg compilation
