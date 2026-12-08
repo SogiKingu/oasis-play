@@ -7,6 +7,8 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+switch 460937 # Steam-Heart's & Advanced Variable Geo (same as saturn 23513/128059)
+switch 485024 # Steam Girls (pin-up girls puzzle gallery)
 switch 450581 # Sakura Agent (Winged Cloud adult-original fanservice VN)
 switch 454806 # Sakura Alien (Winged Cloud adult-original)
 switch 454807 # Sakura Alien 2 (Winged Cloud adult-original)
@@ -399,6 +401,7 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 484972 # Spirit Swap (sapphic romance)
 switch 449729 # Sakura Cupid (yuri, Winged Cloud)
 switch 449756 # Sakura Fantasy (yuri, Winged Cloud)
 switch 449736 # Sakura Gamer (yuri, Winged Cloud)
