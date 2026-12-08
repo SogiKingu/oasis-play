@@ -1,5 +1,5 @@
 // The season's look, like Windows (Tools/GameLauncher/season.ps1): in Ramadan (the Umm al-Qura calendar's ninth month) the games screen
-// gets a crescent, lanterns and lights over the oasis (dev/ramadan-art.py made the pictures), and the start screen two lanterns and
+// gets a crescent, lanterns and lights over the oasis (made in Gemini, dev/ramadan-art.py makes the files), and the start screen two lanterns and
 // "رمضان كريم". It comes and goes by itself; Settings can switch it off (Tools/season.json: { "ramadan": false }).
 // OASIS_SEASON=ramadan / none: try it on any day.
 using System.Globalization;
@@ -19,13 +19,13 @@ public static class Season
         if (!RamadanOn()) return false;
         try { return new UmAlQuraCalendar().GetMonth(DateTime.Now) == 9; } catch { return false; }
     }
-    /// the theme's season.png: the Ramadan layer, or a see-through dot (copied only when it differs; ES-DE is closed now)
+    /// the theme's season.jpg: the Ramadan oasis, or the usual one (copied only when it differs; ES-DE is closed now)
     public static void SetDecor()
     {
         try
         {
             var img = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de", "assets", "images");
-            var src = Path.Combine(img, Ramadan() ? "ramadan.png" : "season-none.png"); var dst = Path.Combine(img, "season.png");
+            var src = Path.Combine(img, Ramadan() ? "ramadan.jpg" : "oasis-bg.jpg"); var dst = Path.Combine(img, "season.jpg");
             if (!System.IO.File.Exists(src)) return;
             if (System.IO.File.Exists(dst) && new FileInfo(dst).Length == new FileInfo(src).Length && MD5.HashData(System.IO.File.ReadAllBytes(dst)).SequenceEqual(MD5.HashData(System.IO.File.ReadAllBytes(src)))) return;
             System.IO.File.Copy(src, dst, true);
