@@ -52,6 +52,15 @@ if ($Settings -and -not $Shot -and -not $unlocked) {
     if (-not $ok) { return }
   }
 }
+# a PC that already has Oasis Play: "Update and repair" first (Found.ps1); "install a new copy somewhere else" goes on to the pages
+#   -TestPage found[:running|:work|:done] -TestFolder <installed folder> -Shot <file.png>: a picture of that window
+if ((-not $Settings -and -not $Shot -and -not $TestPage) -or $TestPage -like 'found*') {
+  . (Join-Path $here 'Found.ps1')
+  $found = $null; try { $found = Find-OasisInstall $(if ($TestPage -like 'found*') { $TestFolder } else { '' }) } catch {}
+  # (in the language of the Oasis Play found, like its own windows: a setup from the browser has no language.txt of its own; Linux: Lang.En reads the same file)
+  if ($found -and -not $PSBoundParameters.ContainsKey('Lang')) { try { if (([IO.File]::ReadAllText((Join-Path $found.root 'Tools\language.txt'))).Trim() -eq 'en') { $Lang = 'en'; $global:OasisLang = 'en' } } catch {} }
+  if ($found) { if ((Show-FoundInstall $found (Split-Path $here -Parent) -Shot $Shot -State ($TestPage -replace '^found:?', '')) -ne 'new' -or $TestPage) { return } }
+}
 # a small "opening" window right away: building the pages takes a few seconds, and with nothing on the screen it looked like the
 # double-click did nothing (it closes when the real window is drawn)
 $script:opening = $null

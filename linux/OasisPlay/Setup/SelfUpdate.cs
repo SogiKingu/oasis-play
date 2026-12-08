@@ -93,6 +93,26 @@ public static class SelfUpdate
         var ok = Install(news: false); if (ok) Log($"Oasis Play {ver} repaired"); return ok;
     }
 
+    /// the setup on a PC that already has Oasis Play ("Update and repair", FoundWindow): this setup's own package (the folder the setup runs
+    /// from: oasis-play, libSDL3.so.0, CHANGELOG.md, esde-theme) put in place the same way as a downloaded update, then the games screen's look
+    public static bool InstallFrom(string dir)
+    {
+        if (!IsRelease) return false; var have = Have;
+        try
+        {
+            if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
+            foreach (var f in new[] { "oasis-play", "libSDL3.so.0", "CHANGELOG.md" }) { var src = Path.Combine(dir, f); if (File.Exists(src)) File.Copy(src, Path.Combine(Stage, f), true); }
+            var th = Path.Combine(dir, "esde-theme");
+            if (Directory.Exists(th)) foreach (var f in Directory.GetFiles(th, "*", SearchOption.AllDirectories)) { var to = Path.Combine(Stage, "esde-theme", Path.GetRelativePath(th, f)); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(f, to, true); }
+            File.WriteAllText(Path.Combine(Stage, "ready.txt"), Version);
+            if (have == "") File.WriteAllText(VerFile, Version);   // (an install without a version: a build by hand; now it gets updates like any other)
+        }
+        catch (Exception x) { Log($"{Version}: the setup's update failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
+        var ok = Install(news: have != "" && have != Version);   // ("What's new" once, only for a newer version)
+        if (ok) { if (ThemeOld()) Theme(); else DropStagedTheme(); Log($"Oasis Play {Version} put in place by the setup (was {have})"); }
+        return ok;
+    }
+
     public static bool Install(bool news = true)
     {
         var ready = Path.Combine(Stage, "ready.txt"); if (!File.Exists(ready) || !File.Exists(VerFile)) return false;

@@ -221,19 +221,27 @@ public partial class SetupWindow : Window
         foreach (var state in new[] { "", ":pointerover", ":pressed", ":disabled" })
             foreach (var main in new[] { false, true })
             {
-                var st = new Style(x => { var b = x.OfType<Button>(); b = main ? b.Class("main") : b.Not(y => y.Class("main")); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
+                var st = new Style(x => { var b = x.OfType<Button>(); b = main ? b.Class("main") : b.Not(y => y.Class("main")).Not(y => y.Class("link")); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
                 st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, main ? Amber : BtnBg));
                 st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, main ? Ui.B("#FFC88A") : BtnLine));
                 st.Setters.Add(new Setter(ContentPresenter.ForegroundProperty, main ? Dark : White));
                 w.Styles.Add(st);
             }
+        // a "link" button: underlined words with no box, still reached with Tab, the arrows and the controller (a frame when it has the focus)
+        foreach (var state in new[] { "", ":pointerover", ":pressed", ":focus-visible" })
+        {
+            var st = new Style(x => { var b = x.OfType<Button>().Class("link"); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
+            st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent));
+            st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, state == ":focus-visible" ? White : Brushes.Transparent));
+            w.Styles.Add(st);
+        }
         w.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover")) { Setters = { new Setter(OpacityProperty, 0.85) } });
         w.Styles.Add(new Style(x => x.OfType<Button>().Class(":disabled")) { Setters = { new Setter(OpacityProperty, 0.35) } });
         w.Styles.Add(new Style(x => x.OfType<RadioButton>()) { Setters = { new Setter(MarginProperty, new Thickness(0, 4)), new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Center), new Setter(ForegroundProperty, White) } });
         w.Styles.Add(new Style(x => x.OfType<CheckBox>()) { Setters = { new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Center), new Setter(ForegroundProperty, White) } });
     }
 
-    static void UseEnglish(JsonNode? n)
+    internal static void UseEnglish(JsonNode? n)
     {
         if (n is JsonArray a) foreach (var x in a) UseEnglish(x);
         else if (n is JsonObject o) foreach (var (k, v) in o.ToList()) { if (k.EndsWith("_en")) o[k[..^3]] = v?.DeepClone(); else UseEnglish(v); }
