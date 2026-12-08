@@ -409,6 +409,8 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 449779 # Yumeutsutsu Re:Master (girls-love)
+switch 449781 # Yumeutsutsu Re:After (girls-love, same-sex marriages)
 switch 485343 # UsoNatsu (yuri visual novel)
 switch 485139 # The Town of Nie Iromusubi (BL)
 switch 478451 # The Fairy's Secret (lesbian couple)
