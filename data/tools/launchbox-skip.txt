@@ -7,6 +7,7 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+nds 134808 # Teenage Queen NDS: strip poker
 genesis 458124 # Wonderful Date: dating joke ending in the Doom «Terry trap» (obscene shock content)
 genesis 465424 # Go to Terry House: joke game built around the Doom «Terry trap» (obscene shock content)
 genesis 464731 # Dr. Sukebe x-boobs: sexual title and theme
@@ -399,3 +400,4 @@ switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
 switch 207164 # Nurse Love Syndrome: same-sex romance VN
 
 # Not games (duplicates, bootlegs, spam):
+nds 467485 # Tele 7 Jeux Inedits - Echecs: duplicate entry (LaunchBox says so itself)
