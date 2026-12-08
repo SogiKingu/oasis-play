@@ -7,6 +7,33 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+msx 485599 # Yumeji: Asakusa Kitan: FairyTale adult, strip show
+msx 188956 # Strip Poker II Plus
+msx 189103 # Toushin Toshi: erotic RPG (MSX original)
+msx 472123 # Sweet Emotion: adult adventure
+msx 189083 # Ray Gun: Elf RPG with nudity
+msx 485461 # Rouge: Manatsu no Kuchibeni: Birdy Soft adult
+msx 485512 # Sekai de Ichiban Kimi ga Suki!: sexual photos
+msx 454958 # Paragon Sex a Doll: sex-doll robots
+msx 168209 # Playhouse Strippoker
+msx 485580 # Private School: sexual mischief
+msx 189079 # Rance II: AliceSoft adult RPG
+msx 440319 # Pias: adult adventure
+msx 440324 # Nagakute Amai Yoru: Twilight Zone III: sexual content
+msx 168011 # Leather Skirts: adults-only, red-light district
+msx 188901 # L Elle: Elf adult adventure
+msx 189019 # Hacchake Ayayo-san: sexual scenes
+msx 456078 # Himitsu no Hanazono: adult adventure
+msx 189094 # Hoshi no Suna Monogatari: adult adventure
+msx 206295 # Cosmic Psycho: adult adventure
+msx 181423 # Creamy Lemon: Star Trap: adult visual novel
+msx 188854 # Crescent Moon Girl: adult adventure
+msx 188891 # D.P.S. SG Set 2: nudity, sexual situations
+msx 188892 # D.P.S. SG Set 3: nudity, sexual situations
+msx 188897 # Dr. Stop!: Alicesoft adult adventure
+msx 440370 # Beast: bondage, sexual favors
+msx 188835 # Block Terminator: adult strip breakout
+msx 194670 # CAL: Bit2 adult visual novel
 snes 470593 # Super Metroid nude mod
 snes 477130 # NBA Jam XXX: explicit sexual voice lines
 psx 462582 # Rendezvous with a Stranger 3: erotic video quest
