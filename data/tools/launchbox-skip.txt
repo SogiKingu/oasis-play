@@ -306,20 +306,8 @@ switch 207145 # Sakura Swim Club: adult
 switch 470266 # Wife Quest: naughty monster-girl fanservice
 
 # Explicit insult aimed at Islam (or its prophets):
-switch 206747 # Smelter: Eve and Adam (prophet) as fantasy characters, Eve fuses with a demon-like creature
-snes 2656      # True Lies: «Crimson Jihad» terrorists
-genesis 4697   # True Lies: «Crimson Jihad» terrorists
-genesis 4363   # Exile: Crusades, killing a caliph
-ps3 2256       # Alpha Protocol: the terrorist leader is named «Shaheed» (martyr), a religious word for a terrorist (like True Lies' «Crimson Jihad»)
-gc 7034       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia
-ps2 4440       # Rainbow Six 3: Islamic terrorists said to be sponsored by Saudi Arabia (same as gc 7034)
-msx 139229 # XZR (Exile): Crusades, killing a caliph (as genesis 4363)
-psp 192387 # Solomon's Ring: Chi no Shou: otome romance built on the prophet Solomon (Sulaiman)
-psp 205168 # Solomon's Ring: Hi no Shou: same
 
 # Insult the homeland (Saudi Arabia) or Arabs:
-nes 1881       # Laser Invasion: an Arab «Sheik Toxic Moron» as the enemy
-msx 156429 # Turmoil: mocks Arab sheikh (Al Kohol)
 
 # Homosexuality or cross-dressing romance:
 psx 25061  # Cho Aniki: Kyuukyoku Muteki Ginga Saikyou Otoko (same as other Cho Aniki)
@@ -366,6 +354,3 @@ switch 439767 # Life is Strange: Before the Storm: Remastered: same-sex romance
 switch 207164 # Nurse Love Syndrome: same-sex romance VN
 
 # Not games (duplicates, bootlegs, spam):
-psx 186357 # spam URL entry, not a game
-ps2 159978 # bootleg emulator/ROM pack
-ps2 197340 # duplicate placeholder entry
