@@ -1609,11 +1609,15 @@ function Start-Save {
 # ================= Settings: a home page with the sections (not every page one after another: with the emulators they were 21)
 # Each section opens its page(s); "Systems and emulators" lists every emulator on one page. "Save the changes" is always at the bottom.
 # The first install stays step by step.
+# Settings opened from the games screen (-FromGames) are the game settings: the rest shows greyed out, and the controller and the mouse pass it by
+# (it is changed in Settings on the desktop: the folders, the systems, saves, players, the language, the update and "Remove")
+$script:desktopOnly = (L 'تغيّره من الإعدادات في سطح المكتب' 'Changed in Settings on the desktop')
+function Lock-Ui($c) { $c.IsEnabled = $false; $c.Opacity = 0.4; $c.Cursor = $null }
 $script:hub = [bool]$Settings; $script:inSection = $false; $script:secUp = $null; $script:emuPages = @()
 if ($Settings) {
   $pHome = New-Page; $pHome.Tag = (L 'الإعدادات' 'Settings')
   Text $pHome (L 'الإعدادات' 'Settings') 28 $white $true '0,0,0,2' | Out-Null
-  Text $pHome $(if ($global:OasisFromGames) { (L 'اختار وش تبي تغيّر. لما تخلص اضغط "احفظ وارجع للعب" تحت.' 'Pick what you want to change. When you are done, press "Save and back to games" below.') } else { (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') }) 15 $gray $false '0,0,0,14' | Out-Null
+  Text $pHome $(if ($global:OasisFromGames) { (L 'هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط "احفظ وارجع للعب" تحت.' 'These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press "Save and back to games" below.') } else { (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') }) 15 $gray $false '0,0,0,14' | Out-Null
   $hubGrid = New-Object Windows.Controls.Primitives.UniformGrid; $hubGrid.Columns = 2; [void]$pHome.Children.Add($hubGrid)
   # the icons: Font Awesome Free (filled; Tools\GameLauncher\fonts\fa-solid-900.ttf, CC BY 4.0); without it Windows' own (Segoe Fluent Icons / MDL2)
   $script:faOk = Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')
@@ -1623,7 +1627,7 @@ if ($Settings) {
   $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F39A4C')), 1))
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
-    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }
+    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = $(if ($global:OasisFromGames) { (L 'إعدادات المحاكيات وملفاتها وألعابها' 'The emulators'' settings, files and games') } else { (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders') }); pages = { @($pEmus) } }
     @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = $(if ($pHandheld) { (L 'الجودة والصورة، ويد التحكم، والجهاز المحمول' 'The quality and the picture, your controller, and the handheld') } else { (L 'الجودة والصورة، والاختصارات، وجرّب يد التحكم' 'The quality and the picture, the menu button and shortcuts, and try your controller') }); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } }
     @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'ملفات الحفظ والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
     @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
@@ -1636,15 +1640,17 @@ if ($Settings) {
     $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 12; $ib.Background = $(switch ($script:hubStyle) { 'colors' { Brush $sec.color } 'oasis' { $script:oasisTile } default { Brush '1C4652' } }); $ib.Margin = '0,0,12,0'; $ib.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
     $ic = New-Object Windows.Controls.TextBlock; $ic.Text = [string][char]$(if ($script:faOk) { $sec.icon } else { $sec.fb }); $ic.FontFamily = $iconFont; $ic.FontWeight = 'Black'; $ic.FontSize = 22; $ic.Foreground = $(switch ($script:hubStyle) { 'colors' { Brush 'FFFFFF' } 'oasis' { Brush '0F2A33' } default { $amber } }); $ic.HorizontalAlignment = 'Center'; $ic.VerticalAlignment = 'Center'; $ic.FlowDirection = 'LeftToRight'; $ib.Child = $ic
     $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-    Text $tx $sec.name 18 $white $true '0,0,0,0' | Out-Null; Text $tx $sec.sub 13 $gray $false '0,3,0,0' | Out-Null
+    $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players', 'repair'   # from the games screen: only what changes the games; the rest greyed out (Lock-Ui)
+    Text $tx $sec.name 18 $white $true '0,0,0,0' | Out-Null; Text $tx $(if ($off) { $script:desktopOnly } else { $sec.sub }) 13 $gray $false '0,3,0,0' | Out-Null
     # (no closures: they cannot see this window's functions, and an error in a click or a hover closes the window; the section rides in Tag)
     $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
+    if ($off) { Lock-Ui $bd }
   }
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
-  New-AboutBox $pHome
+  $n0 = $pHome.Children.Count; New-AboutBox $pHome; if ($global:OasisFromGames -and $pHome.Children.Count -gt $n0) { Lock-Ui $pHome.Children[$pHome.Children.Count - 1] }   # (the update and "Remove Oasis Play": from the desktop)
   # the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
-  if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow) }
-  if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox) }   # (Ramadan's look: under the language)
+  if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow); if ($global:OasisFromGames) { Lock-Ui $langRow } }
+  if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox); if ($global:OasisFromGames) { Lock-Ui $ramadanBox } }   # (Ramadan's look: under the language)
   if ($adv) { if ($adv.Parent) { [void]$adv.Parent.Children.Remove($adv) }; Text $pExtras (L 'متقدم' 'Advanced') 18 $white $true '0,22,0,4' | Out-Null; [void]$pExtras.Children.Add($adv) }
   $adv.HorizontalAlignment = (L 'Right' 'Left')
   if ($global:OasisFromGames) { $adv.Visibility = 'Collapsed' }   # (from the games screen: the games open again after Settings anyway)
@@ -1685,8 +1691,10 @@ function Show-Emus {
     $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' })
     $bd.Add_MouseLeftButtonUp({ try { Open-EmuLine $this.Tag } catch { Show-HubError $_ } }) }
   $ids = Chosen
-  & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2
-  & $line (L 'المجلدات' 'Folders') (L 'مكان البرنامج والألعاب وملفات النظام (BIOS)' 'Where the program, the games and the BIOS are') '' $false $pWhere $null @(0xf07c, 0xE8B7)
+  $fg = [bool]$global:OasisFromGames; $n0 = $pEmus.Children.Count
+  & $line (L 'الأجهزة اللي عندك' 'Your systems') $(if ($fg) { $script:desktopOnly } else { (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") }) '' $false $p2
+  & $line (L 'المجلدات' 'Folders') $(if ($fg) { $script:desktopOnly } else { (L 'مكان البرنامج والألعاب وملفات النظام (BIOS)' 'Where the program, the games and the BIOS are') }) '' $false $pWhere $null @(0xf07c, 0xE8B7)
+  if ($fg) { for ($i = $n0; $i -lt $pEmus.Children.Count; $i++) { Lock-Ui $pEmus.Children[$i] } }   # (from the games screen: the emulators' settings, not what is installed or where)
   if ($pStorage) { & $line (L 'المساحة' 'Storage') (L 'كم ياخذ كل جهاز، وكم باقي في القرص' 'How much each system takes, and what is left on the disk') '' $false $pStorage $null @(0xf0a0, 0xEDA2) }
   foreach ($pair in $script:emuPages) {
     $e = $pair[0]; $pg = $pair[1]
