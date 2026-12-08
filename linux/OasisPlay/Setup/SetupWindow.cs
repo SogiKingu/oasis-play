@@ -265,7 +265,8 @@ public partial class SetupWindow : Window
             };
         }
         if (!settings) return row;
-        // Ramadan's look (Season.cs): on by itself in the month of Ramadan; this switches it off (Tools/season.json)
+        // Ramadan's look (Season.cs): on by itself in the month of Ramadan; this switches it off (Tools/season.json). The box shows only in that month (a surprise)
+        if (!Season.RamadanMonth()) return row;
         var both = new StackPanel(); both.Children.Add(row);
         var ram = new CheckBox { Foreground = White, Margin = T("0,14,0,0"), IsChecked = Season.RamadanOn(), Content = Tr("زينة رمضان في شهر رمضان (هلال وفوانيس على شاشة الألعاب)", "Ramadan decorations in the month of Ramadan (a crescent and lanterns on the games screen)") };
         ram.IsCheckedChanged += (_, _) => { try { Season.SetRamadanOn(ram.IsChecked == true); } catch (Exception x) { Ui.Log("season: " + x.Message); } };

@@ -16,7 +16,13 @@ public static class Season
     public static bool Ramadan()
     {
         var env = Environment.GetEnvironmentVariable("OASIS_SEASON"); if (!string.IsNullOrEmpty(env)) return env == "ramadan";
-        if (!RamadanOn()) return false;
+        return RamadanOn() && RamadanMonth();
+    }
+    /// the month of Ramadan now (OASIS_SEASON=ramadan / none: try it on any day): the look, and the Settings box that switches it off
+    /// (shown only then: the owner's wish, a surprise and not a setting seen all year)
+    public static bool RamadanMonth()
+    {
+        var env = Environment.GetEnvironmentVariable("OASIS_SEASON"); if (!string.IsNullOrEmpty(env)) return env == "ramadan";
         try { return new UmAlQuraCalendar().GetMonth(DateTime.Now) == 9; } catch { return false; }
     }
     /// the theme's season.jpg: the Ramadan oasis, or the usual one (copied only when it differs; ES-DE is closed now)

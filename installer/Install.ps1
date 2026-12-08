@@ -466,8 +466,10 @@ function global:Switch-Language($lc) {
 }
 if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
-# Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json)
-if ($Settings) {
+# Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json).
+# The box shows only in the month of Ramadan (the owner's wish: a surprise, not a setting seen all year); OASIS_SEASON=ramadan / none tries it.
+$ramadanMonth = $(if ($env:OASIS_SEASON) { $env:OASIS_SEASON -eq 'ramadan' } else { try { (New-Object Globalization.UmAlQuraCalendar).GetMonth((Get-Date)) -eq 9 } catch { $false } })
+if ($Settings -and $ramadanMonth) {
   $seasonFile = Join-Path $global:OasisPayload 'Tools\season.json'
   $ramadanBox = New-Object Windows.Controls.CheckBox; $ramadanBox.Foreground = $white; $ramadanBox.Margin = '0,14,0,0'; $ramadanBox.IsChecked = $true
   try { if ((Get-Content -LiteralPath $seasonFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).ramadan -eq $false) { $ramadanBox.IsChecked = $false } } catch {}
