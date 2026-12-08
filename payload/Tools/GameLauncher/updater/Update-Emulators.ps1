@@ -237,7 +237,7 @@ function Ensure-Settings {
     $t }
   Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t)
     if ($t -notmatch '(?m)^SettingsVersion\s*=') { $t = Set-IniKey $t 'UI' 'SettingsVersion' '1' }
-    foreach ($kv in @(@('UI', 'SetupWizardIncomplete', 'false'), @('GameList', 'RecursivePaths', "$R\Games\PS2"), @('InputSources', 'SDL', 'true'),
+    foreach ($kv in @(@('UI', 'SetupWizardIncomplete', 'false'), @('UI', 'PauseOnFocusLoss', 'false'), @('GameList', 'RecursivePaths', "$R\Games\PS2"), @('InputSources', 'SDL', 'true'),
                       @('Hotkeys', 'TogglePause', 'Keyboard/Space'), @('Hotkeys', 'Screenshot', 'Keyboard/F8'), @('Hotkeys', 'OpenPauseMenu', 'Keyboard/Escape'),
                       @('Hotkeys', 'CycleAspectRatio', ''), @('EmuCore', 'EnableCheats', 'true'), @('EmuCore/GS', 'LoadTextureReplacements', 'true'), @('EmuCore', 'McdFolderAutoManage', 'true'))) { $t = Set-IniKey $t $kv[0] $kv[1] $kv[2] }   # cheats allowed (each one is still picked in the in-game menu) and texture packs   # F6 is "previous save slot" (our menu), not the aspect ratio
     $t }

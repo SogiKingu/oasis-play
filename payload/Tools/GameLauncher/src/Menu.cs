@@ -615,13 +615,24 @@ namespace GameLauncher
             if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب");
             add("Close", "Close Game", "إغلاق اللعبة", true, "Back to the game list|ترجع لقائمة الألعاب");
 
-            // pause the game (RetroArch: only if it is running now, so an already paused game is not un-paused)
-            bool paused = false;
-            if (m.Pause != "") { string st = m.RetroArch ? RaStatus(m.RaPort) : ""; if (st != "PAUSED") { Keys2.Tap(m.Pause); paused = true; } Log("menu: pause (" + (st == "" ? "toggle" : st) + ")"); }
-            // no pause key (Cemu): freeze it, or it keeps reading the controller under the menu
-            bool frozen = false; if (m.Pause == "") { frozen = NtSuspendProcess(proc.Handle) == 0; Log("menu: frozen " + frozen); }
+            // pause the game. A pause key only flips pause on and off: when the game was paused already, or the key went to
+            // another window (Steam comes to the front with the PlayStation button), the menu turned it the wrong way for good.
+            // So the game window comes to the front, RetroArch is asked whether it plays, and every other emulator is frozen.
+            GameToFront(proc);
+            bool paused = false, frozen = false, wasPaused = false;
+            string st = m.RetroArch && m.Pause != "" ? RaStatus(m.RaPort) : "";
+            if (st == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
+            else if (st == "PAUSED") wasPaused = true;   // paused before the menu: Resume lets it play
+            else frozen = NtSuspendProcess(proc.Handle) == 0;   // also keeps it from reading the controller under the menu
+            Log("menu: " + (paused ? "paused" : wasPaused ? "was paused" : "frozen " + frozen));
+            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
+            // a key for the game while the menu stays open: a frozen game is let go for it, then frozen again
+            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else Keys2.Tap(k); };
+            var raFlips = new HashSet<int>();
             int result = Stay;
             var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries() };
+            try
+            {
             // the screen of the window in front (the game picture); the "main window" of PCSX2 / Cemu / RPCS3 can be a hidden window on another screen
             IntPtr front = GetForegroundWindow();
             var scr = Screen.FromHandle(front != IntPtr.Zero ? front : proc.MainWindowHandle);
@@ -632,8 +643,7 @@ namespace GameLauncher
             form.Show(); form.Refresh();
             Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
 
-            var raFlips = new HashSet<int>();
-            bool done = false; Action resume = () => { if (paused && m.Pause != "") { Keys2.Tap(m.Pause); paused = false; } if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } };
+            bool done = false;
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
@@ -649,11 +659,11 @@ namespace GameLauncher
                 switch (ids[form.Sel])
                 {
                     case "Resume": done = true; break;
-                    case "Save": Keys2.Tap(m.Save); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
-                    case "Load": Keys2.Tap(m.Load); done = true; break;
+                    case "Save": tap(m.Save); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
+                    case "Load": tap(m.Load); done = true; break;
                     case "Slot":
                         Slot = Slot % 4 + 1;   // cycle 1..4 (emulator slot moves with it)
-                        if (Slot == 1) { for (int i = 0; i < 3; i++) Keys2.Tap(m.SlotPrev); } else Keys2.Tap(m.SlotNext);
+                        if (Slot == 1) { for (int i = 0; i < 3; i++) tap(m.SlotPrev); } else tap(m.SlotNext);
                         rows[form.Sel].En = "Save Slot: " + Slot; rows[form.Sel].Ar = "خانة الحفظ: " + Slot;
                         rows[1].Hint = "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")";
                         form.Refresh(); break;
@@ -667,7 +677,7 @@ namespace GameLauncher
                         if (m.DiscSequence != null) { foreach (var k in m.DiscSequence) { Keys2.Tap(k); Thread.Sleep(400); } }
                         else Keys2.Tap(m.Disc);
                         done = true; break;
-                    case "Shot": form.Hide(); if (frozen) resume(); Thread.Sleep(150); Keys2.Tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
+                    case "Shot": form.Hide(); if (frozen) resume(); Thread.Sleep(150); tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
                     case "Cheats":
                         {
                             int r = CheatPage(form, m, pollButton, raFlips);
@@ -702,20 +712,51 @@ namespace GameLauncher
                             form.Status = why; form.Refresh();
                             break;
                         }
-                    case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else Keys2.Tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
-                    case "Mute": Keys2.Tap(m.Mute); done = true; break;
+                    case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
+                    case "Mute": tap(m.Mute); done = true; break;
                     case "Restart": form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; break;
                     case "Player": result = SwitchPlayer; done = true; break;
                     case "Close": result = CloseGame; done = true; break;
                 }
             }
-            form.Close(); form.Dispose();
+            }
+            catch (Exception e) { Log("menu error: " + e.Message); result = Stay; }   // the game is never left paused or frozen
+            finally { try { form.Close(); form.Dispose(); } catch { } }
             if (result == Stay || frozen) resume();   // a frozen game is always let go (Close needs it running)
             if (raFlips.Count > 0 && !proc.HasExited) { Thread.Sleep(400); SendRetroArch(m, raFlips); }
             return result;
         }
 
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        delegate bool EnumWin(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumWin f, IntPtr l);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out WinRect r);
+        struct WinRect { public int L, T, R, B; }
+        /// <summary>Keys go to the window in front. When another window has it (Steam after the PlayStation button), the game's
+        /// biggest window comes back to the front first.</summary>
+        public static void GameToFront(Process proc)
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow(); uint fpid; GetWindowThreadProcessId(fg, out fpid);
+                if (fpid == (uint)proc.Id) return;
+                IntPtr best = IntPtr.Zero; long area = 0;
+                EnumWindows((h, l) => { uint pid; WinRect r; GetWindowThreadProcessId(h, out pid);
+                    if (pid == (uint)proc.Id && IsWindowVisible(h) && GetWindowRect(h, out r)) { long a = (long)(r.R - r.L) * (r.B - r.T); if (a > area) { area = a; best = h; } }
+                    return true; }, IntPtr.Zero);
+                if (best == IntPtr.Zero) return;
+                uint me = GetCurrentThreadId(), ft = GetWindowThreadProcessId(fg, IntPtr.Zero);
+                AttachThreadInput(me, ft, true); SetForegroundWindow(best); AttachThreadInput(me, ft, false);
+                Thread.Sleep(120);
+                // Windows lets only the program with the last key press take the front: a press of F24 (no key has it) makes that us
+                if (GetForegroundWindow() != best) { Keys2.Tap("f24"); SetForegroundWindow(best); Thread.Sleep(120); }
+                string who = ""; try { who = Process.GetProcessById((int)fpid).ProcessName; } catch { }
+                Log("game window " + (GetForegroundWindow() == best ? "back in front" : "NOT in front") + " (it was " + (who == "" ? "nothing" : who) + ")");
+            }
+            catch { }
+        }
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
@@ -784,8 +825,9 @@ namespace GameLauncher
             bool keeps = m.Save != "", paused = false, frozen = false; int r = -1;
             try
             {
-                if (m.Pause != "") { if (!m.RetroArch || RaStatus(m.RaPort) != "PAUSED") { Keys2.Tap(m.Pause); paused = true; } }
-                else frozen = NtSuspendProcess(proc.Handle) == 0;   // no pause key (Cemu, RPCS3...): freeze it
+                GameToFront(proc);
+                if (m.RetroArch && m.Pause != "" && RaStatus(m.RaPort) == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
+                else frozen = NtSuspendProcess(proc.Handle) == 0;   // a pause key only flips (see Show): every other emulator is frozen
                 Thread.Sleep(200);
                 string[] en = keeps ? new[] { "Choose who plays", "Keep playing" } : new[] { "Keep playing", "Choose (game restarts!)" };
                 string[] ar = keeps ? new[] { "اختيار من يلعب", "كمّل بدون تغيير" } : new[] { "كمّل بدون تغيير", "اختيار (اللعبة تنعاد!)" };
@@ -794,10 +836,10 @@ namespace GameLauncher
             finally
             {
                 if (frozen) NtResumeProcess(proc.Handle);
-                if (paused && !proc.HasExited) Keys2.Tap(m.Pause);
+                if (paused && !proc.HasExited) { GameToFront(proc); Keys2.Tap(m.Pause); }
             }
             if (proc.HasExited || r != (keeps ? 0 : 1)) return Stay;
-            if (keeps && !m.RetroArch) { Thread.Sleep(300); Keys2.Tap(m.Save); Thread.Sleep(2500); }   // RetroArch saves by itself when it closes
+            if (keeps && !m.RetroArch) { Thread.Sleep(300); GameToFront(proc); Keys2.Tap(m.Save); Thread.Sleep(2500); }   // RetroArch saves by itself when it closes
             return ChoosePlayers;
         }
 

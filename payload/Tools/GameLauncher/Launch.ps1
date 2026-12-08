@@ -828,7 +828,8 @@ function Apply-GameSettings($v) {
     'pcsx2' {
       Edit-GameFile "$er\PCSX2\inis\PCSX2.ini" { param($t)
         if ($res) { $t = Set-Key $t 'EmuCore/GS' 'upscale_multiplier' (@{ handheld = '2'; desktop = '5'; high = '6' }[$res]) }
-        if ($wide) { $t = Set-Key $t 'EmuCore' 'EnableWideScreenPatches' $(if ($wide -eq 'on') { 'true' } else { 'false' }) }
+        # 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
+        if ($wide) { $t = Set-Key $t 'EmuCore' 'EnableWideScreenPatches' $(if ($wide -eq 'on') { 'true' } else { 'false' }); $t = Set-Key $t 'EmuCore/GS' 'AspectRatio' $(if ($wide -eq 'on') { '16:9' } else { 'Auto 4:3/3:2' }) }
         if ($v['shader']) { $t = Set-Key $t 'EmuCore/GS' 'TVShader' (@{ off = '0'; scanlines = '1'; crt = '5' }[$v['shader']]) }   # (5 = Lottes CRT)
         $t }
       # the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
