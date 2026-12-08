@@ -210,7 +210,7 @@ public class GameFilesWindow : Window
                 var b2 = Btn(Tr("أضف ملف غش (.pnach)…", "Add a cheat file (.pnach)…"), pad: "12,6,12,6"); b2.Margin = new Thickness(0, 0, 8, 8); gh.Children.Add(b2);
                 b2.Click += async (_, _) =>
                 {
-                    if (await Busy()) return;
+                    if (await Busy() || await PadNav.NoPicker(this)) return;
                     IStorageFolder? dl = null; try { dl = await StorageProvider.TryGetFolderFromPathAsync(Path.Combine(Paths.Home, "Downloads")); } catch { }
                     var f = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = dl, FileTypeFilter = new[] { new FilePickerFileType("PCSX2 (*.pnach)") { Patterns = new[] { "*.pnach" } }, FilePickerFileTypes.All } });
                     var path = f.Count > 0 ? f[0].TryGetLocalPath() : null; if (path == null) return;
@@ -407,7 +407,7 @@ public class GameFilesWindow : Window
                     more = g.variant != null ? Tr("هالنسخة مترجمة أو معدّلة، فطبيعي ما تطابق.", "This copy is translated or modded, so it's normal that it doesn't match.")
                         : Tr("عادي لو النسخة مترجمة أو معدّلة أو فيها باتش. لو اللعبة تشتغل زين فما عليك؛ لو فيها مشاكل (تعلق، تطفي، صوت خربان) جرّب نسخة ثانية منها.", "That's normal for a translated, modded or patched copy. If the game plays well, it's fine; if it has problems (freezes, closes, broken sound), try another copy of it."); break;
                 case "format": main = Tr($"ما أقدر أفحص ملفات {r.detail}{LRM}.", $"Files of type {r.detail} can't be checked."); more = Tr("القائمة الرسمية فيها اللعبة قبل الضغط أو التحويل لهالصيغة.", "The official list has the game before it was compressed or converted to this type."); break;
-                case "nochdman": main = Tr("اللعبة مضغوطة (CHD) وما أقدر أفكها على هالجهاز.", "The game is compressed (CHD) and can't be unpacked on this PC."); more = Tr("تحتاج أداة chdman من MAME (حزمة mame-tools).", "It needs MAME's chdman tool (the mame-tools package)."); break;
+                case "nochdman": main = Tr("اللعبة مضغوطة (CHD) وما أقدر أفكها على هالجهاز.", "The game is compressed (CHD) and can't be unpacked on this PC."); more = Tr("ما قدرت أنزّل الأداة اللي تفكها (MAME من Flathub). تأكد إن الإنترنت شغّال وجرّب مرة ثانية.", "The tool that unpacks it (MAME from Flathub) couldn't be downloaded. Check the internet connection and try again."); break;
                 case "space": main = Tr($"تحتاج {r.detail} جيجا فاضية عشان تنفك اللعبة وتتفحص.", $"It needs {r.detail} GB free to unpack the game and check it."); more = ""; break;
                 case "nolist": main = Tr("ما قدرت أجيب القائمة الرسمية لهالجهاز.", "Couldn't get the official list for this system."); more = Tr("تأكد إن الإنترنت شغّال وجرّب مرة ثانية.", "Check that the internet works and try again."); break;
                 default: main = Tr("ما قدرت أكمّل الفحص.", "Couldn't finish the check."); more = r.detail; break;

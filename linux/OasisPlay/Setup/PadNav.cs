@@ -8,6 +8,9 @@
 // The code pad (PlayersPage.CodePad) takes the controller's buttons as its numbers instead, like "Who are you?" (✕ 1, ○ 2, □ 3, △ 4,
 // ↑ 5 ↓ 6 ← 7 → 8), L1 deletes one and Select cancels. "Try your controller": every button is tried there, ○ / B held 2 seconds closes it.
 // It acts only while one of this program's windows is in front, and only on the controller.
+// A button that opens the desktop's own file or folder picker (Browse…, Choose the file…) pressed with the controller: NoPicker shows a
+// small window instead (that picker is another program, the controller can't move in it): folders and files are picked with the mouse or
+// touch, on a Steam Deck in Desktop Mode. They are rarely changed; what is changed while playing (sound, picture, games) needs none.
 // Test: OASIS_PADNAV_SCRIPT=<a file of presses, one per line: up/down/left/right/a/b/l1/r1/select, "wait <seconds>"> is played instead of a
 // controller; each press and where the highlight is after it go to OASIS_PADNAV_LOG.
 using System.Reflection;
@@ -181,6 +184,23 @@ public static class PadNav
         return $"{f.GetType().Name} '{text.Replace("\n", " ")}' in '{w.Title}'";
     }
 
+    static DateTime padClick;
+    /// pressed with the controller just now: the desktop's file / folder picker can't be used with it, so a small window says so instead (true: don't open it)
+    public static async Task<bool> NoPicker(Window owner)
+    {
+        if ((DateTime.Now - padClick).TotalSeconds > 2) return false;
+        padClick = default;
+        string Tr(string ar, string en) => Lang.En ? en : ar;
+        var d = new Window { Title = "Oasis Play", Width = 500, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
+        sp.Children.Add(new TextBlock { Text = Tr("اختيار مجلد أو ملف يحتاج ماوس", "Picking a folder or a file needs a mouse"), FontSize = 19, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        sp.Children.Add(new TextBlock { Text = Tr("نافذة الاختيار من النظام نفسه، ويد التحكم ما تتحرك فيها. اضغط الزر بالماوس أو باللمس، وفي Steam Deck من وضع سطح المكتب (Desktop Mode).\nالإعدادات اللي تحتاجها وأنت تلعب (الصوت والصورة والألعاب) تشتغل كلها بيد التحكم.",
+            "The picker belongs to the system, and the controller can't move in it. Press the button with the mouse or touch; on a Steam Deck, in Desktop Mode.\nThe settings you need while playing (sound, picture, games) all work with the controller."), FontSize = 15, Foreground = Ui.B("#C9DADB"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
+        var ok = new Button { Content = Tr("تمام", "OK"), Width = 110, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, Classes = { "main" } }; ok.Click += (_, _) => d.Close(); sp.Children.Add(ok);
+        SetupWindow.Look(owner, d);
+        Ui.Log("picker pressed with the controller: told to use the mouse");
+        await d.ShowDialog(owner); return true;
+    }
     static void Click(Control c)
     {
         if (c is Button b) { typeof(Button).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(b, null); return; }
@@ -247,7 +267,7 @@ public static class PadNav
                     return;
                 }
                 if (f is TextBox) return;   // (one that only shows words)
-                if (f is Control c) { Click(c); Settle(w); }
+                if (f is Control c) { padClick = DateTime.Now; Click(c); Settle(w); }
                 return;
             case "b":
                 if (f is TextBox tx && IsField(tx) && Focused(w) == tx) { Park(w, tx); return; }   // (out of the box written in: the highlight stays on it)

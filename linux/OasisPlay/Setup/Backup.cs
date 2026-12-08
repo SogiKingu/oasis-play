@@ -197,7 +197,7 @@ public static class Backup
         };
         rs.Click += async (_, _) =>
         {
-            if (SetupWindow.Walking) return;
+            if (SetupWindow.Walking || await PadNav.NoPicker(owner)) return;
             var fs = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr("اختار ملف النسخة الاحتياطية", "Pick the backup file"), AllowMultiple = false, SuggestedStartLocation = await Docs(), FileTypeFilter = new[] { zipType, FilePickerFileTypes.All } });
             var path = fs.FirstOrDefault()?.TryGetLocalPath(); if (path == null) return;
             var info = Read(path);

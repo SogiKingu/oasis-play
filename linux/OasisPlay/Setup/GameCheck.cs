@@ -3,7 +3,8 @@
 // downloaded the first time a system is checked into Tools/dats (again after 30 days). Nothing is changed in the game.
 //   cartridges: the file, or each file in a .zip; NES / SNES also without the copier header; N64 .v64 / .n64 swapped to .z64
 //   discs: .iso; .cue (its first track: the lists have track 1); .chd unpacked to a temporary folder first with chdman
-//          (Tools/chdman/chdman, or chdman on the PATH, e.g. the mame-tools package; without it a .chd can't be checked); .m3u: its first disc
+//          (Tools/chdman/chdman, or chdman on the PATH, e.g. the mame-tools package; else MAME's own chdman from Flathub, org.mamedev.MAME,
+//          installed once for this user the first time a .chd is checked: Chdman()); .m3u: its first disc
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -28,6 +29,38 @@ public static class GameCheck
 
     /// kind: good (detail: the name in the list), unknown, format (detail: the extension), nolist, nochdman, space (detail: GB needed), error (detail: why)
     public record Result(string kind, string detail = "");
+
+    /// chdman to run: (program, the arguments before chdman's own). Tools/chdman/chdman or one on the PATH; else MAME from Flathub
+    /// (org.mamedev.MAME, ~165 MB, for this user, once), run as "flatpak run --command=chdman" with only the game's folder (read) and tmp open to it.
+    /// null: not here and could not be got (no flatpak, no internet).
+    const string MameId = "org.mamedev.MAME";
+    static (string exe, string[] pre)? Chdman(string file, string tmp, Action<string, string> say, CancellationToken stop)
+    {
+        var own = new[] { Path.Combine(Paths.Root, "Tools", "chdman", "chdman") }.Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Select(d => Path.Combine(d, "chdman"))).FirstOrDefault(File.Exists);
+        if (own != null) return (own, Array.Empty<string>());
+        int Fp(string args, int ms)
+        {
+            try
+            {
+                var si = new ProcessStartInfo("flatpak", args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+                using var p = Process.Start(si)!; p.OutputDataReceived += (_, _) => { }; p.ErrorDataReceived += (_, _) => { }; p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                var until = DateTime.Now.AddMilliseconds(ms);
+                while (!p.WaitForExit(500)) { if (stop.IsCancellationRequested || DateTime.Now > until) { try { p.Kill(true); } catch { } return -1; } }
+                return p.ExitCode;
+            }
+            catch { return -1; }
+        }
+        if (Fp($"info {MameId}", 20000) != 0)
+        {
+            say("Getting the tool that opens .chd games (MAME from Flathub, once, about 165 MB: a few minutes) …", "جاري تنزيل أداة تفتح ألعاب ‎.chd (MAME من Flathub، مرة وحدة بس، حوالي 165 ميجا: كم دقيقة) …");
+            Fp("remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo", 60000);
+            var c = Fp($"install --user -y --noninteractive flathub {MameId}", 30 * 60000);
+            Ui.Log($"chdman: {MameId} install {(c == 0 ? "ok" : "failed (" + c + ")")}");
+            if (c != 0) return null;
+        }
+        return ("flatpak", new[] { "run", "--command=chdman", $"--filesystem={Path.GetDirectoryName(Path.GetFullPath(file))}:ro", $"--filesystem={tmp}", MameId });
+    }
+
     public static Result Check(string system, string file, Action<string, string> say, CancellationToken stop = default)
     {
         if (!Lists.TryGetValue(system, out var lists)) return new("nolist");
@@ -106,11 +139,14 @@ public static class GameCheck
             if (ext == ".cue") { var t = FirstTrack(file); if (t == null || !File.Exists(t)) return new("error", "the .cue names a track that is not there"); return Of(CheckFile(t)); }
             if (ext == ".chd")
             {
-                var cm = new[] { Path.Combine(Paths.Root, "Tools", "chdman", "chdman") }.Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Select(d => Path.Combine(d, "chdman"))).FirstOrDefault(File.Exists);
+                // (not /tmp: often in memory, and a Flatpak program has its own)
+                var tmp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "oasis-check-" + Guid.NewGuid().ToString("N")[..8]);
+                var cm = Chdman(file, tmp, say, stop);
                 if (cm == null) return new("nochdman");
-                string Run(params string[] a) { var si = new ProcessStartInfo(cm) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false }; foreach (var x in a) si.ArgumentList.Add(x); using var p = Process.Start(si)!; var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return o; }
+                ProcessStartInfo Psi(string[] a) { var si = new ProcessStartInfo(cm.Value.exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false }; foreach (var x in cm.Value.pre.Concat(a)) si.ArgumentList.Add(x); return si; }
+                string Run(params string[] a) { using var p = Process.Start(Psi(a))!; var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return o; }
+                Directory.CreateDirectory(tmp);
                 var info = Run("info", "-i", file); var lm = Regex.Match(info, @"Logical size:\s+([\d,]+)"); long logical = lm.Success ? long.Parse(lm.Groups[1].Value.Replace(",", "")) : 0;
-                var tmp = Path.Combine(Path.GetTempPath(), "oasis-check-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(tmp);
                 try
                 {
                     if (logical > 0 && new DriveInfo(tmp).AvailableFreeSpace < logical * 1.1) return new("space", Math.Ceiling(logical * 1.1 / (1L << 30)).ToString());
@@ -118,8 +154,7 @@ public static class GameCheck
                     bool dvd = info.Contains("Tag='DVD ");
                     int Unpack(params string[] a)
                     {
-                        var si = new ProcessStartInfo(cm) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }; foreach (var x in a) si.ArgumentList.Add(x);
-                        using var p = Process.Start(si)!; p.OutputDataReceived += (_, _) => { }; p.ErrorDataReceived += (_, _) => { }; p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                        using var p = Process.Start(Psi(a))!; p.OutputDataReceived += (_, _) => { }; p.ErrorDataReceived += (_, _) => { }; p.BeginOutputReadLine(); p.BeginErrorReadLine();
                         while (!p.WaitForExit(700))
                         {
                             if (stop.IsCancellationRequested) { try { p.Kill(true); } catch { } stop.ThrowIfCancellationRequested(); }

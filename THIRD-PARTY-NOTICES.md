@@ -21,7 +21,7 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 ## Downloaded on your PC, not included
 
 The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), ES-DE, covers and game information,
-cheat and patch lists, Cemu graphic packs, and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked) are downloaded from their own sources during the setup or later.
+cheat and patch lists, Cemu graphic packs, and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked), and MAME's chdman ([MAME](https://github.com/mamedev/mame), GPL-2.0-or-later; Windows: taken from MAME's own release into `Tools/chdman/`, Linux: MAME from Flathub, only when a .chd game copy is checked) are downloaded from their own sources during the setup or later.
 Each one comes with its own license.
 
 ## License texts

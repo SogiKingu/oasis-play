@@ -334,6 +334,7 @@ public partial class SetupWindow : Window
         IStorageFolder? from = null;
         try { if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) from = await StorageProvider.TryGetFolderFromPathAsync(start); } catch { }
         if (Walking) return null;   // (the settings test: a picker is "cancelled")
+        if (await PadNav.NoPicker(this)) return null;
         var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
         return r.Count > 0 ? r[0].TryGetLocalPath() : null;
     }

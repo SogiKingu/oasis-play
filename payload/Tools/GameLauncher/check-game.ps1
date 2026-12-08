@@ -4,7 +4,7 @@
   downloaded the first time a system is checked into Tools\dats (again after 30 days). Nothing is changed in the game.
     cartridges: the file, or each file in a .zip; NES / SNES / Atari 7800 / Lynx also without the copier header; N64 .v64 / .n64 swapped to .z64
     discs: .iso; .cue (its first track: the lists have track 1); .chd unpacked to a temporary folder first with chdman
-           (Tools\chdman\chdman.exe, or chdman on the PATH; without it a .chd can't be checked)
+           (Tools\chdman\chdman.exe, or chdman on the PATH; if neither, MAME's chdman is downloaded once: Get-Chdman)
   -Status <file>: "<En>|<Ar>" while it works, then one line: result:<kind>|<detail>
     good|<the name in the list>   unknown|   format|<extension>   nolist|   nochdman|   space|<GB needed>   error|<message>
 #>
@@ -90,6 +90,33 @@ function Check-File($p) {
   $len = (Get-Item -LiteralPath $p).Length; if (-not $sizes.Contains($len)) { return $null }
   $s = [IO.File]::OpenRead($p); try { $h = Hash-Stream $s $len } finally { $s.Dispose() }; $known[$h]
 }
+# chdman is not shipped: the first .chd check gets it once. MAME's own Windows build (github.com/mamedev/mame, ~90 MB), checked against
+# MAME's SHA256SUMS; only chdman.exe is kept (Tools\chdman, ~3 MB), the rest deleted. $null when it can't (no internet: the window says so).
+function Get-Chdman {
+  $dir = Join-Path $tools 'chdman'; $dl = Join-Path $env:TEMP 'oasis-mame'
+  try {
+    Say 'Getting the tool that opens .chd games (once, about 90 MB) …' 'جاري تنزيل أداة تفتح ألعاب ‎.chd (مرة وحدة بس، حوالي 90 ميجا) …'
+    . (Join-Path $PSScriptRoot 'updater\web-file.ps1')
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $wc = New-Object Net.WebClient; $wc.Headers['User-Agent'] = 'OasisPlay'; $wc.Encoding = [Text.Encoding]::UTF8
+    $rel = $wc.DownloadString('https://api.github.com/repos/mamedev/mame/releases/latest') | ConvertFrom-Json
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+    $a = @($rel.assets | Where-Object { $_.name -match "b_$arch\.exe$" })[0]; $sumUrl = @($rel.assets | Where-Object { $_.name -eq 'SHA256SUMS' })[0].browser_download_url
+    if (-not $a -or -not $sumUrl) { throw "no MAME build for $arch" }
+    $wc.Headers['User-Agent'] = 'OasisPlay'; $sum = @($wc.DownloadString($sumUrl) -split "`n" | Where-Object { $_ -match [regex]::Escape($a.name) })[0]
+    if ($sum -notmatch '^([0-9a-fA-F]{64})') { throw 'no checksum for it' }; $want = $matches[1]
+    New-Item -ItemType Directory -Force $dl | Out-Null; $sfx = Join-Path $dl $a.name
+    Get-WebFile -Url $a.browser_download_url -OutFile $sfx -Size ([long]$a.size) -Progress { param($done, $total, $note)
+      if ($total) { $mb = [int]($done / 1MB); $all = [int]($total / 1MB); Say "Getting the tool that opens .chd games (once): $mb of $all MB" "جاري تنزيل أداة تفتح ألعاب ‎.chd (مرة وحدة بس): $mb من $all ميجا" } }
+    if ((Get-FileHash -LiteralPath $sfx -Algorithm SHA256).Hash -ne $want.ToUpper()) { throw 'the download is not the right file' }
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    & (Join-Path $PSScriptRoot 'updater\7zr.exe') e $sfx chdman.exe "-o$dir" -y | Out-Null
+    $exe = Join-Path $dir 'chdman.exe'; if (-not (Test-Path -LiteralPath $exe)) { throw "chdman.exe not in $($a.name)" }
+    [IO.File]::WriteAllText((Join-Path $dir 'README.txt'), "chdman from MAME $($rel.tag_name) (https://github.com/mamedev/mame, GPL-2.0-or-later), taken from $($a.name).`r`nOasis Play uses it to check .chd game copies.`r`n")
+    $exe
+  } catch { try { Add-Content (Join-Path $PSScriptRoot 'logs\launcher.log') "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  chdman download: $($_.Exception.Message)" -Encoding UTF8 } catch {}; $null }
+  finally { Remove-Item -LiteralPath $dl -Recurse -Force -ErrorAction SilentlyContinue }
+}
 # the first track a .cue names
 function First-Track($cue) { foreach ($line in [IO.File]::ReadLines($cue)) { if ($line -match '^\s*FILE\s+"(.+)"') { return (Join-Path (Split-Path $cue) $matches[1]) } elseif ($line -match '^\s*FILE\s+(\S+)') { return (Join-Path (Split-Path $cue) $matches[1]) } }; $null }
 
@@ -104,6 +131,7 @@ try {
     '.cue' { $t = First-Track $File; if (-not $t -or -not (Test-Path -LiteralPath $t)) { Done 'error' 'the .cue names a track that is not there' }; $r = Check-File $t; if ($r) { Done 'good' $r }; Done 'unknown' }
     '.chd' {
       $cm = @((Join-Path $tools 'chdman\chdman.exe'), (Get-Command chdman.exe -ErrorAction SilentlyContinue | ForEach-Object Source)) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+      if (-not $cm) { $cm = Get-Chdman }
       if (-not $cm) { Done 'nochdman' }
       # unpacked next to nothing else: the temporary folder, as big as the game unpacked
       $info = & $cm info -i $File 2>$null | Out-String

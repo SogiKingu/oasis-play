@@ -118,6 +118,7 @@ public static class ArabicPatch
                 var ch = Btn(Tr("2. اختر الملف اللي نزل…", "2. Choose the downloaded file…"), pad: "12,6,12,6"); row.Children.Add(ch);
                 ch.Click += async (_, _) =>
                 {
+                    if (await PadNav.NoPicker(d)) return;
                     IStorageFolder? dl = null; try { dl = await d.StorageProvider.TryGetFolderFromPathAsync(Path.Combine(Paths.Home, "Downloads")); } catch { }
                     var f = await d.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = dl, FileTypeFilter = new[] { new FilePickerFileType(Tr("الترجمة", "Translation") + " (*.ips, *.bps, *.ups, *.zip, *.rar, *.7z)") { Patterns = new[] { "*.ips", "*.bps", "*.ups", "*.zip", "*.rar", "*.7z", "*.IPS", "*.BPS", "*.UPS", "*.ZIP", "*.RAR", "*.7Z" } } } });
                     var path = f.Count > 0 ? f[0].TryGetLocalPath() : null; if (path == null) return;
