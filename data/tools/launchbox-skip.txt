@@ -7,6 +7,11 @@
 # (They keep LaunchBox's English text, like any other game without an Arabic one.)
 
 # Pornographic / sexual games:
+switch 484169 # Kawaii Girls: Mighty Mongolian (pin-up anime girls puzzles)
+switch 483999 # Hentai Girls: Mandarin Love
+switch 484000 # Hentai RPG: Isekai Journey
+switch 455200 # Hentai: Japanese Goblins
+switch 474852 # Hakoniwa Explorer Plus (monster-girl fetish, adult original)
 switch 483950 # GoodNightGirls (pajama girls puzzles)
 switch 474583 # Girls Force: Underwear Academy
 switch 425317 # Erogods: Asgard
@@ -361,6 +366,7 @@ switch 470266 # Wife Quest: naughty monster-girl fanservice
 # Insult the homeland (Saudi Arabia) or Arabs:
 
 # Homosexuality or cross-dressing romance:
+switch 484291 # Lily of the Hollow: Resurrection (yuri romance)
 switch 450702 # Dream Daddy (male-male dating)
 switch 483687 # Doll Defenders (Male Doll BL series)
 switch 477605 # Clover Reset (yuri)
