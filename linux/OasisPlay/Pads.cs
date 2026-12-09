@@ -185,10 +185,13 @@ public static class Pads
     static string? menuButton;
     static string ReadMenuButton()
     {
-        if (Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY") != null || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase)) return "sticks";
+        if (SteamGameMode) return "sticks";
         try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json"))); if ((string?)j?["button"] == "sticks") return "sticks"; } catch { }
         return "home";
     }
+    /// Steam's Game Mode (gamescope): its Home (Steam) button is Steam's own
+    public static bool SteamGameMode => Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY") != null || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase)
+        || Environment.GetEnvironmentVariable("OASIS_FAKE_GAMEMODE") == "1";   // (the test hook: the page as Game Mode shows it)
     public static bool SticksOpen(Pad p) => p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide);
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;

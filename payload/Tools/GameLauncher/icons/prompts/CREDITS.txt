@@ -1,2 +1,3 @@
 ﻿Button icons: Kenney Input Prompts (https://kenney.nl/assets/input-prompts), CC0 1.0 public domain.
 command.png / armoury.png (the ROG Ally's Command Center and Armoury Crate buttons, in every set): drawn for Oasis Play in Kenney's style, sources in dev\ally-buttons. ROG Ally and Armoury Crate are trademarks of ASUSTeK.
+ps4/home.png, ps5/home.png: the PlayStation logo (drawn after Simple Icons' "playstation" path). PlayStation is a trademark of Sony Interactive Entertainment.

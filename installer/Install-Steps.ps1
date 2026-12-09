@@ -114,6 +114,7 @@ if ($sel -and $sel.ra) { $raf = Join-Path $tools 'retroachievements.json'; if ($
 if ($sel -and $sel.settings) { [IO.File]::WriteAllText((Join-Path $tools 'emu-settings.json'), ($sel.settings | ConvertTo-Json -Depth 4), $utf8) }
 # a handheld or a laptop: the choices of the setup's "Handheld device" step (Settings > Playing has the same page; handheld.ps1 reads them)
 if ($sel -and $sel.menuLook) { [IO.File]::WriteAllText((Join-Path $tools 'menu-look.txt'), [string]$sel.menuLook, $utf8) }   # the in-game menu's look (Install.ps1's controller page)
+if ($sel -and $sel.menuButton) { [IO.File]::WriteAllText((Join-Path $tools 'menu-button.json'), ('{ "button": "' + [string]$sel.menuButton + '" }'), $utf8) }   # the button that opens it (Pads.cs, play-mode.ps1)
 if ($sel -and $sel.handheld) { [IO.File]::WriteAllText((Join-Path $tools 'handheld.json'), ($sel.handheld | ConvertTo-Json), $utf8); Log "handheld: $(($sel.handheld | ConvertTo-Json -Compress))" }
 if ($sel -and $null -ne $sel.showFps -and -not $NoPcSetup) { $off = Join-Path $env:LOCALAPPDATA 'EmuLauncher\fps-off.txt'; if ($sel.showFps) { Remove-Item $off -ErrorAction SilentlyContinue } else { New-Item -ItemType Directory -Force (Split-Path $off) | Out-Null; Set-Content $off 'off' } }
 if ($sel) { [IO.File]::WriteAllText((Join-Path $tools 'installed.json'), (@{ systems = @($sel.systems); emulators = @($sel.emulators); cores = @($sel.cores) } | ConvertTo-Json), $utf8); Log "chosen: $(@($sel.systems) -join ', ')" }
