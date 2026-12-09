@@ -1,8 +1,5 @@
 # ثيمات واجهة الألعاب | Game browser themes
 
-> هذي الواجهة للحين تجربة (المرحلة الأولى)، وأيقونة Oasis Play تفتح ES-DE مثل قبل.
-> The game browser is still a trial (phase 0); the Oasis Play icon still opens ES-DE.
-
 ## بالعربي
 
 الثيم مجلد فيه ملف واحد اسمه `theme.json`، ومعه الصور اللي تبغاها (اختياري).

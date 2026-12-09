@@ -22,16 +22,19 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 
 ## Screenshots
 
-| Main screen | The setup finds your games | Settings |
+| The games screen | Wheel theme | Shelves theme |
 |---|---|---|
-| <img src="docs/screenshots/main-screen.png" alt="Main screen" width="280"> | <img src="docs/screenshots/setup-where-en.png" alt="The setup finds your games" width="280"> | <img src="docs/screenshots/settings-en.png" alt="Settings" width="280"> |
+| <img src="docs/screenshots/games-en.jpg" alt="The games screen" width="280"> | <img src="docs/screenshots/theme-wheel-en.jpg" alt="Wheel theme" width="280"> | <img src="docs/screenshots/theme-shelves-en.jpg" alt="Shelves theme" width="280"> |
+| **Spotlight theme** | **The setup finds your games** | **Settings** |
+| <img src="docs/screenshots/theme-spotlight-en.jpg" alt="Spotlight theme" width="280"> | <img src="docs/screenshots/setup-where-en.png" alt="The setup finds your games" width="280"> | <img src="docs/screenshots/settings-en.png" alt="Settings" width="280"> |
 
 ## Features
 
 - One setup for 25 systems, from NES to PS3, Wii U and Switch
+- Its own games screen: favourites, last played, games to play with friends, and themes to pick
 - Emulators downloaded from their official sources, and kept up to date
 - Settings picked for your PC, handheld or TV, with no questions
-- An in-game menu on any controller: save, load, rewind, cheats, close
+- An in-game menu on any controller, opened with the Home button: save, load, rewind, cheats, close
 - Players with their own saves, and children's accounts with play time
 - Saves on your PC, in OneDrive, Google Drive or Dropbox, or on your server
 - Saves from emulators you used before, copied in during the setup
@@ -265,16 +268,19 @@ Privacy: this program will not transfer any information to other networked syste
 
 ## صور
 
-| الشاشة الرئيسية | برنامج التثبيت يلقى ألعابك | الإعدادات |
+| واجهة الألعاب | ثيم العجلة | ثيم الرفوف |
 |---|---|---|
-| <img src="docs/screenshots/main-screen.png" alt="الشاشة الرئيسية" width="280"> | <img src="docs/screenshots/setup-where-ar.png" alt="برنامج التثبيت يلقى ألعابك" width="280"> | <img src="docs/screenshots/settings-ar.png" alt="الإعدادات" width="280"> |
+| <img src="docs/screenshots/games-ar.jpg" alt="واجهة الألعاب" width="280"> | <img src="docs/screenshots/theme-wheel-ar.jpg" alt="ثيم العجلة" width="280"> | <img src="docs/screenshots/theme-shelves-ar.jpg" alt="ثيم الرفوف" width="280"> |
+| **ثيم المنصة** | **برنامج التثبيت يلقى ألعابك** | **الإعدادات** |
+| <img src="docs/screenshots/theme-spotlight-ar.jpg" alt="ثيم المنصة" width="280"> | <img src="docs/screenshots/setup-where-ar.png" alt="برنامج التثبيت يلقى ألعابك" width="280"> | <img src="docs/screenshots/settings-ar.png" alt="الإعدادات" width="280"> |
 
 ## المميزات
 
 - برنامج تثبيت واحد لـ 25 جهاز، من NES إلى بلايستيشن 3 وWii U والسويتش
+- واجهة ألعاب خاصة فيه: المفضلة، وآخر مرة لعبتها، وألعاب تلعبها مع أصحابك، وثيمات تختار منها
 - المحاكيات تنزل من مصادرها الرسمية، وتتحدّث لحالها
 - إعدادات مضبوطة لجهازك أو جهازك المحمول أو التلفزيون، بدون أسئلة
-- قائمة داخل اللعبة بأي يد تحكم: حفظ، وتحميل، وترجيع، وأكواد غش، وإغلاق
+- قائمة داخل اللعبة بأي يد تحكم، تنفتح بزر Home: حفظ، وتحميل، وترجيع، وأكواد غش، وإغلاق
 - كل لاعب له ملفات حفظه، وحسابات للأطفال بوقت لعب محدد
 - ملفات الحفظ على جهازك، أو في OneDrive أو Google Drive أو Dropbox، أو على السيرفر حقك
 - ملفات حفظك من المحاكيات اللي كانت عندك قبل، تنتسخ وقت التثبيت
