@@ -220,7 +220,7 @@ public sealed class LibraryView : Control
         foreach (var k in order)
         {
             double d = baseI + k - SysPos;   // how far from the middle, in items (0 = the chosen one)
-            if (n < reach * 2 + 1 && Math.Abs(baseI + k) >= n * 2) continue;
+            if (n < reach * 2 + 1 && (k < -(n - 1) / 2 || k > n / 2)) continue;   // (few systems: each one once, not again on the other side)
             int idx = (((int)baseI + k) % n + n) % n;
             double ad = Math.Abs(d), off = ad <= 1 ? ad * (spacing + margin) : ad * spacing + margin;
             double cx = W / 2 + (Rtl ? -1 : 1) * Math.Sign(d) * off;   // Arabic: the next system is on the left

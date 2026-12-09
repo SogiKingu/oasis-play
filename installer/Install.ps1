@@ -5,7 +5,7 @@
     4. summary -> Install-Steps.ps1 runs hidden, this window shows its progress
 #>
 # -Settings: the same window on an installed PC ("Oasis Play - Settings"): it opens with this PC's choices and saves changes only.
-param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$Look)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
+param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$DayNight)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $here = $PSScriptRoot
@@ -82,12 +82,12 @@ function global:Use-English($o) {
 }
 if ($global:OasisLang -eq 'en') { Use-English $catalog }
 
-# the setup's look: night or day (the first install only: Settings stay night). -Look (the ☀/🌙 switch opens the window again with it),
+# the setup's look: night or day (the first install only: Settings stay night). -DayNight (the ☀/🌙 switch opens the window again with it; not -Look: $look is the picture settings below),
 # else the last choice (setup-look.txt), else Windows' own light or dark mode for apps
 $global:OasisLookFile = Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'
 $global:OasisDay = $false
 if (-not $Settings) {
-  $lk = $Look; if ($lk -notin 'day', 'night') { try { $lk = (Get-Content $global:OasisLookFile -Raw -ErrorAction Stop).Trim() } catch {} }
+  $lk = $DayNight; if ($lk -notin 'day', 'night') { try { $lk = (Get-Content $global:OasisLookFile -Raw -ErrorAction Stop).Trim() } catch {} }
   if ($lk -notin 'day', 'night') { $lk = 'night'; try { if ((Get-ItemPropertyValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' -ErrorAction Stop) -eq 1) { $lk = 'day' } } catch {} }
   $global:OasisDay = $lk -eq 'day'
 }
@@ -192,9 +192,9 @@ $pExtras = New-Step (L 'إضافات' 'Extras') $(if ($Settings) { (L 'كلها 
 # ================= page 1: basics
 $p1 = New-Page; $p1.Tag = (L 'أهلاً' 'Welcome')
 $banner = New-Object Windows.Controls.Image; $banner.FlowDirection = 'LeftToRight'; $banner.Stretch = 'Uniform'; $banner.Margin = '0,0,0,14'
-try { $banner.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here $(if (-not $Settings -and -not $global:OasisDay) { 'pics\header-night.jpg' } else { 'pics\header.jpg' }))); [void]$p1.Children.Add($banner) } catch {}
+try { $banner.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here $(if ($global:OasisDay) { 'pics\header.jpg' } else { 'pics\header-night.jpg' }))); [void]$p1.Children.Add($banner) } catch {}
 Text $p1 $(if ($Settings) { (L 'إعدادات Oasis Play' 'Oasis Play Settings') } else { (L 'أهلاً بك' 'Welcome') }) 28 $white $true '0,0,0,4' | Out-Null
-Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.' 'Change what you like and press "Save" on the last page. New systems get their emulators; everything else stays as it is.') } else { (L 'ES-DE، والمحاكيات من مصادرها الرسمية، وإعداداتنا والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.' 'ES-DE, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours.') }) 15 $gray | Out-Null
+Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.' 'Change what you like and press "Save" on the last page. New systems get their emulators; everything else stays as it is.') } else { (L 'نثبّت لك واجهة الألعاب، والمحاكيات من مصادرها الرسمية، وإعداداتنا، والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.' 'We install the games screen, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours.') }) 15 $gray | Out-Null
 if ($Settings) {
   $adv = New-Object Windows.Controls.Button; $adv.Content = (L 'فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)' 'Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)'); $adv.Padding = '10,4,10,4'; $adv.Margin = '0,6,0,0'; $adv.HorizontalAlignment = 'Right'; [void]$p1.Children.Add($adv)
   $adv.Add_Click({ Start-Process (Join-Path $payload 'Tools\GameLauncher\StartGames.exe') -ArgumentList 'full'; $w.Close() })
@@ -476,9 +476,15 @@ foreach ($lg in @(@('ar', 'عربي'), @('en', 'English'))) {
 # the look: night or day (☀/🌙), the first install only. The window opens again in the one picked, and it is kept for next time
 $lookRow = New-Object Windows.Controls.StackPanel; $lookRow.Orientation = 'Horizontal'; $lookRow.Margin = '0,10,0,0'
 $lookTxt = New-Object Windows.Controls.TextBlock; $lookTxt.Text = (L 'الشكل' 'Look'); $lookTxt.Foreground = $gray; $lookTxt.FontSize = 15; $lookTxt.VerticalAlignment = 'Center'; $lookTxt.Margin = '0,0,12,0'; $lookTxt.MinWidth = 104; [void]$lookRow.Children.Add($lookTxt)
-foreach ($lg in @(@('night', [char]0x263E, (L 'ليلي' 'Night')), @('day', [char]0x2600, (L 'نهاري' 'Day')))) {
-  $lb = New-Object Windows.Controls.Button; $lb.Content = "$($lg[1])  $($lg[2])"; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lk = $lg[0]; [void]$lookRow.Children.Add($lb)
-  if (($lk -eq 'day') -eq $global:OasisDay) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
+$lookFa = $(if (Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { $null })
+foreach ($lg in @(@('night', 0xf186, [char]0x263E, (L 'ليلي' 'Night')), @('day', 0xf185, [char]0x2600, (L 'نهاري' 'Day')))) {
+  $lb = New-Object Windows.Controls.Button; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lk = $lg[0]; [void]$lookRow.Children.Add($lb)
+  $on = ($lk -eq 'day') -eq $global:OasisDay
+  $lc = New-Object Windows.Controls.StackPanel; $lc.Orientation = 'Horizontal'; $lb.Content = $lc
+  $li = New-Object Windows.Controls.TextBlock; $li.VerticalAlignment = 'Center'; $li.Margin = '0,0,8,0'; $li.FontSize = 14
+  if ($lookFa) { $li.FontFamily = $lookFa; $li.FontWeight = 'Black'; $li.Text = [string][char]$lg[1] } else { $li.Text = [string]$lg[2] }   # (the moon and the sun of the icon font)
+  [void]$lc.Children.Add($li); $lt = New-Object Windows.Controls.TextBlock; $lt.Text = $lg[3]; $lt.VerticalAlignment = 'Center'; [void]$lc.Children.Add($lt)
+  if ($on) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
 }
 function global:Switch-Look($lk) {
   try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {}
@@ -488,7 +494,7 @@ $global:OasisSelf = $PSCommandPath
 function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $global:OasisPayload 'Tools\language.txt'), $lc, (New-Object Text.UTF8Encoding $false)) } catch {} }
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$global:OasisSelf`"", '-Lang', $lc); if ($global:OasisSettingsMode) { $a += '-Settings' }; if ($global:OasisFromGames) { $a += '-FromGames' }
-  if (-not $global:OasisSettingsMode) { $a += '-Look', $(if ($global:OasisNextLook) { $global:OasisNextLook } elseif ($global:OasisDay) { 'day' } else { 'night' }) }
+  if (-not $global:OasisSettingsMode) { $a += '-DayNight', $(if ($global:OasisNextLook) { $global:OasisNextLook } elseif ($global:OasisDay) { 'day' } else { 'night' }) }
   # the same folder (a test copy too), the same place on the screen, and no code again (it was typed already)
   if ($global:OasisTestRoot) { $a += '-TestRoot', "`"$global:OasisTestRoot`"" }
   $wl = $global:OasisWindow.Left; $wt = $global:OasisWindow.Top; if (-not ([double]::IsNaN($wl) -or [double]::IsNaN($wt))) { $a += '-WinLeft', [int]$wl, '-WinTop', [int]$wt }   # (NaN until Windows placed it)
