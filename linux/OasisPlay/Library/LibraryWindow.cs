@@ -83,7 +83,7 @@ public sealed class LibraryWindow : Window
                 Key.Enter or Key.Space => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab => Pads.West,
                 Key.PageUp => Pads.L1, Key.PageDown => Pads.R1, Key.F1 => Pads.Start, Key.F2 => Pads.North, _ => -1
             };
-            if (b >= 0) { Press(b); e.Handled = true; }
+            if (b >= 0) { if (running == null && v.Busy == null) Press(b); e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
