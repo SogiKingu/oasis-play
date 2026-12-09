@@ -240,12 +240,12 @@ public class WhatsNewWindow : Window
             Width = 1100; Height = 620;
         }
         else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; }
-        Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#1B4350"), 0), new GradientStop(Color.Parse("#0C232B"), 1) } };
+        Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#0B1428"), 0), new GradientStop(Color.Parse("#0C1830"), 1) } };
         var sp = new StackPanel { Width = 1100, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         // the same as Windows: the new version in the title, a line under it, and the whole screen used on a big TV (it stayed small there)
         var newest = news.Count > 0 ? news[0].ver : "";
-        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(0, 0, 0, 4) });
-        sp.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr("انتحدّث البرنامج من نفسه. أهم التغييرات:", "Oasis Play updated itself. The main changes:") : Tr("انتحدّث البرنامج من نفسه. هذي التغييرات:", "Oasis Play updated itself. Here is what changed:"), FontSize = 24, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 0, 0, 20) });
+        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 4) });
+        sp.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr("انتحدّث البرنامج من نفسه. أهم التغييرات:", "Oasis Play updated itself. The main changes:") : Tr("انتحدّث البرنامج من نفسه. هذي التغييرات:", "Oasis Play updated itself. Here is what changed:"), FontSize = 24, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 0, 0, 20) });
         // each change: its bold name ("**Handheld devices**: ...") and the rest. One version: the name and the rest under it.
         // Several (a device that missed updates): only the names, newest first, at most 8, so the screen stays big and readable
         // (it once showed every line of 6 versions in tiny letters); the count of the others under them. Same as Show-WhatsNew.ps1.
@@ -266,18 +266,18 @@ public class WhatsNewWindow : Window
         string? last = null;
         foreach (var it in top)
         {
-            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3C98B"), Margin = new Thickness(0, 16, 0, 2) }); }
+            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Ui.B("#5FE0D2"), Margin = new Thickness(0, 16, 0, 2) }); }
             var row = new StackPanel { Margin = it.sub ? new Thickness(36, 3, 0, 3) : new Thickness(0, many ? 5 : 9, 0, many ? 5 : 9) };
-            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.B("#FFF4E2"), TextWrapping = TextWrapping.Wrap });
-            if ((!many || it.head == "") && it.body != "") row.Children.Add(new TextBlock { Text = (it.head == "" ? "• " : "") + it.body, FontSize = it.sub ? 21 : 23, Foreground = Ui.B(it.head == "" ? "#FFF4E2" : "#C9DCDD"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(it.head == "" ? 0 : 22, 2, 0, 0) });
+            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3F7F7"), TextWrapping = TextWrapping.Wrap });
+            if ((!many || it.head == "") && it.body != "") row.Children.Add(new TextBlock { Text = (it.head == "" ? "• " : "") + it.body, FontSize = it.sub ? 21 : 23, Foreground = Ui.B(it.head == "" ? "#F3F7F7" : "#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(it.head == "" ? 0 : 22, 2, 0, 0) });
             sp.Children.Add(row);
         }
         if (more > 0)
         {
             string ar = more == 1 ? "تغيير ثاني" : more == 2 ? "تغييرين ثانيين" : more <= 10 ? $"{more} تغييرات ثانية" : $"{more} تغيير ثاني";
-            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar} في الإصدارات اللي قبل.", $"And {more} more {(more == 1 ? "change" : "changes")} in the versions before."), FontSize = 23, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 16, 0, 0) });
+            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar} في الإصدارات اللي قبل.", $"And {more} more {(more == 1 ? "change" : "changes")} in the versions before."), FontSize = 23, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 16, 0, 0) });
         }
-        sp.Children.Add(new TextBlock { Text = window ? Tr("اضغط أي زر أو انقر عشان تقفلها", "Press any key or button, or click, to close it") : Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#9DC4C6"), Margin = new Thickness(0, 36, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = window ? Tr("اضغط أي زر أو انقر عشان تقفلها", "Press any key or button, or click, to close it") : Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 36, 0, 0) });
         Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(60), Child = sp };
         KeyDown += (_, _) => Close(); PointerPressed += (_, _) => Close();
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };

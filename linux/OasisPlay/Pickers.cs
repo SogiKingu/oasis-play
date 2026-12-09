@@ -34,8 +34,8 @@ public static class Pickers
     {
         try
         {
-            var w = new Window { Background = Ui.B("#15394A"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
-                SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#F3C98B"), BorderThickness = new Thickness(4) };
+            var w = new Window { Background = Ui.B("#12203A"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
+                SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#5FE0D2"), BorderThickness = new Thickness(4) };
             var sp = Bi(en, ar, 34, Brushes.White, true, 0.9); sp.Margin = new Thickness(40, 18); w.Content = sp;
             w.Opened += (_, _) => { var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); var sc = w.Screens.Primary?.Scaling ?? 1; w.Position = new PixelPoint(s.X + (int)((s.Width - w.Bounds.Width * sc) / 2), s.Y + (int)(s.Height * 0.04)); };
             w.Show();
@@ -96,7 +96,7 @@ public static class Pickers
         var w = Screen(); int sel = 0; bool closed = false;
         var root = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Width = 1100 };
         root.Children.Add(Bi(titleEn, titleAr, 64, Brushes.White, true)); ((Control)root.Children[0]).Margin = new Thickness(0, 0, 0, 16);
-        var info = Bi(infoEn, infoAr, 40, Ui.B("#F3C98B"), true, 0.9); info.Margin = new Thickness(0, 0, 0, 32); root.Children.Add(info);
+        var info = Bi(infoEn, infoAr, 40, Ui.B("#5FE0D2"), true, 0.9); info.Margin = new Thickness(0, 0, 0, 32); root.Children.Add(info);
         var rows = new List<Border>();
         foreach (var o in opts)
         {
@@ -225,7 +225,7 @@ public static class Pickers
         var keys = new TextBlock { Text = "✕ 1    ○ 2    ▢ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", FontSize = 30, Foreground = Brushes.LightGray, FontFamily = Ui.Font, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 30, 0, 0) }; root.Children.Add(keys);
         var hint = Bi("Select = Start again        Start = Back", "Select = من جديد        Start = رجوع", 26, Brushes.DimGray, false, 0.9); hint.Margin = new Thickness(0, 40, 0, 0); root.Children.Add(hint);
         w.Content = root;
-        void Paint(bool wrong = false) { dots.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○")); info.Content = wrong ? Bi("Wrong code. Try again", "الرمز غلط. جرّب مرة ثانية", 32, Ui.B("#FFB062")) : Bi("Press your code's buttons", "اضغط أزرار رمزك", 32, Brushes.Gray); }
+        void Paint(bool wrong = false) { dots.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○")); info.Content = wrong ? Bi("Wrong code. Try again", "الرمز غلط. جرّب مرة ثانية", 32, Ui.B("#5FE0D2")) : Bi("Press your code's buttons", "اضغط أزرار رمزك", 32, Brushes.Gray); }
         Paint();
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         void Finish(bool ok) { if (closed) return; closed = true; t.Stop(); w.Close(); done(ok); }

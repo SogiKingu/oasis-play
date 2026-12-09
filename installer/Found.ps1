@@ -36,34 +36,34 @@ function global:Show-FoundInstall {
   $older = $false; try { if ($Found.ver -and $new -and [version]$new -lt [version]$Found.ver) { $older = $true } } catch {}
   $same = ($new -and $new -eq $Found.ver)
   $B = { param($hex) New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
-  $white = & $B 'FFF4E2'; $gray = & $B '9DC4C6'; $amber = & $B 'FFB062'; $green = & $B '7FD99A'
+  $white = & $B 'F3F7F7'; $gray = & $B 'A9C0D8'; $amber = & $B 'FFB062'; $accent = & $B '5FE0D2'; $green = & $B '7FD99A'
   $d = New-Object Windows.Window; $d.Title = 'Oasis Play'; $d.Width = 600; $d.SizeToContent = 'Height'; $d.ResizeMode = 'NoResize'; $d.WindowStartupLocation = 'CenterScreen'
-  $d.Background = & $B '15394A'; $d.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
+  $d.Background = & $B '12203A'; $d.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
   if ($global:OasisFontDir) { try { $d.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $global:OasisFontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } catch {} }
   try { $d.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $Top 'payload\Tools\GameLauncher\icons\oasis-play.ico')) } catch {}
   $d.Resources = [Windows.Markup.XamlReader]::Parse(@"
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Style TargetType="Button">
-    <Setter Property="Foreground" Value="#FFF4E2"/><Setter Property="Background" Value="#24586A"/><Setter Property="BorderBrush" Value="#3C7486"/>
+    <Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="Background" Value="#1C3256"/><Setter Property="BorderBrush" Value="#34507E"/>
     <Setter Property="Padding" Value="16,8"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
       <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
-        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FFF4E2"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#F3F7F7"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Link" TargetType="Button">
-    <Setter Property="Foreground" Value="#9DC4C6"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Padding" Value="6,4"/>
+    <Setter Property="Foreground" Value="#A9C0D8"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Padding" Value="6,4"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
       <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
-      <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FFF4E2"/></Trigger></ControlTemplate.Triggers>
+      <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#F3F7F7"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#FFB062"/><Setter Property="BorderBrush" Value="#FFC88A"/><Setter Property="Foreground" Value="#0F2A33"/><Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="#081022"/><Setter Property="FontWeight" Value="Bold"/>
   </Style>
 </ResourceDictionary>
 "@)
@@ -72,7 +72,7 @@ function global:Show-FoundInstall {
     if ($bold) { $t.FontWeight = 'Bold' }; [void]$panel.Children.Add($t); $t }
   $title = & $T $sp (L 'Oasis Play موجود في جهازك' 'Oasis Play is already on this PC') 24 $white $true '0,0,0,6'
   $where = & $T $sp $(if ($Found.ver) { L "النسخة $($Found.ver)، في $($Found.root)" "Version $($Found.ver), in $($Found.root)" } else { L "في $($Found.root)" "In $($Found.root)" }) 15 $gray $false '0,0,0,14'
-  $box = New-Object Windows.Controls.Border; $box.CornerRadius = 10; $box.Background = & $B '1E4B5C'; $box.Padding = '16,12,16,12'; $box.Margin = '0,0,0,16'; [void]$sp.Children.Add($box)
+  $box = New-Object Windows.Controls.Border; $box.CornerRadius = 10; $box.Background = & $B '1C3256'; $box.Padding = '16,12,16,12'; $box.Margin = '0,0,0,16'; [void]$sp.Children.Add($box)
   $bp = New-Object Windows.Controls.StackPanel; $box.Child = $bp
   $what = $(if ($older) { L "برنامج التثبيت هذا أقدم ($new) من اللي في جهازك، فملفات البرنامج تبقى زي ما هي. بس يفحص كل شي ويرجّع الناقص." "This setup ($new) is older than the one on this PC, so the program files stay as they are. It only checks everything and puts back what is missing." }
     elseif ($same) { L "نفس النسخة ($new): يرجّع ملفات البرنامج زي ما كانت، ويفحص كل شي ويرجّع الناقص." "The same version ($new): it puts the program files back as they were, checks everything and puts back what is missing." }
@@ -83,7 +83,7 @@ function global:Show-FoundInstall {
   [void](& $T $bp (L 'ياخذ دقيقة تقريباً. لو في محاكي أو شي ناقص، ينزل من الإنترنت وياخذ وقت أكثر.' 'About a minute. If an emulator or something else is missing, it is downloaded, which takes longer.') 14 $gray $false '0,0,0,0')
   # what is going on, while it works
   $msg = & $T $sp '' 15 $amber $false '0,0,0,8'; $msg.Visibility = 'Collapsed'
-  $bar = New-Object Windows.Controls.ProgressBar; $bar.IsIndeterminate = $true; $bar.Height = 6; $bar.Margin = '0,0,0,14'; $bar.Foreground = $amber; $bar.Background = & $B '0C232B'; $bar.BorderThickness = 0; $bar.Visibility = 'Collapsed'; [void]$sp.Children.Add($bar)
+  $bar = New-Object Windows.Controls.ProgressBar; $bar.IsIndeterminate = $true; $bar.Height = 6; $bar.Margin = '0,0,0,14'; $bar.Foreground = $accent; $bar.Background = & $B '0C1830'; $bar.BorderThickness = 0; $bar.Visibility = 'Collapsed'; [void]$sp.Children.Add($bar)
   $rest = New-Object Windows.Controls.StackPanel; $rest.Margin = '0,0,0,10'; [void]$sp.Children.Add($rest)
   $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
   $go = New-Object Windows.Controls.Button; $go.Content = $(if ($older) { L 'افحص وصلّح' 'Check and fix' } else { L 'تحديث وإصلاح' 'Update and repair' }); $go.Style = $d.Resources['Main']; $go.IsDefault = $true; [void]$row.Children.Add($go)

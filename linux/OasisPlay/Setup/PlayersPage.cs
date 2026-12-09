@@ -182,7 +182,7 @@ public static class PlayersPage
 
     static Window Dialog(string title, double width = 520)
     {
-        var d = new Window { Title = title, Width = width, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var d = new Window { Title = title, Width = width, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         SetupWindow.Look(owner, d); return d;
     }
 
@@ -420,7 +420,7 @@ public static class PlayersPage
             var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             c.Children.Add(new TextBlock { Text = n.ToString(), FontSize = 22, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center });
             if (set != null) try { c.Children.Add(new Image { Width = 26, Height = 26, Margin = new Thickness(0, 3, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Assets/prompts/{set}/{CodeButtons[n - 1]}.png"))) }); } catch { }
-            var b = new Button { Content = c, Width = 78, Height = set != null ? 74 : 56, Background = Ui.B("#1F5566"), Foreground = Ui.B("#FFF4E2"), Margin = new Thickness(4), Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            var b = new Button { Content = c, Width = 78, Height = set != null ? 74 : 56, Background = Ui.B("#1C3256"), Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(4), Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
             b.Click += (_, _) => Press(n); grid.Children.Add(b);
         }
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) }; sp.Children.Add(row);
@@ -452,7 +452,7 @@ public static class PlayersPage
     public static Window AskCode(List<Player> admins, Action ok, Action cancel)
     {
         var w = new Window { Title = Tr("إعدادات Oasis Play", "Oasis Play Settings"), Width = 460, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+            FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         CodePad(w, Tr("رمز المسؤول", "Admin's code"), Tr("الإعدادات تنفتح برمز مسؤول.", "Settings open with an admin's code."), p => admins.Any(a => Players.CodeHash(a.id, p) == a.code), p => { if (p != null) ok(); else cancel(); });
         return w;
     }

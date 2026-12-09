@@ -25,7 +25,7 @@ public partial class SetupWindow
     record Section(string Key, int Icon, string Name, string Sub, Func<Control[]> Pages);
     List<Section> sections = new();
     static readonly FontFamily IconFont = new("avares://oasis-play/Assets/fa#Font Awesome 7 Free");
-    static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse("#FFC27A"), 0), new GradientStop(Color.Parse("#F39A4C"), 1) } };
+    static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse("#8AEBE0"), 0), new GradientStop(Color.Parse("#3FC7B8"), 1) } };
     static TextBlock FaIcon(int code, double size, IBrush fg) => new() { Text = char.ConvertFromUtf32(code), FontFamily = IconFont, FontWeight = FontWeight.Black, FontSize = size, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
 
     // ---- Settings > Playing > "Handheld device": only on a device with a battery (a Steam Deck, a handheld, a laptop); Tools/handheld.json (Handheld.cs), as on Windows
@@ -42,7 +42,7 @@ public partial class SetupWindow
         pHandheld = p; titles[p] = settings || name != "" ? Tr("الجهاز المحمول", "Handheld device") : Tr("جهاز فيه بطارية", "A device with a battery");
         if (!settings)
         {
-            var box = new Border { Background = Ui.B("#0C232B"), BorderBrush = Sand, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10), Margin = T("0,12,0,4") };
+            var box = new Border { Background = Ui.B("#0C1830"), BorderBrush = Sand, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10), Margin = T("0,12,0,4") };
             var bs = new StackPanel(); box.Child = bs;
             Text(bs, name != "" ? Tr($"لقينا جهازك: {name}", $"We found your device: {name}") : Tr("جهازك فيه بطارية", "Your device has a battery"), 18, Sand, true, "0,0,0,4");
             var lv = Hardware.Auto switch { "small" => Tr("حوالي 720p إلى 900p", "about 720p to 900p"), "mid" => Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, the heavy systems at 1080p"), "desktop" => "1440p", "high" => "4K", _ => Tr("حوالي 1080p", "about 1080p") };
@@ -192,7 +192,7 @@ public partial class SetupWindow
     void Clickable(Border bd, Action open)
     {
         bd.Tag = open;
-        bd.PointerEntered += (_, _) => bd.BorderBrush = Amber; bd.PointerExited += (_, _) => bd.BorderBrush = Dim;
+        bd.PointerEntered += (_, _) => bd.BorderBrush = Accent; bd.PointerExited += (_, _) => bd.BorderBrush = Dim;
         bd.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) Guard(open); };
     }
     void Guard(Action a) { try { a(); } catch (Exception x) { HubError(x); } }

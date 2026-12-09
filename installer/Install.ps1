@@ -67,9 +67,9 @@ $script:opening = $null
 if (-not $Shot -and -not $TestPage) {
   try {
     $ow = New-Object Windows.Window; $ow.WindowStyle = 'None'; $ow.ResizeMode = 'NoResize'; $ow.SizeToContent = 'WidthAndHeight'; $ow.WindowStartupLocation = 'CenterScreen'; $ow.Topmost = $true; $ow.ShowInTaskbar = $false
-    $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(18, 49, 59)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 98)); $ow.BorderThickness = 1
+    $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(12, 24, 48)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(95, 224, 210)); $ow.BorderThickness = 1
     try { $ow.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } catch {}
-    $ot = New-Object Windows.Controls.TextBlock; $ot.Margin = '40,22,40,24'; $ot.FontSize = 20; $ot.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 244, 226))
+    $ot = New-Object Windows.Controls.TextBlock; $ot.Margin = '40,22,40,24'; $ot.FontSize = 20; $ot.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(243, 247, 247))
     $ot.Text = $(if ($Settings) { (L 'جاري فتح الإعدادات …' 'Opening Settings …') } else { (L 'جاري فتح برنامج التثبيت …' 'Opening the setup …') }); $ot.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' }); $ow.Content = $ot
     $ow.Show(); $ow.Dispatcher.Invoke([action]{}, [Windows.Threading.DispatcherPriority]::Render); $script:opening = $ow
   } catch {}
@@ -82,15 +82,16 @@ function global:Use-English($o) {
 }
 if ($global:OasisLang -eq 'en') { Use-English $catalog }
 
-# the Oasis colors (same as the ES-DE "oasis" scheme): deep teal, warm sand, sunset orange, turquoise water
+# the Oasis colors (same as the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed, orange only for a warning
 function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
-$white = Brush 'FFF4E2'
-$gray = Brush '9DC4C6'
+$white = Brush 'F3F7F7'
+$gray = Brush 'A9C0D8'
 $green = Brush '6FE0B0'
-$amber = Brush 'FFB062'
-$sand = Brush 'F3C98B'
-$boxBg = Brush '0C232B'
-$global:OasisGray = $gray; $global:OasisWhite = $white; $global:OasisAmber = $amber; $global:OasisGreen = $green; $global:OasisDim = Brush '2C5D6A'; $global:OasisBox = $boxBg; $global:OasisPayload = $payload
+$amber = Brush 'FFB062'   # only for a warning
+$accent = Brush '5FE0D2'   # what is chosen or pressed, the main button, the bars
+$sand = Brush '5FE0D2'
+$boxBg = Brush '0C1830'
+$global:OasisGray = $gray; $global:OasisWhite = $white; $global:OasisAmber = $amber; $global:OasisAccent = $accent; $global:OasisGreen = $green; $global:OasisDim = Brush '2A4470'; $global:OasisBox = $boxBg; $global:OasisPayload = $payload
 
 function New-Page { $p = New-Object Windows.Controls.StackPanel; $p.Margin = '28,20,28,20'; $p }
 function Text($panel, $s, $size = 16, $brush = $white, $bold = $false, $margin = '0,0,0,8') {
@@ -138,7 +139,7 @@ function global:New-Meter($label, $n) {
   $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,3,0,3'
   $t = New-Object Windows.Controls.TextBlock; $t.Text = $label; $t.Width = 120; $t.FontSize = 13; $t.Foreground = $global:OasisGray; [Windows.Controls.DockPanel]::SetDock($t, 'Right'); [void]$row.Children.Add($t)
   $bars = New-Object Windows.Controls.StackPanel; $bars.Orientation = 'Horizontal'; $bars.VerticalAlignment = 'Center'; [void]$row.Children.Add($bars)
-  for ($i = 1; $i -le 5; $i++) { $b = New-Object Windows.Controls.Border; $b.Width = 26; $b.Height = 9; $b.CornerRadius = 4; $b.Margin = '0,0,4,0'; $b.Background = $(if ($i -le $n) { $global:OasisAmber } else { $global:OasisDim }); [void]$bars.Children.Add($b) }
+  for ($i = 1; $i -le 5; $i++) { $b = New-Object Windows.Controls.Border; $b.Width = 26; $b.Height = 9; $b.CornerRadius = 4; $b.Margin = '0,0,4,0'; $b.Background = $(if ($i -le $n) { $global:OasisAccent } else { $global:OasisDim }); [void]$bars.Children.Add($b) }
   $row
 }
 function global:Show-ResInfo($card, $id, $q) {
@@ -378,7 +379,7 @@ function global:Show-FromPage {
         $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 13; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; [void]$body.Children.Add($t2)
       } else { $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = (L "لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد$rlm" "Don't use any of them, start with a new games folder"); $t1.FontSize = 14; $t1.Foreground = $gray; [void]$body.Children.Add($t1) }
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromwhich'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $(if ($x) { $x } else { 'none' })
-      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 8; $card.Padding = '10,6,10,6'; $card.Margin = '0,0,0,4'; $card.Background = $(if ($on) { Brush '24586A' } else { $null }); $card.BorderBrush = $(if ($on) { $amber } else { Brush '2C5D6A' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $rb.Tag
+      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 8; $card.Padding = '10,6,10,6'; $card.Margin = '0,0,0,4'; $card.Background = $(if ($on) { Brush '1C3256' } else { $null }); $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $rb.Tag
       $rb.Add_Checked({ try { Select-Found $this.Tag } catch { Show-HubError $_ } }); $card.Add_MouseLeftButtonUp({ try { Select-Found $this.Tag } catch { Show-HubError $_ } })
       [void]$foundPanel.Children.Add($card)
     }
@@ -396,10 +397,10 @@ function global:Show-FromPage {
       $body = New-Object Windows.Controls.StackPanel
       $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$body.Children.Add($hd)
       $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 15; $ht.FontWeight = 'SemiBold'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
-      if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '24586A'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 12; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
+      if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '1C3256'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 12; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
       $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 13; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,2,0,0'; [void]$body.Children.Add($st)
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromkind'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $o[0]
-      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 10; $card.Padding = '12,8,12,8'; $card.Margin = '0,0,0,6'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $amber } else { Brush '2C5D6A' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $o[0]
+      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 10; $card.Padding = '12,8,12,8'; $card.Margin = '0,0,0,6'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $o[0]
       $rb.Add_Checked({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
       $card.Add_MouseLeftButtonUp({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
       [void]$fromOpts.Children.Add($card)
@@ -452,7 +453,7 @@ $langRow = New-Object Windows.Controls.StackPanel; $langRow.Orientation = 'Horiz
 $langTxt = New-Object Windows.Controls.TextBlock; $langTxt.Text = 'اللغة · Language'; $langTxt.Foreground = $gray; $langTxt.FontSize = 15; $langTxt.VerticalAlignment = 'Center'; $langTxt.Margin = '0,0,12,0'; [void]$langRow.Children.Add($langTxt)
 foreach ($lg in @(@('ar', 'عربي'), @('en', 'English'))) {
   $lb = New-Object Windows.Controls.Button; $lb.Content = $lg[1]; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lc = $lg[0]; [void]$langRow.Children.Add($lb)
-  if ($lc -eq $global:OasisLang) { $lb.Background = $amber; $lb.Foreground = Brush '0F2A33'; $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Language $lc }.GetNewClosure()) }
+  if ($lc -eq $global:OasisLang) { $lb.Background = $accent; $lb.Foreground = Brush '081022'; $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Language $lc }.GetNewClosure()) }
 }
 $global:OasisSelf = $PSCommandPath
 function global:Switch-Language($lc) {
@@ -489,7 +490,7 @@ if ($sacScript) { try { . $sacScript; ${function:global:Get-SacState} = ${functi
     $sacH = Text $sacSp $sacT.Title 18 $amber $true '0,0,0,4'
     $sacB = Text $sacSp $sacT.Text 14 $white $false '0,0,0,10'
     $sacRow = New-Object Windows.Controls.StackPanel; $sacRow.Orientation = 'Horizontal'; [void]$sacSp.Children.Add($sacRow)
-    $sacOpen = New-Object Windows.Controls.Button; $sacOpen.Content = (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings'); $sacOpen.Padding = '12,5,12,5'; $sacOpen.Margin = '0,0,8,0'; $sacOpen.Background = $amber; $sacOpen.Foreground = Brush '0F2A33'; $sacOpen.FontWeight = 'Bold'; [void]$sacRow.Children.Add($sacOpen)
+    $sacOpen = New-Object Windows.Controls.Button; $sacOpen.Content = (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings'); $sacOpen.Padding = '12,5,12,5'; $sacOpen.Margin = '0,0,8,0'; $sacOpen.Background = $amber; $sacOpen.Foreground = Brush '081022'; $sacOpen.FontWeight = 'Bold'; [void]$sacRow.Children.Add($sacOpen)
     $sacOpen.Add_Click({ Open-SacSettings })
     $sacAgain = New-Object Windows.Controls.Button; $sacAgain.Content = (L 'تحقق مرة ثانية' 'Check again'); $sacAgain.Padding = '12,5,12,5'; [void]$sacRow.Children.Add($sacAgain)
     $sacAgain.Add_Click({ if ((Get-SacState) -eq 'off') { $sacH.Text = (L 'تمام، Smart App Control طافي' 'Done, Smart App Control is off'); $sacH.Foreground = $green; $sacB.Text = (L 'تقدر تكمل التثبيت.' 'You can go on with the setup.'); $sacBox.BorderBrush = $green; $sacRow.Visibility = 'Collapsed' }
@@ -734,7 +735,7 @@ $global:OasisSettingsMode = [bool]$Settings
 $global:OasisFromGames = [bool]($Settings -and $FromGames)   # opened from the games screen's "Settings" tile (settings-from-games.ps1): full screen, "Save and back to games"
 # the state box: a headline that says it all (safe / something needs you / checking), the steps under it as they come, and "Check now"
 # in it. Settings: at the top of the page, opening on the last result (Tools\save-check-last.json) while it checks again
-$saveCheckBox = New-Object Windows.Controls.Border; $saveCheckBox.Background = $boxBg; $saveCheckBox.CornerRadius = 10; $saveCheckBox.Padding = '16,12,16,12'; $saveCheckBox.Margin = '0,12,0,0'; $saveCheckBox.BorderThickness = 1; $saveCheckBox.BorderBrush = Brush '2C5D6A'
+$saveCheckBox = New-Object Windows.Controls.Border; $saveCheckBox.Background = $boxBg; $saveCheckBox.CornerRadius = 10; $saveCheckBox.Padding = '16,12,16,12'; $saveCheckBox.Margin = '0,12,0,0'; $saveCheckBox.BorderThickness = 1; $saveCheckBox.BorderBrush = Brush '2A4470'
 if ($Settings) { $pSaves.Children.Insert([Math]::Min(2, $pSaves.Children.Count), $saveCheckBox) } else { [void]$pSaves.Children.Add($saveCheckBox) }
 $saveCheckPanel = New-Object Windows.Controls.StackPanel; $saveCheckBox.Child = $saveCheckPanel
 $saveCheckBtn = New-Object Windows.Controls.Button; $saveCheckBtn.Content = (L 'افحص الحين' 'Check now'); $saveCheckBtn.Padding = '12,5,12,5'; $saveCheckBtn.Margin = '0,10,0,0'; $saveCheckBtn.HorizontalAlignment = 'Left'
@@ -863,7 +864,7 @@ function global:Get-SaveSummary {
 # restore an older save: the dated copies save-snapshot.ps1 makes after each game (<root>\Backups\Saves); installed PCs only
 if ($Settings) {
   # (a box like the others on the page: its title, one line, its button)
-  $rsBox = New-Object Windows.Controls.Border; $rsBox.Background = $boxBg; $rsBox.CornerRadius = 10; $rsBox.Padding = '16,12,16,12'; $rsBox.Margin = '0,18,0,0'; $rsBox.BorderThickness = 1; $rsBox.BorderBrush = Brush '2C5D6A'; [void]$pSaves.Children.Add($rsBox)
+  $rsBox = New-Object Windows.Controls.Border; $rsBox.Background = $boxBg; $rsBox.CornerRadius = 10; $rsBox.Padding = '16,12,16,12'; $rsBox.Margin = '0,18,0,0'; $rsBox.BorderThickness = 1; $rsBox.BorderBrush = Brush '2A4470'; [void]$pSaves.Children.Add($rsBox)
   $rsPanel = New-Object Windows.Controls.StackPanel; $rsBox.Child = $rsPanel
   Text $rsPanel (L 'استرجاع ملف حفظ قديم' 'Restore an old save') 16 $white $true '0,0,0,4' | Out-Null
   Text $rsPanel (L 'بعد كل لعبة تنحفظ نسخة من ملفات حفظها بالتاريخ، آخر 10 نسخ لكل لعبة. لو ملف حفظ خرب أو انمسح، ترجّعه من هنا.' "After each game a dated copy of its saves is kept, the last 10 per game. If a save breaks or gets deleted, bring it back from here.") 14 $gray | Out-Null
@@ -923,7 +924,7 @@ Text $pExtras (L 'الإنجازات: RetroAchievements' 'Achievements: RetroAch
 $raBox, $raImg = PicRow $pExtras; SetPic $raImg 'ra'
 Text $raBox (L 'إنجازات مثل تروفيز البلايستيشن، بس للألعاب القديمة: تطلع لك وأنت تلعب. تحتاج حساب مجاني من RetroAchievements (اختياري).' 'Achievements like PlayStation trophies, but for the old games: they pop up while you play. Needs a free RetroAchievements account (optional).') 14 $gray | Out-Null
 $raLinkText = New-Object Windows.Controls.TextBlock; $raLinkText.Margin = '0,0,0,8'
-$raLink = New-Object Windows.Documents.Hyperlink; $raLink.NavigateUri = [Uri]'https://retroachievements.org/createaccount.php'; $raLink.Foreground = $amber; $raLink.Inlines.Add((L "ما عندك حساب؟ سجّل مجاناً من هنا$([char]0x200F)" "No account? Sign up for free here"))
+$raLink = New-Object Windows.Documents.Hyperlink; $raLink.NavigateUri = [Uri]'https://retroachievements.org/createaccount.php'; $raLink.Foreground = $accent; $raLink.Inlines.Add((L "ما عندك حساب؟ سجّل مجاناً من هنا$([char]0x200F)" "No account? Sign up for free here"))
 $raLink.Add_RequestNavigate({ param($s, $e) Start-Process $e.Uri.AbsoluteUri; $e.Handled = $true }); $raLinkText.Inlines.Add($raLink); [void]$raBox.Children.Add($raLinkText)
 $raOn = New-Object Windows.Controls.CheckBox; $raOn.Content = (L 'شغّل الإنجازات' 'Turn on achievements'); $raOn.Foreground = $white; $raOn.IsChecked = [bool]($cur.ra -and $cur.ra.user); [void]$raBox.Children.Add($raOn)
 $raPanel = New-Object Windows.Controls.StackPanel; $raPanel.Margin = '0,8,0,0'; [void]$raBox.Children.Add($raPanel)
@@ -947,12 +948,12 @@ Text $p2 $(if ($Settings) { (L 'اضغط على جهاز تضيفه أو تشي�
 # one tile per system, grouped by maker; a chosen tile is sand-colored
 $tileStyle = [Windows.Markup.XamlReader]::Parse(@"
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="CheckBox">
-  <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#FFF4E2"/>
+  <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F3F7F7"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-    <Border x:Name="b" Width="176" MinHeight="62" Margin="0,0,10,10" CornerRadius="10" Background="#0C232B" BorderBrush="#2C5D6A" BorderThickness="2" Padding="12,6">
+    <Border x:Name="b" Width="176" MinHeight="62" Margin="0,0,10,10" CornerRadius="10" Background="#0C1830" BorderBrush="#2A4470" BorderThickness="2" Padding="12,6">
       <ContentPresenter VerticalAlignment="Center"/></Border>
     <ControlTemplate.Triggers>
-      <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FFB062"/><Setter TargetName="b" Property="Background" Value="#24586A"/></Trigger>
+      <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#5FE0D2"/><Setter TargetName="b" Property="Background" Value="#1C3256"/></Trigger>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
     </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style>
@@ -1129,7 +1130,7 @@ function New-AboutBox($page) {
   $md = Join-Path $tools 'GameLauncher\whats-new.md'
   $heads = @(); try { foreach ($l in (Get-Content $md -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $heads += $matches[1] } } } catch {}
   $have = if ($isRel) { try { (Get-Content $verFile -Raw).Trim() } catch { '' } } else { "$($heads | Select-Object -First 1)" }
-  $bx = New-Object Windows.Controls.Border; $bx.CornerRadius = 10; $bx.Background = $boxBg; $bx.BorderBrush = Brush '2C5D6A'; $bx.BorderThickness = 1; $bx.Padding = '16,12,16,12'; $bx.Margin = '6,10,6,0'; [void]$page.Children.Add($bx)
+  $bx = New-Object Windows.Controls.Border; $bx.CornerRadius = 10; $bx.Background = $boxBg; $bx.BorderBrush = Brush '2A4470'; $bx.BorderThickness = 1; $bx.Padding = '16,12,16,12'; $bx.Margin = '6,10,6,0'; [void]$page.Children.Add($bx)
   $sp = New-Object Windows.Controls.StackPanel; $bx.Child = $sp
   $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$sp.Children.Add($hd)
   Text $hd 'Oasis Play' 18 $white $true '0,0,12,0' | Out-Null
@@ -1370,7 +1371,7 @@ $status = Text $pEnd '' 18 $white $true '0,14,0,4'
 # how far the install is: each of the 7 steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
 $barRow = New-Object Windows.Controls.DockPanel; $barRow.Margin = '0,2,0,10'; $barRow.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($barRow)
 $barPct = New-Object Windows.Controls.TextBlock; $barPct.Foreground = $white; $barPct.FontSize = 15; $barPct.FontWeight = 'Bold'; $barPct.Width = 52; $barPct.TextAlignment = 'Center'; $barPct.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($barPct, 'Right'); [void]$barRow.Children.Add($barPct)
-$instBar = New-Object Windows.Controls.ProgressBar; $instBar.Height = 14; $instBar.Minimum = 0; $instBar.Maximum = 100; $instBar.Foreground = $amber; $instBar.Background = $boxBg; $instBar.BorderThickness = 0; $instBar.VerticalAlignment = 'Center'; [void]$barRow.Children.Add($instBar)
+$instBar = New-Object Windows.Controls.ProgressBar; $instBar.Height = 14; $instBar.Minimum = 0; $instBar.Maximum = 100; $instBar.Foreground = $accent; $instBar.Background = $boxBg; $instBar.BorderThickness = 0; $instBar.VerticalAlignment = 'Center'; [void]$barRow.Children.Add($instBar)
 $script:barStep = 0; $script:barT0 = Get-Date
 function Set-Bar([double]$v) { $instBar.Value = [math]::Min(100, [math]::Max($instBar.Value, $v)); $barPct.Text = "$([int]$instBar.Value)%" }
 $log = New-Object Windows.Controls.TextBox; $log.Height = 220; $log.IsReadOnly = $true; $log.FlowDirection = 'LeftToRight'; $log.FontSize = 12; $log.VerticalScrollBarVisibility = 'Auto'; $log.Background = $boxBg; $log.Foreground = $gray; $log.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($log)
@@ -1404,8 +1405,8 @@ $w.MinWidth = 760; $w.MinHeight = 640
 # the welcome picture at most about a quarter of the window: on a scaled screen (150%, 200%) it had taken the whole page
 $w.Add_SizeChanged({ try { $banner.MaxHeight = [math]::Max(80, $w.ActualHeight * 0.26) } catch {} })
 $bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
-$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#1B4350')), 0))
-$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#0F2A33')), 1)); $w.Background = $bg
+$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#0B1428')), 0))
+$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#081022')), 1)); $w.Background = $bg
 # the night oasis behind every page (pics\background.jpg, made from the header's style), the gradient stays if it is missing
 $bgPic = Join-Path $here 'pics\background.jpg'
 if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $w.Background = $ib } catch {} }
@@ -1415,7 +1416,7 @@ $w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $w.FontSize = 16
 $w.Resources = [Windows.Markup.XamlReader]::Parse(@"
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Style TargetType="Button">
-    <Setter Property="Foreground" Value="#FFF4E2"/><Setter Property="Background" Value="#24586A"/><Setter Property="BorderBrush" Value="#3C7486"/>
+    <Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="Background" Value="#1C3256"/><Setter Property="BorderBrush" Value="#34507E"/>
     <Setter Property="Padding" Value="14,6"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
       <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
@@ -1426,13 +1427,13 @@ $w.Resources = [Windows.Markup.XamlReader]::Parse(@"
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#FFB062"/><Setter Property="BorderBrush" Value="#FFC88A"/><Setter Property="Foreground" Value="#0F2A33"/><Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="#081022"/><Setter Property="FontWeight" Value="Bold"/>
   </Style>
   <Style TargetType="TextBox">
-    <Setter Property="Background" Value="#0C232B"/><Setter Property="Foreground" Value="#FFF4E2"/><Setter Property="BorderBrush" Value="#3C7486"/><Setter Property="CaretBrush" Value="#FFF4E2"/><Setter Property="Padding" Value="6,4"/>
+    <Setter Property="Background" Value="#0C1830"/><Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="BorderBrush" Value="#34507E"/><Setter Property="CaretBrush" Value="#F3F7F7"/><Setter Property="Padding" Value="6,4"/>
   </Style>
   <Style TargetType="PasswordBox">
-    <Setter Property="Background" Value="#0C232B"/><Setter Property="Foreground" Value="#FFF4E2"/><Setter Property="BorderBrush" Value="#3C7486"/><Setter Property="CaretBrush" Value="#FFF4E2"/>
+    <Setter Property="Background" Value="#0C1830"/><Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="BorderBrush" Value="#34507E"/><Setter Property="CaretBrush" Value="#F3F7F7"/>
   </Style>
   <Style TargetType="RadioButton"><Setter Property="Margin" Value="0,4"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
   <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
@@ -1442,7 +1443,7 @@ try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $p
 $dock = New-Object Windows.Controls.DockPanel
 # a dark layer over the picture so the text reads well: lighter at the top (the sky shows), darker at the bottom (the sand and the buttons)
 $shade = New-Object Windows.Media.LinearGradientBrush; $shade.StartPoint = '0,0'; $shade.EndPoint = '0,1'
-foreach ($gs in @(@('#990F2A33', 0), @('#B30F2A33', 0.55), @('#E60C232B', 1))) { $shade.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($gs[0])), $gs[1])) }
+foreach ($gs in @(@('#99081022', 0), @('#B3081022', 0.55), @('#E60C1830', 1))) { $shade.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($gs[0])), $gs[1])) }
 $dock.Background = $shade
 # top: "step 2 of 7: <title>" and a line of segments, one per step
 $head = New-Object Windows.Controls.StackPanel; $head.Margin = '28,18,28,4'; [Windows.Controls.DockPanel]::SetDock($head, 'Top'); [void]$dock.Children.Add($head)
@@ -1461,12 +1462,12 @@ if ($global:OasisFromGames) {
 # Arabic reads from right to left: "Next" / "Save the changes" on the left, "Back" / "Close" on the right, as written above
 # (the window's right-to-left flow had mirrored them back); English: the other way round
 if ($global:OasisLang -ne 'en') { $bar.FlowDirection = 'LeftToRight' }
-$line = New-Object Windows.Controls.Border; $line.Height = 1; $line.Background = Brush '2C5D6A'; $line.Margin = '28,0,28,0'; [Windows.Controls.DockPanel]::SetDock($line, 'Bottom'); [void]$dock.Children.Add($line)
+$line = New-Object Windows.Controls.Border; $line.Height = 1; $line.Background = Brush '2A4470'; $line.Margin = '28,0,28,0'; [Windows.Controls.DockPanel]::SetDock($line, 'Bottom'); [void]$dock.Children.Add($line)
 $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'; $sv.Margin = '0,0,10,0'
 # a finger moves the page (touch screens: ROG Ally, Legion Go, tablets; WPF's ScrollViewer does not by itself), and the window does not bounce at the ends
 $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true })
 # a slim sand scrollbar instead of the gray Windows one
-$sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#3C7486" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))
+$sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#34507E" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))
  [void]$dock.Children.Add($sv); $w.Content = $dock
 
 $hhStep = @($(if ($pHandheld -and -not $Settings) { $pHandheld }))   # the setup on a handheld or a laptop: its step after "Your PC" (with "choose myself")
@@ -1493,7 +1494,7 @@ function Show-Page {
   $sv.Content = $script:pages[$script:at]; $sv.ScrollToTop(); $back.IsEnabled = ($script:at -gt 0 -and -not $script:running)
   if ($script:pages[$script:at] -eq $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks }; Start-ImportScan }   # checked when it opens (again if the install folder changed)
   $n = $script:pages.Count; $stepText.Text = (L "الخطوة $($script:at + 1) من $n · $($script:pages[$script:at].Tag)" "Step $($script:at + 1) of $n · $($script:pages[$script:at].Tag)")
-  $steps.Children.Clear(); for ($k = 0; $k -lt $n; $k++) { $s = New-Object Windows.Controls.Border; $s.CornerRadius = 3; $s.Margin = '2,0,2,0'; $s.Background = $(if ($k -le $script:at) { $amber } else { Brush '2C5D6A' }); [void]$steps.Children.Add($s) }
+  $steps.Children.Clear(); for ($k = 0; $k -lt $n; $k++) { $s = New-Object Windows.Controls.Border; $s.CornerRadius = 3; $s.Margin = '2,0,2,0'; $s.Background = $(if ($k -le $script:at) { $accent } else { Brush '2A4470' }); [void]$steps.Children.Add($s) }
   if ($script:pages[$script:at] -eq $pEnd -and -not $script:running) {
     $next.Content = $(if ($Settings) { (L 'حفظ' 'Save') } else { (L 'ثبّت' 'Install') })
     $ids = Chosen; $names = @($catalog | ForEach-Object { $_.systems } | Where-Object { $_.id -in $ids } | ForEach-Object name)
@@ -1602,7 +1603,7 @@ function Start-Save {
   if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
-  $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $quit.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $amber; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
+  $script:running = $true; $next.IsEnabled = $false; $back.IsEnabled = $false; $quit.IsEnabled = $false; $next.Content = '…'; $log.Visibility = 'Visible'; $barRow.Visibility = 'Visible'; $instBar.Value = 0; $instBar.Foreground = $accent; Set-Bar 0; $endTitle.Text = $(if ($Settings) { (L 'جاري الحفظ' 'Saving') } else { (L 'جاري التثبيت' 'Installing') })
   Remove-Item $statusFile, $logFile -ErrorAction SilentlyContinue; $script:instT0 = Get-Date
   # a folder in quotes for the command line: a \ just before the closing quote is doubled (a drive like E:\ came through as E:" and
   # swallowed the next arguments, so the save sat waiting for -Payload that never came and Settings stayed at 0% for good)
@@ -1630,7 +1631,7 @@ if ($Settings) {
   $iconFont = $(if ($script:faOk) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { New-Object Windows.Media.FontFamily 'Segoe Fluent Icons, Segoe MDL2 Assets' })
   $script:hubStyle = 'oasis'   # 'oasis': like the main button (amber to sand, the icon dark); 'orange': amber icons on dark squares; 'colors': a colour per section, white icons
   $script:oasisTile = New-Object Windows.Media.LinearGradientBrush; $script:oasisTile.StartPoint = '0,0'; $script:oasisTile.EndPoint = '1,1'
-  $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F39A4C')), 1))
+  $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#8AEBE0')), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#3FC7B8')), 1))
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
     @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }
@@ -1641,14 +1642,14 @@ if ($Settings) {
     @{ key = 'repair'; icon = 0xf7d9; fb = 0xE90F; color = '64748B'; name = (L 'افحص وصلّح' 'Check and fix'); sub = (L 'يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة' 'Makes sure everything is fine, and puts back what is missing with one press'); pages = { @($pRepair) } }
   )
   foreach ($sec in $script:sections) {
-    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 10; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2C5D6A'; $bd.BorderThickness = 1; $bd.Padding = '14,12,14,12'; $bd.Margin = '6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$hubGrid.Children.Add($bd)
+    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 10; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2A4470'; $bd.BorderThickness = 1; $bd.Padding = '14,12,14,12'; $bd.Margin = '6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$hubGrid.Children.Add($bd)
     $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
-    $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 12; $ib.Background = $(switch ($script:hubStyle) { 'colors' { Brush $sec.color } 'oasis' { $script:oasisTile } default { Brush '1C4652' } }); $ib.Margin = '0,0,12,0'; $ib.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
-    $ic = New-Object Windows.Controls.TextBlock; $ic.Text = [string][char]$(if ($script:faOk) { $sec.icon } else { $sec.fb }); $ic.FontFamily = $iconFont; $ic.FontWeight = 'Black'; $ic.FontSize = 22; $ic.Foreground = $(switch ($script:hubStyle) { 'colors' { Brush 'FFFFFF' } 'oasis' { Brush '0F2A33' } default { $amber } }); $ic.HorizontalAlignment = 'Center'; $ic.VerticalAlignment = 'Center'; $ic.FlowDirection = 'LeftToRight'; $ib.Child = $ic
+    $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 12; $ib.Background = $(switch ($script:hubStyle) { 'colors' { Brush $sec.color } 'oasis' { $script:oasisTile } default { Brush '16284A' } }); $ib.Margin = '0,0,12,0'; $ib.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
+    $ic = New-Object Windows.Controls.TextBlock; $ic.Text = [string][char]$(if ($script:faOk) { $sec.icon } else { $sec.fb }); $ic.FontFamily = $iconFont; $ic.FontWeight = 'Black'; $ic.FontSize = 22; $ic.Foreground = $(switch ($script:hubStyle) { 'colors' { Brush 'FFFFFF' } 'oasis' { Brush '081022' } default { $accent } }); $ic.HorizontalAlignment = 'Center'; $ic.VerticalAlignment = 'Center'; $ic.FlowDirection = 'LeftToRight'; $ib.Child = $ic
     $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
     Text $tx $sec.name 18 $white $true '0,0,0,0' | Out-Null; Text $tx $sec.sub 13 $gray $false '0,3,0,0' | Out-Null
     # (no closures: they cannot see this window's functions, and an error in a click or a hover closes the window; the section rides in Tag)
-    $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
+    $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $accent }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2A4470' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
   }
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
   New-AboutBox $pHome
@@ -1684,15 +1685,15 @@ function Show-Emus {
   Text $pEmus (L 'الأجهزة والمحاكيات' 'Systems and emulators') 26 $white $true '0,0,0,2' | Out-Null
   Text $pEmus (L 'اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.' 'Press an emulator to see its settings, files and games.') 15 $gray $false '0,0,0,14' | Out-Null
   $line = { param($title, $sub, $state, $warn, $target, $logo, $icon = @(0xf5fd, 0xE7F4))   # $target: the page the line opens (in Tag: no closures, see the tiles); $logo: the emulator's picture; $icon: without one (Font Awesome, Segoe's)
-    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2C5D6A'; $bd.BorderThickness = 1; $bd.Padding = '12,7,14,7'; $bd.Margin = '0,0,0,6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$pEmus.Children.Add($bd)
+    $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $boxBg; $bd.BorderBrush = Brush '2A4470'; $bd.BorderThickness = 1; $bd.Padding = '12,7,14,7'; $bd.Margin = '0,0,0,6'; $bd.Cursor = [Windows.Input.Cursors]::Hand; [void]$pEmus.Children.Add($bd)
     $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
     $lg = New-Object Windows.Controls.Border; $lg.Width = 40; $lg.Height = 40; $lg.Margin = '0,0,12,0'; $lg.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$dp.Children.Add($lg)
     if ($logo -and (Test-Path -LiteralPath $logo)) { $im = New-Object Windows.Controls.Image; $im.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$logo); $im.Stretch = 'Uniform'; $lg.Child = $im }
-    else { $lg.CornerRadius = 10; $lg.Background = $(if ($script:hubStyle -eq 'oasis') { $script:oasisTile } else { Brush '1C4652' }); $li = New-Object Windows.Controls.TextBlock; $li.Text = [string][char]$(if ($script:faOk) { $icon[0] } else { $icon[1] }); $li.FontFamily = $iconFont; $li.FontWeight = 'Black'; $li.FontSize = 18; $li.Foreground = $(if ($script:hubStyle -eq 'oasis') { Brush '0F2A33' } else { $amber }); $li.HorizontalAlignment = 'Center'; $li.VerticalAlignment = 'Center'; $li.FlowDirection = 'LeftToRight'; $lg.Child = $li }
+    else { $lg.CornerRadius = 10; $lg.Background = $(if ($script:hubStyle -eq 'oasis') { $script:oasisTile } else { Brush '16284A' }); $li = New-Object Windows.Controls.TextBlock; $li.Text = [string][char]$(if ($script:faOk) { $icon[0] } else { $icon[1] }); $li.FontFamily = $iconFont; $li.FontWeight = 'Black'; $li.FontSize = 18; $li.Foreground = $(if ($script:hubStyle -eq 'oasis') { Brush '081022' } else { $accent }); $li.HorizontalAlignment = 'Center'; $li.VerticalAlignment = 'Center'; $li.FlowDirection = 'LeftToRight'; $lg.Child = $li }
     $ar = New-Object Windows.Controls.TextBlock; $ar.Text = [string][char]$(if ($script:faOk) { if ($global:OasisLang -eq 'en') { 0xf054 } else { 0xf053 } } elseif ($global:OasisLang -eq 'en') { 0xE76C } else { 0xE76B }); $ar.FontFamily = $iconFont; $ar.FontWeight = 'Black'; $ar.FontSize = 14; $ar.Foreground = $gray; $ar.VerticalAlignment = 'Center'; $ar.FlowDirection = 'LeftToRight'; [Windows.Controls.DockPanel]::SetDock($ar, 'Right'); [void]$dp.Children.Add($ar)
     if ($state) { $st = New-Object Windows.Controls.TextBlock; $st.Text = $state; $st.FontSize = 13; $st.Margin = '0,0,14,0'; $st.VerticalAlignment = 'Center'; $st.Foreground = $(if ($warn) { $amber } else { $green }); [Windows.Controls.DockPanel]::SetDock($st, 'Right'); [void]$dp.Children.Add($st) }
     $sp = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($sp); Text $sp $title 17 $white $true '0,0,0,0' | Out-Null; if ($sub) { Text $sp $sub 13 $gray $false '0,2,0,0' | Out-Null }
-    $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $amber }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2C5D6A' })
+    $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $accent }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2A4470' })
     $bd.Add_MouseLeftButtonUp({ try { Open-EmuLine $this.Tag } catch { Show-HubError $_ } }) }
   $ids = Chosen
   & $line (L 'الأجهزة اللي عندك' 'Your systems') (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") '' $false $p2

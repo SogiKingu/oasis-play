@@ -31,12 +31,12 @@ function global:Show-CodePad {
   $pics = Join-Path $PSScriptRoot 'pics\pads'
   $en = ($global:OasisLang -eq 'en')
   $T = { param($ar, $e) if ($en) { $e } else { $ar } }
-  $white = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 244, 226))
-  $gray = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(157, 196, 198))
-  $amber = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 60))
+  $white = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(243, 247, 247))
+  $gray = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(169, 192, 216))
+  $amber = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(95, 224, 210))
   $d = New-Object Windows.Window; $d.Title = $(if ($Title) { $Title } else { & $T 'الرمز' 'The code' }); $d.Width = 460; $d.SizeToContent = 'Height'; $d.ResizeMode = 'NoResize'
   if ($Owner) { $d.Owner = $Owner; $d.WindowStartupLocation = 'CenterOwner'; $d.Background = $Owner.Background; $d.FontFamily = $Owner.FontFamily; $d.Resources = $Owner.Resources }
-  else { $d.WindowStartupLocation = 'CenterScreen'; $d.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(21, 57, 74))
+  else { $d.WindowStartupLocation = 'CenterScreen'; $d.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(18, 32, 58))
     if ($global:OasisFontDir) { $d.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $global:OasisFontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } }
   $d.FlowDirection = $(if ($en) { 'LeftToRight' } else { 'RightToLeft' })
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '22,18,22,18'; $d.Content = $sp
@@ -49,12 +49,12 @@ function global:Show-CodePad {
   # its own buttons (dark, the Oasis colors), the same with or without the Settings window behind it: the white button pictures show on them
   $bs = [Windows.Markup.XamlReader]::Parse(@"
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
-  <Setter Property="Foreground" Value="#FFF4E2"/><Setter Property="Background" Value="#1F5566"/><Setter Property="BorderBrush" Value="#3C7A8A"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="Background" Value="#1C3256"/><Setter Property="BorderBrush" Value="#34507E"/><Setter Property="Cursor" Value="Hand"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A6B7E"/></Trigger>
-      <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#35849A"/></Trigger></ControlTemplate.Triggers>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#24406A"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#3A5A8E"/></Trigger></ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 "@)

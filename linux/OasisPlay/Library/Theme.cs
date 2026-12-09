@@ -15,8 +15,8 @@ public sealed class Theme
 {
     public string Id = "oasis", NameAr = "الواحة", NameEn = "Oasis", Author = "Oasis Play", Dir = "";
     // colours (the names in theme.json)
-    public Color Background = Color.Parse("#1B4350"), HelpBar = Color.Parse("#0F2A33"), Text = Color.Parse("#FFF4E2"), Text2 = Color.Parse("#F3C98B"),
-        ListText = Color.Parse("#8FBFC2"), Selected = Color.Parse("#FFB062"), Panel = Color.Parse("#15394A"), Label = Color.Parse("#5FD1CB"), Line = Color.Parse("#FFF4E2"),
+    public Color Background = Color.Parse("#0B1428"), HelpBar = Color.Parse("#081022"), Text = Color.Parse("#F3F7F7"), Text2 = Color.Parse("#5FE0D2"),
+        ListText = Color.Parse("#A9C0D8"), Selected = Color.Parse("#5FE0D2"), Panel = Color.Parse("#12203A"), Label = Color.Parse("#5FE0D2"), Line = Color.Parse("#F3F7F7"),
         SelectedText = Color.Parse("#1B1208");   // words on a chosen button (its background is "selected")
     // the systems screen: "carousel" (a row, the chosen one big in the middle, like today), "grid" (tiles in rows),
     // "hero" (a row of small ones on top, the chosen one big with its story) or "wheel" (names down a curve, the picture beside it)

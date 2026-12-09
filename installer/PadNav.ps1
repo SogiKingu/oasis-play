@@ -125,7 +125,7 @@ namespace OasisPad
         protected override void OnRender(DrawingContext dc)
         {
             var r = new Rect(AdornedElement.RenderSize); r.Inflate(4, 4);
-            dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(255, 176, 60)), 3), r, 9, 9);
+            dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(95, 224, 210)), 3), r, 9, 9);
         }
     }
 

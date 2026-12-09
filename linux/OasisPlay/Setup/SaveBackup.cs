@@ -231,7 +231,7 @@ public static class SaveBackup
         async Task Say(string t) { var d = new GameFilesWindowMsg(t); await d.ShowDialog(owner); }
         if (snaps.Count == 0) { await Say(Tr("ما فيه نسخ للحين. تنحفظ أول نسخة بعد ما تلعب لعبة وتقفلها.", "No copies yet. The first copy is kept after you play a game and close it.")); return; }
         if (pick != null && !snaps.Any(s => s.game == pick)) { await Say(Tr($"ما فيه نسخ لملفات حفظ {pick} للحين. تنحفظ نسخة بعد كل مرة تلعبها وتقفلها.", $"No copies of {pick}'s saves yet. A copy is kept each time you play it and close it.")); return; }
-        var w = new Window { Title = Tr("استرجاع ملف حفظ", "Restore a save"), Width = 760, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Ui.B("#14343E") };
+        var w = new Window { Title = Tr("استرجاع ملف حفظ", "Restore a save"), Width = 760, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Ui.B("#0E1A30") };
         var g = new DockPanel { Margin = new Thickness(22, 18) }; w.Content = g;
         var t = new TextBlock { Text = Tr("اختار اللعبة، وبعدها النسخة اللي تبي ترجع لها:", "Choose the game, then the copy you want to go back to:"), Foreground = White, FontSize = 16, Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(t, Dock.Top); g.Children.Add(t);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(bar, Dock.Bottom); g.Children.Add(bar);
@@ -272,7 +272,7 @@ public class GameFilesWindowMsg : Window
     public GameFilesWindowMsg(string text, bool yesNo = false)
     {
         Title = "Oasis Play"; Width = 480; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
-        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Ui.B("#14343E");
+        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Ui.B("#0E1A30");
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; Content = sp;
         sp.Children.Add(new TextBlock { Text = text, FontSize = 16, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);

@@ -91,7 +91,7 @@ public static class ArabicPatch
 
     public static async Task Show(GameFilesWindow owner, GameInfo g, List<Hit> hits)
     {
-        var d = new Window { Title = Tr("الترجمة العربية", "Arabic translation"), Width = 600, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var d = new Window { Title = Tr("الترجمة العربية", "Arabic translation"), Width = 600, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
         TextBlock T(Panel into, string s, double size, IBrush c, bool ltr = false)
         {

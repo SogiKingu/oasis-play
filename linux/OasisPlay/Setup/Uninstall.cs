@@ -194,7 +194,7 @@ public static class Uninstall
         IBrush White = SetupWindow.White, Gray = SetupWindow.Gray, Amber = SetupWindow.Amber;
         var folder = Root;
         var w = new Window { Title = Tr("احذف Oasis Play", "Remove Oasis Play"), Width = 640, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Background = Ui.B("#12313B"), FontFamily = Ui.Font, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
+            Background = Ui.B("#062024"), FontFamily = Ui.Font, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         var sp = new StackPanel { Margin = new Thickness(28, 22, 28, 22) }; w.Content = sp;
         TextBlock T(string s, double size = 15, IBrush? b = null, bool bold = false, string m = "0,0,0,8") => SetupWindow.Text(sp, s, size, b ?? White, bold, m);
         T(Tr("احذف Oasis Play", "Remove Oasis Play"), 24, White, true, "0,0,0,6");
@@ -217,7 +217,7 @@ public static class Uninstall
         var bar = new DockPanel { Margin = new Thickness(0, 12, 0, 0), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(bar);
         var go = new Button { Content = Tr("احذف", "Remove"), Width = 150, Height = 40, FontSize = 17, FontWeight = FontWeight.Bold, Background = Ui.B("#D9534F"), Foreground = Brushes.White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
-        var no = new Button { Content = Tr("إلغاء", "Cancel"), Width = 120, Height = 40, FontSize = 16, Background = Ui.B("#245A6A"), Foreground = White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
+        var no = new Button { Content = Tr("إلغاء", "Cancel"), Width = 120, Height = 40, FontSize = 16, Background = Ui.B("#1C3256"), Foreground = White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
         DockPanel.SetDock(go, Lang.En ? Dock.Right : Dock.Left); bar.Children.Add(go); no.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; bar.Children.Add(no);
         if (!Offered) { msg.Text = Tr("هذا الجهاز ما تثبّت عليه Oasis Play من نسخة رسمية، فما فيه شي يتحذف من هنا.", "Oasis Play was not installed here from a release: there is nothing to remove from here.") + "‎"; go.IsEnabled = false; }
@@ -242,7 +242,7 @@ public static class Uninstall
                 msg.Foreground = SetupWindow.Green;
                 msg.Text = (kept != "" ? Tr($"انحذف Oasis Play. نسخة ملفات حفظك هنا:\n{kept}", $"Oasis Play is removed. Your saves' backup is here:\n{kept}") : Tr("انحذف Oasis Play.", "Oasis Play is removed.")) + "‎";
                 if (failed.Count > 0) { msg.Foreground = Amber; msg.Text += Tr($"\nبعض الملفات ما انحذفت (احذفها بنفسك): {failed[0]}", $"\nSome files stayed (delete them by hand): {failed[0]}"); }
-                done = true; go.Content = Tr("تم", "Done"); go.Background = Ui.B("#FFB062"); go.Foreground = Ui.B("#12313B"); go.IsEnabled = true;
+                done = true; go.Content = Tr("تم", "Done"); go.Background = Ui.B("#5FE0D2"); go.Foreground = Ui.B("#062024"); go.IsEnabled = true;
             }
             catch (Exception e)
             {

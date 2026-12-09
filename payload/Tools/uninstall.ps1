@@ -162,9 +162,9 @@ if ($Yes) {   # (tests: no window)
 # ---------- the window
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 function B($h) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$h")) }
-$white = B 'FFF4E2'; $gray = B '9DC4C6'; $amber = B 'FFB062'
+$white = B 'F3F7F7'; $gray = B 'A9C0D8'; $amber = B 'FFB062'
 $w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasis Play'); $w.Width = 620; $w.SizeToContent = 'Height'; $w.ResizeMode = 'NoResize'; $w.WindowStartupLocation = 'CenterScreen'
-$w.Background = B '12313B'; $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
+$w.Background = B '062024'; $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
 $fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#IBM Plex Sans Arabic' }
 $ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {} }
 $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '28,22,28,22'; $w.Content = $sp
@@ -179,7 +179,7 @@ $msg = T '' 15 $amber $true '0,8,0,8'
 $bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '0,12,0,0'; $bar.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($bar)
 # the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
 $go = New-Object Windows.Controls.Button; $go.Content = (L 'احذف' 'Remove'); $go.Width = 150; $go.Height = 40; $go.FontSize = 17; $go.FontWeight = 'Bold'; $go.Background = B 'D9534F'; $go.Foreground = [Windows.Media.Brushes]::White; $go.BorderThickness = 0
-$no = New-Object Windows.Controls.Button; $no.Content = (L 'إلغاء' 'Cancel'); $no.Width = 120; $no.Height = 40; $no.FontSize = 16; $no.Background = B '245A6A'; $no.Foreground = $white; $no.BorderThickness = 0
+$no = New-Object Windows.Controls.Button; $no.Content = (L 'إلغاء' 'Cancel'); $no.Width = 120; $no.Height = 40; $no.FontSize = 16; $no.Background = B '1C3256'; $no.Foreground = $white; $no.BorderThickness = 0
 if ($global:OasisLang -eq 'en') { [Windows.Controls.DockPanel]::SetDock($go, 'Right'); [void]$bar.Children.Add($go); $no.HorizontalAlignment = 'Left'; [void]$bar.Children.Add($no) }
 else { [Windows.Controls.DockPanel]::SetDock($go, 'Left'); [void]$bar.Children.Add($go); $no.HorizontalAlignment = 'Right'; [void]$bar.Children.Add($no) }
 $no.Add_Click({ $w.Close() })
@@ -197,7 +197,7 @@ $go.Add_Click({
     $msg.Foreground = B '6FE0B0'
     $msg.Text = $(if ($kept) { (L "انحذف Oasis Play. نسخة ملفات حفظك هنا:`n$kept" "Oasis Play is removed. Your saves' backup is here:`n$kept") } else { (L 'انحذف Oasis Play.' 'Oasis Play is removed.') })
     if ($script:failed.Count) { $msg.Foreground = $amber; $msg.Text += (L "`nبعض الملفات ما انحذفت لأنها مفتوحة (أعد تشغيل الجهاز واحذفها بنفسك): $($script:failed[0])" "`nSome files were in use and stayed (restart the PC and delete them by hand): $($script:failed[0])") }
-    $script:done = $true; $go.Content = (L 'تم' 'Done'); $go.Background = B 'FFB062'; $go.Foreground = B '12313B'; $go.IsEnabled = $true
+    $script:done = $true; $go.Content = (L 'تم' 'Done'); $go.Background = B '5FE0D2'; $go.Foreground = B '062024'; $go.IsEnabled = $true
   } catch {
     $msg.Text = "$($_.Exception.Message)"; $go.IsEnabled = $true; $no.IsEnabled = $true; $rKeep.IsEnabled = $true; $rAll.IsEnabled = $true
   }

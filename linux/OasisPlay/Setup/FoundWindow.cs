@@ -57,7 +57,7 @@ public class FoundWindow : Window
     public FoundWindow(string root)
     {
         Title = "Oasis Play"; Width = 620; SizeToContent = SizeToContent.Height; CanResize = false; WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Ui.B("#15394A");
+        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Ui.B("#12203A");
         try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { }
         SetupWindow.OasisTheme(this);
         string have = SelfUpdate.Have, mine = SelfUpdate.IsRelease ? SelfUpdate.Version : "";
@@ -68,7 +68,7 @@ public class FoundWindow : Window
         var title = Txt(sp, Tr("Oasis Play موجود في جهازك", "Oasis Play is already on this PC"), 24, SetupWindow.White, true, "0,0,0,6");
         var where = Txt(sp, have != "" ? Tr($"النسخة {have}، في {P(root)}", $"Version {have}, in {root}") : Tr($"في {P(root)}", $"In {root}"), 15, SetupWindow.Gray, false, "0,0,0,14");
         var bp = new StackPanel();
-        var box = new Border { CornerRadius = new CornerRadius(10), Background = Ui.B("#1E4B5C"), Padding = new Thickness(16, 12), Margin = new Thickness(0, 0, 0, 16), Child = bp }; sp.Children.Add(box);
+        var box = new Border { CornerRadius = new CornerRadius(10), Background = Ui.B("#1C3256"), Padding = new Thickness(16, 12), Margin = new Thickness(0, 0, 0, 16), Child = bp }; sp.Children.Add(box);
         Txt(bp, older ? Tr($"برنامج التثبيت هذا أقدم ({mine}) من اللي في جهازك، فملفات البرنامج تبقى زي ما هي. بس يفحص كل شي ويرجّع الناقص.", $"This setup ({mine}) is older than the one on this PC, so the program files stay as they are. It only checks everything and puts back what is missing.")
             : same ? Tr($"نفس النسخة ({mine}): يرجّع ملفات البرنامج زي ما كانت، ويفحص كل شي ويرجّع الناقص.", $"The same version ({mine}): it puts the program files back as they were, checks everything and puts back what is missing.")
             : mine != "" ? Tr($"يحدّث Oasis Play للنسخة {mine}، ويفحص كل شي ويرجّع الناقص.", $"Updates Oasis Play to {mine}, checks everything and puts back what is missing.")
@@ -76,7 +76,7 @@ public class FoundWindow : Window
         Txt(bp, Tr("ألعابك وملفات الحفظ واللاعبين واختياراتك في الإعدادات ما تتغير.", "Your games, saves, players and choices in Settings stay as they are."), 14, SetupWindow.Gray, false, "0,0,0,4");
         Txt(bp, Tr("ياخذ دقيقة تقريباً. لو في محاكي أو شي ناقص، ينزل من الإنترنت وياخذ وقت أكثر.", "About a minute. If an emulator or something else is missing, it is downloaded, which takes longer."), 14, SetupWindow.Gray);
         var msg = Txt(sp, "", 15, SetupWindow.Amber, false, "0,0,0,8"); msg.IsVisible = false;
-        var bar = new ProgressBar { IsIndeterminate = true, Height = 6, MinHeight = 6, Margin = new Thickness(0, 0, 0, 14), Foreground = SetupWindow.Amber, IsVisible = false }; sp.Children.Add(bar);
+        var bar = new ProgressBar { IsIndeterminate = true, Height = 6, MinHeight = 6, Margin = new Thickness(0, 0, 0, 14), Foreground = SetupWindow.Accent, IsVisible = false }; sp.Children.Add(bar);
         var rest = new StackPanel { Margin = new Thickness(0, 0, 0, 10) }; sp.Children.Add(rest);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);
         var go = SetupWindow.Btn(older || mine == "" ? Tr("افحص وصلّح", "Check and fix") : Tr("تحديث وإصلاح", "Update and repair"), true, "16,8"); row.Children.Add(go);

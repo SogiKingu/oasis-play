@@ -103,14 +103,14 @@ public class StartWindow : Window
     public StartWindow()
     {
         Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font; Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);
-        Background = Ui.B("#1B4350");
+        Background = Ui.B("#0B1428");
         static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
         var grid = new Grid();
         if (Pic("splash-bg.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
-        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 12, 35, 43)) });
+        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 12, 24, 48)) });
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         if (Pic("oasis-play.png") is { } logo) sp.Children.Add(new Image { Source = logo, Width = 300, Height = 300, Margin = new Thickness(0, 0, 0, 26) });
-        var sand = Ui.B("#F3C98B");
+        var sand = Ui.B("#5FE0D2");
         sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
         sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, -4, 0, 0) });
         status = new TextBlock { FontSize = 28, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 40, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };

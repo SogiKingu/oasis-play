@@ -143,7 +143,7 @@ public partial class MenuWindow
     List<int> Ids(params string[] ids) => ids.Select(Idx).Where(i => i >= 0).ToList();
 
     // ---------------- building blocks ----------------
-    static readonly IBrush White = Brushes.White, Ink = Ui.B("#0B1418"), Dim = Ui.B("#BFD3D6"), Teal = Ui.B("#5FD1CB"), Red = Ui.B("#FF8A80"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF");
+    static readonly IBrush White = Brushes.White, Ink = Ui.B("#0B1418"), Dim = Ui.B("#BFD3D6"), Teal = Ui.B("#5FE0D2"), Red = Ui.B("#FF8A80"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF");
     static TextBlock T(string s, double size, IBrush fg, bool bold = false) => new()
     {
         Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -202,7 +202,7 @@ public partial class MenuWindow
     static Control Pill(Battery b)
     {
         bool known = b.Pct >= 0;
-        var col = b.State == 3 ? "#5FD1CB" : !known ? "#FFF4E2" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#5FD1CB";
+        var col = b.State == 3 ? "#5FE0D2" : !known ? "#F3F7F7" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#5FE0D2";
         Control who;
         var u = new Uri($"avares://oasis-play/Assets/pads/{b.Kind}.png");
         if (b.Kind == "device" && Avalonia.Platform.AssetLoader.Exists(u))
@@ -306,7 +306,7 @@ public partial class MenuWindow
         for (int s = 1; s <= 4; s++)
         {
             bool on = s == slot;
-            var cell = new Border { Height = 64, CornerRadius = new CornerRadius(14), Background = on ? Ui.B("#335FD1CB") : Glass2, BorderBrush = on ? Teal : Brushes.Transparent, BorderThickness = new Thickness(3), Child = T((Rtl ? "خانة " : "Slot ") + s, 26, on ? White : Dim, on) };
+            var cell = new Border { Height = 64, CornerRadius = new CornerRadius(14), Background = on ? Ui.B("#335FE0D2") : Glass2, BorderBrush = on ? Teal : Brushes.Transparent, BorderThickness = new Thickness(3), Child = T((Rtl ? "خانة " : "Slot ") + s, 26, on ? White : Dim, on) };
             ((TextBlock)cell.Child).HorizontalAlignment = HorizontalAlignment.Center;
             Put(b, cell, 64 + (s - 1) * 455, 432, 435, 64);
         }

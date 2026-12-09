@@ -1,20 +1,20 @@
 <theme>
     <colorScheme name="oasis">
         <variables>
-            <!-- Oasis Play: deep teal sky, warm sand, sunset orange, turquoise water -->
-            <helpsystemPanelColor>0F2A33</helpsystemPanelColor>
-            <backgroundColor>1B4350</backgroundColor>
-            <primaryColor>FFF4E2</primaryColor>
-            <secondaryColor>F3C98B</secondaryColor>
-            <tertiaryColor>F3C98B</tertiaryColor>
+            <!-- Oasis Play: navy night sky, teal water, soft white text -->
+            <helpsystemPanelColor>081022</helpsystemPanelColor>
+            <backgroundColor>0B1428</backgroundColor>
+            <primaryColor>F3F7F7</primaryColor>
+            <secondaryColor>5FE0D2</secondaryColor>
+            <tertiaryColor>5FE0D2</tertiaryColor>
 
             <!-- Gamelist view -->
-            <gamelistTextlistSelectorColor>FFB062</gamelistTextlistSelectorColor>
-            <gamelistTextlistPrimaryColor>8FBFC2</gamelistTextlistPrimaryColor>
-            <gamelistTextlistSecondaryColor>F3C98B</gamelistTextlistSecondaryColor>
-            <gamelistMetadataPanelColor>15394A</gamelistMetadataPanelColor>
-            <gamelistMetadataLabelColor>5FD1CB</gamelistMetadataLabelColor>
-            <gamelistWatermarkLogoColor>2C5D6A</gamelistWatermarkLogoColor>
+            <gamelistTextlistSelectorColor>5FE0D2</gamelistTextlistSelectorColor>
+            <gamelistTextlistPrimaryColor>A9C0D8</gamelistTextlistPrimaryColor>
+            <gamelistTextlistSecondaryColor>5FE0D2</gamelistTextlistSecondaryColor>
+            <gamelistMetadataPanelColor>12203A</gamelistMetadataPanelColor>
+            <gamelistMetadataLabelColor>5FE0D2</gamelistMetadataLabelColor>
+            <gamelistWatermarkLogoColor>2A4470</gamelistWatermarkLogoColor>
         </variables>
     </colorScheme>
     <colorScheme name="dark">

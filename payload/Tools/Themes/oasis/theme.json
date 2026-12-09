@@ -5,15 +5,15 @@
   "name": { "ar": "الواحة", "en": "Oasis" },
   "author": "Oasis Play",
   "colors": {
-    "background": "#1B4350",
-    "helpBar": "#0F2A33",
-    "text": "#FFF4E2",
-    "text2": "#F3C98B",
-    "listText": "#8FBFC2",
-    "selected": "#FFB062",
-    "panel": "#15394A",
-    "label": "#5FD1CB",
-    "line": "#FFF4E2"
+    "background": "#0B1428",
+    "helpBar": "#081022",
+    "text": "#F3F7F7",
+    "text2": "#5FE0D2",
+    "listText": "#A9C0D8",
+    "selected": "#5FE0D2",
+    "panel": "#12203A",
+    "label": "#5FE0D2",
+    "line": "#F3F7F7"
   },
   "systems": {
     "layout": "carousel",

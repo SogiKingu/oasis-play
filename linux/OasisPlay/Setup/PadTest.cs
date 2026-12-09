@@ -26,7 +26,7 @@ public class PadTest : Window
     public PadTest(SetupWindow owner)
     {
         Title = Tr("جرّب يد التحكم", "Try your controller"); Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
-        Background = Ui.B("#14343E"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = new ScrollViewer { Content = root, MaxHeight = 820 };
+        Background = Ui.B("#0E1A30"); FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; Content = new ScrollViewer { Content = root, MaxHeight = 820 };
         SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
         // (the controller in Settings, PadNav, already reads the pads: the same list, not opened twice)
@@ -37,14 +37,14 @@ public class PadTest : Window
         tm.Tick += (_, _) =>
         {
             foreach (var (box, need) in rows)
-                box.BorderBrush = need.All(b => b == -1 ? Pads.AxisMax(5) > 20000 : Pads.AnyHeld(b)) ? SetupWindow.Amber : SetupWindow.Dim;
+                box.BorderBrush = need.All(b => b == -1 ? Pads.AxisMax(5) > 20000 : Pads.AnyHeld(b)) ? SetupWindow.Accent : SetupWindow.Dim;
             // each pad: the buttons held on it right now (a pad that sends nothing stays dark)
             foreach (var (pad, box, last) in padRows)
             {
                 if (pad.Handle == IntPtr.Zero) continue;
                 var held = Enumerable.Range(0, BtnName.Length).Where(b => Pads.Held(pad, b)).Select(b => BtnName[b]).ToList();
                 if (Pads.Axis(pad, 5) > 20000) held.Add("R2 / RT"); if (Pads.Axis(pad, 4) > 20000) held.Add("L2 / LT");
-                if (held.Count > 0) { last.Text = Tr("ينضغط: ", "Pressed: ") + string.Join(" + ", held); last.Foreground = SetupWindow.Amber; box.BorderBrush = SetupWindow.Amber; seen.Add(pad.Id); }
+                if (held.Count > 0) { last.Text = Tr("ينضغط: ", "Pressed: ") + string.Join(" + ", held); last.Foreground = SetupWindow.Accent; box.BorderBrush = SetupWindow.Accent; seen.Add(pad.Id); }
                 else box.BorderBrush = SetupWindow.Dim;
             }
         };

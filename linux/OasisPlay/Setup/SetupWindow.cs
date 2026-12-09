@@ -20,9 +20,11 @@ namespace OasisPlay.Setup;
 
 public partial class SetupWindow : Window
 {
-    // the Oasis colors (same as the Windows setup and the ES-DE "oasis" scheme)
-    public static readonly IBrush White = Ui.B("#FFF4E2"), Gray = Ui.B("#9DC4C6"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FFB062"), Sand = Ui.B("#F3C98B"),
-        Box = Ui.B("#0C232B"), Dim = Ui.B("#2C5D6A"), BtnBg = Ui.B("#24586A"), BtnLine = Ui.B("#3C7486"), Dark = Ui.B("#0F2A33"), TileOn = Ui.B("#24586A");
+    // the Oasis colors (same as the Windows setup and the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed,
+    // orange only for a warning
+    public static readonly IBrush White = Ui.B("#F3F7F7"), Gray = Ui.B("#A9C0D8"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FFB062"), Sand = Ui.B("#5FE0D2"),
+        Accent = Ui.B("#5FE0D2"),
+        Box = Ui.B("#0C1830"), Dim = Ui.B("#2A4470"), BtnBg = Ui.B("#1C3256"), BtnLine = Ui.B("#34507E"), Dark = Ui.B("#081022"), TileOn = Ui.B("#1C3256");
     const string L = "‎", R = "‏";
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
@@ -175,9 +177,9 @@ public partial class SetupWindow : Window
         OasisTheme(this);
 
         // the night oasis behind every page, and a dark layer over it so the text reads well
-        Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse("#1B4350"), 0), new GradientStop(Color.Parse("#0F2A33"), 1) } };
+        Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse("#0B1428"), 0), new GradientStop(Color.Parse("#081022"), 1) } };
         try { Background = new ImageBrush(Pic("background.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
-        var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse("#990F2A33"), 0), new GradientStop(Color.Parse("#B30F2A33"), 0.55), new GradientStop(Color.Parse("#E60C232B"), 1) } } };
+        var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse("#99081022"), 0), new GradientStop(Color.Parse("#B3081022"), 0.55), new GradientStop(Color.Parse("#E60C1830"), 1) } } };
         // top: "step 2 of 7 · <title>" and a line of segments, one per step
         var head = new StackPanel { Margin = new Thickness(28, 18, 28, 4) }; DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
         stepText = Text(head, "", 14, Sand, true, "0,0,0,6");
@@ -215,18 +217,18 @@ public partial class SetupWindow : Window
     // ================= look: buttons, boxes and choices in the Oasis colors (the Fluent theme underneath)
     public static void OasisTheme(Window w)
     {
-        var acc = Color.Parse("#FFB062");
+        var acc = Color.Parse("#5FE0D2");
         foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) w.Resources[k] = acc;
         foreach (var k in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" }) w.Resources[k] = Dark;
-        foreach (var s in new[] { "", "PointerOver", "Focused" }) { w.Resources["TextControlBackground" + s] = Box; w.Resources["TextControlForeground" + s] = White; w.Resources["TextControlBorderBrush" + s] = s == "Focused" ? Amber : BtnLine; }
+        foreach (var s in new[] { "", "PointerOver", "Focused" }) { w.Resources["TextControlBackground" + s] = Box; w.Resources["TextControlForeground" + s] = White; w.Resources["TextControlBorderBrush" + s] = s == "Focused" ? Accent : BtnLine; }
         w.Resources["TextControlBackgroundDisabled"] = Box; w.Resources["TextControlForegroundDisabled"] = Gray;
         w.Resources["ToolTipBackground"] = Box; w.Resources["ToolTipForeground"] = White;
         foreach (var state in new[] { "", ":pointerover", ":pressed", ":disabled" })
             foreach (var main in new[] { false, true })
             {
                 var st = new Style(x => { var b = x.OfType<Button>(); b = main ? b.Class("main") : b.Not(y => y.Class("main")).Not(y => y.Class("link")); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
-                st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, main ? Amber : BtnBg));
-                st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, main ? Ui.B("#FFC88A") : BtnLine));
+                st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, main ? Accent : BtnBg));
+                st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, main ? Ui.B("#8AEBE0") : BtnLine));
                 st.Setters.Add(new Setter(ContentPresenter.ForegroundProperty, main ? Dark : White));
                 w.Styles.Add(st);
             }
@@ -367,7 +369,7 @@ public partial class SetupWindow : Window
     public static void Look(Window from, Window to) => OasisTheme(to);
     public async Task<bool> Msg(string text, string title = "Setup", bool yesNo = false)
     {
-        var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         var sp = new StackPanel { Margin = T("22,18,22,18") }; d.Content = sp;
         Text(sp, text, 16, White, false, "0,0,0,14");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);
@@ -582,7 +584,7 @@ public partial class SetupWindow : Window
         if (curSaves is not ("Folder" or "None" or "OneDrive" or "GoogleDrive" or "Dropbox")) curSaves = "None";
         // the state box (Settings: at the top, under the title; the setup: under the choice): a headline that says it all, the steps under it
         var checkPanel = new StackPanel();
-        var checkCard = new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,12,0,0"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#2C5D6A"), Child = checkPanel };
+        var checkCard = new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,12,0,0"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#2A4470"), Child = checkPanel };
         if (settings) { ps.Children.Add(checkCard); Text(ps, Tr("مكان ملفات حفظك", "Where your saves are kept"), 18, White, true, "0,20,0,6"); }
         // (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)
         foreach (var (k, t) in new[] { ("None", Tr("على هالجهاز بس", "On this PC only")), ("OneDrive", Tr("حسابك في OneDrive: نفس ملفات الحفظ في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح البرنامج", "Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play")), ("GoogleDrive", Tr("حسابك في Google Drive: نفس الفكرة", "Your Google Drive: the same idea")), ("Dropbox", Tr("حسابك في Dropbox: نفس الفكرة", "Your Dropbox: the same idea")), ("Folder", Tr("سيرفر أو مجلد في الشبكة، مثل Unraid: نسخة احتياطية بعد كل لعبة، وملفات الحفظ تبقى على الجهاز", "A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC")) })
@@ -671,7 +673,7 @@ public partial class SetupWindow : Window
         if (settings)   // restore an older save: the dated copies made after each game (<root>/Backups/Saves)
         {
             // (a box like the others on the page: its title, one line, its button)
-            var rsPanel = new StackPanel(); ps.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,18,0,0"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#2C5D6A"), Child = rsPanel });
+            var rsPanel = new StackPanel(); ps.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,18,0,0"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#2A4470"), Child = rsPanel });
             Text(rsPanel, Tr("استرجاع ملف حفظ قديم", "Restore an old save"), 16, White, true, "0,0,0,4");
             Text(rsPanel, Tr("بعد كل لعبة تنحفظ نسخة من ملفات حفظها بالتاريخ، آخر 10 نسخ لكل لعبة. لو ملف حفظ خرب أو انمسح، ترجّعه من هنا.", "After each game a dated copy of its saves is kept, the last 10 per game. If a save breaks or gets deleted, bring it back from here."), 14, Gray);
             var rs = Btn(Tr("استرجاع ملف حفظ", "Restore a save"), pad: "12,5,12,5"); rs.HorizontalAlignment = HorizontalAlignment.Left; rs.Margin = T("0,10,0,0"); rsPanel.Children.Add(rs);
@@ -685,7 +687,7 @@ public partial class SetupWindow : Window
         Text(pe, Tr("الإنجازات: RetroAchievements", "Achievements: RetroAchievements"), 18, White, true, "0,18,0,4");
         var (raBox, raImg) = PicRow(pe); SetPic(raImg, "ra");
         Text(raBox, Tr("إنجازات مثل تروفيز البلايستيشن، بس للألعاب القديمة: تطلع لك وأنت تلعب. تحتاج حساب مجاني من RetroAchievements (اختياري).", "Achievements like PlayStation trophies, but for the old games: they pop up while you play. Needs a free RetroAchievements account (optional)."), 14, Gray);
-        var link = new TextBlock { Text = Tr("ما عندك حساب؟ سجّل مجاناً من هنا", "No account? Sign up for free here") + R, Foreground = Amber, TextDecorations = TextDecorations.Underline, Cursor = new Cursor(StandardCursorType.Hand), Margin = T("0,0,0,8") };
+        var link = new TextBlock { Text = Tr("ما عندك حساب؟ سجّل مجاناً من هنا", "No account? Sign up for free here") + R, Foreground = Accent, TextDecorations = TextDecorations.Underline, Cursor = new Cursor(StandardCursorType.Hand), Margin = T("0,0,0,8") };
         link.PointerPressed += (_, _) => OpenUrl("https://retroachievements.org/createaccount.php"); raBox.Children.Add(link);
         raOn = new CheckBox { Content = Tr("شغّل الإنجازات", "Turn on achievements"), IsChecked = curRaUser != "" }; raBox.Children.Add(raOn);
         var raPanel = new StackPanel { Margin = T("0,8,0,0"), IsVisible = curRaUser != "" }; raBox.Children.Add(raPanel);
@@ -710,7 +712,7 @@ public partial class SetupWindow : Window
         // how far the install is: each of the steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
         barRow = new DockPanel { Margin = T("0,2,0,10"), IsVisible = false }; pz.Children.Add(barRow);
         barPct = new TextBlock { Foreground = White, FontSize = 15, FontWeight = FontWeight.Bold, Width = 52, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(barPct, Dock.Right); barRow.Children.Add(barPct);
-        instBar = new ProgressBar { Height = 14, MinHeight = 14, Minimum = 0, Maximum = 100, Foreground = Amber, Background = Box, VerticalAlignment = VerticalAlignment.Center }; barRow.Children.Add(instBar);
+        instBar = new ProgressBar { Height = 14, MinHeight = 14, Minimum = 0, Maximum = 100, Foreground = Accent, Background = Box, VerticalAlignment = VerticalAlignment.Center }; barRow.Children.Add(instBar);
         logBox = new TextBox { Height = 220, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontSize = 12, Foreground = Gray, IsVisible = false, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap }; pz.Children.Add(logBox);
         emuEnd = new StackPanel { Margin = T("0,12,0,0"), IsVisible = false }; pz.Children.Add(emuEnd);
     }
@@ -799,7 +801,7 @@ public partial class SetupWindow : Window
             OnCheck(modeCus, on => { if (adv.IsChecked != on) adv.IsChecked = on; });
         }
     }
-    void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Amber : Dim; ShowBiosMissing(); }
+    void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); }
 
     // ---- the games folder as the person keeps it
     StackPanel gameScanPanel = null!; Border gameScanBox = null!; GameDetect.Result? gameScan; readonly Dictionary<string, string> gameSys = new(); int gameRound;
@@ -869,7 +871,7 @@ public partial class SetupWindow : Window
                 }
                 else body.Children.Add(new TextBlock { Text = Tr("لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد", "Don't use any of them, start with a new games folder") + L, FontSize = 14, Foreground = Gray });
                 var rb = new RadioButton { GroupName = "fromwhich", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
-                var card = new Border { CornerRadius = new CornerRadius(8), Padding = T("10,6,10,6"), Margin = T("0,0,0,4"), Background = on ? TileOn : Brushes.Transparent, BorderBrush = on ? Amber : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
+                var card = new Border { CornerRadius = new CornerRadius(8), Padding = T("10,6,10,6"), Margin = T("0,0,0,4"), Background = on ? TileOn : Brushes.Transparent, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
                 void Pick() { if (x == null) { if (fromCur != null) DontUse(); } else if (fromCur == null || fromCur.Roms != x.Roms) UseFound(x); }
                 rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true) Pick(); };
                 card.PointerPressed += (_, _) => Pick();
@@ -894,7 +896,7 @@ public partial class SetupWindow : Window
                 if (k == "keep") head2.Children.Add(new Border { Background = TileOn, CornerRadius = new CornerRadius(6), Padding = T("8,1,8,1"), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Tr("المستحسن", "Recommended"), FontSize = 12, Foreground = Sand } });
                 var body = new StackPanel(); body.Children.Add(head2); body.Children.Add(new TextBlock { Text = sub + L, FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,2,0,0") });
                 var rb = new RadioButton { GroupName = "fromkind", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
-                var card = new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,0,0,6"), Background = Box, BorderBrush = on ? Amber : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
+                var card = new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,0,0,6"), Background = Box, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
                 var kk = k; rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true && fromKind != kk) SetFromKind(kk); };
                 card.PointerPressed += (_, _) => { if (fromKind != kk) SetFromKind(kk); };
                 fromOpts.Children.Add(card);
@@ -1107,7 +1109,7 @@ public partial class SetupWindow : Window
         var row = new DockPanel { Margin = T("0,3,0,3") };
         var t = new TextBlock { Text = label, Width = 120, FontSize = 13, Foreground = Gray }; DockPanel.SetDock(t, Dock.Right); row.Children.Add(t);
         var bars = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(bars);
-        for (int i = 1; i <= 5; i++) bars.Children.Add(new Border { Width = 26, Height = 9, CornerRadius = new CornerRadius(4), Margin = T("0,0,4,0"), Background = i <= n ? Amber : Dim });
+        for (int i = 1; i <= 5; i++) bars.Children.Add(new Border { Width = 26, Height = 9, CornerRadius = new CornerRadius(4), Margin = T("0,0,4,0"), Background = i <= n ? Accent : Dim });
         return row;
     }
     static void ShowRes(StackPanel card, string id, string q)
@@ -1328,7 +1330,7 @@ public partial class SetupWindow : Window
         if (hub && pages[at] != pEnd) { OpenFor(pages[at]); return; }   // Settings: a page opens in its section
         sv.Content = pages[at]; sv.Offset = default; back.IsEnabled = at > 0 && !running;
         int n = pages.Count; stepText.Text = Tr($"الخطوة {at + 1} من {n} · {titles[pages[at]]}", $"Step {at + 1} of {n} · {titles[pages[at]]}") + L;
-        steps.Children.Clear(); for (int k = 0; k < n; k++) steps.Children.Add(new Border { CornerRadius = new CornerRadius(3), Margin = T("2,0,2,0"), Background = k <= at ? Amber : Dim });
+        steps.Children.Clear(); for (int k = 0; k < n; k++) steps.Children.Add(new Border { CornerRadius = new CornerRadius(3), Margin = T("2,0,2,0"), Background = k <= at ? Accent : Dim });
         if (pages[at] == pEnd && !running)
         {
             next.Content = settings ? Tr("حفظ", "Save") : Tr("ثبّت", "Install");
@@ -1414,7 +1416,7 @@ public partial class SetupWindow : Window
         };
         running = true; next.IsEnabled = false; back.IsEnabled = false; quit.IsEnabled = false; next.Content = "…"; logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
         var inst = new Installer(sel);
-        barRow.IsVisible = true; instBar.Value = 0; instBar.Foreground = Amber; SetBar(0);
+        barRow.IsVisible = true; instBar.Value = 0; instBar.Foreground = Accent; SetBar(0);
         int barStep = 0; var barT0 = DateTime.Now;
         string stepText = ""; var textT0 = DateTime.Now;
         inst.Step += (n, ar) => Dispatcher.UIThread.Post(() => { stepText = Tr($"الخطوة {n} من {Installer.Steps}: {ar}", $"Step {n} of {Installer.Steps}: {ar}"); textT0 = DateTime.Now; status.Text = stepText + L; if (n != barStep) { barStep = n; barT0 = DateTime.Now; SetBar((n - 1) * 100.0 / Installer.Steps); } });

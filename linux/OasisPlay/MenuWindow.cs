@@ -198,10 +198,10 @@ public partial class MenuWindow : Window
     static Control Badge(Battery b)
     {
         bool known = b.Pct >= 0, dev = b.Kind == "device";
-        var colHex = b.State == 3 ? "#5FD1CB" : !known ? "#FFF4E2" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#78DC8C";
+        var colHex = b.State == 3 ? "#5FE0D2" : !known ? "#F3F7F7" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#78DC8C";
         double padL = BH * 0.28, box = BH * 1.15, gap = BH * 0.12, lab = BH * 0.52, bolt = BH * 0.36, pct = BH * 1.12, padR = BH * 0.32;
         double w = padL + box + gap + lab + gap + bolt + gap + pct + padR;
-        var cream = Ui.B("#FFF4E2");
+        var cream = Ui.B("#F3F7F7");
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{padL},{box},{gap},{lab},{gap},{bolt},{gap},{pct},{padR}") };
         try
         {
@@ -209,7 +209,7 @@ public partial class MenuWindow : Window
             if (Avalonia.Platform.AssetLoader.Exists(u))
             {
                 double size = dev ? box + gap + lab : box * 1.08;   // the device's wide shape takes P1's place too
-                var pic = new Border { Width = size, Height = size, Background = Ui.B("#EDC589"), OpacityMask = new ImageBrush(new Bitmap(Avalonia.Platform.AssetLoader.Open(u))) { Stretch = Stretch.Uniform }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, ClipToBounds = false };
+                var pic = new Border { Width = size, Height = size, Background = Ui.B("#5FE0D2"), OpacityMask = new ImageBrush(new Bitmap(Avalonia.Platform.AssetLoader.Open(u))) { Stretch = Stretch.Uniform }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, ClipToBounds = false };
                 Grid.SetColumn(pic, 1); if (dev) Grid.SetColumnSpan(pic, 3); g.Children.Add(pic);
             }
         }
@@ -221,7 +221,7 @@ public partial class MenuWindow : Window
         var fill = new Border { Width = known ? w * Math.Max(0.05, b.Pct / 100.0) : 0, HorizontalAlignment = HorizontalAlignment.Left, Background = Ui.B(colHex.Replace("#", "#6E")) };
         return new Border
         {
-            Width = w, Height = BH, CornerRadius = new CornerRadius(BH / 2), ClipToBounds = true, Background = Ui.B("#EB204E60"),
+            Width = w, Height = BH, CornerRadius = new CornerRadius(BH / 2), ClipToBounds = true, Background = Ui.B("#EB16284A"),
             BorderBrush = Ui.B(colHex), BorderThickness = new Thickness(BH * 0.05), Child = new Panel { Children = { fill, g } }
         };
     }

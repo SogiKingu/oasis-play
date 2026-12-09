@@ -40,15 +40,15 @@ function Show-SacWindow([string]$fontDir) {
   # (our icon in the title bar and the taskbar, not PowerShell's)
   try { $w.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $PSScriptRoot 'icons\oasis-play.png')) } catch {}
   $w.Width = 640; $w.SizeToContent = 'Height'; $w.WindowStartupLocation = 'CenterScreen'; $w.ResizeMode = 'NoResize'; $w.Topmost = $true
-  $w.Background = & $br '0F2A33'; $w.FlowDirection = $(if ($en) { 'LeftToRight' } else { 'RightToLeft' })
+  $w.Background = & $br '081022'; $w.FlowDirection = $(if ($en) { 'LeftToRight' } else { 'RightToLeft' })
   if ($fontDir -and (Test-Path $fontDir)) { try { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + ($fontDir.TrimEnd('\') + '\').Replace('\', '/'))), './#IBM Plex Sans Arabic' } catch {} }
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '28,22,28,22'; $w.Content = $sp
-  $h = New-Object Windows.Controls.TextBlock; $h.Text = $t.Title; $h.FontSize = 22; $h.FontWeight = 'Bold'; $h.Foreground = & $br 'FFB062'; $h.TextWrapping = 'Wrap'; $h.Margin = '0,0,0,10'; [void]$sp.Children.Add($h)
-  $b = New-Object Windows.Controls.TextBlock; $b.Text = $t.Text; $b.FontSize = 15; $b.Foreground = & $br 'FFF4E2'; $b.TextWrapping = 'Wrap'; $b.Margin = '0,0,0,18'; [void]$sp.Children.Add($b)
+  $h = New-Object Windows.Controls.TextBlock; $h.Text = $t.Title; $h.FontSize = 22; $h.FontWeight = 'Bold'; $h.Foreground = & $br '5FE0D2'; $h.TextWrapping = 'Wrap'; $h.Margin = '0,0,0,10'; [void]$sp.Children.Add($h)
+  $b = New-Object Windows.Controls.TextBlock; $b.Text = $t.Text; $b.FontSize = 15; $b.Foreground = & $br 'F3F7F7'; $b.TextWrapping = 'Wrap'; $b.Margin = '0,0,0,18'; [void]$sp.Children.Add($b)
   $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
   $script:sacGo = $false
   $mk = { param($txt, $main) $x = New-Object Windows.Controls.Button; $x.Content = $txt; $x.Padding = '14,6,14,6'; $x.Margin = '0,0,10,0'; $x.FontSize = 15
-    if ($main) { $x.Background = & $br 'FFB062'; $x.Foreground = & $br '0F2A33'; $x.FontWeight = 'Bold' }; [void]$row.Children.Add($x); $x }
+    if ($main) { $x.Background = & $br '5FE0D2'; $x.Foreground = & $br '081022'; $x.FontWeight = 'Bold' }; [void]$row.Children.Add($x); $x }
   $o = & $mk (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings') $true; $o.Add_Click({ Open-SacSettings; $w.Close() })
   $g = & $mk (L 'كمّل على كل حال' 'Go on anyway') $false; $g.Add_Click({ $script:sacGo = $true; $w.Close() })
   $c = & $mk (L 'اقفل' 'Close') $false; $c.Add_Click({ $w.Close() })

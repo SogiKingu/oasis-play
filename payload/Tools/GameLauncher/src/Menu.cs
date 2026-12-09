@@ -290,7 +290,7 @@ namespace GameLauncher
                     var it = Rows[i];
                     var r = new Rectangle(pad / 2, y, W - pad, row - (int)(8 * s));
                     if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 0, 112, 204) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
-                    var col = it.Header ? Color.FromArgb(243, 201, 139) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
+                    var col = it.Header ? Color.FromArgb(95, 224, 210) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
                     using (var br = new SolidBrush(col))
                     {
                         float half = UiLang.En ? r.Width - pad : r.Width / 2f - pad / 2f;   // English only: the whole row
@@ -418,7 +418,7 @@ namespace GameLauncher
         public static float Draw(Graphics g, Pads.BattInfo b, float x, float cy, float h)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            var cream = Color.FromArgb(255, 244, 226); var panel = Color.FromArgb(235, 32, 78, 96);
+            var cream = Color.FromArgb(243, 247, 247); var panel = Color.FromArgb(235, 22, 40, 74);
             bool known = b.Pct >= 0, dev = b.Kind == "device"; var col = known ? Level(b) : cream; float lv = known ? Math.Max(0.05f, b.Pct / 100f) : 0f;
             string pl = b.Player > 0 ? "P" + b.Player : "", pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";
             var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
@@ -531,14 +531,14 @@ namespace GameLauncher
         public string En = "", Ar = ""; public Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: English, then Arabic under it (with button pictures)
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080; return cp; } }
-        public NoticeForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(21, 57, 74); Opacity = 0.96; }
+        public NoticeForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(18, 32, 58); Opacity = 0.96; }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             if (TwoLines)
             {
                 float u = Width / 1075f; int p2 = (int)(26 * u);   // (sizes from the width: 1075 px on a 1920 screen)
-                using (var edge = new Pen(Color.FromArgb(243, 201, 139), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
+                using (var edge = new Pen(Color.FromArgb(95, 224, 210), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
                 using (var fe = UiFont.Get(27 * u, true)) using (var fa = UiFont.Get(27 * u, true))
                 {
                     float lh = UiLang.En ? Height : (Height - 2 * p2 * 0.6f) / 2f, top = UiLang.En ? 0 : p2 * 0.6f;

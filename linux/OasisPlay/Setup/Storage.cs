@@ -68,7 +68,7 @@ public static class Storage
         if (!string.IsNullOrEmpty(path))
         {
             bd.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand); ToolTip.SetTip(bd, path);
-            bd.PointerEntered += (_, _) => bd.BorderBrush = SetupWindow.Amber; bd.PointerExited += (_, _) => bd.BorderBrush = SetupWindow.Dim;
+            bd.PointerEntered += (_, _) => bd.BorderBrush = SetupWindow.Accent; bd.PointerExited += (_, _) => bd.BorderBrush = SetupWindow.Dim;
             bd.PointerReleased += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", path) { UseShellExecute = false }); } catch { } };
         }
         return bd;

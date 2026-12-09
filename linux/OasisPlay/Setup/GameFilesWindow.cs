@@ -27,7 +27,7 @@ public class GameFilesWindow : Window
     {
         this.systems = systems;
         Title = Tr($"ألعاب {title} وملفاتها", $"{title} games and their files"); Width = 1000; Height = 720; WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; Background = Ui.B("#14343E");
+        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; Background = Ui.B("#0E1A30");
         var dock = new DockPanel { Margin = new Thickness(20, 16, 20, 16) }; Content = dock;
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(top, Dock.Top); dock.Children.Add(top);
         DockPanel.SetDock(rescan, Dock.Left); top.Children.Add(rescan);
@@ -345,7 +345,7 @@ public class GameFilesWindow : Window
     async Task CoverInfo(GameInfo g)
     {
         var rel = g.file.Split('/', 3)[2]; var saved = Media.OwnNames().GetValueOrDefault($"{g.system}|{Path.GetFileName(rel)}");
-        var d = new Window { Title = Tr("الغلاف والمعلومات", "Cover and info"), Width = 540, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var d = new Window { Title = Tr("الغلاف والمعلومات", "Cover and info"), Width = 540, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
         sp.Children.Add(new TextBlock { Text = Tr($"ينزّل غلاف {g.name}‏ وصورها ومعلوماتها من جديد.", $"Downloads {g.name}'s cover, pictures and info again."), FontSize = 15, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         sp.Children.Add(new TextBlock { Text = Tr("لو ما لقاها، أو طلع غلاف لعبة ثانية: اكتب اسمها بالإنجليزي مثل ما ينكتب في المتجر، وجرّب مرة ثانية. الاسم ينحفظ لهاللعبة.", "If it is not found, or another game's cover comes: write its name in English as the store writes it, and try again. The name is kept for this game."), FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
@@ -383,7 +383,7 @@ public class GameFilesWindow : Window
     // "Check the game copy": the game's file against the official lists of good copies (GameCheck), in the background
     async Task CheckCopy(GameInfo g)
     {
-        var d = new Window { Title = Tr("فحص نسخة اللعبة", "Check the game copy"), Width = 560, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var d = new Window { Title = Tr("فحص نسخة اللعبة", "Check the game copy"), Width = 560, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
         TextBlock T(string s, double size, IBrush c) { var x = new TextBlock { Text = s, FontSize = size, Foreground = c, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(x); return x; }
         T(g.name + LRM, 18, White);
@@ -424,7 +424,7 @@ public class GameFilesWindow : Window
     public async Task<bool> Msg(string text, string? title = null, bool yesNo = false)
     {
         title ??= Tr("ملفات الألعاب", "Game files");
-        var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#14343E") };
+        var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
         sp.Children.Add(new TextBlock { Text = text, FontSize = 16, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);
