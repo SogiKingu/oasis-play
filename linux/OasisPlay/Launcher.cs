@@ -308,6 +308,8 @@ public class GameSession
             try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "saves", "--upload", since.ToString("o") } }); } catch (Exception x) { Ui.Log("saves upload: " + x.Message); }
             // play time: this player's time today and in this game (Settings > Players)
             try { if (active != null) { var rel = Path.GetRelativePath(Paths.Root, rom); OasisPlay.Players.AddPlayTime(active.id, rel.StartsWith("..") ? rom : rel, playStart, DateTime.Now); } } catch (Exception x) { Ui.Log("play time: " + x.Message); }
+            // how long the game was up, for the game browser: it marks a game played (last played, times played) only after one that really ran
+            try { File.WriteAllText(Path.Combine(Paths.Root, "Tools", "last-run.txt"), ((int)(DateTime.Now - playStart).TotalSeconds).ToString()); } catch (Exception x) { Ui.Log("last run: " + x.Message); }
             // "Switch player" in the menu: who plays from now on, then back to the games
             if (switchAfter) { Pads.Init(); Pickers.PickWho(_ => { Pads.Shutdown(); OasisPlay.Players.RestartEsDeLater(); life.Shutdown(); }); return; }   // (ES-DE again with the new player's lists)
             life.Shutdown(); return;

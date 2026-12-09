@@ -57,6 +57,16 @@ public static class Pickers
             { var q = Path.Combine(dir, name + suffix + x); if (File.Exists(q)) { l.Add((q, en, ar)); break; } }
         return l;
     }
+    /// the mouse on a picker's rows: pointing selects one, a click chooses it (a player with no controller)
+    static void Mouse(List<Border> rows, Action<int> point, Action<int> click)
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            int k = i;
+            rows[k].PointerEntered += (_, _) => point(k);
+            rows[k].PointerPressed += (_, e) => { e.Handled = true; click(k); };
+        }
+    }
     /// a choice on the controller (titled "Which version?" unless another title is given: "Online", "Who are you?")
     public static void PickVersion(List<(string file, string en, string ar)> v, Action<int> done, string titleEn = "Which version?", string titleAr = "أي نسخة؟")
     {
@@ -83,7 +93,8 @@ public static class Pickers
             else if (btn is Pads.South or Pads.Start) Finish(sel);
             else if (btn is Pads.East) Finish(-1);
         };
-        w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Enter) Finish(sel); else if (e.Key == Avalonia.Input.Key.Escape) Finish(-1); };
+        w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) Finish(sel); else if (e.Key is Avalonia.Input.Key.Escape or Avalonia.Input.Key.Back) Finish(-1); };
+        Mouse(rows, i => { sel = i; Paint(); }, Finish);
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
         w.Show(); w.Activate();
         Test(w, "version");
@@ -123,7 +134,8 @@ public static class Pickers
             else if (btn is Pads.South) Finish(sel);
             else if (btn is Pads.East) Finish(-1);
         };
-        w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Enter) Finish(sel); else if (e.Key == Avalonia.Input.Key.Escape) Finish(-1); };
+        w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) Finish(sel); else if (e.Key is Avalonia.Input.Key.Escape or Avalonia.Input.Key.Back) Finish(-1); };
+        Mouse(rows, i => { sel = i; Paint(); }, Finish);
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
         w.Show(); w.Activate();
         Test(w, "ask");

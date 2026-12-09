@@ -1069,6 +1069,8 @@ if ($arabic -and $Emu -eq 'duckstation' -and -not ($dsv -and $dsv.Textures)) { [
 if ($dsv) { [void]$proc.WaitForExit(10000); Start-Sleep -Milliseconds 500; Write-Raw $dsGameIni $dsGameOld; Log "version settings back: $($dsv.Serial)" }
 # play time: this player's time today and their time in this game (Settings > Players)
 try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListed.Substring($root.TrimEnd('\').Length + 1) } else { [IO.Path]::GetFileName($Rom) }) $playStart (Get-Date) } } catch { Log "play time: $_" }
+# how long the game was up, for the game browser: it marks a game played (last played, times played) only after one that really ran
+try { [IO.File]::WriteAllText((Join-Path $root 'Tools\last-run.txt'), [string][int]((Get-Date) - $playStart).TotalSeconds) } catch { Log "last run: $_" }
 # "Switch player" in the game menu: who plays from now on (the game was closed like "Close Game")
 if ($result -eq 6) { try { $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
     if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player: $_" } }   # (ES-DE again with their lists)
