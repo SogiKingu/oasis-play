@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/header.jpg" alt="Oasis Play" width="100%"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/header-night.jpg"><img src="docs/header.jpg" alt="Oasis Play" width="100%"></picture></p>
 
 <p align="center"><b>English</b> · <a href="#عربي">عربي</a></p>
 
