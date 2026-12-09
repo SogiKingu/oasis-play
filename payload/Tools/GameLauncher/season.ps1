@@ -3,7 +3,7 @@
   the oasis (made in Gemini, dev\ramadan-art.py makes the files), and the start screen two lanterns and "رمضان كريم". Nothing to set: it comes and goes
   by itself; Settings can switch it off (Tools\season.json: { "ramadan": false }).
   OASIS_SEASON=ramadan / none: try it on any day.
-  Dot-sourced by Start-Games.ps1: Test-Ramadan (the start screen), Set-SeasonDecor (before ES-DE opens: the theme's season.png).
+  Dot-sourced by Start-Games.ps1: Test-Ramadan (the start screen), Set-SeasonDecor (ES-DE's theme, not called since 0.23.1: the game browser shows Ramadan's look itself; the theme's season.png).
   Linux: Season.cs.
 #>
 function Test-Ramadan([string]$root) {

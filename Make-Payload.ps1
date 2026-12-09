@@ -1,4 +1,4 @@
-﻿# Builds the installer's payload from this PC: our scripts, ES-DE settings + theme, small emulator settings files.
+﻿# Builds the installer's payload from this PC: our scripts, the systems and ES-DE's settings, small emulator settings files.
 # No games, BIOS, keys, saves, caches or accounts. Output: E:\Build\emulation-setup\payload
 #   -Check: only says which payload scripts have edits this PC does not have yet; -Force: builds anyway (those edits are lost)
 param([switch]$Check, [switch]$Force)
@@ -23,6 +23,10 @@ if (Test-Path $out) {
   } elseif ($Check) { 'the payload has nothing this PC does not have'; exit 0 }
 }
 if ($Check) { exit 0 }
+# the games screen's pictures are kept as they are in the repository (dev\theme-art makes them; no copy of them on this PC): aside and back
+$thKeep = Join-Path $env:TEMP 'oasis-payload-esde-theme'; $thOut = Join-Path $out 'Tools\GameLauncher\esde-theme'
+if (Test-Path $thKeep) { Remove-Item $thKeep -Recurse -Force }
+if (Test-Path $thOut) { Move-Item $thOut $thKeep }
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 function Take($rel, [string[]]$include = @('*'), [switch]$Recurse, [int]$maxKB = 2048) {
   $src = Join-Path $root $rel; if (-not (Test-Path $src)) { return }
@@ -43,10 +47,11 @@ Take 'Tools' @('make-shortcuts.ps1', 'setup-save-sync.ps1', 'cloud-sync.ps1', 's
 foreach ($n in 'LICENSE', 'THIRD-PARTY-NOTICES.md') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination (Join-Path $out "Tools\$n") }   # licenses go with every install
 Get-ChildItem (Join-Path $out "$gl\cheats") -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log' } | Remove-Item
 Remove-Item (Join-Path $out "$gl\cheats\menus") -Recurse -Force -ErrorAction SilentlyContinue   # this PC's lists (its games, its paths): each PC builds its own (cheats\Update-Cheats.ps1)
-# --- ES-DE: our systems, settings, theme (games lists and covers are made on the new PC)
+# --- ES-DE's data folder: our systems and settings (games lists and covers are made on the new PC). Not its theme (since 0.23.1): the
+#     games screen's pictures are in Tools\GameLauncher\esde-theme, kept in the repository itself (dev\theme-art makes them)
 Take 'ES-DE\ES-DE\custom_systems' -Recurse
 Take 'ES-DE\ES-DE\settings' @('es_settings.xml')
-Take 'ES-DE\ES-DE\themes\linear-plus-es-de' -Recurse -maxKB 8192
+Remove-Item (Join-Path $out 'ES-DE\ES-DE\themes') -Recurse -Force -ErrorAction SilentlyContinue
 # --- emulators: NOT this PC's settings. Each emulator starts from its own defaults; the settings guard (updater\Update-Emulators.ps1)
 #     puts on top what Oasis Play needs and what the person picks in the setup (chosen 2026-12-01: the release stays clean).
 #     Only our own data goes along: portable markers, widescreen patches and cheat lists (all off), controller files, button icons we made.
@@ -106,14 +111,9 @@ Get-ChildItem (Join-Path $out 'Emulators\PCSX2\cheats') -File -ErrorAction Silen
 $bios = Get-ChildItem (Join-Path $root 'BIOS') -Directory | ForEach-Object { [pscustomobject]@{ Folder = $_.Name; Files = @(Get-ChildItem $_.FullName -File | Select-Object -First 80 | ForEach-Object Name) } }
 New-Item -ItemType Directory -Force (Join-Path $out 'BIOS') | Out-Null
 $bios | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'BIOS\bios-list.json') -Encoding UTF8
-# the ES-DE theme also inside Tools: a PC that updates itself only gets Tools, and the settings guard puts a changed theme in place (Ensure-Settings)
-$thSrc = Join-Path $out 'ES-DE\ES-DE\themes\linear-plus-es-de'; $thDst = Join-Path $out 'Tools\GameLauncher\esde-theme'
-if (Test-Path $thSrc) {
-  $null = robocopy $thSrc $thDst /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XF oasis-stamp.txt
-  $sum = (Get-ChildItem $thDst -Recurse -File | Where-Object Name -ne 'oasis-stamp.txt' | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($thDst.Length) + ':' + (Get-FileHash $_.FullName -Algorithm MD5).Hash }) -join "`n"
-  $stamp = [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($sum))).Replace('-', '')
-  Set-Content (Join-Path $thDst 'oasis-stamp.txt') $stamp -Encoding ascii; Set-Content (Join-Path $thSrc 'oasis-stamp.txt') $stamp -Encoding ascii
-}
+# the games screen's pictures (Tools\GameLauncher\esde-theme, in the repository): their stamp, the same as release.yml checks
+if (Test-Path $thKeep) { if (Test-Path $thOut) { Remove-Item $thOut -Recurse -Force }; New-Item -ItemType Directory -Force (Split-Path $thOut) | Out-Null; Move-Item $thKeep $thOut }
+& (Join-Path $PSScriptRoot 'dev\theme-stamp.ps1') -Repo $PSScriptRoot
 # the Arabic game descriptions (Oasis Play's own texts, data\descriptions in the repo): build-esde.ps1 puts them in the lists in Arabic
 $dd = Join-Path $out 'Tools\GameLauncher\descriptions'; New-Item -ItemType Directory -Force $dd | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\*.json') $dd -Force

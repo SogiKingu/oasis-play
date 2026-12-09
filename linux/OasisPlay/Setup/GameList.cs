@@ -291,7 +291,7 @@ public static class GameList
             Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
             try { File.CreateSymbolicLink(dst, src); } catch { File.Copy(src, dst, true); }
         }
-        var art = Path.Combine(EsData, "themes", "linear-plus-es-de", "system", "systemart");
+        var art = Path.Combine(Library.Theme.SharedDir, "system", "systemart");   // (the game browser's pictures; ES-DE's theme folder is gone since 0.23.1)
         var list = new XElement("gameList"); int order = 10, count = 0;
         foreach (var (s, games) in systems)
         {

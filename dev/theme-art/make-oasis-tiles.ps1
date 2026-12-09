@@ -148,7 +148,7 @@ public static class Art {
 }
 '@
 $fonts = Join-Path $Repo 'payload\Tools\GameLauncher\fonts'
-$themes = @((Join-Path $Repo 'payload\ES-DE\ES-DE\themes\linear-plus-es-de'), (Join-Path $Repo 'payload\Tools\GameLauncher\esde-theme'))
+$themes = @((Join-Path $Repo 'payload\Tools\GameLauncher\esde-theme'))   # (the only copy since 0.23.1)
 New-Item -ItemType Directory -Force $Work | Out-Null
 
 # steps 1-3: the art, ready (transparent, about 2x the size it is drawn at)

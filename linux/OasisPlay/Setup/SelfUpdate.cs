@@ -150,11 +150,12 @@ public static class SelfUpdate
     // update put in by an older version): this version's package is downloaded for it. Not reachable: it tries again at the next start. ----------
     static string ThemeStaged => Path.Combine(Paths.Root, "Updates", "theme-staged");
     public static void DropStagedTheme() { try { if (Directory.Exists(ThemeStaged)) Directory.Delete(ThemeStaged, true); } catch { } }
-    static string ThemeDir => Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
+    /// where the game browser's pictures go (Library/Theme.cs SharedDir); ES-DE's theme folder until 0.23.1
+    public static string ThemeDir => Path.Combine(Paths.Root, "Tools", "esde-theme");
     static string ThemeWanted { get { try { using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("theme-stamp.txt"); return s == null ? "" : new StreamReader(s).ReadToEnd().Trim(); } catch { return ""; } } }
     static string ThemeHave { get { try { var f = Path.Combine(ThemeDir, "oasis-stamp.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } } }
-    /// this version's theme is not in ES-DE yet (a release build, with ES-DE installed)
-    public static bool ThemeOld() => IsRelease && Directory.Exists(ThemeDir) && ThemeWanted != "" && ThemeHave != ThemeWanted;
+    /// this version's pictures are not in Tools/esde-theme yet (a release build; the first start on 0.23.1 too: they were in ES-DE's theme folder)
+    public static bool ThemeOld() => IsRelease && ThemeWanted != "" && ThemeHave != ThemeWanted;
     public static void Theme()
     {
         var want = ThemeWanted; var tmp = Path.Combine(Paths.Root, "Updates", "theme-new");

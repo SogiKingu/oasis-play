@@ -305,18 +305,9 @@ function Ensure-Settings {
   Edit-Text "$emuRoot\Cemu\settings.xml" { param($t) $t -replace '<check_update>true</check_update>', '<check_update>false</check_update>' -replace '<mlc_path>[^<]*</mlc_path>', "<mlc_path>$($R -replace '\\','/')/Emulators/Cemu/mlc01</mlc_path>" }
   Edit-Text "$emuRoot\RPCS3\GuiConfigs\CurrentSettings.ini" { param($t) if ($t -match '(?m)^checkUpdateStart=false') { $t } else { $t = [regex]::Replace($t, '(?m)^checkUpdateStart\s*=.*\r?\n', ''); [regex]::Replace($t, '(?m)^\[Meta\]\r?\n', "[Meta]`r`ncheckUpdateStart=false`r`n", 1) } }
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text $q { param($t) $t -replace '(?m)^check_for_updates\\default=true', 'check_for_updates\default=false' -replace '(?m)^check_for_updates=true', 'check_for_updates=false' } }
-  # the Oasis Play theme for ES-DE (colors, background, system pictures): a self-update brings it in Tools\GameLauncher\esde-theme;
-  # it goes into ES-DE when it differs (oasis-stamp.txt), and the oasis colors are switched on
-  $thSrc = Join-Path (Split-Path $here -Parent) 'esde-theme'; $thDst = Join-Path $root 'ES-DE\ES-DE\themes\linear-plus-es-de'
-  $sNew = Join-Path $thSrc 'oasis-stamp.txt'; $sOld = Join-Path $thDst 'oasis-stamp.txt'
-  # (only for ES-DE, as above: the game browser takes its pictures from Tools\GameLauncher\esde-theme itself)
-  if ($esdeHere -and (Test-Path $sNew) -and (Test-Path (Split-Path $thDst)) -and (-not (Test-Path $sOld) -or (Get-Content $sNew -Raw).Trim() -ne (Get-Content $sOld -Raw).Trim())) {
-    $null = robocopy $thSrc $thDst /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
-    if ($LASTEXITCODE -lt 8) {
-      Edit-Text (Join-Path $root 'ES-DE\ES-DE\settings\es_settings.xml') { param($t) if ($t -match '<string name="ThemeColorScheme"') { $t -replace '<string name="ThemeColorScheme" value="[^"]*"', '<string name="ThemeColorScheme" value="oasis"' } else { $t -replace '(<string name="Theme" value="linear-plus-es-de" />)', "`$1`r`n<string name=`"ThemeColorScheme`" value=`"oasis`" />" } }
-      Log "guard: ES-DE theme updated ($((Get-Content $sNew -Raw).Trim()))"
-    }
-  }  # portable markers
+  # (ES-DE's theme is not kept up to date any more: since 0.23.1 its folder is removed, Start-Games.ps1. The game browser takes its pictures
+  # from Tools\GameLauncher\esde-theme, which an update brings itself.)
+  # portable markers
   # Windows' Installed apps: "Oasis Play" with Uninstall, kept right (the version after an update, a moved drive); only a PC installed
   # from a release (Tools\oasis-version.txt): the PC Oasis Play is made on is never offered for removal there
   if (Test-Path (Join-Path $root 'Tools\oasis-version.txt')) { try { & (Join-Path $root 'Tools\uninstall.ps1') -Register -Root $root } catch { Log "guard: installed apps entry: $_" } }
