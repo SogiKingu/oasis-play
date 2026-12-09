@@ -819,6 +819,24 @@ namespace GameLauncher
             }
             catch { }
         }
+        /// <summary>A question before the game (Which version?, a missing BIOS...) to the front, so the keys come to it: the game browser
+        /// that started the game is in front, and Windows does not let another program simply take its place.
+        /// With bossy set, only when the game browser (oasis-play) has the front again (it is asked every half second while the question is up).</summary>
+        static void QuestionToFront(Form f, bool bossy)
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow(); if (fg == f.Handle) return;
+                if (bossy) { uint pid; GetWindowThreadProcessId(fg, out pid); string who = ""; try { who = Process.GetProcessById((int)pid).ProcessName; } catch { } if (!who.Equals("oasis-play", StringComparison.OrdinalIgnoreCase)) return; }
+                uint me = GetCurrentThreadId(), ft = GetWindowThreadProcessId(fg, IntPtr.Zero);
+                if (ft != 0 && ft != me) AttachThreadInput(me, ft, true);
+                SetForegroundWindow(f.Handle); f.Activate();
+                if (ft != 0 && ft != me) AttachThreadInput(me, ft, false);
+                if (GetForegroundWindow() != f.Handle) { Keys2.Tap("f24"); SetForegroundWindow(f.Handle); }   // (as GameToFront: the last key press is ours)
+                Log("question window " + (GetForegroundWindow() == f.Handle ? "in front" : "NOT in front"));
+            }
+            catch { }
+        }
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
@@ -955,12 +973,13 @@ namespace GameLauncher
             int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
             int h = (int)(row * (en.Length + 5.2f) / 0.93f);
             form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
-            form.Show(); if (takeFocus) form.Activate(); form.Refresh();
+            form.Show(); if (takeFocus) { form.Activate(); QuestionToFront(form, false); } form.Refresh();
             Thread.Sleep(200); while (poll() >= 0) { }
-            int result = -1;
+            int result = -1; var again = Stopwatch.StartNew();
             while (true)
             {
                 Application.DoEvents();
+                if (takeFocus && again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
                 int b = poll(); if (b < 0) b = form.TakeTyped(); if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + en.Length - 1) % en.Length; form.Refresh(); continue; }
@@ -980,12 +999,13 @@ namespace GameLauncher
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
             AskBounds(form, scr.Bounds);
-            form.Show(); form.Activate(); form.Refresh();
+            form.Show(); form.Activate(); QuestionToFront(form, false); form.Refresh();
             Thread.Sleep(200); while (poll() >= 0) { }
-            int result = -1, n = en.Length;
+            int result = -1, n = en.Length; var again = Stopwatch.StartNew();
             while (true)
             {
                 Application.DoEvents();
+                if (again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
                 int b = poll(); if (b < 0) b = form.TakeTyped(); if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100, i = form.Sel - 1;
                 if (btn == 11) { form.Sel = 1 + (i + n - 1) % n; form.Refresh(); continue; }
