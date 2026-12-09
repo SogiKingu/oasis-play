@@ -6,7 +6,7 @@
 param([string]$Kind = 'xboxseries', [string]$Here = 'E:\Tools\GameLauncher', [string]$Button = 'home')
 $here = $Here
 $tmp = Join-Path $env:TEMP "claude\vpad$(Get-Random).dll"; New-Item -ItemType Directory -Force (Split-Path $tmp) | Out-Null
-Add-Type -Path "$here\src\Pads.cs", "$here\src\Menu.cs", "$here\src\Fps.cs" -OutputAssembly $tmp -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing
+Add-Type -Path "$here\src\Pads.cs", "$here\src\Menu.cs", "$here\src\MenuLooks.cs", "$here\src\Fps.cs" -OutputAssembly $tmp -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml
 Add-Type -Path $tmp; Add-Type -AssemblyName System.Windows.Forms
 Add-Type -ReferencedAssemblies System -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Threading; using System.Diagnostics;

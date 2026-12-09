@@ -670,7 +670,7 @@ namespace GameLauncher
             if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
             form.Show(); form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
+            Thread.Sleep(250); while (pollButton() >= 0) { } AllyButton.Take();   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {
@@ -686,6 +686,7 @@ namespace GameLauncher
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
+                if (AllyButton.Take()) { done = true; break; }   // ROG Ally: the Armoury Crate button closes it again
                 int b = pollButton();
                 if (form.LookStick()) form.Refresh();   // the wheel: the stick points
                 if (b < 0) { Thread.Sleep(30); continue; }
@@ -845,7 +846,8 @@ namespace GameLauncher
         {
             // how player 1 opens the menu: a touchpad (or Select tap in a few games), Share, L3+R3 held (any other pad); the game closes from the menu
             string mode = Pads.MenuMode(Pads.LeaderPad());
-            var menuRow = mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
+            var menuRow = AllyButton.Present ? new Row { En = "Armoury Crate", Icons = "armoury", ValEn = "Menu", Ar = "القائمة" }   // ROG Ally: its own button
+                        : mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };

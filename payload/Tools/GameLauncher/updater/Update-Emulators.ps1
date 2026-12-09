@@ -224,6 +224,27 @@ function Set-IniKey($t, $sec, $key, $val) {
 }
 # device profile (high / desktop / mid / handheld) from the graphics card list: updater\gpu-tiers.ps1 (the setup uses the same list)
 . (Join-Path $PSScriptRoot 'gpu-tiers.ps1')
+# Switch saves made on another PC (from the cloud, a backup server or a copy) sit under that PC's Lichii profile (nand\user\save\0000000000000000\<profile>),
+# and a new Lichii makes its own random profile: the games would show no saves. When no profile here has saves and another profile does,
+# this PC's profile takes that one's number (profiles.dat: 16 bytes padding, then 8 users of 0xC8 bytes: number, number again, time, name, extra;
+# the save folder is the number's bytes backwards in hex). A PC with several profiles, or whose own profile has saves, is left alone. The old file goes to Backup.
+function Sync-SwitchProfile($nand, $backupRoot) {
+  $saves = Join-Path $nand 'user\save\0000000000000000'; if (-not (Test-Path -LiteralPath $saves)) { return }
+  $withSaves = @(Get-ChildItem -LiteralPath $saves -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[0-9A-Fa-f]{32}$' -and @(Get-ChildItem -LiteralPath $_.FullName -Directory -Force -ErrorAction SilentlyContinue).Count })
+  if (-not $withSaves.Count) { return }
+  $pf = Join-Path $nand 'system\save\8000000000000010\su\avators\profiles.dat'; $b = $null; $ids = @()
+  if (Test-Path -LiteralPath $pf) {
+    $b = [IO.File]::ReadAllBytes($pf); if ($b.Length -ne 0x650) { return }   # not the profile file we know: left alone
+    for ($i = 0; $i -lt 8; $i++) { $o = 0x10 + $i * 0xC8; $u = [byte[]]$b[$o..($o + 15)]; if (@($u | Where-Object { $_ }).Count) { [array]::Reverse($u); $ids += (($u | ForEach-Object { $_.ToString('X2') }) -join '') } }
+  }
+  if (@($withSaves | Where-Object { $_.Name.ToUpper() -in $ids }).Count -or $ids.Count -gt 1) { return }
+  $pick = $withSaves | Sort-Object @{ e = { @(Get-ChildItem -LiteralPath $_.FullName -Directory -Force).Count }; Descending = $true }, @{ e = { $_.LastWriteTime }; Descending = $true } | Select-Object -First 1
+  $u = [byte[]](0..15 | ForEach-Object { [Convert]::ToByte($pick.Name.Substring($_ * 2, 2), 16) }); [array]::Reverse($u)
+  if ($b) { $bk = Join-Path $backupRoot "Backup\switch-profile-$(Get-Date -Format 'yyyyMMdd-HHmmss')"; New-Item -ItemType Directory -Force $bk | Out-Null; Copy-Item -LiteralPath $pf $bk }
+  else { $b = New-Object byte[] 0x650; $nm = [Text.Encoding]::UTF8.GetBytes('Eden'); [Array]::Copy($nm, 0, $b, 0x38, $nm.Length); New-Item -ItemType Directory -Force (Split-Path $pf) | Out-Null }   # (Lichii's own first profile is named Eden)
+  [Array]::Copy($u, 0, $b, 0x10, 16); [Array]::Copy($u, 0, $b, 0x20, 16)
+  [IO.File]::WriteAllBytes($pf, $b); Log "guard: Switch profile $($pick.Name) (the one the saves are under$(if ($ids.Count) { "; was $($ids[0])" }))"
+}
 function Ensure-Settings {
   $R = $root.TrimEnd('\')
   # one font everywhere (IBM Plex Sans Arabic): ES-DE menus + theme; an ES-DE or theme update would bring the old fonts back
@@ -341,6 +362,7 @@ function Ensure-Settings {
   $li = @{ high = @('1', '6'); desktop = @('1', '5'); mid = @('1', '3'); handheld = @('0', '5'); small = @('0', '3') }[$liP]; if (-not $li) { $li = @('1', '3') }   # (small: handheld 1x = 720p)
   if ($tv -and $li[0] -eq '0') { $li = @('1', '3') }   # a handheld on the big screen: docked like a Switch in its dock, the same 1080p (docked 1x)
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { if (Test-Path $q) { Edit-Text $q { param($t) Set-QtKey $t 'System' 'use_docked_mode' $li[0] } } }   # the mode: every time (the PC's strength decides it)
+  try { Sync-SwitchProfile "$emuRoot\Lichii\user\nand" $R } catch { Log "guard: Switch profile: $_" }   # Switch saves from another PC: under the same profile here
   $res = @{
     ds = $(if (SQ 'DuckStation') { '3' } else { @{ high = '9'; desktop = '8'; handheld = '4' }[(PQ 'DuckStation')] }); pcsx2 = @{ high = '6'; desktop = '5'; handheld = '2' }[(PQ 'PCSX2')]
     switch = $li[1]   # Lichii enum: 0=0.25x 1=0.5x 2=0.75x 3=1x 4=1.25x 5=1.5x 6=2x 7=3x 8=4x; docked 2x = 2160p (4K), 1.5x = 1620p, 1x = 1080p
