@@ -283,7 +283,7 @@ public static class Players
     /// (oasis-play esde-restart --wait <this pid>). Under Steam it stays open (Steam would count it as the game ending): the lists follow at the next start.
     public static void RestartEsDeLater()
     {
-        try { if (ListsOwner() == ListsWanted()) return; System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "esde-restart", "--wait", Environment.ProcessId.ToString() } }); }
+        try { if (ListsOwner() == ListsWanted() || Start.BrowserOpen()) return; System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "esde-restart", "--wait", Environment.ProcessId.ToString() } }); }   // (the game browser takes the new lists itself when the game closes: LibraryWindow.Play)
         catch (Exception e) { Ui.Log("esde restart: " + e.Message); }
     }
     public static void RestartEsDe(int waitPid)

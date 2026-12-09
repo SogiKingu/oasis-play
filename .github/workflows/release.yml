@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag like v0.2: the setup (Setup.exe + Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
-# Setup.exe, StartGames.exe and GameLauncher.exe are built here from the source (installer\src\Build-Exes.ps1) and signed by SignPath when set up.
+# Setup.exe, StartGames.exe, GameLauncher.exe and oasis-play.exe (the game browser) are built here from the source (installer\src\Build-Exes.ps1)
+# and signed by SignPath when set up.
 # The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (the Linux setup also takes its
 # payload from the Windows zip; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
 # The release text = that version's "What's new" from CHANGELOG.md, then the install steps (docs/release-notes.md).
@@ -21,7 +22,10 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      # our own three programs (Setup.exe, StartGames.exe, GameLauncher.exe) are built here from the source, with the version in them
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      # our own programs (Setup.exe, StartGames.exe, GameLauncher.exe, oasis-play.exe) are built here from the source, with the version in them
       - name: Build our programs
         id: build
         shell: pwsh
@@ -66,7 +70,7 @@ jobs:
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
           # the programs built above (signed, when SignPath is set up) in place of the copies kept in the repository
           Copy-Item built\Setup.exe $name
-          Copy-Item built\StartGames.exe, built\GameLauncher.exe "$name\payload\Tools\GameLauncher" -Force
+          Copy-Item built\StartGames.exe, built\GameLauncher.exe, built\oasis-play.exe "$name\payload\Tools\GameLauncher" -Force   # (oasis-play.exe: the game browser the icon opens)
           Get-ChildItem built\*.exe | ForEach-Object { "$($_.Name): $((Get-AuthenticodeSignature $_.FullName).Status)" }
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases
           Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)

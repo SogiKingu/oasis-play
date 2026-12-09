@@ -14,6 +14,13 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <!-- the release build sets it (-p:Version=0.10); 0.0.0 = built by hand, never updates itself -->
     <Version>0.0.0</Version>
+    <Product>Oasis Play</Product>
+    <Company>Oasis Play</Company>
+    <Copyright>Oasis Play contributors, GPL-3.0</Copyright>
+  </PropertyGroup>
+  <!-- Windows (the game browser, oasis-play.exe in Tools\GameLauncher): the program's icon -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win'))">
+    <ApplicationIcon>..\..\payload\Tools\GameLauncher\icons\oasis-play.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

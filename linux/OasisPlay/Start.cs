@@ -1,4 +1,5 @@
-// "Oasis Play" (oasis-play play): the start screen right away, the steps before ES-DE behind it, then ES-DE
+// "Oasis Play" (oasis-play play): the start screen right away, the steps before the games behind it, then Oasis Play's own game
+// browser (oasis-play library, in its own process: it draws with the graphics card, Program.Main; ES-DE is no longer opened)
 // (the same as Windows' Start-Games.ps1). Before it, nothing was on the screen while the saves came from the cloud and the
 // game lists were made (up to a minute): a second click looked needed and started everything twice.
 using System.Diagnostics;
@@ -25,7 +26,7 @@ public static class Start
         catch { return true; }   // (no lock possible: start anyway)
     }
 
-    /// ES-DE already open (from this Oasis Play): nothing to start
+    /// the games already open (the game browser, or ES-DE of an older Oasis Play): nothing to start
     public static bool EsDeOpen()
     {
         var me = Environment.ProcessId.ToString();
@@ -39,10 +40,25 @@ public static class Start
             }
         }
         catch { }
+        return BrowserOpen();
+    }
+    /// the game browser open (oasis-play library)
+    public static bool BrowserOpen()
+    {
+        var me = Environment.ProcessId.ToString();
+        try
+        {
+            foreach (var d in Directory.GetDirectories("/proc"))
+            {
+                var id = Path.GetFileName(d); if (!char.IsDigit(id[0]) || id == me) continue;
+                try { var a = File.ReadAllText(Path.Combine(d, "cmdline")).Split('\0', StringSplitOptions.RemoveEmptyEntries); if (a.Length > 1 && a[0].EndsWith("oasis-play") && a[1] == "library") return true; } catch { }
+            }
+        }
+        catch { }
         return false;
     }
 
-    /// everything before ES-DE (say: the line under the logo; show(false): the screen steps aside for "What's new" and "Who are you?")
+    /// everything before the games (say: the line under the logo; show(false): the screen steps aside for "What's new" and "Who are you?")
     public static void Steps(string[] args, Action<string> say, Action<bool> show)
     {
         try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
@@ -72,12 +88,16 @@ public static class Start
         try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
         Season.SetDecor();   // the season's look on the games screen (Season.cs: Ramadan's crescent and lanterns, nothing the rest of the year)
         say(Tr("جاري فتح الألعاب …", "Opening the games …"));
-        var psi = new ProcessStartInfo(Paths.EsDe) { UseShellExecute = false };
-        foreach (var a in new[] { "--home", Path.Combine(Paths.Root, "ES-DE"), "--force-kiosk" }.Concat(args.Skip(1))) psi.ArgumentList.Add(a);
-        Paths.AppImageEnv(psi); Process.Start(psi);
+        Browser();
+    }
+    /// the game browser, in its own process (this one ends after the start screen)
+    public static void Browser()
+    {
+        try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "library" } }); }
+        catch (Exception e) { Ui.Log("browser: " + e.Message); }
     }
 
-    /// the start screen, then the steps on their own thread; the program ends once ES-DE is started
+    /// the start screen, then the steps on their own thread; the program ends once the game browser is started
     public static void Run(IClassicDesktopStyleApplicationLifetime d, string[] args)
     {
         d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -87,7 +107,7 @@ public static class Start
         {
             try { Steps(args, s => Dispatcher.UIThread.Post(() => w.Say(s)), on => Dispatcher.UIThread.Invoke(() => { if (on) w.Show(); else w.Hide(); })); }
             catch (Exception e) { Ui.Log("start: " + e); }
-            // ES-DE takes a moment to show its window: the start screen stays until then
+            // the browser takes a moment to show its window: the start screen stays until then
             Thread.Sleep(2500);
             Dispatcher.UIThread.Post(() => { w.Close(); d.Shutdown(); });
         });

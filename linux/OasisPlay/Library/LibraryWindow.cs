@@ -1,4 +1,4 @@
-// Oasis Play's own game browser (phase 0: next to ES-DE, to try it; ES-DE stays what the "Oasis Play" icon opens).
+// Oasis Play's own game browser: what the "Oasis Play" icon opens (Start.cs: after the start screen; ES-DE is no longer opened).
 //   oasis-play library [--theme <id>] [--root <dir>] [--lang ar|en] [--size 1920x1080]
 //     [--at <system>] [--open] [--game <n>]      start on a system (and its games), on a game
 //     [--shot <png>] [--shot-wait <ms>]           a picture of the screen, then close
@@ -296,8 +296,12 @@ public sealed class LibraryWindow : Window
         var started = DateTime.Now;
         Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), () =>
         {
-            if (g.Name.StartsWith("━━") || !Ran(started)) return;   // (a title row of the multiplayer list, or a game that did not run)
-            LibData.Played(s, g, started); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
+            if (!g.Name.StartsWith("━━") && Ran(started))   // (not a title row of the multiplayer list, nor a game that did not run)
+            {
+                LibData.Played(s, g, started); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
+            }
+            // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
+            if (PlayersOn()) try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
         });
     }
     /// the game really ran: the launcher writes Tools/last-run.txt (how many seconds it was up) when the game closes. Nothing new there

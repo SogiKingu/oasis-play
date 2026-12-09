@@ -1,5 +1,6 @@
 ﻿<#
-  يشتغل لما تفتح "الألعاب": شاشة انتظار، تحديث الايميليترات + فحص الإعدادات، وبعدها يفتح ES-DE.
+  يشتغل لما تفتح "الألعاب": شاشة انتظار، تحديث الايميليترات + فحص الإعدادات، وبعدها يفتح شاشة الألعاب حقتنا (oasis-play.exe library).
+  (ES-DE بس لو البرنامج حقنا مو موجود: نسخة قديمة نصها محدّث)
 #>
 # -Mode full  = "Oasis Play - Admin" (everything unlocked)
 # -Mode kiosk = "Oasis Play" (play only: no settings, no deleting, no editing; Options menu has only Quit in our ES-DE build)
@@ -8,10 +9,12 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = Split-Path (Split-Path (Split-Path $here -Parent) -Parent) -Parent
 $esde = Join-Path $root 'ES-DE\ES-DE.exe'
+# Oasis Play's own game browser (the same program as Linux, built for Windows): what the icon opens now
+$browser = Join-Path (Split-Path $here -Parent) 'oasis-play.exe'
 $statusFile = Join-Path $here 'status.txt'
 
-# ES-DE مفتوح من قبل؟ لا تسوي شي
-if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $esde }) { return }
+# الألعاب مفتوحة من قبل؟ لا تسوي شي (the browser, or ES-DE of an older Oasis Play)
+if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $esde -or $_.Path -eq $browser }) { return }
 # already starting (a second double-click while the first one was still getting ready): only one goes on
 # (two at once downloaded the same emulator update twice, and one of them failed on the file the other held)
 $one = New-Object Threading.Mutex($false, 'Local\OasisPlay-Start')
@@ -186,15 +189,20 @@ try {
 
 # the season's look on the games screen (season.ps1: Ramadan's crescent and lanterns, nothing the rest of the year)
 try { Set-SeasonDecor $root } catch {}
-$esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
-if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
-$es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru
+if (Test-Path -LiteralPath $browser) {
+  # the game browser (full screen on the primary screen; Settings, players and exit are in its ☰ menu)
+  $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$root`"") -WorkingDirectory (Split-Path $browser) -PassThru
+} else {
+  $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
+  if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
+  $es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru
+}
 # new ES-DE release? build it with our changes in the background (once a day; it goes in the next time)
 try { $bg = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-ESDE.ps1')`"") -WindowStyle Hidden -PassThru; $bg.PriorityClass = 'BelowNormal' } catch {}
 # new Oasis Play release? download it in the background (once a day; it goes in the next time)
 try { $bo = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"") -WindowStyle Hidden -PassThru; $bo.PriorityClass = 'BelowNormal' } catch {}
 
-# Windows does not let a background script hand focus to a new window, so ES-DE opened without focus
+# Windows does not let a background script hand focus to a new window, so ES-DE (and the browser) opened without focus
 # (fullscreen only after a mouse click). Bring it to the front: Alt tap + attach to the focused window's thread.
 Add-Type -Namespace GL -Name Focus -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -217,4 +225,4 @@ for ($i = 0; $i -lt 150; $i++) {
   [void][GL.Focus]::ShowWindow($h, 5); [void][GL.Focus]::BringWindowToTop($h); [void][GL.Focus]::SetForegroundWindow($h)
   [void][GL.Focus]::AttachThreadInput($me, $fg, $false)
 }
-[GC]::KeepAlive($one)   # (the 'already starting' lock: held until ES-DE is up and in front)
+[GC]::KeepAlive($one)   # (the 'already starting' lock: held until the games are up and in front)

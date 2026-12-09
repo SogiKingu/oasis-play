@@ -67,7 +67,7 @@ public class App : Application
                 pw.Show();
             }
             else if (mode == "library") Library.LibraryWindow.Start(d);   // Oasis Play's own game browser (phase 0, to try it beside ES-DE: Library/LibraryWindow.cs)
-            else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then ES-DE (Start.cs)
+            else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then the game browser (Start.cs)
             else if (mode == "setup" && !Args.Contains("--walk") && (!Args.Contains("--shot") || Args.Contains("--found")) && Setup.FoundWindow.Find() is { } foundRoot)
             {
                 // a PC that already has Oasis Play: "Update and repair" first (FoundWindow); "install a new copy somewhere else" opens the setup's pages
@@ -180,7 +180,7 @@ public static class Program
         Ui.Log("start " + string.Join(' ', args));
         if (args.FirstOrDefault() == "play")
         {
-            // the "Oasis Play" icon: our settings back in every emulator, then ES-DE with its data in <root>/ES-DE/ES-DE (like Windows), locked (kiosk: just play)
+            // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)
             // a new Oasis Play (downloaded in the background last time) goes in first, and starts again as itself
             if (Setup.SelfUpdate.Install())
             {
