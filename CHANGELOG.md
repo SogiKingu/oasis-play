@@ -5,7 +5,7 @@
 - ✨ Our own games screen in place of ES-DE: favourites, last played, a list of games to play with friends, and themes to pick
 - ✨ A new look everywhere: the night oasis in navy and teal, and a day look for the setup
 - ✨ The game menu opens with the Home button (or L3+R3, your pick), with looks to choose from; on the ROG Ally the Armoury Crate button opens it
-- 🔧 The questions before a game (which version, carry on, who's playing) are a new card that takes the keyboard and mouse too
+- 🔧 The questions before a game (which version, carry on, who's playing) look like the game menu now, in Arabic and English, and take the keyboard and mouse too
 - 🐛 Switch saves come back on a second PC, and the setup tells you when Windows' Smart App Control is stopping the emulators (Windows only)
 
 <div dir="rtl" align="right">
@@ -13,7 +13,7 @@
 - ✨ واجهة ألعاب خاصة فينا بدل ES-DE: المفضلة، وآخر مرة لعبتها، وقائمة ألعاب تلعبها مع أصحابك، وأشكال تختار منها
 - ✨ شكل جديد في كل مكان: الواحة الليلية بالكحلي والتركواز، ووضع نهاري لبرنامج التثبيت
 - ✨ قائمة اللعب تنفتح بزر Home أو L3+R3 على اختيارك، ولها أشكال تختار منها، وفي ROG Ally تنفتح بزر Armoury Crate
-- 🔧 الأسئلة اللي قبل اللعبة، مثل أي نسخة ومين يلعب، صارت بطاقة جديدة تشتغل بالكيبورد والماوس بعد
+- 🔧 الأسئلة اللي قبل اللعبة، مثل أي نسخة ومين يلعب، صارت بشكل قائمة اللعب، بالعربي والإنجليزي، وتشتغل بالكيبورد والماوس بعد
 - 🐛 ملفات الحفظ حق سويتش ترجع في الجهاز الثاني، وبرنامج التثبيت يقول لك إذا كان Smart App Control موقف المحاكيات (ويندوز بس)
 
 </div>
