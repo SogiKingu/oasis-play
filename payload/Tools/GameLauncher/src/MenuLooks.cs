@@ -575,4 +575,78 @@ namespace GameLauncher
             g.Restore(st);
         }
     }
+
+    // ---------------- the questions before a game in the in-game menu's style (all its looks but the list)
+    // A dark card in the middle like the menu's card, over the screen (soft and shaded like the game behind the menu); the title and
+    // the rows in one language (Arabic from the right), the chosen row white, the buttons in the menu's bar at the bottom of the screen.
+    partial class MenuForm
+    {
+        Bitmap softBehind; bool softTried;
+        void PaintQuestion(Graphics g, int Wd, int Ht)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            // what was on the screen, soft (drawn small, shown big) like the game behind the menu
+            if (!softTried) { softTried = true; if (Behind != null) softBehind = MenuLook.Small(Behind); }
+            var bg = (Image)softBehind ?? Behind;
+            if (bg != null) using (var ia = new System.Drawing.Imaging.ImageAttributes()) { ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(bg, new Rectangle(0, 0, Wd, Ht), 0, 0, bg.Width, bg.Height, GraphicsUnit.Pixel, ia); }
+            else g.Clear(Ink);
+            float k = Math.Min(Wd / 1920f, Ht / 1080f), ox = (Wd - 1920 * k) / 2, oy = (Ht - 1080 * k) / 2;
+            var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
+            using (var b = new SolidBrush(Ink)) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, 1080); g.FillRectangle(b, 1920, 0, ox / k, 1080); } }
+            Shade(g, 0xB3, 0xCC);
+
+            Row info = Rows.Count > 0 && Rows[0].Header ? Rows[0] : null;
+            var choices = new List<int>(); for (int i = 0; i < Rows.Count; i++) if (!Rows[i].Header) choices.Add(i);
+            bool message = true; foreach (int i in choices) if (Rows[i].On) message = false;   // a player's code: lines to read
+            int shown = Math.Min(choices.Count, 7), at = Math.Max(0, choices.IndexOf(Sel));
+            if (at < FirstRow) FirstRow = at; if (at >= FirstRow + shown) FirstRow = at - shown + 1;
+            FirstRow = Math.Max(0, Math.Min(FirstRow, choices.Count - shown));
+
+            float rowH = message ? 70 : 76, gap = 12, titleH = info != null ? 100 : 64;
+            float h = 34 + titleH + 22 + shown * (rowH + gap) - gap + 36, top = Math.Max(40, (1004 - h) / 2), x0 = 510, w0 = 900;
+            Fill(g, new RectangleF(x0, top + 24, w0, h), 30, Color.FromArgb(0x66, 0, 0, 0));
+            Fill(g, new RectangleF(x0, top, w0, h), 30, Color.FromArgb(0xF2, 11, 20, 24));
+            Txt(g, Rtl ? TitleAr : TitleEn, 34, true, White, R(546, top + 30, 828, 54), 0);
+            if (info != null) Txt(g, Rtl ? info.Ar : info.En, 22, true, Teal, R(546, top + 86, 828, 34), 0);
+            float y = top + 34 + titleH + 22;
+            rowAt.Clear();
+            for (int n = FirstRow; n < FirstRow + shown; n++)
+            {
+                int i = choices[n]; var it = Rows[i]; bool on = i == Sel && !message;
+                var r = R(544, y, 832, rowH);
+                if (message)
+                {
+                    if (n == 0 && it.En.Trim('●', '○', ' ') == "" && it.En.Trim() != "")   // the code's dots
+                    {
+                        var dl = it.En.Replace(" ", ""); float dd = 24, dx = 960 - (dl.Length * dd + (dl.Length - 1) * 24) / 2;
+                        using (var fill = new SolidBrush(White)) using (var ring = new Pen(Dim, 3))
+                            foreach (char c in dl) { var dr = new RectangleF(dx, y + (rowH - dd) / 2, dd, dd); if (c == '●') g.FillEllipse(fill, dr); else g.DrawEllipse(ring, dr); dx += dd * 2; }
+                    }
+                    else if (n == 1) Txt(g, Rtl ? it.Ar : it.En, 24, true, Teal, r, 1);
+                    else   // the buttons' numbers in the pad's own pictures: left to right in Arabic too (like every button combo)
+                        using (var f = UiFont.Get(26, false)) using (var b = new SolidBrush(Dim))
+                        { float tw = Rich.Width(g, it.En, f); Rich.Draw(g, it.En, f, b, new RectangleF(960 - tw / 2, r.Y, tw + 4, r.Height), false); }
+                    y += rowH + gap; continue;
+                }
+                if (on) Fill(g, new RectangleF(r.X, r.Y + 10, r.Width, r.Height), 16, Color.FromArgb(0x55, 0, 0, 0));   // a soft shadow
+                Fill(g, r, 16, on ? White : Glass);
+                var fg = on ? Ink : it.On ? White : Color.FromArgb(115, White);
+                Txt(g, Rtl ? it.Ar : it.En, 27, true, fg, new RectangleF(r.X + 30, r.Y, r.Width - 60, r.Height), 0);
+                rowAt.Add(new KeyValuePair<int, Rectangle>(i, Rectangle.Round(new RectangleF(ox + r.X * k, oy + r.Y * k, r.Width * k, r.Height * k))));
+                y += rowH + gap;
+            }
+            // the menu's bar at the bottom: the buttons at the start side, the chosen row's hint at the end side
+            using (var b = new SolidBrush(Color.FromArgb(0xE6, 7, 16, 19))) g.FillRectangle(b, 0, 1004, 1920, 76);
+            bool own = FootEn != "✕ Select      ○ Back";
+            string keys = own ? (Rtl ? FootAr : FootEn) : Rtl ? "✕ اختر      ○ رجوع" : "✕ Select      ○ Back";
+            Txt(g, keys, 26, false, White, R(56, 1004, 1000, 76), 0);
+            if (!message && Sel < Rows.Count && Rows[Sel].Hint != "")
+            {
+                var p = Rows[Sel].Hint.Split('|'); var hint = Rtl ? (p.Length > 1 ? p[1] : p[0]) : p[0];
+                Txt(g, hint, 22, false, Dim, R(1000, 1004, 864, 76), 2);
+            }
+            g.Restore(st);
+        }
+        void FreeSoft() { if (softBehind != null) { softBehind.Dispose(); softBehind = null; } softTried = false; }
+    }
 }
