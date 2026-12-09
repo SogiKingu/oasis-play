@@ -499,7 +499,7 @@ if ($sacScript) { try { . $sacScript; ${function:global:Get-SacState} = ${functi
   }
 } catch {} }
 # ================= the controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0, in pics\pads)
-$pPad = New-Step (L 'يد التحكم' 'Controller') (L 'كل الأيادي تشتغل. القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح حسب نوع يد التحكم، والأزرار في قوائمنا تطلع بشكل يد التحكم.' 'Every controller works. The in-game menu (save, cheats, game settings, close) opens the way your controller does it, and the buttons in our menus look like yours.')
+$pPad = New-Step (L 'يد التحكم' 'Controller') (L 'كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يد التحكم اللي عندك.' 'Every controller works, and the buttons in our menus look like yours.')
 function PadPic($name, $size) { $i = New-Object Windows.Controls.Image; $i.Width = $size; $i.Height = $size; $i.Margin = '3,0,3,0'; $i.VerticalAlignment = 'Center'; try { $i.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here "pics\pads\$name.png")) } catch {}; $i }
 # buttons as pictures, joined by "+", left to right like on the pad
 function Buttons($set, $names, $size) {
@@ -507,20 +507,31 @@ function Buttons($set, $names, $size) {
   $k = 0; foreach ($n in $names) { if ($k++) { $plus = New-Object Windows.Controls.TextBlock; $plus.Text = '+'; $plus.Foreground = $gray; $plus.FontSize = 18; $plus.VerticalAlignment = 'Center'; $plus.Margin = '2,0,2,0'; [void]$row.Children.Add($plus) }; [void]$row.Children.Add((PadPic "$set\$n" $size)) }
   $row
 }
-$cards = New-Object Windows.Controls.Primitives.UniformGrid; $cards.Columns = 3; $cards.Margin = '0,4,0,0'; [void]$pPad.Children.Add($cards)
-foreach ($c in @(
-    @('ps5', (L 'بلايستيشن 4 و 5' 'PlayStation 4 and 5'), (L 'وأي يد تحكم فيها تاتش باد مثل Nacon' 'And any controller with a touchpad, like Nacon'), 'ps5', @('touchpad'), (L 'اضغط التاتش باد' 'Press the touchpad')),
-    @('xboxseries', (L 'أي يد تحكم فيها زر Share' 'Any controller with a Share button'), (L 'Xbox Series، والأيادي اللي عليها شعار Xbox وفيها زر Share' 'Xbox Series, and controllers with the Xbox logo and a Share button'), 'xbox', @('share'), (L 'اضغط زر Share، ولو ما ضبط: Select و Start مع بعض' "Press Share; if that doesn't work: Select and Start together")),
-    @('generic', (L 'أي يد ثانية' 'Any other controller'), (L 'Xbox One و 360 و 8BitDo وغيرها' 'Xbox One and 360, 8BitDo and others'), 'xbox', @('select', 'options'), (L 'اضغط الزرين مع بعض ضغطة سريعة' 'Press both buttons together, quickly')))) {
-  $bd = New-Object Windows.Controls.Border; $bd.Background = $boxBg; $bd.CornerRadius = 12; $bd.Padding = '12,14,12,14'; $bd.Margin = '5,0,5,0'
-  $sp = New-Object Windows.Controls.StackPanel; $bd.Child = $sp; [void]$cards.Children.Add($bd)
-  $pic = PadPic $c[0] 120; $pic.HorizontalAlignment = 'Center'; [void]$sp.Children.Add($pic)
-  $t1 = Text $sp $c[1] 17 $white $true '0,6,0,0'; $t1.TextAlignment = 'Center'
-  $t2 = Text $sp $c[2] 12 $gray $false '0,0,0,10'; $t2.TextAlignment = 'Center'
-  $t3 = Text $sp (L 'تفتح القائمة:' 'Opens the menu:') 13 $sand $true '0,0,0,4'; $t3.TextAlignment = 'Center'
-  $btn = Buttons $c[3] $c[4] 40; [void]$sp.Children.Add($btn)
-  $t4 = Text $sp $c[5] 13 $gray $false '0,4,0,0'; $t4.TextAlignment = 'Center'
+# the button that opens our menu in a game (Tools\menu-button.json, read by src\Pads.cs and play-mode.ps1): Home (recommended) or L3+R3 held.
+# The touchpad and Share open it too, and a pad with no Home uses L3+R3. With Home, play mode turns off Game Bar's controller button while playing.
+$null = Text $pPad (L 'زر القائمة داخل اللعبة' 'The in-game menu button') 18 $white $true '0,8,0,2'
+$null = Text $pPad (L 'وش الزر اللي يفتح القائمة داخل اللعبة؟ فيها حفظ الحالة، وأكواد الغش، وإعدادات اللعبة، وإغلاق اللعبة.' 'Which button opens the menu in a game? It has save state, cheats, game settings and close the game.') 14 $gray $false '0,0,0,8'
+$mbNow = 'home'; try { $mf = Join-Path $payload 'Tools\menu-button.json'; if (Test-Path $mf) { if ((Get-Content $mf -Raw -Encoding UTF8 | ConvertFrom-Json).button -eq 'sticks') { $mbNow = 'sticks' } } } catch {}
+$mbGrid = New-Object Windows.Controls.Primitives.UniformGrid; $mbGrid.Columns = 2; [void]$pPad.Children.Add($mbGrid)
+# one choice: a card with a round choice, its pictures, its name and a line; a teal frame on the one picked
+function New-MenuCard($icons, $title, $desc, $on) {
+  $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '4,0,0,0'
+  $icons.HorizontalAlignment = 'Center'; $icons.Margin = '0,4,0,6'; [void]$sp.Children.Add($icons)
+  $t1 = Text $sp $title 17 $white $true '0,2,0,2'; $t1.TextAlignment = 'Center'
+  $t2 = Text $sp $desc 13 $gray $false '0'; $t2.TextAlignment = 'Center'
+  $r = New-Object Windows.Controls.RadioButton; $r.GroupName = 'menubtn'; $r.Foreground = $white; $r.Content = $sp; $r.IsChecked = $on; $r.HorizontalContentAlignment = 'Stretch'; $r.VerticalContentAlignment = 'Top'
+  $bd = New-Object Windows.Controls.Border; $bd.Background = $boxBg; $bd.CornerRadius = 12; $bd.Padding = '12,14,12,14'; $bd.Margin = '5,0,5,0'; $bd.BorderThickness = 2; $bd.Child = $r
+  $paint = { $bd.BorderBrush = $(if ($r.IsChecked) { $global:OasisAccent } else { $global:OasisDim }) }.GetNewClosure()
+  $r.Add_Checked($paint); $r.Add_Unchecked($paint); & $paint
+  [void]$mbGrid.Children.Add($bd); $r
 }
+$homeIcons = New-Object Windows.Controls.StackPanel; $homeIcons.Orientation = 'Horizontal'; $homeIcons.FlowDirection = 'LeftToRight'
+[void]$homeIcons.Children.Add((PadPic 'ps5\home' 56)); $sl = New-Object Windows.Controls.TextBlock; $sl.Text = '/'; $sl.Foreground = $gray; $sl.FontSize = 22; $sl.VerticalAlignment = 'Center'; $sl.Margin = '6,0,6,0'; [void]$homeIcons.Children.Add($sl); [void]$homeIcons.Children.Add((PadPic 'xbox\home' 56))
+$null = New-MenuCard $homeIcons (L 'زر الهوم (موصى به)' 'The Home button (recommended)') (L 'الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.' 'The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing.') ($mbNow -ne 'sticks')
+$mbSticks = New-MenuCard (Buttons 'ps5' @('l3', 'r3') 56) 'L3 + R3' (L 'اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.' "Press both sticks in together and hold them a moment. A quick press stays the game's.") ($mbNow -eq 'sticks')
+$null = Text $pPad (L 'التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة، ونوقف فتح Xbox Game Bar من زر اليد وقت اللعب بس.' "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3. The button you pick is taken out of the emulators' settings so it does nothing else in a game, and Xbox Game Bar stops opening from the controller while you play.") 13 $gray $false '5,8,5,0'
+function Get-MenuButton { if ($mbSticks.IsChecked) { 'sticks' } else { 'home' } }
+function Get-MenuButtonJson { '{ "button": "' + (Get-MenuButton) + '" }' }
 # "try your controller": a window that finds the pad, shows its own buttons, and lights each shortcut while it is held
 $tryBtn = New-Object Windows.Controls.Button; $tryBtn.Content = (L 'جرّب يد التحكم' 'Try your controller'); $tryBtn.Width = 170; $tryBtn.Margin = '5,14,5,0'; $tryBtn.HorizontalAlignment = 'Right'; $tryBtn.FontSize = 16
 [void]$pPad.Children.Add($tryBtn)
@@ -614,7 +625,7 @@ Text $pPad (L 'بيد اللاعب الأول بس، وتشتغل في كل ال
 $sc = New-Object Windows.Controls.Border; $sc.Background = $boxBg; $sc.CornerRadius = 12; $sc.Padding = '16,10,16,10'; [void]$pPad.Children.Add($sc)
 $grid = New-Object Windows.Controls.Grid; $sc.Child = $grid
 foreach ($w0 in 'Auto', 'Auto', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w0; $grid.ColumnDefinitions.Add($cd) }
-$rowsSc = @(@(@('select', 'r1'), (L 'حفظ الحالة' 'Save state')), @(@('select', 'l1'), (L 'تحميل الحالة' 'Load state')), @(@('select', 'r2'), (L 'تسريع اللعبة (طول ما أنت ضاغط)' 'Fast forward (while held)')), @(@('select', 'options'), (L 'إغلاق اللعبة (اضغط مطوّل ثانيتين)' 'Close the game (hold for two seconds)')))
+$rowsSc = @(@(@('select', 'r1'), (L 'حفظ الحالة' 'Save state')), @(@('select', 'l1'), (L 'تحميل الحالة' 'Load state')), @(@('select', 'r2'), (L 'تسريع اللعبة (طول ما أنت ضاغط)' 'Fast forward (while held)')))
 for ($i = 0; $i -lt $rowsSc.Count; $i++) {
   $grid.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition))
   $what = Text $grid $rowsSc[$i][1] 15 $white $false '0,6,24,6'; $what.VerticalAlignment = 'Center'; [Windows.Controls.Grid]::SetRow($what, $i); [Windows.Controls.Grid]::SetColumn($what, 0)
@@ -1372,7 +1383,7 @@ $sumCard = New-Object Windows.Controls.Border; $sumCard.Background = $boxBg; $su
 $sumPanel = New-Object Windows.Controls.StackPanel; $sumCard.Child = $sumPanel
 $summary = Text $sumPanel '' 15 $white $false '0'; $summary.LineHeight = 26
 # (the controller page is not a step of the first install any more: the one thing to know, here)
-if (-not $Settings) { Text $pEnd (L "يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إغلاق) تنفتح بالتاتش باد في يد البلايستيشن، أو بزر Share، أو بـ Select و Start مع بعض. تجرّبها وتشوف كل الاختصارات من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the in-game menu (save, cheats, close) opens with the touchpad on a PlayStation controller, the Share button, or Select and Start together. Try it and see every shortcut in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
+if (-not $Settings) { Text $pEnd (L "يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح بزر الهوم اللي في نص اليد (زر PS أو زر Xbox)، أو بـ L3 + R3 لو يدك ما فيها زر هوم. تقدر تغيّر الزر وتجرّب يدك من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the in-game menu (save, cheats, game settings, close) opens with the Home button in the middle of the controller (PS or Xbox), or L3 + R3 if yours has no Home button. Change the button and try your controller in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
 $status = Text $pEnd '' 18 $white $true '0,14,0,4'
 # how far the install is: each of the 7 steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
 $barRow = New-Object Windows.Controls.DockPanel; $barRow.Margin = '0,2,0,10'; $barRow.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($barRow)
@@ -1605,7 +1616,7 @@ function Start-Save {
   if ($gfo.Count) { $sel.gameFolders = $gfo }
   if ($script:fromPath) { $sel.fromKind = $script:fromKind; $sel.fromPath = $script:fromPath; $sel.fromName = $script:fromName }   # (GamesFrom.ps1, step 3)
   if ($pHandheld -and -not $Settings) { $sel.handheld = Get-HandheldChoices }   # (Settings writes Tools\handheld.json itself)
-  if (-not $Settings) { $sel.menuLook = Get-MenuLook }   # the in-game menu's look (Settings writes Tools\menu-look.txt itself)
+  if (-not $Settings) { $sel.menuLook = Get-MenuLook; $sel.menuButton = Get-MenuButton }   # the in-game menu's look (Settings writes Tools\menu-look.txt itself)
   if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
@@ -1729,7 +1740,8 @@ function Save-FromHub {
     if (-not (Test-PageOk $pg)) { $sec = @($script:sections | Where-Object { (& $_.pages) -contains $pg })[0]; if ($pg -in $p2, $pWhere) { Open-EmuLine $pg } elseif ($sec) { Open-Hub $sec }; return } }
   # the handheld page (Settings > Playing): its choices straight into Tools\handheld.json (read when Oasis Play opens and by each game)
   if ($pHandheld) { try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\handheld.json'), ((Get-HandheldChoices) | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ } }
-  try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\menu-look.txt'), (Get-MenuLook), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ }   # the in-game menu's look (the controller page)
+  try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\menu-look.txt'), (Get-MenuLook), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ }
+  try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\menu-button.json'), (Get-MenuButtonJson), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ }   # the button that opens it   # the in-game menu's look (the controller page)
   Build-Pages; $script:at = [array]::IndexOf($script:pages, $pEnd); $script:hub = $false; Show-Page   # the last page: what is saved, then its progress
   $script:hub = $true; $script:inSection = $true; $script:secTitle = $pEnd.Tag; Update-HubBar; $back.IsEnabled = $false
   Start-Save

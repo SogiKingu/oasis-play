@@ -297,6 +297,7 @@ public partial class SetupWindow
             }
         try { SaveHandheld(); } catch (Exception x) { HubError(x); }   // the handheld page (Settings > Playing): its choices straight into Tools/handheld.json
         try { SaveMenuLook(); } catch (Exception x) { HubError(x); }   // the in-game menu's look (the controller page)
+        try { SaveMenuButton(); } catch (Exception x) { HubError(x); }   // the button that opens it (Tools/menu-button.json)
         BuildPages(); at = pages.IndexOf(pEnd); ShowPage();   // the last page: what is saved, then its progress
         inSection = true; secUp = null; secTitle = titles[pEnd]; UpdateHubBar(); back.IsEnabled = false;
         await Install();

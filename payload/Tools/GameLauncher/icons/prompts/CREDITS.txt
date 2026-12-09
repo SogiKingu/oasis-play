@@ -1,1 +1,2 @@
 ﻿Button icons: Kenney Input Prompts (https://kenney.nl/assets/input-prompts), CC0 1.0 public domain.
+ps4/home.png, ps5/home.png: the PlayStation logo (drawn after Simple Icons' "playstation" path). PlayStation is a trademark of Sony Interactive Entertainment.

@@ -156,6 +156,29 @@ public partial class SetupWindow : Window
     ComboBox? menuLook;   // the in-game menu's look (the controller page)
     /// the chosen look into <config>/menu-look.txt (Settings: "Save the changes"; the first install: when it starts)
     void SaveMenuLook() { if (menuLook != null && menuLook.SelectedIndex >= 0) MenuWindow.LookSaved = MenuWindow.Looks[menuLook.SelectedIndex]; }
+    RadioButton? menuSticks;   // the menu button (the controller page): L3+R3 picked, else Home
+    static string MenuButtonFile => Path.Combine(Paths.Root, "Tools", "menu-button.json");
+    static string MenuButtonSaved() { try { return (string?)JsonNode.Parse(File.ReadAllText(MenuButtonFile))?["button"] == "sticks" ? "sticks" : "home"; } catch { return "home"; } }
+    void SaveMenuButton()
+    {
+        if (menuSticks == null || Pads.SteamGameMode) return;   // (Game Mode shows L3+R3 without asking: what the person picked for the desktop stays)
+        Directory.CreateDirectory(Path.GetDirectoryName(MenuButtonFile)!);
+        File.WriteAllText(MenuButtonFile, $"{{ \"button\": \"{(menuSticks.IsChecked == true ? "sticks" : "home")}\" }}\n");
+    }
+    /// one choice of the menu button: a card with a round choice, its pictures, its name and a line; a teal frame on the one picked
+    RadioButton MenuCard(Panel host, Control icons, string title, string desc, bool on, bool enabled)
+    {
+        var sp = new StackPanel { Margin = T("4,0,0,0") };
+        icons.HorizontalAlignment = HorizontalAlignment.Center; icons.Margin = T("0,4,0,6"); sp.Children.Add(icons);
+        Text(sp, title, 17, White, true, "0,2,0,2").TextAlignment = TextAlignment.Center;
+        Text(sp, desc, 13, Gray, false, "0").TextAlignment = TextAlignment.Center;
+        var r = new RadioButton { GroupName = "menubtn", Content = sp, IsChecked = on, IsEnabled = enabled, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
+        var card = Card(r, "12,14,12,14", "5,0,5,0", 12); card.BorderThickness = new Thickness(2);
+        void Paint() => card.BorderBrush = r.IsChecked == true ? Accent : Dim;
+        r.IsCheckedChanged += (_, _) => Paint(); Paint();
+        if (!enabled) card.Opacity = 0.45;
+        host.Children.Add(card); return r;
+    }
     Control pWelcome = null!, pPad = null!, pWhere = null!, pPc = null!, pSys = null!, pLook = null!, pSaves = null!, pExtras = null!, pEnd = null!;
     StackPanel sec2d = null!, sec3d = null!, profPanel = null!, emuEnd = null!;
     TextBlock endTitle = null!, summary = null!, status = null!; TextBox logBox = null!;
@@ -220,6 +243,12 @@ public partial class SetupWindow : Window
         var acc = Color.Parse("#5FE0D2");
         foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) w.Resources[k] = acc;
         foreach (var k in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" }) w.Resources[k] = Dark;
+        // the round choices and the ticks in teal too (the Fluent theme draws them with its own blue otherwise)
+        foreach (var st in new[] { "", "PointerOver", "Pressed" })
+        {
+            w.Resources["RadioButtonOuterEllipseCheckedStroke" + st] = Accent; w.Resources["RadioButtonOuterEllipseCheckedFill" + st] = Accent; w.Resources["RadioButtonCheckGlyphFill" + st] = Dark;
+            w.Resources["CheckBoxCheckBackgroundFillChecked" + st] = Accent; w.Resources["CheckBoxCheckBackgroundStrokeChecked" + st] = Accent;
+        }
         foreach (var s in new[] { "", "PointerOver", "Focused" }) { w.Resources["TextControlBackground" + s] = Box; w.Resources["TextControlForeground" + s] = White; w.Resources["TextControlBorderBrush" + s] = s == "Focused" ? Accent : BtnLine; }
         w.Resources["TextControlBackgroundDisabled"] = Box; w.Resources["TextControlForegroundDisabled"] = Gray;
         w.Resources["ToolTipBackground"] = Box; w.Resources["ToolTipForeground"] = White;
@@ -411,27 +440,30 @@ public partial class SetupWindow : Window
         langRowCtl = LangRow(); p1.Children.Add(langRowCtl);
 
         // ----- controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0)
-        var pp = Step(Tr("يد التحكم", "Controller"), Tr("كل الأيادي تشتغل. القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح حسب نوع يد التحكم، والأزرار في قوائمنا تطلع بشكل يد التحكم.", "Every controller works. The in-game menu (save, cheats, game settings, close) opens the way your controller does it, and the buttons in our menus look like yours.")); pPad = pp;
-        var cards = new UniformGrid { Columns = 3, Margin = T("0,4,0,0") }; pp.Children.Add(cards);
-        foreach (var c in new (string pic, string t1, string t2, string set, string[] btn, string how)[] {
-            ("ps5", Tr("بلايستيشن 4 و 5", "PlayStation 4 and 5"), Tr("وأي يد تحكم فيها تاتش باد مثل Nacon", "And any controller with a touchpad, like Nacon"), "ps5", new[] { "touchpad" }, Tr("اضغط التاتش باد", "Press the touchpad")),
-            ("xboxseries", Tr("أي يد تحكم فيها زر Share", "Any controller with a Share button"), Tr("Xbox Series، والأيادي اللي عليها شعار Xbox وفيها زر Share", "Xbox Series, and controllers with the Xbox logo and a Share button"), "xbox", new[] { "share" }, Tr("اضغط زر Share، ولو ما ضبط: Select و Start مع بعض", "Press Share; if that doesn't work: Select and Start together")),
-            ("generic", Tr("أي يد ثانية", "Any other controller"), Tr("Xbox One و 360 و 8BitDo وغيرها", "Xbox One and 360, 8BitDo and others"), "xbox", new[] { "select", "options" }, Tr("اضغط الزرين مع بعض ضغطة سريعة", "Press both buttons together, quickly")) })
-        {
-            var sp = new StackPanel(); cards.Children.Add(Card(sp, "12,14,12,14", "5,0,5,0", 12));
-            var pic = PadPic(c.pic, 120); pic.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(pic);
-            Text(sp, c.t1, 17, White, true, "0,6,0,0").TextAlignment = TextAlignment.Center;
-            Text(sp, c.t2, 12, Gray, false, "0,0,0,10").TextAlignment = TextAlignment.Center;
-            Text(sp, Tr("تفتح القائمة:", "Opens the menu:"), 13, Sand, true, "0,0,0,4").TextAlignment = TextAlignment.Center;
-            sp.Children.Add(Buttons(c.set, c.btn, 40));
-            Text(sp, c.how, 13, Gray, false, "0,4,0,0").TextAlignment = TextAlignment.Center;
-        }
+        var pp = Step(Tr("يد التحكم", "Controller"), Tr("كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يد التحكم اللي عندك.", "Every controller works, and the buttons in our menus look like yours.")); pPad = pp;
+        // the button that opens our menu in a game (<root>/Tools/menu-button.json, the same file as on Windows): Home (recommended) or L3+R3 held.
+        // The touchpad and Share open it too, and a pad with no Home uses L3+R3. In Steam's Game Mode the Home (Steam) button is Steam's own.
+        Text(pp, Tr("زر القائمة داخل اللعبة", "The in-game menu button"), 18, White, true, "0,8,0,2");
+        Text(pp, Tr("وش الزر اللي يفتح القائمة داخل اللعبة؟ فيها حفظ الحالة، وأكواد الغش، وإعدادات اللعبة، وإغلاق اللعبة.", "Which button opens the menu in a game? It has save state, cheats, game settings and close the game."), 14, Gray, false, "0,0,0,8");
+        bool steamMode = Pads.SteamGameMode, sticksNow = MenuButtonSaved() == "sticks" || steamMode;
+        var mb = new UniformGrid { Columns = 2 }; pp.Children.Add(mb);
+        var homeIcons = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center };
+        homeIcons.Children.Add(PadPic("ps5/home", 56)); homeIcons.Children.Add(new TextBlock { Text = "/", Foreground = Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = T("6,0,6,0") }); homeIcons.Children.Add(PadPic("xbox/home", 56));
+        MenuCard(mb, homeIcons, Tr("زر الهوم (موصى به)", "The Home button (recommended)"),
+            steamMode ? Tr("في وضع الألعاب حق Steam، هالزر لـ Steam نفسه.", "In Steam's Game Mode this button is Steam's own.")
+                      : Tr("الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.", "The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing."),
+            !sticksNow, !steamMode);
+        menuSticks = MenuCard(mb, Buttons("ps5", new[] { "l3", "r3" }, 56), "L3 + R3",
+            Tr("اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.", "Press both sticks in together and hold them a moment. A quick press stays the game's."), sticksNow, true);
+        Text(pp, steamMode ? Tr("وضع الألعاب حق Steam: القائمة تنفتح بـ L3 + R3، والتاتش باد في بلايستيشن يفتحها بعد.", "Steam's Game Mode: L3 + R3 opens the menu, and so does the touchpad on PlayStation.")
+                           : Tr("التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة.",
+                                "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3. The button you pick is taken out of the emulators' settings so it does nothing else in a game."), 13, Gray, false, "5,8,5,0");
         var tryBtn = Btn(Tr("جرّب يد التحكم", "Try your controller")); tryBtn.Width = 170; tryBtn.Margin = T("5,14,5,0"); tryBtn.HorizontalAlignment = HorizontalAlignment.Right; tryBtn.FontSize = 16; pp.Children.Add(tryBtn);
         tryBtn.Click += async (_, _) => await new PadTest(this).ShowDialog(this);
         Text(pp, Tr("الاختصارات", "Shortcuts"), 18, White, true, "0,22,0,2");
         Text(pp, Tr("بيد اللاعب الأول بس، وتشتغل في كل الأيادي: الأزرار الأولى لبلايستيشن، والثانية لـ Xbox وباقي الأيادي.", "Player 1's controller only, and they work on every controller: the first buttons are PlayStation, the second Xbox and the rest."), 14, Gray, false, "0,0,0,8");
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") }; pp.Children.Add(Card(grid, "16,10,16,10", "0", 12));
-        var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")), (new[] { "select", "options" }, Tr("إغلاق اللعبة (اضغط مطوّل ثانيتين)", "Close the game (hold for two seconds)")) };
+        var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")) };
         for (int i = 0; i < sc.Length; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -707,7 +739,7 @@ public partial class SetupWindow : Window
         var sumPanel = new StackPanel(); pz.Children.Add(Card(sumPanel, "18,12,18,12", "0,8,0,0"));
         summary = Text(sumPanel, "", 15, White, false, "0"); summary.LineHeight = 26;
         // (the controller page is not a step of the first install any more: the one thing to know, here)
-        if (!settings) Text(pz, Tr("يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إغلاق) تنفتح بالتاتش باد في يد البلايستيشن، أو بزر Share، أو بـ Select و Start مع بعض. تجرّبها وتشوف كل الاختصارات من الإعدادات، قسم اللعب.", "Your controller: the in-game menu (save, cheats, close) opens with the touchpad on a PlayStation controller, the Share button, or Select and Start together. Try it and see every shortcut in Settings, Playing.") + L, 14, Gray, false, "0,12,0,0");
+        if (!settings) Text(pz, Tr("يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح بزر الهوم اللي في نص اليد (زر PS أو زر Xbox)، أو بـ L3 + R3 لو يدك ما فيها زر هوم. تقدر تغيّر الزر وتجرّب يدك من الإعدادات، قسم اللعب." + R, "Your controller: the in-game menu (save, cheats, game settings, close) opens with the Home button in the middle of the controller (PS or Xbox), or L3 + R3 if yours has no Home button. Change the button and try your controller in Settings, Playing.") + L, 14, Gray, false, "0,12,0,0");
         status = Text(pz, "", 18, White, true, "0,14,0,4");
         // how far the install is: each of the steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
         barRow = new DockPanel { Margin = T("0,2,0,10"), IsVisible = false }; pz.Children.Add(barRow);
