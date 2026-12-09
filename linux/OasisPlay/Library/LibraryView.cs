@@ -157,7 +157,8 @@ public sealed class LibraryView : Control
         if (Busy != null)
         {
             dc.DrawRectangle(Br(A(Th.HelpBar, 0.85)), null, new Rect(0, 0, W, H));
-            Text(dc, T(Busy, H * 0.045, Th.Text, face: Medium), new Rect(0, 0, W, H), 1, true);
+            // low on the screen, not in the middle: a question before the game (a card in the middle, over a picture of this) does not cover it
+            Text(dc, T(Busy, H * 0.045, Th.Text, face: Medium), new Rect(0, H * 0.8, W, H * 0.09), 1, true);
         }
         Frames++; RenderMsMax = Math.Max(RenderMsMax, sw.Elapsed.TotalMilliseconds);
     }
