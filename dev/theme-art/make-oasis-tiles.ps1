@@ -20,7 +20,7 @@ param(
   [string]$SettingsBase = (Join-Path $ArtDir 'players-no-arrows.jpg'),      # the players art with the arrows taken out (Gemini)
   [string]$Exit = (Join-Path $ArtDir 'exit-gemini.jpg'), [double]$ExitWidth = 0.32,   # the "Exit" tile's power symbol, and its width on the base
   [double]$GearWidth = 0.36, [double]$GearX = 0.5, [double]$GearBottom = 0.83,  # the gear on that base: width, centre, bottom (parts of the base)
-  [string]$Only = '',
+  [string]$Only = 'multiplayer',   # (the game browser shows only this one since 0.23.1; the others were ES-DE's carousel tiles)
   [string]$Esrgan = 'realesrgan-ncnn-vulkan.exe',   # (Real-ESRGAN ncnn Vulkan, on the PATH or its full path)
   [string]$Work = (Join-Path $ArtDir 'prepared'),
   [string]$Repo = (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent),
