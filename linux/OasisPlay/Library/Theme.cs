@@ -49,6 +49,7 @@ public sealed class Theme
     /// a system's picture in the systems screen: the theme's own systems/<theme>.*, else the shared one (English one first in English)
     public string? SystemArt(string theme)
     {
+        if (theme.EndsWith("-en")) theme = theme[..^3];   // (ES-DE's list file names the English picture after an English setup; the language here decides)
         var names = Lang.En ? new[] { theme + "-en", theme } : new[] { theme };
         foreach (var d in new[] { Dir == "" ? "" : Path.Combine(Dir, "systems"), Path.Combine(SharedDir, "system", "systemart") })
             if (d != "") foreach (var n in names) foreach (var e in new[] { ".webp", ".png", ".jpg" })

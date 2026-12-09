@@ -3,7 +3,7 @@
 //   games:    <root>/ES-DE/ES-DE/gamelists/<system>/gamelist.xml (names, Arabic descriptions, favourites, last played...)
 //   pictures: <root>/ES-DE/ES-DE/downloaded_media/<system>/<covers|screenshots|titlescreens>/<game>.png
 //   systems' maker, year and kind: today's ES-DE theme (system/metadata/<theme>.xml)
-// The "multiplayer" list is a system too (the setup makes it). The "settings", "exit" and "players" tiles ES-DE had are left out:
+// The "multiplayer" list is a system too (the setup makes it), and so is "favorites": every game marked △, from every system (made here). The "settings", "exit" and "players" tiles ES-DE had are left out:
 // the browser has them in its menu (☰).
 using System.Diagnostics;
 using System.Text.RegularExpressions;
@@ -16,6 +16,7 @@ public sealed class LibGame
     public string File = "", Rel = "", Name = "", Desc = "", Genre = "", Developer = "", Publisher = "", Players = "", Year = "", LastPlayed = "";
     public double Rating = -1; public bool Favorite, Kid; public int PlayCount;
     public string? Cover, Shot, Title;   // pictures found (null: none)
+    public LibSystem? From;              // the system it is in (a game in the favourites list starts, and is saved, there)
 }
 
 public sealed class LibSystem
@@ -51,7 +52,25 @@ public static class LibData
         foreach (var t in tasks) if (t.Result is { } s) list.Add(s);
         int Order(LibSystem s) => s.Name == "multiplayer" ? 2 : 1;
         list = list.OrderBy(Order).ThenBy(s => s.FullName, StringComparer.OrdinalIgnoreCase).ToList();
+        Favorites(list);
         return (list, sw.ElapsedMilliseconds);
+    }
+
+    public const string Fav = "favorites";
+    /// the favourites list kept up to date: every favourite of every system by name, just before the multiplayer list;
+    /// there only while there is one at least
+    public static void Favorites(List<LibSystem> list)
+    {
+        var games = list.Where(s => s.Name is not (Fav or "multiplayer" or "bench")).SelectMany(s => s.Games).Where(g => g.Favorite)
+            .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var fav = list.FirstOrDefault(s => s.Name == Fav);
+        if (games.Count == 0) { if (fav != null) list.Remove(fav); return; }
+        if (fav == null)
+        {
+            fav = new LibSystem { Name = Fav, Theme = Fav, FullName = Lang.Tr("المفضلة", "Favourites") }; Info(fav);
+            int mp = list.FindIndex(s => s.Name == "multiplayer"); list.Insert(mp >= 0 ? mp : list.Count, fav);
+        }
+        fav.Games = games;
     }
 
     /// the system's games from its gamelist.xml (hidden ones left out), sorted by name like ES-DE, with their pictures
@@ -105,7 +124,7 @@ public static class LibData
             if (g.Name == "") g.Name = Path.GetFileNameWithoutExtension(rel);
             var key = Path.ChangeExtension(rel, null)!.Replace('/', Path.DirectorySeparatorChar);
             g.Cover = Pic("covers", key); g.Shot = Pic("screenshots", key); g.Title = Pic("titlescreens", key);
-            sys.Games.Add(g);
+            g.From = sys; sys.Games.Add(g);
         }
         sys.Games.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
     }
@@ -113,7 +132,10 @@ public static class LibData
     /// the system's maker, year and kind (portable / home console), from today's theme (the Arabic kind when it has one)
     static void Info(LibSystem sys)
     {
-        var f = Path.Combine(Theme.MetadataDir, sys.Theme + ".xml"); if (!System.IO.File.Exists(f)) return;
+        // (the language here decides, not the name ES-DE's list file has: "multiplayer-en" in an English setup)
+        var th = sys.Theme.EndsWith("-en") ? sys.Theme[..^3] : sys.Theme;
+        var f = (Lang.En ? new[] { th + "-en", th } : new[] { th }).Select(n => Path.Combine(Theme.MetadataDir, n + ".xml")).FirstOrDefault(System.IO.File.Exists);
+        if (f == null) return;
         var x = System.IO.File.ReadAllText(f);
         string V(string tag, string text) { var m = Regex.Match(text, $"<{tag}>([^<]*)</{tag}>"); return m.Success ? m.Groups[1].Value.Trim() : ""; }
         sys.Maker = V("systemManufacturer", x); sys.Year = V("systemReleaseYear", x); sys.Kind = V("systemHardwareType", x);
@@ -156,6 +178,7 @@ public static class LibData
     /// one game's entry in its system's gamelist.xml changed and saved (a new file put in place, never half a file)
     static bool Edit(LibSystem sys, LibGame g, string what, Action<XmlDocument, XmlElement> change)
     {
+        sys = g.From ?? sys;   // (a game of the favourites list: its own system's file)
         var gl = Path.Combine(EsData, "gamelists", sys.Name, "gamelist.xml");
         try
         {
