@@ -35,6 +35,19 @@ public static class Pickers
     /// the in-game menu's style (every look but "list"), read when a question opens
     static bool M = true;
     static bool Rtl => !Lang.En;
+    /// the menu's style on an Arabic screen: the English beside the Arabic (the owner's choice; the list has it its own way)
+    static bool Both => M && !Lang.En;
+    static readonly IBrush EnDim = Ui.B("#C8BFD3D6"), EnOn = Ui.B("#3A5257");
+    /// an English line beside the Arabic (Mark colours it: tagged "en")
+    static TextBlock En(string text, double size, IBrush fg) { var t = T(text, size, fg); t.Tag = "en"; return t; }
+    /// the two meeting in the middle with a dot between
+    static Control Meet(string ar, string en, double size, double sizeEn, IBrush fg, IBrush fgEn)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
+        if (en != "") { sp.Children.Add(En(en, sizeEn, fgEn)); if (ar != "") sp.Children.Add(En("·", sizeEn, fgEn)); }
+        if (ar != "") sp.Children.Add(T(ar, size, fg, false, true));
+        return sp;
+    }
     static Bitmap? cardArt; static bool cardArtTried;
     static Bitmap? CardArt()
     {
@@ -52,6 +65,7 @@ public static class Pickers
     /// English on the left and Arabic on the right of one line (English only in English)
     static Grid Two(string en, string ar, double size, IBrush fg, bool bold = false)
     {
+        if (Both) { var o = new Grid(); o.Children.Add(new TwoLine(T(ar, size, fg, bold, true), En(en, size * 0.78, EnDim))); return o; }   // the menu's style, Arabic: the English beside it
         if (M) { var o = new Grid(); o.Children.Add(T(Rtl ? ar : en, size, fg, bold, Rtl)); return o; }   // the menu's style: one language
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };   // the Arabic takes what it needs, the English the rest
         g.Children.Add(T(en, size, fg, bold));
@@ -62,6 +76,7 @@ public static class Pickers
     static StackPanel Lines(string en, string ar, double size, IBrush fg)
     {
         var sp = new StackPanel { Spacing = 2 };
+        if (Both && ar != "" && en != "") { sp.Children.Add(new TwoLine(T(ar, size, fg, true, true), En(en, size * 0.86, fg is ISolidColorBrush c ? new SolidColorBrush(c.Color, 0.78) : fg))); return sp; }
         if (M) { var one = Rtl && ar != "" ? ar : en; if (one != "") sp.Children.Add(T(one, size, fg, true, Rtl)); return sp; }
         if (en != "") sp.Children.Add(T(en, size, fg));
         if (!Lang.En && ar != "") sp.Children.Add(T(ar, size, fg, false, true));
@@ -75,7 +90,7 @@ public static class Pickers
     {
         row.Background = M ? (on ? Brushes.White : Glass) : on ? Blue : Brushes.Transparent;   // (not null: the mouse finds it)
         row.BoxShadow = M && on ? BoxShadows.Parse("0 10 24 0 #55000000") : default;
-        foreach (var t in row.GetLogicalDescendants().OfType<TextBlock>()) t.Foreground = M ? (on ? Ink : Brushes.White) : Brushes.White;
+        foreach (var t in row.GetLogicalDescendants().OfType<TextBlock>()) t.Foreground = M ? (t.Tag is "en" ? (on ? EnOn : EnDim) : on ? Ink : Brushes.White) : Brushes.White;
     }
     /// a pad button in cream with its sign in navy (✕ ○ drawn; an Xbox pad's A / B)
     static Control Btn(bool ok)
@@ -108,6 +123,13 @@ public static class Pickers
     /// a footer of its own (who's playing, a code): the pad's button pictures in the text. long: English on its line, Arabic under it
     static Control FootText(string en, string ar, bool longer = false)
     {
+        if (Both)   // the Arabic keys at the right, the English ones at the left (the bar: the hint between them)
+        {
+            var g2 = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center };
+            var ke = Prompts.Rich(en, 21, Dim, false); ke.HorizontalAlignment = HorizontalAlignment.Left;
+            var ka = Prompts.Rich(ar, 24, Brushes.White, true); ka.HorizontalAlignment = HorizontalAlignment.Right;
+            g2.Children.Add(ke); g2.Children.Add(ka); return g2;
+        }
         if (M) { var k = Prompts.Rich(Rtl ? ar : en, 26, Brushes.White, Rtl); k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; return k; }
         var e = Prompts.Rich(en, 22, A(Cream, 0.75), false); e.HorizontalAlignment = HorizontalAlignment.Left;
         if (Lang.En) return new Border { MinHeight = 44, Child = e };
@@ -135,6 +157,14 @@ public static class Pickers
             var card = new Border { Width = 900, Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = stack,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 40, 0, 76 + 40) };
             stage.Children.Add(card);
+            if (Both)   // the English keys at the left, the Arabic at the right, the hint in both in the middle
+            {
+                var bar2 = new Grid { Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
+                foot.Margin = new Thickness(48, 0); foot.HorizontalAlignment = HorizontalAlignment.Stretch; foot.VerticalAlignment = VerticalAlignment.Center; bar2.Children.Add(foot);
+                if (hint != null) { hint.HorizontalAlignment = HorizontalAlignment.Center; hint.VerticalAlignment = VerticalAlignment.Center; bar2.Children.Add(hint); }
+                stage.Children.Add(bar2);
+                root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = stage }); w.Content = root; return stage;
+            }
             var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
             foot.Margin = new Thickness(56, 0); foot.FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight; foot.HorizontalAlignment = HorizontalAlignment.Left; bar.Children.Add(foot);   // (the bar is mirrored in Arabic: Left is the right)
             if (hint != null) { hint.Margin = new Thickness(56, 0); hint.HorizontalAlignment = HorizontalAlignment.Right; hint.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(hint, 1); bar.Children.Add(hint); }
@@ -251,7 +281,7 @@ public static class Pickers
         void Paint()
         {
             for (int i = 0; i < rows.Count; i++) Mark(rows[i], i == sel);
-            hintBox.Content = M ? T(Rtl && opts[sel].hintAr != "" ? opts[sel].hintAr : opts[sel].hintEn, 22, Dim, false, Rtl) : Lines(opts[sel].hintEn, opts[sel].hintAr, 21, A(Cream, 0.75));
+            hintBox.Content = Both ? Meet(opts[sel].hintAr, opts[sel].hintEn, 20, 17, Dim, EnDim) : M ? T(Rtl && opts[sel].hintAr != "" ? opts[sel].hintAr : opts[sel].hintEn, 22, Dim, false, Rtl) : Lines(opts[sel].hintEn, opts[sel].hintAr, 21, A(Cream, 0.75));
         }
         Paint();
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
@@ -298,7 +328,11 @@ public static class Pickers
             for (int i = 0; i < n; i++)
             {
                 var (box, st) = rows[i]; var fd = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-                TextBlock S(string en, string ar, IBrush fg) { var t = T(Lang.Tr(ar, en), 24, fg); t.FlowDirection = fd; return t; }
+                Control S(string en, string ar, IBrush fg)
+                {
+                    if (Both) return new TwoLine(T(ar, 24, fg, false, true), En($"Player {i + 1} · {en}", 19, fg == Ink ? EnOn : EnDim));   // (the Arabic beside the player's number, the English at the left end)
+                    var t = T(Lang.Tr(ar, en), 24, fg); t.FlowDirection = fd; return t;
+                }
                 // joined: glass with their pad's name; the one to press now: chosen (white / blue); the rest wait, faint
                 var label = (TextBlock)((DockPanel)box.Child!).Children[0]; label.Foreground = Ui.B(colors[i % 4]);
                 if (i < order.Count) { st.Content = S("✔  " + Pads.List[order[i]].Name, "✔  " + Pads.List[order[i]].Name, Brushes.White); box.Background = M ? Glass : A(Teal, 0.16); box.BoxShadow = default; }
@@ -368,7 +402,7 @@ public static class Pickers
         var names = new Dictionary<int, string> { [Pads.South] = "cross", [Pads.East] = "circle", [Pads.West] = "square", [Pads.North] = "triangle", [Pads.Up] = "up", [Pads.Down] = "down", [Pads.Left] = "left", [Pads.Right] = "right" };
         var body = new StackPanel();
         var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, HorizontalAlignment = HorizontalAlignment.Center, Height = 60 }; body.Children.Add(dots);
-        var info = new TextBlock { FontSize = 25, Foreground = new SolidColorBrush(Teal), HorizontalAlignment = HorizontalAlignment.Center, Height = 60, Padding = new Thickness(0, 14, 0, 0) }; body.Children.Add(info);
+        var info = new ContentControl { HorizontalAlignment = HorizontalAlignment.Center, Height = 60 }; body.Children.Add(info);
         // the same code is typed as numbers in Settings: each button's number (like Windows)
         // (the pad's own pictures, the D-pad too; left to right in Arabic too, like every button combo)
         var keys = Prompts.Rich("✕ 1    ○ 2    □ 3    △ 4    ⇧ 5    ⇩ 6    ◀ 7    ▶ 8", 30, Dim, false); keys.HorizontalAlignment = HorizontalAlignment.Center; keys.Height = 60; keys.Margin = new Thickness(0, 4, 0, 0); body.Children.Add(keys);
@@ -377,7 +411,9 @@ public static class Pickers
         {
             dots.Children.Clear();
             for (int i = 0; i < 4; i++) dots.Children.Add(new Avalonia.Controls.Shapes.Ellipse { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Center, Fill = i < got.Count ? Brushes.White : null, Stroke = i < got.Count ? null : Dim, StrokeThickness = 3 });
-            info.Text = wrong ? Lang.Tr("الرمز غلط. جرّب مرة ثانية", "Wrong code. Try again") : Lang.Tr("اضغط أزرار رمزك", "Press your code's buttons");
+            string ar = wrong ? "الرمز غلط. جرّب مرة ثانية" : "اضغط أزرار رمزك", en = wrong ? "Wrong code. Try again" : "Press your code's buttons";
+            info.Content = Both ? Meet(ar, en, 24, 20, new SolidColorBrush(Teal), new SolidColorBrush(Teal, 0.78))
+                : new TextBlock { Text = Lang.Tr(ar, en), FontSize = 25, Foreground = new SolidColorBrush(Teal), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
         }
         Paint();
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
