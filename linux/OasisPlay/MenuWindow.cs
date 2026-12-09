@@ -522,7 +522,7 @@ public static class Prompts
 {
     public static string Set = "ps5";
     static readonly Dictionary<string, Bitmap?> cache = new();
-    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◐'] = "l3", ['◑'] = "r3", ['⌂'] = "home", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
+    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◐'] = "l3", ['◑'] = "r3", ['⌂'] = "home", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up", ['⇩'] = "down" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
     public static Bitmap? Get(string name)
     {
         string key = Set + "/" + name;

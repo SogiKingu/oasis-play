@@ -1,9 +1,10 @@
 // Before a game, like the Windows launcher (Launch.ps1):
 //   "Which version?"  when "<game> - AR" (translated) or "<game> - Mod" (modded), or the same game from another region, sits next to the game (ES-DE shows only the game itself)
 //   "Who's playing?"  with 2 or more pads: each player presses a button in turn, ✕ / Options plays, ○ undoes, Select starts over
-// «بطاقة الواحة» (the oasis card, like Windows Menu.cs PaintCard): a card in the middle of the screen over what was there, dimmed
-// (when the desktop lets a window see through; else the night oasis behind it). Inside the card the night oasis under a navy veil,
-// the title (English on the left, Arabic on the right), the rows (the chosen one outlined in teal), the buttons at the bottom.
+// In the in-game menu's style (like Windows MenuLooks.cs PaintQuestion; the menu's "card" look): a dark card in the middle over what was
+// on the screen, shaded (when the desktop lets a window see through; else the night oasis behind it), one language (Arabic from the right),
+// glass rows with the chosen one white, the menu's bar at the bottom (the buttons, the chosen row's hint).
+// With the menu's "list" look: the list's own colours, English on the left and Arabic on the right, the chosen row blue.
 // Laid out at 1920 x 1080 and scaled to the screen in one piece: the text and the lines are drawn at the screen's own pixels (sharp on 4K).
 using Avalonia;
 using Avalonia.Controls;
@@ -21,6 +22,7 @@ public static class Pickers
     {
         var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, WindowState = WindowState.FullScreen, Topmost = true, CanResize = false, Title = "Oasis Play" };
         w.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);
+        M = MenuWindow.LookSaved != "list";
         // no see-through window (no compositor): the night oasis behind the card
         w.Opened += (_, _) => { if (w.ActualTransparencyLevel == WindowTransparencyLevel.None && CardArt() is { } bg) w.Background = new ImageBrush(bg) { Stretch = Stretch.UniformToFill }; };
         return w;
@@ -28,7 +30,11 @@ public static class Pickers
 
     // ---------------- the card
     static readonly Color Cream = Color.Parse("#F3F7F7"), Teal = Color.Parse("#5FE0D2"), Navy = Color.Parse("#0C1830");
+    static readonly IBrush Ink = Ui.B("#0B1418"), Dim = Ui.B("#BFD3D6"), Glass = Ui.B("#17FFFFFF"), Blue = Ui.B("#0070CC");
     static IBrush A(Color c, double a) => new SolidColorBrush(c, a);
+    /// the in-game menu's style (every look but "list"), read when a question opens
+    static bool M = true;
+    static bool Rtl => !Lang.En;
     static Bitmap? cardArt; static bool cardArtTried;
     static Bitmap? CardArt()
     {
@@ -46,6 +52,7 @@ public static class Pickers
     /// English on the left and Arabic on the right of one line (English only in English)
     static Grid Two(string en, string ar, double size, IBrush fg, bool bold = false)
     {
+        if (M) { var o = new Grid(); o.Children.Add(T(Rtl ? ar : en, size, fg, bold, Rtl)); return o; }   // the menu's style: one language
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };   // the Arabic takes what it needs, the English the rest
         g.Children.Add(T(en, size, fg, bold));
         if (!Lang.En) { var a = T(ar, size, fg, bold, true); a.Margin = new Thickness(24, 0, 0, 0); Grid.SetColumn(a, 1); g.Children.Add(a); }
@@ -55,16 +62,20 @@ public static class Pickers
     static StackPanel Lines(string en, string ar, double size, IBrush fg)
     {
         var sp = new StackPanel { Spacing = 2 };
+        if (M) { var one = Rtl && ar != "" ? ar : en; if (one != "") sp.Children.Add(T(one, size, fg, true, Rtl)); return sp; }
         if (en != "") sp.Children.Add(T(en, size, fg));
         if (!Lang.En && ar != "") sp.Children.Add(T(ar, size, fg, false, true));
         return sp;
     }
-    /// a row to choose: Mark(row, true) outlines it in teal
-    static Border Row(string en, string ar) => new() { CornerRadius = new CornerRadius(12), Height = 60, Margin = new Thickness(-10, 0, -10, 8), Padding = new Thickness(18, 0), BorderThickness = new Thickness(2), Child = Two(en, ar, 27, Brushes.White) };
+    /// a row to choose: Mark(row, true) shows it chosen (the menu's style: white with dark text; the list: blue)
+    static Border Row(string en, string ar) => M
+        ? new() { CornerRadius = new CornerRadius(16), Height = 76, Margin = new Thickness(0, 0, 0, 12), Padding = new Thickness(30, 0), Child = Two(en, ar, 27, Brushes.White, true) }
+        : new() { CornerRadius = new CornerRadius(14), Height = 60, Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(18, 0), Child = Two(en, ar, 27, Brushes.White) };
     static void Mark(Border row, bool on)
     {
-        row.BorderBrush = on ? new SolidColorBrush(Teal) : Brushes.Transparent; row.Background = on ? A(Teal, 0.16) : Brushes.Transparent;   // (not null: the mouse finds it)
-        foreach (var t in row.GetLogicalDescendants().OfType<TextBlock>()) { t.Foreground = on ? Brushes.White : A(Cream, 0.75); t.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal; }
+        row.Background = M ? (on ? Brushes.White : Glass) : on ? Blue : Brushes.Transparent;   // (not null: the mouse finds it)
+        row.BoxShadow = M && on ? BoxShadows.Parse("0 10 24 0 #55000000") : default;
+        foreach (var t in row.GetLogicalDescendants().OfType<TextBlock>()) t.Foreground = M ? (on ? Ink : Brushes.White) : Brushes.White;
     }
     /// a pad button in cream with its sign in navy (✕ ○ drawn; an Xbox pad's A / B)
     static Control Btn(bool ok)
@@ -80,6 +91,7 @@ public static class Pickers
     /// ✕ Select  ○ Back on the left, the Arabic on the right
     static Control Foot(string okEn = "Select", string okAr = "اختيار")
     {
+        if (M) return FootText($"✕ {okEn}      ○ Back", $"✕ {(okAr == "اختيار" ? "اختر" : okAr)}      ○ رجوع");
         StackPanel Side(bool ar)
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, FlowDirection = ar ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, HorizontalAlignment = ar ? HorizontalAlignment.Right : HorizontalAlignment.Left };
@@ -96,6 +108,7 @@ public static class Pickers
     /// a footer of its own (who's playing, a code): the pad's button pictures in the text. long: English on its line, Arabic under it
     static Control FootText(string en, string ar, bool longer = false)
     {
+        if (M) { var k = Prompts.Rich(Rtl ? ar : en, 26, Brushes.White, Rtl); k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; return k; }
         var e = Prompts.Rich(en, 22, A(Cream, 0.75), false); e.HorizontalAlignment = HorizontalAlignment.Left;
         if (Lang.En) return new Border { MinHeight = 44, Child = e };
         var a = Prompts.Rich(ar, 22, A(Cream, 0.75), true); a.HorizontalAlignment = HorizontalAlignment.Right;
@@ -104,38 +117,43 @@ public static class Pickers
         g.Children.Add(e); Grid.SetColumn(a, 1); g.Children.Add(a);
         return g;
     }
-    /// the card on the window: title, a line, the body, the foot. title: set it again later (who's playing: "All set?")
-    static Grid Card(Window w, string titleEn, string titleAr, double width, Control body, Control foot, out ContentControl title)
+    /// the card on the window: title, the body, the foot (the menu's style: in the bar at the bottom, with hint at the other end).
+    /// title: set it again later (who's playing: "All set?")
+    static Grid Card(Window w, string titleEn, string titleAr, double width, Control body, Control foot, out ContentControl title, Control? hint = null)
     {
-        var stack = new StackPanel { Margin = new Thickness(32, 18, 32, 14) };
-        title = new ContentControl { Height = 64, Content = Two(titleEn, titleAr, 34, new SolidColorBrush(Cream), true) };
-        stack.Children.Add(title);
-        stack.Children.Add(new Border { Height = 1, Background = A(Cream, 0.25), Margin = new Thickness(0, 0, 0, 16) });
-        stack.Children.Add(body);
-        foot.Margin = new Thickness(0, 14, 0, 0); stack.Children.Add(foot);
-        var veil = new Border
-        {
-            CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1), BorderBrush = A(Cream, 0.25), Child = stack,
-            Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.FromArgb(140, 14, 26, 52), 0), new GradientStop(Color.FromArgb(217, 14, 26, 52), 1) } }
-        };
-        var card = new Border { MinWidth = width, MaxWidth = 1300, CornerRadius = new CornerRadius(18), Child = veil, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BoxShadow = BoxShadows.Parse("0 10 40 0 #99000000") };
-        // the night oasis inside, at 160% of the card's width, a little below the middle (the palm and the pool show faintly)
-        if (CardArt() is { } art)
-        {
-            var ib = new ImageBrush(art) { Stretch = Stretch.Fill };
-            card.Background = ib;
-            card.SizeChanged += (_, e) =>
-            {
-                double iw = e.NewSize.Width * 1.6, ih = iw * art.PixelSize.Height / art.PixelSize.Width;
-                ib.DestinationRect = new RelativeRect((e.NewSize.Width - iw) / 2, (e.NewSize.Height - ih) * 0.65, iw, ih, RelativeUnit.Absolute);
-            };
-            RenderOptions.SetBitmapInterpolationMode(card, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
-        }
-        else card.Background = new SolidColorBrush(Color.FromRgb(14, 26, 52));
-        var stage = new Grid { Width = 1920, Height = 1080 }; stage.Children.Add(card);
+        var stage = new Grid { Width = 1920, Height = 1080 };
         var root = new Grid();
-        root.Children.Add(new Border { Background = A(Colors.Black, 0.45) });   // what was on the screen, dimmed
+        var stack = new StackPanel();
+        if (M)
+        {
+            // the menu's "card" look (MenuLooks.cs LookCard): over the screen shaded, a dark card above the bar, the bar at the bottom
+            root.Children.Add(new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#B3071013"), 0), new GradientStop(Color.Parse("#CC071013"), 1) } } });
+            stack.Margin = new Thickness(34, 30, 34, 24);
+            title = new ContentControl { Height = 54, Margin = new Thickness(2, 0, 2, 22), Content = Two(titleEn, titleAr, 34, Brushes.White, true) };
+            stack.Children.Add(title); stack.Children.Add(body);
+            var card = new Border { Width = 900, Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = stack,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 40, 0, 76 + 40) };
+            stage.Children.Add(card);
+            var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+            foot.Margin = new Thickness(56, 0); foot.FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight; foot.HorizontalAlignment = HorizontalAlignment.Left; bar.Children.Add(foot);   // (the bar is mirrored in Arabic: Left is the right)
+            if (hint != null) { hint.Margin = new Thickness(56, 0); hint.HorizontalAlignment = HorizontalAlignment.Right; hint.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(hint, 1); bar.Children.Add(hint); }
+            stage.Children.Add(bar);
+        }
+        else
+        {
+            // the menu's "list" look (MenuWindow.cs): its dark grey, English on the left and Arabic on the right, a line under the title
+            root.Children.Add(new Border { Background = A(Colors.Black, 0.45) });   // what was on the screen, dimmed
+            stack.Margin = new Thickness(32, 18, 32, 14);
+            title = new ContentControl { Height = 64, Content = Two(titleEn, titleAr, 34, Brushes.White, true) };
+            stack.Children.Add(title);
+            stack.Children.Add(new Border { Height = 2, Background = Ui.B("#46FFFFFF"), Margin = new Thickness(0, 0, 0, 16) });
+            stack.Children.Add(body);
+            if (hint != null) { hint.Margin = new Thickness(0, 4, 0, 0); stack.Children.Add(hint); }
+            foot.Margin = new Thickness(0, 14, 0, 0); stack.Children.Add(foot);
+            stage.Children.Add(new Border { MinWidth = width, MaxWidth = 1300, CornerRadius = new CornerRadius(18), Background = Ui.B("#10121A"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#46FFFFFF"),
+                Child = stack, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BoxShadow = BoxShadows.Parse("0 10 40 0 #99000000") });
+        }
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = stage });
         w.Content = root;
         return stage;
@@ -197,7 +215,7 @@ public static class Pickers
         var body = new StackPanel { Margin = new Thickness(12, 0) }; var rows = new List<Border>();
         foreach (var (_, en, ar) in v) { var b = Row(en, ar); rows.Add(b); body.Children.Add(b); }
         // many rows (Who are you?, many players): the list scrolls, the chosen one in sight (wider than the rows: their outline is not cut)
-        var list = new ScrollViewer { Content = body, MaxHeight = 8 * 68, Margin = new Thickness(-12, 0), VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden };
+        var list = new ScrollViewer { Content = body, MaxHeight = M ? 7 * 88 : 8 * 66, Margin = new Thickness(-12, 0), VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden };
         Card(w, titleEn, titleAr, 800, list, Foot());
         void Paint() { for (int i = 0; i < rows.Count; i++) Mark(rows[i], i == sel); rows[sel].BringIntoView(); }
         Paint();
@@ -224,16 +242,16 @@ public static class Pickers
     {
         var w = Screen(); int sel = 0; bool closed = false;
         var body = new StackPanel();
-        var info = Lines(infoEn, infoAr, 24, new SolidColorBrush(Teal)); info.Margin = new Thickness(0, 0, 0, 14); body.Children.Add(info);   // what it is about
+        var info = Lines(infoEn, infoAr, M ? 22 : 24, new SolidColorBrush(Teal)); info.Margin = new Thickness(2, M ? -18 : 0, 2, M ? 22 : 14); body.Children.Add(info);   // what it is about
         var rows = new List<Border>();
         foreach (var o in opts) { var b = Row(o.en, o.ar); rows.Add(b); body.Children.Add(b); }
         bool hints = opts.Any(o => o.hintEn != "");
-        var hintBox = new ContentControl { MinHeight = hints ? (Lang.En ? 40 : 76) : 0, Margin = new Thickness(0, 4, 0, 0) }; body.Children.Add(hintBox);   // the chosen row's hint
-        Card(w, titleEn, titleAr, 1000, body, Foot());
+        var hintBox = new ContentControl { MinHeight = M || !hints ? 0 : Lang.En ? 40 : 76 };   // the chosen row's hint (the menu's style: in the bar)
+        Card(w, titleEn, titleAr, 1000, body, Foot(), out _, hintBox);
         void Paint()
         {
             for (int i = 0; i < rows.Count; i++) Mark(rows[i], i == sel);
-            hintBox.Content = Lines(opts[sel].hintEn, opts[sel].hintAr, 21, A(Cream, 0.75));
+            hintBox.Content = M ? T(Rtl && opts[sel].hintAr != "" ? opts[sel].hintAr : opts[sel].hintEn, 22, Dim, false, Rtl) : Lines(opts[sel].hintEn, opts[sel].hintAr, 21, A(Cream, 0.75));
         }
         Paint();
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
@@ -266,23 +284,30 @@ public static class Pickers
             var g = new DockPanel { FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
             var label = T(Lang.Tr($"اللاعب {i + 1}", $"Player {i + 1}"), 27, Ui.B(colors[i % 4]), true); label.Width = 170; label.FlowDirection = g.FlowDirection; DockPanel.SetDock(label, Dock.Left); g.Children.Add(label);
             var st = new ContentControl { VerticalAlignment = VerticalAlignment.Center }; g.Children.Add(st);
-            var b = new Border { CornerRadius = new CornerRadius(12), Height = 64, Margin = new Thickness(-10, 0, -10, 8), Padding = new Thickness(18, 0), BorderThickness = new Thickness(2), Child = g };
+            var b = M ? new Border { CornerRadius = new CornerRadius(16), Height = 76, Margin = new Thickness(0, 0, 0, 12), Padding = new Thickness(30, 0), Child = g }
+                      : new Border { CornerRadius = new CornerRadius(14), Height = 64, Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(18, 0), Child = g };
             body.Children.Add(b); rows.Add((b, st));
         }
         var foot = new ContentControl();
         Card(w, "Who's playing?", "مين يلعب؟", 900, body, foot, out var title);
         void Refresh()
         {
-            title.Content = confirm ? Two("All set?", "كذا تمام؟", 34, new SolidColorBrush(Cream), true) : Two("Who's playing?", "مين يلعب؟", 34, new SolidColorBrush(Cream), true);
+            title.Content = confirm ? Two("All set?", "كذا تمام؟", 34, Brushes.White, true) : Two("Who's playing?", "مين يلعب؟", 34, Brushes.White, true);
             foot.Content = confirm ? FootText("✕ or ☰ Play     ○ Back     ▣ Start over", "✕ أو ☰ ابدأ اللعب     ○ تراجع     ▣ من جديد", true)
                                    : FootText("Each player presses a button, in turn     ○ Back     ▣ Start over", "كل لاعب يضغط أي زر بالدور     ○ تراجع     ▣ من جديد", true);
             for (int i = 0; i < n; i++)
             {
                 var (box, st) = rows[i]; var fd = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
                 TextBlock S(string en, string ar, IBrush fg) { var t = T(Lang.Tr(ar, en), 24, fg); t.FlowDirection = fd; return t; }
-                if (i < order.Count) { st.Content = S("✔  " + Pads.List[order[i]].Name, "✔  " + Pads.List[order[i]].Name, Brushes.White); box.BorderBrush = Brushes.Transparent; box.Background = A(Teal, 0.16); }
-                else if (i == order.Count) { st.Content = S("Press any button on your controller…", "اضغط أي زر في يد التحكم…", A(Cream, 0.9)); box.BorderBrush = new SolidColorBrush(Teal); box.Background = Brushes.Transparent; }
-                else { st.Content = S("Waiting…", "ينتظر…", A(Cream, 0.45)); box.BorderBrush = Brushes.Transparent; box.Background = Brushes.Transparent; }
+                // joined: glass with their pad's name; the one to press now: chosen (white / blue); the rest wait, faint
+                var label = (TextBlock)((DockPanel)box.Child!).Children[0]; label.Foreground = Ui.B(colors[i % 4]);
+                if (i < order.Count) { st.Content = S("✔  " + Pads.List[order[i]].Name, "✔  " + Pads.List[order[i]].Name, Brushes.White); box.Background = M ? Glass : A(Teal, 0.16); box.BoxShadow = default; }
+                else if (i == order.Count)
+                {
+                    st.Content = S("Press any button on your controller…", "اضغط أي زر في يد التحكم…", M ? Ink : Brushes.White); box.Background = M ? Brushes.White : Blue;
+                    box.BoxShadow = M ? BoxShadows.Parse("0 10 24 0 #55000000") : default; label.Foreground = M ? Ink : Brushes.White;
+                }
+                else { st.Content = S("Waiting…", "ينتظر…", A(Cream, 0.45)); box.Background = M ? Ui.B("#0DFFFFFF") : Brushes.Transparent; box.BoxShadow = default; }
             }
         }
         Refresh();
@@ -345,12 +370,13 @@ public static class Pickers
         var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, HorizontalAlignment = HorizontalAlignment.Center, Height = 60 }; body.Children.Add(dots);
         var info = new TextBlock { FontSize = 25, Foreground = new SolidColorBrush(Teal), HorizontalAlignment = HorizontalAlignment.Center, Height = 60, Padding = new Thickness(0, 14, 0, 0) }; body.Children.Add(info);
         // the same code is typed as numbers in Settings: each button's number (like Windows)
-        var keys = new TextBlock { Text = "✕ 1    ○ 2    ▢ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", FontSize = 25, Foreground = A(Cream, 0.75), FontFamily = Ui.Font, HorizontalAlignment = HorizontalAlignment.Center, Height = 60, Padding = new Thickness(0, 14, 0, 0) }; body.Children.Add(keys);
+        // (the pad's own pictures, the D-pad too; left to right in Arabic too, like every button combo)
+        var keys = Prompts.Rich("✕ 1    ○ 2    □ 3    △ 4    ⇧ 5    ⇩ 6    ◀ 7    ▶ 8", 30, Dim, false); keys.HorizontalAlignment = HorizontalAlignment.Center; keys.Height = 60; keys.Margin = new Thickness(0, 4, 0, 0); body.Children.Add(keys);
         Card(w, titleEn, titleAr, 800, body, FootText("▣ Start again     ☰ Back", "▣ من جديد     ☰ رجوع"));
         void Paint(bool wrong = false)
         {
             dots.Children.Clear();
-            for (int i = 0; i < 4; i++) dots.Children.Add(new Avalonia.Controls.Shapes.Ellipse { Width = 22, Height = 22, VerticalAlignment = VerticalAlignment.Center, Fill = i < got.Count ? Brushes.White : null, Stroke = i < got.Count ? null : A(Cream, 0.75), StrokeThickness = 2.5 });
+            for (int i = 0; i < 4; i++) dots.Children.Add(new Avalonia.Controls.Shapes.Ellipse { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Center, Fill = i < got.Count ? Brushes.White : null, Stroke = i < got.Count ? null : Dim, StrokeThickness = 3 });
             info.Text = wrong ? Lang.Tr("الرمز غلط. جرّب مرة ثانية", "Wrong code. Try again") : Lang.Tr("اضغط أزرار رمزك", "Press your code's buttons");
         }
         Paint();
