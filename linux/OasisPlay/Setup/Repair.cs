@@ -2,8 +2,8 @@
 // and what is missing or broken put back with one press, without installing again. Saves and every choice made in Settings stay as they are.
 //   program   : this program again from its own release (SelfUpdate.Repair)
 //   emulators : an emulator (AppImage or Flathub app) or a RetroArch core missing: it comes back
-//   esde      : ES-DE's AppImage missing: downloaded again (EmuUpdate.Restore)
-//   lists     : a game list ES-DE cannot read: kept in Backup, made again (GameList.Build)
+//   lists     : a game list that cannot be read: kept in Backup, made again (GameList.Build)
+// (ES-DE is not used since 0.23: the game browser is this program, so "program" covers it)
 //   shortcuts : the menu and desktop icons
 // BIOS and free space are only shown: the person adds those.
 using System.Text.Json.Nodes;
@@ -47,14 +47,13 @@ public static class Repair
         if (emus.Contains("RetroArch")) miss.AddRange(Arr(inst, "cores").Where(c => !File.Exists(Path.Combine(Paths.RetroArchDir, "cores", c + "_libretro.so"))).Select(c => "RetroArch: " + c));
         r.Add(new("emulators", miss.Count == 0, "المحاكيات", "The emulators", miss.Count == 0 ? $"كلها موجودة ({emus.Count})، وإعدادات Oasis Play ترجع فيها كل ما تفتح الألعاب." : "ناقص: " + string.Join("، ", miss),
             miss.Count == 0 ? $"All there ({emus.Count}); Oasis Play's settings go back into them every time the games open." : "Missing: " + string.Join(", ", miss), miss.Count > 0 ? "emulators" : null));
-        // 3. ES-DE and its lists
-        bool es = File.Exists(Paths.EsDe);
-        r.Add(new("esde", es, "برنامج ES-DE", "The ES-DE program", es ? "موجود." : "مو موجود: الألعاب ما تنفتح بدونه.", es ? "There." : "Missing: the games cannot open without it.", es ? null : "esde"));
+        // 3. the systems list and the game lists (in ES-DE/ES-DE, where they always were: the game browser reads them)
         var broken = Lists().Where(f => !Readable(f)).ToList(); bool sysBad = broken.Any(f => f.EndsWith("es_systems.xml")) || !File.Exists(Path.Combine(EsData, "custom_systems", "es_systems.xml"));
         var full = new Dictionary<string, string>(); try { foreach (var s in System.Xml.Linq.XDocument.Load(Path.Combine(EsData, "custom_systems", "es_systems.xml")).Root!.Elements("system")) if ((string?)s.Element("name") is { } sn) full[sn] = (string?)s.Element("fullname") ?? sn; } catch { }
-        var names = broken.Select(f => Path.GetFileName(f) == "gamelist.xml" ? Path.GetFileName(Path.GetDirectoryName(f)!) : "es_systems.xml").Select(n => full.GetValueOrDefault(n, n)).ToList();   // the systems' names, as ES-DE shows them if (sysBad && names.Count == 0) names.Add("es_systems.xml");
-        r.Add(new("lists", names.Count == 0, "قوائم الألعاب", "The game lists", names.Count == 0 ? "كلها تنقرا." : "ES-DE ما يقدر يقرا: " + string.Join("، ", names) + (sysBad ? " (قائمة الأجهزة ترجع من التثبيت)" : ""),
-            names.Count == 0 ? "All readable." : "ES-DE cannot read: " + string.Join(", ", names) + (sysBad ? " (the systems list comes back from the setup)" : ""), names.Count > 0 && !sysBad ? "lists" : null));
+        var names = broken.Select(f => Path.GetFileName(f) == "gamelist.xml" ? Path.GetFileName(Path.GetDirectoryName(f)!) : "es_systems.xml").Select(n => full.GetValueOrDefault(n, n)).ToList();   // the systems' names, as the games screen shows them
+        if (sysBad && names.Count == 0) names.Add("es_systems.xml");
+        r.Add(new("lists", names.Count == 0, "قوائم الألعاب", "The game lists", names.Count == 0 ? "كلها تنقرا." : "ما تنقرا: " + string.Join("، ", names) + (sysBad ? " (قائمة الأجهزة ترجع من التثبيت)" : ""),
+            names.Count == 0 ? "All readable." : "Cannot be read: " + string.Join(", ", names) + (sysBad ? " (the systems list comes back from the setup)" : ""), names.Count > 0 && !sysBad ? "lists" : null));
         // 4. BIOS and firmware the chosen systems need (only shown)
         var sys = Arr(inst, "systems"); var nb = new List<string>();
         foreach (var e in catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => sys.Contains((string)s!["id"]!))))
@@ -103,7 +102,6 @@ public static class Repair
                         Guard.Run(Ui.Log);   // Oasis Play's settings in every emulator
                         break;
                     }
-                    case "esde": say("Downloading ES-DE", "جاري تنزيل ES-DE"); EmuUpdate.Restore("ES-DE"); break;
                     case "lists":
                     {
                         say("Making the game lists again", "جاري تجهيز قوائم الألعاب من جديد");

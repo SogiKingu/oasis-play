@@ -113,7 +113,7 @@ public partial class SetupWindow
         // Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (AboutBox)
         AboutBox(pHome); if (FromGames) Lock(pHome.Children[^1]);   // (the update and "Remove Oasis Play": from the desktop)
         // the language and ES-DE with full control: at the bottom of the home page
-        // the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
+        // the language at the bottom of the home page ("Advanced" in Extras: only if a button for it comes back)
         if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); if (FromGames) Lock(langRowCtl); }
         if (advBtn != null && pExtras is Panel pxp) { Detach(advBtn); Text(pxp, Tr("متقدم", "Advanced"), 18, White, true, "0,22,0,4"); pxp.Children.Add(advBtn); }
         if (advBtn != null) { advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; if (FromGames) advBtn.IsVisible = false; }   // (from the games screen: the games open again after Settings anyway)

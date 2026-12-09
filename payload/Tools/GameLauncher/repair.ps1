@@ -4,8 +4,8 @@
   their progress in -Status ("English|Arabic" lines), the last line "done".
     program   : Oasis Play's own files (missing or broken): this version again from its release (Update-OasisPlay.ps1 -Repair)
     emulators : an emulator or a RetroArch core missing: it comes back, and Oasis Play's settings go into every emulator (Update-Emulators.ps1 -Force)
-    esde      : ES-DE's program missing: downloaded and put back (Update-ESDE.ps1)
-    lists     : a game list or the systems list ES-DE cannot read: kept in Backup, made again (build-esde.ps1)
+    lists     : a game list or the systems list that cannot be read: kept in Backup, made again (build-esde.ps1)
+  (the game browser, oasis-play.exe, is one of Oasis Play's files: "program" brings it back. ES-DE is not used since 0.23.)
     shortcuts : the desktop icons (make-shortcuts.ps1)
   Saves, game lists that are fine, and every choice made in Settings are not touched. BIOS and free space are only shown: the person adds those.
 #>
@@ -16,7 +16,7 @@ function global:Get-RepairChecks($root) {
   $tools = Join-Path $root 'Tools'; $gl = Join-Path $tools 'GameLauncher'; $r = @()
   $chk = { param($id, $ok, $ar, $en, $dAr, $dEn, $fix) [pscustomobject]@{ id = $id; ok = [bool]$ok; ar = $ar; en = $en; dAr = $dAr; dEn = $dEn; fix = $fix } }
   # 1. Oasis Play's own files: the main ones there, and every script readable
-  $need = @('GameLauncher\Launch.ps1', 'GameLauncher\players.ps1', 'GameLauncher\build-esde.ps1', 'GameLauncher\language.ps1', 'GameLauncher\GameLauncher.exe', 'GameLauncher\StartGames.exe',
+  $need = @('GameLauncher\Launch.ps1', 'GameLauncher\players.ps1', 'GameLauncher\build-esde.ps1', 'GameLauncher\language.ps1', 'GameLauncher\GameLauncher.exe', 'GameLauncher\StartGames.exe', 'GameLauncher\oasis-play.exe',
     'GameLauncher\updater\Start-Games.ps1', 'GameLauncher\updater\Update-Emulators.ps1', 'GameLauncher\updater\Update-OasisPlay.ps1', 'Setup\Install.ps1', 'Setup\Players.ps1', 'Setup\catalog.json')
   $bad = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $tools $_)) })
   foreach ($f in @(Get-ChildItem $gl, (Join-Path $tools 'Setup') -Filter *.ps1 -Recurse -ErrorAction SilentlyContinue)) {
@@ -32,17 +32,16 @@ function global:Get-RepairChecks($root) {
   $miss = @($emus | Where-Object { $exes[$_] -and -not (Test-Path -LiteralPath (Join-Path $root $exes[$_])) })
   if ($inst -and $inst.cores -and 'RetroArch' -in $emus) { $miss += @($inst.cores | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root "Emulators\RetroArch\cores\$($_)_libretro.dll")) } | ForEach-Object { "RetroArch: $_" }) }
   $r += & $chk 'emulators' (-not $miss.Count) 'المحاكيات' 'The emulators' $(if (-not $miss.Count) { "كلها موجودة ($($emus.Count))، وإعدادات Oasis Play ترجع فيها كل ما تفتح الألعاب." } else { "ناقص: $($miss -join '، ')" }) $(if (-not $miss.Count) { "All there ($($emus.Count)); Oasis Play's settings go back into them every time the games open." } else { "Missing: $($miss -join ', ')" }) $(if ($miss.Count) { 'emulators' })
-  # 3. ES-DE: its program, the systems list, every game list
-  $es = Join-Path $root 'ES-DE'; $okExe = Test-Path -LiteralPath (Join-Path $es 'ES-DE.exe')
-  $r += & $chk 'esde' $okExe 'برنامج ES-DE' 'The ES-DE program' $(if ($okExe) { 'موجود.' } else { 'مو موجود: الألعاب ما تنفتح بدونه.' }) $(if ($okExe) { 'There.' } else { 'Missing: the games cannot open without it.' }) $(if (-not $okExe) { 'esde' })
+  # 3. the systems list and every game list (in ES-DE\ES-DE, where they always were: the game browser reads them)
+  $es = Join-Path $root 'ES-DE'
   $broken = @()
   foreach ($x in @(Get-Item (Join-Path $es 'ES-DE\custom_systems\es_systems.xml') -ErrorAction SilentlyContinue) + @(Get-ChildItem (Join-Path $es 'ES-DE\gamelists') -Filter gamelist.xml -Recurse -ErrorAction SilentlyContinue)) {
     try { [void]([xml][IO.File]::ReadAllText($x.FullName, [Text.Encoding]::UTF8)) } catch { $broken += $(if ($x.Name -eq 'gamelist.xml') { $x.Directory.Name } else { 'es_systems' }) }
   }
   if (-not (Test-Path -LiteralPath (Join-Path $es 'ES-DE\custom_systems\es_systems.xml'))) { $broken += 'es_systems' }
   $names = @{}; try { foreach ($s in ([xml][IO.File]::ReadAllText((Join-Path $es 'ES-DE\custom_systems\es_systems.xml'), [Text.Encoding]::UTF8)).systemList.system) { $names[[string]$s.name] = [string]$s.fullname } } catch {}
-  $broken = @($broken | ForEach-Object { if ($names[$_]) { $names[$_] } elseif ($_ -eq 'es_systems') { 'es_systems.xml' } else { $_ } })   # the systems' names, as ES-DE shows them
-  $r += & $chk 'lists' (-not $broken.Count) 'قوائم الألعاب' 'The game lists' $(if (-not $broken.Count) { 'كلها تنقرا.' } else { "ES-DE ما يقدر يقرا: $($broken -join '، ')" }) $(if (-not $broken.Count) { 'All readable.' } else { "ES-DE cannot read: $($broken -join ', ')" }) $(if ($broken.Count) { 'lists' })
+  $broken = @($broken | ForEach-Object { if ($names[$_]) { $names[$_] } elseif ($_ -eq 'es_systems') { 'es_systems.xml' } else { $_ } })   # the systems' names, as the games screen shows them
+  $r += & $chk 'lists' (-not $broken.Count) 'قوائم الألعاب' 'The game lists' $(if (-not $broken.Count) { 'كلها تنقرا.' } else { "ما تنقرا: $($broken -join '، ')" }) $(if (-not $broken.Count) { 'All readable.' } else { "Cannot be read: $($broken -join ', ')" }) $(if ($broken.Count) { 'lists' })
   # 4. BIOS and firmware the chosen systems need (only shown: the person puts them in the BIOS folder)
   $cat = $null; try { $cat = Get-Content (Join-Path $tools 'Setup\catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
   $sys = @($(if ($inst -and $inst.systems) { $inst.systems }))
@@ -73,7 +72,6 @@ foreach ($f in @($Fix -split ',')) {
     switch ($f) {
       'program' { Say "Downloading Oasis Play's files again" 'جاري تنزيل ملفات Oasis Play من جديد'; [void](& $ps (Join-Path $here 'updater\Update-OasisPlay.ps1') @('-Repair')) }
       'emulators' { Say 'Bringing the emulators back and their settings' 'جاري إرجاع المحاكيات وإعداداتها'; [void](& $ps (Join-Path $here 'updater\Update-Emulators.ps1') @('-Force')) }
-      'esde' { Say 'Downloading ES-DE' 'جاري تنزيل ES-DE'; [void](& $ps (Join-Path $here 'updater\Update-ESDE.ps1') @('-Force')); [void](& $ps (Join-Path $here 'updater\Update-ESDE.ps1') @('-Install')) }
       'lists' {
         Say 'Making the game lists again' 'جاري تجهيز قوائم الألعاب من جديد'
         $es = Join-Path $root 'ES-DE\ES-DE'; $bk = Join-Path $root "Backup\broken-lists-$(Get-Date -Format 'yyyyMMdd-HHmmss')"

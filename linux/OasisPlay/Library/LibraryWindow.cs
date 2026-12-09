@@ -301,7 +301,7 @@ public sealed class LibraryWindow : Window
                 LibData.Played(s, g, started); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
             }
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
-            if (PlayersOn()) try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
+            try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
         });
     }
     /// the game really ran: the launcher writes Tools/last-run.txt (how many seconds it was up) when the game closes. Nothing new there

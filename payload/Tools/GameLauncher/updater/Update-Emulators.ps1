@@ -248,7 +248,9 @@ function Sync-SwitchProfile($nand, $backupRoot) {
 function Ensure-Settings {
   $R = $root.TrimEnd('\')
   # one font everywhere (IBM Plex Sans Arabic): ES-DE menus + theme; an ES-DE or theme update would bring the old fonts back
-  try { $fm = & (Join-Path (Split-Path $PSScriptRoot -Parent) 'apply-font.ps1'); if ($fm -notmatch 'already') { Log "guard: $fm" } } catch { Log "guard: font: $_" }
+  # (only while ES-DE's program is here: an Oasis Play older than 0.23, half updated. The game browser has the font in it.)
+  $esdeHere = Test-Path -LiteralPath (Join-Path $root 'ES-DE\ES-DE.exe')
+  if ($esdeHere) { try { $fm = & (Join-Path (Split-Path $PSScriptRoot -Parent) 'apply-font.ps1'); if ($fm -notmatch 'already') { Log "guard: $fm" } } catch { Log "guard: font: $_" } }
   # emulators started from their own defaults: what Oasis Play needs from each (no first-run windows, full screen, our keys, our folders)
   # (DuckStation and PCSX2 reset a settings file without their SettingsVersion, so a new file gets it)
   Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t)
@@ -307,7 +309,8 @@ function Ensure-Settings {
   # it goes into ES-DE when it differs (oasis-stamp.txt), and the oasis colors are switched on
   $thSrc = Join-Path (Split-Path $here -Parent) 'esde-theme'; $thDst = Join-Path $root 'ES-DE\ES-DE\themes\linear-plus-es-de'
   $sNew = Join-Path $thSrc 'oasis-stamp.txt'; $sOld = Join-Path $thDst 'oasis-stamp.txt'
-  if ((Test-Path $sNew) -and (Test-Path (Split-Path $thDst)) -and (-not (Test-Path $sOld) -or (Get-Content $sNew -Raw).Trim() -ne (Get-Content $sOld -Raw).Trim())) {
+  # (only for ES-DE, as above: the game browser takes its pictures from Tools\GameLauncher\esde-theme itself)
+  if ($esdeHere -and (Test-Path $sNew) -and (Test-Path (Split-Path $thDst)) -and (-not (Test-Path $sOld) -or (Get-Content $sNew -Raw).Trim() -ne (Get-Content $sOld -Raw).Trim())) {
     $null = robocopy $thSrc $thDst /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -lt 8) {
       Edit-Text (Join-Path $root 'ES-DE\ES-DE\settings\es_settings.xml') { param($t) if ($t -match '<string name="ThemeColorScheme"') { $t -replace '<string name="ThemeColorScheme" value="[^"]*"', '<string name="ThemeColorScheme" value="oasis"' } else { $t -replace '(<string name="Theme" value="linear-plus-es-de" />)', "`$1`r`n<string name=`"ThemeColorScheme`" value=`"oasis`" />" } }

@@ -22,7 +22,7 @@ public static class EmuUpdate
         ["PPSSPP"] = ("hrydgard/ppsspp", false, "-anylinux-x86_64\\.AppImage$", false),
         ["melonDS"] = ("melonDS-emu/melonDS", false, "-appimage-x86_64\\.zip$", false),   // the AppImage comes in a zip
         ["Flycast"] = ("flyinghead/flycast", false, "^flycast-x86_64-.*\\.AppImage$", false),
-        ["ES-DE"] = ("SogiKingu/es-de-arabic", false, "-x64\\.AppImage$", true),   // ES-DE with our changes (Update-ESDE.ps1); a rebuild of the same version counts too
+        // (ES-DE is not updated any more: since 0.23 the games open in Oasis Play's own game browser)
     };
     static string Target(string name) => name == "ES-DE" ? Paths.EsDe : Path.Combine(Paths.Root, "Emulators", name + ".AppImage");
     static bool EsDeOpen() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });

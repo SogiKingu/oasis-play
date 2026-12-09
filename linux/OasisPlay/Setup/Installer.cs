@@ -1,5 +1,5 @@
 // The setup's work on Linux (the same 7 steps as installer/Install-Steps.ps1 on Windows); the window shows each step and the log.
-//   1 ES-DE   2 our files and this PC's choices   3 games folder   4 BIOS folders   5 emulators   6 this PC   7 game list
+//   1 (was ES-DE)   2 our files and this PC's choices   3 games folder   4 BIOS folders   5 emulators   6 this PC   7 game list
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -42,31 +42,13 @@ public class Installer
         {
             Directory.CreateDirectory(s.Root);
             var tools = Path.Combine(s.Root, "Tools"); Directory.CreateDirectory(tools); log = Path.Combine(tools, "setup-log.txt");
-            Lang.Save(s.Root, Lang.Code);   // the language picked in the window: every window, the in-game menu and ES-DE follow it
+            Lang.Save(s.Root, Lang.Code);   // the language picked in the window: every window, the in-game menu and the game browser follow it
 
             // downloads need OpenSSL (every desktop system has it; a bare one may not): say so instead of stopping hard
             if (Net.Missing() is { } need) return need;
             Log(Net.HasOpenSsl3 ? "downloads: .NET" : "downloads: curl / wget (no OpenSSL 3 here)");
-            // 1. ES-DE with our Arabic changes (its Linux AppImage from our es-de-arabic releases)
-            Do(1, "Getting ES-DE", "تنزيل ES-DE");
-            var rel = JsonNode.Parse(Net.GetString("https://api.github.com/repos/SogiKingu/es-de-arabic/releases/latest"))!;
-            var asset = rel["assets"]!.AsArray().FirstOrDefault(a => ((string)a!["name"]!).EndsWith("-x64.AppImage")) ?? throw new Exception("ES-DE: no Linux AppImage in the newest release");
-            var esde = Path.Combine(s.Root, "ES-DE", "ES-DE.AppImage");
-            string? esdeId = null;   // its version for the updater (the file's date: a rebuild of the same version counts too)
-            if (s.Modify && File.Exists(esde)) Log("ES-DE: already here");
-            else
-            {
-                long esdeSize = (long?)asset["size"] ?? 0;
-                try { Download((string)asset["browser_download_url"]!, esde, show: "ES-DE", size: esdeSize); }
-                catch (Exception x)   // (in words a family reads; what happened is in the log)
-                {
-                    Log("   ES-DE download: " + (x.InnerException?.Message ?? x.Message)); var got = File.Exists(esde + ".part") ? new FileInfo(esde + ".part").Length : 0;
-                    throw new Exception(Tr($"الإنترنت وقف وهو ينزّل ES-DE (نزل {Net.Size(got, true)} من {Net.Size(esdeSize, true)}). تأكد إن الإنترنت شغّال؛ واللي نزل ما يضيع، يكمّل من مكانه.",
-                                           $"The internet stopped while downloading ES-DE ({Net.Size(got, false)} of {Net.Size(esdeSize, false)} came down). Check that the internet works; what came down is kept and it goes on from there."));
-                }
-                Exec(esde); esdeId = (string?)asset["updated_at"];
-            }
-            Log($"ES-DE {rel["tag_name"]}");
+            // 1. (was ES-DE: no longer used since 0.23, the games open in Oasis Play's own game browser, "oasis-play library";
+            //    its folder ES-DE/ES-DE still holds the systems, the game lists and the pictures)
 
             // 2. this program and this PC's choices (the launcher and the settings window read them)
             Do(2, "Copying our settings and tools", "نسخ الإعدادات والأدوات");
@@ -190,7 +172,6 @@ public class Installer
             // the versions file keeps what is here already (Settings adds only new ones; the updater compares with it)
             var emuDir = Path.Combine(s.Root, "Emulators"); var verPath = Path.Combine(tools, "emulator-versions.json");
             JsonObject versions; try { versions = File.Exists(verPath) ? JsonNode.Parse(File.ReadAllText(verPath))!.AsObject() : new(); } catch { versions = new(); }
-            if (esdeId != null) versions["ES-DE"] = esdeId;
             foreach (var e in s.Emulators)
                 try
                 {
