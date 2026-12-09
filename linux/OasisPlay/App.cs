@@ -41,6 +41,18 @@ public class App : Application
                 if (title) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());   // (once the app runs: a shutdown before that throws)
                 else new GameSession(d, emu, core, rom).Start();
             }
+            else if (mode == "picker-demo")   // oasis-play picker-demo version|ask|players|code (with OASIS_PICKER_SHOT=<file>: a picture of it): to check the look
+            {
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown; Pads.Init();
+                void End(object? _) { Pads.Shutdown(); d.Shutdown(); }
+                switch (Args.Skip(1).FirstOrDefault())
+                {
+                    case "ask": Pickers.Ask("Online", "أونلاين", "Play with friends over the internet", "العب مع أصحابك عبر الإنترنت", new[] { ("Host a game", "افتح لعبة", "Your friends join you", "أصحابك يدخلون عندك"), ("Join a friend", "ادخل عند صاحبك", "Type the code your friend sends", "اكتب الرمز اللي يرسله صاحبك"), ("Back", "رجوع", "", "") }, i => End(i)); break;
+                    case "players": Pickers.PickPlayers(4, l => End(l), 3); break;
+                    case "code": Pickers.EnterCode("Sogi's code", "رمز Sogi", _ => false, ok => End(ok)); break;
+                    default: Pickers.PickVersion(new() { ("", "Original", "الأصلية"), ("", "Translated", "مترجمة"), ("", "Modded", "معدّلة") }, i => End(i)); break;
+                }
+            }
             else if (mode == "who")   // "Who are you?" (Settings > Players, every player with their own saves): before ES-DE opens
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
