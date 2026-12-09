@@ -133,9 +133,9 @@ namespace GameLauncher
     /// Text with button pictures: ✕ ○ □ △ in a string are drawn as the PlayStation buttons (Kenney Input Prompts, CC0)
     public static class Rich
     {
-        // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share: the first-game hint (Notice.MenuHint)
-        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◀', "left" }, { '▶', "right" }, { 'Ⓛ', "l1" }, { 'Ⓡ', "r1" }, { '⇧', "up" } };   // Ⓛ Ⓡ ⇧: the menu's looks
-        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◀', '▶', 'Ⓛ', 'Ⓡ', '⇧' };   // (◀ ▶ the d-pad: the manual's pages)
+        // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share, ◐ ◑ L3 / R3 (the sticks pressed in): the first-game hint (Notice.MenuHint)
+        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◐', "l3" }, { '◑', "r3" }, { '◀', "left" }, { '▶', "right" }, { 'Ⓛ', "l1" }, { 'Ⓡ', "r1" }, { '⇧', "up" } };   // Ⓛ Ⓡ ⇧: the menu's looks
+        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◐', '◑', '◀', '▶', 'Ⓛ', 'Ⓡ', '⇧' };   // (◀ ▶ the d-pad: the manual's pages)
         public static bool Has(string s) { return !string.IsNullOrEmpty(s) && s.IndexOfAny(Keys) >= 0; }
         /// One line, no wrapping. rtl: an Arabic line (pieces placed from the right, like the text itself).
         public static void Draw(Graphics g, string s, Font f, Brush b, RectangleF r, bool rtl)
@@ -507,7 +507,8 @@ namespace GameLauncher
         {
             string mode = Pads.MenuMode(Pads.LeaderPad());
             if (mode == "share") { en = "Press ⎙ (Share) for the menu: save, load, settings, close"; ar = "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
-            else if (mode == "combo") { en = "Tap ▣ + ☰ together for the menu: save, load, settings, close"; ar = "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (mode == "sticks") { en = "Press both sticks in (◐ + ◑) for the menu: save, load, settings, close"; ar = "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (mode == "none") { en = "This controller can't open the menu: it needs sticks that press in (◐ + ◑)"; ar = "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"; }
             else if (m != null && m.TriggerSelectTap) { en = "Press ▣ (Select) for the menu: save, load, settings, close"; ar = "اضغط ▣ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else { en = "Press ⊡ (the touchpad) for the menu: save, load, settings, close"; ar = "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
         }
@@ -841,14 +842,12 @@ namespace GameLauncher
         // ---------------- controller shortcuts at the left of the menu: only what this emulator supports ----------------
         static List<Row> Shortcuts(MenuSpec m)
         {
-            // how player 1 opens the menu: PlayStation touchpad (or Select tap in a few games), Xbox Series Share, any other pad Select+Start tapped
+            // how player 1 opens the menu: a touchpad (or Select tap in a few games), Share, L3+R3 held (any other pad); the game closes from the menu
             string mode = Pads.MenuMode(Pads.LeaderPad());
             var menuRow = mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
-                        : mode == "combo" ? new Row { En = "Select + Start", Icons = "select+options", ValEn = "Menu (tap)", Ar = "القائمة (ضغطة)" }
+                        : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };
-            var l = new List<Row> {
-                menuRow,
-                new Row { En = "Select + Start", Icons = "select+options", ValEn = "Close (hold)", Ar = "إغلاق (مطوّل)" } };
+            var l = new List<Row> { menuRow };
             if (m.Save != "") l.Add(new Row { En = "Select + R1", Icons = "select+r1", ValEn = "Save", Ar = "حفظ الحالة" });
             if (m.Load != "") l.Add(new Row { En = "Select + L1", Icons = "select+l1", ValEn = "Load", Ar = "تحميل الحالة" });
             if (m.FastForward != "") l.Add(new Row { En = "Select + R2", Icons = "select+r2", ValEn = "Unlock (hold)", Ar = "فك الفريمات" });

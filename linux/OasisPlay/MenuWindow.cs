@@ -492,8 +492,8 @@ public partial class MenuWindow : Window
     {
         string mode = Pads.MenuMode(pad);
         return new List<(string icons, string en, string ar)> {
-            mode == "share" ? ("share", "Menu", "القائمة") : mode == "combo" ? ("select+options", "Menu (tap)", "القائمة (ضغطة)") : ("touchpad", "Menu", "القائمة"),
-            ("select+options", "Close (hold)", "إغلاق (مطوّل)"), ("select+r1", "Save", "حفظ الحالة"), ("select+l1", "Load", "تحميل الحالة"), ("select+r2", "Unlock (hold)", "فك الفريمات") };
+            mode == "share" ? ("share", "Menu", "القائمة") : mode == "sticks" ? ("l3+r3", "Menu", "القائمة") : ("touchpad", "Menu", "القائمة"),
+            ("select+r1", "Save", "حفظ الحالة"), ("select+l1", "Load", "تحميل الحالة"), ("select+r2", "Unlock (hold)", "فك الفريمات") };
     }
     Control Shortcuts(Pad? pad)
     {
@@ -522,7 +522,7 @@ public static class Prompts
 {
     public static string Set = "ps5";
     static readonly Dictionary<string, Bitmap?> cache = new();
-    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
+    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◐'] = "l3", ['◑'] = "r3", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
     public static Bitmap? Get(string name)
     {
         string key = Set + "/" + name;

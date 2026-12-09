@@ -53,7 +53,7 @@ static class Sdl
 
 public class Pad
 {
-    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare;   // HasShare: a Share / Capture button that reaches us (SDL Misc1)
+    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare, HasStickClicks;   // HasShare: a Share / Capture button that reaches us (SDL Misc1); HasStickClicks: L3 and R3 (both held = our menu)
     public int SdlType;   // what SDL says the pad is: licensed pads from other makers (Nacon, Hori...) are known by it
     public string OpenError = "", Mapping = "";   // why SDL could not open it (Handle 0); its SDL mapping (the pad report, PadTest)
     // how each emulator knows this pad (same as the Windows launcher's PadInfo)
@@ -65,7 +65,7 @@ public record Battery(string Kind, int Player, int Pct, int State);
 
 public static class Pads
 {
-    public const int South = 0, East = 1, West = 2, North = 3, Back = 4, Guide = 5, Start = 6, L1 = 9, R1 = 10, Up = 11, Down = 12, Left = 13, Right = 14, Misc1 = 15, Touchpad = 20;
+    public const int South = 0, East = 1, West = 2, North = 3, Back = 4, Guide = 5, Start = 6, L3 = 7, R3 = 8, L1 = 9, R1 = 10, Up = 11, Down = 12, Left = 13, Right = 14, Misc1 = 15, Touchpad = 20;
     const int ButtonCount = 26;
     public static readonly List<Pad> List = new();
     static bool[][] prev = Array.Empty<bool[]>();
@@ -127,7 +127,7 @@ public static class Pads
             }
             catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
             if (p.Handle == IntPtr.Zero) { p.OpenError = Sdl.Error(); Ui.Log($"pad not opened: {p.Name} {p.Vendor:X4}:{p.Product:X4} type {p.SdlType}: {p.OpenError}"); }
-            if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); }
+            if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); p.HasStickClicks = Sdl.SDL_GamepadHasButton(p.Handle, L3) && Sdl.SDL_GamepadHasButton(p.Handle, R3); }
             List.Add(p);
         }
         if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
@@ -174,8 +174,11 @@ public static class Pads
         };
         return p.SdlType switch { 6 => "ps5", 4 or 5 => "ps4", 3 => "xboxone", 2 => "xbox360", _ => "generic" };   // other makers: what SDL knows them as
     }
-    /// touch (a touchpad), share (a Share / Capture button, any maker), combo (any other: Select+Start tapped)
-    public static string MenuMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : "combo";
+    /// touch (a touchpad), share (a Share / Capture button, any maker), sticks (any other: L3+R3 held), none (none of the three:
+    /// older than PS2-era pads, not supported: it plays, but cannot open our menu). L3+R3 held opens the menu on every pad whose sticks click.
+    public static string MenuMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
+    /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
+    public const int SticksHoldMs = 400;
     public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }
     public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault();
 

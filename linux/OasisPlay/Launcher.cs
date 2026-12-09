@@ -1,7 +1,7 @@
 using System.Diagnostics;
 // oasis-play launch --emu retroarch --core snes9x --rom <file>
 // Starts the game, watches the controllers while it runs, and opens our menu over it (same rules as the Windows launcher, Launch.ps1 + Menu.cs):
-//   PlayStation touchpad / Xbox Series Share / any other pad Select + Start tapped -> the menu
+//   PlayStation touchpad / Xbox Series Share / any other pad L3 + R3 held -> the menu (a pad whose sticks do not click is not supported)
 //   Select + R1 save state, Select + L1 load state, Select + Options held -> close the game
 // Each emulator is driven its own way (Emulators.cs): RetroArch by its network commands, the others by their keyboard shortcuts
 // (the same keys as on Windows) pressed on a virtual keyboard.
@@ -17,7 +17,8 @@ public class GameSession
     MenuWindow? menu;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly IClassicDesktopStyleApplicationLifetime life;
-    DateTime closeHeld = DateTime.MaxValue, comboAt = DateTime.MinValue;
+    DateTime sticksAt = DateTime.MaxValue;
+    bool sticksDone;   // L3+R3 opened the menu: let go of them before they open it again
     bool relaunching, resumeAfter = true;
     public static int Slot = 1;
     // cheats: this game's list, each item's option, written into the emulator's files when it has closed (cheatsDue)
@@ -260,7 +261,7 @@ public class GameSession
         MenuHint();
     }
 
-    /// the first 3 games with each kind of pad (touchpad / Share / Select+Start): once the game is up, which button opens our menu
+    /// the first 3 games with each kind of pad (touchpad / Share / L3+R3 / not supported): once the game is up, which button opens our menu
     /// (<config>/menu-hint.json: { "touch": 2, ... }), like Windows Notice.MenuHint
     void MenuHint()
     {
@@ -274,7 +275,8 @@ public class GameSession
             var (en, ar) = mode switch
             {
                 "share" => ("Press ⎙ (Share) for the menu: save, load, settings, close", "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
-                "combo" => ("Tap ▣ + ☰ together for the menu: save, load, settings, close", "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
+                "sticks" => ("Press both sticks in (◐ + ◑) for the menu: save, load, settings, close", "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
+                "none" => ("This controller can't open the menu: it needs sticks that press in (◐ + ◑)", "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"),
                 _ => ("Press ⊡ (the touchpad) for the menu: save, load, settings, close", "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج")
             };
             Ui.Log($"menu hint ({mode}, {n + 1} of 3)");
@@ -329,16 +331,15 @@ public class GameSession
             else if (sel && btn == Pads.L1) { emu.Do("Load"); Ui.Log("shortcut: load"); }
             else if (mode == "touch" && btn == Pads.Touchpad) OpenMenu();
             else if (mode == "share" && btn == Pads.Misc1) OpenMenu();
-            else if (mode == "combo" && ((btn == Pads.Start && sel) || (btn == Pads.Back && Pads.AnyHeld(Pads.Start)))) comboAt = DateTime.Now;
         }
-        // Select + Options: tapped = the menu (pads without a touchpad), held 1.5 s = close the game
-        bool both = sel && Pads.AnyHeld(Pads.Start);
-        if (both) { if (closeHeld == DateTime.MaxValue) closeHeld = DateTime.Now; else if ((DateTime.Now - closeHeld).TotalSeconds > 1.5) { Ui.Log("shortcut: close"); emu.Do("Close"); closeHeld = DateTime.MaxValue; comboAt = DateTime.MinValue; } }
-        else
+        // L3 + R3 held a moment: the menu (any pad whose sticks click; once per hold)
+        if (pad != null && pad.HasStickClicks && Pads.AnyHeld(Pads.L3) && Pads.AnyHeld(Pads.R3))
         {
-            if (closeHeld != DateTime.MaxValue && comboAt != DateTime.MinValue && (DateTime.Now - closeHeld).TotalSeconds < 0.6) OpenMenu();
-            closeHeld = DateTime.MaxValue; comboAt = DateTime.MinValue;
+            if (sticksAt == DateTime.MaxValue) sticksAt = DateTime.Now;
+            else if (!sticksDone && (DateTime.Now - sticksAt).TotalMilliseconds >= Pads.SticksHoldMs) { sticksDone = true; Ui.Log("shortcut: menu (L3+R3)"); OpenMenu(); return; }
         }
+        else { sticksAt = DateTime.MaxValue; sticksDone = false; }
+        // (Select + Start is the game's: many games reset with it; the game closes from the menu)
     }
 
     // keys only reach the window in front: whatever the game must do while our menu is open waits until the menu has closed

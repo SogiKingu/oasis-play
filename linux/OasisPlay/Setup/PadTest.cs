@@ -72,8 +72,13 @@ public class PadTest : Window
         hs.Children.Add(new TextBlock { Text = pad.Name, FontSize = 14, Foreground = SetupWindow.Gray });
         root.Children.Add(new TextBlock { Text = Tr("اضغط كل اختصار، ويضيء لما يشتغل.", "Press each shortcut; it lights up when it works."), FontSize = 14, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 14, 0, 6) });
         // [what, buttons (pictures), SDL buttons that must be held (-1 = R2 trigger)]
-        var menu = mode switch { "share" => (Tr("فتح القائمة", "Open the menu"), new[] { "share" }, new[] { Pads.Misc1 }), "combo" => (Tr("فتح القائمة (ضغطة سريعة)", "Open the menu (quick press)"), new[] { "select", "options" }, new[] { Pads.Back, Pads.Start }), _ => (Tr("فتح القائمة", "Open the menu"), new[] { "touchpad" }, new[] { Pads.Touchpad }) };
-        var list = new[] { menu, (Tr("حفظ الحالة", "Save state"), new[] { "select", "r1" }, new[] { Pads.Back, Pads.R1 }), (Tr("تحميل الحالة", "Load state"), new[] { "select", "l1" }, new[] { Pads.Back, Pads.L1 }), (Tr("تسريع اللعبة", "Fast forward"), new[] { "select", "r2" }, new[] { Pads.Back, -1 }), (Tr("إغلاق اللعبة (مطوّل)", "Close the game (hold)"), new[] { "select", "options" }, new[] { Pads.Back, Pads.Start }) };
+        var menu = mode switch { "share" => (Tr("فتح القائمة", "Open the menu"), new[] { "share" }, new[] { Pads.Misc1 }), "sticks" => (Tr("فتح القائمة (اضغط العصاتين)", "Open the menu (press both sticks in)"), new[] { "l3", "r3" }, new[] { Pads.L3, Pads.R3 }), _ => (Tr("فتح القائمة", "Open the menu"), new[] { "touchpad" }, new[] { Pads.Touchpad }) };
+        var list = new[] { menu, (Tr("حفظ الحالة", "Save state"), new[] { "select", "r1" }, new[] { Pads.Back, Pads.R1 }), (Tr("تحميل الحالة", "Load state"), new[] { "select", "l1" }, new[] { Pads.Back, Pads.L1 }), (Tr("تسريع اللعبة", "Fast forward"), new[] { "select", "r2" }, new[] { Pads.Back, -1 }) }.ToList();
+        if (mode == "none")   // no touchpad, no Share, sticks that do not press in (older than PS2-era): not supported
+        {
+            root.Children.Add(new TextBlock { Text = Tr("يد التحكم هذي ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)، فما تقدر تفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو Xbox.", "This controller is not supported: its sticks do not press in (L3 and R3), so it cannot open the in-game menu. Use a PlayStation or Xbox controller."), FontSize = 15, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            list.RemoveAt(0);
+        }
         foreach (var (what, pics, need) in list)
         {
             var row = new DockPanel();
@@ -101,9 +106,11 @@ public class PadTest : Window
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = p.Name == "" ? Tr("يد بدون اسم", "A controller with no name") : p.Name, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
             var ok = p.Handle != IntPtr.Zero;
-            string how = Pads.MenuMode(p) switch { "share" => "Share", "touch" => Tr("التاتش باد", "the touchpad"), _ => "Select + Start" };
-            sp.Children.Add(new TextBlock { Text = ok ? Tr($"شغّالة · تفتح القائمة بـ {how}", $"Working · opens the menu with {how}") + R
-                : Tr("ما انفتحت: البرنامج يشوفها بس ما يقدر يقرا أزرارها", "Not opened: seen, but its buttons can't be read") + (p.OpenError != "" ? $" ({p.OpenError})" : "") + R, FontSize = 13, Foreground = ok ? SetupWindow.Green : SetupWindow.Amber, TextWrapping = TextWrapping.Wrap });
+            string how = Pads.MenuMode(p) switch { "share" => "Share", "touch" => Tr("التاتش باد", "the touchpad"), "sticks" => "L3 + R3", _ => "" };
+            bool old = ok && how == "";   // sticks that do not press in: not supported
+            sp.Children.Add(new TextBlock { Text = old ? Tr("ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)", "Not supported: its sticks do not press in (L3 and R3)") + R
+                : ok ? Tr($"شغّالة · تفتح القائمة بـ {how}", $"Working · opens the menu with {how}") + R
+                : Tr("ما انفتحت: البرنامج يشوفها بس ما يقدر يقرا أزرارها", "Not opened: seen, but its buttons can't be read") + (p.OpenError != "" ? $" ({p.OpenError})" : "") + R, FontSize = 13, Foreground = ok && !old ? SetupWindow.Green : SetupWindow.Amber, TextWrapping = TextWrapping.Wrap });
             var last = new TextBlock { Text = ok ? Tr("اضغط أي زر فيها…", "Press any button on it…") : "", FontSize = 13, Foreground = SetupWindow.Gray };
             sp.Children.Add(last);
             var box = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = sp };

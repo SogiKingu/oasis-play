@@ -1010,9 +1010,9 @@ do {
   }
   $fpsErr = [GameLauncher.FpsOverlay]::Start($proc, (Join-Path $here 'presentmon\PresentMon.exe'))
   if ($fpsErr) { Log "fps counter: $fpsErr" } else { $spec.Fps = '@overlay'; $spec.Hints.Remove('Fps') | Out-Null }
-  # player 1 only: the menu (touchpad / Select tap), Select combos and close; player 2+ are plain controllers
+  # player 1 only: the menu (touchpad / Share / L3+R3 / Select tap) and Select combos; player 2+ are plain controllers
   if ($players.Count -ge 2) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
-  # the first 3 games with each kind of pad (touchpad / Share / Select+Start): once the game is up, which button opens our menu
+  # the first 3 games with each kind of pad (touchpad / Share / L3+R3 / not supported): once the game is up, which button opens our menu
   # (runtime\menu-hint.json: { "touch": 2, ... }; not after a restart for cheats or a new controller)
   if ($pads.Count -and $result -notin 2, 3, 4) {
     try {
