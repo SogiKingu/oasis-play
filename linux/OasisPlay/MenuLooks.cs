@@ -223,13 +223,14 @@ public partial class MenuWindow
             var keys = new List<Control>();
             foreach (var n in icons.Split('+')) { if (keys.Count > 0) keys.Add(T("+", size, Dim)); keys.Add(new Image { Source = Prompts.Get(n), Width = size * 1.6, Height = size * 1.6 }); }
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = size * 2.1 };
-            var name = T(Rtl ? ar : en, size, White); var k = Across(6, keys.ToArray()); k.VerticalAlignment = VerticalAlignment.Center;
+            var name = T(Rtl ? ar : en, size, White); var k = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight }; foreach (var x in keys) k.Children.Add(x);   // key combos run left to right in Arabic too (the owner's choice)
             Grid.SetColumn(name, Rtl ? 1 : 0); Grid.SetColumn(k, Rtl ? 0 : 1); name.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             if (Rtl) g.ColumnDefinitions = new ColumnDefinitions("Auto,*");
             g.Children.Add(name); g.Children.Add(k); lines.Add(g);
         }
         return new Border { Background = Glass2, CornerRadius = new CornerRadius(18), Padding = new Thickness(26, 18), Child = Stack(2, lines.ToArray()) };
     }
+    // (help bars: an Arabic line is drawn from the right, so "Ⓡ Ⓛ" puts L1 on the left of R1: keys left to right)
     /// the bottom bar: the buttons, and the chosen item's hint (or what just happened) at the far side
     void HelpBar(Canvas b, string keys)
     {
@@ -316,7 +317,7 @@ public partial class MenuWindow
             for (int c = 0; c < pair.Count; c++) Put(b, Box(pair[c], 0, 62, 30, 27, false, radius: 14), 64 + c * 570, 528 + k / 2 * 74, 550, 62);
         }
         Put(b, ShortcutBox(Pads.LeaderPad(), 22), 1276, 528, 580);
-        HelpBar(b, Keys(Rtl ? "Ⓛ Ⓡ الخانة" : "Ⓛ Ⓡ Slot"));
+        HelpBar(b, Keys(Rtl ? "Ⓡ Ⓛ الخانة" : "Ⓛ Ⓡ Slot"));
     }
 
     // B: a panel at the side, the game's picture beside it
@@ -420,7 +421,7 @@ public partial class MenuWindow
         Put(b, Photo(gShot ?? gCover, 560, 315, 16), 1304, 150, 560, 315);
         Put(b, Stack(2, T(gName, 34, White, true), T(gSys, 20, Teal, true)), 1304, 480, 560);
         Put(b, ShortcutBox(Pads.LeaderPad(), 20), 1304, 600, 560);
-        HelpBar(b, Keys(Rtl ? "Ⓛ Ⓡ القسم" : "Ⓛ Ⓡ Tab"));
+        HelpBar(b, Keys(Rtl ? "Ⓡ Ⓛ القسم" : "Ⓛ Ⓡ Tab"));
     }
 
     // F: a small card in the middle
@@ -445,7 +446,7 @@ public partial class MenuWindow
             for (int c = 0; c < part.Count; c++) Put(b, Small(part[c]), 544 + c * (w + 12), y, w, 64);
             y += 76;
         }
-        HelpBar(b, Keys(Rtl ? "Ⓛ Ⓡ الخانة" : "Ⓛ Ⓡ Slot"));
+        HelpBar(b, Keys(Rtl ? "Ⓡ Ⓛ الخانة" : "Ⓛ Ⓡ Slot"));
     }
 
     // ---------------- the pad in a look ----------------
