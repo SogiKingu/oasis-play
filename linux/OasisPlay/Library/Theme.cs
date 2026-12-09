@@ -33,7 +33,10 @@ public sealed class Theme
     public double Corner, TextScale = 1;
 
     public string Name => Lang.Tr(NameAr, NameEn);
-    static string SharedDir => Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
+    // the shared pictures and the systems' facts (maker, year, kind, story): Oasis Play's own copy first (Windows has it in Tools\GameLauncher,
+    // and without ES-DE that is where they stay), else the one ES-DE's theme folder has
+    static string SharedDir => new[] { Path.Combine(Paths.Root, "Tools", "GameLauncher", "esde-theme"), Path.Combine(Paths.Root, "Tools", "esde-theme") }
+        .FirstOrDefault(d => Directory.Exists(Path.Combine(d, "system", "metadata"))) ?? Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
 
     /// a picture of the theme (its folder first, then the shared ones of today's theme), or null
     public string? Picture(string? file)

@@ -3,7 +3,8 @@
 //   games:    <root>/ES-DE/ES-DE/gamelists/<system>/gamelist.xml (names, Arabic descriptions, favourites, last played...)
 //   pictures: <root>/ES-DE/ES-DE/downloaded_media/<system>/<covers|screenshots|titlescreens>/<game>.png
 //   systems' maker, year and kind: today's ES-DE theme (system/metadata/<theme>.xml)
-// The "settings", "exit", "players" and "multiplayer" tiles are systems too (the setup makes them), started with their own command.
+// The "multiplayer" list is a system too (the setup makes it). The "settings", "exit" and "players" tiles ES-DE had are left out:
+// the browser has them in its menu (☰).
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -28,7 +29,7 @@ public static class LibData
 {
     static string EsData => Path.Combine(Paths.Root, "ES-DE", "ES-DE");
 
-    /// every system with games, in ES-DE's order (game systems by name, then Settings, Exit and the multiplayer list), and how long it took
+    /// every system with games, in ES-DE's order (game systems by name, then the multiplayer list), and how long it took
     public static (List<LibSystem> list, long ms) Load()
     {
         var sw = Stopwatch.StartNew(); var list = new List<LibSystem>();
@@ -44,11 +45,11 @@ public static class LibData
                 Command = s.SelectSingleNode("command")?.InnerText ?? "",
                 Dir = (s["path"]?.InnerText ?? "").Replace("%ROMPATH%", Paths.Games).Replace('\\', Path.DirectorySeparatorChar)
             };
-            if (sys.Name == "") continue;
+            if (sys.Name is "" or "settings" or "exit" or "players") continue;   // (ES-DE's tiles: in the menu here)
             tasks.Add(Task.Run(() => { try { Games(sys); Info(sys); return sys.Games.Count > 0 ? sys : null; } catch (Exception e) { Ui.Log($"library {sys.Name}: {e.Message}"); return null; } }));
         }
         foreach (var t in tasks) if (t.Result is { } s) list.Add(s);
-        int Order(LibSystem s) => s.Name switch { "settings" => 2, "players" => 3, "exit" => 4, "multiplayer" => 5, _ => 1 };
+        int Order(LibSystem s) => s.Name == "multiplayer" ? 2 : 1;
         list = list.OrderBy(Order).ThenBy(s => s.FullName, StringComparer.OrdinalIgnoreCase).ToList();
         return (list, sw.ElapsedMilliseconds);
     }
@@ -132,6 +133,29 @@ public static class LibData
     public static bool SetFavorite(LibSystem sys, LibGame g, bool fav)
     {
         g.Favorite = fav;
+        return Edit(sys, g, "favourite", (doc, e) =>
+        {
+            var f = e["favorite"];
+            if (fav) { if (f == null) { f = doc.CreateElement("favorite"); e.AppendChild(f); } f.InnerText = "true"; }
+            else if (f != null) e.RemoveChild(f);
+        });
+    }
+
+    /// a game was played: its last time and how many times, in its gamelist.xml like ES-DE wrote them
+    /// (the order "Last played" and each player's own lists come from these)
+    public static bool Played(LibSystem sys, LibGame g, DateTime when)
+    {
+        g.LastPlayed = when.ToString("yyyyMMdd'T'HHmmss"); g.PlayCount++;
+        return Edit(sys, g, "last played", (doc, e) =>
+        {
+            void Set(string tag, string v) { var x = e[tag]; if (x == null) { x = doc.CreateElement(tag); e.AppendChild(x); } x.InnerText = v; }
+            Set("playcount", g.PlayCount.ToString()); Set("lastplayed", g.LastPlayed);
+        });
+    }
+
+    /// one game's entry in its system's gamelist.xml changed and saved (a new file put in place, never half a file)
+    static bool Edit(LibSystem sys, LibGame g, string what, Action<XmlDocument, XmlElement> change)
+    {
         var gl = Path.Combine(EsData, "gamelists", sys.Name, "gamelist.xml");
         try
         {
@@ -139,17 +163,18 @@ public static class LibData
             foreach (XmlElement e in doc.SelectNodes("/gameList/game")!)
             {
                 if (e["path"]?.InnerText != g.Rel) continue;
-                var f = e["favorite"];
-                if (fav) { if (f == null) { f = doc.CreateElement("favorite"); e.AppendChild(f); } f.InnerText = "true"; }
-                else if (f != null) e.RemoveChild(f);
+                change(doc, e);
                 var tmp = gl + ".tmp"; doc.Save(tmp); System.IO.File.Move(tmp, gl, true);
                 return true;
             }
             Ui.Log($"library: {g.Rel} not in {gl}");
         }
-        catch (Exception x) { Ui.Log("library: favourite not saved: " + x.Message); }
+        catch (Exception x) { Ui.Log($"library: {what} not saved: " + x.Message); }
         return false;
     }
+
+    /// a game for two or more on one screen (its "players": "2", "1-4", "1 - 2")
+    public static bool Multi(LibGame g) => System.Text.RegularExpressions.Regex.Matches(g.Players, @"\d+").Any(m => int.TryParse(m.Value, out var n) && n >= 2);
 
     /// "لعبتين", "5 ألعاب", "120 لعبة" (Arabic counts), "12 games"
     public static string Count(int n)

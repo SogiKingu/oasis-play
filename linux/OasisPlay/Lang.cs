@@ -20,6 +20,8 @@ public static class Lang
         }
         set => en = value;
     }
+    /// read the file again next time (Settings changed the language while the games screen stayed open)
+    public static void Reread() => en = null;
     public static string FilePath => Path.Combine(Paths.Root, "Tools", "language.txt");
     public static string Code => En ? "en" : "ar";
     public static string Tr(string ar, string en) => En ? en : ar;

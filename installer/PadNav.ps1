@@ -125,12 +125,13 @@ namespace OasisPad
         protected override void OnRender(DrawingContext dc)
         {
             var r = new Rect(AdornedElement.RenderSize); r.Inflate(4, 4);
-            dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(95, 224, 210)), 3), r, 9, 9);
+            dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Nav.RingColor), 3), r, 9, 9);
         }
     }
 
     public static class Nav
     {
+        public static Color RingColor = Color.FromRgb(95, 224, 210);   // the frame round what the controller is on (the setup's day look: orange)
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
