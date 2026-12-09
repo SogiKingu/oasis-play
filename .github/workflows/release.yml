@@ -3,8 +3,8 @@ name: Release
 # Push a tag like v0.2: the setup (Setup.exe + Setup.cmd + installer + payload) is zipped and published as "Oasis Play 0.2".
 # Setup.exe, StartGames.exe, GameLauncher.exe and oasis-play.exe (the game browser) are built here from the source (installer\src\Build-Exes.ps1)
 # and signed by SignPath when set up.
-# The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (the Linux setup also takes its
-# payload from the Windows zip; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
+# The files say which system they are for: OasisPlay-Windows-<ver>.zip and OasisPlay-Linux-<ver>.tar.gz (each one complete: the Linux
+# package carries the few shared files its setup uses; installers and updaters look for "OasisPlay-*.zip", so the older names and the new one both work).
 # The release text = that version's "What's new" from CHANGELOG.md, then the install steps (docs/release-notes.md).
 # It goes out as a PRE-RELEASE first: no PC updates itself to it (the updaters and install.sh ask for the latest release, and a
 # pre-release is never that), so the real files are tried first (an update from the version before, with OASIS_UPDATE_TAG=v<version>).
@@ -98,5 +98,6 @@ jobs:
           dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out -p:Version=$ver   # the version: the program updates itself from newer releases
           cp CHANGELOG.md out/   # its "What's new" screen after an update
           # with the games screen's look of this version (esde-theme): a Linux PC that updated itself takes it once (SelfUpdate.Theme)
-          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme
+          # and the shared files the Linux setup uses (Installer.Payload: ES-DE's systems and settings, the icons), so it does not download the Windows zip
+          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme             -C "$GITHUB_WORKSPACE" payload/ES-DE/ES-DE payload/Tools/GameLauncher/icons/oasis-play.png payload/Tools/GameLauncher/icons/oasis-play-admin.png payload/Tools/GameLauncher/icons/steam
           gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz"

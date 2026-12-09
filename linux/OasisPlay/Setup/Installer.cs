@@ -244,7 +244,9 @@ public class Installer
             var esData = Path.Combine(s.Root, "ES-DE", "ES-DE");
             CopyDir(Path.Combine(payload, "ES-DE", "ES-DE"), esData);
             // the games screen's pictures (system pictures, the oasis, Ramadan's), where the game browser looks for them (Library/Theme.cs)
-            var th = Path.Combine(payload, "Tools", "GameLauncher", "esde-theme"); if (Directory.Exists(th)) CopyDir(th, Setup.SelfUpdate.ThemeDir);
+            // (in the Linux package they sit beside this program, not in its payload folder: one copy, the one an update takes too)
+            var th = new[] { Path.Combine(payload, "Tools", "GameLauncher", "esde-theme"), Path.Combine(AppContext.BaseDirectory, "esde-theme") }.FirstOrDefault(Directory.Exists);
+            if (th != null) CopyDir(th, Setup.SelfUpdate.ThemeDir);
             Directory.CreateDirectory(Path.Combine(esData, "custom_systems"));
             systemsXml.Save(Path.Combine(esData, "custom_systems", "es_systems.xml"));
             var st = Path.Combine(esData, "settings", "es_settings.xml");
@@ -268,7 +270,8 @@ public class Installer
         catch (Exception e) { Log("FAILED: " + e); return e.InnerException?.Message ?? e.Message; }
     }
 
-    // ---- the release's shared files: a payload folder next to this program (a test copy), else the newest Oasis Play zip from GitHub
+    // ---- the release's shared files: the payload folder in the Linux package, next to this program (ES-DE's systems and settings, the
+    // icons: only what Linux uses), else (a build by hand, run from elsewhere) the newest Oasis Play zip from GitHub
     string Payload()
     {
         var here = AppContext.BaseDirectory;
