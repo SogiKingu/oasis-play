@@ -4,9 +4,7 @@ Ramadan look, from the two pictures made in Gemini (dev/ramadan/): run  python d
   dev/ramadan/ramadan-lantern.svg   one lantern on its string (viewBox 0 0 360 1100)
 Makes:
   .../assets/images/ramadan.jpg   the background at 3840x2160, for the games screen in Ramadan
-  .../assets/images/season.jpg    a copy of oasis-bg.jpg: the games screen's season layer the rest of the year
-      (season.ps1 / Season.cs copy ramadan.jpg or oasis-bg.jpg to season.jpg before ES-DE opens; the theme draws it over oasis-bg.jpg)
-  (both into the theme's two copies: payload/ES-DE/... is the one Make-Payload.ps1 packs, Tools/GameLauncher/esde-theme the one updates bring)
+  (into payload/Tools/GameLauncher/esde-theme, the game browser's pictures; run dev/theme-stamp.ps1 after it)
   payload/Tools/GameLauncher/icons/ramadan-lantern.png   the lantern at 720x2200 (twice what a 4K screen shows), for the start screen's top corners
 The lantern is drawn from the SVG by a Chromium browser with no window (Brave, Chrome or Edge, headless). Needs Pillow.
 """
@@ -16,8 +14,7 @@ from PIL import Image
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(REPO, 'dev', 'ramadan')
 GL = os.path.join(REPO, 'payload', 'Tools', 'GameLauncher')
-THEMES = [os.path.join(GL, 'esde-theme', 'assets', 'images'),
-          os.path.join(REPO, 'payload', 'ES-DE', 'ES-DE', 'themes', 'linear-plus-es-de', 'assets', 'images')]
+THEMES = [os.path.join(GL, 'esde-theme', 'assets', 'images')]
 W, H = 3840, 2160
 
 
@@ -58,8 +55,7 @@ def main():
     bg = bg.resize((W, H), Image.LANCZOS)
     for d in THEMES:
         bg.save(os.path.join(d, 'ramadan.jpg'), quality=92, optimize=True)
-        shutil.copyfile(os.path.join(d, 'oasis-bg.jpg'), os.path.join(d, 'season.jpg'))
-        print('made', os.path.join(d, 'ramadan.jpg'), 'and season.jpg')
+        print('made', os.path.join(d, 'ramadan.jpg'))
     out = os.path.join(GL, 'icons', 'ramadan-lantern.png')
     lantern_png(os.path.join(SRC, 'ramadan-lantern.svg'), out)
     print('made', out)

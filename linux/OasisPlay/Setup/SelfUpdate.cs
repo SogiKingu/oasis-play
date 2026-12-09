@@ -177,6 +177,12 @@ public static class SelfUpdate
                 if (Path.GetFileName(f) == "oasis-stamp.txt") continue;   // (last: a theme copied halfway is copied again next time)
                 var to = Path.Combine(ThemeDir, Path.GetRelativePath(src, f)); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(f, to, true);
             }
+            // what this version no longer has goes (ES-DE's theme files, until 0.23.1): the folder becomes the package's copy
+            var keep = Directory.GetFiles(src, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(src, f)).ToHashSet();
+            foreach (var f in Directory.GetFiles(ThemeDir, "*", SearchOption.AllDirectories))
+                if (!keep.Contains(Path.GetRelativePath(ThemeDir, f))) try { File.Delete(f); } catch { }
+            foreach (var d in Directory.GetDirectories(ThemeDir, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length))
+                try { if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); } catch { }
             File.Copy(got, Path.Combine(ThemeDir, "oasis-stamp.txt"), true);
             Log($"games screen theme updated ({want})");
         }

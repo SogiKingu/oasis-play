@@ -8,7 +8,7 @@ $global:OasisLangFile = Join-Path (Split-Path $PSScriptRoot -Parent) 'language.t
 $global:OasisLang = try { if (([IO.File]::ReadAllText($global:OasisLangFile)).Trim() -eq 'en') { 'en' } else { 'ar' } } catch { 'ar' }
 function global:L($ar, $en) { if ($global:OasisLang -eq 'en') { $en } else { $ar } }
 # the "multiplayer games" list's name (build-esde.ps1) in each language
-$global:OasisMpNames = @{ ar = -join [char[]](0x0623, 0x0644, 0x0639, 0x0627, 0x0628, 0x0020, 0x062C, 0x0645, 0x0627, 0x0639, 0x064A, 0x0629); en = 'Local Multiplayer' }   # English: games played together on one screen, not online (its picture: esde-theme\system\systemart\Local Multiplayer.webp)
+$global:OasisMpNames = @{ ar = -join [char[]](0x0623, 0x0644, 0x0639, 0x0627, 0x0628, 0x0020, 0x062C, 0x0645, 0x0627, 0x0639, 0x064A, 0x0629); en = 'Local Multiplayer' }   # English: games played together on one screen, not online (its picture: esde-theme\system\systemart\multiplayer.webp, multiplayer-en.webp)
 function global:Set-EsdeLanguage($root) {
   $es = Join-Path $root 'ES-DE\ES-DE\settings\es_settings.xml'
   if (-not (Test-Path -LiteralPath $es)) { return }

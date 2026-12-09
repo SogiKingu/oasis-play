@@ -173,6 +173,26 @@ if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $progThemes) 
     Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE\themes moved to $to" -Encoding UTF8
   } catch { try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE\themes: $($_.Exception.Message)" -Encoding UTF8 } catch {} }
 }
+# the game browser's pictures (Tools\GameLauncher\esde-theme): an update only adds files, so what this version no longer has (ES-DE's theme
+# files, until 0.23.1) is removed here: everything not on its list (oasis-files.txt, made with the stamp by dev\theme-stamp.ps1)
+$pics = Join-Path (Split-Path $here -Parent) 'esde-theme'; $picList = Join-Path $pics 'oasis-files.txt'
+if (Test-Path -LiteralPath $picList) {
+  try {
+    $want = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($l in [IO.File]::ReadAllLines($picList)) { if ($l.Trim()) { [void]$want.Add($l.Trim().Replace('/', '\')) } }
+    if (@($want | Where-Object { $_ -like 'system\metadata\*' }).Count) {   # (a list cut short or empty removes nothing)
+      [void]$want.Add('oasis-files.txt'); [void]$want.Add('oasis-stamp.txt')
+      $full = (Get-Item -LiteralPath $pics -Force).FullName.TrimEnd('\')   # (the same spelling as the files' paths: no short 8.3 names)
+      $all = @(Get-ChildItem -LiteralPath $full -Recurse -File -Force)
+      $extra = @($all | Where-Object { -not $want.Contains($_.FullName.Substring($full.Length + 1)) })
+      if ($extra.Count -and ($all.Count - $extra.Count) -ge ($want.Count - 2)) {   # (only when every listed file is found there: never all of it)
+        $extra | Remove-Item -Force -ErrorAction SilentlyContinue
+        Get-ChildItem -LiteralPath $full -Recurse -Directory -Force | Sort-Object { $_.FullName.Length } -Descending | Where-Object { -not (Get-ChildItem -LiteralPath $_.FullName -Force) } | Remove-Item -Force -ErrorAction SilentlyContinue
+        Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  the game browser's pictures: $($extra.Count) files it does not use removed" -Encoding UTF8
+      }
+    }
+  } catch {}
+}
 # after an update: what is new, once (any button closes it; the start screen steps aside meanwhile)
 if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)
