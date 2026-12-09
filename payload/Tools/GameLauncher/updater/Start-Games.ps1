@@ -163,6 +163,16 @@ if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $esThemes) -a
   if (-not @(Get-ChildItem -LiteralPath $esThemes -Force -ErrorAction SilentlyContinue).Count) { Remove-Item -LiteralPath $esThemes -Force -ErrorAction SilentlyContinue }
   try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE's theme folder removed$(if ($moved) { " (to Backup\ES-DE themes: $($moved -join ', '))" })" -Encoding UTF8 } catch {}
 }
+# the themes folder next to ES-DE's program (ES-DE\themes: the ones ES-DE came with, and any a player put there): to Backup as it is
+$progThemes = Join-Path $root 'ES-DE\themes'
+if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $progThemes) -and -not (Test-Path -LiteralPath $esde)) {
+  try {
+    $bk = Join-Path $root 'Backup\ES-DE themes'; New-Item -ItemType Directory -Force $bk | Out-Null
+    $to = Join-Path $bk 'from the ES-DE program folder'; if (Test-Path -LiteralPath $to) { $to += " $(Get-Date -Format 'yyyyMMdd-HHmmss')" }
+    Move-Item -LiteralPath $progThemes -Destination $to -Force -ErrorAction Stop
+    Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE\themes moved to $to" -Encoding UTF8
+  } catch { try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE\themes: $($_.Exception.Message)" -Encoding UTF8 } catch {} }
+}
 # after an update: what is new, once (any button closes it; the start screen steps aside meanwhile)
 if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)

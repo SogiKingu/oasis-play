@@ -96,6 +96,16 @@ public static class Start
     /// Only once the browser's own pictures are there (SelfUpdate.Theme just above).
     static void RemoveEsdeThemes()
     {
+        // a themes folder next to ES-DE's program (ES-DE/themes, if a player put one there): to Backup as it is
+        var prog = Path.Combine(Paths.Root, "ES-DE", "themes");
+        if (Directory.Exists(prog) && !File.Exists(Paths.EsDe))
+            try
+            {
+                var bk = Path.Combine(Paths.Root, "Backup", "ES-DE themes"); Directory.CreateDirectory(bk);
+                var to = Path.Combine(bk, "from the ES-DE program folder"); if (Directory.Exists(to)) to += " " + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                Directory.Move(prog, to); Ui.Log("ES-DE/themes moved to " + to);
+            }
+            catch (Exception e) { Ui.Log("ES-DE/themes: " + e.Message); }
         var dir = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes");
         if (!Directory.Exists(dir) || !Directory.Exists(Path.Combine(Setup.SelfUpdate.ThemeDir, "system", "metadata"))) return;
         var moved = new List<string>();
