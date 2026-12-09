@@ -196,8 +196,7 @@ try { $banner.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-
 Text $p1 $(if ($Settings) { (L 'إعدادات Oasis Play' 'Oasis Play Settings') } else { (L 'أهلاً بك' 'Welcome') }) 28 $white $true '0,0,0,4' | Out-Null
 Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.' 'Change what you like and press "Save" on the last page. New systems get their emulators; everything else stays as it is.') } else { (L 'نثبّت لك واجهة الألعاب، والمحاكيات من مصادرها الرسمية، وإعداداتنا، والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.' 'We install the games screen, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours.') }) 15 $gray | Out-Null
 if ($Settings) {
-  $adv = New-Object Windows.Controls.Button; $adv.Content = (L 'فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)' 'Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)'); $adv.Padding = '10,4,10,4'; $adv.Margin = '0,6,0,0'; $adv.HorizontalAlignment = 'Right'; [void]$p1.Children.Add($adv)
-  $adv.Add_Click({ Start-Process (Join-Path $payload 'Tools\GameLauncher\StartGames.exe') -ArgumentList 'full'; $w.Close() })
+  # (the button "Open ES-DE with full control" is gone: ES-DE is not used since 0.23, the game browser opens the games)
   # "Remove Oasis Play": at the bottom of the home page, the same as Windows' Installed apps (Tools\uninstall.ps1 asks first: the program only, or everything)
   # (only a PC installed from a release, Tools\oasis-version.txt: the PC Oasis Play is made on never offers it)
   $unBtn = $null
@@ -1713,12 +1712,9 @@ if ($Settings) {
   }
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
   $n0 = $pHome.Children.Count; New-AboutBox $pHome; if ($global:OasisFromGames -and $pHome.Children.Count -gt $n0) { Lock-Ui $pHome.Children[$pHome.Children.Count - 1] }   # (the update and "Remove Oasis Play": from the desktop)
-  # the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
+  # the language at the bottom of the home page
   if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow); if ($global:OasisFromGames) { Lock-Ui $langRow } }
   if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox); if ($global:OasisFromGames) { Lock-Ui $ramadanBox } }   # (Ramadan's look: under the language)
-  if ($adv) { if ($adv.Parent) { [void]$adv.Parent.Children.Remove($adv) }; Text $pExtras (L 'متقدم' 'Advanced') 18 $white $true '0,22,0,4' | Out-Null; [void]$pExtras.Children.Add($adv) }
-  $adv.HorizontalAlignment = (L 'Right' 'Left')
-  if ($global:OasisFromGames) { $adv.Visibility = 'Collapsed' }   # (from the games screen: the games open again after Settings anyway)
   $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
 }
 # something went wrong in Settings: say so and stay open (an error in a click must not close the window)

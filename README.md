@@ -112,7 +112,7 @@ Oasis Play folder/
 ## Windows: Smart App Control
 
 **What it is.** Smart App Control (SAC) is a Windows 11 feature that blocks programs Windows does not recognize.
-It blocks many files of Oasis Play, the emulators and ES-DE, because they are not digitally signed.
+It blocks many files of Oasis Play and the emulators, because they are not digitally signed.
 That is not because they are harmful: free, open-source projects often cannot pay for code signing.
 With SAC on, the games do not open. The setup tells you if it is on.
 
@@ -138,7 +138,7 @@ We are working on a way to make Oasis Play run with SAC on.
 **Layout**
 
 - `installer/`: the Windows setup and Settings (PowerShell and WPF)
-- `payload/`: what goes on the player's PC: the game launcher, the in-game menu, the ES-DE theme and settings
+- `payload/`: what goes on the player's PC: the game launcher, the in-game menu, the systems and the games screen's pictures
 - `linux/OasisPlay/`: the Linux app, setup and Settings (C#, .NET 8, Avalonia)
 - `.github/workflows/`: the release builds
 
@@ -218,8 +218,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](PRIVACY.md).
 
 **Front end, tools and libraries**
 
-- [ES-DE](https://es-de.org) · MIT (front end, downloaded)
-- [Linear ES-DE theme](https://es-de.org) · MIT (included, with our changes)
+- [Linear ES-DE theme](https://es-de.org) · MIT (its pictures, with our changes, in the games screen)
 - [PresentMon](https://github.com/GameTechDev/PresentMon) · MIT (FPS counter, included)
 - [SDL](https://www.libsdl.org) · zlib (controllers, included)
 - [7-Zip](https://www.7-zip.org) · LGPL-2.1 with unRAR restriction (included)
@@ -369,7 +368,7 @@ Oasis Play folder/
 ## ويندوز: التحكم الذكي في التطبيقات
 
 **وش هو.** التحكم الذكي في التطبيقات (Smart App Control) ميزة في ويندوز 11 تمنع البرامج اللي ويندوز ما يعرفها.
-تمنع كثير من ملفات Oasis Play والمحاكيات وES-DE لأنها مو موقّعة رقمياً.
+تمنع كثير من ملفات Oasis Play والمحاكيات لأنها مو موقّعة رقمياً.
 وهذا مو لأنها ضارة: البرامج المجانية مفتوحة المصدر غالباً ما تقدر تدفع على التوقيع.
 ولو كانت الميزة شغّالة، الألعاب ما تفتح. وبرنامج التثبيت يقول لك إذا كانت شغّالة.
 
@@ -395,7 +394,7 @@ Oasis Play folder/
 **ترتيب المشروع**
 
 - `installer/`: برنامج التثبيت في ويندوز والإعدادات (PowerShell وWPF)
-- `payload/`: اللي ينحط في جهاز اللاعب: مشغّل الألعاب، والقائمة داخل اللعبة، وثيم ES-DE وإعداداته
+- `payload/`: اللي ينحط في جهاز اللاعب: مشغّل الألعاب، والقائمة داخل اللعبة، والأجهزة وصور واجهة الألعاب
 - `linux/OasisPlay/`: برنامج لينكس وبرنامج التثبيت والإعدادات (C# و.NET 8 وAvalonia)
 - `.github/workflows/`: بناء الإصدارات
 

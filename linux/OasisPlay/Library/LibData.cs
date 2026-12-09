@@ -30,10 +30,20 @@ public static class LibData
 {
     static string EsData => Path.Combine(Paths.Root, "ES-DE", "ES-DE");
 
+    /// a child's account is playing ("Who are you?" picked one): only the games marked for children, and no Settings in the menu,
+    /// like ES-DE's kid mode before. (The game lists mark every game for children, kidgame; one taken off them stays off here.)
+    public static bool KidsOnly { get; private set; }
+    static bool ChildPlaying()
+    {
+        try { if (!Players.AccountsOn()) return false; var (_, cur, players) = Players.Load(); return Players.Kind(players.FirstOrDefault(p => p.id == cur)) == "child"; }
+        catch (Exception e) { Ui.Log("library: child: " + e.Message); return false; }
+    }
+
     /// every system with games, in ES-DE's order (game systems by name, then the multiplayer list), and how long it took
     public static (List<LibSystem> list, long ms) Load()
     {
         var sw = Stopwatch.StartNew(); var list = new List<LibSystem>();
+        KidsOnly = ChildPlaying();
         var f = Path.Combine(EsData, "custom_systems", "es_systems.xml");
         if (!System.IO.File.Exists(f)) { Ui.Log("library: no " + f); return (list, sw.ElapsedMilliseconds); }
         var doc = new XmlDocument(); doc.Load(f);
@@ -118,7 +128,7 @@ public static class LibData
                     case "playcount": int.TryParse(v, out g.PlayCount); break;
                 }
             }
-            if (hidden || g.Rel == "") continue;
+            if (hidden || g.Rel == "" || (KidsOnly && !g.Kid)) continue;
             var rel = g.Rel.StartsWith("./") ? g.Rel[2..] : g.Rel;
             g.File = Path.IsPathRooted(rel) ? rel : Path.Combine(sys.Dir, rel.Replace('/', Path.DirectorySeparatorChar));
             if (g.Name == "") g.Name = Path.GetFileNameWithoutExtension(rel);

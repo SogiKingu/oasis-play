@@ -51,44 +51,10 @@ if (-not $Modify -and -not $NoPcSetup) {
   }
 }
 
-# -Modify: the settings window of an installed PC (no ES-DE download, no settings copied over, no PC setup)
-if (-not $Modify) {
-# 1. ES-DE (ready-made with our changes)
-Step 1 'Getting ES-DE' 'تنزيل ES-DE'
-$rel = $null
-foreach ($i in 1..4) { try { $rel = Invoke-RestMethod 'https://api.github.com/repos/SogiKingu/es-de-arabic/releases/latest' -Headers $ua -TimeoutSec 30; break } catch { Log "   GitHub (try $i of 4): $($_.Exception.Message)"; if ($i -lt 4) { Start-Sleep 3 } } }
-if (-not $rel) { Fail 'Could not reach GitHub to download ES-DE. Check that the internet works.' 'ما قدرت أوصل لـ GitHub عشان أنزّل ES-DE. تأكد إن الإنترنت شغّال.' }
-$asset = $rel.assets | Where-Object name -match 'arabic-portable\.zip$' | Select-Object -First 1
-# (named by the file's id: a part left by a stopped try goes on, and a part of another build is never mixed in)
-$zip = Join-Path $env:TEMP "es-de-$($asset.id).zip"; $esdeSize = [long]$asset.size
-try {
-  Get-WebFile $asset.browser_download_url $zip -Headers $ua -Size $esdeSize -OnRetry $retryLog -Progress {
-    param($done, $total, $again)
-    $t = if ($total -gt 0) { $total } else { $esdeSize }; $p = if ($t -gt 0) { [int][math]::Floor(100 * $done / $t) } else { '' }
-    if ($again) { Detail "The internet stopped: trying again ($again)… $(Size $done $false) of $(Size $t $false) so far" "الإنترنت وقف، جاري المحاولة مرة ثانية ($again)… نزل $(Size $done $true) من $(Size $t $true)" $p }
-    else { Detail "$(Size $done $false) of $(Size $t $false) downloaded ($p%)" "نزل $(Size $done $true) من $(Size $t $true) ($p%)" $p }
-  }
-} catch {
-  $got = 0; try { $got = (Get-Item -LiteralPath "$zip.part").Length } catch {}
-  Fail "ES-DE download: $($_.Exception.Message)" "الإنترنت وقف وهو ينزّل ES-DE (نزل $(Size $got $true) من $(Size $esdeSize $true)). تأكد إن الإنترنت شغّال؛ واللي نزل ما يضيع، يكمّل من مكانه."
-}
-Log "   ES-DE $($rel.tag_name): $(Size $esdeSize $false) downloaded"
-Get-ChildItem $env:TEMP -Filter 'es-de-*.zip.part' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue   # (parts of older builds)
-$tmp = Join-Path $env:TEMP 'es-de-unpack'; if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-Detail 'Unpacking the files (a minute or less)' 'جاري فك الملفات (ياخذ دقيقة أو أقل)' 100
-# (.NET's own unzip: Expand-Archive took 23 seconds for its 2,700 files on a fast PC, this a few)
-Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp); Remove-Item $zip
-$exe = Get-ChildItem $tmp -Recurse -Filter 'ES-DE.exe' | Select-Object -First 1
-New-Item -ItemType Directory -Force (Join-Path $Root 'ES-DE') | Out-Null
-Copy-Item (Join-Path $exe.DirectoryName '*') (Join-Path $Root 'ES-DE') -Recurse -Force
-Remove-Item $tmp -Recurse -Force
-New-Item -ItemType Directory -Force (Join-Path $Root 'Build') | Out-Null; Set-Content (Join-Path $Root 'Build\esde-built.txt') $rel.tag_name
-# and the zip's date, as Update-ESDE.ps1 writes it: without it the first start downloaded the same ES-DE again ("a rebuild of the same version")
-Set-Content (Join-Path $Root 'Build\esde-asset.txt') "$($rel.tag_name) $($asset.updated_at)"
-Log "ES-DE $($rel.tag_name)"
-}
+# 1. (was ES-DE: no longer used since 0.23, the games open in Oasis Play's own game browser, Tools\GameLauncher\oasis-play.exe;
+#    its folder ES-DE\ES-DE still holds the systems, the game lists and the pictures)
 
-# 2. our files: scripts, ES-DE settings and theme, emulator settings
+# 2. our files: scripts, the game browser, the systems and game lists' settings, emulator settings
 Step 2 'Copying our settings and tools' 'نسخ الإعدادات والأدوات'
 if (-not $Modify) {
   Copy-Item (Join-Path $Payload '*') $Root -Recurse -Force
@@ -103,7 +69,7 @@ Get-ChildItem $tools -Recurse -File -ErrorAction SilentlyContinue | Unblock-File
 # this PC's Oasis Play version (from the release zip): Update-OasisPlay.ps1 compares it with new releases; a setup not from a release leaves it alone
 $vf = Join-Path (Split-Path $PSScriptRoot -Parent) 'version.txt'
 if ($PSScriptRoot.TrimEnd('\') -ne $setupDir -and (Test-Path $vf)) { Copy-Item $vf (Join-Path $tools 'oasis-version.txt') -Force; Unblock-File (Join-Path $tools 'oasis-version.txt') -ErrorAction SilentlyContinue; Log "Oasis Play $((Get-Content $vf -Raw).Trim())" }
-# the language picked in the window (Tools\language.txt): every window, the in-game menu and ES-DE follow it
+# the language picked in the window (Tools\language.txt): every window, the in-game menu and the game browser follow it
 if ($Lang) { [IO.File]::WriteAllText((Join-Path $tools 'language.txt'), $Lang, $utf8) }
 try { . (Join-Path $tools 'GameLauncher\language.ps1'); Set-EsdeLanguage $Root } catch { Log "language: $_" }
 # what this PC chose: the updater and the game lists follow it (Tools\installed.json)

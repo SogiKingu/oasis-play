@@ -113,8 +113,9 @@ $w.Show(); Tick
 
 # ---------- always on the primary screen (the same on every PC) ----------
 # ES-DE numbers screens like SDL2, and SDL's order is not always the primary first: find the screen at 0,0 each time
+# (only for ES-DE, when the game browser is missing: the browser opens on the primary screen itself)
 $mainNumber = 0
-try {
+if (-not (Test-Path -LiteralPath $browser)) { try {
   Add-Type -Namespace GL -Name Sdl -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool SetDllDirectory(string p); [DllImport("SDL2.dll")] public static extern int SDL_Init(uint f); [DllImport("SDL2.dll")] public static extern void SDL_Quit(); [DllImport("SDL2.dll")] public static extern int SDL_GetNumVideoDisplays(); [DllImport("SDL2.dll")] public static extern int SDL_GetDisplayBounds(int i, int[] r);'
   [void][GL.Sdl]::SetDllDirectory((Split-Path $esde))
   if ([GL.Sdl]::SDL_Init(0x20) -eq 0) {
@@ -125,10 +126,29 @@ try {
 } catch { $mainNumber = 0 }
 # the DLL folder back to Windows' own: every program started from here inherits it, and with ES-DE's folder in it RPCS3 found ES-DE's
 # msvcp140.dll instead of Windows' and showed an error (with its sound) when the emulator updater checked a new version
-try { [void][GL.Sdl]::SetDllDirectory($null) } catch {}
+try { [void][GL.Sdl]::SetDllDirectory($null) } catch {} }
 Tick
 # a new Oasis Play (Update-OasisPlay.ps1, downloaded in the background last time) goes in first: our tools, launcher and settings window
+$verFile = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'oasis-version.txt'
+$verBefore = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"", '-Install')
+# a new version went in: this script is the old one (PowerShell read it whole when it started), so the new one goes on from here
+$verAfter = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
+if ($verAfter -and $verAfter -ne $verBefore) {
+  try { $one.ReleaseMutex() } catch {}
+  Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"") + @(if ($Mode) { '-Mode', $Mode })) -WindowStyle Hidden
+  $w.Close(); return
+}
+# ES-DE's program, from before Oasis Play had its own game browser (0.23): removed, while it is closed. Its data stays in ES-DE\ES-DE:
+# game lists, favourites, last played, settings, downloaded_media (the browser reads them)
+if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $esde)) {
+  $esDir = Split-Path $esde; $gone = 0
+  foreach ($p in @('ES-DE.exe', 'resources', 'es-pdf-converter', 'licenses', 'LICENSE', 'portable.txt') + @(Get-ChildItem -LiteralPath $esDir -Filter *.dll -File -ErrorAction SilentlyContinue | ForEach-Object Name)) {
+    $x = Join-Path $esDir $p; if (Test-Path -LiteralPath $x) { try { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction Stop; $gone++ } catch {} }
+  }
+  foreach ($x in @((Join-Path $root 'Build\esde-staged'), (Join-Path $root 'Build\esde-built.txt'), (Join-Path $root 'Build\esde-asset.txt'))) { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction SilentlyContinue }
+  try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE's program removed ($gone parts; its data in ES-DE\ES-DE stays)" -Encoding UTF8 } catch {}
+}
 # after an update: what is new, once (any button closes it; the start screen steps aside meanwhile)
 if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)
@@ -158,9 +178,6 @@ try {
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
 # Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
 Tick; try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}
-# a new ES-DE built with our changes (Update-ESDE.ps1, in the background last time) goes in now, while ES-DE is closed;
-# the settings guard below puts our font back into it
-Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-ESDE.ps1')`"", '-Install')
 Status (L 'جاري البحث عن تحديثات …' 'Checking for updates …')
 # the emulators' updates and the settings guard (it writes what it does into status.txt, shown on the screen)
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") (20 * 60000)
@@ -197,8 +214,6 @@ if (Test-Path -LiteralPath $browser) {
   if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
   $es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru
 }
-# new ES-DE release? build it with our changes in the background (once a day; it goes in the next time)
-try { $bg = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-ESDE.ps1')`"") -WindowStyle Hidden -PassThru; $bg.PriorityClass = 'BelowNormal' } catch {}
 # new Oasis Play release? download it in the background (once a day; it goes in the next time)
 try { $bo = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"") -WindowStyle Hidden -PassThru; $bo.PriorityClass = 'BelowNormal' } catch {}
 

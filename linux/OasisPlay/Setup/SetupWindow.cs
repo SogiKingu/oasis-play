@@ -451,8 +451,7 @@ public partial class SetupWindow : Window
         Text(p1, settings ? Tr("غيّر اللي تبيه واضغط \"حفظ\" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.", "Change what you like and press \"Save\" on the last page. New systems get their emulators; everything else stays as it is.") : Tr("نثبّت لك واجهة الألعاب، والمحاكيات من مصادرها الرسمية، وإعداداتنا، والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.", "We install the games screen, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours."), 15, Gray);
         if (settings)
         {
-            var adv = Btn(Tr("فتح ES-DE بالتحكم الكامل (للمتقدمين: مفضلة، حذف، إعدادات ES-DE)", "Open ES-DE with full control (advanced: favorites, delete, ES-DE settings)"), pad: "10,4,10,4"); adv.Margin = T("0,6,0,0"); adv.HorizontalAlignment = HorizontalAlignment.Right; p1.Children.Add(adv); advBtn = adv;
-            adv.Click += (_, _) => { var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false, ArgumentList = { "--home", Path.Combine(Paths.Root, "ES-DE") } }; Paths.AppImageEnv(psi); try { System.Diagnostics.Process.Start(psi); } catch { } Close(); };
+            // (the button "Open ES-DE with full control" is gone: ES-DE is not used since 0.23, the game browser opens the games)
             // "Remove Oasis Play": at the bottom of the home page (Setup/Uninstall.cs asks first: the program only, or everything); only a PC installed from a release
             if (Uninstall.Offered)
             {

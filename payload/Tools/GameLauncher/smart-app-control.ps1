@@ -22,10 +22,10 @@ function Get-SacText($state) {
   $how = L 'افتح إعداداته من الزر تحت واختار "إيقاف" (في ويندوز العربي اسمه "التحكم الذكي في التطبيقات"). وتقدر ترجّعه بعدين من نفس المكان.' 'Open its settings with the button below and choose "Off". You can turn it back on later in the same place.'
   if ($state -eq 'on') {
     @{ Title = (L 'خاصية Smart App Control شغّالة في جهازك' 'Smart App Control is on in this PC')
-      Text = (L "هذي خاصية في ويندوز تمنع أي ملف ما عليه توقيع رقمي ولا تعرفه مايكروسوفت. المحاكيات وES-DE برامج مفتوحة المصدر وكثير من ملفاتها بدون توقيع، فويندوز بيمنعها وقائمة الألعاب والألعاب ما راح تفتح. ما فيه طريقة نستثني فيها Oasis Play، لازم تطفّيها. $how" "This Windows feature blocks any file that has no digital signature and that Microsoft does not know. The emulators and ES-DE are open source and many of their files are unsigned, so Windows blocks them and the game list and the games will not open. There is no way to make an exception for Oasis Play: it has to be turned off. $how") }
+      Text = (L "هذي خاصية في ويندوز تمنع أي ملف ما عليه توقيع رقمي ولا تعرفه مايكروسوفت. المحاكيات برامج مفتوحة المصدر وكثير من ملفاتها بدون توقيع، فويندوز بيمنعها والألعاب ما راح تفتح. ما فيه طريقة نستثني فيها Oasis Play، لازم تطفّيها. $how" "This Windows feature blocks any file that has no digital signature and that Microsoft does not know. The emulators are open source and many of their files are unsigned, so Windows blocks them and the games will not open. There is no way to make an exception for Oasis Play: it has to be turned off. $how") }
   } else {
     @{ Title = (L 'خاصية Smart App Control في وضع التقييم' 'Smart App Control is in evaluation mode')
-      Text = (L "ويندوز يجرّب هالخاصية في جهازك، وممكن يشغّلها من نفسه بعدين. لو اشتغلت، بتمنع المحاكيات وES-DE لأن كثير من ملفاتها بدون توقيع رقمي، والألعاب ما راح تفتح. الأفضل تطفّيها الحين. $how" "Windows is trying this feature on this PC and may turn it on by itself later. If it does, it blocks the emulators and ES-DE, because many of their files have no digital signature, and the games will not open. Best to turn it off now. $how") }
+      Text = (L "ويندوز يجرّب هالخاصية في جهازك، وممكن يشغّلها من نفسه بعدين. لو اشتغلت، بتمنع المحاكيات لأن كثير من ملفاتها بدون توقيع رقمي، والألعاب ما راح تفتح. الأفضل تطفّيها الحين. $how" "Windows is trying this feature on this PC and may turn it on by itself later. If it does, it blocks the emulators, because many of their files have no digital signature, and the games will not open. Best to turn it off now. $how") }
   }
 }
 

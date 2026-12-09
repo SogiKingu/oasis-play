@@ -35,7 +35,7 @@ jobs:
           ./installer/src/Build-Exes.ps1 -Version $ver -Out built
       # signed by SignPath Foundation (free for open source), once it is set up: the repository variable SIGNPATH_ORGANIZATION_ID and
       # the secret SIGNPATH_API_TOKEN. Until then the release goes out unsigned, as before. Every signing waits for the owner's approval
-      # on signpath.io (up to 5 hours here). Only our own programs are signed: the emulators and ES-DE come from their makers.
+      # on signpath.io (up to 5 hours here). Only our own programs are signed: the emulators come from their makers.
       - name: Upload our programs for signing
         id: unsigned
         if: vars.SIGNPATH_ORGANIZATION_ID != ''

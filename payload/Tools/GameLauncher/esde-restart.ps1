@@ -18,6 +18,9 @@ try {
   $f = Join-Path $root 'Tools\player-lists.json'; $owner = 'main'
   try { if (Test-Path -LiteralPath $f) { $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($j.owner) { $owner = [string]$j.owner } } } catch {}
   if ($owner -eq $to) { Log "lists already $to"; return }
+  # the game browser open (Oasis Play 0.23 on): it takes the new player's lists itself when the game closes (LibraryWindow)
+  $browser = Join-Path $here 'oasis-play.exe'
+  if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $browser }) { Log "the game browser takes the lists ($to)"; return }
   $es = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })[0]
   if (-not $es) { [void](Switch-EsdeLists $root $to); Log "ES-DE closed: lists -> $to"; return }
   # ES-DE's own arguments (the screen, no splash...), to start it the same way
