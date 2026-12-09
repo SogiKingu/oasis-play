@@ -85,12 +85,12 @@ public partial class SetupWindow
         Dispatcher.UIThread.UnhandledException += (_, e) => { e.Handled = true; HubError(e.Exception); };
         pHome = Page(); titles[pHome] = Tr("الإعدادات", "Settings");
         Text(pHome, Tr("الإعدادات", "Settings"), 28, White, true, "0,0,0,2");
-        Text(pHome, FromGames ? Tr("اختار وش تبي تغيّر. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "Pick what you want to change. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
+        Text(pHome, FromGames ? Tr("هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
         var grid = new UniformGrid { Columns = 2 }; pHome.Children.Add(grid);
         BuildHandheld();
         sections = new()
         {
-            new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
+            new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), FromGames ? Tr("إعدادات المحاكيات وملفاتها وألعابها", "The emulators' settings, files and games") : Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
             new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة والصورة، ويد التحكم، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة والصورة، والاختصارات، وجرّب يد التحكم", "The quality and the picture, the menu button and shortcuts, and try your controller"),
                 () => { BuildPages(); var l = new List<Control> { pPc }; if (pages.Contains(pLook)) l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
             new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
@@ -105,14 +105,16 @@ public partial class SetupWindow
             var ib = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Background = OasisTile(), Margin = T("0,0,12,0"), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(s.Icon, 22, Dark) };
             DockPanel.SetDock(ib, Dock.Left); dp.Children.Add(ib);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            Text(tx, s.Name, 18, White, true, "0"); Text(tx, s.Sub, 13, Gray, false, "0,3,0,0");
+            bool off = FromGames && s.Key is "saves" or "players";   // from the games screen: only what changes the games; the rest greyed out
+            Text(tx, s.Name, 18, White, true, "0"); Text(tx, off ? DesktopOnly : s.Sub, 13, Gray, false, "0,3,0,0");
             Clickable(bd, () => OpenHub(s)); grid.Children.Add(bd);
+            if (off) Lock(bd);
         }
         // Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (AboutBox)
-        AboutBox(pHome);
+        AboutBox(pHome); if (FromGames) Lock(pHome.Children[^1]);   // (the update and "Remove Oasis Play": from the desktop)
         // the language and ES-DE with full control: at the bottom of the home page
         // the language at the bottom of the home page; "ES-DE with full control" is for the few who need it: under "Advanced" in Extras
-        if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); }
+        if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); if (FromGames) Lock(langRowCtl); }
         if (advBtn != null && pExtras is Panel pxp) { Detach(advBtn); Text(pxp, Tr("متقدم", "Advanced"), 18, White, true, "0,22,0,4"); pxp.Children.Add(advBtn); }
         if (advBtn != null) { advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; if (FromGames) advBtn.IsVisible = false; }   // (from the games screen: the games open again after Settings anyway)
         pEmus = Page(); titles[pEmus] = Tr("الأجهزة والمحاكيات", "Systems and emulators");
@@ -196,6 +198,10 @@ public partial class SetupWindow
         bd.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) Guard(open); };
     }
     void Guard(Action a) { try { a(); } catch (Exception x) { HubError(x); } }
+    // Settings opened from the games screen (FromGames) are the game settings: the rest shows greyed out, and the controller and the mouse pass it by
+    // (it is changed in Settings on the desktop: the folders, the systems, saves, players, the language, the update and "Remove"; "Check and fix" stays: a game that will not start)
+    string DesktopOnly => Tr("تغيّره من الإعدادات في سطح المكتب", "Changed in Settings on the desktop");
+    static void Lock(Control c) { c.IsEnabled = false; c.Opacity = 0.4; c.Cursor = Cursor.Default; }
     async Task GuardAsync(Func<Task> a) { try { await a(); } catch (Exception x) { HubError(x); } }
     void HubError(Exception x)
     {
@@ -253,8 +259,9 @@ public partial class SetupWindow
         Text(pEmus, Tr("الأجهزة والمحاكيات", "Systems and emulators"), 26, White, true, "0,0,0,2");
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();
-        EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
-        EmuLine(Tr("المجلدات", "Folders"), Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
+        var sysLine = EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), FromGames ? DesktopOnly : Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
+        var foldLine = EmuLine(Tr("المجلدات", "Folders"), FromGames ? DesktopOnly : Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
+        if (FromGames) { Lock(sysLine); Lock(foldLine); }   // (from the games screen: the emulators' settings, not what is installed or where)
         if (pStorage != null) EmuLine(Tr("المساحة", "Storage"), Tr("كم ياخذ كل جهاز، وكم باقي في القرص", "How much each system takes, and what is left on the disk"), "", false, null, OpenStorage, 0xf0a0);
         foreach (var (e, pg) in emuPages)
         {
@@ -267,7 +274,7 @@ public partial class SetupWindow
         }
         Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar();
     }
-    void EmuLine(string title, string sub, string state, bool warn, string? logo, Action open, int icon = 0xf5fd)
+    Border EmuLine(string title, string sub, string state, bool warn, string? logo, Action open, int icon = 0xf5fd)
     {
         var bd = new Border { CornerRadius = new CornerRadius(8), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Padding = T("12,7,14,7"), Margin = T("0,0,0,6"), Cursor = new Cursor(StandardCursorType.Hand) };
         var dp = new DockPanel(); bd.Child = dp;
@@ -279,7 +286,7 @@ public partial class SetupWindow
         if (state != "") { var st = new TextBlock { Text = state + L, FontSize = 13, Margin = T("0,0,14,0"), VerticalAlignment = VerticalAlignment.Center, Foreground = warn ? Amber : Green }; DockPanel.SetDock(st, Dock.Right); dp.Children.Add(st); }
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(sp);
         Text(sp, title, 17, White, true, "0"); if (sub != "") Text(sp, sub, 13, Gray, false, "0,2,0,0");
-        Clickable(bd, open); pEmus.Children.Add(bd);
+        Clickable(bd, open); pEmus.Children.Add(bd); return bd;
     }
 
     // "Save the changes": the pages that check their choices first (the folders, the systems, the saves place, achievements), then the save
