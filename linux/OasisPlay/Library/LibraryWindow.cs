@@ -69,12 +69,12 @@ public sealed class LibraryWindow : Window
         timer.Tick += (_, _) => Tick();
         Opened += (_, _) =>
         {
-            Pads.Poll(); timer.Start(); Activate(); v.Focus();
+            Pads.Poll(); timer.Start(); Front(); v.Focus();
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
-        Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active");
+        Activated += (_, _) => { Ui.Log("library: window active"); Topmost = false; }; Deactivated += (_, _) => Ui.Log("library: window not active");
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             int b = e.Key switch
@@ -312,6 +312,10 @@ public sealed class LibraryWindow : Window
         if (any || cur.Length > 0) l.Add(cur.ToString());
         return l;
     }
+    /// to the front. Windows lets a program come to the front only if it was started by the one in front (the desktop, Steam...):
+    /// otherwise the full-screen browser stays under the taskbar. Then it is kept on top until it is active (clicked, or the
+    /// system lets it), and normal again as soon as it is
+    void Front() { Activate(); if (OperatingSystem.IsWindows() && !IsActive) { Ui.Log("library: not let to the front: on top until active"); Topmost = true; } }
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
     void Run(string say, (string file, List<string> args)? what, Action? after = null)
     {
@@ -320,9 +324,10 @@ public sealed class LibraryWindow : Window
         {
             var psi = new ProcessStartInfo(w.file) { UseShellExecute = false }; foreach (var a in w.args) psi.ArgumentList.Add(a);
             Ui.Log($"library: start {w.file} {string.Join(' ', w.args)}");
+            Topmost = false;   // (what starts must come over the browser)
             running = Process.Start(psi); v.Busy = say; v.InvalidateVisual();
             var p = running;
-            _ = Task.Run(() => { try { p?.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Activate(); v.Focus(); v.InvalidateVisual(); }); });
+            _ = Task.Run(() => { try { p?.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual(); }); });
             DispatcherTimer.RunOnce(() => { if (running != null) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(6));   // (the game is up by then: no words over the browser behind it)
         }
         catch (Exception e) { Ui.Log("library: start failed: " + e.Message); running = null; v.Busy = null; }
