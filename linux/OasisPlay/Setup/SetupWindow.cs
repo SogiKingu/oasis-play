@@ -151,6 +151,9 @@ public partial class SetupWindow : Window
     public static bool FromGames => App.Args.FirstOrDefault() == "settings" && App.Args.Contains("--from-games");
     HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true;
     CheckBox fpsBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
+    ComboBox? menuLook;   // the in-game menu's look (the controller page)
+    /// the chosen look into <config>/menu-look.txt (Settings: "Save the changes"; the first install: when it starts)
+    void SaveMenuLook() { if (menuLook != null && menuLook.SelectedIndex >= 0) MenuWindow.LookSaved = MenuWindow.Looks[menuLook.SelectedIndex]; }
     Control pWelcome = null!, pPad = null!, pWhere = null!, pPc = null!, pSys = null!, pLook = null!, pSaves = null!, pExtras = null!, pEnd = null!;
     StackPanel sec2d = null!, sec3d = null!, profPanel = null!, emuEnd = null!;
     TextBlock endTitle = null!, summary = null!, status = null!; TextBox logBox = null!;
@@ -434,6 +437,12 @@ public partial class SetupWindow : Window
             var bp = Buttons("ps5", sc[i].b, 32); bp.Margin = T("0,4,18,4"); Grid.SetRow(bp, i); Grid.SetColumn(bp, 1); grid.Children.Add(bp);
             var bx = Buttons("xbox", sc[i].b, 32); bx.Margin = T("0,4,0,4"); bx.HorizontalAlignment = HorizontalAlignment.Left; Grid.SetRow(bx, i); Grid.SetColumn(bx, 2); grid.Children.Add(bx);
         }
+        // the in-game menu's look (MenuLooks.cs): the person picks the one they like; kept in <config>/menu-look.txt when the changes are saved
+        Text(pp, Tr("شكل القائمة وأنت تلعب", "The in-game menu's look"), 18, White, true, "0,22,0,2");
+        Text(pp, Tr("نفس الخيارات في كل الأشكال، بس ترتيبها يختلف. اختار اللي يعجبك، وتقدر تغيّره بأي وقت.", "The same choices in every look, laid out differently. Pick the one you like; you can change it any time."), 14, Gray, false, "0,0,0,6");
+        menuLook = new ComboBox { Width = 380, HorizontalAlignment = HorizontalAlignment.Left,   // (the page flows right to left in Arabic: "Left" is the start side)
+            ItemsSource = MenuWindow.LookNames.Select(n => Tr(n.ar, n.en)).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(MenuWindow.Looks, MenuWindow.LookSaved)) };
+        pp.Children.Add(menuLook);
 
         // ----- where
         var pw = settings ? Step(Tr("المجلدات", "Folders"), Tr("مكان البرنامج، ومجلد ألعابك، ومجلد ملفات النظام (BIOS).", "Where the program is, your games folder and your BIOS folder.")) : Step(Tr("وين تثبّت؟", "Where to install?"), Tr("مكان البرنامج ومحاكياته، ومكان ألعابك.", "Where the program and its emulators go, and where your games are.")); pWhere = pw;
@@ -1377,6 +1386,7 @@ public partial class SetupWindow : Window
     // ================= install: the choices to Installer, its steps shown here
     async Task Install()
     {
+        try { SaveMenuLook(); } catch { }
         var ids = Chosen(); bool custom = modeCus.IsChecked == true;
         var emus = catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).ToList();
         var set = new JsonObject();
@@ -1479,6 +1489,7 @@ public partial class SetupWindow : Window
         var sf = a.SkipWhile(x => x != "--savefolder").Skip(1).FirstOrDefault(); if (sf != null) saveBox.Text = sf;
         var sv = a.SkipWhile(x => x != "--saves").Skip(1).FirstOrDefault(); if (sv != null && saveRadios.TryGetValue(sv, out var svr)) svr.IsChecked = true;
         if (pg is "saves" or "saves:end") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); if (pg == "saves:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromSeconds(3)); }   // saves:end: its bottom (the saves from before; with --shot-wait 4000)
+        if (pg is "pad" or "pad:end" && settings) { OpenFor(pPad); if (pg == "pad:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page pad[:end]: the controller page (the menu look at the end)
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
         if (pg == "emus" && settings) ShowEmus();

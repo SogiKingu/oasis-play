@@ -72,7 +72,7 @@ public class GameSetting
     }
 }
 
-public class MenuWindow : Window
+public partial class MenuWindow : Window
 {
     readonly List<MenuRow> menuRows; List<MenuRow> rows; int sel, menuSel;
     readonly StackPanel list = new(); readonly Border hintBox = new(); readonly ContentControl hintEn = new(), hintAr = new();
@@ -95,6 +95,7 @@ public class MenuWindow : Window
         var err = Pads.Init();
         var w = new MenuWindow(GameRows(1, true, ""))
         { Game = "ROMs/psx/Test Game.chd", Emu = "duckstation" };   // for now: a PlayStation game, to try the pages
+        var game = App.Args.SkipWhile(a => a != "--game").Skip(1).FirstOrDefault(); if (game != null) w.Game = game; var root = App.Args.SkipWhile(a => a != "--root").Skip(1).FirstOrDefault(); if (root != null) Paths.RootOverride = root;   // e.g. --root ~/test --game ps2/God of War II.chd: a game with pictures, for the looks
         if (err != null) w.Title += " (SDL: " + err + ")";
         Ui.Log("SDL: " + (err ?? "ok") + ", pads: " + string.Join(", ", Pads.List.Select(p => $"{p.Name} {p.Vendor:X4}:{p.Product:X4}")));
         if (App.Args.Contains("--settings")) w.Opened += (_, _) => w.OpenSettings();   // straight to Game Settings (for checking the look)
@@ -163,7 +164,7 @@ public class MenuWindow : Window
         hs.Children.Add(hintEn); hs.Children.Add(hintAr); hintBox.Child = hs; DockPanel.SetDock(hintBox, Dock.Bottom); main.Children.Add(hintBox);
         // small screens: the rows scroll (the selected one stays in view) instead of running under the bottom line
         main.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden });
-        Content = root;
+        Content = root; InitLook(root);   // the look the person picked (MenuLooks.cs)
         Header("Menu", "القائمة", "✕ Select      ○ Back", "✕ اختيار      ○ رجوع");
         Draw();
 
@@ -172,6 +173,7 @@ public class MenuWindow : Window
         KeyDown += (_, e) =>
         {
             var k = e.Key;
+            if (LookOn && k is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down or Avalonia.Input.Key.Left or Avalonia.Input.Key.Right && LookPad(k switch { Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Left => Pads.Left, _ => Pads.Right })) return;
             if (manualView != null) { ManualPress(k switch { Avalonia.Input.Key.Escape => Pads.East, Avalonia.Input.Key.Left => Pads.Left, Avalonia.Input.Key.Right => Pads.Right, Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Enter => Pads.South, _ => -1 }); return; }
             if (k == Avalonia.Input.Key.Escape) Back(); else if (k == Avalonia.Input.Key.Down) Move(1); else if (k == Avalonia.Input.Key.Up) Move(-1);
             else if (k == Avalonia.Input.Key.Left) Press(Pads.Left); else if (k == Avalonia.Input.Key.Right) Press(Pads.Right); else if (k == Avalonia.Input.Key.Enter) Press(Pads.South);
@@ -236,22 +238,23 @@ public class MenuWindow : Window
 
     void Tick()
     {
-        int b = Pads.Poll(); if (b < 0) return; int btn = b % 100; Ui.Log($"pad {b / 100} button {btn}");
+        int b = Pads.Poll(); LookStick(); if (b < 0) return; int btn = b % 100; Ui.Log($"pad {b / 100} button {btn}");
         if (manualView != null) { ManualPress(btn); return; }
+        if (LookOn && LookPad(btn)) return;
         if (btn == Pads.Up) Move(-1); else if (btn == Pads.Down) Move(1);
         else if (btn is Pads.East or Pads.Touchpad or Pads.Back or Pads.Misc1) Back();
         else Press(btn);
     }
     public void Script(string[] steps)
     {
-        var names = new Dictionary<string, int> { ["up"] = Pads.Up, ["down"] = Pads.Down, ["left"] = Pads.Left, ["right"] = Pads.Right, ["south"] = Pads.South, ["east"] = Pads.East };
+        var names = new Dictionary<string, int> { ["up"] = Pads.Up, ["down"] = Pads.Down, ["left"] = Pads.Left, ["right"] = Pads.Right, ["south"] = Pads.South, ["east"] = Pads.East, ["l1"] = Pads.L1, ["r1"] = Pads.R1, ["start"] = Pads.Start };
         int i = 0; var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         t.Tick += (_, _) =>
         {
             if (i >= steps.Length || !IsVisible) { t.Stop(); return; }
             var s = steps[i++]; Ui.Log($"press {s}");
             if (s.StartsWith("shot:")) { Shot.Save(this, s[5..]); return; }
-            int b = names[s]; if (manualView != null) ManualPress(b); else if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
+            int b = names[s]; if (manualView != null) ManualPress(b); else if (LookOn && LookPad(b)) { } else if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
             Ui.Log($"  page={(manualView != null ? $"manual {pageAt + 1}/{pages.Count}{(zoomed ? " zoomed" : "")}" : onSettings ? "settings" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
         };
         t.Start();
@@ -445,6 +448,8 @@ public class MenuWindow : Window
 
     void Draw()
     {
+        if (LookOn) { DrawLook(); return; }
+        if (classicRoot != null && manualView == null && Content != classicRoot) Content = classicRoot;   // back from a look to Game Settings / Cheats
         list.Children.Clear();
         for (int i = 0; i < rows.Count; i++)
         {
@@ -483,12 +488,16 @@ public class MenuWindow : Window
     }
 
     // the controller shortcuts for player 1's pad: how it opens this menu, then Select combos
-    Control Shortcuts(Pad? pad)
+    static List<(string icons, string en, string ar)> ShortcutList(Pad? pad)
     {
         string mode = Pads.MenuMode(pad);
-        var items = new List<(string icons, string en, string ar)> {
+        return new List<(string icons, string en, string ar)> {
             mode == "share" ? ("share", "Menu", "القائمة") : mode == "combo" ? ("select+options", "Menu (tap)", "القائمة (ضغطة)") : ("touchpad", "Menu", "القائمة"),
             ("select+options", "Close (hold)", "إغلاق (مطوّل)"), ("select+r1", "Save", "حفظ الحالة"), ("select+l1", "Load", "تحميل الحالة"), ("select+r2", "Unlock (hold)", "فك الفريمات") };
+    }
+    Control Shortcuts(Pad? pad)
+    {
+        var items = ShortcutList(pad);
         var sp = new StackPanel { Margin = new Thickness(22, 30, 22, 30) };
         sp.Children.Add(Bi("Shortcuts", "الاختصارات", 24, true));
         sp.Children.Add(new Border { Height = 2, Background = Ui.B("#46FFFFFF"), Margin = new Thickness(0, 8, 0, 16) });
@@ -513,7 +522,7 @@ public static class Prompts
 {
     public static string Set = "ps5";
     static readonly Dictionary<string, Bitmap?> cache = new();
-    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◀'] = "left", ['▶'] = "right" };   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
+    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
     public static Bitmap? Get(string name)
     {
         string key = Set + "/" + name;
