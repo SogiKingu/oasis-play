@@ -159,7 +159,7 @@ public static class PadNav
         if (c == ringOn && ring != null && ring.IsAttachedToVisualTree()) return;
         Unmark();
         if (c == null || c is Window) return;
-        ring = new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(95, 224, 210)), BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(9), Margin = new Thickness(-4), IsHitTestVisible = false };
+        ring = new Border { BorderBrush = Ui.B("#5FE0D2"), BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(9), Margin = new Thickness(-4), IsHitTestVisible = false };
         // (not cut to the thing it is around: it sits just outside it, so cut it showed only as a dot in one corner)
         AdornerLayer.SetIsClipEnabled(ring, false);
         try { AdornerLayer.SetAdorner(c, ring); ringOn = c; } catch { ring = null; }

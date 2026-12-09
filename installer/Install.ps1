@@ -5,7 +5,7 @@
     4. summary -> Install-Steps.ps1 runs hidden, this window shows its progress
 #>
 # -Settings: the same window on an installed PC ("Oasis Play - Settings"): it opens with this PC's choices and saves changes only.
-param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
+param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$Look)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $here = $PSScriptRoot
@@ -82,8 +82,26 @@ function global:Use-English($o) {
 }
 if ($global:OasisLang -eq 'en') { Use-English $catalog }
 
+# the setup's look: night or day (the first install only: Settings stay night). -Look (the ☀/🌙 switch opens the window again with it),
+# else the last choice (setup-look.txt), else Windows' own light or dark mode for apps
+$global:OasisLookFile = Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'
+$global:OasisDay = $false
+if (-not $Settings) {
+  $lk = $Look; if ($lk -notin 'day', 'night') { try { $lk = (Get-Content $global:OasisLookFile -Raw -ErrorAction Stop).Trim() } catch {} }
+  if ($lk -notin 'day', 'night') { $lk = 'night'; try { if ((Get-ItemPropertyValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' -ErrorAction Stop) -eq 1) { $lk = 'day' } } catch {} }
+  $global:OasisDay = $lk -eq 'day'
+}
+# the day look: the desert in the sun, sand and warm colours. Every colour of the night look has its day one here, so the pages need no change
+$global:OasisDayMap = @{ '0B1428' = 'F4EBDD'; '081022' = 'FFF7EA'; '0C1830' = 'FFFAF2'; '12203A' = 'FBF1E1'; '16284A' = 'F3E3C8'; '2A4470' = 'DCC6A2'; '1C3256' = 'F6E7CF'; '34507E' = 'D6B98F'
+  'F3F7F7' = '1F2D3D'; 'A9C0D8' = '5E6B78'; '5FE0D2' = 'E58A3A'; '8AEBE0' = 'C86E22'; '3FC7B8' = 'D47A2E'; '062024' = '1F2D3D'; '6FE0B0' = '2F855A'; 'FFB062' = 'C2410C'; 'F87171' = 'B91C1C' }
+# a colour, or a piece of XAML, of the night look: the day one in the day look ("#RRGGBB" and "#AARRGGBB")
+function global:Day-Hex([string]$s) {
+  if (-not $global:OasisDay) { return $s }
+  [regex]::Replace($s, '#([0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})(?![0-9A-Fa-f])', { param($m) $d = $global:OasisDayMap[$m.Groups[2].Value]; if ($d) { '#' + $m.Groups[1].Value + $d } else { $m.Value } })
+}
 # the Oasis colors (same as the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed, orange only for a warning
-function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
+function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex "#$hex"))) }
+if ($global:OasisDay) { try { [OasisPad.Nav]::RingColor = [Windows.Media.Color]::FromRgb(229, 138, 58) } catch {} }   # (the controller's frame, PadNav.ps1)
 $white = Brush 'F3F7F7'
 $gray = Brush 'A9C0D8'
 $green = Brush '6FE0B0'
@@ -174,7 +192,7 @@ $pExtras = New-Step (L 'إضافات' 'Extras') $(if ($Settings) { (L 'كلها 
 # ================= page 1: basics
 $p1 = New-Page; $p1.Tag = (L 'أهلاً' 'Welcome')
 $banner = New-Object Windows.Controls.Image; $banner.FlowDirection = 'LeftToRight'; $banner.Stretch = 'Uniform'; $banner.Margin = '0,0,0,14'
-try { $banner.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here 'pics\header.jpg')); [void]$p1.Children.Add($banner) } catch {}
+try { $banner.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $here $(if (-not $Settings -and -not $global:OasisDay) { 'pics\header-night.jpg' } else { 'pics\header.jpg' }))); [void]$p1.Children.Add($banner) } catch {}
 Text $p1 $(if ($Settings) { (L 'إعدادات Oasis Play' 'Oasis Play Settings') } else { (L 'أهلاً بك' 'Welcome') }) 28 $white $true '0,0,0,4' | Out-Null
 Text $p1 $(if ($Settings) { (L 'غيّر اللي تبيه واضغط "حفظ" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.' 'Change what you like and press "Save" on the last page. New systems get their emulators; everything else stays as it is.') } else { (L 'ES-DE، والمحاكيات من مصادرها الرسمية، وإعداداتنا والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.' 'ES-DE, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours.') }) 15 $gray | Out-Null
 if ($Settings) {
@@ -453,12 +471,24 @@ $langRow = New-Object Windows.Controls.StackPanel; $langRow.Orientation = 'Horiz
 $langTxt = New-Object Windows.Controls.TextBlock; $langTxt.Text = 'اللغة · Language'; $langTxt.Foreground = $gray; $langTxt.FontSize = 15; $langTxt.VerticalAlignment = 'Center'; $langTxt.Margin = '0,0,12,0'; [void]$langRow.Children.Add($langTxt)
 foreach ($lg in @(@('ar', 'عربي'), @('en', 'English'))) {
   $lb = New-Object Windows.Controls.Button; $lb.Content = $lg[1]; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lc = $lg[0]; [void]$langRow.Children.Add($lb)
-  if ($lc -eq $global:OasisLang) { $lb.Background = $accent; $lb.Foreground = Brush '081022'; $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Language $lc }.GetNewClosure()) }
+  if ($lc -eq $global:OasisLang) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Language $lc }.GetNewClosure()) }
+}
+# the look: night or day (☀/🌙), the first install only. The window opens again in the one picked, and it is kept for next time
+$lookRow = New-Object Windows.Controls.StackPanel; $lookRow.Orientation = 'Horizontal'; $lookRow.Margin = '0,10,0,0'
+$lookTxt = New-Object Windows.Controls.TextBlock; $lookTxt.Text = (L 'الشكل' 'Look'); $lookTxt.Foreground = $gray; $lookTxt.FontSize = 15; $lookTxt.VerticalAlignment = 'Center'; $lookTxt.Margin = '0,0,12,0'; $lookTxt.MinWidth = 104; [void]$lookRow.Children.Add($lookTxt)
+foreach ($lg in @(@('night', [char]0x263E, (L 'ليلي' 'Night')), @('day', [char]0x2600, (L 'نهاري' 'Day')))) {
+  $lb = New-Object Windows.Controls.Button; $lb.Content = "$($lg[1])  $($lg[2])"; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lk = $lg[0]; [void]$lookRow.Children.Add($lb)
+  if (($lk -eq 'day') -eq $global:OasisDay) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
+}
+function global:Switch-Look($lk) {
+  try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {}
+  $global:OasisNextLook = $lk; Switch-Language $global:OasisLang
 }
 $global:OasisSelf = $PSCommandPath
 function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $global:OasisPayload 'Tools\language.txt'), $lc, (New-Object Text.UTF8Encoding $false)) } catch {} }
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$global:OasisSelf`"", '-Lang', $lc); if ($global:OasisSettingsMode) { $a += '-Settings' }; if ($global:OasisFromGames) { $a += '-FromGames' }
+  if (-not $global:OasisSettingsMode) { $a += '-Look', $(if ($global:OasisNextLook) { $global:OasisNextLook } elseif ($global:OasisDay) { 'day' } else { 'night' }) }
   # the same folder (a test copy too), the same place on the screen, and no code again (it was typed already)
   if ($global:OasisTestRoot) { $a += '-TestRoot', "`"$global:OasisTestRoot`"" }
   $wl = $global:OasisWindow.Left; $wt = $global:OasisWindow.Top; if (-not ([double]::IsNaN($wl) -or [double]::IsNaN($wt))) { $a += '-WinLeft', [int]$wl, '-WinTop', [int]$wt }   # (NaN until Windows placed it)
@@ -467,6 +497,7 @@ function global:Switch-Language($lc) {
 }
 if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
+if (-not $Settings) { [void]$p1.Children.Add($lookRow) }
 # Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json).
 # The box shows only in the month of Ramadan (the owner's wish: a surprise, not a setting seen all year); OASIS_SEASON=ramadan / none tries it.
 $ramadanMonth = $(if ($env:OASIS_SEASON) { $env:OASIS_SEASON -eq 'ramadan' } else { try { (New-Object Globalization.UmAlQuraCalendar).GetMonth((Get-Date)) -eq 9 } catch { $false } })
@@ -963,7 +994,7 @@ $p2 = New-Page; $p2.Tag = (L 'الأجهزة' 'Systems')
 Text $p2 (L 'أجهزتك' 'Your systems') 26 $white $true '0,0,0,4' | Out-Null
 Text $p2 $(if ($Settings) { (L 'اضغط على جهاز تضيفه أو تشيله. محاكي الجهاز الجديد ينزل لما تحفظ.' "Press a system to add or remove it. A new system's emulator is downloaded when you save.") } else { (L 'اختار الأجهزة اللي عندك ألعابها، واللي في مجلد ألعابك مختارة من نفسها. محاكي الجهاز ينزل بس لو اخترته.' "Choose the systems you have games for; the ones in your games folder are chosen already. A system's emulator is only downloaded if you choose it.") }) 14 $gray '0,0,0,6' | Out-Null
 # one tile per system, grouped by maker; a chosen tile is sand-colored
-$tileStyle = [Windows.Markup.XamlReader]::Parse(@"
+$tileStyle = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="CheckBox">
   <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F3F7F7"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
@@ -974,7 +1005,7 @@ $tileStyle = [Windows.Markup.XamlReader]::Parse(@"
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
     </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style>
-"@)
+"@))
 $makers = [ordered]@{ (L 'بلايستيشن' 'PlayStation') = 'psx', 'ps2', 'ps3', 'psp'; (L 'نينتندو' 'Nintendo') = 'nes', 'snes', 'n64', 'gc', 'wii', 'wiiu', 'switch', 'switch2', 'gb', 'gbc', 'gba', 'nds', 'n3ds'; (L 'سيجا' 'Sega') = 'mastersystem', 'gamegear', 'genesis', 'sega32x', 'segacd', 'saturn', 'dreamcast'; (L 'أجهزة ثانية' 'Other systems') = @() }
 $allSys = @($catalog | ForEach-Object { $_.systems })
 $makers[(L 'أجهزة ثانية' 'Other systems')] = @($allSys | Where-Object { $id = $_.id; -not ($makers.Values | Where-Object { $id -in $_ }) } | ForEach-Object id)
@@ -1422,15 +1453,15 @@ $w.MinWidth = 760; $w.MinHeight = 640
 # the welcome picture at most about a quarter of the window: on a scaled screen (150%, 200%) it had taken the whole page
 $w.Add_SizeChanged({ try { $banner.MaxHeight = [math]::Max(80, $w.ActualHeight * 0.26) } catch {} })
 $bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
-$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#0B1428')), 0))
-$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#081022')), 1)); $w.Background = $bg
+$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#0B1428'))), 0))
+$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#081022'))), 1)); $w.Background = $bg
 # the night oasis behind every page (pics\background.jpg, made from the header's style), the gradient stays if it is missing
-$bgPic = Join-Path $here 'pics\background.jpg'
+$bgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background.jpg' })
 if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $w.Background = $ib } catch {} }
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic'
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $w.FontSize = 16
 # the look of the buttons, boxes and choices (rounded, in the Oasis colors)
-$w.Resources = [Windows.Markup.XamlReader]::Parse(@"
+$w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Style TargetType="Button">
     <Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="Background" Value="#1C3256"/><Setter Property="BorderBrush" Value="#34507E"/>
@@ -1444,7 +1475,7 @@ $w.Resources = [Windows.Markup.XamlReader]::Parse(@"
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="#081022"/><Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="$(if ($global:OasisDay) { '#1F2D3D' } else { '#081022' })"/><Setter Property="FontWeight" Value="Bold"/>
   </Style>
   <Style TargetType="TextBox">
     <Setter Property="Background" Value="#0C1830"/><Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="BorderBrush" Value="#34507E"/><Setter Property="CaretBrush" Value="#F3F7F7"/><Setter Property="Padding" Value="6,4"/>
@@ -1455,12 +1486,12 @@ $w.Resources = [Windows.Markup.XamlReader]::Parse(@"
   <Style TargetType="RadioButton"><Setter Property="Margin" Value="0,4"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
   <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
 </ResourceDictionary>
-"@)
+"@))
 try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload "Tools\GameLauncher\icons\$(if ($Settings) { 'oasis-play-admin' } else { 'oasis-play' }).ico")) } catch {}   # settings: the night icon, like its desktop icon
 $dock = New-Object Windows.Controls.DockPanel
 # a dark layer over the picture so the text reads well: lighter at the top (the sky shows), darker at the bottom (the sand and the buttons)
 $shade = New-Object Windows.Media.LinearGradientBrush; $shade.StartPoint = '0,0'; $shade.EndPoint = '0,1'
-foreach ($gs in @(@('#99081022', 0), @('#B3081022', 0.55), @('#E60C1830', 1))) { $shade.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($gs[0])), $gs[1])) }
+foreach ($gs in @(@('#99081022', 0), @('#B3081022', 0.55), @('#E60C1830', 1))) { $shade.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex $gs[0]))), $gs[1])) }
 $dock.Background = $shade
 # top: "step 2 of 7: <title>" and a line of segments, one per step
 $head = New-Object Windows.Controls.StackPanel; $head.Margin = '28,18,28,4'; [Windows.Controls.DockPanel]::SetDock($head, 'Top'); [void]$dock.Children.Add($head)
@@ -1484,7 +1515,7 @@ $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility 
 # a finger moves the page (touch screens: ROG Ally, Legion Go, tablets; WPF's ScrollViewer does not by itself), and the window does not bounce at the ends
 $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true })
 # a slim sand scrollbar instead of the gray Windows one
-$sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#34507E" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))
+$sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse((Day-Hex '<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#34507E" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>')))
  [void]$dock.Children.Add($sv); $w.Content = $dock
 
 $hhStep = @($(if ($pHandheld -and -not $Settings) { $pHandheld }))   # the setup on a handheld or a laptop: its step after "Your PC" (with "choose myself")
@@ -1648,7 +1679,7 @@ if ($Settings) {
   $iconFont = $(if ($script:faOk) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { New-Object Windows.Media.FontFamily 'Segoe Fluent Icons, Segoe MDL2 Assets' })
   $script:hubStyle = 'oasis'   # 'oasis': like the main button (amber to sand, the icon dark); 'orange': amber icons on dark squares; 'colors': a colour per section, white icons
   $script:oasisTile = New-Object Windows.Media.LinearGradientBrush; $script:oasisTile.StartPoint = '0,0'; $script:oasisTile.EndPoint = '1,1'
-  $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#8AEBE0')), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#3FC7B8')), 1))
+  $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#8AEBE0'))), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#3FC7B8'))), 1))
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
     @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders'); pages = { @($pEmus) } }

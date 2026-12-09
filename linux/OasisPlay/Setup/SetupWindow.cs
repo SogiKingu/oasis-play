@@ -24,7 +24,7 @@ public partial class SetupWindow : Window
     // orange only for a warning
     public static readonly IBrush White = Ui.B("#F3F7F7"), Gray = Ui.B("#A9C0D8"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FFB062"), Sand = Ui.B("#5FE0D2"),
         Accent = Ui.B("#5FE0D2"),
-        Box = Ui.B("#0C1830"), Dim = Ui.B("#2A4470"), BtnBg = Ui.B("#1C3256"), BtnLine = Ui.B("#34507E"), Dark = Ui.B("#081022"), TileOn = Ui.B("#1C3256");
+        Box = Ui.B("#0C1830"), Dim = Ui.B("#2A4470"), BtnBg = Ui.B("#1C3256"), BtnLine = Ui.B("#34507E"), Dark = Ui.B(Ui.Day ? "#1F2D3D" : "#081022"), TileOn = Ui.B("#1C3256");
     const string L = "‎", R = "‏";
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
@@ -199,10 +199,10 @@ public partial class SetupWindow : Window
         if (settings) LoadCurrent();
         OasisTheme(this);
 
-        // the night oasis behind every page, and a dark layer over it so the text reads well
-        Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse("#0B1428"), 0), new GradientStop(Color.Parse("#081022"), 1) } };
-        try { Background = new ImageBrush(Pic("background.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
-        var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse("#99081022"), 0), new GradientStop(Color.Parse("#B3081022"), 0.55), new GradientStop(Color.Parse("#E60C1830"), 1) } } };
+        // the night oasis behind every page (the day one: the desert in the sun), and a layer over it so the text reads well
+        Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#0B1428")), 0), new GradientStop(Color.Parse(Ui.C("#081022")), 1) } };
+        try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
+        var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#99081022")), 0), new GradientStop(Color.Parse(Ui.C("#B3081022")), 0.55), new GradientStop(Color.Parse(Ui.C("#E60C1830")), 1) } } };
         // top: "step 2 of 7 · <title>" and a line of segments, one per step
         var head = new StackPanel { Margin = new Thickness(28, 18, 28, 4) }; DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
         stepText = Text(head, "", 14, Sand, true, "0,0,0,6");
@@ -240,7 +240,7 @@ public partial class SetupWindow : Window
     // ================= look: buttons, boxes and choices in the Oasis colors (the Fluent theme underneath)
     public static void OasisTheme(Window w)
     {
-        var acc = Color.Parse("#5FE0D2");
+        var acc = Color.Parse(Ui.C("#5FE0D2"));
         foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) w.Resources[k] = acc;
         foreach (var k in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" }) w.Resources[k] = Dark;
         // the round choices and the ticks in teal too (the Fluent theme draws them with its own blue otherwise)
@@ -298,7 +298,7 @@ public partial class SetupWindow : Window
                 try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
             };
         }
-        if (!settings) return row;
+        if (!settings) { var two = new StackPanel(); two.Children.Add(row); two.Children.Add(LookRow()); return two; }
         // Ramadan's look (Season.cs): on by itself in the month of Ramadan; this switches it off (Tools/season.json). The box shows only in that month (a surprise)
         if (!Season.RamadanMonth()) return row;
         var both = new StackPanel(); both.Children.Add(row);
@@ -306,6 +306,31 @@ public partial class SetupWindow : Window
         ram.IsCheckedChanged += (_, _) => { try { Season.SetRamadanOn(ram.IsChecked == true); } catch (Exception x) { Ui.Log("season: " + x.Message); } };
         both.Children.Add(ram);
         return both;
+    }
+
+    // the setup's look: night or day (☀/🌙). The window opens again in the one picked, on the same page, and it is kept for next time
+    Control LookRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = T("0,10,0,0"), Spacing = 8 };
+        row.Children.Add(new TextBlock { Text = Tr("الشكل", "Look"), Foreground = Gray, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,4,0"), MinWidth = 104 });
+        foreach (var (look, icon, name) in new[] { ("night", 0xf186, Tr("ليلي", "Night")), ("day", 0xf185, Tr("نهاري", "Day")) })
+        {
+            bool on = (look == "day") == Ui.Day;
+            var b = Btn("", main: on); b.Width = 110;
+            var c = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
+            c.Children.Add(FaIcon(icon, 14, on ? Dark : White)); c.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+            b.Content = c; row.Children.Add(b);
+            if (!on) b.Click += (_, _) =>
+            {
+                try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
+                var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+                var a = App.Args.ToList(); int i = a.IndexOf("--look"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+                if (!a.Contains("--lang")) a.AddRange(new[] { "--lang", Lang.Code });
+                foreach (var x in a.Concat(new[] { "--look", look })) psi.ArgumentList.Add(x);
+                try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("look: " + e.Message); }
+            };
+        }
+        return row;
     }
 
     // ================= small builders (the same ones as Install.ps1)
@@ -421,7 +446,7 @@ public partial class SetupWindow : Window
         // ----- welcome
         var p1 = Page(); titles[p1] = Tr("أهلاً", "Welcome"); pWelcome = p1;
         // (at most about a quarter of the window: on a scaled screen it had taken the whole page)
-        try { var banner = new Image { Source = Pic("header.jpg"), Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight, Margin = T("0,0,0,14") }; p1.Children.Add(banner); SizeChanged += (_, e) => banner.MaxHeight = Math.Max(80, e.NewSize.Height * 0.26); } catch { }
+        try { var banner = new Image { Source = Pic(!settings && !Ui.Day ? "header-night.jpg" : "header.jpg"), Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight, Margin = T("0,0,0,14") }; p1.Children.Add(banner); SizeChanged += (_, e) => banner.MaxHeight = Math.Max(80, e.NewSize.Height * 0.26); } catch { }
         Text(p1, settings ? Tr("إعدادات Oasis Play", "Oasis Play Settings") : Tr("أهلاً بك", "Welcome"), 28, White, true, "0,0,0,4");
         Text(p1, settings ? Tr("غيّر اللي تبيه واضغط \"حفظ\" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.", "Change what you like and press \"Save\" on the last page. New systems get their emulators; everything else stays as it is.") : Tr("ES-DE، والمحاكيات من مصادرها الرسمية، وإعداداتنا والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.", "ES-DE, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours."), 15, Gray);
         if (settings)

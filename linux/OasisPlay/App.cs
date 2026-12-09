@@ -21,6 +21,7 @@ public class App : Application
             var mode = Args.FirstOrDefault() ?? "menu-demo";
             bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
             if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
+            if (mode == "setup") Ui.PickLook(Args);   // (before any colour of the setup is made)
             if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
             if (mode == "launch")
             {
@@ -84,7 +85,35 @@ public static class Ui
 {
     // the one font of Oasis Play (IBM Plex Sans Arabic), inside the program
     public static readonly FontFamily Font = new("avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic");
-    public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
+    public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(C(hex)));
+    // ---------------- the setup's day look (the first install only: Settings stay night): the desert in the sun, sand and warm colours
+    // in place of the night's navy and teal. Every colour of the night look has its day one here, so the pages need no change.
+    public static bool Day;
+    static readonly Dictionary<string, string> DayMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["0B1428"] = "F4EBDD", ["081022"] = "FFF7EA", ["0C1830"] = "FFFAF2", ["12203A"] = "FBF1E1", ["16284A"] = "F3E3C8",
+        ["2A4470"] = "DCC6A2", ["1C3256"] = "F6E7CF", ["34507E"] = "D6B98F",
+        ["F3F7F7"] = "1F2D3D", ["A9C0D8"] = "5E6B78",
+        ["5FE0D2"] = "E58A3A", ["8AEBE0"] = "C86E22", ["3FC7B8"] = "D47A2E", ["062024"] = "1F2D3D",
+        ["6FE0B0"] = "2F855A", ["FFB062"] = "C2410C", ["F87171"] = "B91C1C",
+    };
+    /// a colour of the night look ("#RRGGBB" or "#AARRGGBB"), or its day one when the setup is in the day look
+    public static string C(string hex)
+    {
+        if (!Day || hex.Length < 7 || hex[0] != '#') return hex;
+        var rgb = hex[^6..]; return DayMap.TryGetValue(rgb, out var d) ? hex[..^6] + d : hex;
+    }
+    /// day or night for the setup: --look day|night (the ☀/🌙 switch opens the window again with it), else the last choice
+    /// (~/.config/oasis-play/setup-look.txt), else the desktop's own light or dark mode
+    public static string LookFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "oasis-play", "setup-look.txt");
+    public static void PickLook(string[] args)
+    {
+        var look = args.SkipWhile(a => a != "--look").Skip(1).FirstOrDefault();
+        if (look is not ("day" or "night")) { try { look = File.ReadAllText(LookFile).Trim(); } catch { } }
+        if (look is not ("day" or "night"))
+            try { look = Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Light ? "day" : "night"; } catch { look = "night"; }
+        Day = look == "day"; Log("setup look: " + look);
+    }
     public static string AssetDir => Path.Combine(AppContext.BaseDirectory, "Assets");
     // oasis-log.txt next to the program: what happened (buttons, keys, why a window closed, errors)
     public static void Log(string s) { try { File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "oasis-log.txt"), $"{DateTime.Now:HH:mm:ss.fff}  {s}\n"); } catch { } }
