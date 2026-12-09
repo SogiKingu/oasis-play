@@ -229,7 +229,7 @@ public sealed class LibraryWindow : Window
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
         Add(M.Theme, Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name);
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
-        Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (with a child's account, Settings ask a grown-up's code first: App.cs)
+        if (!LibData.KidsOnly) Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (a child's account: no Settings, like ES-DE's kid mode before)
         Add(M.Close, Lang.Tr("الخروج", "Exit"));
         v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
     }
