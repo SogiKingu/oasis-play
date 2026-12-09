@@ -38,8 +38,8 @@ public sealed class LibraryView : Control
     public LibGame? CurGame => List is { Count: > 0 } l ? l[Math.Clamp(Game, 0, l.Count - 1)] : null;
     public LibSystem? CurSystem => Cur;
 
-    // ---------------- the games shown: all, or the favourites only; by name, year, rating or last played (the menu sets these)
-    public bool FavOnly; public int SortBy;
+    // ---------------- the games shown: all, the favourites only, the ones for two or more only; by name, year, rating or last played (the menu sets these)
+    public bool FavOnly, MultiOnly; public int SortBy;
     public static readonly string[] SortNames = { "الاسم|Name", "السنة|Year", "التقييم|Rating", "آخر لعب|Last played" };
     List<LibGame>? listCache; LibSystem? listOf; int listKey = -1;
     public void ListChanged() => listCache = null;
@@ -47,9 +47,10 @@ public sealed class LibraryView : Control
     public List<LibGame> ListOf(LibSystem? s)
     {
         if (s == null) return new();
-        int key = (FavOnly ? 10 : 0) + SortBy;
+        int key = (FavOnly ? 10 : 0) + (MultiOnly ? 20 : 0) + SortBy;
         if (listCache != null && listOf == s && listKey == key) return listCache;
         IEnumerable<LibGame> q = FavOnly ? s.Games.Where(g => g.Favorite) : s.Games;
+        if (MultiOnly && s.Name != "multiplayer") q = q.Where(LibData.Multi);   // (the multiplayer list is all of them already)
         q = SortBy switch
         {
             1 => q.OrderBy(g => g.Year == "" ? "9999" : g.Year, StringComparer.Ordinal).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase),
@@ -146,7 +147,8 @@ public sealed class LibraryView : Control
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim);
-            Text(dc, T(FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game") : LibData.Count(0), H * 0.035, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true);
+            Text(dc, T(FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
+                : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), H * 0.035, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else if (InPage) Page(dc);
         else switch (Th.GamesLayout) { case "grid": GamesGrid(dc); break; case "hero": GamesHero(dc); break; case "wheel": GamesWheel(dc); break; default: GamesList(dc); break; }

@@ -5,7 +5,8 @@
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
 //     [--page] [--menu]                             start on the game's page, or with the menu open (for pictures of them)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
-// □ / Tab: the game's page (on the systems: the next theme), △ / F2: favourite, ☰ / F1: the menu.
+// □ / Tab: the game's page (on the systems: the next theme), △ / F2: favourite, ☰ / F1: the menu
+// (favourites only, multiplayer only, the order, the theme, switch player, Settings, exit: what ES-DE had as tiles is here).
 // A game is started with its system's own command from es_systems.xml (the same one ES-DE uses), and the browser waits for it.
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -211,8 +212,8 @@ public sealed class LibraryWindow : Window
         SetHelp();
     }
 
-    // ---------------- the menu (☰): favourites only, the order, the theme, Settings, close
-    enum M { Favs, Sort, Theme, Settings, Close }
+    // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
+    enum M { Favs, Multi, Sort, Theme, Player, Settings, Close }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
     void FillMenu()
@@ -220,13 +221,17 @@ public sealed class LibraryWindow : Window
         menuItems.Clear(); v.Menu.Clear();
         void Add(M m, string text) { menuItems.Add(m); v.Menu.Add(text); }
         if (v.InGames) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
+        if (v.InGames && v.CurSystem?.Name != "multiplayer") Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"));
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
         Add(M.Theme, Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name);
-        Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));
-        Add(M.Close, Lang.Tr("اقفل الواجهة", "Close the browser"));
+        if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
+        Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (with a child's account, Settings ask a grown-up's code first: App.cs)
+        Add(M.Close, Lang.Tr("الخروج", "Exit"));
         v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
     }
     static string Tr(string arEn) { var p = arEn.Split('|'); return Lang.Tr(p[0], p[1]); }
+    static bool PlayersOn() { try { return !OperatingSystem.IsWindows() && Players.AccountsOn(); } catch { return false; } }
+    static string PlayerName() { try { return Players.Active().name; } catch { return ""; } }
     void MenuPress(int b)
     {
         if (b == Pads.Down) v.MenuSel = (v.MenuSel + 1) % v.Menu.Count;
@@ -238,6 +243,8 @@ public sealed class LibraryWindow : Window
             switch (menuItems[v.MenuSel])
             {
                 case M.Favs: v.FavOnly = !v.FavOnly; break;
+                case M.Multi: v.MultiOnly = !v.MultiOnly; break;
+                case M.Player: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "players" }); return;
                 case M.Sort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; break;
                 case M.Theme: NextTheme(); break;
                 case M.Settings: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "settings" }); return;
@@ -252,14 +259,25 @@ public sealed class LibraryWindow : Window
     void Open(LibSystem s)
     {
         if (s.Name == "exit") { Close(); return; }
-        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand()); return; }
-        if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand()); return; }
+        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), Reload); return; }
+        if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
         v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
     static (string, List<string>)? SettingsCommand()
     {
         if (OperatingSystem.IsWindows()) return ("powershell.exe", new() { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1"), "-Settings" });
-        return (Environment.ProcessPath!, new() { "settings" });
+        return (Environment.ProcessPath!, new() { "settings", "--from-games" });   // (full screen, "Save and back to games")
+    }
+    /// everything read again after Settings or another player: the systems, the games, the theme, the language; the same system stays chosen
+    void Reload()
+    {
+        var name = v.CurSystem?.Name; var keep = v.CurGame?.Rel;
+        Lang.Reread();   // (Settings may have changed it)
+        var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; themes = Library.Theme.All(); v.Th = Library.Theme.Load(Library.Theme.Chosen());
+        v.Sys = Math.Max(0, list.FindIndex(x => x.Name == name)); v.ListChanged();
+        if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) v.InGames = false; }
+        v.SysPos = v.Sys; v.SysRow = v.SysRowTarget(); v.GamePos = v.GameTarget(); SetHelp();
+        Ui.Log($"library: read again, {list.Count} systems in {ms} ms");
     }
     static (string, List<string>)? PlayersCommand() => OperatingSystem.IsWindows() ? null : (Environment.ProcessPath!, new() { "who" });
 
@@ -270,7 +288,12 @@ public sealed class LibraryWindow : Window
         var cmd = s.Command.Replace("%ESPATH%", Path.Combine(Paths.Root, "ES-DE")).Replace("%ROMPATH%", Paths.Games);
         var parts = Split(cmd); if (parts.Count == 0) { Ui.Log($"library: {s.Name} has no command"); return; }
         var args = parts.Skip(1).Select(a => a.Replace("%ROM%", g.File).Replace("%ROMRAW%", g.File).Replace("%BASENAME%", Path.GetFileNameWithoutExtension(g.File))).ToList();
-        Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args));
+        var started = DateTime.Now;
+        Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), () =>
+        {
+            if (g.Name.StartsWith("━━") || (DateTime.Now - started).TotalSeconds < 5) return;   // (a title row of the multiplayer list, or a game that did not start)
+            LibData.Played(s, g, started); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
+        });
     }
     /// a command line into its parts ("quoted parts" kept whole)
     static List<string> Split(string s)
@@ -286,7 +309,7 @@ public sealed class LibraryWindow : Window
         return l;
     }
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
-    void Run(string say, (string file, List<string> args)? what)
+    void Run(string say, (string file, List<string> args)? what, Action? after = null)
     {
         if (what is not { } w) { v.Busy = Lang.Tr("هذا يجي في المرحلة الجاية", "This comes in the next phase"); v.InvalidateVisual(); DispatcherTimer.RunOnce(() => { v.Busy = null; v.InvalidateVisual(); }, TimeSpan.FromSeconds(2)); return; }
         try
@@ -295,7 +318,7 @@ public sealed class LibraryWindow : Window
             Ui.Log($"library: start {w.file} {string.Join(' ', w.args)}");
             running = Process.Start(psi); v.Busy = say; v.InvalidateVisual();
             var p = running;
-            _ = Task.Run(() => { try { p?.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; Pads.Poll(); Activate(); v.Focus(); v.InvalidateVisual(); }); });
+            _ = Task.Run(() => { try { p?.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Activate(); v.Focus(); v.InvalidateVisual(); }); });
             DispatcherTimer.RunOnce(() => { if (running != null) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(6));   // (the game is up by then: no words over the browser behind it)
         }
         catch (Exception e) { Ui.Log("library: start failed: " + e.Message); running = null; v.Busy = null; }
