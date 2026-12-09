@@ -1,5 +1,17 @@
 # What's new · وش الجديد
 
+## 0.23.1
+
+- 🔧 Smaller downloads: Windows 73 MB instead of 125, Linux 62 MB, and the Linux setup no longer downloads the Windows file as well
+- 🔧 ES-DE's old looks are gone from your PC; themes you downloaded for it yourself are kept in the Backup folder
+
+<div dir="rtl" align="right">
+
+- 🔧 تنزيل أصغر: ويندوز ٧٣ ميجا بدل ١٢٥، ولينكس ٦٢ ميجا، وبرنامج التثبيت في لينكس ما عاد ينزّل ملف ويندوز معه
+- 🔧 أشكال ES-DE القديمة انشالت من جهازك، والأشكال اللي نزّلتها له بنفسك محفوظة في مجلد Backup
+
+</div>
+
 ## 0.23.0
 
 - ✨ Our own games screen in place of ES-DE: favourites, last played, a list of games to play with friends, and themes to pick
