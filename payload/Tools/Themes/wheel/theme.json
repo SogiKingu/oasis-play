@@ -1,0 +1,32 @@
+// Wheel: the names down a curve on one side, the picture big on the other, the game's photos laid on the desert at night.
+// How to make your own theme: docs/themes.md
+{
+  "id": "wheel",
+  "name": { "ar": "عجلة", "en": "Wheel" },
+  "author": "Oasis Play",
+  "colors": {
+    "background": "#0A1320",
+    "helpBar": "#0A1320",
+    "text": "#F4F1EA",
+    "text2": "#E8C27A",
+    "listText": "#8FA3B8",
+    "selected": "#E8C27A",
+    "selectedText": "#101C2C",
+    "panel": "#16263A",
+    "label": "#7FC4E8",
+    "line": "#E8C27A"
+  },
+  "systems": {
+    "layout": "wheel",
+    "background": "oasis-bg.jpg",
+    "ramadanBackground": "ramadan.jpg",
+    "dim": 0.35
+  },
+  "games": {
+    "layout": "wheel",
+    "background": "bg-moon.jpg",
+    "dim": 0.3
+  },
+  "corner": 8,
+  "textScale": 1
+}

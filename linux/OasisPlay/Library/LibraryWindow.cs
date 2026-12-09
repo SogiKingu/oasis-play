@@ -3,7 +3,9 @@
 //     [--at <system>] [--open] [--game <n>]      start on a system (and its games), on a game
 //     [--shot <png>] [--shot-wait <ms>]           a picture of the screen, then close
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
-// A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back, □ / Tab changes the theme.
+//     [--page] [--menu]                             start on the game's page, or with the menu open (for pictures of them)
+// A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
+// □ / Tab: the game's page (on the systems: the next theme), △ / F2: favourite, ☰ / F1: the menu.
 // A game is started with its system's own command from es_systems.xml (the same one ES-DE uses), and the browser waits for it.
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -56,7 +58,9 @@ public sealed class LibraryWindow : Window
         Ui.Log($"library: {v.Systems.Count} systems, {v.Systems.Sum(s => s.Games.Count)} games in {ms} ms, theme {v.Th.Id}");
         if (Arg("--at") is { Length: > 0 } at) { int i = v.Systems.FindIndex(s => s.Name == at); if (i >= 0) v.Sys = i; }
         if (App.Args.Contains("--open") && v.Systems.Count > 0 && !v.Systems[v.Sys].Tile) v.InGames = true;
-        if (int.TryParse(Arg("--game"), out var g)) v.Game = g;
+        if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
+        if (App.Args.Contains("--page") && v.InGames) v.InPage = true;
+        if (App.Args.Contains("--menu")) OpenMenu();
         v.SysPos = v.Sys; v.SysRow = v.SysRowTarget(); v.GamePos = v.GameTarget();
         SetHelp();
 
@@ -76,7 +80,7 @@ public sealed class LibraryWindow : Window
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
                 Key.Enter or Key.Space => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab => Pads.West,
-                Key.PageUp => Pads.L1, Key.PageDown => Pads.R1, Key.F1 => Pads.Start, _ => -1
+                Key.PageUp => Pads.L1, Key.PageDown => Pads.R1, Key.F1 => Pads.Start, Key.F2 => Pads.North, _ => -1
             };
             if (b >= 0) { Press(b); e.Handled = true; }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -114,7 +118,7 @@ public sealed class LibraryWindow : Window
         if (v.Systems.Count > 0)
         {
             double d = v.Sys - v.SysPos;
-            if (v.Th.SystemsLayout == "carousel") { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }   // (round the shortest way)
+            if (v.Th.SystemsLayout != "grid") { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }   // (round the shortest way)
             if (Math.Abs(d) > 0.001) { v.SysPos += Math.Abs(d) < 0.01 ? d : d * k; moving = true; } else v.SysPos = v.Sys;
             double st = v.SysRowTarget(), sd = st - v.SysRow;
             if (Math.Abs(sd) > 0.001) { v.SysRow += Math.Abs(sd) < 0.01 ? sd : sd * k; moving = true; } else v.SysRow = st;
@@ -138,6 +142,8 @@ public sealed class LibraryWindow : Window
         // left / right as seen on the screen: in Arabic the next one is on the left
         int Side(int btn) => btn == Pads.Right ? (rtl ? -1 : 1) : btn == Pads.Left ? (rtl ? 1 : -1) : 0;
         var s = v.Systems[v.Sys];
+        if (v.MenuOpen) { MenuPress(b); v.InvalidateVisual(); return; }
+        if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
         if (!v.InGames)
         {
             int n = v.Systems.Count;
@@ -147,33 +153,100 @@ public sealed class LibraryWindow : Window
                 int to = v.Sys + Side(b) + (b == Pads.Down ? cols : b == Pads.Up ? -cols : 0);
                 if (to != v.Sys && to >= 0 && to < n) v.Sys = to;
             }
-            else if (Side(b) != 0 || b is Pads.L1 or Pads.R1) v.Sys = ((v.Sys + (Side(b) != 0 ? Side(b) : b == Pads.R1 ? 1 : -1)) % n + n) % n;
+            else
+            {
+                // the wheel goes up and down, the rows left and right
+                int step = v.Th.SystemsLayout == "wheel" ? (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) : Side(b);
+                if (step == 0 && b is Pads.L1 or Pads.R1) step = b == Pads.R1 ? 1 : -1;
+                if (step != 0) v.Sys = ((v.Sys + step) % n + n) % n;
+            }
             if (b == Pads.South) Open(s);
-            else if (b == Pads.East) { /* the first screen: Back does nothing (Exit is a tile, like ES-DE) */ }
+            else if (b == Pads.West) NextTheme();
+        }
+        else if (v.InPage)
+        {
+            if (b == Pads.Down || Side(b) == 1) v.PageSel = Math.Min(LibraryView.PageButtons - 1, v.PageSel + 1);
+            else if (b == Pads.Up || Side(b) == -1) v.PageSel = Math.Max(0, v.PageSel - 1);
+            else if (b == Pads.South && v.CurGame is { } game) { if (v.PageSel == 0) Play(s, game); else Favorite(s, game); }
+            else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
+            else if (b is Pads.East or Pads.West) { v.InPage = false; SetHelp(); }
         }
         else
         {
-            int count = s.Games.Count, g = v.Game, to = g;
-            if (v.Th.GamesLayout == "grid")
+            var list = v.List; int count = list.Count, g = v.Game, to = g;
+            if (count > 0)
             {
-                int c = v.Cols;
-                to = g + Side(b) + (b == Pads.Down ? c : b == Pads.Up ? -c : 0) + (b == Pads.R1 ? c * v.GridRows : b == Pads.L1 ? -c * v.GridRows : 0);
-                to = Math.Clamp(to, 0, count - 1);
+                switch (v.Th.GamesLayout)
+                {
+                    case "grid":
+                        int c = v.Cols;
+                        to = Math.Clamp(g + Side(b) + (b == Pads.Down ? c : b == Pads.Up ? -c : 0) + (b == Pads.R1 ? c * v.GridRows : b == Pads.L1 ? -c * v.GridRows : 0), 0, count - 1);
+                        break;
+                    case "hero":   // a row: left and right one by one, the shoulders a screen at a time
+                        to = Math.Clamp(g + Side(b) + (b == Pads.R1 ? 7 : b == Pads.L1 ? -7 : 0) + (b == Pads.Down ? 7 : b == Pads.Up ? -7 : 0), 0, count - 1);
+                        break;
+                    default:       // the list and the wheel: up and down, round from the end to the start like ES-DE
+                        int page = v.Th.GamesLayout == "wheel" ? 8 : v.ListRows;
+                        if (b == Pads.Down) to = g + 1 >= count ? 0 : g + 1;
+                        else if (b == Pads.Up) to = g - 1 < 0 ? count - 1 : g - 1;
+                        else if (b is Pads.R1 || Side(b) == 1) to = Math.Min(count - 1, g + page);
+                        else if (b is Pads.L1 || Side(b) == -1) to = Math.Max(0, g - page);
+                        break;
+                }
             }
-            else
-            {
-                int page = v.ListRows;
-                if (b == Pads.Down) to = g + 1 >= count ? 0 : g + 1;          // (round from the end to the start, like ES-DE)
-                else if (b == Pads.Up) to = g - 1 < 0 ? count - 1 : g - 1;
-                else if (b is Pads.R1 || Side(b) == 1) to = Math.Min(count - 1, g + page);
-                else if (b is Pads.L1 || Side(b) == -1) to = Math.Max(0, g - page);
-            }
-            if (to != g) { v.Game = to; v.GameSince = DateTime.Now; }
+            if (to != g) { v.Game = to; v.GameSince = DateTime.Now; SetHelp(); }
             if (b == Pads.South && v.CurGame is { } game) Play(s, game);
+            else if (b == Pads.West && v.CurGame != null) { v.InPage = true; v.PageSel = 0; SetHelp(); }
+            else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
             else if (b == Pads.East) { v.InGames = false; SetHelp(); }
         }
-        if (b == Pads.West) NextTheme();
         v.InvalidateVisual();
+    }
+
+    /// △: a favourite or not any more (saved in the system's gamelist.xml, where ES-DE keeps it too)
+    void Favorite(LibSystem s, LibGame g)
+    {
+        var keep = g; LibData.SetFavorite(s, g, !g.Favorite);
+        if (v.FavOnly) { v.ListChanged(); var l = v.List; v.Game = Math.Clamp(l.IndexOf(keep) is >= 0 and var at ? at : v.Game, 0, Math.Max(0, l.Count - 1)); if (l.Count == 0) v.InPage = false; }
+        SetHelp();
+    }
+
+    // ---------------- the menu (☰): favourites only, the order, the theme, Settings, close
+    enum M { Favs, Sort, Theme, Settings, Close }
+    readonly List<M> menuItems = new();
+    void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
+    void FillMenu()
+    {
+        menuItems.Clear(); v.Menu.Clear();
+        void Add(M m, string text) { menuItems.Add(m); v.Menu.Add(text); }
+        if (v.InGames) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
+        if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
+        Add(M.Theme, Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name);
+        Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));
+        Add(M.Close, Lang.Tr("اقفل الواجهة", "Close the browser"));
+        v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
+    }
+    static string Tr(string arEn) { var p = arEn.Split('|'); return Lang.Tr(p[0], p[1]); }
+    void MenuPress(int b)
+    {
+        if (b == Pads.Down) v.MenuSel = (v.MenuSel + 1) % v.Menu.Count;
+        else if (b == Pads.Up) v.MenuSel = (v.MenuSel - 1 + v.Menu.Count) % v.Menu.Count;
+        else if (b is Pads.East or Pads.Start) { v.MenuOpen = false; SetHelp(); }
+        else if (b == Pads.South)
+        {
+            var keep = v.CurGame;
+            switch (menuItems[v.MenuSel])
+            {
+                case M.Favs: v.FavOnly = !v.FavOnly; break;
+                case M.Sort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; break;
+                case M.Theme: NextTheme(); break;
+                case M.Settings: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "settings" }); return;
+                case M.Close: Close(); return;
+            }
+            // the same game stays chosen when the list changes (or the first one when it is not in it any more)
+            v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); v.InPage = false;
+            FillMenu();
+        }
     }
 
     void Open(LibSystem s)
@@ -181,7 +254,7 @@ public sealed class LibraryWindow : Window
         if (s.Name == "exit") { Close(); return; }
         if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand()); return; }
         if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand()); return; }
-        v.InGames = true; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
+        v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
     static (string, List<string>)? SettingsCommand()
     {
@@ -238,9 +311,11 @@ public sealed class LibraryWindow : Window
 
     void SetHelp()
     {
-        v.Help = v.InGames
-            ? new() { ("✕", Lang.Tr("العب", "Play")), ("○", Lang.Tr("رجوع", "Back")), ("L1/R1", Lang.Tr("صفحة", "Page")), ("□", Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name) }
-            : new() { ("✕", Lang.Tr("افتح", "Open")), ("□", Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name) };
+        var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
+        v.Help = v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
+            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), ("□", Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name), ("☰", Lang.Tr("القائمة", "Menu")) }
+            : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
+            : new() { ("✕", Lang.Tr("العب", "Play")), ("○", Lang.Tr("رجوع", "Back")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("☰", Lang.Tr("القائمة", "Menu")) };
     }
 
     // ================= the speed test (library --bench N): numbers for the report

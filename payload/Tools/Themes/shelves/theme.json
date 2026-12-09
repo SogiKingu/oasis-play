@@ -17,10 +17,13 @@
   },
   "systems": {
     "layout": "grid",
-    "background": null
+    "background": "bg-dunes.jpg",
+    "dim": 0.6
   },
   "games": {
     "layout": "grid",
+    "background": "bg-dunes.jpg",
+    "dim": 0.62,
     "image": "covers",
     "columns": 6
   },

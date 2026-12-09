@@ -19,7 +19,7 @@ public sealed class LibGame
 
 public sealed class LibSystem
 {
-    public string Name = "", FullName = "", Theme = "", Dir = "", Command = "", Maker = "", Year = "", Kind = "";
+    public string Name = "", FullName = "", Theme = "", Dir = "", Command = "", Maker = "", Year = "", Kind = "", Desc = "", Color = "";
     public List<LibGame> Games = new();
     public bool Tile => Name is "settings" or "exit" or "players";   // a tile that does something, not a list of games
 }
@@ -116,7 +116,39 @@ public static class LibData
         var x = System.IO.File.ReadAllText(f);
         string V(string tag, string text) { var m = Regex.Match(text, $"<{tag}>([^<]*)</{tag}>"); return m.Success ? m.Groups[1].Value.Trim() : ""; }
         sys.Maker = V("systemManufacturer", x); sys.Year = V("systemReleaseYear", x); sys.Kind = V("systemHardwareType", x);
-        if (!Lang.En) { var ar = Regex.Match(x, "<language name=\"ar_SA\">(.*?)</language>", RegexOptions.Singleline); if (ar.Success && V("systemHardwareType", ar.Groups[1].Value) is { Length: > 0 } k) sys.Kind = k; }
+        sys.Desc = Clean(V("systemDescription", x)); sys.Color = V("systemColor", x);
+        if (!Lang.En)
+        {
+            var ar = Regex.Match(x, "<language name=\"ar_SA\">(.*?)</language>", RegexOptions.Singleline);
+            if (ar.Success && V("systemHardwareType", ar.Groups[1].Value) is { Length: > 0 } k) sys.Kind = k;
+            if (ar.Success && V("systemDescription", ar.Groups[1].Value) is { Length: > 0 } d) sys.Desc = Clean(d);
+        }
+    }
+
+    /// a description from the theme's files: its paragraphs joined, the XML marks read (&amp; and the like)
+    static string Clean(string v) => System.Net.WebUtility.HtmlDecode(Regex.Replace(v, @"\s*\n\s*", " ")).Trim();
+
+    /// a game marked (or no longer marked) a favourite: kept in its gamelist.xml, the same place ES-DE keeps it
+    public static bool SetFavorite(LibSystem sys, LibGame g, bool fav)
+    {
+        g.Favorite = fav;
+        var gl = Path.Combine(EsData, "gamelists", sys.Name, "gamelist.xml");
+        try
+        {
+            var doc = new XmlDocument { PreserveWhitespace = true }; doc.Load(gl);
+            foreach (XmlElement e in doc.SelectNodes("/gameList/game")!)
+            {
+                if (e["path"]?.InnerText != g.Rel) continue;
+                var f = e["favorite"];
+                if (fav) { if (f == null) { f = doc.CreateElement("favorite"); e.AppendChild(f); } f.InnerText = "true"; }
+                else if (f != null) e.RemoveChild(f);
+                var tmp = gl + ".tmp"; doc.Save(tmp); System.IO.File.Move(tmp, gl, true);
+                return true;
+            }
+            Ui.Log($"library: {g.Rel} not in {gl}");
+        }
+        catch (Exception x) { Ui.Log("library: favourite not saved: " + x.Message); }
+        return false;
     }
 
     /// "لعبتين", "5 ألعاب", "120 لعبة" (Arabic counts), "12 games"

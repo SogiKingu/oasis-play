@@ -1,0 +1,32 @@
+// Spotlight: like a console's home screen. A row of small systems on top and the chosen one big with its story;
+// in a system, the game's picture over the whole screen and the covers in a row under it.
+// How to make your own theme: docs/themes.md
+{
+  "id": "hero",
+  "name": { "ar": "منصة", "en": "Spotlight" },
+  "author": "Oasis Play",
+  "colors": {
+    "background": "#0B1418",
+    "helpBar": "#071013",
+    "text": "#FFFFFF",
+    "text2": "#BFD3D6",
+    "listText": "#8FA9AD",
+    "selected": "#FFFFFF",
+    "selectedText": "#0B1418",
+    "panel": "#1AFFFFFF",
+    "label": "#5FD1CB",
+    "line": "#FFFFFF"
+  },
+  "systems": {
+    "layout": "hero",
+    "background": "bg-oasis-night.jpg",
+    "dim": 0.35
+  },
+  "games": {
+    "layout": "hero",
+    "background": "bg-oasis-night.jpg",
+    "dim": 0.5
+  },
+  "corner": 16,
+  "textScale": 1
+}

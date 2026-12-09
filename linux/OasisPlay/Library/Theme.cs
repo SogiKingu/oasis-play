@@ -16,13 +16,17 @@ public sealed class Theme
     public string Id = "oasis", NameAr = "الواحة", NameEn = "Oasis", Author = "Oasis Play", Dir = "";
     // colours (the names in theme.json)
     public Color Background = Color.Parse("#1B4350"), HelpBar = Color.Parse("#0F2A33"), Text = Color.Parse("#FFF4E2"), Text2 = Color.Parse("#F3C98B"),
-        ListText = Color.Parse("#8FBFC2"), Selected = Color.Parse("#FFB062"), Panel = Color.Parse("#15394A"), Label = Color.Parse("#5FD1CB"), Line = Color.Parse("#FFF4E2");
-    // the systems screen: "carousel" (a row, the chosen one big in the middle, like today) or "grid" (tiles in rows)
+        ListText = Color.Parse("#8FBFC2"), Selected = Color.Parse("#FFB062"), Panel = Color.Parse("#15394A"), Label = Color.Parse("#5FD1CB"), Line = Color.Parse("#FFF4E2"),
+        SelectedText = Color.Parse("#1B1208");   // words on a chosen button (its background is "selected")
+    // the systems screen: "carousel" (a row, the chosen one big in the middle, like today), "grid" (tiles in rows),
+    // "hero" (a row of small ones on top, the chosen one big with its story) or "wheel" (names down a curve, the picture beside it)
     public string SystemsLayout = "carousel";
     public string? SystemsBackground = "oasis-bg.jpg", RamadanBackground = "ramadan.jpg", GamesBackground;
     public double VisibleSystems = 9.2, SelectedScale = 3, BandOpacity = 0.55;
+    public double SystemsDim, GamesDim;   // how much darker the background picture is drawn (0..0.95), so the words on it read
     public bool Band = true;   // the two lines and the darker band behind the systems
-    // the games screen: "list" (names on one side, picture and info on the other, like today) or "grid" (covers in rows)
+    // the games screen: "list" (names on one side, picture and info on the other, like today), "grid" (covers in rows),
+    // "hero" (the chosen game's picture over the whole screen, covers in a row under it) or "wheel" (names down a curve, photos beside)
     public string GamesLayout = "list";
     public string GameImage = "screenshots";   // the big picture: screenshots, titlescreens or covers
     public int GridColumns = 6;
@@ -91,10 +95,12 @@ public sealed class Theme
             Color C(string k, Color def) { var s = S(c[k]); return s != null && Color.TryParse(s, out var col) ? col : def; }
             t.Background = C("background", t.Background); t.HelpBar = C("helpBar", t.HelpBar); t.Text = C("text", t.Text); t.Text2 = C("text2", t.Text2);
             t.ListText = C("listText", t.ListText); t.Selected = C("selected", t.Selected); t.Panel = C("panel", t.Panel); t.Label = C("label", t.Label); t.Line = C("line", t.Line);
+            t.SelectedText = C("selectedText", t.SelectedText);
         }
         if (j["systems"] is JsonObject s)
         {
-            t.SystemsLayout = S(s["layout"]) is "grid" ? "grid" : "carousel";
+            t.SystemsLayout = S(s["layout"]) is "grid" or "hero" or "wheel" ? S(s["layout"])! : "carousel";
+            t.SystemsDim = Math.Clamp(D(s["dim"], 0), 0, 0.95);
             if (s.ContainsKey("background")) t.SystemsBackground = S(s["background"]);
             if (s.ContainsKey("ramadanBackground")) t.RamadanBackground = S(s["ramadanBackground"]);
             t.VisibleSystems = Math.Clamp(D(s["visible"], t.VisibleSystems), 3, 15); t.SelectedScale = Math.Clamp(D(s["selectedScale"], t.SelectedScale), 1, 4);
@@ -102,7 +108,8 @@ public sealed class Theme
         }
         if (j["games"] is JsonObject g)
         {
-            t.GamesLayout = S(g["layout"]) is "grid" ? "grid" : "list";
+            t.GamesLayout = S(g["layout"]) is "grid" or "hero" or "wheel" ? S(g["layout"])! : "list";
+            t.GamesDim = Math.Clamp(D(g["dim"], 0), 0, 0.95);
             t.GamesBackground = S(g["background"]);
             t.GameImage = S(g["image"]) is "titlescreens" or "covers" ? S(g["image"])! : "screenshots";
             t.GridColumns = (int)Math.Clamp(D(g["columns"], t.GridColumns), 3, 10);
