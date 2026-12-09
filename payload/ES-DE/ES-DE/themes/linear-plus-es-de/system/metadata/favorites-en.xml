@@ -1,0 +1,19 @@
+<theme>
+    <variables>
+        <systemName>Favourites</systemName>
+        <systemDescription>Your favourite games from every system in one place. Press △ on any game to add it here or take it off.</systemDescription>
+        <systemManufacturer>Oasis Play</systemManufacturer>
+        <systemReleaseYear />
+        <systemReleaseDate />
+        <systemReleaseDateFormated />
+        <systemHardwareType>From every system</systemHardwareType>
+        <systemCoverSize>1-1</systemCoverSize>
+        <systemCoverSizeType>square</systemCoverSizeType>
+        <systemColor>2F8FB8</systemColor>
+        <systemColorPalette1>5FE0D2</systemColorPalette1>
+        <systemColorPalette2>2F8FB8</systemColorPalette2>
+        <systemColorPalette3>F2C14E</systemColorPalette3>
+        <systemColorPalette4>0D4F4C</systemColorPalette4>
+        <systemCartSize>1-1</systemCartSize>
+    </variables>
+</theme>

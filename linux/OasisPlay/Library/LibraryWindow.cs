@@ -208,7 +208,10 @@ public sealed class LibraryWindow : Window
     void Favorite(LibSystem s, LibGame g)
     {
         var keep = g; LibData.SetFavorite(s, g, !g.Favorite);
-        if (v.FavOnly) { v.ListChanged(); var l = v.List; v.Game = Math.Clamp(l.IndexOf(keep) is >= 0 and var at ? at : v.Game, 0, Math.Max(0, l.Count - 1)); if (l.Count == 0) v.InPage = false; }
+        LibData.Favorites(v.Systems); v.ListChanged();   // (the favourites list follows: it may come, change or go)
+        if (v.Systems.IndexOf(s) is >= 0 and var si) v.Sys = si;
+        else { v.Sys = Math.Clamp(v.Sys, 0, Math.Max(0, v.Systems.Count - 1)); v.InGames = v.InPage = false; v.ListChanged(); SetHelp(); return; }   // (its last one taken off)
+        if (v.FavOnly || s.Name == LibData.Fav) { v.ListChanged(); var l = v.List; v.Game = Math.Clamp(l.IndexOf(keep) is >= 0 and var at ? at : v.Game, 0, Math.Max(0, l.Count - 1)); if (l.Count == 0) v.InPage = false; }
         SetHelp();
     }
 
@@ -220,7 +223,7 @@ public sealed class LibraryWindow : Window
     {
         menuItems.Clear(); v.Menu.Clear();
         void Add(M m, string text) { menuItems.Add(m); v.Menu.Add(text); }
-        if (v.InGames) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
+        if (v.InGames && v.CurSystem?.Name != LibData.Fav) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
         if (v.InGames && v.CurSystem?.Name != "multiplayer") Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"));
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
         Add(M.Theme, Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name);
@@ -285,6 +288,7 @@ public sealed class LibraryWindow : Window
     void Play(LibSystem s, LibGame g)
     {
         if (s.Name == "bench") return;
+        s = g.From ?? s;   // (a game of the favourites list starts with its own system)
         var cmd = s.Command.Replace("%ESPATH%", Path.Combine(Paths.Root, "ES-DE")).Replace("%ROMPATH%", Paths.Games);
         var parts = Split(cmd); if (parts.Count == 0) { Ui.Log($"library: {s.Name} has no command"); return; }
         var args = parts.Skip(1).Select(a => a.Replace("%ROM%", g.File).Replace("%ROMRAW%", g.File).Replace("%BASENAME%", Path.GetFileNameWithoutExtension(g.File))).ToList();
