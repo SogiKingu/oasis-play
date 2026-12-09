@@ -46,9 +46,9 @@ public static class Pickers
     /// English on the left and Arabic on the right of one line (English only in English)
     static Grid Two(string en, string ar, double size, IBrush fg, bool bold = false)
     {
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };   // the Arabic takes what it needs, the English the rest
         g.Children.Add(T(en, size, fg, bold));
-        if (!Lang.En) { var a = T(ar, size, fg, bold, true); Grid.SetColumn(a, 1); g.Children.Add(a); }
+        if (!Lang.En) { var a = T(ar, size, fg, bold, true); a.Margin = new Thickness(24, 0, 0, 0); Grid.SetColumn(a, 1); g.Children.Add(a); }
         return g;
     }
     /// what it is about (Ask) or a hint: English on its line, Arabic on the next at the right
@@ -119,14 +119,17 @@ public static class Pickers
             Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
                 GradientStops = { new GradientStop(Color.FromArgb(140, 14, 26, 52), 0), new GradientStop(Color.FromArgb(217, 14, 26, 52), 1) } }
         };
-        var card = new Border { Width = width, CornerRadius = new CornerRadius(18), Child = veil, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BoxShadow = BoxShadows.Parse("0 10 40 0 #99000000") };
+        var card = new Border { MinWidth = width, MaxWidth = 1300, CornerRadius = new CornerRadius(18), Child = veil, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BoxShadow = BoxShadows.Parse("0 10 40 0 #99000000") };
         // the night oasis inside, at 160% of the card's width, a little below the middle (the palm and the pool show faintly)
         if (CardArt() is { } art)
         {
             var ib = new ImageBrush(art) { Stretch = Stretch.Fill };
-            double iw = width * 1.6, ih = iw * art.PixelSize.Height / art.PixelSize.Width;
             card.Background = ib;
-            card.SizeChanged += (_, e) => ib.DestinationRect = new RelativeRect((width - iw) / 2, (e.NewSize.Height - ih) * 0.65, iw, ih, RelativeUnit.Absolute);
+            card.SizeChanged += (_, e) =>
+            {
+                double iw = e.NewSize.Width * 1.6, ih = iw * art.PixelSize.Height / art.PixelSize.Width;
+                ib.DestinationRect = new RelativeRect((e.NewSize.Width - iw) / 2, (e.NewSize.Height - ih) * 0.65, iw, ih, RelativeUnit.Absolute);
+            };
             RenderOptions.SetBitmapInterpolationMode(card, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
         }
         else card.Background = new SolidColorBrush(Color.FromRgb(14, 26, 52));
@@ -343,7 +346,7 @@ public static class Pickers
         var info = new TextBlock { FontSize = 25, Foreground = new SolidColorBrush(Teal), HorizontalAlignment = HorizontalAlignment.Center, Height = 60, Padding = new Thickness(0, 14, 0, 0) }; body.Children.Add(info);
         // the same code is typed as numbers in Settings: each button's number (like Windows)
         var keys = new TextBlock { Text = "✕ 1    ○ 2    ▢ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", FontSize = 25, Foreground = A(Cream, 0.75), FontFamily = Ui.Font, HorizontalAlignment = HorizontalAlignment.Center, Height = 60, Padding = new Thickness(0, 14, 0, 0) }; body.Children.Add(keys);
-        Card(w, titleEn, titleAr, 800, body, FootText("Select  Start again     Start  Back", "Select  من جديد     Start  رجوع"));
+        Card(w, titleEn, titleAr, 800, body, FootText("▣ Start again     ☰ Back", "▣ من جديد     ☰ رجوع"));
         void Paint(bool wrong = false)
         {
             dots.Children.Clear();
@@ -372,6 +375,12 @@ public static class Pickers
     static void Test(Window w, string what)
     {
         var f = Environment.GetEnvironmentVariable("OASIS_PICKER_SHOT"); if (string.IsNullOrEmpty(f)) return;
-        DispatcherTimer.RunOnce(() => { try { Shot.Save(w, f.Replace("{}", what)); } catch (Exception e) { Ui.Log("shot: " + e.Message); } }, TimeSpan.FromMilliseconds(1500));
+        DispatcherTimer.RunOnce(() =>
+        {
+            // (the picture is the window at its own size: 1920 x 1080 on a 4K screen at 200%. Under KDE at 200% a new full-screen window
+            // is twice the screen for its first moments (3840 x 2160 at 2) and then right: the picture waits 3 s)
+            var sc = w.Screens.ScreenFromWindow(w); Ui.Log($"picker shot {what}: window {w.Bounds.Width}x{w.Bounds.Height} at {w.RenderScaling}, screen {sc?.Bounds.Width}x{sc?.Bounds.Height}");
+            try { Shot.Save(w, f.Replace("{}", what)); } catch (Exception e) { Ui.Log("shot: " + e.Message); }
+        }, TimeSpan.FromMilliseconds(3000));
     }
 }

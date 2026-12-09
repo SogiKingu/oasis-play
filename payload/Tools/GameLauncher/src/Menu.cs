@@ -936,7 +936,7 @@ namespace GameLauncher
             var dots = new Row { On = false }; var info = new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false };
             // the same code is typed as numbers in Settings: each button's number (1 ✕ 2 ○ 3 □ 4 △ 5 ↑ 6 ↓ 7 ← 8 →)
             var keys = new Row { En = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", Ar = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", On = false };
-            var form = new MenuForm { TakeFocus = true, Page = 3, TitleEn = titleEn, TitleAr = titleAr, FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع" };
+            var form = new MenuForm { TakeFocus = true, Page = 3, TitleEn = titleEn, TitleAr = titleAr, FootEn = "▣ Start again     ☰ Back", FootAr = "▣ من جديد     ☰ رجوع" };
             form.Rows.Add(dots); form.Rows.Add(info); form.Rows.Add(keys);
             var got = new List<string>();
             Action draw = () => { var sb = new StringBuilder(); for (int i = 0; i < length; i++) sb.Append(i < got.Count ? "● " : "○ "); dots.En = dots.Ar = sb.ToString().Trim(); form.Refresh(); };
@@ -1042,7 +1042,7 @@ namespace GameLauncher
         /// <summary>For checking the look: a player's code (2 of 4 pressed) into a PNG.</summary>
         public static void PreviewCode(string png, int w, int h, string back)
         {
-            var form = new MenuForm { Page = 3, TitleEn = "Sogi's code", TitleAr = "رمز Sogi", FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع", Card = true };
+            var form = new MenuForm { Page = 3, TitleEn = "Sogi's code", TitleAr = "رمز Sogi", FootEn = "▣ Start again     ☰ Back", FootAr = "▣ من جديد     ☰ رجوع", Card = true };
             form.Rows.Add(new Row { En = "● ● ○ ○", Ar = "● ● ○ ○", On = false }); form.Rows.Add(new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false });
             form.Rows.Add(new Row { En = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", Ar = "", On = false });
             form.Behind = PreviewBehind(back, w, h);
@@ -1324,13 +1324,34 @@ namespace GameLauncher
         static readonly Color CardCream = Color.FromArgb(243, 247, 247), CardTeal = Color.FromArgb(95, 224, 210), CardInk = Color.FromArgb(12, 24, 48);
 
         /// the whole screen sc: what is on it now (dimmed) behind the card, no see-through window
+        // A screen with Windows' scaling (4K at 150%): this window and its picture of the screen use the screen's real pixels
+        // (else Windows gives a smaller screen, the picture is only part of it, and the whole window is stretched: big and soft)
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll", EntryPoint = "GetForegroundWindow")] static extern IntPtr CardFront();
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonInfo info);
+        [StructLayout(LayoutKind.Sequential)] struct MonInfo { public int Size, L, T, R, B, WL, WT, WR, WB; public uint Flags; }
+        IntPtr dpiWas; bool dpiSet;
+
         public void CardOver(Rectangle sc)
         {
             Card = true; Opacity = 1;
+            try { dpiWas = SetThreadDpiAwarenessContext(new IntPtr(-4)); dpiSet = dpiWas != IntPtr.Zero; } catch { dpiSet = false; }   // -4: per monitor (v2). (Windows 10 1703 and newer)
+            if (dpiSet)
+                try
+                {
+                    var mi = new MonInfo { Size = Marshal.SizeOf(typeof(MonInfo)) };
+                    if (GetMonitorInfo(MonitorFromWindow(CardFront(), 2 /*nearest*/), ref mi)) sc = Rectangle.FromLTRB(mi.L, mi.T, mi.R, mi.B);
+                }
+                catch { }
             try { var b = new Bitmap(sc.Width, sc.Height); using (var g = Graphics.FromImage(b)) g.CopyFromScreen(sc.Location, Point.Empty, sc.Size); DimShot(b); Behind = b; } catch { Behind = null; }
             SetBounds(sc.X, sc.Y, sc.Width, sc.Height);
         }
-        public void FreeBehind() { if (Behind != null) { Behind.Dispose(); Behind = null; } if (cardBase != null) { cardBase.Dispose(); cardBase = null; } }
+        public void FreeBehind()
+        {
+            if (Behind != null) { Behind.Dispose(); Behind = null; } if (cardBase != null) { cardBase.Dispose(); cardBase = null; }
+            if (dpiSet) { try { SetThreadDpiAwarenessContext(dpiWas); } catch { } dpiSet = false; }   // the rest of the launcher as it was
+        }
         /// 45% black over it
         public static void DimShot(Bitmap b) { using (var g = Graphics.FromImage(b)) using (var k = new SolidBrush(Color.FromArgb(115, 0, 0, 0))) g.FillRectangle(k, 0, 0, b.Width, b.Height); }
         static Image CardArt()
@@ -1393,6 +1414,11 @@ namespace GameLauncher
             float pad = 32 * s, titleH = 64 * s, rowH = 60 * s, gap = 8 * s, footH = 56 * s;
             float infoH = info == null ? 0 : (en ? 50 : 84) * s, hintH = hints ? (en ? 58 : 92) * s : 0;
             float cw = (info != null || hints ? 1000 : 800) * s;
+            using (var tf = UiFont.Get(34 * s, true))   // wider for a long title ("Continue where you left off?" with its Arabic): both whole
+            {
+                float need = g.MeasureString(TitleEn, tf).Width + (en ? 0 : g.MeasureString(TitleAr, tf).Width + 40 * s) + 2 * pad + 16 * s;
+                cw = Math.Min(Math.Max(cw, need), Width * 0.9f);
+            }
             float ch = pad + titleH + 16 * s + infoH + shown * (rowH + gap) + hintH + footH + pad * 0.5f;
             var card = new RectangleF((Width - cw) / 2f, (Height - ch) / 2f, cw, ch);
             float rad = 36 * s;   // (the arc's size: 18 px corners at 1080p)
@@ -1414,11 +1440,14 @@ namespace GameLauncher
             var rtl = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.DirectionRightToLeft };
             float x = card.X + pad, w = cw - 2 * pad, y = card.Y + pad * 0.75f;
             float half = en ? w : w / 2f - 8 * s;
+            // a line's Arabic at the right takes what it needs (at most 60%), the English gets the rest
+            Func<string, Font, float> arW = (t, f) => en || string.IsNullOrEmpty(t) ? 0 : Math.Min(w * 0.6f, g.MeasureString(t, f).Width + 6 * s);
             // the title: English left, Arabic right
             using (var f = UiFont.Get(34 * s, true)) using (var br = new SolidBrush(CardCream))
             {
-                g.DrawString(TitleEn, f, br, new RectangleF(x, y, half, titleH), ltr);
-                if (!en) g.DrawString(TitleAr, f, br, new RectangleF(x + w - half, y, half, titleH), rtl);
+                float aw = arW(TitleAr, f);
+                g.DrawString(TitleEn, f, br, new RectangleF(x, y, w - aw - (en ? 0 : 24 * s), titleH), ltr);
+                if (!en) g.DrawString(TitleAr, f, br, new RectangleF(x + w - aw, y, aw, titleH), rtl);
             }
             y += titleH;
             using (var pen = new Pen(Color.FromArgb(64, CardCream), Math.Max(1f, s))) g.DrawLine(pen, x, y, x + w, y);
@@ -1458,9 +1487,9 @@ namespace GameLauncher
                     }
                     using (var br = new SolidBrush(col))
                     {
-                        var f = on ? fb : fr; var tr = new RectangleF(x + 8 * s, y, half - 8 * s, rowH);
-                        g.DrawString(it.En, f, br, tr, ltr);
-                        if (!en) g.DrawString(it.Ar, f, br, new RectangleF(x + w - half, y, half - 8 * s, rowH), rtl);
+                        var f = on ? fb : fr; float aw = arW(it.Ar, f);
+                        g.DrawString(it.En, f, br, new RectangleF(x + 8 * s, y, w - aw - (en ? 16 : 40) * s, rowH), ltr);
+                        if (!en) g.DrawString(it.Ar, f, br, new RectangleF(x + w - aw - 8 * s, y, aw, rowH), rtl);
                     }
                     y += rowH + gap;
                 }
