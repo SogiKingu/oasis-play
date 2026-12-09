@@ -35,6 +35,8 @@ public sealed class Theme
     /// the start writes Tools/text-size.txt, Handheld.TextSize / handheld.ps1 Set-TextSize, as ES-DE's ThemeFontSize was before)
     public double TextScale { get => textScale * DeviceText.Value; set => textScale = value; }
     double textScale = 1;
+    /// that handheld factor alone (1 or 1.25): for the text of the menu, the button bar and the layouts sized in screen units
+    public static double DeviceScale => DeviceText.Value;
     static readonly Lazy<double> DeviceText = new(() => { try { return File.ReadAllText(Path.Combine(Paths.Root, "Tools", "text-size.txt")).Trim() == "large" ? 1.25 : 1; } catch { return 1; } });
 
     public string Name => Lang.Tr(NameAr, NameEn);
