@@ -74,7 +74,7 @@ public sealed class LibraryWindow : Window
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
-        Activated += (_, _) => { Ui.Log("library: window active"); Topmost = false; }; Deactivated += (_, _) => Ui.Log("library: window not active");
+        Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active");
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             int b = e.Key switch
@@ -92,6 +92,7 @@ public sealed class LibraryWindow : Window
     {
         var now = DateTime.Now; double gap = (now - last).TotalMilliseconds; TickGapMax = Math.Max(TickGapMax, gap); double dt = Math.Min(0.1, gap / 1000); last = now;
         var tsw = Stopwatch.StartNew();
+        if (Topmost && InFront) { Topmost = false; Ui.Log("library: in front now: not on top any more"); }   // (see Front)
         if (running == null && v.Busy == null && !NoPads)
         {
             int b = Pads.Poll();   // (reads the controllers once; the checks below use what it read)
@@ -313,9 +314,17 @@ public sealed class LibraryWindow : Window
         return l;
     }
     /// to the front. Windows lets a program come to the front only if it was started by the one in front (the desktop, Steam...):
-    /// otherwise the full-screen browser stays under the taskbar. Then it is kept on top until it is active (clicked, or the
+    /// otherwise the full-screen browser stays under the taskbar. Then it is kept on top until it is in front (clicked, or the
     /// system lets it), and normal again as soon as it is
-    void Front() { Activate(); if (OperatingSystem.IsWindows() && !IsActive) { Ui.Log("library: not let to the front: on top until active"); Topmost = true; } }
+    /// (Windows' own front window decides: Avalonia says "active" even when Windows refused)
+    void Front()
+    {
+        Activate();
+        if (OperatingSystem.IsWindows())
+            DispatcherTimer.RunOnce(() => { if (running == null && !InFront) { Ui.Log("library: not let to the front: on top until it is"); Topmost = true; } }, TimeSpan.FromMilliseconds(400));
+    }
+    bool InFront => !OperatingSystem.IsWindows() || (TryGetPlatformHandle()?.Handle is { } h && h != 0 && GetForegroundWindow() == h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetForegroundWindow();
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
     void Run(string say, (string file, List<string> args)? what, Action? after = null)
     {
