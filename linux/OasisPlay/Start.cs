@@ -65,6 +65,7 @@ public static class Start
         // the games screen's look of this version (after an update: pictures of new tiles, sharper pictures), once, at most two minutes
         if (Setup.SelfUpdate.ThemeOld()) { say(Tr("جاري تحديث شكل شاشة الألعاب …", "Updating the look of the games screen …")); try { Task.Run(Setup.SelfUpdate.Theme).Wait(TimeSpan.FromSeconds(120)); } catch (Exception e) { Ui.Log("theme: " + e.Message); } }
         else Setup.SelfUpdate.DropStagedTheme();   // the theme an update brought, not needed (the same look as before)
+        RemoveEsdeThemes();
         // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
         PlayMode.Exit();   // left on by a launcher stopped halfway: back now, no game runs yet
         say(Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …"));
@@ -86,9 +87,28 @@ public static class Start
         Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
         if (Players.AccountsOn()) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); } show(true); }
         try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
-        Season.SetDecor();   // the season's look on the games screen (Season.cs: Ramadan's crescent and lanterns, nothing the rest of the year)
+        // (the season's look, Ramadan's oasis: the game browser shows it itself, Library/LibraryView.cs)
         say(Tr("جاري فتح الألعاب …", "Opening the games …"));
         Browser();
+    }
+    /// ES-DE's look (0.23.1): its theme folder is not used any more, the game browser has its pictures in Tools/esde-theme. Ours
+    /// (linear-plus-es-de) is removed, a theme the person added goes to Backup/ES-DE themes; the rest of ES-DE/ES-DE stays.
+    /// Only once the browser's own pictures are there (SelfUpdate.Theme just above).
+    static void RemoveEsdeThemes()
+    {
+        var dir = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes");
+        if (!Directory.Exists(dir) || !Directory.Exists(Path.Combine(Setup.SelfUpdate.ThemeDir, "system", "metadata"))) return;
+        var moved = new List<string>();
+        foreach (var t in Directory.EnumerateFileSystemEntries(dir).ToList())
+            try
+            {
+                var name = Path.GetFileName(t);
+                if (name == "linear-plus-es-de" || !Directory.Exists(t)) { if (Directory.Exists(t)) Directory.Delete(t, true); else File.Delete(t); }
+                else { var bk = Path.Combine(Paths.Root, "Backup", "ES-DE themes"); Directory.CreateDirectory(bk); Directory.Move(t, Path.Combine(bk, name)); moved.Add(name); }
+            }
+            catch (Exception e) { Ui.Log("ES-DE themes: " + e.Message); }
+        try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch { }
+        Ui.Log("ES-DE's theme folder removed" + (moved.Count > 0 ? " (to Backup/ES-DE themes: " + string.Join(", ", moved) + ")" : ""));
     }
     /// the game browser, in its own process (this one ends after the start screen)
     public static void Browser()

@@ -334,7 +334,7 @@ function Link-Media($src, $dst) {
   New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
   if (-not [Oasis.HardLink]::CreateHardLink($dst, $src, [IntPtr]::Zero)) { Copy-Item -LiteralPath $src $dst -Force }   # (another drive or not NTFS: a copy)
 }
-$artDir = Join-Path $esde 'themes\linear-plus-es-de\system\systemart'
+$artDir = Join-Path $PSScriptRoot 'esde-theme\system\systemart'   # (the games screen's pictures; ES-DE's theme folder is gone since 0.23.1)
 $rows = New-Object Text.StringBuilder; [void]$rows.AppendLine('<?xml version="1.0"?>'); [void]$rows.AppendLine('<gameList>')
 $mpCount = 0; $order = 10
 foreach ($s in $systems) {

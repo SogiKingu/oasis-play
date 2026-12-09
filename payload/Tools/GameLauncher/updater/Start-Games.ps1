@@ -149,6 +149,20 @@ if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $esde)) {
   foreach ($x in @((Join-Path $root 'Build\esde-staged'), (Join-Path $root 'Build\esde-built.txt'), (Join-Path $root 'Build\esde-asset.txt'))) { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction SilentlyContinue }
   try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE's program removed ($gone parts; its data in ES-DE\ES-DE stays)" -Encoding UTF8 } catch {}
 }
+# ES-DE's look (0.23.1): its theme folder is not used any more, the game browser has its own pictures (Tools\GameLauncher\esde-theme).
+# Ours (linear-plus-es-de) is removed; a theme the person added themselves goes to Backup\ES-DE themes. The rest of ES-DE\ES-DE stays.
+$esThemes = Join-Path $root 'ES-DE\ES-DE\themes'
+if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $esThemes) -and (Test-Path -LiteralPath (Join-Path (Split-Path $here -Parent) 'esde-theme\system\metadata'))) {
+  $moved = @()
+  foreach ($t in @(Get-ChildItem -LiteralPath $esThemes -Force -ErrorAction SilentlyContinue)) {
+    try {
+      if ($t.Name -eq 'linear-plus-es-de' -or -not $t.PSIsContainer) { Remove-Item -LiteralPath $t.FullName -Recurse -Force -ErrorAction Stop }
+      else { $bk = Join-Path $root 'Backup\ES-DE themes'; New-Item -ItemType Directory -Force $bk | Out-Null; Move-Item -LiteralPath $t.FullName -Destination (Join-Path $bk $t.Name) -Force -ErrorAction Stop; $moved += $t.Name }
+    } catch {}
+  }
+  if (-not @(Get-ChildItem -LiteralPath $esThemes -Force -ErrorAction SilentlyContinue).Count) { Remove-Item -LiteralPath $esThemes -Force -ErrorAction SilentlyContinue }
+  try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  ES-DE's theme folder removed$(if ($moved) { " (to Backup\ES-DE themes: $($moved -join ', '))" })" -Encoding UTF8 } catch {}
+}
 # after an update: what is new, once (any button closes it; the start screen steps aside meanwhile)
 if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)
@@ -204,8 +218,7 @@ try {
   try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-AccountsOn $po) { [string]$po.current } else { 'main' })) } catch {}
 } catch {}
 
-# the season's look on the games screen (season.ps1: Ramadan's crescent and lanterns, nothing the rest of the year)
-try { Set-SeasonDecor $root } catch {}
+# (the season's look, Ramadan's oasis: the game browser shows it itself, Library/LibraryView.cs; season.ps1 put it into ES-DE's theme)
 if (Test-Path -LiteralPath $browser) {
   # the game browser (full screen on the primary screen; Settings, players and exit are in its ☰ menu)
   $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$root`"") -WorkingDirectory (Split-Path $browser) -PassThru

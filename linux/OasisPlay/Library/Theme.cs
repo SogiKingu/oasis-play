@@ -40,10 +40,11 @@ public sealed class Theme
     static readonly Lazy<double> DeviceText = new(() => { try { return File.ReadAllText(Path.Combine(Paths.Root, "Tools", "text-size.txt")).Trim() == "large" ? 1.25 : 1; } catch { return 1; } });
 
     public string Name => Lang.Tr(NameAr, NameEn);
-    // the shared pictures and the systems' facts (maker, year, kind, story): Oasis Play's own copy first (Windows has it in Tools\GameLauncher,
-    // and without ES-DE that is where they stay), else the one ES-DE's theme folder has
-    static string SharedDir => new[] { Path.Combine(Paths.Root, "Tools", "GameLauncher", "esde-theme"), Path.Combine(Paths.Root, "Tools", "esde-theme") }
-        .FirstOrDefault(d => Directory.Exists(Path.Combine(d, "system", "metadata"))) ?? Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de");
+    // the shared pictures and the systems' facts (maker, year, kind, story): Oasis Play's own copy, Tools\GameLauncher\esde-theme on Windows
+    // (an update brings it), Tools/esde-theme on Linux (SelfUpdate.Theme, the setup). ES-DE's theme folder only until those are there:
+    // the start removes it once they are (Start-Games.ps1, Start.cs RemoveEsdeThemes), so an update that could not get them yet still has pictures
+    public static string SharedDir => new[] { Path.Combine(Paths.Root, "Tools", "GameLauncher", "esde-theme"), Path.Combine(Paths.Root, "Tools", "esde-theme"), Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de") }
+        .FirstOrDefault(d => Directory.Exists(Path.Combine(d, "system", "metadata"))) ?? Path.Combine(Paths.Root, "Tools", OperatingSystem.IsWindows() ? Path.Combine("GameLauncher", "esde-theme") : "esde-theme");
 
     /// a picture of the theme (its folder first, then the shared ones of today's theme), or null
     public string? Picture(string? file)

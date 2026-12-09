@@ -25,17 +25,5 @@ public static class Season
         var env = Environment.GetEnvironmentVariable("OASIS_SEASON"); if (!string.IsNullOrEmpty(env)) return env == "ramadan";
         try { return new UmAlQuraCalendar().GetMonth(DateTime.Now) == 9; } catch { return false; }
     }
-    /// the theme's season.jpg: the Ramadan oasis, or the usual one (copied only when it differs; ES-DE is closed now)
-    public static void SetDecor()
-    {
-        try
-        {
-            var img = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de", "assets", "images");
-            var src = Path.Combine(img, Ramadan() ? "ramadan.jpg" : "oasis-bg.jpg"); var dst = Path.Combine(img, "season.jpg");
-            if (!System.IO.File.Exists(src)) return;
-            if (System.IO.File.Exists(dst) && new FileInfo(dst).Length == new FileInfo(src).Length && MD5.HashData(System.IO.File.ReadAllBytes(dst)).SequenceEqual(MD5.HashData(System.IO.File.ReadAllBytes(src)))) return;
-            System.IO.File.Copy(src, dst, true);
-        }
-        catch (Exception x) { Ui.Log("season: " + x.Message); }
-    }
+    // (the season.jpg copy into ES-DE's theme is gone since 0.23.1: the game browser shows Ramadan's look itself, Library/LibraryView.cs)
 }
