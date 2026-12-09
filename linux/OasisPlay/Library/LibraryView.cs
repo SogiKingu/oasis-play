@@ -321,11 +321,14 @@ public sealed class LibraryView : Control
             }
             using (dc.PushClip(box))
             {
-                if (ft.Height - offY > box.Height + 1)   // more below: the last line fades out, so it shows it goes on
+                // more below: the last line fades out, so it shows it goes on; scrolled: the first line fades in (no letters cut flat)
+                bool below = ft.Height - offY > box.Height + 1, above = offY > 0.5;
+                if (below || above)
                 {
                     var fade = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };
-                    double f = Math.Max(0, 1 - dfs * 1.45 / box.Height);
-                    fade.GradientStops.Add(new GradientStop(Colors.Black, 0)); fade.GradientStops.Add(new GradientStop(Colors.Black, f)); fade.GradientStops.Add(new GradientStop(Color.FromArgb(40, 0, 0, 0), 1));
+                    double f = Math.Min(0.5, dfs * 1.45 / box.Height); var faint = Color.FromArgb(40, 0, 0, 0);
+                    fade.GradientStops.Add(new GradientStop(above ? faint : Colors.Black, 0)); fade.GradientStops.Add(new GradientStop(Colors.Black, above ? f : 0));
+                    fade.GradientStops.Add(new GradientStop(Colors.Black, below ? 1 - f : 1)); fade.GradientStops.Add(new GradientStop(below ? faint : Colors.Black, 1));
                     using (dc.PushOpacityMask(fade, box)) dc.DrawText(ft, new Point(box.X, box.Y - offY));
                 }
                 else dc.DrawText(ft, new Point(box.X, box.Y - offY));
@@ -344,14 +347,15 @@ public sealed class LibraryView : Control
         };
         double mfs = H * 0.03 * Th.TextScale;
         var lineR = R(0.88 - 0.085, 0.155, 0.17, Math.Max(1.5, H * 0.002) / H); dc.DrawRectangle(Br(Th.Line), null, lineR);
+        double d = OasisPlay.Library.Theme.DeviceScale;   // (a handheld's big text: the boxes taller with it)
         foreach (var (label, value, stars) in items)
         {
-            var p = R(0.88 - 0.085, fy, 0.17, 0.08); dc.DrawRectangle(Br(Th.Panel), null, p, Th.Corner, Th.Corner);
-            Text(dc, T(label, mfs, Th.Label, p.Width * 0.96, 1, Regular, TextAlignment.Center), new Rect(p.X, p.Y + H * 0.004, p.Width, H * 0.035), 1);
-            var vb = new Rect(p.X, p.Y + H * 0.038, p.Width, H * 0.035);
+            var p = R(0.88 - 0.085, fy, 0.17, 0.08 * d); dc.DrawRectangle(Br(Th.Panel), null, p, Th.Corner, Th.Corner);
+            Text(dc, T(label, mfs, Th.Label, p.Width * 0.96, 1, Regular, TextAlignment.Center), new Rect(p.X, p.Y + H * 0.004 * d, p.Width, H * 0.035 * d), 1);
+            var vb = new Rect(p.X, p.Y + H * 0.038 * d, p.Width, H * 0.035 * d);
             if (stars >= 0) Stars(dc, new Point(p.Center.X, vb.Y + vb.Height / 2), H * 0.014, stars);
             else Text(dc, T(value == "" ? "-" : value, mfs, Th.Text, p.Width * 0.96, 1, Regular, TextAlignment.Center), vb, 1);
-            fy += 0.0828;
+            fy += 0.0828 * d;
         }
     }
     /// parts with a mark between them; in Arabic each part kept apart (a right-to-left mark around the mark), so "Nintendo / 2001 / محمول"
