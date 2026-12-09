@@ -33,7 +33,7 @@ function global:Start-PadNav([string]$Root, $Back = $null) {
     if ($needPads -and -not ('GameLauncher.Pads' -as [type])) {
       $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
       if ((Test-Path $dll) -and (Get-ChildItem $src -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -le (Get-Item $dll).LastWriteTime) { Add-Type -Path $dll }
-      else { Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing }
+      else { Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'MenuLooks.cs'), (Join-Path $src 'Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml }
     }
   }).AddArgument($gl).AddArgument($cs).AddArgument(-not $st.test)
   $st.job = $ps.BeginInvoke()

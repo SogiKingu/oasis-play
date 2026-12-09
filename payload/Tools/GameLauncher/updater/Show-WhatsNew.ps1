@@ -95,7 +95,7 @@ if ($Preview) {
 # closes with any key, click, or controller button (pads read in memory: no file of the launcher is held open)
 $w.Add_KeyDown({ $w.Close() }); $w.Add_MouseDown({ $w.Close() })
 $pads = $false
-try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing; $pads = -not [GameLauncher.Pads]::Init($gl) } catch {}
+try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\MenuLooks.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml; $pads = -not [GameLauncher.Pads]::Init($gl) } catch {}
 $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(60); $script:wait = 12   # ignore buttons for the first moment
 $tm.Add_Tick({ if ($script:wait -gt 0) { $script:wait--; if ($pads) { [void][GameLauncher.Pads]::Poll() }; return }; if ($pads -and [GameLauncher.Pads]::Poll() -ge 0) { $w.Close() } })
 $w.Add_Loaded({ $tm.Start(); $w.Activate() })

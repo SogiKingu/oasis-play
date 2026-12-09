@@ -544,7 +544,7 @@ function global:Add-PadReportUi($root) {
 function global:Show-PadTest {
   $gl = Join-Path $global:OasisPayload 'Tools\GameLauncher'
   if (-not ('GameLauncher.Pads' -as [type])) {
-    try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing }
+    try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\MenuLooks.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml }
     catch { [Windows.MessageBox]::Show((L "ما قدرت أشغّل قراءة الأيادي: $($_.Exception.Message)" "Couldn't start reading the controllers: $($_.Exception.Message)"), 'Setup') | Out-Null; return }
   }
   # (the controller in Settings, PadNav.ps1, already reads the pads: the same list, not opened twice)
@@ -614,6 +614,15 @@ for ($i = 0; $i -lt $rowsSc.Count; $i++) {
   $bp = Buttons 'ps5' $rowsSc[$i][0] 32; $bp.Margin = '0,4,18,4'; [Windows.Controls.Grid]::SetRow($bp, $i); [Windows.Controls.Grid]::SetColumn($bp, 1); [void]$grid.Children.Add($bp)
   $bx = Buttons 'xbox' $rowsSc[$i][0] 32; $bx.Margin = '0,4,0,4'; $bx.HorizontalAlignment = 'Left'; [Windows.Controls.Grid]::SetRow($bx, $i); [Windows.Controls.Grid]::SetColumn($bx, 2); [void]$grid.Children.Add($bx)
 }
+# the in-game menu's look (GameLauncher\src\MenuLooks.cs): the person picks the one they like; Tools\menu-look.txt
+Text $pPad (L 'شكل القائمة وأنت تلعب' "The in-game menu's look") 18 $white $true '0,22,0,2' | Out-Null
+Text $pPad (L 'نفس الخيارات في كل الأشكال، بس ترتيبها يختلف. اختار اللي يعجبك، وتقدر تغيّره بأي وقت.' 'The same choices in every look, laid out differently. Pick the one you like; you can change it any time.') 14 $gray $false '0,0,0,6' | Out-Null
+$lookIds = @('list', 'full', 'side', 'dock', 'wheel', 'tabs', 'card')
+$lookCombo = New-Object Windows.Controls.ComboBox; $lookCombo.Width = 380; $lookCombo.HorizontalAlignment = 'Left'; $lookCombo.FontSize = 15   # (the page flows right to left in Arabic: Left is the start side)
+foreach ($n in @(@('قائمة (زي قبل)', 'List (as before)'), @('شاشة كاملة', 'Full screen'), @('لوحة جانبية', 'Side panel'), @('شريط تحت', 'Bar at the bottom'), @('عجلة', 'Wheel'), @('تبويبات', 'Tabs'), @('بطاقة في النص (الأساسي)', 'Card in the middle (the default)'))) { [void]$lookCombo.Items.Add((L $n[0] $n[1])) }
+$lookNow = 'card'; try { $lf = Join-Path $payload 'Tools\menu-look.txt'; if (Test-Path $lf) { $v = (Get-Content $lf -Raw).Trim(); if ($v -in $lookIds) { $lookNow = $v } } } catch {}
+$lookCombo.SelectedIndex = [array]::IndexOf($lookIds, $lookNow); [void]$pPad.Children.Add($lookCombo)
+function Get-MenuLook { if ($lookCombo.SelectedIndex -ge 0) { $lookIds[$lookCombo.SelectedIndex] } else { 'list' } }
 # ---- Settings > Playing > "Handheld device": only on a device with a battery (a handheld or a laptop); the choices in Tools\handheld.json (handheld.ps1)
 $pHandheld = $null
 $hhScript = @((Join-Path $payload 'Tools\GameLauncher\handheld.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\handheld.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -1589,6 +1598,7 @@ function Start-Save {
   if ($gfo.Count) { $sel.gameFolders = $gfo }
   if ($script:fromPath) { $sel.fromKind = $script:fromKind; $sel.fromPath = $script:fromPath; $sel.fromName = $script:fromName }   # (GamesFrom.ps1, step 3)
   if ($pHandheld -and -not $Settings) { $sel.handheld = Get-HandheldChoices }   # (Settings writes Tools\handheld.json itself)
+  if (-not $Settings) { $sel.menuLook = Get-MenuLook }   # the in-game menu's look (Settings writes Tools\menu-look.txt itself)
   if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)
   [IO.File]::WriteAllText($selFile, ($sel | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
   $root = $rootBox.Text.Trim(); $script:installRoot = $root; $games = $gamesBox.Text.Trim(); if ($games -and -not (Test-Path $games)) { New-Item -ItemType Directory -Force $games | Out-Null }
@@ -1712,6 +1722,7 @@ function Save-FromHub {
     if (-not (Test-PageOk $pg)) { $sec = @($script:sections | Where-Object { (& $_.pages) -contains $pg })[0]; if ($pg -in $p2, $pWhere) { Open-EmuLine $pg } elseif ($sec) { Open-Hub $sec }; return } }
   # the handheld page (Settings > Playing): its choices straight into Tools\handheld.json (read when Oasis Play opens and by each game)
   if ($pHandheld) { try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\handheld.json'), ((Get-HandheldChoices) | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ } }
+  try { [IO.File]::WriteAllText((Join-Path $payload 'Tools\menu-look.txt'), (Get-MenuLook), (New-Object Text.UTF8Encoding $false)) } catch { Show-HubError $_ }   # the in-game menu's look (the controller page)
   Build-Pages; $script:at = [array]::IndexOf($script:pages, $pEnd); $script:hub = $false; Show-Page   # the last page: what is saved, then its progress
   $script:hub = $true; $script:inSection = $true; $script:secTitle = $pEnd.Tag; Update-HubBar; $back.IsEnabled = $false
   Start-Save

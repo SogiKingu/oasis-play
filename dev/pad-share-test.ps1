@@ -8,7 +8,7 @@ param([int]$Seconds = 20)
 $gl = 'E:\Tools\GameLauncher'
 $src = [IO.File]::ReadAllText((Join-Path $gl 'src\Pads.cs')).Replace('internal static class Sdl3', 'public static class Sdl3')   # (the test reads SDL directly)
 $tmp = Join-Path $env:TEMP 'pad-share-test-Pads.cs'; [IO.File]::WriteAllText($tmp, $src)
-Add-Type -Path $tmp, (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing -ErrorAction Stop
+Add-Type -Path $tmp, (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\MenuLooks.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml -ErrorAction Stop
 $err = [GameLauncher.Pads]::Init($gl); if ($err) { "SDL: $err" }
 $pads = @([GameLauncher.Pads]::List)
 if (-not $pads -or $pads.Count -eq 0) { 'no controllers'; return }

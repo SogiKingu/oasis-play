@@ -91,7 +91,7 @@ $raCfg = Join-Path $here 'runtime\retroarch-players.cfg'
 # ---------- قراءة الأيادي ----------
 $dll = Join-Path $here 'bin\GameLauncher.Pads.dll'
 if (-not (Test-Path $dll) -or ((Get-ChildItem (Join-Path $here 'src') -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -gt (Get-Item $dll).LastWriteTime)) {
-  Add-Type -Path (Join-Path $here 'src\Pads.cs'), (Join-Path $here 'src\Menu.cs'), (Join-Path $here 'src\Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing
+  Add-Type -Path (Join-Path $here 'src\Pads.cs'), (Join-Path $here 'src\Menu.cs'), (Join-Path $here 'src\MenuLooks.cs'), (Join-Path $here 'src\Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml
 }
 Add-Type -Path $dll
 [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')   # the in-game menu, pickers and notices: English only
@@ -658,6 +658,7 @@ $exe = Join-Path $root $E.Exe
 # ---------- in-game menu (touchpad; in TOTK / Odyssey a lone Select tap): keyboard shortcuts of each emulator ----------
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
+$spec.Rom = [string]$Rom; $spec.Root = [string]$root   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if (-not $NoLaunch) { try { . (Join-Path $here 'manual.ps1'); $mp = Find-Manual $Rom $root; if ($mp) { $spec.Manual = Start-ManualPages $mp $here; Log "manual: $mp" } } catch { Log "manual: $_" } }
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these

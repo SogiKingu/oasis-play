@@ -50,6 +50,7 @@ namespace GameLauncher
         public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
         // results for Launch.ps1
         public bool CheatsChanged, SettingsChanged;
+        public string Rom = "", Root = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
     }
 
     /// <summary>The language of this PC (Tools\language.txt: "en" = English only, else the menus as they were: English and Arabic side by side)</summary>
@@ -133,8 +134,8 @@ namespace GameLauncher
     public static class Rich
     {
         // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share: the first-game hint (Notice.MenuHint)
-        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◀', "left" }, { '▶', "right" } };
-        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◀', '▶' };   // (◀ ▶ the d-pad: the manual's pages)
+        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◀', "left" }, { '▶', "right" }, { 'Ⓛ', "l1" }, { 'Ⓡ', "r1" }, { '⇧', "up" } };   // Ⓛ Ⓡ ⇧: the menu's looks
+        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◀', '▶', 'Ⓛ', 'Ⓡ', '⇧' };   // (◀ ▶ the d-pad: the manual's pages)
         public static bool Has(string s) { return !string.IsNullOrEmpty(s) && s.IndexOfAny(Keys) >= 0; }
         /// One line, no wrapping. rtl: an Arabic line (pieces placed from the right, like the text itself).
         public static void Draw(Graphics g, string s, Font f, Brush b, RectangleF r, bool rtl)
@@ -230,7 +231,7 @@ namespace GameLauncher
         protected override void Dispose(bool disposing) { if (disposing && img != null) { img.Dispose(); img = null; } base.Dispose(disposing); }
     }
 
-    class MenuForm : Form
+    partial class MenuForm : Form
     {
         public bool TakeFocus;   // Just Play menu: take the focus so ES-DE ignores the controller while it is open
         protected override bool ShowWithoutActivation { get { return !TakeFocus; } }
@@ -254,11 +255,21 @@ namespace GameLauncher
             FirstRow = Math.Max(0, Math.Min(FirstRow, Math.Max(0, Rows.Count - Page)));
         }
 
+        int PW, PH;   // the list's size (the whole window, or a box in the middle of a look's full screen)
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            PW = Width; PH = Height;
+            if (Look != "list")   // a look (MenuLooks.cs): the game behind; its own drawing, or the list's pages in the middle of the screen
+            {
+                PaintBackdrop(g);
+                if (LookOn) { PaintLook(g); return; }
+                PH = (int)(Height * 0.88); PW = (int)(PH * 0.80) + SideW;
+                g.TranslateTransform((Width - PW) / 2, (Height - PH) / 2);
+                using (var bb = new SolidBrush(Color.FromArgb(242, 16, 18, 24))) using (var gp = Round(new Rectangle(0, 0, PW, PH), 24)) g.FillPath(bb, gp);
+            }
             bool batts = Batts != null && Batts.Count > 0;
-            int W = Width - SideW; int pad = (int)(Height * 0.035f); int row = (int)((Height - 2 * pad) / (Page + (batts ? 6.05f : 5.2f))); float s = row / 62f;
+            int W = PW - SideW; int pad = (int)(PH * 0.035f); int row = (int)((PH - 2 * pad) / (Page + (batts ? 6.05f : 5.2f))); float s = row / 62f;
             head = batts ? (int)(row * 1.85f) : row;   // with batteries the title band is taller: the badges big, with room above and below them
             if (Side != null && SideW > 0) { PaintSide(g, pad, row, s); g.TranslateTransform(SideW, 0); }
             var rtl = new StringFormat(StringFormatFlags.DirectionRightToLeft) { LineAlignment = StringAlignment.Center };
@@ -311,7 +322,7 @@ namespace GameLauncher
             if (msg != "")
             {
                 var p = msg.Split('|');
-                var box = new RectangleF(pad, Height - pad - row * 3.25f, W - 2 * pad, row * 2.35f);
+                var box = new RectangleF(pad, PH - pad - row * 3.25f, W - 2 * pad, row * 2.35f);
                 using (var bb = new SolidBrush(Color.FromArgb(255, 40, 44, 56))) using (var gp = Round(Rectangle.Round(box), (int)(14 * s))) g.FillPath(bb, gp);
                 using (var f = UiFont.Get(19 * s, false)) using (var fa = UiFont.Get(19 * s, false))
                 {
@@ -326,14 +337,14 @@ namespace GameLauncher
             using (var f = UiFont.Get(19 * s, false)) using (var fa = UiFont.Get(19 * s, false))
             using (var br = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
             {
-                var fr = new RectangleF(pad, Height - pad - row * 0.75f, W - 2 * pad, row * 0.75f);
+                var fr = new RectangleF(pad, PH - pad - row * 0.75f, W - 2 * pad, row * 0.75f);
                 Rich.Draw(g, FootEn, f, br, fr, false);   // ✕ ○ drawn as the PlayStation buttons
                 if (!UiLang.En) Rich.Draw(g, FootAr, fa, br, fr, true);
             }
         }
         void PaintSide(Graphics g, int pad, int row, float s)
         {
-            using (var b = new SolidBrush(Color.FromArgb(255, 26, 29, 38))) g.FillRectangle(b, 0, 0, SideW, Height);
+            using (var b = new SolidBrush(Color.FromArgb(255, 26, 29, 38))) g.FillRectangle(b, 0, 0, SideW, PH);
             var rtl = new StringFormat(StringFormatFlags.DirectionRightToLeft) { LineAlignment = StringAlignment.Center };
             var ltr = new StringFormat { LineAlignment = StringAlignment.Center };
             float x = pad * 0.6f, w = SideW - 2 * x;
@@ -417,32 +428,40 @@ namespace GameLauncher
                 float y = cy - h / 2f, lw = Math.Max(2f, h * 0.05f);
                 float padL = h * 0.28f, box = h * 1.15f, gap = h * 0.12f, labW = g.MeasureString("P4", fP).Width, boltW = h * 0.36f, pctW = g.MeasureString("100%", fN).Width, padR = h * 0.32f;
                 float w = padL + box + gap + labW + gap + boltW + gap + pctW + padR;
+                // Arabic: the badge's mirror image (the picture at the right, the fill from the right); the percent stays a number
+                bool rtl = !UiLang.En; Func<float, float, float> at = (off, ww) => rtl ? x + w - off - ww : x + off;
                 using (var p = Pill(x, y, w, h))
                 {
                     using (var br = new SolidBrush(panel)) g.FillPath(br, p);
-                    if (known) { var clip = g.Clip; g.SetClip(p); using (var br = new SolidBrush(Color.FromArgb(110, col))) g.FillRectangle(br, x, y, w * lv, h); g.Clip = clip; }
+                    if (known) { var clip = g.Clip; g.SetClip(p); using (var br = new SolidBrush(Color.FromArgb(110, col))) g.FillRectangle(br, rtl ? x + w * (1 - lv) : x, y, w * lv, h); g.Clip = clip; }
                     using (var pen = new Pen(col, lw)) g.DrawPath(pen, p);
                 }
-                float cx = x + padL;
+                float o = padL;
                 // a pad's picture fills its box (the shapes have room around them); the device's wide shape takes P1's place too
-                if (dev) DrawIcon(g, b.Kind, cx + (box + gap + labW) / 2f, cy, box + gap + labW);
-                else DrawIcon(g, b.Kind, cx + box / 2f, cy, box * 1.08f);
-                cx += box + gap;
-                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, new RectangleF(cx, y, labW, h), mid);
-                cx += labW + gap;
-                if (b.State == 3) Bolt(g, cream, cx + boltW / 2f - h * 0.17f, cy, h * 0.34f);
-                cx += boltW + gap;
-                using (var br = new SolidBrush(cream)) g.DrawString(pc, fN, br, new RectangleF(cx, y, pctW, h), left);
+                if (dev) DrawIcon(g, b.Kind, at(o, box + gap + labW) + (box + gap + labW) / 2f, cy, box + gap + labW);
+                else DrawIcon(g, b.Kind, at(o, box) + box / 2f, cy, box * 1.08f);
+                o += box + gap;
+                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, new RectangleF(at(o, labW), y, labW, h), mid);
+                o += labW + gap;
+                if (b.State == 3) Bolt(g, cream, at(o, boltW) + boltW / 2f - h * 0.17f, cy, h * 0.34f);
+                o += boltW + gap;
+                using (var br = new SolidBrush(cream)) g.DrawString(pc, fN, br, new RectangleF(at(o, pctW), y, pctW, h), rtl ? new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center } : left);
                 return w;
             }
         }
         /// several badges side by side, centred on midX
         public static void Row(Graphics g, List<Pads.BattInfo> list, float midX, float cy, float h)
         {
-            var tmp = new Bitmap(1, 1); float total = 0, gap = h * 0.5f;
-            using (var tg = Graphics.FromImage(tmp)) foreach (var b in list) total += Draw(tg, b, -10000, cy, h) + gap;
-            tmp.Dispose(); total -= gap;
-            float x = midX - total / 2f; foreach (var b in list) x += Draw(g, b, x, cy, h) + gap;
+            float total = RowWidth(list, h), gap = h * 0.5f;
+            var order = new List<Pads.BattInfo>(list); if (!UiLang.En) order.Reverse();   // Arabic: the first one at the right
+            float x = midX - total / 2f; foreach (var b in order) x += Draw(g, b, x, cy, h) + gap;
+        }
+        /// the width of a row of badges
+        public static float RowWidth(List<Pads.BattInfo> list, float h)
+        {
+            float total = 0, gap = h * 0.5f;
+            using (var tmp = new Bitmap(1, 1)) using (var tg = Graphics.FromImage(tmp)) foreach (var b in list) total += Draw(tg, b, -10000, 0, h) + gap;
+            return Math.Max(0, total - gap);
         }
     }
 
@@ -586,11 +605,9 @@ namespace GameLauncher
         }
         const string NotHere = "Not available in this emulator|غير متوفر في هالمحاكي";
 
-        /// <summary>Shows the menu over the emulator. Returns Stay, CloseGame, RelaunchKeepSpot or RelaunchFresh.</summary>
-        public static int Show(Process proc, MenuSpec m, Func<int> pollButton, Func<bool> crossHeld)
+        /// the menu's rows and their ids (Show, and PreviewLook)
+        static void MainRows(MenuSpec m, List<string> ids, List<Row> rows)
         {
-            Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
-            var ids = new List<string>(); var rows = new List<Row>();
             Action<string, string, string, bool, string> add = (id, e, ar, ok, hint) => { ids.Add(id); rows.Add(new Row { En = e, Ar = ar, On = ok, Hint = ok ? hint : H(m, id, NotHere) }); };
             string left = "";
             if (m.Deadline > 0) { int mins = (int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes)); var p = Minutes(mins).Split('|'); left = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
@@ -614,6 +631,14 @@ namespace GameLauncher
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
             if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب");
             add("Close", "Close Game", "إغلاق اللعبة", true, "Back to the game list|ترجع لقائمة الألعاب");
+        }
+
+        /// <summary>Shows the menu over the emulator. Returns Stay, CloseGame, RelaunchKeepSpot or RelaunchFresh.</summary>
+        public static int Show(Process proc, MenuSpec m, Func<int> pollButton, Func<bool> crossHeld)
+        {
+            Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
+            var ids = new List<string>(); var rows = new List<Row>();
+            MainRows(m, ids, rows);
 
             // pause the game. A pause key only flips pause on and off: when the game was paused already, or the key went to
             // another window (Steam comes to the front with the PlayStation button), the menu turned it the wrong way for good.
@@ -631,6 +656,7 @@ namespace GameLauncher
             var raFlips = new HashSet<int>();
             int result = Stay;
             var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries() };
+            form.Look = MenuLook.Saved; form.MainRows = rows; form.Ids = ids; form.Spec = m; form.SlotNow = Slot;   // the look the person picked (MenuLooks.cs)
             try
             {
             // the screen of the window in front (the game picture); the "main window" of PCSX2 / Cemu / RPCS3 can be a hidden window on another screen
@@ -639,17 +665,36 @@ namespace GameLauncher
             Log("menu: screen " + scr.DeviceName);
             int h = (int)(scr.Bounds.Height * 0.88); int w = (int)(h * 0.80);
             form.Side = Shortcuts(m); form.SideW = (int)Math.Min(h * 0.42, scr.Bounds.Width * 0.96 - w); w += form.SideW;
-            form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
+            if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
+            else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
             form.Show(); form.Refresh();
             Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
 
+            Action<int> slotStep = d =>
+            {
+                if (m.SlotNext == "") return;   // (one save state per game here)
+                int was = Slot; Slot = d > 0 ? Slot % 4 + 1 : (Slot + 2) % 4 + 1;   // 1..4 round (the emulator's slot moves with it; it does not go round)
+                if (d > 0) { if (Slot == 1) { for (int i = 0; i < 3; i++) tap(m.SlotPrev); } else tap(m.SlotNext); }
+                else { if (was == 1) { for (int i = 0; i < 3; i++) tap(m.SlotNext); } else tap(m.SlotPrev); }
+                int si = ids.IndexOf("Slot"); if (si >= 0) { rows[si].En = "Save Slot: " + Slot; rows[si].Ar = "خانة الحفظ: " + Slot; }
+                rows[1].Hint = "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")";
+                form.SlotNow = Slot; form.Status = ""; form.Refresh();
+            };
             bool done = false;
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
                 int b = pollButton();
+                if (form.LookStick()) form.Refresh();   // the wheel: the stick points
                 if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
+                if (form.LookOn)   // a look's own moves: across, between rows, the slot, the tabs
+                {
+                    int lk = form.LookPress(btn);
+                    if (lk == 1) { form.Status = ""; form.Refresh(); continue; }
+                    if (lk == 2 || lk == 3) { slotStep(lk == 2 ? 1 : -1); continue; }
+                    if (lk == 4) { form.LookOff = true; form.Sel = 0; form.FirstRow = 0; form.Fix(); form.Refresh(); continue; }
+                }
                 // SDL gamepad buttons: 0 cross, 1 circle, 4 select, 11 d-pad up, 12 d-pad down, 20 touchpad
                 if (btn == 11) { form.Sel = (form.Sel + rows.Count - 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
@@ -661,12 +706,7 @@ namespace GameLauncher
                     case "Resume": done = true; break;
                     case "Save": tap(m.Save); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
                     case "Load": tap(m.Load); done = true; break;
-                    case "Slot":
-                        Slot = Slot % 4 + 1;   // cycle 1..4 (emulator slot moves with it)
-                        if (Slot == 1) { for (int i = 0; i < 3; i++) tap(m.SlotPrev); } else tap(m.SlotNext);
-                        rows[form.Sel].En = "Save Slot: " + Slot; rows[form.Sel].Ar = "خانة الحفظ: " + Slot;
-                        rows[1].Hint = "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")";
-                        form.Refresh(); break;
+                    case "Slot": slotStep(1); break;   // cycle 1..4
                     case "Rewind":
                         form.Hide(); resume(); Keys2.Down(m.Rewind);
                         while (crossHeld() && !proc.HasExited) Thread.Sleep(20);
@@ -994,6 +1034,28 @@ namespace GameLauncher
                 f.Rows.Add(new Row { En = "Back (no changes)", Ar = "رجوع (بدون تغيير)" });
             }
             f.Sel = Math.Min(sel, f.Rows.Count - 1); f.Fix();
+            using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); }
+            f.Dispose();
+        }
+
+        /// <summary>For checking a look (MenuLooks.cs) without a game: draws it into a PNG; back = a picture for behind it (the game).</summary>
+        public static void PreviewLook(MenuSpec m, string look, string png, int sel, int w, int h, string back)
+        {
+            var ids = new List<string>(); var rows = new List<Row>(); MainRows(m, ids, rows);
+            var f = new MenuForm { Side = Shortcuts(m), SideW = (int)(h * 0.88 * 0.42), Batts = PreviewBatts, Rows = rows, Look = look, MainRows = rows, Ids = ids, Spec = m, SlotNow = Slot };
+            if (back != null && System.IO.File.Exists(back)) using (var im = Image.FromFile(back)) f.Backdrop = MenuLook.Small(im);
+            f.SetBounds(-10000, -10000, w, h); f.Sel = Math.Min(sel, rows.Count - 1);
+            using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); }
+            f.Dispose();
+        }
+        /// moves in a preview: the look's own presses (d-pad 11-14, L1 9, R1 10)
+        public static void PreviewLookPress(MenuSpec m, string look, string png, int[] presses, int w, int h, string back)
+        {
+            var ids = new List<string>(); var rows = new List<Row>(); MainRows(m, ids, rows);
+            var f = new MenuForm { Side = Shortcuts(m), SideW = (int)(h * 0.88 * 0.42), Batts = PreviewBatts, Rows = rows, Look = look, MainRows = rows, Ids = ids, Spec = m, SlotNow = Slot };
+            if (back != null && System.IO.File.Exists(back)) using (var im = Image.FromFile(back)) f.Backdrop = MenuLook.Small(im);
+            f.SetBounds(-10000, -10000, w, h);
+            foreach (var p in presses) { int k = f.LookPress(p); if (k == 2) f.SlotNow = f.SlotNow % 4 + 1; else if (k == 3) f.SlotNow = (f.SlotNow + 2) % 4 + 1; else if (k == 4) f.LookOff = true; }
             using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); }
             f.Dispose();
         }

@@ -6,7 +6,7 @@
 //   wheel - a wheel: push the stick toward what you want (Start: the whole list)
 //   tabs  - tabs across the top (L1 / R1): playing, saves, picture and sound, extras
 //   card  - a small card in the middle: six big buttons, the rest as small ones under them
-// "list" is the menu as it was (the default). Game Settings, Cheats and the manual are the same pages in every look.
+// "list" is the menu as it was; "card" is the default. Game Settings, Cheats and the manual are the same pages in every look.
 // Drawn on a 1920 x 1080 board scaled to the screen (sharp on 4K). Arabic runs right to left in everything (rows, tiles, key combos,
 // batteries); English is its mirror image. The pictures: the game's own from ES-DE's downloaded_media (the screen behind the menu
 // cannot be read on Linux: Game Mode shows only the window in front).
@@ -29,12 +29,12 @@ public partial class MenuWindow
     static string LookFile => System.IO.Path.Combine(Paths.Config, "menu-look.txt");
     public static string LookSaved
     {
-        get { try { var s = File.ReadAllText(LookFile).Trim(); if (Looks.Contains(s)) return s; } catch { } return "list"; }
+        get { try { var s = File.ReadAllText(LookFile).Trim(); if (Looks.Contains(s)) return s; } catch { } return "card"; }   // the card is the default (the owner's choice, 2026-12-09)
         set { try { Directory.CreateDirectory(Paths.Config); File.WriteAllText(LookFile, value); } catch (Exception e) { Ui.Log("menu look: " + e.Message); } }
     }
     /// the looks' names for Settings
     public static (string en, string ar)[] LookNames = { ("List (as before)", "قائمة (زي قبل)"), ("Full screen", "شاشة كاملة"), ("Side panel", "لوحة جانبية"),
-        ("Bar at the bottom", "شريط تحت"), ("Wheel", "عجلة"), ("Tabs", "تبويبات"), ("Card in the middle", "بطاقة في النص") };
+        ("Bar at the bottom", "شريط تحت"), ("Wheel", "عجلة"), ("Tabs", "تبويبات"), ("Card in the middle (the default)", "بطاقة في النص (الأساسي)") };
 
     string look = "list"; bool lookOff;   // lookOff: the whole list for this time (the wheel's Start)
     Control? classicRoot; int tab;
