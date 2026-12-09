@@ -1,5 +1,15 @@
 # What's new · وش الجديد
 
+## 0.23.2
+
+- 🐛 Your games show again when Oasis Play is at the top of a drive, like E:\ (Windows only)
+
+<div dir="rtl" align="right">
+
+- 🐛 ألعابك ترجع تطلع لما يكون Oasis Play في أول القرص، مثل E:\ (ويندوز بس)
+
+</div>
+
 ## 0.23.1
 
 - 🔧 Smaller downloads: Windows 73 MB instead of 125, Linux 62 MB, and the Linux setup no longer downloads the Windows file as well
