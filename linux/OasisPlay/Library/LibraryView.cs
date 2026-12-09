@@ -28,7 +28,7 @@ public sealed class LibraryView : Control
     public double GamePos;                // the first row / grid row drawn (follows the choice smoothly)
     public DateTime GameSince = DateTime.Now;   // when this game was chosen (the description starts scrolling 4.5 s later)
     public string? Busy;                  // "starting the game..." over everything
-    public int Frames; public double RenderMsMax;   // (the speed test)
+    public int Frames; public double RenderMsMax, LastRenderMs;   // (the speed test, and the moves' log)
     public bool Settled => (DateTime.Now - GameSince).TotalMilliseconds > 150;   // the chosen game has stayed chosen a moment: its big picture is loaded
     public bool DrewSettled;
 
@@ -160,7 +160,7 @@ public sealed class LibraryView : Control
             // low on the screen, not in the middle: a question before the game (a card in the middle, over a picture of this) does not cover it
             Text(dc, T(Busy, H * 0.045 * OasisPlay.Library.Theme.DeviceScale, Th.Text, face: Medium), new Rect(0, H * 0.8, W, H * 0.09), 1, true);
         }
-        Frames++; RenderMsMax = Math.Max(RenderMsMax, sw.Elapsed.TotalMilliseconds);
+        Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; RenderMsMax = Math.Max(RenderMsMax, LastRenderMs);
     }
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
