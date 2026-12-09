@@ -52,8 +52,9 @@
     <!-- the game lists (Setup/GameList.cs), also when no window is open: Windows' clean names and couch players, and the font for the cover labels -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\names.ps1" LogicalName="names.ps1" />
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\local-players.json" LogicalName="local-players.json" />
-    <EmbeddedResource Include="..\..\data\descriptions\*.json" LogicalName="descriptions/%(Filename).json" />
-    <EmbeddedResource Include="..\..\data\descriptions\launchbox\*.json" LogicalName="descriptions-lb/%(Filename).json" />
+    <!-- the game descriptions: built in on Linux; Windows reads the copy beside its scripts (Tools\GameLauncher\descriptions), so not twice in the package -->
+    <EmbeddedResource Include="..\..\data\descriptions\*.json" LogicalName="descriptions/%(Filename).json" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
+    <EmbeddedResource Include="..\..\data\descriptions\launchbox\*.json" LogicalName="descriptions-lb/%(Filename).json" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\data\names\*.json" LogicalName="names/%(Filename).json" />
     <!-- the Arabic fan translations (Setup/ArabicPatch.cs): their list; the patching code is the one Windows uses too -->
     <EmbeddedResource Include="..\..\data\patches\*.json" LogicalName="patches/%(Filename).json" />

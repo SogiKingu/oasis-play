@@ -361,11 +361,10 @@ public static class GameList
         if (arDesc != null) return arDesc.Value;
         var map = new Dictionary<string, string>(); var all = new System.Text.StringBuilder();
         // ours first (descriptions/), then LaunchBox's translated to Arabic (descriptions-lb/, data/descriptions/launchbox): the first text for a name wins
-        var names = Assembly.GetExecutingAssembly().GetManifestResourceNames();
-        foreach (var r in new[] { "descriptions/", "descriptions-lb/" }.SelectMany(p => names.Where(n => n.StartsWith(p)).OrderBy(n => n, StringComparer.Ordinal)))
+        foreach (var text in DescTexts())
             try
             {
-                var text = ResText(r); all.Append(text); var d = JsonNode.Parse(text)!; var sys = (string?)d["system"];
+                all.Append(text); var d = JsonNode.Parse(text)!; var sys = (string?)d["system"];
                 foreach (var g in d["games"]!.AsArray())
                 {
                     var ar = (string?)g?["ar"]; if (string.IsNullOrEmpty(ar)) continue;
@@ -376,6 +375,30 @@ public static class GameList
             catch { }
         arDesc = (map, Fnv(all.ToString()));
         return arDesc.Value;
+    }
+
+    /// the description files' texts, ours first, then LaunchBox's: from the folder beside the Windows scripts (Tools\GameLauncher\descriptions, the copy
+    /// build-esde.ps1 reads; the Windows program does not carry its own) when it is there, else the ones built in (Linux), in the same order either way
+    static IEnumerable<string> DescTexts()
+    {
+        var dir = Path.Combine(Tools, "GameLauncher", "descriptions");
+        if (Directory.Exists(dir))
+        {
+            foreach (var sub in new[] { dir, Path.Combine(dir, "launchbox") })
+                if (Directory.Exists(sub))
+                    foreach (var f in Directory.GetFiles(sub, "*.json").OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal))
+                    {
+                        string? text = null; try { text = File.ReadAllText(f); } catch { }
+                        if (text != null) yield return text;
+                    }
+            yield break;
+        }
+        var names = Assembly.GetExecutingAssembly().GetManifestResourceNames();
+        foreach (var r in new[] { "descriptions/", "descriptions-lb/" }.SelectMany(p => names.Where(n => n.StartsWith(p)).OrderBy(n => n, StringComparer.Ordinal)))
+        {
+            string? text = null; try { text = ResText(r); } catch { }
+            if (text != null) yield return text;
+        }
     }
 
     /// the Arabic names people know games by (data/names/ar.json, built in): "Captain Tsubasa" -> "الكابتن ماجد", found by the start of the game's name (Norm),
