@@ -528,13 +528,14 @@ namespace GameLauncher
             form.Side = Shortcuts(m); form.SideW = (int)Math.Min(h * 0.42, scr.Bounds.Width * 0.96 - w); w += form.SideW;
             form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             form.Show(); form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
+            Thread.Sleep(250); while (pollButton() >= 0) { } AllyButton.Take();   // drop the press that opened the menu
 
             var raFlips = new HashSet<int>();
             bool done = false; Action resume = () => { if (paused && m.Pause != "") { Keys2.Tap(m.Pause); paused = false; } if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } };
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
+                if (AllyButton.Take()) { done = true; break; }   // ROG Ally: the Armoury Crate button closes it again
                 int b = pollButton();
                 if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
@@ -654,7 +655,8 @@ namespace GameLauncher
         {
             // how player 1 opens the menu: PlayStation touchpad (or Select tap in a few games), Xbox Series Share, any other pad Select+Start tapped
             string mode = Pads.MenuMode(Pads.LeaderPad());
-            var menuRow = mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
+            var menuRow = AllyButton.Present ? new Row { En = "Armoury Crate", Icons = "armoury", ValEn = "Menu", Ar = "القائمة" }   // ROG Ally: its own button
+                        : mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "combo" ? new Row { En = "Select + Start", Icons = "select+options", ValEn = "Menu (tap)", Ar = "القائمة (ضغطة)" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };
             var l = new List<Row> {

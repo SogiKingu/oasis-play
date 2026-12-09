@@ -6,6 +6,7 @@ For **Windows** and **Linux**, unless a line says one.
 
 - **Windows' Smart App Control** (Windows only): when it is on, it stops ES-DE and the emulators (a "Bad Image" message, the games do not open). The setup and Settings now say so, with the steps to turn it off and a button to Windows Security, and the setup does not install until it is off. "Check and fix" shows it too.
 - Fixed: on a second PC, Switch saves from the cloud (or a backup server) did not show in the games, because that PC's Switch emulator had made its own player profile. It now takes the profile the saves belong to.
+- **ROG Ally: the Armoury Crate button opens the game menu** (Windows only; Linux on the Ally next): while a game runs, the button under Start opens and closes Oasis Play's menu, and Armoury Crate does not pop up over the game. Out of a game, and with a long press, the button is Armoury Crate's as always. Select + Start still works too.
 
 <div dir="rtl" align="right">
 
@@ -13,6 +14,7 @@ For **Windows** and **Linux**, unless a line says one.
 
 - **التحكم الذكي في التطبيقات في ويندوز** (ويندوز بس): لو كان شغّال، يوقف ES-DE والمحاكيات (تطلع رسالة "Bad Image" والألعاب ما تنفتح). الحين السيت اب والإعدادات يقولون لك، مع خطوات تطفيه وزر يفتح أمان ويندوز، والسيت اب ما يثبّت لين تطفيه. و"افحص وصلّح" يبيّنه بعد.
 - إصلاح: في الجهاز الثاني، سيفات السويتش اللي تنزل من السحابة (أو من السيرفر) ما كانت تطلع في الألعاب، لأن محاكي السويتش في هالجهاز سوّى له حساب لاعب جديد. الحين ياخذ نفس الحساب اللي السيفات تحته.
+- **ROG Ally: زر Armoury Crate يفتح قائمة اللعبة** (ويندوز بس، ولينكس على الـ Ally بعدين): وأنت داخل لعبة، الزر اللي تحت Start يفتح قائمة Oasis Play ويسكّرها، وArmoury Crate ما يطلع فوق اللعبة. برا اللعبة، ومع الضغطة الطويلة، الزر يرجع لشغله العادي. وSelect + Start لسا تشتغل بعد.
 
 </div>
 
