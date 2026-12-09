@@ -143,7 +143,7 @@ if ($verAfter -and $verAfter -ne $verBefore) {
 # game lists, favourites, last played, settings, downloaded_media (the browser reads them)
 if ((Test-Path -LiteralPath $browser) -and (Test-Path -LiteralPath $esde)) {
   $esDir = Split-Path $esde; $gone = 0
-  foreach ($p in @('ES-DE.exe', 'resources', 'es-pdf-converter', 'licenses', 'LICENSE', 'portable.txt') + @(Get-ChildItem -LiteralPath $esDir -Filter *.dll -File -ErrorAction SilentlyContinue | ForEach-Object Name)) {
+  foreach ($p in @('ES-DE.exe', 'resources', 'es-pdf-converter', 'licenses', 'LICENSE', 'portable.txt', 'README.txt', 'es-de-arabic.txt') + @(Get-ChildItem -LiteralPath $esDir -Filter *.rel -File -ErrorAction SilentlyContinue | ForEach-Object Name) + @(Get-ChildItem -LiteralPath $esDir -Filter *.dll -File -ErrorAction SilentlyContinue | ForEach-Object Name)) {
     $x = Join-Path $esDir $p; if (Test-Path -LiteralPath $x) { try { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction Stop; $gone++ } catch {} }
   }
   foreach ($x in @((Join-Path $root 'Build\esde-staged'), (Join-Path $root 'Build\esde-built.txt'), (Join-Path $root 'Build\esde-asset.txt'))) { Remove-Item -LiteralPath $x -Recurse -Force -ErrorAction SilentlyContinue }
