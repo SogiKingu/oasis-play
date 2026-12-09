@@ -296,9 +296,17 @@ public sealed class LibraryWindow : Window
         var started = DateTime.Now;
         Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), () =>
         {
-            if (g.Name.StartsWith("━━") || (DateTime.Now - started).TotalSeconds < 5) return;   // (a title row of the multiplayer list, or a game that did not start)
+            if (g.Name.StartsWith("━━") || !Ran(started)) return;   // (a title row of the multiplayer list, or a game that did not run)
             LibData.Played(s, g, started); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
         });
+    }
+    /// the game really ran: the launcher writes Tools/last-run.txt (how many seconds it was up) when the game closes. Nothing new there
+    /// (the version picker closed, a missing BIOS...) or a few seconds (the emulator failed at once): not played
+    static bool Ran(DateTime started)
+    {
+        var f = Path.Combine(Paths.Root, "Tools", "last-run.txt");
+        try { return System.IO.File.Exists(f) && System.IO.File.GetLastWriteTime(f) >= started && int.TryParse(System.IO.File.ReadAllText(f).Trim(), out var s) && s >= 10; }
+        catch { return false; }
     }
     /// a command line into its parts ("quoted parts" kept whole)
     static List<string> Split(string s)
@@ -325,6 +333,7 @@ public sealed class LibraryWindow : Window
     }
     bool InFront => !OperatingSystem.IsWindows() || (TryGetPlatformHandle()?.Handle is { } h && h != 0 && GetForegroundWindow() == h);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetForegroundWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
     void Run(string say, (string file, List<string> args)? what, Action? after = null)
     {
@@ -334,6 +343,7 @@ public sealed class LibraryWindow : Window
             var psi = new ProcessStartInfo(w.file) { UseShellExecute = false }; foreach (var a in w.args) psi.ArgumentList.Add(a);
             Ui.Log($"library: start {w.file} {string.Join(' ', w.args)}");
             Topmost = false;   // (what starts must come over the browser)
+            if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);   // (the browser is in front: it lets the launcher's windows, "Which version?" and the game, come to the front and get the keys)
             running = Process.Start(psi); v.Busy = say; v.InvalidateVisual();
             var p = running;
             _ = Task.Run(() => { try { p?.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual(); }); });

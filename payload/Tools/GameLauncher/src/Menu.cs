@@ -248,6 +248,22 @@ namespace GameLauncher
         public List<Row> Side; public int SideW;   // controller shortcuts, always visible at the left of the menu (En = buttons, Ar = what they do, ValEn = in English)
         public MenuForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(16, 18, 24); Opacity = 0.95; }
 
+        // the keyboard and the mouse too, for a player with no controller (Pick and Ask read them like the controller's buttons):
+        // ↑ ↓ move, Enter / Space choose (✕), Esc / Backspace back (○); the mouse points at a row and a click chooses it
+        public int Typed = -1;
+        readonly List<KeyValuePair<int, Rectangle>> rowAt = new List<KeyValuePair<int, Rectangle>>();   // each row shown, where it is in the window
+        protected override bool ProcessCmdKey(ref Message msg, Keys k)
+        {
+            int b = k == Keys.Up ? 11 : k == Keys.Down ? 12 : k == Keys.Enter || k == Keys.Space ? 0 : k == Keys.Escape || k == Keys.Back ? 1 : -1;
+            if (b >= 0) { Typed = b; return true; }
+            return base.ProcessCmdKey(ref msg, k);
+        }
+        int RowAt(Point p) { foreach (var r in rowAt) if (r.Value.Contains(p) && r.Key < Rows.Count && Rows[r.Key].On) return r.Key; return -1; }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int i = RowAt(e.Location); if (i >= 0 && i != Sel) { Sel = i; Refresh(); } }
+        protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); int i = RowAt(e.Location); if (i >= 0) { Sel = i; Typed = 0; } }
+        /// the next key or click as a controller button, or -1
+        public int TakeTyped() { int b = Typed; Typed = -1; return b; }
+
         public void Fix()
         {
             if (Sel < FirstRow) FirstRow = Sel;
@@ -285,10 +301,13 @@ namespace GameLauncher
             int y = pad + head + (int)(12 * s);
             using (var fe = UiFont.Get(25 * s, false)) using (var fa = UiFont.Get(25 * s, false))
             using (var fv = UiFont.Get(21 * s, true)) using (var fva = UiFont.Get(21 * s, true))
+            {
+                rowAt.Clear(); var at = g.Transform; float ox = at.OffsetX, oy = at.OffsetY; at.Dispose();
                 for (int i = FirstRow; i < Rows.Count && i < FirstRow + Page; i++)
                 {
                     var it = Rows[i];
                     var r = new Rectangle(pad / 2, y, W - pad, row - (int)(8 * s));
+                    rowAt.Add(new KeyValuePair<int, Rectangle>(i, new Rectangle(r.X + (int)ox, r.Y + (int)oy, r.Width, r.Height)));
                     if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 0, 112, 204) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
                     var col = it.Header ? Color.FromArgb(95, 224, 210) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
                     using (var br = new SolidBrush(col))
@@ -311,6 +330,7 @@ namespace GameLauncher
                     }
                     y += row;
                 }
+            }
             // scroll marks
             using (var br = new SolidBrush(Color.FromArgb(150, 255, 255, 255))) using (var f = new Font("Segoe UI", 20 * s, GraphicsUnit.Pixel))
             {
@@ -943,7 +963,7 @@ namespace GameLauncher
             while (true)
             {
                 Application.DoEvents();
-                int b = poll(); if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) b = form.TakeTyped(); if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + en.Length - 1) % en.Length; form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % en.Length; form.Refresh(); continue; }
@@ -968,7 +988,7 @@ namespace GameLauncher
             while (true)
             {
                 Application.DoEvents();
-                int b = poll(); if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) b = form.TakeTyped(); if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100, i = form.Sel - 1;
                 if (btn == 11) { form.Sel = 1 + (i + n - 1) % n; form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = 1 + (i + 1) % n; form.Refresh(); continue; }
