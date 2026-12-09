@@ -274,6 +274,7 @@ namespace GameLauncher
         int PW, PH;   // the list's size (the whole window, or a box in the middle of a look's full screen)
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (Card) { PaintCard(e.Graphics); return; }   // a question before a game: «بطاقة الواحة» (below)
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             PW = Width; PH = Height;
             if (Look != "list")   // a look (MenuLooks.cs): the game behind; its own drawing, or the list's pages in the middle of the screen
@@ -930,7 +931,7 @@ namespace GameLauncher
         public static bool EnterCode(string titleEn, string titleAr, int length, Func<string[], bool> check, Func<int> poll)
         {
             var names = new Dictionary<int, string> { { 0, "cross" }, { 1, "circle" }, { 2, "square" }, { 3, "triangle" }, { 11, "up" }, { 12, "down" }, { 13, "left" }, { 14, "right" } };
-            var dots = new Row(); var info = new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false };
+            var dots = new Row { On = false }; var info = new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false };
             // the same code is typed as numbers in Settings: each button's number (1 ✕ 2 ○ 3 □ 4 △ 5 ↑ 6 ↓ 7 ← 8 →)
             var keys = new Row { En = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", Ar = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", On = false };
             var form = new MenuForm { TakeFocus = true, Page = 3, TitleEn = titleEn, TitleAr = titleAr, FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع" };
@@ -939,10 +940,7 @@ namespace GameLauncher
             Action draw = () => { var sb = new StringBuilder(); for (int i = 0; i < length; i++) sb.Append(i < got.Count ? "● " : "○ "); dots.En = dots.Ar = sb.ToString().Trim(); form.Refresh(); };
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
-            int full = (int)(scr.Bounds.Height * 0.88); int w = (int)(full * 0.80);
-            int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
-            int h = (int)(row * (3 + 5.2f) / 0.93f);
-            form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
+            form.CardOver(scr.Bounds);
             form.Show(); form.Activate(); draw();
             Thread.Sleep(200); while (poll() >= 0) { }
             bool ok = false;
@@ -959,7 +957,7 @@ namespace GameLauncher
                 if (check(got.ToArray())) { ok = true; break; }
                 got.Clear(); info.En = "Wrong code. Try again"; info.Ar = "الرمز غلط. جرّب مرة ثانية"; Thread.Sleep(350); draw();
             }
-            form.Close(); form.Dispose();
+            form.Close(); form.Dispose(); form.FreeBehind();
             return ok;
         }
 
@@ -969,10 +967,7 @@ namespace GameLauncher
             for (int i = 0; i < en.Length; i++) form.Rows.Add(new Row { En = en[i], Ar = ar[i] });
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
-            int full = (int)(scr.Bounds.Height * 0.88); int w = (int)(full * 0.80);
-            int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
-            int h = (int)(row * (en.Length + 5.2f) / 0.93f);
-            form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
+            form.CardOver(scr.Bounds);
             form.Show(); if (takeFocus) { form.Activate(); QuestionToFront(form, false); } form.Refresh();
             Thread.Sleep(200); while (poll() >= 0) { }
             int result = -1; var again = Stopwatch.StartNew();
@@ -987,7 +982,7 @@ namespace GameLauncher
                 if (btn == 0) { result = form.Sel; break; }
                 if (btn == 1) break;
             }
-            form.Close(); form.Dispose();
+            form.Close(); form.Dispose(); form.FreeBehind();
             return result;
         }
 
@@ -998,7 +993,7 @@ namespace GameLauncher
             var form = AskForm(titleEn, titleAr, info, en, ar, hints, true);
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
-            AskBounds(form, scr.Bounds);
+            form.CardOver(scr.Bounds);
             form.Show(); form.Activate(); QuestionToFront(form, false); form.Refresh();
             Thread.Sleep(200); while (poll() >= 0) { }
             int result = -1, n = en.Length; var again = Stopwatch.StartNew();
@@ -1013,7 +1008,7 @@ namespace GameLauncher
                 if (btn == 0) { result = i; break; }
                 if (btn == 1) break;
             }
-            form.Close(); form.Dispose();
+            form.Close(); form.Dispose(); form.FreeBehind();
             return result;
         }
         static MenuForm AskForm(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, bool takeFocus)
@@ -1025,20 +1020,39 @@ namespace GameLauncher
             form.Sel = 1;
             return form;
         }
-        static void AskBounds(MenuForm form, Rectangle sc)
-        {
-            int full = (int)(sc.Height * 0.88); int w = (int)(full * 1.05);   // wider than a picker: the row at the top says what is missing
-            int row = (int)((full * 0.93f) / (PageRowsAll + 5.2f));
-            int h = (int)(row * (form.Rows.Count + 5.2f) / 0.93f);
-            form.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (sc.Height - h) / 2, w, h);
-        }
         /// <summary>For checking the look: draws Ask's window into a PNG (screen of w × h).</summary>
-        public static void PreviewAsk(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, string png, int w, int h)
+        public static void PreviewAsk(string titleEn, string titleAr, string info, string[] en, string[] ar, string[] hints, string png, int w, int h, string back = null)
         {
             var form = AskForm(titleEn, titleAr, info, en, ar, hints, false);
-            AskBounds(form, new Rectangle(-5000, -5000, w, h));
-            using (var bmp = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height)); bmp.Save(png); }
-            form.Dispose();
+            form.Card = true; form.Behind = PreviewBehind(back, w, h);
+            using (var bmp = new Bitmap(w, h)) { using (var g = Graphics.FromImage(bmp)) form.PaintCard(g, w, h); bmp.Save(png); }
+            form.Dispose(); form.FreeBehind();
+        }
+        /// <summary>For checking the look: draws Pick's card (sel chosen) into a PNG, over the picture back (or the night blue).</summary>
+        public static void PreviewPick(string titleEn, string titleAr, string[] en, string[] ar, int sel, string png, int w, int h, string back)
+        {
+            var form = new MenuForm { Page = en.Length, TitleEn = titleEn, TitleAr = titleAr, Card = true, Sel = sel };
+            for (int i = 0; i < en.Length; i++) form.Rows.Add(new Row { En = en[i], Ar = ar[i] });
+            form.Behind = PreviewBehind(back, w, h);
+            using (var bmp = new Bitmap(w, h)) { using (var g = Graphics.FromImage(bmp)) form.PaintCard(g, w, h); bmp.Save(png); }
+            form.Dispose(); form.FreeBehind();
+        }
+        /// <summary>For checking the look: a player's code (2 of 4 pressed) into a PNG.</summary>
+        public static void PreviewCode(string png, int w, int h, string back)
+        {
+            var form = new MenuForm { Page = 3, TitleEn = "Sogi's code", TitleAr = "رمز Sogi", FootEn = "Select  Start again     Start  Back", FootAr = "Select  من جديد     Start  رجوع", Card = true };
+            form.Rows.Add(new Row { En = "● ● ○ ○", Ar = "● ● ○ ○", On = false }); form.Rows.Add(new Row { En = "Press your code's buttons", Ar = "اضغط أزرار رمزك", On = false });
+            form.Rows.Add(new Row { En = "✕ 1    ○ 2    □ 3    △ 4    ↑ 5    ↓ 6    ← 7    → 8", Ar = "", On = false });
+            form.Behind = PreviewBehind(back, w, h);
+            using (var bmp = new Bitmap(w, h)) { using (var g = Graphics.FromImage(bmp)) form.PaintCard(g, w, h); bmp.Save(png); }
+            form.Dispose(); form.FreeBehind();
+        }
+        public static string PreviewBack;   // PreviewAsk: the picture behind it
+        static Bitmap PreviewBehind(string back, int w, int h)
+        {
+            back = back ?? PreviewBack; if (back == null || !System.IO.File.Exists(back)) return null;
+            var b = new Bitmap(w, h); using (var g = Graphics.FromImage(b)) using (var im = Image.FromFile(back)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(im, 0, 0, w, h); }
+            MenuForm.DimShot(b); return b;
         }
 
         /// <summary>For checking the look without a game: draws the main menu (or the cheat page) into a PNG.</summary>
@@ -1294,6 +1308,225 @@ namespace GameLauncher
                 }
             }
             flips.Clear();
+        }
+    }
+    // ---------------- «بطاقة الواحة»: the questions before a game (Which version?, Continue?, Online, a missing BIOS...), Pick and Ask
+    // A card in the middle of the screen over what was there (dimmed): the night oasis inside it under a navy veil, the title
+    // (English on the left, Arabic on the right), the rows (the chosen one outlined in teal), the buttons at the bottom.
+    // Drawn at the screen's own pixels (sharp on 4K); the keys, the mouse and the controller work as before.
+    partial class MenuForm
+    {
+        public bool Card;
+        public Bitmap Behind;   // the screen when the card opened, already dimmed
+        static Image cardArt; static bool cardArtTried;
+        static readonly Color CardCream = Color.FromArgb(243, 247, 247), CardTeal = Color.FromArgb(95, 224, 210), CardInk = Color.FromArgb(12, 24, 48);
+
+        /// the whole screen sc: what is on it now (dimmed) behind the card, no see-through window
+        public void CardOver(Rectangle sc)
+        {
+            Card = true; Opacity = 1;
+            try { var b = new Bitmap(sc.Width, sc.Height); using (var g = Graphics.FromImage(b)) g.CopyFromScreen(sc.Location, Point.Empty, sc.Size); DimShot(b); Behind = b; } catch { Behind = null; }
+            SetBounds(sc.X, sc.Y, sc.Width, sc.Height);
+        }
+        public void FreeBehind() { if (Behind != null) { Behind.Dispose(); Behind = null; } if (cardBase != null) { cardBase.Dispose(); cardBase = null; } }
+        /// 45% black over it
+        public static void DimShot(Bitmap b) { using (var g = Graphics.FromImage(b)) using (var k = new SolidBrush(Color.FromArgb(115, 0, 0, 0))) g.FillRectangle(k, 0, 0, b.Width, b.Height); }
+        static Image CardArt()
+        {
+            if (cardArtTried) return cardArt; cardArtTried = true;
+            // GameLauncher\icons\splash-bg.jpg: Pads.Dir is the GameLauncher folder; previews have only the fonts' folder
+            var dirs = new List<string>();
+            if (Pads.Dir != null) dirs.Add(Pads.Dir);
+            if (UiFont.FontDir != null) dirs.Add(System.IO.Path.Combine(UiFont.FontDir, ".."));
+            foreach (var d in dirs)
+                try { string p = System.IO.Path.Combine(d, "icons", "splash-bg.jpg"); if (System.IO.File.Exists(p)) { cardArt = Image.FromFile(p); break; } } catch { }
+            return cardArt;
+        }
+        static GraphicsPath RoundRect(RectangleF r, float d)
+        {
+            var p = new GraphicsPath(); p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure(); return p;
+        }
+
+        Bitmap cardBase; string cardBaseKey;
+        void PaintCardBase(Graphics g, RectangleF card, float rad, float s, float cw, float ch)
+        {
+            if (Behind != null) g.DrawImageUnscaled(Behind, 0, 0); else g.Clear(Color.FromArgb(11, 20, 40));
+            // a soft shadow under it
+            for (int k = 8; k >= 1; k--)
+            {
+                var sr = card; sr.Inflate(k * 5 * s, k * 5 * s); sr.Offset(0, 10 * s);
+                using (var sp = RoundRect(sr, rad + k * 10 * s)) using (var sb = new SolidBrush(Color.FromArgb(14, 0, 0, 0))) g.FillPath(sb, sp);
+            }
+            using (var path = RoundRect(card, rad))
+            {
+                var keep = g.Save(); g.SetClip(path);
+                var art = CardArt();
+                if (art != null) { float iw = cw * 1.6f, ih = iw * art.Height / art.Width; g.DrawImage(art, new RectangleF(card.X + (cw - iw) / 2f, card.Y + (ch - ih) * 0.65f, iw, ih)); }
+                else using (var nb = new SolidBrush(Color.FromArgb(14, 26, 52))) g.FillRectangle(nb, card);
+                var gr = card; gr.Inflate(1, 1);
+                using (var veil = new LinearGradientBrush(gr, Color.FromArgb(140, 14, 26, 52), Color.FromArgb(217, 14, 26, 52), LinearGradientMode.Vertical)) g.FillRectangle(veil, gr);
+                g.Restore(keep);
+                using (var pen = new Pen(Color.FromArgb(64, CardCream), Math.Max(1f, s))) g.DrawPath(pen, path);
+            }
+        }
+        void PaintCard(Graphics g) { PaintCard(g, Width, Height); }
+        /// W x H: the screen (a preview bigger than this PC's screen draws straight into a picture)
+        public void PaintCard(Graphics g, int Width, int Height)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            float s = Height / 1080f;
+            bool en = UiLang.En;
+            // what it says: Ask has a line at the top (Header) and a hint under each choice
+            Row info = Rows.Count > 0 && Rows[0].Header ? Rows[0] : null;
+            var choices = new List<int>(); for (int i = 0; i < Rows.Count; i++) if (!Rows[i].Header) choices.Add(i);
+            bool hints = false; foreach (int i in choices) if (Rows[i].Hint != "") hints = true;
+            bool message = true; foreach (int i in choices) if (Rows[i].On) message = false;   // EnterCode: lines to read, nothing to choose
+            int shown = Math.Min(choices.Count, 8);   // more than 8 (many players): the list scrolls
+            int at = choices.IndexOf(Sel); if (at < 0) at = 0;
+            if (at < FirstRow) FirstRow = at; if (at >= FirstRow + shown) FirstRow = at - shown + 1;
+            FirstRow = Math.Max(0, Math.Min(FirstRow, choices.Count - shown));
+
+            float pad = 32 * s, titleH = 64 * s, rowH = 60 * s, gap = 8 * s, footH = 56 * s;
+            float infoH = info == null ? 0 : (en ? 50 : 84) * s, hintH = hints ? (en ? 58 : 92) * s : 0;
+            float cw = (info != null || hints ? 1000 : 800) * s;
+            float ch = pad + titleH + 16 * s + infoH + shown * (rowH + gap) + hintH + footH + pad * 0.5f;
+            var card = new RectangleF((Width - cw) / 2f, (Height - ch) / 2f, cw, ch);
+            float rad = 36 * s;   // (the arc's size: 18 px corners at 1080p)
+
+            // what does not change while it is open (the screen behind, the shadow, the oasis, the veil): drawn once, kept
+            string key = Width + "x" + Height + "/" + card;
+            if (cardBase == null || cardBaseKey != key)
+            {
+                if (cardBase != null) cardBase.Dispose();
+                cardBase = new Bitmap(Width, Height); cardBaseKey = key;
+                using (var bg = Graphics.FromImage(cardBase))
+                {
+                    bg.SmoothingMode = SmoothingMode.AntiAlias; bg.InterpolationMode = InterpolationMode.HighQualityBicubic; bg.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    PaintCardBase(bg, card, rad, s, cw, ch);
+                }
+            }
+            g.DrawImageUnscaled(cardBase, 0, 0);
+            var ltr = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+            var rtl = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.DirectionRightToLeft };
+            float x = card.X + pad, w = cw - 2 * pad, y = card.Y + pad * 0.75f;
+            float half = en ? w : w / 2f - 8 * s;
+            // the title: English left, Arabic right
+            using (var f = UiFont.Get(34 * s, true)) using (var br = new SolidBrush(CardCream))
+            {
+                g.DrawString(TitleEn, f, br, new RectangleF(x, y, half, titleH), ltr);
+                if (!en) g.DrawString(TitleAr, f, br, new RectangleF(x + w - half, y, half, titleH), rtl);
+            }
+            y += titleH;
+            using (var pen = new Pen(Color.FromArgb(64, CardCream), Math.Max(1f, s))) g.DrawLine(pen, x, y, x + w, y);
+            y += 16 * s;
+            // Ask: what it is about, in teal
+            if (info != null)
+                using (var f = UiFont.Get(24 * s, false)) using (var br = new SolidBrush(CardTeal))
+                {
+                    if (en) g.DrawString(info.En, f, br, new RectangleF(x, y, w, infoH - 8 * s), ltr);
+                    else { g.DrawString(info.En, f, br, new RectangleF(x, y, w, infoH / 2f - 4 * s), ltr); g.DrawString(info.Ar, f, br, new RectangleF(x, y + infoH / 2f - 4 * s, w, infoH / 2f - 4 * s), rtl); }
+                    y += infoH;
+                }
+            // the rows
+            rowAt.Clear();
+            using (var fr = UiFont.Get(27 * s, false)) using (var fb = UiFont.Get(27 * s, true))
+                for (int k = FirstRow; k < FirstRow + shown && k < choices.Count; k++)
+                {
+                    int i = choices[k]; var it = Rows[i]; bool on = i == Sel && !message;
+                    var r = new RectangleF(x - 10 * s, y, w + 20 * s, rowH);
+                    rowAt.Add(new KeyValuePair<int, Rectangle>(i, Rectangle.Round(r)));
+                    if (on)
+                        using (var rp = RoundRect(r, 24 * s)) using (var fill = new SolidBrush(Color.FromArgb(41, CardTeal))) using (var pen = new Pen(CardTeal, 2 * s)) { g.FillPath(fill, rp); g.DrawPath(pen, rp); }
+                    var col = on ? Color.White : it.On ? Color.FromArgb(191, CardCream) : message ? (k == 0 ? Color.White : k == 1 ? CardTeal : Color.FromArgb(191, CardCream)) : Color.FromArgb(100, CardCream);
+                    if (message)   // one line each, in the middle (the dots, what to do, the buttons' numbers)
+                    {
+                        var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap };
+                        string t = UiLang.En || k != 1 ? it.En : it.Ar;
+                        if (k == 0 && t.Trim('●', '○', ' ') == "" && t.Trim() != "")   // the code's dots
+                        {
+                            var dl = t.Replace(" ", ""); float dd = 22 * s, dg = 22 * s, dx = x + (w - dl.Length * dd - (dl.Length - 1) * dg) / 2f;
+                            using (var fill = new SolidBrush(Color.White)) using (var ring = new Pen(Color.FromArgb(191, CardCream), 2.5f * s))
+                                foreach (char c in dl) { var dr = new RectangleF(dx, y + (rowH - dd) / 2f, dd, dd); if (c == '●') g.FillEllipse(fill, dr); else g.DrawEllipse(ring, dr); dx += dd + dg; }
+                            y += rowH + gap; continue;
+                        }
+                        using (var br = new SolidBrush(col)) using (var mf = UiFont.Get((k == 0 ? 40 : 25) * s, k == 0)) g.DrawString(t, mf, br, new RectangleF(x, y, w, rowH), mid);
+                        y += rowH + gap; continue;
+                    }
+                    using (var br = new SolidBrush(col))
+                    {
+                        var f = on ? fb : fr; var tr = new RectangleF(x + 8 * s, y, half - 8 * s, rowH);
+                        g.DrawString(it.En, f, br, tr, ltr);
+                        if (!en) g.DrawString(it.Ar, f, br, new RectangleF(x + w - half, y, half - 8 * s, rowH), rtl);
+                    }
+                    y += rowH + gap;
+                }
+            if (FirstRow > 0 || FirstRow + shown < choices.Count)   // more above / below
+                using (var f = new Font("Segoe UI Symbol", 14 * s, GraphicsUnit.Pixel)) using (var br = new SolidBrush(Color.FromArgb(150, CardCream)))
+                {
+                    var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                    if (FirstRow > 0) g.DrawString("▲", f, br, new RectangleF(card.X, y - shown * (rowH + gap) - 14 * s, cw, 14 * s), mid);
+                    if (FirstRow + shown < choices.Count) g.DrawString("▼", f, br, new RectangleF(card.X, y - gap, cw, 14 * s), mid);
+                }
+            // Ask: the chosen row's hint
+            if (hints && Sel < Rows.Count && Rows[Sel].Hint != "")
+            {
+                var p = Rows[Sel].Hint.Split('|');
+                using (var f = UiFont.Get(21 * s, false)) using (var br = new SolidBrush(Color.FromArgb(191, CardCream)))
+                {
+                    if (en) g.DrawString(p[0], f, br, new RectangleF(x, y, w, hintH - 8 * s), ltr);
+                    else { g.DrawString(p[0], f, br, new RectangleF(x, y, w, hintH / 2f - 4 * s), ltr); g.DrawString(p.Length > 1 ? p[1] : p[0], f, br, new RectangleF(x, y + hintH / 2f - 4 * s, w, hintH / 2f - 4 * s), rtl); }
+                }
+            }
+            // the buttons: ✕ Select  ○ Back on the left, the Arabic on the right (the pad's own letters on an Xbox pad)
+            float fy = card.Bottom - pad * 0.5f - footH;
+            if (FootEn != "✕ Select      ○ Back")   // a footer of its own (EnterCode: Select / Start)
+            {
+                using (var fl = UiFont.Get(22 * s, false)) using (var lb = new SolidBrush(Color.FromArgb(191, CardCream)))
+                {
+                    Rich.Draw(g, FootEn, fl, lb, new RectangleF(x, fy, half, footH), false);
+                    if (!en) Rich.Draw(g, FootAr, fl, lb, new RectangleF(x + w - half, fy, half, footH), true);
+                }
+                return;
+            }
+            bool xbox = Prompts.Set == "xbox";
+            string ok = xbox ? "A" : "✕", back = xbox ? "B" : "○";
+            float d = 30 * s;
+            using (var fl = UiFont.Get(22 * s, false)) using (var lb = new SolidBrush(Color.FromArgb(191, CardCream)))
+            using (var cb = new SolidBrush(Color.FromArgb(230, CardCream))) using (var ib = new SolidBrush(CardInk))
+            using (var fg = UiFont.Get(17 * s, true))
+            {
+                var cen = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                float cy = fy + footH / 2f;
+                Func<float, string, float> btnAt = (bx, glyph) =>
+                {
+                    g.FillEllipse(cb, bx, cy - d / 2f, d, d);
+                    float mx = bx + d / 2f, r = d * 0.22f;
+                    using (var ip = new Pen(CardInk, 2.2f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        if (glyph == "✕") { g.DrawLine(ip, mx - r, cy - r, mx + r, cy + r); g.DrawLine(ip, mx - r, cy + r, mx + r, cy - r); }
+                        else if (glyph == "○") g.DrawEllipse(ip, mx - r * 1.1f, cy - r * 1.1f, r * 2.2f, r * 2.2f);
+                        else g.DrawString(glyph, fg, ib, new RectangleF(bx, cy - d / 2f, d, d), cen);   // an Xbox pad: A / B
+                    return d;
+                };
+                float lx = x;
+                foreach (var pr in new[] { new[] { ok, "Select" }, new[] { back, "Back" } })
+                {
+                    lx += btnAt(lx, pr[0]) + 8 * s;
+                    float tw = g.MeasureString(pr[1], fl).Width;
+                    g.DrawString(pr[1], fl, lb, new RectangleF(lx, fy, tw + 4, footH), ltr); lx += tw + 22 * s;
+                }
+                if (!en)
+                {
+                    float rx = x + w;
+                    foreach (var pr in new[] { new[] { ok, "اختيار" }, new[] { back, "رجوع" } })
+                    {
+                        rx -= d; btnAt(rx, pr[0]); rx -= 8 * s;
+                        float tw = g.MeasureString(pr[1], fl).Width;
+                        g.DrawString(pr[1], fl, lb, new RectangleF(rx - tw - 4, fy, tw + 4, footH), rtl); rx -= tw + 22 * s;
+                    }
+                }
+            }
         }
     }
 }
