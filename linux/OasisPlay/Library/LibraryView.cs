@@ -348,7 +348,7 @@ public sealed class LibraryView : Control
     }
     static string LastPlayed(string v)
     {
-        if (v.Length < 8 || !DateTime.TryParseExact(v[..8], "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) return Lang.Tr("أبد", "Never");
+        if (v.Length < 8 || !DateTime.TryParseExact(v[..8], "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) return Lang.Tr("ولا مرة", "Never");
         var days = (DateTime.Today - d.Date).Days;
         return days switch { 0 => Lang.Tr("اليوم", "Today"), 1 => Lang.Tr("أمس", "Yesterday"), < 30 => Lang.Tr($"قبل {days} يوم", $"{days} days ago"), _ => d.ToString("yyyy-MM-dd") };
     }
