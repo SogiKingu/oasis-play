@@ -32,7 +32,7 @@ function global:New-BackupPage {
         $ui.msg.Foreground = $global:OasisGreen }
       else {
         $why = $(if ($t.Count -gt 1) { $t[1] } else { '' })
-        $ui.msg.Text = $(if ($why -like 'close first*') { (L "اقفل ES-DE والألعاب أول، وبعدها جرّب مرة ثانية ($($why.Substring(13)))." "Close ES-DE and the games first, then try again ($($why.Substring(13))).") } else { (L "ما زبط: $why" "It did not work: $why") })
+        $ui.msg.Text = $(if ($why -like 'close first*') { (L "اقفل الألعاب أول، وبعدها جرّب مرة ثانية ($($why.Substring(13)))." "Close the games first, then try again ($($why.Substring(13))).") } else { (L "ما زبط: $why" "It did not work: $why") })
         $ui.msg.Foreground = $global:OasisAmber }
     }
   }.GetNewClosure())

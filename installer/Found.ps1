@@ -130,7 +130,7 @@ function global:Show-FoundInstall {
   $d.Add_Closing({ param($s, $e) if ($st.running) { $e.Cancel = $true } }.GetNewClosure())   # (its files are being copied: the window stays until it is done)
   if ($Shot) {
     $d.Add_ContentRendered({
-      if ($State -eq 'running') { $msg.Text = (L 'Oasis Play مفتوح الحين (ES-DE). اقفله أول، وبعدين اضغط مرة ثانية.' 'Oasis Play is open now (ES-DE). Close it first, then press again.'); $msg.Visibility = 'Visible' }
+      if ($State -eq 'running') { $msg.Text = (L 'Oasis Play مفتوح الحين (oasis-play). اقفله أول، وبعدين اضغط مرة ثانية.' 'Oasis Play is open now (oasis-play). Close it first, then press again.'); $msg.Visibility = 'Visible' }
       if ($State -eq 'work') { $go.IsEnabled = $false; $close.IsEnabled = $false; $fresh.Visibility = 'Collapsed'; $msg.Text = (L 'جاري نسخ ملفات Oasis Play …' "Copying Oasis Play's files …"); $msg.Visibility = 'Visible'; $bar.Visibility = 'Visible' }
       if ($State -eq 'done') { $st.lines = @(); & $showDone }
       $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromSeconds(1.2); $d = $d; $st = $st; $Shot = $Shot   # (copies here: a closure made inside a closure sees only this scope's own variables)

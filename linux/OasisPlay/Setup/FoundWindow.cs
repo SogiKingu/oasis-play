@@ -146,7 +146,7 @@ public class FoundWindow : Window
         if (Shot.File != null)
             Opened += (_, _) =>
             {
-                if (state == "running") { msg.Text = Tr("Oasis Play مفتوح الحين (ES-DE). اقفله أول، وبعدين اضغط مرة ثانية.‏", "Oasis Play is open now (ES-DE). Close it first, then press again."); msg.IsVisible = true; }
+                if (state == "running") { msg.Text = Tr("Oasis Play مفتوح الحين (oasis-play). اقفله أول، وبعدين اضغط مرة ثانية.‏", "Oasis Play is open now (oasis-play). Close it first, then press again."); msg.IsVisible = true; }
                 if (state == "work") { go.IsEnabled = false; close.IsEnabled = false; fresh.IsVisible = false; msg.Text = Tr("جاري نسخ ملفات Oasis Play …", "Copying Oasis Play's files …"); msg.IsVisible = true; bar.IsVisible = true; }
                 if (state == "done") Done();
                 Shot.After(this);
