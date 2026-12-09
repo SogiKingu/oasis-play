@@ -251,7 +251,9 @@ try {
 # (the season's look, Ramadan's oasis: the game browser shows it itself, Library/LibraryView.cs; season.ps1 put it into ES-DE's theme)
 if (Test-Path -LiteralPath $browser) {
   # the game browser (full screen on the primary screen; Settings, players and exit are in its ☰ menu)
-  $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$root`"") -WorkingDirectory (Split-Path $browser) -PassThru
+  # (Oasis Play at the top of a drive, E:\: its last \ would swallow the closing quote, the browser got E:" and found no games, 0.23.1)
+  $rootArg = if ($root.EndsWith('\')) { "$root\" } else { $root }
+  $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$rootArg`"") -WorkingDirectory (Split-Path $browser) -PassThru
 } else {
   $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
   if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)

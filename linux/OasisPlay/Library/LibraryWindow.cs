@@ -33,7 +33,8 @@ public sealed class LibraryWindow : Window
 
     public static void Start(IClassicDesktopStyleApplicationLifetime d)
     {
-        if (Arg("--root") is { Length: > 0 } r) Paths.RootOverride = r;
+        // (a drive's top folder from an older starter came as E:" : its last \ had swallowed the closing quote, and no games were found)
+        if (Arg("--root") is { Length: > 0 } r) { r = r.Trim().Trim('"').Trim(); if (r.Length == 2 && r[1] == ':') r += "\\"; Paths.RootOverride = r; }
         var err = Pads.Init(); Ui.Log("library: SDL " + (err ?? "ok"));
         Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
         var w = new LibraryWindow(); d.MainWindow = w; w.Show();
