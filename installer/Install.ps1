@@ -575,8 +575,8 @@ function global:Show-PadTest {
     $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = $pad.Name; $n2.FontSize = 14; $n2.Foreground = $global:OasisGray; [void]$hs.Children.Add($n2)
     $n3 = New-Object Windows.Controls.TextBlock; $n3.Text = (L 'اضغط كل اختصار، ويضيء لما يشتغل.' 'Press each shortcut; it lights up when it works.'); $n3.FontSize = 14; $n3.Foreground = $global:OasisGray; $n3.Margin = '0,14,0,6'; [void]$root.Children.Add($n3)
     # [what, buttons (pictures), test: SDL buttons that must be held (-1 = R2 trigger)]
-    # (L3+R3: any pad whose sticks click and has no touchpad or Share; none: a pad with none of the three, older than PS2-era: not supported)
-    $menuRow = switch ($mode) { 'share' { @((L 'فتح القائمة' 'Open the menu'), @('share'), @(15)) } 'sticks' { @((L 'فتح القائمة (اضغط العصاتين)' 'Open the menu (press both sticks in)'), @('l3', 'r3'), @(7, 8)) } default { @((L 'فتح القائمة' 'Open the menu'), @('touchpad'), @(20)) } }
+    # (home: the Home button, the player's choice (Tools\menu-button.json), on any pad that has one; L3+R3: any pad whose sticks click and has no touchpad or Share; none: a pad with none of the three, older than PS2-era: not supported)
+    $menuRow = switch ($mode) { 'home' { @((L 'فتح القائمة (زر الهوم)' 'Open the menu (the Home button)'), @('home'), @(5)) } 'share' { @((L 'فتح القائمة' 'Open the menu'), @('share'), @(15)) } 'sticks' { @((L 'فتح القائمة (اضغط العصاتين)' 'Open the menu (press both sticks in)'), @('l3', 'r3'), @(7, 8)) } default { @((L 'فتح القائمة' 'Open the menu'), @('touchpad'), @(20)) } }
     $list = @($menuRow, @((L 'حفظ الحالة' 'Save state'), @('select', 'r1'), @(4, 10)), @((L 'تحميل الحالة' 'Load state'), @('select', 'l1'), @(4, 9)), @((L 'تسريع اللعبة' 'Fast forward'), @('select', 'r2'), @(4, -1)))
     if ($mode -eq 'none') {
       $nw = New-Object Windows.Controls.TextBlock; $nw.Text = (L 'يد التحكم هذي ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)، فما تقدر تفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو Xbox.' 'This controller is not supported: its sticks do not press in (L3 and R3), so it cannot open the in-game menu. Use a PlayStation or Xbox controller.')

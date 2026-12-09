@@ -25,6 +25,7 @@ namespace GameLauncher
         public int TouchpadButton = -1;  // raw joystick button of the touchpad (from the SDL mapping, e.g. "touchpad:b11"), -1 if none
         public bool HasShare;            // a Share / Capture button that reaches us (SDL Misc1): it opens our menu when there is no touchpad
         public bool HasStickClicks;      // both sticks click (L3 / R3): holding the two together opens our menu on any pad
+        public bool HasGuide;            // a Home button (Xbox logo, PS button, Home): opens our menu when the player chose it (Pads.MenuButton)
         public string Guid2;      // SDL2 GUID of the same pad (Cemu 2.x is built on SDL2; its bus byte can differ from SDL3)
         public IntPtr Handle;
     }
@@ -167,6 +168,7 @@ namespace GameLauncher
                 if (p.Handle != IntPtr.Zero) p.HasTouchpad = Sdl3.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl3.SDL_GetNumGamepadTouchpads(p.Handle) > 0;
                 if (p.Handle != IntPtr.Zero) p.HasShare = Sdl3.SDL_GamepadHasButton(p.Handle, Misc1);   // Share / Capture button that Windows passes on (Xbox Series, licensed Xbox pads, Switch...)
                 if (p.Handle != IntPtr.Zero) p.HasStickClicks = Sdl3.SDL_GamepadHasButton(p.Handle, LeftStick) && Sdl3.SDL_GamepadHasButton(p.Handle, RightStick);
+                if (p.Handle != IntPtr.Zero) p.HasGuide = Sdl3.SDL_GamepadHasButton(p.Handle, Guide);
                 List.Add(p);
             }
             if (arr != IntPtr.Zero) Sdl3.SDL_free(arr);
@@ -212,7 +214,13 @@ namespace GameLauncher
         /// how this pad opens our menu: touch (a touchpad: PlayStation, Nacon...), share (a Share / Capture button, any maker: Xbox Series, GameSir, PowerA...),
         /// sticks (any other pad: both sticks clicked in and held), none (no touchpad, no Share and sticks that do not click: older than PS2-era pads,
         /// not supported: it plays, but cannot open our menu). Holding L3+R3 opens the menu on every pad whose sticks click, whatever its main way.
-        public static string MenuMode(PadInfo p) { if (p == null || p.HasTouchpad) return "touch"; if (PadKind(p) == "xboxseries" || p.HasShare) return "share"; return p.HasStickClicks ? "sticks" : "none"; }
+        public static string MenuMode(PadInfo p) { if (p != null && MenuButton == "home" && p.HasGuide) return "home"; return OwnMode(p); }
+        /// the pad's own second way, whatever the player chose: touch (touchpad), share, sticks (L3+R3) or none
+        public static string OwnMode(PadInfo p) { if (p == null || p.HasTouchpad) return "touch"; if (PadKind(p) == "xboxseries" || p.HasShare) return "share"; return p.HasStickClicks ? "sticks" : "none"; }
+        /// the button the player chose for our menu (Tools\menu-button.json, set by the setup): home (the Home button, the default) or sticks (L3+R3 held).
+        /// The touchpad / Share keep working too. Home on a pad without one falls back to L3+R3.
+        public static string MenuButton = "home";
+        static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide); }
         /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's)
         public const int SticksHoldMs = 400;
         /// player 1's pad (the first pad when one plays)
@@ -372,8 +380,8 @@ namespace GameLauncher
         }
 
         /// <summary>
-        /// Waits for the game to end; player 1 opens the in-game menu: the touchpad (or, with spec.TriggerSelectTap, a lone Select press),
-        /// Share, or L3+R3 held (any pad whose sticks click). Select+R1 / L1 / R2 = save / load / fast-forward keys as before.
+        /// Waits for the game to end; player 1 opens the in-game menu: the button the player chose (Home, or L3+R3 held), and also
+        /// the touchpad (or, with spec.TriggerSelectTap, a lone Select press) or Share. Select+R1 / L1 / R2 = save / load / fast-forward keys as before.
         /// Select+Start is the game's (many games reset with it); the game closes from the menu. holdMs: no longer used (kept for the callers).
         /// </summary>
         /// Returns 0 = game exited, 1 = closed by the player, 2 = restart keeping the spot (cheats), 3 = restart (cheats).
@@ -390,6 +398,7 @@ namespace GameLauncher
             var r1Prev = new bool[List.Count]; var l1Prev = new bool[List.Count]; var r2Prev = new bool[List.Count];
             var ffHeld = new bool[List.Count]; var miscPrev = new bool[List.Count];
             var sticksSw = new Stopwatch[List.Count]; for (int k = 0; k < sticksSw.Length; k++) sticksSw[k] = new Stopwatch(); var sticksDone = new bool[List.Count];
+            var homePrev = new bool[List.Count];
             var padCheck = Stopwatch.StartNew(); int most = List.Count, lastSeen = List.Count;
             int warned = 0; bool grace = false;
             while (!proc.HasExited)
@@ -431,7 +440,7 @@ namespace GameLauncher
                         for (int i = 0; i < ffHeld.Length; i++) if (ffHeld[i]) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); }
                         Shutdown(); Init(initDir); int c = List.Count;
                         touchPrev = new bool[c]; selPrev = new bool[c]; selDirty = new bool[c]; r1Prev = new bool[c]; l1Prev = new bool[c]; r2Prev = new bool[c]; ffHeld = new bool[c]; miscPrev = new bool[c];
-                        sticksSw = new Stopwatch[c]; for (int k = 0; k < c; k++) sticksSw[k] = new Stopwatch(); sticksDone = new bool[c];
+                        sticksSw = new Stopwatch[c]; for (int k = 0; k < c; k++) sticksSw[k] = new Stopwatch(); sticksDone = new bool[c]; homePrev = new bool[c];
                         InGameMenu.Log("controllers now: " + c);
                         // one more than ever in this game (a pad that slept and came back does not ask again)
                         if (c > most)
@@ -452,9 +461,13 @@ namespace GameLauncher
                     if (p.Handle == IntPtr.Zero) continue;
                     bool lead = IsLeader(p);   // only player 1: menu, Select combos
                     bool sel = lead && Sdl3.SDL_GetGamepadButton(p.Handle, Back);
-                    string mode = MenuMode(p);
-                    // L3+R3 held a moment: the menu (once per hold: let go of them to open it again)
-                    bool sticks = lead && p.HasStickClicks && Sdl3.SDL_GetGamepadButton(p.Handle, LeftStick) && Sdl3.SDL_GetGamepadButton(p.Handle, RightStick);
+                    string mode = OwnMode(p);
+                    // the Home button (the player's choice): the menu
+                    bool home = MenuButton == "home" && p.HasGuide && Sdl3.SDL_GetGamepadButton(p.Handle, Guide);
+                    if (lead && home && !homePrev[i]) open = true;
+                    homePrev[i] = home;
+                    // L3+R3 held a moment (the player's choice, or a pad with no Home button): the menu (once per hold: let go of them to open it again)
+                    bool sticks = lead && SticksOpen(p) && Sdl3.SDL_GetGamepadButton(p.Handle, LeftStick) && Sdl3.SDL_GetGamepadButton(p.Handle, RightStick);
                     if (!sticks) { sticksSw[i].Reset(); sticksDone[i] = false; }
                     else if (!sticksSw[i].IsRunning) sticksSw[i].Restart();
                     else if (!sticksDone[i] && sticksSw[i].ElapsedMilliseconds >= SticksHoldMs) { sticksDone[i] = true; open = true; }
@@ -490,7 +503,7 @@ namespace GameLauncher
                     InGameMenu.Log("menu closed: " + r);
                     if (r != InGameMenu.Stay) { Close(proc); return r; }
                     // the Select (or touchpad) that closed the menu is still down: its release must not open it again
-                    for (int i = 0; i < selPrev.Length; i++) { selPrev[i] = true; selDirty[i] = true; touchPrev[i] = true; miscPrev[i] = true; sticksDone[i] = true; }
+                    for (int i = 0; i < selPrev.Length; i++) { selPrev[i] = true; selDirty[i] = true; touchPrev[i] = true; miscPrev[i] = true; sticksDone[i] = true; homePrev[i] = true; }
                     continue;
                 }
                 Thread.Sleep(40);

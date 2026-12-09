@@ -274,6 +274,7 @@ public class GameSession
             h[mode] = n + 1; Directory.CreateDirectory(Paths.Config); File.WriteAllText(f, h.ToJsonString());
             var (en, ar) = mode switch
             {
+                "home" => ("Press ⌂ (the Home button) for the menu: save, load, settings, close", "اضغط ⌂ (زر الهوم) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "share" => ("Press ⎙ (Share) for the menu: save, load, settings, close", "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "sticks" => ("Press both sticks in (◐ + ◑) for the menu: save, load, settings, close", "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "none" => ("This controller can't open the menu: it needs sticks that press in (◐ + ◑)", "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"),
@@ -329,11 +330,12 @@ public class GameSession
             int btn = b % 100;
             if (sel && btn == Pads.R1) { emu.Do("Save"); Ui.Log("shortcut: save"); }
             else if (sel && btn == Pads.L1) { emu.Do("Load"); Ui.Log("shortcut: load"); }
-            else if (mode == "touch" && btn == Pads.Touchpad) OpenMenu();
-            else if (mode == "share" && btn == Pads.Misc1) OpenMenu();
+            else if (mode == "home" && btn == Pads.Guide) { Ui.Log("shortcut: menu (Home)"); OpenMenu(); }
+            else if (Pads.OwnMode(pad) == "touch" && btn == Pads.Touchpad) OpenMenu();
+            else if (Pads.OwnMode(pad) == "share" && btn == Pads.Misc1) OpenMenu();
         }
-        // L3 + R3 held a moment: the menu (any pad whose sticks click; once per hold)
-        if (pad != null && pad.HasStickClicks && Pads.AnyHeld(Pads.L3) && Pads.AnyHeld(Pads.R3))
+        // L3 + R3 held a moment: the menu (the player's choice, or a pad with no Home button; once per hold)
+        if (pad != null && Pads.SticksOpen(pad) && Pads.AnyHeld(Pads.L3) && Pads.AnyHeld(Pads.R3))
         {
             if (sticksAt == DateTime.MaxValue) sticksAt = DateTime.Now;
             else if (!sticksDone && (DateTime.Now - sticksAt).TotalMilliseconds >= Pads.SticksHoldMs) { sticksDone = true; Ui.Log("shortcut: menu (L3+R3)"); OpenMenu(); return; }

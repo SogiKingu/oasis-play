@@ -13,7 +13,11 @@ namespace OasisPlay;
 public static class PadSetup
 {
     static string H => Paths.Home;
-    static string Tpl(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/templates/" + n))); return r.ReadToEnd().Replace("\r\n", "\n"); }
+    static string Tpl(string n) { using var r = new StreamReader(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/templates/" + n))); var s = r.ReadToEnd().Replace("\r\n", "\n"); return Pads.MenuButton == "home" ? NoHome(s) : s; }
+    // the Home button opens our menu (the player's choice): out of the emulators' buttons, so the game never gets it
+    // (PCSX2 / DuckStation analog button: the analog mode turns on by itself; Lichii's Home; RPCS3's PS button)
+    static string NoHome(string s) => Regex.Replace(Regex.Replace(Regex.Replace(s, @"(?m)^Analog = SDL-0/Guide\n", ""),
+        @"(?m)^(player_0_button_home=).*$", "$1\"engine:keyboard,code:0,toggle:0\""), @"(?m)^(\s*PS Button:\s).*$", "${1}\"\"");
     static string Read(string f) => File.Exists(f) ? File.ReadAllText(f, System.Text.Encoding.Latin1) : "";
     static void Write(string f, string t) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t, System.Text.Encoding.Latin1); }
     static string? Section(string t, string name) { var m = Regex.Match(t, $@"(?ms)^\[{Regex.Escape(name)}\]\r?\n(.*?)(?=^\[|\z)"); return m.Success ? m.Groups[1].Value : null; }
@@ -63,6 +67,7 @@ public static class PadSetup
     {
         var players = Players(core is "ppsspp" or "melondsds" or "azahar" ? 1 : 4);
         for (int i = 0; i < players.Count; i++) yield return $"input_player{i + 1}_joypad_index = \"{Pads.List.IndexOf(players[i])}\"";
+        if (Pads.MenuButton == "home") yield return "input_menu_toggle_btn = \"99\"";   // (Home is our menu: RetroArch's own menu stays on its key only)
     }
 
     // 2 players or fewer: no multitap (player 1 = Pad1, player 2 = Pad2); 3 or 4: multitap on port 1, players on 1A 1B 1C 1D = Pad1 Pad3 Pad4 Pad5
@@ -165,7 +170,7 @@ public static class PadSetup
                 sb.Append(t, last, b.Index - last); last = b.Index + b.Length; int n = int.Parse(b.Groups[1].Value);
                 if (n <= plan.Count)
                 {
-                    var c = cfgPart;
+                    var c = Regex.Replace(cfgPart, @"(?m)^(\s*PS Button:\s).*$", "${1}" + (Pads.MenuButton == "home" ? "\"\"" : "PS Button"));   // (Home: our menu)
                     if (plan[n - 1].h == "SDL")   // the SDL handler names the buttons like an Xbox pad
                         foreach (var (k, v) in new[] { ("Cross", "A"), ("Circle", "B"), ("Square", "X"), ("Triangle", "Y"), ("Options", "Start"), ("Share", "Back"), ("PS Button", "Guide"), ("L1", "LB"), ("R1", "RB"), ("L2", "LT"), ("R2", "RT"), ("L3", "LS"), ("R3", "RS") })
                             c = Regex.Replace(c, $@"(?m)(:\s){Regex.Escape(k)}\s*$", "${1}" + v);

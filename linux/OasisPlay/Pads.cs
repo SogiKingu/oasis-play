@@ -53,7 +53,7 @@ static class Sdl
 
 public class Pad
 {
-    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare, HasStickClicks;   // HasShare: a Share / Capture button that reaches us (SDL Misc1); HasStickClicks: L3 and R3 (both held = our menu)
+    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare, HasStickClicks, HasGuide;   // HasShare: a Share / Capture button that reaches us (SDL Misc1); HasStickClicks: L3 and R3 (both held = our menu)
     public int SdlType;   // what SDL says the pad is: licensed pads from other makers (Nacon, Hori...) are known by it
     public string OpenError = "", Mapping = "";   // why SDL could not open it (Handle 0); its SDL mapping (the pad report, PadTest)
     // how each emulator knows this pad (same as the Windows launcher's PadInfo)
@@ -127,7 +127,7 @@ public static class Pads
             }
             catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
             if (p.Handle == IntPtr.Zero) { p.OpenError = Sdl.Error(); Ui.Log($"pad not opened: {p.Name} {p.Vendor:X4}:{p.Product:X4} type {p.SdlType}: {p.OpenError}"); }
-            if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); p.HasStickClicks = Sdl.SDL_GamepadHasButton(p.Handle, L3) && Sdl.SDL_GamepadHasButton(p.Handle, R3); }
+            if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); p.HasStickClicks = Sdl.SDL_GamepadHasButton(p.Handle, L3) && Sdl.SDL_GamepadHasButton(p.Handle, R3); p.HasGuide = Sdl.SDL_GamepadHasButton(p.Handle, Guide); }
             List.Add(p);
         }
         if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
@@ -176,7 +176,20 @@ public static class Pads
     }
     /// touch (a touchpad), share (a Share / Capture button, any maker), sticks (any other: L3+R3 held), none (none of the three:
     /// older than PS2-era pads, not supported: it plays, but cannot open our menu). L3+R3 held opens the menu on every pad whose sticks click.
-    public static string MenuMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
+    public static string MenuMode(Pad? p) => p != null && MenuButton == "home" && p.HasGuide ? "home" : OwnMode(p);
+    /// the pad's own second way, whatever the player chose (the touchpad and Share keep opening the menu too)
+    public static string OwnMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
+    /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
+    /// or sticks (L3+R3 held). In Steam's Game Mode the Home (Steam) button is Steam's own, so it is L3+R3 there. A pad with no Home: L3+R3.
+    public static string MenuButton => menuButton ??= ReadMenuButton();
+    static string? menuButton;
+    static string ReadMenuButton()
+    {
+        if (Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY") != null || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase)) return "sticks";
+        try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json"))); if ((string?)j?["button"] == "sticks") return "sticks"; } catch { }
+        return "home";
+    }
+    public static bool SticksOpen(Pad p) => p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide);
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;
     public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }

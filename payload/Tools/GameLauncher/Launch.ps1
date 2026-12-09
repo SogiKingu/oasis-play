@@ -96,6 +96,9 @@ if (-not (Test-Path $dll) -or ((Get-ChildItem (Join-Path $here 'src') -Filter *.
 Add-Type -Path $dll
 [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')   # the in-game menu, pickers and notices: English only
 $err = [GameLauncher.Pads]::Init($here)
+# the button that opens our in-game menu (the player's choice): Home, or L3+R3. With Home it is taken out of every emulator's buttons below,
+# so the game never gets it (and Windows' Game Bar leaves it alone while playing: play-mode.ps1)
+. (Join-Path $here 'play-mode.ps1'); [GameLauncher.Pads]::MenuButton = Get-MenuButton; $homeMenu = [GameLauncher.Pads]::MenuButton -eq 'home'
 if ($err) { Log "SDL init failed: $err" }
 $pads = @([GameLauncher.Pads]::List)
 # أسماء واضحة للأيادي المعروفة
@@ -434,6 +437,8 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     if ($Core -and $CoreExtra.ContainsKey($Core)) { $lines += $CoreExtra[$Core] }
     # in-game menu cheats: the game's cheat list loads by itself, the menu turns cheats on/off over the network command port
     $lines += 'network_cmd_enable = "true"', 'network_cmd_port = "55355"', 'apply_cheats_after_load = "true"'
+    # Home is our menu: RetroArch's own menu stays on F1 only (a button no pad has, so the pad's autoconfig "Guide = menu" is not used)
+    if ($homeMenu) { $lines += 'input_menu_toggle_btn = "99"' }
     [IO.File]::WriteAllLines($raCfg, $lines, (New-Object Text.UTF8Encoding $false))
   }
   'sdlslots' {
@@ -441,6 +446,7 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     $t = Read-Raw $ini
     # player 1's buttons: our layout (templates\), the same on every PC; each player gets it on their own pad
     $tpl = [IO.File]::ReadAllText((Join-Path $here "templates\$($E.Template)"))
+    if ($homeMenu) { $tpl = $tpl -replace '(?m)^Analog = SDL-0/Guide\r?\n', '' }   # (Home is our menu; the analog mode turns on by itself)
     # لاعبين أو أقل: بدون Multitap (اللاعب 1 = Pad1، اللاعب 2 = Pad2).
     # 3 أو 4: Multitap في المدخل الأول، واللاعبين على 1A 1B 1C 1D = Pad1 Pad3 Pad4 Pad5.
     $multi = $players.Count -gt 2
@@ -499,6 +505,7 @@ Classic/D-Pad/Left = `Pad W`
 Classic/D-Pad/Right = `Pad E`
 Buttons/Home = Guide
 '@
+    if ($homeMenu) { $classic = $classic -replace '(?m)^.*Home = Guide\r?\n?', '' }   # (Home is our menu)
     for ($i = 0; $i -lt 4; $i++) {
       if ($isWii) {
         $dolIni = Set-Key $dolIni 'Core' "SIDevice$i" '0'
@@ -578,6 +585,7 @@ Buttons/Home = Guide
           if ($nl -match 'engine:sdl') { $nl = $nl -replace 'guid:[0-9a-f]+', "guid:$gid" -replace 'port:\d+', "port:$port" }
           # TOTK / Super Mario Odyssey: their PS button mods show the touchpad for "−", so "−" goes on the touchpad (raw SDL joystick button 11 on DualSense/Edge, see Lichii log "touchpad:b11")
           if ($Rom -match 'Tears of the Kingdom|Super Mario Odyssey' -and $nl -match '^player_\d+_button_minus=' -and $nl -match 'engine:sdl') { $tb = if ($p.TouchpadButton -ge 0) { $p.TouchpadButton } else { -1 }; if ($tb -ge 0) { $nl = $nl -replace 'button:\d+', "button:$tb" } }
+          if ($homeMenu -and $nl -match '^player_\d+_button_home=') { $nl = $nl -replace '=.*$', '="engine:keyboard,code:0,toggle:0"' }   # (Home is our menu)
           $out.Add($nl); if ($i -eq 0) { $p0.Add($nl) }
         }
       } else { $out.Add("player_${i}_connected\default=false"); $out.Add("player_${i}_connected=false") }
@@ -632,6 +640,8 @@ Buttons/Home = Guide
         $n = [int]$b.Groups[1].Value
         if ($n -le $plan.Count) {
           $h = $plan[$n - 1][0]; $dev = $plan[$n - 1][1]; $c = $cfgPart
+          # the PS button: our menu when the player chose Home (empty here), else RPCS3's (PS Button; Guide on Xbox pads)
+          $psb = if ($homeMenu) { '""' } else { 'PS Button' }; $c = [regex]::Replace($c, '(?m)^(\s*PS Button:\s).*$', '${1}' + $psb)
           if ($h -eq 'XInput') { foreach ($k in $xmap.Keys) { $c = [regex]::Replace($c, "(?m)(:\s)$([regex]::Escape($k))\s*$", "`${1}$($xmap[$k])") } }
           $body = "Player $n Input:`r`n  Handler: $h`r`n  Device: `"$dev`"`r`n" + $c
           if ($h -eq 'Null') { $body = "Player $n Input:`r`n  Handler: `"Null`"`r`n  Device: `"Null`"`r`n" + $c }

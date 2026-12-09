@@ -242,7 +242,7 @@ public partial class MenuWindow : Window
         if (manualView != null) { ManualPress(btn); return; }
         if (LookOn && LookPad(btn)) return;
         if (btn == Pads.Up) Move(-1); else if (btn == Pads.Down) Move(1);
-        else if (btn is Pads.East or Pads.Touchpad or Pads.Back or Pads.Misc1) Back();
+        else if (btn is Pads.East or Pads.Touchpad or Pads.Back or Pads.Misc1 or Pads.Guide) Back();
         else Press(btn);
     }
     public void Script(string[] steps)
@@ -423,7 +423,7 @@ public partial class MenuWindow : Window
     }
     void ManualPress(int btn)
     {
-        if (btn is Pads.East or Pads.Back or Pads.Touchpad or Pads.Misc1) { Content = menuContent; manualView = null; page = null; pageBmp?.Dispose(); pageBmp = null; Draw(); return; }
+        if (btn is Pads.East or Pads.Back or Pads.Touchpad or Pads.Misc1 or Pads.Guide) { Content = menuContent; manualView = null; page = null; pageBmp?.Dispose(); pageBmp = null; Draw(); return; }
         if (btn is Pads.Left or Pads.L1) { if (pageAt > 0) { pageAt--; ShowPage(); } }
         else if (btn is Pads.Right or Pads.R1)
         {
@@ -492,7 +492,7 @@ public partial class MenuWindow : Window
     {
         string mode = Pads.MenuMode(pad);
         return new List<(string icons, string en, string ar)> {
-            mode == "share" ? ("share", "Menu", "القائمة") : mode == "sticks" ? ("l3+r3", "Menu", "القائمة") : ("touchpad", "Menu", "القائمة"),
+            mode == "home" ? ("home", "Menu", "القائمة") : mode == "share" ? ("share", "Menu", "القائمة") : mode == "sticks" ? ("l3+r3", "Menu", "القائمة") : ("touchpad", "Menu", "القائمة"),
             ("select+r1", "Save", "حفظ الحالة"), ("select+l1", "Load", "تحميل الحالة"), ("select+r2", "Unlock (hold)", "فك الفريمات") };
     }
     Control Shortcuts(Pad? pad)
@@ -522,7 +522,7 @@ public static class Prompts
 {
     public static string Set = "ps5";
     static readonly Dictionary<string, Bitmap?> cache = new();
-    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◐'] = "l3", ['◑'] = "r3", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
+    static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◐'] = "l3", ['◑'] = "r3", ['⌂'] = "home", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
     public static Bitmap? Get(string name)
     {
         string key = Set + "/" + name;

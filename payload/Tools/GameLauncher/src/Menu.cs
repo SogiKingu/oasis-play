@@ -134,8 +134,8 @@ namespace GameLauncher
     public static class Rich
     {
         // ▣ Select, ☰ Options/Start (as on Linux), ⊡ the touchpad, ⎙ Share, ◐ ◑ L3 / R3 (the sticks pressed in): the first-game hint (Notice.MenuHint)
-        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◐', "l3" }, { '◑', "r3" }, { '◀', "left" }, { '▶', "right" }, { 'Ⓛ', "l1" }, { 'Ⓡ', "r1" }, { '⇧', "up" } };   // Ⓛ Ⓡ ⇧: the menu's looks
-        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◐', '◑', '◀', '▶', 'Ⓛ', 'Ⓡ', '⇧' };   // (◀ ▶ the d-pad: the manual's pages)
+        static readonly Dictionary<char, string> Map = new Dictionary<char, string> { { '✕', "cross" }, { '○', "circle" }, { '□', "square" }, { '△', "triangle" }, { '▣', "select" }, { '☰', "options" }, { '⊡', "touchpad" }, { '⎙', "share" }, { '◐', "l3" }, { '◑', "r3" }, { '⌂', "home" }, { '◀', "left" }, { '▶', "right" }, { 'Ⓛ', "l1" }, { 'Ⓡ', "r1" }, { '⇧', "up" } };   // Ⓛ Ⓡ ⇧: the menu's looks
+        static readonly char[] Keys = { '✕', '○', '□', '△', '▣', '☰', '⊡', '⎙', '◐', '◑', '⌂', '◀', '▶', 'Ⓛ', 'Ⓡ', '⇧' };   // (◀ ▶ the d-pad: the manual's pages)
         public static bool Has(string s) { return !string.IsNullOrEmpty(s) && s.IndexOfAny(Keys) >= 0; }
         /// One line, no wrapping. rtl: an Arabic line (pieces placed from the right, like the text itself).
         public static void Draw(Graphics g, string s, Font f, Brush b, RectangleF r, bool rtl)
@@ -506,7 +506,8 @@ namespace GameLauncher
         public static void MenuHintText(MenuSpec m, out string en, out string ar)
         {
             string mode = Pads.MenuMode(Pads.LeaderPad());
-            if (mode == "share") { en = "Press ⎙ (Share) for the menu: save, load, settings, close"; ar = "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            if (mode == "home") { en = "Press ⌂ (the Home button) for the menu: save, load, settings, close"; ar = "اضغط ⌂ (زر الهوم) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else if (mode == "share") { en = "Press ⎙ (Share) for the menu: save, load, settings, close"; ar = "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "sticks") { en = "Press both sticks in (◐ + ◑) for the menu: save, load, settings, close"; ar = "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "none") { en = "This controller can't open the menu: it needs sticks that press in (◐ + ◑)"; ar = "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"; }
             else if (m != null && m.TriggerSelectTap) { en = "Press ▣ (Select) for the menu: save, load, settings, close"; ar = "اضغط ▣ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
@@ -699,7 +700,7 @@ namespace GameLauncher
                 // SDL gamepad buttons: 0 cross, 1 circle, 4 select, 11 d-pad up, 12 d-pad down, 20 touchpad
                 if (btn == 11) { form.Sel = (form.Sel + rows.Count - 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
-                if (btn == 1 /*circle = back*/ || btn == 20 /*touchpad*/ || btn == 4 /*select*/ || btn == 15 /*Xbox Share*/) { done = true; break; }
+                if (btn == 1 /*circle = back*/ || btn == 20 /*touchpad*/ || btn == 4 /*select*/ || btn == 15 /*Xbox Share*/ || btn == 5 /*Home*/) { done = true; break; }
                 if (btn != 0 /*cross*/) continue;
                 if (!rows[form.Sel].On) { form.Status = ""; form.Refresh(); continue; }   // greyed out: the hint already says why
                 switch (ids[form.Sel])
@@ -844,7 +845,8 @@ namespace GameLauncher
         {
             // how player 1 opens the menu: a touchpad (or Select tap in a few games), Share, L3+R3 held (any other pad); the game closes from the menu
             string mode = Pads.MenuMode(Pads.LeaderPad());
-            var menuRow = mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
+            var menuRow = mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
+                        : mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };
             var l = new List<Row> { menuRow };
@@ -1112,7 +1114,7 @@ namespace GameLauncher
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + rows.Count - 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
-                if (btn == 1 || btn == 20 || btn == 4 || btn == 15)
+                if (btn == 1 || btn == 20 || btn == 4 || btn == 15 || btn == 5)
                 {
                     if (m.CheatMode == "live") { Commit(m, old, raFlips); return changed() ? CloseGame : -1; }
                     undo(); return -1;
@@ -1174,7 +1176,7 @@ namespace GameLauncher
                 int b = poll();
                 if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
-                if (btn == 1 || btn == 4 || btn == 20 || btn == 15) break;
+                if (btn == 1 || btn == 4 || btn == 20 || btn == 15 || btn == 5) break;
                 if (btn == 13 || btn == 9) v.Turn(-1);
                 else if (btn == 14 || btn == 10) v.Turn(1);
                 else if (btn == 0) v.Zoom();
@@ -1204,7 +1206,7 @@ namespace GameLauncher
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + rows.Count - 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
-                if (btn == 1 || btn == 20 || btn == 4 || btn == 15) { undo(); return -1; }
+                if (btn == 1 || btn == 20 || btn == 4 || btn == 15 || btn == 5) { undo(); return -1; }
                 bool left = btn == 13, right = btn == 14;
                 if (btn != 0 && !left && !right) continue;
                 if (form.Sel < first)

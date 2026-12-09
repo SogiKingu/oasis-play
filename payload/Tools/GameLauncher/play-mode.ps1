@@ -5,10 +5,15 @@
     { "quiet": true, "close": [ { "name": "OneDrive", "path": "C:\\...\\OneDrive.exe" } ] }   (no file: quiet on, nothing closed)
   Apps are closed the gentle way only (like their X button, or OneDrive's own /shutdown): an app that asks to save first is left open, never forced.
   What was changed is in Tools\GameLauncher\runtime\play-mode-state.json until it is put back.
+  The Home button opens our in-game menu (Tools\menu-button.json, the player's choice in the setup): Windows' "Open Game Bar with this
+  button on a controller" is off while playing, so the Xbox button is ours, and back as it was after.
 #>
 $script:pmTools = Split-Path $PSScriptRoot -Parent   # (this file's own folder, also when dot-sourced)
 $script:pmState = Join-Path $script:pmTools 'GameLauncher\runtime\play-mode-state.json'
 $script:pmToastKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
+$script:pmGameBarKey = 'HKCU:\Software\Microsoft\GameBar'
+# the button that opens our in-game menu: home (default) or sticks (L3+R3); { "button": "home" }
+function Get-MenuButton { $b = $null; try { $b = (Get-Content -LiteralPath (Join-Path $script:pmTools 'menu-button.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).button } catch {}; if ($b -eq 'sticks') { 'sticks' } else { 'home' } }
 function Get-PlayModeSettings {
   $c = [pscustomobject]@{ quiet = $true; close = @() }
   try { $j = Get-Content -LiteralPath (Join-Path $script:pmTools 'play-mode.json') -Raw -Encoding UTF8 | ConvertFrom-Json; if ($null -ne $j.quiet) { $c.quiet = [bool]$j.quiet }; $c.close = @($j.close | Where-Object { $_ -and $_.path }) } catch {}
@@ -27,7 +32,18 @@ function Set-Toasts([int]$on) {
 function Enter-PlayMode {
   try {
     if (Test-Path -LiteralPath $script:pmState) { return }   # already on (the launcher started again for the same game)
-    $c = Get-PlayModeSettings; $st = [ordered]@{ toast = $null; reopen = @() }
+    $c = Get-PlayModeSettings; $st = [ordered]@{ toast = $null; reopen = @(); gamebar = $null }
+    # the Xbox button: our menu, not Windows' Game Bar (-1 = the value was not there)
+    if ((Get-MenuButton) -eq 'home') {
+      try {
+        $old = (Get-ItemProperty -Path $script:pmGameBarKey -Name 'UseNexusForGameBarEnabled' -ErrorAction SilentlyContinue).UseNexusForGameBarEnabled
+        if ($null -eq $old -or [int]$old -ne 0) {
+          if (-not (Test-Path $script:pmGameBarKey)) { New-Item -Path $script:pmGameBarKey -Force | Out-Null }
+          Set-ItemProperty -Path $script:pmGameBarKey -Name 'UseNexusForGameBarEnabled' -Value 0 -Type DWord
+          $st.gamebar = $(if ($null -eq $old) { -1 } else { [int]$old }); PM-Log 'Game Bar button off'
+        }
+      } catch { PM-Log "Game Bar: $_" }
+    }
     if ($c.quiet) {
       $old = (Get-ItemProperty -Path $script:pmToastKey -Name 'ToastEnabled' -ErrorAction SilentlyContinue).ToastEnabled
       $st.toast = $(if ($null -eq $old) { 1 } else { [int]$old })
@@ -57,6 +73,9 @@ function Exit-PlayMode {
     if (-not (Test-Path -LiteralPath $script:pmState)) { return }
     $st = Get-Content -LiteralPath $script:pmState -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($null -ne $st.toast) { Set-Toasts ([int]$st.toast); PM-Log 'notifications back' }
+    if ($null -ne $st.gamebar) {
+      try { if ([int]$st.gamebar -eq -1) { Remove-ItemProperty -Path $script:pmGameBarKey -Name 'UseNexusForGameBarEnabled' -ErrorAction Stop } else { Set-ItemProperty -Path $script:pmGameBarKey -Name 'UseNexusForGameBarEnabled' -Value ([int]$st.gamebar) -Type DWord }; PM-Log 'Game Bar button back' } catch { PM-Log "Game Bar: $_" }
+    }
     foreach ($a in @($st.reopen)) {
       if (-not $a -or -not (Test-Path -LiteralPath $a.path)) { continue }
       if (@(Get-CimInstance Win32_Process -Filter "Name = '$([IO.Path]::GetFileName($a.path) -replace "'", "''")'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -eq $a.path }).Count) { continue }   # (opened again meanwhile)
