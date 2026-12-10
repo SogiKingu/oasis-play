@@ -172,6 +172,14 @@ public static class Ui
 }
 public static class Program
 {
+    /// how many pictures the graphics card keeps. Avalonia's own limit is 28 MB and one 4K background is 33: with it the game browser
+    /// sent its pictures to the card again on every frame, and every move stuttered on a 4K screen (until 0.23.2). Only a limit: a 1080p
+    /// screen uses far less. OASIS_GPU_MB: another limit, for the speed test
+    static SkiaOptions Graphics(string[] args)
+    {
+        if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_GPU_MB"), out var mb)) return new SkiaOptions { MaxGpuResourceSizeBytes = mb * 1048576L };
+        return args.FirstOrDefault() == "library" ? new SkiaOptions { MaxGpuResourceSizeBytes = 512L << 20 } : new SkiaOptions();
+    }
     [STAThread]
     public static int Main(string[] args)
     {
@@ -313,6 +321,7 @@ public static class Program
         // which crashed or fell back to the processor on the test PC: 176 ms a frame at 1080p there, 18.5 ms with EGL (2026-12-08)
         if (x11 == null && args.FirstOrDefault() == "library") x11 = new[] { X11RenderingMode.Egl, X11RenderingMode.Software };
         AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
+            .With(Graphics(args))
             .With(x11 != null ? new X11PlatformOptions { RenderingMode = x11 } : new X11PlatformOptions())
             .With(new FontManagerOptions { DefaultFamilyName = "avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic" })   // our own font, also on a system with no fonts of its own
             .StartWithClassicDesktopLifetime(args);

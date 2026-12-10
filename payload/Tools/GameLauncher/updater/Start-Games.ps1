@@ -66,14 +66,14 @@ $w.WindowStyle = 'None'
 $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50; $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' })   # primary screen
 $w.Topmost = $true; $w.ResizeMode = 'NoResize'; $w.ShowActivated = $true
 $w.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(11, 20, 40))
-# Oasis Play start screen: the night oasis (soft background, darkened), the program's icon sharp in the middle, the names drawn in our font
+# Oasis Play start screen: the night desert (a little darkened; no lake or palm in it: the icon has them), the program's icon sharp in the middle, the names drawn in our font
 $gl = Split-Path $here -Parent
 $bgPic = Join-Path $gl 'icons\splash-bg.jpg'
 if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $w.Background = $ib } catch {} }
 $w.FlowDirection = 'LeftToRight'; $w.Cursor = [Windows.Input.Cursors]::None
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'   # one font everywhere
 $sand = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(95, 224, 210))
-$shade = New-Object Windows.Controls.Grid; $shade.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(150, 12, 24, 48))
+$shade = New-Object Windows.Controls.Grid; $shade.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(90, 12, 24, 48))
 $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.MaxHeight = 640; $vb.Margin = '60'; [void]$shade.Children.Add($vb)   # the same look on a 1080p or a 4K screen (640: the icon and words not too big)
 $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.HorizontalAlignment = 'Center'; $sp.Width = 900; $vb.Child = $sp
 $logo = New-Object Windows.Controls.Image; $logo.Width = 300; $logo.Height = 300; $logo.Margin = '0,0,0,26'

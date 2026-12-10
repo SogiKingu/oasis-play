@@ -144,7 +144,7 @@ public static class Start
     }
 }
 
-/// the start screen: the night oasis, the program's icon, its names and what is being done (the same as Windows)
+/// the start screen: the night desert (no lake or palm in it: the icon has them), the program's icon, its names and what is being done (the same as Windows)
 public class StartWindow : Window
 {
     readonly TextBlock status, dots;
@@ -157,7 +157,7 @@ public class StartWindow : Window
         static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
         var grid = new Grid();
         if (Pic("splash-bg.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
-        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 12, 24, 48)) });
+        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(90, 12, 24, 48)) });
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         if (Pic("oasis-play.png") is { } logo) sp.Children.Add(new Image { Source = logo, Width = 300, Height = 300, Margin = new Thickness(0, 0, 0, 26) });
         var sand = Ui.B("#5FE0D2");

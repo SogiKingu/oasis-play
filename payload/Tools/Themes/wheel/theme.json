@@ -20,7 +20,7 @@
     "layout": "wheel",
     "background": "oasis-bg.jpg",
     "ramadanBackground": "ramadan.jpg",
-    "dim": 0.35
+    "dim": 0.5
   },
   "games": {
     "layout": "wheel",

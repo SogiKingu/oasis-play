@@ -49,8 +49,16 @@ public class GameSetting
         return l;
     }
 
-    // ~/.config/oasis-play/game-settings.json: { "<game>": { "res": "high", "wide": "on" } } (same as Tools\game-settings.json on Windows)
-    static string FilePath => Path.Combine(Paths.Config, "game-settings.json");
+    // ~/.config/oasis-play/game-settings.json: { "<game>": { "res": "high", "wide": "on" } }; on Windows Tools\game-settings.json
+    // (the game browser runs there too, and Launch.ps1 reads the same file)
+    static string FilePath => OperatingSystem.IsWindows() ? Path.Combine(Paths.Root, "Tools", "game-settings.json") : Path.Combine(Paths.Config, "game-settings.json");
+    /// two ways to write one game's path are the same game: files from before 0.23 have "ES-DE\..\Games\PS2\x.chd" for "Games\PS2\x.chd"
+    static string Norm(string key)
+    {
+        var l = new List<string>();
+        foreach (var p in key.Split('/', '\\')) { if (p is "" or ".") continue; if (p == ".." && l.Count > 0 && l[^1] != "..") l.RemoveAt(l.Count - 1); else l.Add(p); }
+        var s = string.Join("/", l); return OperatingSystem.IsWindows() ? s.ToLowerInvariant() : s;
+    }
     static Dictionary<string, Dictionary<string, string>> ReadAll()
     {
         try { if (File.Exists(FilePath)) return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(FilePath)) ?? new(); }
@@ -59,13 +67,16 @@ public class GameSetting
     }
     public static void Load(string game, List<GameSetting> list)
     {
-        if (!ReadAll().TryGetValue(game, out var mine)) return;
+        var all = ReadAll(); var key = Norm(game);
+        if (!all.TryGetValue(game, out var mine)) mine = all.FirstOrDefault(e => Norm(e.Key) == key).Value;
+        if (mine == null) return;
         foreach (var s in list) if (mine.TryGetValue(s.Id, out var v)) s.Value = Math.Max(0, Array.IndexOf(s.Values, v) + 1);
     }
     public static void Save(string game, List<GameSetting> list)
     {
         var all = ReadAll(); var mine = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
-        if (mine.Count > 0) all[game] = mine; else all.Remove(game);   // all on "Setup" = nothing of its own
+        var key = Norm(game); foreach (var k in all.Keys.Where(k => Norm(k) == key).ToList()) all.Remove(k);   // (an old way to write the same path goes too)
+        if (mine.Count > 0) all[game] = mine;   // all on "Setup" = nothing of its own
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
         Ui.Log($"game settings saved for {game}: " + string.Join(", ", mine.Select(k => k.Key + "=" + k.Value)));

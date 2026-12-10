@@ -43,19 +43,28 @@ public sealed class Theme
     // the shared pictures and the systems' facts (maker, year, kind, story): Oasis Play's own copy, Tools\GameLauncher\esde-theme on Windows
     // (an update brings it), Tools/esde-theme on Linux (SelfUpdate.Theme, the setup). ES-DE's theme folder only until those are there:
     // the start removes it once they are (Start-Games.ps1, Start.cs RemoveEsdeThemes), so an update that could not get them yet still has pictures
-    public static string SharedDir => new[] { Path.Combine(Paths.Root, "Tools", "GameLauncher", "esde-theme"), Path.Combine(Paths.Root, "Tools", "esde-theme"), Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de") }
-        .FirstOrDefault(d => Directory.Exists(Path.Combine(d, "system", "metadata"))) ?? Path.Combine(Paths.Root, "Tools", OperatingSystem.IsWindows() ? Path.Combine("GameLauncher", "esde-theme") : "esde-theme");
+    public static string SharedDir => shared ?? FindShared();
+    static string? shared;   // (found once and kept: it is asked for on every frame)
+    static string FindShared()
+    {
+        var d = new[] { Path.Combine(Paths.Root, "Tools", "GameLauncher", "esde-theme"), Path.Combine(Paths.Root, "Tools", "esde-theme"), Path.Combine(Paths.Root, "ES-DE", "ES-DE", "themes", "linear-plus-es-de") }
+        .FirstOrDefault(d => Directory.Exists(Path.Combine(d, "system", "metadata")));
+        if (d != null) shared = d;
+        return d ?? Path.Combine(Paths.Root, "Tools", OperatingSystem.IsWindows() ? Path.Combine("GameLauncher", "esde-theme") : "esde-theme");
+    }
+    // where each picture is, once found (one that is not there is looked for again: an update may still be bringing it)
+    readonly Dictionary<string, string> found = new();
+    string? Kept(string key, Func<string?> look) { if (found.TryGetValue(key, out var f)) return f; f = look(); if (f != null) found[key] = f; return f; }
 
     /// a picture of the theme (its folder first, then the shared ones of today's theme), or null
     public string? Picture(string? file)
     {
         if (string.IsNullOrEmpty(file)) return null;
-        foreach (var d in new[] { Dir, Path.Combine(SharedDir, "assets", "images") })
-            if (d != "" && File.Exists(Path.Combine(d, file))) return Path.Combine(d, file);
-        return null;
+        return Kept(file, () => new[] { Dir, Path.Combine(SharedDir, "assets", "images") }.Where(d => d != "").Select(d => Path.Combine(d, file)).FirstOrDefault(File.Exists));
     }
     /// a system's picture in the systems screen: the theme's own systems/<theme>.*, else the shared one (English one first in English)
-    public string? SystemArt(string theme)
+    public string? SystemArt(string theme) => Kept((Lang.En ? "en|" : "ar|") + theme, () => FindArt(theme));
+    string? FindArt(string theme)
     {
         if (theme.EndsWith("-en")) theme = theme[..^3];   // (ES-DE's list file names the English picture after an English setup; the language here decides)
         var names = Lang.En ? new[] { theme + "-en", theme } : new[] { theme };
