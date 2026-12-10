@@ -21,11 +21,36 @@ function New-Icon($name, $key, $target, $arguments, $workdir, $icon, $desc) {
 }
 $icons = Join-Path $tools 'GameLauncher\icons'
 $setup = Join-Path $tools 'Setup\Install.ps1'
-New-Icon 'Oasis Play' 'play' $exe 'kiosk' (Split-Path $exe) ((Join-Path $icons 'oasis-play.ico') + ',0') 'Oasis Play: play'
-New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$setup`" -Settings" (Split-Path $setup) ((Join-Path $icons 'oasis-play-admin.ico') + ',0') 'Oasis Play: settings'
+# Windows remembers a picture by its file's name: after an update with new icons the desktop and the taskbar kept the old ones.
+# So the icon is a copy named after what is in it (icons\shown\oasis-play-1a2b3c4d.ico): a new picture is a new name.
+$shown = Join-Path $icons 'shown'; New-Item -ItemType Directory -Force $shown | Out-Null
+function Get-ShownIcon([string]$n) {
+  $src = Join-Path $icons "$n.ico"
+  try { $f = Join-Path $shown "$n-$((Get-FileHash -LiteralPath $src -Algorithm MD5).Hash.Substring(0, 8).ToLower()).ico"; if (-not (Test-Path -LiteralPath $f)) { Copy-Item -LiteralPath $src $f }; $f } catch { $src }
+}
+$icoPlay = Get-ShownIcon 'oasis-play'; $icoSet = Get-ShownIcon 'oasis-play-admin'
+New-Icon 'Oasis Play' 'play' $exe 'kiosk' (Split-Path $exe) "$icoPlay,0" 'Oasis Play: play'
+New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$setup`" -Settings" (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings'
 
 # old icons
 foreach ($old in 'Oasis Play - Admin', 'Oasis Play - Just Play', 'Emulator Games', 'Emulator Games - Just Play', 'Games', 'Party Mode', (-join [char[]](0x0627, 0x0644, 0x0623, 0x0644, 0x0639, 0x0627, 0x0628)), (-join [char[]](0x0628, 0x0627, 0x0631, 0x062A, 0x064A, 0x0020, 0x0645, 0x0648, 0x062F))) {
   Remove-Item -LiteralPath (Join-Path $desk "$old.lnk") -ErrorAction SilentlyContinue
 }
+# the same pictures where the player put Oasis Play: the taskbar, the Start menu, and Windows' Installed apps
+$pins = @("$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs") | Where-Object { Test-Path -LiteralPath $_ }
+foreach ($f in @($pins | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue })) {
+  try {
+    $s = $wsh.CreateShortcut($f.FullName)
+    $want = if ($s.TargetPath -eq $exe) { "$icoPlay,0" } elseif ($s.Arguments.IndexOf($setup, [StringComparison]::OrdinalIgnoreCase) -ge 0) { "$icoSet,0" } else { '' }
+    if ($want -and $s.IconLocation -ne $want) { $s.IconLocation = $want; $s.Save() }
+  } catch {}
+}
+$uk = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OasisPlay'
+try { if ((Get-ItemProperty $uk -ErrorAction Stop).InstallLocation.TrimEnd('\') -eq $root.TrimEnd('\')) { Set-ItemProperty $uk DisplayIcon $icoPlay } } catch {}
+# the copies of older pictures go: nothing points to them now
+Get-ChildItem -LiteralPath $shown -Filter '*.ico' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notin $icoPlay, $icoSet } | Remove-Item -Force -ErrorAction SilentlyContinue
+# Windows draws its icons again now, not at the next sign-in
+try { Add-Type -Namespace OasisShell -Name Icons -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);' -ErrorAction Stop; [OasisShell.Icons]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero) } catch {}
+# Steam keeps its own copies of our pictures: the new ones, when Oasis Play is in its library (Steam stays open)
+try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'add-to-steam.ps1') -Pictures | Out-Null } catch {}
 'desktop icons: Oasis Play, Oasis Play - Settings'

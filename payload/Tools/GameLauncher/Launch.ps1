@@ -749,6 +749,7 @@ try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 # a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
 try {
   . (Join-Path $here 'handheld.ps1')
+  [GameLauncher.MenuLook]::OnHandheld = [bool]((Find-HandheldDevice) -and -not (Test-ExternalScreen))   # its own 7 inch screen: the menu is drawn bigger
   if (Test-HasBattery) { $hsl = Get-HandheldSettings $root; $spec.Device = $true; $spec.SaveOnLow = [bool]$hsl.saveLow; $spec.SaveOnSleep = [bool]$hsl.saveSleep; $spec.BatterySaver = [bool]$hsl.saver }
 } catch { Log "handheld: $_" }
 

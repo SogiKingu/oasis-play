@@ -305,13 +305,19 @@ public sealed class LibraryWindow : Window
     void Open(LibSystem s)
     {
         if (s.Name == "exit") { Close(); return; }
-        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), Reload); return; }
+        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), () => { if (ClosedForGood()) Close(); else Reload(); }); return; }
         if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
         v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
+    /// "Close" in Settings opened from the games: the games close too (Settings leaves a mark; "Back to games" leaves none)
+    static bool ClosedForGood()
+    {
+        var f = OperatingSystem.IsWindows() ? Path.Combine(Path.GetTempPath(), "oasis-stay-closed.txt") : Players.StayClosedFile;
+        try { if (!File.Exists(f)) return false; File.Delete(f); Ui.Log("library: Settings closed with Close: the games close too"); return true; } catch { return false; }
+    }
     static (string, List<string>)? SettingsCommand()
     {
-        if (OperatingSystem.IsWindows()) return ("powershell.exe", new() { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1"), "-Settings" });
+        if (OperatingSystem.IsWindows()) return ("powershell.exe", new() { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1"), "-Settings", "-FromGames" });   // (full screen like the games, as on Linux)
         return (Environment.ProcessPath!, new() { "settings", "--from-games" });   // (full screen, "Save and back to games")
     }
     /// everything read again after Settings or another player: the systems, the games, the theme, the language; the same system stays chosen

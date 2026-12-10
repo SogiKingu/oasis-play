@@ -1,10 +1,10 @@
 {
-  "about": "Handhelds Oasis Play knows: the name the setup shows, the screen (width x height as the device is held), and how strong it is. One list for Windows (handheld.ps1, gpu-tiers.ps1) and Linux (Handheld.cs, Hardware.cs). 'match' is a regex over 'maker | model | family | version | board' (Windows: Win32_ComputerSystem + Win32_ComputerSystemProduct; Linux: /sys/class/dmi/id). 'score': the graphics' speed on the gpu-tiers.ps1 scale (RTX 3060 = 100), used when the processor's name does not say it (chips below). Most specific first.",
+  "about": "Handhelds Oasis Play knows: the name the setup shows, the screen (width x height as the device is held), and how strong it is. One list for Windows (handheld.ps1, gpu-tiers.ps1) and Linux (Handheld.cs, Hardware.cs). 'match' is a regex over 'maker | model | family | version | board' (Windows: Win32_ComputerSystem + Win32_ComputerSystemProduct; Linux: /sys/class/dmi/id). 'score': the graphics' speed on the gpu-tiers.ps1 scale (RTX 3060 = 100), used when the processor's name does not say it (chips below). 'home': its own controller has a Home button (the Xbox logo); the others open our menu with L3+R3. One device a line (Pads.cs reads it so). Most specific first.",
   "devices": [
     { "name": "Steam Deck OLED", "match": "Galileo", "screen": [1280, 800], "score": 30 },
     { "name": "Steam Deck", "match": "Jupiter|Steam Deck", "screen": [1280, 800], "score": 28 },
-    { "name": "ROG Xbox Ally X", "match": "RC73XA|Xbox Ally X", "screen": [1920, 1080], "score": 52 },
-    { "name": "ROG Xbox Ally", "match": "RC73YA|Xbox Ally", "screen": [1920, 1080], "score": 24 },
+    { "name": "ROG Xbox Ally X", "match": "RC73XA|Xbox Ally X", "home": true, "screen": [1920, 1080], "score": 52 },
+    { "name": "ROG Xbox Ally", "match": "RC73YA|Xbox Ally", "home": true, "screen": [1920, 1080], "score": 24 },
     { "name": "ROG Ally X", "match": "RC72L|ROG Ally X", "screen": [1920, 1080], "score": 45 },
     { "name": "ROG Ally", "match": "RC71L|ROG Ally", "screen": [1920, 1080], "score": 45 },
     { "name": "Legion Go 2", "match": "Legion Go 2|8ASP2|\\b83N[0-3]\\b", "screen": [1920, 1200], "score": 50 },

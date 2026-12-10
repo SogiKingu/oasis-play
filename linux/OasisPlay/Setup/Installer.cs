@@ -233,6 +233,7 @@ public class Installer
                 var desk = DesktopDir();
                 if (desk != null) { var d = Path.Combine(desk, file); Write(d, text); Exec(d); Hardware.Run("gio", $"set \"{d}\" metadata::trusted true"); }
             }
+            AppIcons.Refresh(s.Root, force: true);
             Log("   menu and desktop icons");
             // Steam: Oasis Play in the library with its pictures (the setup's choice)
             var steamArt = Path.Combine(icons, "steam"); Directory.CreateDirectory(steamArt);
