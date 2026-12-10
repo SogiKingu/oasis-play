@@ -105,14 +105,15 @@ public sealed partial class LibraryView : Control
         // a paragraph: by its own letters, on both languages' screens. One line of English on an Arabic screen: left to right as a whole
         // ("007 - Tomorrow Never Dies": its number went to the end) and cut at its end; a favourite's star stays at the start of the Arabic line
         bool one = Rtl && lines == 1 && English(s) && s.Any(char.IsAsciiLetter) && !s.Contains(" · ") && !s.Contains(" / "), rtl = lines != 1 ? !English(s) : Rtl && !one;
-        if (one) { bool star = s.StartsWith("★ "); s = "\u2068" + s[(star ? 2 : 0)..].Trim('\u2068', '\u2069') + "\u2069" + (star ? " ★" : ""); }
+        int nameEnd = -1;   // where the name ends and what stays after a cut begins
+        if (one) { bool star = s.StartsWith("★ "); s = s[(star ? 2 : 0)..].Trim('\u2068', '\u2069'); nameEnd = s.Length; if (star) s += " ★"; } else nameEnd = s.LastIndexOf('\u2069');   // (no isolate marks: next to one the star had no glyph on Linux; the whole line is left to right already)
         FormattedText Make() => new(s, CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
         ft = Make();
-        if (lines == 1 && maxW > 0 && ft.Width > maxW && s.LastIndexOf('\u2069') is > 0 and var close)
+        if (lines == 1 && maxW > 0 && ft.Width > maxW && nameEnd > 0)
         {
             // an English name on an Arabic screen: cut at its own end ("Blood Omen 2 The Leg..."); the text's own cutting took its beginning away
-            string head = s[..close], tail = s[close..]; int lo = s.IndexOf('\u2068') + 1, hi = close;
+            string head = s[..nameEnd], tail = s[nameEnd..]; int lo = s.IndexOf('\u2068') + 1, hi = nameEnd;
             while (lo < hi) { int mid = (lo + hi + 1) / 2; s = head[..mid].TrimEnd() + "…" + tail; if (Make().Width <= maxW) lo = mid; else hi = mid - 1; }
             s = head[..lo].TrimEnd() + "…" + tail; ft = Make();
         }
