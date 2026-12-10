@@ -599,7 +599,18 @@ namespace GameLauncher
     public static class InGameMenu
     {
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-        public static int Slot = 1;
+        public static int Slot = 1;           // the save slot the menu shows
+        public static int SlotAt = 1;         // the one the emulator is on (Launch.ps1 sets both to 1 at each start)
+        /// <summary>The emulator goes to the menu's slot: its next / previous slot key, as many times as needed. The menu only counts while
+        /// the person picks (each press used to let a frozen game go for a moment, and 4 to 1 did it three times), and this runs once:
+        /// before a save or a load, or when the menu closes.</summary>
+        static void SyncSlot(MenuSpec m)
+        {
+            if (SlotAt == Slot || m.SlotNext == "") return;
+            Log("save slot " + SlotAt + " -> " + Slot);
+            for (; SlotAt < Slot; SlotAt++) Keys2.Tap(m.SlotNext);
+            for (; SlotAt > Slot; SlotAt--) Keys2.Tap(m.SlotPrev);
+        }
         public static int RaPtr;              // RetroArch's selected cheat (moves with CHEAT_INDEX_PLUS)
         public static string LogFile;         // launcher log (set by Launch.ps1)
         public static void Log(string m) { try { if (LogFile != null) System.IO.File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + m + "\r\n"); } catch { } }
@@ -686,9 +697,9 @@ namespace GameLauncher
             else if (st == "PAUSED") wasPaused = true;   // paused before the menu: Resume lets it play
             else frozen = NtSuspendProcess(proc.Handle) == 0;   // also keeps it from reading the controller under the menu
             Log("menu: " + (paused ? "paused" : wasPaused ? "was paused" : "frozen " + frozen));
-            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
+            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (SlotAt != Slot) { Thread.Sleep(80); SyncSlot(m); } if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
             // a key for the game while the menu stays open: a frozen game is let go for it, then frozen again
-            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else Keys2.Tap(k); };
+            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); SyncSlot(m); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else { SyncSlot(m); Keys2.Tap(k); } };
             var raFlips = new HashSet<int>();
             int result = Stay;
             var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries() };
@@ -709,9 +720,7 @@ namespace GameLauncher
             Action<int> slotStep = d =>
             {
                 if (m.SlotNext == "") return;   // (one save state per game here)
-                int was = Slot; Slot = d > 0 ? Slot % 4 + 1 : (Slot + 2) % 4 + 1;   // 1..4 round (the emulator's slot moves with it; it does not go round)
-                if (d > 0) { if (Slot == 1) { for (int i = 0; i < 3; i++) tap(m.SlotPrev); } else tap(m.SlotNext); }
-                else { if (was == 1) { for (int i = 0; i < 3; i++) tap(m.SlotNext); } else tap(m.SlotPrev); }
+                Slot = d > 0 ? Slot % 4 + 1 : (Slot + 2) % 4 + 1;   // 1..4 round; the emulator moves later (SyncSlot)
                 int si = ids.IndexOf("Slot"); if (si >= 0) { rows[si].En = "Save Slot: " + Slot; rows[si].Ar = "خانة الحفظ: " + Slot; }
                 rows[1].Hint = "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")";
                 form.SlotNow = Slot; form.Status = ""; form.Refresh();

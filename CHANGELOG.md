@@ -1,5 +1,23 @@
 # What's new · وش الجديد
 
+## 0.24.0
+
+- ✨ A page for every game with its settings, its cheats and its manual, before you start it
+- 🔧 On handhelds the in-game menu is bigger, and L3+R3 opens it when there is no Home button, like the ROG Ally; the Armoury Crate button is not used any more
+- 🔧 Smoother moves in the games screen on 4K, and in Arabic its menu opens on the right
+- 🐛 Changing the save slot in the in-game menu is instant, and the game is saved in the slot you see
+- 🐛 The icons on the desktop, the taskbar and Steam change to the new ones after an update
+
+<div dir="rtl" align="right">
+
+- ✨ صفحة لكل لعبة فيها إعداداتها وأكواد الغش والكتيّب، قبل ما تشغّلها
+- 🔧 في الأجهزة المحمولة صارت قائمة اللعب أكبر، وتنفتح بـ L3+R3 إذا ما فيها زر هوم مثل ROG Ally، وما عاد نستخدم زر Armoury Crate
+- 🔧 التنقل في واجهة الألعاب أنعم على شاشات 4K، وقائمتها بالعربي تنفتح من اليمين
+- 🐛 تغيير خانة الحفظ من قائمة اللعب صار فوري، واللعبة تنحفظ في الخانة اللي تشوفها
+- 🐛 الأيقونات في سطح المكتب وشريط المهام وSteam تتبدّل بالجديدة بعد التحديث
+
+</div>
+
 ## 0.23.2
 
 - 🐛 Your games show again when Oasis Play is at the top of a drive, like E:\ (Windows only)

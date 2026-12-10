@@ -61,7 +61,7 @@ $appidSigned = [BitConverter]::ToInt32([BitConverter]::GetBytes($appid), 0)
 $pics = @(@('capsule.png', "${appid}p.png"), @('wide.png', "$appid.png"), @('hero.png', "${appid}_hero.png"), @('logo.png', "${appid}_logo.png"))
 if ($Pictures) {
   $n = 0
-  foreach ($g in Get-ChildItem (Join-Path $steam 'userdata\*\config') -Filter 'grid' -Directory -ErrorAction SilentlyContinue) {
+  foreach ($g in @(Get-Item (Join-Path $steam 'userdata\*\config\grid') -ErrorAction SilentlyContinue)) {
     foreach ($pair in $pics) { $dst = Join-Path $g.FullName $pair[1]; $new = Join-Path $art $pair[0]; if ((Test-Path $dst) -and (Test-Path $new)) { Copy-Item $new $dst -Force; $n++ } }
   }
   "Steam pictures: $n"; exit 0

@@ -172,9 +172,10 @@ public sealed partial class LibraryView
             if (Beside(acts[i].Item1, acts[i].Item2) is { Length: > 0 } en) Put(T(en, 18 * U * d, A(color, 0.7)), b.Center.Y);
         }
         // the end side: the game as it will look, and a word about the chosen row
-        double pw = Math.Min(920, W / U - 90 * 2 - rw - 30); if (pw < 300) return; var box = E(90, 250, pw, pw * 9 / 16); Preview(dc, game, box, cr);
-        double by = box.Bottom + 12 * U;
-        if (set) { Text(dc, T(Lang.Tr("كذا بتطلع اللعبة", "How the game will look"), 21 * U * d, A(Th.Text, 0.75)), new Rect(box.X, by, box.Width, 32 * U), 1); by += 44 * U; } else by += 8 * U;
+        double pw = Math.Min(920, W / U - 90 * 2 - rw - 30); if (pw < 300) return; var box = E(90, 250, pw, pw * 9 / 16); bool shows = (game.Shot ?? game.Title ?? game.Cover) != null;   // (a game with no picture yet: only the words, not an empty black screen)
+        if (shows) Preview(dc, game, box, cr);
+        double by = shows ? box.Bottom + 12 * U : box.Y;
+        if (!shows) { } else if (set) { Text(dc, T(Lang.Tr("كذا بتطلع اللعبة", "How the game will look"), 21 * U * d, A(Th.Text, 0.75)), new Rect(box.X, by, box.Width, 32 * U), 1); by += 44 * U; } else by += 8 * U;
         var nt = T(Note(), 21 * U * d, Th.Text, box.Width - 44 * U, 4, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, 21 * U * d * 1.55);
         var nb = new Rect(box.X, by, box.Width, nt.Height + 28 * U); dc.DrawRectangle(Br(A(Th.Text, 0.1)), null, nb, cr, cr); dc.DrawText(nt, new Point(nb.X + 22 * U, nb.Y + 14 * U));
     }

@@ -90,7 +90,7 @@ public partial class MenuWindow
             var on = l.Where(s => s.Value > 0).Select(s => Rtl ? s.OptAr[s.Value] : s.OptEn[s.Value]).ToList();
             gSettings = l.Count == 0 ? "" : on.Count > 0 ? string.Join(" · ", on) : Rtl ? "الأساسي" : "Setup";
             var onEn = l.Where(s => s.Value > 0).Select(s => s.OptEn[s.Value]).ToList();
-            gSettingsEn = l.Count == 0 ? "" : onEn.Count > 0 ? string.Join(" · ", onEn) : "Setup";
+            gSettingsEn = l.Count == 0 ? "" : onEn.Count > 0 ? string.Join(" · ", onEn) : "Setup"; gChanged = onEn.Count;
         }
         catch { }
     }
@@ -167,6 +167,21 @@ public partial class MenuWindow
     static IBrush Fade(IBrush b, byte a) => b is ISolidColorBrush c ? new SolidColorBrush(Color.FromArgb(a, c.Color.R, c.Color.G, c.Color.B)) : b;
     /// the Arabic at the right, the English at the left, on one line (like the list)
     static Control Two(string ar, string en, double px, double pxEn, bool bold, IBrush c, IBrush cEn) => new TwoLine(Word(ar, px, c, bold, true), Word(en, pxEn, cEn, false, false));
+    // the card's sizes: the boxes' names, what is under them, the pills and the shortcuts. One size for a whole group: each line shrank by itself
+    // before, so a long name stood small beside the others (as on Windows: MenuLooks.cs GroupK, StackK)
+    const double BoxAr = 24, BoxEn = 17, SubAr = 18, SubEn = 15, SmallAr = 22, SmallEn = 15; double boxK = 1, smallK = 1; int gChanged;
+    static double Wide(string s, double px, bool bold, bool ar) { if (s == "") return 0; var c = Word(s, px, White, bold, ar); c.Measure(Size.Infinity); return c.DesiredSize.Width; }
+    static double GroupK(IEnumerable<(string ar, string en)> l, double px, double pxEn, bool bold, double w)
+    {
+        double k = 1; if (!Both) return k;
+        foreach (var (ar, en) in l) k = Math.Min(k, Math.Max(0.66, (w - 2) / (Wide(ar, px, bold, true) + Wide(en, pxEn, false, false) + pxEn * 0.9)));
+        return k;
+    }
+    static double StackK(IEnumerable<(string ar, string en)> l, double px, double pxEn, double w)
+    {
+        double k = 1; foreach (var (ar, en) in l) k = Math.Min(k, Math.Max(0.66, (w - 2) / Math.Max(1, Math.Max(Wide(ar, px, true, true), Wide(en, pxEn, false, false))))); return k;
+    }
+    string Changed(bool en) => en ? gChanged + " changed" : gChanged == 1 ? "إعداد واحد متغيّر" : gChanged == 2 ? "إعدادين متغيّرين" : gChanged + " إعدادات متغيّرة";
     /// the two meeting in the middle with a dot between (a line on its own: a hint, the wheel's middle)
     static Control Meet(string ar, string en, double px, double pxEn, IBrush c, IBrush cEn)
     {
@@ -251,18 +266,27 @@ public partial class MenuWindow
         var row = Across(10, who, cell, pct); row.VerticalAlignment = VerticalAlignment.Center;
         return new Border { Background = Ui.B("#1AFFFFFF"), CornerRadius = new CornerRadius(22), Padding = new Thickness(16, 7), Child = row };
     }
+    /// the Arabic over its English, both at the right: the pills and the shortcuts
+    static StackPanel OverEnglish(string ar, string en, double px, double pxEn, IBrush c, IBrush cEn)
+    {
+        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        foreach (var x in new[] { Word(ar, px, c, true, true), Word(en, pxEn, cEn, false, false) }) sp.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right, Child = x });
+        return sp;
+    }
     /// the shortcuts while playing (the same list as the list look's side), as key pictures with the names
     Control ShortcutBox(Pad? pad, double size, double tall = 0, double tiles = 160)
     {
         bool card = tall > 0;   // beside the card: as tall as it and in its colours; the title level with the game's name, each shortcut a pill level with the tiles
-        var lines = new List<Control> { Both ? Two("الاختصارات وأنت تلعب", "Shortcuts while playing", card ? 25 : size * 1.05, card ? 16 : size * 0.85, true, Teal, Fade(Teal, 200)) : T(Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", card ? 25 : size * 1.05, Teal, true) };
-        lines[0].Height = card ? 48 : size * 1.6; if (card) lines[0].Margin = new Thickness(6, 0, 6, tiles - 100);
-        foreach (var (icons, en, ar) in ShortcutList(pad))
+        var lines = new List<Control> { Both ? Two("الاختصارات وأنت تلعب", "Shortcuts while playing", size * 1.05, size * 0.85, true, Teal, Fade(Teal, 200)) : T(Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", card ? BoxAr : size * 1.05, Teal, true) };
+        if (card && Both) lines[0] = OverEnglish("الاختصارات وأنت تلعب", "Shortcuts while playing", BoxAr, SmallEn, Teal, Fade(Teal, 200));
+        var all = ShortcutList(pad).ToList(); double sk = card && Both ? StackK(all.Select(s => (s.ar, s.en)), SmallAr, SmallEn, 190) : 1;
+        lines[0].Height = card ? 56 : size * 1.6; if (card) lines[0].Margin = new Thickness(6, 0, 6, tiles - 108);
+        foreach (var (icons, en, ar) in all)
         {
             var keys = new List<Control>();
             foreach (var n in icons.Split('+')) { if (keys.Count > 0) keys.Add(T("+", size, Dim)); keys.Add(new Image { Source = Prompts.Get(n), Width = size * 1.6, Height = size * 1.6 }); }
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = card ? 64 : size * 2.1 };
-            Control name = Both ? Two(ar, en, size, size * 0.8, false, White, Dim) : T(Rtl ? ar : en, size, White);
+            Control name = card && Both ? OverEnglish(ar, en, SmallAr * sk, SmallEn * sk, White, Fade(White, 185)) : Both ? Two(ar, en, size, size * 0.8, false, White, Dim) : T(Rtl ? ar : en, size, White);
             var k = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight }; foreach (var x in keys) k.Children.Add(x);   // key combos run left to right in Arabic too (the owner's choice)
             Grid.SetColumn(name, Rtl ? 1 : 0); Grid.SetColumn(k, Rtl ? 0 : 1); name.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; name.VerticalAlignment = VerticalAlignment.Center;
             if (Both) { name.HorizontalAlignment = HorizontalAlignment.Stretch; name.Margin = new Thickness(14, 0, 0, 0); }   // the names in the end side's 60%, the keys at the start side
@@ -353,8 +377,9 @@ public partial class MenuWindow
             }
             else
             {
-                words.Children.Add(Two(ItemName(r), ItemEn(r), nameSize * 0.85, nameSize * 0.6, true, fg, enC));
-                if (sub != "") words.Children.Add(Two(sub, Sub(r, true), nameSize * 0.6, nameSize * 0.55, false, subC, subC));
+                bool card = look == "card";
+                words.Children.Add(Two(ItemName(r), ItemEn(r), card ? BoxAr * boxK : nameSize * 0.85, card ? BoxEn * boxK : nameSize * 0.6, true, fg, enC));
+                if (sub != "") words.Children.Add(Two(sub, Sub(r, true), card ? SubAr : nameSize * 0.6, card ? SubEn : nameSize * 0.55, false, subC, subC));
             }
             if (center)
             {
@@ -483,8 +508,7 @@ public partial class MenuWindow
         {
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(14, 0, 20, 0), FlowDirection = FlowDirection.LeftToRight };
             var ic = Glyph(IconOf(r), 28, fg); ic.VerticalAlignment = VerticalAlignment.Center; ic.Margin = new Thickness(10, 0, 0, 0);
-            var w = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            foreach (var c in new[] { Word(ItemName(r), 21, fg, true, true), Word(ItemEn(r), 15, Fade(fg, 185), false, false) }) w.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right, Child = c });
+            var w = OverEnglish(ItemName(r), ItemEn(r), SmallAr * smallK, SmallEn * smallK, fg, Fade(fg, 185));
             Grid.SetColumn(ic, 1); g.Children.Add(w); g.Children.Add(ic);
             return new Border { CornerRadius = new CornerRadius(22), Background = on ? White : Ui.B("#26FFFFFF"), Opacity = r.On ? 1 : 0.45, Child = g };
         }
@@ -565,7 +589,7 @@ public partial class MenuWindow
         // the card and the shortcuts beside it (as tall as the card), the two in the middle; a small screen has no room for them
         double cx = Tight ? (SW - W) / 2 : 186;
         Put(b, new Border { Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, cx, top, W, h);
-        if (!Tight) Put(b, ShortcutBox(Pads.LeaderPad(), 21, h, head), cx + W + 28, top, 420, h);
+        if (!Tight) Put(b, ShortcutBox(Pads.LeaderPad(), 22, h, head), cx + W + 28, top, 420, h);
         Put(b, GameHead(84, 34), cx + 34, top + 34, own || nb == 0 ? In : In - 440, 84);
         if (nb > 0)
         {
@@ -574,6 +598,11 @@ public partial class MenuWindow
         }
         for (int k = 0; k < big.Count; k += 3) nav.Add(big.Skip(k).Take(3).ToList());
         double bw = (In - 32) / 3;
+        // several settings of its own do not fit under the name: how many, instead of tiny words
+        if (Both && gSettings != "" && Wide(gSettings, SubAr, false, true) + Wide(gSettingsEn, SubEn, false, false) + SubEn + 12 > bw - 20) { gSettings = Changed(false); gSettingsEn = Changed(true); }
+        else if (!Both && gSettings != "" && Wide(gSettings, 19, false, Rtl) > bw - 20) gSettings = Changed(!Rtl);
+        boxK = GroupK(big.Select(i => (ItemName(rows[i]), ItemEn(rows[i]))), BoxAr, BoxEn, true, bw - 20);
+        smallK = small.Count == 0 ? 1 : StackK(small.Select(i => (ItemName(rows[i]), ItemEn(rows[i]))), SmallAr, SmallEn, (In - (per - 1) * 12) / per - 72);
         for (int k = 0; k < big.Count; k++) Put(b, Box(big[k], bw, tile, Tight ? 42 : 48, Tight ? 28 : 30, true, center: true), cx + 34 + k % 3 * (bw + 16), top + head + k / 3 * step, bw, tile);
         double y = top + head + rowsBig * step + 2;
         for (int k = 0; k < small.Count; k += per)
@@ -695,8 +724,7 @@ public partial class MenuWindow
         {
             int d = (btn == Pads.Right ? 1 : -1) * (Rtl ? -1 : 1), nc = c + d;
             if (nc >= 0 && nc < nav[r].Count) sel = nav[r][nc];
-            else if (rows[sel].Id is "Save" or "Load") { SlotStep(d * (Rtl ? -1 : 1)); return true; }
-            else return true;
+            else return true;   // the end of the row: nothing (it changed the save slot here before, without the person meaning it)
         }
         else
         {
@@ -722,7 +750,7 @@ public partial class MenuWindow
         lastStick = k; if (ring[k] != sel) { sel = ring[k]; status = ""; Draw(); }
         return false;
     }
-    /// the save slot one up or down (the emulator's "next slot" key: down = three times round the four)
+    /// the save slot one up or down (the launcher counts round the four, down = three up; the emulator moves once, later: Launcher.SyncSlot)
     void SlotStep(int d)
     {
         int times = d > 0 ? 1 : 3;
