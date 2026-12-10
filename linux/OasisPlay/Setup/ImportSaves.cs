@@ -7,7 +7,9 @@
 // <root>/Backups/Saves/imported-<time>/ first. Not: Ryujinx (its saves are kept another way).
 // RetroArch saves not in one of our core folders (EmuDeck keeps them all in one folder, RetroDECK a folder per system): matched to a game
 // by its name when copied, and put in that game's core folder (a save with no game of that name stays where it is).
-// EmuDeck / RetroDECK / ES-DE (Existing.cs): their own places are looked at too.
+// EmuDeck / RetroDECK / ES-DE (Existing.cs): their own places are looked at too (EmuDeck's saves folder: <saves>/<emulator>/saves, /states).
+// DuckStation and PCSX2: the folders their settings name are read too (EmuDeck moves their cards and states into its saves folder), also
+// when the emulator's folder is the one Oasis Play uses; a save reached from two places is shown once.
 using System.Xml.Linq;
 
 namespace OasisPlay.Setup;
@@ -42,6 +44,30 @@ public static class ImportSaves
     static bool Same(string a, string? b) => b != null && Directory.Exists(b) && Paths.Real(a).TrimEnd('/') == Paths.Real(b).TrimEnd('/');
     static bool InRoot(string p) { var r = Paths.Real(Paths.Root).TrimEnd('/') + "/"; var q = Paths.Real(p).TrimEnd('/') + "/"; return new[] { "Emulators/", "Players/", "Backups/", "Tools/" }.Any(s => q.StartsWith(r + s)); }
 
+    static bool Under(string p, string d) { var r = Paths.Real(d).TrimEnd('/') + "/"; return (Paths.Real(p).TrimEnd('/') + "/").StartsWith(r); }
+
+    /// one key of an emulator's .ini ([section] key = value); null when it is not there
+    static string? IniValue(string file, string section, string key)
+    {
+        if (!File.Exists(file)) return null; string? sec = null;
+        foreach (var line in File.ReadLines(file))
+        {
+            var t = line.Trim(); if (t.StartsWith('[') && t.EndsWith(']')) { sec = t[1..^1]; continue; }
+            if (sec != section) continue; var eq = t.IndexOf('='); if (eq > 0 && t[..eq].Trim() == key) return t[(eq + 1)..].Trim();
+        }
+        return null;
+    }
+    /// the folders an emulator keeps one kind of save in: the one its settings name (EmuDeck moves them into its own saves folder; a
+    /// relative one is inside the data folder), its usual one, and EmuDeck's own <saves>/<emulator>/<sub> when d is that folder
+    static IEnumerable<string> SaveDirs(string d, string ini, string section, string key, string usual, string emuDeckName, string emuDeckSub)
+    {
+        var l = new List<string>();
+        var v = IniValue(Path.Combine(d, ini), section, key); if (!string.IsNullOrWhiteSpace(v)) l.Add(Path.IsPathRooted(v) ? v : Path.Combine(d, v));
+        l.Add(Path.Combine(d, usual));
+        if (string.Equals(N(d.TrimEnd('/')), emuDeckName, StringComparison.OrdinalIgnoreCase)) l.Add(Path.Combine(d, emuDeckSub));
+        return l.Where(Directory.Exists).DistinctBy(x => Paths.Real(x));
+    }
+
     static IEnumerable<string> Files(string d, string pat = "*") => Directory.Exists(d) ? Directory.EnumerateFiles(d, pat) : Enumerable.Empty<string>();
     static IEnumerable<string> Dirs(string d) => Directory.Exists(d) ? Directory.EnumerateDirectories(d) : Enumerable.Empty<string>();
     static string N(string p) => Path.GetFileName(p);
@@ -59,16 +85,18 @@ public static class ImportSaves
         switch (emu)
         {
             case "duckstation":
-                foreach (var f in Files(Path.Combine(d, "memcards"), "*.mcd")) Add(f, "duck-mc", N(f), "save");
-                foreach (var f in Files(Path.Combine(d, "savestates"), "*.sav")) Add(f, "duck-ss", N(f), "state");
+                foreach (var mc in SaveDirs(d, "settings.ini", "MemoryCards", "Directory", "memcards", "duckstation", "saves"))
+                    foreach (var f in Files(mc, "*.mcd")) Add(f, "duck-mc", N(f), "save");
+                foreach (var ss in SaveDirs(d, "settings.ini", "Folders", "SaveStates", "savestates", "duckstation", "states"))
+                    foreach (var f in Files(ss, "*.sav")) Add(f, "duck-ss", N(f), "state");
                 break;
             case "pcsx2":
             {
-                var slot1 = "Mcd001.ps2"; var ini = Path.Combine(d, "inis/PCSX2.ini");
-                if (File.Exists(ini)) foreach (var line in File.ReadLines(ini)) { var m = System.Text.RegularExpressions.Regex.Match(line, @"^\s*Slot1_Filename\s*=\s*(.+)$"); if (m.Success) { slot1 = m.Groups[1].Value.Trim(); break; } }
-                var mc = Path.Combine(d, "memcards");
-                foreach (var f in Files(mc, "*.ps2").Concat(Dirs(mc).Where(x => x.EndsWith(".ps2")))) Add(f, "ps2-mc", N(f) == slot1 ? "Mcd001.ps2" : N(f), "save");
-                foreach (var f in Files(Path.Combine(d, "sstates"), "*.p2s")) Add(f, "ps2-ss", N(f), "state");
+                var slot1 = IniValue(Path.Combine(d, "inis/PCSX2.ini"), "MemoryCards", "Slot1_Filename") is { Length: > 0 } s1 ? s1 : "Mcd001.ps2";
+                foreach (var mc in SaveDirs(d, "inis/PCSX2.ini", "Folders", "MemoryCards", "memcards", "pcsx2", "saves"))
+                    foreach (var f in Files(mc, "*.ps2").Concat(Dirs(mc).Where(x => x.EndsWith(".ps2")))) Add(f, "ps2-mc", N(f) == slot1 ? "Mcd001.ps2" : N(f), "save");
+                foreach (var ss in SaveDirs(d, "inis/PCSX2.ini", "Folders", "Savestates", "sstates", "pcsx2", "states"))
+                    foreach (var f in Files(ss, "*.p2s")) Add(f, "ps2-ss", N(f), "state");
                 break;
             }
             case "dolphin":
@@ -77,7 +105,7 @@ public static class ImportSaves
                     foreach (var f in Files(Path.Combine(d, "GC", r, "Card A"), "*.gci")) Add(f, "dol-gc:" + r, N(f), "save");
                     var raw = Path.Combine(d, "GC", $"MemoryCardA.{r}.raw"); if (File.Exists(raw)) foreach (var (i, name) in GcRawList(raw)) Add(raw, "dol-gc:" + r, name, "save", i);
                 }
-                foreach (var t in Dirs(Path.Combine(d, "Wii/title/00010000"))) if (Directory.Exists(Path.Combine(t, "data"))) Add(t, "dol-wii", N(t), "save");
+                foreach (var t in Dirs(Path.Combine(d, "Wii/title/00010000"))) if (Directory.Exists(Path.Combine(t, "data")) && Directory.EnumerateFileSystemEntries(Path.Combine(t, "data")).Any()) Add(t, "dol-wii", N(t), "save");   // (an empty data folder: the game was opened, nothing saved)
                 break;
             case "ppsspp":
                 foreach (var t in Dirs(Path.Combine(d, "PSP/SAVEDATA"))) Add(t, "ra-saves", "PPSSPP/PSP/SAVEDATA/" + N(t), "save");
@@ -162,6 +190,20 @@ public static class ImportSaves
         return ms.ToArray();
     }
 
+    /// what in a source is from before Oasis Play. Its own folder of an emulator (the same one the person used: Linux shares them):
+    /// RetroArch's saves outside a core folder (EmuDeck's), and DuckStation's and PCSX2's in a folder their settings moved them to (EmuDeck's
+    /// saves folder), as long as it is not one of ours (a player's). Anything else there is Oasis Play's already.
+    static List<Item> FromBefore(string emu, string d, List<Item> it)
+    {
+        if (!Same(d, Own(emu))) return it;
+        return emu switch
+        {
+            "retroarch" => it.Where(x => x.area.StartsWith("ra-flat")).ToList(),
+            "duckstation" or "pcsx2" => it.Where(x => !Under(x.src, d) && !InRoot(x.src)).ToList(),
+            _ => new(),
+        };
+    }
+
     static DateTime Newest(string p)
     {
         if (File.Exists(p)) return File.GetLastWriteTimeUtc(p);
@@ -184,15 +226,15 @@ public static class ImportSaves
     /// what is on this PC (and in the folder picked by hand, with its folders three levels down)
     public static List<Source> Scan(string? extra = null)
     {
-        var list = new List<Source>(); var seen = new HashSet<string>(); var imported = Imported();
+        var list = new List<Source>(); var seen = new HashSet<string>(); var claimed = new HashSet<string>(); var imported = Imported();
         void Consider(string emu, string d, string name)
         {
-            // RetroArch's folder is ours too (the Flathub one): only its saves outside a core folder are "from before" (EmuDeck's)
-            bool own = Same(d, Own(emu)); if (own && emu != "retroarch") return;
             if (emu == "rpcs3" && Same(Path.Combine(d, "dev_hdd0"), Path.Combine(EmuDirs.Rp, "dev_hdd0"))) return;   // EmuDeck's RPCS3 drive, linked as ours (Existing.LinkRpcs3Hdd): the same saves
             if (!Directory.Exists(d) || InRoot(d) || !seen.Add(emu + "|" + Paths.Real(d))) return;
-            List<Item> it; try { it = Items(emu, d); } catch { return; }
-            if (own) it = it.Where(x => x.area.StartsWith("ra-flat")).ToList();
+            List<Item> it; try { it = FromBefore(emu, d, Items(emu, d)); } catch { return; }
+            // the same save reached from two places (EmuDeck's saves folder, and the emulator whose settings point there): shown once, from
+            // the first (EmuDeck's places come first)
+            it = it.Where(x => claimed.Add(Paths.Real(x.src) + "#" + x.raw)).ToList();
             if (it.Count == 0) return;
             var newest = it.Select(x => Newest(x.src)).DefaultIfEmpty(DateTime.MinValue).Max();
             // copied in before and nothing newer since: not shown again (a folder picked by hand is always shown)
@@ -201,18 +243,18 @@ public static class ImportSaves
             list.Add(new Source { emu = emu, name = name, path = d, saves = it.Count(x => x.kind != "state"), states = it.Count(x => x.kind == "state"), newest = newest > DateTime.MinValue ? newest.ToLocalTime().ToString("yyyy-MM-dd") : "" });
         }
         string KnownName(string emu) => emu == "ra-folders" ? "RetroArch" : Known.First(k => k.emu == emu).name;
-        void Deep(string top)
+        void Deep(string top, string? from = null)
         {
             var dirs = new List<string> { top };
             try { dirs.AddRange(Directory.EnumerateDirectories(top, "*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })); } catch { }
             foreach (var d in dirs) foreach (var emu in new[] { "duckstation", "pcsx2", "dolphin", "ppsspp", "retroarch", "cemu", "rpcs3", "switch" })
-                    Consider(emu, d, KnownName(emu));
+                    Consider(emu, d, from != null ? $"{KnownName(emu)} ({from})" : KnownName(emu));
         }
         // what EmuDeck / RetroDECK keep in their own places first (named after them)
         foreach (var f in Existing.Find())
         {
             foreach (var (emu, dir) in f.Saves) Consider(emu, dir, $"{KnownName(emu)} ({f.Name})");
-            foreach (var top in f.SaveRoots) Deep(top);
+            foreach (var top in f.SaveRoots) Deep(top, f.Name);
         }
         foreach (var (emu, dir, name) in Known) Consider(emu, dir, name);
         if (extra != null && Directory.Exists(extra)) Deep(extra);
@@ -235,7 +277,8 @@ public static class ImportSaves
         foreach (var r in new[] { "USA", "EUR", "JAP" }) a.dirs["dol-gc:" + r] = Path.Combine(EmuDirs.DolData, "GC", r, "Card A");
         a.dirs["dol-wii"] = Path.Combine(EmuDirs.DolData, "Wii/title/00010000");
         var bk = Path.Combine(Paths.Root, "Backups/Saves", "imported-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm")); bool usedBk = false;
-        var all = src.SelectMany(s => { try { var it = Items(s.emu, s.path); return Same(s.path, Own(s.emu)) ? it.Where(x => x.area.StartsWith("ra-flat")).ToList() : it; } catch { return new List<Item>(); } }).ToList();
+        var all = src.SelectMany(s => { try { return FromBefore(s.emu, s.path, Items(s.emu, s.path)); } catch { return new List<Item>(); } })
+            .DistinctBy(x => Paths.Real(x.src) + "#" + x.raw).ToList();   // (two chosen sources with the same save: copied once)
         // RetroArch saves with no core folder: the game with that name, and its core's folder (no such game: left where it is)
         if (all.Any(x => x.area.StartsWith("ra-flat")))
         {

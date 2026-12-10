@@ -71,7 +71,7 @@ public static class Existing
     static Found? EmuDeck()
     {
         var file = new[] { Path.Combine(H, ".config/EmuDeck/settings.sh"), Path.Combine(H, "emudeck/settings.sh") }.FirstOrDefault(File.Exists);
-        string home, roms, bios, storage;
+        string home, roms, bios, storage, savesDir;
         if (file != null)
         {
             var v = ShellVars(file);
@@ -79,17 +79,20 @@ public static class Existing
             roms = Expand(v.GetValueOrDefault("romsPath") ?? Path.Combine(home, "roms"));
             bios = Expand(v.GetValueOrDefault("biosPath") ?? Path.Combine(home, "bios"));
             storage = Expand(v.GetValueOrDefault("storagePath") ?? Path.Combine(home, "storage"));
+            savesDir = Expand(v.GetValueOrDefault("savesPath") ?? Path.Combine(home, "saves"));
         }
         else
         {
             // no settings file (copied from another device): its folders as EmuDeck makes them
-            home = Path.Combine(H, "Emulation"); roms = Path.Combine(home, "roms"); bios = Path.Combine(home, "bios"); storage = Path.Combine(home, "storage");
+            home = Path.Combine(H, "Emulation"); roms = Path.Combine(home, "roms"); bios = Path.Combine(home, "bios"); storage = Path.Combine(home, "storage"); savesDir = Path.Combine(home, "saves");
             if (!File.Exists(Path.Combine(roms, "psx", "systeminfo.txt")) && !File.Exists(Path.Combine(roms, "snes", "systeminfo.txt"))) return null;
         }
         if (!Dir(roms)) return null;
         var saves = new List<(string, string)> { ("rpcs3", Path.Combine(storage, "rpcs3")), ("cemu", Path.Combine(roms, "wiiu")) };
         foreach (var s in new[] { "eden", "yuzu", "citron", "suyu", "sudachi", "torzu" }) saves.Add(("switch", Path.Combine(storage, s)));
-        return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), new());
+        // its saves folder (<saves>/<emulator>/saves and /states): looked through like a folder picked by hand (FromFolder), so the saves
+        // are found even when the emulator's own settings no longer point there
+        return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), Dir(savesDir) ? new() { savesDir } : new());
     }
 
     static Found? RetroDeck()
