@@ -623,7 +623,7 @@ namespace GameLauncher
             Shade(g, 0x80, 0xB3);
             using (var b = new SolidBrush(Color.FromArgb(0xF0, 11, 20, 24))) g.FillRectangle(b, R(0, 0, 720, 1004));
             Head(g, 34, 36, 650, 100, 38);
-            Batteries(g, 34, 150, 650, 46);
+            Batteries(g, 34, 148, 650, 44);
             var items = Enumerable.Range(0, MainRows.Count).Where(i => Id(i) != "Slot").ToList();
             float y = 214, gap = items.Count > 12 ? 52 : 58;
             foreach (var i in items)
@@ -713,7 +713,7 @@ namespace GameLauncher
                 x += w + 8;
             }
             var r1 = Prompts.Get("r1"); if (r1 != null) g.DrawImage(r1, R(x, 48, 40, 40));
-            Batteries(g, 1260, 44, 604, 50);
+            Batteries(g, 1300, 44, 564, 50);
             var items = tabs[tab].Value; foreach (var i in items) nav.Add(new List<int> { i });
             for (int j = 0; j < items.Count; j++) Box(g, items[j], R(56, 150 + j * 112, 1150, 96), 40, 32, false, false, 18);
             Pic(g, gShot ?? gCover, R(1304, 150, 560, 315), 16, true);

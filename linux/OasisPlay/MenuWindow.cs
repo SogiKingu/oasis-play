@@ -210,56 +210,11 @@ public partial class MenuWindow : Window
         };
     }
 
-    // the batteries in the middle of the title row, as on Windows (Menu.cs BattBadge): the device's own (a handheld or laptop) first, then each controller's
-    static Control Badges()
-    {
-        var list = new List<Battery>();
-        try { if (Handheld.HasBattery() && Handheld.ReadBattery(out int dp, out bool ac)) list.Add(new Battery("device", 0, dp, ac ? (dp >= 100 ? 4 : 3) : 1)); } catch { }
-        try { list.AddRange(Pads.Batteries()); } catch { }
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = BH * 0.5, FlowDirection = FlowDirection.LeftToRight };
-        foreach (var b in list) row.Children.Add(Badge(b));
-        return row;
-    }
-    /// one badge, as on Windows (Menu.cs BattBadge.Draw, chosen 2026-12-04): a pill that fills from the left up to the level in its colour
-    /// (green, orange at 25% or less, red at 10% or less, turquoise while charging), its edge in that colour; the picture (warm, like
-    /// Windows), P1 (the device has none: its picture takes that place), a bolt while charging, the percent. Every badge as wide as
-    /// the others; a pad on a cable says USB (no fill), one that gives no level "?".
-    const double BH = 58;   // the badge's height; the widths below follow from it
-    static Control Badge(Battery b)
-    {
-        bool known = b.Pct >= 0, dev = b.Kind == "device";
-        var colHex = b.State == 3 ? "#5FE0D2" : !known ? "#F3F7F7" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#78DC8C";
-        double padL = BH * 0.28, box = BH * 1.15, gap = BH * 0.12, lab = BH * 0.52, bolt = BH * 0.36, pct = BH * 1.12, padR = BH * 0.32;
-        double w = padL + box + gap + lab + gap + bolt + gap + pct + padR;
-        var cream = Ui.B("#F3F7F7");
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{padL},{box},{gap},{lab},{gap},{bolt},{gap},{pct},{padR}") };
-        try
-        {
-            var u = new Uri($"avares://oasis-play/Assets/pads/{b.Kind}.png");
-            if (Avalonia.Platform.AssetLoader.Exists(u))
-            {
-                double size = dev ? box + gap + lab : box * 1.08;   // the device's wide shape takes P1's place too
-                var pic = new Border { Width = size, Height = size, Background = Ui.B("#5FE0D2"), OpacityMask = new ImageBrush(new Bitmap(Avalonia.Platform.AssetLoader.Open(u))) { Stretch = Stretch.Uniform }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, ClipToBounds = false };
-                Grid.SetColumn(pic, 1); if (dev) Grid.SetColumnSpan(pic, 3); g.Children.Add(pic);
-            }
-        }
-        catch { }
-        if (b.Player > 0) { var p = new TextBlock { Text = "P" + b.Player, FontSize = BH * 0.27, FontWeight = FontWeight.Bold, Foreground = cream, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(p, 3); g.Children.Add(p); }
-        if (b.State == 3) { var z = new TextBlock { Text = "⚡", FontSize = BH * 0.34, Foreground = cream, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(z, 5); g.Children.Add(z); }
-        var t = new TextBlock { Text = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?", FontSize = BH * 0.38, FontWeight = FontWeight.Bold, Foreground = cream, VerticalAlignment = VerticalAlignment.Center };
-        Grid.SetColumn(t, 7); g.Children.Add(t);
-        var fill = new Border { Width = known ? w * Math.Max(0.05, b.Pct / 100.0) : 0, HorizontalAlignment = HorizontalAlignment.Left, Background = Ui.B(colHex.Replace("#", "#6E")) };
-        return new Border
-        {
-            Width = w, Height = BH, CornerRadius = new CornerRadius(BH / 2), ClipToBounds = true, Background = Ui.B("#EB16284A"),
-            BorderBrush = Ui.B(colHex), BorderThickness = new Thickness(BH * 0.05), Child = new Panel { Children = { fill, g } }
-        };
-    }
-
     void Header(string en, string ar, string footEn, string footAr)
     {
-        var badges = Badges(); var title = Bi(en, ar, 34, true); title.VerticalAlignment = VerticalAlignment.Center;   // with batteries the title band is taller: the badges big, clear of the line under them (as on Windows)
-        titleHost.Content = new Grid { MinHeight = badges is Panel { Children.Count: > 0 } ? BH + 30 : 0, Children = { title, badges } };
+        const double BH = 52; var badges = BattBadge.Row(BH); int nb = badges.Children.Count; var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, Child = badges, Margin = new Thickness(130, 0) };   // (clear of the words at both sides)
+        var title = Bi(en, ar, 34, true); title.VerticalAlignment = VerticalAlignment.Center;   // with batteries the title band is taller: the badges big, clear of the line under them (as on Windows)
+        titleHost.Content = new Grid { MinHeight = nb > 0 ? BH * BattBadge.Ring + 26 : 0, Children = { title, fit } };
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
         foot.Children.Add(Prompts.Rich(footEn, 20, Ui.B("#C8FFFFFF"), false));
         if (!Lang.En) { var fa = Prompts.Rich(footAr, 20, Ui.B("#C8FFFFFF"), true); fa.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(fa, 1); foot.Children.Add(fa); }   // English: the English half only

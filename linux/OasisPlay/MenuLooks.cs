@@ -243,28 +243,11 @@ public partial class MenuWindow
         t.VerticalAlignment = VerticalAlignment.Center;
         return gCover != null ? Across(20, Photo(gCover, cover * 0.72, cover, 8, false), t) : t;
     }
-    /// the batteries: the handheld's own first (its picture), then each controller's; Arabic: from the right, the fill from the right
-    static Control Batteries()
+    /// the batteries at the end side of a band, made smaller when they do not fit it (BattBadge.cs)
+    static void Batteries(Canvas b, double x, double y, double w, double h)
     {
-        var list = new List<Battery>();
-        try { if (Handheld.HasBattery() && Handheld.ReadBattery(out int dp, out bool ac)) list.Add(new Battery("device", 0, dp, ac ? (dp >= 100 ? 4 : 3) : 1)); } catch { }
-        try { list.AddRange(Pads.Batteries()); } catch { }
-        return Across(10, list.Select(Pill).ToArray());
-    }
-    static Control Pill(Battery b)
-    {
-        bool known = b.Pct >= 0;
-        var col = b.State == 3 ? "#5FE0D2" : !known ? "#F3F7F7" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#5FE0D2";
-        Control who;
-        var u = new Uri($"avares://oasis-play/Assets/pads/{b.Kind}.png");
-        if (b.Kind == "device" && Avalonia.Platform.AssetLoader.Exists(u))
-            who = new Border { Width = 52, Height = 52, Margin = new Thickness(0, -12), Background = White, OpacityMask = new ImageBrush(new Bitmap(Avalonia.Platform.AssetLoader.Open(u))) { Stretch = Stretch.Uniform } };
-        else who = T("P" + b.Player, 22, White);
-        var fill = new Border { Width = known ? 26 * Math.Clamp(b.Pct / 100.0, 0.08, 1) : 0, Background = Ui.B(col), CornerRadius = new CornerRadius(1), HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left };
-        var cell = new Border { Width = 34, Height = 16, BorderBrush = White, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(4), Padding = new Thickness(2), Child = fill };
-        var pct = T(known ? b.Pct + "%" : b.State == 2 ? "USB" : "?", 22, White); pct.FlowDirection = FlowDirection.LeftToRight;
-        var row = Across(10, who, cell, pct); row.VerticalAlignment = VerticalAlignment.Center;
-        return new Border { Background = Ui.B("#1AFFFFFF"), CornerRadius = new CornerRadius(22), Padding = new Thickness(16, 7), Child = row };
+        var row = BattBadge.Row(h); if (row.Children.Count == 0) return; double d = h * BattBadge.Ring;
+        Put(b, new Viewbox { StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, Child = row, HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center }, x, y - (d - h) / 2, w, d);
     }
     /// the Arabic over its English, both at the right: the pills and the shortcuts
     static StackPanel OverEnglish(string ar, string en, double px, double pxEn, IBrush c, IBrush cEn)
@@ -437,7 +420,7 @@ public partial class MenuWindow
     {
         Backdrop(b, "#F0071013", "#F7071013");
         Put(b, GameHead(120, 50), 64, 40, 1200, 130);
-        var bat = Batteries(); bat.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right; Put(b, bat, 1100, 70, 756);
+        Batteries(b, 1100, 70, 756, 56);
         var top = Ids("Resume", "Save", "Load", "Rewind"); nav.Add(top);
         for (int i = 0; i < top.Count; i++) Put(b, Box(top[i], (1792 + 20) / top.Count - 20, 168, 46, 32, true), 64 + i * (1792 + 20) / top.Count, 200, (1792 + 20) / top.Count - 20, 168);
         // the save slots (L1 / R1): the chosen one marked
@@ -466,7 +449,7 @@ public partial class MenuWindow
         Backdrop(b, "#80071013", "#B3071013");
         var panel = new Border { Background = Ui.B("#F00B1418") }; Put(b, panel, 0, 0, 720, 1004);
         Put(b, GameHead(96, 38), 34, 36, 650, 100);
-        var bat = Batteries(); Put(b, bat, 34, 150, 650);
+        Batteries(b, 34, 148, 650, 44);
         var items = rows.Select((r, i) => (r, i)).Where(x => x.r.Id != "Slot").Select(x => x.i).ToList();
         double y = 214, gap = items.Count > 12 ? 52 : 58;
         foreach (var i in items)
@@ -489,7 +472,7 @@ public partial class MenuWindow
         var head = new Border { Background = Ui.B("#CC071013"), CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 12), Child = GameHead(70, 30) };
         head.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         Put(b, new Panel { Children = { head } }, 56, 40, 1000);
-        var bat = Batteries(); bat.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right; Put(b, bat, 1100, 48, 764);
+        Batteries(b, 1100, 48, 764, 50);
         var more = Ids("Fast", "Fps", "Mute", "Restart", "Player");
         var main = rows.Select((r, i) => (r, i)).Where(x => x.r.Id is not ("Slot" or "Fast" or "Fps" or "Mute" or "Restart" or "Player")).Select(x => x.i).ToList();
         nav.Add(more); nav.Add(main);
@@ -539,7 +522,7 @@ public partial class MenuWindow
         foreach (var c in mid.Children) c.HorizontalAlignment = HorizontalAlignment.Center;
         Canvas.SetLeft(mid, cx - 190); Canvas.SetTop(mid, cy - 110); mid.Width = 380; b.Children.Add(mid);
         Put(b, Stack(0, T(gName, 36, White, true), T(gSys, 20, Teal, true)), 56, 40, 900);
-        var bat = Batteries(); bat.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right; Put(b, bat, 1100, 48, 764);
+        Batteries(b, 1100, 48, 764, 50);
         HelpBar(b, "☰ القائمة كاملة", "☰ Whole list");
     }
 
@@ -566,7 +549,7 @@ public partial class MenuWindow
         chips.Add(new Image { Source = Prompts.Get("r1"), Width = 40, Height = 40 });
         var strip = Across(8, chips.ToArray()); strip.VerticalAlignment = VerticalAlignment.Center;
         Put(b, strip, 56, 36, 1200, 64);
-        var bat = Batteries(); bat.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right; Put(b, bat, 1260, 44, 604);
+        Batteries(b, 1300, 44, 564, 50);
         var items = tabs[tab].items; foreach (var i in items) nav.Add(new List<int> { i });
         for (int k = 0; k < items.Count; k++) Put(b, Box(items[k], 1150, 96, 40, 32, false, radius: 18), 56, 150 + k * 112, 1150, 96);
         Put(b, Photo(gShot ?? gCover, 560, 315, 16), 1304, 150, 560, 315);
@@ -582,19 +565,20 @@ public partial class MenuWindow
         var big = Ids("Resume", "Save", "Load", "Cheats", "Settings", "Close");
         var small = rows.Select((r, i) => (r, i)).Where(x => !big.Contains(x.i) && x.r.Id != "Slot").Select(x => x.i).ToList();
         int rowsBig = (big.Count + 2) / 3, per = small.Count == 0 ? 1 : (int)Math.Ceiling(small.Count / Math.Ceiling(small.Count / 5.0)), rowsSmall = small.Count == 0 ? 0 : (small.Count + per - 1) / per;   // even rows: 6 = 3 + 3
-        // one battery or two beside the game's name, more in a row of their own under it (four covered the name)
-        const double W = 1100, In = W - 68; var bat = Batteries(); int nb = (bat as Panel)?.Children.Count ?? 0; bool own = nb > 2; double bh = 44;
+        // the batteries beside the game's name, or in a row of their own under it when they are wide (four covered the name)
+        const double W = 1100, In = W - 68; double bh = Tight ? 40 : 44; var bat = BattBadge.Row(bh); bat.Measure(Size.Infinity); double batW = bat.DesiredSize.Width; int nb = bat.Children.Count; bool own = batW > In * 0.42;
         double tile = Tight ? 136 : 156, step = tile + 16, head = 34 + 84 + (own ? bh + 18 : 0) + (Tight ? 18 : 28);
         double h = head + rowsBig * step - 16 + (rowsSmall > 0 ? 18 + rowsSmall * 72 + (rowsSmall - 1) * 12 : 0) + (Tight ? 26 : 34), top = Math.Max(8, (Foot - h) / 2);
         // the card and the shortcuts beside it (as tall as the card), the two in the middle; a small screen has no room for them
         double cx = Tight ? (SW - W) / 2 : 186;
         Put(b, new Border { Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, cx, top, W, h);
         if (!Tight) Put(b, ShortcutBox(Pads.LeaderPad(), 22, h, head), cx + W + 28, top, 420, h);
-        Put(b, GameHead(84, 34), cx + 34, top + 34, own || nb == 0 ? In : In - 440, 84);
+        Put(b, GameHead(84, 34), cx + 34, top + 34, own || nb == 0 ? In : In - batW - 30, 84);
         if (nb > 0)
         {
-            var vb = new Viewbox { StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, Child = bat, HorizontalAlignment = own == Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left };   // (own row: at the start side, under the name)
-            if (own) Put(b, vb, cx + 34, top + 34 + 84 + 18, In, bh); else Put(b, vb, cx + 34 + In - 410, top + 34 + (84 - bh) / 2, 410, bh);
+            double d = bh * BattBadge.Ring, off = (d - bh) / 2; bat.HorizontalAlignment = own == Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;   // (own row: at the start side, under the name)
+            if (own) Put(b, new Panel { Children = { bat } }, cx + 34, top + 34 + 84 + 18 - off, In, d);
+            else { bat.HorizontalAlignment = HorizontalAlignment.Left; Put(b, bat, cx + 34 + In - batW, top + 34 + (84 - bh) / 2 - off, batW + 1, d); }
         }
         for (int k = 0; k < big.Count; k += 3) nav.Add(big.Skip(k).Take(3).ToList());
         double bw = (In - 32) / 3;

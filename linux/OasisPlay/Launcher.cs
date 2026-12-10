@@ -119,6 +119,21 @@ public class GameSession
     void DeviceEnd() { try { Handheld.Saver(false); sleep?.Stop(); sleep = null; } catch { } }
     /// the save state, as Select + R1 does (the current slot); false when this emulator has none
     bool SaveSpot() { if (emu.NotHere("Save") != null) return false; emu.Do("Save"); return true; }
+    /// a controller's battery at 20% and 10%: a notice once for each, checked every minute (as on Windows: Pads.cs CheckBatteries)
+    DateTime padCheck = DateTime.Now; readonly Dictionary<int, int> padWarned = new();
+    void PadTick()
+    {
+        if ((DateTime.Now - padCheck).TotalSeconds < PadCheckSecs) return; padCheck = DateTime.Now;
+        foreach (var b in Pads.Batteries())
+        {
+            if (b.State is 3 or 4) padWarned.Remove(b.Player);
+            if (b.State != 1 || b.Pct < 0) continue;
+            int level = b.Pct <= 10 ? 10 : b.Pct <= 20 ? 20 : 0; if (level == 0 || padWarned.TryGetValue(b.Player, out int done) && done <= level) continue;
+            padWarned[b.Player] = level; Ui.Log($"battery low: P{b.Player} {b.Pct}%");
+            Pickers.Notice($"Controller {b.Player} battery: {b.Pct}%", $"بطارية يد التحكم {b.Player}: {b.Pct}٪، اشحنها", 6000, b);
+        }
+    }
+    static readonly int PadCheckSecs = Environment.GetEnvironmentVariable("OASIS_FAKE_PADS") is { Length: > 0 } ? 5 : 60;
     void DeviceTick()
     {
         if (device == null) return;
@@ -137,12 +152,12 @@ public class GameSession
         {
             devSavedLow = true; devWarned = 5; bool ok = SaveSpot();
             Ui.Log($"device: battery {pct}%: " + (ok ? "spot saved" : "no save state in this emulator"));
-            if (ok) Pickers.Notice($"Battery {pct}%: your spot is saved. Plug in the charger", $"البطارية {pct}٪: انحفظ مكانك. اشبك الشاحن", 10000);
-            else Pickers.Notice($"Battery {pct}%: save your game and plug in the charger", $"البطارية {pct}٪: احفظ لعبتك واشبك الشاحن", 10000);
+            if (ok) Pickers.Notice($"Battery {pct}%: your spot is saved. Plug in the charger", $"البطارية {pct}٪: انحفظ مكانك. اشبك الشاحن", 10000, BattBadge.Device());
+            else Pickers.Notice($"Battery {pct}%: save your game and plug in the charger", $"البطارية {pct}٪: احفظ لعبتك واشبك الشاحن", 10000, BattBadge.Device());
             return;
         }
         int level = pct <= 10 ? 10 : pct <= 15 ? 15 : 100;
-        if (level < devWarned) { devWarned = level; Ui.Log($"device: battery low {pct}%"); Pickers.Notice($"Device battery: {pct}%", $"بطارية الجهاز: {pct}٪، اشبك الشاحن", 6000); }
+        if (level < devWarned) { devWarned = level; Ui.Log($"device: battery low {pct}%"); Pickers.Notice($"Device battery: {pct}%", $"بطارية الجهاز: {pct}٪، اشبك الشاحن", 6000, BattBadge.Device()); }
     }
 
     void Versions()
@@ -319,7 +334,7 @@ public class GameSession
             life.Shutdown(); return;
         }
         if (deadline != null && menu == null) TimeTick();
-        if (menu == null) DeviceTick();
+        if (menu == null) { DeviceTick(); PadTick(); }
         // test mode (OASIS_TEST=1): /tmp/oasis-cmd "menu down,south,..." opens the menu and presses those buttons; "press east" presses in the open menu
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1" && File.Exists("/tmp/oasis-cmd"))
         {
