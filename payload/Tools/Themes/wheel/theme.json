@@ -18,9 +18,9 @@
   },
   "systems": {
     "layout": "wheel",
-    "background": "oasis-bg.jpg",
+    "background": "bg-moon.jpg",
     "ramadanBackground": "ramadan.jpg",
-    "dim": 0.5
+    "dim": 0.55
   },
   "games": {
     "layout": "wheel",

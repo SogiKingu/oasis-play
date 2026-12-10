@@ -126,11 +126,11 @@ public sealed partial class LibraryView
             tx = 90 + w / U + 28;
         }
         var head = S(tx, 0, W / U - tx - 90, 0);
-        Line(dc, Join("  ·  ", set ? Lang.Tr("إعدادات اللعبة", "Game settings") : Lang.Tr("أكواد الغش", "Cheats"), Beside("", set ? "Game settings" : "Cheats"), (game.From ?? s).FullName), 26 * U, Th.Label, new Rect(head.X, 60 * U, head.Width, 40 * U));
+        Line(dc, Join("  ·  ", set ? Lang.Tr("إعدادات اللعبة", "Game settings") : Lang.Tr("أكواد الغش", "Cheats"), Beside("", set ? "Game settings" : "Cheats"), (game.From ?? s).FullName), 26 * U * d, Th.Label, new Rect(head.X, (60 - (d - 1) * 32) * U, head.Width, 40 * U));
         Line(dc, Named(game), 52 * U, Th.Text, new Rect(head.X, 92 * U, head.Width, 76 * U), Bold);
         var under = Said != "" ? Said : set ? Lang.Tr("تنحفظ لهاللعبة بس. «الأساسي» يعني اللي اخترته في التثبيت.", "Saved for this game only. “Setup” is what you picked in the setup.")
             : Lang.Tr("تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها.", "Saved for this game only; they work when you start it.");
-        Line(dc, under, 22 * U, Said != "" ? Th.Label : A(Th.Text, 0.78), new Rect(head.X, 168 * U, head.Width, 34 * U));
+        Line(dc, under, 22 * U * d, Said != "" ? Th.Label : A(Th.Text, 0.78), new Rect(head.X, 168 * U, head.Width, 34 * U));
         // the rows (a long list of cheats: the ones around the chosen one)
         int n = Options, last = Math.Min(OptSel, n - 1); double rw = 790, rh = 84 * d, step = rh + 6, y = 250; int fit = Math.Max(2, (int)((975 - y - 2 * step - 36) / step));
         optFirst = n <= fit ? 0 : Math.Clamp(optFirst, Math.Max(0, last - fit + 1), Math.Min(n - fit, last));
@@ -160,7 +160,7 @@ public sealed partial class LibraryView
             bool side = tt != null && room >= tt.Width + (te != null ? te.Width + 14 * U : 0);   // (no room for all three on the line: the tag under the name)
             if (te != null) Put(te, cy);
             if (tt != null && side) Put(tt, cy);
-            else if (tt != null) { tt = T(tag, 15 * U * d, sel ? A(color, 0.85) : Th.Label); dc.DrawText(tt, new Point(Rtl ? b.Right - pad - tt.Width : b.X + pad, b.Bottom - tt.Height - 2 * U)); }
+            else if (tt != null) { tt = T(tag, 16 * U * d, sel ? A(color, 0.85) : Th.Label); dc.DrawText(tt, new Point(Rtl ? b.Right - pad - tt.Width : b.X + pad, b.Bottom - tt.Height - 2 * U)); }
         }
         if (n > fit) { Line(dc, Lang.Tr($"{last + 1} من {n}", $"{last + 1} of {n}"), 18 * U, A(Th.Text, 0.6), S(120, y - 2, 300, 26)); y += 22; }
         y += 8; dc.DrawRectangle(Br(A(Th.Text, 0.2)), null, S(90, y, rw, 1.5)); y += 14;
@@ -175,7 +175,7 @@ public sealed partial class LibraryView
         double pw = Math.Min(920, W / U - 90 * 2 - rw - 30); if (pw < 300) return; var box = E(90, 250, pw, pw * 9 / 16); bool shows = (game.Shot ?? game.Title ?? game.Cover) != null;   // (a game with no picture yet: only the words, not an empty black screen)
         if (shows) Preview(dc, game, box, cr);
         double by = shows ? box.Bottom + 12 * U : box.Y;
-        if (!shows) { } else if (set) { Text(dc, T(Lang.Tr("كذا بتطلع اللعبة", "How the game will look"), 21 * U, A(Th.Text, 0.75)), new Rect(box.X, by, box.Width, 32 * U), 1); by += 44 * U; } else by += 8 * U;
+        if (!shows) { } else if (set) { Text(dc, T(Lang.Tr("كذا بتطلع اللعبة", "How the game will look"), 21 * U * d, A(Th.Text, 0.75)), new Rect(box.X, by, box.Width, 32 * U), 1); by += 44 * U; } else by += 8 * U;
         var nt = T(Note(), 21 * U * d, Th.Text, box.Width - 44 * U, 4, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, 21 * U * d * 1.55);
         var nb = new Rect(box.X, by, box.Width, nt.Height + 28 * U); dc.DrawRectangle(Br(A(Th.Text, 0.1)), null, nb, cr, cr); dc.DrawText(nt, new Point(nb.X + 22 * U, nb.Y + 14 * U));
     }

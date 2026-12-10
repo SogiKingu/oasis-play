@@ -36,15 +36,13 @@ public sealed class GameInfo
             i.OwnEmulator();
             // a .game file points at the real game (a PS3 or Wii U game that is a folder): Windows knows the game by that one, Linux by the .game file
             if (win && i.Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(i.Rom)) i.Rom = Full((File.ReadLines(i.Rom).FirstOrDefault() ?? "").Trim());
-            i.Key = win ? WinKey(i.Rom) : Path.GetRelativePath(Paths.Home, i.Rom);   // (Launch.ps1 $gsKey; Launcher.cs GameKey)
+            // as Launch.ps1 writes it ($gsKey): the part after Oasis Play's folder, a game outside of it by its whole path. Linux: Launcher.cs GameKey
+            i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
             i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Load(i.Key, i.Settings); i.Basics();
             return i;
         }
         catch (Exception e) { Ui.Log($"library: page of {g.Name}: {e.Message}"); return null; }
     }
-
-    /// as Launch.ps1 writes it: the path from the root, or the whole path for a game outside it (E:\Games beside E:\Oasis Play: not "..\Games")
-    static string WinKey(string rom) { var r = Path.GetRelativePath(Paths.Root, rom); return r.StartsWith("..") ? rom : r; }
 
     /// the slower part (off the screen's thread): the game's cheats and its manual
     public void More()

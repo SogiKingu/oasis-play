@@ -53,11 +53,12 @@ public class GameSetting
     // (the game browser runs there too, and Launch.ps1 reads the same file)
     static string FilePath => OperatingSystem.IsWindows() ? Path.Combine(Paths.Root, "Tools", "game-settings.json") : Path.Combine(Paths.Config, "game-settings.json");
     /// two ways to write one game's path are the same game: files from before 0.23 have "ES-DE\..\Games\PS2\x.chd" for "Games\PS2\x.chd"
+    /// (and "ES-DE\..\..\Games\x.chd" for a game outside Oasis Play's folder, now its whole path)
     static string Norm(string key)
     {
-        var l = new List<string>();
-        foreach (var p in key.Split('/', '\\')) { if (p is "" or ".") continue; if (p == ".." && l.Count > 0 && l[^1] != "..") l.RemoveAt(l.Count - 1); else l.Add(p); }
-        var s = string.Join("/", l); return OperatingSystem.IsWindows() ? s.ToLowerInvariant() : s;
+        bool win = OperatingSystem.IsWindows();
+        try { key = Path.GetFullPath(Path.Combine(win ? Paths.Root : Paths.Home, key)); } catch { }   // (a name no path can have: as it is)
+        return win ? key.ToLowerInvariant() : key;
     }
     static Dictionary<string, Dictionary<string, string>> ReadAll()
     {
