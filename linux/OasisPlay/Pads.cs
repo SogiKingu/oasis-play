@@ -203,6 +203,8 @@ public static class Pads
     /// every playing pad in player order: its battery, or Pct -1 with State 2 (on a cable) / 0 (the pad does not say), as on Windows
     public static List<Battery> Batteries()
     {
+        // tests without a controller: OASIS_FAKE_PADS=ps5:1:80:1,xboxseries:2:-1:2 (kind, player, percent, state)
+        if (Environment.GetEnvironmentVariable("OASIS_FAKE_PADS") is { Length: > 0 } fake) return fake.Split(',').Select(x => x.Split(':')).Select(x => new Battery(x[0], int.Parse(x[1]), int.Parse(x[2]), int.Parse(x[3]))).ToList();
         var r = new List<Battery>(); int n = 0;
         foreach (var p in List)
         {
