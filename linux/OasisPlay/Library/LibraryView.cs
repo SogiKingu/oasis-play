@@ -102,7 +102,10 @@ public sealed partial class LibraryView : Control
         var key = $"{s}\u0001{size:0.0}\u0001{c}\u0001{maxW:0}\u0001{lines}\u0001{(face ?? Regular).Weight}\u0001{align}\u0001{lineH:0.0}\u0001{Rtl}";
         if (texts.TryGetValue(key, out var ft)) return ft;
         if (texts.Count > 3000) texts.Clear();
-        bool rtl = Rtl && !(lines != 1 && English(s));
+        // a paragraph: by its own letters, on both languages' screens. One line of English on an Arabic screen: left to right as a whole
+        // ("007 - Tomorrow Never Dies": its number went to the end) and cut at its end; a favourite's star stays at the start of the Arabic line
+        bool one = Rtl && lines == 1 && English(s) && s.Any(char.IsAsciiLetter) && !s.Contains(" · ") && !s.Contains(" / "), rtl = lines != 1 ? !English(s) : Rtl && !one;
+        if (one) { bool star = s.StartsWith("★ "); s = "\u2068" + s[(star ? 2 : 0)..].Trim('\u2068', '\u2069') + "\u2069" + (star ? " ★" : ""); }
         FormattedText Make() => new(s, CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
         ft = Make();
@@ -129,7 +132,9 @@ public sealed partial class LibraryView : Control
     /// a text inside a box: start side (right in Arabic), centre or end side
     void Text(DrawingContext dc, FormattedText ft, Rect box, int side = 0, bool middle = false)
     {
-        double x = side == 1 ? box.X + (box.Width - ft.Width) / 2 : (side == 0) == !Rtl ? box.X : box.Right - ft.Width;
+        // (a centred paragraph is already in the middle of its own room, so the room is what is centred)
+        double w = ft.TextAlignment == TextAlignment.Center && double.IsFinite(ft.MaxTextWidth) && ft.MaxTextWidth > 0 ? ft.MaxTextWidth : ft.Width;
+        double x = side == 1 ? box.X + (box.Width - w) / 2 : (side == 0) == !Rtl ? box.X : box.Right - ft.Width;
         double y = middle ? box.Y + (box.Height - ft.Height) / 2 : box.Y;
         dc.DrawText(ft, new Point(x, y));
     }
@@ -356,7 +361,7 @@ public sealed partial class LibraryView : Control
         if (game.Desc != "")
         {
             var box = R(0.515, 0.674, 0.264, 0.235); double dfs = H * 0.032 * Th.TextScale;
-            var ft = T(game.Desc, dfs, Th.Text, box.Width, 0, Regular, Rtl && !English(game.Desc) ? TextAlignment.Right : TextAlignment.Left, dfs * 1.45);
+            var ft = T(game.Desc, dfs, Th.Text, box.Width, 0, Regular, !English(game.Desc) ? TextAlignment.Right : TextAlignment.Left, dfs * 1.45);
             box = new Rect(box.X, box.Y, box.Width, Math.Max(dfs * 1.45, Math.Floor(box.Height / (dfs * 1.45)) * dfs * 1.45));   // (no half line at the bottom)
             double over = ft.Height - box.Height, offY = 0;
             if (over > 0)
@@ -527,7 +532,20 @@ public sealed partial class LibraryView : Control
     double Para(DrawingContext dc, string s, double size, Color c, Rect box, int lines, Typeface? face = null, double lineH = 0)
     {
         if (s == "") return 0;
-        var ft = T(s, size, c, box.Width, lines, face ?? Regular, Rtl && !(s.Length > 90 && English(s)) ? TextAlignment.Right : TextAlignment.Left, lineH);
+        if (Rtl && s.Length <= 90 && English(s) && s.Any(char.IsAsciiLetter))
+        {
+            // a game's English name at the right edge: its lines broken here (the text's own break leaves the space in, and the line off the edge),
+            // a favourite's star at the start of the Arabic line
+            bool star = s.StartsWith("★ "); var rows = new List<string> { "" };
+            foreach (var word in s[(star ? 2 : 0)..].Trim('\u2068', '\u2069').Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string more = rows[^1] == "" ? word : rows[^1] + " " + word;
+                if (rows[^1] == "" || rows.Count == lines || T(more + (star && rows.Count == 1 ? " ★" : ""), size, c, 0, 1, face).Width <= box.Width) rows[^1] = more; else rows.Add(word);
+            }
+            if (star) rows[0] += " ★";
+            s = string.Join('\n', rows);
+        }
+        var ft = T(s, size, c, box.Width, lines, face ?? Regular, (s.Length > 90 ? !English(s) : Rtl) ? TextAlignment.Right : TextAlignment.Left, lineH);
         dc.DrawText(ft, new Point(box.X, box.Y)); return ft.Height;
     }
     /// a text with no Arabic in it (a story still only in English): on an Arabic screen it keeps its own direction, so it is cut at its end and not over the cover
