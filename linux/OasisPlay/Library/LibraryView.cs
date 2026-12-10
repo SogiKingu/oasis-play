@@ -5,7 +5,7 @@
 //            "hero" (small ones in a row on top, the chosen one big with its story) or "wheel" (names down a curve, the picture beside)
 //   games:   "list" (today's look: names, the picture, the description and the info boxes), "grid" (covers in rows),
 //            "hero" (the game's picture over the whole screen, covers in a row under it) or "wheel" (names down a curve, photos beside)
-// Over them: a game's page (□: its cover, story, facts and pictures, Play and Favourite) and the menu (☰).
+// Over them: a game's page (□, GamePage.cs) and the menu (☰).
 // Sizes come from the screen's height (a 4K TV and a 1080p one show the same picture, sharper), pictures are decoded at the size drawn.
 using System.Globalization;
 using Avalonia;
@@ -15,7 +15,7 @@ using Avalonia.Media.Imaging;
 
 namespace OasisPlay.Library;
 
-public sealed class LibraryView : Control
+public sealed partial class LibraryView : Control
 {
     // pictures drawn smaller or bigger than they were decoded stay smooth (covers in rows, backgrounds on a 4K TV)
     public LibraryView() => RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
@@ -28,9 +28,10 @@ public sealed class LibraryView : Control
     public double GamePos;                // the first row / grid row drawn (follows the choice smoothly)
     public DateTime GameSince = DateTime.Now;   // when this game was chosen (the description starts scrolling 4.5 s later)
     public string? Busy;                  // "starting the game..." over everything
+    public int Missing;                   // (the speed test: pictures that should be on the screen and were not read yet)
     public int Frames; public double RenderMsMax, LastRenderMs;   // (the speed test, and the moves' log)
-    public bool Settled => (DateTime.Now - GameSince).TotalMilliseconds > 150;   // the chosen game has stayed chosen a moment: its big picture is loaded
-    public bool DrewSettled;
+    public bool Settled => (DateTime.Now - GameSince).TotalMilliseconds > 110;   // the chosen game has stayed chosen a moment: its big picture is loaded
+    public bool DrewSettled, Scrolling;   // Scrolling: the description moves (the window draws it often enough to look smooth)
 
     bool Rtl => !Lang.En;
     LibSystem? Cur => Systems.Count == 0 ? null : Systems[Math.Clamp(Sys, 0, Systems.Count - 1)];
@@ -61,8 +62,7 @@ public sealed class LibraryView : Control
         listCache = q.ToList(); listOf = s; listKey = key; return listCache;
     }
 
-    // ---------------- the game's page and the menu (the window moves the choice in them)
-    public bool InPage; public int PageSel;
+    // ---------------- the menu (the window moves the choice in it); the game's page: GamePage.cs
     public bool MenuOpen; public int MenuSel; public List<string> Menu = new();
 
     // ---------------- layout numbers the window needs to move around
@@ -105,7 +105,14 @@ public sealed class LibraryView : Control
         FormattedText Make() => new(s, CultureInfo.CurrentUICulture, Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
         ft = Make();
-        if (lines == 1) { if (maxW > 0 && ft.Width > maxW) { ft = Make(); ft.MaxTextWidth = maxW; ft.Trimming = TextTrimming.CharacterEllipsis; ft.MaxLineCount = 1; } }
+        if (lines == 1 && maxW > 0 && ft.Width > maxW && s.LastIndexOf('\u2069') is > 0 and var close)
+        {
+            // an English name on an Arabic screen: cut at its own end ("Blood Omen 2 The Leg..."); the text's own cutting took its beginning away
+            string head = s[..close], tail = s[close..]; int lo = s.IndexOf('\u2068') + 1, hi = close;
+            while (lo < hi) { int mid = (lo + hi + 1) / 2; s = head[..mid].TrimEnd() + "…" + tail; if (Make().Width <= maxW) lo = mid; else hi = mid - 1; }
+            s = head[..lo].TrimEnd() + "…" + tail; ft = Make();
+        }
+        else if (lines == 1) { if (maxW > 0 && ft.Width > maxW) { ft = Make(); ft.MaxTextWidth = maxW; ft.Trimming = TextTrimming.CharacterEllipsis; ft.MaxLineCount = 1; } }
         else
         {
             ft.TextAlignment = align; if (maxW > 0) { ft.MaxTextWidth = maxW; ft.Trimming = TextTrimming.CharacterEllipsis; }
@@ -125,10 +132,11 @@ public sealed class LibraryView : Control
         double y = middle ? box.Y + (box.Height - ft.Height) / 2 : box.Y;
         dc.DrawText(ft, new Point(x, y));
     }
-    void Picture(DrawingContext dc, string? file, Rect box, bool fill = false, double opacity = 1, Color? placeholder = null, bool peek = false, double corner = 0)
+    void Picture(DrawingContext dc, string? file, Rect box, bool fill = false, double opacity = 1, Color? placeholder = null, bool peek = false, double corner = 0, double at = 0)
     {
-        if (corner > 0) { using (dc.PushClip(new RoundedRect(box, corner))) Picture(dc, file, box, fill, opacity, placeholder, peek); return; }
-        var bmp = Images.Get(file, (int)(Math.Max(box.Width, box.Height * 0.75) * Px), peek);
+        if (corner > 0) { using (dc.PushClip(new RoundedRect(box, corner))) Picture(dc, file, box, fill, opacity, placeholder, peek, at: at); return; }
+        var bmp = Images.Get(file, PxW(box, at), peek);   // (at: the width to have it in, for one that changes its size as it moves)
+        if (bmp == null && file != null && !peek) Missing++;
         if (bmp == null) { if (placeholder is { } ph) dc.DrawRectangle(Br(ph), null, box, Th.Corner, Th.Corner); return; }
         var sz = bmp.Size; double k = fill ? Math.Max(box.Width / sz.Width, box.Height / sz.Height) : Math.Min(box.Width / sz.Width, box.Height / sz.Height);
         double w = sz.Width * k, h = sz.Height * k; var dst = new Rect(box.X + (box.Width - w) / 2, box.Y + (box.Height - h) / 2, w, h);
@@ -137,9 +145,42 @@ public sealed class LibraryView : Control
             dc.DrawImage(bmp, new Rect(sz), dst);
     }
 
+    int PxW(Rect box, double at = 0) => (int)((at > 0 ? at : Math.Max(box.Width, box.Height * 0.75)) * Px);
+
+    // ---------------- the chosen one's picture: the one before stays until the new one is read, then one fades into the other
+    // (before, the picture went away at every step and jumped back in a moment later: the screen blinked as you moved)
+    sealed class Fade { public string? Cur, Prev; public DateTime At; }
+    readonly Dictionary<string, Fade> fades = new();
+    public bool FadeOn;   // one is fading now: the window keeps drawing
+    const double FadeMs = 170;
+    /// which pictures to draw in this place now, and how strong. slow: not read while the choice still moves fast
+    List<(string file, double strength)> Shown(string place, string? want, int px, bool slow)
+    {
+        if (!fades.TryGetValue(place, out var f)) fades[place] = f = new();
+        bool settled = !slow || Settled;
+        if (f.Cur != want && (want == null ? settled : Images.Get(want, px, peek: !settled) != null && (settled || (DateTime.Now - GameSince).TotalMilliseconds > 60))) { f.Prev = f.Cur; f.Cur = want; f.At = DateTime.Now; }
+        double t = Math.Clamp((DateTime.Now - f.At).TotalMilliseconds / FadeMs, 0, 1); var l = new List<(string, double)>(2);
+        if (t < 1) { FadeOn = true; if (f.Prev != null) l.Add((f.Prev, 1 - t * t)); }
+        if (f.Cur != null) l.Add((f.Cur, t));
+        return l;
+    }
+    /// a picture that fades from the one before it; returns false when there is nothing to show
+    bool Faded(DrawingContext dc, string place, string? want, Rect box, bool fill = false, bool slow = true)
+    {
+        var l = Shown(place, want, PxW(box), slow); foreach (var (file, strength) in l) Picture(dc, file, box, fill, strength);
+        return l.Count > 0;
+    }
+    /// the pictures of the ones beside the chosen one, read before they are asked for (only once the chosen one is there)
+    void Ready(Rect box, params string?[] files) { if (FadeOn || !Settled) return; foreach (var f in files) if (f != null) Images.Get(f, PxW(box)); }
+    LibGame? Beside(int by) { var l = List; int i = Game + by; return i >= 0 && i < l.Count ? l[i] : null; }
+    /// the season, looked at now and then (it reads a file)
+    bool Ramadan { get { if ((DateTime.Now - ramadanAt).TotalSeconds > 30) { ramadan = Season.Ramadan(); ramadanAt = DateTime.Now; } return ramadan; } }
+    bool ramadan; DateTime ramadanAt;
+
     public override void Render(DrawingContext dc)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
+        FadeOn = false; Scrolling = false;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), H * 0.04 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true); return; }
@@ -165,7 +206,7 @@ public sealed class LibraryView : Control
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
-    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["L1R1"] = "", ["↕"] = "", ["↔"] = "" };
+    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right" };
     void HelpBar(DrawingContext dc)
     {
         double fs = H * 0.03 * OasisPlay.Library.Theme.DeviceScale, bh = Math.Max(H * 0.06, fs * 2), icon = fs * 1.25, gap = W * 0.022;
@@ -195,7 +236,7 @@ public sealed class LibraryView : Control
     // ================= systems: the row (today's look)
     void Carousel(DrawingContext dc)
     {
-        var bg = Th.Picture(Season.Ramadan() ? Th.RamadanBackground ?? Th.SystemsBackground : Th.SystemsBackground);
+        var bg = Th.Picture(SysBackground);
         if (bg != null) Picture(dc, bg, new Rect(0, 0, W, H), fill: true);
         double top = 0.365, bottom = 0.635;
         if (Th.Band)
@@ -229,7 +270,8 @@ public sealed class LibraryView : Control
             if (cx + side / 2 < 0 || cx - side / 2 > W) continue;
             var box = new Rect(cx - side / 2, H * 0.5 - side / 2, side, side);
             var s = Systems[idx]; var art = Th.SystemArt(s.Theme);
-            if (art != null) Picture(dc, art, box);
+            // two sizes of it, whatever its place: small in the row, big for the chosen one and the ones beside it (read before they are chosen)
+            if (art != null) { Picture(dc, art, box, at: ad < 1 ? big : item); if (ad is >= 1 and < 3) Images.Get(art, PxW(box, big)); }
             else Text(dc, T(s.FullName, H * 0.03 * Th.TextScale * (side / item) * 0.6, Th.Text, side, 2, Medium, TextAlignment.Center), box, 1, true);
         }
         var cur = Cur!;
@@ -288,25 +330,27 @@ public sealed class LibraryView : Control
                 if (i < 0) continue;
                 var g = games[i]; bool sel = i == Game; double y = y0 + (i - GamePos) * rowH;
                 if (sel) dc.DrawRectangle(Br(Th.Selected), null, new Rect(Rtl ? list.Right - W * 0.003 : list.X, y + rowH * 0.12, W * 0.003, rowH * 0.76));
-                var name = (g.Favorite ? "★ " : "") + g.Name;
+                var name = (g.Favorite ? "★ " : "") + Named(g);
                 Text(dc, T(name, fs, sel ? Th.Selected : Th.ListText, list.Width - W * 0.02, 1, Medium), new Rect(list.X + W * 0.01, y + (rowH - fs * 1.32) / 2, list.Width - W * 0.02, rowH));
             }
         }
         var game = CurGame; if (game == null) return;
         // the big picture, and the cover beside the description
-        var pic = Th.GameImage switch { "covers" => game.Cover, "titlescreens" => game.Title ?? game.Shot, _ => game.Shot ?? game.Title } ?? game.Cover;
+        string? GamePic(LibGame? g) => g == null ? null : Th.GameImage switch { "covers" => g.Cover, "titlescreens" => g.Title ?? g.Shot, _ => g.Shot ?? g.Title } ?? g.Cover;
+        var pic = GamePic(game);
         // (while the choice moves fast, only pictures already loaded: a game passed by costs nothing)
         bool settled = Settled; DrewSettled = settled;
-        Picture(dc, pic, R(0.592 - 0.377 / 2, 0.417 - 0.485 / 2, 0.377, 0.485), peek: !settled);
-        if (game.Cover != null && pic != game.Cover)
+        var pb = R(0.592 - 0.377 / 2, 0.417 - 0.485 / 2, 0.377, 0.485); Faded(dc, "list " + s.Name, pic, pb);
+        var cb = R(0.405, 0.674, 0.1, 0.2);
+        foreach (var (file, strength) in Shown("list cover " + s.Name, pic != game.Cover ? game.Cover : null, (int)(cb.Width * Px), true))
         {
-            var cb = R(0.405, 0.674, 0.1, 0.2); var bmp = Images.Get(game.Cover, (int)(cb.Width * Px), !settled);
-            if (bmp != null)
+            if (Images.Get(file, (int)(cb.Width * Px)) is { } bmp) using (dc.PushOpacity(strength))
             {
                 double k = Math.Min(cb.Width / bmp.Size.Width, cb.Height / bmp.Size.Height), w = bmp.Size.Width * k, h = bmp.Size.Height * k;
                 dc.DrawImage(bmp, new Rect(bmp.Size), new Rect(Rtl ? cb.Right - w : cb.X, cb.Y, w, h));   // (top corner, next to the description)
             }
         }
+        Ready(pb, GamePic(Beside(1)), GamePic(Beside(-1))); Ready(cb.WithHeight(1), Beside(1)?.Cover, Beside(-1)?.Cover);
         // the description: scrolls up slowly when it is longer than its box (4.5 s after the game is chosen, back to the top 7 s after the end)
         if (game.Desc != "")
         {
@@ -317,7 +361,7 @@ public sealed class LibraryView : Control
             if (over > 0)
             {
                 double t = (DateTime.Now - GameSince).TotalSeconds - 4.5, speed = dfs * 0.6;
-                if (t > 0) { offY = Math.Min(t * speed, over); if (t * speed > over + speed * 7) GameSince = DateTime.Now; }
+                if (t > 0) { Scrolling = t * speed < over; offY = Math.Min(t * speed, over); if (t * speed > over + speed * 7) GameSince = DateTime.Now; }
             }
             using (dc.PushClip(box))
             {
@@ -432,13 +476,13 @@ public sealed class LibraryView : Control
                     else
                     {
                         dc.DrawRectangle(Br(Th.Panel), sel ? new Pen(Br(Th.Selected), Math.Max(2, H * 0.005)) : null, box, Th.Corner, Th.Corner);
-                        Text(dc, T(g.Name, H * 0.022 * Th.TextScale, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
+                        Text(dc, T(Named(g), H * 0.022 * Th.TextScale, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
                     }
                 }
         }
         var game = CurGame; if (game == null) return;
         // the chosen game's name, a line of facts and its description under the covers
-        Text(dc, T((game.Favorite ? "★ " : "") + game.Name, H * 0.04 * Th.TextScale, Th.Selected, W * 0.9, 1, Medium), R(0.03, 0.81, 0.94, 0.06));
+        Text(dc, T((game.Favorite ? "★ " : "") + Named(game), H * 0.04 * Th.TextScale, Th.Selected, W * 0.9, 1, Medium), R(0.03, 0.81, 0.94, 0.06));
         var facts = Join("  ·  ", game.Year, game.Genre, PlayersText(game.Players), game.Developer);
         Text(dc, T(facts, H * 0.026 * Th.TextScale, Th.Text2, W * 0.94), R(0.03, 0.865, 0.94, 0.035));
     }
@@ -451,7 +495,7 @@ public sealed class LibraryView : Control
     Rect S(double x, double y, double w, double h) => Rtl ? new Rect(W - (x + w) * U, y * U, w * U, h * U) : new Rect(x * U, y * U, w * U, h * U);
     /// a box x units from the end side (the left in Arabic)
     Rect E(double x, double y, double w, double h) => Rtl ? new Rect(x * U, y * U, w * U, h * U) : new Rect(W - (x + w) * U, y * U, w * U, h * U);
-    string? SysBackground => Season.Ramadan() ? Th.RamadanBackground ?? Th.SystemsBackground : Th.SystemsBackground;
+    string? SysBackground => Ramadan ? Th.RamadanBackground ?? Th.SystemsBackground : Th.SystemsBackground;
     /// the theme's picture over the whole screen, darker by dim (the theme's background colour over it)
     void Backdrop(DrawingContext dc, string? file, double dim)
     {
@@ -505,6 +549,8 @@ public sealed class LibraryView : Control
         if (Lang.En) return n == "1" ? "1 player" : $"{p} players";
         return n switch { "1" => "لاعب واحد", "2" => "لاعب أو اثنين", _ => $"حتى {n} لاعبين" };
     }
+    /// a game's name in its own direction (in Arabic "007 - Tomorrow Never Dies" would read "Tomorrow Never Dies - 007")
+    string Named(LibGame g) => Rtl ? "\u2068" + g.Name + "\u2069" : g.Name;
     string GameFacts(LibGame g) => Join("  ·  ", g.Developer, g.Year, g.Genre, PlayersText(g.Players));
     /// a picture inside a photo's white border, turned a little (deg: to the end side in Arabic, mirrored in English)
     void Photo(DrawingContext dc, string? file, Rect box, double deg, double border, bool fill = true, bool frame = true)
@@ -513,8 +559,8 @@ public sealed class LibraryView : Control
         using (dc.PushTransform(Matrix.CreateTranslation(-c.X, -c.Y) * Matrix.CreateRotation(a) * Matrix.CreateTranslation(c.X, c.Y)))
         {
             dc.DrawRectangle(Br(Color.FromArgb(90, 0, 0, 0)), null, box.Translate(new Vector(0, border * 1.6)).Inflate(border * 0.6), border, border);   // (its shadow)
-            if (frame) { dc.DrawRectangle(Br(Th.Text), null, box); Picture(dc, file, box.Deflate(border), fill, peek: !Settled); }
-            else Picture(dc, file, box, fill, peek: !Settled);
+            if (frame) { dc.DrawRectangle(Br(Th.Text), null, box); Faded(dc, "photo " + Cur!.Name, file, box.Deflate(border), fill); }
+            else Faded(dc, "small photo " + Cur!.Name, file, box, fill);
         }
     }
     /// items down a curve on the start side (the chosen one in the middle, the others smaller and fainter towards the ends)
@@ -558,13 +604,13 @@ public sealed class LibraryView : Control
             using (dc.PushOpacity(sel ? 1 : 0.72))
             {
                 dc.DrawRectangle(Br(Color.FromArgb((byte)(sel ? 46 : 18), 255, 255, 255)), sel ? new Pen(Br(Th.Selected), 4 * U) : null, box, 22 * U, 22 * U);
-                if (Th.SystemArt(Systems[idx].Theme) is { } art) Picture(dc, art, box.Deflate(size * 0.1 * U));
+                if (Th.SystemArt(Systems[idx].Theme) is { } art) Picture(dc, art, box.Deflate(size * 0.1 * U), at: 112 * U);
                 else Text(dc, T(Systems[idx].FullName, 18 * UT, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
             }
         }
         Text(dc, T(cur.FullName, 22 * UT, Th.Text, 190 * U, 1, Medium), S(90 + 3 * 150 - 37, 210, 190, 30), 1);
         // the chosen one: its picture big at the end side, its story at the start side
-        if (Th.SystemArt(cur.Theme) is { } big) Picture(dc, big, E(70, 250, 900, 700));
+        SystemBig(dc, E(70, 250, 900, 700));
         double y0 = 330 * U; var col = S(110, 0, 760, 0);
         y0 += Line(dc, cur.FullName, 64 * UT, Th.Text, new Rect(col.X, y0, col.Width, 90 * U), Bold) + 8 * U;
         y0 += Line(dc, Join("  ·  ", cur.Kind, cur.Maker, cur.Year), 28 * UT, Th.Text2, new Rect(col.X, y0, col.Width, 40 * U)) + 18 * U;
@@ -576,6 +622,13 @@ public sealed class LibraryView : Control
         dc.DrawRectangle(Br(Th.Selected), null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true);
     }
 
+    /// the chosen system's picture, fading from the one before; the ones beside it are read already
+    void SystemBig(DrawingContext dc, Rect box)
+    {
+        int n = Systems.Count; Faded(dc, "system", Th.SystemArt(Cur!.Theme), box, slow: false);
+        foreach (var k in new[] { 1, -1, 2, -2 }) if (Th.SystemArt(Systems[((Sys + k) % n + n) % n].Theme) is { } art) Images.Get(art, PxW(box));
+    }
+
     // ================= systems: "wheel" (names down a curve, the chosen one's picture big beside it)
     void SystemsWheel(DrawingContext dc)
     {
@@ -583,7 +636,7 @@ public sealed class LibraryView : Control
         Backdrop(dc, SysBackground, Th.SystemsDim);
         Shade(dc, (0, 0.95), (0.4, 0.6), (0.7, 0.2), (1, 0.15));
         Glow(dc, cur.Color, E(60, 100, 920, 700), 0.4);
-        if (Th.SystemArt(cur.Theme) is { } big) Picture(dc, big, E(110, 120, 820, 600));
+        SystemBig(dc, E(110, 120, 820, 600));
         var info = E(110, 730, 900, 0); double y0 = info.Y;
         y0 += Line(dc, Join("  ·  ", cur.Maker, cur.Year, cur.Tile ? "" : LibData.Count(cur.Games.Count)), 30 * UT, Th.Text2, new Rect(info.X, y0, info.Width, 44 * U), Bold) + 12 * U;
         Para(dc, cur.Desc, 23 * U, Th.ListText, new Rect(info.X, y0, info.Width, 0), 4, Regular, 23 * U * 1.7);
@@ -600,13 +653,14 @@ public sealed class LibraryView : Control
         var s = Cur!; var games = List; var game = CurGame!; bool settled = Settled; DrewSettled = settled;
         var pic = game.Shot ?? game.Title;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
-        if (pic != null) Picture(dc, pic, new Rect(0, 0, W, H), fill: true, peek: !settled); else Backdrop(dc, Th.GamesBackground, Th.GamesDim);
+        if (pic == null && Settled) Backdrop(dc, Th.GamesBackground, Th.GamesDim);
+        Faded(dc, "hero " + s.Name, pic, new Rect(0, 0, W, H), fill: true); Ready(new Rect(0, 0, W, H), Beside(1)?.Shot ?? Beside(1)?.Title, Beside(-1)?.Shot ?? Beside(-1)?.Title);
         Shade(dc, (0, 0.92), (0.45, 0.55), (0.75, 0), (1, 0));
         ShadeUp(dc, 0.95, 0.5);
         Line(dc, s.FullName, 26 * UT, Th.Text2, S(90, 52, 900, 40));
         Text(dc, T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), 24 * UT, Th.Text2), E(90, 56, 400, 36), 2);
         var col = S(90, 0, 840, 0); double y0 = 130 * U;
-        y0 += Para(dc, (game.Favorite ? "★ " : "") + game.Name, 76 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), 2, Bold, 76 * U * 1.12) + 10 * U;
+        y0 += Para(dc, (game.Favorite ? "★ " : "") + Named(game), 76 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), 2, Bold, 76 * U * 1.12) + 10 * U;
         y0 += Line(dc, GameFacts(game), 26 * UT, Th.Text2, new Rect(col.X, y0, col.Width, 40 * U)) + 14 * U;
         if (game.Rating >= 0) { StarsFrom(dc, new Rect(col.X, y0, col.Width, 30 * U), 14 * U, game.Rating); y0 += 42 * U; }
         Para(dc, game.Desc, 25 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), Math.Max(2, (int)((640 * U - y0) / (25 * U * 1.7))), Regular, 25 * U * 1.7);
@@ -618,7 +672,7 @@ public sealed class LibraryView : Control
             double d = i - GamePos, ad = Math.Abs(d), w = 170 + 40 * Math.Max(0, 1 - ad), h = w * 4 / 3, x = 90 + (d + 1) * 194 + 40 * Math.Clamp(d, 0, 1);
             if (x < -w) continue; if (x * U > W) break;
             var box = S(x, 984 - h, w, h); bool sel = ad < 0.5; var g = games[i];
-            var bmp = Images.Get(g.Cover ?? g.Shot, (int)(box.Width * Px), !settled && !sel);
+            var bmp = Images.Get(g.Cover ?? g.Shot, (int)(210 * U * Px));   // (one size, as the chosen one is; a row of twelve: read as they come)
             using (dc.PushOpacity(sel ? 1 : 0.78))
             {
                 if (bmp != null)
@@ -631,7 +685,7 @@ public sealed class LibraryView : Control
                 else
                 {
                     dc.DrawRectangle(Br(Th.Panel), sel ? new Pen(Br(Th.Selected), 4 * U) : null, box, Th.Corner * U, Th.Corner * U);
-                    Text(dc, T(g.Name, 20 * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
+                    Text(dc, T(Named(g), 20 * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
                 }
             }
         }
@@ -648,79 +702,27 @@ public sealed class LibraryView : Control
         {
             if (sel) WheelMark(dc, box);
             var g = games[i];
-            Text(dc, T((g.Favorite ? "★ " : "") + g.Name, (sel ? 42 : 38) * sc * UT, sel ? Th.Text : Th.ListText, box.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(box.X + 30 * U, box.Y, box.Width - 60 * U, box.Height), 0, true);
+            Text(dc, T((g.Favorite ? "★ " : "") + Named(g), (sel ? 42 : 38) * sc * UT, sel ? Th.Text : Th.ListText, box.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(box.X + 30 * U, box.Y, box.Width - 60 * U, box.Height), 0, true);
         });
         var pic = game.Shot ?? game.Title ?? game.Cover;
         Photo(dc, pic, E(150, 100, 760, 570), -2, 10 * U);
         if (game.Cover != null && pic != game.Cover) Photo(dc, game.Cover, E(70, 470, 240, 320), 4, 0, fill: false, frame: false);
+        Ready(E(150, 100, 760, 570), Beside(1)?.Shot ?? Beside(1)?.Title, Beside(-1)?.Shot ?? Beside(-1)?.Title);
         var info = E(360, 715, 640, 0); double y0 = info.Y;
         y0 += Line(dc, GameFacts(game), 26 * UT, Th.Text2, new Rect(info.X, y0, info.Width, 40 * U), Medium) + 8 * U;
         if (game.Rating >= 0) { StarsFrom(dc, new Rect(info.X, y0, info.Width, 30 * U), 13 * U, game.Rating); y0 += 38 * U; }
         Para(dc, game.Desc, 22 * U, Th.ListText, new Rect(info.X, y0, info.Width, 0), 4, Regular, 22 * U * 1.65);
     }
 
-    // ================= a game's page: its cover, story, facts and pictures; Play and Favourite
-    public static int PageButtons => 2;
-    void Page(DrawingContext dc)
-    {
-        var s = Cur!; var game = CurGame!; bool settled = Settled; DrewSettled = settled;
-        dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
-        var bgPic = game.Shot ?? game.Title;
-        if (bgPic != null) { Picture(dc, bgPic, new Rect(0, 0, W, H), fill: true, peek: !settled); dc.DrawRectangle(Br(A(Th.Background, 0.84)), null, new Rect(0, 0, W, H)); }
-        else Backdrop(dc, Th.GamesBackground, Math.Max(Th.GamesDim, 0.5));
-        double cr = Math.Max(Th.Corner, 6) * U;
-        var cov = S(90, 90, 440, 586);
-        if (game.Cover is { } c)
-        {
-            var bmp = Images.Get(c, (int)(cov.Width * Px), !settled);
-            if (bmp != null)
-            {
-                double k = Math.Min(cov.Width / bmp.Size.Width, cov.Height / bmp.Size.Height), bw = bmp.Size.Width * k, bh = bmp.Size.Height * k;
-                var dst = new Rect(Rtl ? cov.Right - bw : cov.X, cov.Y, bw, bh);
-                dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, dst.Translate(new Vector(0, 14 * U)).Inflate(6 * U), cr, cr);
-                using (dc.PushClip(new RoundedRect(dst, cr))) dc.DrawImage(bmp, new Rect(bmp.Size), dst);
-            }
-        }
-        double tw = Math.Min(1180, W / U - 670); var col = S(580, 0, tw, 0); double y0 = 86 * U;
-        y0 += Line(dc, s.FullName, 26 * UT, Th.Label, new Rect(col.X, y0, col.Width, 40 * U)) + 4 * U;
-        y0 += Para(dc, game.Name, 68 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), 2, Bold, 68 * U * 1.12) + 12 * U;
-        if (game.Rating >= 0) { StarsFrom(dc, new Rect(col.X, y0, col.Width, 34 * U), 16 * U, game.Rating); y0 += 48 * U; }
-        Para(dc, game.Desc, 25 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), Math.Max(2, (int)((575 * U - y0) / (25 * U * 1.65))), Regular, 25 * U * 1.65);
-        // the facts in boxes
-        var facts = new[] { (Lang.Tr("المطوّر", "Developer"), game.Developer), (Lang.Tr("السنة", "Year"), game.Year), (Lang.Tr("النوع", "Genre"), game.Genre), (Lang.Tr("اللاعبين", "Players"), PlayersText(game.Players)) };
-        double bw4 = (Math.Min(tw, 1180) - 3 * 18) / 4;
-        for (int i = 0; i < 4; i++)
-        {
-            var b = S(580 + i * (bw4 + 18), 600, bw4, 100); dc.DrawRectangle(Br(Th.Panel), null, b, cr, cr);
-            Line(dc, facts[i].Item1, 19 * UT, Th.Label, new Rect(b.X + 22 * U, b.Y + 12 * U, b.Width - 44 * U, 30 * U));
-            Line(dc, facts[i].Item2 == "" ? "-" : facts[i].Item2, 26 * UT, Th.Text, new Rect(b.X + 22 * U, b.Y + 46 * U, b.Width - 44 * U, 40 * U), Medium);
-        }
-        // the buttons, the chosen one filled
-        var labels = new[] { Lang.Tr("▶  العب", "▶  Play"), game.Favorite ? Lang.Tr("★  شيلها من المفضلة", "★  Remove from favourites") : Lang.Tr("★  أضف للمفضلة", "★  Add to favourites") };
-        double bx = 580;
-        for (int i = 0; i < labels.Length; i++)
-        {
-            bool sel = i == PageSel; var ft = T(labels[i], 28 * UT, sel ? Th.SelectedText : Th.Text, 0, 1, sel ? Bold : Medium);
-            double w = ft.Width / U + 90; var b = S(bx, 740, w, 80);
-            dc.DrawRectangle(Br(sel ? Th.Selected : A(Th.Text, 0.12)), null, b, 40 * U, 40 * U); Text(dc, ft, b, 1, true); bx += w + 20;
-        }
-        // its pictures
-        double px = 90;
-        foreach (var p in new[] { game.Title, game.Shot }.Where(p => p != null).Distinct())
-        {
-            Picture(dc, p, E(px, 740, 300, 225), fill: true, peek: !settled, corner: cr); px += 318;
-        }
-    }
-
-    // ================= the menu (☰): at the end side over a darker screen
+    // ================= the menu (☰): at the start side (Arabic: the right) over a darker screen
     void MenuPanel(DrawingContext dc)
     {
         dc.DrawRectangle(Br(Color.FromArgb(140, 0, 0, 0)), null, new Rect(0, 0, W, H));
-        var panel = E(0, 0, 600, H / U); dc.DrawRectangle(Br(Th.Background), null, panel); dc.DrawRectangle(Br(Th.Panel), null, panel);
-        Line(dc, Lang.Tr("القائمة", "Menu"), 42 * UT, Th.Text, E(54, 64, 492, 60 * OasisPlay.Library.Theme.DeviceScale), Bold);
+        var panel = S(0, 0, 600, H / U); dc.DrawRectangle(Br(Th.Background), null, panel); dc.DrawRectangle(Br(Th.Panel), null, panel);
+        Line(dc, Lang.Tr("القائمة", "Menu"), 42 * UT, Th.Text, S(54, 64, 492, 60 * OasisPlay.Library.Theme.DeviceScale), Bold);
         for (int i = 0; i < Menu.Count; i++)
         {
-            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = E(30, 160 * k + i * 92 * k, 540, 80 * k);
+            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(30, 160 * k + i * 92 * k, 540, 80 * k);
             if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, 14 * U, 14 * U);
             Text(dc, T(Menu[i], 29 * UT, sel ? Th.SelectedText : Th.ListText, row.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(row.X + 30 * U, row.Y, row.Width - 60 * U, row.Height), 0, true);
         }

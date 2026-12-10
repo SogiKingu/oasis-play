@@ -21,11 +21,12 @@ public static class Manual
         var places = new List<string> { dir, Path.Combine(dir, "Manuals") };
         try
         {
-            var d = dir.TrimEnd('/') + "/";
+            bool win = OperatingSystem.IsWindows();   // (the game browser there: its folders with backslashes, and their letters' case does not matter)
+            var d = dir.Replace('\\', '/').TrimEnd('/') + "/";
             foreach (var s in XDocument.Load(Path.Combine(Paths.Root, "ES-DE", "ES-DE", "custom_systems", "es_systems.xml")).Root!.Elements("system"))
             {
                 var p = ((string?)s.Element("path") ?? "").Replace("%ROMPATH%", Paths.Games).Replace('\\', '/').TrimEnd('/') + "/";
-                if (d.StartsWith(p, StringComparison.Ordinal)) { places.Add(Path.Combine(Paths.Root, "ES-DE", "ES-DE", "downloaded_media", (string)s.Element("name")!, "manuals")); break; }
+                if (d.StartsWith(p, win ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) { places.Add(Path.Combine(Paths.Root, "ES-DE", "ES-DE", "downloaded_media", (string)s.Element("name")!, "manuals")); break; }
             }
         }
         catch { }
@@ -37,6 +38,7 @@ public static class Manual
     public static string Pages(string pdf)
     {
         var fi = new FileInfo(pdf);
+        if (OperatingSystem.IsWindows()) return WindowsPages(fi);
         var id = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes($"{fi.FullName}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}")))[..16].ToLowerInvariant();
         var cache = Path.Combine(Paths.Config, "manuals"); var dir = Path.Combine(cache, id);
         if (File.Exists(Path.Combine(dir, "pages.txt"))) { Directory.SetLastWriteTime(dir, DateTime.Now); return dir; }
@@ -59,6 +61,21 @@ public static class Manual
         try { foreach (var old in new DirectoryInfo(cache).GetDirectories().OrderByDescending(d => d.LastWriteTime).Skip(20)) old.Delete(true); } catch { }
         return dir;
     }
+
+    /// Windows (the game browser): manual.ps1 makes them with Windows' own PDF reader, in the same folder the in-game menu uses
+    static string WindowsPages(FileInfo fi)
+    {
+        var gl = Path.Combine(Paths.Root, "Tools", "GameLauncher");
+        var id = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes($"{fi.FullName.ToLower()}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}")))[..16].ToLowerInvariant();
+        var dir = Path.Combine(gl, "runtime", "manuals", id);
+        if (File.Exists(Path.Combine(dir, "pages.txt"))) { try { Directory.SetLastWriteTime(dir, DateTime.Now); } catch { } return dir; }
+        Directory.CreateDirectory(dir); try { File.Delete(Path.Combine(dir, "error.txt")); } catch { }
+        var si = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(gl, "manual.ps1"), "-Pdf", fi.FullName, "-Out", dir }) si.ArgumentList.Add(a);
+        Process.Start(si)?.Dispose(); return dir;
+    }
+    /// all its pages are made (or never will be: an error)
+    public static bool Done(string dir) => File.Exists(Path.Combine(dir, "pages.txt")) || File.Exists(Path.Combine(dir, "error.txt"));
 
     /// the pages made so far, in order
     public static List<string> List(string dir) { try { var l = Directory.GetFiles(dir, "*.jpg").ToList(); l.Sort(StringComparer.Ordinal); return l; } catch { return new(); } }

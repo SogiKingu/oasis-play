@@ -12,9 +12,12 @@ public static class Images
 {
     sealed class Entry { public Bitmap? Bmp; public long Used, Bytes; public bool Loading; }
     static readonly ConcurrentDictionary<string, Entry> cache = new();
+    static readonly ConcurrentDictionary<string, int[]> sizes = new();   // a file's sizes that are here
     static long tick;
     public static int Limit = 400;            // pictures kept in memory
-    public static long Budget = 192L << 20;   // and at most this much of it (a 768 x 1080 picture is 3 MB)
+    public static long Budget = 192L << 20;   // and at most this much of it (a 768 x 1080 picture is 3 MB); more on a 4K screen (Screen)
+    /// this screen's size in pixels: room for about a dozen pictures as large as it
+    public static void Screen(double w, double h) => Budget = Math.Clamp((long)(w * h * 4 * 12), 192L << 20, 400L << 20);
     static long bytes;
     public static Action? Ready;              // a picture came: draw again
     public static int Decoded, FromDisk, Failed;   // (the speed test reports these)
@@ -32,14 +35,15 @@ public static class Images
 
     /// the picture at (about) this width in pixels; sizes are rounded up to steps of 64 so a little resize reuses it.
     /// peek: only if it is here already (while the choice is still moving fast: nothing loaded for games passed by)
+    /// This size not here yet: another size of the same picture until it is (a picture that grows as it moves never blinks)
     public static Bitmap? Get(string? file, int width, bool peek = false)
     {
         if (file == null || width < 8) return null;
         int w = (width + 63) / 64 * 64; var key = w + "|" + file;
-        if (peek) { if (cache.TryGetValue(key, out var pe)) { pe.Used = Interlocked.Increment(ref tick); return pe.Bmp; } return null; }
+        if (peek) { if (cache.TryGetValue(key, out var pe)) { pe.Used = Interlocked.Increment(ref tick); if (pe.Bmp != null) return pe.Bmp; } return Other(file, w); }
         var e = cache.GetOrAdd(key, _ => new Entry());
         e.Used = Interlocked.Increment(ref tick);
-        if (e.Bmp != null || e.Loading) return e.Bmp;
+        if (e.Bmp != null || e.Loading) return e.Bmp ?? Other(file, w);
         e.Loading = true;
         _ = Task.Run(async () =>
         {
@@ -49,11 +53,19 @@ public static class Images
                 // asked for a while ago and not drawn since (scrolled past): left for later
                 if (Interlocked.Read(ref tick) - e.Used > 300) { e.Loading = false; cache.TryRemove(key, out _); Interlocked.Increment(ref Skipped); return; }
                 var b = Load(file, w); e.Bytes = (long)b.PixelSize.Width * b.PixelSize.Height * 4; Interlocked.Add(ref bytes, e.Bytes); e.Bmp = b;
+                sizes.AddOrUpdate(file, _ => new[] { w }, (_, l) => l.Append(w).Distinct().Order().ToArray());
             }
             catch (Exception x) { Interlocked.Increment(ref Failed); Ui.Log($"picture {file}: {x.Message}"); }
             finally { slots.Release(); }
             Dispatcher.UIThread.Post(() => { Trim(); Ready?.Invoke(); }, DispatcherPriority.Background);
         });
+        return Other(file, w);
+    }
+    /// the same picture in another size that is here: the next larger one, else the largest
+    static Bitmap? Other(string file, int w)
+    {
+        if (!sizes.TryGetValue(file, out var l)) return null;
+        foreach (var s in l.Where(x => x > w).Concat(l.Where(x => x < w).Reverse())) if (cache.TryGetValue(s + "|" + file, out var e) && e.Bmp != null) { e.Used = Interlocked.Increment(ref tick); return e.Bmp; }
         return null;
     }
     public static int Skipped;
@@ -90,7 +102,11 @@ public static class Images
         foreach (var kv in cache.Where(k => k.Value.Bmp != null).OrderBy(k => k.Value.Used).ToList())
         {
             if (n <= Limit * 0.9 && Bytes <= Budget * 0.9) break;
-            if (cache.TryRemove(kv.Key, out var e) && e.Bmp != null) { gone.Add(e.Bmp); Interlocked.Add(ref bytes, -e.Bytes); n--; }
+            if (cache.TryRemove(kv.Key, out var e) && e.Bmp != null) 
+            {
+                gone.Add(e.Bmp); Interlocked.Add(ref bytes, -e.Bytes); n--;
+                int bar = kv.Key.IndexOf('|'), gw = int.Parse(kv.Key[..bar]); sizes.AddOrUpdate(kv.Key[(bar + 1)..], _ => Array.Empty<int>(), (_, l) => l.Where(x => x != gw).ToArray());
+            }
         }
         if (gone.Count > 0) DispatcherTimer.RunOnce(() => { foreach (var b in gone) b.Dispose(); }, TimeSpan.FromSeconds(3));
     }
