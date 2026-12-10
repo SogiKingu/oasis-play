@@ -11,6 +11,7 @@ param(
   [int[]]$ForceOrder,      # للتجربة: ترتيب يدوي بدل شاشة الاختيار
   [switch]$NoLaunch,       # للتجربة: يضبط الإعدادات بس، بدون تشغيل
   [string]$PreviewPng,     # للتجربة: يحفظ صورة لشاشة الاختيار (بلاعبين وهميين)
+  [string]$Listed = '',    # with -Resumed: the game as the games screen lists it (-Rom can be its translated version)
   [switch]$Resumed,        # after "new controller": same game again, do not ask for the version
   [string]$ResumeState,    # save state to come back to
   [switch]$Test
@@ -135,6 +136,7 @@ if ($Emu -eq 'exit') {
 
 # ---------- other versions next to the game: "<game> - AR.<ext>" (translated), "<game> - Mod.<ext>" (modded), the same game from other regions -> ask which one (ES-DE shows only the game itself) ----------
 # $arabic = any other version: texture packs are made for the original game
+$gsRom = if ($Listed) { $Listed } else { $Rom }   # the game itself: its settings are for all of its versions
 $arabic = [bool]($Resumed -and $Rom -and ([IO.Path]::GetFileNameWithoutExtension($Rom) -match ' - (AR|Mod)$'))
 if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaunch) {
   $vRoms = @($Rom); $vEn = @('Original'); $vAr = @('الأصلية'); $vOther = @($false)
@@ -661,6 +663,12 @@ Buttons/Home = Guide
 if ($NoLaunch) { [GameLauncher.Pads]::Shutdown(); Log 'NoLaunch: settings written only'; return }
 
 # ---------- تشغيل اللعبة ومراقبة زر الخروج ----------
+# a slot an emulator kept from the last game, back to its first
+function Reset-SlotKey($file, $key) {
+  if (-not (Test-Path $file)) { return }
+  $t = [IO.File]::ReadAllText($file); $n = [regex]::Replace($t, "(?m)^($key\s*=\s*)\d+", '${1}0')
+  if ($n -ne $t) { [IO.File]::WriteAllText($file, $n); Log 'save slot: back to the first' }
+}
 function Quote($a) { if ($a -match '[\s"]') { '"' + ($a -replace '"', '\"') + '"' } else { $a } }
 $exe = Join-Path $root $E.Exe
 . (Join-Path $here 'cheats\CheatLib.ps1')
@@ -749,6 +757,7 @@ try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 # a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
 try {
   . (Join-Path $here 'handheld.ps1')
+  [GameLauncher.MenuLook]::OnHandheld = [bool]((Find-HandheldDevice) -and -not (Test-ExternalScreen))   # its own 7 inch screen: the menu is drawn bigger
   if (Test-HasBattery) { $hsl = Get-HandheldSettings $root; $spec.Device = $true; $spec.SaveOnLow = [bool]$hsl.saveLow; $spec.SaveOnSleep = [bool]$hsl.saveSleep; $spec.BatterySaver = [bool]$hsl.saver }
 } catch { Log "handheld: $_" }
 
@@ -775,8 +784,15 @@ if ($cheatMenu) {
 # Standalone emulators: written into their settings for this run and put back when the game closes (the guard resets them too).
 # RetroArch: its own per-game files (config\<core>\<game>.cfg / .slangp), loaded by RetroArch itself.
 $gsFile = Join-Path $root 'Tools\game-settings.json'
-$gsKey = if ($Rom) { $Rom.Substring([math]::Min($Rom.Length, $root.TrimEnd('\').Length)).TrimStart('\') } else { '' }
+$gsOld = if ($gsRom) { $gsRom.Substring([math]::Min($gsRom.Length, $root.TrimEnd('\').Length)).TrimStart('\') } else { '' }   # (how it was written until 0.23: kept as it came, such as ES-DE\..\Games\PS2\x.chd)
+# the path from the root, without .. in it (a game on another drive: its whole path); the game's page in the games screen writes the same key
+function Get-GsKey([string]$file, [string]$else) { try { $f = [IO.Path]::GetFullPath($file); $r0 = [IO.Path]::GetFullPath($root).TrimEnd('\') + '\'; if ($f.StartsWith($r0, [StringComparison]::OrdinalIgnoreCase)) { $f.Substring($r0.Length) } else { $f } } catch { $else } }
+$gsKey = if ($gsRom) { Get-GsKey $gsRom $gsOld } else { '' }
 $gsAll = @{}; if (Test-Path $gsFile) { try { (Get-Content $gsFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $gsAll[$_.Name] = $_.Value } } catch { Log "game settings: $_" } }
+if ($gsKey -and $gsOld -ne $gsKey -and $gsAll[$gsOld]) { if (-not $gsAll[$gsKey]) { $gsAll[$gsKey] = $gsAll[$gsOld] }; $gsAll.Remove($gsOld) }
+# until 0.24 a translated or modded version had settings of its own: they become the game's, if it has none
+$gsVer = if ($Rom -and $Rom -ne $gsRom) { Get-GsKey $Rom '' } else { '' }
+if ($gsVer -and $gsVer -ne $gsKey -and $gsAll[$gsVer]) { if (-not $gsAll[$gsKey]) { $gsAll[$gsKey] = $gsAll[$gsVer] }; $gsAll.Remove($gsVer) }
 $gsMine = @{}; if ($gsKey -and $gsAll[$gsKey]) { $gsAll[$gsKey].PSObject.Properties | ForEach-Object { $gsMine[$_.Name] = [string]$_.Value } }
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
@@ -993,6 +1009,15 @@ do {
     $k = [array]::IndexOf($args0, '--')
     if ($k -le 0) { $args0 = $extra + $args0 } else { $args0 = @($args0[0..($k - 1)]) + $extra + @($args0[$k..($args0.Count - 1)]) }
   }
+  # every emulator starts on its first save slot, and so does the menu. PPSSPP and Flycast remember theirs after they close, so the
+  # menu said slot 1 while the game was saved in another (RetroArch goes back to its first by itself with every game)
+  try {
+    if ($Emu -eq 'flycast') { Reset-SlotKey (Join-Path $root 'Emulators\Flycast\emu.cfg') 'Dreamcast\.SavestateSlot' }
+    elseif ($Emu -eq 'ppsspp') {
+      $pm = try { [IO.File]::ReadAllText((Join-Path $root 'Emulators\PPSSPP\installed.txt')).Trim() } catch { Join-Path $root 'Emulators\PPSSPP\memstick' }
+      Reset-SlotKey "$pm\PSP\SYSTEM\ppsspp.ini" 'StateSlot'
+    }
+  } catch { Log "save slot: $_" }
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $exe
   $psi.WorkingDirectory = Split-Path $exe -Parent
@@ -1001,6 +1026,7 @@ do {
   Log "Run: $exe $($psi.Arguments)"
   $proc = [System.Diagnostics.Process]::Start($psi)
   [GameLauncher.InGameMenu]::RaPtr = 0
+  [GameLauncher.InGameMenu]::Slot = 1; [GameLauncher.InGameMenu]::SlotAt = 1
   # our FPS counter (PresentMon) for this game; if it cannot run (no permission yet) the emulator's own FPS shortcut stays
   # (Cemu: its fullscreen hid our windows until NVIDIA's "Vulkan/OpenGL present method" was set to "Prefer layered on DXGI Swapchain" for cemu.exe, 2026-11-28)
   if ($E.Borderless) {
@@ -1100,7 +1126,7 @@ try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy',
 if ($result -eq 4) {
   # start the launcher again for the same game: it finds all controllers, asks who plays and sets the emulator up for them
   [void]$proc.WaitForExit(15000); Start-Sleep -Milliseconds 500
-  $again = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', $PSCommandPath, '-Emu', $Emu, '-Rom', $Rom, '-Resumed')
+  $again = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', $PSCommandPath, '-Emu', $Emu, '-Rom', $Rom, '-Listed', $gsRom, '-Resumed')
   if ($PSBoundParameters['Core']) { $again += '-Core', $PSBoundParameters['Core'] }   # not $Core: the Dolphin adapter reuses that name for Dolphin.ini
   if ($playerState) { $again += '-ResumeState', $playerState }
   & powershell.exe @again

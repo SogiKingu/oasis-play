@@ -332,7 +332,7 @@ function Ensure-Settings {
   # PSP: the core takes the in-game menu's cheats only with its cheat option on
   Edit-Text "$emuRoot\RetroArch\config\PPSSPP\PPSSPP.opt" { param($t) $line = 'ppsspp_cheats = "enabled"'; if ($t -match '(?m)^ppsspp_cheats = ') { $t -replace '(?m)^ppsspp_cheats = "[^"\r\n]*"', $line } else { $t.TrimEnd() + "`r`n$line`r`n" } }
   # RetroArch core options: skip intros, higher resolution, 16:9 only via real per-game patches, texture packs on
-  # resolution per device profile (high = RTX 5080 PC, desktop = kids PC, handheld = ROG Ally X)
+  # resolution per device profile (high = a strong graphics card, desktop = a usual PC, handheld = a handheld)
   $P = Get-DeviceProfile; $hh = $P -in 'handheld', 'small'   # (mid counts as not handheld; small = a handheld with a small screen or a weak chip, gpu-tiers.ps1)
   # a handheld on a screen or TV (Settings > Playing > Handheld device, handheld.ps1): the Switch docked, and "higher" = the mid level there
   $hs = $null; try { . (Join-Path (Split-Path $here -Parent) 'handheld.ps1'); $hs = Get-HandheldState $root } catch {}

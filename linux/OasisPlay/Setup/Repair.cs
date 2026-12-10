@@ -122,6 +122,7 @@ public static class Repair
                             Directory.CreateDirectory(Apps); File.WriteAllText(Path.Combine(Apps, file), text);
                             if (Directory.Exists(desk)) { var d = Path.Combine(desk, file); File.WriteAllText(d, text); try { File.SetUnixFileMode(d, File.GetUnixFileMode(d) | UnixFileMode.UserExecute); } catch { } Hardware.Run("gio", $"set \"{d}\" metadata::trusted true"); }
                         }
+                        AppIcons.Refresh(Paths.Root, true);   // (this version's pictures, and the icons point to them)
                         break;
                     }
                 }

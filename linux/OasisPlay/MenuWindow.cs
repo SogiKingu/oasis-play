@@ -49,8 +49,17 @@ public class GameSetting
         return l;
     }
 
-    // ~/.config/oasis-play/game-settings.json: { "<game>": { "res": "high", "wide": "on" } } (same as Tools\game-settings.json on Windows)
-    static string FilePath => Path.Combine(Paths.Config, "game-settings.json");
+    // ~/.config/oasis-play/game-settings.json: { "<game>": { "res": "high", "wide": "on" } }; on Windows Tools\game-settings.json
+    // (the game browser runs there too, and Launch.ps1 reads the same file)
+    static string FilePath => OperatingSystem.IsWindows() ? Path.Combine(Paths.Root, "Tools", "game-settings.json") : Path.Combine(Paths.Config, "game-settings.json");
+    /// two ways to write one game's path are the same game: files from before 0.23 have "ES-DE\..\Games\PS2\x.chd" for "Games\PS2\x.chd"
+    /// (and "ES-DE\..\..\Games\x.chd" for a game outside Oasis Play's folder, now its whole path)
+    static string Norm(string key)
+    {
+        bool win = OperatingSystem.IsWindows();
+        try { key = Path.GetFullPath(Path.Combine(win ? Paths.Root : Paths.Home, key)); } catch { }   // (a name no path can have: as it is)
+        return win ? key.ToLowerInvariant() : key;
+    }
     static Dictionary<string, Dictionary<string, string>> ReadAll()
     {
         try { if (File.Exists(FilePath)) return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(FilePath)) ?? new(); }
@@ -59,13 +68,34 @@ public class GameSetting
     }
     public static void Load(string game, List<GameSetting> list)
     {
-        if (!ReadAll().TryGetValue(game, out var mine)) return;
+        var all = ReadAll(); var key = Norm(game);
+        if (!all.TryGetValue(game, out var mine)) mine = all.FirstOrDefault(e => Norm(e.Key) == key).Value;
+        if (mine == null) return;
         foreach (var s in list) if (mine.TryGetValue(s.Id, out var v)) s.Value = Math.Max(0, Array.IndexOf(s.Values, v) + 1);
+    }
+    /// until 0.24 a game's translated or modded version had settings of its own: they become the game's, if it has none
+    public static void Adopt(string game, Func<string, bool> version)
+    {
+        try
+        {
+            var all = ReadAll(); var old = all.Keys.Where(k => k != game && version(k)).ToList(); if (old.Count == 0) return;
+            var key = Norm(game); if (!all.Keys.Any(k => Norm(k) == key)) all[game] = all[old[0]];
+            foreach (var k in old) all.Remove(k);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true })); Ui.Log($"game settings: {string.Join(", ", old)} -> {game}");
+        }
+        catch (Exception e) { Ui.Log("game settings: " + e.Message); }
+    }
+    /// is this saved name the translated or modded version of that game?
+    public static bool IsVersion(string saved, string game)
+    {
+        static string Bare(string p) { p = Norm(p); return p[..^Path.GetExtension(p).Length]; }
+        var s = Bare(saved); var g = Bare(game); return s.Equals(g + " - AR", StringComparison.OrdinalIgnoreCase) || s.Equals(g + " - Mod", StringComparison.OrdinalIgnoreCase);
     }
     public static void Save(string game, List<GameSetting> list)
     {
         var all = ReadAll(); var mine = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
-        if (mine.Count > 0) all[game] = mine; else all.Remove(game);   // all on "Setup" = nothing of its own
+        var key = Norm(game); foreach (var k in all.Keys.Where(k => Norm(k) == key).ToList()) all.Remove(k);   // (an old way to write the same path goes too)
+        if (mine.Count > 0) all[game] = mine;   // all on "Setup" = nothing of its own
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
         Ui.Log($"game settings saved for {game}: " + string.Join(", ", mine.Select(k => k.Key + "=" + k.Value)));
@@ -180,56 +210,11 @@ public partial class MenuWindow : Window
         };
     }
 
-    // the batteries in the middle of the title row, as on Windows (Menu.cs BattBadge): the device's own (a handheld or laptop) first, then each controller's
-    static Control Badges()
-    {
-        var list = new List<Battery>();
-        try { if (Handheld.HasBattery() && Handheld.ReadBattery(out int dp, out bool ac)) list.Add(new Battery("device", 0, dp, ac ? (dp >= 100 ? 4 : 3) : 1)); } catch { }
-        try { list.AddRange(Pads.Batteries()); } catch { }
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = BH * 0.5, FlowDirection = FlowDirection.LeftToRight };
-        foreach (var b in list) row.Children.Add(Badge(b));
-        return row;
-    }
-    /// one badge, as on Windows (Menu.cs BattBadge.Draw, chosen 2026-12-04): a pill that fills from the left up to the level in its colour
-    /// (green, orange at 25% or less, red at 10% or less, turquoise while charging), its edge in that colour; the picture (warm, like
-    /// Windows), P1 (the device has none: its picture takes that place), a bolt while charging, the percent. Every badge as wide as
-    /// the others; a pad on a cable says USB (no fill), one that gives no level "?".
-    const double BH = 58;   // the badge's height; the widths below follow from it
-    static Control Badge(Battery b)
-    {
-        bool known = b.Pct >= 0, dev = b.Kind == "device";
-        var colHex = b.State == 3 ? "#5FE0D2" : !known ? "#F3F7F7" : b.Pct <= 10 ? "#E6463C" : b.Pct <= 25 ? "#FFB062" : "#78DC8C";
-        double padL = BH * 0.28, box = BH * 1.15, gap = BH * 0.12, lab = BH * 0.52, bolt = BH * 0.36, pct = BH * 1.12, padR = BH * 0.32;
-        double w = padL + box + gap + lab + gap + bolt + gap + pct + padR;
-        var cream = Ui.B("#F3F7F7");
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{padL},{box},{gap},{lab},{gap},{bolt},{gap},{pct},{padR}") };
-        try
-        {
-            var u = new Uri($"avares://oasis-play/Assets/pads/{b.Kind}.png");
-            if (Avalonia.Platform.AssetLoader.Exists(u))
-            {
-                double size = dev ? box + gap + lab : box * 1.08;   // the device's wide shape takes P1's place too
-                var pic = new Border { Width = size, Height = size, Background = Ui.B("#5FE0D2"), OpacityMask = new ImageBrush(new Bitmap(Avalonia.Platform.AssetLoader.Open(u))) { Stretch = Stretch.Uniform }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, ClipToBounds = false };
-                Grid.SetColumn(pic, 1); if (dev) Grid.SetColumnSpan(pic, 3); g.Children.Add(pic);
-            }
-        }
-        catch { }
-        if (b.Player > 0) { var p = new TextBlock { Text = "P" + b.Player, FontSize = BH * 0.27, FontWeight = FontWeight.Bold, Foreground = cream, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(p, 3); g.Children.Add(p); }
-        if (b.State == 3) { var z = new TextBlock { Text = "⚡", FontSize = BH * 0.34, Foreground = cream, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(z, 5); g.Children.Add(z); }
-        var t = new TextBlock { Text = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?", FontSize = BH * 0.38, FontWeight = FontWeight.Bold, Foreground = cream, VerticalAlignment = VerticalAlignment.Center };
-        Grid.SetColumn(t, 7); g.Children.Add(t);
-        var fill = new Border { Width = known ? w * Math.Max(0.05, b.Pct / 100.0) : 0, HorizontalAlignment = HorizontalAlignment.Left, Background = Ui.B(colHex.Replace("#", "#6E")) };
-        return new Border
-        {
-            Width = w, Height = BH, CornerRadius = new CornerRadius(BH / 2), ClipToBounds = true, Background = Ui.B("#EB16284A"),
-            BorderBrush = Ui.B(colHex), BorderThickness = new Thickness(BH * 0.05), Child = new Panel { Children = { fill, g } }
-        };
-    }
-
     void Header(string en, string ar, string footEn, string footAr)
     {
-        var badges = Badges(); var title = Bi(en, ar, 34, true); title.VerticalAlignment = VerticalAlignment.Center;   // with batteries the title band is taller: the badges big, clear of the line under them (as on Windows)
-        titleHost.Content = new Grid { MinHeight = badges is Panel { Children.Count: > 0 } ? BH + 30 : 0, Children = { title, badges } };
+        const double BH = 52; var badges = BattBadge.Row(BH); int nb = badges.Children.Count; var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, Child = badges, Margin = new Thickness(130, 0) };   // (clear of the words at both sides)
+        var title = Bi(en, ar, 34, true); title.VerticalAlignment = VerticalAlignment.Center;   // with batteries the title band is taller: the badges big, clear of the line under them (as on Windows)
+        titleHost.Content = new Grid { MinHeight = nb > 0 ? BH * BattBadge.Ring + 26 : 0, Children = { title, fit } };
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
         foot.Children.Add(Prompts.Rich(footEn, 20, Ui.B("#C8FFFFFF"), false));
         if (!Lang.En) { var fa = Prompts.Rich(footAr, 20, Ui.B("#C8FFFFFF"), true); fa.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(fa, 1); foot.Children.Add(fa); }   // English: the English half only
@@ -449,6 +434,7 @@ public partial class MenuWindow : Window
     void Draw()
     {
         if (LookOn) { DrawLook(); return; }
+        if (look != "list" && manualView == null) { DrawPage(); return; }   // Cheats, Game Settings, the wheel's whole list: in the look's style
         if (classicRoot != null && manualView == null && Content != classicRoot) Content = classicRoot;   // back from a look to Game Settings / Cheats
         list.Children.Clear();
         for (int i = 0; i < rows.Count; i++)

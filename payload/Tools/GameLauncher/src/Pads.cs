@@ -26,6 +26,7 @@ namespace GameLauncher
         public bool HasShare;            // a Share / Capture button that reaches us (SDL Misc1): it opens our menu when there is no touchpad
         public bool HasStickClicks;      // both sticks click (L3 / R3): holding the two together opens our menu on any pad
         public bool HasGuide;            // a Home button (Xbox logo, PS button, Home): opens our menu when the player chose it (Pads.MenuButton)
+        public bool BuiltIn;             // a handheld's own controller with no Home button on it (Pads.NoHomeHandheld): both sticks clicked in open our menu
         public string Guid2;      // SDL2 GUID of the same pad (Cemu 2.x is built on SDL2; its bus byte can differ from SDL3)
         public IntPtr Handle;
     }
@@ -169,6 +170,7 @@ namespace GameLauncher
                 if (p.Handle != IntPtr.Zero) p.HasShare = Sdl3.SDL_GamepadHasButton(p.Handle, Misc1);   // Share / Capture button that Windows passes on (Xbox Series, licensed Xbox pads, Switch...)
                 if (p.Handle != IntPtr.Zero) p.HasStickClicks = Sdl3.SDL_GamepadHasButton(p.Handle, LeftStick) && Sdl3.SDL_GamepadHasButton(p.Handle, RightStick);
                 if (p.Handle != IntPtr.Zero) p.HasGuide = Sdl3.SDL_GamepadHasButton(p.Handle, Guide);
+                p.BuiltIn = p.HasStickClicks && !p.HasTouchpad && (p.Vendor == 0x0B05 || (p.Vendor == 0x045E && p.Product == 0x028E)) && NoHomeHandheld;
                 List.Add(p);
             }
             if (arr != IntPtr.Zero) Sdl3.SDL_free(arr);
@@ -214,13 +216,39 @@ namespace GameLauncher
         /// how this pad opens our menu: touch (a touchpad: PlayStation, Nacon...), share (a Share / Capture button, any maker: Xbox Series, GameSir, PowerA...),
         /// sticks (any other pad: both sticks clicked in and held), none (no touchpad, no Share and sticks that do not click: older than PS2-era pads,
         /// not supported: it plays, but cannot open our menu). Holding L3+R3 opens the menu on every pad whose sticks click, whatever its main way.
-        public static string MenuMode(PadInfo p) { if (p != null && MenuButton == "home" && p.HasGuide) return "home"; return OwnMode(p); }
+        public static string MenuMode(PadInfo p) { if (p != null && p.BuiltIn) return "sticks"; if (p != null && MenuButton == "home" && p.HasGuide) return "home"; return OwnMode(p); }
+        /// This PC is a handheld whose own controller has no Home button (ROG Ally, Legion Go, MSI Claw...: handhelds.json, "home": true for the
+        /// ones that have it). Windows shows that controller as an Xbox 360 pad, so SDL says it has a Home button, and the menu waited for a
+        /// button that is not there while L3+R3 was off (0.23). Windows' own names are in the registry (no WMI: it is slow).
+        static bool? noHome;
+        public static bool NoHomeHandheld { get { if (noHome == null) noHome = FindNoHome(); return noHome.Value; } }
+        static bool FindNoHome()
+        {
+            try
+            {
+                string ids = Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL");
+                if (string.IsNullOrEmpty(ids))
+                    using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"))
+                    {
+                        if (k == null) return false;
+                        ids = k.GetValue("SystemManufacturer") + " | " + k.GetValue("SystemProductName") + " | " + k.GetValue("SystemFamily") + " | " + k.GetValue("SystemVersion") + " | " + k.GetValue("BaseBoardProduct");
+                    }
+                foreach (var line in System.IO.File.ReadAllLines(System.IO.Path.Combine(initDir, "handhelds.json")))   // (one device a line; the first match is the device)
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(line, @"""name"": ""([^""]+)"", ""match"": ""([^""]*)""");
+                    if (!m.Success || !System.Text.RegularExpressions.Regex.IsMatch(ids, m.Groups[2].Value.Replace(@"\\", @"\"), System.Text.RegularExpressions.RegexOptions.IgnoreCase)) continue;
+                    bool home = line.Contains("\"home\": true"); InGameMenu.Log("handheld: " + m.Groups[1].Value + (home ? "" : ": no Home button, L3+R3 opens the menu")); return !home;
+                }
+            }
+            catch (Exception e) { InGameMenu.Log("handheld: " + e.Message); }
+            return false;
+        }
         /// the pad's own second way, whatever the player chose: touch (touchpad), share, sticks (L3+R3) or none
         public static string OwnMode(PadInfo p) { if (p == null || p.HasTouchpad) return "touch"; if (PadKind(p) == "xboxseries" || p.HasShare) return "share"; return p.HasStickClicks ? "sticks" : "none"; }
         /// the button the player chose for our menu (Tools\menu-button.json, set by the setup): home (the Home button, the default) or sticks (L3+R3 held).
         /// The touchpad / Share keep working too. Home on a pad without one falls back to L3+R3.
         public static string MenuButton = "home";
-        static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide); }
+        static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide || p.BuiltIn); }
         /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's)
         public const int SticksHoldMs = 400;
         /// player 1's pad (the first pad when one plays)
@@ -388,9 +416,8 @@ namespace GameLauncher
         public static int WatchWithMenu(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
         {
             Device.Begin(spec);   // a handheld or laptop: its battery, saving before it runs out or sleeps, battery saver (Settings > Playing)
-            AllyButton.Start(); AllyButton.Take(); AllyButton.Active = true;   // ROG Ally: the Armoury Crate button opens the menu while the game runs
             try { return Watch(proc, holdMs, spec, saveKey, loadKey, ffKey); }
-            finally { AllyButton.Active = false; Device.End(); }
+            finally { Device.End(); }
         }
         static int Watch(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
         {
@@ -496,7 +523,6 @@ namespace GameLauncher
                     selPrev[i] = sel;
                     r1Prev[i] = r1; l1Prev[i] = l1; r2Prev[i] = r2;
                 }
-                if (AllyButton.Take()) open = true;   // ROG Ally: the Armoury Crate button
                 if (open)
                 {
                     if (prev != null) for (int i = 0; i < prev.Length; i++) for (int b = 0; b < ButtonCount; b++) prev[i][b] = true;   // ignore buttons already down
@@ -641,108 +667,6 @@ namespace GameLauncher
                 else if (!on && overlaySet) { PowerSetActiveOverlayScheme(overlayBefore); overlaySet = false; InGameMenu.Log("device: battery saver off"); }
             }
             catch (Exception e) { InGameMenu.Log("device: battery saver: " + e.Message); }
-        }
-    }
-
-    /// <summary>
-    /// The ROG Ally's Armoury Crate button (the one under Start) opens our menu while a game runs.
-    /// The button is not a gamepad button: ASUS's own HID device (vendor 0B05, page FF31, usage 0076) sends 5A 38 for a short press
-    /// (5A A6 = Command Center, 5A A7 / A8 = Armoury Crate held). Any program may read it (no admin); Armoury Crate SE reads it too and
-    /// opens itself, so while a game runs its window is closed again right after a short press. A long press stays Armoury Crate's own.
-    /// Measured on a ROG Ally X (RC72LA, 0B05:1B4C, Armoury Crate SE 3.1.7). Test without one: OASIS_FAKE_ALLY=1, then Press().
-    /// </summary>
-    public static class AllyButton
-    {
-        public static bool Present;          // the button was found (the menu then shows it as the way in)
-        public static volatile bool Active;  // a game is running: a press opens our menu and Armoury Crate is closed again
-        static int presses; static long closeUntil; static bool started;
-        [StructLayout(LayoutKind.Sequential)] struct Iface { public int cbSize; public Guid g; public int flags; public IntPtr r; }
-        [StructLayout(LayoutKind.Sequential)] struct Caps { public ushort Usage, UsagePage, InLen, OutLen, FeatLen; [MarshalAs(UnmanagedType.ByValArray, SizeConst = 27)] public ushort[] rest; }
-        [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid g);
-        [DllImport("hid.dll")] static extern bool HidD_GetPreparsedData(Microsoft.Win32.SafeHandles.SafeFileHandle h, out IntPtr p);
-        [DllImport("hid.dll")] static extern bool HidD_FreePreparsedData(IntPtr p);
-        [DllImport("hid.dll")] static extern int HidP_GetCaps(IntPtr p, out Caps c);
-        [DllImport("setupapi.dll")] static extern IntPtr SetupDiGetClassDevs(ref Guid g, IntPtr e, IntPtr h, int f);
-        [DllImport("setupapi.dll")] static extern bool SetupDiEnumDeviceInterfaces(IntPtr s, IntPtr d, ref Guid g, int i, ref Iface data);
-        [DllImport("setupapi.dll", CharSet = CharSet.Unicode)] static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr s, ref Iface data, IntPtr detail, int size, out int req, IntPtr di);
-        [DllImport("setupapi.dll")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr s);
-        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string n, uint a, uint s, IntPtr sa, uint c, uint f, IntPtr t);
-
-        /// Looks for the button once (cheap where there is none) and reads it on a background thread from then on.
-        public static void Start()
-        {
-            if (started) return; started = true;
-            if (Environment.GetEnvironmentVariable("OASIS_FAKE_ALLY") == "1") { Present = true; InGameMenu.Log("ally button: fake (OASIS_FAKE_ALLY)"); return; }
-            try
-            {
-                Guid g; HidD_GetHidGuid(out g);
-                IntPtr set = SetupDiGetClassDevs(ref g, IntPtr.Zero, IntPtr.Zero, 0x12);   // present | device interfaces
-                try
-                {
-                    for (int i = 0; ; i++)
-                    {
-                        var d = new Iface(); d.cbSize = Marshal.SizeOf(typeof(Iface));
-                        if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d)) break;
-                        int req; SetupDiGetDeviceInterfaceDetail(set, ref d, IntPtr.Zero, 0, out req, IntPtr.Zero);
-                        IntPtr buf = Marshal.AllocHGlobal(req); Marshal.WriteInt32(buf, IntPtr.Size == 8 ? 8 : 6);
-                        string path = SetupDiGetDeviceInterfaceDetail(set, ref d, buf, req, out req, IntPtr.Zero) ? Marshal.PtrToStringUni(new IntPtr(buf.ToInt64() + 4)) : null;
-                        Marshal.FreeHGlobal(buf);
-                        if (path == null || path.ToLowerInvariant().IndexOf("vid_0b05") < 0) continue;
-                        var h = CreateFile(path, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);   // read, shared with Armoury Crate
-                        if (h.IsInvalid) continue;
-                        IntPtr pp; var c = new Caps();
-                        if (HidD_GetPreparsedData(h, out pp)) { HidP_GetCaps(pp, out c); HidD_FreePreparsedData(pp); }
-                        if (c.UsagePage != 0xFF31 || c.Usage != 0x0076 || c.InLen == 0) { h.Dispose(); continue; }
-                        Present = true; InGameMenu.Log("ally button: found " + path);
-                        int len = c.InLen;
-                        new Thread(() => Read(h, len)) { IsBackground = true, Name = "ally button" }.Start();
-                        break;
-                    }
-                }
-                finally { SetupDiDestroyDeviceInfoList(set); }
-            }
-            catch (Exception e) { InGameMenu.Log("ally button: " + e.Message); }
-        }
-
-        static void Read(Microsoft.Win32.SafeHandles.SafeFileHandle h, int len)
-        {
-            try
-            {
-                var fs = new System.IO.FileStream(h, System.IO.FileAccess.Read, len, false); var b = new byte[len];
-                while (fs.Read(b, 0, len) > 0) if (b[0] == 0x5A && b[1] == 0x38) Press();
-            }
-            catch (Exception e) { InGameMenu.Log("ally button: reading stopped: " + e.Message); }
-        }
-
-        /// A short press (from the device, or a test): counted only while a game runs; Armoury Crate SE's window, opening now, is closed again.
-        public static void Press()
-        {
-            if (!Active) return;
-            Interlocked.Increment(ref presses);
-            Interlocked.Exchange(ref closeUntil, DateTime.UtcNow.AddMilliseconds(3000).Ticks);
-            ThreadPool.QueueUserWorkItem(_ => CloseArmouryCrate());
-        }
-
-        /// True once for each press since the last call.
-        public static bool Take() { return Interlocked.Exchange(ref presses, 0) > 0; }
-
-        // Armoury Crate SE opens about half a second after the press: close it as it comes (its services stay: performance modes, fans, lights)
-        static int closing; static bool failLogged;
-        static void CloseArmouryCrate()
-        {
-            if (Interlocked.Exchange(ref closing, 1) == 1) return;   // one closer at a time (a second press only makes it watch longer)
-            try
-            {
-                while (DateTime.UtcNow.Ticks < Interlocked.Read(ref closeUntil))
-                {
-                    foreach (var p in Process.GetProcessesByName("ArmouryCrateSE"))
-                        try { p.Kill(); InGameMenu.Log("ally button: Armoury Crate SE closed"); }
-                        catch (Exception e) { if (!failLogged) { failLogged = true; InGameMenu.Log("ally button: could not close Armoury Crate SE: " + e.Message); } }
-                        finally { p.Dispose(); }
-                    Thread.Sleep(50);
-                }
-            }
-            finally { Interlocked.Exchange(ref closing, 0); }
         }
     }
 

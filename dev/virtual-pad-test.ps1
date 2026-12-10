@@ -1,6 +1,8 @@
 ﻿# Tests how the in-game menu opens, with a virtual controller made inside SDL (no real pad needed).
 # -Kind xboxseries | thirdparty (a GameSir pad with Share) | generic (no Share: L3+R3) | nosticks (no Share, sticks that do not click: not supported) | ps5
 #       | noguide (a pad with no Home button: L3+R3 even when Home is the choice)
+#       | ally (the pad in a ROG Ally: Windows says it has a Home button; OASIS_FAKE_MODEL='ASUS | RC72L' makes this PC one: L3+R3 held opens)
+#       | slots (the save slot in the menu: the stand-in game writes down the keys it gets; expected F7 F7 F2, then F6 F6, and nothing while the person picks)
 # -Button home (the default: the Home button opens the menu) | sticks (L3+R3 held), as Tools\menu-button.json
 # Each run: a dummy "game" process, a virtual pad, buttons pressed by a timer thread. -Here: the launcher folder (its src and SDL3.dll)
 param([string]$Kind = 'xboxseries', [string]$Here = 'E:\Tools\GameLauncher', [string]$Button = 'home')
@@ -50,7 +52,7 @@ $log = Join-Path $env:TEMP "claude\vpad-$Kind.log"; if (Test-Path $log) { Remove
 [GameLauncher.Pads]::MenuButton = $Button
 $err = [GameLauncher.Pads]::Init($here); if ($err) { "SDL: $err"; return }
 $real = [GameLauncher.Pads]::List.Count
-$def = @{ xboxseries = @(0x045E, 0x0B12, 'Xbox Series X Controller', $false, $true, $true); thirdparty = @(0x3537, 0x1010, 'GameSir G7', $false, $true, $true); generic = @(0x2DC8, 0x3106, '8BitDo Pro 2', $false, $false, $true); nosticks = @(0x2DC8, 0x6101, '8BitDo SN30', $false, $false, $false); noguide = @(0x2DC8, 0x3107, '8BitDo Pro 2 (no Home)', $false, $false, $true); ps5 = @(0x054C, 0x0CE6, 'DualSense Wireless Controller', $true, $true, $true) }[$Kind]
+$def = @{ slots = @(0x045E, 0x0B12, 'Xbox Series X Controller', $false, $true, $true); ally = @(0x045E, 0x028E, 'Xbox 360 Controller', $false, $false, $true); xboxseries = @(0x045E, 0x0B12, 'Xbox Series X Controller', $false, $true, $true); thirdparty = @(0x3537, 0x1010, 'GameSir G7', $false, $true, $true); generic = @(0x2DC8, 0x3106, '8BitDo Pro 2', $false, $false, $true); nosticks = @(0x2DC8, 0x6101, '8BitDo SN30', $false, $false, $false); noguide = @(0x2DC8, 0x3107, '8BitDo Pro 2 (no Home)', $false, $false, $true); ps5 = @(0x054C, 0x0CE6, 'DualSense Wireless Controller', $true, $true, $true) }[$Kind]
 $id = [VJ]::Attach([uint16]$def[0], [uint16]$def[1], $def[2], $def[3], $def[4], $def[5], ($Kind -ne 'noguide')); if ($id -eq 0) { "attach failed: $([VJ]::Err())"; return }
 [GameLauncher.Pads]::List.Clear(); [void][GameLauncher.Pads]::Init($here)
 $pad = [GameLauncher.Pads]::List | Where-Object { $_.Vendor -eq $def[0] -and $_.Product -eq $def[1] } | Select-Object -Last 1
@@ -60,15 +62,24 @@ if (-not $pad) { 'virtual pad not seen'; return }
 "pads: real $real, virtual '$($pad.Name)' kind=$([GameLauncher.Pads]::PadKind($pad)) touchpad=$($pad.HasTouchpad) sticks=$($pad.HasStickClicks) home=$($pad.HasGuide) choice=$Button mode=$([GameLauncher.Pads]::MenuMode($pad)) buttons=$([GameLauncher.Pads]::PromptSet($pad))"
 $joy = [VJ]::SDL_GetGamepadJoystick($pad.Handle)
 # a stand-in game: a hidden process that just waits
-$game = Start-Process cmd -ArgumentList '/c', 'ping -n 60 127.0.0.1 >nul' -WindowStyle Hidden -PassThru
+$keys = Join-Path $env:TEMP 'claude\vpad-keys.txt'; Remove-Item $keys -ErrorAction SilentlyContinue
+$game = if ($Kind -eq 'slots') {
+  $code = "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.Text = 'Stand-in game'; `$f.WindowState = 'Maximized'; `$f.KeyPreview = `$true; `$f.Add_KeyDown({ [IO.File]::AppendAllText('$keys', (Get-Date -Format 'HH:mm:ss.fff') + ' ' + `$_.KeyCode + [char]10) }); `$f.Add_Shown({ `$f.Activate() }); [void]`$f.ShowDialog()"
+  Start-Process powershell -ArgumentList '-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))) -PassThru; Start-Sleep 5
+} else { Start-Process cmd -ArgumentList '/c', 'ping -n 60 127.0.0.1 >nul' -WindowStyle Hidden -PassThru }
 $S = 1 -shl 15; $T = 1 -shl 20; $E = 1 -shl 1; $SS = (1 -shl 4) -bor (1 -shl 6); $LR = (1 -shl 7) -bor (1 -shl 8); $G = 1 -shl 5
 # expected "menu opened" count and watch result after each list
+$A = 1; $RB = 1 -shl 10; $dl = 1 -shl 13; $dr = 1 -shl 14
 $steps = if ($Button -eq 'home') { switch ($Kind) {
+  # R1 twice fast (slot 3), left to Save, Load and once more at the end of the row (nothing), back to Save, save; again: R1 twice (4, then 1), back to the game
+  'slots'      { @(2000, $G, 200,   2000, $RB, 60,   120, $RB, 60,   400, $dl, 60,   200, $dl, 60,   200, $dl, 60,   200, $dr, 60,   1500, $A, 100,
+                   3000, $G, 200,   2000, $RB, 60,   120, $RB, 60,   1500, $E, 100) }
   'xboxseries' { @(2000, $G, 200,   2500, $E, 200,   1500, $LR, 700,   1500, $SS, 200,   1500, $S, 200,   2500, $E, 200,   1500, $G, 200,   2500, $G, 200) }   # Home opens, B closes; L3+R3 held and Select+Start are the game's; Share opens; Home opens, Home closes -> 3 menus, result 0
   'thirdparty' { @(2000, $G, 200,   2500, $E, 200,   1500, $LR, 700,   1500, $S, 200,   2500, $E, 200) }   # Home opens; L3+R3 held is the game's; Share opens -> 2 menus
   'generic'    { @(2000, $G, 200,   2500, $G, 200,   1500, $LR, 700,   1500, $SS, 200) }   # Home opens, Home closes; L3+R3 held and Select+Start are the game's -> 1 menu
   'ps5'        { @(2000, $G, 200,   2500, $E, 200,   1500, $LR, 700,   1500, $T, 200,   2500, $E, 200) }   # Home opens; L3+R3 held is the game's; the touchpad opens too -> 2 menus
   'noguide'    { @(2000, $G, 200,   1500, ((1 -shl 6) -bor (1 -shl 7)), 700,   2500, $E, 200) }   # no Home button: L3+R3 held opens -> 1 menu (a missing button moves the ones after it down one: L3/R3 are 6/7 here)
+  'ally'       { @(2000, $LR, 150,   1500, $LR, 700,   2500, $E, 200,   1500, $LR, 700,   2500, $E, 200) }   # a quick L3+R3 is the game's; held opens, twice -> 2 menus
   'nosticks'   { @(2000, $G, 200,   2500, $E, 200,   1500, $LR, 700) }   # Home opens (sticks that do not click are fine now) -> 1 menu
 } } else { switch ($Kind) {
   'thirdparty' { @(2000, $S, 200,   2500, $E, 200,   1500, $SS, 200,   1500, $LR, 700,   2500, $E, 200) }   # a licensed Xbox pad with Share: same as Xbox Series
@@ -78,8 +89,11 @@ $steps = if ($Button -eq 'home') { switch ($Kind) {
   'ps5'        { @(2000, $S, 200,   1500, $SS, 200,   1500, $T, 200,   2500, $E, 200,   1500, $LR, 700,   2500, $E, 200,   1500, $G, 200) }   # mic (Misc1), Select+Start and Home (not the choice) must NOT open; touchpad opens; L3+R3 held opens -> 2 menus, result 0
 } }
 $spec = New-Object GameLauncher.MenuSpec
+if ($Kind -eq 'slots') { [GameLauncher.UiLang]::En = $false; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.Pause = 'space' }
+$spec.Rom = 'C:\Games\NES\Test Game (USA).nes'; $spec.Root = Split-Path (Split-Path $here); [GameLauncher.UiFont]::FontDir = Join-Path $here 'fonts'
 [VJ]::Run($joy, [int[]]$steps, $game)
 $r = [GameLauncher.Pads]::WatchWithMenu($game, 1500, $spec, 0, 0, 0)
 "watch result: $r (0 = game ended, 1 = closed by the player)"
-Get-Content $log | ForEach-Object { '  ' + ($_ -replace '^\S+ \S+\s+', '') } | Where-Object { $_ -match 'menu opened|menu closed' }
+Get-Content $log | ForEach-Object { '  ' + ($_ -replace '^\S+ \S+\s+', '') } | Where-Object { $_ -match 'menu opened|menu closed|save slot' }
+if ($Kind -eq 'slots') { "keys the game got: $(Get-Content $keys -Raw)"; "slot in the menu: $([GameLauncher.InGameMenu]::Slot), in the game: $([GameLauncher.InGameMenu]::SlotAt)" }
 [GameLauncher.Pads]::Shutdown()

@@ -6,6 +6,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace OasisPlay.Setup;
@@ -15,14 +16,31 @@ public class CheatDef { public string en = "", ar = ""; public List<CheatOpt> op
 public class CheatList
 {
     public string emu = "", mode = "";
-    public Dictionary<string, string> target = new();   // inis (";" between), cht, ini, settings, config + titleId + load
+    [JsonConverter(typeof(CheatTarget))] public Dictionary<string, string> target = new();   // inis (";" between), cht, ini, settings, config + titleId + load
     public List<CheatDef> items = new();
+}
+
+/// the target's parts as words: Windows' lists (Build-CheatMenus.ps1) have the ini files as an array, ours as one line with ";" between
+public sealed class CheatTarget : JsonConverter<Dictionary<string, string>>
+{
+    public override Dictionary<string, string> Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        var d = new Dictionary<string, string>();
+        if (JsonNode.Parse(ref r) is JsonObject j)
+            foreach (var (k, v) in j) d[k] = v switch { null => "", JsonArray a => string.Join(";", a.Where(x => x != null).Select(x => x!.ToString())), _ => v.ToString() };
+        return d;
+    }
+    public override void Write(Utf8JsonWriter w, Dictionary<string, string> d, JsonSerializerOptions o)
+    {
+        w.WriteStartObject(); foreach (var (k, v) in d) w.WriteString(k, v); w.WriteEndObject();
+    }
 }
 
 public static class Cheats
 {
     static string R => Paths.Root;
-    public static string MenuDir => Path.Combine(R, "Tools", "cheats");
+    // (Windows: the lists Build-CheatMenus.ps1 makes; the game browser shows and sets them there too)
+    public static string MenuDir => OperatingSystem.IsWindows() ? Path.Combine(R, "Tools", "GameLauncher", "cheats", "menus") : Path.Combine(R, "Tools", "cheats");
     static readonly JsonSerializerOptions Json = new() { IncludeFields = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // purpose -> English | Arabic; first match (in this order) wins
@@ -61,7 +79,12 @@ public static class Cheats
     public static IEnumerable<string> SortCats(IEnumerable<string> keys) { var order = Cats.Select(c => c.cat).ToList(); return keys.OrderBy(k => order.IndexOf(k)); }
 
     static string Read(string p) => File.ReadAllText(p, Encoding.UTF8);
-    static void Write(string p, string t) { Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, t, new UTF8Encoding(false)); }
+    static void Write(string p, string t)
+    {
+        // (Windows: the file keeps its own line ends, a new one gets Windows')
+        if (OperatingSystem.IsWindows() && (!File.Exists(p) || Read(p).Contains("\r\n"))) t = Regex.Replace(t, "\r?\n", "\r\n");
+        Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, t, new UTF8Encoding(false));
+    }
     public static List<string> Section(string text, string sec)
     {
         var m = Regex.Match(text, $@"(?ms)^\[{Regex.Escape(sec)}\]\r?\n(.*?)(?=^\[|\z)");
@@ -235,6 +258,23 @@ public static class Cheats
         }
         catch (Exception x) { Ui.Log("cheat list: " + x.Message); }
         return null;
+    }
+    /// the same cheats in the lists of the game's translated and modded versions (what only they have stays as it is)
+    public static void SetVersions(string emu, string rom, CheatList e, int[] vals)
+    {
+        foreach (var suffix in new[] { " - AR", " - Mod" })
+            try
+            {
+                if (For(emu, Path.GetFileNameWithoutExtension(rom) + suffix + Path.GetExtension(rom)) is not { } other) continue;
+                var mine = Values(other); int n = 0;
+                for (int i = 0; i < other.items.Count; i++)
+                {
+                    int j = e.items.FindIndex(x => x.en == other.items[i].en && x.opts.Count == other.items[i].opts.Count);
+                    if (j >= 0) { mine[i] = vals[j]; n++; }
+                }
+                if (n > 0) { Set(other, mine); Ui.Log($"cheats: {n} the same for{suffix}"); }
+            }
+            catch (Exception x) { Ui.Log("cheats of a version: " + x.Message); }
     }
     static void Save(string emu, Dictionary<string, CheatList> db, Action<string>? log)
     {

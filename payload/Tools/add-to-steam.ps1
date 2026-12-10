@@ -3,9 +3,9 @@
   so it can be started from Steam / Big Picture / the ROG Ally's Armoury Crate.
   - every Steam user on this PC (userdata\<id>\config\shortcuts.vdf); an old "Oasis Play" entry is replaced
   - Steam must be closed while its shortcut file is written: a running Steam is asked to close (steam -shutdown) and started again after
-  Use: powershell -File add-to-steam.ps1 [-Remove]
+  Use: powershell -File add-to-steam.ps1 [-Remove] [-Pictures]   (-Pictures: only the pictures again, where they already are; Steam stays open)
 #>
-param([switch]$Remove, [string]$TestSteamPath = '')   # -TestSteamPath: a copy of a Steam folder, Steam itself is left alone
+param([switch]$Remove, [switch]$Pictures, [string]$TestSteamPath = '')   # -TestSteamPath: a copy of a Steam folder, Steam itself is left alone
 $ErrorActionPreference = 'Stop'
 $tools = $PSScriptRoot
 $exe = Join-Path $tools 'GameLauncher\StartGames.exe'
@@ -57,6 +57,16 @@ $exeQ = "`"$exe`""
 $appid = [uint32]((Crc32 ([Text.Encoding]::UTF8.GetBytes($exeQ + $name))) -bor [uint32]2147483648)
 $appidSigned = [BitConverter]::ToInt32([BitConverter]::GetBytes($appid), 0)
 
+# ---------- after an update: the new pictures over the old ones (make-shortcuts.ps1) ----------
+$pics = @(@('capsule.png', "${appid}p.png"), @('wide.png', "$appid.png"), @('hero.png', "${appid}_hero.png"), @('logo.png', "${appid}_logo.png"))
+if ($Pictures) {
+  $n = 0
+  foreach ($g in @(Get-Item (Join-Path $steam 'userdata\*\config\grid') -ErrorAction SilentlyContinue)) {
+    foreach ($pair in $pics) { $dst = Join-Path $g.FullName $pair[1]; $new = Join-Path $art $pair[0]; if ((Test-Path $dst) -and (Test-Path $new)) { Copy-Item $new $dst -Force; $n++ } }
+  }
+  "Steam pictures: $n"; exit 0
+}
+
 # ---------- close Steam while writing ----------
 $wasRunning = -not $TestSteamPath -and [bool](Get-Process steam -ErrorAction SilentlyContinue)
 if ($wasRunning) {
@@ -86,7 +96,7 @@ foreach ($u in Get-ChildItem (Join-Path $steam 'userdata') -Directory -ErrorActi
   [IO.File]::WriteAllBytes($file, (Write-Vdf ([ordered]@{ shortcuts = $sc })))
   # pictures: <appid>p.png cover, <appid>.png wide cover, <appid>_hero.png, <appid>_logo.png
   $grid = Join-Path $cfg 'grid'; New-Item -ItemType Directory -Force $grid | Out-Null
-  foreach ($pair in @(@('capsule.png', "${appid}p.png"), @('wide.png', "$appid.png"), @('hero.png', "${appid}_hero.png"), @('logo.png', "${appid}_logo.png"))) {
+  foreach ($pair in $pics) {
     $dst = Join-Path $grid $pair[1]
     if ($Remove) { Remove-Item $dst -ErrorAction SilentlyContinue } elseif (Test-Path (Join-Path $art $pair[0])) { Copy-Item (Join-Path $art $pair[0]) $dst -Force }
   }

@@ -480,8 +480,8 @@ public partial class SetupWindow : Window
         menuSticks = MenuCard(mb, Buttons("ps5", new[] { "l3", "r3" }, 56), "L3 + R3",
             Tr("اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.", "Press both sticks in together and hold them a moment. A quick press stays the game's."), sticksNow, true);
         Text(pp, steamMode ? Tr("وضع الألعاب حق Steam: القائمة تنفتح بـ L3 + R3، والتاتش باد في بلايستيشن يفتحها بعد.", "Steam's Game Mode: L3 + R3 opens the menu, and so does the touchpad on PlayStation.")
-                           : Tr("التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة.",
-                                "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3. The button you pick is taken out of the emulators' settings so it does nothing else in a game."), 13, Gray, false, "5,8,5,0");
+                           : Tr("التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة.",
+                                "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game."), 13, Gray, false, "5,8,5,0");
         var tryBtn = Btn(Tr("جرّب يد التحكم", "Try your controller")); tryBtn.Width = 170; tryBtn.Margin = T("5,14,5,0"); tryBtn.HorizontalAlignment = HorizontalAlignment.Right; tryBtn.FontSize = 16; pp.Children.Add(tryBtn);
         tryBtn.Click += async (_, _) => await new PadTest(this).ShowDialog(this);
         Text(pp, Tr("الاختصارات", "Shortcuts"), 18, White, true, "0,22,0,2");

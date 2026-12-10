@@ -25,8 +25,11 @@ public class GameSession
     Setup.CheatList? cheats; int[] cheatVals = Array.Empty<int>(); bool cheatsDue; string cheatHint = ""; int raPtr; DateTime playStart;
 
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    // the game's name in game-settings.json: its path from the home folder (Windows: from the install folder)
-    string GameKey => Path.GetRelativePath(Home, rom).Replace('\\', '/');
+    // the game's name in game-settings.json: its path from the home folder (Windows: from the install folder).
+    // listed = the game as the games screen lists it: its settings are for all of its versions, whichever one is picked to play
+    string listed = "";
+    string GameKey => KeyOf(listed == "" ? rom : listed);
+    static string KeyOf(string file) => Path.GetRelativePath(Home, file).Replace('\\', '/');
 
     public GameSession(IClassicDesktopStyleApplicationLifetime life, string emu, string core, string rom)
     {
@@ -116,6 +119,21 @@ public class GameSession
     void DeviceEnd() { try { Handheld.Saver(false); sleep?.Stop(); sleep = null; } catch { } }
     /// the save state, as Select + R1 does (the current slot); false when this emulator has none
     bool SaveSpot() { if (emu.NotHere("Save") != null) return false; emu.Do("Save"); return true; }
+    /// a controller's battery at 20% and 10%: a notice once for each, checked every minute (as on Windows: Pads.cs CheckBatteries)
+    DateTime padCheck = DateTime.Now; readonly Dictionary<int, int> padWarned = new();
+    void PadTick()
+    {
+        if ((DateTime.Now - padCheck).TotalSeconds < PadCheckSecs) return; padCheck = DateTime.Now;
+        foreach (var b in Pads.Batteries())
+        {
+            if (b.State is 3 or 4) padWarned.Remove(b.Player);
+            if (b.State != 1 || b.Pct < 0) continue;
+            int level = b.Pct <= 10 ? 10 : b.Pct <= 20 ? 20 : 0; if (level == 0 || padWarned.TryGetValue(b.Player, out int done) && done <= level) continue;
+            padWarned[b.Player] = level; Ui.Log($"battery low: P{b.Player} {b.Pct}%");
+            Pickers.Notice($"Controller {b.Player} battery: {b.Pct}%", $"بطارية يد التحكم {b.Player}: {b.Pct}٪، اشحنها", 6000, b);
+        }
+    }
+    static readonly int PadCheckSecs = Environment.GetEnvironmentVariable("OASIS_FAKE_PADS") is { Length: > 0 } ? 5 : 60;
     void DeviceTick()
     {
         if (device == null) return;
@@ -134,12 +152,12 @@ public class GameSession
         {
             devSavedLow = true; devWarned = 5; bool ok = SaveSpot();
             Ui.Log($"device: battery {pct}%: " + (ok ? "spot saved" : "no save state in this emulator"));
-            if (ok) Pickers.Notice($"Battery {pct}%: your spot is saved. Plug in the charger", $"البطارية {pct}٪: انحفظ مكانك. اشبك الشاحن", 10000);
-            else Pickers.Notice($"Battery {pct}%: save your game and plug in the charger", $"البطارية {pct}٪: احفظ لعبتك واشبك الشاحن", 10000);
+            if (ok) Pickers.Notice($"Battery {pct}%: your spot is saved. Plug in the charger", $"البطارية {pct}٪: انحفظ مكانك. اشبك الشاحن", 10000, BattBadge.Device());
+            else Pickers.Notice($"Battery {pct}%: save your game and plug in the charger", $"البطارية {pct}٪: احفظ لعبتك واشبك الشاحن", 10000, BattBadge.Device());
             return;
         }
         int level = pct <= 10 ? 10 : pct <= 15 ? 15 : 100;
-        if (level < devWarned) { devWarned = level; Ui.Log($"device: battery low {pct}%"); Pickers.Notice($"Device battery: {pct}%", $"بطارية الجهاز: {pct}٪، اشبك الشاحن", 6000); }
+        if (level < devWarned) { devWarned = level; Ui.Log($"device: battery low {pct}%"); Pickers.Notice($"Device battery: {pct}%", $"بطارية الجهاز: {pct}٪، اشبك الشاحن", 6000, BattBadge.Device()); }
     }
 
     void Versions()
@@ -149,7 +167,7 @@ public class GameSession
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
-            if (i > 0) { rom = versions[i].file; emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
+            if (i > 0) { listed = rom; rom = versions[i].file; GameSetting.Adopt(GameKey, k => k == KeyOf(rom)); emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
             Missing(Players);
         });
         else Missing(Players);
@@ -291,6 +309,7 @@ public class GameSession
         PadSetup.Apply(emu.Name, emu.Core, rom);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         var list = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, list);
         emu.ApplySettings(list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved));
+        Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
         emu.Start(Slot, resume);
     }
 
@@ -315,7 +334,7 @@ public class GameSession
             life.Shutdown(); return;
         }
         if (deadline != null && menu == null) TimeTick();
-        if (menu == null) DeviceTick();
+        if (menu == null) { DeviceTick(); PadTick(); }
         // test mode (OASIS_TEST=1): /tmp/oasis-cmd "menu down,south,..." opens the menu and presses those buttons; "press east" presses in the open menu
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1" && File.Exists("/tmp/oasis-cmd"))
         {
@@ -368,8 +387,15 @@ public class GameSession
     // things chosen while the menu stays open (Save, Slot)
     void Act(string what)
     {
-        if (what == "Slot") { int from = Slot; Slot = Slot % 4 + 1; if (emu.Live) emu.Slot(from, Slot); else later.Add("Slot:" + from); }
-        else if (emu.Live) emu.Do(what); else later.Add(what);
+        if (what == "Slot") Slot = Slot % 4 + 1;   // only counted: the emulator goes there once, before a save or a load, or when the menu closes
+        else if (emu.Live) { SyncSlot(); emu.Do(what); } else later.Add(what);
+    }
+    int slotAt = 1;   // the slot the emulator is on
+    /// the emulator goes to the menu's slot (each press had its own turn before, and 4 to 1 in an emulator with keys ended on another slot)
+    void SyncSlot()
+    {
+        if (slotAt == Slot) return;
+        Ui.Log($"save slot {slotAt} -> {Slot}"); emu.Slot(slotAt, Slot); slotAt = Slot;
     }
 
     void AfterMenu(string? chosen, bool wasPaused)
@@ -377,7 +403,8 @@ public class GameSession
         Ui.Log("menu: " + (chosen ?? "back"));
         Pads.Poll();   // drop the press that closed the menu
         emu.Refocus();   // keys: the game window gets the keyboard back first
-        foreach (var a in later) { if (a.StartsWith("Slot:")) emu.Slot(int.Parse(a[5..]), Slot); else emu.Do(a); }
+        SyncSlot();
+        foreach (var a in later) emu.Do(a);
         later.Clear();
         void Resume() { if (!wasPaused) emu.Resume(); }
         switch (chosen)

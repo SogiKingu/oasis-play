@@ -61,6 +61,16 @@ public static class SteamShortcut
         return $"{(remove ? "removed from" : "added to")} Steam for {done} user(s) (id {appid})";
     }
 
+    /// after an update: the new pictures over the ones Add() put there before (Steam stays open); how many
+    public static int Pictures(string exe, string art)
+    {
+        var steam = SteamDir(); if (steam == null) return 0; int n = 0;
+        uint appid = Crc32(Encoding.UTF8.GetBytes($"\"{exe}\"" + Name)) | 0x80000000;
+        foreach (var u in Directory.GetDirectories(Path.Combine(steam, "userdata")))
+            foreach (var (from, to) in new[] { ("capsule.png", $"{appid}p.png"), ("wide.png", $"{appid}.png"), ("hero.png", $"{appid}_hero.png"), ("logo.png", $"{appid}_logo.png") })
+            { var dst = Path.Combine(u, "config", "grid", to); var src = Path.Combine(art, from); if (File.Exists(dst) && File.Exists(src)) { File.Copy(src, dst, true); n++; } }
+        return n;
+    }
     static bool Running() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim() is "steam" or "steamwebhelper"; } catch { return false; } });
     static void Start(bool flatpak, string arg)
     {

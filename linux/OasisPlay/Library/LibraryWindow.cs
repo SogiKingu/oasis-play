@@ -2,8 +2,10 @@
 //   oasis-play library [--theme <id>] [--root <dir>] [--lang ar|en] [--size 1920x1080]
 //     [--at <system>] [--open] [--game <n>]      start on a system (and its games), on a game
 //     [--shot <png>] [--shot-wait <ms>]           a picture of the screen, then close
+//     [--offscreen]                               the window outside the screen, never in front (pictures and tests on a PC in use)
+//     [--press <keys>]                            presses these buttons by itself (a test: see Presses)
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
-//     [--page] [--menu]                             start on the game's page, or with the menu open (for pictures of them)
+//     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
 // □ / Tab: the game's page (on the systems: the next theme), △ / F2: favourite, ☰ / F1: the menu
 // (favourites only, multiplayer only, the order, the theme, switch player, Settings, exit: what ES-DE had as tiles is here).
@@ -19,7 +21,7 @@ using Avalonia.Threading;
 
 namespace OasisPlay.Library;
 
-public sealed class LibraryWindow : Window
+public sealed partial class LibraryWindow : Window
 {
     readonly LibraryView v = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
@@ -35,8 +37,7 @@ public sealed class LibraryWindow : Window
     {
         // (a drive's top folder from an older starter came as E:" : its last \ had swallowed the closing quote, and no games were found)
         if (Arg("--root") is { Length: > 0 } r) { r = r.Trim().Trim('"').Trim(); if (r.Length == 2 && r[1] == ':') r += "\\"; Paths.RootOverride = r; }
-        var err = Pads.Init(); Ui.Log("library: SDL " + (err ?? "ok"));
-        Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
+        if (!NoPads) { var err = Pads.Init(); Ui.Log("library: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.LeaderPad()); }
         var w = new LibraryWindow(); d.MainWindow = w; w.Show();
         w.Closed += (_, _) => Pads.Shutdown();
     }
@@ -48,6 +49,7 @@ public sealed class LibraryWindow : Window
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         else WindowState = WindowState.FullScreen;
+        if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 
         themes = Library.Theme.All();
@@ -61,7 +63,12 @@ public sealed class LibraryWindow : Window
         if (Arg("--at") is { Length: > 0 } at) { int i = v.Systems.FindIndex(s => s.Name == at); if (i >= 0) v.Sys = i; }
         if (App.Args.Contains("--open") && v.Systems.Count > 0 && !v.Systems[v.Sys].Tile) v.InGames = true;
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
-        if (App.Args.Contains("--page") && v.InGames) v.InPage = true;
+        if (App.Args.Contains("--page") && v.InGames)
+        {
+            OpenPage(); v.Info?.More();   // --page [settings|cheats|manual] [--opt <row>]
+            if (Enum.TryParse<PageView>(Arg("--page"), true, out var pv) && v.Info != null) { if (pv == PageView.Manual) OpenManual(); else if (pv != PageView.Main) OpenOptions(pv); }
+            if (int.TryParse(Arg("--opt"), out var opt)) v.OptSel = v.PageSel = opt;
+        }
         if (App.Args.Contains("--menu")) OpenMenu();
         v.SysPos = v.Sys; v.SysRow = v.SysRowTarget(); v.GamePos = v.GameTarget();
         SetHelp();
@@ -71,6 +78,16 @@ public sealed class LibraryWindow : Window
         Opened += (_, _) =>
         {
             Pads.Poll(); timer.Start(); Front(); v.Focus();
+            // how it is drawn (the log: a slow screen is often a computer drawing without its graphics card)
+            Images.Screen(Bounds.Width * RenderScaling, Bounds.Height * RenderScaling);
+            try
+            {
+                var size = $"{Bounds.Width * RenderScaling:0}x{Bounds.Height * RenderScaling:0} at {RenderScaling:0.##}x";
+                if (Avalonia.Rendering.Composition.ElementComposition.GetElementVisual(v)?.Compositor is { } c)
+                    _ = c.TryGetCompositionGpuInterop().AsTask().ContinueWith(r => Ui.Log($"library: drawn {(r.Result != null ? "with the graphics card" : "without the graphics card (software)")}, {size}"));
+            }
+            catch { }
+            Presses(Arg("--press"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
@@ -88,10 +105,10 @@ public sealed class LibraryWindow : Window
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
-    // ---------------- every 16 ms: the controller, and the moves drawn smoothly
+    // ---------------- every 16 ms: the controller (the moves: Frame below)
     void Tick()
     {
-        var now = DateTime.Now; double gap = (now - last).TotalMilliseconds; TickGapMax = Math.Max(TickGapMax, gap); double dt = Math.Min(0.1, gap / 1000); last = now;
+        var now = DateTime.Now; double gap = (now - last).TotalMilliseconds; TickGapMax = Math.Max(TickGapMax, gap); last = now;
         var tsw = Stopwatch.StartNew();
         if (Topmost && InFront) { Topmost = false; Ui.Log("library: in front now: not on top any more"); }   // (see Front)
         if (running == null && v.Busy == null && !NoPads)
@@ -115,31 +132,89 @@ public sealed class LibraryWindow : Window
             }
         }
         double padMs = tsw.Elapsed.TotalMilliseconds; PadMsMax = Math.Max(PadMsMax, padMs); PadMsSum += padMs; Ticks++;
-        // follow the choice (a little each frame: quick, never a jump)
-        bool moving = false;
-        double k = Math.Min(1, dt * 16);
+        if (v.InPage && v.View == PageView.Manual) ManualLook();
+        if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
+        // the description scrolls up slowly while it is longer than its box
+        // (it moves about 20 to 40 pixels a second: 30 frames a second look smooth)
+        bool desc = v.InGames && v.Th.GamesLayout == "list" && (now - v.GameSince).TotalSeconds > 4.5 && (v.Scrolling ? ++descTick % 2 == 0 : now.Millisecond / 250 != lastQuarter);
+        lastQuarter = now.Millisecond / 250;
+        if (desc || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
+    }
+    int lastQuarter, descTick;
+
+    // ---------------- the moves, one step on every frame the screen shows (60, 120 Hz ...), by the time since the last one.
+    // (Until 0.23.2 they stepped on the 16 ms timer above: Windows runs it every 15.6 or 31 ms, unevenly, so on a 120 Hz screen
+    // the rows moved in uneven jumps.)
+    bool animating; TimeSpan lastFrame; int motionFrames; double motionMs, motionWorst, motionDrawWorst; int motionSlow, motionLogs;
+    /// the shown place is not the chosen one yet
+    bool Away()
+    {
+        if (v.Systems.Count == 0) return false;
+        double d = v.Sys - v.SysPos;
+        if (v.Th.SystemsLayout != "grid") { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }
+        if (v.FadeOn) return true;   // (a picture fading into the next one)
+        return Math.Abs(d) > 0.0005 || Math.Abs(v.SysRowTarget() - v.SysRow) > 0.0005 || Math.Abs(v.GameTarget() - v.GamePos) > 0.0005;
+    }
+    void Kick()
+    {
+        if (animating) return;
+        animating = true; lastFrame = TimeSpan.Zero; motionFrames = 0; motionMs = motionWorst = motionDrawWorst = 0; motionSlow = 0;
+        RequestAnimationFrame(Frame);
+    }
+    double sysV, rowV, gameV;   // how fast each moves now
+    /// one step towards the target like a soft spring: it starts and stops gently, and presses one after another (a held button) join into
+    /// one even move. (Before: a part of the way left on each frame, so every press began with a jerk and a held button moved in bumps.)
+    static double Spring(double pos, double target, ref double v, double dt, double speed)
+    {
+        double x = pos - target, c = v + speed * x, e = Math.Exp(-speed * dt); x = (x + c * dt) * e; v = (v - speed * c * dt) * e;
+        if (Math.Abs(x) < 0.002 && Math.Abs(v) < 0.05) { v = 0; return target; }
+        return target + x;
+    }
+    void Frame(TimeSpan t)
+    {
+        double gapMs = lastFrame == TimeSpan.Zero ? 1000.0 / 60 : (t - lastFrame).TotalMilliseconds; lastFrame = t;
+        if (motionFrames > 0) { motionMs += gapMs; motionWorst = Math.Max(motionWorst, gapMs); if (gapMs > 25) motionSlow++; }
+        motionFrames++; motionDrawWorst = Math.Max(motionDrawWorst, v.LastRenderMs);
+        double dt = Math.Clamp(gapMs, 0, 100) / 1000;
         if (v.Systems.Count > 0)
         {
             double d = v.Sys - v.SysPos;
             if (v.Th.SystemsLayout != "grid") { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }   // (round the shortest way)
-            if (Math.Abs(d) > 0.001) { v.SysPos += Math.Abs(d) < 0.01 ? d : d * k; moving = true; } else v.SysPos = v.Sys;
-            double st = v.SysRowTarget(), sd = st - v.SysRow;
-            if (Math.Abs(sd) > 0.001) { v.SysRow += Math.Abs(sd) < 0.01 ? sd : sd * k; moving = true; } else v.SysRow = st;
-            double gt = v.GameTarget(), gd = gt - v.GamePos;
-            if (Math.Abs(gd) > 0.001) { v.GamePos += Math.Abs(gd) < 0.01 ? gd : gd * k; moving = true; } else v.GamePos = gt;
+            v.SysPos = Spring(v.SysPos, v.SysPos + d, ref sysV, dt, 22); if (sysV == 0) v.SysPos = v.Sys;
+            v.SysRow = Spring(v.SysRow, v.SysRowTarget(), ref rowV, dt, 22); v.GamePos = Spring(v.GamePos, v.GameTarget(), ref gameV, dt, 26);
         }
-        // the description scrolls: a frame now and then is enough (4 a second)
-        bool desc = v.InGames && v.Th.GamesLayout == "list" && (now - v.GameSince).TotalSeconds > 4.5 && now.Millisecond / 250 != lastQuarter;
-        lastQuarter = now.Millisecond / 250;
-        if (moving || desc || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
+        v.InvalidateVisual();
+        if (Away()) { RequestAnimationFrame(Frame); return; }
+        animating = false;
+        // how smooth it was (Oasis Play's log): the frames' spacing, and the longest a frame took to draw
+        if (motionFrames >= 3 && motionLogs < 60 && !Bench.On)
+        {
+            motionLogs++;
+            Ui.Log($"library: move {motionFrames} frames in {motionMs:0} ms (every {motionMs / Math.Max(1, motionFrames - 1):0.0} ms, longest {motionWorst:0.0} ms, {motionSlow} over 25 ms), drawing at most {motionDrawWorst:0.0} ms");
+        }
     }
-    int lastQuarter;
+    /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, "." waits)
+    void Presses(string keys)
+    {
+        int i = 0; if (keys == "") return;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        t.Tick += (_, _) =>
+        {
+            if (i >= keys.Length) { t.Stop(); return; }
+            int b = keys[i++] switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, _ => -1 };
+            if (b >= 0 && running == null && v.Busy == null) Press(b);
+        };
+        t.Start();
+    }
+    static string LeftRight => Lang.En ? "◀ ▶" : "▶ ◀";   // (the bar runs from the right in Arabic: left stays left on the screen)
+    static bool Offscreen => App.Args.Contains("--offscreen");
     static double PadMsMax, PadMsSum, TickGapMax; static int Ticks;   // (the speed test: how long reading the controllers takes)
     static readonly bool NoPads = Environment.GetEnvironmentVariable("OASIS_LIB_NOPADS") == "1";
 
     // ---------------- a button
     public void Press(int b)
     {
+        Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
         bool rtl = !Lang.En;
         // left / right as seen on the screen: in Arabic the next one is on the left
@@ -168,11 +243,7 @@ public sealed class LibraryWindow : Window
         }
         else if (v.InPage)
         {
-            if (b == Pads.Down || Side(b) == 1) v.PageSel = Math.Min(LibraryView.PageButtons - 1, v.PageSel + 1);
-            else if (b == Pads.Up || Side(b) == -1) v.PageSel = Math.Max(0, v.PageSel - 1);
-            else if (b == Pads.South && v.CurGame is { } game) { if (v.PageSel == 0) Play(s, game); else Favorite(s, game); }
-            else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
-            else if (b is Pads.East or Pads.West) { v.InPage = false; SetHelp(); }
+            PagePress(b, Side, s);   // (GamePagePress.cs)
         }
         else
         {
@@ -199,7 +270,7 @@ public sealed class LibraryWindow : Window
             }
             if (to != g) { v.Game = to; v.GameSince = DateTime.Now; SetHelp(); }
             if (b == Pads.South && v.CurGame is { } game) Play(s, game);
-            else if (b == Pads.West && v.CurGame != null) { v.InPage = true; v.PageSel = 0; SetHelp(); }
+            else if (b == Pads.West && v.CurGame != null) OpenPage();
             else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
             else if (b == Pads.East) { v.InGames = false; SetHelp(); }
         }
@@ -264,13 +335,19 @@ public sealed class LibraryWindow : Window
     void Open(LibSystem s)
     {
         if (s.Name == "exit") { Close(); return; }
-        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), Reload); return; }
+        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), () => { if (ClosedForGood()) Close(); else Reload(); }); return; }
         if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
         v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
+    /// "Close" in Settings opened from the games: the games close too (Settings leaves a mark; "Back to games" leaves none)
+    static bool ClosedForGood()
+    {
+        var f = OperatingSystem.IsWindows() ? Path.Combine(Path.GetTempPath(), "oasis-stay-closed.txt") : Players.StayClosedFile;
+        try { if (!File.Exists(f)) return false; File.Delete(f); Ui.Log("library: Settings closed with Close: the games close too"); return true; } catch { return false; }
+    }
     static (string, List<string>)? SettingsCommand()
     {
-        if (OperatingSystem.IsWindows()) return ("powershell.exe", new() { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1"), "-Settings" });
+        if (OperatingSystem.IsWindows()) return ("powershell.exe", new() { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1"), "-Settings", "-FromGames" });   // (full screen like the games, as on Linux)
         return (Environment.ProcessPath!, new() { "settings", "--from-games" });   // (full screen, "Save and back to games")
     }
     /// everything read again after Settings or another player: the systems, the games, the theme, the language; the same system stays chosen
@@ -332,6 +409,7 @@ public sealed class LibraryWindow : Window
     /// (Windows' own front window decides: Avalonia says "active" even when Windows refused)
     void Front()
     {
+        if (Offscreen) return;
         Activate();
         if (OperatingSystem.IsWindows())
             DispatcherTimer.RunOnce(() => { if (running == null && !InFront) { Ui.Log("library: not let to the front: on top until it is"); Topmost = true; } }, TimeSpan.FromMilliseconds(400));
@@ -370,6 +448,8 @@ public sealed class LibraryWindow : Window
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
         v.Help = v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
             : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), ("□", Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name), ("☰", Lang.Tr("القائمة", "Menu")) }
+            : v.InPage && v.View is PageView.Settings or PageView.Cheats ? new() { (LeftRight, Lang.Tr("غيّر", "Change")), ("✕", Lang.Tr("اختر", "Select")), ("○", v.OptChanged ? Lang.Tr("رجوع بدون حفظ", "Back without saving") : Lang.Tr("رجوع", "Back")) }
+            : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("○", Lang.Tr("رجوع", "Back")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("☰", Lang.Tr("القائمة", "Menu")) };
     }
@@ -385,6 +465,9 @@ public sealed class LibraryWindow : Window
             var res = new JsonObject { ["games"] = v.Systems[0].Games.Count, ["systems"] = v.Systems.Count - 1, ["loadMs"] = loadMs, ["openMs"] = Math.Round(firstMs), ["os"] = Environment.OSVersion.ToString(), ["cpus"] = Environment.ProcessorCount };
             var steps = new List<(string name, string layout, int btn, int times, int everyMs)>
             {
+                ("systems-first", "systems", Lang.En ? Pads.Right : Pads.Left, 24, 280),   // the row of systems, one at a time, the first time round
+                ("systems-again", "systems", Lang.En ? Pads.Right : Pads.Left, 24, 280),
+                ("list-next", "list", Pads.Down, 20, 450),        // one game at a time: its picture comes each time
                 ("list-scroll", "list", Pads.Down, 400, 16),      // held down, as fast as a frame
                 ("list-pages", "list", Pads.R1, 60, 60),
                 ("grid-scroll", "grid", Pads.Down, 200, 16),
@@ -400,13 +483,15 @@ public sealed class LibraryWindow : Window
                     res[steps[stepI].name] = new JsonObject
                     {
                         ["frames"] = f.Count, ["avgMs"] = f.Count > 0 ? Math.Round(f.Average(), 1) : 0, ["p95Ms"] = f.Count > 0 ? Math.Round(f[(int)(f.Count * 0.95)], 1) : 0,
-                        ["maxMs"] = f.Count > 0 ? Math.Round(f[^1], 1) : 0, ["over33ms"] = f.Count(x => x > 33.4), ["renderMaxMs"] = Math.Round(v.RenderMsMax, 1),
+                        ["maxMs"] = f.Count > 0 ? Math.Round(f[^1], 1) : 0, ["over12ms"] = f.Count(x => x > 12.5), ["over33ms"] = f.Count(x => x > 33.4), ["picturesMissing"] = v.Missing, ["renderMaxMs"] = Math.Round(v.RenderMsMax, 1),
                         ["padMsMax"] = Math.Round(PadMsMax, 1), ["padMsAvg"] = Ticks > 0 ? Math.Round(PadMsSum / Ticks, 2) : 0, ["ticks"] = Ticks, ["tickGapMaxMs"] = Math.Round(TickGapMax, 1),
                     };
                 }
-                stepI++; frames.Clear(); v.RenderMsMax = 0; done = 0; PadMsMax = PadMsSum = 0; Ticks = 0; TickGapMax = 0;
+                stepI++; frames.Clear(); v.RenderMsMax = 0; v.Missing = 0; done = 0; PadMsMax = PadMsSum = 0; Ticks = 0; TickGapMax = 0;
                 if (stepI >= steps.Count) { Finish(); return; }
-                v.Th.GamesLayout = steps[stepI].layout; v.Game = 0; v.GamePos = 0; v.InvalidateVisual();
+                v.InGames = steps[stepI].layout != "systems";
+                if (v.InGames) { v.Sys = 0; v.SysPos = 0; v.Th.GamesLayout = steps[stepI].layout; v.Game = 0; v.GamePos = 0; }
+                v.InvalidateVisual();
                 t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(steps[stepI].everyMs) };
                 t.Tick += (_, _) => { if (done++ >= steps[stepI].times) { t!.Stop(); DispatcherTimer.RunOnce(NextStep, TimeSpan.FromMilliseconds(800)); return; } w.Press(steps[stepI].btn); };
                 t.Start();

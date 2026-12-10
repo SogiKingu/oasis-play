@@ -291,13 +291,11 @@ namespace GameLauncher
             if (Card) { PaintCard(e.Graphics); return; }   // a question before a game: «بطاقة الواحة» (below)
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             PW = Width; PH = Height;
-            if (Look != "list")   // a look (MenuLooks.cs): the game behind; its own drawing, or the list's pages in the middle of the screen
+            if (Look != "list")   // a look (MenuLooks.cs): the game behind; its own drawing, or a page in the card's style
             {
                 PaintBackdrop(g);
-                if (LookOn) { PaintLook(g); return; }
-                PH = (int)(Height * 0.88); PW = (int)(PH * 0.80) + SideW;
-                g.TranslateTransform((Width - PW) / 2, (Height - PH) / 2);
-                using (var bb = new SolidBrush(Color.FromArgb(242, 16, 18, 24))) using (var gp = Round(new Rectangle(0, 0, PW, PH), 24)) g.FillPath(bb, gp);
+                if (LookOn) PaintLook(g); else LookPage(g);
+                return;
             }
             bool batts = Batts != null && Batts.Count > 0;
             int W = PW - SideW; int pad = (int)(PH * 0.035f); int row = (int)((PH - 2 * pad) / (Page + (batts ? 6.05f : 5.2f))); float s = row / 62f;
@@ -311,7 +309,7 @@ namespace GameLauncher
                 g.DrawString(TitleEn, f, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, head), ltr);
                 if (!UiLang.En) g.DrawString(TitleAr, fa, Brushes.White, new RectangleF(pad, pad, W - 2 * pad, head), rtl);
             }
-            if (batts) BattBadge.Row(g, Batts, W / 2f, pad + head / 2f, row * 1.28f);   // big enough to read from the sofa, clear of the line under them
+            if (batts) BattBadge.Row(g, Batts, W / 2f, pad + head / 2f, row * 1.15f);   // big enough to read from the sofa, clear of the line under them
             using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 2)) g.DrawLine(pen, pad, pad + head, W - pad, pad + head);
             int y = pad + head + (int)(12 * s);
             using (var fe = UiFont.Get(25 * s, false)) using (var fa = UiFont.Get(25 * s, false))
@@ -419,7 +417,7 @@ namespace GameLauncher
         static GraphicsPath Round(Rectangle r, int d) { var p = new GraphicsPath(); p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90); p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure(); return p; }
     }
 
-    /// The controller battery badge (Oasis Play colors): controller shape (Kenney Input Prompts, CC0), P1, battery bar, percent
+    /// The battery badge of a controller or the device (the pads' shapes: Kenney Input Prompts, CC0)
     public static class BattBadge
     {
         static Dictionary<string, Image> icons = new Dictionary<string, Image>();
@@ -429,59 +427,46 @@ namespace GameLauncher
             try { var f = System.IO.Path.Combine(Pads.Dir ?? "", "icons", "pads", kind + ".png"); im = System.IO.File.Exists(f) ? Image.FromFile(f) : null; } catch { im = null; }
             icons[kind] = im; return im;
         }
-        public static Color Level(Pads.BattInfo b) { return b.State == 3 ? Color.FromArgb(95, 209, 203) : b.Pct <= 10 ? Color.FromArgb(230, 70, 60) : b.Pct <= 25 ? Color.FromArgb(255, 176, 98) : Color.FromArgb(120, 220, 140); }
-        /// the colours: green, orange at 25% or less, red at 10% or less, turquoise while charging
-        static void DrawIcon(Graphics g, string kind, float cx, float cy, float size)
+        /// the colours: turquoise, orange at 25% or less, red at 10% or less; grey when the pad gives no level
+        static Color Level(Pads.BattInfo b) { return b.Pct < 0 ? Color.FromArgb(191, 211, 214) : b.State == 3 || b.Pct > 25 ? Color.FromArgb(95, 224, 210) : b.Pct <= 10 ? Color.FromArgb(255, 110, 98) : Color.FromArgb(255, 176, 98); }
+        static void DrawIcon(Graphics g, string kind, float cx, float cy, float size, Color c)
         {
             var im = Icon(kind); if (im == null) return;
-            var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix00 = 0.95f; cm.Matrix11 = 0.79f; cm.Matrix22 = 0.55f; cm.Matrix33 = 1; cm.Matrix44 = 1;
-            var ia = new System.Drawing.Imaging.ImageAttributes(); ia.SetColorMatrix(cm);
-            g.DrawImage(im, new Rectangle((int)(cx - size / 2f), (int)(cy - size / 2f), (int)size, (int)size), 0, 0, im.Width, im.Height, GraphicsUnit.Pixel, ia);
+            var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix00 = cm.Matrix11 = cm.Matrix22 = 0; cm.Matrix33 = 1; cm.Matrix40 = c.R / 255f; cm.Matrix41 = c.G / 255f; cm.Matrix42 = c.B / 255f; cm.Matrix44 = 1;
+            using (var ia = new System.Drawing.Imaging.ImageAttributes())
+            {
+                ia.SetColorMatrix(cm); g.InterpolationMode = InterpolationMode.HighQualityBicubic; float hh = size * im.Height / im.Width;
+                g.DrawImage(im, new[] { new PointF(cx - size / 2, cy - hh / 2), new PointF(cx + size / 2, cy - hh / 2), new PointF(cx - size / 2, cy + hh / 2) }, new RectangleF(0, 0, im.Width, im.Height), GraphicsUnit.Pixel, ia);
+            }
         }
         static void Bolt(Graphics g, Color col, float x, float cy, float s)
         {
             var pts = new[] { new PointF(x + 0.65f * s, cy - 0.5f * s), new PointF(x + 0.2f * s, cy + 0.08f * s), new PointF(x + 0.48f * s, cy + 0.08f * s), new PointF(x + 0.35f * s, cy + 0.5f * s), new PointF(x + 0.8f * s, cy - 0.1f * s), new PointF(x + 0.52f * s, cy - 0.1f * s) };
             using (var br = new SolidBrush(col)) g.FillPolygon(br, pts);
         }
-        static GraphicsPath Pill(float x, float y, float w, float h)
-        {
-            var p = new GraphicsPath(); p.AddArc(x, y, h, h, 90, 180); p.AddArc(x + w - h, y, h, h, 270, 180); p.CloseFigure(); return p;
-        }
-        /// one badge (chosen 2026-12-04): a pill, h tall, that fills from the left up to the level in its colour, its edge in that colour;
-        /// the pad's or device's picture, P1 (the device has none: its picture takes that place), a bolt while charging, the percent.
-        /// Every badge is as wide as the others (the row looks even). A pad on a cable says USB (no fill), one that gives no level "?".
-        /// Left edge x, vertically centred on cy; returns its width.
+        public const float Ring = 1.28f;   // the ring's size beside the badge's height h
+        /// one badge (the owner's choice 2026-12-10): a ring round the pad's or device's picture, filled up to the level in its colour; beside it the
+        /// percent with P1 under it (the device has none), a bolt while charging. A pad on a cable says USB, one that gives no level a dash (both an
+        /// empty ring). Arabic: the mirror image (the ring at the right, filled the other way round). Linux: BattBadge.cs.
+        /// Left edge x, vertically centred on cy; the ring is Ring x h tall. Returns the width.
         public static float Draw(Graphics g, Pads.BattInfo b, float x, float cy, float h)
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            var cream = Color.FromArgb(243, 247, 247); var panel = Color.FromArgb(235, 22, 40, 74);
-            bool known = b.Pct >= 0, dev = b.Kind == "device"; var col = known ? Level(b) : cream; float lv = known ? Math.Max(0.05f, b.Pct / 100f) : 0f;
-            string pl = b.Player > 0 ? "P" + b.Player : "", pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "?";
-            var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            var left = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
-            using (var fP = UiFont.Get(h * 0.3f, true)) using (var fN = UiFont.Get(h * 0.42f, true))
+            g.SmoothingMode = SmoothingMode.AntiAlias; bool rtl = !UiLang.En, known = b.Pct >= 0, chg = b.State == 3, low = known && !chg && b.Pct <= 25;
+            var col = Level(b); var white = Color.FromArgb(243, 247, 247); var dim = Color.FromArgb(191, 211, 214); float lv = known ? Math.Min(1, Math.Max(0.06f, b.Pct / 100f)) : 0;
+            string pc = known ? b.Pct + "%" : b.State == 2 ? "USB" : "—", pl = b.Player > 0 ? "P" + b.Player : "";
+            using (var mid = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            using (var fN = UiFont.Get(h * 0.46f, true)) using (var fP = UiFont.Get(h * 0.32f, true))
             {
-                float y = cy - h / 2f, lw = Math.Max(2f, h * 0.05f);
-                float padL = h * 0.28f, box = h * 1.15f, gap = h * 0.12f, labW = g.MeasureString("P4", fP).Width, boltW = h * 0.36f, pctW = g.MeasureString("100%", fN).Width, padR = h * 0.32f;
-                float w = padL + box + gap + labW + gap + boltW + gap + pctW + padR;
-                // Arabic: the badge's mirror image (the picture at the right, the fill from the right); the percent stays a number
-                bool rtl = !UiLang.En; Func<float, float, float> at = (off, ww) => rtl ? x + w - off - ww : x + off;
-                using (var p = Pill(x, y, w, h))
-                {
-                    using (var br = new SolidBrush(panel)) g.FillPath(br, p);
-                    if (known) { var clip = g.Clip; g.SetClip(p); using (var br = new SolidBrush(Color.FromArgb(110, col))) g.FillRectangle(br, rtl ? x + w * (1 - lv) : x, y, w * lv, h); g.Clip = clip; }
-                    using (var pen = new Pen(col, lw)) g.DrawPath(pen, p);
-                }
-                float o = padL;
-                // a pad's picture fills its box (the shapes have room around them); the device's wide shape takes P1's place too
-                if (dev) DrawIcon(g, b.Kind, at(o, box + gap + labW) + (box + gap + labW) / 2f, cy, box + gap + labW);
-                else DrawIcon(g, b.Kind, at(o, box) + box / 2f, cy, box * 1.08f);
-                o += box + gap;
-                using (var br = new SolidBrush(cream)) g.DrawString(pl, fP, br, new RectangleF(at(o, labW), y, labW, h), mid);
-                o += labW + gap;
-                if (b.State == 3) Bolt(g, cream, at(o, boltW) + boltW / 2f - h * 0.17f, cy, h * 0.34f);
-                o += boltW + gap;
-                using (var br = new SolidBrush(cream)) g.DrawString(pc, fN, br, new RectangleF(at(o, pctW), y, pctW, h), rtl ? new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center } : left);
+                Func<string, Font, float> wide = (s, f) => s == "" ? 0 : g.MeasureString(s, f, new PointF(0, 0), StringFormat.GenericTypographic).Width;
+                float pw = Math.Max(Math.Max(wide(pc, fN), wide("64%", fN)), wide(pl, fP)), d = h * Ring, gap = h * 0.24f, t = h * 0.1f, w = d + gap + pw + (chg ? h * 0.34f : 0);
+                Func<float, float, float> at = (off, ww) => rtl ? x + w - off - ww : x + off;
+                Action<string, Font, Color, float> txt = (s, f, c, yy) => { using (var br = new SolidBrush(c)) g.DrawString(s, f, br, new RectangleF(at(d + gap, pw) - 4, yy - h / 2, pw + 8, h), mid); };
+                var ring = new RectangleF(at(0, d) + t / 2, cy - d / 2 + t / 2, d - t, d - t);
+                using (var pen = new Pen(Color.FromArgb(0x30, 255, 255, 255), t)) g.DrawEllipse(pen, ring);
+                if (known) using (var pen = new Pen(col, t) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, ring, -90, (rtl ? -360 : 360) * lv);
+                DrawIcon(g, b.Kind, ring.X + ring.Width / 2, cy, d * 0.66f, white);
+                float ny = pl != "" ? cy - h * 0.18f : cy; txt(pc, fN, low ? col : white, ny); if (pl != "") txt(pl, fP, dim, cy + h * 0.28f);
+                if (chg) Bolt(g, col, at(d + gap + pw + 2, h * 0.34f), ny, h * 0.36f);
                 return w;
             }
         }
@@ -512,7 +497,7 @@ namespace GameLauncher
                 try
                 {
                     var sc = Screen.PrimaryScreen.Bounds; int h = (int)(sc.Height * 0.075), w = (int)(sc.Width * 0.42);
-                    var f = new NoticeForm { En = en, Ar = ar, Batt = batt }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.04), w, h);
+                    var f = new NoticeForm(batt) { En = en, Ar = ar }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.04), w, h);
                     var tm = new System.Windows.Forms.Timer { Interval = ms }; tm.Tick += (s, e) => { tm.Stop(); f.Close(); }; tm.Start();
                     Application.Run(f);
                 }
@@ -552,8 +537,13 @@ namespace GameLauncher
         static NoticeForm HintForm(string en, string ar, Rectangle sc)
         {
             int h = (int)(sc.Height * (UiLang.En ? 0.08 : 0.13)), w = (int)(sc.Width * 0.56);
-            var f = new NoticeForm { En = en, Ar = ar, TwoLines = true }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.06), w, h);
+            var f = new NoticeForm(null) { En = en, Ar = ar, TwoLines = true }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.06), w, h);
             return f;
+        }
+        /// For checking the look: the low battery notice into a PNG (screen of w x h)
+        public static void PreviewBatt(string en, string ar, Pads.BattInfo b, string png, int w, int h)
+        {
+            using (var f = new NoticeForm(b) { En = en, Ar = ar }) { f.SetBounds(-5000, -5000, (int)(w * 0.42), (int)(h * 0.075)); using (var bmp = f.BattPicture()) bmp.Save(png); }
         }
         /// For checking the look: the menu hint into a PNG (screen of w × h)
         public static void PreviewMenuHint(MenuSpec m, string png, int w, int h)
@@ -566,12 +556,51 @@ namespace GameLauncher
     }
     class NoticeForm : Form
     {
-        public string En = "", Ar = ""; public Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: English, then Arabic under it (with button pictures)
+        public string En = "", Ar = ""; readonly Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: English, then Arabic under it (with button pictures)
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080; return cp; } }
-        public NoticeForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(18, 32, 58); Opacity = 0.96; }
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080 | (Batt != null ? 0x00080000 /*LAYERED*/ : 0); return cp; } }
+        public NoticeForm(Pads.BattInfo batt) { Batt = batt; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(18, 32, 58); if (Batt == null) Opacity = 0.96; }
+
+        /// a low battery: a rounded panel in the menu's colours, the badge at the start side and the words beside it. Drawn into a picture with
+        /// its own transparency (a window's own region cuts the round corners into steps).
+        public Bitmap BattPicture()
+        {
+            var bmp = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb); bool ar = !UiLang.En; float s = Height / 80f, pad = 28 * s, r = 44 * s;
+            using (var g = Graphics.FromImage(bmp)) using (var p = new GraphicsPath()) using (var f = UiFont.Get(22 * s, true))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                p.AddArc(0, 0, r, r, 180, 90); p.AddArc(Width - 1 - r, 0, r, r, 270, 90); p.AddArc(Width - 1 - r, Height - 1 - r, r, r, 0, 90); p.AddArc(0, Height - 1 - r, r, r, 90, 90); p.CloseFigure();
+                using (var br = new SolidBrush(Color.FromArgb(16, 28, 33))) g.FillPath(br, p);
+                float bh = Height * 0.5f, bw = BattBadge.Draw(g, Batt, -9999, 0, bh); BattBadge.Draw(g, Batt, ar ? Width - pad - bw : pad, Height / 2f, bh);
+                using (var sf = new StringFormat(ar ? StringFormatFlags.DirectionRightToLeft : 0) { LineAlignment = StringAlignment.Center })
+                    g.DrawString(ar ? Ar : En, f, Brushes.White, new RectangleF(ar ? pad : 2 * pad + bw, 0, Width - 3 * pad - bw, Height), sf);
+            }
+            return bmp;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] struct BLEND { public byte Op, Flags, Alpha, Format; }
+        [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr w, IntPtr dst, ref PT pos, ref PT size, IntPtr src, ref PT from, int key, ref BLEND blend, int flags);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr w);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr w, IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e); if (Batt == null) return;
+            IntPtr scr = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(scr), h = IntPtr.Zero, old = IntPtr.Zero;
+            try
+            {
+                using (var bmp = BattPicture()) h = bmp.GetHbitmap(Color.FromArgb(0)); old = SelectObject(dc, h);
+                var pos = new PT { X = Left, Y = Top }; var size = new PT { X = Width, Y = Height }; var from = new PT(); var bl = new BLEND { Alpha = 248, Format = 1 };
+                if (!UpdateLayeredWindow(Handle, scr, ref pos, ref size, dc, ref from, 0, ref bl, 2)) InGameMenu.Log("battery notice: not drawn");
+            }
+            finally { if (old != IntPtr.Zero) SelectObject(dc, old); if (h != IntPtr.Zero) DeleteObject(h); DeleteDC(dc); ReleaseDC(IntPtr.Zero, scr); }
+        }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (Batt != null) return;   // (BattPicture)
             var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             if (TwoLines)
             {
@@ -588,11 +617,9 @@ namespace GameLauncher
             float s = Height / 80f; int pad = (int)(18 * s);
             using (var fe = UiFont.Get(22 * s, true)) using (var fa = UiFont.Get(22 * s, true))
             {
-                float left = pad;
-                if (Batt != null) { g.SmoothingMode = SmoothingMode.AntiAlias; left += BattBadge.Draw(g, Batt, pad, Height / 2f, Height * 0.62f) + pad; }
-                using (var edge = new Pen(Batt != null ? BattBadge.Level(Batt) : Color.FromArgb(243, 201, 139), 4 * s)) g.DrawRectangle(edge, 2 * s, 2 * s, Width - 4 * s, Height - 4 * s);
-                var r = new RectangleF(left, 0, Width - left - pad, Height);
-                if (Batt == null || UiLang.En) g.DrawString(En, fe, Brushes.White, r, new StringFormat { LineAlignment = StringAlignment.Center });
+                using (var edge = new Pen(Color.FromArgb(243, 201, 139), 4 * s)) g.DrawRectangle(edge, 2 * s, 2 * s, Width - 4 * s, Height - 4 * s);
+                var r = new RectangleF(pad, 0, Width - 2 * pad, Height);
+                g.DrawString(En, fe, Brushes.White, r, new StringFormat { LineAlignment = StringAlignment.Center });
                 if (!UiLang.En) g.DrawString(Ar, fa, Brushes.White, r, new StringFormat(StringFormatFlags.DirectionRightToLeft) { LineAlignment = StringAlignment.Center });
             }
         }
@@ -601,7 +628,18 @@ namespace GameLauncher
     public static class InGameMenu
     {
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-        public static int Slot = 1;
+        public static int Slot = 1;           // the save slot the menu shows
+        public static int SlotAt = 1;         // the one the emulator is on (Launch.ps1 sets both to 1 at each start)
+        /// <summary>The emulator goes to the menu's slot: its next / previous slot key, as many times as needed. The menu only counts while
+        /// the person picks (each press used to let a frozen game go for a moment, and 4 to 1 did it three times), and this runs once:
+        /// before a save or a load, or when the menu closes.</summary>
+        static void SyncSlot(MenuSpec m)
+        {
+            if (SlotAt == Slot || m.SlotNext == "") return;
+            Log("save slot " + SlotAt + " -> " + Slot);
+            for (; SlotAt < Slot; SlotAt++) Keys2.Tap(m.SlotNext);
+            for (; SlotAt > Slot; SlotAt--) Keys2.Tap(m.SlotPrev);
+        }
         public static int RaPtr;              // RetroArch's selected cheat (moves with CHEAT_INDEX_PLUS)
         public static string LogFile;         // launcher log (set by Launch.ps1)
         public static void Log(string m) { try { if (LogFile != null) System.IO.File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + m + "\r\n"); } catch { } }
@@ -688,9 +726,9 @@ namespace GameLauncher
             else if (st == "PAUSED") wasPaused = true;   // paused before the menu: Resume lets it play
             else frozen = NtSuspendProcess(proc.Handle) == 0;   // also keeps it from reading the controller under the menu
             Log("menu: " + (paused ? "paused" : wasPaused ? "was paused" : "frozen " + frozen));
-            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
+            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (SlotAt != Slot) { Thread.Sleep(80); SyncSlot(m); } if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
             // a key for the game while the menu stays open: a frozen game is let go for it, then frozen again
-            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else Keys2.Tap(k); };
+            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); SyncSlot(m); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else { SyncSlot(m); Keys2.Tap(k); } };
             var raFlips = new HashSet<int>();
             int result = Stay;
             var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries() };
@@ -706,14 +744,12 @@ namespace GameLauncher
             if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
             form.Show(); form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { } AllyButton.Take();   // drop the press that opened the menu
+            Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {
                 if (m.SlotNext == "") return;   // (one save state per game here)
-                int was = Slot; Slot = d > 0 ? Slot % 4 + 1 : (Slot + 2) % 4 + 1;   // 1..4 round (the emulator's slot moves with it; it does not go round)
-                if (d > 0) { if (Slot == 1) { for (int i = 0; i < 3; i++) tap(m.SlotPrev); } else tap(m.SlotNext); }
-                else { if (was == 1) { for (int i = 0; i < 3; i++) tap(m.SlotNext); } else tap(m.SlotPrev); }
+                Slot = d > 0 ? Slot % 4 + 1 : (Slot + 2) % 4 + 1;   // 1..4 round; the emulator moves later (SyncSlot)
                 int si = ids.IndexOf("Slot"); if (si >= 0) { rows[si].En = "Save Slot: " + Slot; rows[si].Ar = "خانة الحفظ: " + Slot; }
                 rows[1].Hint = "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")";
                 form.SlotNow = Slot; form.Status = ""; form.Refresh();
@@ -722,7 +758,6 @@ namespace GameLauncher
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
-                if (AllyButton.Take()) { done = true; break; }   // ROG Ally: the Armoury Crate button closes it again
                 int b = pollButton();
                 if (form.LookStick()) form.Refresh();   // the wheel: the stick points
                 if (b < 0) { Thread.Sleep(30); continue; }
@@ -900,8 +935,7 @@ namespace GameLauncher
         {
             // how player 1 opens the menu: a touchpad (or Select tap in a few games), Share, L3+R3 held (any other pad); the game closes from the menu
             string mode = Pads.MenuMode(Pads.LeaderPad());
-            var menuRow = AllyButton.Present ? new Row { En = "Armoury Crate", Icons = "armoury", ValEn = "Menu", Ar = "القائمة" }   // ROG Ally: its own button
-                        : mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
+            var menuRow = mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };
@@ -1120,6 +1154,19 @@ namespace GameLauncher
             if (back != null && System.IO.File.Exists(back)) using (var im = Image.FromFile(back)) f.Backdrop = MenuLook.Small(im);
             f.SetBounds(-10000, -10000, w, h); f.Sel = Math.Min(sel, rows.Count - 1);
             using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); }
+            f.Dispose();
+        }
+        /// a page (cheats or settings) in a look's style: the same rows the page makes
+        public static void PreviewPage(MenuSpec m, string page, string png, int sel, int w, int h)
+        {
+            var ids = new List<string>(); var main = new List<Row>(); MainRows(m, ids, main);
+            var f = new MenuForm { Batts = PreviewBatts, Look = "card", MainRows = main, Ids = ids, Spec = m, SlotNow = Slot }; f.SetBounds(-10000, -10000, w, h); int asked = 0;
+            Func<int> poll = () =>   // moves down to the row, draws, and goes back
+            {
+                if (asked < sel) { asked++; return 12; }
+                using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); } return 1;
+            };
+            if (page == "cheats") CheatPage(f, m, poll, new HashSet<int>()); else if (page == "settings") SettingsPage(f, m, poll); else { f.Rows = main; f.LookOff = true; f.Sel = sel; asked = sel; poll(); }
             f.Dispose();
         }
         /// moves in a preview: the look's own presses (d-pad 11-14, L1 9, R1 10)

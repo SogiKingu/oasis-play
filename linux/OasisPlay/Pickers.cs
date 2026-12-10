@@ -143,7 +143,8 @@ public static class Pickers
     /// title: set it again later (who's playing: "All set?")
     static Grid Card(Window w, string titleEn, string titleAr, double width, Control body, Control foot, out ContentControl title, Control? hint = null)
     {
-        var stage = new Grid { Width = 1920, Height = 1080 };
+        bool small = M && MenuWindow.SmallScreen();   // a handheld's own screen: everything bigger, like the menu's card (MenuLooks.cs Board)
+        var stage = new Grid { Width = small ? 1480 : 1920, Height = small ? 832.5 : 1080 };
         var root = new Grid();
         var stack = new StackPanel();
         if (M)
@@ -155,8 +156,8 @@ public static class Pickers
             title = new ContentControl { Height = 54, Margin = new Thickness(2, 0, 2, 22), Content = Two(titleEn, titleAr, 34, Brushes.White, true) };
             stack.Children.Add(title); stack.Children.Add(body);
             var card = new Border { Width = 900, Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = stack,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 40, 0, 76 + 40) };
-            stage.Children.Add(card);
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = small ? default : new Thickness(0, 40, 0, 76 + 40) };
+            stage.Children.Add(small ? new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, 12, 0, 76 + 12), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = card } : card);   // (a long list: a little smaller, whole)
             if (Both)   // the English keys at the left, the Arabic at the right, the hint in both in the middle
             {
                 var bar2 = new Grid { Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
@@ -201,10 +202,11 @@ public static class Pickers
     }
 
     /// a short notice at the top of the screen over the game, not taking the focus (like Windows Notice: e.g. play time almost over)
-    public static void Notice(string en, string ar, int ms)
+    public static void Notice(string en, string ar, int ms, Battery? batt = null)
     {
         try
         {
+            if (batt != null) { BattNotice(en, ar, ms, batt); return; }
             var w = new Window { Background = Ui.B("#12203A"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
                 SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#5FE0D2"), BorderThickness = new Thickness(4) };
             var sp = Bi(en, ar, 34, Brushes.White, true, 0.9); sp.Margin = new Thickness(40, 18); w.Content = sp;
@@ -214,6 +216,22 @@ public static class Pickers
             Test(w, "notice");
         }
         catch (Exception x) { Ui.Log("notice: " + x.Message); }
+    }
+
+    /// a low battery: a rounded panel in the menu's colours, the badge at the start side and the words beside it (as on Windows: Menu.cs BattPicture)
+    static void BattNotice(string en, string ar, int ms, Battery batt)
+    {
+        bool rtl = !Lang.En;
+        var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
+            SizeToContent = SizeToContent.Manual, WindowStartupLocation = WindowStartupLocation.Manual };
+        var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); double sc = w.Screens.Primary?.Scaling ?? 1, k = s.Height / sc / 1080;   // (the same part of every screen)
+        w.Width = Math.Min(806 * k, s.Width / sc); w.Height = 81 * k;
+        var t = new TextBlock { Text = rtl ? ar : en, FontSize = 25 * k, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        var badge = BattBadge.Make(batt, 40 * k); var g = new Grid { ColumnDefinitions = new ColumnDefinitions(rtl ? "*,Auto" : "Auto,*"), FlowDirection = FlowDirection.LeftToRight };
+        Grid.SetColumn(badge, rtl ? 1 : 0); Grid.SetColumn(t, rtl ? 0 : 1); t.Margin = new Thickness(rtl ? 0 : 28 * k, 0, rtl ? 28 * k : 0, 0); g.Children.Add(badge); g.Children.Add(t);
+        w.Content = new Border { Background = Ui.B("#F8101C21"), CornerRadius = new CornerRadius(22 * k), Padding = new Thickness(28 * k, 0), Child = g };
+        w.Position = new PixelPoint(s.X + (int)((s.Width - w.Width * sc) / 2), s.Y + (int)(s.Height * 0.04));
+        w.Show(); DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms)); Test(w, "notice");
     }
 
     // ---------------- which version

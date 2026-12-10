@@ -61,6 +61,8 @@
     <Compile Include="..\..\payload\Tools\GameLauncher\rom-patch.cs" Link="Setup\RomPatch.cs" />
     <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
+    <!-- Linux: the icons in the app menu, on the desktop and in Steam, put in again after an update (Setup/AppIcons.cs) -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png;..\..\payload\Tools\GameLauncher\icons\oasis-play-admin.png;..\..\payload\Tools\GameLauncher\icons\steam\*.png" LogicalName="icons/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- the ES-DE theme's stamp of this version: a PC with another theme gets this version's theme from the release (SelfUpdate.Theme) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />

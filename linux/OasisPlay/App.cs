@@ -41,7 +41,7 @@ public class App : Application
                 if (title) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());   // (once the app runs: a shutdown before that throws)
                 else new GameSession(d, emu, core, rom).Start();
             }
-            else if (mode == "picker-demo")   // oasis-play picker-demo version|ask|players|code (with OASIS_PICKER_SHOT=<file>: a picture of it): to check the look
+            else if (mode == "picker-demo")   // oasis-play picker-demo version|ask|players|code|battery (with OASIS_PICKER_SHOT=<file>: a picture of it): to check the look
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown; Pads.Init();
                 void End(object? _) { Pads.Shutdown(); d.Shutdown(); }
@@ -50,6 +50,7 @@ public class App : Application
                     case "ask": Pickers.Ask("Online", "أونلاين", "Play with friends over the internet", "العب مع أصحابك عبر الإنترنت", new[] { ("Host a game", "افتح لعبة", "Your friends join you", "أصحابك يدخلون عندك"), ("Join a friend", "ادخل عند صاحبك", "Type the code your friend sends", "اكتب الرمز اللي يرسله صاحبك"), ("Back", "رجوع", "", "") }, i => End(i)); break;
                     case "players": Pickers.PickPlayers(4, l => End(l), 3); break;
                     case "code": Pickers.EnterCode("Sogi's code", "رمز Sogi", _ => false, ok => End(ok)); break;
+                    case "battery": foreach (var b in BattBadge.All().Take(1)) Pickers.Notice($"Battery {b.Pct}%: save your game and plug in the charger", $"البطارية {b.Pct}٪: احفظ لعبتك واشبك الشاحن", 6000, b); Avalonia.Threading.DispatcherTimer.RunOnce(() => End(null), TimeSpan.FromSeconds(7)); break;
                     default: Pickers.PickVersion(new() { ("", "Original", "الأصلية"), ("", "Translated", "مترجمة"), ("", "Modded", "معدّلة") }, i => End(i)); break;
                 }
             }
@@ -172,6 +173,14 @@ public static class Ui
 }
 public static class Program
 {
+    /// how many pictures the graphics card keeps. Avalonia's own limit is 28 MB and one 4K background is 33: with it the game browser
+    /// sent its pictures to the card again on every frame, and every move stuttered on a 4K screen (until 0.23.2). Only a limit: a 1080p
+    /// screen uses far less. OASIS_GPU_MB: another limit, for the speed test
+    static SkiaOptions Graphics(string[] args)
+    {
+        if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_GPU_MB"), out var mb)) return new SkiaOptions { MaxGpuResourceSizeBytes = mb * 1048576L };
+        return args.FirstOrDefault() == "library" ? new SkiaOptions { MaxGpuResourceSizeBytes = 512L << 20 } : new SkiaOptions();
+    }
     [STAThread]
     public static int Main(string[] args)
     {
@@ -313,6 +322,7 @@ public static class Program
         // which crashed or fell back to the processor on the test PC: 176 ms a frame at 1080p there, 18.5 ms with EGL (2026-12-08)
         if (x11 == null && args.FirstOrDefault() == "library") x11 = new[] { X11RenderingMode.Egl, X11RenderingMode.Software };
         AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
+            .With(Graphics(args))
             .With(x11 != null ? new X11PlatformOptions { RenderingMode = x11 } : new X11PlatformOptions())
             .With(new FontManagerOptions { DefaultFamilyName = "avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic" })   // our own font, also on a system with no fonts of its own
             .StartWithClassicDesktopLifetime(args);

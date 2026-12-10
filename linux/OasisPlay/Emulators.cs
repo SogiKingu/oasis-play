@@ -129,7 +129,7 @@ public class RetroArch : Emulator
             "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "video_fullscreen = \"true\"",
             "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
             "savestate_auto_save = \"true\"", "savestate_auto_load = \"true\"", "rewind_enable = \"" + (LightCores.Contains(Core) ? "true" : "false") + "\"",
-            "pause_nonactive = \"false\"", "video_driver = \"glcore\"", "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"", "state_slot = \"" + slot + "\"",
+            "pause_nonactive = \"false\"", "video_driver = \"glcore\"", "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
         var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
         args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
@@ -148,7 +148,7 @@ public class RetroArch : Emulator
         var cmd = what switch { "Save" => "SAVE_STATE", "Load" => "LOAD_STATE", "Fast" => "FAST_FORWARD", "Shot" => "SCREENSHOT", "Fps" => "FPS_TOGGLE", "Mute" => "MUTE", "Restart" => "RESET", "Close" => "QUIT", _ => "" };
         if (cmd != "") Send(cmd);
     }
-    public override void Slot(int from, int to) => Send(to == 1 ? "STATE_SLOT_MINUS" : "STATE_SLOT_PLUS", to == 1 ? 3 : 1);
+    public override void Slot(int from, int to) { Send(to < from ? "STATE_SLOT_MINUS" : "STATE_SLOT_PLUS", Math.Abs(to - from)); Thread.Sleep(80); }
     public override void Rewind(bool on) { }
     public override void RewindTick() => Send("REWIND", log: false);   // counts for one frame, so it is sent every frame
 
@@ -209,7 +209,13 @@ public abstract class KeysEmulator : Emulator
         }
         Ui.Log($"{Name}: {what}");
     }
-    public override void Slot(int from, int to) { if (frozen) { Freeze(false); Thread.Sleep(150); } if (to == 1) { for (int i = 0; i < 3; i++) Keyboard.Tap(SlotPrevKey); } else Keyboard.Tap(SlotNextKey); }
+    public override void Slot(int from, int to) { if (frozen) { Freeze(false); Thread.Sleep(150); } for (int i = from; i != to; i += to > from ? 1 : -1) Keyboard.Tap(to > from ? SlotNextKey : SlotPrevKey); }
+    /// a slot the emulator kept from the last game, back to its first (the menu starts at slot 1)
+    protected static void FirstSlot(string file, string key)
+    {
+        try { if (!File.Exists(file)) return; var t = File.ReadAllText(file); var n = Regex.Replace(t, $@"(?m)^({key}\s*=\s*)\d+", "${1}0"); if (n != t) File.WriteAllText(file, n); }
+        catch (Exception e) { Ui.Log("save slot: " + e.Message); }
+    }
     public override void Rewind(bool on) => Keyboard.Key(RewindKey, on);
     /// why a row is greyed out: this emulator's own words, else "not available" (like Windows: a row without a key is greyed)
     protected readonly Dictionary<string, string> Hints = new();
@@ -387,7 +393,7 @@ public class Ppsspp : KeysEmulator
     public override void Start(int slot, bool resume = false)
     {
         try { File.Delete(Path.Combine(Home, ".config/ppsspp/PSP/SYSTEM/FailedGraphicsBackends.txt")); } catch { }   // a start cut short asks about the graphics next time: not for a normal start
-        Launch(Exe, "--fullscreen", Rom);
+        FirstSlot(Ini, "StateSlot"); Launch(Exe, "--fullscreen", Rom);
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
@@ -417,7 +423,7 @@ public class Flycast : KeysEmulator
         PauseKey = "f10"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f8";
         Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute; Hints["Restart"] = NoRestart;
     }
-    public override void Start(int slot, bool resume = false) => Launch(Exe, Rom);
+    public override void Start(int slot, bool resume = false) { FirstSlot(Path.Combine(Home, ".config/flycast/emu.cfg"), @"Dreamcast\.SavestateSlot"); Launch(Exe, Rom); }
 }
 /// a virtual keyboard (Linux uinput) for emulator shortcuts; registered as a USB keyboard, which the desktop (KWin) takes keys from
 public static class Keyboard

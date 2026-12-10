@@ -1,0 +1,101 @@
+// What the game's page (□) can do with a game besides starting it: its picture settings, its cheats and its manual.
+// The emulator and core come from the system's start command in es_systems.xml, or from the game's own choice (Tools/game-emulators.json),
+// exactly like the launcher picks them (Launch.ps1 on Windows, Launcher.cs on Linux), so the page shows what the game will really start with.
+// Everything is read from, and saved to, the same files the in-game menu uses: what is set here is there too, and the other way round.
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace OasisPlay.Library;
+
+public sealed class GameInfo
+{
+    public string Emu = "", Core = "", Rom = "", Key = "";   // Rom: the game's real file; Key: its name in game-settings.json
+    public List<GameSetting> Settings = new();
+    public string[] Basic = Array.Empty<string>();   // what "Setup" means now for each setting (one of its Values), "" = not known
+    public Setup.CheatList? Cheats; public int[] CheatVals = Array.Empty<int>();
+    public string? Manual;   // the PDF
+
+    static string Opt(string cmd, string name) => Regex.Match(cmd, @"(?i)(?:^|\s)--?" + name + @"\s+(?:""([^""]*)""|(\S+))") is { Success: true } m ? m.Groups[1].Value + m.Groups[2].Value : "";
+
+    /// the quick part: emulator, file and picture settings. null: not a game (a title row of the multiplayer list, the speed test's made-up ones)
+    public static GameInfo? For(LibSystem s, LibGame g)
+    {
+        try
+        {
+            s = g.From ?? s;
+            var i = new GameInfo { Emu = Opt(s.Command, "Emu").ToLowerInvariant(), Core = Opt(s.Command, "Core").ToLowerInvariant(), Rom = g.File };
+            if (i.Emu == "mp")   // the multiplayer list: a small file with the game's emulator, core and file
+            {
+                var m = Regex.Match(File.ReadAllText(g.File).Trim(), @"^([^|]+)\|([^|]*)\|(.+)$"); if (!m.Success) return null;
+                i.Emu = m.Groups[1].Value.ToLowerInvariant(); i.Core = m.Groups[2].Value.ToLowerInvariant(); i.Rom = m.Groups[3].Value;
+            }
+            if (i.Emu == "") return null;
+            bool win = OperatingSystem.IsWindows();
+            string Full(string p) => Path.GetFullPath(Path.IsPathRooted(p) ? p : Path.Combine(Paths.Root, win ? p : p.Replace('\\', '/')));
+            i.Rom = Full(i.Rom);
+            i.OwnEmulator();
+            // a .game file points at the real game (a PS3 or Wii U game that is a folder): Windows knows the game by that one, Linux by the .game file
+            if (win && i.Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(i.Rom)) i.Rom = Full((File.ReadLines(i.Rom).FirstOrDefault() ?? "").Trim());
+            // as Launch.ps1 writes it ($gsKey): the part after Oasis Play's folder, a game outside of it by its whole path. Linux: Launcher.cs GameKey
+            i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
+            i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Adopt(i.Key, k => GameSetting.IsVersion(k, i.Key)); GameSetting.Load(i.Key, i.Settings); i.Basics();
+            return i;
+        }
+        catch (Exception e) { Ui.Log($"library: page of {g.Name}: {e.Message}"); return null; }
+    }
+
+    /// the slower part (off the screen's thread): the game's cheats and its manual
+    public void More()
+    {
+        try { Cheats = Setup.Cheats.For(Emu, Rom); if (Cheats is { items.Count: > 0 }) CheatVals = Setup.Cheats.Values(Cheats); else Cheats = null; }
+        catch (Exception e) { Cheats = null; Ui.Log("library: cheats: " + e.Message); }
+        try { Manual = OasisPlay.Manual.Find(Rom); } catch (Exception e) { Ui.Log("library: manual: " + e.Message); }
+    }
+
+    /// another emulator picked for this game in Game files, when it is installed
+    void OwnEmulator()
+    {
+        var f = Path.Combine(Paths.Root, "Tools", "game-emulators.json"); if (!File.Exists(f)) return;
+        var alt = (string?)JsonNode.Parse(File.ReadAllText(f))?[Path.GetRelativePath(Paths.Root, Rom)]; if (alt == null || alt == Emu) return;
+        bool there;
+        if (OperatingSystem.IsWindows())
+        {
+            var exe = alt switch { "fritchii" => @"Fritchii\fritchii.exe", "ppsspp" => @"PPSSPP\PPSSPPWindows64.exe", "melonds" => @"melonDS\melonDS.exe", "flycast" => @"Flycast\flycast.exe", _ => null };
+            there = exe != null && File.Exists(Path.Combine(Paths.Root, "Emulators", exe));
+        }
+        else
+        {
+            var app = alt switch { "fritchii" => "Fritchii.AppImage", "ppsspp" => "PPSSPP.AppImage", "melonds" => "melonDS.AppImage", "flycast" => "Flycast.AppImage", _ => null };
+            there = app != null && File.Exists(Paths.Emu(app)) && (alt != "fritchii" || Setup.EmuDirs.FritchiiRuns);
+        }
+        if (there) { Emu = alt; Core = ""; }
+    }
+
+    /// what the setup's choice ("Setup") is for each setting: Tools/emu-settings.json, and this PC's level when it says "auto"
+    /// (Tools/choices-applied.txt: the level the settings guard used last)
+    void Basics()
+    {
+        Basic = Settings.Select(_ => "").ToArray(); if (Settings.Count == 0) return;
+        JsonNode? es = null; try { es = JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "emu-settings.json"))); } catch { }
+        string level = ""; try { level = File.ReadAllText(Path.Combine(Paths.Root, "Tools", "choices-applied.txt")).Split('|')[0].Trim(); } catch { }
+        var id = Emu switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "dolphin" => "Dolphin", "ppsspp" => "PPSSPP", "rpcs3" => "RPCS3", "lichii" or "fritchii" => "Lichii", _ => "" };
+        var mine = id != "" ? es?[id] : null; var look = es?["_look"]; bool flat = Core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx";
+        for (int k = 0; k < Settings.Count; k++)
+        {
+            string v = "";
+            switch (Settings[k].Id)
+            {
+                case "res":
+                    v = (string?)mine?["quality"] ?? "auto";
+                    if (v is not ("handheld" or "desktop" or "high")) v = level == "" ? "" : Setup.Hardware.Resolve(level, id); if (v == "small") v = "handheld";
+                    break;
+                case "wide": v = es == null ? "" : mine?["widescreen"] is JsonValue w && w.TryGetValue<bool>(out var on) && on ? "on" : "off"; break;
+                case "shader": v = Emu != "retroarch" ? "off" : es == null ? "" : (string?)look?[flat ? "shader2d" : "shader3d"] ?? "off"; break;
+                case "aspect": v = es == null ? "" : (string?)look?["aspect2d"] ?? "4:3"; break;
+            }
+            Basic[k] = Settings[k].Values.Contains(v) ? v : "";
+        }
+    }
+    /// the value a setting has in the game now: its own, or the setup's
+    public string Now(string id) { int k = Settings.FindIndex(s => s.Id == id); return k < 0 ? "" : Settings[k].Value > 0 ? Settings[k].Saved : Basic[k]; }
+}
