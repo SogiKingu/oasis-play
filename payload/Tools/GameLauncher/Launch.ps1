@@ -776,8 +776,11 @@ if ($cheatMenu) {
 # Standalone emulators: written into their settings for this run and put back when the game closes (the guard resets them too).
 # RetroArch: its own per-game files (config\<core>\<game>.cfg / .slangp), loaded by RetroArch itself.
 $gsFile = Join-Path $root 'Tools\game-settings.json'
-$gsKey = if ($Rom) { $Rom.Substring([math]::Min($Rom.Length, $root.TrimEnd('\').Length)).TrimStart('\') } else { '' }
+$gsOld = if ($Rom) { $Rom.Substring([math]::Min($Rom.Length, $root.TrimEnd('\').Length)).TrimStart('\') } else { '' }   # (how it was written until 0.23: kept as it came, such as ES-DE\..\Games\PS2\x.chd)
+# the path from the root, without .. in it (a game on another drive: its whole path); the game's page in the games screen writes the same key
+$gsKey = $gsOld; if ($Rom) { try { $f = [IO.Path]::GetFullPath($Rom); $r0 = [IO.Path]::GetFullPath($root).TrimEnd('\') + '\'; $gsKey = if ($f.StartsWith($r0, [StringComparison]::OrdinalIgnoreCase)) { $f.Substring($r0.Length) } else { $f } } catch {} }
 $gsAll = @{}; if (Test-Path $gsFile) { try { (Get-Content $gsFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $gsAll[$_.Name] = $_.Value } } catch { Log "game settings: $_" } }
+if ($gsKey -and $gsOld -ne $gsKey -and $gsAll[$gsOld]) { if (-not $gsAll[$gsKey]) { $gsAll[$gsKey] = $gsAll[$gsOld] }; $gsAll.Remove($gsOld) }
 $gsMine = @{}; if ($gsKey -and $gsAll[$gsKey]) { $gsAll[$gsKey].PSObject.Properties | ForEach-Object { $gsMine[$_.Name] = [string]$_.Value } }
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
