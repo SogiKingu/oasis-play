@@ -66,7 +66,7 @@ public sealed partial class LibraryWindow
         try
         {
             if (was == PageView.Settings) { GameSetting.Save(info.Key, info.Settings); Ui.Log($"library: settings of {info.Key}: {string.Join(", ", info.Settings.Where(x => x.Value > 0).Select(x => x.Id + "=" + x.Saved))}"); }
-            else if (v.OptChanged) { Setup.Cheats.Set(info.Cheats!, info.CheatVals); Ui.Log($"library: cheats of {Path.GetFileName(info.Rom)}: {string.Join(",", info.CheatVals)}"); }
+            else if (v.OptChanged) { Setup.Cheats.Set(info.Cheats!, info.CheatVals); Setup.Cheats.SetVersions(info.Emu, info.Rom, info.Cheats!, info.CheatVals); Ui.Log($"library: cheats of {Path.GetFileName(info.Rom)}: {string.Join(",", info.CheatVals)}"); }
             v.OptOld = v.OptNow(); v.Said = Lang.Tr("انحفظت، وتشتغل لما تفتح اللعبة", "Saved: they work when you start the game");
             // said for a moment, then back to the page
             DispatcherTimer.RunOnce(() => { if (v.Info == info && v.View == was && v.Said != "" && !v.OptChanged) { v.View = PageView.Main; v.Said = ""; v.PageSel = 0; SetHelp(); v.InvalidateVisual(); } }, TimeSpan.FromMilliseconds(1100));

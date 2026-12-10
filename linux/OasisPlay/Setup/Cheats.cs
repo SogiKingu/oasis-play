@@ -259,6 +259,23 @@ public static class Cheats
         catch (Exception x) { Ui.Log("cheat list: " + x.Message); }
         return null;
     }
+    /// the same cheats in the lists of the game's translated and modded versions (what only they have stays as it is)
+    public static void SetVersions(string emu, string rom, CheatList e, int[] vals)
+    {
+        foreach (var suffix in new[] { " - AR", " - Mod" })
+            try
+            {
+                if (For(emu, Path.GetFileNameWithoutExtension(rom) + suffix + Path.GetExtension(rom)) is not { } other) continue;
+                var mine = Values(other); int n = 0;
+                for (int i = 0; i < other.items.Count; i++)
+                {
+                    int j = e.items.FindIndex(x => x.en == other.items[i].en && x.opts.Count == other.items[i].opts.Count);
+                    if (j >= 0) { mine[i] = vals[j]; n++; }
+                }
+                if (n > 0) { Set(other, mine); Ui.Log($"cheats: {n} the same for{suffix}"); }
+            }
+            catch (Exception x) { Ui.Log("cheats of a version: " + x.Message); }
+    }
     static void Save(string emu, Dictionary<string, CheatList> db, Action<string>? log)
     {
         Directory.CreateDirectory(MenuDir);

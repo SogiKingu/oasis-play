@@ -25,8 +25,11 @@ public class GameSession
     Setup.CheatList? cheats; int[] cheatVals = Array.Empty<int>(); bool cheatsDue; string cheatHint = ""; int raPtr; DateTime playStart;
 
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    // the game's name in game-settings.json: its path from the home folder (Windows: from the install folder)
-    string GameKey => Path.GetRelativePath(Home, rom).Replace('\\', '/');
+    // the game's name in game-settings.json: its path from the home folder (Windows: from the install folder).
+    // listed = the game as the games screen lists it: its settings are for all of its versions, whichever one is picked to play
+    string listed = "";
+    string GameKey => KeyOf(listed == "" ? rom : listed);
+    static string KeyOf(string file) => Path.GetRelativePath(Home, file).Replace('\\', '/');
 
     public GameSession(IClassicDesktopStyleApplicationLifetime life, string emu, string core, string rom)
     {
@@ -149,7 +152,7 @@ public class GameSession
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
-            if (i > 0) { rom = versions[i].file; emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
+            if (i > 0) { listed = rom; rom = versions[i].file; GameSetting.Adopt(GameKey, k => k == KeyOf(rom)); emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
             Missing(Players);
         });
         else Missing(Players);
