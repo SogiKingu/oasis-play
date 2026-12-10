@@ -36,7 +36,8 @@ public sealed class GameInfo
             i.OwnEmulator();
             // a .game file points at the real game (a PS3 or Wii U game that is a folder): Windows knows the game by that one, Linux by the .game file
             if (win && i.Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(i.Rom)) i.Rom = Full((File.ReadLines(i.Rom).FirstOrDefault() ?? "").Trim());
-            i.Key = win ? Path.GetRelativePath(Paths.Root, i.Rom) : Path.GetRelativePath(Paths.Home, i.Rom);   // (Launch.ps1 $gsKey; Launcher.cs GameKey)
+            // as Launch.ps1 writes it ($gsKey): the part after Oasis Play's folder, a game outside of it by its whole path. Linux: Launcher.cs GameKey
+            i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
             i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Load(i.Key, i.Settings); i.Basics();
             return i;
         }
