@@ -192,7 +192,7 @@ public partial class MenuWindow
     /// so they are drawn bigger (1080 lines made the text tiny there). As on Windows (MenuLooks.cs SmallScreen)
     static double SW = 1920, SH = 1080; static double Foot => SH - 76; static bool Tight => SW < 1900;
     static bool? smallScreen;
-    static bool SmallScreen()
+    internal static bool SmallScreen()
     {
         if (smallScreen is { } s) return s;
         try { s = Environment.GetEnvironmentVariable("OASIS_FAKE_SMALL") == "1" || (Handheld.Find() != null && !Handheld.ExternalScreen()); } catch { s = false; }
