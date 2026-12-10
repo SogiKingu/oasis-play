@@ -38,7 +38,7 @@ public sealed class GameInfo
             if (win && i.Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(i.Rom)) i.Rom = Full((File.ReadLines(i.Rom).FirstOrDefault() ?? "").Trim());
             // as Launch.ps1 writes it ($gsKey): the part after Oasis Play's folder, a game outside of it by its whole path. Linux: Launcher.cs GameKey
             i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
-            i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Load(i.Key, i.Settings); i.Basics();
+            i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Adopt(i.Key, k => GameSetting.IsVersion(k, i.Key)); GameSetting.Load(i.Key, i.Settings); i.Basics();
             return i;
         }
         catch (Exception e) { Ui.Log($"library: page of {g.Name}: {e.Message}"); return null; }

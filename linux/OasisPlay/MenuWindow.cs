@@ -73,6 +73,24 @@ public class GameSetting
         if (mine == null) return;
         foreach (var s in list) if (mine.TryGetValue(s.Id, out var v)) s.Value = Math.Max(0, Array.IndexOf(s.Values, v) + 1);
     }
+    /// until 0.24 a game's translated or modded version had settings of its own: they become the game's, if it has none
+    public static void Adopt(string game, Func<string, bool> version)
+    {
+        try
+        {
+            var all = ReadAll(); var old = all.Keys.Where(k => k != game && version(k)).ToList(); if (old.Count == 0) return;
+            var key = Norm(game); if (!all.Keys.Any(k => Norm(k) == key)) all[game] = all[old[0]];
+            foreach (var k in old) all.Remove(k);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true })); Ui.Log($"game settings: {string.Join(", ", old)} -> {game}");
+        }
+        catch (Exception e) { Ui.Log("game settings: " + e.Message); }
+    }
+    /// is this saved name the translated or modded version of that game?
+    public static bool IsVersion(string saved, string game)
+    {
+        static string Bare(string p) { p = Norm(p); return p[..^Path.GetExtension(p).Length]; }
+        var s = Bare(saved); var g = Bare(game); return s.Equals(g + " - AR", StringComparison.OrdinalIgnoreCase) || s.Equals(g + " - Mod", StringComparison.OrdinalIgnoreCase);
+    }
     public static void Save(string game, List<GameSetting> list)
     {
         var all = ReadAll(); var mine = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
