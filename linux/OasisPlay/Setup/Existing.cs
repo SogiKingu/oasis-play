@@ -28,12 +28,37 @@ public static class Existing
         foreach (var line in File.ReadLines(file))
         {
             var m = Regex.Match(line, @"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$"); if (!m.Success) continue;
-            var v = m.Groups[2].Value; var c = v.IndexOf(" #"); if (c >= 0 && !v.TrimStart().StartsWith('"')) v = v[..c];
-            d[m.Groups[1].Value] = v;
+            d[m.Groups[1].Value] = ShellWord(m.Groups[2].Value, d);
         }
-        // values made of other values ("$emulationPath/roms")
-        foreach (var k in d.Keys.ToList()) d[k] = Regex.Replace(d[k], @"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?", m => m.Groups[1].Value != "HOME" && d.TryGetValue(m.Groups[1].Value, out var o) && !o.Contains('$') ? o.Trim().Trim('"', '\'') : m.Value);
         return d;
+    }
+    /// one value as the shell reads it: quotes are taken away wherever they are (EmuDeck writes emulationPath="/run/media/sd"/Emulation
+    /// when its folder is on another drive), values made of other values ("$emulationPath/roms") filled in, and " #..." is a comment.
+    /// A name not known yet ($HOME) is left as it is, for Expand.
+    static string ShellWord(string v, IReadOnlyDictionary<string, string> vars)
+    {
+        var o = new System.Text.StringBuilder(); char q = '\0';
+        for (int i = 0; i < v.Length; i++)
+        {
+            var ch = v[i];
+            if (q == '\'') { if (ch == '\'') q = '\0'; else o.Append(ch); continue; }
+            if (ch == '\\' && i + 1 < v.Length && (q == '\0' || v[i + 1] is '"' or '\\' or '$' or '`')) { o.Append(v[++i]); continue; }
+            if (ch == '"') { q = q == '"' ? '\0' : '"'; continue; }
+            if (q == '\0' && ch == '\'') { q = '\''; continue; }
+            if (q == '\0' && char.IsWhiteSpace(ch)) break;   // the end of the value (a comment or another command after it)
+            if (ch == '$')
+            {
+                var m = Regex.Match(v[(i + 1)..], @"^(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))");
+                if (m.Success)
+                {
+                    var name = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+                    o.Append(name != "HOME" && vars.TryGetValue(name, out var val) ? val : "$" + m.Value);
+                    i += m.Length; continue;
+                }
+            }
+            o.Append(ch);
+        }
+        return o.ToString();
     }
     static bool Dir(string p) => p != "" && Directory.Exists(p);
     // EmuDeck's empty system folders hold only its own notes (systeminfo.txt, metadata.txt, readme.txt, and empty folders under them):
