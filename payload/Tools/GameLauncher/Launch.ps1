@@ -661,6 +661,12 @@ Buttons/Home = Guide
 if ($NoLaunch) { [GameLauncher.Pads]::Shutdown(); Log 'NoLaunch: settings written only'; return }
 
 # ---------- تشغيل اللعبة ومراقبة زر الخروج ----------
+# a slot an emulator kept from the last game, back to its first
+function Reset-SlotKey($file, $key) {
+  if (-not (Test-Path $file)) { return }
+  $t = [IO.File]::ReadAllText($file); $n = [regex]::Replace($t, "(?m)^($key\s*=\s*)\d+", '${1}0')
+  if ($n -ne $t) { [IO.File]::WriteAllText($file, $n); Log 'save slot: back to the first' }
+}
 function Quote($a) { if ($a -match '[\s"]') { '"' + ($a -replace '"', '\"') + '"' } else { $a } }
 $exe = Join-Path $root $E.Exe
 . (Join-Path $here 'cheats\CheatLib.ps1')
@@ -997,6 +1003,15 @@ do {
     $k = [array]::IndexOf($args0, '--')
     if ($k -le 0) { $args0 = $extra + $args0 } else { $args0 = @($args0[0..($k - 1)]) + $extra + @($args0[$k..($args0.Count - 1)]) }
   }
+  # every emulator starts on its first save slot, and so does the menu. PPSSPP and Flycast remember theirs after they close, so the
+  # menu said slot 1 while the game was saved in another (RetroArch goes back to its first by itself with every game)
+  try {
+    if ($Emu -eq 'flycast') { Reset-SlotKey (Join-Path $root 'Emulators\Flycast\emu.cfg') 'Dreamcast\.SavestateSlot' }
+    elseif ($Emu -eq 'ppsspp') {
+      $pm = try { [IO.File]::ReadAllText((Join-Path $root 'Emulators\PPSSPP\installed.txt')).Trim() } catch { Join-Path $root 'Emulators\PPSSPP\memstick' }
+      Reset-SlotKey "$pm\PSP\SYSTEM\ppsspp.ini" 'StateSlot'
+    }
+  } catch { Log "save slot: $_" }
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $exe
   $psi.WorkingDirectory = Split-Path $exe -Parent
@@ -1005,6 +1020,7 @@ do {
   Log "Run: $exe $($psi.Arguments)"
   $proc = [System.Diagnostics.Process]::Start($psi)
   [GameLauncher.InGameMenu]::RaPtr = 0
+  [GameLauncher.InGameMenu]::Slot = 1; [GameLauncher.InGameMenu]::SlotAt = 1
   # our FPS counter (PresentMon) for this game; if it cannot run (no permission yet) the emulator's own FPS shortcut stays
   # (Cemu: its fullscreen hid our windows until NVIDIA's "Vulkan/OpenGL present method" was set to "Prefer layered on DXGI Swapchain" for cemu.exe, 2026-11-28)
   if ($E.Borderless) {

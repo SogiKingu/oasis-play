@@ -291,6 +291,7 @@ public class GameSession
         PadSetup.Apply(emu.Name, emu.Core, rom);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         var list = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, list);
         emu.ApplySettings(list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved));
+        Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
         emu.Start(Slot, resume);
     }
 
@@ -368,8 +369,15 @@ public class GameSession
     // things chosen while the menu stays open (Save, Slot)
     void Act(string what)
     {
-        if (what == "Slot") { int from = Slot; Slot = Slot % 4 + 1; if (emu.Live) emu.Slot(from, Slot); else later.Add("Slot:" + from); }
-        else if (emu.Live) emu.Do(what); else later.Add(what);
+        if (what == "Slot") Slot = Slot % 4 + 1;   // only counted: the emulator goes there once, before a save or a load, or when the menu closes
+        else if (emu.Live) { SyncSlot(); emu.Do(what); } else later.Add(what);
+    }
+    int slotAt = 1;   // the slot the emulator is on
+    /// the emulator goes to the menu's slot (each press had its own turn before, and 4 to 1 in an emulator with keys ended on another slot)
+    void SyncSlot()
+    {
+        if (slotAt == Slot) return;
+        Ui.Log($"save slot {slotAt} -> {Slot}"); emu.Slot(slotAt, Slot); slotAt = Slot;
     }
 
     void AfterMenu(string? chosen, bool wasPaused)
@@ -377,7 +385,8 @@ public class GameSession
         Ui.Log("menu: " + (chosen ?? "back"));
         Pads.Poll();   // drop the press that closed the menu
         emu.Refocus();   // keys: the game window gets the keyboard back first
-        foreach (var a in later) { if (a.StartsWith("Slot:")) emu.Slot(int.Parse(a[5..]), Slot); else emu.Do(a); }
+        SyncSlot();
+        foreach (var a in later) emu.Do(a);
         later.Clear();
         void Resume() { if (!wasPaused) emu.Resume(); }
         switch (chosen)
