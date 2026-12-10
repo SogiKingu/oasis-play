@@ -102,7 +102,8 @@ public sealed partial class LibraryView : Control
         var key = $"{s}\u0001{size:0.0}\u0001{c}\u0001{maxW:0}\u0001{lines}\u0001{(face ?? Regular).Weight}\u0001{align}\u0001{lineH:0.0}\u0001{Rtl}";
         if (texts.TryGetValue(key, out var ft)) return ft;
         if (texts.Count > 3000) texts.Clear();
-        FormattedText Make() => new(s, CultureInfo.CurrentUICulture, Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
+        bool rtl = Rtl && !(lines != 1 && English(s));
+        FormattedText Make() => new(s, CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
         ft = Make();
         if (lines == 1 && maxW > 0 && ft.Width > maxW && s.LastIndexOf('\u2069') is > 0 and var close)
@@ -355,7 +356,7 @@ public sealed partial class LibraryView : Control
         if (game.Desc != "")
         {
             var box = R(0.515, 0.674, 0.264, 0.235); double dfs = H * 0.032 * Th.TextScale;
-            var ft = T(game.Desc, dfs, Th.Text, box.Width, 0, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, dfs * 1.45);
+            var ft = T(game.Desc, dfs, Th.Text, box.Width, 0, Regular, Rtl && !English(game.Desc) ? TextAlignment.Right : TextAlignment.Left, dfs * 1.45);
             box = new Rect(box.X, box.Y, box.Width, Math.Max(dfs * 1.45, Math.Floor(box.Height / (dfs * 1.45)) * dfs * 1.45));   // (no half line at the bottom)
             double over = ft.Height - box.Height, offY = 0;
             if (over > 0)
@@ -526,9 +527,11 @@ public sealed partial class LibraryView : Control
     double Para(DrawingContext dc, string s, double size, Color c, Rect box, int lines, Typeface? face = null, double lineH = 0)
     {
         if (s == "") return 0;
-        var ft = T(s, size, c, box.Width, lines, face ?? Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, lineH);
+        var ft = T(s, size, c, box.Width, lines, face ?? Regular, Rtl && !(s.Length > 90 && English(s)) ? TextAlignment.Right : TextAlignment.Left, lineH);
         dc.DrawText(ft, new Point(box.X, box.Y)); return ft.Height;
     }
+    /// a text with no Arabic in it (a story still only in English): on an Arabic screen it keeps its own direction, so it is cut at its end and not over the cover
+    static bool English(string s) => !s.Any(c => c is >= '؀' and <= 'ۿ');
     /// one line from the start side; returns its height
     double Line(DrawingContext dc, string s, double size, Color c, Rect box, Typeface? face = null)
     {
