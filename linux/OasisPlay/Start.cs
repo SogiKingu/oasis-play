@@ -63,6 +63,7 @@ public static class Start
     {
         try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
         // the games screen's look of this version (after an update: pictures of new tiles, sharper pictures), once, at most two minutes
+        Setup.AppIcons.Refresh(Paths.Root);   // (an update with new icons)
         if (Setup.SelfUpdate.ThemeOld()) { say(Tr("جاري تحديث شكل شاشة الألعاب …", "Updating the look of the games screen …")); try { Task.Run(Setup.SelfUpdate.Theme).Wait(TimeSpan.FromSeconds(120)); } catch (Exception e) { Ui.Log("theme: " + e.Message); } }
         else Setup.SelfUpdate.DropStagedTheme();   // the theme an update brought, not needed (the same look as before)
         RemoveEsdeThemes();

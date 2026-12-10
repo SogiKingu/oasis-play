@@ -42,7 +42,7 @@ public static class Handheld
     }
 
     // ---- the handhelds Oasis Play knows (payload Tools/GameLauncher/handhelds.json, inside the program; the same list as Windows)
-    public record Device(string Name, string Match, int W, int H, int Score);
+    public record Device(string Name, string Match, int W, int H, int Score, bool Home = false);   // Home: its own controller has a Home button
     static (List<Device> devices, List<(string rx, int score)> chips)? db;
     static (List<Device> devices, List<(string rx, int score)> chips) Db => db ??= LoadDb();
     static (List<Device>, List<(string, int)>) LoadDb()
@@ -51,7 +51,7 @@ public static class Handheld
         {
             using var s = typeof(Handheld).Assembly.GetManifestResourceStream("handhelds.json")!;
             var j = JsonNode.Parse(s)!;
-            var d = j["devices"]!.AsArray().Select(x => new Device((string)x!["name"]!, (string)x["match"]!, (int)x["screen"]![0]!, (int)x["screen"]![1]!, (int)x["score"]!)).ToList();
+            var d = j["devices"]!.AsArray().Select(x => new Device((string)x!["name"]!, (string)x["match"]!, (int)x["screen"]![0]!, (int)x["screen"]![1]!, (int)x["score"]!, (bool?)x["home"] ?? false)).ToList();
             var c = j["chips"]!.AsArray().Select(x => ((string)x!["match"]!, (int)x["score"]!)).ToList();
             return (d, c);
         }

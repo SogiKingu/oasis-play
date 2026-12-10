@@ -143,7 +143,8 @@ public static class Pickers
     /// title: set it again later (who's playing: "All set?")
     static Grid Card(Window w, string titleEn, string titleAr, double width, Control body, Control foot, out ContentControl title, Control? hint = null)
     {
-        var stage = new Grid { Width = 1920, Height = 1080 };
+        bool small = M && MenuWindow.SmallScreen();   // a handheld's own screen: everything bigger, like the menu's card (MenuLooks.cs Board)
+        var stage = new Grid { Width = small ? 1480 : 1920, Height = small ? 832.5 : 1080 };
         var root = new Grid();
         var stack = new StackPanel();
         if (M)
@@ -155,8 +156,8 @@ public static class Pickers
             title = new ContentControl { Height = 54, Margin = new Thickness(2, 0, 2, 22), Content = Two(titleEn, titleAr, 34, Brushes.White, true) };
             stack.Children.Add(title); stack.Children.Add(body);
             var card = new Border { Width = 900, Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = stack,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 40, 0, 76 + 40) };
-            stage.Children.Add(card);
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = small ? default : new Thickness(0, 40, 0, 76 + 40) };
+            stage.Children.Add(small ? new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, 12, 0, 76 + 12), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = card } : card);   // (a long list: a little smaller, whole)
             if (Both)   // the English keys at the left, the Arabic at the right, the hint in both in the middle
             {
                 var bar2 = new Grid { Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };

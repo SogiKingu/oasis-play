@@ -291,13 +291,11 @@ namespace GameLauncher
             if (Card) { PaintCard(e.Graphics); return; }   // a question before a game: «بطاقة الواحة» (below)
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             PW = Width; PH = Height;
-            if (Look != "list")   // a look (MenuLooks.cs): the game behind; its own drawing, or the list's pages in the middle of the screen
+            if (Look != "list")   // a look (MenuLooks.cs): the game behind; its own drawing, or a page in the card's style
             {
                 PaintBackdrop(g);
-                if (LookOn) { PaintLook(g); return; }
-                PH = (int)(Height * 0.88); PW = (int)(PH * 0.80) + SideW;
-                g.TranslateTransform((Width - PW) / 2, (Height - PH) / 2);
-                using (var bb = new SolidBrush(Color.FromArgb(242, 16, 18, 24))) using (var gp = Round(new Rectangle(0, 0, PW, PH), 24)) g.FillPath(bb, gp);
+                if (LookOn) PaintLook(g); else LookPage(g);
+                return;
             }
             bool batts = Batts != null && Batts.Count > 0;
             int W = PW - SideW; int pad = (int)(PH * 0.035f); int row = (int)((PH - 2 * pad) / (Page + (batts ? 6.05f : 5.2f))); float s = row / 62f;
@@ -706,7 +704,7 @@ namespace GameLauncher
             if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
             form.Show(); form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { } AllyButton.Take();   // drop the press that opened the menu
+            Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {
@@ -722,7 +720,6 @@ namespace GameLauncher
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
-                if (AllyButton.Take()) { done = true; break; }   // ROG Ally: the Armoury Crate button closes it again
                 int b = pollButton();
                 if (form.LookStick()) form.Refresh();   // the wheel: the stick points
                 if (b < 0) { Thread.Sleep(30); continue; }
@@ -900,8 +897,7 @@ namespace GameLauncher
         {
             // how player 1 opens the menu: a touchpad (or Select tap in a few games), Share, L3+R3 held (any other pad); the game closes from the menu
             string mode = Pads.MenuMode(Pads.LeaderPad());
-            var menuRow = AllyButton.Present ? new Row { En = "Armoury Crate", Icons = "armoury", ValEn = "Menu", Ar = "القائمة" }   // ROG Ally: its own button
-                        : mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
+            var menuRow = mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };
@@ -1120,6 +1116,19 @@ namespace GameLauncher
             if (back != null && System.IO.File.Exists(back)) using (var im = Image.FromFile(back)) f.Backdrop = MenuLook.Small(im);
             f.SetBounds(-10000, -10000, w, h); f.Sel = Math.Min(sel, rows.Count - 1);
             using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); }
+            f.Dispose();
+        }
+        /// a page (cheats or settings) in a look's style: the same rows the page makes
+        public static void PreviewPage(MenuSpec m, string page, string png, int sel, int w, int h)
+        {
+            var ids = new List<string>(); var main = new List<Row>(); MainRows(m, ids, main);
+            var f = new MenuForm { Batts = PreviewBatts, Look = "card", MainRows = main, Ids = ids, Spec = m, SlotNow = Slot }; f.SetBounds(-10000, -10000, w, h); int asked = 0;
+            Func<int> poll = () =>   // moves down to the row, draws, and goes back
+            {
+                if (asked < sel) { asked++; return 12; }
+                using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); } return 1;
+            };
+            if (page == "cheats") CheatPage(f, m, poll, new HashSet<int>()); else if (page == "settings") SettingsPage(f, m, poll); else { f.Rows = main; f.LookOff = true; f.Sel = sel; asked = sel; poll(); }
             f.Dispose();
         }
         /// moves in a preview: the look's own presses (d-pad 11-14, L1 9, R1 10)

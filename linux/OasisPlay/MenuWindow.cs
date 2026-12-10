@@ -460,6 +460,7 @@ public partial class MenuWindow : Window
     void Draw()
     {
         if (LookOn) { DrawLook(); return; }
+        if (look != "list" && manualView == null) { DrawPage(); return; }   // Cheats, Game Settings, the wheel's whole list: in the look's style
         if (classicRoot != null && manualView == null && Content != classicRoot) Content = classicRoot;   // back from a look to Game Settings / Cheats
         list.Children.Clear();
         for (int i = 0; i < rows.Count; i++)
