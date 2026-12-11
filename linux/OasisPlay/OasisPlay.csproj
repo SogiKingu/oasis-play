@@ -67,7 +67,6 @@
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
     <!-- the game browser's themes that come with Oasis Play (Library/Theme.cs; a player's own go in <root>/Themes) -->
-    <EmbeddedResource Include="..\..\payload\Tools\Themes\oasis\theme.json" LogicalName="themes/oasis.json" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\shelves\theme.json" LogicalName="themes/shelves.json" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\hero\theme.json" LogicalName="themes/hero.json" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\wheel\theme.json" LogicalName="themes/wheel.json" />

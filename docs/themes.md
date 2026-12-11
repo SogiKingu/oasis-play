@@ -13,7 +13,7 @@
 بعدها افتح الواجهة، وفي صفحة الأجهزة اضغط □ (أو Tab في الكيبورد) لين يطلع ثيمك، أو اختره من القائمة ☰. الواجهة تحفظ آخر ثيم اخترته.
 التحديثات ما تلمس مجلد `Themes`، فثيمك يبقى.
 
-**أسهل طريقة:** انسخ مجلد `Tools/Themes/oasis` إلى `Themes`، وغيّر الاسم و`id` والألوان.
+**أسهل طريقة:** انسخ مجلد `Tools/Themes/hero` (ثيم المنصة) إلى `Themes`، وغيّر الاسم و`id` والألوان.
 
 ### المثال
 
@@ -57,13 +57,13 @@
 }
 ```
 
-أي شي ما تكتبه يأخذ قيمة ثيم «الواحة». يعني تقدر تسوي ثيم فيه ألوان بس.
+أي شي ما تكتبه ياخذ القيمة الأساسية حقت البرنامج. يعني تقدر تسوي ثيم فيه ألوان بس.
 
 ### الصور
 
-- **الخلفية:** حط الصورة في مجلد الثيم واكتب اسمها في `background`. خلها 3840×2160 عشان تطلع حادة على تلفزيونات 4K. لو ما لقيناها في مجلدك نستخدم صور «الواحة».
+- **الخلفية:** حط الصورة في مجلد الثيم واكتب اسمها في `background`. خلها 3840×2160 عشان تطلع حادة على تلفزيونات 4K. لو ما لقيناها في مجلدك نستخدم صور Oasis Play.
 - **صور الأجهزة:** حط `systems/<اسم-الجهاز>.webp` (أو png أو jpg) في مجلد الثيم، مثل `systems/snes.png`.
-  الجهاز اللي ما له صورة عندك ياخذ صورة «الواحة». خل الصور مربعة وبخلفية شفافة. يُفضّل 1600×1600 أو أكبر عشان تطلع حادة على شاشات 4K.
+  الجهاز اللي ما له صورة عندك ياخذ صورته من صور Oasis Play. خل الصور مربعة وبخلفية شفافة. يُفضّل 1600×1600 أو أكبر عشان تطلع حادة على شاشات 4K.
   أسماء الأجهزة هي نفس أسماء المجلدات في `ES-DE/ES-DE/gamelists` (snes, psx, gba ...).
 
 ### لو فيه غلط
@@ -83,7 +83,7 @@ A theme is a folder with one file, `theme.json`, plus any pictures it uses (opti
 
 Open the browser and, on the systems page, press □ (or Tab on a keyboard) until yours shows, or pick it in the ☰ menu. The browser remembers the last theme. Updates never touch the `Themes` folder.
 
-**Easiest start:** copy `Tools/Themes/oasis` to `Themes`, then change the name, the `id` and the colours.
+**Easiest start:** copy `Tools/Themes/hero` (Spotlight) to `Themes`, then change the name, the `id` and the colours.
 
 The keys are the same as the Arabic example above:
 - **`colors`**: `#RRGGBB` or `#AARRGGBB`. `selectedText` is the text on a chosen button.
@@ -93,10 +93,10 @@ The keys are the same as the Arabic example above:
 - **`games.image`**: `screenshots`, `titlescreens` or `covers`.
 - **`corner`** and **`textScale`**: control the rounded corners and the text size.
 
-Anything left out takes the Oasis value, so a theme can be only colours.
+Anything left out takes the program's own value, so a theme can be only colours.
 
 **Pictures:**
-- **Background:** looked up in the theme folder first, then in the Oasis pictures. Use 3840×2160 so it stays sharp on 4K TVs.
+- **Background:** looked up in the theme folder first, then in Oasis Play's own pictures. Use 3840×2160 so it stays sharp on 4K TVs.
 - **System pictures:** go in `systems/<system>.webp|png|jpg`, square and transparent, ideally 1600×1600 or larger for 4K. The system names are the folder names in `ES-DE/ES-DE/gamelists`.
 
 **Errors:** a theme with an error in its file is left out and never stops the browser. The reason is written to `oasis-log.txt` next to the program. Comments (`//`) and a trailing comma are fine.
