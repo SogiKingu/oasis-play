@@ -7,6 +7,7 @@
         the chosen sources (a Scan's list, or part of it) copied in; Status: "work|<n>|<all>", then "done|<copied>|<kept>|<backup folder>|<there already>"
   Copied, never moved: the old emulator keeps its saves. Where Oasis Play has the same game's save already, the newer one stays and the
   other goes to <root>\Backups\Saves\imported-<time>\ first (nothing is lost either way).
+  DuckStation and PCSX2: the folders their settings name are read too (EmuDeck moves their cards and states into its saves folder).
   Found: DuckStation, PCSX2, Dolphin (GameCube cards as .gci folders or one .raw card, Wii), PPSSPP (into RetroArch's PPSSPP), RetroArch
   (saves and states in a folder per core, as RetroArch keeps them), Cemu, the Switch emulators of the yuzu family (yuzu, suyu, sudachi,
   citron, eden, torzu) and RPCS3. Their usual folders, the folders next to a portable copy, and any folder picked with -Extra.
@@ -55,6 +56,24 @@ function Get-DataDir($emu, $dir) {
   }
 }
 
+# one key of an emulator's .ini ([section] key = value); $null when it is not there
+function Get-IniValue([string]$file, [string]$section, [string]$key) {
+  if (-not (Test-Path -LiteralPath $file)) { return $null }; $sec = $null
+  foreach ($l in Get-Content -LiteralPath $file -ErrorAction SilentlyContinue) {
+    $t = $l.Trim(); if ($t -match '^\[(.+)\]$') { $sec = $matches[1]; continue }
+    if ($sec -ne $section) { continue }; $eq = $t.IndexOf('='); if ($eq -gt 0 -and $t.Substring(0, $eq).Trim() -eq $key) { return $t.Substring($eq + 1).Trim() } }
+  $null
+}
+# the folders an emulator keeps one kind of save in: the one its settings name (EmuDeck moves them into its own saves folder; a relative
+# one is inside the data folder), its usual one, and EmuDeck's own <saves>\<emulator>\<sub> when $d is that folder (Linux: ImportSaves.SaveDirs)
+function Get-SaveDirs([string]$d, [string]$ini, [string]$section, [string]$key, [string]$usual, [string]$emuDeckName, [string]$emuDeckSub) {
+  $l = @(); $v = Get-IniValue (Join-Path $d $ini) $section $key
+  if ($v) { $l += $(if ([IO.Path]::IsPathRooted($v)) { $v } else { Join-Path $d $v }) }
+  $l += Join-Path $d $usual
+  if ((Split-Path $d.TrimEnd('\') -Leaf) -eq $emuDeckName) { $l += Join-Path $d $emuDeckSub }
+  $seen = @{}; foreach ($x in $l) { if (-not (Test-Path -LiteralPath $x -PathType Container)) { continue }; $k = (Get-Item -LiteralPath $x -Force).FullName.TrimEnd('\').ToLower(); if (-not $seen[$k]) { $seen[$k] = $true; $x } }
+}
+
 # ---------- what one source has: items (a game's save: a file or a folder) with the area they go to (save-transfer.ps1's areas)
 $ourCores = @('mGBA', 'Gearsystem', 'Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'Mupen64Plus-Next', 'Beetle Saturn', 'Flycast', 'Beetle PSX HW', 'LRPS2', 'PPSSPP', 'melonDS DS', 'Azahar', 'dolphin-emu')
 function Get-Items($emu, $d) {
@@ -66,24 +85,24 @@ function Get-Items($emu, $d) {
   $subdirs = { param($p) if (Test-Path -LiteralPath $p) { @(Get-ChildItem -LiteralPath $p -Directory -Force -ErrorAction SilentlyContinue) } else { @() } }
   switch ($emu) {
     'duckstation' {
-      foreach ($f in & $files (Join-Path $d 'memcards') '*.mcd') { & $add $f.FullName 'duck-mc' $f.Name 'save' }
-      foreach ($f in & $files (Join-Path $d 'savestates') '*.sav') { & $add $f.FullName 'duck-ss' $f.Name 'state' }
+      foreach ($mc in Get-SaveDirs $d 'settings.ini' 'MemoryCards' 'Directory' 'memcards' 'duckstation' 'saves') { foreach ($f in & $files $mc '*.mcd') { & $add $f.FullName 'duck-mc' $f.Name 'save' } }
+      foreach ($ss in Get-SaveDirs $d 'settings.ini' 'Folders' 'SaveStates' 'savestates' 'duckstation' 'states') { foreach ($f in & $files $ss '*.sav') { & $add $f.FullName 'duck-ss' $f.Name 'state' } }
     }
     'pcsx2' {
       # the card in slot 1 becomes the card Oasis Play's PCSX2 has in slot 1 (one card for every PS2 game)
-      $slot1 = 'Mcd001.ps2'; $ini = Join-Path $d 'inis\PCSX2.ini'
-      if (Test-Path -LiteralPath $ini) { $m = Select-String -LiteralPath $ini -Pattern '^\s*Slot1_Filename\s*=\s*(.+)$' | Select-Object -First 1; if ($m) { $slot1 = $m.Matches[0].Groups[1].Value.Trim() } }
-      $mc = Join-Path $d 'memcards'
-      foreach ($f in & $files $mc '*.ps2') { & $add $f.FullName 'ps2-mc' $(if ($f.Name -eq $slot1) { 'Mcd001.ps2' } else { $f.Name }) 'save' }
-      foreach ($f in & $subdirs $mc) { if ($f.Name -like '*.ps2') { & $add $f.FullName 'ps2-mc' $(if ($f.Name -eq $slot1) { 'Mcd001.ps2' } else { $f.Name }) 'save' } }   # a folder card
-      foreach ($f in & $files (Join-Path $d 'sstates') '*.p2s') { & $add $f.FullName 'ps2-ss' $f.Name 'state' }
+      $slot1 = Get-IniValue (Join-Path $d 'inis\PCSX2.ini') 'MemoryCards' 'Slot1_Filename'; if (-not $slot1) { $slot1 = 'Mcd001.ps2' }
+      foreach ($mc in Get-SaveDirs $d 'inis\PCSX2.ini' 'Folders' 'MemoryCards' 'memcards' 'pcsx2' 'saves') {
+        foreach ($f in & $files $mc '*.ps2') { & $add $f.FullName 'ps2-mc' $(if ($f.Name -eq $slot1) { 'Mcd001.ps2' } else { $f.Name }) 'save' }
+        foreach ($f in & $subdirs $mc) { if ($f.Name -like '*.ps2') { & $add $f.FullName 'ps2-mc' $(if ($f.Name -eq $slot1) { 'Mcd001.ps2' } else { $f.Name }) 'save' } }   # a folder card
+      }
+      foreach ($ss in Get-SaveDirs $d 'inis\PCSX2.ini' 'Folders' 'Savestates' 'sstates' 'pcsx2' 'states') { foreach ($f in & $files $ss '*.p2s') { & $add $f.FullName 'ps2-ss' $f.Name 'state' } }
     }
     'dolphin' {
       foreach ($r in 'USA', 'EUR', 'JAP') {
         foreach ($f in & $files (Join-Path $d "GC\$r\Card A") '*.gci') { & $add $f.FullName "dol-gc:$r" $f.Name 'save' }
         foreach ($f in & $files (Join-Path $d 'GC') "MemoryCardA.$r.raw") { foreach ($g in Read-GcRaw $f.FullName) { & $add "$($f.FullName)|$($g.Index)" "dol-gc:$r" $g.Name 'gc-raw' } }
       }
-      foreach ($t in & $subdirs (Join-Path $d 'Wii\title\00010000')) { if (Test-Path -LiteralPath (Join-Path $t.FullName 'data')) { & $add $t.FullName 'dol-wii' $t.Name 'save' } }
+      foreach ($t in & $subdirs (Join-Path $d 'Wii\title\00010000')) { if (@(Get-ChildItem -LiteralPath (Join-Path $t.FullName 'data') -Force -ErrorAction SilentlyContinue).Count) { & $add $t.FullName 'dol-wii' $t.Name 'save' } }   # (an empty data folder: the game was opened, nothing saved)
     }
     'ppsspp' {
       foreach ($t in & $subdirs (Join-Path $d 'PSP\SAVEDATA')) { & $add $t.FullName 'ra-saves' "PPSSPP\PSP\SAVEDATA\$($t.Name)" 'save' }
@@ -167,14 +186,15 @@ $newest = { param($path) $i = Get-Item -LiteralPath $path -Force -ErrorAction Si
 
 # ---------- the sources on this PC
 function Get-Sources {
-  $seen = @{}; $list = New-Object Collections.Generic.List[object]; $imported = Get-Imported
+  $seen = @{}; $claimed = @{}; $list = New-Object Collections.Generic.List[object]; $imported = Get-Imported
   $consider = { param($emu, $d, $label)
     if (-not $d -or -not (Test-Path -LiteralPath $d)) { return }
     $full = (Get-Item -LiteralPath $d -Force).FullName.TrimEnd('\')
     $key = "$emu|$($full.ToLower())"
     if ((Test-Own $full) -or $seen[$key]) { return }   # Oasis Play's own, or seen already
     $seen[$key] = $true
-    $items = @(Get-Items $emu $full); if (-not $items.Count) { return }
+    # the same save reached from two places (a portable emulator whose settings point into a folder picked by hand ...): shown once
+    $items = @(Get-Items $emu $full | Where-Object { $k = $_.src.ToLower(); if ($claimed[$k]) { $false } else { $claimed[$k] = $true; $true } }); if (-not $items.Count) { return }
     $last = @($items | ForEach-Object { & $newest (($_.src -split '\|')[0]) } | Sort-Object -Descending)[0]
     # copied in before and nothing newer since: not shown again (a folder picked by hand is always shown)
     $byHand = $Extra -and $full.StartsWith($Extra.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)
@@ -222,7 +242,7 @@ if (-not $areas.dirs['switch'] -and $p.id -eq 'main') {
 }
 $bk = Join-Path $Root "Backups\Saves\imported-$(Get-Date -Format 'yyyy-MM-dd-HHmm')"; $usedBk = $false
 $all = New-Object Collections.Generic.List[object]
-foreach ($s in $src) { foreach ($x in @(Get-Items $s.emu $s.path)) { $all.Add($x) } }
+$took = @{}; foreach ($s in $src) { foreach ($x in @(Get-Items $s.emu $s.path)) { if (-not $took[$x.src.ToLower()]) { $took[$x.src.ToLower()] = $true; $all.Add($x) } } }   # (the same save in two chosen sources: copied once)
 # RetroArch saves with no core folder: the game with that name (es_systems.xml: its system's core, the system's folder in Games), its core's folder
 if (@($all | Where-Object { $_.area -like 'ra-flat*' }).Count) {
   $coreDir = @{ mgba = 'mGBA'; gearsystem = 'Gearsystem'; mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; mednafen_psx_hw = 'Beetle PSX HW'; pcsx2 = 'LRPS2'; ppsspp = 'PPSSPP'; melondsds = 'melonDS DS'; azahar = 'Azahar'; dolphin = 'dolphin-emu' }

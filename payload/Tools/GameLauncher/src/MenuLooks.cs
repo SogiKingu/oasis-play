@@ -29,7 +29,7 @@ namespace GameLauncher
         public static readonly string[] Looks = { "list", "full", "side", "dock", "wheel", "tabs", "card" };
         public static string Override;   // a preview's look
         /// a small screen (a handheld's own): known handheld not on a dock (Launch.ps1 sets it), or the screen itself says it is at most 26 cm
-        /// wide. Everything is drawn bigger there: 1080 lines on 7 inches made the menu's text tiny (the owner's ROG Ally X, 2026-12-10)
+        /// wide. Everything is drawn bigger there: 1080 lines on 7 inches made the menu's text tiny (seen on a handheld, 2026-12-10)
         public static bool OnHandheld; public static bool? SmallOverride;   // (SmallOverride: previews)
         static readonly Dictionary<string, bool> smallSeen = new Dictionary<string, bool>();
         [System.Runtime.InteropServices.DllImport("gdi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)] static extern IntPtr CreateDC(string driver, string device, string port, IntPtr mode);

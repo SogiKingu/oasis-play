@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.24.1
+
+- 🐛 The setup finds EmuDeck again when its folder is on another drive (Linux)
+- 🐛 Saves from DuckStation and PCSX2 that EmuDeck keeps in its own folder are found and can be copied in
+- 🐛 A Wii game you opened but never saved in is no longer listed as a save
+
+<div dir="rtl" align="right">
+
+- 🐛 برنامج التثبيت يلقى EmuDeck من جديد إذا كان مجلده على قرص ثاني (لينكس)
+- 🐛 ملفات الحفظ من DuckStation وPCSX2 اللي يحطها EmuDeck في مجلده صارت تنلقى وتقدر تنسخها
+- 🐛 لعبة Wii فتحتها وما حفظت فيها ما عادت تطلع كأنها ملف حفظ
+
+</div>
+
 ## 0.24.0
 
 - ✨ A page for every game with its settings, its cheats and its manual, before you start it

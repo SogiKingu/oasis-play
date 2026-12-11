@@ -28,12 +28,37 @@ public static class Existing
         foreach (var line in File.ReadLines(file))
         {
             var m = Regex.Match(line, @"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$"); if (!m.Success) continue;
-            var v = m.Groups[2].Value; var c = v.IndexOf(" #"); if (c >= 0 && !v.TrimStart().StartsWith('"')) v = v[..c];
-            d[m.Groups[1].Value] = v;
+            d[m.Groups[1].Value] = ShellWord(m.Groups[2].Value, d);
         }
-        // values made of other values ("$emulationPath/roms")
-        foreach (var k in d.Keys.ToList()) d[k] = Regex.Replace(d[k], @"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?", m => m.Groups[1].Value != "HOME" && d.TryGetValue(m.Groups[1].Value, out var o) && !o.Contains('$') ? o.Trim().Trim('"', '\'') : m.Value);
         return d;
+    }
+    /// one value as the shell reads it: quotes are taken away wherever they are (EmuDeck writes emulationPath="/run/media/sd"/Emulation
+    /// when its folder is on another drive), values made of other values ("$emulationPath/roms") filled in, and " #..." is a comment.
+    /// A name not known yet ($HOME) is left as it is, for Expand.
+    static string ShellWord(string v, IReadOnlyDictionary<string, string> vars)
+    {
+        var o = new System.Text.StringBuilder(); char q = '\0';
+        for (int i = 0; i < v.Length; i++)
+        {
+            var ch = v[i];
+            if (q == '\'') { if (ch == '\'') q = '\0'; else o.Append(ch); continue; }
+            if (ch == '\\' && i + 1 < v.Length && (q == '\0' || v[i + 1] is '"' or '\\' or '$' or '`')) { o.Append(v[++i]); continue; }
+            if (ch == '"') { q = q == '"' ? '\0' : '"'; continue; }
+            if (q == '\0' && ch == '\'') { q = '\''; continue; }
+            if (q == '\0' && char.IsWhiteSpace(ch)) break;   // the end of the value (a comment or another command after it)
+            if (ch == '$')
+            {
+                var m = Regex.Match(v[(i + 1)..], @"^(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))");
+                if (m.Success)
+                {
+                    var name = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+                    o.Append(name != "HOME" && vars.TryGetValue(name, out var val) ? val : "$" + m.Value);
+                    i += m.Length; continue;
+                }
+            }
+            o.Append(ch);
+        }
+        return o.ToString();
     }
     static bool Dir(string p) => p != "" && Directory.Exists(p);
     // EmuDeck's empty system folders hold only its own notes (systeminfo.txt, metadata.txt, readme.txt, and empty folders under them):
@@ -71,7 +96,7 @@ public static class Existing
     static Found? EmuDeck()
     {
         var file = new[] { Path.Combine(H, ".config/EmuDeck/settings.sh"), Path.Combine(H, "emudeck/settings.sh") }.FirstOrDefault(File.Exists);
-        string home, roms, bios, storage;
+        string home, roms, bios, storage, savesDir;
         if (file != null)
         {
             var v = ShellVars(file);
@@ -79,17 +104,20 @@ public static class Existing
             roms = Expand(v.GetValueOrDefault("romsPath") ?? Path.Combine(home, "roms"));
             bios = Expand(v.GetValueOrDefault("biosPath") ?? Path.Combine(home, "bios"));
             storage = Expand(v.GetValueOrDefault("storagePath") ?? Path.Combine(home, "storage"));
+            savesDir = Expand(v.GetValueOrDefault("savesPath") ?? Path.Combine(home, "saves"));
         }
         else
         {
             // no settings file (copied from another device): its folders as EmuDeck makes them
-            home = Path.Combine(H, "Emulation"); roms = Path.Combine(home, "roms"); bios = Path.Combine(home, "bios"); storage = Path.Combine(home, "storage");
+            home = Path.Combine(H, "Emulation"); roms = Path.Combine(home, "roms"); bios = Path.Combine(home, "bios"); storage = Path.Combine(home, "storage"); savesDir = Path.Combine(home, "saves");
             if (!File.Exists(Path.Combine(roms, "psx", "systeminfo.txt")) && !File.Exists(Path.Combine(roms, "snes", "systeminfo.txt"))) return null;
         }
         if (!Dir(roms)) return null;
         var saves = new List<(string, string)> { ("rpcs3", Path.Combine(storage, "rpcs3")), ("cemu", Path.Combine(roms, "wiiu")) };
         foreach (var s in new[] { "eden", "yuzu", "citron", "suyu", "sudachi", "torzu" }) saves.Add(("switch", Path.Combine(storage, s)));
-        return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), new());
+        // its saves folder (<saves>/<emulator>/saves and /states): looked through like a folder picked by hand (FromFolder), so the saves
+        // are found even when the emulator's own settings no longer point there
+        return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), Dir(savesDir) ? new() { savesDir } : new());
     }
 
     static Found? RetroDeck()
