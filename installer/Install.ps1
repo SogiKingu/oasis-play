@@ -802,7 +802,7 @@ function global:Get-SaveKind { $u = $global:OasisSaveUi; $u.radios.Keys | Where-
 # the job running now (the checks, a sign-in, an upload): stopped with everything it started (rclone waiting for the browser too)
 function global:Stop-SaveJob { $u = $global:OasisSaveUi; $u.timer.Stop(); if ($u.proc -and -not $u.proc.HasExited) { Start-Process taskkill -ArgumentList '/T', '/F', '/PID', $u.proc.Id -WindowStyle Hidden -Wait }; $u.proc = $null; $u.job = $null }
 function global:Start-SaveJob($job, $script, [string[]]$a, $waitText) {
-  $u = $global:OasisSaveUi; Stop-SaveJob
+  $u = $global:OasisSaveUi; Stop-SaveJob; $u.detach = $false
   $u.last = @(New-SaveStep 'wait' $waitText); $u.btn.IsEnabled = $false
   $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $global:OasisPayload "Tools\$script")`"") + $a
   $u.job = $job; $u.proc = Start-Process powershell -ArgumentList $all -WindowStyle Hidden -PassThru; $u.timer.Start()
@@ -832,8 +832,8 @@ function global:Invoke-SaveFix($fix) {
   $kind = Get-SaveKind
   switch ($fix) {
     'signin' { Start-SaveJob 'fix' 'cloud-sync.ps1' (Get-SaveArgs 'SignIn' $kind) (L 'انفتح المتصفح: سجّل دخولك ووافق، وبعدها ارجع هنا.' 'The browser opened: sign in and allow, then come back here.') }
-    'upload' { Start-SaveJob 'fix' 'cloud-sync.ps1' (Get-SaveArgs 'Upload' $kind) (L 'جاري رفع ملفات الحفظ للسحابة' 'Uploading the saves to the cloud') }
-    'backup' { Start-SaveJob 'fix' 'save-backup.ps1' @() (L 'جاري نسخ ملفات الحفظ للسيرفر' 'Copying the saves to the server') }
+    'upload' { Start-SaveJob 'fix' 'cloud-sync.ps1' (Get-SaveArgs 'Upload' $kind) (L 'جاري رفع ملفات الحفظ للسحابة' 'Uploading the saves to the cloud'); $global:OasisSaveUi.detach = $true }
+    'backup' { Start-SaveJob 'fix' 'save-backup.ps1' @() (L 'جاري نسخ ملفات الحفظ للسيرفر' 'Copying the saves to the server'); $global:OasisSaveUi.detach = $true }
     default { Show-SaveChecks }
   }
 }
@@ -1602,7 +1602,10 @@ $timer.Add_Tick({
 # a page's choices are fine to go on (or to save, in Settings); if not it says why and returns $false
 function Test-PageOk($pg) {
   if ($pg -eq $pWhere) { if (-not [IO.Path]::IsPathRooted($rootBox.Text.Trim())) { [Windows.MessageBox]::Show((L 'اختار مكان التثبيت' 'Choose the install location'), 'Setup') | Out-Null; return $false } }
-  if ($pg -eq $pSaves) {   # the checks again: a failed one (not signed in, folder not reachable, no write) waits here
+  # (Settings: the saves place as it was saved before is not checked again: another setting is saved at once, while a check, an upload
+  # or a copy of the saves still runs; 0.24.1 waited for them although the player never opened the saves page)
+  $savesSame = $Settings -and (Get-SaveKind) -eq $cur.saves -and ((Get-SaveKind) -ne 'Folder' -or $saveBox.Text.Trim() -eq [string]$cur.saveFolder)
+  if ($pg -eq $pSaves -and -not $savesSame) {   # the checks again: a failed one (not signed in, folder not reachable, no write) waits here
     $u = $global:OasisSaveUi; $bad = @($u.last | Where-Object { $_.Ok -eq $false })
     if ($u.proc) { [Windows.MessageBox]::Show((L 'لسا نفحص مكان ملفات الحفظ. انتظر لين يخلص الفحص، وبعدها اضغط "التالي".' 'Still checking where the saves go. Wait until the check finishes, then press "Next".'), 'Setup') | Out-Null; return $false }
     if ($bad.Count) { [Windows.MessageBox]::Show((L "مكان ملفات الحفظ للحين ما يشتغل:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار ""على هالجهاز بس""." "Where the saves go doesn't work yet:`n`n$($bad[0].Text)$(if ($bad[0].Path) { ""`n"" + $bad[0].Path })`n`nPress the button next to it to fix it, or choose ""On this PC only""."), 'Setup') | Out-Null; return $false }
@@ -1836,7 +1839,7 @@ elseif ($Shot -and $Settings -and ($TestPage -like 'player:*' -or $TestPage -lik
 elseif ($Shot -and $TestPage -notin 'hubwalk', 'wizwalk', 'pageshots', 'layoutaudit') { $w.Add_ContentRendered({ $tm2 = New-Object Windows.Threading.DispatcherTimer; $tm2.Interval = [TimeSpan]::FromSeconds($ShotWait); $tm2.Add_Tick({ $tm2.Stop()
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * $ShotScale)), ([int]($w.ActualHeight * $ShotScale)), (96 * $ShotScale), (96 * $ShotScale), ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)   # -ShotScale 2: as sharp as a 200% screen
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Shot); $enc.Save($fs); $fs.Close(); $w.Close() }.GetNewClosure()); $tm2.Start() }.GetNewClosure()) }
-$w.Add_Closed({ Stop-SaveJob })   # a check or a sign-in still running: stopped with the window
+$w.Add_Closed({ if (-not $global:OasisSaveUi.detach) { Stop-SaveJob } })   # a check or a sign-in still running: stopped with the window (an upload or a copy to the server goes on by itself)
 #   -Settings -TestPage hubwalk -Shot <log.txt>: every tile and every emulator line pointed at, pressed and back again, through the window's own
 #   events (what a person does with the mouse); each step to the log, then "DONE" and the window closes (an error: "ERROR" lines in the log)
 #   -TestFolder all: every option on every page pressed; -TestFolder save: a real save from the home page (dev\settings-walk.ps1, only in the repository)

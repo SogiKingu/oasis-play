@@ -70,12 +70,18 @@ public class Installer
             if (s.Profile != "") Write(Path.Combine(cfg, "profile.txt"), s.Profile); else File.Delete(Path.Combine(cfg, "profile.txt"));
             if (s.ShowFps) File.Delete(Path.Combine(cfg, "fps-off.txt")); else Write(Path.Combine(cfg, "fps-off.txt"), "off");
             // where the saves go (Tools/save-sync.json): on this PC, or a backup copy in a server / network folder (the ones there come in now)
+            // (Settings with the place saved before: left as it is; its saves already come and go around each game, and the window waited for a whole sync)
+            var (svOld, svOldFolder) = SaveBackup.Config();
+            bool savesSame = s.Modify && svOld == s.Saves && (s.Saves != "Folder" || svOldFolder == s.SaveFolder);
+            if (savesSame) Log($"saves: the same place as before ({s.Saves}), left as it is");
+            else {
             SaveBackup.SetConfig(s.Saves, s.Saves == "Folder" ? s.SaveFolder : "");
             // (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs, and its last page what it did)
             if (Cloud.IsCloud(s.Saves)) Do(2, $"Bringing your saves from {Cloud.Name(s.Saves)}", $"جاري جلب ملفات حفظك من {Cloud.Name(s.Saves)}");
             Cloud.Progress = t => Step?.Invoke(2, t);   // how much came down so far, in the window
             try { SaveBackup.Start(); Log("   saves: the ones in the backup folder / cloud brought in (" + s.Saves + ")"); } catch (Exception x) { Log("   saves: " + x.Message); }
             finally { Cloud.Progress = null; }
+            }
             if (Cloud.FirstText() is { } ft) Notes.Insert(0, ft);
             Log("chosen: " + string.Join(", ", s.Systems));
 
@@ -264,6 +270,9 @@ public class Installer
             Media.Copies(m => Log("   " + m));                                   // translated / modded copies: one game in the list
             try { GameList.Labels(m => Log("   " + m)); } catch (Exception x) { Log("   labels: " + x.Message); }   // and its cover says so
             // cheats and patches from each emulator's source, then every game's cheat list (needs the game lists above)
+            // (Settings: not waited for: the games' start brings a new game its list and the newest lists once a week by itself (App: cheats --auto);
+            //  here it took minutes on every save, 0.24.1)
+            if (s.Modify) { Log("   cheats: updated by themselves when the games open"); return null; }
             Do(7, "Downloading cheats and patches", "تنزيل أكواد الغش والباتشات");
             try { CheatUpdate.Run(online: true, auto: false, (en, ar) => Log("   " + en)); } catch (Exception x) { Log("   cheats: " + x.Message); }
             return null;

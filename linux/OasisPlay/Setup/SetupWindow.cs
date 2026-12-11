@@ -1412,7 +1412,11 @@ public partial class SetupWindow : Window
     async Task<bool> PageOk(Control pg)
     {
         if (pg == pWhere && !(rootBox.Text ?? "").Trim().StartsWith('/')) { await Msg(Tr("اختار مكان التثبيت", "Choose the install location")); return false; }
-        if (pg == pSaves)   // the checks again: a failed one (folder not reachable, no write) waits here
+        // (Settings: the saves place as it was saved before is not checked again, so another setting is saved at once: 0.24.1 waited for a check)
+        var (svNow, svFolderNow) = settings ? SaveBackup.Config() : ("", "");
+        var svPicked = saveRadios.FirstOrDefault(x => x.Value.IsChecked == true).Key ?? "None";
+        bool savesSame = settings && svPicked == svNow && (svPicked != "Folder" || (saveBox.Text ?? "").Trim() == svFolderNow);
+        if (pg == pSaves && !savesSame)   // the checks again: a failed one (folder not reachable, no write) waits here
         {
             if (saveChecksRunning) { await Msg(Tr("لسا نفحص مكان ملفات الحفظ. انتظر لين يخلص الفحص، وبعدها اضغط \"التالي\".", "Still checking where the saves go. Wait until the check finishes, then press \"Next\".")); return false; }
             var bad = saveChecks.FirstOrDefault(c => c.Ok == false);

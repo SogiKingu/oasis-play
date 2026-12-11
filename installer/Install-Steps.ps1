@@ -198,9 +198,13 @@ while (-not $up.HasExited) { Start-Sleep -Milliseconds 700; try { $u = [IO.File]
 [IO.File]::WriteAllText($StatusFile, $script:stepNow, $utf8)   # (its line goes)
 Get-Content (Join-Path $tools 'GameLauncher\updater\update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Log "   $_" }
 # cheats and patches from each emulator's source (RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs), then the in-game cheat lists
+# (Settings: not waited for. The games' start brings a new game its list and the newest lists once a week by itself (Update-Emulators,
+#  Update-Cheats -Auto); here it took minutes on every save, 0.24.1. So it only starts, in the background)
+if ($Modify) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $tools 'GameLauncher\cheats\Update-Cheats.ps1')`"", '-Auto', '-Root', "`"$($Root.TrimEnd('\'))`"" -WindowStyle Hidden; Log '   cheats: updated in the background' } else {
 Step 5 'Downloading cheats and patches' 'تنزيل أكواد الغش والباتشات'
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'GameLauncher\cheats\Update-Cheats.ps1') -Online -Root $Root.TrimEnd('\') | Out-Null
 Get-Content (Join-Path $tools 'cheats-update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 12 | ForEach-Object { Log "   $_" }
+}
 
 # 6. this PC: runtime, FPS counter permission, NVIDIA, settings guard, icons, save sync
 # free system files some RetroArch cores need (libretro's own)
@@ -289,6 +293,11 @@ if (-not $Modify -and -not $adminAsked -and -not ($vc -and $vc.Installed -eq 1 -
   Start-Process $vr -ArgumentList '/install', '/quiet', '/norestart' -Verb RunAs -Wait
 }
 # where the saves go (Tools\save-sync.json; setup-pc links or brings them in)
+# (Settings with the place saved before: left as it is. Its saves already come and go before and after each game, and the window waited
+#  here for a whole sync or a running upload, 0.24.1)
+$savesSame = $false
+if ($Modify) { try { $o = Get-Content (Join-Path $tools 'save-sync.json') -Raw | ConvertFrom-Json; $savesSame = $o.provider -eq $Saves -and ($Saves -ne 'Folder' -or [string]$o.folder -eq $SaveFolder) } catch {} }
+if ($savesSame) { Log "saves: the same place as before ($Saves), left as it is" } else {
 $ssa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-save-sync.ps1'), '-Provider', $Saves); if ($SaveFolder) { $ssa += '-Folder', $SaveFolder }   # an empty -Folder would be dropped and break the call
 # (a cloud: this PC's first sync with it may bring many saves down; the window says so while it runs)
 $cn = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$Saves]
@@ -297,6 +306,7 @@ $env:OASIS_STATUS_FILE = $StatusFile; $env:OASIS_STATUS_STEP = '6'   # (cloud-sy
 & powershell @ssa 2>&1 | ForEach-Object { Log "   $_" }
 Remove-Item Env:\OASIS_STATUS_FILE, Env:\OASIS_STATUS_STEP -ErrorAction SilentlyContinue
 if ($cn) { Step 6 'Setting up this PC' 'تجهيز الجهاز' }
+}
 if (-not $Modify) {
   # (-NoSaveSync: done just above; its parts named in the window as they come, so a long one does not look stuck)
   $sp = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'setup-pc.ps1'), '-NoElevate', '-NoSaveSync')   # (Windows' permission was asked at the start)
