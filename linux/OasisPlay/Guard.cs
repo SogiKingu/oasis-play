@@ -76,13 +76,17 @@ public static class Guard
         try { Ensure(); } catch (Exception e) { Log("ERROR " + e.Message); }
     }
 
+    /// one emulator's settings: a failure there is logged and the next emulator still gets its own (before, one error stopped all
+    /// of them: no full screen and no FPS counter anywhere, a friend's Bazzite PC, 2026-12-12)
+    static void Step(string what, Action a) { try { a(); } catch (Exception e) { Log($"ERROR {what}: {e.Message}"); } }
+
     static void Ensure()
     {
         bool ds = Have("DuckStation"), ps2 = Have("PCSX2"), dol = Have("Dolphin"), ra = Have("RetroArch"), rp = Have("RPCS3"), cemu = Have("Cemu"), li = Have("Lichii");
-        if (rp) Setup.Existing.LinkRpcs3Hdd(s => Log(s));   // (a PC installed before this: RPCS3's hard drive in EmuDeck's storage folder)
+        if (rp) Step("RPCS3 hard drive", () => Setup.Existing.LinkRpcs3Hdd(s => Log(s)));   // (a PC installed before this: RPCS3's hard drive in EmuDeck's storage folder)
         // the setup's choices (Tools/emu-settings.json) and this PC's level; they go in when they change (and on a new PC)
         var tools = Path.Combine(R, "Tools"); var esFile = Path.Combine(tools, "emu-settings.json");
-        var ES = File.Exists(esFile) ? JsonNode.Parse(File.ReadAllText(esFile))!.AsObject() : new JsonObject();
+        JsonObject ES; try { ES = File.Exists(esFile) ? JsonNode.Parse(File.ReadAllText(esFile))!.AsObject() : new JsonObject(); } catch (Exception e) { Log("ERROR emu-settings.json: " + e.Message); ES = new JsonObject(); }
         var prof = File.Exists(Path.Combine(Paths.Config, "profile.txt")) ? File.ReadAllText(Path.Combine(Paths.Config, "profile.txt")).Trim() : "";
         if (prof is not ("high" or "desktop" or "mid" or "handheld" or "small")) { Setup.Hardware.Scan(); prof = Setup.Hardware.Auto; }
         // a handheld on a screen or TV (Settings > Playing > Handheld device, Handheld.cs): the Switch docked, and "higher" = the mid level there
@@ -99,12 +103,14 @@ public static class Guard
         var look = ES["_look"]; bool wide3d = (bool?)look?["wide3d"] == true;
         // RetroAchievements: the sign-in picked in the setup (user + token, never the password); off: signed out everywhere; neither: left as it is
         var raFile = Path.Combine(tools, "retroachievements.json"); bool raOff = File.Exists(Path.Combine(tools, "retroachievements-off.txt"));
-        var raj = File.Exists(raFile) ? JsonNode.Parse(File.ReadAllText(raFile)) : null;
+        JsonNode? raj = null; try { raj = File.Exists(raFile) ? JsonNode.Parse(File.ReadAllText(raFile)) : null; } catch (Exception e) { Log("ERROR retroachievements.json: " + e.Message); }
         bool raSet = raj != null || raOff; string ru = (string?)raj?["user"] ?? "", rt = (string?)raj?["token"] ?? ""; bool raOn = ru != "" && rt != "";
         var stamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
         const bool fpsOn = true;   // Linux: the emulators' own counters (Windows uses our PresentMon counter)
 
         // ---------- DuckStation (PS1)
+        Step("DuckStation", () =>
+        {
         Edit(DsIni, ds, t =>
         {
             if (!Regex.IsMatch(t, @"(?m)^SettingsVersion\s*=")) t = Ini(t, "Main", "SettingsVersion", "3");
@@ -134,7 +140,10 @@ public static class Guard
             if (t1 != t0 && !t0.Contains($"\"{me}\"")) { File.WriteAllText(dsDesk, t1); Log("DuckStation's menu entry follows " + me.Replace(H, "~")); }
         }
 
+        });
         // ---------- PCSX2 (PS2)
+        Step("PCSX2", () =>
+        {
         Edit(Path.Combine(Ps2Dir, "inis/PCSX2.ini"), ps2, t =>
         {
             if (!Regex.IsMatch(t, @"(?m)^SettingsVersion\s*=")) t = Ini(t, "UI", "SettingsVersion", "1");
@@ -165,7 +174,10 @@ public static class Guard
         var mc = Path.Combine(Ps2Dir, "memcards/Mcd001.ps2");   // a folder card on a new PC: each game sees only its own saves
         if (ps2 && !File.Exists(mc) && !Directory.Exists(mc)) { Directory.CreateDirectory(mc); Log("PS2 folder memory card"); }
 
+        });
         // ---------- Dolphin (GameCube, Wii)
+        Step("Dolphin", () =>
+        {
         Edit(Path.Combine(DolCfg, "Dolphin.ini"), dol, t =>
         {
             t = Ini(t, ("Analytics", "PermissionAsked", "True"), ("Analytics", "Enabled", "False"), ("Interface", "PauseOnFocusLost", "False"), ("Interface", "ConfirmStop", "False"),
@@ -194,7 +206,10 @@ public static class Guard
         if (dol && (!File.Exists(dh) || File.ReadAllText(dh) != keys)) { Directory.CreateDirectory(DolCfg); File.WriteAllText(dh, keys); Log("Dolphin hotkeys"); }
         if (raSet) Edit(Path.Combine(DolCfg, "RetroAchievements.ini"), dol, t => Ini(t, ("Achievements", "Enabled", raOn ? "True" : "False"), ("Achievements", "HardcoreEnabled", "False"), ("Achievements", "Username", ru), ("Achievements", "ApiToken", rt)), "[Achievements]\n");
 
+        });
         // ---------- RetroArch (the old systems, PSP, DS, 3DS, Dreamcast...)
+        Step("RetroArch", () =>
+        {
         Edit(Path.Combine(Ra, "retroarch.cfg"), ra, t =>
         {
             foreach (var (k, v) in new[] { ("video_fullscreen", "true"), ("pause_nonactive", "false"), ("quit_press_twice", "false"), ("system_directory", $"{R}/BIOS/RetroArch"),
@@ -232,7 +247,10 @@ public static class Guard
             foreach (var (core, o) in opts) Edit(Path.Combine(Ra, "config", core, core + ".opt"), ra, t => { foreach (var (k, v) in o) t = Cfg(t, k, v); return t; });
         }
 
+        });
         // ---------- RPCS3 (PS3): Vulkan, full screen without exclusive mode (our menu shows on top), closes with the game
+        Step("RPCS3", () =>
+        {
         Edit(Path.Combine(Rp, "config.yml"), rp, t =>
         {
             t = Regex.Replace(t, @"(?m)^(\s+Renderer:) OpenGL", "$1 Vulkan");
@@ -260,7 +278,10 @@ public static class Guard
             return t;
         });
 
+        });
         // ---------- Cemu (Wii U)
+        Step("Cemu", () =>
+        {
         const string cemuNew = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<content>\n    <check_update>false</check_update>\n    <mlc_path></mlc_path>\n    <GraphicPack>\n    </GraphicPack>\n    <Graphic>\n        <AsyncCompile>false</AsyncCompile>\n        <Overlay>\n            <Position>0</Position>\n            <FPS>false</FPS>\n        </Overlay>\n    </Graphic>\n</content>\n";
         Edit(CemuCfg, cemu, t =>
         {
@@ -286,7 +307,10 @@ public static class Guard
         var wk = Path.Combine(R, "Emulators/Cemu/keys.txt");   // the Wii U keys picked in the setup: where Cemu reads them on Linux
         if (cemu && File.Exists(wk) && !SameFile(wk, Path.Combine(CemuData, "keys.txt"))) { Directory.CreateDirectory(CemuData); File.Copy(wk, Path.Combine(CemuData, "keys.txt"), true); Log("Wii U keys"); }
 
+        });
         // ---------- Lichii (Switch)
+        Step("Lichii", () =>
+        {
         // the mode, every time (the PC's strength decides it): docked (1080p base) on mid and stronger PCs, handheld (720p base) on the weak ones
         // (PadSetup makes player 1 the "handheld" controller then); the resolution when the setup choices change, never above 2x (4K):
         // weak: handheld 1.5x = 1080p; mid: docked 1x; strong: docked 1.5x; very strong: docked 2x
@@ -340,7 +364,10 @@ public static class Guard
             { var to = Path.Combine(LiData, "keys", Path.GetFileName(k)); if (!SameFile(k, to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(k, to, true); Log("Switch " + Path.GetFileName(k)); } }
         try { SwitchProfile(Path.Combine(LiData, "nand")); } catch (Exception e) { Log("Switch profile: " + e.Message); }   // Switch saves from another PC: under the same profile here
 
+        });
         // ---------- other emulators for one game (Game files: "Emulator", Tools/game-emulators.json; the launcher starts the game with it)
+        Step("other emulators for one game", () =>
+        {
         // Each keeps its saves where the main one does (save states never move). Our keys, same as Windows: F2 save state, F4 load,
         // F7 / F6 slot, Tab fast forward, F10 pause, H restart, F8 screenshot, F9 mute, where the emulator has each.
         // Fritchii shares Lichii's folders on Linux (~/.config/lichii): its own first-start questions answered there, for the version in place
@@ -410,6 +437,7 @@ public static class Guard
             if (!File.Exists(fk) || File.ReadAllText(fk) != fcKeys) { Directory.CreateDirectory(Path.GetDirectoryName(fk)!); File.WriteAllText(fk, fcKeys); Log("Flycast keys"); }
         }
 
+        });
         if (choose) { Directory.CreateDirectory(tools); File.WriteAllText(chFile, chNow); }   // the choices are in
     }
     // Switch saves made on another PC (from the cloud, a backup folder or a copy) sit under that PC's Lichii profile (nand/user/save/0000000000000000/<profile>),
