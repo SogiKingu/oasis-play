@@ -1,10 +1,12 @@
 // The controller check (oasis-play padcheck): before the game browser until it is done once (Windows: Start-Games.ps1, Linux: Start.cs),
 // and again from Settings. The player sets up and tries every shortcut, and leaves only when all of them work:
-//   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, L3+R3 held, Select+Start pressed and let go,
-//      and on a ROG Ally with Windows its Armoury Crate / Command Center buttons: AllyHid.cs). When Steam opens itself
+//   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, L3+R3 held, Select+Start pressed and let go).
+//      When Steam opens itself
 //      with Home, "Home for Oasis Play only" turns that off in Steam (SteamHome.cs); Home picked while Steam still takes it cannot be kept.
 //   2. Select+R1 save, Select+L1 load, Select+R2 fast forward, Select+Start held a second closes the game (that one can be turned off:
-//      some other program may use it). Each must light up once.
+//      some other program may use it). Each must light up once. A press to hold fills a bar under it (quick press vs. hold made plain),
+//      and "Select + Start for Oasis Play only" (on unless turned off: Tools/startselect-shared.txt) keeps RetroArch from closing the
+//      game or opening its own menu with them (EmuDeck's and RetroBat's settings do; Launch.ps1 / PadSetup.RetroArchLines).
 // "Done" works only when everything is ticked; "Skip for now" (for a controller that does not work) leaves it for the next start.
 // With the controller: up / down move between the buttons, ✕ / A presses (the tests use none of these). Mouse and keyboard work too.
 // Saved: Tools/menu-button.json (home / sticks; the touchpad and Share open the menu either way), Tools/close-game-off.txt (Select+Start
@@ -32,6 +34,8 @@ public class PadCheck : Window
     readonly Dictionary<string, (Border box, TextBlock state)> menuRows = new();
     readonly List<(string id, string what, Border box, TextBlock state, Func<bool> held, int holdMs)> keyRows = new();
     readonly HashSet<string> works = new();
+    readonly Dictionary<string, Border> bars = new();   // the bars of the presses to hold (L3+R3, Select+Start to close)
+    bool ssOurs = true; Button? ssBtn; Border? ssBox; TextBlock? ssLong;
     readonly Dictionary<string, DateTime> heldSince = new();
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly List<Button> nav = new(); int navAt = -1;
@@ -79,6 +83,7 @@ public class PadCheck : Window
         // 1. the menu button: the one pressed is the one
         Section(Tr("١. أي زر يفتح قائمة اللعب؟", "1. Which button opens the game menu?"),
             Tr("اضغط الزر اللي تبيه الحين. إذا ضغطته وما ضاء، معناه برنامج ثاني ماخذه: اختار غيره.", "Press the one you want now. If it doesn't light up, another program takes it: pick another one."));
+        SetupWindow.Text(col, Tr("ضغطة سريعة: تضغط وتفك على طول. تثبيت: تخليه مضغوط لين يمتلي الشريط اللي تحته.", "Quick press: press and let go at once. Hold: keep it down until the bar under it fills."), 15, SetupWindow.Accent, false, "0,0,0,6");
         if (hasHome)
         {
             var (hb, _, htx) = Row(new[] { "home" }, set, Tr("زر الهوم", "The Home button"), null); menuRows["home"] = (hb, RowState(hb));
@@ -96,18 +101,10 @@ public class PadCheck : Window
         }
         if (hasTouch) MenuRow("touch", new[] { "touchpad" }, set, Tr("التاتش باد (اضغطه)", "The touchpad (press it)"));
         if (hasShare) MenuRow("share", new[] { "share" }, "xbox", Tr("زر Share", "The Share button"));
-        if (hasSticks) MenuRow("sticks", new[] { "l3", "r3" }, set, Tr("اضغط العصاتين مع بعض وثبّتهم شوي", "Press both sticks in and hold a moment"));
-        MenuRow("startselect", new[] { "select", "options" }, set, Tr("اضغطهم مع بعض وفكّهم على طول", "Press them together and let go"));
-        // a ROG Ally on Windows: its own two buttons (they are not gamepad buttons; Armoury Crate SE opens with them and is closed again)
-        AllyHid.Start();   // (Windows only; OASIS_FAKE_ALLY=1 shows the rows anywhere)
-        if (AllyHid.Present)
-        {
-            var (ab, _, atx) = Row(new[] { "armoury" }, set, Tr("زر Armoury Crate", "The Armoury Crate button"), null); menuRows["armoury"] = (ab, RowState(ab));
-            atx.Children.Add(new TextBlock { Text = Tr("Armoury Crate ينفتح لحظة ونقفله، واللعبة ترجع قدّامك.", "Armoury Crate opens for a moment; we close it and the game comes back.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
-            var (cb, _, ctx) = Row(new[] { "command" }, set, Tr("زر Command Center", "The Command Center button"), null); menuRows["command"] = (cb, RowState(cb));
-            ctx.Children.Add(new TextBlock { Text = Tr("أنظف خيار: في Armoury Crate SE افتح الإعدادات، ثم Shortcuts & Key Binding، ثم Button Actions، وخلّ زر Command Center بدون شي.", "Cleanest: in Armoury Crate SE open Settings, then Shortcuts & Key Binding, then Button Actions, and set the Command Center button to nothing.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
-            AllyHid.Pressed += which => Dispatcher.UIThread.Post(() => { Pick(which); DispatcherTimer.RunOnce(Activate, TimeSpan.FromSeconds(1)); });   // (back in front once Armoury Crate is closed)
-        }
+        if (hasSticks) MenuRow("sticks", new[] { "l3", "r3" }, set, Tr("العصاتين: اضغطهم لتحت وثبّتهم شوي", "Both sticks: press them in and hold a moment"), "sticks");
+        MenuRow("startselect", new[] { "select", "options" }, set, Tr("Select و Start: ضغطة سريعة مع بعض", "Select and Start: a quick press together"));
+        ssLong = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false, Text = Tr("طوّلت: تثبيتهم يقفل اللعبة. للقائمة اضغطهم وفكّهم على طول.", "Held too long: holding them closes the game. For the menu, press and let go at once.") + R };
+        ((StackPanel)((DockPanel)menuRows["startselect"].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(ssLong);
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
         // 2. the shortcuts while playing: each must light up once
@@ -116,8 +113,17 @@ public class PadCheck : Window
         KeyRow("load", new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state"), () => Both(Pads.Back, Pads.L1), 0, null);
         KeyRow("fast", new[] { "select", "r2" }, Tr("تسريع اللعبة", "Fast forward"), () => Held(Pads.Back) && Trigger(), 0, null);
         closeBtn = NavBtn("", ToggleClose);
-        KeyRow("close", new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)"), () => Both(Pads.Back, Pads.Start), Pads.CloseHoldMs, closeBtn);
-        closeOn = !File.Exists(Pads.CloseOffFile); ShowClose();
+        KeyRow("close", new[] { "select", "options" }, Tr("قفل اللعبة: ثبّت Select و Start ثانية", "Close the game: hold Select and Start a second"), () => Both(Pads.Back, Pads.Start), Pads.CloseHoldMs, closeBtn);
+        // Select + Start for Oasis Play only: RetroArch neither closes the game nor opens its menu with them (shown while they are ours)
+        {
+            var sp = new StackPanel(); ssBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = sp };
+            var top = new DockPanel(); sp.Children.Add(top);
+            ssBtn = NavBtn("", () => { ssOurs = !ssOurs; Ui.Log("pad check: Select+Start for Oasis Play only: " + (ssOurs ? "on" : "off")); ShowSs(); }); DockPanel.SetDock(ssBtn, Dock.Right); top.Children.Add(ssBtn);
+            top.Children.Add(new TextBlock { Text = Tr("Select و Start لـ Oasis Play بس", "Select and Start for Oasis Play only") + R, FontSize = 18, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = Tr("بعض الإعدادات القديمة، مثل EmuDeck و RetroBat، تخلي RetroArch يقفل اللعبة أو يفتح قائمته بهالزرين. لما يكون شغّال نطفي هذا في RetroArch عشان ما يتضارب مع Oasis Play.", "Some older settings, like EmuDeck's and RetroBat's, make RetroArch close the game or open its own menu with these two. When on, we turn that off in RetroArch so it does not clash with Oasis Play.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
+            col.Children.Add(ssBox);
+        }
+        closeOn = !File.Exists(Pads.CloseOffFile); ssOurs = !File.Exists(Pads.StartSelectSharedFile); ShowClose();
 
         // what is left, then Done / Skip
         left = new TextBlock { FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8) }; col.Children.Add(left);
@@ -134,7 +140,7 @@ public class PadCheck : Window
         // r2 = the trigger; up / down / a = the buttons below)
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fpr)
         {
-            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["r2"] = -1, ["armoury"] = -2, ["command"] = -3 };
+            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["r2"] = -1 };
             var plan = fpr.Split(',').Select(x => x.Split(':')).Select(x => (t: double.Parse(x[0], System.Globalization.CultureInfo.InvariantCulture), b: x[1].Split('+').Select(k => names[k]).ToArray(), d: x.Length > 2 ? double.Parse(x[2], System.Globalization.CultureInfo.InvariantCulture) : -1)).ToList();
             heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + (p.d > 0 ? p.d : p.b.Contains(Pads.Start) ? 1.2 : 0.4));
         }
@@ -160,7 +166,7 @@ public class PadCheck : Window
         nav.Add(b); return b;
     }
     static TextBlock RowState(Border b) => ((DockPanel)b.Child!).Children.OfType<TextBlock>().First();
-    (Border box, TextBlock state, StackPanel text) Row(string[] pics, string pset, string what, Control? extra)
+    (Border box, TextBlock state, StackPanel text) Row(string[] pics, string pset, string what, Control? extra, string? bar = null)
     {
         var row = new DockPanel();
         var bd = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 8), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(3), BorderBrush = SetupWindow.Dim, Child = row };
@@ -176,11 +182,18 @@ public class PadCheck : Window
         if (extra != null) { extra.VerticalAlignment = VerticalAlignment.Center; extra.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(extra, Dock.Right); row.Children.Add(extra); }
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
         tx.Children.Add(new TextBlock { Text = what + R, FontSize = 19, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+        if (bar != null)   // a press to hold: a bar that fills while it is held
+        {
+            var fill = new Border { Width = 0, Height = 6, CornerRadius = new CornerRadius(3), Background = SetupWindow.Accent, HorizontalAlignment = HorizontalAlignment.Left };
+            tx.Children.Add(new Border { Width = 240, Height = 6, CornerRadius = new CornerRadius(3), Background = SetupWindow.Dim, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 2), Child = fill });
+            bars[bar] = fill;
+        }
         row.Children.Add(tx);
         col.Children.Add(bd); return (bd, state, tx);
     }
-    void MenuRow(string id, string[] pics, string pset, string what) { var (b, s, _) = Row(pics, pset, what, null); menuRows[id] = (b, s); }
-    void KeyRow(string id, string[] pics, string what, Func<bool> held, int holdMs, Control? extra) { var (b, s, _) = Row(pics, set, what, extra); keyRows.Add((id, what, b, s, held, holdMs)); }
+    void MenuRow(string id, string[] pics, string pset, string what, string? bar = null) { var (b, s, _) = Row(pics, pset, what, null, bar); menuRows[id] = (b, s); }
+    void SetBar(string id, double part) { if (bars.TryGetValue(id, out var f)) f.Width = 240 * Math.Clamp(part, 0, 1); }
+    void KeyRow(string id, string[] pics, string what, Func<bool> held, int holdMs, Control? extra) { var (b, s, _) = Row(pics, set, what, extra, holdMs > 0 ? id : null); keyRows.Add((id, what, b, s, held, holdMs)); }
 
     void Pick(string id)
     {
@@ -191,7 +204,8 @@ public class PadCheck : Window
             box.BorderBrush = k == id ? SetupWindow.Accent : SetupWindow.Dim;
             state.Text = k == id ? Tr("✓ هذا اللي يفتح القائمة", "✓ This one opens the menu") : "";
         }
-        Refresh();
+        if (ssLong != null) ssLong.IsVisible = false;
+        ShowSs(); Refresh();
     }
 
     void ToggleClose()
@@ -205,6 +219,14 @@ public class PadCheck : Window
         var r = keyRows.FirstOrDefault(k => k.id == "close"); if (r.box == null) return;
         r.box.Opacity = closeOn ? 1 : 0.6;
         r.state.Text = closeOn && works.Contains("close") ? Tr("✓ يشتغل", "✓ Works") : "";
+        ShowSs();
+    }
+    void ShowSs()
+    {
+        if (ssBox == null) return;
+        ssBox.IsVisible = picked == "startselect" || closeOn;   // (only while Select + Start do something of ours)
+        ssBox.BorderBrush = ssOurs ? SetupWindow.Accent : SetupWindow.Dim;
+        ssBtn!.Content = ssOurs ? Tr("شغّال · طفّه", "On · turn off") : Tr("مطفي · شغّله", "Off · turn on");
     }
 
     void ReleaseSteam()
@@ -258,21 +280,30 @@ public class PadCheck : Window
     {
         if (finished) return;
         if (heldNow == null) Pads.Poll();   // (reads the controllers once; Held below uses what it read)
-        if (heldNow != null) { if (heldNow(-2)) Pick("armoury"); if (heldNow(-3)) Pick("command"); }   // (the test's ROG presses)
         if (Held(Pads.Guide)) Pick("home");
         else if (Held(Pads.Touchpad)) Pick("touch");
         else if (Held(Pads.Misc1)) Pick("share");
         if (Both(Pads.L3, Pads.R3)) { if (sticksSince == DateTime.MaxValue) sticksSince = DateTime.Now; else if ((DateTime.Now - sticksSince).TotalMilliseconds >= Pads.SticksHoldMs) Pick("sticks"); }
         else sticksSince = DateTime.MaxValue;
-        // Select+Start pressed together and let go before a second (held a second, it is the close row below)
+        SetBar("sticks", sticksSince == DateTime.MaxValue ? 0 : (DateTime.Now - sticksSince).TotalMilliseconds / Pads.SticksHoldMs);
+        // Select+Start pressed together and let go before a second (held a second, it is the close row below; then a word on the difference)
         if (Both(Pads.Back, Pads.Start)) { if (ssSince == DateTime.MaxValue) ssSince = DateTime.Now; }
-        else { if (ssSince != DateTime.MaxValue && (DateTime.Now - ssSince).TotalMilliseconds < Pads.CloseHoldMs) Pick("startselect"); ssSince = DateTime.MaxValue; }
+        else
+        {
+            if (ssSince != DateTime.MaxValue)
+            {
+                bool quick = (DateTime.Now - ssSince).TotalMilliseconds < Pads.CloseHoldMs;
+                if (quick) Pick("startselect"); else if (picked != "startselect" && ssLong != null) ssLong.IsVisible = true;
+            }
+            ssSince = DateTime.MaxValue;
+        }
         foreach (var (id, _, box, state, held, holdMs) in keyRows)
         {
             bool on = held() && (id != "close" || closeOn);
-            if (!on) { heldSince.Remove(id); box.BorderBrush = works.Contains(id) && (id != "close" || closeOn) ? SetupWindow.Green : SetupWindow.Dim; continue; }
+            if (!on) { heldSince.Remove(id); SetBar(id, 0); box.BorderBrush = works.Contains(id) && (id != "close" || closeOn) ? SetupWindow.Green : SetupWindow.Dim; continue; }
             box.BorderBrush = SetupWindow.Accent;
             if (!heldSince.ContainsKey(id)) heldSince[id] = DateTime.Now;
+            if (holdMs > 0) SetBar(id, (DateTime.Now - heldSince[id]).TotalMilliseconds / holdMs);
             if (!works.Contains(id) && (DateTime.Now - heldSince[id]).TotalMilliseconds >= holdMs) { works.Add(id); state.Text = Tr("✓ يشتغل", "✓ Works"); Ui.Log("pad check: works: " + id); Refresh(); }
         }
         // the buttons below: up / down, ✕ / A (none of the tests uses them)
@@ -295,8 +326,9 @@ public class PadCheck : Window
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(MenuFile)!);
-            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked is "home" or "startselect" or "armoury" or "command" ? picked : "sticks")}\" }}\n");
+            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked is "home" or "startselect" ? picked : "sticks")}\" }}\n");
             if (closeOn) File.Delete(Pads.CloseOffFile); else File.WriteAllText(Pads.CloseOffFile, "off\n");
+            if (ssOurs) File.Delete(Pads.StartSelectSharedFile); else File.WriteAllText(Pads.StartSelectSharedFile, "shared\n");
             File.WriteAllText(DoneFile, $"picked={picked ?? "none"} close={(closeOn ? "on" : "off")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
             Ui.Log($"pad check: done (menu {picked ?? "none"}, Select+Start close {(closeOn ? "on" : "off")}, works: {string.Join(" ", works)})");
         }

@@ -2,7 +2,7 @@
 
 ## 0.25.0
 
-- ✨ Before your first game you set up your controller: pick the game menu button, even Select+Start or the ROG Ally's own buttons, take Home back from Steam, and try every shortcut
+- ✨ Before your first game you set up your controller: pick the game menu button, even Select+Start, take Home back from Steam, and try every shortcut
 - ✨ Hold Select+Start for a second to close the game
 - 🔧 The games screen opens on Spotlight and works with the mouse and the keyboard too; the Oasis look is gone
 - 🐛 Linux: the game opens on the screen Oasis Play is on, and a problem in one emulator no longer turns off full screen and the FPS counter in all of them
@@ -10,7 +10,7 @@
 
 <div dir="rtl" align="right">
 
-- ✨ قبل أول لعبة تضبط يد التحكم: تختار زر قائمة اللعب حتى Select وStart أو أزرار الـ ROG، وتاخذ زر الهوم من Steam، وتجرّب كل الاختصارات
+- ✨ قبل أول لعبة تضبط يد التحكم: تختار زر قائمة اللعب حتى Select وStart، وتاخذ زر الهوم من Steam، وتجرّب كل الاختصارات
 - ✨ ثبّت Select وStart ثانية عشان تقفل اللعبة
 - 🔧 واجهة الألعاب تفتح على «منصة» وتشتغل بالماوس والكيبورد بعد، وانشال ثيم الواحة
 - 🐛 لينكس: اللعبة تفتح على الشاشة اللي فيها البرنامج، ومشكلة في محاكي واحد ما عادت تطفّي الشاشة الكاملة وعداد الفريمات في الكل

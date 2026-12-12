@@ -188,6 +188,10 @@ public static class Pads
     static bool? closeCombo;
     public static string CloseOffFile => Path.Combine(Paths.Root, "Tools", "close-game-off.txt");
     static bool ReadClose() => !File.Exists(CloseOffFile);
+    /// Select+Start are Oasis Play's alone (the controller check, on unless turned off: this file): RetroArch neither closes the game
+    /// nor opens its own menu with them (EmuDeck's and RetroBat's settings do). Only while they do something of ours.
+    public static string StartSelectSharedFile => Path.Combine(Paths.Root, "Tools", "startselect-shared.txt");
+    public static bool StartSelectOurs => !File.Exists(StartSelectSharedFile) && (MenuButton == "startselect" || CloseCombo);
     public const int CloseHoldMs = 1000;
     static string? menuButton;
     static string ReadMenuButton()

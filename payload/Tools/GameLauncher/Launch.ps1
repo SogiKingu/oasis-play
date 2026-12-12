@@ -441,6 +441,8 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     $lines += 'network_cmd_enable = "true"', 'network_cmd_port = "55355"', 'apply_cheats_after_load = "true"'
     # Home is our menu: RetroArch's own menu stays on F1 only (a button no pad has, so the pad's autoconfig "Guide = menu" is not used)
     if ($homeMenu) { $lines += 'input_menu_toggle_btn = "99"' }
+    # Select+Start are ours (the controller check): RetroArch neither closes the game nor opens its menu with them
+    if (Get-StartSelectOurs) { $lines += 'input_exit_emulator_btn = "nul"', 'input_menu_toggle_gamepad_combo = "0"', 'input_quit_gamepad_combo = "0"' }
     [IO.File]::WriteAllLines($raCfg, $lines, (New-Object Text.UTF8Encoding $false))
   }
   'sdlslots' {

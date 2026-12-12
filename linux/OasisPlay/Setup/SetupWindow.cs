@@ -158,9 +158,9 @@ public partial class SetupWindow : Window
     void SaveMenuLook() { if (menuLook != null && menuLook.SelectedIndex >= 0) MenuWindow.LookSaved = MenuWindow.Looks[menuLook.SelectedIndex]; }
     RadioButton? menuSticks;   // the menu button (the controller page): L3+R3 picked, else Home
     static string MenuButtonFile => Path.Combine(Paths.Root, "Tools", "menu-button.json");
-    static string MenuButtonSaved() { try { var b = (string?)JsonNode.Parse(File.ReadAllText(MenuButtonFile))?["button"]; return b is "sticks" or "startselect" or "armoury" or "command" ? b : "home"; } catch { return "home"; } }
-    /// a button picked in the controller check that has no card here (Select+Start, the ROG Ally's own buttons): its name, else null
-    static string? OtherMenuButton(string b) => b switch { "startselect" => "Select + Start", "armoury" => "Armoury Crate", "command" => "Command Center", _ => null };
+    static string MenuButtonSaved() { try { var b = (string?)JsonNode.Parse(File.ReadAllText(MenuButtonFile))?["button"]; return b is "sticks" or "startselect" ? b : "home"; } catch { return "home"; } }
+    /// a button picked in the controller check that has no card here (Select+Start): its name, else null
+    static string? OtherMenuButton(string b) => b == "startselect" ? "Select + Start" : null;
     RadioButton? menuHome;
     void SaveMenuButton()
     {

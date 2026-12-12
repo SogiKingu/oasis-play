@@ -529,8 +529,6 @@ namespace GameLauncher
             string mode = Pads.MenuMode(Pads.LeaderPad());
             if (mode == "home") { en = "Press ⌂ (the Home button) for the menu: save, load, settings, close"; ar = "اضغط ⌂ (زر الهوم) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "startselect") { en = "Press ▣ + ☰ together for the menu: save, load, settings, close"; ar = "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
-            else if (mode == "armoury") { en = "Press the Armoury Crate button for the menu: save, load, settings, close"; ar = "اضغط زر Armoury Crate عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
-            else if (mode == "command") { en = "Press the Command Center button for the menu: save, load, settings, close"; ar = "اضغط زر Command Center عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "share") { en = "Press ⎙ (Share) for the menu: save, load, settings, close"; ar = "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "sticks") { en = "Press both sticks in (◐ + ◑) for the menu: save, load, settings, close"; ar = "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "none") { en = "This controller can't open the menu: it needs sticks that press in (◐ + ◑)"; ar = "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"; }
@@ -713,15 +711,7 @@ namespace GameLauncher
         }
 
         /// <summary>Shows the menu over the emulator. Returns Stay, CloseGame, RelaunchKeepSpot or RelaunchFresh.</summary>
-        /// the menu is on the screen (AllyButton then leaves the game behind it)
-        public static volatile bool MenuOpen;
         public static int Show(Process proc, MenuSpec m, Func<int> pollButton, Func<bool> crossHeld)
-        {
-            MenuOpen = true;
-            try { return ShowIn(proc, m, pollButton, crossHeld); }
-            finally { MenuOpen = false; }
-        }
-        static int ShowIn(Process proc, MenuSpec m, Func<int> pollButton, Func<bool> crossHeld)
         {
             Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
             var ids = new List<string>(); var rows = new List<Row>();
@@ -755,7 +745,7 @@ namespace GameLauncher
             if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
             form.Show(); form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { } AllyButton.Take();   // drop the press that opened the menu
+            Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {
@@ -769,7 +759,6 @@ namespace GameLauncher
             while (!done && !proc.HasExited)
             {
                 Application.DoEvents();
-                if (AllyButton.Take()) { done = true; break; }   // ROG Ally: the button that opened it closes it again
                 int b = pollButton();
                 if (form.LookStick()) form.Refresh();   // the wheel: the stick points
                 if (b < 0) { Thread.Sleep(30); continue; }
@@ -949,8 +938,6 @@ namespace GameLauncher
             string mode = Pads.MenuMode(Pads.LeaderPad());
             var menuRow = mode == "home" ? new Row { En = "Home", Icons = "home", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "startselect" ? new Row { En = "Select + Start", Icons = "select+options", ValEn = "Menu", Ar = "القائمة" }
-                        : mode == "armoury" ? new Row { En = "Armoury Crate", Icons = "armoury", ValEn = "Menu", Ar = "القائمة" }
-                        : mode == "command" ? new Row { En = "Command Center", Icons = "command", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "share" ? new Row { En = "Share", Icons = "share", ValEn = "Menu", Ar = "القائمة" }
                         : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };

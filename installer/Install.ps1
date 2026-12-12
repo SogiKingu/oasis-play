@@ -547,9 +547,9 @@ function Buttons($set, $names, $size) {
 # The touchpad and Share open it too, and a pad with no Home uses L3+R3. With Home, play mode turns off Game Bar's controller button while playing.
 $null = Text $pPad (L 'زر القائمة داخل اللعبة' 'The in-game menu button') 18 $white $true '0,8,0,2'
 $null = Text $pPad (L 'وش الزر اللي يفتح القائمة داخل اللعبة؟ فيها حفظ الحالة، وأكواد الغش، وإعدادات اللعبة، وإغلاق اللعبة.' 'Which button opens the menu in a game? It has save state, cheats, game settings and close the game.') 14 $gray $false '0,0,0,8'
-$mbNow = 'home'; try { $mf = Join-Path $payload 'Tools\menu-button.json'; if (Test-Path $mf) { $mbv = (Get-Content $mf -Raw -Encoding UTF8 | ConvertFrom-Json).button; if ($mbv -in 'sticks', 'startselect', 'armoury', 'command') { $mbNow = $mbv } } } catch {}
-# a button picked in the controller check that has no card here (Select+Start, the ROG Ally's own buttons): neither card is on, and it stays
-function global:Get-OtherMenuName($b) { switch ($b) { 'startselect' { 'Select + Start' } 'armoury' { 'Armoury Crate' } 'command' { 'Command Center' } default { $null } } }
+$mbNow = 'home'; try { $mf = Join-Path $payload 'Tools\menu-button.json'; if (Test-Path $mf) { $mbv = (Get-Content $mf -Raw -Encoding UTF8 | ConvertFrom-Json).button; if ($mbv -in 'sticks', 'startselect') { $mbNow = $mbv } } } catch {}
+# a button picked in the controller check that has no card here (Select+Start): neither card is on, and it stays
+function global:Get-OtherMenuName($b) { switch ($b) { 'startselect' { 'Select + Start' } default { $null } } }
 $mbGrid = New-Object Windows.Controls.Primitives.UniformGrid; $mbGrid.Columns = 2; [void]$pPad.Children.Add($mbGrid)
 # one choice: a card with a round choice, its pictures, its name and a line; a teal frame on the one picked
 function New-MenuCard($icons, $title, $desc, $on) {
@@ -585,7 +585,7 @@ if (Test-Path -LiteralPath $checkExe) { [void]$pPad.Children.Add($checkBtn) }
 $checkBtn.Add_Click({
   $rt = if ($payload.EndsWith('\')) { "$payload\" } else { $payload }
   try { Start-Process $checkExe -ArgumentList @('padcheck', '--root', "`"$rt`"") -WorkingDirectory (Split-Path $checkExe) -Wait } catch {}
-  try { $b = (Get-Content -LiteralPath (Join-Path $payload 'Tools\menu-button.json') -Raw -Encoding UTF8 | ConvertFrom-Json).button; $mbSticks.IsChecked = ($b -eq 'sticks'); $mbHome.IsChecked = ($b -eq 'home'); if ($b -in 'startselect', 'armoury', 'command') { $script:mbNow = $b }; Show-OtherMenu $b } catch {}
+  try { $b = (Get-Content -LiteralPath (Join-Path $payload 'Tools\menu-button.json') -Raw -Encoding UTF8 | ConvertFrom-Json).button; $mbSticks.IsChecked = ($b -eq 'sticks'); $mbHome.IsChecked = ($b -eq 'home'); if ($b -eq 'startselect') { $script:mbNow = $b }; Show-OtherMenu $b } catch {}
 })
 . (Join-Path $here 'BugReport.ps1')
 # "Report a controller problem" at the bottom of "Try your controller": the report saved, then the person's email or the GitHub page (BugReport.ps1)

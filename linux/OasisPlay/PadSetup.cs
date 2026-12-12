@@ -68,6 +68,7 @@ public static class PadSetup
         var players = Players(core is "ppsspp" or "melondsds" or "azahar" ? 1 : 4);
         for (int i = 0; i < players.Count; i++) yield return $"input_player{i + 1}_joypad_index = \"{Pads.List.IndexOf(players[i])}\"";
         if (Pads.MenuButton == "home") yield return "input_menu_toggle_btn = \"99\"";   // (Home is our menu: RetroArch's own menu stays on its key only)
+        if (Pads.StartSelectOurs) { yield return "input_exit_emulator_btn = \"nul\""; yield return "input_menu_toggle_gamepad_combo = \"0\""; yield return "input_quit_gamepad_combo = \"0\""; }   // (Select+Start: ours)
     }
 
     // 2 players or fewer: no multitap (player 1 = Pad1, player 2 = Pad2); 3 or 4: multitap on port 1, players on 1A 1B 1C 1D = Pad1 Pad3 Pad4 Pad5

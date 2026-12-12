@@ -12,17 +12,20 @@ $script:pmTools = Split-Path $PSScriptRoot -Parent   # (this file's own folder, 
 $script:pmState = Join-Path $script:pmTools 'GameLauncher\runtime\play-mode-state.json'
 $script:pmToastKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
 $script:pmGameBarKey = 'HKCU:\Software\Microsoft\GameBar'
-# the button that opens our in-game menu: home (default), sticks (L3+R3), startselect (Select+Start), armoury / command (ROG Ally); { "button": "home" }
+# the button that opens our in-game menu: home (default), sticks (L3+R3), startselect (Select+Start); { "button": "home" }
 # Steam open: its Home button opens Steam as well; until the player picks Home in the first-start check (pad-check.txt), L3+R3
 # (the touchpad / Share open the menu either way)
 function Get-MenuButton {
   $b = $null; try { $b = (Get-Content -LiteralPath (Join-Path $script:pmTools 'menu-button.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).button } catch {}
-  if ($b -in 'sticks', 'startselect', 'armoury', 'command') { return $b }
+  if ($b -in 'sticks', 'startselect') { return $b }
   if (-not (Test-Path -LiteralPath (Join-Path $script:pmTools 'pad-check.txt')) -and (Get-Process steam -ErrorAction SilentlyContinue)) { return 'sticks' }
   'home'
 }
 # Select+Start held a second closes the game: on unless the player turned it off in the controller check (close-game-off.txt)
 function Get-CloseCombo { -not (Test-Path -LiteralPath (Join-Path $script:pmTools 'close-game-off.txt')) }
+# Select+Start are Oasis Play's alone (the controller check, on unless turned off: startselect-shared.txt), while they do something of ours:
+# RetroArch neither closes the game nor opens its own menu with them (EmuDeck's and RetroBat's settings do)
+function Get-StartSelectOurs { (-not (Test-Path -LiteralPath (Join-Path $script:pmTools 'startselect-shared.txt'))) -and (((Get-MenuButton) -eq 'startselect') -or (Get-CloseCombo)) }
 function Get-PlayModeSettings {
   $c = [pscustomobject]@{ quiet = $true; close = @() }
   try { $j = Get-Content -LiteralPath (Join-Path $script:pmTools 'play-mode.json') -Raw -Encoding UTF8 | ConvertFrom-Json; if ($null -ne $j.quiet) { $c.quiet = [bool]$j.quiet }; $c.close = @($j.close | Where-Object { $_ -and $_.path }) } catch {}
