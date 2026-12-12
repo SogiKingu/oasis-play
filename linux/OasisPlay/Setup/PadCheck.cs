@@ -105,6 +105,9 @@ public class PadCheck : Window
         MenuRow("startselect", new[] { "select", "options" }, set, Tr("Select و Start: ضغطة سريعة مع بعض", "Select and Start: a quick press together"));
         ssLong = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false, Text = Tr("طوّلت: تثبيتهم يقفل اللعبة. للقائمة اضغطهم وفكّهم على طول.", "Held too long: holding them closes the game. For the menu, press and let go at once.") + R };
         ((StackPanel)((DockPanel)menuRows["startselect"].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(ssLong);
+        // the one to take when unsure: Home (when Steam is not on it), else the touchpad, Share, the sticks, Select + Start
+        var rec = new[] { hasHome && !steamTakes ? "home" : "", "touch", "share", "sticks", "startselect" }.FirstOrDefault(k => k != "" && menuRows.ContainsKey(k));
+        if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.Accent, Margin = new Thickness(0, 2, 0, 0) });
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
         // 2. the shortcuts while playing: each must light up once

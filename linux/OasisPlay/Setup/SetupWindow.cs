@@ -779,8 +779,9 @@ public partial class SetupWindow : Window
         endTitle = Text(pz, settings ? Tr("جاهز للحفظ", "Ready to save") : Tr("جاهز للتثبيت", "Ready to install"), 26, White, true, "0,0,0,6");
         var sumPanel = new StackPanel(); pz.Children.Add(Card(sumPanel, "18,12,18,12", "0,8,0,0"));
         summary = Text(sumPanel, "", 15, White, false, "0"); summary.LineHeight = 26;
+        biosPicks.Add(BiosPick(sumPanel));
         // (the controller page is not a step of the first install any more: the one thing to know, here)
-        if (!settings) Text(pz, Tr("يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح بزر الهوم اللي في نص اليد (زر PS أو زر Xbox)، أو بـ L3 + R3 لو يدك ما فيها زر هوم. تقدر تغيّر الزر وتجرّب يدك من الإعدادات، قسم اللعب." + R, "Your controller: the in-game menu (save, cheats, game settings, close) opens with the Home button in the middle of the controller (PS or Xbox), or L3 + R3 if yours has no Home button. Change the button and try your controller in Settings, Playing.") + L, 14, Gray, false, "0,12,0,0");
+        if (!settings) Text(pz, Tr("يد التحكم: أول ما تفتح Oasis Play تجرّب يدك وتختار الزر اللي يفتح قائمة اللعب (حفظ، أكواد غش، إعدادات اللعبة، قفل). تقدر تغيّره بعدين من الإعدادات، قسم اللعب." + R, "Your controller: the first time you open Oasis Play you try your controller and pick the button that opens the game menu (save, cheats, game settings, close). Change it later in Settings, Playing.") + L, 14, Gray, false, "0,12,0,0");
         status = Text(pz, "", 18, White, true, "0,14,0,4");
         // how far the install is: each of the steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
         barRow = new DockPanel { Margin = T("0,2,0,10"), IsVisible = false }; pz.Children.Add(barRow);
@@ -830,6 +831,7 @@ public partial class SetupWindow : Window
         Text(p, Tr("أجهزتك", "Your systems"), 26, White, true, "0,0,0,4");
         Text(p, settings ? Tr("اضغط على جهاز تضيفه أو تشيله. محاكي الجهاز الجديد ينزل لما تحفظ.", "Press a system to add or remove it. A new system's emulator is downloaded when you save.") : Tr("اختار الأجهزة اللي عندك ألعابها، واللي في مجلد ألعابك مختارة من نفسها. محاكي الجهاز ينزل بس لو اخترته.", "Choose the systems you have games for; the ones in your games folder are chosen already. A system's emulator is only downloaded if you choose it."), 14, Gray, false, "0,0,0,6");
         biosMissText = Text(p, "", 14, Amber, false, "0,0,0,6");   // what is missing for the systems ticked (ShowBiosMissing)
+        biosPicks.Add(BiosPick(p));
         var makers = new List<(string, string[])> { (Tr("بلايستيشن", "PlayStation"), new[] { "psx", "ps2", "ps3", "psp" }), (Tr("نينتندو", "Nintendo"), new[] { "nes", "snes", "n64", "gc", "wii", "wiiu", "switch", "switch2", "gb", "gbc", "gba", "nds", "n3ds" }), (Tr("سيجا", "Sega"), new[] { "mastersystem", "gamegear", "genesis", "sega32x", "segacd", "saturn", "dreamcast" }) };
         var known = makers.SelectMany(m => m.Item2).ToHashSet();
         makers.Add((Tr("أجهزة ثانية", "Other systems"), AllSystems.Select(s => (string)s["id"]!).Where(id => !known.Contains(id)).ToArray()));
@@ -1121,14 +1123,33 @@ public partial class SetupWindow : Window
         biosText.Text = Tr($"✓ دوّرت في {count} ملف، ولقيت {n} من {items.Count} نوع ملف تحتاجه المحاكيات. الناقص حسب الأجهزة اللي تختارها يطلع في صفحة الأجهزة.", $"✓ Looked through {count} files and found {n} of the {items.Count} kinds of files the emulators need. What is missing for the systems you pick shows on the systems page.") + L; biosText.Foreground = Green;
         ShowBiosMissing();
     }
+    // "Choose their folder" where the missing BIOS files are named (the systems page, the summary): the same as the BIOS folder box
+    // of the folders page, looked through at once; shown while something is missing
+    readonly List<Button> biosPicks = new();
+    Button BiosPick(Panel p)
+    {
+        var b = Btn(Tr("عندك ملفات النظام (BIOS)؟ اختار مجلدها…", "Have the BIOS files? Choose their folder…"), pad: "12,4,12,4");
+        b.Margin = T("0,4,0,8"); b.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; b.IsVisible = false; p.Children.Add(b);
+        b.Click += async (_, _) =>
+        {
+            var d = await PickFolder(biosBox.Text); if (d == null) return;
+            if ((biosBox.Text?.Trim() ?? "") == d) ScanBios(); else biosBox.Text = d;
+            biosMissText.Text = Tr("جاري البحث في المجلد…", "Looking through the folder…") + L; biosMissText.Foreground = Gray;
+            if (pages[at] == pEnd) summary.Text += Tr("\n\nجاري البحث في المجلد…", "\n\nLooking through the folder…");
+        };
+        return b;
+    }
+
     // the systems page: for the systems ticked, the required files not found yet (the emulator pages and the summary say the same)
     void ShowBiosMissing()
     {
         if (biosMissText == null) return;
+        if (pages.Count > at && pages[at] == pEnd && !running) ShowPage();   // (the summary names them too: a folder picked there)
         var ids = sysOn.Where(k => k.Value).Select(k => k.Key).ToList();
         var miss = catalog.Where(e => e!["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).SelectMany(e => e!["files"]!.AsArray()).Select(f => f!)
             .Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0))
             .Select(f => (string)f["label"]!).Distinct().ToList();
+        foreach (var b in biosPicks) b.IsVisible = ids.Count > 0 && miss.Count > 0;
         if (ids.Count == 0) biosMissText.Text = "";
         else if (miss.Count > 0) { biosMissText.Text = Tr("ناقص للأجهزة اللي اخترتها (تقدر تكمّل وتحطه بعدين في مجلد BIOS): ", "Missing for the systems you picked (you can go on and put it in the BIOS folder later): ") + string.Join(Tr("، ", ", "), miss) + L; biosMissText.Foreground = Amber; }
         else { biosMissText.Text = Tr("✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.", "✓ All the BIOS and firmware files the systems you picked need are here.") + L; biosMissText.Foreground = Green; }
@@ -1410,6 +1431,7 @@ public partial class SetupWindow : Window
             var ids = Chosen(); var names = AllSystems.Where(s => ids.Contains((string)s["id"]!)).Select(s => (string)s["name"]!).ToList();
             var missing = catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).SelectMany(e => e["files"]!.AsArray().Select(f => f!))
                 .Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
+            foreach (var b in biosPicks) b.IsVisible = missing.Count > 0;
             summary.Text = Tr($"المكان: {L}{rootBox.Text}{L}\nالألعاب: {L}{gamesBox.Text}{L}\nالإعدادات: {(modeCus.IsChecked == true ? "مخصص" : "موصى به")}\nالأجهزة ({names.Count}): {string.Join("، ", names)}", $"Location: {L}{rootBox.Text}{L}\nGames: {L}{gamesBox.Text}{L}\nSettings: {(modeCus.IsChecked == true ? "Custom" : "Recommended")}\nSystems ({names.Count}): {string.Join(", ", names)}")
                 + SaveSummary()   // where the saves go, and (the setup) the saves from before that will be copied in
                 + (missing.Count > 0 ? Tr($"\n\nناقص، وتقدر تحطه بعدين من الإعدادات، قسم الأجهزة والمحاكيات: {string.Join("، ", missing)}", $"\n\nMissing; you can add it later in Settings, Systems and emulators: {string.Join(", ", missing)}") : Tr("\n\nكل الملفات المطلوبة محددة.", "\n\nAll the required files are chosen."));

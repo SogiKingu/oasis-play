@@ -1064,6 +1064,19 @@ if (-not $Settings) {
 }
 $biosMissText = Text $p2 '' 14 $amber $false '0,0,0,6'   # what is missing for the systems ticked (Show-BiosMissing): under the page's title
 [void]$p2.Children.Remove($biosMissText); $p2.Children.Insert([math]::Min(2, $p2.Children.Count), $biosMissText)
+# "Choose their folder" where the missing BIOS files are named (the systems page, the summary): the same as the BIOS folder box of the
+# folders page, looked through at once; shown while something is missing
+$script:biosPicks = New-Object Collections.Generic.List[object]
+function New-BiosPick($panel, [int]$at = -1) {
+  $b = New-Object Windows.Controls.Button; $b.Content = (L 'عندك ملفات النظام (BIOS)؟ اختار مجلدها…' 'Have the BIOS files? Choose their folder…'); $b.Padding = '12,4,12,4'; $b.Margin = '0,4,0,8'; $b.HorizontalAlignment = 'Left'; $b.Visibility = 'Collapsed'
+  $b.Add_Click({
+    $d = New-Object Windows.Forms.FolderBrowserDialog; $d.SelectedPath = $biosBox.Text.Trim(); if ($d.ShowDialog() -ne 'OK') { return }
+    $biosMissText.Text = (L 'جاري البحث في المجلد…' 'Looking through the folder…'); $biosMissText.Foreground = $gray
+    if ($biosBox.Text.Trim() -eq $d.SelectedPath) { $biosTimer.Stop(); Scan-Bios } else { $biosBox.Text = $d.SelectedPath }
+  })
+  if ($at -ge 0) { $panel.Children.Insert([math]::Min($at, $panel.Children.Count), $b) } else { [void]$panel.Children.Add($b) }; $script:biosPicks.Add($b)
+}
+New-BiosPick $p2 3
 
 # ================= custom mode: the look of the old systems (like EmuDeck: only where it makes sense)
 #   2D classics (NES, SNES, Master System, Mega Drive, 32X, Mega CD, MSX): aspect ratio and scanlines / CRT
@@ -1143,6 +1156,8 @@ function Show-BiosMissing {
   if (-not $biosMissText -or $null -eq $global:OasisHave) { return }
   $ids = @($catalog | ForEach-Object { $_.systems } | Where-Object { $sysBoxes[$_.id].IsChecked } | ForEach-Object id)
   $miss = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } } | ForEach-Object { $_.files } | Where-Object { $_.required -and (-not $_.system -or $_.system -in $ids) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) } | ForEach-Object label | Select-Object -Unique)
+  foreach ($b in $script:biosPicks) { $b.Visibility = $(if ($ids.Count -and $miss.Count) { 'Visible' } else { 'Collapsed' }) }
+  if ($script:pages -and $script:pages[$script:at] -eq $pEnd -and -not $script:running) { Show-Page }   # (the summary names them too: a folder picked there)
   if (-not $ids.Count) { $biosMissText.Text = '' }
   elseif ($miss.Count) { $biosMissText.Text = (L "ناقص للأجهزة اللي اخترتها (تقدر تكمّل وتحطه بعدين في مجلد BIOS): $($miss -join '، ')" "Missing for the systems you picked (you can go on and put it in the BIOS folder later): $($miss -join ', ')"); $biosMissText.Foreground = $amber }
   else { $biosMissText.Text = (L '✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.' '✓ All the BIOS and firmware files the systems you picked need are here.'); $biosMissText.Foreground = $green }
@@ -1433,8 +1448,9 @@ $endTitle = Text $pEnd $(if ($Settings) { (L 'جاهز للحفظ' 'Ready to sav
 $sumCard = New-Object Windows.Controls.Border; $sumCard.Background = $boxBg; $sumCard.CornerRadius = 10; $sumCard.Padding = '18,12,18,12'; $sumCard.Margin = '0,8,0,0'; [void]$pEnd.Children.Add($sumCard)
 $sumPanel = New-Object Windows.Controls.StackPanel; $sumCard.Child = $sumPanel
 $summary = Text $sumPanel '' 15 $white $false '0'; $summary.LineHeight = 26
+New-BiosPick $sumPanel
 # (the controller page is not a step of the first install any more: the one thing to know, here)
-if (-not $Settings) { Text $pEnd (L "يد التحكم: القائمة داخل اللعبة (حفظ، أكواد غش، إعدادات اللعبة، إغلاق) تنفتح بزر الهوم اللي في نص اليد (زر PS أو زر Xbox)، أو بـ L3 + R3 لو يدك ما فيها زر هوم. تقدر تغيّر الزر وتجرّب يدك من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the in-game menu (save, cheats, game settings, close) opens with the Home button in the middle of the controller (PS or Xbox), or L3 + R3 if yours has no Home button. Change the button and try your controller in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
+if (-not $Settings) { Text $pEnd (L "يد التحكم: أول ما تفتح Oasis Play تجرّب يدك وتختار الزر اللي يفتح قائمة اللعب (حفظ، أكواد غش، إعدادات اللعبة، قفل). تقدر تغيّره بعدين من الإعدادات، قسم اللعب.$([char]0x200F)" 'Your controller: the first time you open Oasis Play you try your controller and pick the button that opens the game menu (save, cheats, game settings, close). Change it later in Settings, Playing.') 14 $gray $false '0,12,0,0' | Out-Null }
 $status = Text $pEnd '' 18 $white $true '0,14,0,4'
 # how far the install is: each of the 7 steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
 $barRow = New-Object Windows.Controls.DockPanel; $barRow.Margin = '0,2,0,10'; $barRow.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($barRow)
@@ -1567,6 +1583,7 @@ function Show-Page {
     $next.Content = $(if ($Settings) { (L 'حفظ' 'Save') } else { (L 'ثبّت' 'Install') })
     $ids = Chosen; $names = @($catalog | ForEach-Object { $_.systems } | Where-Object { $_.id -in $ids } | ForEach-Object name)
     $missing = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } } | ForEach-Object { $_.files } | Where-Object { $_.required -and (-not $_.system -or $_.system -in $ids) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) } | ForEach-Object label)
+    foreach ($b in $script:biosPicks) { $b.Visibility = $(if ($missing.Count) { 'Visible' } else { 'Collapsed' }) }
     $summary.Text = (L "المكان: $($rootBox.Text)`nالألعاب: $($gamesBox.Text)`nالإعدادات: $(if ($modeCus.IsChecked) { 'مخصص' } else { 'موصى به' })`nالأجهزة ($($names.Count)): $($names -join '، ')" "Location: $($rootBox.Text)`nGames: $($gamesBox.Text)`nSettings: $(if ($modeCus.IsChecked) { 'Custom' } else { 'Recommended' })`nSystems ($($names.Count)): $($names -join ', ')") + (Get-SaveSummary) + $(if ($missing.Count) { (L "`n`nناقص، وتقدر تحطه بعدين من الإعدادات، قسم الأجهزة والمحاكيات: $($missing -join '، ')" "`n`nMissing; you can add it later in Settings, Systems and emulators: $($missing -join ', ')") } else { (L "`n`nكل الملفات المطلوبة محددة." "`n`nAll the required files are chosen.") })
   } elseif (-not $script:running) { $next.Content = (L 'التالي' 'Next') }
 }
