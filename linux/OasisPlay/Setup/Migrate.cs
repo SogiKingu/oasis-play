@@ -77,7 +77,9 @@ public static class Migrate
         {
             try
             {
-                foreach (var g in XDocument.Load(f).Root?.Elements("game") ?? Enumerable.Empty<XElement>())
+                // ES-DE writes <alternativeEmulator> before <gameList>: two top elements, so the file is read inside one of ours
+                var x = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(f), @"^\s*<\?xml[^>]*\?>", "");
+                foreach (var g in XDocument.Parse("<all>" + x + "</all>").Descendants("game"))
                     Put((string?)g.Element("path") ?? "", (string?)g.Element("favorite") == "true", int.TryParse((string?)g.Element("playcount"), out var n) ? n : 0, (string?)g.Element("lastplayed") ?? "");
                 files++;
             }
@@ -162,10 +164,12 @@ public static class Migrate
                 try { var p = XDocument.Load(sx).Root?.Element("mlc_path")?.Value; if (!string.IsNullOrEmpty(p)) l.Add(p); } catch { }
         }
         var found = l.Where(d => Directory.Exists(Path.Combine(d, "usr", "title")) && !SameDir(d, OurMlc) && !InOurs(d)).ToList();
-        // EmuDeck's mlc01 sits in its Wii U games folder: a copy or a move of the games took it along into ours
-        var g = Path.Combine(Paths.Root, "Games", "Wii U", "mlc01"); if (Directory.Exists(Path.Combine(g, "usr", "title")) && !SameDir(g, OurMlc)) found.Add(g);
+        // EmuDeck's mlc01 sits in its Wii U games folder: a copy or a move of the games took it along into ours. That one goes first
+        // and is moved (it is ours already), so a copy does not keep the updates twice
+        var g = GamesMlc; if (Directory.Exists(Path.Combine(g, "usr", "title")) && !SameDir(g, OurMlc)) found.Insert(0, g);
         return found.DistinctBy(Paths.Real);
     }
+    static string GamesMlc => Path.Combine(Paths.Root, "Games", "Wii U", "mlc01");
     static void WiiU(string from, string how, Action<string> log)
     {
         int n = 0, had = 0;
@@ -177,7 +181,7 @@ public static class Migrate
                 {
                     var dest = Path.Combine(OurMlc, "usr", "title", kind, Path.GetFileName(t));
                     if (Directory.Exists(dest) || File.Exists(dest)) { had++; continue; }
-                    try { Bring(t, dest, how); n++; } catch (Exception x) { log($"   Wii U {Path.GetFileName(t)}: {x.Message}"); }
+                    try { Bring(t, dest, how != "keep" && SameDir(mlc, GamesMlc) ? "move" : how); n++; } catch (Exception x) { log($"   Wii U {Path.GetFileName(t)}: {x.Message}"); }
                 }
             }
         if (n + had > 0) log($"   Wii U updates and DLC: {n} {(how == "keep" ? "linked" : how == "move" ? "moved" : "copied")}{(had > 0 ? $", {had} there already" : "")}");
