@@ -997,6 +997,9 @@ public partial class SetupWindow : Window
                 Tr("✗ الصور والفيديو: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي", "✗ Pictures and videos: we download ours, with Arabic names and descriptions"),
                 Tr("✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة", "✗ Emulator settings: ours are set up for you") })
                 Text(what, w + L, 13, Gray, false, "0,1,0,0").TextWrapping = TextWrapping.Wrap;
+            // the games it put in Steam one by one start it, not Oasis Play: said, not changed
+            var inSteam = f.Kind is "emudeck" or "retrodeck" ? Migrate.SteamGames(f.Home, f.Name) : 0;
+            if (inSteam > 0) Text(what, Tr($"✗ الألعاب اللي حطها {f.Name}{L} في Steam ({inSteam}): ما راح تشتغل مع Oasis Play. شغّل ألعابك من Oasis Play نفسه.", $"✗ The games {f.Name} put in Steam ({inSteam}): they won't work with Oasis Play. Start your games from Oasis Play itself.") + L, 13, Gray, false, "0,1,0,0").TextWrapping = TextWrapping.Wrap;
             // Linux: EmuDeck's emulators are the same programs (Flathub and their usual folders): their settings become ours for it too
             if (f.Kind == "emudeck") Text(what, Tr($"تنبيه: نستخدم نفس المحاكيات اللي يستخدمها {f.Name}{L}، فإعداداتها بتتغيّر عنده بعد.", $"Note: we use the same emulators {f.Name} uses, so their settings change there too.") + L, 13, Sand, false, "0,6,0,0").TextWrapping = TextWrapping.Wrap;
             fromOpts.Children.Add(new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,2,0,6"), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Child = what });

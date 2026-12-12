@@ -257,6 +257,28 @@ public static class Migrate
         catch (Exception x) { log("   Switch firmware from Ryujinx: " + x.Message); }
     }
 
+    // ---------- the games the program put in Steam one by one (EmuDeck's Steam ROM Manager): they start that program, not Oasis Play,
+    // so the setup says they will not work with Oasis Play (they are not changed). Counted in every Steam user's shortcuts.vdf: an entry
+    // that names the program or its folder.
+    public static int SteamGames(string home, string name)
+    {
+        var steam = SteamHome.Dir(); if (steam == null) return 0;
+        var marks = new[] { home, home.Replace('\\', '/'), home.Replace('/', '\\'), name, "Emulation/tools/launchers", "Emulation\\tools\\launchers" }.Where(m => m.Length > 3).Distinct().ToList();
+        int n = 0;
+        try
+        {
+            foreach (var u in Directory.GetDirectories(Path.Combine(steam, "userdata")))
+            {
+                var f = Path.Combine(u, "config", "shortcuts.vdf"); if (!File.Exists(f)) continue;
+                var t = System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(f));
+                n += System.Text.RegularExpressions.Regex.Split(t, "\u0001appname\u0000", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Skip(1)
+                    .Count(e => marks.Any(m => e.Contains(m, StringComparison.OrdinalIgnoreCase)));
+            }
+        }
+        catch { }
+        return n;
+    }
+
     // ---------- RetroAchievements: the sign-in the person had in RetroArch before (user + token, never a password), for the setup's box:
     // kept instead of asking again (on Linux the RetroArch settings are the same file: an empty box would sign them out everywhere)
     public static (string user, string token, string from)? RaLogin()

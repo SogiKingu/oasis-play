@@ -435,6 +435,18 @@ function global:Show-FromPage {
         (L '✗ الصور والفيديو: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي' '✗ Pictures and videos: we download ours, with Arabic names and descriptions'),
         (L '✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة' '✗ Emulator settings: ours are set up for you'))) {
       $wt = Text $what "$w$rlm" 13 $gray $false '0,1,0,0'; $wt.TextWrapping = 'Wrap' }
+    # the games it put in Steam one by one (EmuDeck's Steam ROM Manager) start it, not Oasis Play: said, not changed (Linux Migrate.SteamGames)
+    $inSteam = 0
+    if ($f.Kind -in 'emudeck', 'retrodeck') {
+      $sd = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath; if (-not $sd) { $sd = "${env:ProgramFiles(x86)}\Steam" }
+      $marks = @($f.Home, ([string]$f.Home).Replace('\', '/'), $nm, 'Emulation/tools/launchers', 'Emulation\tools\launchers') | Where-Object { $_ -and $_.Length -gt 3 }
+      foreach ($su in @(Get-ChildItem -LiteralPath (Join-Path $sd 'userdata') -Directory -ErrorAction SilentlyContinue)) {
+        $sf = Join-Path $su.FullName 'config\shortcuts.vdf'; if (-not (Test-Path -LiteralPath $sf)) { continue }
+        $tx = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($sf))
+        foreach ($en in ([regex]::Split($tx, '(?i)\x01appname\x00') | Select-Object -Skip 1)) { if (@($marks | Where-Object { $en.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count) { $inSteam++ } }
+      }
+    }
+    if ($inSteam) { Text $what (L "✗ الألعاب اللي حطها $nm في Steam ($inSteam): ما راح تشتغل مع Oasis Play. شغّل ألعابك من Oasis Play نفسه.$rlm" "✗ The games $nm put in Steam ($inSteam): they won't work with Oasis Play. Start your games from Oasis Play itself.") 13 $gray $false '0,1,0,0' | Out-Null }
     $wc = New-Object Windows.Controls.Border; $wc.CornerRadius = 10; $wc.Padding = '12,8,12,8'; $wc.Margin = '0,2,0,6'; $wc.Background = $boxBg; $wc.BorderBrush = Brush '2A4470'; $wc.BorderThickness = 1; $wc.Child = $what
     [void]$fromOpts.Children.Add($wc)
   }
