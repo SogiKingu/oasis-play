@@ -187,7 +187,22 @@ public static class Pads
     {
         if (SteamGameMode) return "sticks";
         try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json"))); if ((string?)j?["button"] == "sticks") return "sticks"; } catch { }
+        // Steam open on the desktop (Bazzite's and SteamOS' desktop, any PC): its Home button opens Steam as well, and a pad with a Home
+        // button had no other way to our menu. Until the player picks Home in the first-start check (Setup/PadCheck.cs), L3+R3 then
+        if (!File.Exists(Setup.PadCheck.DoneFile) && SteamRunning()) { Ui.Log("menu: Steam is open and the Home button is its own: L3+R3 (and the touchpad / Share)"); return "sticks"; }
         return "home";
+    }
+    /// the Steam program running (not only its Game Mode)
+    public static bool SteamRunning()
+    {
+        try
+        {
+            if (!OperatingSystem.IsLinux()) return System.Diagnostics.Process.GetProcessesByName("steam").Length > 0;
+            foreach (var d in Directory.GetDirectories("/proc"))
+                if (char.IsDigit(Path.GetFileName(d)[0])) try { if (File.ReadAllText(Path.Combine(d, "comm")).Trim() == "steam") return true; } catch { }
+        }
+        catch { }
+        return false;
     }
     /// Steam's Game Mode (gamescope): its Home (Steam) button is Steam's own
     public static bool SteamGameMode => Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY") != null || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase)
@@ -211,8 +226,33 @@ public static class Pads
             n++; if (p.Handle == IntPtr.Zero) continue;
             int no = Order is { Length: > 0 } ? Array.IndexOf(Order, p.Id) + 1 : n; if (no == 0) continue;
             int st = Sdl.SDL_GetGamepadPowerInfo(p.Handle, out int pct); if (st == 4) pct = 100;
+            if (!((st is 1 or 3 or 4) && pct >= 0) && st != 2 && OperatingSystem.IsLinux() && SysBattery(p) is { } sb) (pct, st) = sb;   // (SDL does not know it: the system may)
             r.Add((st is 1 or 3 or 4) && pct >= 0 ? new Battery(Kind(p), no, pct, st) : new Battery(Kind(p), no, -1, st == 2 ? 2 : 0));
         }
         return r.OrderBy(b => b.Player).ToList();
+    }
+    /// a pad's battery as Linux has it (/sys/class/power_supply, the pad's own driver: some pads tell the system but not SDL):
+    /// the one under this pad's vendor:product, or the only controller battery there is when one pad plays
+    static (int, int)? SysBattery(Pad p)
+    {
+        try
+        {
+            string R(string d, string f) { try { return File.ReadAllText(Path.Combine(d, f)).Trim(); } catch { return ""; } }
+            var all = Directory.GetDirectories("/sys/class/power_supply").Where(d => R(d, "scope") == "Device").ToList();
+            var vp = $"{p.Vendor:X4}:{p.Product:X4}";
+            string Dev(string d) { try { return new DirectoryInfo(Path.Combine(d, "device")).ResolveLinkTarget(true)?.FullName.ToUpperInvariant() ?? ""; } catch { return ""; } }
+            var pick = all.FirstOrDefault(d => Dev(d).Contains(vp));
+            if (pick == null && List.Count(q => q.Handle != IntPtr.Zero) == 1)
+            {
+                var pads = all.Where(d => System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d) + " " + Dev(d), "gip|xpad|xbox|controller|gamepad|joy", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
+                if (pads.Count == 1) pick = pads[0];
+            }
+            if (pick == null) return null;
+            int pct = int.TryParse(R(pick, "capacity"), out var c) ? c : R(pick, "capacity_level") switch { "Full" => 100, "High" => 80, "Normal" => 55, "Low" => 20, "Critical" => 5, _ => -1 };
+            if (pct < 0) return null;
+            int st = R(pick, "status") switch { "Charging" => 3, "Full" => 4, _ => 1 };
+            return (pct, st);
+        }
+        catch { return null; }
     }
 }

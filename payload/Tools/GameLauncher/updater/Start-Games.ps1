@@ -250,9 +250,13 @@ try {
 
 # (the season's look, Ramadan's oasis: the game browser shows it itself, Library/LibraryView.cs; season.ps1 put it into ES-DE's theme)
 if (Test-Path -LiteralPath $browser) {
-  # the game browser (full screen on the primary screen; Settings, players and exit are in its ☰ menu)
-  # (Oasis Play at the top of a drive, E:\: its last \ would swallow the closing quote, the browser got E:" and found no games, 0.23.1)
   $rootArg = if ($root.EndsWith('\')) { "$root\" } else { $root }
+  # the first start: the controller tried and the menu button picked (once; no controller connected: next time; Setup/PadCheck.cs)
+  if (-not (Test-Path -LiteralPath (Join-Path $root 'Tools\pad-check.txt'))) {
+    try { Start-Process $browser -ArgumentList @('padcheck', '--root', "`"$rootArg`"") -WorkingDirectory (Split-Path $browser) -Wait } catch {}
+  }
+  # the game browser (full screen on the primary screen; Settings, players and exit are in its ☰ menu)
+  # (Oasis Play at the top of a drive, E:\: its last \ would swallow the closing quote, the browser got E:" and found no games, 0.23.1: $rootArg above)
   $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$rootArg`"") -WorkingDirectory (Split-Path $browser) -PassThru
 } else {
   $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown

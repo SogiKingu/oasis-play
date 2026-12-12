@@ -69,6 +69,7 @@ public static class Start
         RemoveEsdeThemes();
         // the newer saves from the backup folder or the cloud (another PC played), before the games open (at most a minute: no internet, it goes on)
         PlayMode.Exit();   // left on by a launcher stopped halfway: back now, no game runs yet
+        Desktop.StopScreen();   // (and its "the game on Oasis Play's screen" in KWin)
         say(Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …"));
         try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
         // a save changed here and on another device before they synced (Setup/SaveConflicts.cs): said once, for 7 seconds
@@ -89,6 +90,8 @@ public static class Start
         if (Players.AccountsOn()) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("who: " + e.Message); } show(true); }
         try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played in ES-DE
         // (the season's look, Ramadan's oasis: the game browser shows it itself, Library/LibraryView.cs)
+        // the first start: the controller tried and the menu button picked (once; no controller connected: next time; Setup/PadCheck.cs)
+        if (!File.Exists(Setup.PadCheck.DoneFile)) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("pad check: " + e.Message); } show(true); }
         say(Tr("جاري فتح الألعاب …", "Opening the games …"));
         Browser();
     }

@@ -319,7 +319,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            Ui.Log("game closed"); timer.Stop(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
+            Ui.Log("game closed"); timer.Stop(); Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
             var since = playStart; var game = Path.GetFileNameWithoutExtension(rom); var en = emuName;
             System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));

@@ -1,5 +1,23 @@
 # What's new · وش الجديد
 
+## 0.25.0
+
+- ✨ The first time Oasis Play opens, you try your controller: you pick the button that opens the game menu and see which shortcuts work
+- 🔧 The Oasis look is gone; the games screen opens on Spotlight
+- 🐛 With Steam open, L3+R3 opens the game menu until you pick the Home button yourself (the Home button opened Steam)
+- 🐛 With two screens, the game opens on the screen Oasis Play is on (Linux)
+- 🐛 "Save the changes" in Settings no longer waits for the saves to be copied
+
+<div dir="rtl" align="right">
+
+- ✨ أول مرة تفتح البرنامج تجرّب يد التحكم: تختار الزر اللي يفتح قائمة اللعب وتشوف أي اختصارات تشتغل
+- 🔧 انشال ثيم الواحة، وواجهة الألعاب تفتح على «منصة»
+- 🐛 إذا Steam مفتوح، قائمة اللعب تنفتح بـ L3+R3 لين تختار زر الهوم بنفسك (زر الهوم كان يفتح Steam)
+- 🐛 إذا عندك شاشتين، اللعبة تفتح على الشاشة اللي فيها البرنامج (لينكس)
+- 🐛 «احفظ التغييرات» في الإعدادات ما عاد ينتظر نسخ ملفات الحفظ
+
+</div>
+
 ## 0.24.1
 
 - 🐛 The setup finds EmuDeck again when its folder is on another drive (Linux)

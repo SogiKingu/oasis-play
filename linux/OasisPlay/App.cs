@@ -54,6 +54,13 @@ public class App : Application
                     default: Pickers.PickVersion(new() { ("", "Original", "الأصلية"), ("", "Translated", "مترجمة"), ("", "Modded", "معدّلة") }, i => End(i)); break;
                 }
             }
+            else if (mode == "padcheck")   // the first start: the controller tried and the menu button picked, before the game browser (Setup/PadCheck.cs)
+            {
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var w = Setup.PadCheck.Make();
+                if (w == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
+                else { w.Closed += (_, _) => d.Shutdown(); w.Show(); }
+            }
             else if (mode == "who")   // "Who are you?" (Settings > Players, every player with their own saves): before ES-DE opens
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;

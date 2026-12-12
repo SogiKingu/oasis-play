@@ -13,7 +13,14 @@ $script:pmState = Join-Path $script:pmTools 'GameLauncher\runtime\play-mode-stat
 $script:pmToastKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
 $script:pmGameBarKey = 'HKCU:\Software\Microsoft\GameBar'
 # the button that opens our in-game menu: home (default) or sticks (L3+R3); { "button": "home" }
-function Get-MenuButton { $b = $null; try { $b = (Get-Content -LiteralPath (Join-Path $script:pmTools 'menu-button.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).button } catch {}; if ($b -eq 'sticks') { 'sticks' } else { 'home' } }
+# Steam open: its Home button opens Steam as well; until the player picks Home in the first-start check (pad-check.txt), L3+R3
+# (the touchpad / Share open the menu either way)
+function Get-MenuButton {
+  $b = $null; try { $b = (Get-Content -LiteralPath (Join-Path $script:pmTools 'menu-button.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).button } catch {}
+  if ($b -eq 'sticks') { return 'sticks' }
+  if (-not (Test-Path -LiteralPath (Join-Path $script:pmTools 'pad-check.txt')) -and (Get-Process steam -ErrorAction SilentlyContinue)) { return 'sticks' }
+  'home'
+}
 function Get-PlayModeSettings {
   $c = [pscustomobject]@{ quiet = $true; close = @() }
   try { $j = Get-Content -LiteralPath (Join-Path $script:pmTools 'play-mode.json') -Raw -Encoding UTF8 | ConvertFrom-Json; if ($null -ne $j.quiet) { $c.quiet = [bool]$j.quiet }; $c.close = @($j.close | Where-Object { $_ -and $_.path }) } catch {}

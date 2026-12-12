@@ -81,6 +81,7 @@ public abstract class Emulator
         foreach (var e in Env) psi.Environment[e.Key] = e.Value;
         Paths.AppImageEnv(psi);
         foreach (var a in args) psi.ArgumentList.Add(a);
+        Desktop.KeepScreen();   // (two screens: the game where Oasis Play is)
         closing.Clear(); Proc = Process.Start(psi); Ui.Log($"{Name} started {Proc?.Id}");
     }
 
@@ -493,5 +494,46 @@ public static class Desktop
             Ui.Log($"focus: window of {pids.FirstOrDefault()}");
         }
         catch (Exception e) { Ui.Log("focus: " + e.Message); }
+    }
+
+    // ---- the game on the screen Oasis Play is on (two screens: the emulator opened on the other one, as Lichii did, 2026-12-12)
+    const string ScreenJs = @"
+const ws = workspace;
+const all = () => ws.windowList ? ws.windowList() : ws.clientList();
+const outOf = w => w.output !== undefined ? w.output : w.screen;
+const mine = w => String(w.resourceClass || '').toLowerCase().indexOf('oasis') >= 0 || String(w.resourceName || '').toLowerCase().indexOf('oasis') >= 0;
+let out = null;
+for (const w of all()) if (w.normalWindow && mine(w) && (out === null || w === ws.activeWindow)) out = outOf(w);
+if (out === null) out = ws.activeScreen;
+function put(w) {
+  if (!w || !w.normalWindow || mine(w) || out === null || outOf(w) === out) return;
+  const fs = w.fullScreen; if (fs) w.fullScreen = false;
+  ws.sendClientToScreen(w, out);
+  if (fs) w.fullScreen = true;
+}
+(ws.windowAdded || ws.clientAdded).connect(w => { put(w); if (w.fullScreenChanged) w.fullScreenChanged.connect(() => put(w)); });
+";
+    /// while a game runs, every new window of another program (the emulator's) goes to the screen of Oasis Play's window (the game
+    /// browser), full screen kept; StopScreen when the game ends. KDE (KWin) only: elsewhere (gamescope: one screen) nothing happens.
+    public static void KeepScreen()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        try
+        {
+            var js = Path.Combine(Path.GetTempPath(), "oasis-screen.js"); File.WriteAllText(js, ScreenJs);
+            Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", "oasis-screen");
+            var id = Regex.Match(Gdbus("/Scripting", "org.kde.kwin.Scripting.loadScript", js, "oasis-screen"), @"-?\d+").Value;
+            if (id == "" || id.StartsWith("-")) { Ui.Log("screen: KWin not here"); return; }
+            Gdbus("/Scripting/Script" + id, "org.kde.kwin.Script.run");
+            Ui.Log("screen: the game goes to Oasis Play's screen");
+        }
+        catch (Exception e) { Ui.Log("screen: " + e.Message); }
+    }
+    public static void StopScreen() { if (OperatingSystem.IsLinux()) try { Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", "oasis-screen"); } catch { } }
+    static string Gdbus(string path, string method, params string[] a)
+    {
+        var psi = new ProcessStartInfo("gdbus") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var x in new[] { "call", "--session", "--dest", "org.kde.KWin", "--object-path", path, "--method", method }.Concat(a)) psi.ArgumentList.Add(x);
+        using var p = Process.Start(psi)!; var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(2000); return o;
     }
 }

@@ -32,13 +32,13 @@ public static class VPad
         Encoding.ASCII.GetBytes("Microsoft X-Box 360 pad").CopyTo(setup, 8);
         if (ioctl(fd, 0x405c5503, setup) < 0 || ioctl(fd, 0x5501, 0) < 0) { Console.WriteLine("uinput setup failed"); return 1; }
         Console.WriteLine("virtual pad ready");
-        var plan = (a.Length > 2 ? a[2] : "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).Where(x => x.Length == 2 && (Btn.ContainsKey(x[1]) || x[1] is "up" or "down")).Select(x => (t: double.Parse(x[0]), b: x[1] == "up" ? -1 : x[1] == "down" ? -2 : Btn[x[1]])).OrderBy(x => x.t).ToList();
+        var plan = (a.Length > 2 ? a[2] : "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).Where(x => x.Length == 2 && (x[1].Split('+').All(Btn.ContainsKey) || x[1] is "up" or "down")).Select(x => (t: double.Parse(x[0]), b: x[1] == "up" ? -1 : x[1] == "down" ? -2 : Btn[x[1].Split('+')[0]], more: x[1].Split('+').Skip(1).Where(Btn.ContainsKey).Select(k => Btn[k]).ToArray())).OrderBy(x => x.t).ToList();   // (a+b: held together)
         var t0 = DateTime.Now;
-        foreach (var (t, b) in plan)
+        foreach (var (t, b, more) in plan)
         {
             var wait = t0.AddSeconds(t) - DateTime.Now; if (wait > TimeSpan.Zero) Thread.Sleep(wait);
             if (b < 0) { Ev(fd, 3, 0x11, b == -1 ? -1 : 1); Ev(fd, 0, 0, 0); Thread.Sleep(Hold); Ev(fd, 3, 0x11, 0); Ev(fd, 0, 0, 0); }   // the d-pad (hat)
-            else { Ev(fd, 1, b, 1); Ev(fd, 0, 0, 0); Thread.Sleep(Hold); Ev(fd, 1, b, 0); Ev(fd, 0, 0, 0); }
+            else { foreach (var k in more.Prepend(b)) Ev(fd, 1, k, 1); Ev(fd, 0, 0, 0); Thread.Sleep(Hold); foreach (var k in more.Prepend(b)) Ev(fd, 1, k, 0); Ev(fd, 0, 0, 0); }
             Console.WriteLine($"{(DateTime.Now - t0).TotalSeconds:0.0}s pressed {b:X}");
         }
         var rest = t0.AddSeconds(secs) - DateTime.Now; if (rest > TimeSpan.Zero) Thread.Sleep(rest);
