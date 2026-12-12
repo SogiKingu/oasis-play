@@ -87,7 +87,7 @@ public sealed partial class LibraryView
                 var ft = T(Lang.Tr(ar, en), size * U, color, 0, 1, sel ? Bold : Medium);
                 var fe = Beside(ar, en) is { Length: > 0 } be ? T(btn == PageBtn.Cheats ? "Cheats" : be, size * 0.66 * U, A(color, 0.72)) : null;
                 double gap = 14 * U, inner = (fi != null ? fi.Width + gap : 0) + ft.Width + (fe != null ? fe.Width + gap : 0), w = inner / U + h * 0.9;
-                var b = S(x, y / U, w, h); dc.DrawRectangle(Br(sel ? Th.Selected : A(Th.Text, 0.12)), null, b, h / 2 * U, h / 2 * U);
+                var b = S(x, y / U, w, h); dc.DrawRectangle(Br(sel ? Th.Selected : A(Th.Text, 0.12)), null, b, h / 2 * U, h / 2 * U); Hit(b, HitKind.PageButton, n - 1);
                 double at = Rtl ? b.Right - (b.Width - inner) / 2 : b.X + (b.Width - inner) / 2;
                 void Put(FormattedText? f) { if (f == null) return; dc.DrawText(f, new Point(Rtl ? at - f.Width : at, b.Y + (b.Height - f.Height) / 2)); at += (Rtl ? -1 : 1) * (f.Width + gap); }
                 Put(fi); Put(ft); Put(fe); x += w + 18;
@@ -139,7 +139,7 @@ public sealed partial class LibraryView
         void Put(FormattedText f, double cy) { dc.DrawText(f, new Point(Rtl ? at - f.Width : at, cy - f.Height / 2)); at += (Rtl ? -1 : 1) * (f.Width + 14 * U); room -= f.Width + 14 * U; }
         for (int i = optFirst; i < Math.Min(n, optFirst + fit); i++, y += step)
         {
-            var r = Row(i); bool sel = i == OptSel; var b = S(90, y, rw, rh); var color = sel ? Th.SelectedText : Th.Text;
+            var r = Row(i); bool sel = i == OptSel; var b = S(90, y, rw, rh); var color = sel ? Th.SelectedText : Th.Text; Hit(b, HitKind.Option, i);
             if (sel) dc.DrawRectangle(Br(Th.Selected), null, b, cr, cr);
             // the value between two arrows at the end side
             var val = Lang.En ? r.optEn[r.value] : r.optAr[r.value]; string tag = "";
@@ -167,7 +167,7 @@ public sealed partial class LibraryView
         var acts = new[] { set ? ("رجّع كل شي للأساسي", "Everything back to Setup") : ("وقّف كل الأكواد", "All cheats off"), ("احفظ", "Save") };
         for (int i = 0; i < 2; i++, y += step)
         {
-            bool sel = OptSel == n + i; var b = S(90, y, rw, rh); var color = sel ? Th.SelectedText : Th.Text; if (sel) dc.DrawRectangle(Br(Th.Selected), null, b, cr, cr);
+            bool sel = OptSel == n + i; var b = S(90, y, rw, rh); var color = sel ? Th.SelectedText : Th.Text; Hit(b, HitKind.Option, n + i); if (sel) dc.DrawRectangle(Br(Th.Selected), null, b, cr, cr);
             at = Rtl ? b.Right - 30 * U : b.X + 30 * U; Put(T(Lang.Tr(acts[i].Item1, acts[i].Item2), 28 * U * d, color, 0, 1, sel ? Bold : Medium), b.Center.Y);
             if (Beside(acts[i].Item1, acts[i].Item2) is { Length: > 0 } en) Put(T(en, 18 * U * d, A(color, 0.7)), b.Center.Y);
         }
