@@ -404,12 +404,13 @@ function global:Show-FromPage {
   # what to do with its games: three cards, the chosen one lit
   $fromOpts.Visibility = $(if ($used) { 'Visible' } else { 'Collapsed' })
   if ($used) {
-    Text $fromOpts (L 'وش نسوي فيها؟' 'What should we do with them?') 15 $white $true '0,4,0,4' | Out-Null
+    Text $fromOpts (L 'وش نسوي في ألعابه وملفاته؟' 'What should we do with its games and files?') 15 $white $true '0,4,0,4' | Out-Null
     $nm = $f.Name
+    # (the same choice for the games and what goes with them: Wii U updates and DLC, Switch mods; oasis-play migrate)
     foreach ($o in @(
-        @('keep', (L 'خلها في مكانها' 'Keep them where they are'), (L "نقراها من مجلد $nm بنفس ترتيبه. ما تاخذ مساحة زيادة، و$nm يبقى يلقاها." "We read them from $nm's folder as they are. No extra space, and $nm still finds them.")),
-        @('copy', (L 'انسخها لمجلد جديد مرتب' 'Copy them to a new, tidy folder'), (L "مجلد لكل جهاز بترتيبنا.$($script:fromSize) والأصل يبقى عند $nm." "A folder per system, our way.$($script:fromSize) The originals stay with $nm.")),
-        @('move', (L 'انقلها لمجلد جديد مرتب' 'Move them to a new, tidy folder'), (L "مجلد لكل جهاز بترتيبنا، بدون مساحة زيادة لو نفس القرص. $nm ما يلقاها بعدها." "A folder per system, our way, no extra space on the same drive. $nm won't find them after that.")))) {
+        @('keep', (L 'خلها في مكانها' 'Keep them where they are'), (L "نستخدمها من مجلدات $nm نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و$nm يبقى يلقاها." "We use them from $nm's own folders: the games, their updates, DLC and mods. No extra space, and $nm still finds them.")),
+        @('copy', (L 'انسخها لمجلداتنا' 'Copy them to our folders'), (L "ننسخها لمجلدات Oasis Play بترتيبنا، مجلد لكل جهاز.$($script:fromSize) والأصل يبقى عند $nm." "We copy them to Oasis Play's folders, a folder per system.$($script:fromSize) The originals stay with $nm.")),
+        @('move', (L 'انقلها لمجلداتنا (قص)' 'Move them to our folders (cut)'), (L "ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. $nm ما يلقاها بعدها." "We move them to Oasis Play's folders, no extra space on the same drive. $nm won't find them after that.")))) {
       $on = $script:fromKind -eq $o[0]
       $body = New-Object Windows.Controls.StackPanel
       $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$body.Children.Add($hd)
@@ -422,6 +423,20 @@ function global:Show-FromPage {
       $card.Add_MouseLeftButtonUp({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
       [void]$fromOpts.Children.Add($card)
     }
+    # what else comes over, and what does not (and why)
+    $what = New-Object Windows.Controls.StackPanel
+    Text $what (L "ينتقل من $nm بعد:" "Also coming over from ${nm}:") 14 $white $true '0,0,0,2' | Out-Null
+    foreach ($w in @(
+        (L "✓ ملفات الحفظ: ننسخها، وتبقى عند $nm بعد (تشوفها في صفحة الحفظ)" "✓ Saves: copied, and $nm keeps them too (see the Saves page)"),
+        (L '✓ ملفات النظام (BIOS): ننسخها لمجلدنا' '✓ System files (BIOS): copied to our folder'),
+        (L '✓ المفضلة وعدد مرات اللعب' '✓ Favorites and play counts'),
+        (L '✓ حساب الإنجازات لو كان مسجّل فيه' '✓ Your achievements account, if you were signed in'),
+        (L '✓ تحديثات وإضافات Wii U والسويتش، ومودات السويتش: مثل اختيارك فوق' '✓ Wii U and Switch updates and DLC, Switch mods: as you chose above'),
+        (L '✗ الصور والفيديو: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي' '✗ Pictures and videos: we download ours, with Arabic names and descriptions'),
+        (L '✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة' '✗ Emulator settings: ours are set up for you'))) {
+      $wt = Text $what "$w$rlm" 13 $gray $false '0,1,0,0'; $wt.TextWrapping = 'Wrap' }
+    $wc = New-Object Windows.Controls.Border; $wc.CornerRadius = 10; $wc.Padding = '12,8,12,8'; $wc.Margin = '0,2,0,6'; $wc.Background = $boxBg; $wc.BorderBrush = Brush '2A4470'; $wc.BorderThickness = 1; $wc.Child = $what
+    [void]$fromOpts.Children.Add($wc)
   }
   # the games folder: as before when nothing is used; for a copy or a move "where should the new folder be?"; for "keep" not shown
   $destLabel.Visibility = $(if ($newFolder) { 'Visible' } else { 'Collapsed' })
@@ -991,12 +1006,25 @@ Text $raBox (L 'إنجازات مثل تروفيز البلايستيشن، بس
 $raLinkText = New-Object Windows.Controls.TextBlock; $raLinkText.Margin = '0,0,0,8'
 $raLink = New-Object Windows.Documents.Hyperlink; $raLink.NavigateUri = [Uri]'https://retroachievements.org/createaccount.php'; $raLink.Foreground = $accent; $raLink.Inlines.Add((L "ما عندك حساب؟ سجّل مجاناً من هنا$([char]0x200F)" "No account? Sign up for free here"))
 $raLink.Add_RequestNavigate({ param($s, $e) Start-Process $e.Uri.AbsoluteUri; $e.Handled = $true }); $raLinkText.Inlines.Add($raLink); [void]$raBox.Children.Add($raLinkText)
+# a first install: the sign-in the person had in RetroArch before (EmuDeck's, RetroBat's, their own; user + token, never a password) is
+# kept, not asked again (the same as Linux Setup/Migrate.cs RaLogin)
+$raFrom = ''
+if (-not $Settings -and -not ($cur.ra -and $cur.ra.user)) {
+  $raCfgs = [ordered]@{ "$env:APPDATA\EmuDeck\Emulators\RetroArch\retroarch.cfg" = 'EmuDeck'; "$env:APPDATA\RetroArch\retroarch.cfg" = 'RetroArch' }
+  foreach ($dr in [IO.DriveInfo]::GetDrives()) { try { if ($dr.IsReady -and $dr.DriveType -in 'Fixed', 'Removable') { $raCfgs[(Join-Path $dr.RootDirectory.FullName 'RetroBat\emulators\retroarch\retroarch.cfg')] = 'RetroBat' } } catch {} }
+  foreach ($rc in $raCfgs.Keys) {
+    if (-not (Test-Path -LiteralPath $rc)) { continue }; $ru = ''; $rt = ''
+    foreach ($l in Get-Content -LiteralPath $rc -ErrorAction SilentlyContinue) { if ($l -match '^\s*cheevos_(username|token)\s*=\s*"(.*)"\s*$') { if ($matches[1] -eq 'username') { $ru = $matches[2] } else { $rt = $matches[2] } } }
+    if ($ru -and $rt) { $cur.ra = @{ user = $ru; token = $rt }; $raFrom = $raCfgs[$rc]; break }
+  }
+}
 $raOn = New-Object Windows.Controls.CheckBox; $raOn.Content = (L 'شغّل الإنجازات' 'Turn on achievements'); $raOn.Foreground = $white; $raOn.IsChecked = [bool]($cur.ra -and $cur.ra.user); [void]$raBox.Children.Add($raOn)
 $raPanel = New-Object Windows.Controls.StackPanel; $raPanel.Margin = '0,8,0,0'; [void]$raBox.Children.Add($raPanel)
 Text $raPanel (L 'اسم المستخدم' 'Username') 14 $gray $false '0,0,0,2' | Out-Null
 $raUser = New-Object Windows.Controls.TextBox; $raUser.FlowDirection = 'LeftToRight'; $raUser.Padding = '6,4,6,4'; $raUser.Width = 260; $raUser.HorizontalAlignment = 'Left'; $raUser.Text = $(if ($cur.ra) { $cur.ra.user } else { '' }); [void]$raPanel.Children.Add($raUser)
 Text $raPanel $(if ($cur.ra -and $cur.ra.user) { (L 'كلمة المرور (اتركها فاضية لو ما تبي تغيّر الحساب)' "Password (leave it empty if you don't want to change the account)") } else { (L 'كلمة المرور' 'Password') }) 14 $gray $false '0,6,0,2' | Out-Null
 $raPass = New-Object Windows.Controls.PasswordBox; $raPass.FlowDirection = 'LeftToRight'; $raPass.Padding = '6,4,6,4'; $raPass.Width = 260; $raPass.HorizontalAlignment = 'Left'; [void]$raPanel.Children.Add($raPass)
+if ($raFrom) { Text $raPanel (L "لقينا حسابك في $raFrom، ويبقى مسجّل هنا بعد. ما تحتاج كلمة المرور.$([char]0x200F)" "We found your account in ${raFrom}: it stays signed in here too. No password needed.") 14 $accent $false '0,0,0,8' | Out-Null; $raPanel.Children.Insert(0, $raPanel.Children[$raPanel.Children.Count - 1]); $raPanel.Children.RemoveAt($raPanel.Children.Count - 1) }
 $raPanel.Visibility = $(if ($raOn.IsChecked) { 'Visible' } else { 'Collapsed' })
 $raOn.Add_Checked({ $raPanel.Visibility = 'Visible' }); $raOn.Add_Unchecked({ $raPanel.Visibility = 'Collapsed' })
 $script:raToken = $(if ($cur.ra) { $cur.ra.token } else { '' })
@@ -1165,6 +1193,11 @@ $biosBox.Add_TextChanged({ $biosTimer.Stop(); $biosTimer.Start() })
 foreach ($c in $sysBoxes.Values) { $c.Add_Checked({ Show-BiosMissing }); $c.Add_Unchecked({ Show-BiosMissing }) }
 # Settings on an installed PC: the files already in place (BIOS, firmware, keys) count as there, not as missing
 $global:OasisHave = @{}
+# the Switch system the person had in Ryujinx (bis\system\Contents\registered): the install puts it in Lichii, not missing
+foreach ($ry in "$env:APPDATA\Ryujinx", "$env:APPDATA\EmuDeck\Emulators\Ryujinx\portable") {
+  $rn = @(Get-ChildItem -LiteralPath (Join-Path $ry 'bis\system\Contents\registered') -Filter *.nca -Force -ErrorAction SilentlyContinue).Count
+  if ($rn) { $global:OasisHave['swfw'] = @((L "من Ryujinx ($rn ملف)" "from Ryujinx ($rn files)")); break }
+}
 if ($Settings) {
   foreach ($e0 in $catalog) { foreach ($it0 in @($e0.files)) { foreach ($d0 in @($it0.dest)) {
     $p0 = Join-Path $payload $d0

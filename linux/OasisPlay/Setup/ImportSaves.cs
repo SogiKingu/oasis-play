@@ -4,7 +4,7 @@
 // it shares a folder with needs nothing: what is looked at here is the other copies of them (the Flathub one where Oasis Play uses the
 // AppImage, the system's own RetroArch or Dolphin, Cemu's own mlc01, the Switch emulators of the yuzu family).
 // Copied, never moved. Where Oasis Play has the same game's save already, the newer stays and the other goes to
-// <root>/Backups/Saves/imported-<time>/ first. Not: Ryujinx (its saves are kept another way).
+// <root>/Backups/Saves/imported-<time>/ first. Ryujinx: its saves are numbered, the game of each is in its list (RyuSaves).
 // RetroArch saves not in one of our core folders (EmuDeck keeps them all in one folder, RetroDECK a folder per system): matched to a game
 // by its name when copied, and put in that game's core folder (a save with no game of that name stays where it is).
 // EmuDeck / RetroDECK / ES-DE (Existing.cs): their own places are looked at too (EmuDeck's saves folder: <saves>/<emulator>/saves, /states).
@@ -33,6 +33,7 @@ public static class ImportSaves
         ("switch", Path.Combine(H, ".local/share/yuzu"), "Yuzu"), ("switch", Flat("org.yuzu_emu.yuzu", "data/yuzu"), "Yuzu"), ("switch", Path.Combine(H, ".local/share/suyu"), "Suyu"),
         ("switch", Path.Combine(H, ".local/share/sudachi"), "Sudachi"), ("switch", Path.Combine(H, ".local/share/citron"), "Citron"), ("switch", Path.Combine(H, ".local/share/eden"), "Eden"),
         ("switch", Path.Combine(H, ".local/share/torzu"), "Torzu"), ("switch", Flat("onion.torzu_emu.torzu", "data/torzu"), "Torzu"),
+        ("ryujinx", Path.Combine(H, ".config/Ryujinx"), "Ryujinx"), ("ryujinx", Flat("org.ryujinx.Ryujinx", "config/Ryujinx"), "Ryujinx"),
     };
     // Oasis Play's own folder of each emulator (the same folder is not "from before")
     static string? Own(string emu) => emu switch
@@ -160,8 +161,44 @@ public static class ImportSaves
             case "rpcs3":
                 foreach (var t in Dirs(Path.Combine(d, "dev_hdd0/home/00000001/savedata"))) Add(t, "rpcs3", N(t), "save");
                 break;
+            case "ryujinx":
+            {
+                // its data folder (bis/user/save, bis/system/save), or EmuDeck's links to them (<saves>/ryujinx/saves, system_saves)
+                string us = Path.Combine(d, "bis/user/save"), ss = Path.Combine(d, "bis/system/save");
+                if (!Directory.Exists(us)) { us = Path.Combine(d, "saves"); ss = Path.Combine(d, "system_saves"); }
+                foreach (var (game, dir) in RyuSaves(us, ss)) Add(dir, "switch", game, "save");
+                break;
+            }
         }
         return l;
+    }
+
+    // ---------- Ryujinx: a save per number (<user save>/<number, 16 hex>/0, the last one kept; /1 is the one being written), which game
+    // and which user each is in the list of saves (<system save>/8000000000000000/0/imkvdb.arc: "IMKV", then "IMEN" entries of a 64-byte
+    // key: game id u64, user id 16 bytes, ..., type u8 at 0x20 (1 = a user's save), rank u8; and a 64-byte value: the save's number u64).
+    // The user with the most saves becomes the player's Switch user (like the yuzu family above).
+    public static List<(string game, string dir)> RyuSaves(string userSaves, string systemSaves)
+    {
+        var o = new List<(string, string)>(); if (!Directory.Exists(userSaves)) return o;
+        var arc = new[] { "0", "1" }.Select(s => Path.Combine(systemSaves, "8000000000000000", s, "imkvdb.arc")).FirstOrDefault(File.Exists); if (arc == null) return o;
+        var b = File.ReadAllBytes(arc); if (b.Length < 12 || System.Text.Encoding.ASCII.GetString(b, 0, 4) != "IMKV") return o;
+        int count = BitConverter.ToInt32(b, 8), at = 12; var list = new List<(ulong game, string user, ulong id)>();
+        for (int i = 0; i < count && at + 12 <= b.Length; i++)
+        {
+            if (System.Text.Encoding.ASCII.GetString(b, at, 4) != "IMEN") break;
+            int ks = BitConverter.ToInt32(b, at + 4), vs = BitConverter.ToInt32(b, at + 8); int k = at + 12, v = k + ks; at = v + vs;
+            if (ks < 0x22 || vs < 8 || at > b.Length) break;
+            if (b[k + 0x20] != 1 || b[k + 0x21] != 0) continue;   // a user's save, the main one (not a system, device or cache one, not a backup)
+            list.Add((BitConverter.ToUInt64(b, k), Convert.ToHexString(b, k + 8, 16), BitConverter.ToUInt64(b, v)));
+        }
+        var user = list.GroupBy(x => x.user).OrderByDescending(g => g.Count()).FirstOrDefault(); if (user == null) return o;
+        foreach (var (game, _, id) in user)
+        {
+            var sd = new[] { id.ToString("x16"), id.ToString("X16") }.Select(n => Path.Combine(userSaves, n)).FirstOrDefault(Directory.Exists); if (sd == null) continue;
+            var dir = new[] { "0", "1" }.Select(s => Path.Combine(sd, s)).FirstOrDefault(x => Directory.Exists(x) && Directory.EnumerateFileSystemEntries(x).Any());
+            if (dir != null) o.Add((game.ToString("X16"), dir));
+        }
+        return o;
     }
 
     // ---------- GameCube: one .raw card (Dolphin's old way) -> each save as a .gci (its 64-byte entry, then its blocks in order)
@@ -247,7 +284,7 @@ public static class ImportSaves
         {
             var dirs = new List<string> { top };
             try { dirs.AddRange(Directory.EnumerateDirectories(top, "*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })); } catch { }
-            foreach (var d in dirs) foreach (var emu in new[] { "duckstation", "pcsx2", "dolphin", "ppsspp", "retroarch", "cemu", "rpcs3", "switch" })
+            foreach (var d in dirs) foreach (var emu in new[] { "duckstation", "pcsx2", "dolphin", "ppsspp", "retroarch", "cemu", "rpcs3", "switch", "ryujinx" })
                     Consider(emu, d, from != null ? $"{KnownName(emu)} ({from})" : KnownName(emu));
         }
         // what EmuDeck / RetroDECK keep in their own places first (named after them)

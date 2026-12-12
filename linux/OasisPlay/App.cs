@@ -276,6 +276,7 @@ public static class Program
             var r = Setup.GamesFrom.Read(root); Console.WriteLine(r == null ? "no record" : $"record: {r.Kind}, {r.Items.Count} items, from {r.Source}");
             return 0;
         }
+        if (args.FirstOrDefault() == "migrate") return Setup.Migrate.Cli(args);   // oasis-play migrate --root <root> --from <their games folder> --how keep|copy|move (Windows Install-Steps.ps1), or --ra
         if (args.FirstOrDefault() == "import-saves")   // oasis-play import-saves [--extra <folder>] [--go]: the saves from emulators of before (the Saves page), --go copies them in
         {
             var ex = args.SkipWhile(a => a != "--extra").Skip(1).FirstOrDefault();

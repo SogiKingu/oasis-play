@@ -2,16 +2,16 @@
 
 ## 0.25.0
 
-- ✨ Before your first game you set up your controller: pick the game menu button, even Select+Start, take Home back from Steam, and try every shortcut
-- ✨ Hold Select+Start for a second to close the game
+- ✨ Coming from EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE? Your games, updates, mods, saves, BIOS, favorites and achievements sign-in come with you: kept where they are, copied or moved
+- ✨ Before your first game you set up your controller: pick the game menu button, even Select+Start (hold it a second to close the game), take Home back from Steam, and try every shortcut
 - 🔧 The games screen opens on Spotlight and works with the mouse and the keyboard too; the Oasis look is gone
 - 🐛 Linux: the game opens on the screen Oasis Play is on, and a problem in one emulator no longer turns off full screen and the FPS counter in all of them
 - 🐛 "Save the changes" in Settings no longer waits for the saves to be copied
 
 <div dir="rtl" align="right">
 
-- ✨ قبل أول لعبة تضبط يد التحكم: تختار زر قائمة اللعب حتى Select وStart، وتاخذ زر الهوم من Steam، وتجرّب كل الاختصارات
-- ✨ ثبّت Select وStart ثانية عشان تقفل اللعبة
+- ✨ جاي من EmuDeck أو RetroDECK أو RetroBat أو LaunchBox أو ES-DE؟ ألعابك وتحديثاتها والمودات وملفات الحفظ وملفات النظام (BIOS) والمفضلة وحساب الإنجازات تنتقل معك: تخليها في مكانها أو تنسخها أو تنقلها
+- ✨ قبل أول لعبة تضبط يد التحكم: تختار زر قائمة اللعب حتى Select وStart (تثبيتهم ثانية يقفل اللعبة)، وتاخذ زر الهوم من Steam، وتجرّب كل الاختصارات
 - 🔧 واجهة الألعاب تفتح على «منصة» وتشتغل بالماوس والكيبورد بعد، وانشال ثيم الواحة
 - 🐛 لينكس: اللعبة تفتح على الشاشة اللي فيها البرنامج، ومشكلة في محاكي واحد ما عادت تطفّي الشاشة الكاملة وعداد الفريمات في الكل
 - 🐛 «احفظ التغييرات» في الإعدادات ما عاد ينتظر نسخ ملفات الحفظ

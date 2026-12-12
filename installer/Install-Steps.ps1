@@ -256,6 +256,15 @@ if ($fwSources['switchfw']) {
   }
   Log "   Switch firmware: $((Get-ChildItem $reg -Filter *.nca).Count) files"
 }
+# none given: the one the person had in Ryujinx (oasis-play migrate --firmware: only when Lichii has none)
+if ($sel -and 'Lichii' -in @($sel.emulators)) {
+  $reg = Join-Path $Root 'Emulators\Lichii\user\nand\system\Contents\registered'
+  if (-not @(Get-ChildItem -LiteralPath $reg -Filter *.nca -ErrorAction SilentlyContinue).Count) {
+    $mlog = Join-Path $Root 'Tools\migrate-log.txt'; $mAt = if (Test-Path -LiteralPath $mlog) { @(Get-Content -LiteralPath $mlog).Count } else { 0 }
+    try { Start-Process -FilePath (Join-Path $tools 'GameLauncher\oasis-play.exe') -ArgumentList @('migrate', '--root', "`"$($Root.TrimEnd('\'))`"", '--firmware', "`"$reg`"") -Wait -WindowStyle Hidden -ErrorAction Stop
+      @(Get-Content -LiteralPath $mlog -Encoding UTF8 -ErrorAction SilentlyContinue) | Select-Object -Skip $mAt | ForEach-Object { Log "   $($_ -replace '^\S+ \S+  ', '')" } } catch {}
+  }
+}
 # updates, DLC and PSN games: the folders for them, then what was picked on the emulator pages
 # (PS3 packages through RPCS3, Wii U into Cemu's storage, Switch copied for Lichii to read)
 $gd = Join-Path $Root 'Games'
@@ -276,6 +285,15 @@ if ($cf -and ($cf.ps3 -or $cf.wiiu)) {
 }
 
 Step 6 'Setting up this PC' 'تجهيز الجهاز'
+# the rest of a program used before (oasis-play migrate, linux/OasisPlay/Setup/Migrate.cs): favorites, Wii U updates and DLC, Switch mods,
+# kept / copied / moved like its games (the program has no console: what it did is in Tools\migrate-log.txt)
+if ($sel -and $sel.fromKind -in 'keep', 'copy', 'move' -and $sel.fromPath) {
+  $mlog = Join-Path $Root 'Tools\migrate-log.txt'; $mAt = if (Test-Path -LiteralPath $mlog) { @(Get-Content -LiteralPath $mlog).Count } else { 0 }
+  try {
+    Start-Process -FilePath (Join-Path $tools 'GameLauncher\oasis-play.exe') -ArgumentList @('migrate', '--root', "`"$($Root.TrimEnd('\'))`"", '--from', "`"$($sel.fromPath.TrimEnd('\'))`"", '--how', $sel.fromKind) -Wait -WindowStyle Hidden -ErrorAction Stop
+    @(Get-Content -LiteralPath $mlog -Encoding UTF8 -ErrorAction SilentlyContinue) | Select-Object -Skip $mAt | ForEach-Object { Log "   $($_ -replace '^\S+ \S+  ', '')" }
+  } catch { Log "   moving over: $($_.Exception.Message)" }
+}
 # saves from the emulators the person had before (ticked on the Saves page): copied in for the first player, before the cloud sync below
 # (which then uploads them, or brings newer ones); the old emulators keep theirs
 if ($sel -and $sel.importSaves) {

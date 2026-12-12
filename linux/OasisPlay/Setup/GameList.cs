@@ -222,6 +222,7 @@ public static class GameList
         }
 
         int total = 0, hiddenCount = 0; var group = new List<(Sys s, List<XElement> games)>();
+        var before = Migrate.LoadMarks(); int marked = 0;   // favorites / play counts from the program used before (Migrate.cs): once, by file name
         foreach (var s in systems)
         {
             if (!Directory.Exists(s.Dir)) continue;
@@ -263,6 +264,7 @@ public static class GameList
                 if (pl != null) g.Add(new XElement("players", pl));
                 g.Add(new XElement("kidgame", "true"));   // Just Play uses ES-DE kid mode, which lists only kid games
                 if (keep.TryGetValue(rel, out var kv)) foreach (var e in kv) g.Add(new XElement(e));
+                else if (before != null && before.TryGetValue(Path.GetFileName(f), out var bm)) { foreach (var (k, v) in bm) g.Add(new XElement(k, v)); marked++; }
                 if (hidden) { g.Add(new XElement("hidden", "true")); hiddenCount++; }
                 else { total++; if (pl != null && pl != "1") together.Add(g); }
                 list.Add(g);
@@ -272,6 +274,7 @@ public static class GameList
         var mpCount = 0; try { mpCount = MultiplayerList(group); } catch (Exception x) { log?.Invoke("multiplayer list: " + x.Message); }
         Directory.CreateDirectory(Tools); File.WriteAllText(stateFile, state);
         log?.Invoke($"game lists: {total} games, {hiddenCount} hidden, {mpCount} for 2 players or more");
+        if (before != null) { log?.Invoke($"game lists: {marked} games marked as they were in the program used before"); Migrate.MarksDone(); }
     }
 
     /// "ألعاب جماعية" (like Windows build-esde.ps1): ES-DE's system "multiplayer", one list of every game for 2 players or more: a title row

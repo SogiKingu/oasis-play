@@ -138,6 +138,8 @@ public partial class SetupWindow : Window
     Dictionary<string, List<string>> Have()
     {
         if (have != null) return have; have = new();
+        // the Switch system the person had in Ryujinx: the install puts it in Lichii (Migrate.cs), not missing
+        if (Migrate.RyuFirmware() is { Count: > 0 } rf) have["swfw"] = new() { Tr($"من Ryujinx ({rf.Count} ملف)", $"from Ryujinx ({rf.Count} files)") };
         if (!settings) return have;
         foreach (var it in catalog.SelectMany(e => e!["files"]!.AsArray()).Select(x => x!))
             foreach (var d in it["dest"]!.AsArray().Select(d => Path.Combine(Paths.Root, ((string)d!).Replace('\\', '/'))))
@@ -761,8 +763,13 @@ public partial class SetupWindow : Window
         Text(raBox, Tr("إنجازات مثل تروفيز البلايستيشن، بس للألعاب القديمة: تطلع لك وأنت تلعب. تحتاج حساب مجاني من RetroAchievements (اختياري).", "Achievements like PlayStation trophies, but for the old games: they pop up while you play. Needs a free RetroAchievements account (optional)."), 14, Gray);
         var link = new TextBlock { Text = Tr("ما عندك حساب؟ سجّل مجاناً من هنا", "No account? Sign up for free here") + R, Foreground = Accent, TextDecorations = TextDecorations.Underline, Cursor = new Cursor(StandardCursorType.Hand), Margin = T("0,0,0,8") };
         link.PointerPressed += (_, _) => OpenUrl("https://retroachievements.org/createaccount.php"); raBox.Children.Add(link);
+        // a first install: the sign-in the person had in RetroArch before (EmuDeck's, RetroDECK's: Migrate.RaLogin) is kept, not asked again
+        // (Linux shares RetroArch's settings with EmuDeck: an empty box would sign it out there too)
+        string raFrom = "";
+        if (!settings && curRaUser == "" && Migrate.RaLogin() is { } rl) { curRaUser = rl.user; raToken = rl.token; raFrom = rl.from; }
         raOn = new CheckBox { Content = Tr("شغّل الإنجازات", "Turn on achievements"), IsChecked = curRaUser != "" }; raBox.Children.Add(raOn);
         var raPanel = new StackPanel { Margin = T("0,8,0,0"), IsVisible = curRaUser != "" }; raBox.Children.Add(raPanel);
+        if (raFrom != "") Text(raPanel, Tr($"لقينا حسابك في {raFrom}، ويبقى مسجّل هنا بعد. ما تحتاج كلمة المرور.", $"We found your account in {raFrom}: it stays signed in here too. No password needed.") + R, 14, Accent, false, "0,0,0,8");
         Text(raPanel, Tr("اسم المستخدم", "Username"), 14, Gray, false, "0,0,0,2");
         raUser = new TextBox { FlowDirection = FlowDirection.LeftToRight, Width = 260, HorizontalAlignment = HorizontalAlignment.Left, Text = curRaUser }; raPanel.Children.Add(raUser);
         Text(raPanel, curRaUser != "" ? Tr("كلمة المرور (اتركها فاضية لو ما تبي تغيّر الحساب)", "Password (leave it empty if you don't want to change the account)") : Tr("كلمة المرور", "Password"), 14, Gray, false, "0,6,0,2");
@@ -960,11 +967,12 @@ public partial class SetupWindow : Window
         fromOpts.IsVisible = used;
         if (used)
         {
-            Text(fromOpts, Tr("وش نسوي فيها؟", "What should we do with them?"), 15, White, true, "0,4,0,4");
+            Text(fromOpts, Tr("وش نسوي في ألعابه وملفاته؟", "What should we do with its games and files?"), 15, White, true, "0,4,0,4");
+            // (the same choice for the games and what goes with them: Wii U updates and DLC, Switch mods; Migrate.cs)
             foreach (var (k, head, sub) in new[] {
-                ("keep", Tr("خلها في مكانها", "Keep them where they are"), Tr($"نقراها من مجلد {f!.Name}{L} بنفس ترتيبه. ما تاخذ مساحة زيادة، و{f.Name}{L} يبقى يلقاها.", $"We read them from {f.Name}'s folder as they are. No extra space, and {f.Name} still finds them.")),
-                ("copy", Tr("انسخها لمجلد جديد مرتب", "Copy them to a new, tidy folder"), Tr($"مجلد لكل جهاز بترتيبنا.{fromSize} والأصل يبقى عند {f.Name}{L}.", $"A folder per system, our way.{fromSize} The originals stay with {f.Name}.")),
-                ("move", Tr("انقلها لمجلد جديد مرتب", "Move them to a new, tidy folder"), Tr($"مجلد لكل جهاز بترتيبنا، بدون مساحة زيادة لو نفس القرص. {f.Name}{L} ما يلقاها بعدها.", $"A folder per system, our way, no extra space on the same drive. {f.Name} won't find them after that.")) })
+                ("keep", Tr("خلها في مكانها", "Keep them where they are"), Tr($"نستخدمها من مجلدات {f!.Name}{L} نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و{f.Name}{L} يبقى يلقاها.", $"We use them from {f.Name}'s own folders: the games, their updates, DLC and mods. No extra space, and {f.Name} still finds them.")),
+                ("copy", Tr("انسخها لمجلداتنا", "Copy them to our folders"), Tr($"ننسخها لمجلدات Oasis Play بترتيبنا، مجلد لكل جهاز.{fromSize} والأصل يبقى عند {f.Name}{L}.", $"We copy them to Oasis Play's folders, a folder per system.{fromSize} The originals stay with {f.Name}.")),
+                ("move", Tr("انقلها لمجلداتنا (قص)", "Move them to our folders (cut)"), Tr($"ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. {f.Name}{L} ما يلقاها بعدها.", $"We move them to Oasis Play's folders, no extra space on the same drive. {f.Name} won't find them after that.")) })
             {
                 var on = fromKind == k;
                 var head2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -977,6 +985,21 @@ public partial class SetupWindow : Window
                 card.PointerPressed += (_, _) => { if (fromKind != kk) SetFromKind(kk); };
                 fromOpts.Children.Add(card);
             }
+            // what else comes over, and what does not (and why)
+            var what = new StackPanel();
+            Text(what, Tr($"ينتقل من {f.Name}{L} بعد:", $"Also coming over from {f.Name}:"), 14, White, true, "0,0,0,2");
+            foreach (var w in new[] {
+                Tr($"✓ ملفات الحفظ: ننسخها، وتبقى عند {f.Name}{L} بعد (تشوفها في صفحة الحفظ)", $"✓ Saves: copied, and {f.Name} keeps them too (see the Saves page)"),
+                Tr("✓ ملفات النظام (BIOS): ننسخها لمجلدنا", "✓ System files (BIOS): copied to our folder"),
+                Tr("✓ المفضلة وعدد مرات اللعب", "✓ Favorites and play counts"),
+                Tr("✓ حساب الإنجازات لو كان مسجّل فيه", "✓ Your achievements account, if you were signed in"),
+                Tr("✓ تحديثات وإضافات Wii U والسويتش، ومودات السويتش: مثل اختيارك فوق", "✓ Wii U and Switch updates and DLC, Switch mods: as you chose above"),
+                Tr("✗ الصور والفيديو: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي", "✗ Pictures and videos: we download ours, with Arabic names and descriptions"),
+                Tr("✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة", "✗ Emulator settings: ours are set up for you") })
+                Text(what, w + L, 13, Gray, false, "0,1,0,0").TextWrapping = TextWrapping.Wrap;
+            // Linux: EmuDeck's emulators are the same programs (Flathub and their usual folders): their settings become ours for it too
+            if (f.Kind == "emudeck") Text(what, Tr($"تنبيه: نستخدم نفس المحاكيات اللي يستخدمها {f.Name}{L}، فإعداداتها بتتغيّر عنده بعد.", $"Note: we use the same emulators {f.Name} uses, so their settings change there too.") + L, 13, Sand, false, "0,6,0,0").TextWrapping = TextWrapping.Wrap;
+            fromOpts.Children.Add(new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,2,0,6"), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Child = what });
         }
         // the games folder: as before when nothing is used; for a copy or a move "where should the new folder be?"; for "keep" not shown
         destLabel.IsVisible = newFolder;
@@ -1580,6 +1603,13 @@ public partial class SetupWindow : Window
     }
 
     // ================= checking the look without clicking: setup --custom --page N --shot file.png (and --all for every system)
+    // --shot-page: the whole page (all of it, also what is below the window's edge) on the window's background
+    void ShotPage(string f)
+    {
+        if (sv.Content is not Control pg) return;
+        using var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)pg.Bounds.Width, (int)pg.Bounds.Height), new Vector(96, 96));
+        rtb.Render(pg); rtb.Save(f);
+    }
     void TestHooks()
     {
         var a = App.Args;
@@ -1655,6 +1685,6 @@ public partial class SetupWindow : Window
         if (wiz != null && !settings) { Opened += async (_, _) => await WizWalk(wiz); return; }
         // setup --padtest [--shot f --wait s]: "Try your controller" opens by itself (a picture of it after s seconds, then both close)
         if (a.Contains("--padtest")) { Opened += async (_, _) => { var t = new PadTest(this); if (Shot.File is { } pf) t.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(t, pf); t.Close(); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var pw) ? pw : 2)); await t.ShowDialog(this); }; return; }
-        if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(this, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
+        if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (a.Contains("--shot-page")) ShotPage(f); else Shot.Save(this, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
     }
 }

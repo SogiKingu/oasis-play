@@ -245,6 +245,9 @@ function Mp-Line($pl, $coop) {
   else { $who = $(if ($n -eq '2') { 'لشخصين' } else { "لين $n لاعبين" }); if ($coop -eq 'true') { "لعب جماعي: مع بعض (تعاون)، $who" } else { "لعب جماعي: ضد بعض، $who" } }
 }
 $total = 0; $hiddenCount = 0
+# favorites / play counts from the program used before (oasis-play migrate, Setup/Migrate.cs): put on the games once, by file name
+$marksFile = Join-Path $root 'Tools\marks-from-before.json'; $before = $null; $marked = 0
+if (Test-Path -LiteralPath $marksFile) { try { $before = @{}; foreach ($p in ([IO.File]::ReadAllText($marksFile, [Text.Encoding]::UTF8) | ConvertFrom-Json).PSObject.Properties) { $before[$p.Name.ToLower()] = $p.Value } } catch { $before = $null } }
 foreach ($s in $systems) {
   $dir = Join-Path $root "Games\$($s[2])"
   if (-not (Test-Path -LiteralPath $dir)) { continue }
@@ -300,6 +303,7 @@ foreach ($s in $systems) {
     if ($pl) { [void]$gl.AppendLine("    <players>$pl</players>") }
     [void]$gl.AppendLine('    <kidgame>true</kidgame>')   # Just Play uses ES-DE kid mode (shows Quit), which lists only kid games
     if ($keep.ContainsKey($rel)) { foreach ($k in $keep[$rel].Keys) { [void]$gl.AppendLine("    <$k>$(Esc $keep[$rel][$k])</$k>") } }
+    elseif ($before -and $before.ContainsKey($f.Name.ToLower())) { foreach ($p in $before[$f.Name.ToLower()].PSObject.Properties) { [void]$gl.AppendLine("    <$($p.Name)>$(Esc ([string]$p.Value))</$($p.Name)>") }; $marked++ }
     if ($hidden) { [void]$gl.AppendLine('    <hidden>true</hidden>'); $hiddenCount++ } else { $total++ }
     [void]$gl.AppendLine('  </game>')
   }
@@ -309,6 +313,7 @@ foreach ($s in $systems) {
   "{0,-10} {1,4} games" -f $s[0], @($files).Count
 }
 "visible: $total   hidden: $hiddenCount"
+if ($before) { "marked as in the program used before: $marked"; try { Move-Item -LiteralPath $marksFile -Destination "$marksFile.done" -Force } catch {} }
 [IO.File]::WriteAllText($stampFile, (Lists-Stamp), (New-Object Text.UTF8Encoding $false))   # (-IfChanged compares with it)
 
 # ---------- "ألعاب جماعية" (Local Multiplayer): every visible game for 2 players or more (from the game info) in one list ----------

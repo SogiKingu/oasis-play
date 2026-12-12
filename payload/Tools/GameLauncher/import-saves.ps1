@@ -11,7 +11,7 @@
   Found: DuckStation, PCSX2, Dolphin (GameCube cards as .gci folders or one .raw card, Wii), PPSSPP (into RetroArch's PPSSPP), RetroArch
   (saves and states in a folder per core, as RetroArch keeps them), Cemu, the Switch emulators of the yuzu family (yuzu, suyu, sudachi,
   citron, eden, torzu) and RPCS3. Their usual folders, the folders next to a portable copy, and any folder picked with -Extra.
-  Not: Ryujinx (its saves are kept another way).
+  Ryujinx: its saves are numbered, the game of each is in its list (Read-RyuSaves; the same as Linux ImportSaves.RyuSaves).
   RetroArch saves not in one of our core folders (EmuDeck keeps them all in one folder): matched to a game by its name when copied, and put
   in that game's core folder (a save with no game of that name stays where it is). EmuDeck's own emulators (%APPDATA%\EmuDeck\Emulators) too.
 #>
@@ -34,9 +34,10 @@ $known = @(
   @{ emu = 'cemu'; dirs = @("$ad\Cemu"); mark = 'mlc01' }
 )
 foreach ($n in 'yuzu', 'suyu', 'sudachi', 'citron', 'eden', 'torzu') { $known += @{ emu = 'switch'; dirs = @("$ad\$n"); mark = 'nand'; name = $n } }
+$known += @{ emu = 'ryujinx'; dirs = @("$ad\Ryujinx", "$ad\EmuDeck\Emulators\Ryujinx\portable"); mark = 'bis' }
 # a portable copy (the program and its data in one folder): found by its program file, in the places people put them
 $exes = [ordered]@{ 'duckstation*.exe' = 'duckstation'; 'pcsx2*.exe' = 'pcsx2'; 'Dolphin.exe' = 'dolphin'; 'PPSSPP*.exe' = 'ppsspp'; 'retroarch.exe' = 'retroarch'; 'Cemu.exe' = 'cemu'; 'rpcs3.exe' = 'rpcs3'
-  'yuzu.exe' = 'switch'; 'suyu.exe' = 'switch'; 'sudachi.exe' = 'switch'; 'citron.exe' = 'switch'; 'eden.exe' = 'switch'; 'torzu.exe' = 'switch' }
+  'Ryujinx.exe' = 'ryujinx'; 'yuzu.exe' = 'switch'; 'suyu.exe' = 'switch'; 'sudachi.exe' = 'switch'; 'citron.exe' = 'switch'; 'eden.exe' = 'switch'; 'torzu.exe' = 'switch' }
 function Find-Portable([string]$top, [int]$depth) {
   if (-not (Test-Path -LiteralPath $top)) { return }
   foreach ($f in Get-ChildItem -LiteralPath $top -Filter *.exe -File -Recurse -Depth $depth -Force -ErrorAction SilentlyContinue) {
@@ -51,6 +52,7 @@ function Get-DataDir($emu, $dir) {
   switch ($emu) {
     'dolphin' { $u = Join-Path $dir 'User'; if (Test-Path -LiteralPath $u) { return $u }; return $null }
     'switch' { $u = Join-Path $dir 'user'; if (Test-Path -LiteralPath (Join-Path $u 'nand')) { return $u }; return $null }
+    'ryujinx' { $u = Join-Path $dir 'portable'; if (Test-Path -LiteralPath (Join-Path $u 'bis')) { return $u }; return $null }
     'ppsspp' { foreach ($s in 'memstick', '') { $u = if ($s) { Join-Path $dir $s } else { $dir }; if (Test-Path -LiteralPath (Join-Path $u 'PSP')) { return $u } }; return $null }
     default { $dir }
   }
@@ -136,8 +138,39 @@ function Get-Items($emu, $d) {
       if ($u) { foreach ($t in & $subdirs $u.FullName) { if ($t.Name -match '^[0-9A-Fa-f]{16}$') { & $add $t.FullName 'switch' $t.Name.ToUpper() 'save' } } }
     }
     'rpcs3' { foreach ($t in & $subdirs (Join-Path $d 'dev_hdd0\home\00000001\savedata')) { & $add $t.FullName 'rpcs3' $t.Name 'save' } }
+    'ryujinx' {
+      # its data folder (bis\user\save, bis\system\save), or EmuDeck's links to them (<saves>\ryujinx\saves, system_saves)
+      $us = Join-Path $d 'bis\user\save'; $ss = Join-Path $d 'bis\system\save'
+      if (-not (Test-Path -LiteralPath $us)) { $us = Join-Path $d 'saves'; $ss = Join-Path $d 'system_saves' }
+      foreach ($r in Read-RyuSaves $us $ss) { & $add $r.dir 'switch' $r.game 'save' }
+    }
   }
   $it.ToArray()
+}
+
+# ---------- Ryujinx: a save per number (<user save>\<number, 16 hex>\0, the last one kept; \1 is the one being written), which game and
+# which user each is in its list of saves (<system save>\8000000000000000\0\imkvdb.arc: "IMKV", then "IMEN" entries of a 64-byte key:
+# game id u64, user id 16 bytes, ..., type at 0x20 (1 = a user's save), rank at 0x21; and a 64-byte value: the save's number u64).
+# The user with the most saves becomes the player's Switch user (like the yuzu family).
+function Read-RyuSaves([string]$us, [string]$ss) {
+  if (-not (Test-Path -LiteralPath $us)) { return @() }
+  $arc = @('0', '1' | ForEach-Object { Join-Path $ss "8000000000000000\$_\imkvdb.arc" } | Where-Object { Test-Path -LiteralPath $_ })[0]; if (-not $arc) { return @() }
+  try { $b = [IO.File]::ReadAllBytes($arc) } catch { return @() }
+  if ($b.Length -lt 12 -or [Text.Encoding]::ASCII.GetString($b, 0, 4) -ne 'IMKV') { return @() }
+  $count = [BitConverter]::ToInt32($b, 8); $at = 12; $list = @()
+  for ($i = 0; $i -lt $count -and $at + 12 -le $b.Length; $i++) {
+    if ([Text.Encoding]::ASCII.GetString($b, $at, 4) -ne 'IMEN') { break }
+    $ks = [BitConverter]::ToInt32($b, $at + 4); $vs = [BitConverter]::ToInt32($b, $at + 8); $k = $at + 12; $v = $k + $ks; $at = $v + $vs
+    if ($ks -lt 0x22 -or $vs -lt 8 -or $at -gt $b.Length) { break }
+    if ($b[$k + 0x20] -ne 1 -or $b[$k + 0x21] -ne 0) { continue }   # a user's save, the main one
+    $list += [pscustomobject]@{ game = [BitConverter]::ToUInt64($b, $k).ToString('X16'); user = [BitConverter]::ToString($b, $k + 8, 16); id = [BitConverter]::ToUInt64($b, $v) }
+  }
+  $user = @($list | Group-Object user | Sort-Object Count -Descending)[0]; if (-not $user) { return @() }
+  foreach ($e in $user.Group) {
+    $sd = Join-Path $us $e.id.ToString('x16'); if (-not (Test-Path -LiteralPath $sd)) { continue }
+    $dir = @('0', '1' | ForEach-Object { Join-Path $sd $_ } | Where-Object { @(Get-ChildItem -LiteralPath $_ -Force -ErrorAction SilentlyContinue).Count })[0]
+    if ($dir) { [pscustomobject]@{ game = $e.game; dir = $dir } }
+  }
 }
 
 # ---------- GameCube: one .raw card (Dolphin's old way) -> each save as a .gci (the 64-byte entry, then its blocks in order)
@@ -202,7 +235,7 @@ function Get-Sources {
     $times = @($items | ForEach-Object { $p = ($_.src -split '\|')[0]; try { (Get-Item -LiteralPath $p -Force).LastWriteTime } catch {} })
     $list.Add([pscustomobject]@{ emu = $emu; name = $label; path = $full; saves = @($items | Where-Object kind -ne 'state').Count; states = @($items | Where-Object kind -eq 'state').Count
         newest = $(if ($times.Count) { ($times | Sort-Object -Descending)[0].ToString('yyyy-MM-dd') } else { '' }) }) }
-  $names = @{ duckstation = 'DuckStation'; pcsx2 = 'PCSX2'; dolphin = 'Dolphin'; ppsspp = 'PPSSPP'; retroarch = 'RetroArch'; cemu = 'Cemu'; rpcs3 = 'RPCS3' }
+  $names = @{ duckstation = 'DuckStation'; pcsx2 = 'PCSX2'; dolphin = 'Dolphin'; ppsspp = 'PPSSPP'; retroarch = 'RetroArch'; cemu = 'Cemu'; rpcs3 = 'RPCS3'; ryujinx = 'Ryujinx' }
   $label = { param($emu, $n) if ($emu -eq 'switch') { (Get-Culture).TextInfo.ToTitleCase("$n") } else { $names[$emu] } }
   foreach ($k in $known) { foreach ($d in $k.dirs) { & $consider $k.emu $d (& $label $k.emu $k.name) } }
   # portable copies: the drives' top folders and the person's usual places (two levels down), and the folder picked by hand (four)
@@ -215,7 +248,7 @@ function Get-Sources {
   # Documents or AppData folder with "Dolphin Emulator" and "eden" in it ...)
   if ($Extra -and (Test-Path -LiteralPath $Extra)) {
     $cands = @((Get-Item -LiteralPath $Extra -Force).FullName) + @(Get-ChildItem -LiteralPath $Extra -Directory -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue | ForEach-Object FullName)
-    $byName = @{ duckstation = 'DuckStation'; pcsx2 = 'PCSX2'; dolphin = 'Dolphin'; ppsspp = 'PPSSPP'; retroarch = 'RetroArch'; cemu = 'Cemu'; rpcs3 = 'RPCS3'; switch = 'Switch' }
+    $byName = @{ duckstation = 'DuckStation'; pcsx2 = 'PCSX2'; dolphin = 'Dolphin'; ppsspp = 'PPSSPP'; retroarch = 'RetroArch'; cemu = 'Cemu'; rpcs3 = 'RPCS3'; switch = 'Switch'; ryujinx = 'Ryujinx' }
     foreach ($c in $cands) { foreach ($e in $byName.Keys) { $nm = if ($e -eq 'switch') { (Get-Culture).TextInfo.ToTitleCase((Split-Path $c -Leaf)) } else { $byName[$e] }; & $consider $e $c $nm } }
   }
   $list.ToArray()

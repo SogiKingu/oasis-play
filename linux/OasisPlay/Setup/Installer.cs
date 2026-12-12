@@ -209,6 +209,7 @@ public class Installer
             // firmware: PS3 (RPCS3 installs it in its own window) and Switch (the .nca files into Lichii)
             foreach (var f in s.Files.Where(f => f.Post == "rpcs3fw" && f.Sources.Count > 0)) InstallPs3Firmware(f.Sources[0]);
             foreach (var f in s.Files.Where(f => f.Post == "switchfw")) InstallSwitchFirmware(f.Sources);
+            if (s.Emulators.Contains("Lichii")) Migrate.RyuFirmwareInto(Path.Combine(EmuDirs.LiData, "nand/system/Contents/registered"), Log);   // none given: the one the person had in Ryujinx
             // updates, DLC and PSN games from the folders picked in the window: Switch ones copied (Lichii reads them), PS3 / Wii U installed
             if (s.Content.TryGetValue("switch", out var swFrom) && Directory.Exists(swFrom))
             {
@@ -226,6 +227,8 @@ public class Installer
 
             // 6. this PC: icons in the app menu and on the desktop (Oasis Play, Oasis Play - Settings)
             Do(6, "Setting up this PC", "تجهيز الجهاز");
+            // the rest of a program used before (Migrate.cs): favorites, Wii U updates and DLC, Switch mods, kept / copied / moved like its games
+            if (s.FromKind is "keep" or "copy" or "move" && s.FromPath != "") try { Migrate.Run(s.FromPath, s.FromKind, m => Log(m)); } catch (Exception x) { Log("   moving over: " + x.Message); }
             // saves from the emulators the person had before (ticked on the Saves page), for the first player; the old emulators keep theirs
             if (s.Import.Count > 0)
                 try { var (done, kept, _, _) = ImportSaves.Import(s.Import); Log($"   saves from before: {done} copied, {kept} kept aside"); } catch (Exception x) { Log("   saves from before: " + x.Message); }
