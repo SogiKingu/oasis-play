@@ -54,7 +54,8 @@ public class PadCheck : Window
 
         var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader) ?? Pads.List.First(p => p.Handle != IntPtr.Zero) : null;
         string kind = pad != null ? Pads.Kind(pad) : fake!, set = pad != null ? Pads.PromptSet(pad) : kind is "ps4" or "ps5" ? kind : "xbox";
-        bool hasHome = pad?.HasGuide ?? true, hasTouch = pad?.HasTouchpad ?? kind is "ps4" or "ps5", hasShare = pad != null ? pad.HasShare || kind == "xboxseries" : kind == "xboxseries", hasSticks = pad?.HasStickClicks ?? true;
+        bool hasHome = pad == null || (pad.HasGuide && !pad.BuiltIn),   // (a handheld's own pad: L3+R3 always, its Home-like button is the maker's)
+             hasTouch = pad?.HasTouchpad ?? kind is "ps4" or "ps5", hasShare = pad != null ? pad.HasShare || kind == "xboxseries" : kind == "xboxseries", hasSticks = pad?.HasStickClicks ?? true;
 
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; col.Children.Add(head);
         var img = new Image { Width = 96, Height = 96, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
