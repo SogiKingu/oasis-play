@@ -1668,6 +1668,7 @@ $next.Add_Click({
 })
 # the install (or, in Settings, the save): the choices to Install-Steps.ps1, its progress on the last page
 function Start-Save {
+  if ($biosTimer.IsEnabled) { $biosTimer.Stop(); Scan-Bios }   # a BIOS folder given a moment ago (a program found, or typed) is looked through before the install, not after
   $ids = Chosen; $emus = @($catalog | Where-Object { $_.systems | Where-Object { $_.id -in $ids } })
   $cores = @($emus | ForEach-Object { $_.cores }) + @($emus | ForEach-Object { $_.systems } | Where-Object { $_.id -in $ids -and $_.core } | ForEach-Object core)
   $files = @($emus | ForEach-Object { $_.files } | Where-Object { $found[$_.id] -and $found[$_.id].Count } | ForEach-Object { @{ id = $_.id; sources = @($found[$_.id]); dest = @($_.dest); post = $_.post; setsPcsx2Bios = [bool]$_.setsPcsx2Bios } })

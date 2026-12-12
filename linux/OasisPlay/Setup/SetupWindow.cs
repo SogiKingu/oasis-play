@@ -605,7 +605,7 @@ public partial class SetupWindow : Window
         biosHelp = Text(pw, Tr("اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.", "Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings."), 14, Gray);
         biosText = Text(pw, "", 14, Green);
         fromNote = Text(pw, Tr("تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.", "You can undo this choice later in Settings, Folders."), 13, Gray, false, "0,12,0,0"); fromNote.IsVisible = false;
-        var biosTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };   // (typed paths: looked at once the typing stops)
+        biosTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };   // (typed paths: looked at once the typing stops)
         biosTimer.Tick += (_, _) => { biosTimer.Stop(); ScanBios(); };
         biosBox.TextChanged += (_, _) => { biosTimer.Stop(); biosTimer.Start(); };
         if (!settings) FindBefore();
@@ -888,7 +888,9 @@ public partial class SetupWindow : Window
         // every program found, the one with the most games first and chosen (the list shows them all, to pick another or none)
         foundList = list.OrderByDescending(x => Existing.SystemsWithGames(x.Roms)).ToList(); if (foundList.Count > 0) UseFound(foundList[0]); else ShowFromPage();
         if (App.Args.SkipWhile(a => a != "--from-kind").Skip(1).FirstOrDefault() is { } tk && fromCur != null) SetFromKind(tk);   // test: setup --page 2 --from-kind copy|move
+        foundDone = true;
     }
+    bool foundDone;   // (the test install, --go, waits for it: a program found moves our folder away from its own)
     (string root, string games, string bios)? before0;   // the boxes as they were before anything was used ("don't use it")
     string fromKind = "", fromPath = "", fromName = "";   // the games of the program used before: keep / copy / move (GamesFrom.cs); Settings: revert-copy / revert-move
     Found? fromCur; List<Found> foundList = new(); bool fromSaves = true; string fromSize = ""; bool fromMovedRoot;
@@ -1087,6 +1089,8 @@ public partial class SetupWindow : Window
 
     // the BIOS folder on the first step: looked through once (with every folder inside it), each file the emulators need matched by name and size;
     // what it finds goes on the emulator pages like a folder picked there (a folder picked on a page later wins for that item)
+    // a BIOS folder given a moment ago (a program found, or typed) is looked through before the install starts, not missed (Install waits)
+    Avalonia.Threading.DispatcherTimer biosTimer = null!; bool biosBusy;
     TextBox biosBox = null!; TextBlock biosText = null!, biosMissText = null!; readonly HashSet<string> biosAuto = new(); int biosRound;
     async void ScanBios()
     {
@@ -1094,7 +1098,7 @@ public partial class SetupWindow : Window
         foreach (var k in biosAuto) found.Remove(k); biosAuto.Clear();
         if (dir == "") { biosText.Text = ""; ShowBiosMissing(); return; }
         if (!Directory.Exists(dir) || dir.TrimEnd('/') == "" || dir.TrimEnd('/') == Paths.Home.TrimEnd('/')) { biosText.Text = Tr("اختار مجلد موجود (مو القرص كامل ولا مجلدك الرئيسي).", "Choose a folder that exists (not a whole drive or your home folder).") + L; biosText.Foreground = Amber; ShowBiosMissing(); return; }
-        biosText.Text = Tr("جاري البحث في المجلد…", "Looking through the folder…") + L; biosText.Foreground = Gray;
+        biosText.Text = Tr("جاري البحث في المجلد…", "Looking through the folder…") + L; biosText.Foreground = Gray; biosBusy = true;
         var items = catalog.SelectMany(e => e!["files"]!.AsArray()).Select(x => x!).ToList();
         var (count, hits) = await Task.Run(() =>
         {
@@ -1112,6 +1116,7 @@ public partial class SetupWindow : Window
             return (files.Count, res);
         });
         if (me != biosRound) return;   // another folder was given meanwhile
+        biosBusy = false;
         int n = 0;
         foreach (var it in items)
         {
@@ -1486,6 +1491,8 @@ public partial class SetupWindow : Window
     // ================= install: the choices to Installer, its steps shown here
     async Task Install()
     {
+        if (biosTimer.IsEnabled) { biosTimer.Stop(); ScanBios(); }
+        for (int i = 0; i < 1200 && biosBusy; i++) await Task.Delay(100);
         try { SaveMenuLook(); } catch { }
         var ids = Chosen(); bool custom = modeCus.IsChecked == true;
         var emus = catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).ToList();
@@ -1606,7 +1613,7 @@ public partial class SetupWindow : Window
         var gfo = a.SkipWhile(x => x != "--games").Skip(1).FirstOrDefault(); if (gfo != null) gamesBox.Text = gfo;   // the games folder of the first step (read as if typed)   // the BIOS folder of the first step (looked through as if typed)
         var from = a.SkipWhile(x => x != "--files").Skip(1).FirstOrDefault();   // as if "where are your files?" was answered with this folder on every page
         if (from != null) foreach (var it in catalog.SelectMany(e => e!["files"]!.AsArray()).Select(x => x!)) { var hits = FindFiles(it, from); if (hits.Count > 0) found[(string)it["id"]!] = hits; }
-        if (a.Contains("--go")) Opened += async (_, _) => { for (int i = 0; i < 300 && gfo != null && gameScan == null; i++) await Task.Delay(200); BuildPages(); at = pages.Count - 1; ShowPage(); await Install(); Ui.Log("setup test: " + status.Text); Close(); };   // install with the defaults, then close
+        if (a.Contains("--go")) Opened += async (_, _) => { for (int i = 0; i < 300 && ((gfo != null && gameScan == null) || (!settings && !foundDone)); i++) await Task.Delay(200); BuildPages(); at = pages.Count - 1; ShowPage(); await Install(); Ui.Log("setup test: " + status.Text); Close(); };   // install with the defaults, then close
         var gf = a.SkipWhile(x => x != "--gamefiles").Skip(1).FirstOrDefault();   // --gamefiles <emulator> [--select N]: its Game files window (with --shot: a picture of it)
         if (gf != null)
         {
