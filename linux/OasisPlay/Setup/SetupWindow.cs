@@ -160,14 +160,13 @@ public partial class SetupWindow : Window
     static string MenuButtonFile => Path.Combine(Paths.Root, "Tools", "menu-button.json");
     static string MenuButtonSaved() { try { var b = (string?)JsonNode.Parse(File.ReadAllText(MenuButtonFile))?["button"]; return b is "sticks" or "startselect" ? b : "home"; } catch { return "home"; } }
     /// a button picked in the controller check that has no card here (Select+Start): its name, else null
-    static string? OtherMenuButton(string b) => b == "startselect" ? "Select + Start" : null;
-    RadioButton? menuHome;
+    RadioButton? menuHome, menuSS;
     void SaveMenuButton()
     {
         if (menuSticks == null || Pads.SteamGameMode) return;   // (Game Mode shows L3+R3 without asking: what the person picked for the desktop stays)
-        if (menuSticks.IsChecked != true && menuHome?.IsChecked != true) return;   // (neither card: the controller check's pick stays)
+        if (menuSticks.IsChecked != true && menuHome?.IsChecked != true && menuSS?.IsChecked != true) return;   // (neither card: the controller check's pick stays)
         Directory.CreateDirectory(Path.GetDirectoryName(MenuButtonFile)!);
-        File.WriteAllText(MenuButtonFile, $"{{ \"button\": \"{(menuSticks.IsChecked == true ? "sticks" : "home")}\" }}\n");
+        File.WriteAllText(MenuButtonFile, $"{{ \"button\": \"{(menuSticks.IsChecked == true ? "sticks" : menuSS?.IsChecked == true ? "startselect" : "home")}\" }}\n");
     }
     /// one choice of the menu button: a card with a round choice, its pictures, its name and a line; a teal frame on the one picked
     RadioButton MenuCard(Panel host, Control icons, string title, string desc, bool on, bool enabled)
@@ -474,24 +473,24 @@ public partial class SetupWindow : Window
         Text(pp, Tr("زر القائمة داخل اللعبة", "The in-game menu button"), 18, White, true, "0,8,0,2");
         Text(pp, Tr("وش الزر اللي يفتح القائمة داخل اللعبة؟ فيها حفظ الحالة، وأكواد الغش، وإعدادات اللعبة، وإغلاق اللعبة.", "Which button opens the menu in a game? It has save state, cheats, game settings and close the game."), 14, Gray, false, "0,0,0,8");
         string savedMb = MenuButtonSaved();
-        bool steamMode = Pads.SteamGameMode, sticksNow = savedMb == "sticks" || steamMode, homeNow = savedMb == "home" && !steamMode;
-        var mb = new UniformGrid { Columns = 2 }; pp.Children.Add(mb);
+        bool steamMode = Pads.SteamGameMode, sticksNow = savedMb == "sticks" || (steamMode && savedMb != "startselect"), homeNow = savedMb == "home" && !steamMode;
+        var mb = new UniformGrid { Columns = 3 }; pp.Children.Add(mb);
         var homeIcons = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center };
         homeIcons.Children.Add(PadPic("ps5/home", 56)); homeIcons.Children.Add(new TextBlock { Text = "/", Foreground = Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = T("6,0,6,0") }); homeIcons.Children.Add(PadPic("xbox/home", 56));
-        var homeCard = menuHome = MenuCard(mb, homeIcons, Tr("زر الهوم (موصى به)", "The Home button (recommended)"),
+        var homeCard = menuHome = MenuCard(mb, homeIcons, Tr("زر الهوم", "The Home button"),
             steamMode ? Tr("في وضع الألعاب حق Steam، هالزر لـ Steam نفسه.", "In Steam's Game Mode this button is Steam's own.")
-                      : Tr("الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.", "The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing."),
+                      : Tr("الزر اللي في نص اليد (PS أو Xbox). ولا لعبة تستخدمه، بس Steam يفتح معه إذا كان مفتوح، إلا لو خلّيته لـ Oasis Play بس في «اضبط اليد والاختصارات».", "The button in the middle of the controller (PS or Xbox). No game uses it, but Steam opens with it while it runs, unless you keep it for Oasis Play in \"Set up the controller\"."),
             homeNow, !steamMode);
         menuSticks = MenuCard(mb, Buttons("ps5", new[] { "l3", "r3" }, 56), "L3 + R3",
             Tr("اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.", "Press both sticks in together and hold them a moment. A quick press stays the game's."), sticksNow, true);
+        menuSS = MenuCard(mb, Buttons("ps5", new[] { "select", "options" }, 56), "Select + Start", Tr("اضغطهم مع بعض ضغطة سريعة. تثبيتهم ثانية يقفل اللعبة. بعض الألعاب القديمة تستخدمهم.", "Press them together quickly. Holding them a second closes the game. Some old games use them."), savedMb == "startselect", true);
         Text(pp, steamMode ? Tr("وضع الألعاب حق Steam: القائمة تنفتح بـ L3 + R3، والتاتش باد في بلايستيشن يفتحها بعد.", "Steam's Game Mode: L3 + R3 opens the menu, and so does the touchpad on PlayStation.")
-                           : Tr("التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة.",
-                                "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game."), 13, Gray, false, "5,8,5,0");
+                           : Tr("التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة. ما تدري وش تختار؟ «اضبط اليد والاختصارات» يحط «موصى به» على الأنسب ليدك.",
+                                "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game. Not sure? \"Set up the controller\" marks the best one for your controller as recommended."), 13, Gray, false, "5,8,5,0");
         var tryBtn = Btn(Tr("جرّب يد التحكم", "Try your controller")); tryBtn.Width = 170; tryBtn.Margin = T("5,14,5,0"); tryBtn.HorizontalAlignment = HorizontalAlignment.Right; tryBtn.FontSize = 16; pp.Children.Add(tryBtn);
         tryBtn.Click += async (_, _) => await new PadTest(this).ShowDialog(this);
         // "Set up the controller": the controller check (PadCheck.cs, the same page as at the first start) in its own program: the menu
         // button picked and every shortcut tried; then the cards above show what was picked
-        var otherMb = Text(pp, !steamMode && OtherMenuButton(savedMb) is { } om ? Tr($"اخترت في صفحة التجربة: {om}", $"Picked in the controller check: {om}") : "", 15, Accent, false, "4,10,4,0");
         var padCheckBtn = Btn(Tr("اضبط اليد والاختصارات", "Set up the controller")); padCheckBtn.Width = 230; padCheckBtn.Margin = T("5,8,5,0"); padCheckBtn.HorizontalAlignment = HorizontalAlignment.Right; padCheckBtn.FontSize = 16; pp.Children.Add(padCheckBtn);
         padCheckBtn.Click += async (_, _) =>
         {
@@ -499,7 +498,7 @@ public partial class SetupWindow : Window
             try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })?.WaitForExit()); }
             catch (Exception x) { Ui.Log("pad check: " + x.Message); }
             PadNav.Hold = false;
-            if (menuSticks != null && !Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks.IsChecked = now == "sticks"; homeCard.IsChecked = now == "home"; otherMb.Text = OtherMenuButton(now) is { } o ? Tr($"اخترت في صفحة التجربة: {o}", $"Picked in the controller check: {o}") : ""; }
+            if (menuSticks != null && !Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks.IsChecked = now == "sticks"; homeCard.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
         };
         Text(pp, Tr("الاختصارات", "Shortcuts"), 18, White, true, "0,22,0,2");
         Text(pp, Tr("بيد اللاعب الأول بس، وتشتغل في كل الأيادي: الأزرار الأولى لبلايستيشن، والثانية لـ Xbox وباقي الأيادي.", "Player 1's controller only, and they work on every controller: the first buttons are PlayStation, the second Xbox and the rest."), 14, Gray, false, "0,0,0,8");

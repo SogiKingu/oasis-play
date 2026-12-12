@@ -549,8 +549,7 @@ $null = Text $pPad (L 'زر القائمة داخل اللعبة' 'The in-game m
 $null = Text $pPad (L 'وش الزر اللي يفتح القائمة داخل اللعبة؟ فيها حفظ الحالة، وأكواد الغش، وإعدادات اللعبة، وإغلاق اللعبة.' 'Which button opens the menu in a game? It has save state, cheats, game settings and close the game.') 14 $gray $false '0,0,0,8'
 $mbNow = 'home'; try { $mf = Join-Path $payload 'Tools\menu-button.json'; if (Test-Path $mf) { $mbv = (Get-Content $mf -Raw -Encoding UTF8 | ConvertFrom-Json).button; if ($mbv -in 'sticks', 'startselect') { $mbNow = $mbv } } } catch {}
 # a button picked in the controller check that has no card here (Select+Start): neither card is on, and it stays
-function global:Get-OtherMenuName($b) { switch ($b) { 'startselect' { 'Select + Start' } default { $null } } }
-$mbGrid = New-Object Windows.Controls.Primitives.UniformGrid; $mbGrid.Columns = 2; [void]$pPad.Children.Add($mbGrid)
+$mbGrid = New-Object Windows.Controls.Primitives.UniformGrid; $mbGrid.Columns = 3; [void]$pPad.Children.Add($mbGrid)
 # one choice: a card with a round choice, its pictures, its name and a line; a teal frame on the one picked
 function New-MenuCard($icons, $title, $desc, $on) {
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '4,0,0,0'
@@ -565,13 +564,11 @@ function New-MenuCard($icons, $title, $desc, $on) {
 }
 $homeIcons = New-Object Windows.Controls.StackPanel; $homeIcons.Orientation = 'Horizontal'; $homeIcons.FlowDirection = 'LeftToRight'
 [void]$homeIcons.Children.Add((PadPic 'ps5\home' 56)); $sl = New-Object Windows.Controls.TextBlock; $sl.Text = '/'; $sl.Foreground = $gray; $sl.FontSize = 22; $sl.VerticalAlignment = 'Center'; $sl.Margin = '6,0,6,0'; [void]$homeIcons.Children.Add($sl); [void]$homeIcons.Children.Add((PadPic 'xbox\home' 56))
-$mbHome = New-MenuCard $homeIcons (L 'زر الهوم (موصى به)' 'The Home button (recommended)') (L 'الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.' 'The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing.') ($mbNow -eq 'home')
+$mbHome = New-MenuCard $homeIcons (L 'زر الهوم' 'The Home button') (L 'الزر اللي في نص اليد (PS أو Xbox). ولا لعبة تستخدمه، بس Steam يفتح معه إذا كان مفتوح، إلا لو خلّيته لـ Oasis Play بس في «اضبط اليد والاختصارات».' 'The button in the middle of the controller (PS or Xbox). No game uses it, but Steam opens with it while it runs, unless you keep it for Oasis Play in "Set up the controller".') ($mbNow -eq 'home')
 $mbSticks = New-MenuCard (Buttons 'ps5' @('l3', 'r3') 56) 'L3 + R3' (L 'اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.' "Press both sticks in together and hold them a moment. A quick press stays the game's.") ($mbNow -eq 'sticks')
-$null = Text $pPad (L 'التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة، ونوقف فتح Xbox Game Bar من زر اليد وقت اللعب بس.' "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game, and Xbox Game Bar stops opening from the controller while you play.") 13 $gray $false '5,8,5,0'
-function Get-MenuButton { if ($mbSticks.IsChecked) { 'sticks' } elseif ($mbHome.IsChecked) { 'home' } else { $mbNow } }
-$mbOther = Text $pPad '' 15 $global:OasisAccent $false '4,10,4,0'
-function global:Show-OtherMenu($b) { $n = Get-OtherMenuName $b; $mbOther.Text = $(if ($n) { (L "اخترت في صفحة التجربة: $n" "Picked in the controller check: $n") } else { '' }) }
-Show-OtherMenu $mbNow
+$mbSS = New-MenuCard (Buttons 'ps5' @('select', 'options') 56) 'Select + Start' (L 'اضغطهم مع بعض ضغطة سريعة. تثبيتهم ثانية يقفل اللعبة. بعض الألعاب القديمة تستخدمهم.' 'Press them together quickly. Holding them a second closes the game. Some old games use them.') ($mbNow -eq 'startselect')
+$null = Text $pPad (L 'التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة، ونوقف فتح Xbox Game Bar من زر اليد وقت اللعب بس. ما تدري وش تختار؟ «اضبط اليد والاختصارات» يحط «موصى به» على الأنسب ليدك.' "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game, and Xbox Game Bar stops opening from the controller while you play. Not sure? "Set up the controller" marks the best one for your controller as recommended.") 13 $gray $false '5,8,5,0'
+function Get-MenuButton { if ($mbSticks.IsChecked) { 'sticks' } elseif ($mbSS.IsChecked) { 'startselect' } elseif ($mbHome.IsChecked) { 'home' } else { $mbNow } }
 function Get-MenuButtonJson { '{ "button": "' + (Get-MenuButton) + '" }' }
 # "try your controller": a window that finds the pad, shows its own buttons, and lights each shortcut while it is held
 $tryBtn = New-Object Windows.Controls.Button; $tryBtn.Content = (L 'جرّب يد التحكم' 'Try your controller'); $tryBtn.Width = 170; $tryBtn.Margin = '5,14,5,0'; $tryBtn.HorizontalAlignment = 'Right'; $tryBtn.FontSize = 16
@@ -585,7 +582,7 @@ if (Test-Path -LiteralPath $checkExe) { [void]$pPad.Children.Add($checkBtn) }
 $checkBtn.Add_Click({
   $rt = if ($payload.EndsWith('\')) { "$payload\" } else { $payload }
   try { Start-Process $checkExe -ArgumentList @('padcheck', '--root', "`"$rt`"") -WorkingDirectory (Split-Path $checkExe) -Wait } catch {}
-  try { $b = (Get-Content -LiteralPath (Join-Path $payload 'Tools\menu-button.json') -Raw -Encoding UTF8 | ConvertFrom-Json).button; $mbSticks.IsChecked = ($b -eq 'sticks'); $mbHome.IsChecked = ($b -eq 'home'); if ($b -eq 'startselect') { $script:mbNow = $b }; Show-OtherMenu $b } catch {}
+  try { $b = (Get-Content -LiteralPath (Join-Path $payload 'Tools\menu-button.json') -Raw -Encoding UTF8 | ConvertFrom-Json).button; $mbSticks.IsChecked = ($b -eq 'sticks'); $mbHome.IsChecked = ($b -eq 'home'); $mbSS.IsChecked = ($b -eq 'startselect') } catch {}
 })
 . (Join-Path $here 'BugReport.ps1')
 # "Report a controller problem" at the bottom of "Try your controller": the report saved, then the person's email or the GitHub page (BugReport.ps1)
