@@ -4,7 +4,7 @@
 
 - ✨ Before your first game you set up your controller: pick the game menu button, take the Home button back from Steam, and try every shortcut
 - ✨ Hold Select+Start for a second to close the game
-- 🔧 The Oasis look is gone; the games screen opens on Spotlight
+- 🔧 The games screen opens on Spotlight and works with the mouse and the keyboard too; the Oasis look is gone
 - 🐛 Linux: the game opens on the screen Oasis Play is on, and a problem in one emulator no longer turns off full screen and the FPS counter in all of them
 - 🐛 "Save the changes" in Settings no longer waits for the saves to be copied
 
@@ -12,7 +12,7 @@
 
 - ✨ قبل أول لعبة تضبط يد التحكم: تختار زر قائمة اللعب، وتاخذ زر الهوم من Steam، وتجرّب كل الاختصارات
 - ✨ ثبّت Select وStart ثانية عشان تقفل اللعبة
-- 🔧 انشال ثيم الواحة، وواجهة الألعاب تفتح على «منصة»
+- 🔧 واجهة الألعاب تفتح على «منصة» وتشتغل بالماوس والكيبورد بعد، وانشال ثيم الواحة
 - 🐛 لينكس: اللعبة تفتح على الشاشة اللي فيها البرنامج، ومشكلة في محاكي واحد ما عادت تطفّي الشاشة الكاملة وعداد الفريمات في الكل
 - 🐛 «احفظ التغييرات» في الإعدادات ما عاد ينتظر نسخ ملفات الحفظ
 
