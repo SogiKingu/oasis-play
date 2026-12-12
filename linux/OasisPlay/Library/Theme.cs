@@ -13,7 +13,8 @@ namespace OasisPlay.Library;
 
 public sealed class Theme
 {
-    public string Id = "oasis", NameAr = "الواحة", NameEn = "Oasis", Author = "Oasis Play", Dir = "";
+    // (the values here are what a theme.json leaves out: the look of the first browser, the old Oasis theme, no longer shipped)
+    public string Id = "default", NameAr = "Oasis Play", NameEn = "Oasis Play", Author = "Oasis Play", Dir = "";
     // colours (the names in theme.json)
     public Color Background = Color.Parse("#0B1428"), HelpBar = Color.Parse("#081022"), Text = Color.Parse("#F3F7F7"), Text2 = Color.Parse("#5FE0D2"),
         ListText = Color.Parse("#A9C0D8"), Selected = Color.Parse("#5FE0D2"), Panel = Color.Parse("#12203A"), Label = Color.Parse("#5FE0D2"), Line = Color.Parse("#F3F7F7"),
@@ -77,19 +78,24 @@ public sealed class Theme
 
     // ---------------- loading
     static IEnumerable<string> Folders() => new[] { Path.Combine(Paths.Root, "Tools", "Themes"), Path.Combine(Paths.Root, "Themes") };
-    /// every theme: the built-in one, then the folders (a folder with the same id wins over the built-in one)
+    /// the theme a PC has when it has picked none, or picked one that is not there any more
+    public const string Default = "hero";
+    /// themes that came with Oasis Play once and are gone: an update leaves their folders in Tools/Themes, so they are skipped there
+    /// (a player's own copy in <root>/Themes still shows)
+    static readonly string[] Retired = { "oasis" };
+    /// every theme: the built-in ones (the default first), then the folders (a folder with the same id wins over the built-in one)
     public static List<Theme> All()
     {
         var l = new List<Theme>();
         var asm = Assembly.GetExecutingAssembly();
-        foreach (var r in asm.GetManifestResourceNames().Where(n => n.StartsWith("themes/")).OrderBy(n => n == "themes/oasis.json" ? 0 : 1).ThenBy(n => n, StringComparer.Ordinal))
+        foreach (var r in asm.GetManifestResourceNames().Where(n => n.StartsWith("themes/")).OrderBy(n => n == $"themes/{Default}.json" ? 0 : 1).ThenBy(n => n, StringComparer.Ordinal))
             try { using var s = asm.GetManifestResourceStream(r)!; l.Add(Parse(new StreamReader(s).ReadToEnd(), "")); } catch (Exception e) { Ui.Log($"theme {r}: {e.Message}"); }
         foreach (var f in Folders())
         {
             if (!Directory.Exists(f)) continue;
             foreach (var d in Directory.GetDirectories(f).OrderBy(x => x, StringComparer.Ordinal))
             {
-                var j = Path.Combine(d, "theme.json"); if (!File.Exists(j)) continue;
+                var j = Path.Combine(d, "theme.json"); if (!File.Exists(j) || f == Folders().First() && Retired.Contains(Path.GetFileName(d))) continue;
                 try { var t = Parse(File.ReadAllText(j), d); l.RemoveAll(x => x.Id == t.Id); l.Add(t); }
                 catch (Exception e) { Ui.Log($"theme {d}: {e.Message}"); }   // a broken theme is left out, never stops the browser
             }
@@ -97,8 +103,8 @@ public sealed class Theme
         if (l.Count == 0) l.Add(new Theme());
         return l;
     }
-    public static Theme Load(string? id) { var all = All(); return all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == "oasis") ?? all[0]; }
-    /// the theme picked in Settings (<root>/Tools/library-theme.txt), else "oasis"
+    public static Theme Load(string? id) { var all = All(); return all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == Default) ?? all[0]; }
+    /// the theme picked in the browser (<root>/Tools/library-theme.txt); none: Load takes the default (Spotlight)
     public static string? Chosen() { try { return File.ReadAllText(Path.Combine(Paths.Root, "Tools", "library-theme.txt")).Trim(); } catch { return null; } }
 
     public static Theme Parse(string json, string dir)
@@ -107,7 +113,7 @@ public sealed class Theme
         var t = new Theme { Dir = dir };
         string? S(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
         double D(JsonNode? n, double def) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : def;
-        t.Id = S(j["id"]) ?? (dir != "" ? Path.GetFileName(dir) : "oasis");
+        t.Id = S(j["id"]) ?? (dir != "" ? Path.GetFileName(dir) : "default");
         if (j["name"] is JsonObject nm) { t.NameAr = S(nm["ar"]) ?? S(nm["en"]) ?? t.Id; t.NameEn = S(nm["en"]) ?? t.NameAr; }
         else if (S(j["name"]) is { } one) t.NameAr = t.NameEn = one;
         t.Author = S(j["author"]) ?? "";
