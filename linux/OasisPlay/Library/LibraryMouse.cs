@@ -1,0 +1,115 @@
+// The mouse in the game browser, for a controller that is stuck or not there (the keys: LibraryWindow's KeyDown).
+//   a click on a system or a game chooses it; a click on the chosen one (or a double click) opens it, as ✕ does
+//   a click in the menu, on a button of a game's page or on a row of its settings does it at once (a setting: the chosen row changes)
+//   the wheel moves the choice; the right button opens / closes the menu; the mouse's back button goes back
+//   the bar at the bottom: each item is a button (Exit closes Oasis Play)
+// What is where comes from the last picture drawn (LibraryView.Hits), so every layout and theme works the same way.
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Hit = OasisPlay.Library.LibraryView.HitKind;
+
+namespace OasisPlay.Library;
+
+public sealed partial class LibraryWindow
+{
+    static readonly Cursor Arrow = new(StandardCursorType.Arrow), Hand = new(StandardCursorType.Hand), NoPointer = new(StandardCursorType.None);
+    double wheelSum;   // (a touchpad turns the wheel in small parts: a step for every whole one)
+    Point? lastPointer;
+
+    void Mouse()
+    {
+        v.PointerMoved += (_, e) =>
+        {
+            // (the first one comes from the window appearing under the pointer, not from a hand on the mouse)
+            var p = e.GetPosition(v); var was = lastPointer; lastPointer = p;
+            if (was is not { } w || Math.Abs(p.X - w.X) + Math.Abs(p.Y - w.Y) < 3) return;
+            KeysUsed(true);   // (a hand on the mouse: the bar shows the keys and Exit before the first click)
+            v.Cursor = v.HitAt(p) != null && running == null && v.Busy == null ? Hand : Arrow;
+        };
+        v.PointerPressed += (_, e) =>
+        {
+            e.Handled = true; if (running != null || v.Busy != null) return;
+            var pt = e.GetCurrentPoint(v); KeysUsed(true);
+            switch (pt.Properties.PointerUpdateKind)
+            {
+                case PointerUpdateKind.RightButtonPressed: Press(Pads.Start); return;   // (the menu, or closes it)
+                case PointerUpdateKind.XButton1Pressed: Press(Pads.East); return;     // (the mouse's back button)
+                case PointerUpdateKind.LeftButtonPressed: Click(pt.Position, e.ClickCount >= 2); return;
+            }
+        };
+        v.PointerWheelChanged += (_, e) =>
+        {
+            e.Handled = true; if (running != null || v.Busy != null) return;
+            KeysUsed(true); wheelSum += -e.Delta.Y;
+            while (Math.Abs(wheelSum) >= 1) { int by = Math.Sign(wheelSum); wheelSum -= by; Wheel(by); }
+        };
+    }
+
+    /// the keyboard or the mouse (true), or the controller (false) was used last: the bar shows its keys or buttons; the pointer hides with the controller
+    void KeysUsed(bool keys)
+    {
+        if (keys && v.Cursor == NoPointer) v.Cursor = Arrow;
+        if (v.KeyMode == keys) return;
+        v.KeyMode = keys; if (!keys) v.Cursor = NoPointer;
+        SetHelp(); v.InvalidateVisual();
+    }
+
+    /// the wheel: by 1 the next one, -1 the one before, the way this screen moves (down a list, along a row)
+    void Wheel(int by)
+    {
+        int next = Lang.En ? Pads.Right : Pads.Left, before = Lang.En ? Pads.Left : Pads.Right;   // (in Arabic the next one is on the left)
+        bool row = !v.MenuOpen && !v.InPage && (v.InGames ? v.Th.GamesLayout == "hero" : v.Th.SystemsLayout is not ("grid" or "wheel"));
+        Press(row ? (by > 0 ? next : before) : by > 0 ? Pads.Down : Pads.Up);
+    }
+
+    void Click(Point p, bool twice)
+    {
+        var hit = v.HitAt(p);
+        if (v.MenuOpen && hit is not { kind: Hit.Menu or Hit.MenuPanel or Hit.Button }) { Press(Pads.East); return; }   // (outside the menu: it closes)
+        if (hit is not { } h)
+        {
+            if (v.InPage && v.View == PageView.Manual) Press(Pads.South);   // (the manual's page: bigger, or whole again)
+            return;
+        }
+        switch (h.kind)
+        {
+            case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else Press(h.i); break;
+            case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
+            case Hit.PageButton: v.PageSel = h.i; Press(Pads.South); break;
+            case Hit.Option:
+                // a setting or a cheat: the first click chooses its row, the next ones change it; "all off" and Save at once
+                if (v.OptSel == h.i || h.i >= v.Options) { v.OptSel = h.i; Press(Pads.South); } else { v.OptSel = h.i; SetHelp(); }
+                break;
+            // (a double click opens the one its first click chose: the row slides it away from under the pointer meanwhile)
+            case Hit.System when !v.InGames:
+                if (v.Sys == h.i || twice) Press(Pads.South); else { v.Sys = h.i; Moved(); }
+                break;
+            case Hit.Game when v.InGames && !v.InPage:
+                if (v.Game == h.i || twice) Press(Pads.South); else { v.Game = h.i; v.GameSince = DateTime.Now; Moved(); }
+                break;
+        }
+        v.InvalidateVisual();
+    }
+    void Moved() { SetHelp(); if (Away()) Kick(); }
+
+    /// a test: clicks one after another, every 0.4 s, after the presses: "x:y" parts of the screen (0..1), "x:y:2" a double click, "r" the right button
+    void Clicks(string list)
+    {
+        if (list == "") return;
+        var q = new Queue<string>(list.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        t.Tick += (_, _) =>
+        {
+            if (!q.TryDequeue(out var c)) { t.Stop(); return; }
+            if (running != null || v.Busy != null) return;
+            KeysUsed(true);
+            if (c == "r") { Press(Pads.Start); return; }
+            var a = c.Split(':'); if (a.Length < 2) return;
+            var p = new Point(double.Parse(a[0], System.Globalization.CultureInfo.InvariantCulture) * v.Bounds.Width, double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture) * v.Bounds.Height);
+            Ui.Log($"library: test click {c} on {v.HitAt(p)?.ToString() ?? "nothing"}");
+            Click(p, a.Length > 2 && a[2] == "2");
+        };
+        DispatcherTimer.RunOnce(t.Start, TimeSpan.FromMilliseconds(Arg("--press").Length * 250 + 600));
+    }
+}

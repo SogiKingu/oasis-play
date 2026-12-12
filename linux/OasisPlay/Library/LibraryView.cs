@@ -65,6 +65,14 @@ public sealed partial class LibraryView : Control
     // ---------------- the menu (the window moves the choice in it); the game's page: GamePage.cs
     public bool MenuOpen; public int MenuSel; public List<string> Menu = new();
 
+    // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
+    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button }
+    public readonly List<(Rect box, HitKind kind, int i)> Hits = new();
+    void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); }
+    public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }
+    /// the keyboard or the mouse was used last (not a controller): the bar shows the keys, and an Exit button
+    public bool KeyMode;
+
     // ---------------- layout numbers the window needs to move around
     public int ListRows => Math.Max(3, (int)(0.735 / (0.035 * Th.TextScale * 1.5)));
     public int Cols => Th.GridColumns;
@@ -187,7 +195,7 @@ public sealed partial class LibraryView : Control
     public override void Render(DrawingContext dc)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        FadeOn = false; Scrolling = false;
+        FadeOn = false; Scrolling = false; Hits.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), H * 0.04 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true); return; }
@@ -218,27 +226,55 @@ public sealed partial class LibraryView : Control
     {
         double fs = H * 0.03 * OasisPlay.Library.Theme.DeviceScale, bh = Math.Max(H * 0.06, fs * 2), icon = fs * 1.25, gap = W * 0.022;
         var bar = new Rect(0, H - bh, W, bh); dc.DrawRectangle(Br(Th.HelpBar), null, bar);
-        double x = Rtl ? W - W * 0.02 : W * 0.02, cy = bar.Y + bh / 2;
-        foreach (var (button, what) in Help)
+        double cy = bar.Y + bh / 2, x = Rtl ? W - W * 0.02 : W * 0.02;
+        // an item from x on (towards the end side); returns where the next one starts. draw false: only how wide it is
+        double Item(string button, string what, double x, bool draw)
         {
-            var parts = new List<(Bitmap? bmp, FormattedText? txt)>();
+            double from = x;
+            // a part: the controller's picture, a key ("[Enter]": its name in a key's outline) or a word
+            var parts = new List<(Bitmap? bmp, FormattedText? txt, bool key)>();
             foreach (var b in button.Split(' '))
             {
+                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], fs * 0.78, Th.Text, face: Medium), true)); continue; }
                 var bmp = PromptFile.TryGetValue(b, out var n) && n != "" ? Prompts.Get(n) : null;
-                parts.Add(bmp != null ? (bmp, null) : (null, T(b, fs, Th.Text, face: Medium)));
+                parts.Add(bmp != null ? (bmp, null, false) : (null, T(b, fs, Th.Text, face: Medium), false));
             }
-            parts.Add((null, T(what, fs, Th.Text)));
+            parts.Add((null, T(what, fs, Th.Text), false));
             for (int i = 0; i < parts.Count; i++)
             {
-                double w = parts[i].bmp != null ? icon : parts[i].txt!.Width; double sp = i == parts.Count - 2 ? fs * 0.35 : fs * 0.15;
+                var (bmpI, txt, key) = parts[i];
+                double w = bmpI != null ? icon : key ? Math.Max(icon, txt!.Width + fs * 0.7) : txt!.Width; double sp = i == parts.Count - 2 ? fs * 0.35 : fs * 0.15;
                 double left = Rtl ? x - w : x;
-                if (parts[i].bmp is { } bm) dc.DrawImage(bm, new Rect(bm.Size), new Rect(left, cy - icon / 2, icon, icon));
-                else dc.DrawText(parts[i].txt!, new Point(left, cy - parts[i].txt!.Height / 2));
-                x += (Rtl ? -1 : 1) * (w + sp);
+                if (!draw) { }
+                else if (bmpI is { } bm) dc.DrawImage(bm, new Rect(bm.Size), new Rect(left, cy - icon / 2, icon, icon));
+                else if (key)
+                {
+                    var cap = new Rect(left, cy - icon / 2, w, icon);
+                    dc.DrawRectangle(Br(A(Th.Text, 0.12)), new Pen(Br(A(Th.Text, 0.75)), Math.Max(1, H * 0.0012)), cap, icon * 0.22, icon * 0.22);
+                    dc.DrawText(txt!, new Point(cap.X + (w - txt!.Width) / 2, cy - txt.Height / 2));
+                }
+                else dc.DrawText(txt!, new Point(left, cy - txt!.Height / 2));
+                x += (Rtl ? -1 : 1) * (i == parts.Count - 1 ? w : w + sp);
             }
-            x += (Rtl ? -1 : 1) * gap;
+            // the whole item is a button for the mouse
+            if (draw && ButtonCode(button) is int code) Hit(new Rect(Math.Min(from, x) - gap / 2, bar.Y, Math.Abs(x - from) + gap, bh), HitKind.Button, code);
+            return x + (Rtl ? -1 : 1) * gap;
+        }
+        foreach (var (button, what) in Help) if (ButtonCode(button) != ExitCode) x = Item(button, what, x, true);
+        // Exit: alone at the far end, where it is easy to find
+        foreach (var (button, what) in Help) if (ButtonCode(button) == ExitCode)
+        {
+            double w = Math.Abs(Item(button, what, 0, false)) - gap;
+            Item(button, what, Rtl ? W * 0.02 + w : W - W * 0.02 - w, true);
         }
     }
+    /// what an item of the bar does when it is clicked: the controller's button it stands for (Exit: closes)
+    public const int ExitCode = 1000;
+    static int? ButtonCode(string button) => button.Split(' ')[0] switch
+    {
+        "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" => Pads.West, "△" or "[F]" => Pads.North,
+        "☰" or "[M]" => Pads.Start, "[Alt+F4]" => ExitCode, _ => null,
+    };
 
     // ================= systems: the row (today's look)
     void Carousel(DrawingContext dc)
@@ -276,7 +312,7 @@ public sealed partial class LibraryView : Control
             double side = ad < 1 ? big + (item - big) * ad : item;
             if (cx + side / 2 < 0 || cx - side / 2 > W) continue;
             var box = new Rect(cx - side / 2, H * 0.5 - side / 2, side, side);
-            var s = Systems[idx]; var art = Th.SystemArt(s.Theme);
+            var s = Systems[idx]; var art = Th.SystemArt(s.Theme); Hit(box, HitKind.System, idx);
             // two sizes of it, whatever its place: small in the row, big for the chosen one and the ones beside it (read before they are chosen)
             if (art != null) { Picture(dc, art, box, at: ad < 1 ? big : item); if (ad is >= 1 and < 3) Images.Get(art, PxW(box, big)); }
             else Text(dc, T(s.FullName, H * 0.03 * Th.TextScale * (side / item) * 0.6, Th.Text, side, 2, Medium, TextAlignment.Center), box, 1, true);
@@ -297,6 +333,7 @@ public sealed partial class LibraryView : Control
             if (y < y0 - ch || y > y0 + ch * 2) continue;
             var cell = R(x0 + c * cw, y, cw, ch); bool sel = i == Sys;
             var tile = new Rect(cell.X + cell.Width * 0.05, cell.Y + cell.Height * 0.05, cell.Width * 0.9, cell.Height * 0.9);
+            Hit(tile.Intersect(new Rect(0, H * (y0 - 0.01), W, H * (ch * 2 + 0.02))), HitKind.System, i);
             dc.DrawRectangle(Br(A(Th.Panel, sel ? 0.95 : 0.7)), sel ? new Pen(Br(Th.Selected), Math.Max(2, H * 0.004)) : null, tile, Th.Corner, Th.Corner);
             // the picture has the system's logo and year: no name under it (a name only when there is no picture)
             var art = Th.SystemArt(Systems[i].Theme);
@@ -336,6 +373,7 @@ public sealed partial class LibraryView : Control
             {
                 if (i < 0) continue;
                 var g = games[i]; bool sel = i == Game; double y = y0 + (i - GamePos) * rowH;
+                Hit(new Rect(list.X, y, list.Width, rowH).Intersect(new Rect(list.X, list.Y, list.Width, rows * rowH)), HitKind.Game, i);
                 if (sel) dc.DrawRectangle(Br(Th.Selected), null, new Rect(Rtl ? list.Right - W * 0.003 : list.X, y + rowH * 0.12, W * 0.003, rowH * 0.76));
                 var name = (g.Favorite ? "★ " : "") + Named(g);
                 Text(dc, T(name, fs, sel ? Th.Selected : Th.ListText, list.Width - W * 0.02, 1, Medium), new Rect(list.X + W * 0.01, y + (rowH - fs * 1.32) / 2, list.Width - W * 0.02, rowH));
@@ -347,7 +385,7 @@ public sealed partial class LibraryView : Control
         var pic = GamePic(game);
         // (while the choice moves fast, only pictures already loaded: a game passed by costs nothing)
         bool settled = Settled; DrewSettled = settled;
-        var pb = R(0.592 - 0.377 / 2, 0.417 - 0.485 / 2, 0.377, 0.485); Faded(dc, "list " + s.Name, pic, pb);
+        var pb = R(0.592 - 0.377 / 2, 0.417 - 0.485 / 2, 0.377, 0.485); Faded(dc, "list " + s.Name, pic, pb); Hit(pb, HitKind.Game, Game);
         var cb = R(0.405, 0.674, 0.1, 0.2);
         foreach (var (file, strength) in Shown("list cover " + s.Name, pic != game.Cover ? game.Cover : null, (int)(cb.Width * Px), true))
         {
@@ -472,6 +510,7 @@ public sealed partial class LibraryView : Control
                     var cell = R(ax + c * cw, ay + (r - GamePos) * rh, cw, rh);
                     double pad = sel ? 0.02 : 0.07;
                     var box = new Rect(cell.X + cell.Width * pad, cell.Y + cell.Height * pad, cell.Width * (1 - 2 * pad), cell.Height * (1 - 2 * pad));
+                    Hit(cell.Intersect(area), HitKind.Game, i);
                     var bmp = Images.Get(g.Cover ?? g.Shot, (int)(box.Width * Px));
                     if (bmp != null)
                     {
@@ -622,7 +661,7 @@ public sealed partial class LibraryView : Control
             int i = baseI + k; double d = i - SysPos, ad = Math.Abs(d); if (d + 3 < -1.2) continue;
             double size = 116 + 24 * Math.Max(0, 1 - ad), x = 90 + (d + 3) * 150 - (size - 116) / 2, y = 54 - (size - 116) / 2;
             if ((x + size) * U > W) break;
-            int idx = ((i % n) + n) % n; var box = S(x, y, size, size); bool sel = ad < 0.5;
+            int idx = ((i % n) + n) % n; var box = S(x, y, size, size); bool sel = ad < 0.5; Hit(box, HitKind.System, idx);
             using (dc.PushOpacity(sel ? 1 : 0.72))
             {
                 dc.DrawRectangle(Br(Color.FromArgb((byte)(sel ? 46 : 18), 255, 255, 255)), sel ? new Pen(Br(Th.Selected), 4 * U) : null, box, 22 * U, 22 * U);
@@ -632,16 +671,16 @@ public sealed partial class LibraryView : Control
         }
         Text(dc, T(cur.FullName, 22 * UT, Th.Text, 190 * U, 1, Medium), S(90 + 3 * 150 - 37, 210, 190, 30), 1);
         // the chosen one: its picture big at the end side, its story at the start side
-        SystemBig(dc, E(70, 250, 900, 700));
+        SystemBig(dc, E(70, 250, 900, 700)); Hit(E(70, 250, 900, 700), HitKind.System, Sys);
         double y0 = 330 * U; var col = S(110, 0, 760, 0);
         y0 += Line(dc, cur.FullName, 64 * UT, Th.Text, new Rect(col.X, y0, col.Width, 90 * U), Bold) + 8 * U;
         y0 += Line(dc, Join("  ·  ", cur.Kind, cur.Maker, cur.Year), 28 * UT, Th.Text2, new Rect(col.X, y0, col.Width, 40 * U)) + 18 * U;
         y0 += Para(dc, cur.Desc, 24 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), 5, Regular, 24 * U * 1.7) + 34 * U;
         // the count (or what the tile does) as a pill
-        var what = cur.Tile ? Lang.Tr("✕ افتح", "✕ Open") : cur.Name == "multiplayer" ? Lang.Tr("العب مع أصحابك", "Play with friends") : LibData.Count(cur.Games.Count);
+        var what = cur.Tile ? (KeyMode ? Lang.Tr("افتح", "Open") : Lang.Tr("✕ افتح", "✕ Open")) : cur.Name == "multiplayer" ? Lang.Tr("العب مع أصحابك", "Play with friends") : LibData.Count(cur.Games.Count);
         var ft = T(what, 27 * UT, Th.SelectedText, 0, 1, Bold); double pw = ft.Width + 80 * U, ph = 70 * U;
         var pill = new Rect(Rtl ? col.Right - pw : col.X, Math.Max(y0, 700 * U), pw, ph);
-        dc.DrawRectangle(Br(Th.Selected), null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true);
+        dc.DrawRectangle(Br(Th.Selected), null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
     }
 
     /// the chosen system's picture, fading from the one before; the ones beside it are read already
@@ -658,13 +697,13 @@ public sealed partial class LibraryView : Control
         Backdrop(dc, SysBackground, Th.SystemsDim);
         Shade(dc, (0, 0.95), (0.4, 0.6), (0.7, 0.2), (1, 0.15));
         Glow(dc, cur.Color, E(60, 100, 920, 700), 0.4);
-        SystemBig(dc, E(110, 120, 820, 600));
+        SystemBig(dc, E(110, 120, 820, 600)); Hit(E(110, 120, 820, 600), HitKind.System, Sys);
         var info = E(110, 730, 900, 0); double y0 = info.Y;
         y0 += Line(dc, Join("  ·  ", cur.Maker, cur.Year, cur.Tile ? "" : LibData.Count(cur.Games.Count)), 30 * UT, Th.Text2, new Rect(info.X, y0, info.Width, 44 * U), Bold) + 12 * U;
         Para(dc, cur.Desc, 23 * U, Th.ListText, new Rect(info.X, y0, info.Width, 0), 4, Regular, 23 * U * 1.7);
         Wheel(dc, Systems.Count, SysPos, 380, 500, 112, 1500, 520, 110, true, (i, sel, box, sc) =>
         {
-            if (sel) WheelMark(dc, box);
+            if (sel) WheelMark(dc, box); Hit(box, HitKind.System, i);
             Text(dc, T(Systems[i].FullName, (sel ? 46 : 40) * sc * UT, sel ? Th.Text : Th.ListText, box.Width - 50 * U, 1, sel ? Bold : Medium), new Rect(box.X + 28 * U, box.Y, box.Width - 56 * U, box.Height), 0, true);
         });
     }
@@ -693,7 +732,7 @@ public sealed partial class LibraryView : Control
             int i = baseI + k; if (i < 0 || i >= games.Count) continue;
             double d = i - GamePos, ad = Math.Abs(d), w = 170 + 40 * Math.Max(0, 1 - ad), h = w * 4 / 3, x = 90 + (d + 1) * 194 + 40 * Math.Clamp(d, 0, 1);
             if (x < -w) continue; if (x * U > W) break;
-            var box = S(x, 984 - h, w, h); bool sel = ad < 0.5; var g = games[i];
+            var box = S(x, 984 - h, w, h); bool sel = ad < 0.5; var g = games[i]; Hit(box, HitKind.Game, i);
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)(210 * U * Px));   // (one size, as the chosen one is; a row of twelve: read as they come)
             using (dc.PushOpacity(sel ? 1 : 0.78))
             {
@@ -722,12 +761,12 @@ public sealed partial class LibraryView : Control
         Line(dc, s.FullName, 28 * UT, Th.Text2, S(90, 36, 700, 44), Medium);
         Wheel(dc, games.Count, GamePos, 440, 500, 96, 1600, 640, 86, false, (i, sel, box, sc) =>
         {
-            if (sel) WheelMark(dc, box);
+            if (sel) WheelMark(dc, box); Hit(box, HitKind.Game, i);
             var g = games[i];
             Text(dc, T((g.Favorite ? "★ " : "") + Named(g), (sel ? 42 : 38) * sc * UT, sel ? Th.Text : Th.ListText, box.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(box.X + 30 * U, box.Y, box.Width - 60 * U, box.Height), 0, true);
         });
         var pic = game.Shot ?? game.Title ?? game.Cover;
-        Photo(dc, pic, E(150, 100, 760, 570), -2, 10 * U);
+        Photo(dc, pic, E(150, 100, 760, 570), -2, 10 * U); Hit(E(150, 100, 760, 570), HitKind.Game, Game);
         if (game.Cover != null && pic != game.Cover) Photo(dc, game.Cover, E(70, 470, 240, 320), 4, 0, fill: false, frame: false);
         Ready(E(150, 100, 760, 570), Beside(1)?.Shot ?? Beside(1)?.Title, Beside(-1)?.Shot ?? Beside(-1)?.Title);
         var info = E(360, 715, 640, 0); double y0 = info.Y;
@@ -740,12 +779,12 @@ public sealed partial class LibraryView : Control
     void MenuPanel(DrawingContext dc)
     {
         dc.DrawRectangle(Br(Color.FromArgb(140, 0, 0, 0)), null, new Rect(0, 0, W, H));
-        var panel = S(0, 0, 600, H / U); dc.DrawRectangle(Br(Th.Background), null, panel); dc.DrawRectangle(Br(Th.Panel), null, panel);
+        var panel = S(0, 0, 600, H / U); dc.DrawRectangle(Br(Th.Background), null, panel); dc.DrawRectangle(Br(Th.Panel), null, panel); Hit(panel, HitKind.MenuPanel, 0);
         Line(dc, Lang.Tr("القائمة", "Menu"), 42 * UT, Th.Text, S(54, 64, 492, 60 * OasisPlay.Library.Theme.DeviceScale), Bold);
         for (int i = 0; i < Menu.Count; i++)
         {
             double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(30, 160 * k + i * 92 * k, 540, 80 * k);
-            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, 14 * U, 14 * U);
+            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, 14 * U, 14 * U); Hit(row, HitKind.Menu, i);
             Text(dc, T(Menu[i], 29 * UT, sel ? Th.SelectedText : Th.ListText, row.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(row.X + 30 * U, row.Y, row.Width - 60 * U, row.Height), 0, true);
         }
     }

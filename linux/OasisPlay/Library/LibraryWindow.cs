@@ -4,11 +4,14 @@
 //     [--shot <png>] [--shot-wait <ms>]           a picture of the screen, then close
 //     [--offscreen]                               the window outside the screen, never in front (pictures and tests on a PC in use)
 //     [--press <keys>]                            presses these buttons by itself (a test: see Presses)
+//     [--click <x:y,...>]                         clicks there by itself, parts of the screen 0..1 (a test: see Clicks)
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
-// □ / Tab: the game's page (on the systems: the next theme), △ / F2: favourite, ☰ / F1: the menu
+// □ / Tab: the game's page (on the systems: the next theme), △ / F: favourite, ☰ / M: the menu
 // (favourites only, multiplayer only, the order, the theme, switch player, Settings, exit: what ES-DE had as tiles is here).
+// The mouse too (LibraryMouse.cs), for a controller that is stuck or not there: a click chooses, a click on the chosen one opens it.
+// After a key or a click the bar at the bottom shows the keys, and an Exit button (Alt+F4).
 // A game is started with its system's own command from es_systems.xml (the same one ES-DE uses), and the browser waits for it.
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -87,7 +90,9 @@ public sealed partial class LibraryWindow : Window
                     _ = c.TryGetCompositionGpuInterop().AsTask().ContinueWith(r => Ui.Log($"library: drawn {(r.Result != null ? "with the graphics card" : "without the graphics card (software)")}, {size}"));
             }
             catch { }
-            Presses(Arg("--press"));
+            if (!NoPads && Pads.List.Count == 0) KeysUsed(true);   // (no controller: the keys in the bar from the start)
+            else if (Pads.List.Count > 0) v.Cursor = NoPointer;   // (a controller: no pointer in the middle of the screen until the mouse moves)
+            Presses(Arg("--press")); Clicks(Arg("--click"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
@@ -95,14 +100,16 @@ public sealed partial class LibraryWindow : Window
         Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active");
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
+            if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
             int b = e.Key switch
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
                 Key.Enter or Key.Space => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab => Pads.West,
-                Key.PageUp => Pads.L1, Key.PageDown => Pads.R1, Key.F1 => Pads.Start, Key.F2 => Pads.North, _ => -1
+                Key.PageUp => Pads.L1, Key.PageDown => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, _ => -1
             };
-            if (b >= 0) { if (running == null && v.Busy == null) Press(b); e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
+            if (b >= 0) { if (running == null && v.Busy == null) { KeysUsed(true); Press(b); } e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Mouse();
     }
 
     // ---------------- every 16 ms: the controller (the moves: Frame below)
@@ -114,6 +121,7 @@ public sealed partial class LibraryWindow : Window
         if (running == null && v.Busy == null && !NoPads)
         {
             int b = Pads.Poll();   // (reads the controllers once; the checks below use what it read)
+            if (b >= 0) KeysUsed(false);   // (the controller again: its buttons in the bar, the pointer away)
             if (b >= 0) { Press(b % 100); if (b % 100 is >= Pads.Up and <= Pads.Right or Pads.L1 or Pads.R1) { heldBtn = b % 100; heldSince = heldLast = now; } }
             // the left stick as the arrows (pushed past half)
             int Ax(int a, bool min) { int r = 0; foreach (var p in Pads.List) { int x = Pads.Axis(p, a); if (min ? x < r : x > r) r = x; } return r; }
@@ -193,7 +201,8 @@ public sealed partial class LibraryWindow : Window
             Ui.Log($"library: move {motionFrames} frames in {motionMs:0} ms (every {motionMs / Math.Max(1, motionFrames - 1):0.0} ms, longest {motionWorst:0.0} ms, {motionSlow} over 25 ms), drawing at most {motionDrawWorst:0.0} ms");
         }
     }
-    /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, "." waits)
+    /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, "." waits; K: as from the keyboard,
+    /// W / V: the mouse wheel down / up)
     void Presses(string keys)
     {
         int i = 0; if (keys == "") return;
@@ -201,7 +210,9 @@ public sealed partial class LibraryWindow : Window
         t.Tick += (_, _) =>
         {
             if (i >= keys.Length) { t.Stop(); return; }
-            int b = keys[i++] switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, _ => -1 };
+            char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
+            if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
+            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, _ => -1 };
             if (b >= 0 && running == null && v.Busy == null) Press(b);
         };
         t.Start();
@@ -452,6 +463,16 @@ public sealed partial class LibraryWindow : Window
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("○", Lang.Tr("رجوع", "Back")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("☰", Lang.Tr("القائمة", "Menu")) };
+        if (!v.KeyMode) return;
+        // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end
+        // (two keys read left to right on the screen in both languages: the bar is laid from the right in Arabic)
+        string Key(string b) => b switch
+        {
+            "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Tab]", "△" => "[F]", "☰" => "[M]",
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", _ => b,
+        };
+        v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
+        if (!v.MenuOpen) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
     }
 
     // ================= the speed test (library --bench N): numbers for the report
