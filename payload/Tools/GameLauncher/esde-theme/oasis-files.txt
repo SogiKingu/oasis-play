@@ -1,5 +1,8 @@
 CREDITS.md
 LICENSE
+assets/images/bg-dunes.jpg
+assets/images/bg-moon.jpg
+assets/images/bg-oasis-night.jpg
 assets/images/oasis-bg.jpg
 assets/images/ramadan.jpg
 system/metadata/dreamcast.xml
