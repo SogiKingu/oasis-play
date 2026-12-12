@@ -17,7 +17,7 @@ public class GameSession
     MenuWindow? menu;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly IClassicDesktopStyleApplicationLifetime life;
-    DateTime sticksAt = DateTime.MaxValue, closeAt = DateTime.MaxValue; bool closeDone;
+    DateTime sticksAt = DateTime.MaxValue, closeAt = DateTime.MaxValue; bool closeDone, ssWait;
     bool sticksDone;   // L3+R3 opened the menu: let go of them before they open it again
     bool relaunching, resumeAfter = true;
     public static int Slot = 1;
@@ -293,6 +293,7 @@ public class GameSession
             var (en, ar) = mode switch
             {
                 "home" => ("Press ⌂ (the Home button) for the menu: save, load, settings, close", "اضغط ⌂ (زر الهوم) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
+                "startselect" => ("Press ▣ + ☰ together for the menu: save, load, settings, close", "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "share" => ("Press ⎙ (Share) for the menu: save, load, settings, close", "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "sticks" => ("Press both sticks in (◐ + ◑) for the menu: save, load, settings, close", "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "none" => ("This controller can't open the menu: it needs sticks that press in (◐ + ◑)", "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"),
@@ -362,13 +363,22 @@ public class GameSession
             else if (!sticksDone && (DateTime.Now - sticksAt).TotalMilliseconds >= Pads.SticksHoldMs) { sticksDone = true; Ui.Log("shortcut: menu (L3+R3)"); OpenMenu(); return; }
         }
         else { sticksAt = DateTime.MaxValue; sticksDone = false; }
-        // Select + Start held a second: the game closes (a quick press of both stays the game's: many reset with it; off in the controller check)
-        if (pad != null && Pads.CloseCombo && Pads.Held(pad, Pads.Back) && Pads.Held(pad, Pads.Start))
+        // Select + Start held a second: the game closes (a quick press of both stays the game's: many reset with it; off in the controller check).
+        // Picked for the menu (startselect): pressed together and let go before that, the menu (at the press when closing is off)
+        bool both = pad != null && Pads.Held(pad, Pads.Back) && Pads.Held(pad, Pads.Start), ssMenu = mode == "startselect";
+        if (ssWait) { if (!both) ssWait = false; }   // (still down from the menu: let go first)
+        else if (!both)
         {
-            if (closeAt == DateTime.MaxValue) closeAt = DateTime.Now;
-            else if (!closeDone && (DateTime.Now - closeAt).TotalMilliseconds >= Pads.CloseHoldMs) { closeDone = true; Ui.Log("shortcut: Select+Start held, closing the game"); emu.Do("Close"); return; }
+            bool quick = closeAt != DateTime.MaxValue && !closeDone && (DateTime.Now - closeAt).TotalMilliseconds < Pads.CloseHoldMs;
+            closeAt = DateTime.MaxValue; closeDone = false;
+            if (ssMenu && Pads.CloseCombo && quick) { Ui.Log("shortcut: menu (Select+Start)"); OpenMenu(); return; }
         }
-        else { closeAt = DateTime.MaxValue; closeDone = false; }
+        else if (closeAt == DateTime.MaxValue)
+        {
+            closeAt = DateTime.Now;
+            if (ssMenu && !Pads.CloseCombo) { ssWait = true; Ui.Log("shortcut: menu (Select+Start)"); OpenMenu(); return; }
+        }
+        else if (Pads.CloseCombo && !closeDone && (DateTime.Now - closeAt).TotalMilliseconds >= Pads.CloseHoldMs) { closeDone = true; Ui.Log("shortcut: Select+Start held, closing the game"); emu.Do("Close"); return; }
     }
 
     // keys only reach the window in front: whatever the game must do while our menu is open waits until the menu has closed

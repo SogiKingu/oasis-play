@@ -1,6 +1,7 @@
 // The controller check (oasis-play padcheck): before the game browser until it is done once (Windows: Start-Games.ps1, Linux: Start.cs),
 // and again from Settings. The player sets up and tries every shortcut, and leaves only when all of them work:
-//   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, or L3+R3 held). When Steam opens itself
+//   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, L3+R3 held, Select+Start pressed and let go,
+//      and on a ROG Ally with Windows its Armoury Crate / Command Center buttons: AllyHid.cs). When Steam opens itself
 //      with Home, "Home for Oasis Play only" turns that off in Steam (SteamHome.cs); Home picked while Steam still takes it cannot be kept.
 //   2. Select+R1 save, Select+L1 load, Select+R2 fast forward, Select+Start held a second closes the game (that one can be turned off:
 //      some other program may use it). Each must light up once.
@@ -34,7 +35,7 @@ public class PadCheck : Window
     readonly Dictionary<string, DateTime> heldSince = new();
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly List<Button> nav = new(); int navAt = -1;
-    string? picked; DateTime sticksSince = DateTime.MaxValue; bool finished, closeOn = true, steamTakes, busy;
+    string? picked; DateTime sticksSince = DateTime.MaxValue, ssSince = DateTime.MaxValue; bool finished, closeOn = true, steamTakes, busy;
     TextBlock? homeNote, steamState, left; Button? steamBtn, closeBtn, doneBtn; Border? steamBox;
     bool upWas = true, downWas = true, aWas = true;
     readonly string set;
@@ -96,6 +97,17 @@ public class PadCheck : Window
         if (hasTouch) MenuRow("touch", new[] { "touchpad" }, set, Tr("التاتش باد (اضغطه)", "The touchpad (press it)"));
         if (hasShare) MenuRow("share", new[] { "share" }, "xbox", Tr("زر Share", "The Share button"));
         if (hasSticks) MenuRow("sticks", new[] { "l3", "r3" }, set, Tr("اضغط العصاتين مع بعض وثبّتهم شوي", "Press both sticks in and hold a moment"));
+        MenuRow("startselect", new[] { "select", "options" }, set, Tr("اضغطهم مع بعض وفكّهم على طول", "Press them together and let go"));
+        // a ROG Ally on Windows: its own two buttons (they are not gamepad buttons; Armoury Crate SE opens with them and is closed again)
+        AllyHid.Start();   // (Windows only; OASIS_FAKE_ALLY=1 shows the rows anywhere)
+        if (AllyHid.Present)
+        {
+            var (ab, _, atx) = Row(new[] { "armoury" }, set, Tr("زر Armoury Crate", "The Armoury Crate button"), null); menuRows["armoury"] = (ab, RowState(ab));
+            atx.Children.Add(new TextBlock { Text = Tr("Armoury Crate ينفتح لحظة ونقفله، واللعبة ترجع قدّامك.", "Armoury Crate opens for a moment; we close it and the game comes back.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
+            var (cb, _, ctx) = Row(new[] { "command" }, set, Tr("زر Command Center", "The Command Center button"), null); menuRows["command"] = (cb, RowState(cb));
+            ctx.Children.Add(new TextBlock { Text = Tr("أنظف خيار: في Armoury Crate SE افتح الإعدادات، ثم Shortcuts & Key Binding، ثم Button Actions، وخلّ زر Command Center بدون شي.", "Cleanest: in Armoury Crate SE open Settings, then Shortcuts & Key Binding, then Button Actions, and set the Command Center button to nothing.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap });
+            AllyHid.Pressed += which => Dispatcher.UIThread.Post(() => { Pick(which); DispatcherTimer.RunOnce(Activate, TimeSpan.FromSeconds(1)); });   // (back in front once Armoury Crate is closed)
+        }
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
         // 2. the shortcuts while playing: each must light up once
@@ -122,9 +134,9 @@ public class PadCheck : Window
         // r2 = the trigger; up / down / a = the buttons below)
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fpr)
         {
-            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["r2"] = -1 };
-            var plan = fpr.Split(',').Select(x => x.Split(':')).Select(x => (t: double.Parse(x[0], System.Globalization.CultureInfo.InvariantCulture), b: x[1].Split('+').Select(k => names[k]).ToArray())).ToList();
-            heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + (p.b.Contains(Pads.Start) ? 1.2 : 0.4));
+            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["r2"] = -1, ["armoury"] = -2, ["command"] = -3 };
+            var plan = fpr.Split(',').Select(x => x.Split(':')).Select(x => (t: double.Parse(x[0], System.Globalization.CultureInfo.InvariantCulture), b: x[1].Split('+').Select(k => names[k]).ToArray(), d: x.Length > 2 ? double.Parse(x[2], System.Globalization.CultureInfo.InvariantCulture) : -1)).ToList();
+            heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + (p.d > 0 ? p.d : p.b.Contains(Pads.Start) ? 1.2 : 0.4));
         }
         if (fake == null || heldNow != null) { tm.Tick += (_, _) => Tick(); tm.Start(); }
         Opened += (_, _) => { Activate(); if (navAt < 0) Move(1); Shot.After(this); };   // (the highlight on the first button from the start)
@@ -132,7 +144,7 @@ public class PadCheck : Window
     }
 
     static Func<int, bool>? heldNow;   // (the test's presses)
-    static bool Held(int b) => heldNow?.Invoke(b) ?? Pads.List.Any(p => p.Handle != IntPtr.Zero && Pads.Held(p, b));
+    static bool Held(int b) => heldNow?.Invoke(b) ?? b >= 0 && Pads.List.Any(p => p.Handle != IntPtr.Zero && Pads.Held(p, b));
     static bool Both(int a, int b) => heldNow != null ? heldNow(a) && heldNow(b) : Pads.List.Any(p => p.Handle != IntPtr.Zero && Pads.Held(p, a) && Pads.Held(p, b));
     static bool Trigger() => heldNow?.Invoke(-1) ?? Pads.List.Any(p => p.Handle != IntPtr.Zero && Pads.Axis(p, 5) > 20000);
 
@@ -246,11 +258,15 @@ public class PadCheck : Window
     {
         if (finished) return;
         if (heldNow == null) Pads.Poll();   // (reads the controllers once; Held below uses what it read)
+        if (heldNow != null) { if (heldNow(-2)) Pick("armoury"); if (heldNow(-3)) Pick("command"); }   // (the test's ROG presses)
         if (Held(Pads.Guide)) Pick("home");
         else if (Held(Pads.Touchpad)) Pick("touch");
         else if (Held(Pads.Misc1)) Pick("share");
         if (Both(Pads.L3, Pads.R3)) { if (sticksSince == DateTime.MaxValue) sticksSince = DateTime.Now; else if ((DateTime.Now - sticksSince).TotalMilliseconds >= Pads.SticksHoldMs) Pick("sticks"); }
         else sticksSince = DateTime.MaxValue;
+        // Select+Start pressed together and let go before a second (held a second, it is the close row below)
+        if (Both(Pads.Back, Pads.Start)) { if (ssSince == DateTime.MaxValue) ssSince = DateTime.Now; }
+        else { if (ssSince != DateTime.MaxValue && (DateTime.Now - ssSince).TotalMilliseconds < Pads.CloseHoldMs) Pick("startselect"); ssSince = DateTime.MaxValue; }
         foreach (var (id, _, box, state, held, holdMs) in keyRows)
         {
             bool on = held() && (id != "close" || closeOn);
@@ -279,7 +295,7 @@ public class PadCheck : Window
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(MenuFile)!);
-            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked == "home" ? "home" : "sticks")}\" }}\n");
+            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked is "home" or "startselect" or "armoury" or "command" ? picked : "sticks")}\" }}\n");
             if (closeOn) File.Delete(Pads.CloseOffFile); else File.WriteAllText(Pads.CloseOffFile, "off\n");
             File.WriteAllText(DoneFile, $"picked={picked ?? "none"} close={(closeOn ? "on" : "off")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
             Ui.Log($"pad check: done (menu {picked ?? "none"}, Select+Start close {(closeOn ? "on" : "off")}, works: {string.Join(" ", works)})");

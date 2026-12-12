@@ -176,7 +176,7 @@ public static class Pads
     }
     /// touch (a touchpad), share (a Share / Capture button, any maker), sticks (any other: L3+R3 held), none (none of the three:
     /// older than PS2-era pads, not supported: it plays, but cannot open our menu). L3+R3 held opens the menu on every pad whose sticks click.
-    public static string MenuMode(Pad? p) => p is { BuiltIn: true } ? "sticks" : p != null && MenuButton == "home" && p.HasGuide ? "home" : OwnMode(p);
+    public static string MenuMode(Pad? p) => MenuButton == "startselect" ? "startselect" : p is { BuiltIn: true } ? "sticks" : p != null && MenuButton == "home" && p.HasGuide ? "home" : OwnMode(p);
     /// the pad's own second way, whatever the player chose (the touchpad and Share keep opening the menu too)
     public static string OwnMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
     /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
@@ -193,7 +193,7 @@ public static class Pads
     static string ReadMenuButton()
     {
         if (SteamGameMode) return "sticks";
-        try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json"))); if ((string?)j?["button"] == "sticks") return "sticks"; } catch { }
+        try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json"))); if ((string?)j?["button"] is { } b && b is "sticks" or "startselect") return b; } catch { }   // (startselect: Select+Start pressed together and let go)
         // Steam open on the desktop (Bazzite's and SteamOS' desktop, any PC): its Home button opens Steam as well, and a pad with a Home
         // button had no other way to our menu. Until the player picks Home in the first-start check (Setup/PadCheck.cs), L3+R3 then
         if (!File.Exists(Setup.PadCheck.DoneFile) && SteamRunning()) { Ui.Log("menu: Steam is open and the Home button is its own: L3+R3 (and the touchpad / Share)"); return "sticks"; }
