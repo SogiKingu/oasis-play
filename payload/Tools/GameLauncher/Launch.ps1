@@ -99,7 +99,7 @@ Add-Type -Path $dll
 $err = [GameLauncher.Pads]::Init($here)
 # the button that opens our in-game menu (the player's choice): Home, or L3+R3. With Home it is taken out of every emulator's buttons below,
 # so the game never gets it (and Windows' Game Bar leaves it alone while playing: play-mode.ps1)
-. (Join-Path $here 'play-mode.ps1'); [GameLauncher.Pads]::MenuButton = Get-MenuButton; $homeMenu = [GameLauncher.Pads]::MenuButton -eq 'home'
+. (Join-Path $here 'play-mode.ps1'); [GameLauncher.Pads]::MenuButton = Get-MenuButton; [GameLauncher.Pads]::CloseCombo = Get-CloseCombo; $homeMenu = [GameLauncher.Pads]::MenuButton -eq 'home'
 if ($err) { Log "SDL init failed: $err" }
 $pads = @([GameLauncher.Pads]::List)
 # أسماء واضحة للأيادي المعروفة

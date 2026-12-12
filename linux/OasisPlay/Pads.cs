@@ -182,6 +182,13 @@ public static class Pads
     /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
     /// or sticks (L3+R3 held). In Steam's Game Mode the Home (Steam) button is Steam's own, so it is L3+R3 there. A pad with no Home: L3+R3.
     public static string MenuButton => menuButton ??= ReadMenuButton();
+    /// Select+Start held a second closes the game: on unless the player turned it off in the controller check (Tools/close-game-off.txt;
+    /// its own file: Settings writes menu-button.json over)
+    public static bool CloseCombo => closeCombo ??= ReadClose();
+    static bool? closeCombo;
+    public static string CloseOffFile => Path.Combine(Paths.Root, "Tools", "close-game-off.txt");
+    static bool ReadClose() => !File.Exists(CloseOffFile);
+    public const int CloseHoldMs = 1000;
     static string? menuButton;
     static string ReadMenuButton()
     {

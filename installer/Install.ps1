@@ -563,7 +563,7 @@ function New-MenuCard($icons, $title, $desc, $on) {
 }
 $homeIcons = New-Object Windows.Controls.StackPanel; $homeIcons.Orientation = 'Horizontal'; $homeIcons.FlowDirection = 'LeftToRight'
 [void]$homeIcons.Children.Add((PadPic 'ps5\home' 56)); $sl = New-Object Windows.Controls.TextBlock; $sl.Text = '/'; $sl.Foreground = $gray; $sl.FontSize = 22; $sl.VerticalAlignment = 'Center'; $sl.Margin = '6,0,6,0'; [void]$homeIcons.Children.Add($sl); [void]$homeIcons.Children.Add((PadPic 'xbox\home' 56))
-$null = New-MenuCard $homeIcons (L 'زر الهوم (موصى به)' 'The Home button (recommended)') (L 'الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.' 'The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing.') ($mbNow -ne 'sticks')
+$mbHome = New-MenuCard $homeIcons (L 'زر الهوم (موصى به)' 'The Home button (recommended)') (L 'الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.' 'The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing.') ($mbNow -ne 'sticks')
 $mbSticks = New-MenuCard (Buttons 'ps5' @('l3', 'r3') 56) 'L3 + R3' (L 'اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.' "Press both sticks in together and hold them a moment. A quick press stays the game's.") ($mbNow -eq 'sticks')
 $null = Text $pPad (L 'التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة، ونوقف فتح Xbox Game Bar من زر اليد وقت اللعب بس.' "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game, and Xbox Game Bar stops opening from the controller while you play.") 13 $gray $false '5,8,5,0'
 function Get-MenuButton { if ($mbSticks.IsChecked) { 'sticks' } else { 'home' } }
@@ -572,6 +572,16 @@ function Get-MenuButtonJson { '{ "button": "' + (Get-MenuButton) + '" }' }
 $tryBtn = New-Object Windows.Controls.Button; $tryBtn.Content = (L 'جرّب يد التحكم' 'Try your controller'); $tryBtn.Width = 170; $tryBtn.Margin = '5,14,5,0'; $tryBtn.HorizontalAlignment = 'Right'; $tryBtn.FontSize = 16
 [void]$pPad.Children.Add($tryBtn)
 $tryBtn.Add_Click({ Show-PadTest })
+# "Set up the controller": the controller check (oasis-play padcheck, the same page as at the first start): the menu button picked and
+# every shortcut tried; then the cards above show what was picked
+$checkExe = Join-Path $payload 'Tools\GameLauncher\oasis-play.exe'
+$checkBtn = New-Object Windows.Controls.Button; $checkBtn.Content = (L 'اضبط اليد والاختصارات' 'Set up the controller'); $checkBtn.Width = 230; $checkBtn.Margin = '5,8,5,0'; $checkBtn.HorizontalAlignment = 'Right'; $checkBtn.FontSize = 16
+if (Test-Path -LiteralPath $checkExe) { [void]$pPad.Children.Add($checkBtn) }
+$checkBtn.Add_Click({
+  $rt = if ($payload.EndsWith('\')) { "$payload\" } else { $payload }
+  try { Start-Process $checkExe -ArgumentList @('padcheck', '--root', "`"$rt`"") -WorkingDirectory (Split-Path $checkExe) -Wait } catch {}
+  try { $b = (Get-Content -LiteralPath (Join-Path $payload 'Tools\menu-button.json') -Raw -Encoding UTF8 | ConvertFrom-Json).button; $mbSticks.IsChecked = ($b -eq 'sticks'); $mbHome.IsChecked = ($b -ne 'sticks') } catch {}
+})
 . (Join-Path $here 'BugReport.ps1')
 # "Report a controller problem" at the bottom of "Try your controller": the report saved, then the person's email or the GitHub page (BugReport.ps1)
 function global:Add-PadReportUi($root) {
@@ -624,7 +634,7 @@ function global:Show-PadTest {
     # [what, buttons (pictures), test: SDL buttons that must be held (-1 = R2 trigger)]
     # (home: the Home button, the player's choice (Tools\menu-button.json), on any pad that has one; L3+R3: any pad whose sticks click and has no touchpad or Share; none: a pad with none of the three, older than PS2-era: not supported)
     $menuRow = switch ($mode) { 'home' { @((L 'فتح القائمة (زر الهوم)' 'Open the menu (the Home button)'), @('home'), @(5)) } 'share' { @((L 'فتح القائمة' 'Open the menu'), @('share'), @(15)) } 'sticks' { @((L 'فتح القائمة (اضغط العصاتين)' 'Open the menu (press both sticks in)'), @('l3', 'r3'), @(7, 8)) } default { @((L 'فتح القائمة' 'Open the menu'), @('touchpad'), @(20)) } }
-    $list = @($menuRow, @((L 'حفظ الحالة' 'Save state'), @('select', 'r1'), @(4, 10)), @((L 'تحميل الحالة' 'Load state'), @('select', 'l1'), @(4, 9)), @((L 'تسريع اللعبة' 'Fast forward'), @('select', 'r2'), @(4, -1)))
+    $list = @($menuRow, @((L 'حفظ الحالة' 'Save state'), @('select', 'r1'), @(4, 10)), @((L 'تحميل الحالة' 'Load state'), @('select', 'l1'), @(4, 9)), @((L 'تسريع اللعبة' 'Fast forward'), @('select', 'r2'), @(4, -1)), @((L 'قفل اللعبة (ثبّتهم ثانية)' 'Close the game (hold a second)'), @('select', 'options'), @(4, 6)))
     if ($mode -eq 'none') {
       $nw = New-Object Windows.Controls.TextBlock; $nw.Text = (L 'يد التحكم هذي ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)، فما تقدر تفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو Xbox.' 'This controller is not supported: its sticks do not press in (L3 and R3), so it cannot open the in-game menu. Use a PlayStation or Xbox controller.')
       $nw.Foreground = $global:OasisAmber; $nw.FontSize = 15; $nw.TextWrapping = 'Wrap'; $nw.Margin = '0,0,0,8'; [void]$root.Children.Add($nw)
@@ -661,7 +671,7 @@ Text $pPad (L 'بيد اللاعب الأول بس، وتشتغل في كل ال
 $sc = New-Object Windows.Controls.Border; $sc.Background = $boxBg; $sc.CornerRadius = 12; $sc.Padding = '16,10,16,10'; [void]$pPad.Children.Add($sc)
 $grid = New-Object Windows.Controls.Grid; $sc.Child = $grid
 foreach ($w0 in 'Auto', 'Auto', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w0; $grid.ColumnDefinitions.Add($cd) }
-$rowsSc = @(@(@('select', 'r1'), (L 'حفظ الحالة' 'Save state')), @(@('select', 'l1'), (L 'تحميل الحالة' 'Load state')), @(@('select', 'r2'), (L 'تسريع اللعبة (طول ما أنت ضاغط)' 'Fast forward (while held)')))
+$rowsSc = @(@(@('select', 'r1'), (L 'حفظ الحالة' 'Save state')), @(@('select', 'l1'), (L 'تحميل الحالة' 'Load state')), @(@('select', 'r2'), (L 'تسريع اللعبة (طول ما أنت ضاغط)' 'Fast forward (while held)')), @(@('select', 'options'), (L 'قفل اللعبة (ثبّتهم ثانية)' 'Close the game (hold them a second)')))
 for ($i = 0; $i -lt $rowsSc.Count; $i++) {
   $grid.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition))
   $what = Text $grid $rowsSc[$i][1] 15 $white $false '0,6,24,6'; $what.VerticalAlignment = 'Center'; [Windows.Controls.Grid]::SetRow($what, $i); [Windows.Controls.Grid]::SetColumn($what, 0)

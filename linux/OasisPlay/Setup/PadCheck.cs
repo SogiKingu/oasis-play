@@ -1,12 +1,18 @@
-// The first start (oasis-play padcheck, before the game browser; Windows: Start-Games.ps1, Linux: Start.cs): the controller is tried
-// before the first game. The player presses the button they want for the in-game menu (Home, the touchpad, Share, or L3+R3 held)
-// and tries the shortcuts; what lights up works. A button that does not light up is taken by another program (Steam, the Xbox app),
-// so they pick another one. The pick goes to Tools/menu-button.json (home / sticks: the touchpad and Share open the menu either
-// way), and Tools/pad-check.txt says it was done (no check again; Pads.MenuButton / play-mode.ps1: until then, Steam open = L3+R3).
+// The controller check (oasis-play padcheck): before the game browser until it is done once (Windows: Start-Games.ps1, Linux: Start.cs),
+// and again from Settings. The player sets up and tries every shortcut, and leaves only when all of them work:
+//   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, or L3+R3 held). When Steam opens itself
+//      with Home, "Home for Oasis Play only" turns that off in Steam (SteamHome.cs); Home picked while Steam still takes it cannot be kept.
+//   2. Select+R1 save, Select+L1 load, Select+R2 fast forward, Select+Start held a second closes the game (that one can be turned off:
+//      some other program may use it). Each must light up once.
+// "Done" works only when everything is ticked; "Skip for now" (for a controller that does not work) leaves it for the next start.
+// With the controller: up / down move between the buttons, ✕ / A presses (the tests use none of these). Mouse and keyboard work too.
+// Saved: Tools/menu-button.json (home / sticks; the touchpad and Share open the menu either way), Tools/close-game-off.txt (Select+Start
+// off), Tools/pad-check.txt (done). Pads.MenuButton / play-mode.ps1: until it is done, Steam open = L3+R3.
 // No controller connected: nothing is shown, and it comes again at the next start.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -21,12 +27,17 @@ public class PadCheck : Window
     static string MenuFile => Path.Combine(Paths.Root, "Tools", "menu-button.json");
     const string R = "‏";
 
-    readonly StackPanel col = new() { Width = 900 };
+    readonly StackPanel col = new() { Width = 940 };
     readonly Dictionary<string, (Border box, TextBlock state)> menuRows = new();
-    readonly List<(Border box, TextBlock state, Func<bool> held, bool[] done)> keyRows = new();
+    readonly List<(string id, string what, Border box, TextBlock state, Func<bool> held, int holdMs)> keyRows = new();
+    readonly HashSet<string> works = new();
+    readonly Dictionary<string, DateTime> heldSince = new();
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(30) };
-    string? picked; DateTime sticksSince = DateTime.MaxValue; bool startWas = true, finished;
-    readonly bool steam = Pads.SteamRunning();
+    readonly List<Button> nav = new(); int navAt = -1;
+    string? picked; DateTime sticksSince = DateTime.MaxValue; bool finished, closeOn = true, steamTakes, busy;
+    TextBlock? homeNote, steamState, left; Button? steamBtn, closeBtn, doneBtn; Border? steamBox;
+    bool upWas = true, downWas = true, aWas = true;
+    readonly string set;
 
     /// the check, or null when no controller is connected (then nothing is shown)
     public static PadCheck? Make()
@@ -48,57 +59,76 @@ public class PadCheck : Window
         Title = Tr("جرّب يد التحكم", "Try your controller"); Background = SetupWindow.Dark; FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
         SetupWindow.OasisTheme(this); Tag = "oasis-padcheck";
-        if (Shot.File == null) WindowState = WindowState.FullScreen; else { Width = 1280; Height = 900; }
-        // the column at any screen size, drawn sharp (text and pictures scale as vectors / 256 px pictures)
-        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(40), Child = new Border { Padding = new Thickness(20), Child = col } };
+        if (Shot.File == null) WindowState = WindowState.FullScreen; else { Width = 1280; Height = 1000; }
+        // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
+        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(30), Child = new Border { Padding = new Thickness(16), Child = col } };
 
         var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader) ?? Pads.List.First(p => p.Handle != IntPtr.Zero) : null;
-        string kind = pad != null ? Pads.Kind(pad) : fake!, set = pad != null ? Pads.PromptSet(pad) : kind is "ps4" or "ps5" ? kind : "xbox";
-        bool hasHome = pad == null || (pad.HasGuide && !pad.BuiltIn),   // (a handheld's own pad: L3+R3 always, its Home-like button is the maker's)
-             hasTouch = pad?.HasTouchpad ?? kind is "ps4" or "ps5", hasShare = pad != null ? pad.HasShare || kind == "xboxseries" : kind == "xboxseries", hasSticks = pad?.HasStickClicks ?? true;
+        string kind = pad != null ? Pads.Kind(pad) : fake!; set = pad != null ? Pads.PromptSet(pad) : kind is "ps4" or "ps5" ? kind : "xbox";
+        bool hasHome = !Pads.SteamGameMode && (pad == null || (pad.HasGuide && !pad.BuiltIn)),   // (a handheld's own pad: L3+R3; Game Mode: Home is Steam's)
+            hasTouch = pad?.HasTouchpad ?? kind is "ps4" or "ps5", hasShare = pad != null ? pad.HasShare || kind == "xboxseries" : kind == "xboxseries", hasSticks = pad?.HasStickClicks ?? true;
+        steamTakes = hasHome && (Environment.GetEnvironmentVariable("OASIS_FAKE_STEAMHOME") == "1" || (fake == null && SteamHome.TakesHome()));
 
-        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; col.Children.Add(head);
-        var img = new Image { Width = 96, Height = 96, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
+        var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
         hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
 
         // 1. the menu button: the one pressed is the one
-        Section(Tr("١. أي زر يفتح قائمة اللعبة؟", "1. Which button opens the game menu?"),
-            Tr("اضغط الزر اللي تبيه الحين. إذا ضغطته وما ضاء، معناه برنامج ثاني ماخذه (مثل Steam): اختار غيره.", "Press the one you want now. If it doesn't light up, another program takes it (like Steam): pick another one."));
-        if (hasHome) MenuRow("home", new[] { "home" }, set, Tr("زر الهوم", "The Home button"), steam ? Tr("Steam مفتوح: زر الهوم ممكن يفتح Steam معه", "Steam is open: the Home button may open Steam too") : null);
-        if (hasTouch) MenuRow("touch", new[] { "touchpad" }, set, Tr("التاتش باد (اضغطه)", "The touchpad (press it)"), null);
-        if (hasShare) MenuRow("share", new[] { "share" }, "xbox", Tr("زر Share", "The Share button"), null);
-        if (hasSticks) MenuRow("sticks", new[] { "l3", "r3" }, set, Tr("اضغط العصاتين مع بعض وثبّتهم شوي", "Press both sticks in and hold a moment"), null);
+        Section(Tr("١. أي زر يفتح قائمة اللعب؟", "1. Which button opens the game menu?"),
+            Tr("اضغط الزر اللي تبيه الحين. إذا ضغطته وما ضاء، معناه برنامج ثاني ماخذه: اختار غيره.", "Press the one you want now. If it doesn't light up, another program takes it: pick another one."));
+        if (hasHome)
+        {
+            var (hb, _, htx) = Row(new[] { "home" }, set, Tr("زر الهوم", "The Home button"), null); menuRows["home"] = (hb, RowState(hb));
+            homeNote = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false }; htx.Children.Add(homeNote);
+            if (steamTakes)
+            {
+                // Steam opens itself with Home: give it to Oasis Play alone (Steam closes and opens again)
+                var sp = new StackPanel(); steamBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber, Child = sp };
+                sp.Children.Add(new TextBlock { Text = Tr("Steam يفتح نفسه بزر الهوم. تقدر تخلي زر الهوم لـ Oasis Play بس: Steam ينقفل ويرجع يفتح (نص دقيقة)، وزر الهوم ما عاد يفتحه.", "Steam opens itself with the Home button. You can give the Home button to Oasis Play alone: Steam closes and opens again (half a minute), and Home no longer opens it.") + R, FontSize = 15, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), Spacing = 12 }; sp.Children.Add(row);
+                steamBtn = NavBtn(Tr("خلّ زر الهوم لـ Oasis Play بس", "Home for Oasis Play only"), ReleaseSteam); row.Children.Add(steamBtn);
+                steamState = new TextBlock { FontSize = 15, Foreground = SetupWindow.Accent, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; row.Children.Add(steamState);
+                col.Children.Add(steamBox);
+            }
+        }
+        if (hasTouch) MenuRow("touch", new[] { "touchpad" }, set, Tr("التاتش باد (اضغطه)", "The touchpad (press it)"));
+        if (hasShare) MenuRow("share", new[] { "share" }, "xbox", Tr("زر Share", "The Share button"));
+        if (hasSticks) MenuRow("sticks", new[] { "l3", "r3" }, set, Tr("اضغط العصاتين مع بعض وثبّتهم شوي", "Press both sticks in and hold a moment"));
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
-        // 2. the shortcuts while playing (the same as "Try your controller" in Settings, PadTest.cs)
+        // 2. the shortcuts while playing: each must light up once
         Section(Tr("٢. جرّب الاختصارات وقت اللعب", "2. Try the shortcuts for playing"), Tr("اضغط كل واحد، ويضيء لما يوصل.", "Press each one; it lights up when it gets through."));
-        KeyRow(new[] { "select", "r1" }, set, Tr("حفظ الحالة", "Save state"), () => Both(Pads.Back, Pads.R1));
-        KeyRow(new[] { "select", "l1" }, set, Tr("تحميل الحالة", "Load state"), () => Both(Pads.Back, Pads.L1));
-        KeyRow(new[] { "select", "r2" }, set, Tr("تسريع اللعبة", "Fast forward"), () => Held(Pads.Back) && Trigger());
+        KeyRow("save", new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state"), () => Both(Pads.Back, Pads.R1), 0, null);
+        KeyRow("load", new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state"), () => Both(Pads.Back, Pads.L1), 0, null);
+        KeyRow("fast", new[] { "select", "r2" }, Tr("تسريع اللعبة", "Fast forward"), () => Held(Pads.Back) && Trigger(), 0, null);
+        closeBtn = NavBtn("", ToggleClose);
+        KeyRow("close", new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)"), () => Both(Pads.Back, Pads.Start), Pads.CloseHoldMs, closeBtn);
+        closeOn = !File.Exists(Pads.CloseOffFile); ShowClose();
 
-        // done: Start, Enter, or the button
-        var foot = new DockPanel { Margin = new Thickness(0, 22, 0, 0) }; col.Children.Add(foot);
-        var done = SetupWindow.Btn(Tr("خلّصت", "Done"), main: true, pad: "28,8,28,8"); done.FontSize = 18; DockPanel.SetDock(done, Dock.Right); foot.Children.Add(done);
-        done.Click += (_, _) => Finish();
-        var fs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; foot.Children.Add(fs);
-        fs.Children.Add(new Image { Width = 40, Height = 40, Source = Asset($"prompts/{set}/options.png"), Margin = new Thickness(0, 0, 10, 0) });
-        fs.Children.Add(new TextBlock { Text = Tr("اضغط Start إذا خلّصت", "Press Start when you're done") + R, FontSize = 18, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center });
-        SetupWindow.Text(col, Tr("تقدر تجربها مرة ثانية من الإعدادات، صفحة اللعب، «جرّب يد التحكم».", "You can try it again in Settings, the Playing page, \"Try your controller\"."), 14, SetupWindow.Gray, false, "0,12,0,0");
+        // what is left, then Done / Skip
+        left = new TextBlock { FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8) }; col.Children.Add(left);
+        var foot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 }; col.Children.Add(foot);
+        doneBtn = NavBtn(Tr("خلّصت، كل شي تمام", "Done, everything works"), Finish, main: true); doneBtn.FontSize = 18; foot.Children.Add(doneBtn);
+        var skip = NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip); foot.Children.Add(skip);
+        var aName = set == "xbox" ? "A" : "✕";
+        SetupWindow.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «تخطّي الحين» إذا اليد ما تشتغل: الصفحة ترجع لك المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Skip for now\" if the controller doesn't work: this page comes back next time."), 14, SetupWindow.Gray, false, "0,12,0,0");
+        Refresh();
 
-        KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Escape) Finish(); };
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) Skip(); };
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PICK") is { Length: > 0 } fp) Pick(fp);
-        // (test without a controller: OASIS_FAKE_PRESS=3:guide,5:l3+r3,7:select+r1 ... seconds after it opens, each held 0.7 s; r2 = the trigger)
+        // (test without a controller: OASIS_FAKE_PRESS=3:guide,5:l3+r3,7:select+r1 ... seconds after it opens, each held 0.7 s, 1.2 s with start;
+        // r2 = the trigger; up / down / a = the buttons below)
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fpr)
         {
-            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["r2"] = -1 };
+            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["r2"] = -1 };
             var plan = fpr.Split(',').Select(x => x.Split(':')).Select(x => (t: double.Parse(x[0], System.Globalization.CultureInfo.InvariantCulture), b: x[1].Split('+').Select(k => names[k]).ToArray())).ToList();
-            heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + 0.7);
+            heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + (p.b.Contains(Pads.Start) ? 1.2 : 0.4));
         }
         if (fake == null || heldNow != null) { tm.Tick += (_, _) => Tick(); tm.Start(); }
-        Opened += (_, _) => { Activate(); Shot.After(this); };
-        Closed += (_, _) => { tm.Stop(); if (fake == null) Pads.Shutdown(); };
+        Opened += (_, _) => { Activate(); if (navAt < 0) Move(1); Shot.After(this); };   // (the highlight on the first button from the start)
+        Closed += (_, _) => { tm.Stop(); if (fake == null) Pads.Shutdown(); if (!finished) Ui.Log("pad check: closed before done, again next time"); };
     }
 
     static Func<int, bool>? heldNow;   // (the test's presses)
@@ -108,30 +138,37 @@ public class PadCheck : Window
 
     void Section(string title, string hint)
     {
-        SetupWindow.Text(col, title, 22, SetupWindow.White, true, "0,18,0,2");
-        SetupWindow.Text(col, hint, 15, SetupWindow.Gray, false, "0,0,0,6");
+        SetupWindow.Text(col, title, 22, SetupWindow.White, true, "0,16,0,2");
+        SetupWindow.Text(col, hint, 15, SetupWindow.Gray, false, "0,0,0,4");
     }
-    (Border, TextBlock) Row(string[] pics, string set, string what, string? note)
+    Button NavBtn(string text, Action click, bool main = false)
+    {
+        var b = SetupWindow.Btn(text, main, "20,7,20,7"); b.FontSize = 16; b.BorderThickness = new Thickness(3);
+        b.Click += (_, _) => click(); b.GotFocus += (_, _) => { navAt = nav.IndexOf(b); Ring(); };
+        nav.Add(b); return b;
+    }
+    static TextBlock RowState(Border b) => ((DockPanel)b.Child!).Children.OfType<TextBlock>().First();
+    (Border box, TextBlock state, StackPanel text) Row(string[] pics, string pset, string what, Control? extra)
     {
         var row = new DockPanel();
-        var bd = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4), Background = SetupWindow.Box, BorderThickness = new Thickness(3), BorderBrush = SetupWindow.Dim, Child = row };
+        var bd = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 8), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(3), BorderBrush = SetupWindow.Dim, Child = row };
         var bp = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(bp, Dock.Left);
         for (int k = 0; k < pics.Length; k++)
         {
             if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = SetupWindow.Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
-            bp.Children.Add(new Image { Width = 44, Height = 44, Source = Asset($"prompts/{set}/{pics[k]}.png") });
+            bp.Children.Add(new Image { Width = 42, Height = 42, Source = Asset($"prompts/{pset}/{pics[k]}.png") });
         }
         row.Children.Add(bp);
         var state = new TextBlock { FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(state, Dock.Right); row.Children.Add(state);
+        if (extra != null) { extra.VerticalAlignment = VerticalAlignment.Center; extra.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(extra, Dock.Right); row.Children.Add(extra); }
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
         tx.Children.Add(new TextBlock { Text = what + R, FontSize = 19, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
-        if (note != null) tx.Children.Add(new TextBlock { Text = note + R, FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap });
         row.Children.Add(tx);
-        col.Children.Add(bd); return (bd, state);
+        col.Children.Add(bd); return (bd, state, tx);
     }
-    void MenuRow(string id, string[] pics, string set, string what, string? note) => menuRows[id] = Row(pics, set, what, note);
-    void KeyRow(string[] pics, string set, string what, Func<bool> held) { var (b, s) = Row(pics, set, what, null); keyRows.Add((b, s, held, new bool[1])); }
+    void MenuRow(string id, string[] pics, string pset, string what) { var (b, s, _) = Row(pics, pset, what, null); menuRows[id] = (b, s); }
+    void KeyRow(string id, string[] pics, string what, Func<bool> held, int holdMs, Control? extra) { var (b, s, _) = Row(pics, set, what, extra); keyRows.Add((id, what, b, s, held, holdMs)); }
 
     void Pick(string id)
     {
@@ -142,6 +179,67 @@ public class PadCheck : Window
             box.BorderBrush = k == id ? SetupWindow.Accent : SetupWindow.Dim;
             state.Text = k == id ? Tr("✓ هذا اللي يفتح القائمة", "✓ This one opens the menu") : "";
         }
+        Refresh();
+    }
+
+    void ToggleClose()
+    {
+        closeOn = !closeOn; Ui.Log("pad check: Select+Start closes the game: " + (closeOn ? "on" : "off")); ShowClose(); Refresh();
+    }
+    void ShowClose()
+    {
+        if (closeBtn == null) return;
+        closeBtn.Content = closeOn ? Tr("شغّال · طفّه", "On · turn off") : Tr("مطفي · شغّله", "Off · turn on");
+        var r = keyRows.FirstOrDefault(k => k.id == "close"); if (r.box == null) return;
+        r.box.Opacity = closeOn ? 1 : 0.6;
+        r.state.Text = closeOn && works.Contains("close") ? Tr("✓ يشتغل", "✓ Works") : "";
+    }
+
+    void ReleaseSteam()
+    {
+        if (busy || !steamTakes) return; busy = true; steamBtn!.IsEnabled = false;
+        void Say(string s) => Dispatcher.UIThread.Post(() => { steamState!.Foreground = SetupWindow.Gray; steamState.Text = s; });
+        Task.Run(() =>
+        {
+            string? err = Environment.GetEnvironmentVariable("OASIS_FAKE_STEAMHOME") == "1" ? null : SteamHome.Release(Say);
+            Dispatcher.UIThread.Post(() =>
+            {
+                busy = false;
+                if (err == null) { steamTakes = false; steamState!.Foreground = SetupWindow.Accent; steamState.Text = Tr("✓ زر الهوم صار لـ Oasis Play بس", "✓ The Home button is Oasis Play's alone"); steamBox!.BorderBrush = SetupWindow.Accent; steamBtn.IsVisible = false; }
+                else { steamBtn.IsEnabled = true; steamState!.Foreground = SetupWindow.Amber; steamState.Text = err; }
+                Refresh(); Activate();
+            });
+        });
+    }
+
+    /// what is left: Done only when nothing is
+    List<string> Left()
+    {
+        var l = new List<string>();
+        if (picked == null && menuRows.Count > 0) l.Add(Tr("اختار زر القائمة", "pick the menu button"));
+        else if (picked == "home" && steamTakes) l.Add(Tr("زر الهوم يفتح Steam بعد: خلّه لـ Oasis Play بس، أو اختار زر ثاني", "Home still opens Steam: make it Oasis Play's alone, or pick another button"));
+        foreach (var k in keyRows) if (!works.Contains(k.id) && (k.id != "close" || closeOn)) l.Add(Tr("جرّب «", "try \"") + k.what + Tr("»", "\""));
+        return l;
+    }
+    void Refresh()
+    {
+        if (homeNote != null) { homeNote.IsVisible = steamTakes; homeNote.Text = Tr("Steam ياخذه بعد: يفتح Steam مع القائمة", "Steam takes it too: it opens Steam with the menu") + R; }
+        var l = Left();
+        left!.Text = (l.Count == 0 ? Tr("✓ كل شي تمام", "✓ Everything works") : Tr("باقي: ", "Left: ") + string.Join(Tr("، ", ", "), l)) + R;
+        left.Foreground = l.Count == 0 ? SetupWindow.Accent : SetupWindow.Amber;
+        doneBtn!.IsEnabled = l.Count == 0;
+        if (l.Count == 0 && navAt != nav.IndexOf(doneBtn)) { navAt = nav.IndexOf(doneBtn); Ring(); }
+    }
+    void Ring()
+    {
+        for (int i = 0; i < nav.Count; i++) nav[i].BorderBrush = i == navAt ? SetupWindow.Amber : SetupWindow.BtnLine;
+    }
+    void Move(int d)
+    {
+        var on = nav.Where(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled).ToList(); if (on.Count == 0) return;
+        int at = navAt >= 0 && navAt < nav.Count ? on.IndexOf(nav[navAt]) : -1;
+        at = at < 0 ? (d > 0 ? 0 : on.Count - 1) : (at + d + on.Count) % on.Count;
+        navAt = nav.IndexOf(on[at]); on[at].Focus(); Ring();
     }
 
     void Tick()
@@ -153,27 +251,38 @@ public class PadCheck : Window
         else if (Held(Pads.Misc1)) Pick("share");
         if (Both(Pads.L3, Pads.R3)) { if (sticksSince == DateTime.MaxValue) sticksSince = DateTime.Now; else if ((DateTime.Now - sticksSince).TotalMilliseconds >= Pads.SticksHoldMs) Pick("sticks"); }
         else sticksSince = DateTime.MaxValue;
-        foreach (var (box, state, held, d) in keyRows)
+        foreach (var (id, _, box, state, held, holdMs) in keyRows)
         {
-            bool on = held(); box.BorderBrush = on ? SetupWindow.Accent : SetupWindow.Dim;
-            if (on && !d[0]) { d[0] = true; state.Text = Tr("✓ يشتغل", "✓ Works"); }
+            bool on = held() && (id != "close" || closeOn);
+            if (!on) { heldSince.Remove(id); box.BorderBrush = works.Contains(id) && (id != "close" || closeOn) ? SetupWindow.Green : SetupWindow.Dim; continue; }
+            box.BorderBrush = SetupWindow.Accent;
+            if (!heldSince.ContainsKey(id)) heldSince[id] = DateTime.Now;
+            if (!works.Contains(id) && (DateTime.Now - heldSince[id]).TotalMilliseconds >= holdMs) { works.Add(id); state.Text = Tr("✓ يشتغل", "✓ Works"); Ui.Log("pad check: works: " + id); Refresh(); }
         }
-        bool start = Held(Pads.Start) && !Held(Pads.Back);
-        if (start && !startWas) Finish();
-        startWas = start;
+        // the buttons below: up / down, ✕ / A (none of the tests uses them)
+        bool up = Held(Pads.Up), down = Held(Pads.Down), a = Held(Pads.South);
+        if (up && !upWas) Move(-1);
+        if (down && !downWas) Move(1);
+        if (a && !aWas && navAt >= 0 && navAt < nav.Count && nav[navAt].IsEffectivelyEnabled && nav[navAt].IsEffectivelyVisible) nav[navAt].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        upWas = up; downWas = down; aWas = a;
     }
 
-    void Finish()
+    void Skip()
     {
         if (finished) return; finished = true;
-        // nothing picked: L3+R3 while Steam is open (its Home button is Steam's), else what was there
-        var button = picked == "home" ? "home" : picked != null || steam ? "sticks" : null;
+        Ui.Log("pad check: skipped, again next time (" + string.Join(", ", Left()) + ")");
+        Close();
+    }
+    void Finish()
+    {
+        if (finished || Left().Count > 0) return; finished = true;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(MenuFile)!);
-            if (button != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{button}\" }}\n");
-            File.WriteAllText(DoneFile, $"picked={picked ?? "none"} steam={(steam ? "open" : "closed")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
-            Ui.Log($"pad check: done (picked {picked ?? "none"}, menu button {button ?? "as it was"}; " + string.Join(", ", keyRows.Select((k, i) => $"shortcut {i + 1} {(k.done[0] ? "works" : "not tried")}")) + ")");
+            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked == "home" ? "home" : "sticks")}\" }}\n");
+            if (closeOn) File.Delete(Pads.CloseOffFile); else File.WriteAllText(Pads.CloseOffFile, "off\n");
+            File.WriteAllText(DoneFile, $"picked={picked ?? "none"} close={(closeOn ? "on" : "off")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
+            Ui.Log($"pad check: done (menu {picked ?? "none"}, Select+Start close {(closeOn ? "on" : "off")}, works: {string.Join(" ", works)})");
         }
         catch (Exception e) { Ui.Log("pad check: " + e.Message); }
         Close();

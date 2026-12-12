@@ -473,7 +473,7 @@ public partial class SetupWindow : Window
         var mb = new UniformGrid { Columns = 2 }; pp.Children.Add(mb);
         var homeIcons = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center };
         homeIcons.Children.Add(PadPic("ps5/home", 56)); homeIcons.Children.Add(new TextBlock { Text = "/", Foreground = Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = T("6,0,6,0") }); homeIcons.Children.Add(PadPic("xbox/home", 56));
-        MenuCard(mb, homeIcons, Tr("زر الهوم (موصى به)", "The Home button (recommended)"),
+        var homeCard = MenuCard(mb, homeIcons, Tr("زر الهوم (موصى به)", "The Home button (recommended)"),
             steamMode ? Tr("في وضع الألعاب حق Steam، هالزر لـ Steam نفسه.", "In Steam's Game Mode this button is Steam's own.")
                       : Tr("الزر اللي في نص اليد: زر PS في بلايستيشن، وزر Xbox في Xbox. ولا لعبة تستخدمه، فما يخرّب على شي.", "The button in the middle of the controller: PS on PlayStation, Xbox on Xbox. No game uses it, so it gets in the way of nothing."),
             !sticksNow, !steamMode);
@@ -484,10 +484,21 @@ public partial class SetupWindow : Window
                                 "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game."), 13, Gray, false, "5,8,5,0");
         var tryBtn = Btn(Tr("جرّب يد التحكم", "Try your controller")); tryBtn.Width = 170; tryBtn.Margin = T("5,14,5,0"); tryBtn.HorizontalAlignment = HorizontalAlignment.Right; tryBtn.FontSize = 16; pp.Children.Add(tryBtn);
         tryBtn.Click += async (_, _) => await new PadTest(this).ShowDialog(this);
+        // "Set up the controller": the controller check (PadCheck.cs, the same page as at the first start) in its own program: the menu
+        // button picked and every shortcut tried; then the cards above show what was picked
+        var padCheckBtn = Btn(Tr("اضبط اليد والاختصارات", "Set up the controller")); padCheckBtn.Width = 230; padCheckBtn.Margin = T("5,8,5,0"); padCheckBtn.HorizontalAlignment = HorizontalAlignment.Right; padCheckBtn.FontSize = 16; pp.Children.Add(padCheckBtn);
+        padCheckBtn.Click += async (_, _) =>
+        {
+            PadNav.Hold = true;   // (the check reads the controllers itself)
+            try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })?.WaitForExit()); }
+            catch (Exception x) { Ui.Log("pad check: " + x.Message); }
+            PadNav.Hold = false;
+            if (menuSticks != null && !Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks.IsChecked = now == "sticks"; homeCard.IsChecked = now != "sticks"; }
+        };
         Text(pp, Tr("الاختصارات", "Shortcuts"), 18, White, true, "0,22,0,2");
         Text(pp, Tr("بيد اللاعب الأول بس، وتشتغل في كل الأيادي: الأزرار الأولى لبلايستيشن، والثانية لـ Xbox وباقي الأيادي.", "Player 1's controller only, and they work on every controller: the first buttons are PlayStation, the second Xbox and the rest."), 14, Gray, false, "0,0,0,8");
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") }; pp.Children.Add(Card(grid, "16,10,16,10", "0", 12));
-        var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")) };
+        var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")), (new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)")) };
         for (int i = 0; i < sc.Length; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));

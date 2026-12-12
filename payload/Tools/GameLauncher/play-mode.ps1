@@ -21,6 +21,8 @@ function Get-MenuButton {
   if (-not (Test-Path -LiteralPath (Join-Path $script:pmTools 'pad-check.txt')) -and (Get-Process steam -ErrorAction SilentlyContinue)) { return 'sticks' }
   'home'
 }
+# Select+Start held a second closes the game: on unless the player turned it off in the controller check (close-game-off.txt)
+function Get-CloseCombo { -not (Test-Path -LiteralPath (Join-Path $script:pmTools 'close-game-off.txt')) }
 function Get-PlayModeSettings {
   $c = [pscustomobject]@{ quiet = $true; close = @() }
   try { $j = Get-Content -LiteralPath (Join-Path $script:pmTools 'play-mode.json') -Raw -Encoding UTF8 | ConvertFrom-Json; if ($null -ne $j.quiet) { $c.quiet = [bool]$j.quiet }; $c.close = @($j.close | Where-Object { $_ -and $_.path }) } catch {}

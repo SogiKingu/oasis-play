@@ -165,12 +165,7 @@ We are working on a way to make Oasis Play run with SAC on.
 
 **Contributing**
 
-1. Open an issue first for anything bigger than a small fix, so we can agree on it.
-2. Fork the repository and make a branch.
-3. Keep Windows and Linux working the same way, and test on the system you changed.
-4. Open a pull request that says what changed and how you tested it.
-
-Contributions are under the project's license, GPL-3.0.
+See [CONTRIBUTING.md](CONTRIBUTING.md): open an issue first for anything bigger than a small fix, keep Windows and Linux working the same way, and say how you tested. Contributions are under the project's license, GPL-3.0.
 
 ## Issues and ideas
 
@@ -190,6 +185,8 @@ You are responsible for getting them legally, for example by dumping them from c
 
 Oasis Play is an independent project, not affiliated with Sony, Nintendo, Sega, Microsoft, Valve or any emulator's team.
 All trademarks belong to their owners. See also [PRIVACY.md](PRIVACY.md).
+
+**Contributors.** Thanks to [Muhammad Alfaifi](https://github.com/Alfaifi) for his fixes to the setup and the saves page. The full list is in [CONTRIBUTING.md](CONTRIBUTING.md#contributors).
 
 **Emulators** (downloaded from their makers during the setup)
 
@@ -430,12 +427,7 @@ dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
 
 **المساهمة**
 
-1. افتح Issue أول لأي شي أكبر من إصلاح صغير، عشان نتفق عليه.
-2. سوّ Fork للمستودع وفرع جديد.
-3. خلّ ويندوز ولينكس يشتغلون بنفس الطريقة، وجرّب على النظام اللي غيّرت فيه.
-4. افتح Pull Request يقول وش تغيّر وكيف جرّبته.
-
-المساهمات تكون تحت رخصة المشروع، GPL-3.0.
+شوف [CONTRIBUTING.md](CONTRIBUTING.md): افتح Issue أول لأي شي أكبر من إصلاح صغير، وخلّ ويندوز ولينكس يشتغلون بنفس الطريقة، وقل كيف جرّبت. المساهمات تكون تحت رخصة المشروع، GPL-3.0.
 
 ## المشاكل والاقتراحات
 
@@ -457,6 +449,8 @@ dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
 
 Oasis Play مشروع مستقل، وما له علاقة بسوني ولا نينتندو ولا سيجا ولا مايكروسوفت ولا Valve ولا فرق المحاكيات.
 وكل العلامات التجارية لأصحابها. وشوف بعد [PRIVACY.md](PRIVACY.md).
+
+**المساهمين.** شكر لـ [محمد الفيفي](https://github.com/Alfaifi) على إصلاحاته في برنامج التثبيت وصفحة ملفات الحفظ. والقائمة كاملة في [CONTRIBUTING.md](CONTRIBUTING.md#contributors).
 
 قائمة المحاكيات والأدوات والمكتبات، مع روابطها ورخصها، في [القسم الإنجليزي فوق](#license-and-credits)، ونصوص الرخص الكاملة في [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 وشكر لـ [EmuDeck](https://www.emudeck.com) على الإلهام.

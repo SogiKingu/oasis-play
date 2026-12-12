@@ -284,7 +284,9 @@ public static class Program
             if (args.Contains("--go")) { var (done, kept, same, bk) = Setup.ImportSaves.Import(found); Console.WriteLine($"copied {done}, kept aside {kept}, there already {same}{(bk != null ? ", backup " + bk : "")}"); }
             return 0;
         }
-        if (args.FirstOrDefault() == "guard") { Guard.Run(Console.WriteLine); return 0; }   // oasis-play guard: Oasis Play's settings in every emulator again, what it did printed (help for a friend)
+        if (args.FirstOrDefault() == "guard") { Guard.Run(Console.WriteLine); return 0; }
+        // oasis-play steamhome [off]: does Steam's Home button open Steam here; "off": give it to Oasis Play alone (help for a friend)
+        if (args.FirstOrDefault() == "steamhome") { Console.WriteLine($"Steam: {Setup.SteamHome.Dir() ?? "not found"}, Home opens Steam: {Setup.SteamHome.TakesHome()}"); if (args.ElementAtOrDefault(1) == "off") Console.WriteLine(Setup.SteamHome.Release(Console.WriteLine) ?? "done"); return 0; }   // oasis-play guard: Oasis Play's settings in every emulator again, what it did printed (help for a friend)
         if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
         if (args.FirstOrDefault() == "lists")   // oasis-play lists [--info]: the game lists again (new games), --info also the game info and pictures (ES-DE closed)
         {

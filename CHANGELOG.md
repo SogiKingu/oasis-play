@@ -2,17 +2,17 @@
 
 ## 0.25.0
 
-- ✨ The first time Oasis Play opens, you try your controller: you pick the button that opens the game menu and see which shortcuts work
+- ✨ Before your first game you set up your controller: pick the game menu button, take the Home button back from Steam, and try every shortcut
+- ✨ Hold Select+Start for a second to close the game
 - 🔧 The Oasis look is gone; the games screen opens on Spotlight
-- 🐛 With Steam open, L3+R3 opens the game menu until you pick the Home button yourself (the Home button opened Steam)
 - 🐛 Linux: the game opens on the screen Oasis Play is on, and a problem in one emulator no longer turns off full screen and the FPS counter in all of them
 - 🐛 "Save the changes" in Settings no longer waits for the saves to be copied
 
 <div dir="rtl" align="right">
 
-- ✨ أول مرة تفتح البرنامج تجرّب يد التحكم: تختار الزر اللي يفتح قائمة اللعب وتشوف أي اختصارات تشتغل
+- ✨ قبل أول لعبة تضبط يد التحكم: تختار زر قائمة اللعب، وتاخذ زر الهوم من Steam، وتجرّب كل الاختصارات
+- ✨ ثبّت Select وStart ثانية عشان تقفل اللعبة
 - 🔧 انشال ثيم الواحة، وواجهة الألعاب تفتح على «منصة»
-- 🐛 إذا Steam مفتوح، قائمة اللعب تنفتح بـ L3+R3 لين تختار زر الهوم بنفسك (زر الهوم كان يفتح Steam)
 - 🐛 لينكس: اللعبة تفتح على الشاشة اللي فيها البرنامج، ومشكلة في محاكي واحد ما عادت تطفّي الشاشة الكاملة وعداد الفريمات في الكل
 - 🐛 «احفظ التغييرات» في الإعدادات ما عاد ينتظر نسخ ملفات الحفظ
 
@@ -23,12 +23,14 @@
 - 🐛 The setup finds EmuDeck again when its folder is on another drive (Linux)
 - 🐛 Saves from DuckStation and PCSX2 that EmuDeck keeps in its own folder are found and can be copied in
 - 🐛 A Wii game you opened but never saved in is no longer listed as a save
+- 🙏 Thanks to Muhammad Alfaifi for these fixes
 
 <div dir="rtl" align="right">
 
 - 🐛 برنامج التثبيت يلقى EmuDeck من جديد إذا كان مجلده على قرص ثاني (لينكس)
 - 🐛 ملفات الحفظ من DuckStation وPCSX2 اللي يحطها EmuDeck في مجلده صارت تنلقى وتقدر تنسخها
 - 🐛 لعبة Wii فتحتها وما حفظت فيها ما عادت تطلع كأنها ملف حفظ
+- 🙏 شكر لمحمد الفيفي على هالإصلاحات
 
 </div>
 

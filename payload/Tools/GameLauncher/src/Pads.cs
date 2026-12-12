@@ -248,6 +248,9 @@ namespace GameLauncher
         /// the button the player chose for our menu (Tools\menu-button.json, set by the setup): home (the Home button, the default) or sticks (L3+R3 held).
         /// The touchpad / Share keep working too. Home on a pad without one falls back to L3+R3.
         public static string MenuButton = "home";
+        /// Select+Start held 1 second closes the game (on unless the player turned it off in the controller check: Tools\close-game-off.txt)
+        public static bool CloseCombo = true;
+        public const int CloseHoldMs = 1000;
         static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide || p.BuiltIn); }
         /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's)
         public const int SticksHoldMs = 400;
@@ -410,7 +413,7 @@ namespace GameLauncher
         /// <summary>
         /// Waits for the game to end; player 1 opens the in-game menu: the button the player chose (Home, or L3+R3 held), and also
         /// the touchpad (or, with spec.TriggerSelectTap, a lone Select press) or Share. Select+R1 / L1 / R2 = save / load / fast-forward keys as before.
-        /// Select+Start is the game's (many games reset with it); the game closes from the menu. holdMs: no longer used (kept for the callers).
+        /// Select+Start held a second closes the game (CloseCombo; a quick press stays the game's). holdMs: no longer used (kept for the callers).
         /// </summary>
         /// Returns 0 = game exited, 1 = closed by the player, 2 = restart keeping the spot (cheats), 3 = restart (cheats).
         public static int WatchWithMenu(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
@@ -427,6 +430,7 @@ namespace GameLauncher
             var ffHeld = new bool[List.Count]; var miscPrev = new bool[List.Count];
             var sticksSw = new Stopwatch[List.Count]; for (int k = 0; k < sticksSw.Length; k++) sticksSw[k] = new Stopwatch(); var sticksDone = new bool[List.Count];
             var homePrev = new bool[List.Count];
+            var closeSw = new Stopwatch[List.Count]; for (int k = 0; k < closeSw.Length; k++) closeSw[k] = new Stopwatch();
             var padCheck = Stopwatch.StartNew(); int most = List.Count, lastSeen = List.Count;
             int warned = 0; bool grace = false;
             while (!proc.HasExited)
@@ -469,6 +473,7 @@ namespace GameLauncher
                         Shutdown(); Init(initDir); int c = List.Count;
                         touchPrev = new bool[c]; selPrev = new bool[c]; selDirty = new bool[c]; r1Prev = new bool[c]; l1Prev = new bool[c]; r2Prev = new bool[c]; ffHeld = new bool[c]; miscPrev = new bool[c];
                         sticksSw = new Stopwatch[c]; for (int k = 0; k < c; k++) sticksSw[k] = new Stopwatch(); sticksDone = new bool[c]; homePrev = new bool[c];
+                        closeSw = new Stopwatch[c]; for (int k = 0; k < c; k++) closeSw[k] = new Stopwatch();
                         InGameMenu.Log("controllers now: " + c);
                         // one more than ever in this game (a pad that slept and came back does not ask again)
                         if (c > most)
@@ -506,6 +511,11 @@ namespace GameLauncher
                     bool ms = Sdl3.SDL_GetGamepadButton(p.Handle, Misc1);
                     if (lead && mode == "share" && ms && !miscPrev[i]) open = true;
                     miscPrev[i] = ms;
+                    // Select+Start held a second: the game closes (a quick press of both stays the game's: many reset with it)
+                    bool both = CloseCombo && sel && Sdl3.SDL_GetGamepadButton(p.Handle, Start);
+                    if (!both) closeSw[i].Reset();
+                    else if (!closeSw[i].IsRunning) closeSw[i].Restart();
+                    else if (closeSw[i].ElapsedMilliseconds >= CloseHoldMs) { InGameMenu.Log("Select+Start held: closing the game"); Close(proc); return InGameMenu.CloseGame; }
                     bool r1 = Sdl3.SDL_GetGamepadButton(p.Handle, RightShoulder);
                     bool l1 = Sdl3.SDL_GetGamepadButton(p.Handle, LeftShoulder);
                     bool r2 = Sdl3.SDL_GetGamepadAxis(p.Handle, AxisRightTrigger) > 20000;
