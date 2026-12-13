@@ -30,6 +30,7 @@ namespace GameLauncher
         public string[] DiscSequence;        // RetroArch: eject, next disc, close tray
         public bool MultiDisc;               // show "Swap Disc" only for multi-disc games
         public bool TriggerSelectTap;        // TOTK / Odyssey: a lone Select press opens the menu (touchpad is "−" there)
+        public bool FastHold;                // Dolphin: Frame Unlock only while its key is held (Pads.FastSwitch keeps it down)
         // cheats
         public List<CheatItem> Cheats = new List<CheatItem>();
         public string CheatMode = "";        // live (RetroArch), state (save, restart, load), restart (no save states)
@@ -786,7 +787,7 @@ namespace GameLauncher
                         form.Hide(); resume(); Keys2.Down(m.Rewind);
                         while (crossHeld() && !proc.HasExited) Thread.Sleep(20);
                         Keys2.Up(m.Rewind); done = true; break;
-                    case "Fast": form.Hide(); resume(); Keys2.Tap(m.FastForward); FpsOverlay.FastToggled(); done = true; break;
+                    case "Fast": form.Hide(); resume(); Pads.FastSwitch(m, 0); done = true; break;
                     case "Disc":
                         form.Hide(); resume();
                         if (m.DiscSequence != null) { foreach (var k in m.DiscSequence) { Keys2.Tap(k); Thread.Sleep(400); } }
@@ -1031,7 +1032,7 @@ namespace GameLauncher
             {
                 Application.DoEvents();
                 if (takeFocus && again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
-                int b = poll(); if (b < 0) b = form.TakeTyped(); if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (Steam's copy of a press: Pads.Busy) if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + en.Length - 1) % en.Length; form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % en.Length; form.Refresh(); continue; }
@@ -1057,7 +1058,7 @@ namespace GameLauncher
             {
                 Application.DoEvents();
                 if (again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
-                int b = poll(); if (b < 0) b = form.TakeTyped(); if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (Steam's copy of a press: Pads.Busy) if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100, i = form.Sel - 1;
                 if (btn == 11) { form.Sel = 1 + (i + n - 1) % n; form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = 1 + (i + 1) % n; form.Refresh(); continue; }

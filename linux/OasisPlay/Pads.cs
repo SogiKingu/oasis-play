@@ -26,6 +26,8 @@ static class Sdl
     }
     public static void Touch() { }
     [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_SetHint(string name, string value);
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_SetHintWithPriority(string name, string value, int priority);   // 2: over the environment
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_ResetHint(string name);
     [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_Init(uint flags);
     [DllImport(D)] public static extern void SDL_Quit();
     [DllImport(D)] public static extern IntPtr SDL_GetError();
@@ -78,9 +80,22 @@ public static class Pads
     public static bool Compat;
     static string CompatFile => Path.Combine(Paths.Root, "Tools", "pads-compat.txt");
     public static bool CompatSaved => File.Exists(CompatFile);
+    /// Steam started Oasis Play (a Steam shortcut, Game Mode) with Steam Input on: it hides the real controllers from SDL
+    /// (SDL_GAMECONTROLLER_IGNORE_DEVICES) and shows its own "Steam Virtual Gamepad" (28DE:11FF), an Xbox 360 pad to SDL: no touchpad,
+    /// no Share, its Home is Steam's, and the emulators' settings did not match it. With Steam Input off for it, Steam's pad could still be
+    /// there next to the real one (a friend's GameSir G7 Pro came as "Xbox 360" and "G7 Pro"). So we read the real controllers and leave
+    /// Steam's out, and so do the emulators (Emulators.Launch), only when that finds a controller (else Steam's way, as before). Not on
+    /// the Steam Deck (its own controller is Steam's), and Linux only (Windows: Steam's XInput pads, the launcher's own way). OASIS_STEAM_PADS=1: Steam's way (tests, or a player who wants Steam Input).
+    public static bool SteamBypassed;
+    static bool steamWay;
+    public static readonly string[] SteamPadVars = { "SDL_GAMECONTROLLER_IGNORE_DEVICES", "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "SteamVirtualGamepadInfo" };
+    public static bool SteamPadsSet => SteamPadVars.Any(v => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(v)));
+    static bool? deck;
+    public static bool SteamDeck => deck ??= (Handheld.Find()?.Name ?? "").StartsWith("Steam Deck", StringComparison.OrdinalIgnoreCase);
     public static void SaveCompat(bool on) { try { if (on) { Directory.CreateDirectory(Path.GetDirectoryName(CompatFile)!); File.WriteAllText(CompatFile, "on"); } else File.Delete(CompatFile); } catch { } }
     public static string? Init()
     {
+        bool bypass = false;
         Sdl.Touch();
         if (!Compat && (CompatSaved || Environment.GetEnvironmentVariable("OASIS_PADS_COMPAT") == "1")) Compat = true;
         try
@@ -88,12 +103,20 @@ public static class Pads
             Sdl.SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
             Sdl.SDL_SetHint("SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED", "0");
             Sdl.SDL_SetHint("SDL_JOYSTICK_HIDAPI", Compat ? "0" : "1");
+            bypass = OperatingSystem.IsLinux() && !steamWay && SteamPadsSet && Environment.GetEnvironmentVariable("OASIS_STEAM_PADS") != "1" && !SteamDeck;
+            foreach (var h in SteamPadVars) { if (bypass) Sdl.SDL_SetHintWithPriority(h, h == "SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD" ? "0" : "", 2); else Sdl.SDL_ResetHint(h); }
             if (!Sdl.SDL_Init(0x2000 /*GAMEPAD*/)) return Sdl.Error();
         }
         catch (DllNotFoundException) { return "SDL3 library not found"; }   // the screens still work, without controllers
         Ok = true;
         for (int i = 0; i < 10; i++) { Sdl.SDL_PumpEvents(); Thread.Sleep(30); }
         Open();
+        SteamBypassed = bypass;
+        if (bypass)
+        {
+            if (List.Count == 0) { Ui.Log("pads: started by Steam: no controller without Steam's own, so Steam's way"); Shutdown(); steamWay = true; return Init(); }
+            Ui.Log("pads: started by Steam with Steam Input: the real controllers, Steam's virtual one left out");
+        }
         // a pad seen but not opened: once more through the system's own driver (and kept that way for this PC when it helps)
         if (!Compat && List.Any(p => p.Handle == IntPtr.Zero))
         {
@@ -147,8 +170,28 @@ public static class Pads
             if (List[i].Handle == IntPtr.Zero) continue;
             for (int b = 0; b < ButtonCount; b++) { bool d = Sdl.SDL_GetGamepadButton(List[i].Handle, b); if (d && !prev[i][b] && hit < 0) hit = i * 100 + b; prev[i][b] = d; }
         }
+        if (hit >= 0) PressedAt = DateTime.UtcNow;
         return hit;
     }
+    /// A controller is pressed right now, or was a moment ago. Steam's desktop layout (Steam open, Oasis Play opened outside it) also sends
+    /// a press as a key (A = Enter, B = Escape, the D-pad = arrows) or a trigger as a mouse click; we read the controller ourselves, so a
+    /// key or click that comes with a press is that copy and is dropped (App.cs): one press, one step. Same as GameLauncher\src\Pads.cs.
+    public static bool Busy(bool triggersOnly = false)
+    {
+        if (!Ok) return false;
+        if (!triggersOnly && (DateTime.UtcNow - PressedAt).TotalMilliseconds < 300) return true;
+        Pump();
+        foreach (var p in List)
+        {
+            if (p.Handle == IntPtr.Zero) continue;
+            if (Sdl.SDL_GetGamepadAxis(p.Handle, 4) > 8000 || Sdl.SDL_GetGamepadAxis(p.Handle, 5) > 8000) return true;
+            if (triggersOnly) continue;
+            for (int b = 0; b < ButtonCount; b++) if (Sdl.SDL_GetGamepadButton(p.Handle, b)) return true;
+            for (int a = 0; a < 4; a++) if (Math.Abs((int)Sdl.SDL_GetGamepadAxis(p.Handle, a)) > 20000) return true;
+        }
+        return false;
+    }
+    public static DateTime PressedAt = DateTime.MinValue;
     public static bool AnyHeld(int button) { if (!Ok) return false; Pump(); return List.Any(p => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button)); }
     public static int AxisMax(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Max(); }
     /// the lowest of an axis (a stick pushed left or up: the setup and Settings with a controller, Setup/PadNav.cs)

@@ -79,6 +79,7 @@ public abstract class Emulator
     {
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
         foreach (var e in Env) psi.Environment[e.Key] = e.Value;
+        if (Pads.SteamBypassed) foreach (var v in Pads.SteamPadVars) psi.Environment.Remove(v);   // (the real controllers, as Oasis Play set them up; not Steam's virtual one)
         Paths.AppImageEnv(psi);
         foreach (var a in args) psi.ArgumentList.Add(a);
         Desktop.KeepScreen();   // (two screens: the game where Oasis Play is)
@@ -201,15 +202,18 @@ public abstract class KeysEmulator : Emulator
         {
             case "Save": Keyboard.Tap(SaveKey); break;
             case "Load": Keyboard.Tap(LoadKey); break;
-            case "Fast": Keyboard.Tap(FastKey); break;
+            case "Fast": if (FastHold) { fastDown = !fastDown; Keyboard.Key(FastKey, fastDown); } else Keyboard.Tap(FastKey); break;   // (Dolphin: held until turned off)
             case "Shot": Keyboard.Tap(ShotKey); break;
             case "Fps": Keyboard.Tap(FpsKey); break;
             case "Mute": Keyboard.Tap(MuteKey); break;
             case "Restart": Keyboard.Tap(RestartKey); break;
-            case "Close": Freeze(false); Terminate(); break;
+            case "Close": Freeze(false); LetGoFast(); Terminate(); break;
         }
         Ui.Log($"{Name}: {what}");
     }
+    /// Dolphin unlocks the speed only while its key is held: Frame Unlock keeps the key down until it is chosen again, or the game closes
+    protected bool FastHold; bool fastDown;
+    void LetGoFast() { if (fastDown) { Keyboard.Key(FastKey, false); fastDown = false; } }
     public override void Slot(int from, int to) { if (frozen) { Freeze(false); Thread.Sleep(150); } for (int i = from; i != to; i += to > from ? 1 : -1) Keyboard.Tap(to > from ? SlotNextKey : SlotPrevKey); }
     /// a slot the emulator kept from the last game, back to its first (the menu starts at slot 1)
     protected static void FirstSlot(string file, string key)
@@ -234,7 +238,7 @@ public abstract class KeysEmulator : Emulator
         iniBefore ??= File.ReadAllText(Ini);
         File.WriteAllText(Ini, fn(File.ReadAllText(Ini)));
     }
-    public override void Finish() { if (iniBefore != null) { Thread.Sleep(500); File.WriteAllText(Ini, iniBefore); Ui.Log("game settings: put back"); iniBefore = null; } }
+    public override void Finish() { LetGoFast(); if (iniBefore != null) { Thread.Sleep(500); File.WriteAllText(Ini, iniBefore); Ui.Log("game settings: put back"); iniBefore = null; } }
     protected static string SetKey(string t, string section, string key, string val)
     {
         var m = Regex.Match(t, $@"(?ms)^\[{Regex.Escape(section)}\]\s*\n(.*?)(?=^\[|\z)");
@@ -310,7 +314,7 @@ public class Dolphin : KeysEmulator
     public Dolphin()
     {
         // the keys of Dolphin's Hotkeys.ini (same settings as Windows); no rewind
-        PauseKey = "f10"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f9"; RestartKey = "home"; MuteKey = "f8";
+        PauseKey = "f10"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f9"; RestartKey = "home"; MuteKey = "f8"; FastHold = true;
         Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn;
         Ini = Path.Combine(Home, ".var/app", App, "config/dolphin-emu/GFX.ini");
     }

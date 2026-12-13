@@ -19,12 +19,13 @@ if (-not $Lang) { $Lang = try { ([IO.File]::ReadAllText((Join-Path $payload 'Too
 $global:OasisLang = $(if ($Lang -eq 'en') { 'en' } else { 'ar' })
 function global:L($ar, $en) { if ($global:OasisLang -eq 'en') { $en } else { $ar } }   # the text in this language (the Arabic stays as it was)
 # this PC's current choices (settings mode)
-$cur = @{ systems = $null; emu = @{}; saves = 'None'; saveFolder = ''; fps = $true; profile = $null; games = $null; mode = 'recommended'; look = @{ aspect2d = '4:3'; shader2d = 'off'; wide3d = $false; shader3d = 'off' } }
+$cur = @{ systems = $null; emu = @{}; saves = 'None'; saveFolder = ''; fps = $true; profile = $null; games = $null; mode = 'recommended'; vsync = $true; look = @{ aspect2d = '4:3'; shader2d = 'off'; wide3d = $false; shader3d = 'off' } }
 if ($Settings) {
   $tl = Join-Path $payload 'Tools'
   try { $cur.systems = @((Get-Content (Join-Path $tl 'installed.json') -Raw | ConvertFrom-Json).systems) } catch {}
   try { (Get-Content (Join-Path $tl 'emu-settings.json') -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object {
-      if ($_.Name -eq '_look') { $cur.mode = $_.Value.mode; $cur.look = @{ aspect2d = $_.Value.aspect2d; shader2d = $_.Value.shader2d; wide3d = $_.Value.wide3d; shader3d = $_.Value.shader3d } }
+      if ($_.Name -eq '_vsync') { $cur.vsync = $_.Value.on -ne $false }
+      elseif ($_.Name -eq '_look') { $cur.mode = $_.Value.mode; $cur.look = @{ aspect2d = $_.Value.aspect2d; shader2d = $_.Value.shader2d; wide3d = $_.Value.wide3d; shader3d = $_.Value.shader3d } }
       else { $cur.emu[$_.Name] = @{ quality = $_.Value.quality; widescreen = $_.Value.widescreen; online = $_.Value.online } } } } catch {}
   if ($cur.mode -notin 'recommended', 'custom') { $cur.mode = $(if ($cur.emu.Values | Where-Object { $_.quality -and $_.quality -ne 'auto' }) { 'custom' } else { 'recommended' }) }
   try { $sv = Get-Content (Join-Path $tl 'save-sync.json') -Raw | ConvertFrom-Json; $cur.saves = $sv.provider; $cur.saveFolder = $sv.folder } catch {}
@@ -611,6 +612,13 @@ $checkBtn.Add_Click({
   try { Start-Process $checkExe -ArgumentList @('padcheck', '--root', "`"$rt`"") -WorkingDirectory (Split-Path $checkExe) -Wait } catch {}
   try { $b = (Get-Content -LiteralPath (Join-Path $payload 'Tools\menu-button.json') -Raw -Encoding UTF8 | ConvertFrom-Json).button; $mbSticks.IsChecked = ($b -eq 'sticks'); $mbHome.IsChecked = ($b -eq 'home'); $mbSS.IsChecked = ($b -eq 'startselect') } catch {}
 })
+# "The controller and Steam" (oasis-play steamhelp, Setup/SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is
+$steamHelpBtn = New-Object Windows.Controls.Button; $steamHelpBtn.Content = (L 'يد التحكم وSteam' 'The controller and Steam'); $steamHelpBtn.Width = 230; $steamHelpBtn.Margin = '5,8,5,0'; $steamHelpBtn.HorizontalAlignment = 'Right'; $steamHelpBtn.FontSize = 16
+if ((Test-Path -LiteralPath $checkExe) -and ($env:OASIS_FAKE_STEAMHELP -eq '1' -or (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath)) { [void]$pPad.Children.Add($steamHelpBtn) }
+$steamHelpBtn.Add_Click({
+  $rt = if ($payload.EndsWith('\')) { "$payload\" } else { $payload }
+  try { Start-Process $checkExe -ArgumentList @('steamhelp', '--root', "`"$rt`"") -WorkingDirectory (Split-Path $checkExe) -Wait } catch {}
+})
 . (Join-Path $here 'BugReport.ps1')
 # "Report a controller problem" at the bottom of "Try your controller": the report saved, then the person's email or the GitHub page (BugReport.ps1)
 function global:Add-PadReportUi($root) {
@@ -808,6 +816,24 @@ $radios = @{}; foreach ($k in $profiles.Keys) {
 $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checked({ $profPanel.Visibility = 'Collapsed' })
 # "While you play": Windows' notifications quiet and apps the player picked closed during a game (PlayMode.ps1, Tools\GameLauncher\play-mode.ps1)
 if ($Settings) { try { . (Join-Path $here 'PlayMode.ps1'); New-PlayModeBox $pPc } catch {} }
+# V-Sync in every emulator (emu-settings.json "_vsync", the settings guard's Set-VSync): on unless turned off here
+$vsyncBox = New-Object Windows.Controls.CheckBox; $vsyncBox.Content = (L 'منع تقطيع الصورة (V-Sync)' 'No torn picture (V-Sync)'); $vsyncBox.Foreground = $white; $vsyncBox.FontSize = 16; $vsyncBox.Margin = '0,16,0,2'; $vsyncBox.IsChecked = $cur.vsync; [void]$pPc.Children.Add($vsyncBox)
+$vsyncWhat = Text $pPc (L 'يمنع الخط اللي يقطع الصورة وسط اللعبة. وفك الفريمات (التسريع) يظل يسرّع اللعبة وهو شغّال. لو جهازك ضعيف وحسّيت اللعبة ثقيلة، جرّب تطفيه.' 'Stops a line cutting across the picture mid-game. Frame Unlock (fast forward) still speeds the game up with it on. If your PC is weak and a game feels slow, try turning it off.') 14 $gray $false '28,0,0,6'; $vsyncWhat.TextWrapping = 'Wrap'
+# A screen above 120 Hz that is not a whole multiple of 60 (144, 165...): 60 fps games stutter a little with V-Sync unless VRR
+# (G-Sync / FreeSync) is on. Windows does not say whether it is on, so the note says "if". The main screen only (games open there;
+# a second screen at 144 next to a 120 one is not it). OASIS_FAKE_HZ=<hz> for tests
+$hz = 0; if ($env:OASIS_FAKE_HZ) { $hz = [int]$env:OASIS_FAKE_HZ } else { try {
+  if (-not ('OasisScreenHz' -as [type])) { Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class OasisScreenHz {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct DM { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName; public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput; public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName; public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string dev, int mode, ref DM dm);
+  public static int Hz(string dev) { var d = new DM(); d.dmSize = (short)Marshal.SizeOf(typeof(DM)); return EnumDisplaySettings(dev, -1, ref d) ? d.dmDisplayFrequency : 0; }
+}
+'@ }
+  $hz = [OasisScreenHz]::Hz([System.Windows.Forms.Screen]::PrimaryScreen.DeviceName) } catch {} }
+if ($hz -gt 121 -and ($hz % 60) -gt 1 -and ($hz % 60) -lt 59) {
+  $hzNote = Text $pPc (L "ملاحظة: شاشتك $hz هرتز. إذا ما شغّلت خاصية FreeSync أو خاصية G-Sync، ممكن تحس بتقطّع خفيف في حركة الألعاب، وأكثر شي في RetroArch. الحل: شغّلها من برنامج كرت الشاشة، مثل برنامج NVIDIA أو برنامج AMD، أو خلّ الشاشة على 120 هرتز من إعدادات العرض في ويندوز." "Note: your screen runs at $hz Hz. Without FreeSync or G-Sync (VRR) on, games can stutter a little, RetroArch the most. To fix it, turn it on in your graphics card's app (NVIDIA or AMD), or set the screen to 120 Hz in Windows' display settings.") 14 $amber $false '28,0,0,6'; $hzNote.TextWrapping = 'Wrap' }
 
 
 # (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)
@@ -1042,7 +1068,7 @@ $raOn.Add_Checked({ $raPanel.Visibility = 'Visible' }); $raOn.Add_Unchecked({ $r
 $script:raToken = $(if ($cur.ra) { $cur.ra.token } else { '' })
 # Steam: add "Oasis Play" to the library with its pictures (only when Steam is installed)
 $steamPath = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
-$steamBox = New-Object Windows.Controls.CheckBox; $steamBox.Content = (L 'أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو Armoury Crate. وقت الإضافة يتقفل Steam ويرجع يفتح لحاله.' 'Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added.'); $steamBox.Foreground = $white; $steamBox.Margin = '0,14,0,0'
+$steamBox = New-Object Windows.Controls.CheckBox; $steamBox.Content = (L 'أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو Armoury Crate. وقت الإضافة يتقفل Steam ويرجع يفتح لحاله، وينطفي Steam Input لـ Oasis Play بس عشان يدك تشتغل مثل ما هي.' 'Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added, and Steam Input is turned off for Oasis Play only, so your controller works as it is.'); $steamBox.Foreground = $white; $steamBox.Margin = '0,14,0,0'
 $steamBox.Content = New-Object Windows.Controls.TextBlock -Property @{ Text = $steamBox.Content + [char]0x200E; TextWrapping = 'Wrap' }
 if ($steamPath) { [void]$pExtras.Children.Add($steamBox) }
 
@@ -1721,6 +1747,7 @@ function Start-Save {
   $set = @{}; foreach ($em in $emus) { $set[$em.id] = $(if ($custom -and $emuSet[$em.id]) { $emuSet[$em.id] } else { @{ quality = 'auto'; widescreen = $em.widescreen } }) }   # recommended: by device, the catalog's default picture
   if ($set['RPCS3']) { $set['RPCS3'] = @{ quality = $set['RPCS3'].quality; widescreen = $set['RPCS3'].widescreen; online = [bool]$rpcnSel.on } }   # online in both modes
   if ($set['Lichii']) { $set['Lichii'] = @{ quality = $set['Lichii'].quality; widescreen = $set['Lichii'].widescreen; online = [bool]$nxSel.on } }
+  $set['_vsync'] = @{ on = [bool]$vsyncBox.IsChecked }   # (both modes)
   $set['_look'] = $(if ($custom) { @{ mode = 'custom'; aspect2d = $look.aspect2d; shader2d = $look.shader2d; wide3d = $look.wide3d; shader3d = $look.shader3d } } else { @{ mode = 'recommended'; aspect2d = '4:3'; shader2d = 'off'; wide3d = $false; shader3d = 'off' } })
   $sel = @{ content = $contentFrom; steam = [bool]($steamPath -and $steamBox.IsChecked); ra = $(if ($raOn.IsChecked -and $script:raToken) { @{ user = $raUser.Text.Trim(); token = $script:raToken } } else { @{ off = $true } }); showFps = [bool]$fpsBox.IsChecked; settings = $set; systems = $ids; emulators = @($emus | ForEach-Object { $_.updater } | Select-Object -Unique); cores = @($cores | Where-Object { $_ } | Select-Object -Unique); assets = @($emus | ForEach-Object { $_.assets } | Where-Object { $_ } | Select-Object -Unique); files = $files }
   # the person's own folder for each system (GameDetect): Games gets a link to it (only those not already named like ours)

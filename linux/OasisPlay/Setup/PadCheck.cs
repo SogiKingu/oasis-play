@@ -35,11 +35,13 @@ public class PadCheck : Window
     readonly List<(string id, string what, Border box, TextBlock state, Func<bool> held, int holdMs)> keyRows = new();
     readonly HashSet<string> works = new();
     readonly Dictionary<string, Border> bars = new();   // the bars of the presses to hold (L3+R3, Select+Start to close)
-    bool ssOurs = true; Button? ssBtn; Border? ssBox; TextBlock? ssLong;
+    bool ssOurs = true; Button? ssBtn, ssPick; Border? ssBox; TextBlock? ssLong;
     readonly Dictionary<string, DateTime> heldSince = new();
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly List<Button> nav = new(); int navAt = -1;
-    string? picked; DateTime sticksSince = DateTime.MaxValue, ssSince = DateTime.MaxValue; bool finished, closeOn = true, steamTakes, busy;
+    string? picked; DateTime sticksSince = DateTime.MaxValue, ssSince = DateTime.MaxValue; bool finished, closeOn = true, steamTakes, busy, viaSteam;
+    /// Steam's own copy of a controller ("Steam Virtual Gamepad", 28DE:11FF), what Steam Input shows instead of the real one
+    static bool SteamPad(Pad p) => p.Vendor == 0x28DE && p.Product == 0x11FF;
     TextBlock? homeNote, steamState, left; Button? steamBtn, closeBtn, doneBtn; Border? steamBox;
     bool upWas = true, downWas = true, aWas = true;
     readonly string set;
@@ -68,10 +70,19 @@ public class PadCheck : Window
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
         Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(30), Child = new Border { Padding = new Thickness(16), Child = col } };
 
-        var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader) ?? Pads.List.First(p => p.Handle != IntPtr.Zero) : null;
+        // (a real controller before Steam's own copy of one, when both are there)
+        var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader && !SteamPad(p))
+            ?? Pads.List.Where(p => p.Handle != IntPtr.Zero).OrderBy(SteamPad).First() : null;
         string kind = pad != null ? Pads.Kind(pad) : fake!; set = pad != null ? Pads.PromptSet(pad) : kind is "ps4" or "ps5" ? kind : "xbox";
         bool hasHome = !Pads.SteamGameMode && (pad == null || (pad.HasGuide && !pad.BuiltIn)),   // (a handheld's own pad: L3+R3; Game Mode: Home is Steam's)
-            hasTouch = pad?.HasTouchpad ?? kind is "ps4" or "ps5", hasShare = pad != null ? pad.HasShare || kind == "xboxseries" : kind == "xboxseries", hasSticks = pad?.HasStickClicks ?? true;
+            hasTouch = pad?.HasTouchpad ?? kind is "ps4" or "ps5", hasSticks = pad?.HasStickClicks ?? true,
+            // Share: only on a controller that has it (an Xbox Series pad, or one SDL says has it). Not for every Xbox pad: Steam Input
+            // turns any controller into an "Xbox 360" one, which has no Share
+            hasShare = pad != null ? pad.HasShare || kind == "xboxseries" : kind == "xboxseries";
+        // the controller comes as Steam's copy of it (Steam Input on: started from Steam before Oasis Play could turn it off for itself):
+        // an "Xbox 360" pad, no touchpad, no Share. Said so, and the check is not kept as done: it comes again with the real controller.
+        // Not on the Steam Deck (its own controls are Steam's). OASIS_FAKE_VIASTEAM=1 for a picture
+        viaSteam = pad != null ? SteamPad(pad) && !Pads.SteamDeck : Environment.GetEnvironmentVariable("OASIS_FAKE_VIASTEAM") == "1";
         steamTakes = hasHome && (Environment.GetEnvironmentVariable("OASIS_FAKE_STEAMHOME") == "1" || (fake == null && SteamHome.TakesHome()));
 
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
@@ -79,6 +90,16 @@ public class PadCheck : Window
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
         hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
+        if (viaSteam)
+            col.Children.Add(new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4, 0, 8), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber,
+                Child = new TextBlock { FontSize = 16, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, Text = Tr(
+                    "يدك جاية عن طريق Steam Input، عشان كذا تطلع كأنها يد إكس بوكس 360 وبعض أزرارها ما توصل. Oasis Play يطفي Steam Input لنفسه أول مرة تفتحه من برا Steam. أو طفّه أنت الحين: في مكتبة Steam اضغط على Oasis Play بالزر اليمين، وبعدين الخصائص، وبعدين يد التحكم، وافتحه من جديد. وبنسألك هالأسئلة مرة ثانية لما توصل يدك الحقيقية." + R,
+                    "Your controller comes through Steam Input, so it shows up as an Xbox 360 controller and some of its buttons don't get through. Oasis Play turns Steam Input off for itself the first time you open it outside Steam. Or turn it off now: in your Steam library right-click Oasis Play, then Properties, then Controller, and open it again. We'll ask these again once your real controller comes through.") } });
+
+        if (viaSteam && SteamHelp.SteamHere)
+        {
+            var hb = NavBtn(Tr("شرح بالصور: يد التحكم وSteam", "With pictures: the controller and Steam"), Help); hb.Margin = new Thickness(0, 0, 0, 8); hb.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; col.Children.Add(hb);
+        }
 
         // 1. the menu button: the one pressed is the one
         Section(Tr("١. أي زر يفتح قائمة اللعب؟", "1. Which button opens the game menu?"),
@@ -103,10 +124,14 @@ public class PadCheck : Window
         if (hasShare) MenuRow("share", new[] { "share" }, "xbox", Tr("زر Share", "The Share button"));
         if (hasSticks) MenuRow("sticks", new[] { "l3", "r3" }, set, Tr("العصاتين: اضغطهم لتحت وثبّتهم شوي", "Both sticks: press them in and hold a moment"), "sticks");
         MenuRow("startselect", new[] { "select", "options" }, set, Tr("Select و Start: ضغطة سريعة مع بعض", "Select and Start: a quick press together"));
+        // once another button is picked, Select + Start pressed while trying the shortcuts below (closing the game uses them too) no longer
+        // takes the menu: this button does (it shows only then)
+        ssPick = NavBtn(Tr("خلّه زر القائمة", "Make it the menu button"), () => Pick("startselect")); ssPick.IsVisible = false;
+        { var sb = menuRows["startselect"].box; var dp = (DockPanel)sb.Child!; ssPick.VerticalAlignment = VerticalAlignment.Center; ssPick.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(ssPick, Dock.Right); dp.Children.Insert(1, ssPick); }
         ssLong = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false, Text = Tr("طوّلت: تثبيتهم يقفل اللعبة. للقائمة اضغطهم وفكّهم على طول.", "Held too long: holding them closes the game. For the menu, press and let go at once.") + R };
         ((StackPanel)((DockPanel)menuRows["startselect"].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(ssLong);
         // the one to take when unsure: Home (when Steam is not on it), else the touchpad, Share, the sticks, Select + Start
-        var rec = new[] { hasHome && !steamTakes ? "home" : "", "touch", "share", "sticks", "startselect" }.FirstOrDefault(k => k != "" && menuRows.ContainsKey(k));
+        var rec = new[] { hasHome && !steamTakes ? "home" : "", "touch", hasShare ? "share" : "", "sticks", "startselect" }.FirstOrDefault(k => k != "" && menuRows.ContainsKey(k));
         if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.Accent, Margin = new Thickness(0, 2, 0, 0) });
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
@@ -133,11 +158,12 @@ public class PadCheck : Window
         var foot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 }; col.Children.Add(foot);
         doneBtn = NavBtn(Tr("خلّصت، كل شي تمام", "Done, everything works"), Finish, main: true); doneBtn.FontSize = 18; foot.Children.Add(doneBtn);
         var skip = NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip); foot.Children.Add(skip);
+        if (SteamHelp.SteamHere && !viaSteam) foot.Children.Add(NavBtn(Tr("يد التحكم وSteam", "The controller and Steam"), Help));   // (Steam on this PC: what it does to the controller)
         var aName = set == "xbox" ? "A" : "✕";
         SetupWindow.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «تخطّي الحين» إذا اليد ما تشتغل: الصفحة ترجع لك المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Skip for now\" if the controller doesn't work: this page comes back next time."), 14, SetupWindow.Gray, false, "0,12,0,0");
         Refresh();
 
-        KeyDown += (_, e) => { if (e.Key == Key.Escape) Skip(); };
+        KeyDown += (_, e) => { if (e.Key == Key.Escape && !helpOpen) Skip(); };
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PICK") is { Length: > 0 } fp) Pick(fp);
         // (test without a controller: OASIS_FAKE_PRESS=3:guide,5:l3+r3,7:select+r1 ... seconds after it opens, each held 0.7 s, 1.2 s with start;
         // r2 = the trigger; up / down / a = the buttons below)
@@ -208,6 +234,7 @@ public class PadCheck : Window
             state.Text = k == id ? Tr("✓ هذا اللي يفتح القائمة", "✓ This one opens the menu") : "";
         }
         if (ssLong != null) ssLong.IsVisible = false;
+        if (ssPick != null) { bool was = ssPick.IsFocused; ssPick.IsVisible = id != "startselect"; if (was && !ssPick.IsVisible) Move(1); }
         ShowSs(); Refresh();
     }
 
@@ -279,9 +306,18 @@ public class PadCheck : Window
         navAt = nav.IndexOf(on[at]); on[at].Focus(); Ring();
     }
 
+    // "The controller and Steam" (SteamHelp.cs) over this page; the page's own reading of the controller waits while it is open
+    bool helpOpen;
+    async void Help()
+    {
+        if (helpOpen) return; helpOpen = true;
+        try { await new SteamHelp(true).ShowDialog(this); } catch (Exception e) { Ui.Log("steam help: " + e.Message); }
+        helpOpen = false; upWas = downWas = aWas = true;   // (the press that closed it is not taken here too)
+    }
+
     void Tick()
     {
-        if (finished) return;
+        if (finished || helpOpen) return;
         if (heldNow == null) Pads.Poll();   // (reads the controllers once; Held below uses what it read)
         if (Held(Pads.Guide)) Pick("home");
         else if (Held(Pads.Touchpad)) Pick("touch");
@@ -296,7 +332,8 @@ public class PadCheck : Window
             if (ssSince != DateTime.MaxValue)
             {
                 bool quick = (DateTime.Now - ssSince).TotalMilliseconds < Pads.CloseHoldMs;
-                if (quick) Pick("startselect"); else if (picked != "startselect" && ssLong != null) ssLong.IsVisible = true;
+                // (only while nothing is picked: after that they are the close test's and the shortcuts' below; "Make it the menu button" takes it)
+                if (picked == null) { if (quick) Pick("startselect"); else if (ssLong != null) ssLong.IsVisible = true; }
             }
             ssSince = DateTime.MaxValue;
         }
@@ -332,7 +369,7 @@ public class PadCheck : Window
             if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked is "home" or "startselect" ? picked : "sticks")}\" }}\n");
             if (closeOn) File.Delete(Pads.CloseOffFile); else File.WriteAllText(Pads.CloseOffFile, "off\n");
             if (ssOurs) File.Delete(Pads.StartSelectSharedFile); else File.WriteAllText(Pads.StartSelectSharedFile, "shared\n");
-            File.WriteAllText(DoneFile, $"picked={picked ?? "none"} close={(closeOn ? "on" : "off")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
+            if (!viaSteam) File.WriteAllText(DoneFile, $"picked={picked ?? "none"} close={(closeOn ? "on" : "off")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
             Ui.Log($"pad check: done (menu {picked ?? "none"}, Select+Start close {(closeOn ? "on" : "off")}, works: {string.Join(" ", works)})");
         }
         catch (Exception e) { Ui.Log("pad check: " + e.Message); }

@@ -709,6 +709,7 @@ switch ($Emu) {
   'dolphin' {
     $spec.Pause = 'f10'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'tab'
     $spec.Screenshot = 'f9'; $spec.Restart = 'home'; $spec.Mute = 'f8'
+    $spec.FastHold = $true   # (Dolphin unlocks the speed only while Tab is held: kept down until Frame Unlock is turned off)
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Fps'] = $hFpsOn
     if ($Rom -match 'Mario Kart Wii') { $spec.Hints['Cheats'] = 'No useful cheats for Mario Kart Wii|ما فيه أكواد غش مفيدة لماريو كارت وي' }
   }

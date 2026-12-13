@@ -1,5 +1,23 @@
 # What's new · وش الجديد
 
+## 0.26.0
+
+- ✨ When a new Oasis Play is out, it asks you as it opens: update now or go on without it, chosen with your controller
+- 🔧 Try your controller: Share shows only on controllers that have it, a new "The controller and Steam" window shows how to fix a controller coming through Steam, and Select+Start pressed for the shortcuts no longer changes your menu button
+- 🔧 V-Sync in every emulator, on by default (Settings › Playing › Your PC), with a note on how to keep a screen above 120 Hz smooth, and Frame Unlock now works in Dolphin
+- 🐛 The PlayStation / Xbox button no longer opens Steam over a game
+- 🐛 Opened from Steam, your controller works as it does from the desktop: Steam Input is turned off for Oasis Play only (Windows and Linux, not on handhelds), on Linux it no longer shows up twice, and with Steam open a press no longer counts twice in Oasis Play's screens
+
+<div dir="rtl" align="right">
+
+- ✨ لما ينزل تحديث جديد لـ Oasis Play، يسألك أول ما يفتح: تحدّث الحين أو تكمّل بدون تحديث، وتختار بيد التحكم
+- 🔧 جرّب يد التحكم: زر Share يطلع بس لليد اللي فيها هالزر، ونافذة جديدة «يد التحكم وSteam» تشرح كيف تصلّح يدك لو جاية عن طريق Steam، وضغط Select وStart وأنت تجرّب الاختصارات ما عاد يغيّر زر القائمة
+- 🔧 الـ V-Sync في كل المحاكيات وشغّال من البداية (الإعدادات › اللعب › جهازك)، ولو شاشتك فوق 120 هرتز تطلع لك ملاحظة كيف تخلي الحركة ناعمة، وفك الفريمات صار يشتغل في Dolphin
+- 🐛 زر البلايستيشن / إكس بوكس ما عاد يفتح Steam فوق اللعبة
+- 🐛 لما تفتحه من Steam، يدك تشتغل مثل ما تشتغل من سطح المكتب: Steam Input ينطفي لـ Oasis Play بس (ويندوز ولينكس، ما عدا الأجهزة المحمولة)، وفي لينكس ما عادت اليد تطلع مرتين، ولو Steam مفتوح ما عادت الضغطة تنحسب مرتين في شاشات Oasis Play
+
+</div>
+
 ## 0.25.0
 
 - ✨ Coming from EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE? Your games, updates, mods, saves, BIOS, favorites and achievements sign-in come with you: kept where they are, copied or moved

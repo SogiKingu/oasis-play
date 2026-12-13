@@ -40,7 +40,15 @@ if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { 
 # a new Oasis Play downloaded last time (Update-OasisPlay.ps1) goes in FIRST, before any window of ours: the start screen holds its
 # font and pictures open (Tools\GameLauncher\fonts, icons) and the copy over them failed ("copying the tools failed (11)": the update
 # from 0.17.1 stopped halfway, found in the test PC 2026-12-04). It takes a few seconds, only on the start after an update came down.
-if (Test-Path (Join-Path $root 'Updates\oasis-staged\ready.txt')) { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {} }
+# Asked first (oasis-play.exe updateask, Setup/UpdateAsk.cs): a newer version downloaded, or out on GitHub. "Update now" (exit 10, it is
+# downloaded by then) puts it in here; "Go on without it" leaves it for the next start (asked again). An older browser without the
+# question (exit code other than 0 and 10): it goes in as before.
+$updBrowser = Join-Path (Split-Path $here -Parent) 'oasis-play.exe'; $updNow = $true
+if (Test-Path -LiteralPath $updBrowser) {
+  $updRoot = if ($root.EndsWith('\')) { "$root\" } else { $root }
+  try { $ua = Start-Process $updBrowser -ArgumentList @('updateask', '--root', "`"$updRoot`"") -WorkingDirectory (Split-Path $updBrowser) -Wait -PassThru; $updNow = $ua.ExitCode -ne 0 } catch {}
+}
+if ($updNow -and (Test-Path (Join-Path $root 'Updates\oasis-staged\ready.txt'))) { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {} }
 
 # Smart App Control on: Windows blocks ES-DE's libraries and many emulator files (smart-app-control.ps1). Say so and how to turn it
 # off, instead of ES-DE's "Bad Image" box; the person may still go on (some systems can work)
@@ -131,7 +139,7 @@ Tick
 # a new Oasis Play (Update-OasisPlay.ps1, downloaded in the background last time) goes in first: our tools, launcher and settings window
 $verFile = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'oasis-version.txt'
 $verBefore = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
-Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"", '-Install')
+if ($updNow) { Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"", '-Install') }   # ("Go on without it": not now)
 # a new version went in: this script is the old one (PowerShell read it whole when it started), so the new one goes on from here
 $verAfter = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
 if ($verAfter -and $verAfter -ne $verBefore) {
@@ -222,6 +230,9 @@ try {
 try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $root 'Tools\save-backup.ps1')`"") -WindowStyle Hidden } catch {}
 # Arabic copies ("<game> - AR"): hide them and put the Arabic cover on the game
 Tick; try { & (Join-Path (Split-Path $here -Parent) 'arabic-copies.ps1') | Out-Null } catch {}
+# Steam: the PlayStation / Xbox button no longer opens Steam over a game (once per Steam user, Tools\steam-guide.ps1; a running Steam closes and opens again)
+$sg = Join-Path $root 'Tools\steam-guide.ps1'
+if (Test-Path $sg) { if (-not (Test-Path (Join-Path $root 'Tools\steam-guide-off.txt')) -and (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath) { Status (L 'جاري تجهيز ستيم …' 'Getting Steam ready …') }; Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$sg`"") 120000 }
 Status (L 'جاري البحث عن تحديثات …' 'Checking for updates …')
 # the emulators' updates and the settings guard (it writes what it does into status.txt, shown on the screen)
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") (20 * 60000)

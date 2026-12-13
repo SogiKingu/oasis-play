@@ -185,6 +185,29 @@ public static class Handheld
     }
     static string ReadEnabled(string dir) { try { return File.ReadAllText(Path.Combine(dir, "enabled")).Trim(); } catch { return ""; } }
 
+    /// the main screen's refresh rate and VRR, for the V-Sync note in Settings: kscreen-doctor -o ("Modes: 1:1920x1080@143.98*!",
+    /// "Vrr: incapable|Never|Automatic|Always", "priority 1" = the main one). (0, "") when unknown (Game Mode, no kscreen-doctor).
+    /// OASIS_FAKE_HZ=<hz>[:<vrr>] for tests
+    public static (int hz, string vrr) MainScreen()
+    {
+        var f = Environment.GetEnvironmentVariable("OASIS_FAKE_HZ");
+        if (!string.IsNullOrEmpty(f)) { var p = f.Split(':'); return (int.TryParse(p[0], out var h) ? h : 0, p.Length > 1 ? p[1].ToLowerInvariant() : ""); }
+        var kd = KscreenDoctor; if (kd == null || GameMode) return (0, "");
+        var o = Regex.Replace(Run(kd, "-o"), @"\x1b\[[0-9;]*m", "");
+        int best = int.MaxValue; (int, string) res = (0, "");
+        foreach (var blk in Regex.Split(o, @"(?m)^Output: ").Skip(1))
+        {
+            if (!Regex.IsMatch(blk, @"(?m)^\s*enabled\s*$")) continue;
+            var m = Regex.Match(blk, @"\d+x\d+@([\d.]+)\*"); if (!m.Success) continue;
+            var pr = Regex.Match(blk, @"(?m)^\s*priority (\d+)"); int prio = pr.Success ? int.Parse(pr.Groups[1].Value) : 0;
+            if (prio == 0) prio = 99;   // (0: no order given, as on a single screen)
+            if (prio >= best) continue; best = prio;
+            var v = Regex.Match(blk, @"(?m)^\s*Vrr: (\S+)");
+            res = ((int)Math.Round(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)), v.Success ? v.Groups[1].Value.ToLowerInvariant() : "");
+        }
+        return res;
+    }
+
     /// the games screen's text: large on the device's own small screen (when chosen), medium on the big screen. The game browser reads
     /// Tools/text-size.txt (Library/Theme.cs); ES-DE's own setting too, for a PC that still has ES-DE's data
     public static string? EsdeFontSize(Now s)

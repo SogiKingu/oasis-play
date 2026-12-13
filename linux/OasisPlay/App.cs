@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 
@@ -16,6 +18,19 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Steam's desktop layout (Steam open, Oasis Play opened outside it) also sends a controller press as a key (A = Enter, B = Escape,
+        // the D-pad = arrows) or a trigger as a mouse click: we read the controller ourselves, so that copy is dropped in every window of ours
+        // (one press, one step; B is not taken as Escape, which would close "Try your controller"). Pads.Busy. Steam Deck: its pad is
+        // Steam's own, the mouse clicks there are the player's (the trackpad), so only keys are dropped there.
+        InputElement.KeyDownEvent.AddClassHandler<TopLevel>((_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Space or Key.Escape or Key.Back or Key.Tab or Key.Up or Key.Down or Key.Left or Key.Right or Key.PageUp or Key.PageDown
+                && e.KeyModifiers == KeyModifiers.None && Pads.Busy()) { e.Handled = true; Ui.Log($"key {e.Key} dropped: it came with a controller press (Steam's desktop layout)"); }
+        }, RoutingStrategies.Tunnel);
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) =>
+        {
+            if (e.Pointer.Type == PointerType.Mouse && !Pads.SteamDeck && Pads.Busy(triggersOnly: true)) { e.Handled = true; Ui.Log("mouse click dropped: it came with a trigger held (Steam's desktop layout)"); }
+        }, RoutingStrategies.Tunnel);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d)
         {
             var mode = Args.FirstOrDefault() ?? "menu-demo";
@@ -54,12 +69,29 @@ public class App : Application
                     default: Pickers.PickVersion(new() { ("", "Original", "الأصلية"), ("", "Translated", "مترجمة"), ("", "Modded", "معدّلة") }, i => End(i)); break;
                 }
             }
+            else if (mode == "updateask")   // a new Oasis Play, asked as it opens (Setup/UpdateAsk.cs): exit 10 = put it in now
+            {
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var up = Setup.UpdateAsk.Find();
+                if (up == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown(0));
+                else
+                {
+                    var err = Pads.Init(); Ui.Log($"update ask: {up.Value.ver} (downloaded: {up.Value.ready}), SDL {err ?? "ok"}"); Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
+                    var w = new Setup.UpdateAsk(up.Value); w.Closed += (_, _) => { Pads.Shutdown(); d.Shutdown(w.Result); }; w.Show();
+                }
+            }
             else if (mode == "padcheck")   // the first start: the controller tried and the menu button picked, before the game browser (Setup/PadCheck.cs)
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var w = Setup.PadCheck.Make();
                 if (w == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
                 else { w.Closed += (_, _) => d.Shutdown(); w.Show(); }
+            }
+            else if (mode == "steamhelp")   // "The controller and Steam" on its own (Windows Settings, Install.ps1; Setup/SteamHelp.cs)
+            {
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                if (Pads.Init() is string err) Ui.Log("steam help: " + err);
+                var w = new Setup.SteamHelp(true); w.Closed += (_, _) => { Pads.Shutdown(); d.Shutdown(); }; w.Show();
             }
             else if (mode == "who")   // "Who are you?" (Settings > Players, every player with their own saves): before ES-DE opens
             {
@@ -192,16 +224,25 @@ public static class Program
     public static int Main(string[] args)
     {
         App.Args = args;
+        // the Oasis Play folder given (Windows: Start-Games passes --root to the browser, the controller check, the update question; a
+        // drive's top folder may come as E:" when its last \ swallowed the closing quote). Before, only the browser read it, and on
+        // Windows the controller check kept its "done" mark in the user's own folder.
+        if (args.SkipWhile(a => a != "--root").Skip(1).FirstOrDefault() is { Length: > 0 } ra) { ra = ra.Trim().Trim('"').Trim(); if (ra.Length == 2 && ra[1] == ':') ra += "\\"; Paths.RootOverride = ra; }
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Ui.Log("CRASH " + e.ExceptionObject);
         Ui.Log("start " + string.Join(' ', args));
         if (args.FirstOrDefault() == "play")
         {
             // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)
-            // a new Oasis Play (downloaded in the background last time) goes in first, and starts again as itself
-            if (Setup.SelfUpdate.Install())
+            // a new Oasis Play: asked first, before anything else ("Update now" / "Go on without it", Setup/UpdateAsk.cs; in its own process,
+            // the program's file is replaced after). --update: chosen already (the games screen's menu). Then it goes in and starts again as itself.
+            bool update = args.Contains("--update");
+            if (!update && !args.Contains("--shot") && Setup.SelfUpdate.Have != "" && !Start.EsDeOpen())
+                try { var ua = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "updateask" } })!; ua.WaitForExit(); update = ua.ExitCode == Setup.UpdateAsk.UpdateCode; }
+                catch (Exception e) { Ui.Log("update ask: " + e.Message); }
+            if (update && Setup.SelfUpdate.Install())
             {
                 var again = new System.Diagnostics.ProcessStartInfo(Path.Combine(Paths.Root, "Tools", "oasis-play")) { UseShellExecute = false };
-                foreach (var a in args) again.ArgumentList.Add(a);
+                foreach (var a in args) if (a != "--update") again.ArgumentList.Add(a);
                 System.Diagnostics.Process.Start(again); return 0;
             }
             // already open, or a second click while the first one is still getting ready: only one goes on (Start.cs)
@@ -235,6 +276,8 @@ public static class Program
             else { DateTime? since = args.Length > 2 && DateTime.TryParse(args[2], null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) ? t : null; Setup.SaveBackup.Backup(since); }
             return 0;
         }
+        if (args.FirstOrDefault() == "steam-guide")   // oasis-play steam-guide [<a copy of a Steam folder> <done file>]: the PlayStation / Xbox button no longer opens Steam (Start does it by itself)
+        { Console.WriteLine(Setup.SteamShortcut.GuideOff(args.Length > 1 ? args[1] : null, args.Length > 2 ? args[2] : null)); return 0; }
         if (args.FirstOrDefault() == "cheats")   // oasis-play cheats [--online]: the games scanned and their cheat lists made (--online: the newest lists first)
         {
             if (args.Contains("--auto"))   // when Oasis Play opens, in the background: cheat lists for new games (weekly: newest lists), saves to the backup folder
@@ -332,11 +375,11 @@ public static class Program
         // the game browser: EGL (the graphics card) first, the processor only when there is none. Avalonia's own choice on Linux is GLX,
         // which crashed or fell back to the processor on the test PC: 176 ms a frame at 1080p there, 18.5 ms with EGL (2026-12-08)
         if (x11 == null && args.FirstOrDefault() == "library") x11 = new[] { X11RenderingMode.Egl, X11RenderingMode.Software };
-        AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
+        var code = AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
             .With(Graphics(args))
             .With(x11 != null ? new X11PlatformOptions { RenderingMode = x11 } : new X11PlatformOptions())
             .With(new FontManagerOptions { DefaultFamilyName = "avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic" })   // our own font, also on a system with no fonts of its own
             .StartWithClassicDesktopLifetime(args);
-        return 0;
+        return args.FirstOrDefault() == "updateask" ? code : 0;   // (the update question's answer: 10 = put it in now; the rest end with 0 as before)
     }
 }

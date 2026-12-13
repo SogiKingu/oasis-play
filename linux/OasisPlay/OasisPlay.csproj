@@ -33,6 +33,7 @@
     <AvaloniaResource Include="Assets\fonts\*.ttf" />
     <!-- button and controller pictures (Kenney Input Prompts, CC0) inside the program: one file to copy, nothing next to it -->
     <AvaloniaResource Include="Assets\prompts\**\*.png;Assets\pads\*.png" />
+    <AvaloniaResource Include="Assets\steam-help\*.png" />
     <!-- the setup: the same pictures, list of emulators and graphics card levels as the Windows setup (one copy of each, in the repo) -->
     <AvaloniaResource Include="..\..\installer\pics\**\*.png;..\..\installer\pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />

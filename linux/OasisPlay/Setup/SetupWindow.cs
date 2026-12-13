@@ -153,8 +153,8 @@ public partial class SetupWindow : Window
     readonly bool settings = App.Args.FirstOrDefault() == "settings";
     /// opened from the games screen's "Settings" tile (Players.SettingsFromGames): full screen, "Save and back to games"
     public static bool FromGames => App.Args.FirstOrDefault() == "settings" && App.Args.Contains("--from-games");
-    HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true;
-    CheckBox fpsBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
+    HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true, curVsync = true;
+    CheckBox fpsBox = null!, vsyncBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
     ComboBox? menuLook;   // the in-game menu's look (the controller page)
     /// the chosen look into <config>/menu-look.txt (Settings: "Save the changes"; the first install: when it starts)
     void SaveMenuLook() { if (menuLook != null && menuLook.SelectedIndex >= 0) MenuWindow.LookSaved = MenuWindow.Looks[menuLook.SelectedIndex]; }
@@ -502,6 +502,12 @@ public partial class SetupWindow : Window
             PadNav.Hold = false;
             if (menuSticks != null && !Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks.IsChecked = now == "sticks"; homeCard.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
         };
+        // "The controller and Steam" (SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is on this PC
+        if (SteamHelp.SteamHere)
+        {
+            var steamHelpBtn = Btn(Tr("يد التحكم وSteam", "The controller and Steam")); steamHelpBtn.Width = 230; steamHelpBtn.Margin = T("5,8,5,0"); steamHelpBtn.HorizontalAlignment = HorizontalAlignment.Right; steamHelpBtn.FontSize = 16; pp.Children.Add(steamHelpBtn);
+            steamHelpBtn.Click += async (_, _) => await new SteamHelp(false).ShowDialog(this);
+        }
         Text(pp, Tr("الاختصارات", "Shortcuts"), 18, White, true, "0,22,0,2");
         Text(pp, Tr("بيد اللاعب الأول بس، وتشتغل في كل الأيادي: الأزرار الأولى لبلايستيشن، والثانية لـ Xbox وباقي الأيادي.", "Player 1's controller only, and they work on every controller: the first buttons are PlayStation, the second Xbox and the rest."), 14, Gray, false, "0,0,0,8");
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") }; pp.Children.Add(Card(grid, "16,10,16,10", "0", 12));
@@ -647,6 +653,25 @@ public partial class SetupWindow : Window
             profPanel.Children.Add(r); profRadios[k] = r;
         }
         OnCheck(modeCus, on => profPanel.IsVisible = on);
+        // V-Sync in every emulator (emu-settings.json "_vsync", the guard): on unless turned off here
+        vsyncBox = new CheckBox { Content = Tr("منع تقطيع الصورة (V-Sync)", "No torn picture (V-Sync)"), IsChecked = curVsync, FontSize = 16, Margin = T("0,16,0,2") }; pc.Children.Add(vsyncBox);
+        Text(pc, Tr("يمنع الخط اللي يقطع الصورة وسط اللعبة. وفك الفريمات (التسريع) يظل يسرّع اللعبة وهو شغّال. لو جهازك ضعيف وحسّيت اللعبة ثقيلة، جرّب تطفيه.", "Stops a line cutting across the picture mid-game. Frame Unlock (fast forward) still speeds the game up with it on. If your PC is weak and a game feels slow, try turning it off."), 14, Gray, false, "28,0,0,6");
+        // a screen above 120 Hz that is not a whole multiple of 60 (144, 165...) without VRR on: 60 fps games stutter a little with V-Sync
+        var hzNote = Text(pc, "", 14, Amber, false, "28,0,0,6"); hzNote.IsVisible = false;
+        Task.Run(Handheld.MainScreen).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+        {
+            var (hz, vrr) = t.Result; int m = hz % 60;
+            if (hz <= 121 || m <= 1 || m >= 59 || vrr is "automatic" or "always") return;
+            hzNote.Text = (vrr == "incapable"
+                ? Tr($"ملاحظة: شاشتك {hz} هرتز وما فيها خاصية Adaptive Sync. ممكن تحس بتقطّع خفيف في حركة الألعاب، وأكثر شي في RetroArch. الحل: خلّ الشاشة على 120 هرتز من إعدادات النظام › الشاشة.",
+                     $"Note: your screen runs at {hz} Hz without VRR (Adaptive Sync). Games can stutter a little, RetroArch the most. To fix it, set the screen to 120 Hz in System Settings › Display.")
+                : vrr == "never"
+                ? Tr($"ملاحظة: شاشتك {hz} هرتز وخاصية Adaptive Sync فيها مطفية. ممكن تحس بتقطّع خفيف في حركة الألعاب، وأكثر شي في RetroArch. الحل: شغّل Adaptive Sync من إعدادات النظام › الشاشة، أو خلّ الشاشة على 120 هرتز من نفس المكان.",
+                     $"Note: your screen runs at {hz} Hz and VRR (Adaptive Sync) is off. Games can stutter a little, RetroArch the most. To fix it, turn Adaptive Sync on in System Settings › Display, or set the screen to 120 Hz there.")
+                : Tr($"ملاحظة: شاشتك {hz} هرتز. إذا خاصية Adaptive Sync مطفية، ممكن تحس بتقطّع خفيف في حركة الألعاب، وأكثر شي في RetroArch. الحل: شغّلها من إعدادات النظام › الشاشة، أو خلّ الشاشة على 120 هرتز من نفس المكان.",
+                     $"Note: your screen runs at {hz} Hz. Without VRR (Adaptive Sync) on, games can stutter a little, RetroArch the most. To fix it, turn it on in System Settings › Display, or set the screen to 120 Hz there.")) + L;
+            hzNote.IsVisible = true;
+        }));
 
         // ----- systems
         BuildSystems();
@@ -777,7 +802,7 @@ public partial class SetupWindow : Window
         OnCheck(raOn, on => raPanel.IsVisible = on);
         // Steam: add "Oasis Play" to the library with its pictures (only when Steam is here)
         steamHere = new[] { ".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam" }.Any(d => Directory.Exists(Path.Combine(Home, d)));
-        steamBox = new CheckBox { Content = new TextBlock { Text = Tr("أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو وضع اللعب (Game Mode). وقت الإضافة يتقفل Steam ويرجع يفتح لحاله.", "Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Game Mode. Steam closes and opens again by itself while it is added.") + L, TextWrapping = TextWrapping.Wrap }, Margin = T("0,14,0,0") };
+        steamBox = new CheckBox { Content = new TextBlock { Text = Tr("أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو وضع اللعب (Game Mode). وقت الإضافة يتقفل Steam ويرجع يفتح لحاله، وينطفي Steam Input لـ Oasis Play بس عشان يدك تشتغل مثل ما هي (ما عدا الأجهزة المحمولة).", "Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Game Mode. Steam closes and opens again by itself while it is added, and Steam Input is turned off for Oasis Play only, so your controller works as it is (not on handhelds).") + L, TextWrapping = TextWrapping.Wrap }, Margin = T("0,14,0,0") };
         if (steamHere) pe.Children.Add(steamBox);
 
         // ----- install
@@ -1528,6 +1553,7 @@ public partial class SetupWindow : Window
             string id = (string)e["id"]!; var (q, w) = custom && emuSet.TryGetValue(id, out var v) ? v : ("auto", (bool?)e["widescreen"]);
             var o = new JsonObject { ["quality"] = q, ["widescreen"] = w }; if (id == "RPCS3") o["online"] = rpcnOn; if (id == "Lichii") o["online"] = nxOn; set[id] = o;
         }
+        set["_vsync"] = new JsonObject { ["on"] = vsyncBox.IsChecked == true };   // (both modes)
         set["_look"] = custom ? new JsonObject { ["mode"] = "custom", ["aspect2d"] = look["aspect2d"], ["shader2d"] = look["shader2d"], ["wide3d"] = wide3d, ["shader3d"] = look["shader3d"] }
                               : new JsonObject { ["mode"] = "recommended", ["aspect2d"] = "4:3", ["shader2d"] = "off", ["wide3d"] = false, ["shader3d"] = "off" };
         var prof = profRadios.FirstOrDefault(k => k.Value.IsChecked == true).Key;
@@ -1583,6 +1609,7 @@ public partial class SetupWindow : Window
             var es = JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "emu-settings.json")))!.AsObject();
             foreach (var (k, v) in es)
             {
+                if (k == "_vsync") { curVsync = (bool?)v!?["on"] != false; continue; }
                 if (k == "_look") { curCustom = (string?)v!["mode"] == "custom"; foreach (var lk in new[] { "aspect2d", "shader2d", "shader3d" }) if (v[lk] != null) look[lk] = (string)v[lk]!; wide3d = (bool?)v["wide3d"] == true; continue; }
                 emuSet[k] = ((string?)v!["quality"] ?? "auto", (bool?)v["widescreen"]);
                 if (k == "RPCS3") rpcnOn = (bool?)v["online"] == true;

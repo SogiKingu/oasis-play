@@ -50,7 +50,10 @@ function global:Step-PadNav {
     $st.ps.Dispose(); $st.ready = $true
     if (-not ('OasisPad.Nav' -as [type])) { $st.timer.Stop(); return }
     if ($st.back) { [OasisPad.Nav]::Back = $st.back }
-    if (-not $st.test) { if (-not ('GameLauncher.Pads' -as [type]) -or [GameLauncher.Pads]::Init($st.gl)) { $st.timer.Stop(); return } }
+    if (-not $st.test) { if (-not ('GameLauncher.Pads' -as [type]) -or [GameLauncher.Pads]::Init($st.gl)) { $st.timer.Stop(); return }
+      # Steam's copy of a controller press (a key or a click) is dropped (Nav.Guard)
+      if ([GameLauncher.Pads].GetMethod('Busy')) { [OasisPad.Nav]::PadBusy = [Func[bool]]{ [GameLauncher.Pads]::Busy() }
+        [OasisPad.Nav]::PadTrigger = [Func[bool]]{ [GameLauncher.Pads]::AxisMax(4) -gt 8000 -or [GameLauncher.Pads]::AxisMax(5) -gt 8000 }; [OasisPad.Nav]::Guard() } }
   }
   if ($global:OasisPadNavHold) { return }   # ("Try your controller" reads the controller itself)
   $now = [DateTime]::Now
@@ -137,6 +140,25 @@ namespace OasisPad
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 
         public static Button Back;
+        /// Steam's desktop layout (Steam open, Oasis Play opened outside it) also sends a controller press as a key (A = Enter, B = Escape,
+        /// the D-pad = arrows) or a trigger as a mouse click: we read the controller ourselves, so a key or click that comes with a press
+        /// is that copy and is dropped (one press, one step). PadBusy / PadTrigger: the game launcher's Pads (set by Start-PadNav).
+        public static Func<bool> PadBusy, PadTrigger;
+        static bool guarded;
+        public static void Guard()
+        {
+            if (guarded) return; guarded = true;
+            EventManager.RegisterClassHandler(typeof(Window), Keyboard.PreviewKeyDownEvent, new KeyEventHandler((s, e) =>
+            {
+                var k = e.Key;
+                if (Keyboard.Modifiers == ModifierKeys.None && (k == Key.Enter || k == Key.Space || k == Key.Escape || k == Key.Back || k == Key.Tab || k == Key.Up || k == Key.Down
+                    || k == Key.Left || k == Key.Right || k == Key.PageUp || k == Key.PageDown) && PadBusy != null && PadBusy()) e.Handled = true;
+            }), true);
+            EventManager.RegisterClassHandler(typeof(Window), Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler((s, e) =>
+            {
+                if (e.StylusDevice == null && PadTrigger != null && PadTrigger()) e.Handled = true;
+            }), true);
+        }
         static Ring ring; static UIElement ringOn;
         /// a box to write in that the highlight is on without being in it (it has no keyboard focus, so no on-screen keyboard)
         static UIElement field;

@@ -438,6 +438,29 @@ public static class Guard
         }
 
         });
+        Step("V-Sync", () =>
+        {
+            // ---------- V-Sync (Settings > Playing > Your PC, emu-settings.json "_vsync"): on unless turned off, in every emulator, every time.
+            // Without it a line can cut across the picture (tearing). As "mailbox" where the emulator has it (DuckStation only on Vulkan, PCSX2, Lichii):
+            // no tearing, and Frame Unlock is not held to the screen's refresh rate (as on Windows, Update-Emulators.ps1 Set-VSync)
+            bool vs = (bool?)ES["_vsync"]?["on"] != false; string b = vs ? "true" : "false", B = vs ? "True" : "False";
+            Edit(Path.Combine(Ra, "retroarch.cfg"), ra, t => Cfg(t, "video_vsync", b));
+            Edit(DsIni, ds, t => vs ? Ini(t, ("Display", "VSync", b), ("Display", "DisableMailboxPresentation", "false"), ("GPU", "Renderer", "Vulkan")) : Ini(t, "Display", "VSync", b));
+            Edit(Path.Combine(Ps2Dir, "inis/PCSX2.ini"), ps2, t => vs ? Ini(t, ("EmuCore/GS", "VsyncEnable", b), ("EmuCore/GS", "DisableMailboxPresentation", "false")) : Ini(t, "EmuCore/GS", "VsyncEnable", b));
+            Edit(Path.Combine(DolCfg, "GFX.ini"), dol, t => Ini(t, "Hardware", "VSync", B));
+            if (File.Exists(CemuCfg)) Edit(CemuCfg, cemu, t => {   // (made by the Cemu step above when it was not there)
+            var v = vs ? "1" : "0"; return Regex.IsMatch(t, @"<VSync>\d+</VSync>") ? Regex.Replace(t, @"<VSync>\d+</VSync>", $"<VSync>{v}</VSync>") : t.Replace("<Graphic>", $"<Graphic>\n        <VSync>{v}</VSync>"); });   // 0 off, 1 on
+            Edit(Path.Combine(Rp, "config.yml"), rp, t =>
+            {
+                var v = vs ? "Full" : "Disabled";
+                if (Regex.IsMatch(t, @"(?m)^\s+VSync Mode:")) return Regex.Replace(t, @"(?m)^(\s+VSync Mode:) [^\r\n]*", "${1} " + v);
+                return Regex.IsMatch(t, @"(?m)^Video:\r?\n") ? new Regex(@"(?m)^Video:\r?\n").Replace(t, $"Video:\n  VSync Mode: {v}\n", 1) : t.TrimEnd() + $"\nVideo:\n  VSync Mode: {v}\n";
+            });
+            Edit(LiCfg, li, t => Qt(t, "Renderer", "use_vsync", vs ? "1" : "0"));   // 1 = Mailbox, 0 = Immediate (off); 2 = FIFO, its own default, held Frame Unlock to the refresh rate. Fritchii reads the same file
+            if (Have("PPSSPP")) Edit(Path.Combine(H, ".config/ppsspp/PSP/SYSTEM/ppsspp.ini"), true, t => Ini(t, "Graphics", "VerticalSync", B));
+            if (Have("melonDS")) Edit(Path.Combine(H, ".config/melonDS/melonDS.toml"), true, t => Ini(t, "Screen", "VSync", b));
+            if (Have("Flycast")) Edit(Path.Combine(H, ".config/flycast/emu.cfg"), true, t => Ini(t, "config", "rend.vsync", vs ? "yes" : "no"));
+        });
         if (choose) { Directory.CreateDirectory(tools); File.WriteAllText(chFile, chNow); }   // the choices are in
     }
     // Switch saves made on another PC (from the cloud, a backup folder or a copy) sit under that PC's Lichii profile (nand/user/save/0000000000000000/<profile>),

@@ -207,8 +207,29 @@ namespace GameLauncher
                     prev[i][b] = d;
                 }
             }
+            if (hit >= 0) PressedAt = DateTime.UtcNow;
             return hit;
         }
+
+        /// <summary>
+        /// A controller is pressed right now, or was a moment ago. Steam's desktop layout (Steam open, Oasis Play opened outside it) also
+        /// sends a press as a key (A = Enter, B = Escape, the D-pad = arrows) or a trigger as a mouse click; we read the controller
+        /// ourselves, so a key or click that comes with a press is that copy and is dropped: one press, one step.
+        /// </summary>
+        public static bool Busy()
+        {
+            if ((DateTime.UtcNow - PressedAt).TotalMilliseconds < 300) return true;
+            Pump();
+            foreach (var p in List)
+            {
+                if (p.Handle == IntPtr.Zero) continue;
+                for (int b = 0; b < ButtonCount; b++) if (Sdl3.SDL_GetGamepadButton(p.Handle, b)) return true;
+                for (int a = 0; a < 4; a++) if (Math.Abs((int)Sdl3.SDL_GetGamepadAxis(p.Handle, a)) > 20000) return true;
+                if (Sdl3.SDL_GetGamepadAxis(p.Handle, 4) > 8000 || Sdl3.SDL_GetGamepadAxis(p.Handle, 5) > 8000) return true;
+            }
+            return false;
+        }
+        public static DateTime PressedAt = DateTime.MinValue;
 
         public const int Touchpad = 20, Misc1 = 15;   // Misc1: the Share button of Xbox Series pads (on other pads it is another extra button: PS5 mic, Switch capture)
         /// which button pictures our screens show for this pad: ps4 / ps5 / xbox (Xbox and any other pad)
@@ -382,6 +403,16 @@ namespace GameLauncher
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
 
         public static void TapVk(int vk) { TapKey(vk); }   // (Device: the save state key)
+        // Frame Unlock on / off (the menu and Select + R2). Dolphin unlocks the speed only while its key is held (spec.FastHold):
+        // the key stays down until it is turned off, or the game ends (FastLetGo)
+        static string fastDown;
+        public static void FastSwitch(MenuSpec spec, int ffKey)
+        {
+            if (spec.FastHold) { if (fastDown == null) { Keys2.Down(spec.FastForward); fastDown = spec.FastForward; } else FastLetGo(); }
+            else if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward);
+            FpsOverlay.FastToggled();
+        }
+        static void FastLetGo() { if (fastDown != null) { Keys2.Up(fastDown); fastDown = null; } }
         static void TapKey(int vk)
         {
             byte sc = (byte)MapVirtualKey((uint)vk, 0);
@@ -425,7 +456,7 @@ namespace GameLauncher
         {
             Device.Begin(spec);   // a handheld or laptop: its battery, saving before it runs out or sleeps, battery saver (Settings > Playing)
             try { return Watch(proc, holdMs, spec, saveKey, loadKey, ffKey); }
-            finally { Device.End(); }
+            finally { FastLetGo(); Device.End(); }
         }
         static int Watch(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
         {
@@ -474,7 +505,7 @@ namespace GameLauncher
                     padCheck.Restart(); int now = CountConnected();
                     if (now != List.Count && now == lastSeen && now > 0)
                     {
-                        for (int i = 0; i < ffHeld.Length; i++) if (ffHeld[i]) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); }
+                        for (int i = 0; i < ffHeld.Length; i++) if (ffHeld[i]) FastSwitch(spec, ffKey);
                         Shutdown(); Init(initDir); int c = List.Count;
                         touchPrev = new bool[c]; selPrev = new bool[c]; selDirty = new bool[c]; r1Prev = new bool[c]; l1Prev = new bool[c]; r2Prev = new bool[c]; ffHeld = new bool[c]; miscPrev = new bool[c];
                         sticksSw = new Stopwatch[c]; for (int k = 0; k < c; k++) sticksSw[k] = new Stopwatch(); sticksDone = new bool[c]; homePrev = new bool[c];
@@ -529,8 +560,8 @@ namespace GameLauncher
                     if (sel && r1 && !r1Prev[i] && saveKey > 0) TapKey(saveKey);
                     if (sel && l1 && !l1Prev[i] && loadKey > 0) TapKey(loadKey);
                     // fast forward only while Select+R2 is held: toggle on at the press, toggle back off at the release
-                    if (sel && r2 && !r2Prev[i] && !ffHeld[i] && (ffKey > 0 || spec.FastForward != "")) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); ffHeld[i] = true; }
-                    if (ffHeld[i] && !r2) { if (ffKey > 0) TapKey(ffKey); else Keys2.Tap(spec.FastForward); FpsOverlay.FastToggled(); ffHeld[i] = false; }
+                    if (sel && r2 && !r2Prev[i] && !ffHeld[i] && (ffKey > 0 || spec.FastForward != "")) { FastSwitch(spec, ffKey); ffHeld[i] = true; }
+                    if (ffHeld[i] && !r2) { FastSwitch(spec, ffKey); ffHeld[i] = false; }
                     // lone Select tap: pressed and released quickly with no other button in between
                     if (sel && !selPrev[i]) { selDirty[i] = false; selSw.Restart(); }
                     if (sel) for (int b = 0; b < ButtonCount; b++) if (b != Back && Sdl3.SDL_GetGamepadButton(p.Handle, b)) selDirty[i] = true;

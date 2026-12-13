@@ -300,13 +300,47 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Theme, Player, Settings, Close }
+    enum M { Favs, Multi, Sort, Theme, Player, Settings, Close, UpdateNow }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
+    void CloseMenu() { v.MenuOpen = false; SetHelp(); }
+
+    // ---------------- a new Oasis Play is asked about when Oasis Play opens (Setup/UpdateAsk.cs). One downloaded while playing, or put off
+    // then, is a row at the top of the menu: the games close, it goes in, and they open again ("What's new" first).
+    // OASIS_FAKE_UPDATE=<version>: the row without a download (tests; nothing starts)
+    static string? StagedVer() { var f = Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"); try { return !string.IsNullOrEmpty(f) ? f : Setup.SelfUpdate.Staged(); } catch { return null; } }
+    void UpdateNow()
+    {
+        bool fake = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"));
+        try
+        {
+            // a small helper waits for the games to close (the files are free then), then starts them again: the new version goes in first
+            ProcessStartInfo psi;
+            if (OperatingSystem.IsWindows())
+            {
+                var sg = Path.Combine(Paths.Root, "Tools", "GameLauncher", "StartGames.exe"); string Q(string s) => "'" + s.Replace("'", "''") + "'";
+                psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+                var upd = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1");
+                foreach (var a in new[] { "-NoProfile", "-WindowStyle", "Hidden", "-Command", $"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; & powershell -NoProfile -ExecutionPolicy Bypass -File {Q(upd)} -Install | Out-Null; Start-Process -FilePath {Q(sg)} -WorkingDirectory {Q(Path.GetDirectoryName(sg)!)}" }) psi.ArgumentList.Add(a);
+                AllowSetForegroundWindow(-1);   // (the start screen comes to the front)
+            }
+            else
+            {
+                psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
+                foreach (var a in new[] { "-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec \"$2\" play --update", "sh", Environment.ProcessId.ToString(), Path.Combine(Paths.Root, "Tools", "oasis-play") }) psi.ArgumentList.Add(a);
+            }
+            Ui.Log($"library: update now: {psi.FileName} {string.Join(' ', psi.ArgumentList)}{(fake ? " (test: not started)" : "")}");
+            if (!fake) Process.Start(psi);
+        }
+        catch (Exception e) { Ui.Log("library: update now: " + e.Message); CloseMenu(); return; }
+        CloseMenu(); v.Busy = Lang.Tr("يحدّث Oasis Play...", "Updating Oasis Play..."); v.InvalidateVisual();
+        DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(700));
+    }
     void FillMenu()
     {
         menuItems.Clear(); v.Menu.Clear();
         void Add(M m, string text) { menuItems.Add(m); v.Menu.Add(text); }
+        if (StagedVer() is { } nv) Add(M.UpdateNow, Lang.Tr($"⬆  حدّث Oasis Play إلى {nv}", $"⬆  Update Oasis Play to {nv}"));   // (downloaded while playing, or "Go on without it" when it opened)
         if (v.InGames && v.CurSystem?.Name != LibData.Fav) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
         if (v.InGames && v.CurSystem?.Name != "multiplayer") Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"));
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
@@ -323,7 +357,7 @@ public sealed partial class LibraryWindow : Window
     {
         if (b == Pads.Down) v.MenuSel = (v.MenuSel + 1) % v.Menu.Count;
         else if (b == Pads.Up) v.MenuSel = (v.MenuSel - 1 + v.Menu.Count) % v.Menu.Count;
-        else if (b is Pads.East or Pads.Start) { v.MenuOpen = false; SetHelp(); }
+        else if (b is Pads.East or Pads.Start) CloseMenu();
         else if (b == Pads.South)
         {
             var keep = v.CurGame;
@@ -336,6 +370,7 @@ public sealed partial class LibraryWindow : Window
                 case M.Theme: NextTheme(); break;
                 case M.Settings: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "settings" }); return;
                 case M.Close: Close(); return;
+                case M.UpdateNow: UpdateNow(); return;
             }
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)
             v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); v.InPage = false;

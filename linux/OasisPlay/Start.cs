@@ -78,6 +78,7 @@ public static class Start
         if (File.Exists(Setup.SelfUpdate.FlagFile)) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("what's new: " + e.Message); } show(true); }
         say(Tr("جاري تجهيز الإعدادات …", "Checking the settings …"));
         Guard.Run();
+        try { Ui.Log(Setup.SteamShortcut.GuideOff()); } catch (Exception e) { Ui.Log("steam guide: " + e.Message); }   // the PlayStation / Xbox button no longer opens Steam over a game
         say(Tr("جاري تجهيز قائمة الألعاب …", "Getting the game list ready …"));
         try { Setup.GameList.Build(Ui.Log); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }   // new games: in the list with clean names
         try { Setup.Media.Copies(); } catch (Exception e) { Ui.Log("copies: " + e.Message); }   // new translated / modded copies: hidden (the launcher asks which version)

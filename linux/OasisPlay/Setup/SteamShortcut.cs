@@ -48,6 +48,11 @@ public static class SteamShortcut
                 });
             var sc = new Dictionary<string, object>(); for (int i = 0; i < list.Count; i++) sc[i.ToString()] = list[i];
             File.WriteAllBytes(file, Vdf.Write(new() { ["shortcuts"] = sc }));
+            // Steam Input off for Oasis Play only: the controller as it is from the desktop, not Steam's copy of it (not on a handheld)
+            var lc = Path.Combine(cfg, "localconfig.vdf");
+            if (!remove && File.Exists(lc) && InputAllowed(testSteam))
+                try { var (t, _) = InputOff(File.ReadAllText(lc), appid); if (t != null) { if (!File.Exists(lc + ".before-oasis-play")) File.Copy(lc, lc + ".before-oasis-play"); File.WriteAllText(lc, t); } }
+                catch (Exception e) { Ui.Log("steam input " + Path.GetFileName(u) + ": " + e.Message); }
             // pictures: <appid>p.png cover, <appid>.png wide cover, <appid>_hero.png, <appid>_logo.png
             var grid = Path.Combine(cfg, "grid"); Directory.CreateDirectory(grid);
             foreach (var (from, to) in new[] { ("capsule.png", $"{appid}p.png"), ("wide.png", $"{appid}.png"), ("hero.png", $"{appid}_hero.png"), ("logo.png", $"{appid}_logo.png") })
@@ -71,6 +76,123 @@ public static class SteamShortcut
             { var dst = Path.Combine(u, "config", "grid", to); var src = Path.Combine(art, from); if (File.Exists(dst) && File.Exists(src)) { File.Copy(src, dst, true); n++; } }
         return n;
     }
+    /// Steam's "Guide button focuses Steam" off, once for each Steam user here: the PlayStation / Xbox button no longer opens Steam over a game
+    /// (the same as Tools/steam-guide.ps1 on Windows; localconfig.vdf "Controller_CheckGuideButton" "0"). Turned back on in Steam, it stays on
+    /// (the users done are listed in ~/.config/oasis-play/steam-guide-off.txt). Never in Game Mode (SteamOS, Bazzite: there the button is how
+    /// you get around), and only while Steam is closed: Steam writes that file itself, and Oasis Play may have been started from it (then next time).
+    public static string GuideOff(string? testSteam = null, string? doneFile = null)
+    {
+        if (testSteam == null && (Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY") != null || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase))) return "Steam guide button: Game Mode, left alone";
+        var steam = SteamDir(testSteam); if (steam == null) return "Steam guide button: Steam not here";
+        doneFile ??= Path.Combine(Paths.Config, "steam-guide-off.txt");
+        var had = File.Exists(doneFile) ? File.ReadAllLines(doneFile).Where(l => l.All(char.IsDigit) && l != "").ToList() : new List<string>();
+        const string Key = "Controller_CheckGuideButton";
+        // and Steam Input off for Oasis Play's own shortcut, once per user (Add() does it when it adds the shortcut; this is for one added
+        // before 0.26). ~/.config/oasis-play/steam-input-off.txt: <user>:<appid>
+        var inDone = Path.Combine(Path.GetDirectoryName(doneFile)!, "steam-input-off.txt");
+        var inHad = File.Exists(inDone) ? File.ReadAllLines(inDone).Where(l => l.Contains(':')).ToList() : new List<string>();
+        bool inOk = InputAllowed(testSteam);
+        var todo = new List<(string id, string file, bool guide, uint input)>();
+        foreach (var u in Directory.GetDirectories(Path.Combine(steam, "userdata")))
+        {
+            var id = Path.GetFileName(u); if (id == "0" || !id.All(char.IsDigit)) continue;
+            var f = Path.Combine(u, "config", "localconfig.vdf"); if (!File.Exists(f)) continue;
+            var text = File.ReadAllText(f);
+            bool g = !had.Contains(id);
+            if (g && System.Text.RegularExpressions.Regex.IsMatch(text, $"(?m)^\\s*\"{Key}\"\\s+\"0\"")) { had.Add(id); g = false; }   // already off
+            uint inp = 0;
+            if (inOk && OasisAppId(Path.Combine(u, "config", "shortcuts.vdf")) is uint aid && !inHad.Contains($"{id}:{aid}"))
+            { if (InputOff(text, aid).text != null) inp = aid; else inHad.Add($"{id}:{aid}"); }   // (already off, or on by the player)
+            if (g || inp != 0) todo.Add((id, f, g, inp));
+        }
+        string Save(string r) { try { Directory.CreateDirectory(Path.GetDirectoryName(doneFile)!); File.WriteAllLines(doneFile, had); File.WriteAllLines(inDone, inHad); } catch { } return r; }
+        if (todo.Count == 0) return Save("Steam guide button: nothing to change");
+        if (testSteam == null && Running()) return Save("Steam guide button: Steam is open, next time");
+        int n = 0, ni = 0;
+        foreach (var (id, f, guide, input) in todo)
+        {
+            try
+            {
+                var t = File.ReadAllText(f); string nl2 = t.Contains("\r\n") ? "\r\n" : "\n"; string o = t; bool gOk = false, iOk = false;
+                if (guide)
+                {
+                    var line = new System.Text.RegularExpressions.Regex($"(?m)^(\\s*\"{Key}\"\\s+)\"[^\"]*\"");
+                    if (line.IsMatch(t)) { o = line.Replace(t, "${1}\"0\"", 1); gOk = true; }
+                    else
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(t, "^\\s*\"UserLocalConfigStore\"\\s*\\r?\\n\\s*\\{\\r?\\n");
+                        if (m.Success) { o = t[..m.Length] + $"\t\"{Key}\"\t\t\"0\"" + nl2 + t[m.Length..]; gOk = true; }   // (not as expected: left alone)
+                    }
+                }
+                if (input != 0 && InputOff(o, input).text is string o2) { o = o2; iOk = true; }
+                if (o == t) continue;
+                if (!File.Exists(f + ".before-oasis-play")) File.Copy(f, f + ".before-oasis-play");   // (the file as it was before Oasis Play first changed it)
+                File.WriteAllText(f, o);
+                if (gOk) { had.Add(id); n++; }
+                if (iOk) { inHad.Add($"{id}:{input}"); ni++; }
+            }
+            catch (Exception e) { Ui.Log("steam guide " + id + ": " + e.Message); }
+        }
+        return Save($"Steam guide button: off for {n} user(s); Steam Input off for Oasis Play: {ni} user(s)");
+    }
+
+    /// Steam Input off for Oasis Play is not for a handheld (the Steam Deck's own controls work only through Steam Input; the others'
+    /// Game Mode buttons too). OASIS_FAKE_HANDHELD makes a test PC one
+    static bool InputAllowed(string? testSteam) => Environment.GetEnvironmentVariable("OASIS_STEAM_INPUT_TEST") == "1" || Handheld.Find() == null;
+
+    /// Oasis Play's appid in a user's shortcuts.vdf (the entry named "Oasis Play"), or null
+    static uint? OasisAppId(string shortcuts)
+    {
+        try
+        {
+            if (!File.Exists(shortcuts) || Vdf.Read(File.ReadAllBytes(shortcuts)).GetValueOrDefault("shortcuts") is not Dictionary<string, object> sc) return null;
+            foreach (var s in sc.Values.OfType<Dictionary<string, object>>())
+                if ((s.GetValueOrDefault("AppName") ?? s.GetValueOrDefault("appname")) as string == Name && s.GetValueOrDefault("appid") is int a) return unchecked((uint)a);
+        }
+        catch { }
+        return null;
+    }
+
+    /// localconfig.vdf with Steam Input off for that appid only (the same as Tools/steam-input.ps1 on Windows): "UserLocalConfigStore" >
+    /// "apps" (the top one, not Software's) > the appid (unsigned) > "UseSteamControllerConfig": "0" off, "1" Steam's default, "2" on.
+    /// (null, "off" | "player" | "bad") when nothing is to change; a "2" (the player turned it on for Oasis Play) is left as it is.
+    public static (string? text, string state) InputOff(string t, uint appid)
+    {
+        const string K = "UseSteamControllerConfig";
+        string nl = t.Contains("\r\n") ? "\r\n" : "\n"; var lines = t.Split('\n').Select(l => l.TrimEnd('\r')).ToList(); var id = $"\"{appid}\"";
+        int CloseOf(int open) { int d = 0; for (int i = open; i < lines.Count; i++) { var x = lines[i].Trim(); if (x == "{") d++; else if (x == "}" && --d == 0) return i; } return -1; }
+        int depth = 0, rootOpen = -1, appsOpen = -1;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var x = lines[i].Trim();
+            if (x == "{") { if (++depth == 1 && rootOpen < 0) rootOpen = i; }
+            else if (x == "}") depth--;
+            else if (depth == 1 && x == "\"apps\"" && i + 1 < lines.Count && lines[i + 1].Trim() == "{") { appsOpen = i + 1; break; }
+        }
+        if (rootOpen < 0) return (null, "bad");
+        var block = new[] { "\t\t" + id, "\t\t{", $"\t\t\t\"{K}\"\t\t\"0\"", "\t\t}" };
+        if (appsOpen < 0) { lines.InsertRange(rootOpen + 1, new[] { "\t\"apps\"", "\t{" }.Concat(block).Append("\t}")); return (string.Join(nl, lines), "set"); }
+        int appsClose = CloseOf(appsOpen); if (appsClose < 0) return (null, "bad");
+        for (int i = appsOpen, d = 0; i < appsClose; i++)
+        {
+            var x = lines[i].Trim();
+            if (x == "{") { d++; continue; } if (x == "}") { d--; continue; }
+            if (d != 1 || x != id || lines[i + 1].Trim() != "{") continue;
+            int open = i + 1, close = CloseOf(open);
+            for (int j = open, dd = 0; j < close; j++)
+            {
+                var y = lines[j].Trim(); if (y == "{") { dd++; continue; } if (y == "}") { dd--; continue; }
+                var m = System.Text.RegularExpressions.Regex.Match(y, $"^\"{K}\"\\s+\"([^\"]*)\"$");
+                if (dd != 1 || !m.Success) continue;
+                if (m.Groups[1].Value == "0") return (null, "off");
+                if (m.Groups[1].Value == "2") return (null, "player");
+                lines[j] = System.Text.RegularExpressions.Regex.Replace(lines[j], $"\"{K}\"(\\s+)\"[^\"]*\"", $"\"{K}\"$1\"0\""); return (string.Join(nl, lines), "set");
+            }
+            lines.Insert(open + 1, $"\t\t\t\"{K}\"\t\t\"0\""); return (string.Join(nl, lines), "set");
+        }
+        lines.InsertRange(appsOpen + 1, block); return (string.Join(nl, lines), "set");
+    }
+
     static bool Running() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim() is "steam" or "steamwebhelper"; } catch { return false; } });
     static void Start(bool flatpak, string arg)
     {

@@ -12,6 +12,7 @@ $exe = Join-Path $tools 'GameLauncher\StartGames.exe'
 $icon = Join-Path $tools 'GameLauncher\icons\oasis-play.ico'
 $art = Join-Path $tools 'GameLauncher\icons\steam'
 $name = 'Oasis Play'
+. (Join-Path $tools 'steam-input.ps1')   # Steam Input off for Oasis Play only
 $steam = if ($TestSteamPath) { $TestSteamPath } else { (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath }
 if (-not $steam -or -not (Test-Path $steam)) { 'Steam is not installed'; exit 2 }
 $steam = $steam.Replace('/', '\')
@@ -94,6 +95,10 @@ foreach ($u in Get-ChildItem (Join-Path $steam 'userdata') -Directory -ErrorActi
   }
   $sc = [ordered]@{}; for ($i = 0; $i -lt $list.Count; $i++) { $sc["$i"] = $list[$i] }
   [IO.File]::WriteAllBytes($file, (Write-Vdf ([ordered]@{ shortcuts = $sc })))
+  # Steam Input off for Oasis Play only (steam-input.ps1): the controller as it is from the desktop, not Steam's copy of it
+  $lc = Join-Path $cfg 'localconfig.vdf'
+  if (-not $Remove -and (Test-Path $lc)) { try { $r = Set-SteamInputOff ([IO.File]::ReadAllText($lc)) $appid
+    if ($r.text) { if (-not (Test-Path "$lc.before-oasis-play")) { Copy-Item $lc "$lc.before-oasis-play" }; [IO.File]::WriteAllBytes($lc, (New-Object Text.UTF8Encoding $false).GetBytes($r.text)) } } catch { "Steam Input $($u.Name): $_" } }
   # pictures: <appid>p.png cover, <appid>.png wide cover, <appid>_hero.png, <appid>_logo.png
   $grid = Join-Path $cfg 'grid'; New-Item -ItemType Directory -Force $grid | Out-Null
   foreach ($pair in $pics) {

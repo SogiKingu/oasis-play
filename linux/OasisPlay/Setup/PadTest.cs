@@ -152,6 +152,7 @@ public static class PadReport
         var sb = new System.Text.StringBuilder();
         sb.AppendLine($"Oasis Play {SelfUpdate.Version} · {DateTime.Now:yyyy-MM-dd HH:mm} · compatibility {(Pads.Compat ? "on" : "off")}");
         try { sb.AppendLine("system: " + File.ReadLines("/etc/os-release").FirstOrDefault(l => l.StartsWith("PRETTY_NAME"))); } catch { }
+        sb.AppendLine("started by Steam: " + (Pads.SteamPadsSet ? string.Join(" ", Pads.SteamPadVars.Where(v => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(v))).Select(v => v + "=" + Environment.GetEnvironmentVariable(v))) + $" · Steam's virtual pad left out: {(Pads.SteamBypassed ? "yes" : "no")}" : "no"));
         sb.AppendLine("\n== controllers (SDL)");
         foreach (var p in Pads.List)
             sb.AppendLine($"- {p.Name} | {p.Vendor:X4}:{p.Product:X4} | SDL type {p.SdlType} | kind {Pads.Kind(p)} | menu {Pads.MenuMode(p)} | opened {(p.Handle != IntPtr.Zero ? "yes" : "NO: " + p.OpenError)} | share {p.HasShare} | touchpad {p.HasTouchpad} | pressed in the test {(pressed?.Contains(p.Id) == true ? "yes" : "no")}\n  guid {p.Guid}\n  mapping {p.Mapping}");

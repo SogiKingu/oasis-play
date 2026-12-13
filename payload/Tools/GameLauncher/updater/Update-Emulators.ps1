@@ -20,7 +20,8 @@ $tmp = Join-Path $env:TEMP 'emu-updater'
 $ua = @{ 'User-Agent' = 'emu-updater (personal)' }
 . (Join-Path $here 'web-file.ps1')   # downloads that go on from where they stopped when the connection drops
 
-function Status($s) { [IO.File]::WriteAllText($statusFile, $s, (New-Object Text.UTF8Encoding $false)) }
+# (the start screen reads this file at the same time: a busy file is tried again, and never stops an emulator's update; PCSX2's was lost so, 2026-12-13)
+function Status($s) { for ($i = 0; $i -lt 5; $i++) { try { [IO.File]::WriteAllText($statusFile, $s, (New-Object Text.UTF8Encoding $false)); return } catch { Start-Sleep -Milliseconds 100 } } }
 # the start screen shows these lines: in this PC's language (they were English only, also on an Arabic PC; Linux has them in both)
 try { . (Join-Path (Split-Path $here -Parent) 'language.ps1') } catch {}
 if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { function global:L($ar, $en) { $ar } }
@@ -696,6 +697,32 @@ function Ensure-Settings {
     $fk = "$fc\mappings\SDL_Keyboard.cfg"
     if (-not (Test-Path $fk) -or [IO.File]::ReadAllText($fk) -ne $fcKeys) { New-Item -ItemType Directory -Force (Split-Path $fk) | Out-Null; [IO.File]::WriteAllText($fk, $fcKeys); Log 'guard: Flycast keys' }
   }
+  Set-VSync $(-not ($ES['_vsync'] -and $ES['_vsync'].on -eq $false))
+}
+# V-Sync (Settings > Playing > Your PC, emu-settings.json "_vsync"): on unless turned off, in every emulator, every time.
+# Without it a line can cut across the picture (tearing). Frame Unlock still speeds the game up with it (tried with dev\vsync-test.ps1, 2026-12-13)
+function Set-VSync([bool]$on) {
+  $b = $(if ($on) { 'true' } else { 'false' }); $B = $(if ($on) { 'True' } else { 'False' })
+  Edit-Text "$emuRoot\RetroArch\retroarch.cfg" { param($t) $line = "video_vsync = `"$b`""; if ($t -match '(?m)^video_vsync\s*=') { [regex]::Replace($t, '(?m)^video_vsync\s*=[^\r\n]*', $line) } else { $t.TrimEnd() + "`r`n$line`r`n" } }
+  # V-Sync as "mailbox" where the emulator has it: no tearing, and Frame Unlock is not held to the screen's refresh rate
+  # (with plain V-Sync it stopped there: 2x on a 120 Hz screen, no faster at all on 60 Hz). DuckStation has it only on Vulkan
+  # (on its automatic choice, Direct3D, Frame Unlock reached 201% of 300%; on Vulkan 300%), like PCSX2, RetroArch, Cemu and RPCS3 here
+  Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t) $t = Set-IniKey $t 'Display' 'VSync' $b; if ($on) { $t = Set-IniKey $t 'Display' 'DisableMailboxPresentation' 'false'; $t = Set-IniKey $t 'GPU' 'Renderer' 'Vulkan' }; $t }
+  Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) $t = Set-IniKey $t 'EmuCore/GS' 'VsyncEnable' $b; if ($on) { $t = Set-IniKey $t 'EmuCore/GS' 'DisableMailboxPresentation' 'false' }; $t }
+  Edit-Text "$emuRoot\Dolphin\User\Config\GFX.ini" { param($t) Set-IniKey $t 'Hardware' 'VSync' $B }
+  Edit-Text "$emuRoot\Cemu\settings.xml" { param($t) $v = $(if ($on) { '1' } else { '0' })   # 0 off, 1 on (double buffering)
+    if ($t -match '<VSync>\d+</VSync>') { $t -replace '<VSync>\d+</VSync>', "<VSync>$v</VSync>" } else { $t -replace '<Graphic>', "<Graphic>`r`n        <VSync>$v</VSync>" } }
+  Edit-Text "$emuRoot\RPCS3\config\config.yml" { param($t) $v = $(if ($on) { 'Full' } else { 'Disabled' })
+    if ($t -match '(?m)^\s+VSync Mode:') { [regex]::Replace($t, '(?m)^(\s+VSync Mode:) [^\r\n]*', "`${1} $v") }
+    elseif ($t -match '(?m)^Video:\r?\n') { (New-Object regex '(?m)^Video:\r?\n').Replace($t, "Video:`r`n  VSync Mode: $v`r`n", 1) }
+    else { $t.TrimEnd() + "`r`nVideo:`r`n  VSync Mode: $v`r`n" } }
+  # Lichii and Fritchii: 1 = Mailbox (V-Sync without the cap), 0 = Immediate (off); 2 = FIFO, their own default, capped Frame Unlock
+  foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini", "$emuRoot\Fritchii\user\config\qt-config.ini") { if (Test-Path -LiteralPath $q) { Edit-Text $q { param($t) Set-QtKey $t 'Renderer' 'use_vsync' $(if ($on) { '1' } else { '0' }) } } }
+  # the ones for one game (only where they are on this PC)
+  $ms = try { [IO.File]::ReadAllText("$emuRoot\PPSSPP\installed.txt").Trim() } catch { '' }
+  if ($ms -and (Test-Path "$emuRoot\PPSSPP\PPSSPPWindows64.exe")) { Edit-Text "$ms\PSP\SYSTEM\ppsspp.ini" { param($t) Set-IniKey $t 'Graphics' 'VerticalSync' $B } }
+  if (Test-Path "$emuRoot\melonDS\melonDS.exe") { Edit-Text "$emuRoot\melonDS\melonDS.toml" { param($t) Set-IniKey $t 'Screen' 'VSync' $b } }
+  if (Test-Path "$emuRoot\Flycast\flycast.exe") { Edit-Text "$emuRoot\Flycast\emu.cfg" { param($t) Set-IniKey $t 'config' 'rend.vsync' $(if ($on) { 'yes' } else { 'no' }) } }
 }
 
 # ---------------------------------------------------------------- main
