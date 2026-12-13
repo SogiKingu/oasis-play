@@ -240,10 +240,10 @@ Full license texts for the included parts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 The icons, the header image and the setup background were made with Google Gemini.
 Thanks to [EmuDeck](https://www.emudeck.com) for the inspiration.
 
-**Code signing policy**
+### Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (being set up, not active yet).
-Only Oasis Play's own programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`) are signed, built from this repository by GitHub Actions, and every signing is approved by hand.
+Only Oasis Play's own programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`, `oasis-play.exe`) are signed, built from this repository by GitHub Actions, and every signing is approved by hand.
 Committers, reviewers and approvers: [SogiKingu](https://github.com/SogiKingu).
 Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it (see [PRIVACY.md](PRIVACY.md)).
 

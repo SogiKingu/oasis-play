@@ -45,3 +45,7 @@ No games, BIOS, firmware or keys are included.
 ما فيه ألعاب ولا ملفات نظام (BIOS) ولا نظام الجهاز ولا مفاتيح.
 
 </div>
+
+---
+
+[Code signing policy](https://github.com/SogiKingu/oasis-play#code-signing-policy)
