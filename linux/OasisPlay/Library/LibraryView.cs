@@ -57,10 +57,18 @@ public sealed partial class LibraryView : Control
             1 => q.OrderBy(g => g.Year == "" ? "9999" : g.Year, StringComparer.Ordinal).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase),
             2 => q.OrderByDescending(g => g.Rating).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase),
             3 => q.OrderByDescending(g => g.LastPlayed, StringComparer.Ordinal).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase),
-            _ => q,   // (already by name, like ES-DE)
+            _ => q,   // (already by name, like ES-DE; the favourites and multiplayer lists already by device too)
         };
+        // the favourites and multiplayer lists stay divided by device in every order but "Last played" (that one: what was played last, first)
+        if (Mixed(s) && SortBy is 1 or 2) { var at = new Dictionary<LibSystem, int>(); for (int i = 0; i < Systems.Count; i++) at[Systems[i]] = i; q = q.OrderBy(g => g.Group != null && at.TryGetValue(g.Group, out var i) ? i : int.MaxValue); }
         listCache = q.ToList(); listOf = s; listKey = key; return listCache;
     }
+    /// a list with every device's games (favourites, multiplayer), shown divided by device
+    public bool Mixed(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" && SortBy != 3;
+    /// the list's name, and in a divided list the chosen game's device with it ("ألعاب جماعية  ·  Sony PlayStation")
+    string Place(LibSystem s) => Mixed(s) && CurGame?.Group is { } d ? s.FullName + "  ·  " + d.FullName : s.FullName;
+    /// in a divided list: the i-th game is the first of its device (a line before it, its device's name over it)
+    bool Starts(List<LibGame> games, int i, LibSystem s) => Mixed(s) && i > 0 && i < games.Count && games[i].Group != games[i - 1].Group;
 
     // ---------------- the menu (the window moves the choice in it); the game's page: GamePage.cs
     public bool MenuOpen; public int MenuSel; public List<string> Menu = new();
@@ -86,13 +94,29 @@ public sealed partial class LibraryView : Control
         if (Th.GamesLayout == "grid")
         {
             // whole rows: the view moves only when the choice leaves it (by one row, or to it after a jump)
-            int row = Game / Cols, rows = (List.Count + Cols - 1) / Cols;
+            int row = RowOf(Game), rows = RowStarts.Count;
             gridFirst = Window(gridFirst, row, GridRows, rows); return gridFirst;
         }
         int n = ListRows; return Math.Clamp(Game - (n - 1) / 2, 0, Math.Max(0, List.Count - n));
     }
 
     int gridFirst, sysFirst;
+    // ---------------- the grid's rows: the first game of each. A list divided by device (favourites, multiplayer) starts every device
+    // on a row of its own, a shelf each (before, a row could end with one device and go on with the next)
+    List<int>? rowStarts; List<LibGame>? rowsOf; int rowsCols;
+    public List<int> RowStarts
+    {
+        get
+        {
+            var l = List; if (rowStarts != null && rowsOf == l && rowsCols == Cols) return rowStarts;
+            var r = new List<int>(); var s = Cur;
+            for (int i = 0, c = 0; i < l.Count; i++, c++) { if (c == Cols || (c > 0 && s != null && Starts(l, i, s))) c = 0; if (c == 0) r.Add(i); }
+            rowStarts = r; rowsOf = l; rowsCols = Cols; return r;
+        }
+    }
+    public int RowOf(int i) { var r = RowStarts; if (r.Count == 0) return 0; int k = r.BinarySearch(i); return k >= 0 ? k : ~k - 1; }
+    /// the game in that row nearest to that column (null: no such row)
+    public int? InRow(int row, int col) { var r = RowStarts; if (row < 0 || row >= r.Count) return null; int end = row + 1 < r.Count ? r[row + 1] : List.Count; return Math.Min(r[row] + col, end - 1); }
     static int Window(int first, int row, int fit, int rows) { if (row < first) first = row; if (row > first + fit - 1) first = row - fit + 1; return Math.Clamp(first, 0, Math.Max(0, rows - fit)); }
     // the systems as tiles: 5 in a row, 2 rows in view, scrolled whole rows like the covers
     public const int SysCols = 5; public double SysRow;
@@ -350,7 +374,7 @@ public sealed partial class LibraryView : Control
         // above the line); the theme's own text size still counts
         double k = 1 / OasisPlay.Library.Theme.DeviceScale;
         Text(dc, T(s.FullName, H * 0.05 * Th.TextScale * k, Th.Text, W * 0.7), R(0.03, 0.04, 0.7, 0.07));
-        var label = Join("  /  ", s.Maker, s.Year, s.Kind);
+        var label = Mixed(s) && CurGame?.Group is { } d ? d.FullName : Join("  /  ", s.Maker, s.Year, s.Kind);   // (a divided list: the chosen game's device)
         if (label != "") Text(dc, T(label, H * 0.035 * Th.TextScale * k, Th.Text2, W * 0.6), R(0.03, 0.10, 0.6, 0.05));
         var lg = new LinearGradientBrush { StartPoint = new RelativePoint(Rtl ? 1 : 0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(Rtl ? 0 : 1, 0, RelativeUnit.Relative) };
         lg.GradientStops.Add(new GradientStop(Th.Line, 0)); lg.GradientStops.Add(new GradientStop(Th.Line, 0.75)); lg.GradientStops.Add(new GradientStop(A(Th.Line, 0), 1));
@@ -373,6 +397,7 @@ public sealed partial class LibraryView : Control
             {
                 if (i < 0) continue;
                 var g = games[i]; bool sel = i == Game; double y = y0 + (i - GamePos) * rowH;
+                if (Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.45)), null, new Rect(list.X + W * 0.01, y - 1, list.Width - W * 0.02, Math.Max(1.5, H * 0.0015)));   // (a divided list: the next device starts here)
                 Hit(new Rect(list.X, y, list.Width, rowH).Intersect(new Rect(list.X, list.Y, list.Width, rows * rowH)), HitKind.Game, i);
                 if (sel) dc.DrawRectangle(Br(Th.Selected), null, new Rect(Rtl ? list.Right - W * 0.003 : list.X, y + rowH * 0.12, W * 0.003, rowH * 0.76));
                 var name = (g.Favorite ? "★ " : "") + Named(g);
@@ -501,11 +526,15 @@ public sealed partial class LibraryView : Control
         var area = R(ax, ay, aw, ah);
         using (dc.PushClip(new Rect(0, area.Y - H * 0.008, W, area.Height + H * 0.016)))
         {
-            int firstRow = (int)Math.Floor(GamePos);
+            int firstRow = (int)Math.Floor(GamePos); var starts = RowStarts;
             for (int r = firstRow; r <= firstRow + GridRows; r++)
-                for (int c = 0; c < Cols; c++)
+            {
+                if (r < 0 || r >= starts.Count) continue;
+                int end = r + 1 < starts.Count ? starts[r + 1] : games.Count;
+                if (Starts(games, starts[r], s)) dc.DrawRectangle(Br(A(Th.Text2, 0.45)), null, new Rect(area.X, area.Y + (r - GamePos) * area.Height / GridRows - Math.Max(1, H * 0.001), area.Width, Math.Max(1.5, H * 0.0015)));   // (the next device's shelf)
+                for (int c = 0; c < end - starts[r]; c++)
                 {
-                    int i = r * Cols + c; if (r < 0 || i >= games.Count) continue;
+                    int i = starts[r] + c;
                     var g = games[i]; bool sel = i == Game;
                     var cell = R(ax + c * cw, ay + (r - GamePos) * rh, cw, rh);
                     double pad = sel ? 0.02 : 0.07;
@@ -525,6 +554,7 @@ public sealed partial class LibraryView : Control
                         Text(dc, T(Named(g), H * 0.022 * Th.TextScale, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
                     }
                 }
+            }
         }
         var game = CurGame; if (game == null) return;
         // the chosen game's name, a line of facts and its description under the covers
@@ -718,7 +748,7 @@ public sealed partial class LibraryView : Control
         Faded(dc, "hero " + s.Name, pic, new Rect(0, 0, W, H), fill: true); Ready(new Rect(0, 0, W, H), Beside(1)?.Shot ?? Beside(1)?.Title, Beside(-1)?.Shot ?? Beside(-1)?.Title);
         Shade(dc, (0, 0.92), (0.45, 0.55), (0.75, 0), (1, 0));
         ShadeUp(dc, 0.95, 0.5);
-        Line(dc, s.FullName, 26 * UT, Th.Text2, S(90, 52, 900, 40));
+        Line(dc, Place(s), 26 * UT, Th.Text2, S(90, 52, 900, 40));
         Text(dc, T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), 24 * UT, Th.Text2), E(90, 56, 400, 36), 2);
         var col = S(90, 0, 840, 0); double y0 = 130 * U;
         y0 += Para(dc, (game.Favorite ? "★ " : "") + Named(game), 76 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), 2, Bold, 76 * U * 1.12) + 10 * U;
@@ -733,6 +763,15 @@ public sealed partial class LibraryView : Control
             double d = i - GamePos, ad = Math.Abs(d), w = 170 + 40 * Math.Max(0, 1 - ad), h = w * 4 / 3, x = 90 + (d + 1) * 194 + 40 * Math.Clamp(d, 0, 1);
             if (x < -w) continue; if (x * U > W) break;
             var box = S(x, 984 - h, w, h); bool sel = ad < 0.5; var g = games[i]; Hit(box, HitKind.Game, i);
+            // a divided list (favourites, multiplayer): a line before a device's first game, the device's name over it
+            if (Mixed(s) && g.Group is { } dev && (i == 0 || Starts(games, i, s)))
+            {
+                if (i > 0) { double pd = d - 1, px = 90 + (pd + 1) * 194 + 40 * Math.Clamp(pd, 0, 1), pw = 170 + 40 * Math.Max(0, 1 - Math.Abs(pd)); dc.DrawRectangle(Br(A(Th.Text2, 0.55)), null, S((px + pw + x) / 2 - 1.5, 984 - 250, 3, 250)); }
+                // (as wide as the device's covers, two lines at most: a device with one game had its long name over the next device's)
+                int n = 1; while (i + n < games.Count && games[i + n].Group == dev) n++;
+                var lb = S(x, 0, Math.Max(170, n * 194 - 34), 984 - h - 8); var ft = T(dev.FullName, 19 * UT, Th.Text2, lb.Width, 2, Medium);
+                Text(dc, ft, new Rect(lb.X, lb.Bottom - ft.Height, lb.Width, ft.Height));
+            }
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)(210 * U * Px));   // (one size, as the chosen one is; a row of twelve: read as they come)
             using (dc.PushOpacity(sel ? 1 : 0.78))
             {
@@ -758,11 +797,12 @@ public sealed partial class LibraryView : Control
         var s = Cur!; var games = List; var game = CurGame!; bool settled = Settled; DrewSettled = settled;
         Backdrop(dc, Th.GamesBackground, Th.GamesDim);
         Shade(dc, (0, 0.85), (0.5, 0.55), (1, 0.2));
-        Line(dc, s.FullName, 28 * UT, Th.Text2, S(90, 36, 700, 44), Medium);
+        Line(dc, Place(s), 28 * UT, Th.Text2, S(90, 36, 700, 44), Medium);
         Wheel(dc, games.Count, GamePos, 440, 500, 96, 1600, 640, 86, false, (i, sel, box, sc) =>
         {
             if (sel) WheelMark(dc, box); Hit(box, HitKind.Game, i);
             var g = games[i];
+            if (Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.4 * sc)), null, new Rect(box.X + 30 * U, box.Y - Math.Max(1, H * 0.001), box.Width - 60 * U, Math.Max(1.5, H * 0.0015)));   // (a divided list: the next device)
             Text(dc, T((g.Favorite ? "★ " : "") + Named(g), (sel ? 42 : 38) * sc * UT, sel ? Th.Text : Th.ListText, box.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(box.X + 30 * U, box.Y, box.Width - 60 * U, box.Height), 0, true);
         });
         var pic = game.Shot ?? game.Title ?? game.Cover;

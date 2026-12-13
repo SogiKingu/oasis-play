@@ -1,5 +1,21 @@
 # What's new · وش الجديد
 
+## 0.26.1
+
+- 🔧 Favourites and multiplayer games are divided by device: each device's games together with its name over the first one, L1 / R1 jump from one device to the next, and on the shelves every device has rows of its own
+- 🐛 A controller that turned itself off and on again works at once, without closing Oasis Play
+- 🐛 L1 / R1 go right and left as you see them on the screen in Arabic (they went the other way)
+- 🐛 Linux: on a 4K TV in Steam's Game Mode (Bazzite, SteamOS) every screen is its normal size, not tiny
+
+<div dir="rtl" align="right">
+
+- 🔧 المفضلة والألعاب الجماعية صارت مقسّمة حسب الجهاز: ألعاب كل جهاز مع بعض واسم الجهاز فوق أول لعبة، وL1 وR1 ينقلونك من جهاز للثاني، وفي الرفوف كل جهاز له صفوفه
+- 🐛 يد التحكم اللي تطفي وترجع تشتغل، تشتغل على طول بدون ما تقفل Oasis Play
+- 🐛 L1 وR1 صاروا يمشون يمين ويسار مثل ما تشوفهم في الشاشة بالعربي (كانوا معكوسين)
+- 🐛 لينكس: على تلفزيون 4K في وضع اللعب حق Steam (Bazzite وSteamOS) كل الشاشات صارت بحجمها الطبيعي، مو صغيرة
+
+</div>
+
 ## 0.26.0
 
 - ✨ When a new Oasis Play is out, it asks you as it opens: update now or go on without it, chosen with your controller

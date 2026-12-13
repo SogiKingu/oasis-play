@@ -230,6 +230,7 @@ public static class Program
         if (args.SkipWhile(a => a != "--root").Skip(1).FirstOrDefault() is { Length: > 0 } ra) { ra = ra.Trim().Trim('"').Trim(); if (ra.Length == 2 && ra[1] == ':') ra += "\\"; Paths.RootOverride = ra; }
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Ui.Log("CRASH " + e.ExceptionObject);
         Ui.Log("start " + string.Join(' ', args));
+        Scale.Pick();   // a 4K TV in Steam's Game Mode: drawn as large as on a 1080p screen (Scale.cs)
         if (args.FirstOrDefault() == "play")
         {
             // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)

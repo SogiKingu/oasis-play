@@ -3,7 +3,7 @@
 //     [--at <system>] [--open] [--game <n>]      start on a system (and its games), on a game
 //     [--shot <png>] [--shot-wait <ms>]           a picture of the screen, then close
 //     [--offscreen]                               the window outside the screen, never in front (pictures and tests on a PC in use)
-//     [--press <keys>]                            presses these buttons by itself (a test: see Presses)
+//     [--press <keys>]                            presses these buttons by itself (a test: see Presses; [ and ] are L1 and R1)
 //     [--click <x:y,...>]                         clicks there by itself, parts of the screen 0..1 (a test: see Clicks)
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
@@ -212,7 +212,7 @@ public sealed partial class LibraryWindow : Window
             if (i >= keys.Length) { t.Stop(); return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
-            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, _ => -1 };
+            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, _ => -1 };
             if (b >= 0 && running == null && v.Busy == null) Press(b);
         };
         t.Start();
@@ -230,6 +230,9 @@ public sealed partial class LibraryWindow : Window
         bool rtl = !Lang.En;
         // left / right as seen on the screen: in Arabic the next one is on the left
         int Side(int btn) => btn == Pads.Right ? (rtl ? -1 : 1) : btn == Pads.Left ? (rtl ? 1 : -1) : 0;
+        // the shoulders in a row across the screen: R1 goes right as seen, L1 left, like the arrows (in Arabic they went the other way:
+        // R1 to the next one, which is on the left)
+        int Across(int btn) => btn == Pads.R1 ? (rtl ? -1 : 1) : btn == Pads.L1 ? (rtl ? 1 : -1) : 0;
         var s = v.Systems[v.Sys];
         if (v.MenuOpen) { MenuPress(b); v.InvalidateVisual(); return; }
         if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
@@ -246,7 +249,7 @@ public sealed partial class LibraryWindow : Window
             {
                 // the wheel goes up and down, the rows left and right
                 int step = v.Th.SystemsLayout == "wheel" ? (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) : Side(b);
-                if (step == 0 && b is Pads.L1 or Pads.R1) step = b == Pads.R1 ? 1 : -1;
+                if (step == 0 && b is Pads.L1 or Pads.R1) step = v.Th.SystemsLayout == "wheel" ? (b == Pads.R1 ? 1 : -1) : Across(b);
                 if (step != 0) v.Sys = ((v.Sys + step) % n + n) % n;
             }
             if (b == Pads.South) Open(s);
@@ -259,16 +262,30 @@ public sealed partial class LibraryWindow : Window
         else
         {
             var list = v.List; int count = list.Count, g = v.Game, to = g;
-            if (count > 0)
+            if (count > 0 && b is Pads.L1 or Pads.R1 && v.Mixed(s))
+            {
+                // a list divided by device (favourites, multiplayer): the shoulders go to the next / the previous device's first game
+                int dir = v.Th.GamesLayout == "hero" ? Across(b) : b == Pads.R1 ? 1 : -1, i = g;
+                if (dir > 0) { while (i < count && list[i].Group == list[g].Group) i++; if (i < count) to = i; }
+                else
+                {
+                    while (i > 0 && list[i - 1].Group == list[g].Group) i--;   // (the start of this device; already there: the one before)
+                    if (i == g && i > 0) { i--; while (i > 0 && list[i - 1].Group == list[i].Group) i--; }
+                    to = i;
+                }
+            }
+            else if (count > 0)
             {
                 switch (v.Th.GamesLayout)
                 {
                     case "grid":
-                        int c = v.Cols;
-                        to = Math.Clamp(g + Side(b) + (b == Pads.Down ? c : b == Pads.Up ? -c : 0) + (b == Pads.R1 ? c * v.GridRows : b == Pads.L1 ? -c * v.GridRows : 0), 0, count - 1);
+                        // rows of their own per device in a divided list (LibraryView.RowStarts): up / down to the same column, or the row's last
+                        int row = v.RowOf(g), dr = (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) + (b == Pads.R1 ? v.GridRows : b == Pads.L1 ? -v.GridRows : 0);
+                        to = Math.Clamp(g + Side(b), 0, count - 1);
+                        if (dr != 0) to = v.InRow(Math.Clamp(row + dr, 0, v.RowStarts.Count - 1), g - v.RowStarts[row]) ?? g;
                         break;
                     case "hero":   // a row: left and right one by one, the shoulders a screen at a time
-                        to = Math.Clamp(g + Side(b) + (b == Pads.R1 ? 7 : b == Pads.L1 ? -7 : 0) + (b == Pads.Down ? 7 : b == Pads.Up ? -7 : 0), 0, count - 1);
+                        to = Math.Clamp(g + Side(b) + Across(b) * 7 + (b == Pads.Down ? 7 : b == Pads.Up ? -7 : 0), 0, count - 1);
                         break;
                     default:       // the list and the wheel: up and down, round from the end to the start like ES-DE
                         int page = v.Th.GamesLayout == "wheel" ? 8 : v.ListRows;

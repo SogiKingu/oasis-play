@@ -17,6 +17,7 @@ public sealed class LibGame
     public double Rating = -1; public bool Favorite, Kid; public int PlayCount;
     public string? Cover, Shot, Title;   // pictures found (null: none)
     public LibSystem? From;              // the system it is in (a game in the favourites list starts, and is saved, there)
+    public LibSystem? Group;             // a list with games of every device (favourites, multiplayer): the device it is shown under
 }
 
 public sealed class LibSystem
@@ -62,6 +63,7 @@ public static class LibData
         foreach (var t in tasks) if (t.Result is { } s) list.Add(s);
         int Order(LibSystem s) => s.Name == "multiplayer" ? 2 : 1;
         list = list.OrderBy(Order).ThenBy(s => s.FullName, StringComparer.OrdinalIgnoreCase).ToList();
+        Multiplayer(list);
         Favorites(list);
         return (list, sw.ElapsedMilliseconds);
     }
@@ -73,6 +75,8 @@ public static class LibData
     {
         var games = list.Where(s => s.Name is not (Fav or "multiplayer" or "bench")).SelectMany(s => s.Games).Where(g => g.Favorite)
             .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var g in games) g.Group = g.From;
+        Divide(list, games);
         var fav = list.FirstOrDefault(s => s.Name == Fav);
         if (games.Count == 0) { if (fav != null) list.Remove(fav); return; }
         if (fav == null)
@@ -81,6 +85,32 @@ public static class LibData
             int mp = list.FindIndex(s => s.Name == "multiplayer"); list.Insert(mp >= 0 ? mp : list.Count, fav);
         }
         fav.Games = games;
+    }
+
+    /// a list with every device's games: one device after the other, in the order the systems row shows them (each by name),
+    /// a game of a device not there any more at the end
+    public static void Divide(List<LibSystem> list, List<LibGame> games)
+    {
+        var at = new Dictionary<LibSystem, int>(); for (int i = 0; i < list.Count; i++) at[list[i]] = i;
+        var sorted = games.OrderBy(g => g.Group != null && at.TryGetValue(g.Group, out var i) ? i : int.MaxValue).ToList();   // (stable: by name inside)
+        games.Clear(); games.AddRange(sorted);
+    }
+
+    /// the multiplayer list (made by the setup for ES-DE): a game's device is the start of its file name ("psx - Crash Bash (USA).mp").
+    /// ES-DE showed every device's games under a title row ("━━  Sony PlayStation  ━━", kept apart by sortname); this browser sorted
+    /// them by name, so every device was mixed and the title rows were at the end. Now: the title rows left out, the games divided by
+    /// device, and the screen shows the chosen game's device (LibraryView.Place) with a line where the next device starts.
+    static void Multiplayer(List<LibSystem> list)
+    {
+        if (list.FirstOrDefault(s => s.Name == "multiplayer") is not { } mp) return;
+        var byName = list.ToDictionary(s => s.Name);
+        mp.Games.RemoveAll(g => g.Name.StartsWith("━━"));
+        foreach (var g in mp.Games)
+        {
+            var f = Path.GetFileName(g.Rel); int dash = f.IndexOf(" - ", StringComparison.Ordinal);
+            g.Group = dash > 0 && byName.TryGetValue(f[..dash], out var s) ? s : null;
+        }
+        Divide(list, mp.Games);
     }
 
     /// the system's games from its gamelist.xml (hidden ones left out), sorted by name like ES-DE, with their pictures

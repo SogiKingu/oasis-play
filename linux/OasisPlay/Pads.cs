@@ -159,12 +159,28 @@ public static class Pads
     }
     public static void Shutdown() { if (!Ok) return; foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle); List.Clear(); Sdl.SDL_Quit(); }
     static void Pump() { Sdl.SDL_PumpEvents(); Sdl.SDL_UpdateGamepads(); }
+    static DateTime checkAt;
+    /// A controller that turned itself off and on again comes back with a new id, and one plugged in later is not in the list yet:
+    /// about once a second the list is compared with the connected ones and opened again when it differs (every screen polls through
+    /// here: the game browser, the controller check, the update question, the Steam help). Before this the old handle stayed and no
+    /// press counted until Oasis Play was opened again.
+    static void Recheck()
+    {
+        var now = DateTime.UtcNow; if (now < checkAt) return; checkAt = now.AddSeconds(1);
+        IntPtr arr = Sdl.SDL_GetGamepads(out int n); var ids = new HashSet<uint>();
+        for (int i = 0; i < n; i++) ids.Add((uint)Marshal.ReadInt32(arr, i * 4));
+        if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
+        if (ids.SetEquals(List.Select(p => p.Id))) return;
+        Ui.Log($"pads: {List.Count} -> {n} connected (turned off/on or plugged in), opened again");
+        foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle);
+        Open();
+    }
 
     /// <summary>pad*100+button of the first new press, or -1</summary>
     public static int Poll()
     {
         if (!Ok) return -1;
-        Pump(); int hit = -1;
+        Pump(); Recheck(); int hit = -1;
         for (int i = 0; i < List.Count && i < prev.Length; i++)
         {
             if (List[i].Handle == IntPtr.Zero) continue;

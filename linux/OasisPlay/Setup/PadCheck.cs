@@ -98,7 +98,7 @@ public class PadCheck : Window
 
         if (viaSteam && SteamHelp.SteamHere)
         {
-            var hb = NavBtn(Tr("شرح بالصور: يد التحكم وSteam", "With pictures: the controller and Steam"), Help); hb.Margin = new Thickness(0, 0, 0, 8); hb.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; col.Children.Add(hb);
+            var hb = NavBtn(Tr("اقرأ الشرح: يد التحكم وSteam", "Read how: the controller and Steam"), Help); hb.Margin = new Thickness(0, 0, 0, 8); hb.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; col.Children.Add(hb);
         }
 
         // 1. the menu button: the one pressed is the one
