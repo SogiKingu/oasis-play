@@ -1311,13 +1311,16 @@ function New-AboutBox($page) {
   }
   if ($unBtn) {
     if ($unBtn.Parent) { [void]$unBtn.Parent.Children.Remove($unBtn) }
-    $unBtn.Margin = '0'; $unBtn.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($unBtn, 'Right'); [void]$row.Children.Add($unBtn)
+    $unBtn.Margin = '0'; $unBtn.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($unBtn, 'Right'); [void]$row.Children.Add($unBtn); if ($global:OasisFromGames) { Lock-Ui $unBtn }
   }
   if (-not $row.Children.Count) { [void]$sp.Children.Remove($row) }
 }
 # a new version downloaded: the button puts it in now
 function global:Set-OasisReady($j, $v) {
-  $j.ready = $v; $j.btn.Content = (L 'ركّبها الحين' 'Install it now'); $j.btn.Style = $global:OasisWindow.Resources['Main']
+  $j.ready = $v
+  # from the games screen the games stay open under Settings: it goes in when Oasis Play opens again (updateask asks first)
+  if ($global:OasisFromGames) { $j.btn.Visibility = 'Collapsed'; $j.txt.Text = (L "النسخة الجديدة $v نزلت. اضغط `"اقفل`" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها." "The new version $v is downloaded. Press `"Close`" below and open Oasis Play again: it asks you to install it as it opens."); $j.txt.Foreground = $global:OasisGreen; return }
+  $j.btn.Content = (L 'ركّبها الحين' 'Install it now'); $j.btn.Style = $global:OasisWindow.Resources['Main']
   $j.txt.Text = (L "النسخة الجديدة $v جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها." "The new version $v is ready. Settings close while it goes in and open again, so save any change first.")
   $j.txt.Foreground = $global:OasisGreen
 }
@@ -1816,7 +1819,7 @@ if ($Settings) {
     if ($off) { Lock-Ui $bd }
   }
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
-  $n0 = $pHome.Children.Count; New-AboutBox $pHome; if ($global:OasisFromGames -and $pHome.Children.Count -gt $n0) { Lock-Ui $pHome.Children[$pHome.Children.Count - 1] }   # (the update and "Remove Oasis Play": from the desktop)
+  $n0 = $pHome.Children.Count; New-AboutBox $pHome   # (from the games screen too: a TV or Steam has no desktop to go to, and players there need the update; "Remove Oasis Play" stays desktop only)
   # the language at the bottom of the home page
   if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow); if ($global:OasisFromGames) { Lock-Ui $langRow } }
   if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox); if ($global:OasisFromGames) { Lock-Ui $ramadanBox } }   # (Ramadan's look: under the language)

@@ -111,7 +111,7 @@ public partial class SetupWindow
             if (off) Lock(bd);
         }
         // Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (AboutBox)
-        AboutBox(pHome); if (FromGames) Lock(pHome.Children[^1]);   // (the update and "Remove Oasis Play": from the desktop)
+        AboutBox(pHome);   // (from the games screen too: Steam's Game Mode has no desktop, and players there need the update; "Remove Oasis Play" stays desktop only)
         // the language and ES-DE with full control: at the bottom of the home page
         // the language at the bottom of the home page ("Advanced" in Extras: only if a button for it comes back)
         if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); if (FromGames) Lock(langRowCtl); }
@@ -144,7 +144,10 @@ public partial class SetupWindow
             string? ready = null;
             void Ready(string v)
             {
-                ready = v; ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.Bold;
+                ready = v;
+                // from the games screen the games stay open under Settings: it goes in when Oasis Play opens again (UpdateAsk asks first)
+                if (FromGames) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
+                ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.Bold;
                 Say(Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
             }
             Say(Tr("يتحدّث بروحه لما تفتح Oasis Play، وتقدر تدوّر على نسخة جديدة الحين.", "It updates itself when Oasis Play opens, and you can look for a new version now."), Gray);
@@ -170,7 +173,7 @@ public partial class SetupWindow
             var nb = Btn(Tr("وش الجديد في هالنسخة", "What's new in this version"), pad: "12,5"); DockPanel.SetDock(nb, Dock.Left); row.Children.Add(nb); aboutNews = nb;
             nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have, FromGames ? "--full" : "--window" } }); } catch (Exception x) { HubError(x); } };
         }
-        if (unBtn != null) { Detach(unBtn); unBtn.Margin = T("0"); if (unBtn is Button b) b.Padding = T("12,5"); DockPanel.SetDock(unBtn, Dock.Right); row.Children.Add(unBtn); }
+        if (unBtn != null) { Detach(unBtn); unBtn.Margin = T("0"); if (unBtn is Button b) b.Padding = T("12,5"); DockPanel.SetDock(unBtn, Dock.Right); row.Children.Add(unBtn); if (FromGames) Lock(unBtn); }
         if (row.Children.Count == 0) sp.Children.Remove(row);
     }
     // "Install it now": the games closed first; the new program goes in (a running program can be replaced on Linux), then Settings close,

@@ -1,5 +1,17 @@
 # What's new · وش الجديد
 
+## 0.26.2
+
+- 🔧 Check for an update works in Settings opened from the games too (Steam's Game Mode has no desktop): the new version downloads and goes in the next time Oasis Play opens
+- 🐛 A long device name over a single game is shown whole (it was cut)
+
+<div dir="rtl" align="right">
+
+- 🔧 زر «دوّر على تحديث» صار يشتغل في الإعدادات من شاشة الألعاب بعد (وضع اللعب حق Steam ما فيه سطح مكتب): النسخة الجديدة تنزل وتتركّب أول ما تفتح Oasis Play مرة ثانية
+- 🐛 اسم الجهاز الطويل فوق لعبة وحدة صار يطلع كامل (كان ينقصّ)
+
+</div>
+
 ## 0.26.1
 
 - 🔧 Favourites and multiplayer games are divided by device: each device's games together with its name over the first one, L1 / R1 jump from one device to the next, and on the shelves every device has rows of its own

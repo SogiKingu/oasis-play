@@ -767,9 +767,10 @@ public sealed partial class LibraryView : Control
             if (Mixed(s) && g.Group is { } dev && (i == 0 || Starts(games, i, s)))
             {
                 if (i > 0) { double pd = d - 1, px = 90 + (pd + 1) * 194 + 40 * Math.Clamp(pd, 0, 1), pw = 170 + 40 * Math.Max(0, 1 - Math.Abs(pd)); dc.DrawRectangle(Br(A(Th.Text2, 0.55)), null, S((px + pw + x) / 2 - 1.5, 984 - 250, 3, 250)); }
-                // (as wide as the device's covers, two lines at most: a device with one game had its long name over the next device's)
+                // (as wide as the device's covers: a device with one game had its long name over the next device's;
+                // three lines at most, grown upwards: over one cover "Nintendo Entertainment System" needs three, two cut it)
                 int n = 1; while (i + n < games.Count && games[i + n].Group == dev) n++;
-                var lb = S(x, 0, Math.Max(170, n * 194 - 34), 984 - h - 8); var ft = T(dev.FullName, 19 * UT, Th.Text2, lb.Width, 2, Medium);
+                var lb = S(x, 0, Math.Max(170, n * 194 - 34), 984 - h - 8); var ft = T(dev.FullName, 19 * UT, Th.Text2, lb.Width, 3, Medium);
                 Text(dc, ft, new Rect(lb.X, lb.Bottom - ft.Height, lb.Width, ft.Height));
             }
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)(210 * U * Px));   // (one size, as the chosen one is; a row of twelve: read as they come)
