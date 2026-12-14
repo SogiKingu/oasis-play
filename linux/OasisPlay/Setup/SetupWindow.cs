@@ -37,7 +37,7 @@ public partial class SetupWindow : Window
     // choices
     TextBox rootBox = null!, gamesBox = null!, saveBox = null!, raUser = null!, raPass = null!;
     TextBlock spaceText = null!;
-    RadioButton modeRec = null!, modeCus = null!;
+    RadioButton modeRec = null!, modeCus = null!; bool profPick;
     readonly Dictionary<string, RadioButton> profRadios = new(), saveRadios = new();
     Action ShowSaveChecks = () => { }; List<SaveBackup.Check> saveChecks = new(); bool saveChecksRunning;   // the saves page: its checks, shown again on each change
     readonly List<(CheckBox box, ImportSaves.Source src)> importChecks = new();   // the saves page: saves from the emulators of before, ticked
@@ -630,46 +630,43 @@ public partial class SetupWindow : Window
         biosBox.TextChanged += (_, _) => { biosTimer.Stop(); biosTimer.Start(); };
         if (!settings) FindBefore();
 
-        // ----- your PC
-        var pc = Step(Tr("جهازك", "Your PC"), Tr("الإعدادات تتضبط حسب جهازك. تقدر تخليها علينا أو تختار بنفسك.", "The settings are set for your PC. Leave it to us or choose yourself.")); pPc = pc;
-        Text(pc, Tr("اللي لقيته في جهازك", "What I found in your PC"), 18, White, true, "0,6,0,4");
+        // ----- your PC: the quality, as the mockup L-n1-quality draws it: what was found in this PC, the quality level as five choices
+        // (the one right for this PC marked), and V-Sync as a switch
+        var pc = KitPage(); titles[pc] = Tr("الجودة", "Quality"); pPc = pc;
         var auto = Hardware.Auto;
-        var hw = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = T("0,2,0,8") };
-        var res = new Dictionary<string, string> { ["high"] = Tr("4K تقريباً", "About 4K"), ["desktop"] = "1440p", ["mid"] = Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, heavy systems at 1080p"), ["handheld"] = Hardware.Handheld ? Tr("1080p (جهاز محمول)", "1080p (handheld)") : "1080p", ["small"] = Tr("720p إلى 900p (على قد شاشة الجهاز)", "720p to 900p (to fit the screen)") };
-        var hwRows = new[] { (Tr("المعالج", "Processor"), Hardware.Cpu), (Tr("كرت الشاشة", "Graphics card"), Hardware.Gpu == "" ? Tr("ما عرفته", "Not known") : Hardware.Gpu), (Tr("الرام", "Memory"), Tr($"{Hardware.RamGb} جيجا", $"{Hardware.RamGb} GB")) }.ToList();
-        if (Hardware.Handheld) hwRows.Add((Tr("الشاشة", "Screen"), $"{Hardware.ScreenW}{L}×{L}{Hardware.ScreenH}" + (Hardware.HandheldName != "" ? " · " + Hardware.HandheldName : "")));   // a handheld: the screen the resolution is chosen for
-        hwRows.Add((Tr("الدقة المقترحة", "Suggested resolution"), res[auto]));
-        for (int i = 0; i < hwRows.Count; i++)
         {
-            hw.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            for (int c = 0; c < 2; c++) { var t = new TextBlock { Text = (c == 0 ? hwRows[i].Item1 : hwRows[i].Item2) + L, FontSize = 15, Margin = T("0,1,16,1"), Foreground = c == 0 ? Gray : White, TextWrapping = TextWrapping.Wrap }; Grid.SetRow(t, i); Grid.SetColumn(t, c); hw.Children.Add(t); }
+            var hb = KBox(pc, Tr("اللي لقيناه في جهازك", "What we found in your PC"));
+            var hw = new UniformGrid { Columns = Hardware.ScreenW > 0 ? 4 : 3, Margin = new Thickness(0, 0, -12, 0) }; hb.Children.Add(hw);
+            hw.Children.Add(KTile(0xf2db, Tr("المعالج", "Processor"), Hardware.Cpu == "" ? Tr("ما عرفته", "Not known") : Hardware.Cpu));
+            hw.Children.Add(KTile(0xf108, Tr("كرت الشاشة", "Graphics card"), Hardware.Gpu == "" ? Tr("ما عرفته", "Not known") : Hardware.Gpu));
+            hw.Children.Add(KTile(0xf538, Tr("الرام", "Memory"), Tr($"{Hardware.RamGb} جيجا", $"{Hardware.RamGb} GB")));
+            if (Hardware.ScreenW > 0) hw.Children.Add(KTile(0xf109, Tr("الشاشة", "Screen"), Hardware.HandheldName != "" ? Hardware.HandheldName : $"{Hardware.ScreenW}{L}×{L}{Hardware.ScreenH}"));
         }
-        pc.Children.Add(Card(hw, "16,10,16,10", "0,4,0,14"));
-        modeRec = Radio(pc, "mode", Tr("موصى به: أفضل إعدادات لجهازك تلقائياً، بدون أسئلة", "Recommended: the best settings for your PC, automatically, no questions"), !curCustom);
-        modeCus = Radio(pc, "mode", Tr("مخصص: تختار بنفسك الدقة وشكل الصورة (16:9، سكان لاين، نسبة العرض)", "Custom: choose the resolution and the picture yourself (16:9, scanlines, aspect ratio)"), curCustom);
-        profPanel = new StackPanel { Margin = T("26,4,0,0"), IsVisible = curCustom }; pc.Children.Add(profPanel);
-        Text(profPanel, Tr("مستوى الإعدادات:", "Settings level:"), 14, Gray);
-        foreach (var (k, l1, l2) in new[] {
-            ("high", Tr("قوي جداً: 4K تقريباً في كل الأجهزة", "Very strong: about 4K on every system"), "RTX 4070 Ti · RTX 5070 · RTX 4080 · RTX 5080 · RX 7900 · RX 9070"),
-            ("desktop", Tr("قوي: 1440p في كل الأجهزة", "Strong: 1440p on every system"), "RTX 3060 Ti · RTX 3070 · RTX 3080 · RTX 4060 Ti · RTX 4070 · RX 6700 XT · RX 7800 XT"),
-            ("mid", Tr("متوسط: 1440p، والأجهزة الثقيلة على 1080p", "Medium: 1440p, heavy systems at 1080p"), "GTX 1660 · RTX 2060 · RTX 3050 · RTX 3060 · RTX 4060 · RX 6600 · Arc A750"),
-            ("handheld", Tr("خفيف أو محمول: 1080p، والأداء أولاً", "Light or handheld: 1080p, performance first"), Tr("كروت قديمة، كرت المعالج، ROG Ally وأمثاله", "Older cards, built-in graphics, ROG Ally and the like")),
-            ("small", Tr("محمول بشاشة صغيرة: 720p إلى 900p، والأداء أولاً", "Small-screen handheld: 720p to 900p, performance first"), Tr("Steam Deck وROG Xbox Ally وLegion Go S وأمثالهم", "Steam Deck, ROG Xbox Ally, Legion Go S and the like")) })
+        // the level: the recommended mode is the level right for this PC; another level is the custom mode (its picture choices too)
+        modeRec = new RadioButton { IsChecked = !curCustom }; modeCus = new RadioButton { IsChecked = curCustom }; KGroup(modeRec, modeCus);
+        profPanel = new StackPanel();
         {
-            var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = l1 + (k == auto ? Tr("   ← المناسب لجهازك", "   ← right for your PC") : "") + R, Foreground = k == auto ? Sand : White });
-            var t2 = new TextBlock { Text = l2, FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap };
-            if (k is not ("handheld" or "small") && !Lang.En) { t2.FlowDirection = FlowDirection.LeftToRight; t2.HorizontalAlignment = HorizontalAlignment.Right; }
-            sp.Children.Add(t2);
-            var r = new RadioButton { GroupName = "profile", Content = sp, IsChecked = k == (curProfile != "" ? curProfile : auto), Margin = T("0,4,0,6"), VerticalContentAlignment = VerticalAlignment.Top };
-            profPanel.Children.Add(r); profRadios[k] = r;
+            var qb = KBox(pc, Tr("الجودة", "Quality"), Tr("كل الأجهزة تتضبط على هالمستوى.", "Every system is set to this level."));
+            var qg = new UniformGrid { Columns = 3, Margin = new Thickness(-0, 4, -14, 0) }; qb.Children.Add(qg);
+            foreach (var (k, l1, l2) in new[] {
+                ("high", Tr("قوي جداً", "Very strong"), Tr("4K تقريباً في كل الأجهزة", "About 4K on every system")),
+                ("desktop", Tr("قوي", "Strong"), Tr("1440p في كل الأجهزة", "1440p on every system")),
+                ("mid", Tr("متوسط", "Medium"), Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, heavy systems at 1080p")),
+                ("handheld", Tr("خفيف", "Light"), Tr("1080p، والأداء أولاً. للكروت القديمة وROG Ally", "1080p, performance first. Older cards, ROG Ally")),
+                ("small", Tr("محمول بشاشة صغيرة", "Small-screen handheld"), Tr("720p إلى 900p. Steam Deck وأمثاله", "720p to 900p. Steam Deck and the like")) })
+            {
+                var r = new RadioButton { IsChecked = k == (curProfile != "" ? curProfile : auto) }; profRadios[k] = r;
+                KOption(qg, l1, l2 + L, r, k == auto ? Tr("المناسب لجهازك", "Right for your PC") : null);
+                r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true && profPick) modeCus.IsChecked = true; };   // (a level picked: the custom mode, its own level)
+            }
+            KGroup(profRadios.Values.ToArray());
+            profPick = true;
         }
-        OnCheck(modeCus, on => profPanel.IsVisible = on);
         // V-Sync in every emulator (emu-settings.json "_vsync", the guard): on unless turned off here
-        vsyncBox = new CheckBox { Content = Tr("منع تقطيع الصورة (V-Sync)", "No torn picture (V-Sync)"), IsChecked = curVsync, FontSize = 16, Margin = T("0,16,0,2") }; pc.Children.Add(vsyncBox);
-        Text(pc, Tr("يمنع الخط اللي يقطع الصورة وسط اللعبة. وفك الفريمات (التسريع) يظل يسرّع اللعبة وهو شغّال. لو جهازك ضعيف وحسّيت اللعبة ثقيلة، جرّب تطفيه.", "Stops a line cutting across the picture mid-game. Frame Unlock (fast forward) still speeds the game up with it on. If your PC is weak and a game feels slow, try turning it off."), 14, Gray, false, "28,0,0,6");
+        vsyncBox = new CheckBox { IsChecked = curVsync };
+        var vsHost = KSwitchBox(pc, Tr("منع تقطيع الصورة (V-Sync)", "No torn picture (V-Sync)"), Tr("الصورة أنعم. اطفه لو جهازك ضعيف وحسّيت اللعبة ثقيلة.", "A smoother picture. Turn it off if your PC is weak and games feel heavy."), vsyncBox);
         // a screen above 120 Hz that is not a whole multiple of 60 (144, 165...) without VRR on: 60 fps games stutter a little with V-Sync
-        var hzNote = Text(pc, "", 14, Amber, false, "28,0,0,6"); hzNote.IsVisible = false;
+        var hzNote = Text(vsHost, "", 14, Amber, false, "0,6,0,0"); hzNote.IsVisible = false;
         Task.Run(Handheld.MainScreen).ContinueWith(t => Dispatcher.UIThread.Post(() =>
         {
             var (hz, vrr) = t.Result; int m = hz % 60;
@@ -1244,33 +1241,36 @@ public partial class SetupWindow : Window
         else { biosMissText.Text = Tr("✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.", "✓ All the BIOS and firmware files the systems you picked need are here.") + L; biosMissText.Foreground = Green; }
     }
 
-    // ================= custom mode: the look of the old systems (only where it makes sense)
+    // ================= the picture of the old systems, as the mockup L-n1-picture draws it: each kind of system with its looks as pictures
+    // (clean, scanlines, an old TV), the 2D ones' aspect ratio, and 16:9 for the 3D ones (Settings: a tab of Playing; the setup: custom mode)
     void BuildLook()
     {
-        var p = Page(); titles[p] = Tr("شكل الصورة", "Picture"); pLook = p;
-        Text(p, Tr("شكل الصورة", "Picture"), 26, White, true, "0,0,0,4");
-        Text(p, Tr("للأجهزة القديمة اللي كانت على شاشات التلفزيون القديمة. الأجهزة الحديثة مثل بلايستيشن 3 وسويتش مصممة للشاشات العريضة، فما تحتاج هالخيارات.", "For the old systems that were made for old TVs. Newer systems like PlayStation 3 and Switch are made for wide screens, so they do not need these choices."), 14, Gray);
+        var p = KitPage(); titles[p] = Tr("شكل الصورة", "Picture"); pLook = p;
+        void Custom() { if (modeCus != null) modeCus.IsChecked = true; }   // (a picture picked: these choices are kept)
+        var sOpts = new[] { ("off", Tr("نظيفة", "Clean"), Tr("صورة حادّة (موصى به)", "A sharp picture (recommended)")), ("scanlines", Tr("سكان لاين", "Scanlines"), Tr("خطوط خفيفة زي التلفزيون القديم", "Light lines like an old TV")), ("crt", Tr("شاشة CRT", "CRT screen"), Tr("شكل التلفزيون القديم وألوانه", "The look and colours of an old TV")) };
+        void Looks(StackPanel box, string key, string picPrefix)
+        {
+            var g = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 12, -6, 0) }; box.Children.Add(g);
+            var rs = new List<RadioButton>();
+            foreach (var (k, t, s) in sOpts)
+            {
+                var r = new RadioButton { IsChecked = look[key] == k }; rs.Add(r);
+                KPicChoice(g, picPrefix + k, t, s, r);
+                r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true && look[key] != k) { look[key] = k; Custom(); } };
+            }
+            KGroup(rs.ToArray());
+        }
         sec2d = new StackPanel(); p.Children.Add(sec2d);
-        Text(sec2d, Tr("الأجهزة الكلاسيكية 2D: NES و SNES و Master System و Mega Drive و 32X و Mega CD و MSX", "2D classics: NES, SNES, Master System, Mega Drive, 32X, Mega CD and MSX"), 18, White, true, "0,14,0,6");
-        Text(sec2d, Tr("نسبة العرض", "Aspect ratio"), 16, Gray, true, "0,4,0,2");
-        var aPic = new Dictionary<string, string> { ["4:3"] = "aspect-43", ["pixel"] = "aspect-pixel", ["16:9"] = "aspect-169" };
-        var (box, img) = PicRow(sec2d); SetPic(img, aPic[look["aspect2d"]]);
-        foreach (var (k, t) in new[] { ("4:3", Tr("4:3: زي شاشة التلفزيون القديم (موصى به)", "4:3: like an old TV (recommended)")), ("pixel", Tr("بكسل مربع: الصورة بنسبتها الأصلية (مثل 8:7 في SNES)، أحدّ شوي", "Square pixels: the picture in its own ratio (like 8:7 on SNES), a little sharper")), ("16:9", Tr("16:9: تعبّي الشاشة كلها، بس الصورة تنمط", "16:9: fills the whole screen, but the picture is stretched")) })
-        { var rb = Radio(box, "aspect2d", t, look["aspect2d"] == k); OnCheck(rb, on => { if (on) { look["aspect2d"] = k; SetPic(img, aPic[k]); } }); }
-        var sOpts = new[] { ("off", Tr("بدون: صورة نظيفة وحادّة (موصى به)", "None: a clean, sharp picture (recommended)")), ("scanlines", Tr("سكان لاين: خطوط خفيفة بين السطور زي التلفزيون القديم", "Scanlines: thin lines between the rows, like an old TV")), ("crt", Tr("شاشة CRT: سكان لاين مع شكل شاشة التلفزيون القديم وألوانها", "CRT screen: scanlines with the shape and colors of an old TV")) };
-        Text(sec2d, Tr("سكان لاين", "Scanlines"), 16, Gray, true, "0,10,0,2");
-        var (box2, img2) = PicRow(sec2d); SetPic(img2, "shader-" + look["shader2d"]);
-        foreach (var (k, t) in sOpts) { var rb = Radio(box2, "shader2d", t, look["shader2d"] == k); OnCheck(rb, on => { if (on) { look["shader2d"] = k; SetPic(img2, "shader-" + k); } }); }
+        var b2 = KBox(sec2d, Tr("الأجهزة الكلاسيكية 2D", "2D classics"), Tr("NES وسوبر نينتندو وميجا درايف وماستر سيستم و32X وميجا CD وMSX", "NES, SNES, Mega Drive, Master System, 32X, Mega CD and MSX"));
+        Looks(b2, "shader2d", "shader-");
+        KPills(b2, Tr("نسبة العرض", "Aspect ratio"), new[] { ("4:3", Tr("4:3 زي التلفزيون القديم (موصى به)", "4:3 like an old TV (recommended)")), ("pixel", Tr("بكسل مربع", "Square pixels")), ("16:9", Tr("16:9 تعبّي الشاشة", "16:9 fills the screen")) },
+            look["aspect2d"], k => { if (look["aspect2d"] != k) { look["aspect2d"] = k; Custom(); } });
         sec3d = new StackPanel(); p.Children.Add(sec3d);
-        Text(sec3d, Tr("الأجهزة الكلاسيكية 3D: نينتندو 64 و Saturn و Dreamcast", "3D classics: Nintendo 64, Saturn and Dreamcast"), 18, White, true, "0,18,0,6");
-        var (box3, wimg) = PicRow(sec3d); SetPic(wimg, wide3d ? "wide3d-on" : "wide3d-off");
-        var w3 = new CheckBox { Content = Tr("إجبار 16:9 لألعاب نينتندو 64 و Dreamcast", "Force 16:9 in Nintendo 64 and Dreamcast games") + L, Margin = T("0,4,0,0"), IsChecked = wide3d }; box3.Children.Add(w3);
-        OnCheck(w3, on => { wide3d = on; SetPic(wimg, on ? "wide3d-on" : "wide3d-off"); });
-        Text(box3, Tr("ألعاب Dreamcast اللي لها باتش عريضة دايماً. الإجبار يرسم كل الألعاب أعرض وتشوف أكثر على الجنبين، بس بعضها يطلع فيه خلل على الأطراف.", "Dreamcast games with a widescreen patch always get it. Forcing draws every game wider so you see more on the sides, but some show glitches at the edges."), 13, Gray, false, "0,4,0,0");
-        Text(sec3d, Tr("سكان لاين", "Scanlines"), 16, Gray, true, "0,10,0,2");
-        var (box4, img3) = PicRow(sec3d); SetPic(img3, "shader3d-" + look["shader3d"]);
-        foreach (var (k, t) in sOpts) { var rb = Radio(box4, "shader3d", t, look["shader3d"] == k); OnCheck(rb, on => { if (on) { look["shader3d"] = k; SetPic(img3, "shader3d-" + k); } }); }
-        Text(p, Tr("تقدر تغيّرها بعدين من أيقونة Oasis Play - Settings", "You can change them later from the Oasis Play - Settings icon"), 13, Gray, false, "0,16,0,0");
+        var b3 = KBox(sec3d, Tr("الأجهزة الكلاسيكية 3D", "3D classics"), Tr("نينتندو 64 وسيجا ساترن ودريم كاست", "Nintendo 64, Saturn and Dreamcast"));
+        Looks(b3, "shader3d", "shader3d-");
+        var w3 = new CheckBox { IsChecked = wide3d };
+        KSwitchBox(sec3d, Tr("16:9 لألعاب نينتندو 64 ودريم كاست", "16:9 in Nintendo 64 and Dreamcast games") + L, Tr("الصورة تعبّي الشاشة بدون ما تنمط. بعض الألعاب يطلع فيها شي غريب على الأطراف.", "The picture fills the screen without stretching. Some games show odd things at the edges."), w3);
+        OnCheck(w3, on => { wide3d = on; Custom(); });
     }
 
     // ================= a page per chosen emulator: its files (BIOS / firmware / keys), RPCN, updates and DLC, and (custom) its picture

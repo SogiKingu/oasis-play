@@ -85,4 +85,91 @@ public partial class SetupWindow
     {
         foreach (var r in rs) r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true) foreach (var o in rs) if (o != r) o.IsChecked = false; };
     }
+
+    /// a choice as a line with a round mark (the mockups' quality levels): its name, a badge, a short line; a soft frame when picked
+    static Border KOption(Panel host, string title, string sub, RadioButton state, string? badge = null)
+    {
+        var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(3), Margin = new Thickness(0, 2, 14, 0), VerticalAlignment = VerticalAlignment.Top, Child = dot };
+        var tx = new StackPanel();
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; tx.Children.Add(head);
+        head.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+        if (badge != null) head.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(10, 2), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = ShTeal } });
+        tx.Children.Add(KSmall(sub, 15.5));
+        var dp = new DockPanel(); DockPanel.SetDock(ring, Dock.Left); dp.Children.Add(ring); dp.Children.Add(tx);
+        var card = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(16, 14), Margin = new Thickness(0, 8, 14, 0), Child = dp };
+        void Paint() { bool on = state.IsChecked == true; card.Background = on ? ShAccSoft : Brushes.Transparent; card.BorderBrush = on ? P("#55FFB062", "#55D2711A") : Brushes.Transparent; ring.BorderBrush = on ? ShAcc : ShText3; dot.IsVisible = on; }
+        state.IsCheckedChanged += (_, _) => Paint(); Paint();
+        KPress(card, () => state.IsChecked = true);
+        host.Children.Add(card); return card;
+    }
+
+    /// a switch (the mockups' on / off): the state stays in a CheckBox kept off the page
+    static Border KSwitch(CheckBox state)
+    {
+        var knob = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Center };
+        var sw = new Border { Width = 58, Height = 32, CornerRadius = new CornerRadius(16), Padding = new Thickness(4), Child = knob, VerticalAlignment = VerticalAlignment.Center };
+        void Paint() { bool on = state.IsChecked == true; sw.Background = on ? ShAcc : ShGlass; knob.Background = on ? ShAccT : P("#5A6070", "#4A505C"); knob.HorizontalAlignment = on == Lang.En ? HorizontalAlignment.Right : HorizontalAlignment.Left; }
+        state.IsCheckedChanged += (_, _) => Paint(); Paint();
+        KPress(sw, () => state.IsChecked = state.IsChecked != true);
+        return sw;
+    }
+    /// a box with one switch: its name and a short line, the switch at the end; gives back the panel under the line (for a note)
+    static StackPanel KSwitchBox(Panel page, string title, string sub, CheckBox state)
+    {
+        var b = KBox(page, pad: new Thickness(26, 18));
+        var dp = new DockPanel(); b.Children.Add(dp);
+        var sw = KSwitch(state); DockPanel.SetDock(sw, Dock.Right); sw.Margin = new Thickness(20, 0, 0, 0); dp.Children.Add(sw);
+        var tx = new StackPanel(); dp.Children.Add(tx);
+        tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+        tx.Children.Add(KSmall(sub));
+        return tx;
+    }
+
+    /// a small tile of facts (the mockups' processor / graphics card / memory / screen): a label with its icon, the value under it
+    static Border KTile(int icon, string label, string value)
+    {
+        var sp = new StackPanel();
+        var lb = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(lb);
+        lb.Children.Add(FaIcon(icon, 13, ShText3)); lb.Children.Add(new TextBlock { Text = label, FontSize = 15, Foreground = ShText3 });
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+        return new Border { Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 12), Margin = new Thickness(0, 12, 12, 0), Child = sp };
+    }
+
+    /// a choice with its picture (the mockups' picture looks): the picture, its name and a line, a round mark at the end
+    static Border KPicChoice(Panel host, string? pic, string title, string sub, RadioButton state)
+    {
+        var sp = new StackPanel();
+        var im = new Border { Height = 150, CornerRadius = new CornerRadius(12), ClipToBounds = true, Background = ShGlass, Margin = new Thickness(0, 0, 0, 10) };
+        if (pic != null && HasPic(pic + ".png")) im.Child = new Image { Source = Pic(pic + ".png"), Stretch = Stretch.UniformToFill };
+        sp.Children.Add(im);
+        var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Child = dot };
+        var row = new DockPanel(); DockPanel.SetDock(ring, Dock.Right); row.Children.Add(ring);
+        var tx = new StackPanel(); row.Children.Add(tx);
+        tx.Children.Add(new TextBlock { Text = title, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+        tx.Children.Add(KSmall(sub, 15));
+        sp.Children.Add(row);
+        var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(10), Margin = new Thickness(6, 0), Child = sp };
+        void Paint() { bool on = state.IsChecked == true; card.BorderBrush = on ? ShAcc : ShLine; card.Background = on ? ShAccSoft : ShGlass; ring.BorderBrush = on ? ShAcc : ShText3; dot.IsVisible = on; }
+        state.IsCheckedChanged += (_, _) => Paint(); Paint();
+        KPress(card, () => state.IsChecked = true);
+        host.Children.Add(card); return card;
+    }
+
+    /// a line of small choices (the mockups' aspect ratio): its label, then round pills; the one picked in teal
+    static void KPills(Panel host, string label, (string key, string text)[] items, string now, Action<string> pick)
+    {
+        var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; host.Children.Add(row);
+        row.Children.Add(new TextBlock { Text = label, FontSize = 18, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
+        var pills = new List<(string key, Border b, TextBlock t)>();
+        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? P("#262CC4B3", "#1C11998A") : ShGlass; b.BorderBrush = sel ? Brushes.Transparent : ShLine; t.Foreground = sel ? ShTeal : ShText; t.FontWeight = sel ? FontWeight.SemiBold : FontWeight.Normal; } }
+        foreach (var (k, text) in items)
+        {
+            var t = new TextBlock { Text = text, FontSize = 17, VerticalAlignment = VerticalAlignment.Center };
+            var b = new Border { CornerRadius = new CornerRadius(19), BorderThickness = new Thickness(1), Padding = new Thickness(16, 7), Margin = new Thickness(0, 4, 10, 4), Child = t };
+            KPress(b, () => { pick(k); Paint(k); }); pills.Add((k, b, t)); row.Children.Add(b);
+        }
+        Paint(now);
+    }
 }

@@ -56,7 +56,8 @@ public partial class SetupWindow
         var main = MainArea(oldDock); Grid.SetColumn(main, 1); body.Children.Add(main);
         var bottom = BottomBar(); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
         shell = root; Content = root;
-        var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); if (sk != null) Opened += (_, _) => GoSection(sk);   // (a test: settings --section look)
+        var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); var tk = App.Args.SkipWhile(x => x != "--tab").Skip(1).FirstOrDefault();
+        if (sk != null) Opened += (_, _) => { GoSection(sk); if (int.TryParse(tk, out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); } };   // (a test: settings --section play --tab 1)
     }
 
     // ---------------- the bar on top
