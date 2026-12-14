@@ -14,6 +14,10 @@ public sealed partial class LibraryView
     public bool Maximized;
     public string PlayerName = "";
     public bool Windowed, UpdateWaiting;
+    /// a handheld's own screen (ROG Ally, Steam Deck: the ten-ally / ten-deck mock-ups) or a small window: the top bar with round
+    /// buttons (search, the player's picture) and the games at full size
+    public bool Handheld;
+    bool Compact => Handheld || W < 1400;
     public string? Query;        // the search: null when not searching
     public LibSystem? Found;     // its results (a list of every device, not in Systems)
     public int Hover = -1;       // the round button the mouse is over (its name over it)
@@ -82,7 +86,26 @@ public sealed partial class LibraryView
         Hit(rb, HitKind.Top, TopRefresh);
         if (Hover == 10000 + TopRefresh) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
 
-        if (PlayerName != "")
+        if (PlayerName != "" && Compact)
+        {
+            // just the player's picture, round
+            var pb = E(x, 26, 48, 48); x += 48 + 14;
+            dc.DrawEllipse(Br(Th.Selected), new Pen(Br(A(Th.Text, 0.12)), 1), pb.Center, 24 * U, 24 * U);
+            IconAt(dc, "\uf007", 18 * U, Th.SelectedText, pb.Center);
+            Hit(pb, HitKind.Top, TopPlayers);
+            if (Hover == 10000 + TopPlayers) Tip(dc, PlayerName, pb, false);
+        }
+        if (Query == null && Compact)
+        {
+            // the search: a round button (the box opens in its place when typing)
+            var qb = E(x, 26, 48, 48);
+            dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, 24 * U, 24 * U);
+            IconAt(dc, "\uf002", 17 * U, Th.Text, qb.Center);
+            Hit(qb, HitKind.Top, TopSearch);
+            if (Hover == 10000 + TopSearch) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
+            return;
+        }
+        if (PlayerName != "" && !Compact)
         {
             var nt = T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium); double pw = nt.Width / U + 80;
             var chip = E(x, 24, pw, 52);
@@ -93,7 +116,7 @@ public sealed partial class LibraryView
             dc.DrawText(nt, new Point(Rtl ? av.X - 12 * U - nt.Width : av.Right + 12 * U, chip.Center.Y - nt.Height / 2));
             Hit(chip, HitKind.Top, TopPlayers);
         }
-        double endUsed = x + 20 + (PlayerName != "" ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
+        double endUsed = x + 20 + (PlayerName != "" && !Compact ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
 
         // the search box, in the middle
         // (between the two sides: the middle of the screen when there is room, narrower on a narrow screen, never over them)

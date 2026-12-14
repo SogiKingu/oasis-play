@@ -186,7 +186,7 @@ public sealed partial class LibraryView : Control
         var sw = System.Diagnostics.Stopwatch.StartNew();
         FadeOn = false; Scrolling = false; Hits.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        Unit = InGames && !InPage && W >= 1400 ? 1160 : 1080;
+        Unit = InGames && !InPage && W >= 1400 && !Compact ? 1160 : 1080;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), H * 0.04 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true); return; }
         if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)

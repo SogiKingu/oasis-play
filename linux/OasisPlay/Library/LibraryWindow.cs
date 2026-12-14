@@ -53,7 +53,7 @@ public sealed partial class LibraryWindow : Window
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
-        else WindowState = WindowState.FullScreen;
+        else if (!size.Success) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 
@@ -72,7 +72,9 @@ public sealed partial class LibraryWindow : Window
             if (!v.Systems[v.Sys].Tile) v.InGames = true;
         }
         try { var me = Players.Current(); v.PlayerName = me.name ?? ""; } catch { }
-        if (int.TryParse(Arg("--hover"), out var hv)) v.Hover = hv;   // (a picture with the mouse over a button: 10000 + its Top code)
+        if (int.TryParse(Arg("--hover"), out var hv)) v.Hover = hv;
+        // a handheld's own screen: the compact top bar (--handheld: a picture as it looks there)
+        try { v.Handheld = App.Args.Contains("--handheld") || (OasisPlay.Handheld.Find() != null && !OasisPlay.Handheld.ExternalScreen()); } catch { }   // (a picture with the mouse over a button: 10000 + its Top code)
         v.UpdateWaiting = StagedVer() != null; v.Windowed = size.Success && !App.Args.Contains("--as-full");   // (--as-full: a picture as the full screen looks)
         if (Arg("--search") is { Length: > 0 } sq) { StartSearch(); SetQuery(sq); }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
