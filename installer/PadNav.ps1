@@ -50,6 +50,7 @@ function global:Step-PadNav {
     $st.ps.Dispose(); $st.ready = $true
     if (-not ('OasisPad.Nav' -as [type])) { $st.timer.Stop(); return }
     if ($st.back) { [OasisPad.Nav]::Back = $st.back }
+    if ($global:OasisShoulder) { [OasisPad.Nav]::Shoulder = $global:OasisShoulder }
     if (-not $st.test) { if (-not ('GameLauncher.Pads' -as [type]) -or [GameLauncher.Pads]::Init($st.gl)) { $st.timer.Stop(); return }
       # Steam's copy of a controller press (a key or a click) is dropped (Nav.Guard)
       if ([GameLauncher.Pads].GetMethod('Busy')) { [OasisPad.Nav]::PadBusy = [Func[bool]]{ [GameLauncher.Pads]::Busy() }
@@ -140,6 +141,8 @@ namespace OasisPad
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 
         public static Button Back;
+        /// L1 / R1: Settings' big window goes to the section above / below (SettingsShell.ps1); false or none: the page scrolls
+        public static Func<int, bool> Shoulder;
         /// Steam's desktop layout (Steam open, Oasis Play opened outside it) also sends a controller press as a key (A = Enter, B = Escape,
         /// the D-pad = arrows) or a trigger as a mouse click: we read the controller ourselves, so a key or click that comes with a press
         /// is that copy and is dropped (one press, one step). PadBusy / PadTrigger: the game launcher's Pads (set by Start-PadNav).
@@ -402,6 +405,7 @@ namespace OasisPad
                     if (IsField(f) && Keyboard.FocusedElement == f) { Park(w, f); return true; }   // (out of the box written in: the highlight stays on it)
                     PressBack(w); return true;
                 case "l1": case "r1":
+                    if (Shoulder != null && Shoulder(press == "r1" ? 1 : -1)) return true;
                     Scroll(f, press == "r1" ? 8 : -8); return true;
             }
             return false;

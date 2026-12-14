@@ -83,22 +83,23 @@ function global:Use-English($o) {
 }
 if ($global:OasisLang -eq 'en') { Use-English $catalog }
 
-# the setup's look: night or day (the first install only: Settings stay night). -DayNight (the ☀/🌙 switch opens the window again with it; not -Look: $look is the picture settings below),
+# the setup's look: night or day (the setup and, since the redesign, Settings too). -DayNight (the ☀/🌙 switch opens the window again with it; not -Look: $look is the picture settings below),
 # else the last choice (setup-look.txt), else Windows' own light or dark mode for apps
 $global:OasisLookFile = Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'
 $global:OasisDay = $false
-if (-not $Settings) {
+if ($true) {
   $lk = $DayNight; if ($lk -notin 'day', 'night') { try { $lk = (Get-Content $global:OasisLookFile -Raw -ErrorAction Stop).Trim() } catch {} }
   if ($lk -notin 'day', 'night') { $lk = 'night'; try { if ((Get-ItemPropertyValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' -ErrorAction Stop) -eq 1) { $lk = 'day' } } catch {} }
   $global:OasisDay = $lk -eq 'day'
 }
 # the day look: the desert in the sun, sand and warm colours. Every colour of the night look has its day one here, so the pages need no change
-$global:OasisDayMap = @{ '0B1428' = 'F4EBDD'; '081022' = 'FFF7EA'; '0C1830' = 'FFFAF2'; '12203A' = 'FBF1E1'; '16284A' = 'F3E3C8'; '2A4470' = 'DCC6A2'; '1C3256' = 'F6E7CF'; '34507E' = 'D6B98F'
-  'F3F7F7' = '1F2D3D'; 'A9C0D8' = '5E6B78'; '5FE0D2' = 'E58A3A'; '8AEBE0' = 'C86E22'; '3FC7B8' = 'D47A2E'; '062024' = '1F2D3D'; '6FE0B0' = '2F855A'; 'FFB062' = 'C2410C'; 'F87171' = 'B91C1C' }
+# (the redesign's light mockups: warm paper, white cards, grey-brown lines, ink text, a deeper orange; the same as linux/OasisPlay/App.cs)
+$global:OasisDayMap = @{ '0B1428' = 'F4F1EC'; '081022' = 'F4F1EC'; '0C1830' = 'FFFFFF'; '12203A' = 'F7F4EF'; '16284A' = 'ECE8E1'; '2A4470' = 'E2DDD4'; '1C3256' = 'ECE8E1'; '34507E' = 'D6D0C5'
+  'F3F7F7' = '1A1D25'; 'A9C0D8' = '565C6A'; '5FE0D2' = 'D2711A'; '8AEBE0' = 'F0A055'; '3FC7B8' = 'D9761F'; '062024' = '1B1208'; '6FE0B0' = '2F855A'; 'FFB062' = 'C2410C'; 'F87171' = 'B91C1C' }
 # the dark look (the 2026 redesign, "Desert"): the games screen's colours, a sand-black night with glass boxes and the sand accent
 # (the pages are written in the old navy and teal colours: every one has its Desert one here, as the day look has its own)
-$global:OasisNightMap = @{ '0B1428' = '15171C'; '081022' = '0D0F13'; '0C1830' = '1B1E25'; '12203A' = '1E2129'; '16284A' = '252830'; '2A4470' = '363A44'; '1C3256' = '2A2D36'; '34507E' = '454955'
-  'F3F7F7' = 'F4F1EC'; 'A9C0D8' = 'B9B2A8'; '5FE0D2' = 'FFB062'; '8AEBE0' = 'FFC98C'; '3FC7B8' = 'F09A4A'; '062024' = '1B1208'; 'FFB062' = 'FF8A5C' }
+$global:OasisNightMap = @{ '0B1428' = '15171C'; '081022' = '111318'; '0C1830' = '1A1D25'; '12203A' = '1E2129'; '16284A' = '232733'; '2A4470' = '2C303A'; '1C3256' = '232733'; '34507E' = '3A3F4B'
+  'F3F7F7' = 'F5F7FB'; 'A9C0D8' = '98A2B8'; '5FE0D2' = 'FFB062'; '8AEBE0' = 'FFC98C'; '3FC7B8' = 'F09A4A'; '062024' = '1B1208'; 'FFB062' = 'FF8A5C' }
 # a colour, or a piece of XAML, written in the old colours: the one of the look in use ("#RRGGBB" and "#AARRGGBB")
 function global:Day-Hex([string]$s) {
   $map = $(if ($global:OasisDay) { $global:OasisDayMap } else { $global:OasisNightMap })
@@ -106,7 +107,7 @@ function global:Day-Hex([string]$s) {
 }
 # the Oasis colors (same as the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed, orange only for a warning
 function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex "#$hex"))) }
-try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(229, 138, 58) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}   # (the controller's frame, PadNav.ps1)
+try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(210, 113, 26) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}   # (the controller's frame, PadNav.ps1)
 $white = Brush 'F3F7F7'
 $gray = Brush 'A9C0D8'
 $green = Brush '6FE0B0'
@@ -526,7 +527,8 @@ $global:OasisSelf = $PSCommandPath
 function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $global:OasisPayload 'Tools\language.txt'), $lc, (New-Object Text.UTF8Encoding $false)) } catch {} }
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$global:OasisSelf`"", '-Lang', $lc); if ($global:OasisSettingsMode) { $a += '-Settings' }; if ($global:OasisFromGames) { $a += '-FromGames' }
-  if (-not $global:OasisSettingsMode) { $a += '-DayNight', $(if ($global:OasisNextLook) { $global:OasisNextLook } elseif ($global:OasisDay) { 'day' } else { 'night' }) }
+  $a += '-DayNight', $(if ($global:OasisNextLook) { $global:OasisNextLook } elseif ($global:OasisDay) { 'day' } else { 'night' })
+  if ($global:OasisSettingsMode) { $a += '-TestPage', 'section:look' }   # (Settings open again on Look, where the language and the look are)
   # the same folder (a test copy too), the same place on the screen, and no code again (it was typed already)
   if ($global:OasisTestRoot) { $a += '-TestRoot', "`"$global:OasisTestRoot`"" }
   $wl = $global:OasisWindow.Left; $wt = $global:OasisWindow.Top; if (-not ([double]::IsNaN($wl) -or [double]::IsNaN($wt))) { $a += '-WinLeft', [int]$wl, '-WinTop', [int]$wt }   # (NaN until Windows placed it)
@@ -1851,7 +1853,7 @@ if ($Settings) {
     if ($off) { Lock-Ui $bd }
   }
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
-  $n0 = $pHome.Children.Count; New-AboutBox $pHome   # (from the games screen too: a TV or Steam has no desktop to go to, and players there need the update; "Remove Oasis Play" stays desktop only)
+  $n0 = $pHome.Children.Count; $script:aboutAt = $n0; New-AboutBox $pHome; $script:aboutEnd = $pHome.Children.Count   # (from the games screen too: a TV or Steam has no desktop to go to, and players there need the update; "Remove Oasis Play" stays desktop only)
   # the language at the bottom of the home page
   if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow); if ($global:OasisFromGames) { Lock-Ui $langRow } }
   if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox); if ($global:OasisFromGames) { Lock-Ui $ramadanBox } }   # (Ramadan's look: under the language)
@@ -2017,10 +2019,12 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
     } catch { Add-Content $log "ERROR $($s -join ' '): $_" }
   }.GetNewClosure()); $tw.Start()
 }.GetNewClosure()) }
+if ($script:hub) { . (Join-Path $here 'SettingsShell.ps1') }   # Settings in the redesign's big window (SettingsShell.ps1)
 if ($script:hub) {   # Settings: the home page, or the section of the page a test hook picked (-TestPage players / backup / repair / emu:<name> / emus)
   if ($TestPage -eq 'emus') { Show-Emus }
   elseif ($TestPage -eq 'storage' -and $pStorage) { Show-Emus; Open-EmuLine $pStorage }   # -Settings -TestPage storage: Systems and emulators > Storage
   elseif ($TestPage -like 'handheld*' -and $pHandheld) { Open-Section (L 'الجهاز المحمول' 'Handheld device') @($pHandheld) $null; if ($TestPage -eq 'handheld:end') { $w.Add_ContentRendered({ $sv.ScrollToEnd() }) } }   # (a PC without a battery: $env:OASIS_FAKE_HANDHELD = 'device'; :end its bottom)
+  elseif ($TestPage -eq 'pad') { Open-Hub (@($script:sections | Where-Object { $_.key -eq 'play' })[0]); $script:tabAt = [array]::IndexOf($script:tabPages, $pPad); Show-ShellTab }   # -Settings -TestPage pad: Playing > Controller
   elseif ($TestPage -like 'section:*') { $sec = @($script:sections | Where-Object { $_.key -eq $TestPage.Substring(8) })[0]; if ($sec) { Open-Hub $sec } }   # -TestPage section:<key>: that section
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }
   else { Show-Home }

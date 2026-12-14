@@ -1,0 +1,253 @@
+﻿# Settings in the redesign's big window (the "Desert" mockups 3-settings / L-n1-*): the Windows side of linux/OasisPlay/Setup/SettingsShell.cs
+# and Kit.cs. A bar on top (Oasis Play and its version, Games | Settings, updates, the clock), the sections down the start side (Arabic: the
+# right), and the section's page beside them: where you are, its title and what it holds, its parts as tabs. A page of the new look is made
+# of boxes and choice cards (the K* functions below) and is shown as it is; the others are shown in one card.
+# Dot-sourced by Install.ps1 at the script's own level once Settings' pages are built (its variables are the script's).
+
+# ---------------- the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
+function ShB($n, $d) { $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($(if ($global:OasisDay) { $d } else { $n }))); $b.Freeze(); $b }
+$shBg = ShB '#111318' '#F4F1EC'; $shPanel = ShB '#1A1D25' '#FFFFFF'; $shGlass = ShB '#0DFFFFFF' '#0F000000'; $shLine = ShB '#1AFFFFFF' '#1A000000'
+$shText = ShB '#F5F7FB' '#1A1D25'; $shText2 = ShB '#98A2B8' '#565C6A'; $shText3 = ShB '#7A8090' '#7A8090'
+$shAcc = ShB '#FFB062' '#D2711A'; $shAccT = ShB '#1B1208' '#1B1208'; $shAccSoft = ShB '#1FFFB062' '#14D2711A'; $shTeal = ShB '#2CC4B3' '#11998A'
+$shSide = ShB '#15171C' '#EFEBE4'; $shBottom = ShB '#0F1115' '#E9E5DE'; $shNone = [Windows.Media.Brushes]::Transparent
+
+# ---------------- the parts of a page of the new look (Kit.cs)
+function KT($s, $size, $brush, $weight = 'Normal') { $t = New-Object Windows.Controls.TextBlock; $t.Text = $s; $t.FontSize = $size; $t.Foreground = $brush; $t.FontWeight = $weight; $t.TextWrapping = 'Wrap'; $t }
+function KIcon($code, $size, $brush) { $t = New-Object Windows.Controls.TextBlock; if ($script:faOk) { $t.Text = [string][char]$code; $t.FontFamily = $iconFont; $t.FontWeight = 'Black' }; $t.FontSize = $size; $t.Foreground = $brush; $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; $t }
+# a page of the new look: no card round it in the big window (its boxes are the cards)
+function KitPage($pg) { $pg.Children.Clear(); $pg.Margin = '0'; $pg.Uid = 'kit' }
+# a box: the white (or dark) card of the mockups, with its title and a short line under it; what goes in it goes in the panel it gives back
+function KBox($page, $title = $null, $sub = $null, $pad = '26,20,26,20') {
+  $sp = New-Object Windows.Controls.StackPanel
+  $bd = New-Object Windows.Controls.Border; $bd.Background = $shPanel; $bd.BorderBrush = $shLine; $bd.BorderThickness = 1; $bd.CornerRadius = 20; $bd.Padding = $pad; $bd.Margin = '0,0,0,14'; $bd.Child = $sp
+  [void]$page.Children.Add($bd)
+  if ($title) { $t = KT $title 23 $shText 'SemiBold'; $t.Margin = '0,0,0,4'; [void]$sp.Children.Add($t) }
+  if ($sub) { [void]$sp.Children.Add((KT $sub 16 $shText2)) }
+  $sp
+}
+# something the mouse and the controller press (PadNav presses a hand-cursor border with a mouse-up): $do is a script block in Tag
+# (no closures: they cannot see this window's functions)
+function KPress($bd, $do) { $bd.Cursor = [Windows.Input.Cursors]::Hand; $bd.Tag = $do; $bd.Add_MouseLeftButtonUp({ try { & $this.Tag } catch { Show-HubError $_ } }) }
+# a small round button with an icon (the mockups' "جرّبها", "اضبط الأزرار")
+function KChip($icon, $text, $do) {
+  $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'; $sp.VerticalAlignment = 'Center'
+  $ic = KIcon $icon 15 $shText; $ic.Margin = '0,0,8,0'; [void]$sp.Children.Add($ic); $t = KT $text 17 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$sp.Children.Add($t)
+  $b = New-Object Windows.Controls.Border; $b.Height = 42; $b.CornerRadius = 21; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.Padding = '18,0,18,0'; $b.Margin = '10,0,0,0'; $b.Child = $sp; $b.VerticalAlignment = 'Center'
+  KPress $b $do; $b
+}
+# a button's picture (Kenney's white prompts, pics\pads) drawn in the text colour: ink on the light look, white on the dark one
+function KKey($set, $name, $h) {
+  $f = Join-Path $here "pics\pads\$set\$name.png"
+  if (-not (Test-Path -LiteralPath $f)) { $t = KT $name.ToUpper() ($h * 0.45) $shText 'Bold'; $t.VerticalAlignment = 'Center'; return $t }
+  $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$f)); $ib.Stretch = 'Uniform'
+  $b = New-Object Windows.Controls.Border; $b.Width = $h; $b.Height = $h; $b.Background = $shText; $b.OpacityMask = $ib; $b.VerticalAlignment = 'Center'; $b
+}
+# buttons joined by "+", left to right as on the controller
+function KKeys($set, $names, $h) {
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.FlowDirection = 'LeftToRight'; $row.VerticalAlignment = 'Center'
+  $i = 0; foreach ($n in $names) { if ($i++) { $p = KT '+' 16 $shText3; $p.Margin = '6,0,6,0'; $p.VerticalAlignment = 'Center'; [void]$row.Children.Add($p) }; [void]$row.Children.Add((KKey $set $n $h)) }
+  $row
+}
+# a choice as a card: its pictures on top, its name and a line; framed in the accent when it is the one picked. The choice itself stays in
+# a RadioButton kept off the page (what the page saves reads it; $group: the others of its kind, only one on)
+function KChoice($hostPanel, $top, $title, $sub, $radio, $badge = $null, $enabled = $true) {
+  $sp = New-Object Windows.Controls.StackPanel
+  if ($top) { $top.HorizontalAlignment = 'Left'; $top.Margin = '0,0,0,10'; [void]$sp.Children.Add($top) }
+  [void]$sp.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$sp.Children.Add((KT $sub 15 $shText2))
+  if ($badge) { $bg = KT $badge 14 $shAcc; $bg.Margin = '0,6,0,0'; [void]$sp.Children.Add($bg) }
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '18,16,18,16'; $card.Margin = '6,0,6,0'; $card.Child = $sp
+  $radio.Tag = $card; $radio.Add_Checked({ Set-KChoice $this }); $radio.Add_Unchecked({ Set-KChoice $this }); Set-KChoice $radio
+  if ($enabled) { $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true }) } else { $card.Opacity = 0.45 }
+  [void]$hostPanel.Children.Add($card); $card
+}
+function Set-KChoice($r) {
+  $c = $r.Tag; if ($r.IsChecked) { $c.BorderBrush = $shAcc; $c.Background = $shAccSoft } else { $c.BorderBrush = $shLine; $c.Background = $shGlass }
+  if ($r.IsChecked -and $r.DataContext) { foreach ($o in $r.DataContext) { if ($o -ne $r) { $o.IsChecked = $false } } }
+}
+
+# ---------------- the controller page, as the mockup L-n1-pad draws it: the controller connected with "Try it" and "Set up the buttons",
+# the button that opens our menu in a game as three cards, and the shortcuts (the pictures: Kenney Input Prompts, CC0)
+KitPage $pPad
+$padSet = 'ps5'
+$hb = KBox $pPad $null $null '22,16,22,16'
+$hd = New-Object Windows.Controls.DockPanel; [void]$hb.Children.Add($hd)
+$padIc = New-Object Windows.Controls.Border; $padIc.Width = 48; $padIc.Height = 48; $padIc.CornerRadius = 14; $padIc.Background = $shGlass; $padIc.Margin = '0,0,16,0'; $padIc.Child = (KIcon 0xf11b 20 $shText2)
+[Windows.Controls.DockPanel]::SetDock($padIc, 'Left'); [void]$hd.Children.Add($padIc)
+$chips = New-Object Windows.Controls.StackPanel; $chips.Orientation = 'Horizontal'; $chips.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($chips, 'Right'); [void]$hd.Children.Add($chips)
+[void]$chips.Children.Add((KChip 0xf11b (L 'جرّبها' 'Try it') { Show-PadTest }))
+if (Test-Path -LiteralPath $checkExe) { [void]$chips.Children.Add((KChip 0xf1de (L 'اضبط الأزرار' 'Set up the buttons') { $checkBtn.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) })) }
+if ($steamHelpBtn.Parent) { [void]$chips.Children.Add((KChip 0xf059 (L 'اليد وSteam' 'Controller and Steam') { $steamHelpBtn.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) })) }
+$padTx = New-Object Windows.Controls.StackPanel; $padTx.VerticalAlignment = 'Center'; [void]$hd.Children.Add($padTx)
+$padName = KT (L 'ما فيه يد تحكم متصلة الحين' 'No controller connected right now') 21 $shText 'SemiBold'; [void]$padTx.Children.Add($padName)
+[void]$padTx.Children.Add((KT (L 'كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يدك.' 'Every controller works, and the buttons in our menus look like yours.') 16 $shText2))
+# the controller's name once PadNav has read the controllers (in the background: a moment after the window opens), and again when one is plugged in
+$padTimer = New-Object Windows.Threading.DispatcherTimer; $padTimer.Interval = [TimeSpan]::FromSeconds(1.5)
+$padTimer.Add_Tick({ try {
+  $p = $null; if ('GameLauncher.Pads' -as [type]) { $p = @([GameLauncher.Pads]::List | Where-Object { $_ })[0] }
+  if ($p) { $k = [GameLauncher.Pads]::PadKind($p); $nm = switch ($k) { 'ps5' { 'DualSense' } 'ps4' { 'DualShock 4' } 'xboxseries' { 'Xbox Series' } 'xboxone' { 'Xbox One' } 'xbox360' { 'Xbox 360' } default { $p.Name } }
+    $padName.Text = (L "$nm متصلة$([char]0x200F)" "$nm connected"); $padIc.Child.Foreground = $shTeal }
+  else { $padName.Text = (L 'ما فيه يد تحكم متصلة الحين' 'No controller connected right now'); $padIc.Child.Foreground = $shText2 } } catch {} })
+$padTimer.Start(); $w.Add_Closed({ $padTimer.Stop() })
+# the button that opens our menu in a game (Tools\menu-button.json, read by src\Pads.cs and play-mode.ps1): Home (recommended), L3+R3 held, or Select+Start
+$mbHome = New-Object Windows.Controls.RadioButton; $mbHome.IsChecked = ($mbNow -eq 'home')
+$mbSticks = New-Object Windows.Controls.RadioButton; $mbSticks.IsChecked = ($mbNow -eq 'sticks')
+$mbSS = New-Object Windows.Controls.RadioButton; $mbSS.IsChecked = ($mbNow -eq 'startselect')
+foreach ($r in $mbHome, $mbSticks, $mbSS) { $r.DataContext = @($mbHome, $mbSticks, $mbSS) }
+$mbx = KBox $pPad (L 'زر القائمة وأنت تلعب' 'The menu button while you play')
+$mg = New-Object Windows.Controls.Primitives.UniformGrid; $mg.Columns = 3; $mg.Margin = '-6,8,-6,0'; [void]$mbx.Children.Add($mg)
+$null = KChoice $mg (KKeys $padSet @('home') 40) (L 'زر الهوم' 'The Home button') (L 'ضغطة وحدة. إذا كان Steam مفتوح يفتح معه، إلا لو خلّيته لـ Oasis Play بس من «اضبط الأزرار».' 'One press. Steam opens with it when it is open, unless you keep it for Oasis Play in "Set up the buttons".') $mbHome (L 'موصى به' 'Recommended')
+$null = KChoice $mg (KKeys $padSet @('l3', 'r3') 40) (L 'العصاتين مع بعض' 'Both sticks') (L 'اضغطهم لتحت وثبّتهم شوي. الضغطة السريعة تبقى للعبة.' "Press them in and hold a moment. A quick press stays the game's.") $mbSticks
+$null = KChoice $mg (KKeys $padSet @('select', 'options') 40) (L "Select وStart$([char]0x200F)" 'Select and Start') (L 'ضغطة سريعة مع بعض.' 'A quick press together.') $mbSS
+# the shortcuts, in two columns
+$sbx = KBox $pPad (L 'الاختصارات' 'Shortcuts') (L 'بيد اللاعب الأول، وتشتغل في كل الأيادي.' "On player 1's controller, on every controller.")
+$sg = New-Object Windows.Controls.Grid; $sg.Margin = '0,8,0,0'; foreach ($cw in '*', '30', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $sg.ColumnDefinitions.Add($cd) }; [void]$sbx.Children.Add($sg)
+$scs = @(@(@('select', 'r1'), (L 'حفظ الحالة' 'Save state')), @(@('select', 'l1'), (L 'تحميل الحالة' 'Load state')), @(@('select', 'r2'), (L 'تسريع اللعبة (طول ما أنت ضاغط)' 'Fast forward (while held)')), @(@('select', 'options'), (L 'قفل اللعبة (ثبّتهم ثانية)' 'Close the game (hold them a second)')))
+for ($i = 0; $i -lt $scs.Count; $i++) {
+  if ($i % 2 -eq 0) { $sg.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition)) }
+  $row = New-Object Windows.Controls.DockPanel; $k = KKeys $padSet $scs[$i][0] 32; [Windows.Controls.DockPanel]::SetDock($k, 'Right'); [void]$row.Children.Add($k)
+  $t = KT $scs[$i][1] 18 $shText; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t)
+  $cell = New-Object Windows.Controls.Border; $cell.BorderBrush = $shLine; $cell.BorderThickness = '0,1,0,0'; $cell.Padding = '4,11,4,11'; $cell.Child = $row
+  [Windows.Controls.Grid]::SetRow($cell, [math]::Floor($i / 2)); [Windows.Controls.Grid]::SetColumn($cell, $(if ($i % 2) { 2 } else { 0 })); [void]$sg.Children.Add($cell)
+}
+
+# ---------------- the window
+$wa = [Windows.SystemParameters]::WorkArea
+$w.Width = [math]::Min(1560, $wa.Width * 0.94); $w.Height = [math]::Min(960, $wa.Height * 0.92); $w.MinWidth = [math]::Min(1180, $w.Width); $w.MinHeight = [math]::Min(720, $w.Height)
+$w.Background = $shBg
+$shVer = $(try { $vf = Join-Path $payload 'Tools\oasis-version.txt'; if (Test-Path $vf) { (Get-Content $vf -Raw).Trim() } else { $v = ''; foreach ($l in (Get-Content (Join-Path $payload 'Tools\GameLauncher\whats-new.md') -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $v = $matches[1]; break } }; $v } } catch { '' })
+
+# the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
+function Move-Ui($c, $to) { if ($c.Parent -is [Windows.Controls.Panel]) { [void]$c.Parent.Children.Remove($c) } elseif ($c.Parent -is [Windows.Controls.Decorator]) { $c.Parent.Child = $null } elseif ($c.Parent -is [Windows.Controls.ContentControl]) { $c.Parent.Content = $null }; if ($to) { [void]$to.Children.Add($c) } }
+$pLookSec = New-Page; $pLookSec.Tag = (L 'الشكل' 'Look')
+$pUpdates = New-Page; $pUpdates.Tag = (L 'التحديثات' 'Updates')
+$aboutParts = @(); for ($i = $script:aboutAt; $i -lt $script:aboutEnd; $i++) { $aboutParts += $pHome.Children[$i] }
+foreach ($c in $aboutParts) { Move-Ui $c $pUpdates }
+foreach ($c in @($langRow, $lookRow, $ramadanBox)) { if ($c) { Move-Ui $c $pLookSec; if ($global:OasisFromGames) { Lock-Ui $c } } }
+$secList = New-Object Collections.ArrayList; foreach ($s in $script:sections) { [void]$secList.Add($s) }
+$secList.Insert(2, @{ key = 'look'; icon = 0xf53f; fb = 0xE790; name = (L 'الشكل' 'Look'); sub = (L 'فاتح أو داكن، واللغة' 'Light or dark, and the language'); pages = { @($pLookSec) } })
+[void]$secList.Add(@{ key = 'updates'; icon = 0xf2f1; fb = 0xE895; name = (L 'التحديثات' 'Updates'); sub = (L "نسختك $shVer" "Your version $shVer"); pages = { @($pUpdates) } })
+$script:sections = @($secList)
+
+$shRoot = New-Object Windows.Controls.Grid
+foreach ($rh in 'Auto', '*', 'Auto') { $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = $rh; $shRoot.RowDefinitions.Add($rd) }
+
+# ----- the bar on top
+$topB = New-Object Windows.Controls.Border; $topB.Height = 84; $topB.BorderBrush = $shLine; $topB.BorderThickness = '0,0,0,1'; $topB.Padding = '32,0,32,0'; [void]$shRoot.Children.Add($topB)
+$top = New-Object Windows.Controls.DockPanel; $top.LastChildFill = $false; $topB.Child = $top
+$brand = New-Object Windows.Controls.StackPanel; $brand.Orientation = 'Horizontal'; $brand.VerticalAlignment = 'Center'; [void]$top.Children.Add($brand)
+try { $lg = New-Object Windows.Controls.Image; $lg.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload 'Tools\GameLauncher\icons\oasis-play.png')); $lg.Width = 46; $lg.Height = 46; $lg.Margin = '0,0,12,0'; [void]$brand.Children.Add($lg) } catch {}
+$bt = New-Object Windows.Controls.StackPanel; $bt.VerticalAlignment = 'Center'; [void]$brand.Children.Add($bt)
+$bn = KT 'Oasis Play' 23 $shText 'SemiBold'; [void]$bt.Children.Add($bn); [void]$bt.Children.Add((KT "$shVer · $(L 'ويندوز' 'Windows')" 14 $shText2))
+$tabs = New-Object Windows.Controls.Border; $tabs.CornerRadius = 26; $tabs.Background = $shGlass; $tabs.BorderBrush = $shLine; $tabs.BorderThickness = 1; $tabs.Padding = '5'; $tabs.Margin = '28,0,0,0'; $tabs.VerticalAlignment = 'Center'; [void]$top.Children.Add($tabs)
+$tabsP = New-Object Windows.Controls.StackPanel; $tabsP.Orientation = 'Horizontal'; $tabs.Child = $tabsP
+foreach ($tb in @(@(0xf11b, (L 'الألعاب' 'Games'), $false), @(0xf013, (L 'الإعدادات' 'Settings'), $true))) {
+  $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+  $ic = KIcon $tb[0] 15 $(if ($tb[2]) { $shAccT } else { $shText2 }); $ic.Margin = '0,0,10,0'; [void]$sp.Children.Add($ic); $tt = KT $tb[1] 18 $(if ($tb[2]) { $shAccT } else { $shText2 }) 'SemiBold'; [void]$sp.Children.Add($tt)
+  $b = New-Object Windows.Controls.Border; $b.CornerRadius = 22; $b.Padding = '22,8,22,8'; $b.Child = $sp; $b.Background = $(if ($tb[2]) { $shAcc } else { $shNone }); [void]$tabsP.Children.Add($b)
+  # "Games": from the games screen Settings close and the games come back; from the desktop the games screen opens
+  if (-not $tb[2]) { KPress $b { if ($global:OasisFromGames) { $w.Close() } else { $ge = Join-Path $payload 'Tools\GameLauncher\StartGames.exe'; if (Test-Path -LiteralPath $ge) { Start-Process $ge -ArgumentList 'kiosk' -WorkingDirectory (Split-Path $ge) } } } }
+}
+$clock = KT '' 20 $shText 'SemiBold'; $clock.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($clock, 'Right'); [void]$top.Children.Add($clock)
+function Set-ShellClock { $t = Get-Date; $clock.Text = "$($t.ToString('h:mm')) $(if ($t.Hour -lt 12) { L 'ص' 'AM' } else { L 'م' 'PM' })" }
+Set-ShellClock; $clockT = New-Object Windows.Threading.DispatcherTimer; $clockT.Interval = [TimeSpan]::FromSeconds(15); $clockT.Add_Tick({ Set-ShellClock }); $clockT.Start(); $w.Add_Closed({ $clockT.Stop() })
+$upd = New-Object Windows.Controls.Border; $upd.Width = 48; $upd.Height = 48; $upd.CornerRadius = 24; $upd.Background = $shGlass; $upd.BorderBrush = $shLine; $upd.BorderThickness = 1; $upd.Margin = '0,0,22,0'; $upd.VerticalAlignment = 'Center'; $upd.Child = (KIcon 0xf2f1 17 $shText)
+[Windows.Controls.DockPanel]::SetDock($upd, 'Right'); [void]$top.Children.Add($upd); KPress $upd { Open-Hub (@($script:sections | Where-Object { $_.key -eq 'updates' })[0]) }
+
+# ----- the body: the sections down the side, the page beside them
+$body = New-Object Windows.Controls.Grid; [Windows.Controls.Grid]::SetRow($body, 1); [void]$shRoot.Children.Add($body)
+foreach ($cw in '380', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $body.ColumnDefinitions.Add($cd) }
+$side = New-Object Windows.Controls.Border; $side.Background = $shSide; $side.BorderBrush = $shLine; $side.BorderThickness = '0,0,1,0'; $side.Padding = '14,22,14,22'; [void]$body.Children.Add($side)
+$sideSv = New-Object Windows.Controls.ScrollViewer; $sideSv.VerticalScrollBarVisibility = 'Auto'; $side.Child = $sideSv
+$sideList = New-Object Windows.Controls.StackPanel; $sideSv.Content = $sideList
+$script:sideParts = @{}
+foreach ($sec in $script:sections) {
+  $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 16; $bd.Padding = '14,12,14,12'; $bd.Margin = '0,0,0,6'; $bd.Background = $shNone
+  $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
+  $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 14; $ib.Margin = '0,0,14,0'; $ib.VerticalAlignment = 'Center'; $ic = KIcon $sec.icon 19 $shText2; $ib.Child = $ic
+  [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
+  $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players', 'look'
+  $nm = KT $sec.name 19 $shText 'SemiBold'; [void]$tx.Children.Add($nm)
+  $sb = KT $(if ($off) { $script:desktopOnly } else { $sec.sub }) 13.5 $shText3; $sb.MaxHeight = 42; $sb.TextTrimming = 'CharacterEllipsis'; $sb.Margin = '0,3,0,0'; [void]$tx.Children.Add($sb)
+  KPress $bd { Open-Hub $this.DataContext }; $bd.DataContext = $sec
+  if ($off) { Lock-Ui $bd }
+  [void]$sideList.Children.Add($bd); $script:sideParts[$sec.key] = @{ bd = $bd; ib = $ib; ic = $ic; nm = $nm }
+}
+function Set-ShellSide {
+  foreach ($k in $script:sideParts.Keys) { $p = $script:sideParts[$k]; $on = $k -eq $script:curKey
+    $p.bd.Background = $(if ($on) { $shAccSoft } else { $shNone }); $p.ib.Background = $(if ($on) { $shAcc } else { $shGlass }); $p.ic.Foreground = $(if ($on) { $shAccT } else { $shText2 }); $p.nm.Foreground = $(if ($on) { $shAcc } else { $shText }) }
+}
+$main = New-Object Windows.Controls.Grid; $main.Margin = '40,26,26,0'; [Windows.Controls.Grid]::SetColumn($main, 1); [void]$body.Children.Add($main)
+foreach ($rh in 'Auto', 'Auto', '*') { $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = $rh; $main.RowDefinitions.Add($rd) }
+$headD = New-Object Windows.Controls.DockPanel; $headD.Margin = '0,0,14,0'; [void]$main.Children.Add($headD)
+$acts = New-Object Windows.Controls.StackPanel; $acts.Orientation = 'Horizontal'; $acts.VerticalAlignment = 'Top'; $acts.Margin = '0,30,0,0'; [Windows.Controls.DockPanel]::SetDock($acts, 'Right'); [void]$headD.Children.Add($acts)
+foreach ($b in @($quit, $back, $next)) { Move-Ui $b $acts; $b.Margin = '10,0,0,0'; $b.Height = 46; $b.HorizontalAlignment = 'Stretch' }
+$headT = New-Object Windows.Controls.StackPanel; [void]$headD.Children.Add($headT)
+$crumb = KT '' 16 $shText3; [void]$headT.Children.Add($crumb)
+$bigTitle = KT '' 36 $shText 'Bold'; $bigTitle.Margin = '0,4,0,4'; [void]$headT.Children.Add($bigTitle)
+$bigSub = KT '' 17 $shText2; [void]$headT.Children.Add($bigSub)
+$tabRow = New-Object Windows.Controls.StackPanel; $tabRow.Orientation = 'Horizontal'; $tabRow.Margin = '0,16,0,14'; [Windows.Controls.Grid]::SetRow($tabRow, 1); [void]$main.Children.Add($tabRow)
+Move-Ui $sv $null; $sv.Margin = '0'; $sv.Padding = '0,0,14,0'; [Windows.Controls.Grid]::SetRow($sv, 2); [void]$main.Children.Add($sv)
+
+# ----- the bar at the bottom: the version, and the controller's buttons (drawn: ink on the light look, white on the dark one)
+$botB = New-Object Windows.Controls.Border; $botB.Height = 56; $botB.Background = $shBottom; $botB.BorderBrush = $shLine; $botB.BorderThickness = '0,1,0,0'; $botB.Padding = '32,0,32,0'; [Windows.Controls.Grid]::SetRow($botB, 2); [void]$shRoot.Children.Add($botB)
+$bot = New-Object Windows.Controls.DockPanel; $bot.LastChildFill = $false; $botB.Child = $bot
+$vt = KT "Oasis Play $shVer" 16 $shText2; $vt.VerticalAlignment = 'Center'; [void]$bot.Children.Add($vt)
+$hints = New-Object Windows.Controls.StackPanel; $hints.Orientation = 'Horizontal'; $hints.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($hints, 'Right'); [void]$bot.Children.Add($hints)
+foreach ($h in @(@(@('✕'), (L 'اختر' 'Select')), @(@('○'), (L 'رجوع' 'Back')), @(@('L1', 'R1'), (L 'الأقسام' 'Sections')))) {
+  foreach ($k in $h[0]) { $kb = New-Object Windows.Controls.Border; $kb.MinWidth = 26; $kb.Height = 26; $kb.CornerRadius = $(if ($k.Length -gt 1) { 7 } else { 13 }); $kb.Background = $shText; $kb.Padding = $(if ($k.Length -gt 1) { '5,0,5,0' } else { '0' }); $kb.Margin = '0,0,6,0'
+    $kt = KT $k $(if ($k.Length -gt 1) { 12 } else { 14 }) $shBg 'Bold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; [void]$hints.Children.Add($kb) }
+  $ht = KT $h[1] 15 $shText2; $ht.VerticalAlignment = 'Center'; $ht.Margin = '2,0,22,0'; [void]$hints.Children.Add($ht)
+}
+$w.Content = $shRoot
+
+# ---------------- the hub's functions, for the big window
+function Open-Hub($sec) { $script:curKey = $sec.key; if ($sec.key -eq 'emus') { Show-Emus } else { Open-Section $sec.name (& $sec.pages) $null } }
+function Open-Section($title, [object[]]$pgs, $up) {
+  $script:inSection = $true; $script:secUp = $up; $script:secTitle = $title; $script:secPages = $pgs
+  $script:tabPages = @($pgs); $script:tabAt = 0; Show-ShellTab
+  if ($pgs -contains $pSaves) { $u = $global:OasisSaveUi; if (-not $u.proc -and $u.ranFor -ne $rootBox.Text.Trim()) { Show-SaveChecks }; Start-ImportScan }   # checked when it opens
+}
+# one of the section's pages (its tab): a page of the new look as it is, another in one card (its own big title is the window's title now)
+function Show-ShellTab {
+  $pg = $script:tabPages[[math]::Max(0, [math]::Min($script:tabAt, $script:tabPages.Count - 1))]; Move-Ui $pg $null
+  if ($pg.Uid -eq 'kit') { $pg.Margin = '0,0,0,10'; $sv.Content = $pg }
+  else {
+    $pg.Margin = '0'; foreach ($c in $pg.Children) { if ($c -is [Windows.Controls.TextBlock]) { if ($c.FontSize -ge 24) { $c.Visibility = 'Collapsed' }; break } }
+    $cd = New-Object Windows.Controls.Border; $cd.Background = $shPanel; $cd.CornerRadius = 18; $cd.BorderBrush = $shLine; $cd.BorderThickness = 1; $cd.Padding = '28,24,28,24'; $cd.Margin = '0,0,0,10'; $cd.Child = $pg; $sv.Content = $cd
+  }
+  $sv.ScrollToTop(); Update-HubBar
+}
+function Show-Home { Open-Hub $script:sections[0] }
+$script:shOrigEmus = ${function:Show-Emus}
+function Show-Emus {
+  $script:curKey = 'emus'; & $script:shOrigEmus
+  $script:tabPages = $null; $n = 0; foreach ($c in @($pEmus.Children)) { if ($c -is [Windows.Controls.TextBlock] -and $n -lt 2) { $c.Visibility = 'Collapsed'; $n++ } }
+  $pEmus.Margin = '0,0,0,10'; Update-HubBar
+}
+$script:shOrigBar = ${function:Update-HubBar}
+function Update-HubBar {
+  if (-not $script:secUp) { $script:inSection = $false }   # (a section is the top here: its "back" is Close; a page of the emulators' list goes back to it)
+  & $script:shOrigBar
+  foreach ($b in @($next, $back, $quit)) { $b.Width = [double]::NaN; $b.MinWidth = 120; $b.Padding = '26,0,26,0' }   # (sized by their words, as in the mockups)
+  $sec = @($script:sections | Where-Object { $_.key -eq $script:curKey })[0]; $st = (L 'الإعدادات' 'Settings'); $gt = $(if ($global:OasisLang -eq 'en') { '  ›  ' } else { '  ‹  ' })
+  if ($script:secUp -and $sec) { $crumb.Text = "$st$gt$($sec.name)$gt$($script:secTitle)"; $bigTitle.Text = $script:secTitle; $bigSub.Text = '' }
+  elseif ($sec) { $crumb.Text = "$st$gt$($sec.name)"; $bigTitle.Text = $sec.name; $bigSub.Text = $sec.sub }
+  $bigSub.Visibility = $(if ($bigSub.Text) { 'Visible' } else { 'Collapsed' })
+  $tabRow.Children.Clear()
+  if ($script:tabPages -and $script:tabPages.Count -gt 1) {
+    for ($i = 0; $i -lt $script:tabPages.Count; $i++) { $on = $i -eq $script:tabAt
+      $tb = New-Object Windows.Controls.Border; $tb.CornerRadius = 22; $tb.Padding = '22,9,22,9'; $tb.Margin = '0,0,8,0'; $tb.BorderThickness = 1; $tb.BorderBrush = $(if ($on) { $shNone } else { $shLine }); $tb.Background = $(if ($on) { $shAcc } else { $shGlass })
+      $tb.Child = (KT $script:tabPages[$i].Tag 17 $(if ($on) { $shAccT } else { $shText2 }) 'SemiBold'); $tb.DataContext = $i
+      $tb.Cursor = [Windows.Input.Cursors]::Hand; $tb.Add_MouseLeftButtonUp({ try { $script:tabAt = $this.DataContext; Show-ShellTab } catch { Show-HubError $_ } }); [void]$tabRow.Children.Add($tb) }
+  }
+  $tabRow.Visibility = $(if ($tabRow.Children.Count) { 'Visible' } else { 'Collapsed' })
+  Set-ShellSide
+}
+# L1 / R1 on a controller: the section above / below (the ones greyed out from the games screen are passed)
+function Step-ShellSection($by) {
+  $keys = @($script:sections | ForEach-Object { $_.key }); $i = [array]::IndexOf($keys, $script:curKey)
+  for ($n = 0; $n -lt $keys.Count; $n++) { $i = (($i + $by) % $keys.Count + $keys.Count) % $keys.Count; if ($script:sideParts[$keys[$i]].bd.IsEnabled) { Open-Hub $script:sections[$i]; return } }
+}
+$global:OasisShoulder = [Func[int, bool]]{ param($by) try { $null = Step-ShellSection $by } catch { Show-HubError $_ }; $true }
+try { if ('OasisPad.Nav' -as [type]) { [OasisPad.Nav]::Shoulder = $global:OasisShoulder } } catch {}
