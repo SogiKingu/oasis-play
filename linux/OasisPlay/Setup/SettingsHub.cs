@@ -286,6 +286,7 @@ public partial class SetupWindow
     void ShowEmus()
     {
         BuildPages(); pEmus.Children.Clear();
+        if (shell != null) { KitEmus(); curKey = "emus"; tabPages = null; Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar(); return; }   // (the big window: the new look)
         Text(pEmus, Tr("الأجهزة والمحاكيات", "Systems and emulators"), 26, White, true, "0,0,0,2");
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();

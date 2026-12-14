@@ -1331,7 +1331,10 @@ public partial class SetupWindow : Window
     Control EmuPage(JsonNode e, List<JsonNode> items)
     {
         string id = (string)e["id"]!, name = (string)e["name"]!;
-        var p = Page(); titles[p] = name;
+        // Settings: the new look (each part in its own box, round buttons, switches); the setup: as it was
+        var page = settings ? KitPage() : Page(); titles[page] = name; Panel p = page;
+        Panel Sec(string title) { if (!settings) { Text(page, title, 18, White, true, "0,18,0,4"); return page; } return KBox(page, title); }
+        if (settings) p = KBox(page);
         // the emulator's own icon next to its name (RetroArch pages share its icon)
         var hd = new DockPanel { Margin = T("0,0,0,8") }; p.Children.Add(hd);
         var ico = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png";
@@ -1365,13 +1368,15 @@ public partial class SetupWindow : Window
             p.Children.Add(gb);
             Text(p, Tr("اللي تغيّره داخل المحاكي يبقى، مثل حزم الرسوميات والدقة. بس أزرار القائمة وملء الشاشة ترجع لإعداداتنا كل مرة، عشان القائمة تشتغل.", "What you change inside the emulator stays, like graphic packs and resolution. Only the menu buttons and full screen go back to our settings each time, so the menu works."), 13, Gray, false, "0,0,0,6");
         }
+        var filesBox = settings && items.Count > 0 ? KBox(page, Tr("ملفاته", "Its files")) : null; bool firstFile = true;
         foreach (var it in items)
         {
+            if (filesBox != null) { if (!firstFile) filesBox.Children.Add(new Border { Height = 1, Background = ShLine, Margin = T("0,10,0,0") }); firstFile = false; p = new StackPanel(); filesBox.Children.Add(p); }
             string iid = (string)it["id"]!; bool req = (bool?)it["required"] == true;
             Text(p, (string)it["label"]! + (req ? Tr("  (مطلوب)", "  (required)") : Tr("  (اختياري)", "  (optional)")), 18, White, true, "0,14,0,4");
             if (it["note"] != null) Text(p, (string)it["note"]!, 14, Gray);
-            Text(p, Tr("شكل الملفات (مثال):", "What the files look like (example):"), 14, Gray, false, "0,4,0,2");
-            p.Children.Add(new TextBox { Text = ((string)it["example"]!).Replace("\\n", "\n"), IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontFamily = new FontFamily("monospace"), Padding = T("8,6,8,6"), BorderThickness = new Thickness(0), AcceptsReturn = true });
+            if (!settings) Text(p, Tr("شكل الملفات (مثال):", "What the files look like (example):"), 14, Gray, false, "0,4,0,2");
+            if (!settings) p.Children.Add(new TextBox { Text = ((string)it["example"]!).Replace("\\n", "\n"), IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontFamily = new FontFamily("monospace"), Padding = T("8,6,8,6"), BorderThickness = new Thickness(0), AcceptsReturn = true });
             var row = new DockPanel { Margin = T("0,8,0,0") }; p.Children.Add(row);
             var b = Btn(Tr("وين ملفاتك؟ اختار المجلد…", "Where are your files? Choose the folder…"), pad: "10,4,10,4"); DockPanel.SetDock(b, Dock.Left); row.Children.Add(b);
             var st = new TextBlock { Margin = T("12,4,0,0"), TextWrapping = TextWrapping.Wrap }; row.Children.Add(st);
@@ -1388,7 +1393,7 @@ public partial class SetupWindow : Window
         // RPCS3: online through RPCN (the account is made inside RPCS3 after the install)
         if (id == "RPCS3")
         {
-            Text(p, Tr("اللعب أونلاين: RPCN", "Online play: RPCN"), 18, White, true, "0,18,0,4");
+            p = Sec(Tr("اللعب أونلاين: RPCN", "Online play: RPCN"));
             Text(p, Tr("RPCN شبكة RPCS3 المجانية للعب أونلاين في ألعاب PS3 (بدل شبكة بلايستيشن). تحتاج حساب RPCN مجاني.", "RPCN is RPCS3's free network for online play in PS3 games (instead of the PlayStation Network). Needs a free RPCN account."), 14, Gray);
             var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (RPCN)", "Turn on online play (RPCN)"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; p.Children.Add(on); OnCheck(on, v => rpcnOn = v);
             var rpEx = Paths.Emu("RPCS3.AppImage");
@@ -1413,7 +1418,7 @@ public partial class SetupWindow : Window
         {
             string NxUser() { try { var f = new DirectoryInfo(Path.Combine(EmuDirs.LiCfg, "nextendo")).GetFiles("*.json").OrderByDescending(x => x.LastWriteTime).FirstOrDefault(); if (f == null) return ""; var u = (string?)JsonNode.Parse(File.ReadAllText(f.FullName))?["username"]; return string.IsNullOrEmpty(u) ? "?" : u; } catch { return ""; } }
             var nxu = NxUser(); if (settings && !nxPicked) nxOn = nxu != "";   // never picked: on if this PC is already signed in
-            Text(p, Tr("اللعب أونلاين: Nextendo", "Online play: Nextendo"), 18, White, true, "0,18,0,4");
+            p = Sec(Tr("اللعب أونلاين: Nextendo", "Online play: Nextendo"));
             Text(p, Tr("Nextendo شبكة مجانية للعب أونلاين في ألعاب سويتش (بدل شبكة نينتندو)، مثل ماريو كارت 8 وسبلاتون وسماش. تحتاج حساب Nextendo مجاني مربوط بـ Discord، واللعبة لازم تكون على آخر تحديث.", "Nextendo is a free network for online play in Switch games (instead of Nintendo's), like Mario Kart 8, Splatoon and Smash. Needs a free Nextendo account linked to Discord, and the game needs its newest update."), 14, Gray);
             var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (Nextendo)", "Turn on online play (Nextendo)"), Margin = T("0,6,0,4"), IsChecked = nxOn }; p.Children.Add(on); OnCheck(on, v => nxOn = v);
             var liEx = Paths.Emu("Lichii.AppImage");
@@ -1440,7 +1445,7 @@ public partial class SetupWindow : Window
         };
         if (uc is { } u)
         {
-            Text(p, Tr("التحديثات والإضافات", "Updates and add-ons"), 18, White, true, "0,18,0,4");
+            p = Sec(Tr("التحديثات والإضافات", "Updates and add-ons"));
             if (settings)
             {
                 // installed PC: the folder, and a button that installs what is new in it (Lichii reads its own from the folder)
@@ -1476,7 +1481,7 @@ public partial class SetupWindow : Window
         }
         if (modeCus.IsChecked == true)
         {
-            Text(p, Tr("الصورة", "Picture"), 18, White, true, "0,18,0,4");
+            p = Sec(Tr("الصورة", "Picture"));
             var qn = new Dictionary<string, string> { ["high"] = "4K", ["desktop"] = "1440p", ["handheld"] = "1080p", ["small"] = id is "DuckStation" or "Lichii" or "Cemu" ? "720p" : "1080p" }[Hardware.Resolve(Hardware.Auto, id)];
             var row = new DockPanel { Margin = T("0,0,0,4") }; p.Children.Add(row);
             var cardP = new StackPanel(); var card = new Border { Width = 300, Margin = T("16,2,0,0"), Padding = T("14,10,14,10"), CornerRadius = new CornerRadius(10), Background = Box, VerticalAlignment = VerticalAlignment.Top, Child = cardP };
@@ -1496,7 +1501,21 @@ public partial class SetupWindow : Window
             if (items.Count > 0)
                 Text(p, Tr("لو ما عندك الملفات الحين: كمّل، وبعدين حطها في: ", "If you don't have the files now: go on, and later put them in: ") + string.Join(Tr("، ", ", "), items.Select(i => (string)i["dest"]![0]!).Distinct().Select(d => Tr("<مكان التثبيت>/", "<install location>/") + d.Replace('\\', '/'))), 13, Gray, false, "0,16,0,0");
         }
-        return p;
+        if (settings) KitPolish(page);
+        return page;
+    }
+    // the new look over a page built the old way: round buttons, and every check box a switch with its words beside it
+    void KitPolish(Panel page)
+    {
+        foreach (var b in page.GetLogicalDescendants().OfType<Button>().ToList()) { b.CornerRadius = new CornerRadius(20); b.Padding = T("18,8"); b.FontSize = 16; }
+        foreach (var cb in page.GetLogicalDescendants().OfType<CheckBox>().ToList())
+        {
+            if (cb.Parent is not Panel host) continue;
+            int i = host.Children.IndexOf(cb); var words = cb.Content as string ?? ""; cb.Content = null; host.Children.Remove(cb);
+            var row = new DockPanel { Margin = T("0,10,0,4") }; var sw = KSwitch(cb); sw.Margin = T("20,0,0,0"); DockPanel.SetDock(sw, Dock.Right); row.Children.Add(sw);
+            row.Children.Add(new TextBlock { Text = words, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            host.Children.Insert(i, row);
+        }
     }
 
     // ================= pages and moving between them

@@ -57,7 +57,8 @@ public partial class SetupWindow
         var bottom = BottomBar(); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
         shell = root; Content = root;
         var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); var tk = App.Args.SkipWhile(x => x != "--tab").Skip(1).FirstOrDefault();
-        if (sk != null) Opened += (_, _) => { GoSection(sk); if (int.TryParse(tk, out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); } };   // (a test: settings --section play --tab 1)
+        if (sk != null) Opened += (_, _) => { GoSection(sk); if (int.TryParse(tk, out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); }
+            var ek = App.Args.SkipWhile(x => x != "--emu").Skip(1).FirstOrDefault(); if (ek != null && emuPages.FirstOrDefault(x => (string)x.Item1["id"]! == ek) is { Item2: { } ep }) OpenSection(titles[ep], new[] { ep }, pEmus); };   // (a test: --section emus --emu RPCS3)   // (a test: settings --section play --tab 1)
     }
 
     // ---------------- the bar on top
@@ -270,5 +271,59 @@ public partial class SetupWindow
         for (int i = 0; i < 3; i++) row.Children.Add(new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(12), Background = B(day ? "#FFFFFF" : "#252A35") });
         g.Children.Add(row);
         return g;
+    }
+
+    // ---- "Systems and emulators" in the big window, as the mockup s-0-systems draws it: the systems picked, each in a line with its logo,
+    //   its emulator and how many games it has, ready or what is missing, and a button to its emulator's page; the systems, the folders
+    //   and the storage as buttons on top
+    void KitEmus()
+    {
+        var p = pEmus; p.Margin = new Thickness(0, 4, 0, 0);
+        var ids = Chosen();
+        var top = new WrapPanel(); p.Children.Add(top);
+        void Chip(int icon, string text, Action a, bool lockIt) { var c = KChip(icon, text, a); c.Margin = new Thickness(0, 0, 10, 14); if (lockIt) Lock(c); top.Children.Add(c); }
+        Chip(0xf067, Tr($"أضف أو شيل أجهزة ({ids.Count})", $"Add or remove systems ({ids.Count})"), OpenSys, FromGames);
+        Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFolders, FromGames);
+        if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorage, false);
+        var box = KBox(p, null, null, new Thickness(20, 8));
+        bool first = true;
+        foreach (var (e, pg) in emuPages)
+        {
+            string id = (string)e["id"]!; var page = pg;
+            var files = e["files"]!.AsArray().Select(f => f!).ToList();
+            foreach (var s in e["systems"]!.AsArray().Where(s => ids.Contains((string)s!["id"]!)))
+            {
+                string sid = (string)s!["id"]!;
+                var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || (string)f["system"]! == sid) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
+                var row = new DockPanel { Margin = new Thickness(0, 12) };
+                var lg = new Border { Width = 150, Height = 48, Margin = new Thickness(0, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
+                var lf = Path.Combine(Paths.Root, "Tools", "Themes", Ui.Day ? "desert-light" : "desert", "logos", sid + ".png");
+                try { if (File.Exists(lf)) lg.Child = new Image { Source = new Avalonia.Media.Imaging.Bitmap(lf), Stretch = Stretch.Uniform }; } catch { }
+                if (lg.Child == null) { var ep = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png"; if (HasPic(ep)) lg.Child = new Image { Source = Pic(ep), Stretch = Stretch.Uniform, Width = 44, Height = 44 }; }
+                DockPanel.SetDock(lg, Dock.Left); row.Children.Add(lg);
+                var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);
+                var pill = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
+                    Background = miss.Count > 0 ? P("#26FFB062", "#1FD2711A") : P("#262CC4B3", "#1C11998A"),
+                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = miss.Count > 0 ? ShAcc : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
+                DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill);
+                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
+                tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+                int n = GamesIn(sid);
+                tx.Children.Add(KSmall((string)e["name"]! + (n > 0 ? Tr($" · {n} لعبة", $" · {n} games") : ""), 15));
+                if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine });
+                box.Children.Add(row); first = false;
+            }
+        }
+        if (first) box.Children.Add(KSmall(Tr("ما اخترت أي جهاز. اضغط \"أضف أو شيل أجهزة\" فوق.", "No system is chosen. Press \"Add or remove systems\" above.")));
+    }
+    // how many games a system has in its folder (files and game folders, not the notes)
+    static int GamesIn(string sid)
+    {
+        try
+        {
+            var d = Path.Combine(Paths.Games, sid); if (!Directory.Exists(d)) return 0;
+            return Directory.EnumerateFileSystemEntries(d).Count(f => { var x = Path.GetExtension(f).ToLowerInvariant(); var nm = Path.GetFileName(f); return !nm.StartsWith('.') && x != ".txt" && x != ".xml" && x != ".json" && x != ".md"; });
+        }
+        catch { return 0; }
     }
 }
