@@ -186,6 +186,7 @@ public sealed partial class LibraryView : Control
         var sw = System.Diagnostics.Stopwatch.StartNew();
         FadeOn = false; Scrolling = false; Hits.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        Unit = InGames && !InPage && W >= 1400 ? 1160 : 1080;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), H * 0.04 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true); return; }
         if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)
@@ -338,7 +339,12 @@ public sealed partial class LibraryView : Control
     }
 
     // ================= shared pieces of the new layouts (places in 1920 x 1080 units, scaled to the screen's height)
-    double U => H / 1080;
+    double U => H / Unit;
+    /// the screen's height in units: 1080, and on the games' row of a PC or TV screen 1160 (everything on it 7% smaller, as
+    /// asked after seeing it on the PC; a small screen keeps 1080, the handhelds get their own layout)
+    double Unit = 1080;
+    /// the row's extra room at the bottom when it is drawn smaller: the row and what is under it move down into it
+    double RowDown => (Unit - 1080) * 0.6;
     /// the unit for text: larger on a handheld's own small screen with "big text" chosen (OasisPlay.Library.Theme.DeviceScale)
     double UT => U * OasisPlay.Library.Theme.DeviceScale;
     /// a box x units from the start side (the right in Arabic)

@@ -42,9 +42,9 @@ public sealed partial class LibraryView
         {
             double grow = Grow(i), h = RowH + RowGrow * grow, w = h * Shape(games[i]);
             if (x * U > W) break;
-            var box = S(x, RowBase - h, w, h); var g = games[i]; bool sel = i == Game; Hit(box, HitKind.Game, i);
+            var box = S(x, RowBase + RowDown - h, w, h); var g = games[i]; bool sel = i == Game; Hit(box, HitKind.Game, i);
             // a divided list: a thin line before a device's first cover
-            if (Mixed(s) && Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.4)), null, S(x - RowGap / 2 - 1, RowBase - RowH * 0.8, 2, RowH * 0.8));
+            if (Mixed(s) && Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.4)), null, S(x - RowGap / 2 - 1, RowBase + RowDown - RowH * 0.8, 2, RowH * 0.8));
             if (sel) chosen = box;
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)((RowH + RowGrow) * U * Px));
             double r = Th.Corner * U;
@@ -88,7 +88,7 @@ public sealed partial class LibraryView
         if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("الغش", "Cheats"), RowCheats));
         if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
         buttons.Add(("\uf129", Lang.Tr("عنها", "About"), Pads.West));
-        double bs = 64 * U, gap = 30 * U, cy = 842 * U;
+        double bs = 64 * U, gap = 30 * U, cy = (842 + RowDown) * U;
         var playT = T(Lang.Tr("العب", "Play"), 30 * UT, Th.SelectedText, 0, 1, Bold);
         double playW = Math.Max(190 * U, playT.Width + 110 * U), total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
@@ -116,11 +116,11 @@ public sealed partial class LibraryView
 
         // the facts and the story, centred
         var facts = T(GameFacts(game), 20 * UT, Th.Text2, W * 0.7, 1);
-        dc.DrawText(facts, new Point((W - facts.Width) / 2, 922 * U));
+        dc.DrawText(facts, new Point((W - facts.Width) / 2, (922 + RowDown) * U));
         if (game.Desc != "")
         {
             var d = T(game.Desc, 18 * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, 18 * UT * 1.55);
-            dc.DrawText(d, new Point((W - W * 0.56) / 2, 958 * U));
+            dc.DrawText(d, new Point((W - W * 0.56) / 2, (958 + RowDown) * U));
         }
     }
 
