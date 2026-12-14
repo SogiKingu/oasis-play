@@ -42,7 +42,7 @@ function global:New-RepairPage {
     if ($last -and $last -ne 'done|done') { $t = $last -split '\|', 2; $ui.msg.Text = "$(if ($global:OasisLang -eq 'en') { $t[0] } else { $t[1] }) …"; $ui.msg.Foreground = $global:OasisWhite }
     if ($ui.proc.HasExited) {
       $timer.Stop(); $ui.fix.IsEnabled = $true; $ui.again.IsEnabled = $true; & $ui.show
-      $left = @($ui.list.Children | Where-Object { $_.Child.Children[0].Text -eq '!' }).Count   # (what is left: BIOS, space: the person's to add)
+      $left = @($ui.list.Children | Where-Object { $_.Tag -eq 'bad' -or ($_.Child -and $_.Child.Children[0].Text -eq '!') }).Count   # (what is left: BIOS, space: the person's to add)
       if (-not $ui.todo.Count) { $ui.msg.Text = $(if ($left) { (L '✓ خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب فوق.' '✓ Fixed. What is left is yours to add: see what it says above.') } else { (L '✓ خلص الإصلاح، وكل شي تمام.' '✓ Fixed: everything is fine.') }); $ui.msg.Foreground = $global:OasisGreen }
       else { $ui.msg.Text = (L 'خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.' 'Done, but something was not fixed (maybe the internet). Try again.'); $ui.msg.Foreground = $global:OasisAmber }
     }

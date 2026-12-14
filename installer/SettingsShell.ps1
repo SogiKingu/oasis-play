@@ -324,6 +324,49 @@ if ($Settings -and $pExtras -and $raOn) {
   }
 }
 
+# ---------------- Check and fix, as the mockup s-6-repair draws it: a box with the last check's headline, "Check again" (and "Fix all" when
+#   more than one thing can be fixed), then one box of rows: a round mark (teal tick or amber "!"), the name and what was found, and "Fix" on
+#   a row that can be fixed here. Repair.ps1 still checks and fixes (its own process, its status file); only how it shows is new
+if ($pRepair -and $global:OasisRepairUi) {
+  $rpTag = $pRepair.Tag; KitPage $pRepair; $pRepair.Tag = $rpTag
+  $rpHead = KBox $pRepair $null $null '26,20,26,20'; $rpD = New-Object Windows.Controls.DockPanel; [void]$rpHead.Children.Add($rpD)
+  $rpBtns = New-Object Windows.Controls.StackPanel; $rpBtns.Orientation = 'Horizontal'; $rpBtns.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($rpBtns, 'Right'); [void]$rpD.Children.Add($rpBtns)
+  $rpAll = New-Object Windows.Controls.StackPanel; $rpAll.Orientation = 'Horizontal'; [void]$rpBtns.Children.Add($rpAll)
+  [void]$rpBtns.Children.Add((KChip 0xf2f1 (L 'افحص مرة ثانية' 'Check again') { $u = $global:OasisRepairUi; if ($u.again.IsEnabled) { & $u.show } }))
+  $rpT = New-Object Windows.Controls.StackPanel; $rpT.VerticalAlignment = 'Center'; [void]$rpD.Children.Add($rpT)
+  $rpHl = KT '' 23 $shText 'SemiBold'; [void]$rpT.Children.Add($rpHl); $rpMsg = KT '' 16 $shText2; [void]$rpT.Children.Add($rpMsg)
+  $rpBox = KBox $pRepair $null $null '26,8,26,8'
+  $rpUi = $global:OasisRepairUi; $rpUi.list = $rpBox; $rpUi.msg = $rpMsg; $rpUi.head = $rpHl; $rpUi.all = $rpAll
+  $rpUi.kit = @{ text = $shText; text2 = $shText2; acc = $shAcc; accT = $shAccT; accSoft = $shAccSoft; teal = $shTeal; tealSoft = (ShB '#262CC4B3' '#1F11998A'); line = $shLine; font = $(if ($script:faOk) { $iconFont } else { $null }) }
+  $rpUi.fixSome = { param($what) $u = $global:OasisRepairUi; if (-not $u.fix.IsEnabled) { return }; $u.todo = @($what); $u.head.Text = (L 'جاري الإصلاح …' 'Fixing …')
+    $u.fix.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
+  $rpUi.show = {
+    $u = $global:OasisRepairUi; $k = $u.kit; $u.list.Children.Clear(); $checks = @(Get-RepairChecks $global:OasisPayload); $en = $global:OasisLang -eq 'en'; $first = $true
+    if ($env:OASIS_FAKE_REPAIR -eq '1' -and $checks.Count -gt 4) { foreach ($i in 1, 4) { $checks[$i].ok = $false; if (-not $checks[$i].fix) { $checks[$i].fix = 'shortcuts' } } }   # (test: two things to fix, for pictures of the page)
+    $pill = { param($text, $what) $b = New-Object Windows.Controls.Border; $b.Height = 40; $b.CornerRadius = 20; $b.Background = $k.acc; $b.Padding = '20,0,20,0'; $b.VerticalAlignment = 'Center'; $b.Cursor = [Windows.Input.Cursors]::Hand
+      $t = New-Object Windows.Controls.TextBlock; $t.Text = $text; $t.FontSize = 16; $t.FontWeight = 'SemiBold'; $t.Foreground = $k.accT; $t.VerticalAlignment = 'Center'; $b.Child = $t
+      $b.Tag = @($what); $b.Add_MouseLeftButtonUp({ & $global:OasisRepairUi.fixSome $this.Tag }); $b }
+    foreach ($c in $checks) {
+      if (-not $first) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $k.line; [void]$u.list.Children.Add($ln) }; $first = $false
+      $row = New-Object Windows.Controls.Border; $row.Tag = $(if ($c.ok) { 'ok' } else { 'bad' }); $row.Padding = '0,14,0,14'; [void]$u.list.Children.Add($row)
+      $dp = New-Object Windows.Controls.DockPanel; $row.Child = $dp
+      $mk = New-Object Windows.Controls.Border; $mk.Width = 34; $mk.Height = 34; $mk.CornerRadius = 17; $mk.Margin = '0,0,16,0'; $mk.VerticalAlignment = 'Center'; $mk.Background = $(if ($c.ok) { $k.tealSoft } else { $k.accSoft })
+      $mt = New-Object Windows.Controls.TextBlock; $mt.HorizontalAlignment = 'Center'; $mt.VerticalAlignment = 'Center'
+      if ($c.ok) { $mt.Foreground = $k.teal; if ($k.font) { $mt.FontFamily = $k.font; $mt.FontWeight = 'Black'; $mt.FontSize = 14; $mt.Text = [string][char]0xf00c } else { $mt.Text = '✓'; $mt.FontSize = 16 } } else { $mt.Text = '!'; $mt.FontSize = 17; $mt.FontWeight = 'Bold'; $mt.Foreground = $k.acc }
+      $mk.Child = $mt; [Windows.Controls.DockPanel]::SetDock($mk, 'Left'); [void]$dp.Children.Add($mk)
+      if (-not $c.ok -and $c.fix) { $f = & $pill (L 'صلّح' 'Fix') $c.fix; $f.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($f, 'Right'); [void]$dp.Children.Add($f) }
+      $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
+      $h = New-Object Windows.Controls.TextBlock; $h.Text = $(if ($en) { $c.en } else { $c.ar }); $h.FontSize = 20; $h.FontWeight = 'SemiBold'; $h.Foreground = $k.text; $h.TextWrapping = 'Wrap'; [void]$tx.Children.Add($h)
+      $s = New-Object Windows.Controls.TextBlock; $s.Text = "$(if ($en) { $c.dEn } else { $c.dAr })$([char]0x200F)"; $s.FontSize = 16; $s.Foreground = $k.text2; $s.TextWrapping = 'Wrap'; $s.Margin = '0,2,0,0'; [void]$tx.Children.Add($s)
+    }
+    $u.todo = @($checks | Where-Object { -not $_.ok -and $_.fix } | ForEach-Object { $_.fix }); $left = @($checks | Where-Object { -not $_.ok }).Count
+    $u.head.Text = (L 'آخر فحص: الحين' 'Last check: just now')
+    $u.msg.Text = $(if (-not $left) { (L 'كل شي تمام.' 'Everything is fine.') } elseif ($left -eq 1) { (L 'لقينا شي واحد يحتاج تصليح.' 'We found one thing that needs fixing.') } elseif ($left -eq 2) { (L 'لقينا شيين يحتاجون تصليح.' 'We found two things that need fixing.') } else { (L "لقينا $left أشياء تحتاج تصليح." "We found $left things that need fixing.") }) + $(if ($u.todo.Count) { (L ' بعض الإصلاحات تنزّل من الإنترنت.' ' Some fixes download from the internet.') } else { '' })
+    $u.msg.Foreground = $k.text2
+    $u.all.Children.Clear(); if ($u.todo.Count -gt 1) { [void]$u.all.Children.Add((& $pill (L "صلّح الكل ($($u.todo.Count))" "Fix all ($($u.todo.Count))") $u.todo)) }
+  }
+}
+
 # ---------------- Playing > Picture, as the mockup L-n1-picture draws it: each kind of system with its looks as pictures (clean, scanlines,
 # an old TV), the 2D ones' aspect ratio, and 16:9 for the 3D ones
 KitPage $pLook

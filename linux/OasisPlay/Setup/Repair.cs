@@ -131,46 +131,65 @@ public static class Repair
     }
     static void Run(string exe, params string[] a) { try { var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false }; foreach (var x in a) psi.ArgumentList.Add(x); System.Diagnostics.Process.Start(psi)!.WaitForExit(30 * 60000); } catch (Exception e) { Ui.Log($"repair: {exe}: {e.Message}"); } }
 
-    /// the Settings page
+    /// the Settings page, as the mockup s-6-repair draws it: a box with the last check's headline and "Check again" (and "Fix all" when more
+    /// than one thing can be fixed), then one box of rows: a round mark (teal tick or amber "!"), the name and what was found, and "Fix" on
+    /// a row that can be fixed here
     public static StackPanel Page(Dictionary<Control, string> titles, JsonArray catalog)
     {
-        var p = new StackPanel { Margin = new Thickness(28, 20, 28, 20) }; titles[p] = Tr("افحص وصلّح", "Check and fix");
-        SetupWindow.Text(p, Tr("افحص وصلّح", "Check and fix"), 26, SetupWindow.White, true, "0,0,0,4");
-        SetupWindow.Text(p, Tr("يتأكد إن كل شي يحتاجه Oasis Play موجود وسليم، والناقص أو الخربان يرجّعه بضغطة، بدون ما تثبّت من جديد. ملفات الحفظ واختياراتك في الإعدادات ما تتغير.", "Makes sure everything Oasis Play needs is here and working, and puts back what is missing or broken with one press, without installing again. Saves and your choices in Settings stay as they are."), 15, SetupWindow.Gray, false, "0,0,0,14");
-        var list = new StackPanel(); p.Children.Add(list);
-        var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = SetupWindow.Gray }; p.Children.Add(msg);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 8, 0, 0) }; p.Children.Add(row);
-        var again = SetupWindow.Btn(Tr("افحص من جديد", "Check again")); row.Children.Add(again);
-        var fix = SetupWindow.Btn(""); fix.IsVisible = false; row.Children.Add(fix);
-        List<string> todo = new(); bool shown = false; int left = 0;
-        void Show()
+        var p = SetupWindow.KitPage(); titles[p] = Tr("افحص وصلّح", "Check and fix");
+        var head = SetupWindow.KBox(p, pad: new Thickness(26, 20));
+        var hd = new DockPanel(); head.Children.Add(hd);
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(btns, Dock.Right); hd.Children.Add(btns);
+        var htx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(htx);
+        var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
+        var msg = SetupWindow.KSmall(""); htx.Children.Add(msg);
+        var box = SetupWindow.KBox(p, pad: new Thickness(26, 8));
+        List<string> todo = new(); bool shown = false, busy = false; int left = 0;
+        Border Pill(string text, Action a)
         {
-            list.Children.Clear(); var checks = Checks(catalog);
+            var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SetupWindow.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+            SetupWindow.KPress(b, a); return b;
+        }
+        Border Mark(bool ok)
+        {
+            var b = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Background = ok ? SetupWindow.P("#262CC4B3", "#1F11998A") : SetupWindow.ShAccSoft };
+            var ic = ok ? SetupWindow.FaIcon(0xf00c, 14, SetupWindow.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = SetupWindow.ShAcc };
+            ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; b.Child = ic; return b;
+        }
+        void Show(string? after = null)
+        {
+            box.Children.Clear(); var checks = Checks(catalog); bool first = true;
             foreach (var c in checks)
             {
-                var dp = new DockPanel();
-                var ic = new TextBlock { Text = c.ok ? "✓" : "!", FontSize = 20, FontWeight = FontWeight.Bold, Width = 30, TextAlignment = TextAlignment.Center, Foreground = c.ok ? SetupWindow.Green : SetupWindow.Amber }; DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
-                var tx = new StackPanel { Margin = new Thickness(8, 0, 0, 0) }; dp.Children.Add(tx);
-                SetupWindow.Text(tx, En ? c.en : c.ar, 16, SetupWindow.White, true, "0,0,0,0");
-                SetupWindow.Text(tx, (En ? c.dEn : c.dAr) + (!c.ok && c.fix != null ? Tr("  ينصلح من هنا.", "  It can be fixed here.") : ""), 13, c.ok ? SetupWindow.Gray : SetupWindow.White, false, "0,2,0,0");
-                list.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
+                if (!first) box.Children.Add(new Border { Height = 1, Background = SetupWindow.ShLine }); first = false;
+                var dp = new DockPanel { Margin = new Thickness(0, 14) }; box.Children.Add(dp);
+                var mk = Mark(c.ok); DockPanel.SetDock(mk, Dock.Left); dp.Children.Add(mk);
+                if (!c.ok && c.fix != null) { var one = c.fix; var f = Pill(Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
+                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+                tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap });
+                tx.Children.Add(SetupWindow.KSmall(En ? c.dEn : c.dAr));
             }
             todo = checks.Where(c => !c.ok && c.fix != null).Select(c => c.fix!).ToList();
-            fix.Content = Tr($"صلّح الناقص ({todo.Count})", $"Fix what is missing ({todo.Count})"); fix.IsVisible = todo.Count > 0;
             left = checks.Count(c => !c.ok);
-            msg.Text = left == 0 ? Tr("✓ كل شي تمام.", "✓ Everything is fine.") : todo.Count == 0 ? Tr("اللي باقي ما ينصلح من هنا: شوف المكتوب تحته.", "What is left cannot be fixed from here: see what it says.") : Tr("بعض الإصلاحات تنزّل من الإنترنت (ملفات البرنامج، المحاكيات، ES-DE).", "Some fixes download from the internet (the program files, emulators, ES-DE).");
-            msg.Foreground = SetupWindow.Gray;
+            headline.Text = Tr("آخر فحص: الحين", "Last check: just now");
+            msg.Text = after ?? (left == 0 ? Tr("كل شي تمام.", "Everything is fine.") : left == 1 ? Tr("لقينا شي واحد يحتاج تصليح.", "We found one thing that needs fixing.") : left == 2 ? Tr("لقينا شيين يحتاجون تصليح.", "We found two things that need fixing.") : Tr($"لقينا {left} أشياء تحتاج تصليح.", $"We found {left} things that need fixing.")) + (after == null && todo.Count > 0 ? Tr(" بعض الإصلاحات تنزّل من الإنترنت.", " Some fixes download from the internet.") : "");
+            msg.Foreground = SetupWindow.ShText2;
+            btns.Children.Clear();
+            if (todo.Count > 1) btns.Children.Add(Pill(Tr($"صلّح الكل ({todo.Count})", $"Fix all ({todo.Count})"), () => Fix1(todo.ToList())));
+            btns.Children.Add(SetupWindow.KChip(0xf2f1, Tr("افحص مرة ثانية", "Check again"), () => { if (!busy) Show(); }));
         }
-        again.Click += (_, _) => Show();
-        TestFix = () => { if (!shown) { shown = true; Show(); } if (todo.Count > 0) fix.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); };
-        fix.Click += async (_, _) =>
+        async void Fix1(List<string> what)
         {
-            fix.IsEnabled = again.IsEnabled = false; msg.Text = Tr("جاري الإصلاح …", "Fixing …"); msg.Foreground = SetupWindow.White; var what = todo.ToList();
+            if (busy) return; busy = true; btns.IsEnabled = box.IsEnabled = false; btns.Opacity = box.Opacity = 0.5;
+            headline.Text = Tr("جاري الإصلاح …", "Fixing …");
             await Task.Run(() => Fix(what, (en, ar) => Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …")));
-            fix.IsEnabled = again.IsEnabled = true; Show();
-            msg.Text = todo.Count == 0 ? (left > 0 ? Tr("✓ خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب فوق.", "✓ Fixed. What is left is yours to add: see what it says above.") : Tr("✓ خلص الإصلاح، وكل شي تمام.", "✓ Fixed: everything is fine.")) : Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.");
-            msg.Foreground = todo.Count == 0 ? SetupWindow.Green : SetupWindow.Amber;
-        };
+            busy = false; btns.IsEnabled = box.IsEnabled = true; btns.Opacity = box.Opacity = 1;
+            Show();
+            var still = what.Count(w => todo.Contains(w));
+            msg.Text = still > 0 ? Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.") : left > 0 ? Tr("خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب تحت.", "Fixed. What is left is yours to add: see what it says below.") : Tr("خلص الإصلاح، وكل شي تمام.", "Fixed: everything is fine.");
+            msg.Foreground = still > 0 ? SetupWindow.ShAcc : SetupWindow.ShTeal;
+        }
+        TestFix = () => { if (!shown) { shown = true; Show(); } if (todo.Count > 0) Fix1(todo.ToList()); };
         // checked the first time the page shows (not when Settings opens)
         p.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && p.IsVisible && !shown) { shown = true; Show(); } };
         p.AttachedToVisualTree += (_, _) => { if (p.IsVisible && !shown) { shown = true; Show(); } };
