@@ -248,7 +248,12 @@ public sealed partial class LibraryView : Control
                 double w = bmpI != null ? icon : key ? Math.Max(icon, txt!.Width + fs * 0.9) : txt!.Width; double sp = i == parts.Count - 2 ? fs * 0.5 : fs * 0.3;
                 double left = Rtl ? x - w : x;
                 if (!draw) { }
-                else if (bmpI is { } bm) dc.DrawImage(bm, new Rect(bm.Size), new Rect(left, cy - icon / 2, icon, icon));
+                else if (bmpI is { } bm)
+                {
+                    // the pictures are white: drawn in the text colour (their shape as a mask), so they show on the light look too
+                    var r = new Rect(left, cy - icon / 2, icon, icon);
+                    using (dc.PushOpacityMask(new ImageBrush(bm) { Stretch = Stretch.Fill }, r)) dc.DrawRectangle(Br(Th.Text), null, r);
+                }
                 else if (key)
                 {
                     var cap = new Rect(left, cy - icon / 2, w, icon);
