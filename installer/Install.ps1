@@ -2024,7 +2024,7 @@ if ($script:hub) {   # Settings: the home page, or the section of the page a tes
   if ($TestPage -eq 'emus') { Show-Emus }
   elseif ($TestPage -eq 'storage' -and $pStorage) { Show-Emus; Open-EmuLine $pStorage }   # -Settings -TestPage storage: Systems and emulators > Storage
   elseif ($TestPage -like 'handheld*' -and $pHandheld) { Open-Section (L 'الجهاز المحمول' 'Handheld device') @($pHandheld) $null; if ($TestPage -eq 'handheld:end') { $w.Add_ContentRendered({ $sv.ScrollToEnd() }) } }   # (a PC without a battery: $env:OASIS_FAKE_HANDHELD = 'device'; :end its bottom)
-  elseif ($TestPage -eq 'pad') { Open-Hub (@($script:sections | Where-Object { $_.key -eq 'play' })[0]); $script:tabAt = [array]::IndexOf($script:tabPages, $pPad); Show-ShellTab }   # -Settings -TestPage pad: Playing > Controller
+  elseif ($TestPage -in 'pad', 'picture') { Open-Hub (@($script:sections | Where-Object { $_.key -eq 'play' })[0]); $script:tabAt = [array]::IndexOf($script:tabPages, $(if ($TestPage -eq 'pad') { $pPad } else { $pLook })); Show-ShellTab }   # -Settings -TestPage pad / picture: Playing > Controller / Picture
   elseif ($TestPage -like 'section:*') { $sec = @($script:sections | Where-Object { $_.key -eq $TestPage.Substring(8) })[0]; if ($sec) { Open-Hub $sec } }   # -TestPage section:<key>: that section
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }
   else { Show-Home }

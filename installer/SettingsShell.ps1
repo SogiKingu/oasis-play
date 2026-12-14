@@ -12,6 +12,7 @@ $shAcc = ShB '#FFB062' '#D2711A'; $shAccT = ShB '#1B1208' '#1B1208'; $shAccSoft 
 $shSide = ShB '#15171C' '#EFEBE4'; $shBottom = ShB '#0F1115' '#E9E5DE'; $shNone = [Windows.Media.Brushes]::Transparent
 
 # ---------------- the parts of a page of the new look (Kit.cs)
+function Move-Ui($c, $to) { if ($c.Parent -is [Windows.Controls.Panel]) { [void]$c.Parent.Children.Remove($c) } elseif ($c.Parent -is [Windows.Controls.Decorator]) { $c.Parent.Child = $null } elseif ($c.Parent -is [Windows.Controls.ContentControl]) { $c.Parent.Content = $null }; if ($to) { [void]$to.Children.Add($c) } }
 function KT($s, $size, $brush, $weight = 'Normal') { $t = New-Object Windows.Controls.TextBlock; $t.Text = $s; $t.FontSize = $size; $t.Foreground = $brush; $t.FontWeight = $weight; $t.TextWrapping = 'Wrap'; $t }
 function KIcon($code, $size, $brush) { $t = New-Object Windows.Controls.TextBlock; if ($script:faOk) { $t.Text = [string][char]$code; $t.FontFamily = $iconFont; $t.FontWeight = 'Black' }; $t.FontSize = $size; $t.Foreground = $brush; $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; $t }
 # a page of the new look: no card round it in the big window (its boxes are the cards)
@@ -110,6 +111,119 @@ for ($i = 0; $i -lt $scs.Count; $i++) {
   [Windows.Controls.Grid]::SetRow($cell, [math]::Floor($i / 2)); [Windows.Controls.Grid]::SetColumn($cell, $(if ($i % 2) { 2 } else { 0 })); [void]$sg.Children.Add($cell)
 }
 
+# ---------------- more parts of the new look (Kit.cs): a choice as a line with a round mark, a switch, a tile of facts, a choice with its
+# picture, a line of small choices
+function KRing { $dot = New-Object Windows.Controls.Border; $dot.Width = 14; $dot.Height = 14; $dot.CornerRadius = 7; $dot.Background = $shAcc
+  $ring = New-Object Windows.Controls.Border; $ring.Width = 26; $ring.Height = 26; $ring.CornerRadius = 13; $ring.BorderThickness = 3; $ring.Child = $dot; $ring }
+function Set-KRing($ring, $on) { $ring.BorderBrush = $(if ($on) { $shAcc } else { $shText3 }); $ring.Child.Visibility = $(if ($on) { 'Visible' } else { 'Hidden' }) }
+function KOption($hostPanel, $title, $sub, $radio, $badge = $null) {
+  $ring = KRing; $ring.Margin = '0,2,14,0'; $ring.VerticalAlignment = 'Top'
+  $tx = New-Object Windows.Controls.StackPanel; $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$tx.Children.Add($hd)
+  $t = KT $title 20 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$hd.Children.Add($t)
+  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 10; $bb.Background = (ShB '#262CC4B3' '#1F11998A'); $bb.Padding = '10,2,10,2'; $bb.Margin = '10,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 13 $shTeal 'SemiBold'); [void]$hd.Children.Add($bb) }
+  [void]$tx.Children.Add((KT $sub 15.5 $shText2))
+  $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 14; $card.BorderThickness = 1; $card.Padding = '16,14,16,14'; $card.Margin = '0,8,14,0'; $card.Child = $dp
+  $radio.Tag = @{ card = $card; ring = $ring; soft = $true }; $radio.Add_Checked({ Set-KOption $this }); $radio.Add_Unchecked({ Set-KOption $this }); Set-KOption $radio
+  $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
+  [void]$hostPanel.Children.Add($card); $card
+}
+function Set-KOption($r) {
+  $p = $r.Tag; $on = [bool]$r.IsChecked; Set-KRing $p.ring $on
+  if ($p.soft) { $p.card.Background = $(if ($on) { $shAccSoft } else { $shNone }); $p.card.BorderBrush = $(if ($on) { (ShB '#55FFB062' '#55D2711A') } else { $shNone }) }
+  else { $p.card.Background = $(if ($on) { $shAccSoft } else { $shGlass }); $p.card.BorderBrush = $(if ($on) { $shAcc } else { $shLine }) }
+  if ($on -and $r.DataContext) { foreach ($o in $r.DataContext) { if ($o -ne $r) { $o.IsChecked = $false } } }
+}
+function KSwitch($cb) {
+  $knob = New-Object Windows.Controls.Border; $knob.Width = 24; $knob.Height = 24; $knob.CornerRadius = 12; $knob.VerticalAlignment = 'Center'
+  $sw = New-Object Windows.Controls.Border; $sw.Width = 58; $sw.Height = 32; $sw.CornerRadius = 16; $sw.Padding = '4'; $sw.Child = $knob; $sw.VerticalAlignment = 'Center'
+  $cb.Tag = $sw; $cb.Add_Checked({ Set-KSwitch $this }); $cb.Add_Unchecked({ Set-KSwitch $this }); Set-KSwitch $cb
+  $sw.Cursor = [Windows.Input.Cursors]::Hand; $sw.Tag = $cb; $sw.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = -not $this.Tag.IsChecked }); $sw
+}
+function Set-KSwitch($cb) { $sw = $cb.Tag; $on = [bool]$cb.IsChecked; $sw.Background = $(if ($on) { $shAcc } else { $shGlass }); $sw.Child.Background = $(if ($on) { $shAccT } else { (ShB '#5A6070' '#4A505C') }); $sw.Child.HorizontalAlignment = $(if ($on) { 'Right' } else { 'Left' }) }
+# a box with one switch: its name and a short line, the switch at the end; gives back the panel under the line (for a note)
+function KSwitchBox($page, $title, $sub, $cb) {
+  $b = KBox $page $null $null '26,18,26,18'; $dp = New-Object Windows.Controls.DockPanel; [void]$b.Children.Add($dp)
+  $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$dp.Children.Add($sw)
+  $tx = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($tx); [void]$tx.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
+}
+function KTile($icon, $label, $value) {
+  $sp = New-Object Windows.Controls.StackPanel; $lb = New-Object Windows.Controls.StackPanel; $lb.Orientation = 'Horizontal'; [void]$sp.Children.Add($lb)
+  $ic = KIcon $icon 13 $shText3; $ic.Margin = '0,0,8,0'; [void]$lb.Children.Add($ic); [void]$lb.Children.Add((KT $label 15 $shText3))
+  $v = KT $value 19 $shText 'SemiBold'; $v.TextWrapping = 'NoWrap'; $v.TextTrimming = 'CharacterEllipsis'; $v.Margin = '0,4,0,0'; [void]$sp.Children.Add($v)
+  $b = New-Object Windows.Controls.Border; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.CornerRadius = 14; $b.Padding = '16,12,16,12'; $b.Margin = '0,12,12,0'; $b.Child = $sp; $b
+}
+function KPicChoice($hostPanel, $pic, $title, $sub, $radio) {
+  $sp = New-Object Windows.Controls.StackPanel
+  $im = New-Object Windows.Controls.Border; $im.Height = 150; $im.CornerRadius = 12; $im.Background = $shGlass; $im.Margin = '0,0,0,10'; [void]$sp.Children.Add($im)
+  $f = Join-Path $here "pics\$pic.png"; if (Test-Path -LiteralPath $f) { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$f)); $ib.Stretch = 'UniformToFill'; $im.Background = $ib }
+  $ring = KRing; $ring.VerticalAlignment = 'Center'
+  $row = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Right'); [void]$row.Children.Add($ring)
+  $tx = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($tx); [void]$tx.Children.Add((KT $title 19 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 15 $shText2)); [void]$sp.Children.Add($row)
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '10'; $card.Margin = '6,0,6,0'; $card.Child = $sp
+  $radio.Tag = @{ card = $card; ring = $ring; soft = $false }; $radio.Add_Checked({ Set-KOption $this }); $radio.Add_Unchecked({ Set-KOption $this }); Set-KOption $radio
+  $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
+  [void]$hostPanel.Children.Add($card); $card
+}
+# a line of small choices (the aspect ratio): $key|$value in each pill's Uid, the one picked in teal; Set-KPill is told what was picked
+function KPills($hostPanel, $label, $key, $items, $now) {
+  $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,14,0,0'; [void]$hostPanel.Children.Add($row)
+  $l = KT $label 18 $shText2; $l.VerticalAlignment = 'Center'; $l.Margin = '0,0,16,0'; [void]$row.Children.Add($l)
+  foreach ($it in $items) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 19; $b.BorderThickness = 1; $b.Padding = '16,7,16,7'; $b.Margin = '0,4,10,4'; $b.Uid = "$key|$($it[0])"; $b.Child = (KT $it[1] 17 $shText)
+    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
+  Set-KPills $row $now
+}
+function Set-KPills($row, $on) { foreach ($b in $row.Children) { if ($b -is [Windows.Controls.Border]) { $sel = ($b.Uid -split '\|', 2)[1] -eq $on
+  $b.Background = $(if ($sel) { (ShB '#262CC4B3' '#1C11998A') } else { $shGlass }); $b.BorderBrush = $(if ($sel) { $shNone } else { $shLine }); $b.Child.Foreground = $(if ($sel) { $shTeal } else { $shText }); $b.Child.FontWeight = $(if ($sel) { 'SemiBold' } else { 'Normal' }) } } }
+
+# ---------------- Playing > Quality, as the mockup L-n1-quality draws it: what was found in this PC, the level as five choices (the one right
+# for this PC marked), V-Sync as a switch; "While you play" (PlayMode.ps1) under them as it is
+$pcKeep = @(); $inKeep = $false; foreach ($c in @($pPc.Children)) { if ($c -eq $vsyncBox) { $inKeep = $false }; if ($inKeep) { $pcKeep += $c }; if ($c -eq $profPanel) { $inKeep = $true } }
+$hzKeep = $(if ($hzNote) { $hzNote } else { $null })
+KitPage $pPc; $pPc.Tag = (L 'الجودة' 'Quality')
+$hb = KBox $pPc (L 'اللي لقيناه في جهازك' 'What we found in your PC')
+$hwG = New-Object Windows.Controls.Primitives.UniformGrid; $hwG.Columns = $(if ($hhInfo) { 4 } else { 3 }); $hwG.Margin = '0,0,-12,0'; [void]$hb.Children.Add($hwG)
+[void]$hwG.Children.Add((KTile 0xf2db (L 'المعالج' 'Processor') $cpu)); [void]$hwG.Children.Add((KTile 0xf108 (L 'كرت الشاشة' 'Graphics card') $gpu)); [void]$hwG.Children.Add((KTile 0xf538 (L 'الرام' 'Memory') (L "$ram جيجا" "$ram GB")))
+if ($hhInfo) { [void]$hwG.Children.Add((KTile 0xf109 (L 'الشاشة' 'Screen') $(if ($hhInfo.Name) { $hhInfo.Name } else { "$($hhInfo.Width)×$($hhInfo.Height)" }))) }
+# the level: the recommended mode is the level right for this PC; a level or a look picked here is the custom mode (its own level, its looks)
+$modeRec = New-Object Windows.Controls.RadioButton; $modeRec.IsChecked = ($cur.mode -ne 'custom'); $modeCus = New-Object Windows.Controls.RadioButton; $modeCus.IsChecked = ($cur.mode -eq 'custom')
+foreach ($r in $modeRec, $modeCus) { $r.DataContext = @($modeRec, $modeCus); $r.Add_Checked({ if ($this.IsChecked) { foreach ($o in $this.DataContext) { if ($o -ne $this) { $o.IsChecked = $false } } } }) }
+$qb = KBox $pPc (L 'الجودة' 'Quality') (L 'كل الأجهزة تتضبط على هالمستوى.' 'Every system is set to this level.')
+$qg = New-Object Windows.Controls.Primitives.UniformGrid; $qg.Columns = 3; $qg.Margin = '0,4,-14,0'; [void]$qb.Children.Add($qg)
+$levels = [ordered]@{ high = @((L 'قوي جداً' 'Very strong'), (L '4K تقريباً في كل الأجهزة' 'About 4K on every system')); desktop = @((L 'قوي' 'Strong'), (L '1440p في كل الأجهزة' '1440p on every system'))
+  mid = @((L 'متوسط' 'Medium'), (L '1440p، والأجهزة الثقيلة على 1080p' '1440p, heavy systems at 1080p')); handheld = @((L 'خفيف' 'Light'), (L '1080p، والأداء أولاً. للكروت القديمة وROG Ally' '1080p, performance first. Older cards, ROG Ally'))
+  small = @((L 'محمول بشاشة صغيرة' 'Small-screen handheld'), (L '720p إلى 900p. Steam Deck وأمثاله' '720p to 900p. Steam Deck and the like')) }
+$radios = @{}; foreach ($k in $levels.Keys) { $r = New-Object Windows.Controls.RadioButton; $r.IsChecked = ($k -eq $profNow); $radios[$k] = $r }
+foreach ($k in $levels.Keys) { $radios[$k].DataContext = @($radios.Values); $null = KOption $qg $levels[$k][0] "$($levels[$k][1])$([char]0x200E)" $radios[$k] $(if ($k -eq $auto) { (L 'المناسب لجهازك' 'Right for your PC') } else { $null })
+  $radios[$k].Add_Checked({ if ($script:profPick) { $modeCus.IsChecked = $true } }) }
+$profPick = $true
+$vsHost = KSwitchBox $pPc (L 'منع تقطيع الصورة (V-Sync)' 'No torn picture (V-Sync)') (L 'الصورة أنعم. اطفه لو جهازك ضعيف وحسّيت اللعبة ثقيلة.' 'A smoother picture. Turn it off if your PC is weak and games feel heavy.') $vsyncBox
+$vsyncBox.Content = $null; if ($hzKeep) { Move-Ui $hzKeep $vsHost; $hzKeep.Margin = '0,6,0,0' }
+if ($pcKeep.Count) { $pk = KBox $pPc; foreach ($c in $pcKeep) { Move-Ui $c $pk } }
+
+# ---------------- Playing > Picture, as the mockup L-n1-picture draws it: each kind of system with its looks as pictures (clean, scanlines,
+# an old TV), the 2D ones' aspect ratio, and 16:9 for the 3D ones
+KitPage $pLook
+$lookOpts = @(@('off', (L 'نظيفة' 'Clean'), (L 'صورة حادّة (موصى به)' 'A sharp picture (recommended)')), @('scanlines', (L 'سكان لاين' 'Scanlines'), (L 'خطوط خفيفة زي التلفزيون القديم' 'Light lines like an old TV')), @('crt', (L 'شاشة CRT' 'CRT screen'), (L 'شكل التلفزيون القديم وألوانه' 'The look and colours of an old TV')))
+function Add-KLooks($box, $key, $prefix) {
+  $g = New-Object Windows.Controls.Primitives.UniformGrid; $g.Columns = 3; $g.Margin = '-6,12,-6,0'; [void]$box.Children.Add($g)
+  $rs = @(); foreach ($o in $lookOpts) { $r = New-Object Windows.Controls.RadioButton; $r.IsChecked = ($look[$key] -eq $o[0]); $r.Uid = "$key|$($o[0])"; $rs += $r }
+  for ($i = 0; $i -lt $rs.Count; $i++) { $rs[$i].DataContext = $rs; $null = KPicChoice $g "$prefix$($lookOpts[$i][0])" $lookOpts[$i][1] $lookOpts[$i][2] $rs[$i]
+    $rs[$i].Add_Checked({ $p = $this.Uid -split '\|', 2; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $modeCus.IsChecked = $true } }) }
+}
+$sec2d = New-Object Windows.Controls.StackPanel; [void]$pLook.Children.Add($sec2d)
+$b2 = KBox $sec2d (L 'الأجهزة الكلاسيكية 2D' '2D classics') (L 'NES وسوبر نينتندو وميجا درايف وماستر سيستم و32X وميجا CD وMSX' 'NES, SNES, Mega Drive, Master System, 32X, Mega CD and MSX')
+Add-KLooks $b2 'shader2d' 'shader-'
+KPills $b2 (L 'نسبة العرض' 'Aspect ratio') 'aspect2d' @(@('4:3', (L '4:3 زي التلفزيون القديم (موصى به)' '4:3 like an old TV (recommended)')), @('pixel', (L 'بكسل مربع' 'Square pixels')), @('16:9', (L '16:9 تعبّي الشاشة' '16:9 fills the screen'))) $look.aspect2d
+$sec3d = New-Object Windows.Controls.StackPanel; [void]$pLook.Children.Add($sec3d)
+$b3 = KBox $sec3d (L 'الأجهزة الكلاسيكية 3D' '3D classics') (L 'نينتندو 64 وسيجا ساترن ودريم كاست' 'Nintendo 64, Saturn and Dreamcast')
+Add-KLooks $b3 'shader3d' 'shader3d-'
+$w3 = New-Object Windows.Controls.CheckBox; $w3.IsChecked = $look.wide3d
+$null = KSwitchBox $sec3d (L "16:9 لألعاب نينتندو 64 ودريم كاست$([char]0x200F)" '16:9 in Nintendo 64 and Dreamcast games') (L 'الصورة تعبّي الشاشة بدون ما تنمط. بعض الألعاب يطلع فيها شي غريب على الأطراف.' 'The picture fills the screen without stretching. Some games show odd things at the edges.') $w3
+$w3.Add_Checked({ $look.wide3d = $true; $modeCus.IsChecked = $true }); $w3.Add_Unchecked({ $look.wide3d = $false; $modeCus.IsChecked = $true })
+# the picture is a tab of Playing of its own in the big window, always
+foreach ($s in $script:sections) { if ($s.key -eq 'play') { $s.pages = { Build-Pages; @($pPc, $pLook, $pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } } }
+
 # ---------------- the window
 $wa = [Windows.SystemParameters]::WorkArea
 $w.Width = [math]::Min(1560, $wa.Width * 0.94); $w.Height = [math]::Min(960, $wa.Height * 0.92); $w.MinWidth = [math]::Min(1180, $w.Width); $w.MinHeight = [math]::Min(720, $w.Height)
@@ -117,7 +231,6 @@ $w.Background = $shBg
 $shVer = $(try { $vf = Join-Path $payload 'Tools\oasis-version.txt'; if (Test-Path $vf) { (Get-Content $vf -Raw).Trim() } else { $v = ''; foreach ($l in (Get-Content (Join-Path $payload 'Tools\GameLauncher\whats-new.md') -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $v = $matches[1]; break } }; $v } } catch { '' })
 
 # the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
-function Move-Ui($c, $to) { if ($c.Parent -is [Windows.Controls.Panel]) { [void]$c.Parent.Children.Remove($c) } elseif ($c.Parent -is [Windows.Controls.Decorator]) { $c.Parent.Child = $null } elseif ($c.Parent -is [Windows.Controls.ContentControl]) { $c.Parent.Content = $null }; if ($to) { [void]$to.Children.Add($c) } }
 $pLookSec = New-Page; $pLookSec.Tag = (L 'الشكل' 'Look')
 $pUpdates = New-Page; $pUpdates.Tag = (L 'التحديثات' 'Updates')
 $aboutParts = @(); for ($i = $script:aboutAt; $i -lt $script:aboutEnd; $i++) { $aboutParts += $pHome.Children[$i] }
