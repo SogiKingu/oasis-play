@@ -85,6 +85,13 @@ public static class LibData
             Divide(list, games); all.Games = games;
         }
         Favorites(list); Recents(list);
+        // the multiplayer list right after them (the chips: All, Favourites, Last played, Multiplayer, then the systems)
+        if (list.FirstOrDefault(s => s.Name == "multiplayer") is { } mp)
+        {
+            list.Remove(mp); int at = 0;
+            for (int i = 0; i < list.Count; i++) if (list[i].Name is All or Fav or Recent) at = i + 1;
+            list.Insert(at, mp);
+        }
     }
     /// what was played last, first (20 at most); there while one was played at least
     public static void Recents(List<LibSystem> list)
@@ -97,7 +104,7 @@ public static class LibData
         if (rec == null)
         {
             rec = new LibSystem { Name = Recent, Theme = Recent, FullName = Lang.Tr("آخر ما لعبت", "Last played") };
-            int at = list.FindIndex(s => s.Name == Fav); if (at < 0) at = list.FindIndex(s => s.Name == All);
+            int at = list.FindIndex(s => s.Name == Fav); if (at < 0) at = list.FindIndex(s => s.Name == All);   // (after them, before Multiplayer)
             list.Insert(at + 1, rec);
         }
         rec.Games = games;

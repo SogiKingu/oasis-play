@@ -83,14 +83,14 @@ public sealed partial class LibraryView
         // Play and the game's round buttons (only what this game has), centred under the row; the mouse over one: its name over it
         var info = RowInfo(s, game);
         var buttons = new List<(string glyph, string word, int code)>();
-        if (info?.Settings.Count > 0) buttons.Add(("\uf1de", Lang.Tr("إعدادات اللعبة", "Game settings"), RowSettings));
-        buttons.Add(("\uf005", game.Favorite ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("حطها في المفضلة", "Favourite"), Pads.North));
-        if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("أكواد الغش", "Cheats"), RowCheats));
-        if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("كتيّب اللعبة", "Manual"), RowManual));
-        buttons.Add(("\uf129", Lang.Tr("تفاصيل اللعبة", "Details"), Pads.West));
-        double bs = 58 * U, gap = 16 * U, cy = 832 * U;
-        var playT = T(Lang.Tr("العب", "Play"), 27 * UT, Th.SelectedText, 0, 1, Bold);
-        double playW = playT.Width + 110 * U, total = playW + buttons.Count * (bs + gap);
+        if (info?.Settings.Count > 0) buttons.Add(("\uf1de", Lang.Tr("إعدادات", "Settings"), RowSettings));
+        buttons.Add(("\uf005", game.Favorite ? Lang.Tr("شيلها", "Unfavourite") : Lang.Tr("مفضّلة", "Favourite"), Pads.North));
+        if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("الغش", "Cheats"), RowCheats));
+        if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
+        buttons.Add(("\uf129", Lang.Tr("عنها", "About"), Pads.West));
+        double bs = 64 * U, gap = 30 * U, cy = 842 * U;
+        var playT = T(Lang.Tr("العب", "Play"), 30 * UT, Th.SelectedText, 0, 1, Bold);
+        double playW = Math.Max(190 * U, playT.Width + 110 * U), total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
         // in Arabic Play is on the right (read first), the round buttons to its left
         var play = new Rect(Rtl ? cx + total - playW : cx, cy - 36 * U, playW, 72 * U);
@@ -108,19 +108,19 @@ public sealed partial class LibraryView
             var c = new Rect(bx, cy - bs / 2, bs, bs);
             bool hov = Hover == code;
             dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
-            IconAt(dc, glyph, 20 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center);
-            Hit(c, HitKind.Button, code);
-            if (hov) Tip(dc, word, c);
+            IconAt(dc, glyph, 21 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center);
+            var wt = T(word, 16 * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 12 * U));
+            Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code);
             bx += (Rtl ? -1 : 1) * (bs + gap);
         }
 
         // the facts and the story, centred
-        var facts = T(GameFacts(game), 21 * UT, Th.Text2, W * 0.7, 1);
-        dc.DrawText(facts, new Point((W - facts.Width) / 2, 912 * U));
+        var facts = T(GameFacts(game), 20 * UT, Th.Text2, W * 0.7, 1);
+        dc.DrawText(facts, new Point((W - facts.Width) / 2, 922 * U));
         if (game.Desc != "")
         {
-            var d = T(game.Desc, 19 * UT, A(Th.Text, 0.78), W * 0.56, 2, Regular, TextAlignment.Center, 19 * UT * 1.6);
-            dc.DrawText(d, new Point((W - W * 0.56) / 2, 948 * U));
+            var d = T(game.Desc, 18 * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, 18 * UT * 1.55);
+            dc.DrawText(d, new Point((W - W * 0.56) / 2, 958 * U));
         }
     }
 

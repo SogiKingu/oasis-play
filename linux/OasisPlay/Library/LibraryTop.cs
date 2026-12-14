@@ -105,6 +105,7 @@ public sealed partial class LibraryView
     }
 
     /// the lists as chips in one band under the top bar: name or logo and how many; the open one in sand, kept in sight
+    readonly Dictionary<int, FormattedText> chipIcons = new();
     void Chips(DrawingContext dc)
     {
         double y = 122, h = 54, gap = 6, pad = 20, logoW = 100, logoH = 24, band = 8;
@@ -114,9 +115,12 @@ public sealed partial class LibraryView
             var s = Systems[i]; if (s.Tile || s.Name == "bench") continue;
             bool sel = i == Sys && Found == null;
             var logo = Th.Picture("logos/" + s.Name + ".png");
-            var name = logo == null ? T(s.FullName, 19 * UT, sel ? Th.SelectedText : Th.Text, 260 * U, 1, Medium) : null;
+            var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, 19 * UT, sel ? Th.SelectedText : Th.Text, 260 * U, 1, Medium) : null;
+            var glyph = s.Name switch { LibData.All => "\uf11b", LibData.Fav => "\uf005", LibData.Recent => "\uf017", "multiplayer" => "\uf0c0", _ => null };
             var count = T(s.Games.Count.ToString(), 16 * UT, sel ? A(Th.SelectedText, 0.75) : Th.Text2, 0, 1, Medium);
-            double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U;
+            var gi = glyph != null && name != null ? Icon(glyph, 17 * U, sel ? Th.SelectedText : Th.Text2) : null;
+            if (gi != null) chipIcons[i] = gi; else chipIcons.Remove(i);
+            double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U + (gi != null ? gi.Width / U + 10 : 0);
             items.Add((i, w, count, name, logo));
         }
         double room = W / U - 72, total = items.Sum(it => it.w + gap) - gap + band * 2, selAt = 0, run = 0, before = 0;
@@ -133,8 +137,10 @@ public sealed partial class LibraryView
                 if (box.Right < 0 || box.X > W) continue;
                 if (sel) dc.DrawRectangle(Br(Th.Selected), null, box, h / 2 * U, h / 2 * U);
                 Hit(box, HitKind.Chip, i);
+                double iw = chipIcons.TryGetValue(i, out var gi) ? gi.Width + 10 * U : 0;
+                if (gi != null) dc.DrawText(gi, new Point(Rtl ? box.Right - pad * U - gi.Width : box.X + pad * U, box.Center.Y - gi.Height / 2));
                 double cw = name != null ? name.Width : logoW * U;
-                double lx = Rtl ? box.Right - pad * U - cw : box.X + pad * U;   // (in Arabic the name first from the right, the count after it)
+                double lx = Rtl ? box.Right - pad * U - iw - cw : box.X + pad * U + iw;   // (in Arabic the icon and name first from the right, the count after them)
                 if (name != null) dc.DrawText(name, new Point(lx, box.Center.Y - name.Height / 2));
                 else if (Images.Get(logo, (int)(logoW * U * Px)) is { } lb)
                 {

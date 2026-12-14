@@ -77,7 +77,7 @@ public sealed partial class LibraryWindow
         }
         switch (h.kind)
         {
-            case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else if (h.i >= 2000) RowAction(h.i); else Press(h.i); break;
+            case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else if (h.i == LibraryView.WindowCode) ToggleWindow(); else if (h.i >= 2000) RowAction(h.i); else Press(h.i); break;
             case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
             case Hit.PageButton: v.PageSel = h.i; Press(Pads.South); break;
             case Hit.Option:

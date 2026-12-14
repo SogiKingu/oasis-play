@@ -117,6 +117,7 @@ public sealed partial class LibraryWindow : Window
                 if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Tab)) return;
             }
             if (e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control) && free) { KeysUsed(true); StartSearch(); e.Handled = true; return; }
+            if (e.Key == Key.F11 && running == null) { KeysUsed(true); ToggleWindow(); e.Handled = true; return; }
             int b = e.Key switch
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
@@ -160,7 +161,7 @@ public sealed partial class LibraryWindow : Window
             v.Windowed = true;
         }
         else { SystemDecorations = SystemDecorations.None; CanResize = false; WindowState = WindowState.FullScreen; v.Windowed = false; }
-        v.InvalidateVisual();
+        SetHelp(); v.InvalidateVisual();
     }
     /// a round button under the row that is not a controller's button: opens the game's page there
     void RowAction(int code)
@@ -545,17 +546,20 @@ public sealed partial class LibraryWindow : Window
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
             : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
-            : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("L1 R1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")), ("○", Lang.Tr("رجوع", "Back")) };
+            // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
+            : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
+            : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")) };
+        bool rowBar = v.InGames && !v.InPage && !v.MenuOpen && v.Query == null;
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end
         // (two keys read left to right on the screen in both languages: the bar is laid from the right in Arabic)
         string Key(string b) => b switch
         {
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
-            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" => Lang.En ? "[Q] [E]" : "[E] [Q]", _ => b,
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", _ => b,
         };
         v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
-        if (!v.MenuOpen) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
+        if (!v.MenuOpen && !rowBar) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
     }
 
     // ================= the speed test (library --bench N): numbers for the report

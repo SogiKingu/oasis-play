@@ -66,7 +66,7 @@ public sealed partial class LibraryView : Control
     /// a list with every device's games (favourites, multiplayer), shown divided by device
     public bool Mixed(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" or LibData.All && SortBy != 3;
     /// a list of every device's games: each cover carries its device's logo
-    bool Badged(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" or LibData.Recent or LibData.Search;   // (All: the chips say it, a badge on every cover is too much)
+    bool Badged(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" or LibData.All or LibData.Recent or LibData.Search;
     /// the list's name, and in a divided list the chosen game's device with it ("ألعاب جماعية  ·  Sony PlayStation")
     string Place(LibSystem s) => Mixed(s) && CurGame?.Group is { } d ? s.FullName + "  ·  " + d.FullName : s.FullName;
     /// in a divided list: the i-th game is the first of its device (a line before it, its device's name over it)
@@ -214,17 +214,17 @@ public sealed partial class LibraryView : Control
     static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1" };
     void HelpBar(DrawingContext dc)
     {
-        double fs = H * 0.025 * OasisPlay.Library.Theme.DeviceScale, bh = Math.Max(H * 0.06, fs * 2), icon = fs * 1.25, gap = W * 0.022;
+        bool row = InGames && !InPage && !MenuOpen && Systems.Count > 0;
+        double fs = (row ? 19 * UT : H * 0.025 * OasisPlay.Library.Theme.DeviceScale), bh = row ? 64 * U : Math.Max(H * 0.06, fs * 2), icon = fs * (row ? 1.45 : 1.25), gap = row ? 34 * U : W * 0.022;
         var bar = new Rect(0, H - bh, W, bh); dc.DrawRectangle(Br(Th.HelpBar), null, bar);
         double cy = bar.Y + bh / 2, x = Rtl ? W - W * 0.02 : W * 0.02;
         // the games' row: how many and the order at the start side, the buttons at the end side
-        bool row = InGames && !InPage && !MenuOpen && Systems.Count > 0;
         if (row)
         {
             var real = Systems.Where(LibData.Real).ToList();
-            var ct = T(Lang.Tr($"{real.Sum(s => s.Games.Count)} لعبة في {real.Count} أجهزة", $"{real.Sum(s => s.Games.Count)} games on {real.Count} systems"), fs * 0.72, Th.Text2, 0, 1, Medium);
+            var ct = T(Lang.Tr($"{real.Sum(s => s.Games.Count)} لعبة في {real.Count} أجهزة", $"{real.Sum(s => s.Games.Count)} games on {real.Count} systems"), fs, Th.Text2, 0, 1, Medium);
             dc.DrawText(ct, new Point(Rtl ? x - ct.Width : x, cy - ct.Height / 2)); x += (Rtl ? -1 : 1) * (ct.Width + fs * 0.9);
-            var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.62, Th.Text2, 0, 1, Medium);
+            var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.85, Th.Text2, 0, 1, Medium);
             var sp = new Rect(Rtl ? x - st.Width - fs * 1.1 : x, cy - fs * 0.75, st.Width + fs * 1.1, fs * 1.5);
             dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
             dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort);
@@ -237,22 +237,23 @@ public sealed partial class LibraryView : Control
             var parts = new List<(Bitmap? bmp, FormattedText? txt, bool key)>();
             foreach (var b in button.Split(' '))
             {
-                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], fs * 0.78, Th.Text, face: Medium), true)); continue; }
+                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], fs * (row ? 0.74 : 0.78), Th.Text, face: Medium), true)); continue; }
                 var bmp = PromptFile.TryGetValue(b, out var n) && n != "" ? Prompts.Get(n) : null;
                 parts.Add(bmp != null ? (bmp, null, false) : (null, T(b, fs, Th.Text, face: Medium), false));
             }
-            parts.Add((null, T(what, fs, Th.Text), false));
+            parts.Add((null, T(what, fs, row ? Th.Text2 : Th.Text), false));
             for (int i = 0; i < parts.Count; i++)
             {
                 var (bmpI, txt, key) = parts[i];
-                double w = bmpI != null ? icon : key ? Math.Max(icon, txt!.Width + fs * 0.7) : txt!.Width; double sp = i == parts.Count - 2 ? fs * 0.35 : fs * 0.15;
+                double w = bmpI != null ? icon : key ? Math.Max(icon, txt!.Width + fs * 0.9) : txt!.Width; double sp = i == parts.Count - 2 ? fs * 0.5 : fs * 0.3;
                 double left = Rtl ? x - w : x;
                 if (!draw) { }
                 else if (bmpI is { } bm) dc.DrawImage(bm, new Rect(bm.Size), new Rect(left, cy - icon / 2, icon, icon));
                 else if (key)
                 {
                     var cap = new Rect(left, cy - icon / 2, w, icon);
-                    dc.DrawRectangle(Br(A(Th.Text, 0.12)), new Pen(Br(A(Th.Text, 0.75)), Math.Max(1, H * 0.0012)), cap, icon * 0.22, icon * 0.22);
+                    if (row) dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.28)), Math.Max(1, U)), cap, icon * 0.26, icon * 0.26);
+                    else dc.DrawRectangle(Br(A(Th.Text, 0.12)), new Pen(Br(A(Th.Text, 0.75)), Math.Max(1, H * 0.0012)), cap, icon * 0.22, icon * 0.22);
                     dc.DrawText(txt!, new Point(cap.X + (w - txt!.Width) / 2, cy - txt.Height / 2));
                 }
                 else dc.DrawText(txt!, new Point(left, cy - txt!.Height / 2));
@@ -279,10 +280,10 @@ public sealed partial class LibraryView : Control
         }
     }
     /// what an item of the bar does when it is clicked: the controller's button it stands for (Exit: closes)
-    public const int ExitCode = 1000;
+    public const int ExitCode = 1000, WindowCode = 1001;
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
-        "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
+        "[F11]" => WindowCode, "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
         "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "[Alt+F4]" => ExitCode, _ => null,
     };
 
