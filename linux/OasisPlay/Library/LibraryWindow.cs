@@ -1,5 +1,5 @@
 // Oasis Play's own game browser: what the "Oasis Play" icon opens (Start.cs: after the start screen; ES-DE is no longer opened).
-//   oasis-play library [--theme <id>] [--root <dir>] [--lang ar|en] [--size 1920x1080]
+//   oasis-play library [--theme desert|desert-light] [--root <dir>] [--lang ar|en] [--size 1920x1080]
 //     [--at <system>] [--open] [--game <n>]      start on a system (and its games), on a game
 //     [--shot <png>] [--shot-wait <ms>]           a picture of the screen, then close
 //     [--offscreen]                               the window outside the screen, never in front (pictures and tests on a PC in use)
@@ -8,8 +8,8 @@
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
-// □ / Tab: the game's page (on the systems: the next theme), △ / F: favourite, ☰ / M: the menu
-// (favourites only, multiplayer only, the order, the theme, switch player, Settings, exit: what ES-DE had as tiles is here).
+// □ / Tab: the game's page, △ / F: favourite, ☰ / M: the menu
+// (favourites only, multiplayer only, the order, switch player, Settings, exit: what ES-DE had as tiles is here).
 // The mouse too (LibraryMouse.cs), for a controller that is stuck or not there: a click chooses, a click on the chosen one opens it.
 // After a key or a click the bar at the bottom shows the keys, and an Exit button (Alt+F4).
 // A game is started with its system's own command from es_systems.xml (the same one ES-DE uses), and the browser waits for it.
@@ -28,7 +28,6 @@ public sealed partial class LibraryWindow : Window
 {
     readonly LibraryView v = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    List<Theme> themes = new();
     long loadMs;
     Process? running;
     DateTime last = DateTime.Now;
@@ -55,8 +54,7 @@ public sealed partial class LibraryWindow : Window
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 
-        themes = Library.Theme.All();
-        var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : Library.Theme.Chosen());
+        var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : null);   // (one look, dark or light as picked in the setup; --theme: a test)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
         if (int.TryParse(Arg("--bench"), out var n) && n > 0)
         {
@@ -73,7 +71,7 @@ public sealed partial class LibraryWindow : Window
             if (int.TryParse(Arg("--opt"), out var opt)) v.OptSel = v.PageSel = opt;
         }
         if (App.Args.Contains("--menu")) OpenMenu();
-        v.SysPos = v.Sys; v.SysRow = v.SysRowTarget(); v.GamePos = v.GameTarget();
+        v.SysPos = v.Sys; v.GamePos = v.GameTarget();
         SetHelp();
 
         Images.Ready = () => v.InvalidateVisual();
@@ -142,15 +140,11 @@ public sealed partial class LibraryWindow : Window
         double padMs = tsw.Elapsed.TotalMilliseconds; PadMsMax = Math.Max(PadMsMax, padMs); PadMsSum += padMs; Ticks++;
         if (v.InPage && v.View == PageView.Manual) ManualLook();
         if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
-        // the description scrolls up slowly while it is longer than its box
-        // (it moves about 20 to 40 pixels a second: 30 frames a second look smooth)
-        bool desc = v.InGames && v.Th.GamesLayout == "list" && (now - v.GameSince).TotalSeconds > 4.5 && (v.Scrolling ? ++descTick % 2 == 0 : now.Millisecond / 250 != lastQuarter);
-        lastQuarter = now.Millisecond / 250;
         // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
         bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && ++glitterTick % 2 == 0;
-        if (desc || glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
+        if (glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
     }
-    int lastQuarter, descTick, glitterTick;
+    int glitterTick;
 
     // ---------------- the moves, one step on every frame the screen shows (60, 120 Hz ...), by the time since the last one.
     // (Until 0.23.2 they stepped on the 16 ms timer above: Windows runs it every 15.6 or 31 ms, unevenly, so on a 120 Hz screen
@@ -161,9 +155,9 @@ public sealed partial class LibraryWindow : Window
     {
         if (v.Systems.Count == 0) return false;
         double d = v.Sys - v.SysPos;
-        if (v.Th.SystemsLayout != "grid") { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }
+        { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }
         if (v.FadeOn) return true;   // (a picture fading into the next one)
-        return Math.Abs(d) > 0.0005 || Math.Abs(v.SysRowTarget() - v.SysRow) > 0.0005 || Math.Abs(v.GameTarget() - v.GamePos) > 0.0005;
+        return Math.Abs(d) > 0.0005 || Math.Abs(v.GameTarget() - v.GamePos) > 0.0005;
     }
     void Kick()
     {
@@ -171,7 +165,7 @@ public sealed partial class LibraryWindow : Window
         animating = true; lastFrame = TimeSpan.Zero; motionFrames = 0; motionMs = motionWorst = motionDrawWorst = 0; motionSlow = 0;
         RequestAnimationFrame(Frame);
     }
-    double sysV, rowV, gameV;   // how fast each moves now
+    double sysV, gameV;   // how fast each moves now
     /// one step towards the target like a soft spring: it starts and stops gently, and presses one after another (a held button) join into
     /// one even move. (Before: a part of the way left on each frame, so every press began with a jerk and a held button moved in bumps.)
     static double Spring(double pos, double target, ref double v, double dt, double speed)
@@ -189,9 +183,9 @@ public sealed partial class LibraryWindow : Window
         if (v.Systems.Count > 0)
         {
             double d = v.Sys - v.SysPos;
-            if (v.Th.SystemsLayout != "grid") { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }   // (round the shortest way)
+            { int n = v.Systems.Count; d = ((d % n) + n * 1.5) % n - n / 2.0; }   // (round the shortest way)
             v.SysPos = Spring(v.SysPos, v.SysPos + d, ref sysV, dt, 22); if (sysV == 0) v.SysPos = v.Sys;
-            v.SysRow = Spring(v.SysRow, v.SysRowTarget(), ref rowV, dt, 22); v.GamePos = Spring(v.GamePos, v.GameTarget(), ref gameV, dt, 26);
+            v.GamePos = Spring(v.GamePos, v.GameTarget(), ref gameV, dt, 26);
         }
         v.InvalidateVisual();
         if (Away()) { RequestAnimationFrame(Frame); return; }
@@ -241,21 +235,9 @@ public sealed partial class LibraryWindow : Window
         if (!v.InGames)
         {
             int n = v.Systems.Count;
-            if (v.Th.SystemsLayout == "grid")
-            {
-                const int cols = LibraryView.SysCols;
-                int to = v.Sys + Side(b) + (b == Pads.Down ? cols : b == Pads.Up ? -cols : 0);
-                if (to != v.Sys && to >= 0 && to < n) v.Sys = to;
-            }
-            else
-            {
-                // the wheel goes up and down, the rows left and right
-                int step = v.Th.SystemsLayout == "wheel" ? (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) : Side(b);
-                if (step == 0 && b is Pads.L1 or Pads.R1) step = v.Th.SystemsLayout == "wheel" ? (b == Pads.R1 ? 1 : -1) : Across(b);
-                if (step != 0) v.Sys = ((v.Sys + step) % n + n) % n;
-            }
+            int step = Side(b); if (step == 0) step = Across(b);   // (the row: left and right, the shoulders too)
+            if (step != 0) v.Sys = ((v.Sys + step) % n + n) % n;
             if (b == Pads.South) Open(s);
-            else if (b == Pads.West) NextTheme();
         }
         else if (v.InPage)
         {
@@ -267,7 +249,7 @@ public sealed partial class LibraryWindow : Window
             if (count > 0 && b is Pads.L1 or Pads.R1 && v.Mixed(s))
             {
                 // a list divided by device (favourites, multiplayer): the shoulders go to the next / the previous device's first game
-                int dir = v.Th.GamesLayout is "hero" or "row" ? Across(b) : b == Pads.R1 ? 1 : -1, i = g;
+                int dir = Across(b), i = g;
                 if (dir > 0) { while (i < count && list[i].Group == list[g].Group) i++; if (i < count) to = i; }
                 else
                 {
@@ -278,25 +260,8 @@ public sealed partial class LibraryWindow : Window
             }
             else if (count > 0)
             {
-                switch (v.Th.GamesLayout)
-                {
-                    case "grid":
-                        // rows of their own per device in a divided list (LibraryView.RowStarts): up / down to the same column, or the row's last
-                        int row = v.RowOf(g), dr = (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) + (b == Pads.R1 ? v.GridRows : b == Pads.L1 ? -v.GridRows : 0);
-                        to = Math.Clamp(g + Side(b), 0, count - 1);
-                        if (dr != 0) to = v.InRow(Math.Clamp(row + dr, 0, v.RowStarts.Count - 1), g - v.RowStarts[row]) ?? g;
-                        break;
-                    case "hero" or "row":   // a row: left and right one by one, the shoulders a screen at a time
-                        to = Math.Clamp(g + Side(b) + Across(b) * 7 + (b == Pads.Down ? 7 : b == Pads.Up ? -7 : 0), 0, count - 1);
-                        break;
-                    default:       // the list and the wheel: up and down, round from the end to the start like ES-DE
-                        int page = v.Th.GamesLayout == "wheel" ? 8 : v.ListRows;
-                        if (b == Pads.Down) to = g + 1 >= count ? 0 : g + 1;
-                        else if (b == Pads.Up) to = g - 1 < 0 ? count - 1 : g - 1;
-                        else if (b is Pads.R1 || Side(b) == 1) to = Math.Min(count - 1, g + page);
-                        else if (b is Pads.L1 || Side(b) == -1) to = Math.Max(0, g - page);
-                        break;
-                }
+                // a row: left and right one by one, the shoulders and up / down a screen at a time
+                to = Math.Clamp(g + Side(b) + Across(b) * 7 + (b == Pads.Down ? 7 : b == Pads.Up ? -7 : 0), 0, count - 1);
             }
             if (to != g) { v.Game = to; v.GameSince = DateTime.Now; SetHelp(); }
             if (b == Pads.South && v.CurGame is { } game) Play(s, game);
@@ -319,7 +284,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Theme, Player, Settings, Close, UpdateNow }
+    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -363,7 +328,6 @@ public sealed partial class LibraryWindow : Window
         if (v.InGames && v.CurSystem?.Name != LibData.Fav) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
         if (v.InGames && v.CurSystem?.Name != "multiplayer") Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"));
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
-        Add(M.Theme, Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name);
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         if (!LibData.KidsOnly) Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (a child's account: no Settings, like ES-DE's kid mode before)
         Add(M.Close, Lang.Tr("الخروج", "Exit"));
@@ -386,7 +350,6 @@ public sealed partial class LibraryWindow : Window
                 case M.Multi: v.MultiOnly = !v.MultiOnly; break;
                 case M.Player: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "players" }); return;
                 case M.Sort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; break;
-                case M.Theme: NextTheme(); break;
                 case M.Settings: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "settings" }); return;
                 case M.Close: Close(); return;
                 case M.UpdateNow: UpdateNow(); return;
@@ -420,10 +383,10 @@ public sealed partial class LibraryWindow : Window
     {
         var name = v.CurSystem?.Name; var keep = v.CurGame?.Rel;
         Lang.Reread();   // (Settings may have changed it)
-        var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; themes = Library.Theme.All(); v.Th = Library.Theme.Load(Library.Theme.Chosen());
+        var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; v.Th = Library.Theme.Load(Arg("--theme") is { Length: > 0 } t ? t : null);
         v.Sys = Math.Max(0, list.FindIndex(x => x.Name == name)); v.ListChanged();
         if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) v.InGames = false; }
-        v.SysPos = v.Sys; v.SysRow = v.SysRowTarget(); v.GamePos = v.GameTarget(); SetHelp();
+        v.SysPos = v.Sys; v.GamePos = v.GameTarget(); SetHelp();
         Ui.Log($"library: read again, {list.Count} systems in {ms} ms");
     }
     static (string, List<string>)? PlayersCommand() => OperatingSystem.IsWindows() ? null : (Environment.ProcessPath!, new() { "who" });
@@ -500,19 +463,11 @@ public sealed partial class LibraryWindow : Window
         catch (Exception e) { Ui.Log("library: start failed: " + e.Message); running = null; v.Busy = null; }
     }
 
-    void NextTheme()
-    {
-        if (themes.Count < 2) return;
-        int i = themes.FindIndex(t => t.Id == v.Th.Id); v.Th = themes[(i + 1) % themes.Count];
-        try { File.WriteAllText(Path.Combine(Paths.Root, "Tools", "library-theme.txt"), v.Th.Id); } catch { }
-        v.SysPos = v.Sys; v.GamePos = v.GameTarget(); SetHelp();
-    }
-
     void SetHelp()
     {
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
         v.Help = v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
-            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), ("□", Lang.Tr("الثيم: ", "Theme: ") + v.Th.Name), ("☰", Lang.Tr("القائمة", "Menu")) }
+            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), ("☰", Lang.Tr("القائمة", "Menu")) }
             : v.InPage && v.View is PageView.Settings or PageView.Cheats ? new() { (LeftRight, Lang.Tr("غيّر", "Change")), ("✕", Lang.Tr("اختر", "Select")), ("○", v.OptChanged ? Lang.Tr("رجوع بدون حفظ", "Back without saving") : Lang.Tr("رجوع", "Back")) }
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
@@ -535,18 +490,16 @@ public sealed partial class LibraryWindow : Window
         public static bool On;
         public static void Run(LibraryWindow w, LibraryView v, long loadMs)
         {
-            On = true; var orig = v.Th.GamesLayout;   // (the picture at the end: in the theme's own layout)
+            On = true;
             var start = Process.GetCurrentProcess().StartTime; double firstMs = (DateTime.Now - start).TotalMilliseconds;
             var res = new JsonObject { ["games"] = v.Systems[0].Games.Count, ["systems"] = v.Systems.Count - 1, ["loadMs"] = loadMs, ["openMs"] = Math.Round(firstMs), ["os"] = Environment.OSVersion.ToString(), ["cpus"] = Environment.ProcessorCount };
             var steps = new List<(string name, string layout, int btn, int times, int everyMs)>
             {
                 ("systems-first", "systems", Lang.En ? Pads.Right : Pads.Left, 24, 280),   // the row of systems, one at a time, the first time round
                 ("systems-again", "systems", Lang.En ? Pads.Right : Pads.Left, 24, 280),
-                ("list-next", "list", Pads.Down, 20, 450),        // one game at a time: its picture comes each time
-                ("list-scroll", "list", Pads.Down, 400, 16),      // held down, as fast as a frame
-                ("list-pages", "list", Pads.R1, 60, 60),
-                ("grid-scroll", "grid", Pads.Down, 200, 16),
-                ("grid-next", "grid", Lang.En ? Pads.Right : Pads.Left, 300, 16),   // (the next cover: on the left in Arabic)
+                ("games-next", "games", Lang.En ? Pads.Right : Pads.Left, 20, 450),    // one game at a time: its picture comes each time
+                ("games-scroll", "games", Lang.En ? Pads.Right : Pads.Left, 400, 16),  // held, as fast as a frame
+                ("games-pages", "games", Pads.R1, 60, 60),
             };
             var frames = new List<double>(); var sw = Stopwatch.StartNew(); double lastFrame = 0;
             int stepI = -1, done = 0; DispatcherTimer? t = null;
@@ -565,7 +518,7 @@ public sealed partial class LibraryWindow : Window
                 stepI++; frames.Clear(); v.RenderMsMax = 0; v.Missing = 0; done = 0; PadMsMax = PadMsSum = 0; Ticks = 0; TickGapMax = 0;
                 if (stepI >= steps.Count) { Finish(); return; }
                 v.InGames = steps[stepI].layout != "systems";
-                if (v.InGames) { v.Sys = 0; v.SysPos = 0; v.Th.GamesLayout = steps[stepI].layout; v.Game = 0; v.GamePos = 0; }
+                if (v.InGames) { v.Sys = 0; v.SysPos = 0; v.Game = 0; v.GamePos = 0; }
                 v.InvalidateVisual();
                 t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(steps[stepI].everyMs) };
                 t.Tick += (_, _) => { if (done++ >= steps[stepI].times) { t!.Stop(); DispatcherTimer.RunOnce(NextStep, TimeSpan.FromMilliseconds(800)); return; } w.Press(steps[stepI].btn); };
@@ -588,7 +541,7 @@ public sealed partial class LibraryWindow : Window
                 res["decodeMsAvg"] = Images.Decoded + Images.FromDisk > 0 ? Math.Round((double)Images.DecodeMs / (Images.Decoded + Images.FromDisk), 1) : 0;
                 var outF = Arg("--bench-out"); var json = res.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
                 if (outF != "") File.WriteAllText(outF, json); Console.WriteLine(json); Ui.Log("bench: " + json.Replace("\n", " "));
-                if (Shot.File is { } f) { v.Th.GamesLayout = orig; v.Game = 37; v.GamePos = v.GameTarget(); v.InvalidateVisual(); DispatcherTimer.RunOnce(() => { Shot.Save(w, f); w.Close(); }, TimeSpan.FromSeconds(2)); }
+                if (Shot.File is { } f) { v.Game = 37; v.GamePos = v.GameTarget(); v.InvalidateVisual(); DispatcherTimer.RunOnce(() => { Shot.Save(w, f); w.Close(); }, TimeSpan.FromSeconds(2)); }
                 else w.Close();
             }
             DispatcherTimer.RunOnce(NextStep, TimeSpan.FromSeconds(1.5));

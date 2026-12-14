@@ -19,18 +19,11 @@ public sealed class Theme
     public Color Background = Color.Parse("#0B1428"), HelpBar = Color.Parse("#081022"), Text = Color.Parse("#F3F7F7"), Text2 = Color.Parse("#5FE0D2"),
         ListText = Color.Parse("#A9C0D8"), Selected = Color.Parse("#5FE0D2"), Panel = Color.Parse("#12203A"), Label = Color.Parse("#5FE0D2"), Line = Color.Parse("#F3F7F7"),
         SelectedText = Color.Parse("#1B1208");   // words on a chosen button (its background is "selected")
-    // the systems screen: "carousel" (a row, the chosen one big in the middle, like today), "grid" (tiles in rows),
-    // "hero" (a row of small ones on top, the chosen one big with its story) or "wheel" (names down a curve, the picture beside it)
-    public string SystemsLayout = "carousel";
     public string? SystemsBackground = "oasis-bg.jpg", RamadanBackground = "ramadan.jpg", GamesBackground;
     public double VisibleSystems = 9.2, SelectedScale = 3, BandOpacity = 0.55;
     public double SystemsDim, GamesDim;   // how much darker the background picture is drawn (0..0.95), so the words on it read
     public bool Band = true;   // the two lines and the darker band behind the systems
-    // the games screen: "list" (names on one side, picture and info on the other, like today), "grid" (covers in rows),
-    // "hero" (the chosen game's picture over the whole screen, covers in a row under it) or "wheel" (names down a curve, photos beside)
-    public string GamesLayout = "list";
     public string GameImage = "screenshots";   // the big picture: screenshots, titlescreens or covers
-    public int GridColumns = 6;
     public double Corner;
     /// soft lights drifting and glittering behind everything (Desert): drawn on every frame while the screen shows, off when
     /// the player turned motion off (Tools/motion.txt "off") or on battery
@@ -85,7 +78,7 @@ public sealed class Theme
     public const string Default = "desert";
     /// themes that came with Oasis Play once and are gone: an update leaves their folders in Tools/Themes, so they are skipped there
     /// (a player's own copy in <root>/Themes still shows)
-    static readonly string[] Retired = { "oasis" };
+    static readonly string[] Retired = { "oasis", "hero", "shelves", "wheel" };   // (the old looks, still in <root>/Tools/Themes of older installs: the redesign has one look)
     /// every theme: the built-in ones (the default first), then the folders (a folder with the same id wins over the built-in one)
     public static List<Theme> All()
     {
@@ -118,8 +111,6 @@ public sealed class Theme
         var f = OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "setup-look.txt") : Ui.LookFile;
         try { return File.ReadAllText(f).Trim() == "day"; } catch { return false; }
     }
-    /// the theme picked in the browser (<root>/Tools/library-theme.txt); none: Load takes the default (Spotlight)
-    public static string? Chosen() { try { return File.ReadAllText(Path.Combine(Paths.Root, "Tools", "library-theme.txt")).Trim(); } catch { return null; } }
 
     public static Theme Parse(string json, string dir)
     {
@@ -140,7 +131,6 @@ public sealed class Theme
         }
         if (j["systems"] is JsonObject s)
         {
-            t.SystemsLayout = S(s["layout"]) is "grid" or "hero" or "wheel" ? S(s["layout"])! : "carousel";
             t.SystemsDim = Math.Clamp(D(s["dim"], 0), 0, 0.95);
             if (s.ContainsKey("background")) t.SystemsBackground = S(s["background"]);
             if (s.ContainsKey("ramadanBackground")) t.RamadanBackground = S(s["ramadanBackground"]);
@@ -149,11 +139,9 @@ public sealed class Theme
         }
         if (j["games"] is JsonObject g)
         {
-            t.GamesLayout = S(g["layout"]) is "grid" or "hero" or "wheel" or "row" ? S(g["layout"])! : "list";
             t.GamesDim = Math.Clamp(D(g["dim"], 0), 0, 0.95);
             t.GamesBackground = S(g["background"]);
             t.GameImage = S(g["image"]) is "titlescreens" or "covers" ? S(g["image"])! : "screenshots";
-            t.GridColumns = (int)Math.Clamp(D(g["columns"], t.GridColumns), 3, 10);
         }
         t.Glitter = j["glitter"] is JsonValue gl && gl.TryGetValue<bool>(out var glv) && glv;
         t.Corner = Math.Clamp(D(j["corner"], 0), 0, 40); t.TextScale = Math.Clamp(D(j["textScale"], 1), 0.7, 1.6);
