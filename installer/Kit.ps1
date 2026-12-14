@@ -1,0 +1,135 @@
+﻿# The new look's colours and parts (the "Desert" mockups), for Settings (SettingsShell.ps1) and the setup (SetupShell.ps1): the Windows side
+# of linux/OasisPlay/Setup/Kit.cs. Dot-sourced at the script's own level (its variables are the script's).
+
+# ---------------- the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
+function ShB($n, $d) { $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($(if ($global:OasisDay) { $d } else { $n }))); $b.Freeze(); $b }
+$shBg = ShB '#111318' '#F4F1EC'; $shPanel = ShB '#1A1D25' '#FFFFFF'; $shGlass = ShB '#0DFFFFFF' '#0F000000'; $shLine = ShB '#1AFFFFFF' '#1A000000'
+$shText = ShB '#F5F7FB' '#1A1D25'; $shText2 = ShB '#98A2B8' '#565C6A'; $shText3 = ShB '#7A8090' '#7A8090'
+$shAcc = ShB '#FFB062' '#D2711A'; $shAccT = ShB '#1B1208' '#1B1208'; $shAccSoft = ShB '#1FFFB062' '#14D2711A'; $shTeal = ShB '#2CC4B3' '#11998A'
+$shSide = ShB '#15171C' '#EFEBE4'; $shBottom = ShB '#0F1115' '#E9E5DE'; $shNone = [Windows.Media.Brushes]::Transparent
+
+# ---------------- the parts of a page of the new look (Kit.cs)
+function Move-Ui($c, $to) { if ($c.Parent -is [Windows.Controls.Panel]) { [void]$c.Parent.Children.Remove($c) } elseif ($c.Parent -is [Windows.Controls.Decorator]) { $c.Parent.Child = $null } elseif ($c.Parent -is [Windows.Controls.ContentControl]) { $c.Parent.Content = $null }; if ($to) { [void]$to.Children.Add($c) } }
+function KT($s, $size, $brush, $weight = 'Normal') { $t = New-Object Windows.Controls.TextBlock; $t.Text = $s; $t.FontSize = $size; $t.Foreground = $brush; $t.FontWeight = $weight; $t.TextWrapping = 'Wrap'; $t }
+function KIcon($code, $size, $brush) { $t = New-Object Windows.Controls.TextBlock; if ($script:faOk) { $t.Text = [string][char]$code; $t.FontFamily = $iconFont; $t.FontWeight = 'Black' }; $t.FontSize = $size; $t.Foreground = $brush; $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; $t }
+# a page of the new look: no card round it in the big window (its boxes are the cards)
+function KitPage($pg) { $pg.Children.Clear(); $pg.Margin = '0'; $pg.Uid = 'kit' }
+# a box: the white (or dark) card of the mockups, with its title and a short line under it; what goes in it goes in the panel it gives back
+function KBox($page, $title = $null, $sub = $null, $pad = '26,20,26,20') {
+  $sp = New-Object Windows.Controls.StackPanel
+  $bd = New-Object Windows.Controls.Border; $bd.Background = $shPanel; $bd.BorderBrush = $shLine; $bd.BorderThickness = 1; $bd.CornerRadius = 20; $bd.Padding = $pad; $bd.Margin = '0,0,0,14'; $bd.Child = $sp; $bd.Uid = 'kbox'
+  [void]$page.Children.Add($bd)
+  if ($title) { $t = KT $title 23 $shText 'SemiBold'; $t.Margin = '0,0,0,4'; [void]$sp.Children.Add($t) }
+  if ($sub) { [void]$sp.Children.Add((KT $sub 16 $shText2)) }
+  $sp
+}
+# something the mouse and the controller press (PadNav presses a hand-cursor border with a mouse-up): $do is a script block in Tag
+# (no closures: they cannot see this window's functions)
+function KPress($bd, $do) { $bd.Cursor = [Windows.Input.Cursors]::Hand; $bd.Tag = $do; $bd.Add_MouseLeftButtonUp({ try { & $this.Tag } catch { Show-HubError $_ } }) }
+# a small round button with an icon (the mockups' "جرّبها", "اضبط الأزرار")
+function KChip($icon, $text, $do) {
+  $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'; $sp.VerticalAlignment = 'Center'
+  $ic = KIcon $icon 15 $shText; $ic.Margin = '0,0,8,0'; [void]$sp.Children.Add($ic); $t = KT $text 17 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$sp.Children.Add($t)
+  $b = New-Object Windows.Controls.Border; $b.Height = 42; $b.CornerRadius = 21; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.Padding = '18,0,18,0'; $b.Margin = '10,0,0,0'; $b.Child = $sp; $b.VerticalAlignment = 'Center'
+  KPress $b $do; $b
+}
+# a button's picture (Kenney's white prompts, pics\pads) drawn in the text colour: ink on the light look, white on the dark one
+function KKey($set, $name, $h) {
+  $f = Join-Path $here "pics\pads\$set\$name.png"
+  if (-not (Test-Path -LiteralPath $f)) { $t = KT $name.ToUpper() ($h * 0.45) $shText 'Bold'; $t.VerticalAlignment = 'Center'; return $t }
+  $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$f)); $ib.Stretch = 'Uniform'
+  $b = New-Object Windows.Controls.Border; $b.Width = $h; $b.Height = $h; $b.Background = $shText; $b.OpacityMask = $ib; $b.VerticalAlignment = 'Center'; $b
+}
+# buttons joined by "+", left to right as on the controller
+function KKeys($set, $names, $h) {
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.FlowDirection = 'LeftToRight'; $row.VerticalAlignment = 'Center'
+  $i = 0; foreach ($n in $names) { if ($i++) { $p = KT '+' 16 $shText3; $p.Margin = '6,0,6,0'; $p.VerticalAlignment = 'Center'; [void]$row.Children.Add($p) }; [void]$row.Children.Add((KKey $set $n $h)) }
+  $row
+}
+# a choice as a card: its pictures on top, its name and a line; framed in the accent when it is the one picked. The choice itself stays in
+# a RadioButton kept off the page (what the page saves reads it; $group: the others of its kind, only one on)
+function KChoice($hostPanel, $top, $title, $sub, $radio, $badge = $null, $enabled = $true) {
+  $sp = New-Object Windows.Controls.StackPanel
+  if ($top) { $top.HorizontalAlignment = 'Left'; $top.Margin = '0,0,0,10'; [void]$sp.Children.Add($top) }
+  [void]$sp.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$sp.Children.Add((KT $sub 15 $shText2))
+  if ($badge) { $bg = KT $badge 14 $shAcc; $bg.Margin = '0,6,0,0'; [void]$sp.Children.Add($bg) }
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '18,16,18,16'; $card.Margin = '6,0,6,0'; $card.Child = $sp
+  $radio.Tag = $card; $radio.Add_Checked({ Set-KChoice $this }); $radio.Add_Unchecked({ Set-KChoice $this }); Set-KChoice $radio
+  if ($enabled) { $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true }) } else { $card.Opacity = 0.45 }
+  [void]$hostPanel.Children.Add($card); $card
+}
+function Set-KChoice($r) {
+  $c = $r.Tag; if ($r.IsChecked) { $c.BorderBrush = $shAcc; $c.Background = $shAccSoft } else { $c.BorderBrush = $shLine; $c.Background = $shGlass }
+  if ($r.IsChecked -and $r.DataContext) { foreach ($o in $r.DataContext) { if ($o -ne $r) { $o.IsChecked = $false } } }
+}
+
+# ---------------- more parts of the new look (Kit.cs): a choice as a line with a round mark, a switch, a tile of facts, a choice with its
+# picture, a line of small choices
+function KRing { $dot = New-Object Windows.Controls.Border; $dot.Width = 14; $dot.Height = 14; $dot.CornerRadius = 7; $dot.Background = $shAcc
+  $ring = New-Object Windows.Controls.Border; $ring.Width = 26; $ring.Height = 26; $ring.CornerRadius = 13; $ring.BorderThickness = 3; $ring.Child = $dot; $ring }
+function Set-KRing($ring, $on) { $ring.BorderBrush = $(if ($on) { $shAcc } else { $shText3 }); $ring.Child.Visibility = $(if ($on) { 'Visible' } else { 'Hidden' }) }
+function KOption($hostPanel, $title, $sub, $radio, $badge = $null) {
+  $ring = KRing; $ring.Margin = '0,2,14,0'; $ring.VerticalAlignment = 'Top'
+  $tx = New-Object Windows.Controls.StackPanel; $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$tx.Children.Add($hd)
+  $t = KT $title 20 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$hd.Children.Add($t)
+  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 10; $bb.Background = (ShB '#262CC4B3' '#1F11998A'); $bb.Padding = '10,2,10,2'; $bb.Margin = '10,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 13 $shTeal 'SemiBold'); [void]$hd.Children.Add($bb) }
+  [void]$tx.Children.Add((KT $sub 15.5 $shText2))
+  $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 14; $card.BorderThickness = 1; $card.Padding = '16,14,16,14'; $card.Margin = '0,8,14,0'; $card.Child = $dp
+  $radio.Tag = @{ card = $card; ring = $ring; soft = $true }; $radio.Add_Checked({ Set-KOption $this }); $radio.Add_Unchecked({ Set-KOption $this }); Set-KOption $radio
+  $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
+  [void]$hostPanel.Children.Add($card); $card
+}
+function Set-KOption($r) {
+  $p = $r.Tag; $on = [bool]$r.IsChecked; Set-KRing $p.ring $on
+  if ($p.soft) { $p.card.Background = $(if ($on) { $shAccSoft } else { $shNone }); $p.card.BorderBrush = $(if ($on) { (ShB '#55FFB062' '#55D2711A') } else { $shNone }) }
+  else { $p.card.Background = $(if ($on) { $shAccSoft } else { $shGlass }); $p.card.BorderBrush = $(if ($on) { $shAcc } else { $shLine }) }
+  if ($on -and $r.DataContext) { foreach ($o in $r.DataContext) { if ($o -ne $r) { $o.IsChecked = $false } } }
+}
+function KSwitch($cb) {
+  $knob = New-Object Windows.Controls.Border; $knob.Width = 24; $knob.Height = 24; $knob.CornerRadius = 12; $knob.VerticalAlignment = 'Center'
+  $sw = New-Object Windows.Controls.Border; $sw.Width = 58; $sw.Height = 32; $sw.CornerRadius = 16; $sw.Padding = '4'; $sw.Child = $knob; $sw.VerticalAlignment = 'Center'
+  $cb.Tag = $sw; $cb.Add_Checked({ Set-KSwitch $this }); $cb.Add_Unchecked({ Set-KSwitch $this }); Set-KSwitch $cb
+  $sw.Cursor = [Windows.Input.Cursors]::Hand; $sw.Tag = $cb; $sw.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = -not $this.Tag.IsChecked }); $sw
+}
+function Set-KSwitch($cb) { $sw = $cb.Tag; $on = [bool]$cb.IsChecked; $sw.Background = $(if ($on) { $shAcc } else { $shGlass }); $sw.Child.Background = $(if ($on) { $shAccT } else { (ShB '#5A6070' '#4A505C') }); $sw.Child.HorizontalAlignment = $(if ($on) { 'Right' } else { 'Left' }) }
+# a box with one switch: its name and a short line, the switch at the end; gives back the panel under the line (for a note)
+function KSwitchBox($page, $title, $sub, $cb) {
+  $b = KBox $page $null $null '26,18,26,18'; $dp = New-Object Windows.Controls.DockPanel; [void]$b.Children.Add($dp)
+  $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$dp.Children.Add($sw)
+  $tx = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($tx); [void]$tx.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
+}
+function KTile($icon, $label, $value) {
+  $sp = New-Object Windows.Controls.StackPanel; $lb = New-Object Windows.Controls.StackPanel; $lb.Orientation = 'Horizontal'; [void]$sp.Children.Add($lb)
+  $ic = KIcon $icon 13 $shText3; $ic.Margin = '0,0,8,0'; [void]$lb.Children.Add($ic); [void]$lb.Children.Add((KT $label 15 $shText3))
+  $v = KT $value 19 $shText 'SemiBold'; $v.TextWrapping = 'NoWrap'; $v.TextTrimming = 'CharacterEllipsis'; $v.Margin = '0,4,0,0'; [void]$sp.Children.Add($v)
+  $b = New-Object Windows.Controls.Border; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.CornerRadius = 14; $b.Padding = '16,12,16,12'; $b.Margin = '0,12,12,0'; $b.Child = $sp; $b
+}
+function KPicChoice($hostPanel, $pic, $title, $sub, $radio, $art = $null) {
+  $sp = New-Object Windows.Controls.StackPanel
+  $im = New-Object Windows.Controls.Border; $im.Height = 150; $im.CornerRadius = 12; $im.Background = $shGlass; $im.Margin = '0,0,0,10'; [void]$sp.Children.Add($im)
+  $f = Join-Path $here "pics\$pic.png"; if (Test-Path -LiteralPath $f) { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$f)); $ib.Stretch = 'UniformToFill'; $im.Background = $ib }
+  if ($art) { $im.Child = $art; $im.ClipToBounds = $true }
+  $ring = KRing; $ring.VerticalAlignment = 'Center'
+  $row = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Right'); [void]$row.Children.Add($ring)
+  $tx = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($tx); [void]$tx.Children.Add((KT $title 19 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 15 $shText2)); [void]$sp.Children.Add($row)
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '10'; $card.Margin = '6,0,6,0'; $card.Child = $sp
+  $radio.Tag = @{ card = $card; ring = $ring; soft = $false }; $radio.Add_Checked({ Set-KOption $this }); $radio.Add_Unchecked({ Set-KOption $this }); Set-KOption $radio
+  $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
+  [void]$hostPanel.Children.Add($card); $card
+}
+# a line of small choices (the aspect ratio): $key|$value in each pill's Uid, the one picked in teal; Set-KPill is told what was picked
+function KPills($hostPanel, $label, $key, $items, $now) {
+  $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,14,0,0'; [void]$hostPanel.Children.Add($row)
+  $l = KT $label 18 $shText2; $l.VerticalAlignment = 'Center'; $l.Margin = '0,0,16,0'; [void]$row.Children.Add($l)
+  foreach ($it in $items) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 19; $b.BorderThickness = 1; $b.Padding = '16,7,16,7'; $b.Margin = '0,4,10,4'; $b.Uid = "$key|$($it[0])"; $b.Child = (KT $it[1] 17 $shText)
+    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($p[0] -eq 'lang') { if ($p[1] -ne $global:OasisLang) { Switch-Language $p[1] }; return }; if ($p[0] -eq 'weekend') { $o = Get-Players $global:OasisPayload; $o.weekend = $p[1]; Save-Players $global:OasisPayload $o; Set-KPills $this.Parent $p[1]; PL-Refresh; return }; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
+  Set-KPills $row $now
+}
+function Set-KPills($row, $on) { foreach ($b in $row.Children) { if ($b -is [Windows.Controls.Border]) { $sel = ($b.Uid -split '\|', 2)[1] -eq $on
+  $b.Background = $(if ($sel) { (ShB '#262CC4B3' '#1C11998A') } else { $shGlass }); $b.BorderBrush = $(if ($sel) { $shNone } else { $shLine }); $b.Child.Foreground = $(if ($sel) { $shTeal } else { $shText }); $b.Child.FontWeight = $(if ($sel) { 'SemiBold' } else { 'Normal' }) } } }
+
+# a picture read whole at once (one read later, when first drawn, was missing in the window's test pictures)
+function KPic($f) { $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.UriSource = [Uri]$f; $bi.CacheOption = 'OnLoad'; $bi.EndInit(); $bi.Freeze(); $bi }
+# Oasis Play's own picture (Tools\GameLauncher\icons): the installed one, or the setup's payload beside it (a test root has none)
+function KIconFile($name) { @((Join-Path $payload "Tools\GameLauncher\icons\$name"), (Join-Path (Split-Path $here -Parent) "payload\Tools\GameLauncher\icons\$name")) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }

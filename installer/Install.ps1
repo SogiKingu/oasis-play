@@ -2045,6 +2045,9 @@ if ($script:hub) {   # Settings: the home page, or the section of the page a tes
   elseif ($TestPage -like 'section:*') { $sec = @($script:sections | Where-Object { $_.key -eq $TestPage.Substring(8) })[0]; if ($sec) { Open-Hub $sec } }   # -TestPage section:<key>: that section
   elseif ($TestPage -and $script:at -gt 0) { $pg = $script:pages[$script:at]; $sec = @($script:sections | Where-Object { $_.key -ne 'play' -and (& $_.pages) -contains $pg })[0]; if ($sec) { Open-Hub $sec } elseif ($pg) { Open-EmuLine $pg } }
   else { Show-Home }
-} else { Show-Page }
+} else {
+  if (-not $Settings) { . (Join-Path $here 'SetupShell.ps1') }   # the setup in the redesign's big window (SetupShell.ps1)
+  Show-Page
+}
 if ($script:opening) { $w.Add_ContentRendered({ try { $script:opening.Close() } catch {}; [void]$w.Activate() }) }   # (the "opening" window gives way to this one)
 [void]$w.ShowDialog()
