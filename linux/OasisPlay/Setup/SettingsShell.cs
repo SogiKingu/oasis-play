@@ -1,3 +1,4 @@
+using Avalonia.LogicalTree;
 // Settings in the redesign's big window (the "Desert" mockups, 3-settings / L-n1-*): a bar on top (Oasis Play and its version, Games |
 // Settings, the player, the update button, the clock), the sections down the start side (Arabic: the right), and the section's page
 // beside them: where you are, its title and what it holds, its parts as tabs, and its boxes as cards. The pages themselves are the ones
@@ -236,8 +237,8 @@ public partial class SetupWindow
     /// a page in a card of the new look (its own title line is the window's title now: hidden while it is in the shell)
     Control CardOf(Control pg)
     {
+        if (pg is StackPanel rp && (!pg.Classes.Contains("kit") || pg.Classes.Contains("kitr"))) { KitRegroup(rp); return pg; }   // (a page built the old way: put in the new look)
         if (pg.Classes.Contains("kit")) return pg;   // (a page of the new look: its boxes are the cards, Kit.cs)
-        if (pg is StackPanel sp) { sp.Margin = new Thickness(0); if (sp.Children.Count > 0 && sp.Children[0] is TextBlock t0 && t0.FontSize >= 24) t0.IsVisible = false; }
         return new Border { Background = ShPanel, CornerRadius = new CornerRadius(18), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(28, 24), Margin = new Thickness(0, 6, 0, 10), Child = pg };
     }
 
@@ -325,5 +326,39 @@ public partial class SetupWindow
             return Directory.EnumerateFileSystemEntries(d).Count(f => { var x = Path.GetExtension(f).ToLowerInvariant(); var nm = Path.GetFileName(f); return !nm.StartsWith('.') && x != ".txt" && x != ".xml" && x != ".json" && x != ".md"; });
         }
         catch { return 0; }
+    }
+
+    // ---- a page still built the old way, in the new look: its parts in boxes (each title starts one), round buttons, switches, and its
+    //   choices as cards ("name: what it does" → the name, and the line under it). The boxes made before stay; what a page adds again later
+    //   (a page that builds itself again) is put in boxes the next time it shows
+    void KitRegroup(StackPanel page)
+    {
+        page.Margin = new Thickness(0); page.Classes.Add("kit"); page.Classes.Add("kitr");
+        var kids = page.Children.ToList(); if (kids.All(c => c.Classes.Contains("kbox") || c is TextBlock { IsVisible: false })) return;
+        page.Children.Clear();
+        StackPanel? box = null;
+        foreach (var c in kids)
+        {
+            if (c.Classes.Contains("kbox")) { page.Children.Add(c); box = null; continue; }
+            if (c is TextBlock t && t.FontSize >= 24) { t.IsVisible = false; page.Children.Add(t); continue; }   // (the page's title: the big window shows its own)
+            bool head = c is TextBlock h && h.FontSize >= 18 && h.FontWeight >= FontWeight.SemiBold;
+            if (box == null || head && box.Children.Count > 0) box = KBox(page);
+            if (head && c is TextBlock ht) { ht.FontSize = 22; ht.FontWeight = FontWeight.SemiBold; ht.Foreground = ShText; ht.Margin = new Thickness(0, 0, 0, 6); }
+            box.Children.Add(c);
+        }
+        KitPolish(page);
+        // the choices: cards in place of the round marks, each group still one choice
+        foreach (var g in page.GetLogicalDescendants().OfType<RadioButton>().Where(r => (r.Content is string || r.Content is TextBlock) && r.Parent is Panel).GroupBy(r => (r.Parent, r.GroupName)).ToList())
+        {
+            var rs = g.ToArray();
+            foreach (var r in rs)
+            {
+                var host = (Panel)r.Parent!; int i = host.Children.IndexOf(r); var words = (r.Content as string ?? ((TextBlock)r.Content!).Text ?? "").Replace(L, ""); r.Content = null; host.Children.Remove(r);
+                int cut = words.IndexOf(": "); if (cut < 0) cut = words.IndexOf("، ");
+                var tmp = new StackPanel(); var card = KOption(tmp, cut > 0 ? words[..cut] : words, cut > 0 ? words[(cut + 2)..] : "", r);
+                tmp.Children.Remove(card); card.Margin = new Thickness(0, 4, 0, 4); host.Children.Insert(i, card);
+            }
+            KGroup(rs);
+        }
     }
 }

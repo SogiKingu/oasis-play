@@ -22,7 +22,7 @@ public partial class SetupWindow
     static StackPanel KBox(Panel page, string? title = null, string? sub = null, Thickness? pad = null)
     {
         var sp = new StackPanel();
-        page.Children.Add(new Border { Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(20), Padding = pad ?? new Thickness(26, 20), Margin = new Thickness(0, 0, 0, 14), Child = sp });
+        var bx = new Border { Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(20), Padding = pad ?? new Thickness(26, 20), Margin = new Thickness(0, 0, 0, 14), Child = sp }; bx.Classes.Add("kbox"); page.Children.Add(bx);
         if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 0, 0, 4) });
         if (sub != null) sp.Children.Add(KSmall(sub));
         return sp;
