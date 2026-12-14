@@ -186,6 +186,7 @@ public partial class SetupWindow : Window
     }
     Control pWelcome = null!, pPad = null!, pWhere = null!, pPc = null!, pSys = null!, pLook = null!, pSaves = null!, pExtras = null!, pEnd = null!;
     StackPanel sec2d = null!, sec3d = null!, profPanel = null!, emuEnd = null!;
+    Border addGames = null!; Button agOpen = null!; TextBlock agText = null!;
     TextBlock endTitle = null!, summary = null!, status = null!; TextBox logBox = null!;
     DockPanel barRow = null!; TextBlock barPct = null!; ProgressBar instBar = null!;   // the install's progress bar
     void SetBar(double v) { instBar.Value = Math.Min(100, Math.Max(instBar.Value, v)); barPct.Text = $"{(int)instBar.Value}%"; }
@@ -206,7 +207,7 @@ public partial class SetupWindow : Window
 
         // the night oasis behind every page (the day one: the desert in the sun), and a layer over it so the text reads well
         Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#0B1428")), 0), new GradientStop(Color.Parse(Ui.C("#081022")), 1) } };
-        try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
+        try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
         var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#99081022")), 0), new GradientStop(Color.Parse(Ui.C("#B3081022")), 0.55), new GradientStop(Color.Parse(Ui.C("#E60C1830")), 1) } } };
         // top: "step 2 of 7 · <title>" and a line of segments, one per step
         var head = new StackPanel { Margin = new Thickness(28, 18, 28, 4) }; DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
@@ -303,7 +304,13 @@ public partial class SetupWindow : Window
                 try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
             };
         }
-        if (!settings) { var two = new StackPanel(); two.Children.Add(row); two.Children.Add(LookRow()); return two; }
+        if (!settings)
+        {
+            var two = new StackPanel(); two.Children.Add(row); two.Children.Add(LookRow());
+            // (the light look: a joke, his own words; never soften it)
+            if (Ui.Day) Text(two, Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode."), 14, Amber, false, "0,10,0,0");
+            return two;
+        }
         // Ramadan's look (Season.cs): on by itself in the month of Ramadan; this switches it off (Tools/season.json). The box shows only in that month (a surprise)
         if (!Season.RamadanMonth()) return row;
         var both = new StackPanel(); both.Children.Add(row);
@@ -318,12 +325,13 @@ public partial class SetupWindow : Window
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = T("0,10,0,0"), Spacing = 8 };
         row.Children.Add(new TextBlock { Text = Tr("الشكل", "Look"), Foreground = Gray, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,4,0"), MinWidth = 104 });
-        foreach (var (look, icon, name) in new[] { ("night", 0xf186, Tr("ليلي", "Night")), ("day", 0xf185, Tr("نهاري", "Day")) })
+        foreach (var (look, icon, name) in new[] { ("night", 0xf186, Tr("داكن", "Dark")), ("day", 0xf185, Tr("فاتح", "Light")) })
         {
             bool on = (look == "day") == Ui.Day;
-            var b = Btn("", main: on); b.Width = 110;
+            var b = Btn("", main: on); b.MinWidth = 110;
             var c = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
             c.Children.Add(FaIcon(icon, 14, on ? Dark : White)); c.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+            if (look == "night") c.Children.Add(new TextBlock { Text = Tr("موصى به", "Recommended"), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
             b.Content = c; row.Children.Add(b);
             if (!on) b.Click += (_, _) =>
             {
@@ -465,7 +473,7 @@ public partial class SetupWindow : Window
                 un.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "uninstall" } }); } catch (Exception x) { Ui.Log("uninstall: " + x.Message); } Close(); };
             }
         }
-        else Text(p1, Tr("أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.", "Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step."), 15, White, false, "0,10,0,0");
+        else Text(p1, Tr("أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.", "Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes."), 15, White, false, "0,10,0,0");
         langRowCtl = LangRow(); p1.Children.Add(langRowCtl);
 
         // ----- controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0)
@@ -820,6 +828,11 @@ public partial class SetupWindow : Window
         instBar = new ProgressBar { Height = 14, MinHeight = 14, Minimum = 0, Maximum = 100, Foreground = Accent, Background = Box, VerticalAlignment = VerticalAlignment.Center }; barRow.Children.Add(instBar);
         logBox = new TextBox { Height = 220, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontSize = 12, Foreground = Gray, IsVisible = false, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap }; pz.Children.Add(logBox);
         emuEnd = new StackPanel { Margin = T("0,12,0,0"), IsVisible = false }; pz.Children.Add(emuEnd);
+        // after the first install: the one next thing, adding games, and where
+        var agDock = new DockPanel(); addGames = Card(agDock, "16,12,16,12", "0,14,0,0"); addGames.IsVisible = false; pz.Children.Add(addGames);
+        agOpen = Btn(Tr("افتح المجلد", "Open the folder"), main: true, pad: "16,6,16,6"); agOpen.Margin = T("12,0,0,0"); agOpen.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(agOpen, Dock.Right); agDock.Children.Add(agOpen);
+        agText = new TextBlock { FontSize = 15, Foreground = White, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }; agDock.Children.Add(agText);
+        agOpen.Click += (_, _) => { var g = gamesBox.Text?.Trim() ?? ""; if (g == "") return; try { Directory.CreateDirectory(g); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open") { UseShellExecute = false, ArgumentList = { g } }); } catch (Exception x) { Ui.Log("open games: " + x.Message); } };
     }
 
     // another drive for the games: a mounted disk or card (/run/media, /media, /mnt) with more free space than the install folder's,
@@ -883,7 +896,7 @@ public partial class SetupWindow : Window
                     sp.Children.Add(new TextBlock { Text = Tr("⚠ يحتاج معالج أقوى", "⚠ Needs a stronger processor"), FontSize = 11, Foreground = Amber, TextTrimming = TextTrimming.CharacterEllipsis });
                     ToolTip.SetTip(sp, Tr($"{s["name"]}: يعتمد على المعالج أكثر من كرت الشاشة، ومعالجك ({Hardware.Cpu}) ممكن ما يلحق. الألعاب الخفيفة تمشي، والثقيلة ممكن تتقطع.", $"{s["name"]}: leans on the processor more than the graphics card, and your processor ({Hardware.Cpu}) may not keep up. Light games run; heavy ones may stutter."));
                 }
-                var tile = new Border { Width = 176, MinHeight = 62, Margin = T("0,0,10,10"), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Padding = T("12,6"), Child = sp, Cursor = new Cursor(StandardCursorType.Hand) };
+                var tile = new Border { Width = 176, MinHeight = 62, Margin = T("0,0,10,10"), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = T("12,6"), Child = sp, Cursor = new Cursor(StandardCursorType.Hand) };
                 sysTiles[id] = tile; SetTile(id, curSystems?.Contains(id) ?? true);
                 tile.PointerPressed += (_, _) => SetTile(id, !sysOn[id]); tile.Tag = (Action)(() => SetTile(id, !sysOn[id]));   // (Tag: ✕ / A on a controller, PadNav)
                 tile.PointerEntered += (_, _) => tile.Opacity = 0.85; tile.PointerExited += (_, _) => tile.Opacity = 1;
@@ -891,6 +904,7 @@ public partial class SetupWindow : Window
             }
         }
         var allRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = T("0,16,0,0") }; p.Children.Add(allRow);
+        if (!settings) { var dc = new StackPanel(); p.Children.Add(Card(dc, "14,10,14,10", "0,14,0,0")); dlText = new TextBlock { FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap }; dc.Children.Add(dlText); ShowDownload(); }
         foreach (var (t, v) in new[] { (Tr("اختيار الكل", "Select all"), true), (Tr("إلغاء الكل", "Select none"), false) }) { var b = Btn(t, pad: "10,4,10,4"); b.Margin = T("0,0,10,0"); b.Click += (_, _) => { foreach (var id in sysTiles.Keys.ToList()) SetTile(id, v); }; allRow.Children.Add(b); }
         // the first install: the picture and speed are set for this PC by themselves, said in one line; whoever wants to choose
         // ticks one box and gets the pages for it after this one (the level, the picture, every emulator, the handheld device, the extras)
@@ -907,7 +921,23 @@ public partial class SetupWindow : Window
             OnCheck(modeCus, on => { if (adv.IsChecked != on) adv.IsChecked = on; });
         }
     }
-    void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); }
+    void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); ShowDownload(); }
+    // how much the emulators of the ticked systems download, and about how long (on about 8 MB a second; RetroArch once for all its systems)
+    TextBlock? dlText;
+    static readonly Dictionary<string, int> DlMb = new() { ["DuckStation"] = 40, ["PCSX2"] = 50, ["RPCS3"] = 160, ["PPSSPP"] = 60, ["Lichii"] = 90, ["Cemu"] = 50, ["Dolphin"] = 50, ["RA-Nintendo"] = 30, ["RA-Sega"] = 20, ["RA-MSX"] = 5 };
+    void ShowDownload()
+    {
+        if (dlText == null) return;
+        var ids = sysOn.Where(k => k.Value).Select(k => k.Key).ToHashSet(); int n = ids.Count;
+        if (n == 0) { dlText.Text = Tr("ما اخترت ولا جهاز: ما بننزّل شي.", "No system chosen: nothing is downloaded."); return; }
+        var emus = catalog.Where(e => e!["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).Select(e => (string)e!["id"]!).ToList();
+        int mb = emus.Sum(e => DlMb.TryGetValue(e, out var v) ? v : 60) + (emus.Any(e => e.StartsWith("RA-")) ? 200 : 0);
+        string size = mb < 1000 ? Tr($"{mb} ميجا", $"{mb} MB") : Tr($"{Math.Round(mb / 1024.0, 1)} جيجا", $"{Math.Round(mb / 1024.0, 1)} GB");
+        int min = Math.Max(1, (int)Math.Ceiling(mb / 8.0 / 60));
+        string nA = n switch { 1 => "جهاز واحد", 2 => "جهازين", <= 10 => $"{n} أجهزة", _ => $"{n} جهاز" };
+        string mA = min switch { 1 => "دقيقة", 2 => "دقيقتين", <= 10 => $"{min} دقايق", _ => $"{min} دقيقة" };
+        dlText.Text = Tr($"⬇ بننزّل محاكيات {nA}: تقريباً {size}، وتاخذ قرابة {mA}. يتغيّر لما تشيل جهاز أو تضيفه.", $"⬇ We will download the emulators for {n} system{(n == 1 ? "" : "s")}: about {size}, around {min} minute{(min == 1 ? "" : "s")}. It changes as you add or remove a system.") + L;
+    }
 
     // ---- the games folder as the person keeps it
     StackPanel gameScanPanel = null!; Border gameScanBox = null!; GameDetect.Result? gameScan; readonly Dictionary<string, string> gameSys = new(); int gameRound;
@@ -1593,6 +1623,7 @@ public partial class SetupWindow : Window
         finished = true; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
         // from the games screen: back to the games by itself (Players.SettingsFromGames opens them when this window closes)
         if (FromGames && err == null) { next.Content = Tr("ارجع للعب", "Back to games"); DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(1.5)); }
+        if (err == null && !settings && (gamesBox.Text?.Trim() ?? "") is { Length: > 0 } ag) { agText.Text = Tr($"تبي تضيف ألعاب؟ حطها في {ag} في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.", $"Want to add games? Put them in {ag}, in their system's folder, and they show up by themselves when you open the program.") + L; addGames.IsVisible = true; }
         if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب للعب، و \"Oasis Play - Settings\" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop to play, and \"Oasis Play - Settings\" for settings. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }
         else status.Text = (settings ? Tr("صار خطأ: ", "Something went wrong: ") + err + Tr("\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message.") : Tr("التثبيت ما كمل: ", "The install didn't finish: ") + err + Tr("\nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message.")) + L;
         if (FromGames && err == null) status.Text = Tr("جاري الرجوع للعب…", "Going back to the games…") + L;

@@ -68,7 +68,7 @@ $script:opening = $null
 if (-not $Shot -and -not $TestPage) {
   try {
     $ow = New-Object Windows.Window; $ow.WindowStyle = 'None'; $ow.ResizeMode = 'NoResize'; $ow.SizeToContent = 'WidthAndHeight'; $ow.WindowStartupLocation = 'CenterScreen'; $ow.Topmost = $true; $ow.ShowInTaskbar = $false
-    $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(12, 24, 48)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(95, 224, 210)); $ow.BorderThickness = 1
+    $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(27, 30, 37)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 98)); $ow.BorderThickness = 1
     try { $ow.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } catch {}
     $ot = New-Object Windows.Controls.TextBlock; $ot.Margin = '40,22,40,24'; $ot.FontSize = 20; $ot.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(243, 247, 247))
     $ot.Text = $(if ($Settings) { (L 'جاري فتح الإعدادات …' 'Opening Settings …') } else { (L 'جاري فتح برنامج التثبيت …' 'Opening the setup …') }); $ot.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' }); $ow.Content = $ot
@@ -95,14 +95,18 @@ if (-not $Settings) {
 # the day look: the desert in the sun, sand and warm colours. Every colour of the night look has its day one here, so the pages need no change
 $global:OasisDayMap = @{ '0B1428' = 'F4EBDD'; '081022' = 'FFF7EA'; '0C1830' = 'FFFAF2'; '12203A' = 'FBF1E1'; '16284A' = 'F3E3C8'; '2A4470' = 'DCC6A2'; '1C3256' = 'F6E7CF'; '34507E' = 'D6B98F'
   'F3F7F7' = '1F2D3D'; 'A9C0D8' = '5E6B78'; '5FE0D2' = 'E58A3A'; '8AEBE0' = 'C86E22'; '3FC7B8' = 'D47A2E'; '062024' = '1F2D3D'; '6FE0B0' = '2F855A'; 'FFB062' = 'C2410C'; 'F87171' = 'B91C1C' }
-# a colour, or a piece of XAML, of the night look: the day one in the day look ("#RRGGBB" and "#AARRGGBB")
+# the dark look (the 2026 redesign, "Desert"): the games screen's colours, a sand-black night with glass boxes and the sand accent
+# (the pages are written in the old navy and teal colours: every one has its Desert one here, as the day look has its own)
+$global:OasisNightMap = @{ '0B1428' = '15171C'; '081022' = '0D0F13'; '0C1830' = '1B1E25'; '12203A' = '1E2129'; '16284A' = '252830'; '2A4470' = '363A44'; '1C3256' = '2A2D36'; '34507E' = '454955'
+  'F3F7F7' = 'F4F1EC'; 'A9C0D8' = 'B9B2A8'; '5FE0D2' = 'FFB062'; '8AEBE0' = 'FFC98C'; '3FC7B8' = 'F09A4A'; '062024' = '1B1208'; 'FFB062' = 'FF8A5C' }
+# a colour, or a piece of XAML, written in the old colours: the one of the look in use ("#RRGGBB" and "#AARRGGBB")
 function global:Day-Hex([string]$s) {
-  if (-not $global:OasisDay) { return $s }
-  [regex]::Replace($s, '#([0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})(?![0-9A-Fa-f])', { param($m) $d = $global:OasisDayMap[$m.Groups[2].Value]; if ($d) { '#' + $m.Groups[1].Value + $d } else { $m.Value } })
+  $map = $(if ($global:OasisDay) { $global:OasisDayMap } else { $global:OasisNightMap })
+  [regex]::Replace($s, '#([0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})(?![0-9A-Fa-f])', { param($m) $d = $map[$m.Groups[2].Value]; if ($d) { '#' + $m.Groups[1].Value + $d } else { $m.Value } }.GetNewClosure())
 }
 # the Oasis colors (same as the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed, orange only for a warning
 function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex "#$hex"))) }
-if ($global:OasisDay) { try { [OasisPad.Nav]::RingColor = [Windows.Media.Color]::FromRgb(229, 138, 58) } catch {} }   # (the controller's frame, PadNav.ps1)
+try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(229, 138, 58) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}   # (the controller's frame, PadNav.ps1)
 $white = Brush 'F3F7F7'
 $gray = Brush 'A9C0D8'
 $green = Brush '6FE0B0'
@@ -504,13 +508,14 @@ foreach ($lg in @(@('ar', 'عربي'), @('en', 'English'))) {
 $lookRow = New-Object Windows.Controls.StackPanel; $lookRow.Orientation = 'Horizontal'; $lookRow.Margin = '0,10,0,0'
 $lookTxt = New-Object Windows.Controls.TextBlock; $lookTxt.Text = (L 'الشكل' 'Look'); $lookTxt.Foreground = $gray; $lookTxt.FontSize = 15; $lookTxt.VerticalAlignment = 'Center'; $lookTxt.Margin = '0,0,12,0'; $lookTxt.MinWidth = 104; [void]$lookRow.Children.Add($lookTxt)
 $lookFa = $(if (Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { $null })
-foreach ($lg in @(@('night', 0xf186, [char]0x263E, (L 'ليلي' 'Night')), @('day', 0xf185, [char]0x2600, (L 'نهاري' 'Day')))) {
-  $lb = New-Object Windows.Controls.Button; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lk = $lg[0]; [void]$lookRow.Children.Add($lb)
+foreach ($lg in @(@('night', 0xf186, [char]0x263E, (L 'داكن' 'Dark')), @('day', 0xf185, [char]0x2600, (L 'فاتح' 'Light')))) {
+  $lb = New-Object Windows.Controls.Button; $lb.MinWidth = 110; $lb.Margin = '0,0,8,0'; $lk = $lg[0]; [void]$lookRow.Children.Add($lb)
   $on = ($lk -eq 'day') -eq $global:OasisDay
   $lc = New-Object Windows.Controls.StackPanel; $lc.Orientation = 'Horizontal'; $lb.Content = $lc
   $li = New-Object Windows.Controls.TextBlock; $li.VerticalAlignment = 'Center'; $li.Margin = '0,0,8,0'; $li.FontSize = 14
   if ($lookFa) { $li.FontFamily = $lookFa; $li.FontWeight = 'Black'; $li.Text = [string][char]$lg[1] } else { $li.Text = [string]$lg[2] }   # (the moon and the sun of the icon font)
   [void]$lc.Children.Add($li); $lt = New-Object Windows.Controls.TextBlock; $lt.Text = $lg[3]; $lt.VerticalAlignment = 'Center'; [void]$lc.Children.Add($lt)
+  if ($lk -eq 'night') { $rec = New-Object Windows.Controls.TextBlock; $rec.Text = (L 'موصى به' 'Recommended'); $rec.FontSize = 12; $rec.Opacity = 0.8; $rec.VerticalAlignment = 'Center'; $rec.Margin = '8,1,0,0'; [void]$lc.Children.Add($rec) }
   if ($on) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
 }
 function global:Switch-Look($lk) {
@@ -528,9 +533,11 @@ function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {} }
   Start-Process powershell -ArgumentList $a; $global:OasisWindow.Close()
 }
-if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step.') 15 $white $false '0,10,0,0' | Out-Null }
+if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
 if (-not $Settings) { [void]$p1.Children.Add($lookRow) }
+# (the light look: a joke, his own words; never soften it)
+if (-not $Settings -and $global:OasisDay) { Text $p1 (L '😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.' '😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.') 14 $amber $false '0,10,0,0' | Out-Null }
 # Ramadan's look (Tools\GameLauncher\season.ps1): on by itself in the month of Ramadan; this switches it off (Tools\season.json).
 # The box shows only in the month of Ramadan (the owner's wish: a surprise, not a setting seen all year); OASIS_SEASON=ramadan / none tries it.
 $ramadanMonth = $(if ($env:OASIS_SEASON) { $env:OASIS_SEASON -eq 'ramadan' } else { try { (New-Object Globalization.UmAlQuraCalendar).GetMonth((Get-Date)) -eq 9 } catch { $false } })
@@ -1081,7 +1088,7 @@ $tileStyle = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="CheckBox">
   <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F3F7F7"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-    <Border x:Name="b" Width="176" MinHeight="62" Margin="0,0,10,10" CornerRadius="10" Background="#0C1830" BorderBrush="#2A4470" BorderThickness="2" Padding="12,6">
+    <Border x:Name="b" Width="176" MinHeight="62" Margin="0,0,10,10" CornerRadius="14" Background="#0C1830" BorderBrush="#2A4470" BorderThickness="2" Padding="12,6">
       <ContentPresenter VerticalAlignment="Center"/></Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#5FE0D2"/><Setter TargetName="b" Property="Background" Value="#1C3256"/></Trigger>
@@ -1124,6 +1131,26 @@ if (-not $Settings) {
   $advBox = New-Object Windows.Controls.CheckBox; $advBox.Content = (L 'أبي أختار بنفسي (للمتقدمين): الدقة وشكل الصورة وكل محاكي والإضافات' 'I want to choose myself (advanced): resolution, picture, each emulator and the extras'); $advBox.Foreground = $white; $advBox.Margin = '0,4,0,0'; $advBox.IsChecked = [bool]$modeCus.IsChecked; [void]$advSp.Children.Add($advBox)
   $advBox.Add_Checked({ $modeCus.IsChecked = $true }); $advBox.Add_Unchecked({ $modeRec.IsChecked = $true })
   $modeCus.Add_Checked({ $advBox.IsChecked = $true }); $modeRec.Add_Checked({ $advBox.IsChecked = $false })
+}
+# how much the emulators of the ticked systems download, and about how long (on about 8 MB a second; RetroArch once for all its systems)
+if (-not $Settings) {
+  $dlCard = New-Object Windows.Controls.Border; $dlCard.Background = $boxBg; $dlCard.CornerRadius = 12; $dlCard.Padding = '14,10,14,10'; $dlCard.Margin = '0,14,0,0'; [void]$p2.Children.Add($dlCard)
+  $dlText = New-Object Windows.Controls.TextBlock; $dlText.TextWrapping = 'Wrap'; $dlText.FontSize = 14; $dlText.Foreground = $gray; $dlCard.Child = $dlText
+  $script:dlMb = @{ DuckStation = 25; PCSX2 = 50; RPCS3 = 35; PPSSPP = 40; Lichii = 70; Cemu = 15; Dolphin = 25; 'RA-Nintendo' = 30; 'RA-Sega' = 20; 'RA-MSX' = 5 }
+  function Update-Download {
+    $ids = @($sysBoxes.Keys | Where-Object { $sysBoxes[$_].IsChecked }); $n = $ids.Count
+    if (-not $n) { $dlText.Text = (L 'ما اخترت ولا جهاز: ما بننزّل شي.' 'No system chosen: nothing is downloaded.'); return }
+    $emus = @($catalog | Where-Object { @($_.systems | Where-Object { $_.id -in $ids }).Count }); $mb = 0
+    foreach ($e in $emus) { $v = $script:dlMb[$e.id]; $mb += $(if ($v) { $v } else { 40 }) }
+    if (@($emus | Where-Object { $_.id -like 'RA-*' }).Count) { $mb += 180 }
+    $size = $(if ($mb -lt 1000) { L "$mb ميجا" "$mb MB" } else { $g = [math]::Round($mb / 1024, 1); L "$g جيجا" "$g GB" })
+    $min = [math]::Max(1, [math]::Ceiling($mb / 8 / 60))
+    $nA = $(switch ($n) { 1 { 'جهاز واحد' } 2 { 'جهازين' } { $_ -ge 3 -and $_ -le 10 } { "$n أجهزة" } default { "$n جهاز" } })
+    $mA = $(switch ($min) { 1 { 'دقيقة' } 2 { 'دقيقتين' } { $_ -ge 3 -and $_ -le 10 } { "$min دقايق" } default { "$min دقيقة" } })
+    $dlText.Text = (L "⬇ بننزّل محاكيات $nA`: تقريباً $size، وتاخذ قرابة $mA. يتغيّر لما تشيل جهاز أو تضيفه.$([char]0x200F)" "⬇ We will download the emulators for $n system$(if ($n -ne 1) { 's' }): about $size, around $min minute$(if ($min -ne 1) { 's' }). It changes as you add or remove a system.")
+  }
+  foreach ($c in $sysBoxes.Values) { $c.Add_Checked({ Update-Download }); $c.Add_Unchecked({ Update-Download }) }
+  Update-Download
 }
 $biosMissText = Text $p2 '' 14 $amber $false '0,0,0,6'   # what is missing for the systems ticked (Show-BiosMissing): under the page's title
 [void]$p2.Children.Remove($biosMissText); $p2.Children.Insert([math]::Min(2, $p2.Children.Count), $biosMissText)
@@ -1535,6 +1562,17 @@ $emuEnd = New-Object Windows.Controls.StackPanel; $emuEnd.Margin = '0,12,0,0'; $
 Text $emuEnd (L 'إعدادات المحاكيات (اختياري)' 'Emulator settings (optional)') 16 $white $true '0,0,0,2' | Out-Null
 Text $emuEnd ((L 'تقدر تفتح أي محاكي وتضيف من داخله، مثل حزم الرسوميات في Cemu. ' 'You can open any emulator and add things inside it, like graphic packs in Cemu. ') + $global:OasisEmuNote) 13 $gray $false '0,0,0,6' | Out-Null
 $emuEndBtns = New-Object Windows.Controls.WrapPanel; [void]$emuEnd.Children.Add($emuEndBtns)
+# after the first install: the one next thing, adding games, and where
+$addGames = New-Object Windows.Controls.Border; $addGames.Background = $boxBg; $addGames.CornerRadius = 14; $addGames.Padding = '16,12,16,12'; $addGames.Margin = '0,14,0,0'; $addGames.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($addGames)
+$agDock = New-Object Windows.Controls.DockPanel; $addGames.Child = $agDock
+$agOpen = New-Object Windows.Controls.Button; $agOpen.Content = (L 'افتح المجلد' 'Open the folder'); $agOpen.Padding = '16,6,16,6'; $agOpen.Margin = '12,0,0,0'; $agOpen.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($agOpen, (L 'Left' 'Right')); [void]$agDock.Children.Add($agOpen)
+$agText = New-Object Windows.Controls.TextBlock; $agText.TextWrapping = 'Wrap'; $agText.FontSize = 15; $agText.Foreground = $white; $agText.VerticalAlignment = 'Center'; [void]$agDock.Children.Add($agText)
+function Show-AddGames {
+  $g = $gamesBox.Text.Trim(); if (-not $g) { return }
+  $agText.Text = (L "تبي تضيف ألعاب؟ حطها في $g في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.$([char]0x200F)" "Want to add games? Put them in $g, in their system's folder, and they show up by themselves when you open the program.")
+  $agOpen.Add_Click({ try { New-Item -ItemType Directory -Force $g | Out-Null; Start-Process explorer.exe "`"$g`"" } catch {} }.GetNewClosure())
+  $agOpen.Style = $w.Resources['Main']; $addGames.Visibility = 'Visible'
+}
 function Show-EmuButtons($installRoot) {
   $emuEndBtns.Children.Clear()
   foreach ($k in $global:OasisEmuExe.Keys) {
@@ -1550,7 +1588,8 @@ function Show-EmuButtons($installRoot) {
 # ================= window and navigation
 $w = New-Object Windows.Window; $global:OasisWindow = $w
 $w.Title = $(if ($Settings) { 'Oasis Play - Settings' } else { 'Oasis Play - Setup' }); $w.Width = 860; $w.Height = 820; $w.WindowStartupLocation = 'CenterScreen'
-if ($WinLeft -gt -100000 -and $WinTop -gt -100000) { $w.WindowStartupLocation = 'Manual'; $w.Left = $WinLeft; $w.Top = $WinTop }   # (after a language switch: where the other one was)
+if ($WinLeft -gt -100000 -and $WinTop -gt -100000) { $w.WindowStartupLocation = 'Manual'; $w.Left = $WinLeft; $w.Top = $WinTop }
+if ($Shot) { $w.WindowStartupLocation = 'Manual'; $w.Left = -32000; $w.Top = -32000; $w.ShowActivated = $false; $w.ShowInTaskbar = $false }   # (a picture: never on the screen)   # (after a language switch: where the other one was)
 if ($global:OasisFromGames) { $w.WindowStyle = 'None'; $w.WindowState = 'Maximized' }   # from the games screen (a TV, a handheld, Steam): the whole screen like the games, over the taskbar
 $global:OasisTestRoot = $TestRoot
 $w.Dispatcher.Add_UnhandledException({ param($sender, $ev) $ev.Handled = $true; $m = $ev.Exception.InnerException; if (-not $m) { $m = $ev.Exception }
@@ -1562,8 +1601,8 @@ $w.Add_SizeChanged({ try { $banner.MaxHeight = [math]::Max(80, $w.ActualHeight *
 $bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
 $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#0B1428'))), 0))
 $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#081022'))), 1)); $w.Background = $bg
-# the night oasis behind every page (pics\background.jpg, made from the header's style), the gradient stays if it is missing
-$bgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background.jpg' })
+# the desert at night behind every page (pics\background-desert.jpg, the games screen's, a little blurred), the gradient stays if it is missing
+$bgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
 if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $w.Background = $ib } catch {} }
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic'
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $w.FontSize = 16
@@ -1574,7 +1613,7 @@ $w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
     <Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="Background" Value="#1C3256"/><Setter Property="BorderBrush" Value="#34507E"/>
     <Setter Property="Padding" Value="14,6"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-      <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+      <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
@@ -1687,7 +1726,7 @@ $timer.Add_Tick({
     # (a download says how much came down: the bar goes by that instead)
     $part = if ($s.Count -ge 6 -and $s[5] -match '^\d+$') { 0.9 * [math]::Min(100, [int]$s[5]) / 100 } else { 0.9 * (1 - [math]::Exp(-((Get-Date) - $script:barT0).TotalSeconds / 60)) }
     Set-Bar ((($n - 1) + $part) / 7 * 100) }
-  if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
+  if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; if (-not $Settings) { try { Show-AddGames } catch {} }; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
     $fl = Get-FirstSyncText $(if ($Settings) { $payload } else { $script:installRoot }); if ($fl) { $status.Text = $fl + "`r`n`r`n" + $status.Text }
     # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
     if ($global:OasisFromGames) { $status.Text = (L 'جاري الرجوع للعب…' 'Going back to the games…'); $next.Content = (L 'ارجع للعب' 'Back to games'); $bt = New-Object Windows.Threading.DispatcherTimer; $bt.Interval = [TimeSpan]::FromSeconds(1.5); $bt.Add_Tick({ $this.Stop(); $global:OasisWindow.Close() }); $bt.Start() } }

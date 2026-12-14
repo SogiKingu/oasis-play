@@ -149,11 +149,20 @@ public static class Ui
         ["5FE0D2"] = "E58A3A", ["8AEBE0"] = "C86E22", ["3FC7B8"] = "D47A2E", ["062024"] = "1F2D3D",
         ["6FE0B0"] = "2F855A", ["FFB062"] = "C2410C", ["F87171"] = "B91C1C",
     };
-    /// a colour of the night look ("#RRGGBB" or "#AARRGGBB"), or its day one when the setup is in the day look
+    // the dark look (the 2026 redesign, "Desert"): the games screen's colours, a sand-black night with glass boxes and the sand accent
+    // (the windows are written in the old navy and teal colours: every one has its Desert one here, as the day look has its own)
+    static readonly Dictionary<string, string> NightMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["0B1428"] = "15171C", ["081022"] = "0D0F13", ["0C1830"] = "1B1E25", ["12203A"] = "1E2129", ["16284A"] = "252830",
+        ["2A4470"] = "363A44", ["1C3256"] = "2A2D36", ["34507E"] = "454955",
+        ["F3F7F7"] = "F4F1EC", ["A9C0D8"] = "B9B2A8",
+        ["5FE0D2"] = "FFB062", ["8AEBE0"] = "FFC98C", ["3FC7B8"] = "F09A4A", ["062024"] = "1B1208", ["FFB062"] = "FF8A5C",
+    };
+    /// a colour written in the old colours ("#RRGGBB" or "#AARRGGBB"): the one of the look in use (Desert, or the day look)
     public static string C(string hex)
     {
-        if (!Day || hex.Length < 7 || hex[0] != '#') return hex;
-        var rgb = hex[^6..]; return DayMap.TryGetValue(rgb, out var d) ? hex[..^6] + d : hex;
+        if (hex.Length < 7 || hex[0] != '#') return hex;
+        var rgb = hex[^6..]; return (Day ? DayMap : NightMap).TryGetValue(rgb, out var d) ? hex[..^6] + d : hex;
     }
     /// day or night for the setup: --look day|night (the ☀/🌙 switch opens the window again with it), else the last choice
     /// (~/.config/oasis-play/setup-look.txt), else the desktop's own light or dark mode
