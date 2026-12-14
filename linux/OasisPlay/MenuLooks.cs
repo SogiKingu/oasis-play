@@ -459,7 +459,7 @@ public partial class MenuWindow
                 Put(b, new Border { CornerRadius = new CornerRadius(on ? 14 : 12), BorderBrush = on ? Sand : Line, BorderThickness = new Thickness(on ? 3 : 1.5) }, on ? tx - 3 : tx, on ? ty - 3 : ty, on ? tw + 6 : tw, on ? ph + 6 : ph);
                 var t = T(Rtl ? $"خانة {n}" : $"Slot {n}", 21, on ? White : Dim, on); t.HorizontalAlignment = HorizontalAlignment.Center; t.TextAlignment = TextAlignment.Center;
                 Put(b, t, tx, ty + ph + 10, tw, 32);
-                var w = T(when != null ? SlotPics.Ago(when.Value, Rtl) : (Rtl ? "فاضية" : "Empty"), 17, Fade(on ? Sand : Dim, (byte)(when != null ? 255 : 150))); w.HorizontalAlignment = HorizontalAlignment.Center; w.TextAlignment = TextAlignment.Center;
+                var w = T(when != null ? SlotPics.Ago(when.Value, Rtl) : !SlotPics.Knows(Emu) ? "" : (Rtl ? "فاضية" : "Empty"), 17, Fade(on ? Sand : Dim, (byte)(when != null ? 255 : 150))); w.HorizontalAlignment = HorizontalAlignment.Center; w.TextAlignment = TextAlignment.Center;
                 Put(b, w, tx, ty + ph + 40, tw, 28);
             }
             y2 += SH + 24;

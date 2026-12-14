@@ -63,6 +63,8 @@ static class SlotPics
         catch { }
         return null;
     }
+    /// the emulators whose state files we read: the others' slots show no "Empty" (we cannot tell)
+    public static bool Knows(string emu) => emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin";
     /// when slot n was saved, or null (empty)
     public static DateTime? When(string game, string emu, string core, int n) => State(game, emu, core, n) is { } s ? File.GetLastWriteTime(s) : null;
     static readonly Dictionary<string, Bitmap?> cache = new();

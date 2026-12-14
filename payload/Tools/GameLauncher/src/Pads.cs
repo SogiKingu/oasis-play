@@ -557,7 +557,7 @@ namespace GameLauncher
                     bool r1 = Sdl3.SDL_GetGamepadButton(p.Handle, RightShoulder);
                     bool l1 = Sdl3.SDL_GetGamepadButton(p.Handle, LeftShoulder);
                     bool r2 = Sdl3.SDL_GetGamepadAxis(p.Handle, AxisRightTrigger) > 20000;
-                    if (sel && r1 && !r1Prev[i] && saveKey > 0) TapKey(saveKey);
+                    if (sel && r1 && !r1Prev[i] && saveKey > 0) { SlotPics.Snap(spec, InGameMenu.SlotAt); TapKey(saveKey); }   // (the screen as it was: the slot's picture in the menu)
                     if (sel && l1 && !l1Prev[i] && loadKey > 0) TapKey(loadKey);
                     // fast forward only while Select+R2 is held: toggle on at the press, toggle back off at the release
                     if (sel && r2 && !r2Prev[i] && !ffHeld[i] && (ffKey > 0 || spec.FastForward != "")) { FastSwitch(spec, ffKey); ffHeld[i] = true; }
@@ -693,8 +693,8 @@ namespace GameLauncher
         /// the save state key, as Select+R1 does (the current slot); false when this emulator has none
         static bool SaveNow(MenuSpec s, int saveKey)
         {
-            if (saveKey > 0) { Pads.TapVk(saveKey); return true; }
-            if (!string.IsNullOrEmpty(s.Save)) { Keys2.Tap(s.Save); return true; }
+            if (saveKey > 0) { SlotPics.Snap(s, InGameMenu.SlotAt); Pads.TapVk(saveKey); return true; }
+            if (!string.IsNullOrEmpty(s.Save)) { SlotPics.Snap(s, InGameMenu.SlotAt); Keys2.Tap(s.Save); return true; }
             return false;
         }
 

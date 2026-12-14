@@ -103,6 +103,32 @@ namespace GameLauncher
         static string OwnDir(MenuSpec m) { return Path.Combine(m.Root ?? "", "Tools", "GameLauncher", "runtime", "slots"); }
         static string Key(MenuSpec m) { return System.Text.RegularExpressions.Regex.Replace(Path.GetFileNameWithoutExtension(m.Rom ?? "") + "-" + m.Emu, @"[^\w\-]+", "_"); }
         static string Own(MenuSpec m, int n) { return Path.Combine(OwnDir(m), Key(m) + "-" + n + ".jpg"); }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        /// a save by the pad's shortcut (Select+R1) or before the battery runs out: the screen now (a few hundredths of a second), made
+        /// small and kept as slot n's picture in the background, so the game does not wait; a black screen (exclusive full screen) is not kept
+        public static void Snap(MenuSpec m, int n)
+        {
+            if (m == null || string.IsNullOrEmpty(m.Root)) return;
+            IntPtr front = GetForegroundWindow();
+            new System.Threading.Thread(() =>   // (all of it away from the pad's loop: the save key goes at once)
+            {
+                try
+                {
+                    var sc = Screen.FromHandle(front).Bounds;
+                    using (var full = new Bitmap(sc.Width, sc.Height))
+                    {
+                        using (var g = Graphics.FromImage(full)) g.CopyFromScreen(sc.Location, Point.Empty, sc.Size);
+                        var check = MenuLook.Small(full); if (check == null) return; check.Dispose();
+                        using (var pic = new Bitmap(480, Math.Max(1, 480 * full.Height / full.Width)))
+                        {
+                            using (var g = Graphics.FromImage(pic)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(full, 0, 0, pic.Width, pic.Height); }
+                            Directory.CreateDirectory(OwnDir(m)); pic.Save(Own(m, n), System.Drawing.Imaging.ImageFormat.Jpeg);
+                        }
+                    }
+                }
+                catch (Exception e) { InGameMenu.Log("slot snap: " + e.Message); }
+            }) { IsBackground = true }.Start();
+        }
         /// after "Save" in the menu: the screen as it was, as this slot's picture
         public static void Keep(MenuSpec m, int n)
         {
@@ -167,6 +193,8 @@ namespace GameLauncher
             var o = Own(m, n); if (State(m, 1) == null && !KnowsFiles(m) && File.Exists(o)) return File.GetLastWriteTime(o);   // (an emulator whose files we do not read: our own picture's time)
             return null;
         }
+        /// the emulators whose state files we read: the others' slots show no "Empty" (we cannot tell)
+        public static bool Knows(MenuSpec m) { return KnowsFiles(m); }
         static bool KnowsFiles(MenuSpec m) { return m.Emu == "retroarch" || m.Emu == "duckstation" || m.Emu == "pcsx2" || m.Emu == "dolphin"; }
         static readonly Dictionary<string, Image> cache = new Dictionary<string, Image>();
         /// slot n's picture, or null
@@ -774,7 +802,7 @@ namespace GameLauncher
                     else { Fill(g, r, 12, Glass2); Glyph(g, when != null ? "save" : "slot", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), Fade(on ? Sand : Dim, 150)); }
                     if (on) Stroke(g, new RectangleF(r.X - 3, r.Y - 3, r.Width + 6, r.Height + 6), 14, Sand, 3f); else Stroke(g, r, 12, Line);
                     Txt(g, (Rtl ? "خانة " : "Slot ") + n, 21, on, on ? White : Dim, new RectangleF(r.X, r.Bottom + 10, r.Width, 32), 1);
-                    Txt(g, when != null ? SlotPics.Ago(when.Value, Rtl) : (Rtl ? "فاضية" : "Empty"), 17, false, Fade(on ? Sand : Dim, when != null ? 255 : 150), new RectangleF(r.X, r.Bottom + 40, r.Width, 28), 1);
+                    Txt(g, when != null ? SlotPics.Ago(when.Value, Rtl) : Spec != null && !SlotPics.Knows(Spec) ? "" : (Rtl ? "فاضية" : "Empty"), 17, false, Fade(on ? Sand : Dim, when != null ? 255 : 150), new RectangleF(r.X, r.Bottom + 40, r.Width, 28), 1);
                 }
                 y2 += SH + 24;
             }
