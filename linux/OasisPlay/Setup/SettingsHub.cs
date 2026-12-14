@@ -26,7 +26,7 @@ public partial class SetupWindow
     List<Section> sections = new();
     static readonly FontFamily IconFont = new("avares://oasis-play/Assets/fa#Font Awesome 7 Free");
     static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#8AEBE0")), 0), new GradientStop(Color.Parse(Ui.C("#3FC7B8")), 1) } };   // (the look's accent: sand, or orange in the light look)
-    static TextBlock FaIcon(int code, double size, IBrush fg) => new() { Text = char.ConvertFromUtf32(code), FontFamily = IconFont, FontWeight = FontWeight.Black, FontSize = size, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
+    internal static TextBlock FaIcon(int code, double size, IBrush fg) => new() { Text = char.ConvertFromUtf32(code), FontFamily = IconFont, FontWeight = FontWeight.Black, FontSize = size, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
 
     // ---- Settings > Playing > "Handheld device": only on a device with a battery (a Steam Deck, a handheld, a laptop); Tools/handheld.json (Handheld.cs), as on Windows
     StackPanel? pHandheld; RadioButton? hhDockKeep, hhQHigh; CheckBox? hhSaveLow, hhSaveSleep, hhSaver, hhBigText;

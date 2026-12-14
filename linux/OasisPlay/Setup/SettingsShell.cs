@@ -16,16 +16,16 @@ namespace OasisPlay.Setup;
 public partial class SetupWindow
 {
     // the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
-    static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
-    static IBrush ShBg => P("#111318", "#F4F1EC");
-    static IBrush ShPanel => P("#1A1D25", "#FFFFFF");
-    static IBrush ShGlass => P("#0DFFFFFF", "#0F000000");
-    static IBrush ShLine => P("#1AFFFFFF", "#1A000000");
-    static IBrush ShText => P("#F5F7FB", "#1A1D25");
-    static IBrush ShText2 => P("#98A2B8", "#565C6A");
-    static IBrush ShAcc => P("#FFB062", "#D2711A");
-    static IBrush ShAccT => P("#1B1208", "#1B1208");
-    static IBrush ShAccSoft => P("#1FFFB062", "#14D2711A");
+    internal static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
+    internal static IBrush ShBg => P("#111318", "#F4F1EC");
+    internal static IBrush ShPanel => P("#1A1D25", "#FFFFFF");
+    internal static IBrush ShGlass => P("#0DFFFFFF", "#0F000000");
+    internal static IBrush ShLine => P("#1AFFFFFF", "#1A000000");
+    internal static IBrush ShText => P("#F5F7FB", "#1A1D25");
+    internal static IBrush ShText2 => P("#98A2B8", "#565C6A");
+    internal static IBrush ShAcc => P("#FFB062", "#D2711A");
+    internal static IBrush ShAccT => P("#1B1208", "#1B1208");
+    internal static IBrush ShAccSoft => P("#1FFFB062", "#14D2711A");
 
     Grid? shell; StackPanel sideList = null!; TextBlock crumb = null!, bigTitle = null!, bigSub = null!, clock = null!;
     StackPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
@@ -58,6 +58,7 @@ public partial class SetupWindow
         var bottom = BottomBar(); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
         shell = root; Content = root;
         var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); var tk = App.Args.SkipWhile(x => x != "--tab").Skip(1).FirstOrDefault();
+        if (int.TryParse(App.Args.SkipWhile(x => x != "--scroll").Skip(1).FirstOrDefault(), out var sy)) Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500));   // (a test: a picture further down)
         if (sk != null) Opened += (_, _) => { GoSection(sk); if (int.TryParse(tk, out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); }
             var ek = App.Args.SkipWhile(x => x != "--emu").Skip(1).FirstOrDefault(); if (ek != null && emuPages.FirstOrDefault(x => (string)x.Item1["id"]! == ek) is { Item2: { } ep }) OpenSection(titles[ep], new[] { ep }, pEmus); };   // (a test: --section emus --emu RPCS3)   // (a test: settings --section play --tab 1)
     }

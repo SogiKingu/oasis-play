@@ -171,7 +171,7 @@ function KPills($hostPanel, $label, $key, $items, $now) {
   $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,14,0,0'; [void]$hostPanel.Children.Add($row)
   $l = KT $label 18 $shText2; $l.VerticalAlignment = 'Center'; $l.Margin = '0,0,16,0'; [void]$row.Children.Add($l)
   foreach ($it in $items) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 19; $b.BorderThickness = 1; $b.Padding = '16,7,16,7'; $b.Margin = '0,4,10,4'; $b.Uid = "$key|$($it[0])"; $b.Child = (KT $it[1] 17 $shText)
-    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($p[0] -eq 'lang') { if ($p[1] -ne $global:OasisLang) { Switch-Language $p[1] }; return }; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
+    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($p[0] -eq 'lang') { if ($p[1] -ne $global:OasisLang) { Switch-Language $p[1] }; return }; if ($p[0] -eq 'weekend') { $o = Get-Players $global:OasisPayload; $o.weekend = $p[1]; Save-Players $global:OasisPayload $o; Set-KPills $this.Parent $p[1]; PL-Refresh; return }; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
   Set-KPills $row $now
 }
 function Set-KPills($row, $on) { foreach ($b in $row.Children) { if ($b -is [Windows.Controls.Border]) { $sel = ($b.Uid -split '\|', 2)[1] -eq $on
@@ -251,6 +251,37 @@ foreach ($c in @(@('OneDrive', 'OneDrive'), @('GoogleDrive', 'Google Drive'), @(
 }
 # the saves from other emulators: in a box of the new look
 foreach ($k in $svKeep) { $kb = KBox $pSaves; Move-Ui $k $kb; $k.Background = $shNone; $k.Padding = '0'; $k.Margin = '0'; $k.BorderThickness = '0' }
+
+# ---------------- Players, as the mockup s-4-players draws it: the players as cards (Players.ps1 PL-Cards draws them), then every player's own
+#   saves and sharing the online accounts as switches (moving saves under them), the children's time (the weekend as pills, the report) and
+#   Settings' lock, each in its box. The changes are kept at once, as before
+if ($pPlayers -and $global:OasisPlUi) {
+  $plo = Get-Players $global:OasisPayload
+  KitPage $pPlayers; $pPlayers.Tag = (L 'اللاعبين' 'Players')
+  $plb = KBox $pPlayers (L 'اللاعبين' 'Players') (L 'اللي يلعبون على هالجهاز، واللي تلعب معهم أونلاين من جهاز ثاني.' 'Who plays on this PC, and the people you play with online from another PC.')
+  $plGrid = New-Object Windows.Controls.Primitives.UniformGrid; $plGrid.Columns = 4; $plGrid.Margin = '0,14,-14,0'; [void]$plb.Children.Add($plGrid)
+  $plOwn = New-Object Windows.Controls.CheckBox; $plOwn.IsChecked = [bool]$plo.own
+  $plOb = KSwitchBox $pPlayers (L 'كل لاعب له ملفات حفظه' 'Every player has their own saves') (L 'أول ما تفتح Oasis Play يسألك "مين أنت؟" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته، ويكمّل من وين وقف هو. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.' 'When Oasis Play opens it asks "Who are you?" (with the controller), and every player plays on their own saves and save states, and continues from their own spot. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before.') $plOwn
+  $plU = KT (L 'في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست، وحفظ الحالة في Dolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.' 'On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card, Dolphin save states, and PPSSPP, melonDS and Flycast when picked for a game stay shared.') 14 $shText2; $plU.Margin = '0,6,0,0'; [void]$plOb.Children.Add($plU)
+  $plOwn.Add_Checked({ $o = Get-Players $global:OasisPayload; $o.own = $true; Save-Players $global:OasisPayload $o; PL-Refresh }); $plOwn.Add_Unchecked({ $o = Get-Players $global:OasisPayload; $o.own = $false; Save-Players $global:OasisPayload $o; PL-Refresh })
+  $plMove = KChip 0xf362 (L 'انقل ملفات الحفظ بين اللاعبين' 'Move saves between players') { Show-SaveTransfer }; $plMove.HorizontalAlignment = 'Left'; $plMove.Margin = '0,12,0,0'; [void]$plOb.Children.Add($plMove)
+  $mainName = [string](@($plo.players | Where-Object { $_.id -eq 'main' })[0]).name
+  $plShare = New-Object Windows.Controls.CheckBox; $plShare.IsChecked = [bool]$plo.shareOnline
+  $plSh = KSwitchBox $pPlayers (L 'شارك حسابات الأونلاين مع كل اللاعبين' 'Share the online accounts with every player') (L "شغّال: كل اللاعبين يلعبون أونلاين بحسابات $mainName في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر ""حسابات الأونلاين"" جنب اسمه، ولين يسجّل يلعب بدون أونلاين." "On: every player plays online with $mainName's accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the ""Online accounts"" button by their name, and plays without online until they do.") $plShare
+  $plShare.Add_Checked({ $o = Get-Players $global:OasisPayload; $o.shareOnline = $true; Save-Players $global:OasisPayload $o; PL-Refresh }); $plShare.Add_Unchecked({ $o = Get-Players $global:OasisPayload; $o.shareOnline = $false; Save-Players $global:OasisPayload $o; PL-Refresh })
+  $plKb = KBox $pPlayers (L 'وقت اللعب للأطفال' "Children's play time") (L 'الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع تنبيه، وبعدها تنحفظ اللعبة وتنقفل.' 'Only time in games counts. 10 minutes before it ends a notice shows, then the game is saved and closed.')
+  KPills $plKb (L 'الويكند' 'The weekend') 'weekend' @(@('frisat', (L 'الجمعة والسبت' 'Friday and Saturday')), @('satsun', (L 'السبت والأحد' 'Saturday and Sunday'))) $(if ($plo.weekend -eq 'satsun') { 'satsun' } else { 'frisat' })
+  $plSt = KChip 0xf080 (L 'تقرير وقت اللعب' 'Play time report') { Show-PlayStats }; $plSt.HorizontalAlignment = 'Left'; $plSt.Margin = '0,14,0,0'; [void]$plKb.Children.Add($plSt)
+  $plLb = KBox $pPlayers (L 'قفل الإعدادات' "Settings' lock") (L 'الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.' "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time.")
+  $plRow = New-Object Windows.Controls.DockPanel; $plRow.Margin = '0,12,0,0'; [void]$plLb.Children.Add($plRow)
+  $plPass = KChip 0xf023 '' { $o = Get-Players $global:OasisPayload; $m = @($o.players | Where-Object { $_.id -eq 'main' })[0]; $h = Show-CodeDialog $global:OasisWindow 'main'; if ($h) { $m | Add-Member code $h -Force; Save-Players $global:OasisPayload $o; PL-Refresh } }
+  [Windows.Controls.DockPanel]::SetDock($plPass, 'Right'); [void]$plRow.Children.Add($plPass)
+  $plTxt = KT '' 16 $shText; $plTxt.VerticalAlignment = 'Center'; [void]$plRow.Children.Add($plTxt)
+  $global:OasisPlUi = @{ list = $plGrid; passTxt = $plTxt; passSet = $plPass; passLabel = $plPass.Child.Children[1]; move = $plMove; shareBox = $plSh.Parent.Parent.Parent
+    kit = @{ text = $shText; text2 = $shText2; text3 = $shText3; acc = $shAcc; accSoft = $shAccSoft; glass = $shGlass; line = $shLine; font = $(if ($script:faOk) { $iconFont } else { $null }) } }
+  if ($global:OasisFromGames) { foreach ($c in @($pPlayers.Children)) { Lock-Ui $c } }
+  PL-Refresh
+}
 
 # ---------------- Playing > Picture, as the mockup L-n1-picture draws it: each kind of system with its looks as pictures (clean, scanlines,
 # an old TV), the 2D ones' aspect ratio, and 16:9 for the 3D ones

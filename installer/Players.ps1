@@ -162,6 +162,43 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
   [void]$d.ShowDialog()
 }
 
+# Players in the new look (SettingsShell.ps1, the mockup s-4-players): each player as a card (their colour and first letter, their name, what
+# they are; the one playing now framed in the accent) with small round buttons, then a dashed card to add one
+function global:PL-Cards($o) {
+  $k = $global:OasisPlUi.kit; $list = $global:OasisPlUi.list; $on = $(if ($o.own) { $o.current } else { 'main' })
+  $small = { param($icon, $tip, $what, $id)
+    $b = New-Object Windows.Controls.Border; $b.Width = 38; $b.Height = 38; $b.CornerRadius = 19; $b.Background = $k.glass; $b.BorderBrush = $k.line; $b.BorderThickness = 1; $b.Margin = '4,0,4,0'; $b.Cursor = [Windows.Input.Cursors]::Hand; $b.ToolTip = $tip
+    $t = New-Object Windows.Controls.TextBlock; $t.FontSize = 14; $t.Foreground = $k.text2; $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'
+    if ($k.font) { $t.FontFamily = $k.font; $t.FontWeight = 'Black'; $t.Text = [string][char]$icon } else { $t.Text = $tip.Substring(0, 1) }; $b.Child = $t
+    $b.Tag = @($what, $id); $b.Add_MouseLeftButtonUp({ $_.Handled = $true; $w = $this.Tag; switch ($w[0]) { 'edit' { Show-PlayerDialog $w[1] } 'online' { Show-OnlineAccounts $w[1] } 'del' { PL-Remove $w[1] } } }); $b }
+  foreach ($pl in $o.players) {
+    $id = [string]$pl.id; $sel = $id -eq $on; $kd = Get-PlayerKind $pl
+    $sp = New-Object Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'
+    $bg = PL-Badge $pl 84; $bg.Margin = '0,4,0,12'; $bg.HorizontalAlignment = 'Center'; [void]$sp.Children.Add($bg)
+    $nm = New-Object Windows.Controls.TextBlock; $nm.Text = [string]$pl.name; $nm.FontSize = 20; $nm.FontWeight = 'SemiBold'; $nm.Foreground = $k.text; $nm.HorizontalAlignment = 'Center'; $nm.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($nm)
+    $sub = @($(if ($pl.where -eq 'online') { (L "أونلاين من $($pl.host)" "Online from $($pl.host)") } else { switch ($kd) { 'admin' { (L 'المسؤول' 'Admin') } 'child' { (L 'طفل' 'Child') } default { (L 'لاعب' 'Player') } } }))
+    if ($kd -eq 'child' -and $pl.where -ne 'online') {
+      $h = Get-PlayTime $global:OasisPayload; $now = Get-Date
+      $used = [int][math]::Ceiling((Get-DaySeconds $h $pl.id $now) / 60); $lim = Get-DayLimit $o $pl $now
+      $sub += $(if ($lim -gt 0) { (L "اليوم $(Format-Minutes $used 'ar') من $(Format-Minutes $lim 'ar')" "Today $(Format-Minutes $used 'en') of $(Format-Minutes $lim 'en')") } else { (L "اليوم $(Format-Minutes $used 'ar')" "Today $(Format-Minutes $used 'en')") })
+    }
+    if ($o.own -and $id -eq $o.current) { $sub += (L 'يلعب الحين' 'Playing now') }
+    $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($sub -join ' · ')$([char]0x200F)"; $st.FontSize = 15; $st.Foreground = $k.text2; $st.HorizontalAlignment = 'Center'; $st.TextAlignment = 'Center'; $st.TextWrapping = 'Wrap'; $st.Margin = '0,4,0,0'; [void]$sp.Children.Add($st)
+    $tools = New-Object Windows.Controls.StackPanel; $tools.Orientation = 'Horizontal'; $tools.HorizontalAlignment = 'Center'; $tools.Margin = '0,12,0,0'; [void]$sp.Children.Add($tools)
+    [void]$tools.Children.Add((& $small 0xf304 (L 'تعديل' 'Edit') 'edit' $id))
+    if ($o.own -and -not $o.shareOnline -and $pl.where -ne 'online') { [void]$tools.Children.Add((& $small 0xf0ac (L 'حسابات الأونلاين' 'Online accounts') 'online' $id)) }
+    if ($id -ne 'main') { [void]$tools.Children.Add((& $small 0xf2ed (L 'شيل' 'Remove') 'del' $id)) }
+    $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '16,18,16,18'; $card.Margin = '0,0,14,14'; $card.Child = $sp
+    $card.BorderBrush = $(if ($sel) { $k.acc } else { $k.line }); $card.Background = $(if ($sel) { $k.accSoft } else { $k.glass })
+    $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $id; $card.Add_MouseLeftButtonUp({ Show-PlayerDialog $this.Tag }); [void]$list.Children.Add($card)
+  }
+  # a new player: a dashed card
+  $g = New-Object Windows.Controls.Grid; $g.MinHeight = 200; $g.Margin = '0,0,14,14'; $g.Background = [Windows.Media.Brushes]::Transparent; $g.Cursor = [Windows.Input.Cursors]::Hand
+  $r = New-Object Windows.Shapes.Rectangle; $r.RadiusX = 18; $r.RadiusY = 18; $r.Stroke = $k.text3; $r.StrokeThickness = 1.5; $r.StrokeDashArray = New-Object Windows.Media.DoubleCollection (,[double[]](4, 3)); [void]$g.Children.Add($r)
+  $np = New-Object Windows.Controls.StackPanel; $np.HorizontalAlignment = 'Center'; $np.VerticalAlignment = 'Center'; [void]$g.Children.Add($np)
+  foreach ($x in @(@('+', 34), @((L 'لاعب جديد' 'New player'), 18))) { $t = New-Object Windows.Controls.TextBlock; $t.Text = $x[0]; $t.FontSize = $x[1]; $t.Foreground = $k.text2; $t.HorizontalAlignment = 'Center'; $t.Margin = '0,0,0,8'; [void]$np.Children.Add($t) }
+  $g.Add_MouseLeftButtonUp({ Show-PlayerDialog $null }); [void]$list.Children.Add($g)
+}
 function global:PL-Refresh {
   $list = $global:OasisPlUi.list; $list.Children.Clear(); $o = Get-Players $global:OasisPayload
   # Settings' lock: which admins have a code, and a warning when a child could open Settings
@@ -172,13 +209,15 @@ function global:PL-Refresh {
     $ui.passTxt.Text = $(if ($withCode.Count) { (L "مقفلة برمز: $(($withCode | ForEach-Object { $_.name }) -join '، ')" "Locked with the code of: $(($withCode | ForEach-Object { $_.name }) -join ', ')") }
       elseif (Test-HasChild $o) { (L 'ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.' "No admin's code: a child could open Settings and change their time. Make the admin a code.") }
       else { (L 'مو مقفلة: ما فيه مسؤول له رمز.' 'Not locked: no admin has a code.') })
-    $ui.passTxt.Foreground = $(if (-not $withCode.Count -and (Test-HasChild $o)) { $global:OasisAmber } else { $global:OasisWhite })
-    $ui.passSet.Content = $(if ($main.code) { (L "غيّر رمز $($main.name)" "Change $($main.name)'s code") } else { (L "سوّ رمز لـ$($main.name)" "Make $($main.name) a code") })
+    $ui.passTxt.Foreground = $(if (-not $withCode.Count -and (Test-HasChild $o)) { $(if ($ui.kit) { $ui.kit.acc } else { $global:OasisAmber }) } elseif ($ui.kit) { $ui.kit.text } else { $global:OasisWhite })
+    $pw = $(if ($main.code) { (L "غيّر رمز $($main.name)" "Change $($main.name)'s code") } else { (L "سوّ رمز لـ$($main.name)" "Make $($main.name) a code") })
+    if ($ui.passLabel) { $ui.passLabel.Text = $pw } else { $ui.passSet.Content = $pw }
   }
   # moving saves: only when every player has their own saves and there are two players here
   if ($ui.move) { $ui.move.Visibility = $(if ($o.own -and @($o.players | Where-Object { $_.where -ne 'online' }).Count -gt 1) { 'Visible' } else { 'Collapsed' }) }
   # sharing the online accounts: only with every player's own saves (without it everyone is the first player anyway)
   if ($ui.shareBox) { $ui.shareBox.Visibility = $(if ($o.own) { 'Visible' } else { 'Collapsed' }) }
+  if ($ui.kit) { PL-Cards $o; return }
   foreach ($pl in $o.players) {
     $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $global:OasisBox; $bd.Padding = '12,8,12,8'; $bd.Margin = '0,0,0,6'; [void]$list.Children.Add($bd)
     $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp

@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using static OasisPlay.Lang;
@@ -16,54 +17,44 @@ public static class PlayersPage
 {
     static readonly string[] Colors = { "#378ADD", "#D4537E", "#639922", "#EF9F27", "#7F77DD", "#1D9E75" };
     const string LRM = "‎";
-    static StackPanel list = null!; static Window owner = null!;
+    static Panel list = null!; static Window owner = null!;
 
+    // Players, as the mockup s-4-players draws it: each player as a card (their colour and first letter, their name, what they are; the one
+    // playing now framed in the accent), a card to add one; then every player's own saves and the online accounts as switches, the
+    // children's time (the weekend, the report) and Settings' lock, each in its box. The changes are kept at once, as before
     public static StackPanel Build(Window w, Dictionary<Control, string> titles)
     {
         owner = w;
-        var p = new StackPanel { Margin = new Thickness(28, 20, 28, 20) }; titles[p] = Tr("اللاعبين", "Players");
-        SetupWindow.Text(p, Tr("اللاعبين", "Players"), 26, SetupWindow.White, true, "0,0,0,4");
-        SetupWindow.Text(p, Tr("اللي يلعبون على هالجهاز، واللي تلعب معهم أونلاين من جهاز ثاني. التغييرات تنحفظ على طول.", "Who plays on this PC, and the people you play with online from another PC. Changes are kept at once."), 15, SetupWindow.Gray, false, "0,0,0,14");
+        var p = SetupWindow.KitPage(); titles[p] = Tr("اللاعبين", "Players");
         var (own0, _, _) = Players.Load();
-        var ob = new StackPanel();
-        var own = new CheckBox { Content = Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), FontSize = 16, IsChecked = own0 }; ob.Children.Add(own);
-        SetupWindow.Text(ob, Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), 13, SetupWindow.Gray, false, "26,4,0,2");
-        SetupWindow.Text(ob, Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 12, SetupWindow.Gray, false, "26,0,0,2");
+        var pb = SetupWindow.KBox(p, Tr("اللاعبين", "Players"), Tr("اللي يلعبون على هالجهاز، واللي تلعب معهم أونلاين من جهاز ثاني.", "Who plays on this PC, and the people you play with online from another PC."));
+        list = new UniformGrid { Columns = 4, Margin = new Thickness(0, 14, -14, 0) }; pb.Children.Add(list);
+        // every player's own saves (a switch), the note under it; sharing the online accounts (a switch) when it is on; moving saves
+        var own = new CheckBox { IsChecked = own0 };
+        var ob = SetupWindow.KSwitchBox(p, Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), own);
+        ob.Children.Add(SetupWindow.KSmall(Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 14));
         own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); Refresh(); };
-        // online accounts (RPCN on PS3, Nextendo on Switch, Pretendo on Wii U): every player with the first player's, or each with their own (Players.UseRpcs3Online...)
-        shareBox = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; ob.Children.Add(shareBox);
-        var share = new CheckBox { Content = Tr("شارك حسابات الأونلاين مع كل اللاعبين", "Share the online accounts with every player"), FontSize = 16, IsChecked = Players.ShareOnline }; shareBox.Children.Add(share);
         var mainName = Players.Load().list.First(x => x.id == "main").name;
-        SetupWindow.Text(shareBox, Tr($"شغّال: كل اللاعبين يلعبون أونلاين بحسابات {mainName} في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر \"حسابات الأونلاين\" جنب اسمه، ولين يسجّل يلعب بدون أونلاين.", $"On: every player plays online with {mainName}'s accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the \"Online accounts\" button by their name, and plays without online until they do."), 13, SetupWindow.Gray, false, "26,4,0,2");
+        var share = new CheckBox { IsChecked = Players.ShareOnline };
+        shareBox = SetupWindow.KSwitchBox(p, Tr("شارك حسابات الأونلاين مع كل اللاعبين", "Share the online accounts with every player"), Tr($"شغّال: كل اللاعبين يلعبون أونلاين بحسابات {mainName} في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر \"حسابات الأونلاين\" جنب اسمه، ولين يسجّل يلعب بدون أونلاين.", $"On: every player plays online with {mainName}'s accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the \"Online accounts\" button by their name, and plays without online until they do."), share);
         share.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.ShareOnline = share.IsChecked == true; Players.Save(o, c, l); Refresh(); };
-        p.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10), Margin = new Thickness(0, 0, 0, 14), Child = ob });
-        list = new StackPanel(); p.Children.Add(list);
-        var add = SetupWindow.Btn(Tr("+  أضف لاعب", "+  Add a player")); add.Margin = new Thickness(0, 8, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(add);
-        add.Click += async (_, _) => await Edit(null);
-        // the play time report: each player's week, day by day, and their games
-        var stats = SetupWindow.Btn(Tr("تقرير وقت اللعب", "Play time report")); stats.Margin = new Thickness(0, 8, 0, 0); stats.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(stats);
-        stats.Click += async (_, _) => await Stats();
-        // move saves between players (with their own saves on)
-        move = SetupWindow.Btn(Tr("انقل ملفات الحفظ", "Move saves")); move.Margin = new Thickness(0, 8, 0, 0); move.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(move);
-        move.Click += async (_, _) => await MoveSaves();
-        // Settings' lock (an admin's code), and the weekend days for children's time
-        var sp2 = new StackPanel();
-        SetupWindow.Text(sp2, Tr("قفل الإعدادات", "Settings' lock"), 16, SetupWindow.White, true, "0,0,0,2");
-        SetupWindow.Text(sp2, Tr("الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.", "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time."), 13, SetupWindow.Gray, false, "0,0,0,8");
-        var passRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp2.Children.Add(passRow);
-        passTxt = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 }; passRow.Children.Add(passTxt);
-        passSet = SetupWindow.Btn("", pad: "12,4"); passRow.Children.Add(passSet);
-        // the first player (always an admin): make or change their code here
-        passSet.Click += async (_, _) => { var h = await Code(owner, "main"); if (h != null) { var (o, c, l) = Players.Load(); l.First(x => x.id == "main").code = h; Players.Save(o, c, l); Refresh(); } };
-        var weekRow = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; sp2.Children.Add(weekRow);
-        var wt = new TextBlock { Text = Tr("الويكند (لوقت الأطفال)", "The weekend (for children's time)"), Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) }; weekRow.Children.Add(wt);
-        var wk = new ComboBox { MinWidth = 190, ItemsSource = new[] { Tr("الجمعة والسبت", "Friday and Saturday"), Tr("السبت والأحد", "Saturday and Sunday") }, SelectedIndex = Players.Weekend == "satsun" ? 1 : 0, HorizontalAlignment = HorizontalAlignment.Left }; weekRow.Children.Add(wk);
-        wk.SelectionChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.Weekend = wk.SelectedIndex == 1 ? "satsun" : "frisat"; Players.Save(o, c, l); Refresh(); };
-        p.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10), Margin = new Thickness(0, 18, 0, 0), Child = sp2 });
+        move = SetupWindow.KChip(0xf362, Tr("انقل ملفات الحفظ بين اللاعبين", "Move saves between players"), async () => await MoveSaves()); move.HorizontalAlignment = HorizontalAlignment.Left; move.Margin = new Thickness(0, 12, 0, 0);
+        ob.Children.Add(move);
+        // the children's time: the weekend days, the report
+        var kb = SetupWindow.KBox(p, Tr("وقت اللعب للأطفال", "Children's play time"), Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع تنبيه، وبعدها تنحفظ اللعبة وتنقفل.", "Only time in games counts. 10 minutes before it ends a notice shows, then the game is saved and closed."));
+        SetupWindow.KPills(kb, Tr("الويكند", "The weekend"), new[] { ("frisat", Tr("الجمعة والسبت", "Friday and Saturday")), ("satsun", Tr("السبت والأحد", "Saturday and Sunday")) }, Players.Weekend == "satsun" ? "satsun" : "frisat",
+            k => { var (o, c, l) = Players.Load(); Players.Weekend = k; Players.Save(o, c, l); Refresh(); });
+        var stats = SetupWindow.KChip(0xf080, Tr("تقرير وقت اللعب", "Play time report"), async () => await Stats()); stats.HorizontalAlignment = HorizontalAlignment.Left; stats.Margin = new Thickness(0, 14, 0, 0); kb.Children.Add(stats);
+        // Settings' lock (an admin's code)
+        var lb = SetupWindow.KBox(p, Tr("قفل الإعدادات", "Settings' lock"), Tr("الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.", "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time."));
+        var passRow = new DockPanel { Margin = new Thickness(0, 12, 0, 0) }; lb.Children.Add(passRow);
+        passSet = SetupWindow.KChip(0xf023, "", async () => { var h = await Code(owner, "main"); if (h != null) { var (o, c, l) = Players.Load(); l.First(x => x.id == "main").code = h; Players.Save(o, c, l); Refresh(); } });
+        DockPanel.SetDock(passSet, Dock.Right); passRow.Children.Add(passSet);
+        passTxt = new TextBlock { FontSize = 16, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; passRow.Children.Add(passTxt);
         Refresh();
         return p;
     }
-    static TextBlock? passTxt; static Button? passSet, move; static StackPanel? shareBox;
+    static TextBlock? passTxt; static Border? passSet, move; static StackPanel? shareBox;
     /// to check the look (SetupWindow test hooks): a player's window (null id: the play time)
     public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id.StartsWith("playstats:") ? Stats(id[10..]) : id.StartsWith("online:") ? OnlineAccounts(id[7..]) : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
     static bool autoRun;   // (test: --player movesaves-run ticks every game and copies them)
@@ -88,39 +79,58 @@ public static class PlayersPage
             passTxt.Text = withCode.Count > 0 ? Tr("مقفلة برمز: " + string.Join("، ", withCode), "Locked with the code of: " + string.Join(", ", withCode))
                 : kid ? Tr("ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.", "No admin's code: a child could open Settings and change their time. Make the admin a code.")
                 : Tr("مو مقفلة: ما فيه مسؤول له رمز.", "Not locked: no admin has a code.");
-            passTxt.Foreground = withCode.Count == 0 && kid ? SetupWindow.Amber : SetupWindow.White;
-            passSet!.Content = main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
+            passTxt.Foreground = withCode.Count == 0 && kid ? SetupWindow.ShAcc : SetupWindow.ShText;
+            ((TextBlock)((StackPanel)passSet!.Child!).Children[1]).Text = main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
         }
         // moving saves: only when every player has their own saves and there are two players here
         if (move != null) move.IsVisible = own && players.Count(x => x.where != "online") > 1;
         // sharing the online accounts: only with every player's own saves (without it everyone is the first player anyway)
-        if (shareBox != null) shareBox.IsVisible = own;
+        if (shareBox?.Parent?.Parent?.Parent is Control sbx) sbx.IsVisible = own;
         var now = DateTime.Now; var times = Players.PlayTime();
+        var on = own ? cur : "main";
         foreach (var pl in players)
         {
-            var dp = new DockPanel();
-            var b = Badge(pl); b.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(b, Dock.Left); dp.Children.Add(b);
-            var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(btns, Dock.Right); dp.Children.Add(btns);
-            var id = pl.id;
-            if (own && !Players.ShareOnline && pl.where != "online") { var oa = SetupWindow.Btn(Tr("حسابات الأونلاين", "Online accounts"), pad: "12,4"); btns.Children.Add(oa); oa.Click += async (_, _) => await OnlineAccounts(id); }   // each player's own online sign-ins
-            var ed = SetupWindow.Btn(Tr("تعديل", "Edit"), pad: "12,4"); btns.Children.Add(ed); ed.Click += async (_, _) => await Edit(id);
-            if (pl.id != "main") { var del = SetupWindow.Btn(Tr("شيل", "Remove"), pad: "12,4"); btns.Children.Add(del); del.Click += async (_, _) => await Remove(id); }
-            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(info);
-            SetupWindow.Text(info, pl.name, 16, SetupWindow.White, true, "0,0,0,0");
-            var sub = new List<string> { pl.where == "online" ? Tr($"أونلاين من جهاز ثاني: {pl.host}", $"Online from another PC: {pl.host}") : Tr("هذا الجهاز", "This PC") };
-            if (pl.id == "main") sub.Add(Tr("ملفات الحفظ اللي عندك الحين", "The saves you have now"));
+            var id = pl.id; bool sel = pl.id == on;
+            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            var b = Badge(pl, 84); b.HorizontalAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(0, 4, 0, 12); sp.Children.Add(b);
+            sp.Children.Add(new TextBlock { Text = pl.name, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShText, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            var sub = new List<string>();
             var kd = Players.Kind(pl);
-            if (pl.where != "online") sub.Add(kd == "admin" ? Tr("مسؤول", "Admin") : kd == "child" ? Tr("طفل", "Child") : Tr("لاعب", "Player"));
+            if (pl.where == "online") sub.Add(Tr($"أونلاين من {pl.host}", $"Online from {pl.host}"));
+            else sub.Add(kd == "admin" ? Tr("المسؤول", "Admin") : kd == "child" ? Tr("طفل", "Child") : Tr("لاعب", "Player"));
             if (kd == "child" && pl.where != "online")
             {
                 int used = (int)Math.Ceiling(Players.DaySeconds(times, pl.id, now) / 60.0), lim = Players.DayLimit(pl, now);
-                sub.Add(lim > 0 ? Tr($"اليوم لعب {Players.Minutes(used, false)} من {Players.Minutes(lim, false)}", $"Today {Players.Minutes(used, true)} of {Players.Minutes(lim, true)}") : Tr($"اليوم لعب {Players.Minutes(used, false)}", $"Today {Players.Minutes(used, true)}"));
+                sub.Add(lim > 0 ? Tr($"اليوم {Players.Minutes(used, false)} من {Players.Minutes(lim, false)}", $"Today {Players.Minutes(used, true)} of {Players.Minutes(lim, true)}") : Tr($"اليوم {Players.Minutes(used, false)}", $"Today {Players.Minutes(used, true)}"));
             }
-            if (pl.code != "") sub.Add(Tr("له رمز", "Has a code"));
             if (own && pl.id == cur) sub.Add(Tr("يلعب الحين", "Playing now"));
-            SetupWindow.Text(info, string.Join(" · ", sub), 13, SetupWindow.Gray, false, "0,2,0,0");
-            list.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
+            sp.Children.Add(new TextBlock { Text = string.Join(" · ", sub), FontSize = 15, Foreground = SetupWindow.ShText2, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            // its small buttons: online accounts (each with their own), remove; the card itself opens it
+            var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) }; sp.Children.Add(tools);
+            tools.Children.Add(Small(0xf304, Tr("تعديل", "Edit"), async () => await Edit(id)));
+            if (own && !Players.ShareOnline && pl.where != "online") tools.Children.Add(Small(0xf0ac, Tr("حسابات الأونلاين", "Online accounts"), async () => await OnlineAccounts(id)));
+            if (pl.id != "main") tools.Children.Add(Small(0xf2ed, Tr("شيل", "Remove"), async () => await Remove(id)));
+            var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(16, 18), Margin = new Thickness(0, 0, 14, 14), Child = sp,
+                BorderBrush = sel ? SetupWindow.ShAcc : SetupWindow.ShLine, Background = sel ? SetupWindow.ShAccSoft : SetupWindow.ShGlass };
+            SetupWindow.KPress(card, async () => await Edit(id));
+            list.Children.Add(card);
         }
+        // a new player: a dashed card
+        var ng = new Grid { MinHeight = 200, Margin = new Thickness(0, 0, 14, 14), Cursor = new Cursor(StandardCursorType.Hand) };
+        ng.Children.Add(new Avalonia.Controls.Shapes.Rectangle { RadiusX = 18, RadiusY = 18, Stroke = SetupWindow.ShText3, StrokeThickness = 1.5, StrokeDashArray = new Avalonia.Collections.AvaloniaList<double> { 4, 3 } });
+        var np = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 10 }; ng.Children.Add(np);
+        np.Children.Add(new TextBlock { Text = "+", FontSize = 34, Foreground = SetupWindow.ShText2, HorizontalAlignment = HorizontalAlignment.Center });
+        np.Children.Add(new TextBlock { Text = Tr("لاعب جديد", "New player"), FontSize = 18, Foreground = SetupWindow.ShText2, HorizontalAlignment = HorizontalAlignment.Center });
+        var nb = new Border { Child = ng, Background = Brushes.Transparent }; SetupWindow.KPress(nb, async () => await Edit(null)); list.Children.Add(nb);
+    }
+    /// a small round button on a player's card (its tip says what it does); it does not open the card too
+    static Border Small(int icon, string tip, Action a)
+    {
+        var b = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = SetupWindow.ShGlass, BorderBrush = SetupWindow.ShLine, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand),
+            Child = SetupWindow.FaIcon(icon, 14, SetupWindow.ShText2), Focusable = true, Tag = a };
+        ToolTip.SetTip(b, tip);
+        b.PointerPressed += (_, e) => { e.Handled = true; if (e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) try { a(); } catch (Exception x) { Ui.Log("players: " + x.Message); } };
+        return b;
     }
 
     /// a player's own online sign-ins (sharing off): RPCS3's RPCN and Lichii's Nextendo, each opened for this player only

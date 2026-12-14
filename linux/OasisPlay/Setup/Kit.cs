@@ -12,14 +12,14 @@ namespace OasisPlay.Setup;
 
 public partial class SetupWindow
 {
-    static IBrush ShText3 => P("#7A8090", "#7A8090");
-    static IBrush ShTeal => P("#2CC4B3", "#11998A");
+    internal static IBrush ShText3 => P("#7A8090", "#7A8090");
+    internal static IBrush ShTeal => P("#2CC4B3", "#11998A");
 
     /// a page of the new look: shown without a card round it (its boxes are the cards)
-    static StackPanel KitPage() { var p = new StackPanel { Margin = new Thickness(0) }; p.Classes.Add("kit"); return p; }
+    internal static StackPanel KitPage() { var p = new StackPanel { Margin = new Thickness(0) }; p.Classes.Add("kit"); return p; }
 
     /// a box: the white (or dark) card of the mockups, with its title and a short line under it
-    static StackPanel KBox(Panel page, string? title = null, string? sub = null, Thickness? pad = null)
+    internal static StackPanel KBox(Panel page, string? title = null, string? sub = null, Thickness? pad = null)
     {
         var sp = new StackPanel();
         var bx = new Border { Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(20), Padding = pad ?? new Thickness(26, 20), Margin = new Thickness(0, 0, 0, 14), Child = sp }; bx.Classes.Add("kbox"); page.Children.Add(bx);
@@ -27,17 +27,17 @@ public partial class SetupWindow
         if (sub != null) sp.Children.Add(KSmall(sub));
         return sp;
     }
-    static TextBlock KSmall(string s, double size = 16) => new() { Text = s, FontSize = size, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, LineHeight = size * 1.55 };
+    internal static TextBlock KSmall(string s, double size = 16) => new() { Text = s, FontSize = size, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, LineHeight = size * 1.55 };
 
     /// something the mouse and the controller press: a border that takes the highlight (PadNav presses its Tag)
-    static void KPress(Border b, Action a)
+    internal static void KPress(Border b, Action a)
     {
         b.Focusable = true; b.Tag = a; b.Cursor = new Cursor(StandardCursorType.Hand);
         b.PointerPressed += (_, e) => { if (e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) { try { a(); } catch (Exception x) { Ui.Log("kit: " + x.Message); } } };
     }
 
     /// a small round button with an icon (the mockups' "جرّبها", "اضبط الأزرار")
-    static Border KChip(int icon, string text, Action a)
+    internal static Border KChip(int icon, string text, Action a)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         sp.Children.Add(FaIcon(icon, 15, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
@@ -105,17 +105,17 @@ public partial class SetupWindow
     }
 
     /// a switch (the mockups' on / off): the state stays in a CheckBox kept off the page
-    static Border KSwitch(CheckBox state)
+    internal static Border KSwitch(CheckBox state)
     {
         var knob = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Center };
         var sw = new Border { Width = 58, Height = 32, CornerRadius = new CornerRadius(16), Padding = new Thickness(4), Child = knob, VerticalAlignment = VerticalAlignment.Center };
-        void Paint() { bool on = state.IsChecked == true; sw.Background = on ? ShAcc : ShGlass; knob.Background = on ? ShAccT : P("#5A6070", "#4A505C"); knob.HorizontalAlignment = on == Lang.En ? HorizontalAlignment.Right : HorizontalAlignment.Left; }
+        void Paint() { bool on = state.IsChecked == true; sw.Background = on ? ShAcc : ShGlass; knob.Background = on ? ShAccT : P("#5A6070", "#4A505C"); knob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left; }   // (on: the end side, mirrored in Arabic: the left, as the mockups draw it)
         state.IsCheckedChanged += (_, _) => Paint(); Paint();
         KPress(sw, () => state.IsChecked = state.IsChecked != true);
         return sw;
     }
     /// a box with one switch: its name and a short line, the switch at the end; gives back the panel under the line (for a note)
-    static StackPanel KSwitchBox(Panel page, string title, string sub, CheckBox state)
+    internal static StackPanel KSwitchBox(Panel page, string title, string sub, CheckBox state)
     {
         var b = KBox(page, pad: new Thickness(26, 18));
         var dp = new DockPanel(); b.Children.Add(dp);
@@ -159,7 +159,7 @@ public partial class SetupWindow
     }
 
     /// a line of small choices (the mockups' aspect ratio): its label, then round pills; the one picked in teal
-    static void KPills(Panel host, string label, (string key, string text)[] items, string now, Action<string> pick)
+    internal static void KPills(Panel host, string label, (string key, string text)[] items, string now, Action<string> pick)
     {
         var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; host.Children.Add(row);
         row.Children.Add(new TextBlock { Text = label, FontSize = 18, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
