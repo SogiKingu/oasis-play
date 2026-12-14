@@ -51,6 +51,7 @@ namespace GameLauncher
         public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
         // results for Launch.ps1
         public bool CheatsChanged, SettingsChanged;
+        public string Emu = "";   // retroarch, duckstation, pcsx2, dolphin...: where its save states are (SlotPics, MenuLooks.cs)
         public string Rom = "", Root = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
     }
 
@@ -780,7 +781,7 @@ namespace GameLauncher
                 switch (ids[form.Sel])
                 {
                     case "Resume": done = true; break;
-                    case "Save": tap(m.Save); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
+                    case "Save": tap(m.Save); SlotPics.Keep(m, Slot); form.Status = "Saved to slot " + Slot + "|انحفظت في الخانة " + Slot; form.Refresh(); Thread.Sleep(700); done = true; break;
                     case "Load": tap(m.Load); done = true; break;
                     case "Slot": slotStep(1); break;   // cycle 1..4
                     case "Rewind":

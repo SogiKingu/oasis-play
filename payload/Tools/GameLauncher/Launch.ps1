@@ -678,7 +678,7 @@ $exe = Join-Path $root $E.Exe
 # ---------- in-game menu (touchpad; in TOTK / Odyssey a lone Select tap): keyboard shortcuts of each emulator ----------
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
-$spec.Rom = [string]$Rom; $spec.Root = [string]$root   # the game's name and pictures in the menu's looks (MenuLooks.cs)
+$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.Emu = [string]$Emu   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if (-not $NoLaunch) { try { . (Join-Path $here 'manual.ps1'); $mp = Find-Manual $Rom $root; if ($mp) { $spec.Manual = Start-ManualPages $mp $here; Log "manual: $mp" } } catch { Log "manual: $_" } }
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these

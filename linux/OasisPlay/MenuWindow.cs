@@ -125,7 +125,7 @@ public partial class MenuWindow : Window
         var err = Pads.Init();
         var w = new MenuWindow(GameRows(1, true, ""))
         { Game = "ROMs/psx/Test Game.chd", Emu = "duckstation" };   // for now: a PlayStation game, to try the pages
-        var game = App.Args.SkipWhile(a => a != "--game").Skip(1).FirstOrDefault(); if (game != null) w.Game = game; var root = App.Args.SkipWhile(a => a != "--root").Skip(1).FirstOrDefault(); if (root != null) Paths.RootOverride = root;   // e.g. --root ~/test --game ps2/God of War II.chd: a game with pictures, for the looks
+        var game = App.Args.SkipWhile(a => a != "--game").Skip(1).FirstOrDefault(); if (game != null) w.Game = game; var emu = App.Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault(); if (emu != null) w.Emu = emu; var core = App.Args.SkipWhile(a => a != "--core").Skip(1).FirstOrDefault(); if (core != null) w.Core = core; var root = App.Args.SkipWhile(a => a != "--root").Skip(1).FirstOrDefault(); if (root != null) Paths.RootOverride = root;   // e.g. --root ~/test --game ps2/God of War II.chd: a game with pictures, for the looks
         if (err != null) w.Title += " (SDL: " + err + ")";
         Ui.Log("SDL: " + (err ?? "ok") + ", pads: " + string.Join(", ", Pads.List.Select(p => $"{p.Name} {p.Vendor:X4}:{p.Product:X4}")));
         if (App.Args.Contains("--settings")) w.Opened += (_, _) => w.OpenSettings();   // straight to Game Settings (for checking the look)

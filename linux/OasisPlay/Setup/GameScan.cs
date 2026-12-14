@@ -117,7 +117,7 @@ public static class GameScan
     // ---------- reading helpers
     static string ReadStr(byte[] b, ref int i) { int n = BitConverter.ToInt32(b, i); i += 4; if (n < 0 || n > 4096 || i + n > b.Length) throw new Exception("bad string"); var s = Encoding.UTF8.GetString(b, i, n); i += n; return s; }
     /// DuckStation's / PCSX2's game lists: entries start with a path (u32 length + UTF-8); then the serial; PCSX2 has the CRC 5 bytes before the next entry
-    static Dictionary<string, (string serial, string? crc)> GameListCache(string file, bool pcsx2)
+    internal static Dictionary<string, (string serial, string? crc)> GameListCache(string file, bool pcsx2)
     {
         var map = new Dictionary<string, (string, string?)>(); if (!File.Exists(file)) return map;
         var b = File.ReadAllBytes(file); var s = Latin.GetString(b);

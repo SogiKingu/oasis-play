@@ -440,21 +440,27 @@ public partial class MenuWindow
             Put(b, DesertRow(i, PW - 28, rowH - 6), PX + 14, y, PW - 28, rowH - 6);
             y += rowH;
         }
-        // the save slots
+        // the save slots: each one's picture and when it was saved ("the saved places")
         double y2 = top; int si = rows.FindIndex(r => r.Id == "Slot");
         if (si >= 0 && rows[si].On)
         {
-            const double SH = 236; Put(b, Panel2(), sx, y2, sw, SH);
-            Put(b, Mid(T(Rtl ? "خانات الحفظ" : "Save slots", 25, White, true)), sx + 32, y2 + 22, sw - 64, 44);
-            Put(b, KeysRow("l1+r1", 30, false), sx + sw - 32 - 76, y2 + 22, 76, 44);
-            double tw = (sw - 64 - 3 * 16) / 4;
+            double tw = (sw - 64 - 3 * 16) / 4, ph = tw * 9 / 16, SH = 22 + 44 + 18 + ph + 80 + 10; Put(b, Panel2(), sx, y2, sw, SH);
+            Put(b, Mid(T(Rtl ? "الأماكن المحفوظة" : "Saved spots", 25, White, true)), sx + 32, y2 + 22, sw - 64 - 100, 44);
+            var keys = KeysRow("l1+r1", 30, false); keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            Put(b, keys, sx + sw - 32 - 100, y2 + 22, 100, 44);
             for (int n = 1; n <= 4; n++)
             {
-                bool on = n == slot;
-                var ic = Glyph("slot", 34, on ? Sand : Fade(Dim, 170)); ic.HorizontalAlignment = HorizontalAlignment.Center;
-                var t = T(Rtl ? $"خانة {n}" : $"Slot {n}", 23, on ? White : Dim, on); t.HorizontalAlignment = HorizontalAlignment.Center;
-                var cell = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { ic, t } };
-                Put(b, new Border { CornerRadius = new CornerRadius(16), Background = on ? SandFill : Glass2, BorderBrush = on ? Sand : Line, BorderThickness = new Thickness(on ? 2.5 : 1.5), Child = cell }, sx + 32 + (n - 1) * (tw + 16), y2 + 86, tw, 120);
+                bool on = n == slot; double tx = sx + 32 + (n - 1) * (tw + 16), ty = y2 + 84;
+                var when = SlotPics.When(Game, Emu, Core, n); var pic = when != null ? SlotPics.Picture(Game, Emu, Core, n) : null;
+                Control inner;
+                if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill, Width = tw, Height = ph };
+                else { var ic = Glyph(when != null ? "save" : "slot", 32, on ? Sand : Fade(Dim, 150)); ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; inner = new Border { Background = Glass2, Width = tw, Height = ph, Child = ic }; }
+                Put(b, new Border { CornerRadius = new CornerRadius(12), ClipToBounds = true, Child = inner }, tx, ty, tw, ph);
+                Put(b, new Border { CornerRadius = new CornerRadius(on ? 14 : 12), BorderBrush = on ? Sand : Line, BorderThickness = new Thickness(on ? 3 : 1.5) }, on ? tx - 3 : tx, on ? ty - 3 : ty, on ? tw + 6 : tw, on ? ph + 6 : ph);
+                var t = T(Rtl ? $"خانة {n}" : $"Slot {n}", 21, on ? White : Dim, on); t.HorizontalAlignment = HorizontalAlignment.Center; t.TextAlignment = TextAlignment.Center;
+                Put(b, t, tx, ty + ph + 10, tw, 32);
+                var w = T(when != null ? SlotPics.Ago(when.Value, Rtl) : (Rtl ? "فاضية" : "Empty"), 17, Fade(on ? Sand : Dim, (byte)(when != null ? 255 : 150))); w.HorizontalAlignment = HorizontalAlignment.Center; w.TextAlignment = TextAlignment.Center;
+                Put(b, w, tx, ty + ph + 40, tw, 28);
             }
             y2 += SH + 24;
         }

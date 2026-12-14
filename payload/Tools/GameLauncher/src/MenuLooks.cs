@@ -79,10 +79,158 @@ namespace GameLauncher
                 using (var full = new Bitmap(sc.Width, sc.Height))
                 {
                     using (var g = Graphics.FromImage(full)) g.CopyFromScreen(sc.Location, Point.Empty, sc.Size);
-                    return Small(full);
+                    var small = Small(full);
+                    if (SlotPics.Shot != null) { SlotPics.Shot.Dispose(); SlotPics.Shot = null; }
+                    if (small != null)   // (not a black screen) kept for "Save": the slot's picture
+                    {
+                        SlotPics.Shot = new Bitmap(480, Math.Max(1, 480 * full.Height / full.Width));
+                        using (var g = Graphics.FromImage(SlotPics.Shot)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(full, 0, 0, SlotPics.Shot.Width, SlotPics.Shot.Height); }
+                    }
+                    return small;
                 }
             }
             catch { return null; }
+        }
+    }
+
+    /// The save slots' pictures and times (the redesign's "saved places"). The time: the emulator's own state file of this game and slot.
+    /// The picture: the one Oasis took of the screen when the spot was saved from the menu (runtime\slots), else the emulator's own
+    /// (RetroArch's .state.png, the Screenshot.png in PCSX2's state); DuckStation (zstd) and Dolphin keep none we can read: the time only.
+    /// Menu slot n is the emulator's first slot + n - 1 (the menu starts on the emulator's own first slot: InGameMenu.SlotAt).
+    public static class SlotPics
+    {
+        public static Bitmap Shot;   // the screen when the menu opened (480 wide)
+        static string OwnDir(MenuSpec m) { return Path.Combine(m.Root ?? "", "Tools", "GameLauncher", "runtime", "slots"); }
+        static string Key(MenuSpec m) { return System.Text.RegularExpressions.Regex.Replace(Path.GetFileNameWithoutExtension(m.Rom ?? "") + "-" + m.Emu, @"[^\w\-]+", "_"); }
+        static string Own(MenuSpec m, int n) { return Path.Combine(OwnDir(m), Key(m) + "-" + n + ".jpg"); }
+        /// after "Save" in the menu: the screen as it was, as this slot's picture
+        public static void Keep(MenuSpec m, int n)
+        {
+            try { if (Shot == null || string.IsNullOrEmpty(m.Root)) return; Directory.CreateDirectory(OwnDir(m)); Shot.Save(Own(m, n), System.Drawing.Imaging.ImageFormat.Jpeg); cache.Clear(); }
+            catch (Exception e) { InGameMenu.Log("slot picture: " + e.Message); }
+        }
+        // the game's number and checksum, as the launcher learned them (Tools\game-ids-played.json)
+        static string idsFor; static string[] ids = { "", "" };
+        static string[] Ids(MenuSpec m)
+        {
+            if (idsFor == m.Rom) return ids; idsFor = m.Rom; ids = new[] { "", "" };
+            try
+            {
+                var f = Path.Combine(m.Root ?? "", "Tools", "game-ids-played.json"); if (!File.Exists(f)) return ids;
+                string file = Path.GetFileName(m.Rom ?? "");
+                foreach (System.Text.RegularExpressions.Match e in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\\{([^}]*)\\}"))
+                {
+                    string k = System.Text.RegularExpressions.Regex.Unescape(e.Groups[1].Value).Replace('/', '\\');
+                    if (!string.Equals(Path.GetFileName(k), file, StringComparison.OrdinalIgnoreCase)) continue;
+                    var id = System.Text.RegularExpressions.Regex.Match(e.Groups[2].Value, "\"id\"\\s*:\\s*\"([^\"]*)\""); var crc = System.Text.RegularExpressions.Regex.Match(e.Groups[2].Value, "\"crc\"\\s*:\\s*\"([^\"]*)\"");
+                    ids = new[] { id.Success ? id.Groups[1].Value : "", crc.Success ? crc.Groups[1].Value : "" }; break;
+                }
+            }
+            catch (Exception e) { InGameMenu.Log("slot ids: " + e.Message); }
+            return ids;
+        }
+        /// the emulator's state file of menu slot n (1..4), or null
+        static string State(MenuSpec m, int n)
+        {
+            try
+            {
+                string e = Path.Combine(m.Root ?? "", "Emulators"), stem = Path.GetFileNameWithoutExtension(m.Rom ?? ""); var id = Ids(m);
+                switch (m.Emu)
+                {
+                    case "retroarch":
+                        var st = Path.Combine(e, "RetroArch", "states"); if (!Directory.Exists(st)) return null;
+                        string name = stem + ".state" + (n > 1 ? (n - 1).ToString() : "");
+                        if (File.Exists(Path.Combine(st, name))) return Path.Combine(st, name);
+                        foreach (var d in Directory.GetDirectories(st)) if (File.Exists(Path.Combine(d, name))) return Path.Combine(d, name);
+                        return null;
+                    case "duckstation":
+                        if (id[0] == "") return null;
+                        foreach (var d in new[] { Path.Combine(e, "DuckStation", "savestates"), Path.Combine(e, "DuckStation", "appdata", "savestates") }) { var p = Path.Combine(d, id[0] + "_" + n + ".sav"); if (File.Exists(p)) return p; }
+                        return null;
+                    case "pcsx2":
+                        if (id[1] == "") return null;
+                        var p2 = Path.Combine(e, "PCSX2", "sstates", (id[0] != "" ? id[0] : id[1].ToLowerInvariant()) + " (" + id[1].ToUpperInvariant() + ")." + n.ToString("00") + ".p2s");
+                        return File.Exists(p2) ? p2 : null;
+                    case "dolphin":
+                        if (id[0] == "") return null;
+                        var pd = Path.Combine(e, "Dolphin", "User", "StateSaves", id[0] + ".s" + n.ToString("00"));
+                        return File.Exists(pd) ? pd : null;
+                }
+            }
+            catch { }
+            return null;
+        }
+        /// when slot n was saved, or null (empty)
+        public static DateTime? When(MenuSpec m, int n)
+        {
+            var s = State(m, n); if (s != null) return File.GetLastWriteTime(s);
+            var o = Own(m, n); if (State(m, 1) == null && !KnowsFiles(m) && File.Exists(o)) return File.GetLastWriteTime(o);   // (an emulator whose files we do not read: our own picture's time)
+            return null;
+        }
+        static bool KnowsFiles(MenuSpec m) { return m.Emu == "retroarch" || m.Emu == "duckstation" || m.Emu == "pcsx2" || m.Emu == "dolphin"; }
+        static readonly Dictionary<string, Image> cache = new Dictionary<string, Image>();
+        /// slot n's picture, or null
+        public static Image Picture(MenuSpec m, int n)
+        {
+            var s = State(m, n); var o = Own(m, n);
+            string key = (s ?? "") + "|" + (s != null ? File.GetLastWriteTimeUtc(s).Ticks : 0) + "|" + o + "|" + (File.Exists(o) ? File.GetLastWriteTimeUtc(o).Ticks : 0);
+            Image im; if (cache.TryGetValue(key, out im)) return im;
+            im = null;
+            try
+            {
+                // ours, when it was taken with this save (an older picture of ours would show a spot saved over since, by the pad's shortcut)
+                if (File.Exists(o) && (s == null ? !KnowsFiles(m) : Math.Abs((File.GetLastWriteTime(s) - File.GetLastWriteTime(o)).TotalSeconds) < 120)) im = Load(File.ReadAllBytes(o));
+                else if (s != null && m.Emu == "retroarch" && File.Exists(s + ".png")) im = Load(File.ReadAllBytes(s + ".png"));
+                else if (s != null && m.Emu == "pcsx2") { var png = ZipEntry(s, "Screenshot.png"); if (png != null) im = Load(png); }
+            }
+            catch (Exception e) { InGameMenu.Log("slot picture: " + e.Message); }
+            cache[key] = im; return im;
+        }
+        static Image Load(byte[] b) { using (var ms = new MemoryStream(b)) using (var i = Image.FromStream(ms)) return new Bitmap(i); }
+        /// one file from a zip (PCSX2's state), stored or deflated; null when it is not there
+        static byte[] ZipEntry(string zip, string entry)
+        {
+            using (var fs = File.OpenRead(zip))
+            {
+                long len = fs.Length; int tail = (int)Math.Min(len, 65557); var buf = new byte[tail];
+                fs.Seek(len - tail, SeekOrigin.Begin); Full(fs, buf);
+                int eo = -1; for (int i = tail - 22; i >= 0; i--) if (BitConverter.ToUInt32(buf, i) == 0x06054b50) { eo = i; break; }
+                if (eo < 0) return null;
+                int count = BitConverter.ToUInt16(buf, eo + 10); uint cdSize = BitConverter.ToUInt32(buf, eo + 12), cdOff = BitConverter.ToUInt32(buf, eo + 16);
+                if (cdSize > 4000000 || cdOff >= len) return null;
+                var cd = new byte[cdSize]; fs.Seek(cdOff, SeekOrigin.Begin); Full(fs, cd);
+                int p = 0;
+                for (int k = 0; k < count && p + 46 <= cd.Length; k++)
+                {
+                    if (BitConverter.ToUInt32(cd, p) != 0x02014b50) break;
+                    int method = BitConverter.ToUInt16(cd, p + 10); uint csize = BitConverter.ToUInt32(cd, p + 20);
+                    int nl = BitConverter.ToUInt16(cd, p + 28), xl = BitConverter.ToUInt16(cd, p + 30), cl = BitConverter.ToUInt16(cd, p + 32); uint lho = BitConverter.ToUInt32(cd, p + 42);
+                    if (System.Text.Encoding.UTF8.GetString(cd, p + 46, nl) == entry)
+                    {
+                        if (csize > 20000000 || (method != 0 && method != 8)) return null;
+                        var lh = new byte[30]; fs.Seek(lho, SeekOrigin.Begin); Full(fs, lh);
+                        fs.Seek(lho + 30 + BitConverter.ToUInt16(lh, 26) + BitConverter.ToUInt16(lh, 28), SeekOrigin.Begin);
+                        var data = new byte[csize]; Full(fs, data);
+                        if (method == 0) return data;
+                        using (var ds = new System.IO.Compression.DeflateStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress)) using (var ms = new MemoryStream()) { ds.CopyTo(ms); return ms.ToArray(); }
+                    }
+                    p += 46 + nl + xl + cl;
+                }
+            }
+            return null;
+        }
+        static void Full(Stream s, byte[] b) { int at = 0; while (at < b.Length) { int n = s.Read(b, at, b.Length - at); if (n <= 0) throw new EndOfStreamException(); at += n; } }
+        /// how long ago, in plain words ("قبل 5 دقايق", "أمس")
+        public static string Ago(DateTime t, bool ar)
+        {
+            var now = DateTime.Now; double mins = (now - t).TotalMinutes;
+            if (mins < 1) return ar ? "الحين" : "Just now";
+            if (mins < 60) { int n = (int)mins; return ar ? (n == 1 ? "قبل دقيقة" : n == 2 ? "قبل دقيقتين" : n <= 10 ? "قبل " + n + " دقايق" : "قبل " + n + " دقيقة") : n + " min ago"; }
+            if (t.Date == now.Date) { int h = (int)(mins / 60); return ar ? (h == 1 ? "قبل ساعة" : h == 2 ? "قبل ساعتين" : h <= 10 ? "قبل " + h + " ساعات" : "قبل " + h + " ساعة") : (h == 1 ? "An hour ago" : h + " hours ago"); }
+            int d = (int)(now.Date - t.Date).TotalDays;
+            if (d == 1) return ar ? "أمس" : "Yesterday";
+            if (d < 30) return ar ? (d == 2 ? "قبل يومين" : d <= 10 ? "قبل " + d + " أيام" : "قبل " + d + " يوم") : d + " days ago";
+            return t.ToString("d/M/yyyy");
         }
     }
 
@@ -611,21 +759,22 @@ namespace GameLauncher
                 DesertRow(g, i, R(PX + 14, y, PW - 28, rowH - 6));
                 y += rowH;
             }
-            // the save slots
+            // the save slots: each one's picture and when it was saved ("the saved places")
             float y2 = top; int slot = Idx("Slot");
             if (slot >= 0 && MainRows[slot].On)
             {
-                const float SH = 236; Panel2(g, R(sx, y2, sw, SH));
-                Txt(g, Rtl ? "خانات الحفظ" : "Save slots", 25, true, White, R(sx + 32, y2 + 22, sw - 64, 44), 0);
+                float tw = (sw - 64 - 3 * 16) / 4, ph = tw * 9 / 16, SH = 22 + 44 + 18 + ph + 80 + 10; Panel2(g, R(sx, y2, sw, SH));
+                Txt(g, Rtl ? "الأماكن المحفوظة" : "Saved spots", 25, true, White, R(sx + 32, y2 + 22, sw - 64, 44), 0);
                 KeysAt(g, "l1+r1", R(sx + 32, y2 + 22, sw - 64, 44), 30);
-                float tw = (sw - 64 - 3 * 16) / 4;
                 for (int n = 1; n <= 4; n++)
                 {
-                    bool on = n == SlotNow; var r = R(sx + 32 + (n - 1) * (tw + 16), y2 + 86, tw, 120);
-                    Fill(g, r, 16, on ? SandFill : Glass2);
-                    if (on) Stroke(g, r, 16, Sand, 2.5f); else Stroke(g, r, 16, Line);
-                    Glyph(g, "slot", new RectangleF(r.X + r.Width / 2 - 17, r.Y + 22, 34, 34), on ? Sand : Fade(Dim, 170));
-                    Txt(g, (Rtl ? "خانة " : "Slot ") + n, 23, on, on ? White : Dim, new RectangleF(r.X, r.Y + 64, r.Width, 40), 1);
+                    bool on = n == SlotNow; var r = R(sx + 32 + (n - 1) * (tw + 16), y2 + 84, tw, ph);
+                    var when = Spec != null ? SlotPics.When(Spec, n) : null; var pic = when != null && Spec != null ? SlotPics.Picture(Spec, n) : null;
+                    if (pic != null) Pic(g, pic, r, 12, true);
+                    else { Fill(g, r, 12, Glass2); Glyph(g, when != null ? "save" : "slot", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), Fade(on ? Sand : Dim, 150)); }
+                    if (on) Stroke(g, new RectangleF(r.X - 3, r.Y - 3, r.Width + 6, r.Height + 6), 14, Sand, 3f); else Stroke(g, r, 12, Line);
+                    Txt(g, (Rtl ? "خانة " : "Slot ") + n, 21, on, on ? White : Dim, new RectangleF(r.X, r.Bottom + 10, r.Width, 32), 1);
+                    Txt(g, when != null ? SlotPics.Ago(when.Value, Rtl) : (Rtl ? "فاضية" : "Empty"), 17, false, Fade(on ? Sand : Dim, when != null ? 255 : 150), new RectangleF(r.X, r.Bottom + 40, r.Width, 28), 1);
                 }
                 y2 += SH + 24;
             }
