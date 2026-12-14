@@ -47,15 +47,8 @@ public sealed partial class LibraryView
             Hit(sets, HitKind.Top, TopSettings);
         }
 
-        // the end side: the window button, refresh, the player
+        // the end side: refresh, the player (full screen or a window: F11, no button on the screen)
         double x = 36;
-        var wt = T(Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"), 19 * UT, Th.Selected, 0, 1, Medium);
-        double ww = wt.Width / U + 80; var wb = E(x, 26, ww, 48); x += ww + 14;
-        dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.7)), 1.5 * U), wb, 24 * U, 24 * U);
-        var wi = new Point(Rtl ? wb.X + 30 * U : wb.Right - 30 * U, wb.Center.Y); IconAt(dc, Windowed ? "" : "", 17 * U, Th.Selected, wi);
-        dc.DrawText(wt, new Point(Rtl ? wi.X + 20 * U : wi.X - 20 * U - wt.Width, wb.Center.Y - wt.Height / 2));
-        Hit(wb, HitKind.Top, TopWindow);
-
         var rb = E(x, 26, 48, 48); x += 48 + 14;
         dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
         IconAt(dc, "", 18 * U, Th.Text, rb.Center);
