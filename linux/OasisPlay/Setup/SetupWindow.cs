@@ -466,6 +466,51 @@ public partial class SetupWindow : Window
     static void OpenUrl(string u) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", u) { UseShellExecute = false }); } catch { } }
 
     // ================= the pages before the systems: welcome, controller, where, your PC, saves, extras
+    /// Settings > Extras as the mockup s-5-extras draws it: one box of rows (an icon tile, the name and a line, the switch at the end), the
+    /// achievements' sign-in under their row when on; then Steam as a card with Oasis Play's wide picture and an "Add" button (added on Save)
+    void ExtrasKit(StackPanel old, StackPanel raBox, Control raPanel, Control link, string raUserNow)
+    {
+        var kx = KitPage(); titles[kx] = titles[old]; pExtras = kx;
+        old.Children.Clear(); raBox.Children.Clear();
+        var bx = KBox(kx, pad: new Thickness(26, 8));
+        bool first = true;
+        StackPanel Row(int icon, string title, string sub, CheckBox state)
+        {
+            if (!first) bx.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 2) }); first = false;
+            var dp = new DockPanel { Margin = new Thickness(0, 14) }; bx.Children.Add(dp);
+            var tile = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(icon, 18, ShText2) };
+            ((Control)tile.Child!).HorizontalAlignment = HorizontalAlignment.Center; ((Control)tile.Child).VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(tile, Dock.Left); dp.Children.Add(tile);
+            var sw = KSwitch(state); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);
+            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+            tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+            tx.Children.Add(KSmall(sub));
+            return tx;
+        }
+        var ra = Row(0xf091, Tr("الإنجازات", "Achievements"), Tr("RetroAchievements: إنجازات للألعاب القديمة تطلع لك وأنت تلعب.", "RetroAchievements: achievements for the old games, as you play.") + (raUserNow != "" ? Tr($" داخل باسم: {raUserNow}", $" Signed in as {raUserNow}.") : "") + R, raOn);
+        raPanel.Margin = new Thickness(0, 10, 0, 4); ra.Children.Add(raPanel);
+        link.Margin = new Thickness(0, 8, 0, 0); ra.Children.Add(link); link.IsVisible = raUserNow == ""; 
+        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu."), fpsBox);
+        Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox);
+        // Steam: only when it is here (OASIS_FAKE_STEAM=1 shows it, for pictures of the page)
+        if (!steamHere && Environment.GetEnvironmentVariable("OASIS_FAKE_STEAM") != "1") return;
+        var sb = KBox(kx, pad: new Thickness(20));
+        var dp = new DockPanel(); sb.Children.Add(dp);
+        if (HasPic("steam-wide.png"))
+        {
+            var pic = new Border { Width = 300, Height = 140, CornerRadius = new CornerRadius(12), ClipToBounds = true, Margin = new Thickness(0, 0, 22, 0), Child = new Image { Source = Pic("steam-wide.png"), Stretch = Stretch.UniformToFill } };
+            DockPanel.SetDock(pic, Dock.Left); dp.Children.Add(pic);
+        }
+        var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center };
+        var add = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(20, 0), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = lbl };
+        void Paint() { bool on = steamBox.IsChecked == true; lbl.Text = on ? Tr("✓  ينضاف لما تحفظ", "✓  Added when you save") : Tr("+  أضف", "+  Add"); add.Background = on ? ShAccSoft : ShAcc; lbl.Foreground = on ? ShAcc : ShAccT; }
+        KPress(add, () => steamBox.IsChecked = steamBox.IsChecked != true); steamBox.IsCheckedChanged += (_, _) => Paint(); Paint();
+        DockPanel.SetDock(add, Dock.Right); dp.Children.Add(add);
+        var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+        tx.Children.Add(new TextBlock { Text = Tr("أضف Oasis Play لستيم", "Add Oasis Play to Steam"), FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+        tx.Children.Add(KSmall(Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو وضع اللعب على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Big Picture or Game Mode. Steam closes and opens again by itself while it is added.")));
+    }
+
     StackPanel Step(string title, string? sub)
     {
         var p = Page(); titles[p] = title; Text(p, title, 26, White, true, "0,0,0,4"); if (sub != null) Text(p, sub, 15, Gray, false, "0,0,0,14"); return p;
@@ -886,6 +931,7 @@ public partial class SetupWindow : Window
         steamHere = new[] { ".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam" }.Any(d => Directory.Exists(Path.Combine(Home, d)));
         steamBox = new CheckBox { Content = new TextBlock { Text = Tr("أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو وضع اللعب (Game Mode). وقت الإضافة يتقفل Steam ويرجع يفتح لحاله، وينطفي Steam Input لـ Oasis Play بس عشان يدك تشتغل مثل ما هي (ما عدا الأجهزة المحمولة).", "Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Game Mode. Steam closes and opens again by itself while it is added, and Steam Input is turned off for Oasis Play only, so your controller works as it is (not on handhelds).") + L, TextWrapping = TextWrapping.Wrap }, Margin = T("0,14,0,0") };
         if (steamHere) pe.Children.Add(steamBox);
+        if (settings) ExtrasKit(pe, raBox, raPanel, link, curRaUser);
 
         // ----- install
         var pz = Page(); titles[pz] = settings ? Tr("الحفظ", "Save") : Tr("التثبيت", "Install"); pEnd = pz;

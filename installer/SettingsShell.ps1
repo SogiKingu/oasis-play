@@ -283,6 +283,47 @@ if ($pPlayers -and $global:OasisPlUi) {
   PL-Refresh
 }
 
+# ---------------- Extras, as the mockup s-5-extras draws it: one box of rows (an icon tile, the name and a line, the switch at the end), the
+#   achievements' sign-in under their row when on; then Steam (when it is here) as a card with Oasis Play's wide picture and an Add button
+#   (added when Save is pressed, as before). The same as Linux SetupWindow ExtrasKit
+function Ex-Row($bx, $icon, $title, $sub, $cb, $first) {
+  if (-not $first) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $shLine; $ln.Margin = '0,2,0,2'; [void]$bx.Children.Add($ln) }
+  $dp = New-Object Windows.Controls.DockPanel; $dp.Margin = '0,14,0,14'; [void]$bx.Children.Add($dp)
+  $tl = New-Object Windows.Controls.Border; $tl.Width = 46; $tl.Height = 46; $tl.CornerRadius = 12; $tl.Background = $shGlass; $tl.BorderBrush = $shLine; $tl.BorderThickness = 1; $tl.Margin = '0,0,16,0'; $tl.VerticalAlignment = 'Center'; $tl.Child = (KIcon $icon 18 $shText2)
+  [Windows.Controls.DockPanel]::SetDock($tl, 'Left'); [void]$dp.Children.Add($tl)
+  $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$dp.Children.Add($sw)
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
+  [void]$tx.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
+}
+if ($Settings -and $pExtras -and $raOn) {
+  $exTag = $pExtras.Tag; KitPage $pExtras; $pExtras.Tag = $exTag; $raBox.Children.Clear()
+  $exB = KBox $pExtras $null $null '26,8,26,8'
+  $exRaUser = $(if ($cur.ra -and $cur.ra.user) { [string]$cur.ra.user } else { '' })
+  $exRa = Ex-Row $exB 0xf091 (L 'الإنجازات' 'Achievements') ((L 'RetroAchievements: إنجازات للألعاب القديمة تطلع لك وأنت تلعب.' 'RetroAchievements: achievements for the old games, as you play.') + $(if ($exRaUser) { (L " داخل باسم: $exRaUser" " Signed in as $exRaUser.") } else { '' }) + [char]0x200F) $raOn $true
+  $raPanel.Margin = '0,10,0,4'; [void]$exRa.Children.Add($raPanel)
+  $raLinkText.Margin = '0,8,0,0'; if (-not $exRaUser) { [void]$exRa.Children.Add($raLinkText) }
+  Ex-Row $exB 0xf625 (L 'عدّاد الإطارات' 'Frame counter') (L 'يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.' 'Shows in a corner while you play; turn it off from the in-game menu.') $fpsBox $false | Out-Null
+  Ex-Row $exB 0xf302 (L 'الأغلفة والصور' 'Covers and pictures') (L 'ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.' "Downloads covers, pictures and the new games' info from the internet when you save.") $media $false | Out-Null
+  # Steam: only when it is here ($env:OASIS_FAKE_STEAM = 1 shows it, for pictures of the page)
+  if ($steamPath -or $env:OASIS_FAKE_STEAM -eq '1') {
+    $exS = KBox $pExtras $null $null '20,20,20,20'; $exD = New-Object Windows.Controls.DockPanel; [void]$exS.Children.Add($exD)
+    $exPic = @((Join-Path $payload 'Tools\GameLauncher\icons\steam\wide.png'), (Join-Path $here '..\payload\Tools\GameLauncher\icons\steam\wide.png')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($exPic) {
+      $pb = New-Object Windows.Controls.Border; $pb.Width = 300; $pb.Height = 140; $pb.CornerRadius = 12; $pb.Margin = '0,0,22,0'; $pb.FlowDirection = 'LeftToRight'
+      $ib = New-Object Windows.Media.ImageBrush; $ib.ImageSource = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Resolve-Path -LiteralPath $exPic).Path); $ib.Stretch = 'UniformToFill'; $pb.Background = $ib
+      [Windows.Controls.DockPanel]::SetDock($pb, 'Left'); [void]$exD.Children.Add($pb)
+    }
+    $exLbl = KT '' 16 $shAccT 'SemiBold'; $exLbl.VerticalAlignment = 'Center'
+    $exAdd = New-Object Windows.Controls.Border; $exAdd.Height = 40; $exAdd.CornerRadius = 20; $exAdd.Padding = '20,0,20,0'; $exAdd.Margin = '20,0,0,0'; $exAdd.VerticalAlignment = 'Center'; $exAdd.Child = $exLbl; $exAdd.Cursor = [Windows.Input.Cursors]::Hand
+    $script:exPaint = { $on = [bool]$steamBox.IsChecked; $exLbl.Text = $(if ($on) { (L '✓  ينضاف لما تحفظ' '✓  Added when you save') } else { (L '+  أضف' '+  Add') }); $exAdd.Background = $(if ($on) { $shAccSoft } else { $shAcc }); $exLbl.Foreground = $(if ($on) { $shAcc } else { $shAccT }) }
+    $exAdd.Add_MouseLeftButtonUp({ $steamBox.IsChecked = -not $steamBox.IsChecked; & $script:exPaint }); & $script:exPaint
+    [Windows.Controls.DockPanel]::SetDock($exAdd, 'Right'); [void]$exD.Children.Add($exAdd)
+    $exT = New-Object Windows.Controls.StackPanel; $exT.VerticalAlignment = 'Center'; [void]$exD.Children.Add($exT)
+    [void]$exT.Children.Add((KT (L 'أضف Oasis Play لستيم' 'Add Oasis Play to Steam') 22 $shText 'SemiBold'))
+    [void]$exT.Children.Add((KT (L 'يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو Armoury Crate على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.' 'It shows in the Steam library with its pictures, and opens from Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added.') 16 $shText2))
+  }
+}
+
 # ---------------- Playing > Picture, as the mockup L-n1-picture draws it: each kind of system with its looks as pictures (clean, scanlines,
 # an old TV), the 2D ones' aspect ratio, and 16:9 for the 3D ones
 KitPage $pLook
