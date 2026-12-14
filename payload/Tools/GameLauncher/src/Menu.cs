@@ -322,8 +322,8 @@ namespace GameLauncher
                     var it = Rows[i];
                     var r = new Rectangle(pad / 2, y, W - pad, row - (int)(8 * s));
                     rowAt.Add(new KeyValuePair<int, Rectangle>(i, new Rectangle(r.X + (int)ox, r.Y + (int)oy, r.Width, r.Height)));
-                    if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 0, 112, 204) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
-                    var col = it.Header ? Color.FromArgb(95, 224, 210) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
+                    if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 110, 72, 36) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
+                    var col = it.Header ? Color.FromArgb(255, 176, 98) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
                     using (var br = new SolidBrush(col))
                     {
                         float half = UiLang.En ? r.Width - pad : r.Width / 2f - pad / 2f;   // English only: the whole row
@@ -607,7 +607,7 @@ namespace GameLauncher
             if (TwoLines)
             {
                 float u = Width / 1075f; int p2 = (int)(26 * u);   // (sizes from the width: 1075 px on a 1920 screen)
-                using (var edge = new Pen(Color.FromArgb(95, 224, 210), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
+                using (var edge = new Pen(Color.FromArgb(255, 176, 98), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
                 using (var fe = UiFont.Get(27 * u, true)) using (var fa = UiFont.Get(27 * u, true))
                 {
                     float lh = UiLang.En ? Height : (Height - 2 * p2 * 0.6f) / 2f, top = UiLang.En ? 0 : p2 * 0.6f;

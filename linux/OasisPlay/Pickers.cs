@@ -29,15 +29,15 @@ public static class Pickers
     }
 
     // ---------------- the card
-    static readonly Color Cream = Color.Parse("#F3F7F7"), Teal = Color.Parse("#5FE0D2"), Navy = Color.Parse("#0C1830");
-    static readonly IBrush Ink = Ui.B("#0B1418"), Dim = Ui.B("#BFD3D6"), Glass = Ui.B("#17FFFFFF"), Blue = Ui.B("#0070CC");
+    static readonly Color Cream = Color.Parse("#F3F7F7"), Teal = Color.Parse("#FFB062"), Navy = Color.Parse("#0C1830");
+    static readonly IBrush Ink = Ui.B("#15171D"), Dim = Ui.B("#B9B2A8"), Glass = Ui.B("#17FFFFFF"), Blue = Ui.B("#6E4824"), SandFill = Ui.B("#2AFFB062"), Sand = Ui.B("#FFB062");
     static IBrush A(Color c, double a) => new SolidColorBrush(c, a);
     /// the in-game menu's style (every look but "list"), read when a question opens
     static bool M = true;
     static bool Rtl => !Lang.En;
     /// the menu's style on an Arabic screen: the English beside the Arabic (the owner's choice; the list has it its own way)
     static bool Both => M && !Lang.En;
-    static readonly IBrush EnDim = Ui.B("#C8BFD3D6"), EnOn = Ui.B("#3A5257");
+    static readonly IBrush EnDim = Ui.B("#C8B9B2A8"), EnOn = Ui.B("#FFC98C");
     /// an English line beside the Arabic (Mark colours it: tagged "en")
     static TextBlock En(string text, double size, IBrush fg) { var t = T(text, size, fg); t.Tag = "en"; return t; }
     /// the two meeting in the middle with a dot between
@@ -88,9 +88,9 @@ public static class Pickers
         : new() { CornerRadius = new CornerRadius(14), Height = 60, Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(18, 0), Child = Two(en, ar, 27, Brushes.White) };
     static void Mark(Border row, bool on)
     {
-        row.Background = M ? (on ? Brushes.White : Glass) : on ? Blue : Brushes.Transparent;   // (not null: the mouse finds it)
-        row.BoxShadow = M && on ? BoxShadows.Parse("0 10 24 0 #55000000") : default;
-        foreach (var t in row.GetLogicalDescendants().OfType<TextBlock>()) t.Foreground = M ? (t.Tag is "en" ? (on ? EnOn : EnDim) : on ? Ink : Brushes.White) : Brushes.White;
+        row.Background = M ? (on ? SandFill : Glass) : on ? Blue : Brushes.Transparent;   // (not null: the mouse finds it)
+        row.BorderBrush = M && on ? Sand : null; row.BorderThickness = new Thickness(M && on ? 2.5 : 0);   // the chosen row: a sand ring (the 2026 redesign)
+        foreach (var t in row.GetLogicalDescendants().OfType<TextBlock>()) t.Foreground = M ? (t.Tag is "en" ? (on ? EnOn : EnDim) : Brushes.White) : Brushes.White;
     }
     /// a pad button in cream with its sign in navy (✕ ○ drawn; an Xbox pad's A / B)
     static Control Btn(bool ok)
@@ -151,22 +151,22 @@ public static class Pickers
         {
             // the menu's "card" look (MenuLooks.cs LookCard): over the screen shaded, a dark card above the bar, the bar at the bottom
             root.Children.Add(new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.Parse("#B3071013"), 0), new GradientStop(Color.Parse("#CC071013"), 1) } } });
+                GradientStops = { new GradientStop(Color.Parse("#B30D0F13"), 0), new GradientStop(Color.Parse("#CC0D0F13"), 1) } } });
             stack.Margin = new Thickness(34, 30, 34, 24);
             title = new ContentControl { Height = 54, Margin = new Thickness(2, 0, 2, 22), Content = Two(titleEn, titleAr, 34, Brushes.White, true) };
             stack.Children.Add(title); stack.Children.Add(body);
-            var card = new Border { Width = 900, Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = stack,
+            var card = new Border { Width = 900, Background = Ui.B("#F215171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = stack,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = small ? default : new Thickness(0, 40, 0, 76 + 40) };
             stage.Children.Add(small ? new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, 12, 0, 76 + 12), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = card } : card);   // (a long list: a little smaller, whole)
             if (Both)   // the English keys at the left, the Arabic at the right, the hint in both in the middle
             {
-                var bar2 = new Grid { Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
+                var bar2 = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
                 foot.Margin = new Thickness(48, 0); foot.HorizontalAlignment = HorizontalAlignment.Stretch; foot.VerticalAlignment = VerticalAlignment.Center; bar2.Children.Add(foot);
                 if (hint != null) { hint.HorizontalAlignment = HorizontalAlignment.Center; hint.VerticalAlignment = VerticalAlignment.Center; bar2.Children.Add(hint); }
                 stage.Children.Add(bar2);
                 root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = stage }); w.Content = root; return stage;
             }
-            var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E6071013"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+            var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
             foot.Margin = new Thickness(56, 0); foot.FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight; foot.HorizontalAlignment = HorizontalAlignment.Left; bar.Children.Add(foot);   // (the bar is mirrored in Arabic: Left is the right)
             if (hint != null) { hint.Margin = new Thickness(56, 0); hint.HorizontalAlignment = HorizontalAlignment.Right; hint.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(hint, 1); bar.Children.Add(hint); }
             stage.Children.Add(bar);
@@ -208,7 +208,7 @@ public static class Pickers
         {
             if (batt != null) { BattNotice(en, ar, ms, batt); return; }
             var w = new Window { Background = Ui.B("#12203A"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
-                SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#5FE0D2"), BorderThickness = new Thickness(4) };
+                SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#FFB062"), BorderThickness = new Thickness(4) };
             var sp = Bi(en, ar, 34, Brushes.White, true, 0.9); sp.Margin = new Thickness(40, 18); w.Content = sp;
             w.Opened += (_, _) => { var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); var sc = w.Screens.Primary?.Scaling ?? 1; w.Position = new PixelPoint(s.X + (int)((s.Width - w.Bounds.Width * sc) / 2), s.Y + (int)(s.Height * 0.04)); };
             w.Show();
@@ -229,7 +229,7 @@ public static class Pickers
         var t = new TextBlock { Text = rtl ? ar : en, FontSize = 25 * k, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
         var badge = BattBadge.Make(batt, 40 * k); var g = new Grid { ColumnDefinitions = new ColumnDefinitions(rtl ? "*,Auto" : "Auto,*"), FlowDirection = FlowDirection.LeftToRight };
         Grid.SetColumn(badge, rtl ? 1 : 0); Grid.SetColumn(t, rtl ? 0 : 1); t.Margin = new Thickness(rtl ? 0 : 28 * k, 0, rtl ? 28 * k : 0, 0); g.Children.Add(badge); g.Children.Add(t);
-        w.Content = new Border { Background = Ui.B("#F8101C21"), CornerRadius = new CornerRadius(22 * k), Padding = new Thickness(28 * k, 0), Child = g };
+        w.Content = new Border { Background = Ui.B("#F8171A20"), CornerRadius = new CornerRadius(22 * k), Padding = new Thickness(28 * k, 0), Child = g };
         w.Position = new PixelPoint(s.X + (int)((s.Width - w.Width * sc) / 2), s.Y + (int)(s.Height * 0.04));
         w.Show(); DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms)); Test(w, "notice");
     }
@@ -356,7 +356,7 @@ public static class Pickers
                 if (i < order.Count) { st.Content = S("✔  " + Pads.List[order[i]].Name, "✔  " + Pads.List[order[i]].Name, Brushes.White); box.Background = M ? Glass : A(Teal, 0.16); box.BoxShadow = default; }
                 else if (i == order.Count)
                 {
-                    st.Content = S("Press any button on your controller…", "اضغط أي زر في يد التحكم…", M ? Ink : Brushes.White); box.Background = M ? Brushes.White : Blue;
+                    st.Content = S("Press any button on your controller…", "اضغط أي زر في يد التحكم…", Brushes.White); box.Background = M ? SandFill : Blue;
                     box.BoxShadow = M ? BoxShadows.Parse("0 10 24 0 #55000000") : default; label.Foreground = M ? Ink : Brushes.White;
                 }
                 else { st.Content = S("Waiting…", "ينتظر…", A(Cream, 0.45)); box.Background = M ? Ui.B("#0DFFFFFF") : Brushes.Transparent; box.BoxShadow = default; }

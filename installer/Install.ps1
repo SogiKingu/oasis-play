@@ -722,15 +722,8 @@ for ($i = 0; $i -lt $rowsSc.Count; $i++) {
   $bp = Buttons 'ps5' $rowsSc[$i][0] 32; $bp.Margin = '0,4,18,4'; [Windows.Controls.Grid]::SetRow($bp, $i); [Windows.Controls.Grid]::SetColumn($bp, 1); [void]$grid.Children.Add($bp)
   $bx = Buttons 'xbox' $rowsSc[$i][0] 32; $bx.Margin = '0,4,0,4'; $bx.HorizontalAlignment = 'Left'; [Windows.Controls.Grid]::SetRow($bx, $i); [Windows.Controls.Grid]::SetColumn($bx, 2); [void]$grid.Children.Add($bx)
 }
-# the in-game menu's look (GameLauncher\src\MenuLooks.cs): the person picks the one they like; Tools\menu-look.txt
-Text $pPad (L 'شكل القائمة وأنت تلعب' "The in-game menu's look") 18 $white $true '0,22,0,2' | Out-Null
-Text $pPad (L 'نفس الخيارات في كل الأشكال، بس ترتيبها يختلف. اختار اللي يعجبك، وتقدر تغيّره بأي وقت.' 'The same choices in every look, laid out differently. Pick the one you like; you can change it any time.') 14 $gray $false '0,0,0,6' | Out-Null
-$lookIds = @('list', 'full', 'side', 'dock', 'wheel', 'tabs', 'card')
-$lookCombo = New-Object Windows.Controls.ComboBox; $lookCombo.Width = 380; $lookCombo.HorizontalAlignment = 'Left'; $lookCombo.FontSize = 15   # (the page flows right to left in Arabic: Left is the start side)
-foreach ($n in @(@('قائمة (زي قبل)', 'List (as before)'), @('شاشة كاملة', 'Full screen'), @('لوحة جانبية', 'Side panel'), @('شريط تحت', 'Bar at the bottom'), @('عجلة', 'Wheel'), @('تبويبات', 'Tabs'), @('بطاقة في النص (الأساسي)', 'Card in the middle (the default)'))) { [void]$lookCombo.Items.Add((L $n[0] $n[1])) }
-$lookNow = 'card'; try { $lf = Join-Path $payload 'Tools\menu-look.txt'; if (Test-Path $lf) { $v = (Get-Content $lf -Raw).Trim(); if ($v -in $lookIds) { $lookNow = $v } } } catch {}
-$lookCombo.SelectedIndex = [array]::IndexOf($lookIds, $lookNow); [void]$pPad.Children.Add($lookCombo)
-function Get-MenuLook { if ($lookCombo.SelectedIndex -ge 0) { $lookIds[$lookCombo.SelectedIndex] } else { 'list' } }
+# the in-game menu has one look since the 2026 redesign (the old seven and their picker were dropped): GameLauncher\src\MenuLooks.cs
+function Get-MenuLook { 'desert' }
 # ---- Settings > Playing > "Handheld device": only on a device with a battery (a handheld or a laptop); the choices in Tools\handheld.json (handheld.ps1)
 $pHandheld = $null
 $hhScript = @((Join-Path $payload 'Tools\GameLauncher\handheld.ps1'), (Join-Path (Split-Path $here -Parent) 'payload\Tools\GameLauncher\handheld.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1

@@ -155,9 +155,9 @@ public partial class SetupWindow : Window
     public static bool FromGames => App.Args.FirstOrDefault() == "settings" && App.Args.Contains("--from-games");
     HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true, curVsync = true;
     CheckBox fpsBox = null!, vsyncBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
-    ComboBox? menuLook;   // the in-game menu's look (the controller page)
+
     /// the chosen look into <config>/menu-look.txt (Settings: "Save the changes"; the first install: when it starts)
-    void SaveMenuLook() { if (menuLook != null && menuLook.SelectedIndex >= 0) MenuWindow.LookSaved = MenuWindow.Looks[menuLook.SelectedIndex]; }
+    void SaveMenuLook() { }   // (one look now: nothing to keep)
     RadioButton? menuSticks;   // the menu button (the controller page): L3+R3 picked, else Home
     static string MenuButtonFile => Path.Combine(Paths.Root, "Tools", "menu-button.json");
     static string MenuButtonSaved() { try { var b = (string?)JsonNode.Parse(File.ReadAllText(MenuButtonFile))?["button"]; return b is "sticks" or "startselect" ? b : "home"; } catch { return "home"; } }
@@ -527,12 +527,7 @@ public partial class SetupWindow : Window
             var bp = Buttons("ps5", sc[i].b, 32); bp.Margin = T("0,4,18,4"); Grid.SetRow(bp, i); Grid.SetColumn(bp, 1); grid.Children.Add(bp);
             var bx = Buttons("xbox", sc[i].b, 32); bx.Margin = T("0,4,0,4"); bx.HorizontalAlignment = HorizontalAlignment.Left; Grid.SetRow(bx, i); Grid.SetColumn(bx, 2); grid.Children.Add(bx);
         }
-        // the in-game menu's look (MenuLooks.cs): the person picks the one they like; kept in <config>/menu-look.txt when the changes are saved
-        Text(pp, Tr("شكل القائمة وأنت تلعب", "The in-game menu's look"), 18, White, true, "0,22,0,2");
-        Text(pp, Tr("نفس الخيارات في كل الأشكال، بس ترتيبها يختلف. اختار اللي يعجبك، وتقدر تغيّره بأي وقت.", "The same choices in every look, laid out differently. Pick the one you like; you can change it any time."), 14, Gray, false, "0,0,0,6");
-        menuLook = new ComboBox { Width = 380, HorizontalAlignment = HorizontalAlignment.Left,   // (the page flows right to left in Arabic: "Left" is the start side)
-            ItemsSource = MenuWindow.LookNames.Select(n => Tr(n.ar, n.en)).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(MenuWindow.Looks, MenuWindow.LookSaved)) };
-        pp.Children.Add(menuLook);
+        // (the in-game menu has one look since the 2026 redesign: its picker was dropped)
 
         // ----- where
         var pw = settings ? Step(Tr("المجلدات", "Folders"), Tr("مكان البرنامج، ومجلد ألعابك، ومجلد ملفات النظام (BIOS).", "Where the program is, your games folder and your BIOS folder.")) : Step(Tr("وين تثبّت؟", "Where to install?"), Tr("مكان البرنامج ومحاكياته، ومكان ألعابك.", "Where the program and its emulators go, and where your games are.")); pWhere = pw;

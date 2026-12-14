@@ -24,20 +24,19 @@ namespace OasisPlay;
 
 public partial class MenuWindow
 {
-    public static readonly string[] Looks = { "list", "full", "side", "dock", "wheel", "tabs", "card" };
+    public static readonly string[] Looks = { "desert" };   // one look since the 2026 redesign (the old seven were dropped)
     /// <config>/menu-look.txt: one word from Looks (Settings writes it; Windows: Tools\menu-look.txt)
     static string LookFile => System.IO.Path.Combine(Paths.Config, "menu-look.txt");
     public static string LookSaved
     {
-        get { try { var s = File.ReadAllText(LookFile).Trim(); if (Looks.Contains(s)) return s; } catch { } return "card"; }   // the card is the default (the owner's choice, 2026-12-09)
+        get => "desert";   // (menu-look.txt of the old looks is no longer read)
         set { try { Directory.CreateDirectory(Paths.Config); File.WriteAllText(LookFile, value); } catch (Exception e) { Ui.Log("menu look: " + e.Message); } }
     }
     /// the looks' names for Settings
-    public static (string en, string ar)[] LookNames = { ("List (as before)", "قائمة (زي قبل)"), ("Full screen", "شاشة كاملة"), ("Side panel", "لوحة جانبية"),
-        ("Bar at the bottom", "شريط تحت"), ("Wheel", "عجلة"), ("Tabs", "تبويبات"), ("Card in the middle (the default)", "بطاقة في النص (الأساسي)") };
+    public static (string en, string ar)[] LookNames = { ("Desert", "الصحراء") };
 
     string look = "list"; bool lookOff;   // lookOff: the whole list for this time (the wheel's Start)
-    Control? classicRoot; int tab;
+    Control? classicRoot;
     readonly List<List<int>> nav = new();   // the look's places, row by row (indexes into rows), for the pad's arrows
     bool LookOn => look != "list" && !lookOff && !onSettings && !onCheats && manualView == null;
     static bool Rtl => !Lang.En;
@@ -49,7 +48,7 @@ public partial class MenuWindow
         classicRoot = root;
         var a = App.Args.SkipWhile(x => x != "--look").Skip(1).FirstOrDefault();
         look = a != null && Looks.Contains(a) ? a : LookSaved;
-        if (look != "list") Background = Ui.B("#071013");
+        if (look != "list") Background = Ui.B("#0D0F13");
         Opened += (_, _) => { if (LookOn) Draw(); };   // the game (Game, Emu) is set after the window is made: draw again with its name and pictures
     }
 
@@ -149,7 +148,8 @@ public partial class MenuWindow
     List<int> Ids(params string[] ids) => ids.Select(Idx).Where(i => i >= 0).ToList();
 
     // ---------------- building blocks ----------------
-    static readonly IBrush White = Brushes.White, Ink = Ui.B("#0B1418"), Dim = Ui.B("#BFD3D6"), Teal = Ui.B("#5FE0D2"), Red = Ui.B("#FF8A80"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF");
+    static readonly IBrush White = Ui.B("#F4F1EC"), Ink = Ui.B("#1B1208"), Dim = Ui.B("#B9B2A8"), Sand = Ui.B("#FFB062"), Red = Ui.B("#FF8A5C"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF"),
+        SandFill = Ui.B("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
     static TextBlock T(string s, double size, IBrush fg, bool bold = false) => new()
     {
         Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -169,7 +169,7 @@ public partial class MenuWindow
     static Control Two(string ar, string en, double px, double pxEn, bool bold, IBrush c, IBrush cEn) => new TwoLine(Word(ar, px, c, bold, true), Word(en, pxEn, cEn, false, false));
     // the card's sizes: the boxes' names, what is under them, the pills and the shortcuts. One size for a whole group: each line shrank by itself
     // before, so a long name stood small beside the others (as on Windows: MenuLooks.cs GroupK, StackK)
-    const double BoxAr = 24, BoxEn = 17, SubAr = 18, SubEn = 15, SmallAr = 22, SmallEn = 15; double boxK = 1, smallK = 1; int gChanged;
+    const double BoxAr = 24, BoxEn = 17, SubAr = 18, SubEn = 15, SmallAr = 22, SmallEn = 15; double boxK = 1; int gChanged;
     static double Wide(string s, double px, bool bold, bool ar) { if (s == "") return 0; var c = Word(s, px, White, bold, ar); c.Measure(Size.Infinity); return c.DesiredSize.Width; }
     static double GroupK(IEnumerable<(string ar, string en)> l, double px, double pxEn, bool bold, double w)
     {
@@ -239,7 +239,7 @@ public partial class MenuWindow
     {
         ReadGame();
         var nm = T(gName, size, White, true); if (Rtl && !gName.Any(ch => ch >= 0x600 && ch <= 0x6FF)) { nm.FlowDirection = FlowDirection.LeftToRight; nm.TextAlignment = TextAlignment.Right; }
-        var t = Stack(2, nm, T(gSys, size * 0.42, Teal, true));
+        var t = Stack(2, nm, T(gSys, size * 0.42, Sand, true));
         t.VerticalAlignment = VerticalAlignment.Center;
         return gCover != null ? Across(20, Photo(gCover, cover * 0.72, cover, 8, false), t) : t;
     }
@@ -260,8 +260,8 @@ public partial class MenuWindow
     Control ShortcutBox(Pad? pad, double size, double tall = 0, double tiles = 160)
     {
         bool card = tall > 0;   // beside the card: as tall as it and in its colours; the title level with the game's name, each shortcut a pill level with the tiles
-        var lines = new List<Control> { Both ? Two("الاختصارات وأنت تلعب", "Shortcuts while playing", size * 1.05, size * 0.85, true, Teal, Fade(Teal, 200)) : T(Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", card ? BoxAr : size * 1.05, Teal, true) };
-        if (card && Both) lines[0] = OverEnglish("الاختصارات وأنت تلعب", "Shortcuts while playing", BoxAr, SmallEn, Teal, Fade(Teal, 200));
+        var lines = new List<Control> { Both ? Two("الاختصارات وأنت تلعب", "Shortcuts while playing", size * 1.05, size * 0.85, true, Sand, Fade(Sand, 200)) : T(Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", card ? BoxAr : size * 1.05, Sand, true) };
+        if (card && Both) lines[0] = OverEnglish("الاختصارات وأنت تلعب", "Shortcuts while playing", BoxAr, SmallEn, Sand, Fade(Sand, 200));
         var all = ShortcutList(pad).ToList(); double sk = card && Both ? StackK(all.Select(s => (s.ar, s.en)), SmallAr, SmallEn, 190) : 1;
         lines[0].Height = card ? 56 : size * 1.6; if (card) lines[0].Margin = new Thickness(6, 0, 6, tiles - 108);
         foreach (var (icons, en, ar) in all)
@@ -278,7 +278,7 @@ public partial class MenuWindow
             if (card) { g.Margin = new Thickness(22, 0); lines.Add(new Border { Background = Ui.B("#26FFFFFF"), CornerRadius = new CornerRadius(32), Margin = new Thickness(0, 0, 0, 12), Child = g }); }
             else lines.Add(g);
         }
-        if (card) return new Border { Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Height = tall, Padding = new Thickness(24, 52, 24, 24), Child = Stack(0, lines.ToArray()) };
+        if (card) return new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Height = tall, Padding = new Thickness(24, 52, 24, 24), Child = Stack(0, lines.ToArray()) };
         return new Border { Background = Glass2, CornerRadius = new CornerRadius(18), Padding = new Thickness(26, 18), Child = Stack(2, lines.ToArray()) };
     }
     // (help bars: an Arabic line is drawn from the right, so "Ⓡ Ⓛ" puts L1 on the left of R1: keys left to right)
@@ -290,8 +290,8 @@ public partial class MenuWindow
         if (Both)   // the Arabic keys at the right, the English ones at the left, the hint in both between them
         {
             string kAr = "✕ اختر      ○ كمّل اللعب" + (extraAr != "" ? "      " + extraAr : ""), kEn = "✕ Select      ○ Resume" + (extraEn != "" ? "      " + extraEn : "");
-            var hc = status != "" ? Teal : Dim;
-            var gb = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Background = Ui.B("#E6071013") };
+            var hc = status != "" ? Sand : Dim;
+            var gb = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Background = Ui.B("#E60D0F13") };
             var ke = Prompts.Rich(kEn, 21, Dim, false); ke.Margin = new Thickness(48, 0, 24, 0);
             var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(24, 0, 48, 0);
             Control mid = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = Meet(hint, h[0], 20, 17, hc, Fade(hc, 190)) };
@@ -300,9 +300,9 @@ public partial class MenuWindow
             Canvas.SetLeft(gb, 0); Canvas.SetTop(gb, Foot); gb.Width = SW; gb.Height = 76; b.Children.Add(gb);
             return;
         }
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E6071013") };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E60D0F13") };
         var k = Rich(keys, 26, White); k.Margin = new Thickness(56, 0); k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        var t = Rich(hint, 22, status != "" ? Teal : Dim); t.Margin = new Thickness(56, 0); t.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        var t = Rich(hint, 22, status != "" ? Sand : Dim); t.Margin = new Thickness(56, 0); t.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         Grid.SetColumn(k, Rtl ? 1 : 0); Grid.SetColumn(t, Rtl ? 0 : 1); g.Children.Add(k); g.Children.Add(t);
         Put(b, g, 0, Foot, SW, 76);
     }
@@ -311,9 +311,9 @@ public partial class MenuWindow
     /// an item drawn as a box: the picture, the name, and under it the slot / count / settings
     Control Box(int i, double w, double h, double iconSize, double nameSize, bool vertical, bool center = false, double radius = 22)
     {
-        var r = rows[i]; bool on = i == sel; var fg = on ? Ink : r.Id == "Close" && r.On ? Red : White; var sub = Sub(r);
+        var r = rows[i]; bool on = i == sel; var fg = r.Id == "Close" && r.On ? Red : White; var sub = Sub(r);
         if (Both) return BoxBoth(i, w, h, iconSize, nameSize, vertical, center, radius);
-        var name = T(ItemName(r), nameSize, fg, true); Control subT = sub.Contains('✕') ? Rich(sub, nameSize * 0.6, on ? Ui.B("#3A5257") : Dim) : T(sub, nameSize * 0.68, on ? Ui.B("#3A5257") : Dim);
+        var name = T(ItemName(r), nameSize, fg, true); Control subT = sub.Contains('✕') ? Rich(sub, nameSize * 0.6, on ? Ui.B("#FFC98C") : Dim) : T(sub, nameSize * 0.68, on ? Ui.B("#FFC98C") : Dim);
         Control content;
         if (vertical)
         {
@@ -328,7 +328,7 @@ public partial class MenuWindow
         else
         {
             var g = new Grid { ColumnDefinitions = Rtl ? new ColumnDefinitions("Auto,*,Auto") : new ColumnDefinitions("Auto,*,Auto") };
-            var ic = Glyph(IconOf(r), iconSize, fg); Control val = sub.Contains('✕') ? Rich(sub, nameSize * 0.7, on ? Ui.B("#3A5257") : Dim) : T(sub, nameSize * 0.8, on ? Ui.B("#3A5257") : Dim); val.VerticalAlignment = VerticalAlignment.Center;
+            var ic = Glyph(IconOf(r), iconSize, fg); Control val = sub.Contains('✕') ? Rich(sub, nameSize * 0.7, on ? Ui.B("#FFC98C") : Dim) : T(sub, nameSize * 0.8, on ? Ui.B("#FFC98C") : Dim); val.VerticalAlignment = VerticalAlignment.Center;
             name.Margin = new Thickness(18, 0); name.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             Grid.SetColumn(ic, Rtl ? 2 : 0); Grid.SetColumn(name, 1); Grid.SetColumn(val, Rtl ? 0 : 2);
             g.Children.Add(ic); g.Children.Add(name); g.Children.Add(val); content = g;
@@ -336,15 +336,15 @@ public partial class MenuWindow
         return new Border
         {
             Width = w, Height = h, CornerRadius = new CornerRadius(radius), Padding = center ? new Thickness(10, 14) : vertical ? new Thickness(24, 20) : new Thickness(22, 0),
-            Background = on ? White : Glass, Opacity = r.On ? 1 : 0.45, Child = content,
-            BoxShadow = on ? BoxShadows.Parse("0 12 30 0 #99000000") : default
+            Background = on ? SandFill : Brushes.Transparent, BorderBrush = on ? Sand : null, BorderThickness = new Thickness(on ? 2.5 : 0), Opacity = r.On ? 1 : 0.45, Child = content,
+            BoxShadow = default
         };
     }
 
     /// the box on an Arabic screen: the English beside the Arabic (under it where the box is narrow: the dock's cards, the wheel's circles)
     Control BoxBoth(int i, double w, double h, double iconSize, double nameSize, bool vertical, bool center, double radius)
     {
-        var r = rows[i]; bool on = i == sel; var fg = on ? Ink : r.Id == "Close" && r.On ? Red : White; var sub = Sub(r); var subC = on ? Ui.B("#3A5257") : Dim; var enC = Fade(fg, 185);
+        var r = rows[i]; bool on = i == sel; var fg = r.Id == "Close" && r.On ? Red : White; var sub = Sub(r); var subC = on ? Ui.B("#FFC98C") : Dim; var enC = Fade(fg, 185);
         bool narrow = w > 0 && w < 240;
         var ic = Glyph(IconOf(r), iconSize, fg);
         Control content;
@@ -392,212 +392,67 @@ public partial class MenuWindow
         return new Border
         {
             Width = w > 0 ? w : double.NaN, Height = h, CornerRadius = new CornerRadius(radius), Padding = center ? new Thickness(10, 14) : vertical ? new Thickness(20, 18) : new Thickness(22, 0),
-            Background = on ? White : Glass, Opacity = r.On ? 1 : 0.45, Child = content,
-            BoxShadow = on ? BoxShadows.Parse("0 12 30 0 #99000000") : default
+            Background = on ? SandFill : Brushes.Transparent, BorderBrush = on ? Sand : null, BorderThickness = new Thickness(on ? 2.5 : 0), Opacity = r.On ? 1 : 0.45, Child = content,
+            BoxShadow = default
         };
     }
 
     // ---------------- drawing a look ----------------
     void DrawLook()
     {
-        ReadGame(); nav.Clear(); Board(look == "card");
+        ReadGame(); nav.Clear(); Board(true);
         var b = new Canvas { Width = SW, Height = SH, ClipToBounds = true };
-        switch (look)
-        {
-            case "full": LookFull(b); break;
-            case "side": LookSide(b); break;
-            case "dock": LookDock(b); break;
-            case "wheel": LookWheel(b); break;
-            case "tabs": LookTabs(b); break;
-            default: LookCard(b); break;
-        }
+        LookDesert(b);
         if (!nav.Any(l => l.Contains(sel)) && nav.Count > 0 && nav.Any(l => l.Count > 0)) { sel = nav.First(l => l.Count > 0)[0]; DrawLook(); return; }
         Content = new Viewbox { Stretch = Stretch.Uniform, Child = b };
     }
 
-    // A: a full screen of tiles
-    void LookFull(Canvas b)
+    // The one look (the 2026 redesign, "Desert"; the seven old looks were dropped), as on Windows (MenuLooks.cs LookDesert): the game's
+    // cover and name at the top, the list in a panel at the start side (thin line pictures, the chosen row in a sand ring), the save slots
+    // and the shortcuts at the other side.
+    static readonly string[] Group2 = { "Cheats", "Settings", "Manual", "Fast", "Fps", "Mute", "Player", "Restart" };
+    void LookDesert(Canvas b)
     {
-        Backdrop(b, "#F0071013", "#F7071013");
-        Put(b, GameHead(120, 50), 64, 40, 1200, 130);
-        Batteries(b, 1100, 70, 756, 56);
-        var top = Ids("Resume", "Save", "Load", "Rewind"); nav.Add(top);
-        for (int i = 0; i < top.Count; i++) Put(b, Box(top[i], (1792 + 20) / top.Count - 20, 168, 46, 32, true), 64 + i * (1792 + 20) / top.Count, 200, (1792 + 20) / top.Count - 20, 168);
-        // the save slots (L1 / R1): the chosen one marked
-        Put(b, Both ? Two("خانات الحفظ (L1 / R1)", "Save slots (L1 / R1)", 24, 19, true, Teal, Fade(Teal, 200)) : T(Rtl ? "خانات الحفظ (L1 / R1)" : "Save slots (L1 / R1)", 24, Teal, true), 64, 392, 600, 36);
-        for (int s = 1; s <= 4; s++)
-        {
-            bool on = s == slot;
-            var cell = new Border { Height = 64, CornerRadius = new CornerRadius(14), Background = on ? Ui.B("#335FE0D2") : Glass2, BorderBrush = on ? Teal : Brushes.Transparent, BorderThickness = new Thickness(3),
-                Child = Both ? Meet("خانة " + s, "Slot " + s, 26, 20, on ? White : Dim, Fade(on ? White : Dim, 190)) : T((Rtl ? "خانة " : "Slot ") + s, 26, on ? White : Dim, on) };
-            cell.Child!.HorizontalAlignment = HorizontalAlignment.Center;
-            Put(b, cell, 64 + (s - 1) * 455, 432, 435, 64);
-        }
-        var rest = rows.Select((r, i) => (r, i)).Where(x => x.r.Id is not ("Resume" or "Save" or "Load" or "Rewind" or "Slot")).Select(x => x.i).ToList();
-        for (int k = 0; k < rest.Count; k += 2)
-        {
-            var pair = rest.Skip(k).Take(2).ToList(); nav.Add(pair);
-            for (int c = 0; c < pair.Count; c++) Put(b, Box(pair[c], 550, 62, 30, 27, false, radius: 14), 64 + c * 570, 528 + k / 2 * 74, 550, 62);
-        }
-        Put(b, ShortcutBox(Pads.LeaderPad(), 22), 1276, 528, 580);
-        HelpBar(b, "Ⓡ Ⓛ الخانة", "Ⓛ Ⓡ Slot");
-    }
-
-    // B: a panel at the side, the game's picture beside it
-    void LookSide(Canvas b)
-    {
-        Backdrop(b, "#80071013", "#B3071013");
-        var panel = new Border { Background = Ui.B("#F00B1418") }; Put(b, panel, 0, 0, 720, 1004);
-        Put(b, GameHead(96, 38), 34, 36, 650, 100);
-        Batteries(b, 34, 148, 650, 44);
+        Backdrop(b, "#B80D0F13", "#E60D0F13");
+        const double PX = 90, PW = 600, top = 214;
+        double sw = Math.Min(820, SW - PX - PW - 3 * PX), sx = SW - PX - sw;
+        Put(b, GameHead(124, 44), PX, 52, sx - PX - 40, 124);
+        Batteries(b, sx, 88, sw, 52);
         var items = rows.Select((r, i) => (r, i)).Where(x => x.r.Id != "Slot").Select(x => x.i).ToList();
-        double y = 214, gap = items.Count > 12 ? 52 : 58;
+        int cuts = 0; bool seen2 = false;
+        foreach (var i in items) { if (!seen2 && Group2.Contains(rows[i].Id)) { seen2 = true; cuts++; } else if (rows[i].Id == "Close") cuts++; }
+        double rowH = Math.Min(64, (Foot - 28 - top - 24 - cuts * 17) / Math.Max(1, items.Count)), h = 24 + items.Count * rowH + cuts * 17;
+        Put(b, new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(26), BoxShadow = BoxShadows.Parse("0 18 50 0 #88000000") }, PX, top, PW, h);
+        double y = top + 12; seen2 = false;
         foreach (var i in items)
         {
+            bool cut = false;
+            if (!seen2 && Group2.Contains(rows[i].Id)) { seen2 = true; cut = true; } else if (rows[i].Id == "Close") cut = true;
+            if (cut) { Put(b, new Border { Height = 1.5, Background = Line }, PX + 30, y + 8, PW - 60, 1.5); y += 17; }
             nav.Add(new List<int> { i });
-            if (rows[i].Id is "Cheats" or "Fast" or "Fps") { Put(b, new Border { Height = 1, Background = Ui.B("#22FFFFFF") }, 58, y + 4, 604, 1); y += 10; }
-            Put(b, Box(i, 672, gap - 6, 28, 26, false, radius: 14), 24, y, 672, gap - 6); y += gap;
+            Put(b, Box(i, PW - 24, rowH - 6, Math.Min(26, rowH * 0.42), Math.Min(25, rowH * 0.4), false, radius: 14), PX + 12, y, PW - 24, rowH - 6);
+            y += rowH;
         }
-        var pic = Photo(gShot ?? gCover, 460, 345, 16); Put(b, pic, 1400, 60, 460, 345);
-        var cap = new Border { Background = Ui.B("#B3000000"), Padding = new Thickness(14, 6), CornerRadius = new CornerRadius(0, 0, 16, 16), Child = Both ? Two($"خانة الحفظ: {slot} (L1 / R1)", $"Save slot: {slot}", 20, 16, false, White, Dim) : T(Rtl ? $"خانة الحفظ: {slot} (L1 / R1)" : $"Save slot: {slot} (L1 / R1)", 20, White) };
-        Put(b, cap, 1400, 365, 460, 40);
-        Put(b, ShortcutBox(Pads.LeaderPad(), 20), 1400, 640, 460);
-        HelpBar(b);
-    }
-
-    // C: cards in a bar at the bottom; the rarer ones above them (↑)
-    void LookDock(Canvas b)
-    {
-        Backdrop(b, "#33071013", "#F2071013");
-        var head = new Border { Background = Ui.B("#CC071013"), CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 12), Child = GameHead(70, 30) };
-        head.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        Put(b, new Panel { Children = { head } }, 56, 40, 1000);
-        Batteries(b, 1100, 48, 764, 50);
-        var more = Ids("Fast", "Fps", "Mute", "Restart", "Player");
-        var main = rows.Select((r, i) => (r, i)).Where(x => x.r.Id is not ("Slot" or "Fast" or "Fps" or "Mute" or "Restart" or "Player")).Select(x => x.i).ToList();
-        nav.Add(more); nav.Add(main);
-        double x = 56;
-        foreach (var i in more) { var p = Small(i); Put(b, p, x, 640, 250, 64); x += 266; }
-        Put(b, Both ? Two($"الحفظ في خانة {slot} · L1 / R1 تغيّر الخانة", $"Saving to slot {slot} · L1 / R1 changes it", 24, 19, false, Dim, Fade(Dim, 190)) : T(Rtl ? $"الحفظ في خانة {slot} · L1 / R1 تغيّر الخانة" : $"Saving to slot {slot} · L1 / R1 changes it", 24, Dim), 56, 728, 1300, 40);
-        double w = Math.Min(200, (1808 - (main.Count - 1) * 16) / (double)Math.Max(1, main.Count));
-        for (int k = 0; k < main.Count; k++) Put(b, Box(main[k], w, w, 44, 24, true, radius: 24), 56 + k * (w + 16), main[k] == sel ? 776 : 790, w, w);
-        HelpBar(b, "⇧ المزيد", "⇧ More");
-    }
-    /// a small item (the dock's upper row, the card's lower row)
-    Control Small(int i)
-    {
-        var r = rows[i]; bool on = i == sel; var fg = on ? Ink : White;
-        if (Both)   // the picture at the right, the Arabic over the English beside it (side by side both were cut and tiny)
+        double y2 = top; int si = rows.FindIndex(r => r.Id == "Slot");
+        if (si >= 0 && rows[si].On)
         {
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(14, 0, 20, 0), FlowDirection = FlowDirection.LeftToRight };
-            var ic = Glyph(IconOf(r), 28, fg); ic.VerticalAlignment = VerticalAlignment.Center; ic.Margin = new Thickness(10, 0, 0, 0);
-            var w = OverEnglish(ItemName(r), ItemEn(r), SmallAr * smallK, SmallEn * smallK, fg, Fade(fg, 185));
-            Grid.SetColumn(ic, 1); g.Children.Add(w); g.Children.Add(ic);
-            return new Border { CornerRadius = new CornerRadius(22), Background = on ? White : Ui.B("#26FFFFFF"), Opacity = r.On ? 1 : 0.45, Child = g };
+            Put(b, new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(26) }, sx, y2, sw, 200);
+            Put(b, Both ? Two("خانات الحفظ", "Save slots", 26, 19, true, White, Dim) : T(Rtl ? "خانات الحفظ" : "Save slots", 26, White, true), sx + 30, y2 + 20, sw - 60, 44);
+            double tw = (sw - 60 - 3 * 16) / 4;
+            for (int n = 1; n <= 4; n++)
+            {
+                bool on = n == slot; var c = on ? White : Dim;
+                var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                var a = T(Rtl ? $"خانة {n}" : $"Slot {n}", 25, c, on); a.HorizontalAlignment = HorizontalAlignment.Center; a.TextAlignment = TextAlignment.Center; words.Children.Add(a);
+                if (Both) { var e = Word($"Slot {n}", 17, Fade(c, 180), false, false); e.HorizontalAlignment = HorizontalAlignment.Center; words.Children.Add(e); }
+                Put(b, new Border { CornerRadius = new CornerRadius(14), Background = on ? SandFill : Glass2, BorderBrush = on ? Sand : null, BorderThickness = new Thickness(on ? 2.5 : 0), Child = words }, sx + 30 + (n - 1) * (tw + 16), y2 + 80, tw, 90);
+            }
+            y2 += 200 + 24;
         }
-        var row = Across(10, Glyph(IconOf(r), 26, fg), T(ItemName(r), 22, fg, on)); row.HorizontalAlignment = HorizontalAlignment.Center; row.VerticalAlignment = VerticalAlignment.Center;
-        return new Border { CornerRadius = new CornerRadius(22), Background = on ? White : Ui.B("#26FFFFFF"), Opacity = r.On ? 1 : 0.45, Child = row };
-    }
-
-    // D: a wheel in the middle; the stick points at what you want (Start: the whole list)
-    List<int> ring = new();
-    void LookWheel(Canvas b)
-    {
-        Backdrop(b, "#D9071013", "#E6071013");
-        ring = Ids("Resume", "Save", "Load", "Rewind", "Cheats", "Settings", "Shot", "Close");
-        if (ring.Count < 8 && Idx("Manual") >= 0) ring.Insert(ring.Count - 1, Idx("Manual"));
-        nav.Add(ring);
-        double cx = 960, cy = 520, R = 300;
-        b.Children.Add(new Ellipse { Width = R * 2, Height = R * 2, Stroke = Ui.B("#22FFFFFF"), StrokeThickness = 3, [Canvas.LeftProperty] = cx - R, [Canvas.TopProperty] = cy - R });
-        for (int k = 0; k < ring.Count; k++)
-        {
-            double a = k * 2 * Math.PI / ring.Count, x = cx + (Rtl ? -1 : 1) * R * Math.Sin(a), y = cy - R * Math.Cos(a);   // from the top, the way the language reads
-            bool on = ring[k] == sel; double s = on ? 200 : 176;
-            var bub = Box(ring[k], s, s, 42, 21, true, center: true, radius: s / 2);
-            Canvas.SetLeft(bub, x - s / 2); Canvas.SetTop(bub, y - s / 2); b.Children.Add(bub);
-            if (on) b.Children.Add(new Line { StartPoint = new Point(cx + (x - cx) * 0.5, cy + (y - cy) * 0.5), EndPoint = new Point(cx + (x - cx) * 0.62, cy + (y - cy) * 0.62), Stroke = Teal, StrokeThickness = 8, StrokeLineCap = PenLineCap.Round });
-        }
-        var mid = Both ? Stack(4, Photo(gCover, 96, 128, 8, false), Meet(ItemName(rows[sel]), ItemEn(rows[sel]), 24, 18, White, Fade(White, 190)), Meet(Sub(rows[sel]), Sub(rows[sel], true), 18, 15, Dim, Fade(Dim, 190)))
-            : Stack(4, Photo(gCover, 96, 128, 8, false), T(ItemName(rows[sel]), 26, White, true), T(Sub(rows[sel]), 20, Dim));
-        foreach (var c in mid.Children) c.HorizontalAlignment = HorizontalAlignment.Center;
-        Canvas.SetLeft(mid, cx - 190); Canvas.SetTop(mid, cy - 110); mid.Width = 380; b.Children.Add(mid);
-        Put(b, Stack(0, T(gName, 36, White, true), T(gSys, 20, Teal, true)), 56, 40, 900);
-        Batteries(b, 1100, 48, 764, 50);
-        HelpBar(b, "☰ القائمة كاملة", "☰ Whole list");
-    }
-
-    // E: tabs across the top (L1 / R1)
-    List<(string en, string ar, List<int> items)> TabList() => new List<(string, string, List<int>)>
-    {
-        ("Playing", "اللعب", Ids("Resume", "Rewind", "Fast", "Shot", "Restart", "Player", "Close")),
-        ("Saves", "الحفظ", Ids("Save", "Load", "Slot")),
-        ("Picture & sound", "الشاشة والصوت", Ids("Settings", "Fps", "Mute")),
-        ("Extras", "الإضافات", Ids("Cheats", "Manual")),
-    }.Where(t => t.Item3.Count > 0).ToList();
-    void LookTabs(Canvas b)
-    {
-        Backdrop(b, "#F2071013", "#F7071013");
-        var tabs = TabList(); tab = Math.Clamp(tab, 0, tabs.Count - 1);
-        var chips = new List<Control> { new Image { Source = Prompts.Get("l1"), Width = 40, Height = 40 } };
-        for (int t = 0; t < tabs.Count; t++)
-        {
-            bool on = t == tab;
-            Control word = Both ? new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, FlowDirection = FlowDirection.LeftToRight, Children = { Word(tabs[t].en, 19, on ? Ui.B("#3A5257") : Fade(Dim, 190), false, false), Word(tabs[t].ar, 26, on ? Ink : Dim, on, true) } }
-                : T(Rtl ? tabs[t].ar : tabs[t].en, 28, on ? Ink : Dim, on);
-            chips.Add(new Border { CornerRadius = new CornerRadius(30), Padding = new Thickness(30, 10), Background = on ? White : Brushes.Transparent, Child = word });
-        }
-        chips.Add(new Image { Source = Prompts.Get("r1"), Width = 40, Height = 40 });
-        var strip = Across(8, chips.ToArray()); strip.VerticalAlignment = VerticalAlignment.Center;
-        Put(b, strip, 56, 36, 1200, 64);
-        Batteries(b, 1300, 44, 564, 50);
-        var items = tabs[tab].items; foreach (var i in items) nav.Add(new List<int> { i });
-        for (int k = 0; k < items.Count; k++) Put(b, Box(items[k], 1150, 96, 40, 32, false, radius: 18), 56, 150 + k * 112, 1150, 96);
-        Put(b, Photo(gShot ?? gCover, 560, 315, 16), 1304, 150, 560, 315);
-        Put(b, Stack(2, T(gName, 34, White, true), T(gSys, 20, Teal, true)), 1304, 480, 560);
-        Put(b, ShortcutBox(Pads.LeaderPad(), 20), 1304, 600, 560);
-        HelpBar(b, "Ⓡ Ⓛ القسم", "Ⓛ Ⓡ Tab");
-    }
-
-    // F: a card in the middle
-    void LookCard(Canvas b)
-    {
-        Backdrop(b, "#B3071013", "#CC071013");
-        var big = Ids("Resume", "Save", "Load", "Cheats", "Settings", "Close");
-        var small = rows.Select((r, i) => (r, i)).Where(x => !big.Contains(x.i) && x.r.Id != "Slot").Select(x => x.i).ToList();
-        int rowsBig = (big.Count + 2) / 3, per = small.Count == 0 ? 1 : (int)Math.Ceiling(small.Count / Math.Ceiling(small.Count / 5.0)), rowsSmall = small.Count == 0 ? 0 : (small.Count + per - 1) / per;   // even rows: 6 = 3 + 3
-        // the batteries beside the game's name, or in a row of their own under it when they are wide (four covered the name)
-        const double W = 1100, In = W - 68; double bh = Tight ? 40 : 44; var bat = BattBadge.Row(bh); bat.Measure(Size.Infinity); double batW = bat.DesiredSize.Width; int nb = bat.Children.Count; bool own = batW > In * 0.42;
-        double tile = Tight ? 136 : 156, step = tile + 16, head = 34 + 84 + (own ? bh + 18 : 0) + (Tight ? 18 : 28);
-        double h = head + rowsBig * step - 16 + (rowsSmall > 0 ? 18 + rowsSmall * 72 + (rowsSmall - 1) * 12 : 0) + (Tight ? 26 : 34), top = Math.Max(8, (Foot - h) / 2);
-        // the card and the shortcuts beside it (as tall as the card), the two in the middle; a small screen has no room for them
-        double cx = Tight ? (SW - W) / 2 : 186;
-        Put(b, new Border { Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, cx, top, W, h);
-        if (!Tight) Put(b, ShortcutBox(Pads.LeaderPad(), 22, h, head), cx + W + 28, top, 420, h);
-        Put(b, GameHead(84, 34), cx + 34, top + 34, own || nb == 0 ? In : In - batW - 30, 84);
-        if (nb > 0)
-        {
-            double d = bh * BattBadge.Ring, off = (d - bh) / 2; bat.HorizontalAlignment = own == Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;   // (own row: at the start side, under the name)
-            if (own) Put(b, new Panel { Children = { bat } }, cx + 34, top + 34 + 84 + 18 - off, In, d);
-            else { bat.HorizontalAlignment = HorizontalAlignment.Left; Put(b, bat, cx + 34 + In - batW, top + 34 + (84 - bh) / 2 - off, batW + 1, d); }
-        }
-        for (int k = 0; k < big.Count; k += 3) nav.Add(big.Skip(k).Take(3).ToList());
-        double bw = (In - 32) / 3;
-        // several settings of its own do not fit under the name: how many, instead of tiny words
-        if (Both && gSettings != "" && Wide(gSettings, SubAr, false, true) + Wide(gSettingsEn, SubEn, false, false) + SubEn + 12 > bw - 20) { gSettings = Changed(false); gSettingsEn = Changed(true); }
-        else if (!Both && gSettings != "" && Wide(gSettings, 19, false, Rtl) > bw - 20) gSettings = Changed(!Rtl);
-        boxK = GroupK(big.Select(i => (ItemName(rows[i]), ItemEn(rows[i]))), BoxAr, BoxEn, true, bw - 20);
-        smallK = small.Count == 0 ? 1 : StackK(small.Select(i => (ItemName(rows[i]), ItemEn(rows[i]))), SmallAr, SmallEn, (In - (per - 1) * 12) / per - 72);
-        for (int k = 0; k < big.Count; k++) Put(b, Box(big[k], bw, tile, Tight ? 42 : 48, Tight ? 28 : 30, true, center: true), cx + 34 + k % 3 * (bw + 16), top + head + k / 3 * step, bw, tile);
-        double y = top + head + rowsBig * step + 2;
-        for (int k = 0; k < small.Count; k += per)
-        {
-            var part = small.Skip(k).Take(per).ToList(); nav.Add(part);
-            double w = (In - (part.Count - 1) * 12) / part.Count;
-            for (int c = 0; c < part.Count; c++) Put(b, Small(part[c]), cx + 34 + c * (w + 12), y, w, 72);
-            y += 84;
-        }
+        Put(b, ShortcutBox(Pads.LeaderPad(), 21), sx, y2, sw);
         HelpBar(b, "Ⓡ Ⓛ الخانة", "Ⓛ Ⓡ Slot");
     }
+    List<int> ring = new();   // (the wheel's: gone with the old looks)
 
     // ---------------- a page of the menu (Cheats, Game Settings, the wheel's whole list) ----------------
     /// the card's own style, as on Windows (MenuLooks.cs LookPage): the names at the start side, each one's choice at the end side between two
@@ -606,12 +461,12 @@ public partial class MenuWindow
     void DrawPage()
     {
         ReadGame(); Board(true);
-        var b = new Canvas { Width = SW, Height = SH, ClipToBounds = true }; Backdrop(b, "#B3071013", "#CC071013");
+        var b = new Canvas { Width = SW, Height = SH, ClipToBounds = true }; Backdrop(b, "#B30D0F13", "#CC0D0F13");
         const double W = 1100, In = W - 68, rowH = 64, gap = 10, titleH = 96, hintH = 84; double x0 = (SW - W) / 2;
         int shown = Math.Min(rows.Count, Math.Max(3, (int)((Foot - 32 - titleH - hintH - 20 + gap) / (rowH + gap))));
         if (sel < pageFirst) pageFirst = sel; if (sel >= pageFirst + shown) pageFirst = sel - shown + 1; pageFirst = Math.Max(0, Math.Min(pageFirst, rows.Count - shown));
         double h = titleH + shown * (rowH + gap) - gap + 20 + hintH, top = Math.Max(12, (Foot - h) / 2);
-        Put(b, new Border { Background = Ui.B("#F20B1418"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, x0, top, W, h);
+        Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, x0, top, W, h);
         var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : ("Menu", "القائمة");
         Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : T(tEn, 36, White, true), x0 + 34, top + 20, In, 60);
         bool more = rows.Count > shown; double rw = In - (more ? 22 : 0), y = top + titleH;
@@ -620,19 +475,19 @@ public partial class MenuWindow
         {
             double tall = shown * (rowH + gap) - gap, ph = Math.Max(40, tall * shown / rows.Count), py = (tall - ph) * pageFirst / Math.Max(1, rows.Count - shown);
             Put(b, new Border { Background = Glass, CornerRadius = new CornerRadius(3) }, x0 + W - 40, top + titleH, 6, tall);
-            Put(b, new Border { Background = Teal, CornerRadius = new CornerRadius(3) }, x0 + W - 40, top + titleH + py, 6, ph);
+            Put(b, new Border { Background = Sand, CornerRadius = new CornerRadius(3) }, x0 + W - 40, top + titleH + py, 6, ph);
         }
         var msg = status != "" ? status : rows[sel].Hint;
         if (msg != "")
         {
-            var p = msg.Split('|'); var hc = status != "" ? Teal : Dim; var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 4 };
+            var p = msg.Split('|'); var hc = status != "" ? Sand : Dim; var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 4 };
             if (Both && p.Length > 1) { var a = Prompts.Rich(p[1], 22, hc, true); a.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(a); }
             var e = Prompts.Rich(p[0], Both ? 17 : 22, Both ? Fade(hc, 190) : hc, false); e.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(e);
             Put(b, new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = sp }, x0 + 34, y - gap + 8, In, hintH - 6);
         }
         bool whole = !onSettings && !onCheats;
         string kAr = whole ? "✕ اختر      ○ كمّل اللعب" : "✕ غيّر أو اختر      ○ رجوع", kEn = whole ? "✕ Select      ○ Resume" : "✕ Change or select      ○ Back";
-        var bar = new Grid { Background = Ui.B("#E6071013"), FlowDirection = FlowDirection.LeftToRight };
+        var bar = new Grid { Background = Ui.B("#E60D0F13"), FlowDirection = FlowDirection.LeftToRight };
         var ke = Prompts.Rich(kEn, Both ? 21 : 26, Both ? Dim : White, false); ke.Margin = new Thickness(56, 0); ke.HorizontalAlignment = HorizontalAlignment.Left; bar.Children.Add(ke);
         if (Both) { var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(56, 0); ka.HorizontalAlignment = HorizontalAlignment.Right; bar.Children.Add(ka); }
         Put(b, bar, 0, Foot, SW, 76);
@@ -640,7 +495,7 @@ public partial class MenuWindow
     }
     static Control PageRow(MenuRow r, bool on, double w, double h)
     {
-        bool val = r.ValEn != "", off = r.ValEn is "Off" or "Setup"; var fg = on ? Ink : White; var en = on ? Ui.B("#3A5257") : Dim;
+        bool val = r.ValEn != "", off = r.ValEn is "Off" or "Setup"; var fg = White; var en = on ? Ui.B("#FFC98C") : Dim;
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions(val ? Rtl ? "318,*" : "*,318" : "*"), FlowDirection = FlowDirection.LeftToRight };
         // the name: both languages side by side when they fit, else the Arabic over the English
         Control name;
@@ -660,8 +515,8 @@ public partial class MenuWindow
         name.Margin = new Thickness(24, 0); if (val) Grid.SetColumn(name, Rtl ? 1 : 0); g.Children.Add(name);
         if (val)
         {
-            var vc = on ? Ink : off ? Dim : Teal; var cell = new Grid { ColumnDefinitions = new ColumnDefinitions("36,*,36") };
-            Control Arrow(string d) => new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(d), Stroke = on ? Ink : Fade(Dim, 120), StrokeThickness = 3, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var vc = off ? Dim : Sand; var cell = new Grid { ColumnDefinitions = new ColumnDefinitions("36,*,36") };
+            Control Arrow(string d) => new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(d), Stroke = on ? Sand : Fade(Dim, 120), StrokeThickness = 3, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             cell.Children.Add(Arrow("M8 0 L0 8 L8 16")); var ra = Arrow("M0 0 L8 8 L0 16"); Grid.SetColumn(ra, 2); cell.Children.Add(ra);
             Control v;
             if (!Both || r.ValAr == r.ValEn || r.ValEn.Replace("x", "×") == r.ValAr) v = Word(Both ? r.ValAr : r.ValEn, 23, vc, true, false);
@@ -674,31 +529,19 @@ public partial class MenuWindow
                 v = sp;
             }
             var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = v, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(fit, 1); cell.Children.Add(fit);
-            var vb = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(Rtl ? 12 : 0, 8, Rtl ? 0 : 12, 8), Background = Ui.B(on ? "#160B1418" : off ? "#10FFFFFF" : "#2E5FE0D2"), Child = cell };
+            var vb = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(Rtl ? 12 : 0, 8, Rtl ? 0 : 12, 8), Background = Ui.B(on ? "#161B1208" : off ? "#10FFFFFF" : "#2EFFB062"), Child = cell };
             if (!Rtl) Grid.SetColumn(vb, 1); g.Children.Add(vb);
         }
-        return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(16), Background = on ? White : val ? Glass : Ui.B("#26FFFFFF"), Opacity = r.On ? 1 : 0.45, Child = g, BoxShadow = on ? BoxShadows.Parse("0 10 26 0 #88000000") : default };
+        return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(16), Background = on ? SandFill : val ? Glass : Ui.B("#1AFFFFFF"), BorderBrush = on ? Sand : null, BorderThickness = new Thickness(on ? 2.5 : 0), Opacity = r.On ? 1 : 0.45, Child = g, BoxShadow = on ? BoxShadows.Parse("0 10 26 0 #88000000") : default };
     }
 
     // ---------------- the pad in a look ----------------
     /// true when the look used the button
     bool LookPad(int btn)
     {
-        if (look == "wheel")
-        {
-            if (btn == Pads.Start) { lookOff = true; Content = classicRoot; Draw(); return true; }
-            int k = ring.IndexOf(sel); if (k < 0 || ring.Count == 0) return false;
-            int n = ring.Count;
-            if (btn == Pads.Up) k = 0; else if (btn == Pads.Down) k = n / 2;
-            else if (btn == Pads.Right) k = (k + (Rtl ? n - 1 : 1)) % n; else if (btn == Pads.Left) k = (k + (Rtl ? 1 : n - 1)) % n;
-            else if (btn is Pads.L1 or Pads.R1) { SlotStep(btn == Pads.R1 ? 1 : -1); return true; }
-            else return false;
-            sel = ring[k]; status = ""; Draw(); return true;
-        }
         if (btn is Pads.L1 or Pads.R1)
         {
-            if (look == "tabs") { var n = TabList().Count; tab = (tab + (btn == Pads.R1 ? 1 : n - 1)) % n; sel = TabList()[tab].items[0]; status = ""; Draw(); }
-            else SlotStep(btn == Pads.R1 ? 1 : -1);
+            SlotStep(btn == Pads.R1 ? 1 : -1);
             return true;
         }
         if (btn is not (Pads.Up or Pads.Down or Pads.Left or Pads.Right)) return false;
@@ -713,7 +556,7 @@ public partial class MenuWindow
         else
         {
             int nr = r + (btn == Pads.Down ? 1 : -1);
-            if (look == "tabs" || nav.Count == 1 || look == "side") nr = (nr + nav.Count) % nav.Count;
+            nr = (nr + nav.Count) % nav.Count;
             if (nr < 0 || nr >= nav.Count || nav[nr].Count == 0) return true;
             int cc = nav[r].Count <= 1 ? 0 : (int)Math.Round(c * (nav[nr].Count - 1) / (double)(nav[r].Count - 1));
             sel = nav[nr][Math.Clamp(cc, 0, nav[nr].Count - 1)];
@@ -724,7 +567,7 @@ public partial class MenuWindow
     int lastStick = -1;
     bool LookStick()
     {
-        if (look != "wheel" || !LookOn || ring.Count == 0) return false;
+        if (ring.Count == 0) return false;   // (the wheel look is gone: nothing reads the stick now)
         int x = Pads.AxisMax(0), xm = Pads.AxisMin(0), y = Pads.AxisMax(1), ym = Pads.AxisMin(1);
         double sx = Math.Abs(x) > Math.Abs(xm) ? x : xm, sy = Math.Abs(y) > Math.Abs(ym) ? y : ym;
         if (Math.Sqrt(sx * sx + sy * sy) < 22000) { lastStick = -1; return false; }

@@ -26,7 +26,7 @@ namespace GameLauncher
 {
     public static class MenuLook
     {
-        public static readonly string[] Looks = { "list", "full", "side", "dock", "wheel", "tabs", "card" };
+        public static readonly string[] Looks = { "desert" };   // one look since the 2026 redesign (the old seven were dropped)
         public static string Override;   // a preview's look
         /// a small screen (a handheld's own): known handheld not on a dock (Launch.ps1 sets it), or the screen itself says it is at most 26 cm
         /// wide. Everything is drawn bigger there: 1080 lines on 7 inches made the menu's text tiny (seen on a handheld, 2026-12-10)
@@ -57,9 +57,7 @@ namespace GameLauncher
         {
             get
             {
-                if (Override != null) return Override;
-                try { var s = File.ReadAllText(Path.Combine(ToolsDir(), "menu-look.txt")).Trim(); if (Array.IndexOf(Looks, s) >= 0) return s; } catch { }
-                return "card";   // the default (the owner's choice, 2026-12-09)
+                return "desert";   // (Tools\menu-look.txt of the old looks is no longer read)
             }
         }
         /// a picture made small (drawn big again it is soft, like a blur); null when it is nearly black (a game in exclusive full screen)
@@ -95,7 +93,7 @@ namespace GameLauncher
         public Bitmap Backdrop;   // the game behind the menu, small (drawn big: soft)
         public bool LookOn { get { return Look != "list" && !LookOff && Rows == MainRows; } }
         static bool Rtl { get { return !UiLang.En; } }
-        int tab; readonly List<List<int>> nav = new List<List<int>>(); List<int> ring = new List<int>();
+        readonly List<List<int>> nav = new List<List<int>>(); List<int> ring = new List<int>();
 
         // ---------------- the game: its name, system and pictures (ES-DE's gamelist and downloaded_media) ----------------
         string gName = "", gSys = "", gSettings = "", gSettingsEn = ""; Image gCover, gShot; bool gRead;
@@ -215,7 +213,7 @@ namespace GameLauncher
         static void Bar(Graphics g, string keysAr, string keysEn, string hint, Color hintC)
         {
             float y = Foot, xe = BW - 56;
-            using (var b = new SolidBrush(Color.FromArgb(0xE6, 7, 16, 19))) g.FillRectangle(b, 0, y, BW, 76);
+            using (var b = new SolidBrush(Color.FromArgb(0xE6, 13, 15, 19))) g.FillRectangle(b, 0, y, BW, 76);
             var p = (hint ?? "").Split('|'); string hEn = p[0], hAr = p.Length > 1 ? p[1] : "";
             if (!Both)
             {
@@ -276,8 +274,10 @@ namespace GameLauncher
         List<int> IdList(params string[] ids) { return ids.Select(Idx).Where(i => i >= 0).ToList(); }
 
         // ---------------- drawing on the board (1920 x 1080; x from the start side: Arabic from the right) ----------------
-        static readonly Color White = Color.White, Ink = Color.FromArgb(11, 20, 24), Dim = Color.FromArgb(191, 211, 214), Teal = Color.FromArgb(95, 209, 203),
-            Red = Color.FromArgb(255, 138, 128), Glass = Color.FromArgb(0x17, 255, 255, 255), Glass2 = Color.FromArgb(0x0D, 255, 255, 255), SubOn = Color.FromArgb(58, 82, 87);
+        static readonly Color White = Color.FromArgb(244, 241, 236), Ink = Color.FromArgb(27, 18, 8), Dim = Color.FromArgb(185, 178, 168), Sand = Color.FromArgb(255, 176, 98),
+            Red = Color.FromArgb(255, 138, 92), Glass = Color.FromArgb(0x17, 255, 255, 255), Glass2 = Color.FromArgb(0x0D, 255, 255, 255), SubOn = Color.FromArgb(255, 201, 140),
+            SandFill = Color.FromArgb(0x2A, 255, 176, 98), Panel = Color.FromArgb(0xEE, 21, 23, 29), Line = Color.FromArgb(0x1F, 255, 255, 255);
+        static void Stroke(Graphics g, RectangleF r, float radius, Color c, float w = 1.5f) { using (var pen = new Pen(c, w)) using (var p = RoundF(r, radius * 2)) g.DrawPath(pen, p); }
         /// the board everything is drawn on: 1920 x 1080; on a small screen 1480 x 832.5 for the card, the pages and the questions
         static float BW = 1920, BH = 1080; static float Foot { get { return BH - 76; } }
         void Board(bool canShrink) { bool s = canShrink && MenuLook.SmallScreen(this); BW = s ? 1480 : 1920; BH = s ? 832.5f : 1080; }
@@ -366,7 +366,7 @@ namespace GameLauncher
             bool latin = !System.Text.RegularExpressions.Regex.IsMatch(gName, @"[؀-ۿ]");
             if (Rtl && latin) TxtEn(g, gName, size, true, White, R(x + cw + gap, y + coverH / 2 - size * 0.95f, w - cw - gap, size * 1.4f), StringAlignment.Far);
             else Txt(g, gName, size, true, White, R(x + cw + gap, y + coverH / 2 - size * 0.95f, w - cw - gap, size * 1.4f), 0);
-            Txt(g, gSys, size * 0.42f, true, Teal, R(x + cw + gap + (cw > 0 || Rtl && latin ? 0 : size * 0.1f), y + coverH / 2 + size * 0.45f, w - cw - gap, size * 0.7f), 0);
+            Txt(g, gSys, size * 0.42f, true, Sand, R(x + cw + gap + (cw > 0 || Rtl && latin ? 0 : size * 0.1f), y + coverH / 2 + size * 0.45f, w - cw - gap, size * 0.7f), 0);
         }
         /// the batteries at the end side of a band (Arabic: at its left), the first pad nearest the start
         void Batteries(Graphics g, float x, float y, float w, float h)
@@ -387,20 +387,20 @@ namespace GameLauncher
             {
                 h = tall; line = 64; pad = 30;
                 Fill(g, R(x, y + 24, w, h), 30, Color.FromArgb(0x66, 0, 0, 0));
-                Fill(g, R(x, y, w, h), 30, Color.FromArgb(0xF2, 11, 20, 24));
-                if (!Both) Txt(g, "Shortcuts while playing", BoxAr, true, Teal, R(x + pad, y + 52, w - 2 * pad, 48), 0);
+                Fill(g, R(x, y, w, h), 30, Panel);
+                if (!Both) Txt(g, "Shortcuts while playing", BoxAr, true, Sand, R(x + pad, y + 52, w - 2 * pad, 48), 0);
                 else
                 {
                     var tr = R(x + pad, y + 40, w - 2 * pad, 72);   // level with the game's name and system
-                    Txt(g, "الاختصارات وأنت تلعب", BoxAr, true, Teal, new RectangleF(tr.X, tr.Y, tr.Width, 40), 0);
-                    TxtEn(g, "Shortcuts while playing", SmallEn, false, Fade(Teal, 200), new RectangleF(tr.X, tr.Y + 40, tr.Width, 24), StringAlignment.Far);
+                    Txt(g, "الاختصارات وأنت تلعب", BoxAr, true, Sand, new RectangleF(tr.X, tr.Y, tr.Width, 40), 0);
+                    TxtEn(g, "Shortcuts while playing", SmallEn, false, Fade(Sand, 200), new RectangleF(tr.X, tr.Y + 40, tr.Width, 24), StringAlignment.Far);
                 }
                 yy = y + tiles;
             }
             else
             {
                 Fill(g, R(x, y, w, h), 18, Glass2);
-                TxtTwo(g, "الاختصارات وأنت تلعب", "Shortcuts while playing", size * 1.05f, size * 0.85f, true, Teal, Fade(Teal, 200), R(x + 26, y + 18, w - 52, size * 1.6f));
+                TxtTwo(g, "الاختصارات وأنت تلعب", "Shortcuts while playing", size * 1.05f, size * 0.85f, true, Sand, Fade(Sand, 200), R(x + 26, y + 18, w - 52, size * 1.6f));
             }
             var names2 = Side.Select(s => new KeyValuePair<string, string>(s.Ar, s.ValEn)).ToList();
             float sk = card && Both ? StackK(g, names2, SmallAr, SmallEn, true, (w - 92) * 0.56f) : GroupK(g, names2, size, size * 0.8f, false, (w - 2 * pad) * 0.6f);
@@ -436,14 +436,13 @@ namespace GameLauncher
             if (!Rtl) extraEn = extra;
             string keysAr = "✕ اختر      ○ كمّل اللعب" + (extra != "" ? "      " + extra : ""), keysEn = "✕ Select      ○ Resume" + (extraEn != "" ? "      " + extraEn : "");
             var msg = Status != "" ? Status : Sel < MainRows.Count ? MainRows[Sel].Hint : "";
-            Bar(g, keysAr, keysEn, msg, Status != "" ? Teal : Dim);
+            Bar(g, keysAr, keysEn, msg, Status != "" ? Sand : Dim);
         }
         /// an item drawn as a box: the picture, the name, and under it the slot / count / settings
         void Box(Graphics g, int i, RectangleF r, float iconSize, float nameSize, bool vertical, bool center, float radius)
         {
-            var row = MainRows[i]; bool on = i == Sel; var fg = on ? Ink : Id(i) == "Close" && row.On ? Red : White; var sub = Sub(i); var subC = on ? SubOn : Dim;
-            if (on) Fill(g, new RectangleF(r.X, r.Y + 10, r.Width, r.Height), radius, Color.FromArgb(0x55, 0, 0, 0));   // a soft shadow
-            Fill(g, r, radius, on ? White : Glass);
+            var row = MainRows[i]; bool on = i == Sel; var fg = Id(i) == "Close" && row.On ? Red : White; var sub = Sub(i); var subC = on ? SubOn : Dim;
+            if (on) { Fill(g, r, radius, SandFill); Stroke(g, r, radius, Sand, 2.5f); }
             var st = g.Save();
             if (!row.On) { fg = Color.FromArgb(115, fg); subC = Color.FromArgb(115, subC); }
             if (vertical && center)
@@ -530,11 +529,11 @@ namespace GameLauncher
         int gChanged;
         string Changed(bool en) { return en ? gChanged + " changed" : gChanged == 1 ? "إعداد واحد متغيّر" : gChanged == 2 ? "إعدادين متغيّرين" : gChanged + " إعدادات متغيّرة"; }
         const float BoxAr = 24, BoxEn = 17, SubAr = 18, SubEn = 15, SmallAr = 22, SmallEn = 15;   // the card's sizes: the boxes' names, what is under them, the pills and the shortcuts
-        float smallK = 1, boxK = 1, subK = 1;   // the group's own (LookCard; 1 in the other looks)
+        float smallK = 1, boxK = 1, subK = 1;   // the group's own (LookDesert)
         void Small(Graphics g, int i, RectangleF r)
         {
-            var row = MainRows[i]; bool on = i == Sel; var fg = on ? Ink : White; if (!row.On) fg = Color.FromArgb(115, fg);
-            Fill(g, r, Math.Min(22, r.Height / 2), on ? White : Color.FromArgb(0x26, 255, 255, 255));
+            var row = MainRows[i]; bool on = i == Sel; var fg = White; if (!row.On) fg = Color.FromArgb(115, fg);
+            Fill(g, r, Math.Min(22, r.Height / 2), on ? SandFill : Color.FromArgb(0x1A, 255, 255, 255)); if (on) Stroke(g, r, Math.Min(22, r.Height / 2), Sand, 2.5f);
             if (Both)   // the picture at the right, the Arabic over the English beside it (side by side both were cut and tiny)
             {
                 float icb = 28, tx = r.X + 14, tws = r.Width - 14 - 20 - icb - 8, pa = SmallAr * smallK, pe = SmallEn * smallK;
@@ -551,7 +550,7 @@ namespace GameLauncher
         }
         void Shade(Graphics g, int a, int z)
         {
-            using (var b = new LinearGradientBrush(new RectangleF(0, -1, BW, BH + 2), Color.FromArgb(a, 7, 16, 19), Color.FromArgb(z, 7, 16, 19), 90f)) g.FillRectangle(b, 0, 0, BW, BH);
+            using (var b = new LinearGradientBrush(new RectangleF(0, -1, BW, BH + 2), Color.FromArgb(a, 13, 15, 19), Color.FromArgb(z, 13, 15, 19), 90f)) g.FillRectangle(b, 0, 0, BW, BH);
         }
 
         // ---------------- painting a look ----------------
@@ -559,7 +558,7 @@ namespace GameLauncher
         void PaintBackdrop(Graphics g)
         {
             ReadGame();
-            using (var b = new SolidBrush(Color.FromArgb(7, 16, 19))) g.FillRectangle(b, 0, 0, Width, Height);
+            using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) g.FillRectangle(b, 0, 0, Width, Height);
             if (Backdrop == null) return;
             float k = Math.Max(Width / (float)Backdrop.Width, Height / (float)Backdrop.Height), w = Backdrop.Width * k, h = Backdrop.Height * k;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half;
@@ -568,197 +567,65 @@ namespace GameLauncher
         }
         void PaintLook(Graphics g)
         {
-            ReadGame(); nav.Clear(); Board(Look == "card");
+            ReadGame(); nav.Clear(); Board(true);
             float k = Math.Min(Width / BW, Height / BH);
             var st = g.Save();
             g.TranslateTransform((Width - BW * k) / 2, (Height - BH * k) / 2); g.ScaleTransform(k, k);
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.SmoothingMode = SmoothingMode.AntiAlias;
-            switch (Look)
-            {
-                case "full": LookFull(g); break;
-                case "side": LookSide(g); break;
-                case "dock": LookDock(g); break;
-                case "wheel": LookWheel(g); break;
-                case "tabs": LookTabs(g); break;
-                default: LookCard(g); break;
-            }
+            LookDesert(g);
             g.Restore(st);
             if (nav.Count > 0 && !nav.Any(l => l.Contains(Sel))) { var first = nav.FirstOrDefault(l => l.Count > 0); if (first != null) { Sel = first[0]; Invalidate(); } }
         }
 
-        // A: a full screen of tiles
-        void LookFull(Graphics g)
+        // The one look (the 2026 redesign, "Desert"; the seven old looks were dropped): the game's cover and name at the top, the list
+        // in a panel at the start side (thin line pictures, the chosen row in a sand ring), the save slots and the shortcuts at the other side.
+        static readonly string[] Group2 = { "Cheats", "Settings", "Manual", "Fast", "Fps", "Mute", "Player", "Restart" };
+        void LookDesert(Graphics g)
         {
-            Shade(g, 0xF0, 0xF7);
-            Head(g, 64, 40, 1000, 120, 50);
-            Batteries(g, 1100, 70, 756, 56);
-            var top = IdList("Resume", "Save", "Load", "Rewind"); nav.Add(top);
-            float tw = (1792 + 20) / (float)Math.Max(1, top.Count) - 20;
-            for (int i = 0; i < top.Count; i++) Box(g, top[i], R(64 + i * (tw + 20), 200, tw, 168), 46, 32, true, false, 22);
-            if (Idx("Slot") >= 0 && MainRows[Idx("Slot")].On)
-            {
-                TxtTwo(g, "خانات الحفظ (L1 / R1)", "Save slots (L1 / R1)", 24, 19, true, Teal, Fade(Teal, 200), R(64, 392, 600, 36));
-                for (int s = 1; s <= 4; s++)
-                {
-                    bool on = s == SlotNow; var r = R(64 + (s - 1) * 455, 432, 435, 64);
-                    Fill(g, r, 14, on ? Color.FromArgb(0x33, 95, 209, 203) : Glass2);
-                    if (on) using (var pen = new Pen(Teal, 3)) using (var p = RoundF(r, 28)) g.DrawPath(pen, p);
-                    if (Both) Meet(g, "خانة " + s, "Slot " + s, 26, 20, on ? White : Dim, Fade(on ? White : Dim, 190), r.Y, r.Height, r.X + 20, r.Right - 20);
-                    else Txt(g, (Rtl ? "خانة " : "Slot ") + s, 26, on, on ? White : Dim, r, 1);
-                }
-            }
-            var rest = Enumerable.Range(0, MainRows.Count).Where(i => !new[] { "Resume", "Save", "Load", "Rewind", "Slot" }.Contains(Id(i))).ToList();
-            for (int j = 0; j < rest.Count; j += 2)
-            {
-                var pair = rest.Skip(j).Take(2).ToList(); nav.Add(pair);
-                for (int c = 0; c < pair.Count; c++) Box(g, pair[c], R(64 + c * 570, 528 + j / 2 * 74, 550, 62), 30, 27, false, false, 14);
-            }
-            ShortcutBox(g, 1276, 528, 580, 22);
-            HelpBar(g, Rtl ? "Ⓡ Ⓛ الخانة" : "Ⓛ Ⓡ Slot", "Ⓛ Ⓡ Slot");
-        }
-
-        // B: a panel at the side, the game's picture beside it
-        void LookSide(Graphics g)
-        {
-            Shade(g, 0x80, 0xB3);
-            using (var b = new SolidBrush(Color.FromArgb(0xF0, 11, 20, 24))) g.FillRectangle(b, R(0, 0, 720, 1004));
-            Head(g, 34, 36, 650, 100, 38);
-            Batteries(g, 34, 148, 650, 44);
+            Shade(g, 0xB8, 0xE6);
+            const float PX = 90, PW = 600, top = 214;
+            float sw = Math.Min(820, BW - PX - PW - 3 * PX), sx = BW - PX - sw;
+            Head(g, PX, 52, sx - PX - 40, 124, 44);
+            Batteries(g, sx, 88, sw, 52);
             var items = Enumerable.Range(0, MainRows.Count).Where(i => Id(i) != "Slot").ToList();
-            float y = 214, gap = items.Count > 12 ? 52 : 58;
+            int cuts = 0; bool seen2 = false;
+            foreach (var i in items) { if (!seen2 && Group2.Contains(Id(i))) { seen2 = true; cuts++; } else if (Id(i) == "Close") cuts++; }
+            float rowH = Math.Min(64, (Foot - 28 - top - 24 - cuts * 17) / Math.Max(1, items.Count)), h = 24 + items.Count * rowH + cuts * 17;
+            Fill(g, R(PX, top + 18, PW, h), 26, Color.FromArgb(0x55, 0, 0, 0));
+            Fill(g, R(PX, top, PW, h), 26, Panel); Stroke(g, R(PX, top, PW, h), 26, Line);
+            float y = top + 12; seen2 = false;
+            boxK = GroupK(g, items.Select(i => new KeyValuePair<string, string>(ItemName(i), ItemEn(i))), 25, 17, true, PW - 200);
             foreach (var i in items)
             {
+                bool cut = false;
+                if (!seen2 && Group2.Contains(Id(i))) { seen2 = true; cut = true; } else if (Id(i) == "Close") cut = true;
+                if (cut) { Fill(g, R(PX + 30, y + 8, PW - 60, 1.5f), 0, Line); y += 17; }
                 nav.Add(new List<int> { i });
-                if (Id(i) == "Cheats" || Id(i) == "Fast" || Id(i) == "Fps") { using (var b = new SolidBrush(Color.FromArgb(0x22, 255, 255, 255))) g.FillRectangle(b, R(58, y + 4, 604, 1)); y += 10; }
-                Box(g, i, R(24, y, 672, gap - 6), 28, 26, false, false, 14); y += gap;
+                Box(g, i, R(PX + 12, y, PW - 24, rowH - 6), Math.Min(26, rowH * 0.42f), Math.Min(25, rowH * 0.4f) * boxK, false, false, 14);
+                y += rowH;
             }
-            Pic(g, gShot ?? gCover, R(1400, 60, 460, 345), 16, true);
-            Fill(g, R(1400, 365, 460, 40), 0, Color.FromArgb(0xB3, 0, 0, 0));
-            TxtTwo(g, "خانة الحفظ: " + SlotNow + " (L1 / R1)", "Save slot: " + SlotNow, 20, 16, false, White, Dim, R(1414, 365, 432, 40));
-            ShortcutBox(g, 1400, 640, 460, 20);
-            HelpBar(g, "");
-        }
-
-        // C: cards in a bar at the bottom; the rarer ones above them
-        void LookDock(Graphics g)
-        {
-            Shade(g, 0x33, 0xF2);
-            float hw = Math.Min(1000, 70 * 0.72f + 20 + Math.Max(TextW(g, gName, 30, true), TextW(g, gSys, 13, true)) + 40);
-            Fill(g, R(56, 40, hw, 94), 20, Color.FromArgb(0xCC, 7, 16, 19));
-            Head(g, 72, 52, hw - 32, 70, 30);
-            Batteries(g, 1100, 54, 764, 50);
-            var more = IdList("Fast", "Fps", "Mute", "Restart", "Player");
-            var main = Enumerable.Range(0, MainRows.Count).Where(i => !new[] { "Slot", "Fast", "Fps", "Mute", "Restart", "Player" }.Contains(Id(i))).ToList();
-            nav.Add(more); nav.Add(main);
-            for (int j = 0; j < more.Count; j++) Small(g, more[j], R(56 + j * 266, 640, 250, 64));
-            TxtTwo(g, "الحفظ في خانة " + SlotNow + " · L1 / R1 تغيّر الخانة", "Saving to slot " + SlotNow + " · L1 / R1 changes it", 24, 19, false, Dim, Fade(Dim, 190), R(56, 728, 1300, 40));
-            float w = Math.Min(200, (1808 - (main.Count - 1) * 16) / (float)Math.Max(1, main.Count));
-            for (int j = 0; j < main.Count; j++) Box(g, main[j], R(56 + j * (w + 16), main[j] == Sel ? 776 : 790, w, w), 44, 24, true, false, 24);
-            HelpBar(g, Rtl ? "⇧ المزيد" : "⇧ More", "⇧ More");
-        }
-
-        // D: a wheel in the middle
-        void LookWheel(Graphics g)
-        {
-            Shade(g, 0xD9, 0xE6);
-            ring = IdList("Resume", "Save", "Load", "Rewind", "Cheats", "Settings", "Shot", "Close");
-            if (ring.Count < 8 && Idx("Manual") >= 0) ring.Insert(ring.Count - 1, Idx("Manual"));
-            nav.Add(ring);
-            float cx = 960, cy = 520, Rr = 300;
-            using (var pen = new Pen(Color.FromArgb(0x22, 255, 255, 255), 3)) g.DrawEllipse(pen, cx - Rr, cy - Rr, 2 * Rr, 2 * Rr);
-            for (int j = 0; j < ring.Count; j++)
+            float y2 = top;
+            int slot = Idx("Slot");
+            if (slot >= 0 && MainRows[slot].On)
             {
-                double a = j * 2 * Math.PI / ring.Count; float x = cx + (Rtl ? -1 : 1) * Rr * (float)Math.Sin(a), y = cy - Rr * (float)Math.Cos(a);   // from the top, the way the language reads
-                bool on = ring[j] == Sel; float s = on ? 200 : 176;
-                Box(g, ring[j], new RectangleF(x - s / 2, y - s / 2, s, s), 42, 21, true, true, s / 2);
-                if (on) using (var pen = new Pen(Teal, 8) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(pen, cx + (x - cx) * 0.5f, cy + (y - cy) * 0.5f, cx + (x - cx) * 0.62f, cy + (y - cy) * 0.62f);
+                Fill(g, R(sx, y2, sw, 200), 26, Panel); Stroke(g, R(sx, y2, sw, 200), 26, Line);
+                TxtTwo(g, "خانات الحفظ", "Save slots", 26, 19, true, White, Dim, R(sx + 30, y2 + 20, sw - 60, 44));
+                float tw = (sw - 60 - 3 * 16) / 4;
+                for (int n = 1; n <= 4; n++)
+                {
+                    bool on = n == SlotNow; var r = R(sx + 30 + (n - 1) * (tw + 16), y2 + 80, tw, 90);
+                    Fill(g, r, 14, on ? SandFill : Glass2);
+                    if (on) Stroke(g, r, 14, Sand, 2.5f);
+                    if (Both)   // the Arabic over the English (side by side they did not fit)
+                    {
+                        Txt(g, "خانة " + n, 25, on, on ? White : Dim, new RectangleF(r.X, r.Y + 14, r.Width, 38), 1);
+                        TxtEn(g, "Slot " + n, 17, false, Fade(on ? White : Dim, 180), new RectangleF(r.X, r.Y + 52, r.Width, 24), StringAlignment.Center);
+                    }
+                    else Txt(g, (Rtl ? "خانة " : "Slot ") + n, 24, on, on ? White : Dim, r, 1);
+                }
+                y2 += 200 + 24;
             }
-            if (gCover != null) Pic(g, gCover, new RectangleF(cx - 48, cy - 110, 96, 128), 8, false);
-            if (Sel < MainRows.Count && Both)   // the chosen one in the middle: Arabic and English side by side
-            {
-                Meet(g, ItemName(Sel), ItemEn(Sel), 24, 18, White, Fade(White, 190), cy + 24, 40, cx - 190, cx + 190);
-                if (Sub(Sel) != "") Meet(g, Sub(Sel), Sub(Sel, true), 18, 15, Dim, Fade(Dim, 190), cy + 64, 32, cx - 190, cx + 190);
-            }
-            else if (Sel < MainRows.Count) { Txt(g, ItemName(Sel), 26, true, White, new RectangleF(cx - 150, cy + 24, 300, 40), 1); SubText(g, Sub(Sel), 20, Dim, new RectangleF(cx - 150, cy + 64, 300, 32), 1); }
-            Txt(g, gName, 36, true, White, R(56, 40, 900, 52), 0);
-            Txt(g, gSys, 20, true, Teal, R(56, 92, 900, 30), 0);
-            Batteries(g, 1100, 48, 764, 50);
-            HelpBar(g, Rtl ? "☰ القائمة كاملة" : "☰ Whole list", "☰ Whole list");
-        }
-
-        // E: tabs across the top (L1 / R1)
-        List<KeyValuePair<string[], List<int>>> TabList()
-        {
-            var l = new List<KeyValuePair<string[], List<int>>> {
-                new KeyValuePair<string[], List<int>>(new[] { "Playing", "اللعب" }, IdList("Resume", "Rewind", "Fast", "Disc", "Shot", "Restart", "Player", "Close")),
-                new KeyValuePair<string[], List<int>>(new[] { "Saves", "الحفظ" }, IdList("Save", "Load", "Slot")),
-                new KeyValuePair<string[], List<int>>(new[] { "Picture & sound", "الشاشة والصوت" }, IdList("Settings", "Fps", "Mute")),
-                new KeyValuePair<string[], List<int>>(new[] { "Extras", "الإضافات" }, IdList("Cheats", "Manual")) };
-            return l.Where(t => t.Value.Count > 0).ToList();
-        }
-        void LookTabs(Graphics g)
-        {
-            Shade(g, 0xF2, 0xF7);
-            var tabs = TabList(); tab = Math.Max(0, Math.Min(tab, tabs.Count - 1));
-            // the chips from the start side: L1, the tabs, R1
-            float x = 56; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            var l1 = Prompts.Get("l1"); if (l1 != null) g.DrawImage(l1, R(x, 48, 40, 40)); x += 48;
-            for (int t = 0; t < tabs.Count; t++)
-            {
-                bool on = t == tab; string name = Rtl ? tabs[t].Key[1] : tabs[t].Key[0];
-                float w = Both ? TextWr(g, name, 26, on) + EnW(g, tabs[t].Key[0], 19) + 19 + 70 : TextW(g, name, 28, on) + 60;
-                if (on) Fill(g, R(x, 36, w, 64), 32, White);
-                if (Both) TxtTwo(g, name, tabs[t].Key[0], 26, 19, on, on ? Ink : Dim, on ? SubOn : Fade(Dim, 190), R(x + 26, 36, w - 52, 64));
-                else Txt(g, name, 28, on, on ? Ink : Dim, R(x, 36, w, 64), 1);
-                x += w + 8;
-            }
-            var r1 = Prompts.Get("r1"); if (r1 != null) g.DrawImage(r1, R(x, 48, 40, 40));
-            Batteries(g, 1300, 44, 564, 50);
-            var items = tabs[tab].Value; foreach (var i in items) nav.Add(new List<int> { i });
-            for (int j = 0; j < items.Count; j++) Box(g, items[j], R(56, 150 + j * 112, 1150, 96), 40, 32, false, false, 18);
-            Pic(g, gShot ?? gCover, R(1304, 150, 560, 315), 16, true);
-            Txt(g, gName, 34, true, White, R(1304, 480, 560, 48), 0);
-            Txt(g, gSys, 20, true, Teal, R(1304, 528, 560, 30), 0);
-            ShortcutBox(g, 1304, 600, 560, 20);
-            HelpBar(g, Rtl ? "Ⓡ Ⓛ القسم" : "Ⓛ Ⓡ Tab", "Ⓛ Ⓡ Tab");
-        }
-
-        // F: a card in the middle
-        void LookCard(Graphics g)
-        {
-            Shade(g, 0xB3, 0xCC);
-            var big = IdList("Resume", "Save", "Load", "Cheats", "Settings", "Close");
-            var small = Enumerable.Range(0, MainRows.Count).Where(i => !big.Contains(i) && Id(i) != "Slot").ToList();
-            int rowsBig = (big.Count + 2) / 3, per = small.Count == 0 ? 1 : (int)Math.Ceiling(small.Count / Math.Ceiling(small.Count / 5.0));   // even rows: 6 = 3 + 3
-            int rowsSmall = small.Count == 0 ? 0 : (small.Count + per - 1) / per;
-            // one battery or two beside the game's name, more in a row of their own under it (four covered the name)
-            const float W = 1100, In = W - 68; float bh = Tight ? 40 : 44, bw = Batts != null && Batts.Count > 0 ? BattBadge.RowWidth(Batts, bh) : 0; bool own = bw > In * 0.42f;
-            float tile = Tight ? 136 : 156, step = tile + 16, head = 34 + 84 + (own ? bh + 18 : 0) + (Tight ? 20 : 28);
-            float h = head + rowsBig * step - 16 + (rowsSmall > 0 ? 18 + rowsSmall * 72 + (rowsSmall - 1) * 12 : 0) + (Tight ? 28 : 34), top = Math.Max(8, (Foot - h) / 2);
-            // the shortcuts while playing beside the card (Save = Select + R1...), the two together in the middle; a small screen has no room for them
-            bool side = !Tight && Side != null && Side.Count > 0; float cx = side ? 186 : (BW - W) / 2;
-            Fill(g, R(cx, top + 24, W, h), 30, Color.FromArgb(0x66, 0, 0, 0));
-            Fill(g, R(cx, top, W, h), 30, Color.FromArgb(0xF2, 11, 20, 24));
-            if (side) ShortcutBox(g, cx + W + 28, top, 420, 22, h, head);
-            Head(g, cx + 34, top + 34, own || bw == 0 ? In : In - bw - 30, 84, 34);
-            if (own) Batteries(g, cx + 34, top + 34 + 84 + 18, Math.Min(In, bw + 1), bh); else Batteries(g, cx + 34 + In - bw, top + 34 + (84 - bh) / 2, bw + 1, bh);
-            for (int j = 0; j < big.Count; j += 3) nav.Add(big.Skip(j).Take(3).ToList());
-            float bwd = (In - 32) / 3;
-            boxK = GroupK(g, big.Select(i => new KeyValuePair<string, string>(ItemName(i), ItemEn(i))), BoxAr, BoxEn, true, bwd - 28);
-            // several settings of its own do not fit under the name: how many, instead of tiny words
-            if (Both && TextWr(g, gSettings, SubAr, false) + EnW(g, gSettingsEn, SubEn) + SubEn + 12 > bwd - 28) { gSettings = Changed(false); gSettingsEn = Changed(true); }
-            else if (!Both && TextWr(g, gSettings, 19, false) > bwd - 16) gSettings = Changed(!Rtl);
-            subK = 1;
-            smallK = small.Count == 0 ? 1 : StackK(g, small.Select(i => new KeyValuePair<string, string>(ItemName(i), ItemEn(i))), SmallAr, SmallEn, true, (In - (per - 1) * 12) / per - 70);
-            for (int j = 0; j < big.Count; j++) Box(g, big[j], R(cx + 34 + j % 3 * (bwd + 16), top + head + j / 3 * step, bwd, tile), Tight ? 42 : 48, Tight ? 28 : 30, true, true, 22);
-            float y = top + head + rowsBig * step + 2;
-            for (int j = 0; j < small.Count; j += per)
-            {
-                var part = small.Skip(j).Take(per).ToList(); nav.Add(part);
-                float w = (In - (part.Count - 1) * 12) / (float)part.Count;
-                for (int c = 0; c < part.Count; c++) Small(g, part[c], R(cx + 34 + c * (w + 12), y, w, 72));
-                y += 84;
-            }
+            ShortcutBox(g, sx, y2, sw, 21);
             HelpBar(g, Rtl ? "Ⓡ Ⓛ الخانة" : "Ⓛ Ⓡ Slot", "Ⓛ Ⓡ Slot");
         }
 
@@ -778,7 +645,7 @@ namespace GameLauncher
             FirstRow = Math.Max(0, Math.Min(FirstRow, Rows.Count - shown));
             float h = titleH + shown * (rowH + gap) - gap + 20 + hintH, top = Math.Max(12, (Foot - h) / 2);
             Fill(g, R(x0, top + 24, W, h), 30, Color.FromArgb(0x66, 0, 0, 0));
-            Fill(g, R(x0, top, W, h), 30, Color.FromArgb(0xF2, 11, 20, 24));
+            Fill(g, R(x0, top, W, h), 30, Panel);
             bool whole = Rows == MainRows;   // (the wheel's whole list: the game's name is the title)
             TxtTwo(g, whole ? "القائمة" : TitleAr, whole ? "Menu" : TitleEn, 36, 26, true, White, Dim, R(x0 + 34, top + 20, In, 60));
             bool more = Rows.Count > shown; float rw = In - (more ? 22 : 0), y = top + titleH;
@@ -786,9 +653,9 @@ namespace GameLauncher
             for (int i = FirstRow; i < FirstRow + shown; i++)
             {
                 var it = Rows[i]; bool on = i == Sel; var r = R(x0 + 34, y, rw, rowH); bool val = it.ValEn != "";
-                if (on) Fill(g, new RectangleF(r.X, r.Y + 8, r.Width, r.Height), 16, Color.FromArgb(0x55, 0, 0, 0));
-                Fill(g, r, 16, on ? (it.On ? White : Color.FromArgb(150, 255, 255, 255)) : val ? Glass : Color.FromArgb(0x26, 255, 255, 255));
-                var fg = on ? Ink : it.On ? White : Color.FromArgb(115, White); var fe = on ? SubOn : Fade(Dim, it.On ? 255 : 115);
+                Fill(g, r, 16, on ? SandFill : val ? Glass : Color.FromArgb(0x1A, 255, 255, 255));
+                if (on) Stroke(g, r, 16, it.On ? Sand : Dim, 2.5f);
+                var fg = it.On ? White : Color.FromArgb(115, White); var fe = on ? SubOn : Fade(Dim, it.On ? 255 : 115);
                 float vw = val ? 330 : 0, nw = r.Width - 48 - vw; var nr = new RectangleF(Rtl ? r.X + 24 + vw : r.X + 24, r.Y, nw, rowH);
                 if (!Both) { float px = 26; while (px > 22 && TextWr(g, it.En, px, true) > nw) px -= 1; if (TextWr(g, it.En, px, true) > nw) Two(g, it.En, 19, true, fg, nr, StringAlignment.Near); else Txt(g, it.En, px, true, fg, nr, 0); }
                 else if (TextWr(g, it.Ar, 26, true) + EnW(g, it.En, 20) + 40 <= nw) TxtTwo(g, it.Ar, it.En, 26, 20, true, fg, fe, nr);
@@ -801,9 +668,9 @@ namespace GameLauncher
                 if (val)
                 {
                     bool off = it.ValEn == "Off" || it.ValEn == "Setup"; var vr = new RectangleF(Rtl ? r.X + 12 : r.Right - 12 - 318, r.Y + 8, 318, rowH - 16);
-                    var vc = on ? Ink : off ? Dim : Teal;
-                    Fill(g, vr, 14, on ? Color.FromArgb(0x16, 11, 20, 24) : off ? Color.FromArgb(0x10, 255, 255, 255) : Color.FromArgb(0x2E, 95, 209, 203));
-                    using (var pen = new Pen(on ? Ink : Fade(Dim, 120), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    var vc = off ? Dim : Sand;
+                    Fill(g, vr, 14, on ? Color.FromArgb(0x16, 27, 18, 8) : off ? Color.FromArgb(0x10, 255, 255, 255) : Color.FromArgb(0x2E, 255, 176, 98));
+                    using (var pen = new Pen(on ? Sand : Fade(Dim, 120), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     {
                         float cy = vr.Y + vr.Height / 2;
                         g.DrawLines(pen, new[] { new PointF(vr.X + 24, cy - 8), new PointF(vr.X + 16, cy), new PointF(vr.X + 24, cy + 8) });
@@ -830,13 +697,13 @@ namespace GameLauncher
             if (more)   // where we are in a long list
             {
                 float tall = shown * (rowH + gap) - gap, ph = Math.Max(40, tall * shown / Rows.Count), py = (tall - ph) * FirstRow / Math.Max(1, Rows.Count - shown);
-                Fill(g, R(x0 + W - 34 - 6, top + titleH, 6, tall), 3, Glass); Fill(g, R(x0 + W - 34 - 6, top + titleH + py, 6, ph), 3, Teal);
+                Fill(g, R(x0 + W - 34 - 6, top + titleH, 6, tall), 3, Glass); Fill(g, R(x0 + W - 34 - 6, top + titleH + py, 6, ph), 3, Sand);
             }
             // what the chosen row does, or what just happened
             var msg = Status != "" ? Status : Sel < Rows.Count ? Rows[Sel].Hint : "";
             if (msg != "")
             {
-                var p = msg.Split('|'); var hc = Status != "" ? Teal : Dim; float hy = y - gap + 10, hw = In;
+                var p = msg.Split('|'); var hc = Status != "" ? Sand : Dim; float hy = y - gap + 10, hw = In;
                 if (!Both) TxtEn(g, p[0], Shrink(g, p[0], 22, hw, true), false, hc, R(x0 + 34, hy, hw, hintH - 10), StringAlignment.Center);
                 else
                 {
@@ -853,21 +720,10 @@ namespace GameLauncher
         /// 0 not used, 1 moved (draw again), 2 the next save slot, 3 the one before, 4 the whole list (the wheel's Start)
         public int LookPress(int btn)
         {
-            const int Up = 11, Down = 12, Left = 13, Right = 14, L1 = 9, R1 = 10, Start = 6;
+            const int Up = 11, Down = 12, Left = 13, Right = 14, L1 = 9, R1 = 10;
             if (nav.Count == 0) { using (var bmp = new Bitmap(1, 1)) using (var g = Graphics.FromImage(bmp)) { ReadGame(); PaintLookNav(g); } }
-            if (Look == "wheel")
-            {
-                if (btn == Start) return 4;
-                if (btn == L1 || btn == R1) return btn == R1 ? 2 : 3;
-                int j = ring.IndexOf(Sel), n = ring.Count; if (j < 0 || n == 0) return 0;
-                if (btn == Up) j = 0; else if (btn == Down) j = n / 2;
-                else if (btn == Right) j = (j + (Rtl ? n - 1 : 1)) % n; else if (btn == Left) j = (j + (Rtl ? 1 : n - 1)) % n;
-                else return 0;
-                Sel = ring[j]; return 1;
-            }
             if (btn == L1 || btn == R1)
             {
-                if (Look == "tabs") { var tl = TabList(); tab = (tab + (btn == R1 ? 1 : tl.Count - 1)) % tl.Count; Sel = tl[tab].Value[0]; nav.Clear(); return 1; }
                 return btn == R1 ? 2 : 3;
             }
             if (btn != Up && btn != Down && btn != Left && btn != Right) return 0;
@@ -880,7 +736,7 @@ namespace GameLauncher
                 return 1;   // the end of the row: nothing (it changed the save slot here before, without the person meaning it)
             }
             int nr = r + (btn == Down ? 1 : -1);
-            if (Look == "tabs" || Look == "side" || nav.Count == 1) nr = (nr + nav.Count) % nav.Count;
+            nr = (nr + nav.Count) % nav.Count;
             if (nr < 0 || nr >= nav.Count || nav[nr].Count == 0) return 1;
             int cc = nav[r].Count <= 1 ? 0 : (int)Math.Round(c * (nav[nr].Count - 1) / (double)(nav[r].Count - 1));
             Sel = nav[nr][Math.Max(0, Math.Min(cc, nav[nr].Count - 1))];
@@ -890,7 +746,7 @@ namespace GameLauncher
         int lastStick = -1;
         public bool LookStick()
         {
-            if (Look != "wheel" || !LookOn || ring.Count == 0) return false;
+            if (ring.Count == 0) return false;   // (the wheel look is gone: nothing reads the stick now)
             int x = Pads.AxisMax(0), xm = Pads.AxisMin(0), y = Pads.AxisMax(1), ym = Pads.AxisMin(1);
             double sx = Math.Abs(x) > Math.Abs(xm) ? x : xm, sy = Math.Abs(y) > Math.Abs(ym) ? y : ym;
             if (Math.Sqrt(sx * sx + sy * sy) < 22000) { lastStick = -1; return false; }
@@ -903,8 +759,8 @@ namespace GameLauncher
         /// the look's places without showing it (the first press before anything was drawn)
         void PaintLookNav(Graphics g)
         {
-            Board(Look == "card"); var st = g.Save(); g.SetClip(new Rectangle(0, 0, 0, 0));
-            switch (Look) { case "full": LookFull(g); break; case "side": LookSide(g); break; case "dock": LookDock(g); break; case "wheel": LookWheel(g); break; case "tabs": LookTabs(g); break; default: LookCard(g); break; }
+            Board(true); var st = g.Save(); g.SetClip(new Rectangle(0, 0, 0, 0));
+            LookDesert(g);
             g.Restore(st);
         }
     }
@@ -922,10 +778,10 @@ namespace GameLauncher
             if (!softTried) { softTried = true; if (Behind != null) softBehind = MenuLook.Small(Behind); }
             var bg = (Image)softBehind ?? Behind;
             if (bg != null) using (var ia = new System.Drawing.Imaging.ImageAttributes()) { ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(bg, new Rectangle(0, 0, Wd, Ht), 0, 0, bg.Width, bg.Height, GraphicsUnit.Pixel, ia); }
-            else g.Clear(Ink);
+            else g.Clear(Color.FromArgb(13, 15, 19));
             Board(true); float k = Math.Min(Wd / BW, Ht / BH), ox = (Wd - BW * k) / 2, oy = (Ht - BH * k) / 2;
             var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
-            using (var b = new SolidBrush(Ink)) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
+            using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
             Shade(g, 0xB3, 0xCC);
 
             Row info = Rows.Count > 0 && Rows[0].Header ? Rows[0] : null;
@@ -938,9 +794,9 @@ namespace GameLauncher
             float rowH = message ? 70 : 76, gap = 12, titleH = info != null ? 100 : 64;
             float h = 34 + titleH + 22 + shown * (rowH + gap) - gap + 36, top = Math.Max(Tight ? 12 : 40, (Foot - h) / 2), w0 = 900, x0 = (BW - w0) / 2;
             Fill(g, new RectangleF(x0, top + 24, w0, h), 30, Color.FromArgb(0x66, 0, 0, 0));
-            Fill(g, new RectangleF(x0, top, w0, h), 30, Color.FromArgb(0xF2, 11, 20, 24));
+            Fill(g, new RectangleF(x0, top, w0, h), 30, Panel);
             TxtTwo(g, TitleAr, TitleEn, 34, 26, true, White, Dim, R(x0 + 36, top + 30, 828, 54));
-            if (info != null) TxtTwo(g, info.Ar, info.En, 22, 19, true, Teal, Fade(Teal, 190), R(x0 + 36, top + 86, 828, 34));
+            if (info != null) TxtTwo(g, info.Ar, info.En, 22, 19, true, Sand, Fade(Sand, 190), R(x0 + 36, top + 86, 828, 34));
             float y = top + 34 + titleH + 22;
             rowAt.Clear();
             for (int n = FirstRow; n < FirstRow + shown; n++)
@@ -955,16 +811,16 @@ namespace GameLauncher
                         using (var fill = new SolidBrush(White)) using (var ring = new Pen(Dim, 3))
                             foreach (char c in dl) { var dr = new RectangleF(dx, y + (rowH - dd) / 2, dd, dd); if (c == '●') g.FillEllipse(fill, dr); else g.DrawEllipse(ring, dr); dx += dd * 2; }
                     }
-                    else if (n == 1 && Both) Meet(g, it.Ar, it.En, 24, 20, Teal, Fade(Teal, 200), r.Y, r.Height, r.X, r.Right);
-                    else if (n == 1) Txt(g, Rtl ? it.Ar : it.En, 24, true, Teal, r, 1);
+                    else if (n == 1 && Both) Meet(g, it.Ar, it.En, 24, 20, Sand, Fade(Sand, 200), r.Y, r.Height, r.X, r.Right);
+                    else if (n == 1) Txt(g, Rtl ? it.Ar : it.En, 24, true, Sand, r, 1);
                     else   // the buttons' numbers in the pad's own pictures: left to right in Arabic too (like every button combo)
                         using (var f = UiFont.Get(26, false)) using (var b = new SolidBrush(Dim))
                         { float tw = Rich.Width(g, it.En, f); Rich.Draw(g, it.En, f, b, new RectangleF(BW / 2 - tw / 2, r.Y, tw + 4, r.Height), false); }
                     y += rowH + gap; continue;
                 }
-                if (on) Fill(g, new RectangleF(r.X, r.Y + 10, r.Width, r.Height), 16, Color.FromArgb(0x55, 0, 0, 0));   // a soft shadow
-                Fill(g, r, 16, on ? White : Glass);
-                var fg = on ? Ink : it.On ? White : Color.FromArgb(115, White);
+                Fill(g, r, 16, on ? SandFill : Glass);
+                if (on) Stroke(g, r, 16, Sand, 2.5f);
+                var fg = it.On ? White : Color.FromArgb(115, White);
                 TxtTwo(g, it.Ar, it.En, 27, 22, true, fg, on ? SubOn : Fade(Dim, it.On ? 255 : 115), new RectangleF(r.X + 30, r.Y, r.Width - 60, r.Height));
                 rowAt.Add(new KeyValuePair<int, Rectangle>(i, Rectangle.Round(new RectangleF(ox + r.X * k, oy + r.Y * k, r.Width * k, r.Height * k))));
                 y += rowH + gap;
