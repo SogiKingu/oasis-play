@@ -5,6 +5,7 @@
 //   the bar at the bottom: each item is a button (Exit closes Oasis Play)
 // What is where comes from the last picture drawn (LibraryView.Hits), so every layout and theme works the same way.
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Hit = OasisPlay.Library.LibraryView.HitKind;
@@ -38,7 +39,11 @@ public sealed partial class LibraryWindow
             {
                 case PointerUpdateKind.RightButtonPressed: Press(Pads.Start); return;   // (the menu, or closes it)
                 case PointerUpdateKind.XButton1Pressed: Press(Pads.East); return;     // (the mouse's back button)
-                case PointerUpdateKind.LeftButtonPressed: Click(pt.Position, e.ClickCount >= 2); return;
+                case PointerUpdateKind.LeftButtonPressed:
+                    // a window: the top bar's empty places move it, two clicks there make it big / small again
+                    if (v.Windowed && v.HitAt(pt.Position) == null && pt.Position.Y < v.Bounds.Height / 1080 * 100)
+                    { if (e.ClickCount >= 2) MaxWindow(); else BeginMoveDrag(e); return; }
+                    Click(pt.Position, e.ClickCount >= 2); return;
             }
         };
         v.PointerWheelChanged += (_, e) =>
@@ -97,6 +102,9 @@ public sealed partial class LibraryWindow
                     case LibraryView.TopSearch: StartSearch(); break;
                     case LibraryView.TopRefresh: if (v.UpdateWaiting) UpdateNow(); else Reload(); break;
                     case LibraryView.TopWindow: ToggleWindow(); break;
+                    case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
+                    case LibraryView.TopMax: MaxWindow(); break;
+                    case LibraryView.TopClose: Close(); break;
                     case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
                 }
                 break;

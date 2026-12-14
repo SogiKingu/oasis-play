@@ -185,20 +185,29 @@ public sealed partial class LibraryView
     static readonly Color[] GlitterColours = { Color.Parse("#FFF4DE"), Color.Parse("#FFD6A0"), Color.Parse("#FFBE78"), Color.Parse("#A0ECE2") };
     void Glitter(DrawingContext dc)
     {
+        // glitter, like the PS5's home screen: tiny sharp points that drift up slowly and twinkle (bright for a moment, then
+        // almost gone); a few of them flash with a small four-pointed star. No blurred blobs.
         double t = Motion ? (DateTime.Now - glitterStart).TotalSeconds : 4.2;
-        // (count, size from..to in 1080 units, how far it drifts, how bright)
-        var layers = new (int n, double r0, double r1, double drift, double a0, double a1)[] { (46, 1.6, 2.8, 14, 0.5, 0.95), (40, 3.4, 7, 30, 0.4, 0.85), (14, 18, 52, 60, 0.14, 0.3) };
-        int seed = 0;
-        foreach (var (n, r0, r1, drift, a0, a1) in layers)
-            for (int i = 0; i < n; i++, seed++)
+        for (int seed = 0; seed < 150; seed++)
+        {
+            double Rnd(int k) { uint h = (uint)(seed * 73856093 ^ k * 19349663); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xFFFFFF) / (double)0xFFFFFF; }
+            double rise = 4 + Rnd(3) * 8, ph = Rnd(4) * Math.PI * 2;   // (units a second upward, and where in its twinkle)
+            double px = Rnd(1) * W + Math.Sin(t * 0.15 + ph) * 8 * U;
+            double py = ((Rnd(2) * 1.1 * H - t * rise * U) % (1.1 * H) + 1.1 * H) % (1.1 * H) - 0.05 * H;
+            // the twinkle: a sharp peak now and then (sin to a high power), a faint glow in between
+            double tw = Math.Pow(0.5 + 0.5 * Math.Sin(t * (0.5 + Rnd(5) * 1.3) + ph * 5), 3);
+            double a = 0.28 + 0.72 * tw, r = (0.9 + Rnd(6) * 1.0) * U;
+            var col = GlitterColours[(int)(Rnd(7) * (GlitterColours.Length - 0.001))];
+            var p = new Point(px, py);
+            using (dc.PushOpacity(a * 0.5)) dc.DrawEllipse(GlowBrush(seed % 64 * 4 + Array.IndexOf(GlitterColours, col), col), null, p, r * 4, r * 4);
+            using (dc.PushOpacity(a)) dc.DrawEllipse(Br(col), null, p, r, r);
+            // one in six: a little star when it is at its brightest
+            if (seed % 5 == 0 && tw > 0.3)
             {
-                double Rnd(int k) { uint h = (uint)(seed * 73856093 ^ k * 19349663); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xFFFFFF) / (double)0xFFFFFF; }
-                double px = Rnd(1) * W, py = Rnd(2) * H * 0.92, sp = 0.04 + Rnd(3) * 0.08, ph = Rnd(4) * Math.PI * 2;
-                px += Math.Sin(t * sp + ph) * drift * U; py += Math.Cos(t * sp * 0.8 + ph) * drift * 0.6 * U - (t * sp * 6 % (H * 0.1)) * 0;
-                double breathe = 0.5 + 0.5 * Math.Sin(t * (0.6 + Rnd(5) * 1.4) + ph * 3);
-                double a = a0 + (a1 - a0) * breathe, r = (r0 + (r1 - r0) * Rnd(6)) * U * (n == 14 ? 1 : 1 + 0.25 * breathe);
-                var col = GlitterColours[(int)(Rnd(7) * (GlitterColours.Length - 0.001))];
-                using (dc.PushOpacity(a)) dc.DrawEllipse(GlowBrush(seed % 64 * 4 + Array.IndexOf(GlitterColours, col), col), null, new Point(px, py), r * 2.2, r * 2.2);
+                double len = (5 + Rnd(8) * 6) * U * tw; var pen = new Pen(Br(A(col, 0.85 * tw)), Math.Max(1, 0.8 * U));
+                dc.DrawLine(pen, new Point(px - len, py), new Point(px + len, py));
+                dc.DrawLine(pen, new Point(px, py - len), new Point(px, py + len));
             }
+        }
     }
 }

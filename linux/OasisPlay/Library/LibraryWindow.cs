@@ -52,7 +52,7 @@ public sealed partial class LibraryWindow : Window
         SystemDecorations = SystemDecorations.None; CanResize = false;
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
-        if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.Full; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
+        if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
         else WindowState = WindowState.FullScreen;
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
@@ -157,7 +157,7 @@ public sealed partial class LibraryWindow : Window
     {
         if (WindowState == WindowState.FullScreen)
         {
-            SystemDecorations = SystemDecorations.Full; CanResize = true; WindowState = WindowState.Normal;
+            SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; WindowState = WindowState.Normal;   // (its own buttons in the top bar)
             var sc = Screens.ScreenFromWindow(this)?.WorkingArea; double k = RenderScaling;
             if (sc is { } a) { Width = a.Width / k * 0.8; Height = a.Height / k * 0.8; Position = new PixelPoint(a.X + (int)(a.Width * 0.1), a.Y + (int)(a.Height * 0.1)); }
             v.Windowed = true;
@@ -165,6 +165,7 @@ public sealed partial class LibraryWindow : Window
         else { SystemDecorations = SystemDecorations.None; CanResize = false; WindowState = WindowState.FullScreen; v.Windowed = false; }
         SetHelp(); v.InvalidateVisual();
     }
+    void MaxWindow() { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; v.Maximized = WindowState == WindowState.Maximized; v.InvalidateVisual(); }
     /// a round button under the row that is not a controller's button: opens the game's page there
     void RowAction(int code)
     {

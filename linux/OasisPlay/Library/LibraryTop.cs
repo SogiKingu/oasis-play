@@ -10,7 +10,8 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryView
 {
-    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6;
+    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9;
+    public bool Maximized;
     public string PlayerName = "";
     public bool Windowed, UpdateWaiting;
     public string? Query;        // the search: null when not searching
@@ -49,6 +50,18 @@ public sealed partial class LibraryView
 
         // the end side: refresh, the player (full screen or a window: F11, no button on the screen)
         double x = 36;
+        // a window: its own small buttons at the far end (close, maximize, minimize), in the bar's look; the bar moves the window
+        if (Windowed)
+        {
+            foreach (var (code, glyph) in new[] { (TopClose, "\uf00d"), (TopMax, Maximized ? "\uf2d2" : "\uf2d0"), (TopMin, "\uf068") })
+            {
+                var b = E(x, 30, 40, 40); bool hov = Hover == 10000 + code; x += 46;
+                if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse("#E5484D") : A(Th.Text, 0.1)), null, b, 12 * U, 12 * U);
+                IconAt(dc, glyph, 16 * U, hov && code == TopClose ? Colors.White : Th.Text2, b.Center);
+                Hit(b, HitKind.Top, code);
+            }
+            var sep = E(x + 4, 34, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
+        }
         var rb = E(x, 26, 48, 48); x += 48 + 14;
         dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
         IconAt(dc, "", 18 * U, Th.Text, rb.Center);
