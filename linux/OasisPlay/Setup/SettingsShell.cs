@@ -1,0 +1,240 @@
+// Settings in the redesign's big window (the "Desert" mockups, 3-settings / L-n1-*): a bar on top (Oasis Play and its version, Games |
+// Settings, the player, the update button, the clock), the sections down the start side (Arabic: the right), and the section's page
+// beside them: where you are, its title and what it holds, its parts as tabs, and its boxes as cards. The pages themselves are the ones
+// SetupWindow / SettingsHub build; this file only lays them out. Dark or light: the look picked in the setup (setup-look.txt).
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+
+namespace OasisPlay.Setup;
+
+public partial class SetupWindow
+{
+    // the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
+    static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
+    static IBrush ShBg => P("#111318", "#F4F1EC");
+    static IBrush ShPanel => P("#1A1D25", "#FFFFFF");
+    static IBrush ShGlass => P("#0DFFFFFF", "#0F000000");
+    static IBrush ShLine => P("#1AFFFFFF", "#1A000000");
+    static IBrush ShText => P("#F5F7FB", "#1A1D25");
+    static IBrush ShText2 => P("#98A2B8", "#565C6A");
+    static IBrush ShAcc => P("#FFB062", "#E8892F");
+    static IBrush ShAccT => P("#1B1208", "#FFFFFF");
+    static IBrush ShAccSoft => P("#26FFB062", "#1FE8892F");
+
+    Grid? shell; StackPanel sideList = null!; TextBlock crumb = null!, bigTitle = null!, bigSub = null!, clock = null!;
+    StackPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
+    StackPanel pLookSec = null!, pUpdates = null!;
+    Control[]? tabPages; int tabAt;
+
+    /// the hub's window becomes the big one (called once the hub's pages are built)
+    void BuildShell(DockPanel oldDock)
+    {
+        Width = 1560; Height = 960; MinWidth = 1180; MinHeight = 720;
+        var scr = Screens.Primary?.WorkingArea; if (scr is { } wa) { Width = Math.Min(Width, wa.Width / (Screens.Primary!.Scaling) * 0.94); Height = Math.Min(Height, wa.Height / Screens.Primary.Scaling * 0.92); }
+        Background = ShBg;
+
+        // the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
+        pLookSec = Page(); titles[pLookSec] = Tr("الشكل", "Look");
+        pUpdates = Page(); titles[pUpdates] = Tr("التحديثات", "Updates");
+        foreach (var c in pHome.Children.ToList())
+        {
+            if (c is UniformGrid || pHome.Children.IndexOf(c) < 2) continue;
+            Detach(c); (c == langRowCtl ? pLookSec : pUpdates).Children.Add(c);
+        }
+        sections.Insert(2, new("look", 0xf53f, Tr("الشكل", "Look"), Tr("فاتح أو داكن، واللغة", "Light or dark, and the language"), () => new Control[] { pLookSec }));
+        sections.Add(new("updates", 0xf2f1, Tr("التحديثات", "Updates"), Tr($"نسختك {Ver()}", $"Your version {Ver()}"), () => new Control[] { pUpdates }));
+
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        root.Children.Add(TopBar());
+        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") }; Grid.SetRow(body, 1); root.Children.Add(body);
+        body.Children.Add(Sidebar());
+        var main = MainArea(oldDock); Grid.SetColumn(main, 1); body.Children.Add(main);
+        var bottom = BottomBar(); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
+        shell = root; Content = root;
+        var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); if (sk != null) Opened += (_, _) => GoSection(sk);   // (a test: settings --section look)
+    }
+
+    // ---------------- the bar on top
+    Control TopBar()
+    {
+        var bar = new Border { Height = 84, Background = P("#99111318", "#E6F4F1EC"), BorderBrush = ShLine, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(32, 0) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") }; bar.Child = g;
+        // Oasis Play, its version and the system
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
+        try { brand.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))), Width = 46, Height = 46 }); } catch { }
+        var bt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        bt.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+        var ver = Ver();
+        bt.Children.Add(new TextBlock { Text = ver + " · " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, FontSize = 14, Foreground = ShText2 });
+        brand.Children.Add(bt); g.Children.Add(brand);
+        // Games | Settings
+        var tabs = new Border { CornerRadius = new CornerRadius(999), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(4), Margin = new Thickness(26, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var tp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 }; tabs.Child = tp;
+        tp.Children.Add(TopTab(0xf11b, Tr("الألعاب", "Games"), false, ToGames));
+        tp.Children.Add(TopTab(0xf013, Tr("الإعدادات", "Settings"), true, null));
+        Grid.SetColumn(tabs, 1); g.Children.Add(tabs);
+        // the end side: the player, the update, the clock
+        var end = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(end, 3); g.Children.Add(end);
+        if (PlayersOn() is { } who)
+        {
+            var pill = Pill(); var pc = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; pill.Child = pc;
+            pc.Children.Add(new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse("#F5B971"), 0), new GradientStop(Color.Parse("#E0705A"), 1) } }, Child = FaIcon(0xf007, 13, P("#1B1208", "#1B1208")) });
+            pc.Children.Add(new TextBlock { Text = who + L, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+            ClickTo(pill, () => GoSection("players")); end.Children.Add(pill);
+        }
+        var upd = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(24), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1) };
+        var ug = new Grid(); upd.Child = ug; ug.Children.Add(FaIcon(0xf2f1, 17, ShText));
+        ToolTip.SetTip(upd, Tr("التحديثات", "Updates")); ClickTo(upd, () => GoSection("updates")); end.Children.Add(upd);
+        clock = new TextBlock { FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        end.Children.Add(new Border { Width = 1, Height = 30, Background = ShLine, Margin = new Thickness(6, 0) }); end.Children.Add(clock);
+        void Tick() => clock.Text = DateTime.Now.ToString(Lang.En ? "h:mm tt" : "h:mm") + (Lang.En ? "" : (DateTime.Now.Hour < 12 ? " ص" : " م"));
+        Tick(); DispatcherTimer.Run(() => { Tick(); return IsVisible; }, TimeSpan.FromSeconds(15));
+        return bar;
+    }
+    static string Ver() => SelfUpdate.Have != "" ? SelfUpdate.Have : SelfUpdate.IsRelease ? SelfUpdate.Version : SelfUpdate.Versions().FirstOrDefault() ?? "";
+    Border Pill() => new() { Height = 48, CornerRadius = new CornerRadius(24), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(16, 0), VerticalAlignment = VerticalAlignment.Center };
+    Border TopTab(int icon, string text, bool on, Action? click)
+    {
+        var b = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(22, 8), Background = on ? ShAcc : Brushes.Transparent };
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 }; b.Child = sp;
+        sp.Children.Add(FaIcon(icon, 15, on ? ShAccT : ShText2));
+        sp.Children.Add(new TextBlock { Text = text, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = on ? ShAccT : ShText2, VerticalAlignment = VerticalAlignment.Center });
+        if (click != null) ClickTo(b, click);
+        return b;
+    }
+    void ClickTo(Border b, Action a) { b.Cursor = new Cursor(StandardCursorType.Hand); b.PointerPressed += (_, e) => { if (e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) Guard(a); }; }
+    /// "Games": back to the games (from the games screen: Settings close and the games come back; from the desktop: the games screen opens)
+    void ToGames()
+    {
+        if (FromGames) { HubBack(); return; }
+        try { var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }; psi.ArgumentList.Add("play"); System.Diagnostics.Process.Start(psi); } catch (Exception e) { Ui.Log("games: " + e.Message); }
+    }
+    static string? PlayersOn() { try { return Players.AccountsOn() ? Players.Active().name : null; } catch { return null; } }
+
+    // ---------------- the sections down the start side
+    Control Sidebar()
+    {
+        var side = new Border { BorderBrush = ShLine, BorderThickness = Lang.En ? new Thickness(0, 0, 1, 0) : new Thickness(0, 0, 1, 0), Padding = new Thickness(14, 22) };
+        sideList = new StackPanel { Spacing = 6 };
+        side.Child = new ScrollViewer { Content = sideList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        foreach (var s in sections)
+        {
+            var b = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 12) };
+            var dp = new DockPanel(); b.Child = dp;
+            var ic = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
+            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+            tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 18, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            bool off = FromGames && s.Key is "saves" or "players" or "look";
+            tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 13, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Margin = new Thickness(0, 3, 0, 0) });
+            var sec = s; ClickTo(b, () => OpenHub(sec));
+            if (off) Lock(b);
+            sideItems[s.Key] = b; sideList.Children.Add(b);
+        }
+        PaintSide();
+        return side;
+    }
+    void PaintSide()
+    {
+        foreach (var s in sections)
+        {
+            if (!sideItems.TryGetValue(s.Key, out var b)) continue;
+            bool on = s.Key == curKey;
+            b.Background = on ? ShAccSoft : Brushes.Transparent;
+            var dp = (DockPanel)b.Child!; var ic = (Border)dp.Children[0]; var tx = (StackPanel)dp.Children[1];
+            ic.Background = on ? ShAcc : ShGlass; ic.Child = FaIcon(s.Icon, 19, on ? ShAccT : ShText2);
+            ((TextBlock)tx.Children[0]).Foreground = on ? ShAcc : ShText;
+        }
+    }
+    /// L1 / R1 on a controller: the section above / below (the ones greyed out from the games screen are passed); false: not the big window
+    public bool ShellStep(int by)
+    {
+        if (shell == null) return false;
+        int i = sections.FindIndex(s => s.Key == curKey);
+        for (int n = 0; n < sections.Count; n++)
+        {
+            i = ((i + by) % sections.Count + sections.Count) % sections.Count;
+            if (sideItems.TryGetValue(sections[i].Key, out var b) && b.IsEnabled) { Guard(() => OpenHub(sections[i])); return true; }
+        }
+        return true;
+    }
+    void GoSection(string key) { if (sections.FirstOrDefault(s => s.Key == key) is { } s) OpenHub(s); }
+
+    // ---------------- the page: where you are, the title, its tabs, the page in cards
+    Control MainArea(DockPanel oldDock)
+    {
+        var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Margin = new Thickness(48, 26, 48, 0) };
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") }; g.Children.Add(head);
+        var tx = new StackPanel(); head.Children.Add(tx);
+        crumb = new TextBlock { FontSize = 15, Foreground = ShText2 }; tx.Children.Add(crumb);
+        bigTitle = new TextBlock { FontSize = 34, FontWeight = FontWeight.Bold, Foreground = ShText, Margin = new Thickness(0, 6, 0, 4) }; tx.Children.Add(bigTitle);
+        bigSub = new TextBlock { FontSize = 16, Foreground = ShText2, TextWrapping = TextWrapping.Wrap }; tx.Children.Add(bigSub);
+        // "Save the changes" (it stays a button: saving writes the emulators' settings and can take a moment) and Back for the controller
+        foreach (var c in new Control[] { next, back, quit }) Detach(c);
+        var acts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Bottom }; Grid.SetColumn(acts, 1); head.Children.Add(acts);
+        back.IsVisible = false; acts.Children.Add(back); if (FromGames) acts.Children.Add(quit);
+        next.Width = double.NaN; next.Padding = new Thickness(26, 10); acts.Children.Add(next);
+        tabRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 18, 0, 6) }; Grid.SetRow(tabRow, 1); g.Children.Add(tabRow);
+        Detach(sv); sv.Margin = new Thickness(0, 8, -20, 0); sv.Padding = new Thickness(0, 0, 20, 24); Grid.SetRow(sv, 2); g.Children.Add(sv);
+        return g;
+    }
+    Control BottomBar()
+    {
+        var b = new Border { Height = 52, BorderBrush = ShLine, BorderThickness = new Thickness(0, 1, 0, 0), Background = P("#CC0C0D11", "#ECE8E1"), Padding = new Thickness(32, 0) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") }; b.Child = g;
+        var ver = Ver();
+        g.Children.Add(new TextBlock { Text = "Oasis Play " + ver + L, FontSize = 15, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
+        // the controller's buttons, drawn here (ink on the light look, white on the dark one): ✕ Select, ○ Back, L1 R1 Sections
+        var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(hints, 1); g.Children.Add(hints);
+        foreach (var (keys, what) in new[] { (new[] { "✕" }, Tr("اختر", "Select")), (new[] { "○" }, Tr("رجوع", "Back")), (new[] { "L1", "R1" }, Tr("الأقسام", "Sections")) })
+        {
+            var h = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            foreach (var k in keys)
+                h.Children.Add(new Border { MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(k.Length > 1 ? 7 : 13), Background = ShText, Padding = new Thickness(k.Length > 1 ? 5 : 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = k, FontSize = k.Length > 1 ? 12 : 14, FontWeight = FontWeight.Bold, Foreground = ShBg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+            h.Children.Add(new TextBlock { Text = what, FontSize = 15, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
+            hints.Children.Add(h);
+        }
+        return b;
+    }
+
+    /// the page area after the hub opened something (OpenSection / ShowEmus call UpdateHubBar): the side, the title, the tabs, the cards
+    void ShellShow()
+    {
+        if (shell == null) return;
+        var sec = sections.FirstOrDefault(s => s.Key == curKey);
+        string secName = sec?.Name ?? secTitle;
+        bool deeper = secUp == pEmus || (curKey == "emus" && secTitle != titles[pEmus]);
+        crumb.Text = Tr("الإعدادات", "Settings") + "  ›  " + secName + (deeper ? "  ›  " + secTitle : "") + L;
+        bigTitle.Text = (deeper ? secTitle : secName) + L;
+        bigSub.Text = (deeper ? "" : sec?.Sub ?? "") + L; bigSub.IsVisible = bigSub.Text.Trim('‎') != "";
+        PaintSide();
+        // a section of several pages: one at a time, as tabs
+        tabRow.Children.Clear(); tabRow.IsVisible = tabPages is { Length: > 1 };
+        if (tabPages is { Length: > 1 } tp)
+            for (int i = 0; i < tp.Length; i++)
+            {
+                int k = i; bool on = i == tabAt;
+                var t = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(20, 8), Background = on ? ShAcc : ShGlass, BorderBrush = on ? ShAcc : ShLine, BorderThickness = new Thickness(1) };
+                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = on ? ShAccT : ShText };
+                ClickTo(t, () => { tabAt = k; ShowTab(); }); tabRow.Children.Add(t);
+            }
+    }
+    void ShowTab()
+    {
+        if (tabPages == null) return;
+        var box = new StackPanel(); var pg = tabPages[Math.Clamp(tabAt, 0, tabPages.Length - 1)];
+        Detach(pg); box.Children.Add(CardOf(pg)); sv.Content = box; sv.Offset = default; ShellShow();
+    }
+    /// a page in a card of the new look (its own title line is the window's title now: hidden while it is in the shell)
+    Border CardOf(Control pg)
+    {
+        if (pg is StackPanel sp) { sp.Margin = new Thickness(0); if (sp.Children.Count > 0 && sp.Children[0] is TextBlock t0 && t0.FontSize >= 24) t0.IsVisible = false; }
+        return new Border { Background = ShPanel, CornerRadius = new CornerRadius(18), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(28, 24), Margin = new Thickness(0, 6, 0, 10), Child = pg };
+    }
+}

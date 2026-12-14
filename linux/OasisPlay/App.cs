@@ -36,7 +36,7 @@ public class App : Application
             var mode = Args.FirstOrDefault() ?? "menu-demo";
             bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
             if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
-            if (mode == "setup") Ui.PickLook(Args);   // (before any colour of the setup is made)
+            if (mode is "setup" or "settings") Ui.PickLook(Args);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)
             if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
             if (mode == "launch")
             {
@@ -143,19 +143,21 @@ public static class Ui
     public static bool Day;
     static readonly Dictionary<string, string> DayMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["0B1428"] = "F4EBDD", ["081022"] = "FFF7EA", ["0C1830"] = "FFFAF2", ["12203A"] = "FBF1E1", ["16284A"] = "F3E3C8",
-        ["2A4470"] = "DCC6A2", ["1C3256"] = "F6E7CF", ["34507E"] = "D6B98F",
-        ["F3F7F7"] = "1F2D3D", ["A9C0D8"] = "5E6B78",
-        ["5FE0D2"] = "E58A3A", ["8AEBE0"] = "C86E22", ["3FC7B8"] = "D47A2E", ["062024"] = "1F2D3D",
+        // (the redesign's light mockups: warm paper, white cards, grey-brown lines, ink text, a deeper orange)
+        ["0B1428"] = "F4F1EC", ["081022"] = "F4F1EC", ["0C1830"] = "FFFFFF", ["12203A"] = "F7F4EF", ["16284A"] = "ECE8E1",
+        ["2A4470"] = "E2DDD4", ["1C3256"] = "ECE8E1", ["34507E"] = "D6D0C5",
+        ["F3F7F7"] = "1A1D25", ["A9C0D8"] = "565C6A",
+        ["5FE0D2"] = "E8892F", ["8AEBE0"] = "F0A055", ["3FC7B8"] = "D9761F", ["062024"] = "1B1208",
         ["6FE0B0"] = "2F855A", ["FFB062"] = "C2410C", ["F87171"] = "B91C1C",
     };
     // the dark look (the 2026 redesign, "Desert"): the games screen's colours, a sand-black night with glass boxes and the sand accent
     // (the windows are written in the old navy and teal colours: every one has its Desert one here, as the day look has its own)
     static readonly Dictionary<string, string> NightMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["0B1428"] = "15171C", ["081022"] = "0D0F13", ["0C1830"] = "1B1E25", ["12203A"] = "1E2129", ["16284A"] = "252830",
-        ["2A4470"] = "363A44", ["1C3256"] = "2A2D36", ["34507E"] = "454955",
-        ["F3F7F7"] = "F4F1EC", ["A9C0D8"] = "B9B2A8",
+        // (the redesign's dark mockups: #111318 behind, #1A1D25 cards, #232733 inside them, #2C303A lines)
+        ["0B1428"] = "15171C", ["081022"] = "111318", ["0C1830"] = "1A1D25", ["12203A"] = "1E2129", ["16284A"] = "232733",
+        ["2A4470"] = "2C303A", ["1C3256"] = "232733", ["34507E"] = "3A3F4B",
+        ["F3F7F7"] = "F5F7FB", ["A9C0D8"] = "98A2B8",
         ["5FE0D2"] = "FFB062", ["8AEBE0"] = "FFC98C", ["3FC7B8"] = "F09A4A", ["062024"] = "1B1208", ["FFB062"] = "FF8A5C",
     };
     /// a colour written in the old colours ("#RRGGBB" or "#AARRGGBB"): the one of the look in use (Desert, or the day look)

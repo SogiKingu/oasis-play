@@ -272,7 +272,7 @@ public static class PadNav
             case "b":
                 if (f is TextBox tx && IsField(tx) && Focused(w) == tx) { Park(w, tx); return; }   // (out of the box written in: the highlight stays on it)
                 PressBack(w); return;
-            case "l1": case "r1": Scroll(f, press == "r1" ? 8 : -8); return;
+            case "l1": case "r1": if (w is SetupWindow sw && sw.ShellStep(press == "r1" ? 1 : -1)) return; Scroll(f, press == "r1" ? 8 : -8); return;   // (Settings' big window: the next / previous section)
         }
     }
 

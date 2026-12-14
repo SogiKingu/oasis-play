@@ -25,7 +25,7 @@ public partial class SetupWindow
     record Section(string Key, int Icon, string Name, string Sub, Func<Control[]> Pages);
     List<Section> sections = new();
     static readonly FontFamily IconFont = new("avares://oasis-play/Assets/fa#Font Awesome 7 Free");
-    static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse("#8AEBE0"), 0), new GradientStop(Color.Parse("#3FC7B8"), 1) } };
+    static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#8AEBE0")), 0), new GradientStop(Color.Parse(Ui.C("#3FC7B8")), 1) } };   // (the look's accent: sand, or orange in the light look)
     static TextBlock FaIcon(int code, double size, IBrush fg) => new() { Text = char.ConvertFromUtf32(code), FontFamily = IconFont, FontWeight = FontWeight.Black, FontSize = size, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
 
     // ---- Settings > Playing > "Handheld device": only on a device with a battery (a Steam Deck, a handheld, a laptop); Tools/handheld.json (Handheld.cs), as on Windows
@@ -220,12 +220,19 @@ public partial class SetupWindow
     // a section's pages, one under the other ($up: the page "back" goes to; the home page when null)
     void OpenSection(string title, Control[] pgs, Control? up)
     {
+        if (shell != null)   // the big window: the pages as tabs, one at a time, each in a card
+        {
+            if (up == pEmus) curKey = "emus";
+            inSection = true; secUp = up; secTitle = title; tabPages = pgs; tabAt = 0; ShowTab(); UpdateHubBar();
+            if (pgs.Contains(pSaves) && !saveChecksRunning) ShowSaveChecks();
+            return;
+        }
         var box = new StackPanel();
         foreach (var pg in pgs) { Detach(pg); box.Children.Add(pg); }
         sv.Content = box; sv.Offset = default; inSection = true; secUp = up; secTitle = title; UpdateHubBar();
         if (pgs.Contains(pSaves) && !saveChecksRunning) ShowSaveChecks();   // checked when it opens
     }
-    void OpenHub(Section s) { if (s.Key == "emus") ShowEmus(); else OpenSection(s.Name, s.Pages(), null); }
+    void OpenHub(Section s) { curKey = s.Key; if (s.Key == "emus") ShowEmus(); else OpenSection(s.Name, s.Pages(), null); }
     // a page by itself (the test hooks: --page players / backup / emu:<name> ...): the section it is in
     void OpenFor(Control pg)
     {
@@ -241,8 +248,8 @@ public partial class SetupWindow
     void OpenSys() => OpenSection(Tr("الأجهزة", "Systems"), new[] { pSys }, pEmus);
     void OpenFolders() => OpenSection(Tr("المجلدات", "Folders"), new[] { pWhere }, pEmus);
     void OpenStorage() { if (pStorage != null) OpenSection(Tr("المساحة", "Storage"), new[] { pStorage }, pEmus); }
-    void ShowHome() { Detach(pHome); sv.Content = pHome; sv.Offset = default; inSection = false; UpdateHubBar(); }
-    void HubBack() { if (!inSection) Close(); else if (secUp == pEmus) ShowEmus(); else ShowHome(); }
+    void ShowHome() { if (shell != null) { OpenHub(sections[0]); return; } Detach(pHome); sv.Content = pHome; sv.Offset = default; inSection = false; UpdateHubBar(); }
+    void HubBack() { if (!inSection || shell != null && secUp != pEmus) Close(); else if (secUp == pEmus) ShowEmus(); else ShowHome(); }
     void UpdateHubBar()
     {
         steps.IsVisible = false;
@@ -253,6 +260,7 @@ public partial class SetupWindow
             back.Content = !inSection ? (FromGames ? Tr("ارجع للعب", "Back to games") : Tr("اقفل", "Close")) : secUp != null ? Tr($"→  {titles[secUp]}", $"←  {titles[secUp]}") : Tr("→  الإعدادات", "←  Settings");
         }
         next.Width = FromGames ? 250 : 190; back.Width = 200;
+        if (shell != null) { next.Width = double.NaN; ShellShow(); }
     }
 
     // "Systems and emulators": the systems picked, then every emulator in a line (its picture, its systems, its files there or missing)
@@ -275,6 +283,7 @@ public partial class SetupWindow
             var state = miss.Count > 0 ? Tr("! ناقص: ", "! Missing: ") + string.Join(Tr("، ", ", "), miss) : files.Count > 0 ? Tr("✓ ملفاته موجودة", "✓ Its files are here") : "";
             var page = pg; EmuLine((string)e["name"]!, sys, state, miss.Count > 0, $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png", () => OpenSection(titles[page], new[] { page }, pEmus));
         }
+        if (shell != null) { curKey = "emus"; tabPages = null; for (int i = 0; i < 2 && i < pEmus.Children.Count; i++) pEmus.Children[i].IsVisible = false; pEmus.Margin = new Thickness(0, 4, 0, 0); }   // (the big window has its own title)
         Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar();
     }
     Border EmuLine(string title, string sub, string state, bool warn, string? logo, Action open, int icon = 0xf5fd)

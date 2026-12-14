@@ -239,6 +239,7 @@ public partial class SetupWindow : Window
         back.Click += (_, _) => { if (hub) { Guard(HubBack); return; } if (at > 0) { at--; ShowPage(); } };   // Settings: back to the list or the home page (SettingsHub.cs)
         next.Click += async (_, _) => { if (hub) { await GuardAsync(SaveFromHub); return; } await Next(); };   // Settings: "Save the changes" from any section
         if (settings) BuildHub();   // Settings: a home page with 8 sections; the first install stays step by step
+        if (hub) BuildShell(dock);   // ... laid out in the redesign's big window: the sections down the side (SettingsShell.cs)
         if (hub) ShowHome(); else ShowPage();
         TestHooks();
     }
@@ -246,6 +247,7 @@ public partial class SetupWindow : Window
     // ================= look: buttons, boxes and choices in the Oasis colors (the Fluent theme underneath)
     public static void OasisTheme(Window w)
     {
+        if (Ui.Day) w.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;   // (the light look: the boxes' words and the lists in ink, not the dark theme's white)
         var acc = Color.Parse(Ui.C("#5FE0D2"));
         foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) w.Resources[k] = acc;
         foreach (var k in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" }) w.Resources[k] = Dark;
@@ -304,7 +306,7 @@ public partial class SetupWindow : Window
                 try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
             };
         }
-        if (!settings)
+        if (true)   // (Settings too: the redesign's light look is for every window)
         {
             var two = new StackPanel(); two.Children.Add(row); two.Children.Add(LookRow());
             // (the light look: a joke, his own words; never soften it)
@@ -336,6 +338,7 @@ public partial class SetupWindow : Window
             if (!on) b.Click += (_, _) =>
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
+                if (settings) KeepUnlocked();   // (the same person: no code again)
                 var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
                 var a = App.Args.ToList(); int i = a.IndexOf("--look"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
                 if (!a.Contains("--lang")) a.AddRange(new[] { "--lang", Lang.Code });
