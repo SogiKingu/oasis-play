@@ -32,6 +32,9 @@ public sealed class Theme
     public string GameImage = "screenshots";   // the big picture: screenshots, titlescreens or covers
     public int GridColumns = 6;
     public double Corner;
+    /// soft lights drifting and glittering behind everything (Desert): drawn on every frame while the screen shows, off when
+    /// the player turned motion off (Tools/motion.txt "off") or on battery
+    public bool Glitter;
     /// the theme's text size, and larger on a handheld's own small screen when "big text" is chosen (Settings > Playing > Handheld device:
     /// the start writes Tools/text-size.txt, Handheld.TextSize / handheld.ps1 Set-TextSize, as ES-DE's ThemeFontSize was before)
     public double TextScale { get => textScale * DeviceText.Value; set => textScale = value; }
@@ -79,7 +82,7 @@ public sealed class Theme
     // ---------------- loading
     static IEnumerable<string> Folders() => new[] { Path.Combine(Paths.Root, "Tools", "Themes"), Path.Combine(Paths.Root, "Themes") };
     /// the theme a PC has when it has picked none, or picked one that is not there any more
-    public const string Default = "hero";
+    public const string Default = "desert";
     /// themes that came with Oasis Play once and are gone: an update leaves their folders in Tools/Themes, so they are skipped there
     /// (a player's own copy in <root>/Themes still shows)
     static readonly string[] Retired = { "oasis" };
@@ -135,12 +138,13 @@ public sealed class Theme
         }
         if (j["games"] is JsonObject g)
         {
-            t.GamesLayout = S(g["layout"]) is "grid" or "hero" or "wheel" ? S(g["layout"])! : "list";
+            t.GamesLayout = S(g["layout"]) is "grid" or "hero" or "wheel" or "row" ? S(g["layout"])! : "list";
             t.GamesDim = Math.Clamp(D(g["dim"], 0), 0, 0.95);
             t.GamesBackground = S(g["background"]);
             t.GameImage = S(g["image"]) is "titlescreens" or "covers" ? S(g["image"])! : "screenshots";
             t.GridColumns = (int)Math.Clamp(D(g["columns"], t.GridColumns), 3, 10);
         }
+        t.Glitter = j["glitter"] is JsonValue gl && gl.TryGetValue<bool>(out var glv) && glv;
         t.Corner = Math.Clamp(D(j["corner"], 0), 0, 40); t.TextScale = Math.Clamp(D(j["textScale"], 1), 0.7, 1.6);
         return t;
     }

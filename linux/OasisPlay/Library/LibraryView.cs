@@ -90,7 +90,7 @@ public sealed partial class LibraryView : Control
     public double GameTarget()
     {
         var s = Cur; if (s == null) return 0;
-        if (Th.GamesLayout is "hero" or "wheel") return Game;   // (these draw around the chosen one: it moves, the screen follows)
+        if (Th.GamesLayout is "hero" or "wheel" or "row") return Game;   // (these draw around the chosen one: it moves, the screen follows)
         if (Th.GamesLayout == "grid")
         {
             // whole rows: the view moves only when the choice leaves it (by one row, or to it after a jump)
@@ -231,7 +231,7 @@ public sealed partial class LibraryView : Control
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), H * 0.035 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else if (InPage) Page(dc);
-        else switch (Th.GamesLayout) { case "grid": GamesGrid(dc); break; case "hero": GamesHero(dc); break; case "wheel": GamesWheel(dc); break; default: GamesList(dc); break; }
+        else switch (Th.GamesLayout) { case "grid": GamesGrid(dc); break; case "hero": GamesHero(dc); break; case "row": GamesRow(dc); break; case "wheel": GamesWheel(dc); break; default: GamesList(dc); break; }
         if (MenuOpen) MenuPanel(dc);
         HelpBar(dc);
         if (Busy != null)
@@ -296,7 +296,7 @@ public sealed partial class LibraryView : Control
     public const int ExitCode = 1000;
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
-        "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" => Pads.West, "△" or "[F]" => Pads.North,
+        "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
         "☰" or "[M]" => Pads.Start, "[Alt+F4]" => ExitCode, _ => null,
     };
 
@@ -577,6 +577,7 @@ public sealed partial class LibraryView : Control
     {
         if (Th.Picture(file) is { } bg) Picture(dc, bg, new Rect(0, 0, W, H), fill: true);
         if (dim > 0) dc.DrawRectangle(Br(A(Th.Background, dim)), null, new Rect(0, 0, W, H));
+        if (Th.Glitter) Glitter(dc);
     }
     /// darker towards one side: stops (where across 0..1 from the start side, how dark)
     void Shade(DrawingContext dc, params (double at, double dark)[] stops)
@@ -695,7 +696,9 @@ public sealed partial class LibraryView : Control
             using (dc.PushOpacity(sel ? 1 : 0.72))
             {
                 dc.DrawRectangle(Br(Color.FromArgb((byte)(sel ? 46 : 18), 255, 255, 255)), sel ? new Pen(Br(Th.Selected), 4 * U) : null, box, 22 * U, 22 * U);
-                if (Th.SystemArt(Systems[idx].Theme) is { } art) Picture(dc, art, box.Deflate(size * 0.1 * U), at: 112 * U);
+                // (a theme with white logos of its own, Desert: the logo on the glass tile, as wide as the tile allows)
+                if (Th.Picture("logos/" + Systems[idx].Name + ".png") is { } lg) Picture(dc, lg, box.Deflate(size * 0.2 * U), at: 112 * U);
+                else if (Th.SystemArt(Systems[idx].Theme) is { } art) Picture(dc, art, box.Deflate(size * 0.1 * U), at: 112 * U);
                 else Text(dc, T(Systems[idx].FullName, 18 * UT, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
             }
         }

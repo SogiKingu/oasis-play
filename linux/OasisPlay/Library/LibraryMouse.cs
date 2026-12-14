@@ -59,7 +59,7 @@ public sealed partial class LibraryWindow
     void Wheel(int by)
     {
         int next = Lang.En ? Pads.Right : Pads.Left, before = Lang.En ? Pads.Left : Pads.Right;   // (in Arabic the next one is on the left)
-        bool row = !v.MenuOpen && !v.InPage && (v.InGames ? v.Th.GamesLayout == "hero" : v.Th.SystemsLayout is not ("grid" or "wheel"));
+        bool row = !v.MenuOpen && !v.InPage && (v.InGames ? v.Th.GamesLayout is "hero" or "row" : v.Th.SystemsLayout is not ("grid" or "wheel"));
         Press(row ? (by > 0 ? next : before) : by > 0 ? Pads.Down : Pads.Up);
     }
 

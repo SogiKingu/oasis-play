@@ -104,8 +104,8 @@ public sealed partial class LibraryWindow : Window
             int b = e.Key switch
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
-                Key.Enter or Key.Space => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab => Pads.West,
-                Key.PageUp => Pads.L1, Key.PageDown => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, _ => -1
+                Key.Enter => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab or Key.Space => Pads.West,
+                Key.PageUp or Key.Q => Pads.L1, Key.PageDown or Key.E => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, _ => -1
             };
             if (b >= 0) { if (running == null && v.Busy == null) { KeysUsed(true); Press(b); } e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -146,9 +146,11 @@ public sealed partial class LibraryWindow : Window
         // (it moves about 20 to 40 pixels a second: 30 frames a second look smooth)
         bool desc = v.InGames && v.Th.GamesLayout == "list" && (now - v.GameSince).TotalSeconds > 4.5 && (v.Scrolling ? ++descTick % 2 == 0 : now.Millisecond / 250 != lastQuarter);
         lastQuarter = now.Millisecond / 250;
-        if (desc || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
+        // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
+        bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && ++glitterTick % 2 == 0;
+        if (desc || glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
     }
-    int lastQuarter, descTick;
+    int lastQuarter, descTick, glitterTick;
 
     // ---------------- the moves, one step on every frame the screen shows (60, 120 Hz ...), by the time since the last one.
     // (Until 0.23.2 they stepped on the 16 ms timer above: Windows runs it every 15.6 or 31 ms, unevenly, so on a 120 Hz screen
@@ -265,7 +267,7 @@ public sealed partial class LibraryWindow : Window
             if (count > 0 && b is Pads.L1 or Pads.R1 && v.Mixed(s))
             {
                 // a list divided by device (favourites, multiplayer): the shoulders go to the next / the previous device's first game
-                int dir = v.Th.GamesLayout == "hero" ? Across(b) : b == Pads.R1 ? 1 : -1, i = g;
+                int dir = v.Th.GamesLayout is "hero" or "row" ? Across(b) : b == Pads.R1 ? 1 : -1, i = g;
                 if (dir > 0) { while (i < count && list[i].Group == list[g].Group) i++; if (i < count) to = i; }
                 else
                 {
@@ -284,7 +286,7 @@ public sealed partial class LibraryWindow : Window
                         to = Math.Clamp(g + Side(b), 0, count - 1);
                         if (dr != 0) to = v.InRow(Math.Clamp(row + dr, 0, v.RowStarts.Count - 1), g - v.RowStarts[row]) ?? g;
                         break;
-                    case "hero":   // a row: left and right one by one, the shoulders a screen at a time
+                    case "hero" or "row":   // a row: left and right one by one, the shoulders a screen at a time
                         to = Math.Clamp(g + Side(b) + Across(b) * 7 + (b == Pads.Down ? 7 : b == Pads.Up ? -7 : 0), 0, count - 1);
                         break;
                     default:       // the list and the wheel: up and down, round from the end to the start like ES-DE
@@ -520,7 +522,7 @@ public sealed partial class LibraryWindow : Window
         // (two keys read left to right on the screen in both languages: the bar is laid from the right in Arabic)
         string Key(string b) => b switch
         {
-            "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Tab]", "△" => "[F]", "☰" => "[M]",
+            "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
             "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", _ => b,
         };
         v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
