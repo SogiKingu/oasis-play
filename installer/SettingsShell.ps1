@@ -20,7 +20,7 @@ function KitPage($pg) { $pg.Children.Clear(); $pg.Margin = '0'; $pg.Uid = 'kit' 
 # a box: the white (or dark) card of the mockups, with its title and a short line under it; what goes in it goes in the panel it gives back
 function KBox($page, $title = $null, $sub = $null, $pad = '26,20,26,20') {
   $sp = New-Object Windows.Controls.StackPanel
-  $bd = New-Object Windows.Controls.Border; $bd.Background = $shPanel; $bd.BorderBrush = $shLine; $bd.BorderThickness = 1; $bd.CornerRadius = 20; $bd.Padding = $pad; $bd.Margin = '0,0,0,14'; $bd.Child = $sp
+  $bd = New-Object Windows.Controls.Border; $bd.Background = $shPanel; $bd.BorderBrush = $shLine; $bd.BorderThickness = 1; $bd.CornerRadius = 20; $bd.Padding = $pad; $bd.Margin = '0,0,0,14'; $bd.Child = $sp; $bd.Uid = 'kbox'
   [void]$page.Children.Add($bd)
   if ($title) { $t = KT $title 23 $shText 'SemiBold'; $t.Margin = '0,0,0,4'; [void]$sp.Children.Add($t) }
   if ($sub) { [void]$sp.Children.Add((KT $sub 16 $shText2)) }
@@ -399,11 +399,8 @@ function Open-Section($title, [object[]]$pgs, $up) {
 # one of the section's pages (its tab): a page of the new look as it is, another in one card (its own big title is the window's title now)
 function Show-ShellTab {
   $pg = $script:tabPages[[math]::Max(0, [math]::Min($script:tabAt, $script:tabPages.Count - 1))]; Move-Ui $pg $null
-  if ($pg.Uid -eq 'kit') { $pg.Margin = '0,0,0,10'; $sv.Content = $pg }
-  else {
-    $pg.Margin = '0'; foreach ($c in $pg.Children) { if ($c -is [Windows.Controls.TextBlock]) { if ($c.FontSize -ge 24) { $c.Visibility = 'Collapsed' }; break } }
-    $cd = New-Object Windows.Controls.Border; $cd.Background = $shPanel; $cd.CornerRadius = 18; $cd.BorderBrush = $shLine; $cd.BorderThickness = 1; $cd.Padding = '28,24,28,24'; $cd.Margin = '0,0,0,10'; $cd.Child = $pg; $sv.Content = $cd
-  }
+  if ($pg.Uid -ne 'kit') { Set-KitLook $pg; $pg.Uid = 'kitr' }   # (a page built the old way: put in the new look, again when it built itself again)
+  $pg.Margin = '0,0,0,10'; $sv.Content = $pg
   $sv.ScrollToTop(); Update-HubBar
 }
 function Show-Home { Open-Hub $script:sections[0] }
@@ -452,21 +449,36 @@ function Show-Emus {
 #   names left out, round buttons, and its check boxes as switches
 function Get-KDesc($o) { foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($o)) { if ($c -is [Windows.DependencyObject]) { $c; Get-KDesc $c } } }
 function Set-KitLook($p) {
-  $kids = @($p.Children); $p.Children.Clear(); KitPage $p
-  $box = KBox $p
+  $kids = @($p.Children); if (-not @($kids | Where-Object { $_.Uid -ne 'kbox' -and $_.Visibility -eq 'Visible' }).Count) { return }
+  $p.Children.Clear(); $p.Margin = '0'; if ($p.Uid -ne 'kitr') { $p.Uid = 'kit' }
+  $box = $null
   foreach ($c in $kids) {
+    if ($c.Uid -eq 'kbox') { [void]$p.Children.Add($c); $box = $null; continue }
+    if ($c -is [Windows.Controls.TextBlock] -and $c.FontSize -ge 24) { $c.Visibility = 'Collapsed'; [void]$p.Children.Add($c); continue }   # (the page's title: the big window shows its own)
     if ($c -is [Windows.Controls.TextBox] -and $c.IsReadOnly) { continue }
     if ($c -is [Windows.Controls.TextBlock] -and $c.Text -match '\((مثال|example)\)') { continue }
     $head = $c -is [Windows.Controls.TextBlock] -and $c.FontSize -ge 18 -and $c.FontWeight -eq [Windows.FontWeights]::Bold
-    if ($head -and $box.Children.Count) { $box = KBox $p }
+    if (-not $box -or ($head -and $box.Children.Count)) { $box = KBox $p }
     if ($head) { $c.FontSize = 22; $c.FontWeight = 'SemiBold'; $c.Foreground = $shText; $c.Margin = '0,0,0,6' }
     [void]$box.Children.Add($c)
   }
   foreach ($b in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Padding = '18,8,18,8'; $b.FontSize = 16 }
-  foreach ($cb in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.CheckBox] -and $_.Tag -eq $null -and $_.Content -is [string] -and $_.Parent -is [Windows.Controls.Panel] })) {
-    $host2 = $cb.Parent; $i = $host2.Children.IndexOf($cb); $words = $cb.Content; $cb.Content = $null; $host2.Children.Remove($cb)
+  foreach ($cb in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.CheckBox] -and $_.Tag -eq $null -and ($_.Content -is [string] -or $_.Content -is [Windows.Controls.TextBlock]) -and $_.Parent -is [Windows.Controls.Panel] })) {
+    $host2 = $cb.Parent; $i = $host2.Children.IndexOf($cb); $words = "$(if ($cb.Content -is [string]) { $cb.Content } else { $cb.Content.Text })".Replace([string][char]0x200E, ''); $cb.Content = $null; $host2.Children.Remove($cb)
     $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,10,0,4'; $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$row.Children.Add($sw)
     $t = KT $words 18 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t); $host2.Children.Insert($i, $row)
+  }
+  # the choices: cards in place of the round marks ("name: what it does" → the name and the line under it), each group still one choice
+  $rads = @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.RadioButton] -and $_.Tag -eq $null -and ($_.Content -is [string] -or $_.Content -is [Windows.Controls.TextBlock]) -and "$(if ($_.Content -is [string]) { $_.Content } else { $_.Content.Text })".Trim() -and $_.Parent -is [Windows.Controls.Panel] })
+  foreach ($g in @($rads | Group-Object { "$($_.Parent.GetHashCode())|$($_.GroupName)" })) {
+    $rs = @($g.Group)
+    foreach ($r in $rs) {
+      $host2 = $r.Parent; $i = $host2.Children.IndexOf($r); $words = "$(if ($r.Content -is [string]) { $r.Content } else { $r.Content.Text })".Replace([string][char]0x200E, '').Trim(); $r.Content = $null; $host2.Children.Remove($r)
+      $cut = $words.IndexOf(': '); if ($cut -lt 0) { $cut = $words.IndexOf('، ') }
+      $r.DataContext = $rs; $tmp = New-Object Windows.Controls.StackPanel
+      $card = KOption $tmp $(if ($cut -gt 0) { $words.Substring(0, $cut) } else { $words }) $(if ($cut -gt 0) { $words.Substring($cut + 2) } else { '' }) $r
+      $tmp.Children.Remove($card); $card.Margin = '0,4,0,4'; $host2.Children.Insert($i, $card)
+    }
   }
 }
 $script:shOrigEmuPage = ${function:New-EmuPage}

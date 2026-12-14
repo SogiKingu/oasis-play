@@ -1511,7 +1511,7 @@ public partial class SetupWindow : Window
         foreach (var cb in page.GetLogicalDescendants().OfType<CheckBox>().ToList())
         {
             if (cb.Parent is not Panel host) continue;
-            int i = host.Children.IndexOf(cb); var words = cb.Content as string ?? ""; cb.Content = null; host.Children.Remove(cb);
+            int i = host.Children.IndexOf(cb); var words = (cb.Content as string ?? (cb.Content as TextBlock)?.Text ?? "").Replace(L, ""); cb.Content = null; host.Children.Remove(cb);
             var row = new DockPanel { Margin = T("0,10,0,4") }; var sw = KSwitch(cb); sw.Margin = T("20,0,0,0"); DockPanel.SetDock(sw, Dock.Right); row.Children.Add(sw);
             row.Children.Add(new TextBlock { Text = words, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             host.Children.Insert(i, row);
