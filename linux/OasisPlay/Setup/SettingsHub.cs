@@ -181,7 +181,7 @@ public partial class SetupWindow
             // the changes of this version in a box (the full "What's new" window from its button)
             var nw = KBox(all, Tr("وش الجديد في نسختك", "What's new in your version"));
             foreach (var (_, ls) in SelfUpdate.News(prev, have).Take(1))
-                foreach (var ln in ls.Where(x => !x.StartsWith("  ")).Take(8))
+                foreach (var ln in ls.Where(x => !x.StartsWith("  ") && !System.Text.RegularExpressions.Regex.IsMatch(x, @"^(\*\*)?(Windows|ويندوز)\s*:")).Take(8))   // (a point for Windows only: not on this PC)
                 {
                     var s = System.Text.RegularExpressions.Regex.Replace(ln.Replace("**", ""), @"^(✨|🔧|🐛|🙏)\s*", "");
                     var tl = KSmall("•  " + s, 17); tl.Foreground = ShText; tl.Margin = T("0,6,0,0"); nw.Children.Add(tl);

@@ -153,10 +153,11 @@ function KTile($icon, $label, $value) {
   $v = KT $value 19 $shText 'SemiBold'; $v.TextWrapping = 'NoWrap'; $v.TextTrimming = 'CharacterEllipsis'; $v.Margin = '0,4,0,0'; [void]$sp.Children.Add($v)
   $b = New-Object Windows.Controls.Border; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.CornerRadius = 14; $b.Padding = '16,12,16,12'; $b.Margin = '0,12,12,0'; $b.Child = $sp; $b
 }
-function KPicChoice($hostPanel, $pic, $title, $sub, $radio) {
+function KPicChoice($hostPanel, $pic, $title, $sub, $radio, $art = $null) {
   $sp = New-Object Windows.Controls.StackPanel
   $im = New-Object Windows.Controls.Border; $im.Height = 150; $im.CornerRadius = 12; $im.Background = $shGlass; $im.Margin = '0,0,0,10'; [void]$sp.Children.Add($im)
   $f = Join-Path $here "pics\$pic.png"; if (Test-Path -LiteralPath $f) { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$f)); $ib.Stretch = 'UniformToFill'; $im.Background = $ib }
+  if ($art) { $im.Child = $art; $im.ClipToBounds = $true }
   $ring = KRing; $ring.VerticalAlignment = 'Center'
   $row = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Right'); [void]$row.Children.Add($ring)
   $tx = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($tx); [void]$tx.Children.Add((KT $title 19 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 15 $shText2)); [void]$sp.Children.Add($row)
@@ -170,7 +171,7 @@ function KPills($hostPanel, $label, $key, $items, $now) {
   $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,14,0,0'; [void]$hostPanel.Children.Add($row)
   $l = KT $label 18 $shText2; $l.VerticalAlignment = 'Center'; $l.Margin = '0,0,16,0'; [void]$row.Children.Add($l)
   foreach ($it in $items) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 19; $b.BorderThickness = 1; $b.Padding = '16,7,16,7'; $b.Margin = '0,4,10,4'; $b.Uid = "$key|$($it[0])"; $b.Child = (KT $it[1] 17 $shText)
-    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
+    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($p[0] -eq 'lang') { if ($p[1] -ne $global:OasisLang) { Switch-Language $p[1] }; return }; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
   Set-KPills $row $now
 }
 function Set-KPills($row, $on) { foreach ($b in $row.Children) { if ($b -is [Windows.Controls.Border]) { $sel = ($b.Uid -split '\|', 2)[1] -eq $on
@@ -233,9 +234,83 @@ $shVer = $(try { $vf = Join-Path $payload 'Tools\oasis-version.txt'; if (Test-Pa
 # the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
 $pLookSec = New-Page; $pLookSec.Tag = (L 'الشكل' 'Look')
 $pUpdates = New-Page; $pUpdates.Tag = (L 'التحديثات' 'Updates')
-$aboutParts = @(); for ($i = $script:aboutAt; $i -lt $script:aboutEnd; $i++) { $aboutParts += $pHome.Children[$i] }
-foreach ($c in $aboutParts) { Move-Ui $c $pUpdates }
-foreach ($c in @($langRow, $lookRow, $ramadanBox)) { if ($c) { Move-Ui $c $pLookSec; if ($global:OasisFromGames) { Lock-Ui $c } } }
+# ---------------- the Look section, as the mockup light-2-look draws it: light or dark as two pictures to pick, the language as pills
+#   (each opens the window again on this section; from the games screen they stay greyed, like before)
+function Look-Art($day) {
+  $g = New-Object Windows.Controls.Grid; $g.Background = $(if ($day) { Brush 'F4F1EC' } else { Brush '111318' })
+  $bar = New-Object Windows.Controls.Border; $bar.Width = 120; $bar.Height = 9; $bar.CornerRadius = 5; $bar.Background = $(if ($day) { Brush '3A3F4B' } else { Brush 'C9CED8' }); $bar.HorizontalAlignment = 'Left'; $bar.VerticalAlignment = 'Top'; $bar.Margin = '18,20,0,0'; [void]$g.Children.Add($bar)
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.HorizontalAlignment = 'Left'; $row.VerticalAlignment = 'Bottom'; $row.Margin = '18,0,0,20'; [void]$g.Children.Add($row)
+  for ($i = 0; $i -lt 3; $i++) { $t = New-Object Windows.Controls.Border; $t.Width = 64; $t.Height = 64; $t.CornerRadius = 12; $t.Margin = '0,0,10,0'; $t.Background = $(if ($day) { Brush 'FFFFFF' } else { Brush '252A35' }); [void]$row.Children.Add($t) }
+  $g
+}
+KitPage $pLookSec
+$lkb = KBox $pLookSec (L 'فاتح أو داكن' 'Light or dark')
+$lkg = New-Object Windows.Controls.Primitives.UniformGrid; $lkg.Columns = 2; $lkg.Margin = '-6,12,-6,0'; [void]$lkb.Children.Add($lkg)
+$lkN = New-Object Windows.Controls.RadioButton; $lkN.IsChecked = -not $global:OasisDay; $lkD = New-Object Windows.Controls.RadioButton; $lkD.IsChecked = [bool]$global:OasisDay
+foreach ($r in $lkN, $lkD) { $r.DataContext = @($lkN, $lkD) }
+$null = KPicChoice $lkg $null (L 'داكن' 'Dark') (L 'مريح للعين في الليل (موصى به)' 'Easy on the eyes at night (recommended)') $lkN (Look-Art $false)
+$null = KPicChoice $lkg $null (L 'فاتح' 'Light') (L 'واضح في الغرفة المنوّرة' 'Clear in a bright room') $lkD (Look-Art $true)
+$lkN.Add_Checked({ if ($global:OasisDay) { Switch-Look 'night' } }); $lkD.Add_Checked({ if (-not $global:OasisDay) { Switch-Look 'day' } })
+# (the light look: a joke, his own words; never soften it)
+if ($global:OasisDay) { $j = KT (L '😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.' '😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.') 16 $shText2; $j.Margin = '0,14,0,0'; [void]$lkb.Children.Add($j) }
+$lgb = KBox $pLookSec (L 'اللغة' 'Language') (L 'البرنامج كله يتغيّر للغة اللي تختارها.' 'The whole program changes to the language you pick.')
+KPills $lgb (L 'اللغة' 'Language') 'lang' @(@('ar', 'عربي'), @('en', 'English')) $global:OasisLang
+if ($global:OasisFromGames) { foreach ($c in @($pLookSec.Children)) { Lock-Ui $c } }
+
+# ---------------- the Updates section, as the mockup s-7-updates draws it: the state of this version with its button, what is new in it,
+#   and "Remove Oasis Play" in its own box (the old About box's work: Start-OasisCheck, Set-OasisReady, Install-OasisNow)
+function New-KitAbout($page) {
+  $tools = Join-Path $payload 'Tools'; $verFile = Join-Path $tools 'oasis-version.txt'; $isRel = Test-Path $verFile
+  $md = Join-Path $tools 'GameLauncher\whats-new.md'
+  $heads = @(); try { foreach ($l in (Get-Content $md -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $heads += $matches[1] } } } catch {}
+  $have = if ($isRel) { try { (Get-Content $verFile -Raw).Trim() } catch { '' } } else { "$($heads | Select-Object -First 1)" }
+  $bx = KBox $page $null $null '24,20,24,20'; $dp = New-Object Windows.Controls.DockPanel; [void]$bx.Children.Add($dp)
+  $ico = KIcon 0xf2f1 24 $shAccT; $ico.HorizontalAlignment = 'Center'; $ico.VerticalAlignment = 'Center'
+  $tile = New-Object Windows.Controls.Border; $tile.Width = 60; $tile.Height = 60; $tile.CornerRadius = 16; $tile.Background = $shAcc; $tile.Margin = '0,0,18,0'; $tile.VerticalAlignment = 'Center'; $tile.Child = $ico
+  [Windows.Controls.DockPanel]::SetDock($tile, 'Left'); [void]$dp.Children.Add($tile)
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.VerticalAlignment = 'Center'; $row.Margin = '18,0,0,0'; [Windows.Controls.DockPanel]::SetDock($row, 'Right'); [void]$dp.Children.Add($row)
+  $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; [void]$dp.Children.Add($sp)
+  $head = KT $(if (-not $have) { 'Oasis Play' } elseif ($isRel) { (L "نسختك $have" "Your version $have") } else { (L "نسختك $have (نسخة المطوّر)$([char]0x200F)" "Your version $have (developer copy)") }) 23 $shText 'SemiBold'; [void]$sp.Children.Add($head)
+  $txt = KT '' 16 $shText2; $txt.Margin = '0,4,0,0'; [void]$sp.Children.Add($txt)
+  $job = @{ txt = $txt; now = Join-Path $tools 'GameLauncher\updater\oasis-now.txt'; ready = $null; btn = $null; head = $head; ico = $ico }
+  if ($isRel) {
+    $ub = New-Object Windows.Controls.Button; $ub.Content = (L 'دوّر على تحديث' 'Check for an update'); $ub.Padding = '22,10,22,10'; $ub.FontSize = 17; [void]$row.Children.Add($ub); $job.btn = $ub
+    $script:aboutUpdate = $ub
+    $txt.Text = (L 'يتحدّث بروحه لما تفتح الألعاب، وتقدر تدوّر على نسخة جديدة الحين.' 'It updates itself when the games open, and you can look for a new version now.')
+    $rdy = Join-Path $payload 'Updates\oasis-staged\ready.txt'
+    $sv0 = try { if (Test-Path $rdy) { (Get-Content $rdy -Raw).Trim() } } catch { $null }
+    if ($sv0 -and $(try { [version]$sv0 -gt [version]$have } catch { $false })) { Set-OasisReady $job $sv0 }
+    $ub.Add_Click({ try { if ($job.ready) { Install-OasisNow $job } else { Start-OasisCheck $job } } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } }.GetNewClosure())
+  }
+  else { $txt.Text = (L 'هذا الجهاز تركّب عليه Oasis Play من ملفات المشروع، فما يتحدّث ولا ينحذف من هنا.' 'Oasis Play was put on this PC from the project files, so it is not updated or removed from here.') }
+  # what is new in this version: its points in a box (the Linux-only ones left out), the full "What's new" from its button
+  $i = [array]::IndexOf($heads, $have)
+  if ($have -and $i -ge 0) {
+    $prev = if ($i + 1 -lt $heads.Count) { $heads[$i + 1] } else { '0.0' }
+    $nw = KBox $page (L 'وش الجديد في نسختك' "What's new in your version")
+    $pts = @(); $in = $false; $ar = $false
+    foreach ($l in (Get-Content $md -Encoding UTF8)) {
+      if ($l -match '^##\s+(\S+)') { if ($in) { break }; $in = ($matches[1] -eq $have); $ar = $false; continue }
+      if (-not $in) { continue }
+      if ($l -match '<div dir="rtl"') { $ar = $true; continue }; if ($l -match '</div>') { $ar = $false; continue }
+      if ((($global:OasisLang -ne 'en') -eq $ar) -and $l -match '^[-*]\s' -and $l -notmatch '\((Linux only|لينكس بس|Linux|لينكس)\)|^[-*]\s+(\*\*)?(Linux|لينكس)\s*:') { $pts += (($l -replace '^[-*]\s+', '' -replace '\*\*', '' -replace '`', '') -replace '^(✨|🔧|🐛|🙏)\s*', '') }
+    }
+    foreach ($s in ($pts | Select-Object -First 8)) { $t = KT "•  $s" 17 $shText; $t.Margin = '0,6,0,0'; [void]$nw.Children.Add($t) }
+    $nb = New-Object Windows.Controls.Button; $nb.Content = (L 'كل اللي تغيّر' 'Everything that changed'); $nb.Padding = '22,10,22,10'; $nb.FontSize = 17; $nb.Margin = '0,16,0,0'; $nb.HorizontalAlignment = 'Left'; [void]$nw.Children.Add($nb)
+    $script:aboutNews = $nb
+    $wn = Join-Path $tools 'GameLauncher\updater\Show-WhatsNew.ps1'; $fromGames = [bool]$global:OasisFromGames
+    $nb.Add_Click({ try { Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$wn`"", '-From', $prev, '-To', $have) + @(if (-not $fromGames) { '-Window' })) -WindowStyle Hidden } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } }.GetNewClosure())
+  }
+  if ($unBtn) {
+    $ux = KBox $page (L 'شيل Oasis Play' 'Remove Oasis Play')
+    if ($unBtn.Parent) { [void]$unBtn.Parent.Children.Remove($unBtn) }
+    $unBtn.Margin = '0,12,0,0'; $unBtn.Padding = '22,10,22,10'; $unBtn.FontSize = 17; $unBtn.HorizontalAlignment = 'Left'; [void]$ux.Children.Add($unBtn); if ($global:OasisFromGames) { Lock-Ui $unBtn }
+  }
+}
+# a new version ready: the box's title and picture say so too
+$global:OasisReady0 = ${function:global:Set-OasisReady}
+function global:Set-OasisReady($j, $v) { & $global:OasisReady0 $j $v; if ($j.head) { $j.head.Text = (L "فيه تحديث جديد: $v" "A new version is out: $v"); $j.ico.Text = [string][char]0xf019 } }
+KitPage $pUpdates; New-KitAbout $pUpdates
 $secList = New-Object Collections.ArrayList; foreach ($s in $script:sections) { [void]$secList.Add($s) }
 $secList.Insert(2, @{ key = 'look'; icon = 0xf53f; fb = 0xE790; name = (L 'الشكل' 'Look'); sub = (L 'فاتح أو داكن، واللغة' 'Light or dark, and the language'); pages = { @($pLookSec) } })
 [void]$secList.Add(@{ key = 'updates'; icon = 0xf2f1; fb = 0xE895; name = (L 'التحديثات' 'Updates'); sub = (L "نسختك $shVer" "Your version $shVer"); pages = { @($pUpdates) } })
