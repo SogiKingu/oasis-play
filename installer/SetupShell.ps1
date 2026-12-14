@@ -60,10 +60,10 @@ for ($i = 0; $i -lt 5; $i++) {
 function Get-SuStep($pg) { if ($pg -eq $p1) { 0 } elseif ($pg -eq $pWhere) { 1 } elseif ($pg -eq $pSaves) { 3 } elseif ($pg -eq $pEnd) { 4 } else { 2 } }
 function Set-SuSide {
   $now = Get-SuStep $script:pages[$script:at]
-  for ($i = 0; $i -lt 5; $i++) { $p = $script:suStepParts[$i]; $on = $i -eq $now; $done = $i -lt $now -or $script:finished
+  for ($i = 0; $i -lt 5; $i++) { $p = $script:suStepParts[$i]; $on = $i -eq $now -and -not $script:finished; $done = $i -lt $now -or $script:finished
     $p.bd.Background = $(if ($on) { $shGlass } else { $shNone })
     $p.cir.Background = $(if ($on) { $shAcc } else { $shNone }); $p.cir.BorderBrush = $(if ($on) { $shAcc } else { $shLine })
-    if ($done -and -not $on) { $p.cir.Child = (KIcon 0xf00c 17 $shText2) } else { $p.num.Foreground = $(if ($on) { $shAccT } else { $shText2 }); $p.cir.Child = $p.num }
+    if ($done -and (-not $on -or $script:finished)) { $p.cir.Child = (KIcon 0xf00c 17 $shText2) } else { $p.num.Foreground = $(if ($on) { $shAccT } else { $shText2 }); $p.cir.Child = $p.num }
     $p.nm.Foreground = $shText }
 }
 
@@ -149,6 +149,228 @@ $pi = KIcon 0xf11b 17 $shText2; $pi.Margin = '0,0,10,0'; $pi.VerticalAlignment =
 $pt = KT (L 'يد التحكم تشتغل من الحين: تمشي بالأسهم وتختار بزر' 'Your controller works already: move with the arrows and pick with') 17 $shText2; $pt.VerticalAlignment = 'Center'; $pt.Margin = '0,0,10,0'; [void]$padLine.Children.Add($pt)
 $k1 = Su-Key '✕'; [void]$padLine.Children.Add($k1)
 
+# every control inside one (its logical children)
+function Get-KDesc0($o) { foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($o)) { if ($c -is [Windows.DependencyObject]) { $c; Get-KDesc0 $c } } }
+
+# ---------------- "Where", as the mockup su-where draws it: the program's drive and the games' folder as cards with how much is free and
+# a bar of how full the drive is; "Choose another folder" under them. The boxes that hold the folders stay (hidden): the cards fill them.
+# What only some PCs see (programs found before, the games read in the folder, the BIOS folder) stays under the cards.
+function Get-SuDrives { @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3 OR DriveType=2' -ErrorAction SilentlyContinue | Where-Object { $_.Size -gt 8GB } | Sort-Object DeviceID) }
+function Su-Size($b) { if ($b -ge 1TB) { (L "$([math]::Round($b / 1TB, 1)) تيرا" "$([math]::Round($b / 1TB, 1)) TB") } else { (L "$([math]::Round($b / 1GB)) جيجا" "$([math]::Round($b / 1GB)) GB") } }
+function Su-DriveName($d) { $n = $(if ($d.DeviceID -eq $env:SystemDrive) { L 'القرص' 'Drive' } elseif ($d.VolumeName) { $d.VolumeName } else { L 'القرص' 'Drive' }); "$n" }
+# a card: a round mark, the name with the path in grey (and a badge), the bar under it, how much is free at the end
+function Su-DriveCard($hostPanel, $d, $path, $on, $badge, $do) {
+  $g = New-Object Windows.Controls.DockPanel
+  $ring = KRing; Set-KRing $ring $on; $ring.Margin = '0,0,18,0'; $ring.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$g.Children.Add($ring)
+  $free = KT $(if ($d) { (L "فاضي $(Su-Size $d.FreeSpace)" "$(Su-Size $d.FreeSpace) free") } else { '' }) 19 $shText2; $free.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($free, 'Right'); [void]$g.Children.Add($free)
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$g.Children.Add($tx)
+  $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$tx.Children.Add($hd)
+  [void]$hd.Children.Add((KT $(if ($d) { Su-DriveName $d } else { L 'مجلد' 'Folder' }) 22 $shText 'Bold'))
+  $pt = KT " $([char]0x200E)($path)$([char]0x200E)" 20 $shText2; $pt.VerticalAlignment = 'Center'; [void]$hd.Children.Add($pt)
+  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 11; $bb.Background = $shAccSoft; $bb.Padding = '12,2,12,3'; $bb.Margin = '14,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 15 $shAcc 'SemiBold'); [void]$hd.Children.Add($bb) }
+  if ($d -and $d.Size) {
+    $track = New-Object Windows.Controls.Border; $track.Width = 420; $track.Height = 8; $track.CornerRadius = 4; $track.Background = $shGlass; $track.HorizontalAlignment = 'Left'; $track.Margin = '0,14,0,0'
+    $fill = New-Object Windows.Controls.Border; $fill.Width = [math]::Max(8, 420 * ($d.Size - $d.FreeSpace) / $d.Size); $fill.CornerRadius = 4; $fill.HorizontalAlignment = 'Left'; $fill.Background = $(if ($on) { $shAcc } else { $shText3 }); $track.Child = $fill; [void]$tx.Children.Add($track)
+  }
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '24,0,24,0'; $card.Height = 92; $card.Margin = '0,0,0,14'; $card.Child = $g
+  $card.Background = $(if ($on) { (ShB '#B3181B22' '#FFFFFFFF') } else { (ShB '#80181B22' '#B3FFFFFF') }); $card.BorderBrush = $(if ($on) { $shAcc } else { $shLine })
+  if (-not $on -and $do) { KPress $card $do; $card.DataContext = $path }
+  [void]$hostPanel.Children.Add($card); $card
+}
+$suWhere = New-Object Windows.Controls.StackPanel
+$i0 = 0; foreach ($c in @($pWhere.Children)) { if ($c -is [Windows.Controls.TextBlock]) { $i0++ } else { break } }; $pWhere.Children.Insert([math]::Min($i0, 2), $suWhere)
+foreach ($c in @($pWhere.Children)) { if ($c -is [Windows.Controls.TextBlock] -and $c.Text -match '^(١|٢|1|2)\. ') { $c.Visibility = 'Collapsed' } }   # (the old "1. The program", "2. Your games")
+foreach ($c in @($rootBox.Parent, $spaceText, $gamesBox.Parent, $gamesNote, $(if ($otherRow) { $otherRow }))) { if ($c) { $c.Visibility = 'Collapsed'; if ($c -eq $otherRow) { $c.Tag = 'su-hidden' } } }
+function Show-SuWhere {
+  $suWhere.Children.Clear(); $drives = Get-SuDrives
+  $r = $rootBox.Text.Trim(); $gm = $gamesBox.Text.Trim(); $rl = $(if ($r -match '^([A-Za-z]:)') { $matches[1].ToUpper() }); $gl = $(if ($gm -match '^([A-Za-z]:)') { $matches[1].ToUpper() })
+  # not enough room where the program goes: said first, as the mockup su-space
+  if ($spaceText.Foreground -eq $amber -and $spaceText.Text) {
+    $wb = New-Object Windows.Controls.Border; $wb.CornerRadius = 18; $wb.Background = (ShB '#26FFB062' '#1AD2711A'); $wb.BorderBrush = (ShB '#66FFB062' '#66D2711A'); $wb.BorderThickness = 1; $wb.Padding = '24,18,24,18'; $wb.Margin = '0,0,0,24'
+    $wd = New-Object Windows.Controls.DockPanel; $wb.Child = $wd; $wi = KIcon 0xf071 22 $shAcc; $wi.Margin = '0,2,16,0'; $wi.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($wi, 'Left'); [void]$wd.Children.Add($wi)
+    [void]$wd.Children.Add((KT $spaceText.Text 18 $shText)); [void]$suWhere.Children.Add($wb)
+  }
+  $h1 = KT (L 'البرنامج' 'The program') 21 $shText 'SemiBold'; $h1.Margin = '4,0,4,14'; [void]$suWhere.Children.Add($h1)
+  # three drives at most: Windows' own, the one picked, and the one with the most room (a PC with many drives: the rest by "Choose another folder")
+  $show = @(@($drives | Where-Object { $_.DeviceID -eq $env:SystemDrive -or $_.DeviceID -eq $rl }) + @($drives | Where-Object { $_.DeviceID -ne $env:SystemDrive -and $_.DeviceID -ne $rl } | Sort-Object FreeSpace -Descending | Select-Object -First 1) | Sort-Object DeviceID -Unique)
+  foreach ($d in $show) { $on = $d.DeviceID -eq $rl; $p = $(if ($on) { $r } else { "$($d.DeviceID)\Emulation" })
+    $c = Su-DriveCard $suWhere $d $(if ($p -eq "$($d.DeviceID)\Emulation") { $d.DeviceID } else { $p }) $on $null { $rootBox.Text = $this.DataContext }; $c.DataContext = $p }
+  $lk0 = New-Object Windows.Controls.StackPanel; $lk0.Orientation = 'Horizontal'; $lk0.Margin = '4,0,4,4'; $li0 = KIcon 0xf07b 17 $shText2; $li0.Margin = '0,0,10,0'; [void]$lk0.Children.Add($li0); [void]$lk0.Children.Add((KT (L 'اختار مجلد ثاني للبرنامج' 'Choose another folder for the program') 18 $shText2))
+  $lkb0 = New-Object Windows.Controls.Border; $lkb0.Background = $shNone; $lkb0.Child = $lk0; $lkb0.HorizontalAlignment = 'Left'; KPress $lkb0 { $b = @($rootBox.Parent.Children | Where-Object { $_ -is [Windows.Controls.Button] })[0]; if ($b) { $b.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } }
+  [void]$suWhere.Children.Add($lkb0)
+  if (-not $drives.Count) { $null = Su-DriveCard $suWhere $null $r $true $null $null }
+  $h2 = KT (L 'ألعابك' 'Your games') 21 $shText 'SemiBold'; $h2.Margin = '4,22,4,14'; [void]$suWhere.Children.Add($h2)
+  $n = 0; if ($script:gameScan) { $n = [int](@($script:gameScan.Folders | Where-Object { $_.How -notin 'skip', 'empty' } | ForEach-Object { $_.Games }) | Measure-Object -Sum).Sum + @($script:gameScan.Loose).Count }
+  $gd = @($drives | Where-Object { $_.DeviceID -eq $gl })[0]
+  $null = Su-DriveCard $suWhere $gd $gm $true $(if ($n -gt 0) { L "لقينا فيه $n لعبة" "$n games found in it" } else { $null }) $null
+  # the other place for the games (what the old "Keep the games with the program" / "another drive has more room" offered), as a card to pick
+  $alt = $null; if ($otherBtn -and $otherBtn.Tag -and $otherRow.Tag -eq 'su-hidden') { try { Show-OtherDrive } catch {}; if ($otherRow.Visibility -eq 'Visible') { $alt = $otherBtn.Tag }; $otherRow.Visibility = 'Collapsed' }
+  if ($alt -and $alt.TrimEnd('\') -ne $gm.TrimEnd('\')) { $al = $(if ($alt -match '^([A-Za-z]:)') { $matches[1].ToUpper() }); $null = Su-DriveCard $suWhere (@($drives | Where-Object { $_.DeviceID -eq $al })[0]) $alt $false $null { $gamesBox.Text = $this.DataContext } }
+  $lk = New-Object Windows.Controls.StackPanel; $lk.Orientation = 'Horizontal'; $lk.Margin = '4,0,4,10'; $li = KIcon 0xf07b 17 $shText2; $li.Margin = '0,0,10,0'; [void]$lk.Children.Add($li); [void]$lk.Children.Add((KT (L 'اختار مجلد ثاني للألعاب' 'Choose another folder for the games') 18 $shText2))
+  $lkb = New-Object Windows.Controls.Border; $lkb.Background = $shNone; $lkb.Child = $lk; $lkb.HorizontalAlignment = 'Left'; KPress $lkb { $b = @($gamesBox.Parent.Children | Where-Object { $_ -is [Windows.Controls.Button] })[0]; if ($b) { $b.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } }
+  [void]$suWhere.Children.Add($lkb)
+}
+$rootBox.Add_TextChanged({ $w.Dispatcher.BeginInvoke([action]{ try { Show-SuWhere } catch {} }) | Out-Null }); $gamesBox.Add_TextChanged({ $w.Dispatcher.BeginInvoke([action]{ try { Show-SuWhere } catch {} }) | Out-Null })
+Show-SuWhere
+# the other parts of the page in the new look: the section titles bigger, the buttons round
+if ($biosTitle) { $biosTitle.FontSize = 21; $biosTitle.Foreground = $shText; $biosTitle.Margin = '4,26,4,10' }
+$suWhereOld = @(Get-KDesc0 $pWhere | Where-Object { -not ($_ -is [Windows.Controls.TextBlock] -and (Get-KDesc0 $suWhere) -contains $_) })
+foreach ($x in @($suWhereOld | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.FontSize -lt 16 })) { $x.FontSize = 16 }   # (the old small lines: readable at the canvas's size)
+foreach ($b in @(Get-KDesc0 $pWhere | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Template = $suPill; $b.Tag = $null; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.Foreground = $shText; $b.Height = 44; $b.FontSize = 16; $b.Width = [double]::NaN; $b.Padding = '20,0,20,0' }
+
+# ---------------- "Systems", as the mockup su-systems draws it: each system as a tile with its logo and how many games it has, a mark on
+# the picked ones, the others dashed and dim ("not picked"); a tile is pressed to pick it or not. The systems with games first.
+# (five tiles a row, not the mockup's four: every system fits without scrolling)
+function KPayloadFile($rel) { @((Join-Path $payload $rel), (Join-Path (Split-Path $here -Parent) "payload\$rel")) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
+function Get-SuGames($s) {
+  if ($script:gameScan) { $n = [int](@($script:gameScan.Folders | Where-Object { $_.System -eq $s.id } | ForEach-Object { $_.Games }) | Measure-Object -Sum).Sum + @($script:gameScan.Loose | Where-Object { $_.System -eq $s.id }).Count; if ($n) { return $n } }
+  try { $d = Join-Path $gamesBox.Text.Trim() $s.folder; if (-not (Test-Path -LiteralPath $d)) { return 0 }
+    @(Get-ChildItem -LiteralPath $d -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.Name.StartsWith('.') -and $_.Extension -notin '.txt', '.xml', '.json', '.md' }).Count } catch { 0 }
+}
+foreach ($c in @($p2.Children)) { if ($c -is [Windows.Controls.TextBlock] -and $c.Foreground -eq $sand) { $c.Visibility = 'Collapsed' } }   # (the makers' headings)
+foreach ($cb in @($sysBoxes.Values)) { if ($cb.Parent) { $cb.Parent.Visibility = 'Collapsed' } }   # (the old tiles' rows)
+$suSys = New-Object Windows.Controls.Primitives.UniformGrid; $suSys.Columns = 5; $suSys.Margin = '0,6,0,0'
+$p2.Children.Insert([math]::Min(3, $p2.Children.Count), $suSys)
+$script:suLogoDir = $(KPayloadFile "Tools\Themes\$(if ($global:OasisDay) { 'desert-light' } else { 'desert' })\logos\psx.png"); if ($script:suLogoDir) { $script:suLogoDir = Split-Path $script:suLogoDir }
+function Set-SuTile($t) {
+  $on = [bool]$t.cb.IsChecked
+  $t.card.BorderBrush = $(if ($on) { (ShB '#80FFB062' '#99D2711A') } else { $shNone }); $t.card.Background = $(if ($on) { (ShB '#B3181B22' '#FFFFFFFF') } else { (ShB '#4D181B22' '#80FFFFFF') })
+  $t.dash.Visibility = $(if ($on) { 'Collapsed' } else { 'Visible' }); $t.mark.Visibility = $(if ($on) { 'Visible' } else { 'Collapsed' }); $t.logo.Opacity = $(if ($on) { 1 } else { 0.45 })
+  $t.count.Text = $(if ($on) { $t.n } else { "$($t.n) · $(L 'مو مختار' 'not picked')" })
+}
+function Show-SuSystems {
+  $suSys.Children.Clear()
+  # the makers' order (PlayStation, Nintendo, Sega, the others), the systems with games before the rest
+  $order = @($makers.Values | ForEach-Object { $_ }); $k = 0
+  $list = @($allSys | ForEach-Object { $i = [array]::IndexOf($order, $_.id); [pscustomobject]@{ s = $_; n = (Get-SuGames $_); i = $(if ($i -ge 0) { $i } else { 999 + $k++ }) } } | Sort-Object @{ e = { if ($_.n -gt 0) { 0 } else { 1 } } }, @{ e = { $_.n }; Descending = $true }, @{ e = { $_.i } })
+  foreach ($x in $list) { $s = $x.s; $cb = $sysBoxes[$s.id]; if (-not $cb) { continue }
+    $g = New-Object Windows.Controls.Grid
+    $dash = New-Object Windows.Shapes.Rectangle; $dash.RadiusX = 16; $dash.RadiusY = 16; $dash.Stroke = $shText3; $dash.StrokeThickness = 1.5; $dash.StrokeDashArray = [Windows.Media.DoubleCollection]::Parse('4 3'); [void]$g.Children.Add($dash)
+    $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.HorizontalAlignment = 'Center'; [void]$g.Children.Add($sp)
+    $lf = $(if ($script:suLogoDir) { Join-Path $script:suLogoDir "$($s.id).png" })
+    if ($lf -and (Test-Path -LiteralPath $lf)) { $logo = New-Object Windows.Controls.Image; $logo.Source = KPic $lf; $logo.Height = 24; $logo.MaxWidth = 150; $logo.Stretch = 'Uniform'; $logo.FlowDirection = 'LeftToRight' }
+    else { $logo = KT $s.name 19 $shText 'Bold'; $logo.TextAlignment = 'Center'; $logo.FlowDirection = 'LeftToRight' }
+    [void]$sp.Children.Add($logo)
+    $cnt = KT '' 15 $shText3; $cnt.HorizontalAlignment = 'Center'; $cnt.Margin = '0,10,0,0'; [void]$sp.Children.Add($cnt)
+    $mark = New-Object Windows.Controls.Border; $mark.Width = 26; $mark.Height = 26; $mark.CornerRadius = 13; $mark.Background = $shAcc; $mark.HorizontalAlignment = 'Right'; $mark.VerticalAlignment = 'Top'; $mark.Margin = '10'
+    $mi = KIcon 0xf00c 12 $shAccT; $mark.Child = $mi; [void]$g.Children.Add($mark)
+    $card = New-Object Windows.Controls.Border; $card.CornerRadius = 16; $card.BorderThickness = 1.5; $card.Height = 92; $card.Margin = '0,0,12,12'; $card.Child = $g; $card.ToolTip = $cb.ToolTip
+    $n = $x.n; $t = @{ cb = $cb; card = $card; dash = $dash; mark = $mark; logo = $logo; count = $cnt; n = (L "$n لعبة" "$n games") }
+    $card.Tag = $t; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Add_MouseLeftButtonUp({ $this.Tag.cb.IsChecked = -not $this.Tag.cb.IsChecked })
+    $cb.Tag = $t; Set-SuTile $t; [void]$suSys.Children.Add($card)
+  }
+}
+foreach ($cb in $sysBoxes.Values) { $cb.Add_Checked({ if ($this.Tag -is [hashtable] -and $this.Tag.card) { Set-SuTile $this.Tag } }); $cb.Add_Unchecked({ if ($this.Tag -is [hashtable] -and $this.Tag.card) { Set-SuTile $this.Tag } }) }
+Show-SuSystems
+$gamesBox.Add_TextChanged({ $w.Dispatcher.BeginInvoke([action]{ try { Show-SuSystems } catch {} }, 'Background') | Out-Null })   # (the games counted again in the new folder)
+# the other parts in the new look: the boxes as the kit's, the small lines readable
+foreach ($bx in @($advCard, $dlCard)) { if ($bx) { $bx.Background = (ShB '#B3181B22' '#FFFFFFFF'); $bx.BorderBrush = $shLine; $bx.BorderThickness = 1; $bx.CornerRadius = 18; $bx.Padding = '24,18,24,18' } }
+if ($dlText) { $dlText.FontSize = 17; $dlText.Foreground = $shText2 }
+foreach ($x in @(Get-KDesc0 $p2 | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.FontSize -lt 16 -and -not ((Get-KDesc0 $suSys) -contains $_) })) { $x.FontSize = 16 }
+foreach ($b in @(Get-KDesc0 $p2 | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Template = $suPill; $b.Tag = $null; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.Foreground = $shText; $b.Height = 44; $b.FontSize = 16; $b.Width = [double]::NaN; $b.Padding = '20,0,20,0' }
+
+# ---------------- "Saves", as the mockup su-4-saves draws it: where they are kept as cards with a round mark (the name, and what it means
+# under it); the radio buttons stay (hidden) and the cards press them. The cloud keeps its three cards (OneDrive, Google Drive, Dropbox:
+# each signs in its own way), and the boxes under them (the check, the saves found from emulators used before) in the kit's look.
+function Set-SuRadioCard($r) { $t = $r.Tag; $on = [bool]$r.IsChecked; Set-KRing $t.ring $on
+  $t.card.Background = $(if ($on) { (ShB '#B3181B22' '#FFFFFFFF') } else { (ShB '#80181B22' '#B3FFFFFF') }); $t.card.BorderBrush = $(if ($on) { $shAcc } else { $shLine }) }
+function Su-RadioCard($r, $boxHost) {
+  $txt = $(if ($r.Content -is [Windows.Controls.TextBlock]) { $r.Content.Text } else { [string]$r.Content }) -replace [char]0x200E, ''
+  $i = $txt.IndexOf(':'); if ($i -lt 0) { $i = $txt.IndexOf('،') }
+  $title = $(if ($i -gt 0) { $txt.Substring(0, $i).Trim() } else { $txt }); $sub = $(if ($i -gt 0) { $txt.Substring($i + 1).Trim() } else { '' })
+  $ring = KRing; $ring.Margin = '0,0,18,0'; $ring.VerticalAlignment = 'Center'
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$tx.Children.Add((KT $title 21 $shText 'Bold')); if ($sub) { $s = KT $sub 16.5 $shText2; $s.Margin = '0,4,0,0'; [void]$tx.Children.Add($s) }
+  $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '24,16,24,16'; $card.MinHeight = 84; $card.Margin = '0,0,0,12'; $card.Child = $dp
+  $card.Tag = $r; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
+  $boxHost.Children.Insert($boxHost.Children.IndexOf($r), $card); $r.Visibility = 'Collapsed'
+  $r.Tag = @{ card = $card; ring = $ring }; $r.Add_Checked({ Set-SuRadioCard $this }); $r.Add_Unchecked({ Set-SuRadioCard $this }); Set-SuRadioCard $r
+}
+foreach ($k in @($saveRadios.Keys)) { $r = $saveRadios[$k]; if ($r.Parent -is [Windows.Controls.Panel]) { Su-RadioCard $r $r.Parent } }
+foreach ($bx in @(Get-KDesc0 $pSaves | Where-Object { $_ -is [Windows.Controls.Border] -and $_.Background -eq $boxBg })) { $bx.Background = (ShB '#B3181B22' '#FFFFFFFF'); $bx.BorderBrush = $shLine; $bx.BorderThickness = 1; $bx.CornerRadius = 18; $bx.Padding = '24,18,24,18' }
+foreach ($x in @(Get-KDesc0 $pSaves | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.FontSize -lt 16 })) { $x.FontSize = 16 }
+foreach ($b in @(Get-KDesc0 $pSaves | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Template = $suPill; $b.Tag = $null; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.Foreground = $shText; $b.Height = 44; $b.FontSize = 16; $b.Width = [double]::NaN; $b.Padding = '20,0,20,0' }
+
+# ---------------- "Install": ready (what will be installed, as rows), installing (as the mockup su-installing: how far in big figures, the
+# bar, each of the install's seven steps with a mark), done (as su-done: a mark, what was installed in three tiles, adding games).
+# The old parts stay and say the same (the status, the bar, the log): they are read by a timer and drawn in the new look.
+$suEndSub = KT (L 'تقدر تستخدم جهازك عادي وهو يشتغل. لا تطفّي الجهاز.' 'You can use your PC as usual while it works. Do not turn it off.') 19 $shText2; $suEndSub.Margin = '0,0,0,26'; $suEndSub.Visibility = 'Collapsed'
+$pEnd.Children.Insert($pEnd.Children.IndexOf($endTitle) + 1, $suEndSub)
+$suDoneMark = New-Object Windows.Controls.Border; $suDoneMark.Width = 76; $suDoneMark.Height = 76; $suDoneMark.CornerRadius = 38; $suDoneMark.Background = $shGlass; $suDoneMark.BorderBrush = $shLine; $suDoneMark.BorderThickness = 1; $suDoneMark.HorizontalAlignment = 'Left'; $suDoneMark.Margin = '0,0,0,22'; $suDoneMark.Visibility = 'Collapsed'
+$suDoneMark.Child = (KIcon 0xf00c 30 $shAcc); $pEnd.Children.Insert($pEnd.Children.IndexOf($endTitle), $suDoneMark)
+# ready: the summary's lines as rows (name, what)
+$suSum = New-Object Windows.Controls.StackPanel; $sumPanel.Children.Insert(0, $suSum); $summary.Visibility = 'Collapsed'
+$sumCard.Background = (ShB '#B3181B22' '#FFFFFFFF'); $sumCard.BorderBrush = $shLine; $sumCard.BorderThickness = 1; $sumCard.CornerRadius = 18; $sumCard.Padding = '28,10,28,16'
+function Show-SuSummary {
+  $suSum.Children.Clear(); $first = $true
+  foreach ($ln in @($summary.Text -split "`n" | Where-Object { $_.Trim() })) {
+    $i = $ln.IndexOf(':'); $k = $(if ($i -gt 0) { $ln.Substring(0, $i).Trim() } else { '' }); $v = $(if ($i -gt 0) { $ln.Substring($i + 1).Trim() } else { $ln.Trim() })
+    $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,0,0,0'
+    $kt = KT $k 18 $shText2; $kt.Width = 190; $kt.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($kt, 'Left'); [void]$row.Children.Add($kt)
+    $vt = KT $v 18 $shText 'SemiBold'; if ($v -match '^[A-Za-z]:\\') { $vt.Text = "$([char]0x200E)$v" }; [void]$row.Children.Add($vt)
+    $cell = New-Object Windows.Controls.Border; $cell.BorderBrush = $shLine; $cell.BorderThickness = $(if ($first) { '0' } else { '0,1,0,0' }); $cell.Padding = '0,14,0,14'; $cell.Child = $row; [void]$suSum.Children.Add($cell); $first = $false
+  }
+}
+# installing: how far, and the seven steps
+$suProg = New-Object Windows.Controls.Border; $suProg.Background = (ShB '#B3181B22' '#FFFFFFFF'); $suProg.BorderBrush = $shLine; $suProg.BorderThickness = 1; $suProg.CornerRadius = 20; $suProg.Padding = '32,26,32,24'; $suProg.Visibility = 'Collapsed'
+$pEnd.Children.Insert($pEnd.Children.IndexOf($suEndSub) + 1, $suProg)
+$spP = New-Object Windows.Controls.StackPanel; $suProg.Child = $spP
+$spHead = New-Object Windows.Controls.DockPanel; [void]$spP.Children.Add($spHead)
+$suStepOf = KT '' 18 $shText2; $suStepOf.VerticalAlignment = 'Bottom'; $suStepOf.Margin = '0,0,0,10'; [Windows.Controls.DockPanel]::SetDock($suStepOf, 'Right'); [void]$spHead.Children.Add($suStepOf)
+$hp = New-Object Windows.Controls.StackPanel; $hp.Orientation = 'Horizontal'; [void]$spHead.Children.Add($hp)
+$suPct = KT '0%' 64 $shAcc 'Bold'; $suPct.FlowDirection = 'LeftToRight'; [void]$hp.Children.Add($suPct)
+$suNow = KT '' 18 $shText2; $suNow.VerticalAlignment = 'Bottom'; $suNow.Margin = '18,0,0,16'; $suNow.MaxWidth = 700; [void]$hp.Children.Add($suNow)
+$suTrack = New-Object Windows.Controls.Grid; $suTrack.Height = 10; $suTrack.Margin = '0,6,0,18'
+foreach ($cw in '0*', '100*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $suTrack.ColumnDefinitions.Add($cd) }
+$trBg = New-Object Windows.Controls.Border; $trBg.CornerRadius = 5; $trBg.Background = $shGlass; [Windows.Controls.Grid]::SetColumnSpan($trBg, 2); [void]$suTrack.Children.Add($trBg)
+$trFill = New-Object Windows.Controls.Border; $trFill.CornerRadius = 5; $trFill.Background = $shAcc; [void]$suTrack.Children.Add($trFill); [void]$spP.Children.Add($suTrack)
+$script:suInstNames = @((L 'موافقة ويندوز' "Windows' permission"), (L 'ننسخ الإعدادات والأدوات' 'Copying the settings and tools'), (L 'نربط مجلد الألعاب' 'Linking the games folder'), (L 'مجلدات ملفات النظام (BIOS)' 'The BIOS folders'),
+  (L 'ننزّل المحاكيات' 'Downloading the emulators'), (L 'نجهّز الجهاز' 'Setting up this PC'), (L 'نجهّز قائمة الألعاب' 'Preparing the game list'))
+$script:suInstRows = @()
+foreach ($nm in $script:suInstNames) {
+  $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,7,0,7'
+  $mk = New-Object Windows.Controls.Border; $mk.Width = 28; $mk.Height = 28; $mk.CornerRadius = 14; $mk.BorderThickness = 2; $mk.Margin = '0,0,16,0'; [Windows.Controls.DockPanel]::SetDock($mk, 'Left'); [void]$row.Children.Add($mk)
+  $t = KT $nm 19 $shText2; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t); [void]$spP.Children.Add($row); $script:suInstRows += @{ mk = $mk; t = $t }
+}
+# done: three tiles (games, systems, how long it took) and adding games in the kit's look
+$suTiles = New-Object Windows.Controls.Primitives.UniformGrid; $suTiles.Columns = 3; $suTiles.Margin = '0,8,0,8'; $suTiles.Visibility = 'Collapsed'; $pEnd.Children.Insert($pEnd.Children.IndexOf($suProg) + 1, $suTiles)
+function Su-Tile($v, $label) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 18; $b.Background = (ShB '#B3181B22' '#FFFFFFFF'); $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.Padding = '26,20,26,20'; $b.Margin = '0,0,14,0'
+  $sp = New-Object Windows.Controls.StackPanel; $b.Child = $sp; [void]$sp.Children.Add((KT $v 40 $shText 'Bold')); [void]$sp.Children.Add((KT $label 17 $shText2)); $b }
+foreach ($x in @($addGames)) { if ($x) { $x.Background = (ShB '#B3181B22' '#FFFFFFFF'); $x.BorderBrush = $shLine; $x.BorderThickness = 1; $x.CornerRadius = 18; $x.Padding = '24,18,24,18'; $x.Margin = '0,14,0,0' } }
+function Update-SuEnd {
+  if ($script:pages[$script:at] -ne $pEnd) { return }
+  $inst = $barRow.Visibility -eq 'Visible' -and -not $script:finished; $done = [bool]$script:finished
+  $sumCard.Visibility = $(if ($inst -or $done) { 'Collapsed' } else { 'Visible' }); $suEndSub.Visibility = $(if ($inst) { 'Visible' } else { 'Collapsed' })
+  $suProg.Visibility = $(if ($inst) { 'Visible' } else { 'Collapsed' }); $barRow.Tag = 'su'; $barRow.Opacity = 0; $barRow.Height = 0
+  $suDoneMark.Visibility = $(if ($done) { 'Visible' } else { 'Collapsed' }); $suTiles.Visibility = $(if ($done) { 'Visible' } else { 'Collapsed' })
+  foreach ($c in @($pEnd.Children)) { if ($c -is [Windows.Controls.TextBlock] -and $c -ne $endTitle -and $c -ne $suEndSub -and $c -ne $status -and $c.Text -match 'يد التحكم|controller') { $c.Visibility = $(if ($inst) { 'Collapsed' } else { 'Visible' }) } }
+  if ($inst -or $done) { if (-not $script:suLogOpen) { $log.Visibility = 'Collapsed' }; $suLogChip.Visibility = 'Visible' } else { $suLogChip.Visibility = 'Collapsed' }
+  if ($done) { $back.Visibility = 'Collapsed'; Set-SuSide }
+  $status.Visibility = $(if ($inst) { 'Collapsed' } else { 'Visible' }); $status.FontSize = 18; $status.FontWeight = 'Normal'; $status.Foreground = $shText2
+  if ($inst) {
+    $v = [int]$instBar.Value; $suPct.Text = "$v%"; $suTrack.ColumnDefinitions[0].Width = "$([math]::Max(0.01, $v))*"; $suTrack.ColumnDefinitions[1].Width = "$([math]::Max(0.01, 100 - $v))*"
+    $n = [int]$script:barStep; $suStepOf.Text = $(if ($n) { L "الخطوة $n من 7" "Step $n of 7" } else { '' })
+    $suNow.Text = (($status.Text -split "`n")[1..9] -join ' ').Trim()
+    for ($i = 0; $i -lt 7; $i++) { $r = $script:suInstRows[$i]; $st = $(if ($i + 1 -lt $n) { 'done' } elseif ($i + 1 -eq $n) { 'now' } else { 'wait' })
+      $r.mk.BorderBrush = $(if ($st -eq 'done') { $shTeal } elseif ($st -eq 'now') { $shAcc } else { $shText3 }); $r.mk.Background = $(if ($st -eq 'done') { (ShB '#262CC4B3' '#1F11998A') } else { $shNone })
+      $r.mk.Child = $(if ($st -eq 'done') { KIcon 0xf00c 12 $shTeal } elseif ($st -eq 'now') { $d = New-Object Windows.Controls.Border; $d.Width = 10; $d.Height = 10; $d.CornerRadius = 5; $d.Background = $shAcc; $d } else { $null })
+      $r.t.Foreground = $(if ($st -eq 'wait') { $shText3 } else { $shText }); $r.t.FontWeight = $(if ($st -eq 'now') { 'SemiBold' } else { 'Normal' }) }
+  }
+  if ($done -and -not $suTiles.Children.Count) {
+    $ids = Chosen; $g = 0; foreach ($s in @($allSys | Where-Object { $_.id -in $ids })) { $g += Get-SuGames $s }
+    $mins = $(if ($script:instT0) { [math]::Max(1, [math]::Round(((Get-Date) - $script:instT0).TotalMinutes)) } else { 0 })
+    [void]$suTiles.Children.Add((Su-Tile "$g" (L 'لعبة' 'games'))); [void]$suTiles.Children.Add((Su-Tile "$($ids.Count)" (L 'جهاز' 'systems')))
+    if ($mins) { [void]$suTiles.Children.Add((Su-Tile (L "$mins دقايق" "$mins min") (L 'أخذ التثبيت' 'the install took'))) }
+    $endTitle.Text = (L 'خلصنا، كل شي جاهز' "Done, everything's ready")
+  }
+}
+# the install's log: closed (the mockups have none), one press shows it
+$suLogChip = KChip 0xf03a (L 'التفاصيل' 'Details') { $script:suLogOpen = -not $script:suLogOpen; $log.Visibility = $(if ($script:suLogOpen) { 'Visible' } else { 'Collapsed' }) }
+$suLogChip.HorizontalAlignment = 'Left'; $suLogChip.Margin = '0,14,0,10'; $suLogChip.Visibility = 'Collapsed'; $pEnd.Children.Insert($pEnd.Children.IndexOf($log), $suLogChip)
+$suEndT = New-Object Windows.Threading.DispatcherTimer; $suEndT.Interval = [TimeSpan]::FromMilliseconds(400); $suEndT.Add_Tick({ try { Update-SuEnd } catch {} }); $suEndT.Start(); $w.Add_Closed({ $suEndT.Stop() })
+foreach ($b in @(Get-KDesc0 $pEnd | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Template = $suPill; $b.Tag = $null; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.Foreground = $shText; $b.Height = 44; $b.FontSize = 16; $b.Width = [double]::NaN; $b.Padding = '20,0,20,0' }
+foreach ($x in @(Get-KDesc0 $pEnd | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.FontSize -lt 16 })) { $x.FontSize = 16 }
+
 # ---------------- each step shown: its place in the steps, the bar (not on the welcome page: it has its own button), the old pages' own
 # title as the mockups' big one
 $script:suShow0 = ${function:Show-Page}
@@ -156,6 +378,7 @@ function Show-Page {
   & $script:suShow0
   $pg = $script:pages[$script:at]; Set-SuSide
   $suBar.Visibility = $(if ($pg -eq $p1) { 'Collapsed' } else { 'Visible' })
+  if ($pg -eq $pEnd) { try { Show-SuSummary; Update-SuEnd } catch {} }
   if ($pg -ne $p1 -and $pg.Uid -ne 'su') { $pg.Uid = 'su'; $pg.Margin = '0,0,0,10'
     $tb = @($pg.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] } | Select-Object -First 2)
     if ($tb.Count -ge 1) { $tb[0].FontSize = 42; $tb[0].FontWeight = 'Bold'; $tb[0].Foreground = $shText; $tb[0].Margin = '0,0,0,8' }
