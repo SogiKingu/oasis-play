@@ -6,6 +6,7 @@
 //     [--press <keys>]                            presses these buttons by itself (a test: see Presses; [ and ] are L1 and R1)
 //     [--click <x:y,...>]                         clicks there by itself, parts of the screen 0..1 (a test: see Clicks)
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
+//     [--window]                                   a window with its title bar (with --size), as F11 makes it
 //     [--search <words>]                          start in the search, with these words (a picture of it)
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
@@ -51,6 +52,7 @@ public sealed partial class LibraryWindow : Window
         SystemDecorations = SystemDecorations.None; CanResize = false;
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
+        if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.Full; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
         else WindowState = WindowState.FullScreen;
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
