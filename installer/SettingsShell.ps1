@@ -647,7 +647,59 @@ function Set-KitLook($p) {
   }
 }
 $script:shOrigEmuPage = ${function:New-EmuPage}
-function New-EmuPage($e, $items) { $pg = & $script:shOrigEmuPage $e $items; Set-KitLook $pg; $pg }
+# an emulator's page as the mockup n1-emu: the buttons as round buttons (the open-settings, update and games ones in one row under the name),
+#   its files in one box of rows (a round mark: teal tick when here, amber "!" when needed and missing; the name, what was found, the folder
+#   button at the end). The old buttons stay off the page: a round button presses its button, so every Click works as before
+$script:exChipped = New-Object 'System.Collections.Generic.HashSet[object]'
+function Ex-ChipFor($btn, $icon, $text) {
+  $c = KChip $icon $text ({ if ($btn.IsEnabled) { $btn.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } }.GetNewClosure()); $c.Margin = '0,0,10,8'
+  [void]$script:exChipped.Add($btn); $btn.Add_IsEnabledChanged(({ $c.Opacity = $(if ($btn.IsEnabled) { 1 } else { 0.5 }) }.GetNewClosure())); $c
+}
+function Set-EmuKit($p) {
+  $words = { param($b) "$(if ($b.Content -is [string]) { $b.Content } elseif ($b.Content -is [Windows.Controls.TextBlock]) { $b.Content.Text })".Replace([string][char]0x200E, '').Trim() }
+  # the files: one box, a row each
+  $fileBoxes = @($p.Children | Where-Object { $_.Uid -eq 'kbox' -and @(Get-KDesc $_ | Where-Object { $_ -is [Windows.Controls.Button] -and (& $words $_) -like (L 'وين ملفاتك؟*' 'Where are your files?*') }).Count })
+  if ($fileBoxes.Count) {
+    $at = $p.Children.IndexOf($fileBoxes[0]); $tmp = New-Object Windows.Controls.StackPanel; $fb = KBox $tmp (L 'ملفاته' 'Its files') $null '26,20,26,8'; $fbd = $tmp.Children[0]; $tmp.Children.Clear(); $p.Children.Insert($at, $fbd)
+    $k = @{ teal = $shTeal; tealSoft = (ShB '#262CC4B3' '#1F11998A'); acc = $shAcc; accSoft = $shAccSoft; glass = $shGlass; text3 = $shText3; font = $(if ($script:faOk) { $iconFont } else { $null }) }
+    $first = $true
+    foreach ($bx in $fileBoxes) {
+      $sp = $bx.Child; $kids = @($sp.Children); $sp.Children.Clear(); $p.Children.Remove($bx)
+      $head = @($kids | Where-Object { $_ -is [Windows.Controls.TextBlock] })[0]; $note = @($kids | Where-Object { $_ -is [Windows.Controls.TextBlock] })[1]
+      $old = @($kids | Where-Object { $_ -is [Windows.Controls.DockPanel] })[0]; $btn = @($old.Children | Where-Object { $_ -is [Windows.Controls.Button] })[0]; $st = @($old.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] })[0]; $old.Children.Clear()
+      $req = $head.Text -match '(مطلوب|required)'; $head.Text = ($head.Text -replace '\s*\((مطلوب|required)\)', '' -replace '[\u200E\u200F]', '').Trim() + $(if ($global:OasisLang -eq 'en') { '' } else { [string][char]0x200F }); $head.FontSize = 20; $head.Margin = '0'
+      if (-not $first) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $shLine; [void]$fb.Children.Add($ln) }; $first = $false
+      $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,14,0,14'; [void]$fb.Children.Add($row)
+      $mk = New-Object Windows.Controls.Border; $mk.Width = 34; $mk.Height = 34; $mk.CornerRadius = 17; $mk.Margin = '0,0,16,0'; $mk.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($mk, 'Left'); [void]$row.Children.Add($mk)
+      $ch = Ex-ChipFor $btn 0xf07b (L 'اختار المجلد' 'Choose the folder'); $ch.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($ch, 'Right'); [void]$row.Children.Add($ch)
+      $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx); [void]$tx.Children.Add($head)
+      if ($note) { $note.Margin = '0,2,0,0'; [void]$tx.Children.Add($note) }
+      $st.Margin = '0,2,0,0'; $st.FontSize = 15; [void]$tx.Children.Add($st)
+      $paint = { $ok = "$($st.Text)".StartsWith('✓'); $mk.Background = $(if ($ok) { $k.tealSoft } elseif ($req) { $k.accSoft } else { $k.glass }); $st.Foreground = $(if ($ok) { $k.teal } elseif ($req) { $k.acc } else { $k.text3 })
+        $m = New-Object Windows.Controls.TextBlock; $m.HorizontalAlignment = 'Center'; $m.VerticalAlignment = 'Center'
+        if ($ok -and $k.font) { $m.FontFamily = $k.font; $m.FontWeight = 'Black'; $m.FontSize = 14; $m.Text = [string][char]0xf00c; $m.Foreground = $k.teal } else { $m.Text = $(if ($ok) { '✓' } elseif ($req) { '!' } else { '–' }); $m.FontSize = 17; $m.FontWeight = 'Bold'; $m.Foreground = $(if ($ok) { $k.teal } elseif ($req) { $k.acc } else { $k.text3 }) }
+        $mk.Child = $m }.GetNewClosure()
+      & $paint; [ComponentModel.DependencyPropertyDescriptor]::FromProperty([Windows.Controls.TextBlock]::TextProperty, [Windows.Controls.TextBlock]).AddValueChanged($st, ({ & $paint }.GetNewClosure()))
+    }
+  }
+  # every other button: a round button in its place (the first box's open-settings, update and games ones in one row)
+  $hb = @($p.Children | Where-Object { $_.Uid -eq 'kbox' })[0]; $chips = $null
+  foreach ($b in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.Button] -and -not $script:exChipped.Contains($_) -and $_.Parent -is [Windows.Controls.Panel] })) {
+    $w = & $words $b; if (-not $w) { continue }
+    $icon = $(if ($w -match '^(افتح إعدادات|Open )' -and $w -notmatch '(المجلد|folder|RPCN|Nextendo)') { 0xf1de } elseif ($w -match '^(حدّث|Update )') { 0xf019 } elseif ($w -match '(المجلد|folder)') { 0xf07b } elseif ($w -match '(ثبّت|Install)') { 0xf2f1 } elseif ($w -match '(RPCN|Nextendo)') { 0xf007 } elseif ($w -match '(وملفاتها|their files)') { 0xf07b } else { 0xf105 })
+    $short = $(if ($icon -eq 0xf019) { $w -replace '\s*(لآخر نسخة|to the newest version)$', '' } elseif ($w -match '(وملفاتها|games and their files)') { (L 'ألعابه وملفاتها' 'Its games and their files') } elseif ($icon -eq 0xf007 -and $w -match '^(افتح حساب|Open the)') { (L 'غيّر الحساب' 'Change the account') } else { $w })
+    $par = $b.Parent; $i = $par.Children.IndexOf($b); $c = Ex-ChipFor $b $icon $short
+    $inHead = $hb -and (Get-KDesc $hb | Where-Object { [object]::ReferenceEquals($_, $b) })
+    $par.Children.Remove($b)
+    if ($inHead -and $icon -in 0xf1de, 0xf019, 0xf07b) {
+      if (-not $chips) { $chips = New-Object Windows.Controls.WrapPanel; $chips.Margin = '0,14,0,0'; $hb.Child.Children.Insert([Math]::Min(1, $hb.Child.Children.Count), $chips) }
+      [void]$chips.Children.Add($c); continue
+    }
+    if ($par -is [Windows.Controls.DockPanel]) { [Windows.Controls.DockPanel]::SetDock($c, [Windows.Controls.DockPanel]::GetDock($b)) }
+    $c.HorizontalAlignment = 'Left'; $par.Children.Insert($i, $c)
+  }
+}
+function New-EmuPage($e, $items) { $pg = & $script:shOrigEmuPage $e $items; Set-KitLook $pg; Set-EmuKit $pg; $pg }
 $script:shOrigBar = ${function:Update-HubBar}
 function Update-HubBar {
   if (-not $script:secUp) { $script:inSection = $false }   # (a section is the top here: its "back" is Close; a page of the emulators' list goes back to it)

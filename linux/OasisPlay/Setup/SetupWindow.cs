@@ -1433,6 +1433,21 @@ public partial class SetupWindow : Window
         return hits.Distinct().OrderBy(x => x).Take(200).ToList();
     }
 
+    /// a button of the old look shown as the new look's round button (the button stays off the page: its Click still does the work)
+    Control AsChip(Button b, int icon, string text)
+    {
+        var c = KChip(icon, text, () => { if (b.IsEnabled) b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); }); c.Margin = T("0,0,10,8");
+        b.PropertyChanged += (_, e) => { if (e.Property == IsEnabledProperty) c.Opacity = b.IsEnabled ? 1 : 0.5; };
+        return c;
+    }
+    /// online play's on / off: a switch with its name in Settings, the check box in the setup
+    void OnlineSwitch(Panel p, CheckBox on)
+    {
+        if (!settings) { p.Children.Add(on); return; }
+        var r = new DockPanel { Margin = T("0,12,0,6") }; p.Children.Add(r);
+        var sw = KSwitch(on); sw.Margin = T("20,0,0,0"); DockPanel.SetDock(sw, Dock.Right); r.Children.Add(sw);
+        r.Children.Add(new TextBlock { Text = on.Content as string, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+    }
     Control EmuPage(JsonNode e, List<JsonNode> items)
     {
         string id = (string)e["id"]!, name = (string)e["name"]!;
@@ -1451,13 +1466,13 @@ public partial class SetupWindow : Window
         {
             var ob = Btn(Tr("افتح إعدادات ", "Open settings: ") + (id.StartsWith("RA-") || id == "PPSSPP" ? "RetroArch" : name), pad: "12,5,12,5"); ob.HorizontalAlignment = HorizontalAlignment.Left; ob.Margin = T("0,4,0,2");
             ob.Click += (_, _) => { try { System.Diagnostics.Process.Start(open); } catch (Exception x) { Ui.Log("open settings: " + x.Message); } };
-            p.Children.Add(ob);
+            var chips = new WrapPanel { Margin = T("0,14,0,0") }; p.Children.Add(chips); chips.Children.Add(AsChip(ob, 0xf1de, (string)ob.Content!));
             // the emulator to its newest version now (EmuUpdate.UpdateNow), with what happened beside the button
             var un = (string?)e["updater"]?.AsArray().FirstOrDefault(); var uname = un == "RetroArch" ? "RetroArch" : name;
             if (un != null)
             {
-                var urow = new StackPanel { Orientation = Orientation.Horizontal, Margin = T("0,4,0,2") }; p.Children.Add(urow);
-                var ub = Btn(Tr($"حدّث {uname} لآخر نسخة", $"Update {uname} to the newest version"), pad: "12,5,12,5"); urow.Children.Add(ub);
+                var urow = chips;
+                var ub = Btn(Tr($"حدّث {uname} لآخر نسخة", $"Update {uname} to the newest version"), pad: "12,5,12,5"); urow.Children.Add(AsChip(ub, 0xf019, Tr($"حدّث {uname}", $"Update {uname}")));
                 var ut = new TextBlock { FontSize = 13, Margin = T("10,0,0,0"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Foreground = Gray }; urow.Children.Add(ut);
                 ub.Click += async (_, _) =>
                 {
@@ -1470,7 +1485,7 @@ public partial class SetupWindow : Window
             var gsys = e["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray();
             var gb = Btn(Tr($"ألعاب {name} وملفاتها: ملفات الحفظ، حفظ الحالة، حزم الصور، أكواد الغش، الباتشات", $"{name} games and their files: saves, save states, texture packs, cheats, patches"), pad: "12,5,12,5"); gb.HorizontalAlignment = HorizontalAlignment.Left; gb.Margin = T("0,4,0,2"); gb.Content = new TextBlock { Text = gb.Content as string, TextWrapping = TextWrapping.Wrap };   // (it wraps: with a long emulator name the words ran past the window in English)
             gb.Click += async (_, _) => await new GameFilesWindow(gsys, name).ShowDialog(this);
-            p.Children.Add(gb);
+            chips.Children.Insert(1, AsChip(gb, 0xf07b, Tr("ألعابه وملفاتها", "Its games and their files")));
             Text(p, Tr("اللي تغيّره داخل المحاكي يبقى، مثل حزم الرسوميات والدقة. بس أزرار القائمة وملء الشاشة ترجع لإعداداتنا كل مرة، عشان القائمة تشتغل.", "What you change inside the emulator stays, like graphic packs and resolution. Only the menu buttons and full screen go back to our settings each time, so the menu works."), 13, Gray, false, "0,0,0,6");
         }
         var filesBox = settings && items.Count > 0 ? KBox(page, Tr("ملفاته", "Its files")) : null; bool firstFile = true;
@@ -1483,16 +1498,36 @@ public partial class SetupWindow : Window
             if (!settings) Text(p, Tr("شكل الملفات (مثال):", "What the files look like (example):"), 14, Gray, false, "0,4,0,2");
             if (!settings) p.Children.Add(new TextBox { Text = ((string)it["example"]!).Replace("\\n", "\n"), IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontFamily = new FontFamily("monospace"), Padding = T("8,6,8,6"), BorderThickness = new Thickness(0), AcceptsReturn = true });
             var row = new DockPanel { Margin = T("0,8,0,0") }; p.Children.Add(row);
-            var b = Btn(Tr("وين ملفاتك؟ اختار المجلد…", "Where are your files? Choose the folder…"), pad: "10,4,10,4"); DockPanel.SetDock(b, Dock.Left); row.Children.Add(b);
-            var st = new TextBlock { Margin = T("12,4,0,0"), TextWrapping = TextWrapping.Wrap }; row.Children.Add(st);
+            var b = Btn(Tr("وين ملفاتك؟ اختار المجلد…", "Where are your files? Choose the folder…"), pad: "10,4,10,4"); DockPanel.SetDock(b, Dock.Left);
+            var st = new TextBlock { Margin = T("12,4,0,0"), TextWrapping = TextWrapping.Wrap };
+            Border? mk = null;
+            if (settings)
+            {
+                // Settings, as the mockup n1-emu: a round mark (teal tick: here; amber "!": needed and missing), the name, what was found, the folder button at the end
+                var head = p.Children.OfType<TextBlock>().ToList(); p.Children.Clear(); row.Margin = T("0,12,0,12"); p.Children.Add(row);
+                mk = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = T("0,0,16,0"), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(mk, Dock.Left); row.Children.Add(mk);
+                var ch = AsChip(b, 0xf07b, Tr("اختار المجلد", "Choose the folder")); ch.Margin = T("20,0,0,0"); DockPanel.SetDock(ch, Dock.Right); row.Children.Add(ch);
+                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
+                tx.Children.Add(new TextBlock { Text = (string)it["label"]! + (req ? "" : Tr(" (اختياري)", " (optional)")), FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+                if (it["note"] != null) tx.Children.Add(KSmall((string)it["note"]!));
+                st.Margin = T("0,2,0,0"); st.FontSize = 15; tx.Children.Add(st);
+            }
+            else { row.Children.Add(b); row.Children.Add(st); }
             void Show()
             {
                 if (found.TryGetValue(iid, out var f) && f.Count > 0) { st.Text = Tr("✓ لقيت: ", "✓ Found: ") + string.Join(Tr("، ", ", "), f.Take(6).Select(Path.GetFileName)) + (f.Count > 6 ? Tr($" … ({f.Count} ملف)", $" … ({f.Count} files)") : ""); st.Foreground = Green; }
                 else if (Have().TryGetValue(iid, out var hv)) { st.Text = Tr("✓ موجودة عندك: ", "✓ Already here: ") + string.Join(Tr("، ", ", "), hv.Take(6)) + (hv.Count > 6 ? Tr($" … ({hv.Count} ملف)", $" … ({hv.Count} files)") : ""); st.Foreground = Green; }
                 else { st.Text = req ? Tr("✗ لسا ما حددتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "✗ Not chosen yet. You can go on and put them in the BIOS folder later.") : Tr("ما حددتها (اختياري).", "Not chosen (optional)."); st.Foreground = Amber; }
             }
-            Show();
-            b.Click += async (_, _) => { var d = await PickFolder(); if (d != null) { found[iid] = FindFiles(it, d); Show(); } };
+            void Mark()
+            {
+                if (mk == null) return; bool ok = (found.TryGetValue(iid, out var f2) && f2.Count > 0) || Have().ContainsKey(iid);
+                st.Foreground = ok ? ShTeal : req ? ShAcc : ShText2; mk.Background = ok ? P("#262CC4B3", "#1F11998A") : req ? ShAccSoft : ShGlass;
+                Control ic = ok ? FaIcon(0xf00c, 14, ShTeal) : new TextBlock { Text = req ? "!" : "–", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = req ? ShAcc : ShText3 };
+                ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; mk.Child = ic;
+            }
+            Show(); Mark();
+            b.Click += async (_, _) => { var d = await PickFolder(); if (d != null) { found[iid] = FindFiles(it, d); Show(); Mark(); } };
         }
         if (!emuSet.ContainsKey(id)) emuSet[id] = ("auto", (bool?)e["widescreen"]);
         // RPCS3: online through RPCN (the account is made inside RPCS3 after the install)
@@ -1500,14 +1535,14 @@ public partial class SetupWindow : Window
         {
             p = Sec(Tr("اللعب أونلاين: RPCN", "Online play: RPCN"));
             Text(p, Tr("RPCN شبكة RPCS3 المجانية للعب أونلاين في ألعاب PS3 (بدل شبكة بلايستيشن). تحتاج حساب RPCN مجاني.", "RPCN is RPCS3's free network for online play in PS3 games (instead of the PlayStation Network). Needs a free RPCN account."), 14, Gray);
-            var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (RPCN)", "Turn on online play (RPCN)"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; p.Children.Add(on); OnCheck(on, v => rpcnOn = v);
+            var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (RPCN)", "Turn on online play (RPCN)"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; OnlineSwitch(p, on); OnCheck(on, v => rpcnOn = v);
             var rpEx = Paths.Emu("RPCS3.AppImage");
             if (settings && File.Exists(rpEx))
             {
                 // the account: made or signed in inside RPCS3 (Manage > Network Services > RPCN); its name is in rpcn.yml
                 string npid = ""; try { npid = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(EmuDirs.Rp, "rpcn.yml")), @"(?m)^NPID:\s*(\S+)").Groups[1].Value; } catch { }
                 Text(p, npid != "" ? Tr("حسابك: ", "Your account: ") + L + npid : Tr("ما فيه حساب RPCN على هالجهاز للحين.", "No RPCN account on this PC yet."), 14, White);
-                var rb = Btn(npid != "" ? Tr("افتح حساب RPCN (تعديل أو حساب ثاني)", "Open the RPCN account (edit it or use another)") : Tr("سوّ حساب RPCN أو سجّل دخولك", "Make an RPCN account or sign in"), pad: "12,5,12,5"); rb.HorizontalAlignment = HorizontalAlignment.Left; rb.Margin = T("0,4,0,2"); p.Children.Add(rb);
+                var rb = Btn(npid != "" ? Tr("افتح حساب RPCN (تعديل أو حساب ثاني)", "Open the RPCN account (edit it or use another)") : Tr("سوّ حساب RPCN أو سجّل دخولك", "Make an RPCN account or sign in"), pad: "12,5,12,5"); rb.HorizontalAlignment = HorizontalAlignment.Left; rb.Margin = T("0,4,0,2"); p.Children.Add(settings ? AsChip(rb, 0xf007, Tr("غيّر الحساب", "Change the account")) : rb);
                 rb.Click += async (_, _) =>
                 {
                     try { Players.Load(); Players.UseRpcs3Online("main"); } catch { }   // the first player's sign-in (a player's own: Settings > Players > Online accounts)
@@ -1525,12 +1560,12 @@ public partial class SetupWindow : Window
             var nxu = NxUser(); if (settings && !nxPicked) nxOn = nxu != "";   // never picked: on if this PC is already signed in
             p = Sec(Tr("اللعب أونلاين: Nextendo", "Online play: Nextendo"));
             Text(p, Tr("Nextendo شبكة مجانية للعب أونلاين في ألعاب سويتش (بدل شبكة نينتندو)، مثل ماريو كارت 8 وسبلاتون وسماش. تحتاج حساب Nextendo مجاني مربوط بـ Discord، واللعبة لازم تكون على آخر تحديث.", "Nextendo is a free network for online play in Switch games (instead of Nintendo's), like Mario Kart 8, Splatoon and Smash. Needs a free Nextendo account linked to Discord, and the game needs its newest update."), 14, Gray);
-            var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (Nextendo)", "Turn on online play (Nextendo)"), Margin = T("0,6,0,4"), IsChecked = nxOn }; p.Children.Add(on); OnCheck(on, v => nxOn = v);
+            var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (Nextendo)", "Turn on online play (Nextendo)"), Margin = T("0,6,0,4"), IsChecked = nxOn }; OnlineSwitch(p, on); OnCheck(on, v => nxOn = v);
             var liEx = Paths.Emu("Lichii.AppImage");
             if (settings && File.Exists(liEx))
             {
                 Text(p, nxu != "" ? Tr("حسابك: ", "Your account: ") + L + nxu : Tr("ما فيه حساب Nextendo على هالجهاز للحين.", "No Nextendo account on this PC yet."), 14, White);
-                var nb = Btn(nxu != "" ? Tr("افتح حساب Nextendo (تسجيل خروج أو حساب ثاني)", "Open the Nextendo account (sign out or use another)") : Tr("سجّل دخولك في Nextendo أو سوّ حساب", "Sign in to Nextendo or make an account"), pad: "12,5,12,5"); nb.HorizontalAlignment = HorizontalAlignment.Left; nb.Margin = T("0,4,0,2"); p.Children.Add(nb);
+                var nb = Btn(nxu != "" ? Tr("افتح حساب Nextendo (تسجيل خروج أو حساب ثاني)", "Open the Nextendo account (sign out or use another)") : Tr("سجّل دخولك في Nextendo أو سوّ حساب", "Sign in to Nextendo or make an account"), pad: "12,5,12,5"); nb.HorizontalAlignment = HorizontalAlignment.Left; nb.Margin = T("0,4,0,2"); p.Children.Add(settings ? AsChip(nb, 0xf007, Tr("غيّر الحساب", "Change the account")) : nb);
                 nb.Click += async (_, _) =>
                 {
                     try { Players.SetLichiiCurrentUser(0); } catch { }   // Lichii signs in its current Switch user: the first player's here
@@ -1558,11 +1593,11 @@ public partial class SetupWindow : Window
                 Text(p, Tr($"حط {u.Item3} في هالمجلد، ", $"Put {u.Item3} in this folder. ") + u.Item1 switch { "ps3" => Tr("تنثبت عن طريق RPCS3 نفسه: ينفتح وينقفل لحاله لكل ملف.", "They are installed by RPCS3 itself: it opens and closes by itself for each file."), "wiiu" => Tr("تنحط في مكانها في Cemu.", "They go into their place in Cemu."), _ => Tr("Lichii يقراها من المجلد بدون تثبيت.", "Lichii reads them from the folder, no install needed.") }, 14, Gray);
                 var dirText = Text(p, ucDir, 13, Gray); dirText.FlowDirection = FlowDirection.LeftToRight; dirText.TextAlignment = TextAlignment.Right;   // a path reads left to right
                 var row2 = new WrapPanel { Margin = T("0,6,0,0") }; p.Children.Add(row2);
-                var ob2 = Btn(Tr("افتح المجلد", "Open the folder"), pad: "12,5,12,5"); ob2.Margin = T("0,0,8,4"); row2.Children.Add(ob2);
+                var ob2 = Btn(Tr("افتح المجلد", "Open the folder"), pad: "12,5,12,5"); ob2.Margin = T("0,0,8,4"); row2.Children.Add(AsChip(ob2, 0xf07b, Tr("افتح المجلد", "Open the folder")));
                 ob2.Click += (_, _) => { try { Directory.CreateDirectory(ucDir); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open") { ArgumentList = { ucDir }, UseShellExecute = false }); } catch (Exception x) { Ui.Log("open folder: " + x.Message); } };
                 if (u.Item1 != "switch")
                 {
-                    var ib = Btn(Tr("ثبّت الجديد", "Install the new ones"), pad: "12,5,12,5"); ib.Margin = T("0,0,8,4"); row2.Children.Add(ib);
+                    var ib = Btn(Tr("ثبّت الجديد", "Install the new ones"), pad: "12,5,12,5"); ib.Margin = T("0,0,8,4"); row2.Children.Add(AsChip(ib, 0xf2f1, Tr("ثبّت الجديد", "Install the new ones")));
                     var ist = Text(p, "", 13, Gray); var kind = u.Item1;
                     ib.Click += async (_, _) =>
                     {
