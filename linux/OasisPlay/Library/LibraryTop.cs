@@ -16,8 +16,7 @@ public sealed partial class LibraryView
     public string? Query;        // the search: null when not searching
     public LibSystem? Found;     // its results (a list of every device, not in Systems)
     public int Hover = -1;       // the round button the mouse is over (its name over it)
-    static Bitmap? brand;
-    static bool brandTried;
+    Bitmap? brand; string? brandOf;
     static readonly string Version = Setup.SelfUpdate.Version;
 
     FormattedText Icon(string glyph, double size, Color c) => new(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons, size, Br(c));
@@ -28,7 +27,9 @@ public sealed partial class LibraryView
         var bar = new Rect(0, 0, W, 100 * U);
         dc.DrawRectangle(Br(A(Th.Background, 0.55)), null, bar);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Bottom - Math.Max(1, U), W, Math.Max(1, U)));
-        if (!brandTried) { brandTried = true; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { } }
+        // the mark: a night sky on the dark look, a day sky on the light one
+        var bf = Th.Id.EndsWith("-light") ? "brand-day" : "brand-night";
+        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.png"))); } catch { brand = null; } }
         var ic = S(36, 22, 56, 56);
         if (brand != null) using (dc.PushClip(new RoundedRect(ic, 13 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
         Line(dc, "Oasis Play", 27 * UT, Th.Text, S(104, 16, 240, 40), Bold);
@@ -45,16 +46,6 @@ public sealed partial class LibraryView
             Labelled(dc, "", Lang.Tr("الإعدادات", "Settings"), sets, Th.Text2, Medium);
             Hit(sets, HitKind.Top, TopSettings);
         }
-
-        // the search box, in the middle
-        bool on = Query != null; var sb = new Rect(W / 2 - 290 * U, 22 * U, 580 * U, 56 * U);
-        dc.DrawRectangle(Br(A(Th.Text, on ? 0.1 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), on ? 2 * U : 1), sb, 28 * U, 28 * U);
-        IconAt(dc, "", 19 * U, Th.Text2, new Point(Rtl ? sb.Right - 34 * U : sb.X + 34 * U, sb.Center.Y));
-        var q = on && Query != "" ? T(Query! + "|", 22 * UT, Th.Text, 470 * U, 1, Medium)
-            : T(on ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), 21 * UT, A(Th.Text, 0.5), 470 * U, 1);
-        dc.DrawText(q, new Point(Rtl ? sb.Right - 62 * U - q.Width : sb.X + 62 * U, sb.Center.Y - q.Height / 2));
-        if (KeyMode && !on) { var k = T("Ctrl+F", 15 * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
-        Hit(sb, HitKind.Top, TopSearch);
 
         // the end side: the window button, refresh, the player
         double x = 36;
@@ -83,6 +74,22 @@ public sealed partial class LibraryView
             dc.DrawText(nt, new Point(Rtl ? av.X - 12 * U - nt.Width : av.Right + 12 * U, chip.Center.Y - nt.Height / 2));
             Hit(chip, HitKind.Top, TopPlayers);
         }
+        double endUsed = x + 20 + (PlayerName != "" ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
+
+        // the search box, in the middle
+        // (between the two sides: the middle of the screen when there is room, narrower on a narrow screen, never over them)
+        double startEnd = LibData.KidsOnly ? 300 : 640, room = W / U - startEnd - endUsed, sw = Math.Min(580, room - 40);
+        if (sw < 180) return;
+        double sx = Math.Clamp(W / U / 2 - sw / 2, startEnd + 20, W / U - endUsed - 20 - sw);
+        bool on = Query != null; var sb = S(sx, 22, sw, 56);
+        dc.DrawRectangle(Br(A(Th.Text, on ? 0.1 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), on ? 2 * U : 1), sb, 28 * U, 28 * U);
+        IconAt(dc, "", 19 * U, Th.Text2, new Point(Rtl ? sb.Right - 34 * U : sb.X + 34 * U, sb.Center.Y));
+        var q = on && Query != "" ? T(Query! + "|", 22 * UT, Th.Text, (sw - 110) * U, 1, Medium)
+            : T(on ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), 21 * UT, A(Th.Text, 0.5), (sw - 110) * U, 1);
+        dc.DrawText(q, new Point(Rtl ? sb.Right - 62 * U - q.Width : sb.X + 62 * U, sb.Center.Y - q.Height / 2));
+        if (KeyMode && !on && sw > 420) { var k = T("Ctrl+F", 15 * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
+        Hit(sb, HitKind.Top, TopSearch);
+
     }
 
     /// an icon and a word, centred together in a box

@@ -41,6 +41,9 @@
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\fonts\fa-solid-900.ttf" Link="Assets\fa\fa-solid-900.ttf" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\updater\gpu-tiers.ps1" Link="Setup\gpu-tiers.ps1" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
+    <!-- the mark in the screens' top bars (the redesign's logo, Gemini 16): a night sky on the dark look, a day sky on the light one -->
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\brand-night.png" Link="Setup\brand-night.png" />
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\brand-day.png" Link="Setup\brand-day.png" />
     <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
     <!-- Ramadan's lantern on the start screen (Season.cs; made by dev/ramadan-art.py) -->

@@ -323,7 +323,7 @@ foreach ($rh in 'Auto', '*', 'Auto') { $rd = New-Object Windows.Controls.RowDefi
 $topB = New-Object Windows.Controls.Border; $topB.Height = 84; $topB.BorderBrush = $shLine; $topB.BorderThickness = '0,0,0,1'; $topB.Padding = '32,0,32,0'; [void]$shRoot.Children.Add($topB)
 $top = New-Object Windows.Controls.DockPanel; $top.LastChildFill = $false; $topB.Child = $top
 $brand = New-Object Windows.Controls.StackPanel; $brand.Orientation = 'Horizontal'; $brand.VerticalAlignment = 'Center'; [void]$top.Children.Add($brand)
-try { $lg = New-Object Windows.Controls.Image; $lg.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload 'Tools\GameLauncher\icons\oasis-play.png')); $lg.Width = 46; $lg.Height = 46; $lg.Margin = '0,0,12,0'; [void]$brand.Children.Add($lg) } catch {}
+try { $lg = New-Object Windows.Controls.Image; $lg.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload ('Tools\GameLauncher\icons\' + $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })))); $lg.Width = 46; $lg.Height = 46; $lg.Margin = '0,0,12,0'; [void]$brand.Children.Add($lg) } catch {}
 $bt = New-Object Windows.Controls.StackPanel; $bt.VerticalAlignment = 'Center'; [void]$brand.Children.Add($bt)
 $bn = KT 'Oasis Play' 23 $shText 'SemiBold'; [void]$bt.Children.Add($bn); [void]$bt.Children.Add((KT "$shVer · $(L 'ويندوز' 'Windows')" 14 $shText2))
 $tabs = New-Object Windows.Controls.Border; $tabs.CornerRadius = 26; $tabs.Background = $shGlass; $tabs.BorderBrush = $shLine; $tabs.BorderThickness = 1; $tabs.Padding = '5'; $tabs.Margin = '28,0,0,0'; $tabs.VerticalAlignment = 'Center'; [void]$top.Children.Add($tabs)

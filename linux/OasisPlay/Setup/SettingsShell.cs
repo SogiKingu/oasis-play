@@ -69,7 +69,7 @@ public partial class SetupWindow
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") }; bar.Child = g;
         // Oasis Play, its version and the system
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
-        try { brand.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))), Width = 46, Height = 46 }); } catch { }
+        try { brand.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(Ui.Day ? "avares://oasis-play/Setup/brand-day.png" : "avares://oasis-play/Setup/brand-night.png"))), Width = 46, Height = 46 }); } catch { }
         var bt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         bt.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText });
         var ver = Ver();
