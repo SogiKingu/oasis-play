@@ -76,7 +76,7 @@ public sealed partial class LibraryView
             var nt = T(Named(game), 24 * UT, Th.Text, 700 * U, 1, Bold);
             double pw = nt.Width + 36 * U, ph = 46 * U, px = Rtl ? chosen.Right - pw : chosen.X;
             var pill = new Rect(px, chosen.Y - ph - 18 * U, pw, ph);
-            dc.DrawRectangle(Br(A(Color.Parse("#121418"), 0.82)), new Pen(Br(A(Th.Text, 0.12)), 1), pill, 12 * U, 12 * U);
+            dc.DrawRectangle(Br(A(Th.Background, 0.86)), new Pen(Br(A(Th.Text, 0.12)), 1), pill, 12 * U, 12 * U);
             dc.DrawText(nt, new Point(pill.X + (pw - nt.Width) / 2, pill.Y + (ph - nt.Height) / 2));
         }
 

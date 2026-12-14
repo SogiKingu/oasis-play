@@ -1,0 +1,34 @@
+// Desert, light: the same look as Desert in the day (the setup's light look picks it by itself). The desert in the sun behind
+// everything, warm sand-white, dark text and dark device logos.
+// How to make your own theme: docs/themes.md
+{
+  "id": "desert-light",
+  "name": { "ar": "الصحراء (فاتح)", "en": "Desert (light)" },
+  "author": "Oasis Play",
+  "colors": {
+    "background": "#F4F1EC",
+    "helpBar": "#E6FBF8F3",
+    "text": "#1A1D25",
+    "text2": "#4A443D",
+    "listText": "#7A736A",
+    "selected": "#E8892F",
+    "selectedText": "#FFFFFF",
+    "panel": "#B3FFFFFF",
+    "label": "#D2711A",
+    "line": "#1A1D25"
+  },
+  "systems": {
+    "layout": "hero",
+    "background": "desert-day-systems.jpg",
+    "dim": 0.35
+  },
+  "games": {
+    "layout": "row",
+    "background": "desert-day-games.jpg",
+    "dim": 0.5,
+    "image": "covers"
+  },
+  "glitter": true,
+  "corner": 20,
+  "textScale": 1
+}

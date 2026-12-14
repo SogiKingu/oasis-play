@@ -106,7 +106,18 @@ public sealed class Theme
         if (l.Count == 0) l.Add(new Theme());
         return l;
     }
-    public static Theme Load(string? id) { var all = All(); return all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == Default) ?? all[0]; }
+    public static Theme Load(string? id)
+    {
+        var all = All();
+        if (id == null && DayLook()) id = Default + "-light";   // (no theme picked: Desert in the look chosen in the setup, dark or light)
+        return all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == Default) ?? all[0];
+    }
+    /// the light look was picked in the setup (setup-look.txt "day": %LOCALAPPDATA%\EmuLauncher on Windows, ~/.config/oasis-play on Linux)
+    public static bool DayLook()
+    {
+        var f = OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "setup-look.txt") : Ui.LookFile;
+        try { return File.ReadAllText(f).Trim() == "day"; } catch { return false; }
+    }
     /// the theme picked in the browser (<root>/Tools/library-theme.txt); none: Load takes the default (Spotlight)
     public static string? Chosen() { try { return File.ReadAllText(Path.Combine(Paths.Root, "Tools", "library-theme.txt")).Trim(); } catch { return null; } }
 
