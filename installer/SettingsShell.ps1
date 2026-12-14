@@ -307,7 +307,7 @@ if ($Settings -and $pExtras -and $raOn) {
   # Steam: only when it is here ($env:OASIS_FAKE_STEAM = 1 shows it, for pictures of the page)
   if ($steamPath -or $env:OASIS_FAKE_STEAM -eq '1') {
     $exS = KBox $pExtras $null $null '20,20,20,20'; $exD = New-Object Windows.Controls.DockPanel; [void]$exS.Children.Add($exD)
-    $exPic = @((Join-Path $payload 'Tools\GameLauncher\icons\steam\wide.png'), (Join-Path $here '..\payload\Tools\GameLauncher\icons\steam\wide.png')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    $exPic = @((Join-Path $here '..\payload\Tools\GameLauncher\icons\steam\wide.png'), (Join-Path $payload 'Tools\GameLauncher\icons\steam\wide.png')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($exPic) {
       $pb = New-Object Windows.Controls.Border; $pb.Width = 300; $pb.Height = 140; $pb.CornerRadius = 12; $pb.Margin = '0,0,22,0'; $pb.FlowDirection = 'LeftToRight'
       $ib = New-Object Windows.Media.ImageBrush; $ib.ImageSource = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Resolve-Path -LiteralPath $exPic).Path); $ib.Stretch = 'UniformToFill'; $pb.Background = $ib
