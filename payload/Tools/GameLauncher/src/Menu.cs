@@ -943,10 +943,10 @@ namespace GameLauncher
                         : mode == "sticks" ? new Row { En = "L3 + R3", Icons = "l3+r3", ValEn = "Menu", Ar = "القائمة" }
                         : new Row { En = m.TriggerSelectTap ? "Select" : "Touchpad", Icons = m.TriggerSelectTap ? "select" : "touchpad", ValEn = "Menu", Ar = "القائمة" };
             var l = new List<Row> { menuRow };
-            if (m.Save != "") l.Add(new Row { En = "Select + R1", Icons = "select+r1", ValEn = "Save", Ar = "حفظ الحالة" });
-            if (m.Load != "") l.Add(new Row { En = "Select + L1", Icons = "select+l1", ValEn = "Load", Ar = "تحميل الحالة" });
+            if (m.Save != "") l.Add(new Row { En = "Select + R1", Icons = "select+r1", ValEn = "Save", Ar = "احفظ مكانك" });
+            if (m.Load != "") l.Add(new Row { En = "Select + L1", Icons = "select+l1", ValEn = "Load", Ar = "رجّع مكان محفوظ" });
             if (m.FastForward != "") l.Add(new Row { En = "Select + R2", Icons = "select+r2", ValEn = "Unlock (hold)", Ar = "فك الفريمات" });
-            if (Pads.CloseCombo) l.Add(new Row { En = "Select + Start", Icons = "select+options", ValEn = "Close (hold)", Ar = "قفل اللعبة (ثبّت)" });
+            if (Pads.CloseCombo) l.Add(new Row { En = "Select + Start", Icons = "select+options", ValEn = "Close (hold)", Ar = "اقفل اللعبة (اضغط مطوّل)" });
             return l;
         }
 

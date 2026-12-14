@@ -479,8 +479,8 @@ public partial class MenuWindow : Window
         string mode = Pads.MenuMode(pad);
         return new List<(string icons, string en, string ar)> {
             mode == "home" ? ("home", "Menu", "القائمة") : mode == "startselect" ? ("select+options", "Menu", "القائمة") : mode == "share" ? ("share", "Menu", "القائمة") : mode == "sticks" ? ("l3+r3", "Menu", "القائمة") : ("touchpad", "Menu", "القائمة"),
-            ("select+r1", "Save", "حفظ الحالة"), ("select+l1", "Load", "تحميل الحالة"), ("select+r2", "Unlock (hold)", "فك الفريمات") }
-            .Concat(Pads.CloseCombo ? new[] { ("select+options", "Close (hold)", "قفل اللعبة (ثبّت)") } : Array.Empty<(string, string, string)>()).ToList();
+            ("select+r1", "Save", "احفظ مكانك"), ("select+l1", "Load", "رجّع مكان محفوظ"), ("select+r2", "Unlock (hold)", "فك الفريمات") }
+            .Concat(Pads.CloseCombo ? new[] { ("select+options", "Close (hold)", "اقفل اللعبة (اضغط مطوّل)") } : Array.Empty<(string, string, string)>()).ToList();
     }
     Control Shortcuts(Pad? pad)
     {
