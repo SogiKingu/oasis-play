@@ -552,7 +552,17 @@ foreach ($h in @(@(@('✕'), (L 'اختر' 'Select')), @(@('○'), (L 'رجوع'
     $kt = KT $k $(if ($k.Length -gt 1) { 12 } else { 14 }) $shBg 'Bold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; [void]$hints.Children.Add($kb) }
   $ht = KT $h[1] 15 $shText2; $ht.VerticalAlignment = 'Center'; $ht.Margin = '2,0,22,0'; [void]$hints.Children.Add($ht)
 }
-$w.Content = $shRoot
+# the mockups' canvas: every part is drawn for a 1920x1080 window (1600x900 on a handheld's small one), and the whole window is that
+# canvas made smaller or bigger to fit, so a page looks as its mockup at any window size and nothing grows past it
+$global:OasisShRoot = $shRoot
+$shZoom = New-Object Windows.Controls.Viewbox; $shZoom.Stretch = 'Uniform'; $shZoom.Child = $shRoot; $w.Content = $shZoom
+$shRoot.Width = 1920; $shRoot.Height = 1080 * $w.Height / $w.Width * 1920 / 1080   # (till the first layout: the canvas, the window's shape)
+$shZoom.add_SizeChanged({   # (the Viewbox fills the window: its size is the window's inside)
+  $c = $this; if ($c.ActualWidth -lt 10 -or $c.ActualHeight -lt 10) { return }
+  $cw = $(if ($c.ActualWidth -lt 1400) { 1600 } else { 1920 }); $ch = $(if ($c.ActualWidth -lt 1400) { 900 } else { 1080 })
+  $s = [math]::Min($c.ActualWidth / $cw, $c.ActualHeight / $ch)
+  $global:OasisShRoot.Width = $c.ActualWidth / $s; $global:OasisShRoot.Height = $c.ActualHeight / $s
+})
 
 # ---------------- the hub's functions, for the big window
 function Open-Hub($sec) { $script:curKey = $sec.key; if ($sec.key -eq 'emus') { Show-Emus } else { Open-Section $sec.name (& $sec.pages) $null } }

@@ -56,7 +56,17 @@ public partial class SetupWindow
         body.Children.Add(Sidebar());
         var main = MainArea(oldDock); Grid.SetColumn(main, 1); body.Children.Add(main);
         var bottom = BottomBar(); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
-        shell = root; Content = root;
+        shell = root;
+        // the mockups' canvas: every part is drawn for a 1920x1080 window (1600x900 on a handheld's small one, as the games screen), and the
+        // whole window is that canvas made smaller or bigger to fit, so a page looks as its mockup at any window size and nothing grows past it
+        var zoom = new Viewbox { Stretch = Stretch.Uniform, Child = root }; Content = zoom;
+        void Fit()
+        {
+            double w = ClientSize.Width, h = ClientSize.Height; if (w < 10 || h < 10) return;
+            double cw = w < 1400 ? 1600 : 1920, ch = w < 1400 ? 900 : 1080, s = Math.Min(w / cw, h / ch);
+            root.Width = w / s; root.Height = h / s;   // (the Viewbox makes it s times its size: the same shape as the window)
+        }
+        Fit(); PropertyChanged += (_, e) => { if (e.Property == ClientSizeProperty) Fit(); };
         var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); var tk = App.Args.SkipWhile(x => x != "--tab").Skip(1).FirstOrDefault();
         if (int.TryParse(App.Args.SkipWhile(x => x != "--scroll").Skip(1).FirstOrDefault(), out var sy)) Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500));   // (a test: a picture further down)
         if (sk != null) Opened += (_, _) => { GoSection(sk); if (int.TryParse(tk, out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); }
