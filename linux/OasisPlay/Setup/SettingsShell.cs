@@ -39,12 +39,12 @@ public partial class SetupWindow
         Background = ShBg;
 
         // the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
-        pLookSec = Page(); titles[pLookSec] = Tr("الشكل", "Look");
-        pUpdates = Page(); titles[pUpdates] = Tr("التحديثات", "Updates");
+        pLookSec = LookSection();
+        pUpdates = KitPage(); titles[pUpdates] = Tr("التحديثات", "Updates");
         foreach (var c in pHome.Children.ToList())
         {
             if (c is UniformGrid || pHome.Children.IndexOf(c) < 2) continue;
-            Detach(c); (c == langRowCtl ? pLookSec : pUpdates).Children.Add(c);
+            Detach(c); if (c != langRowCtl) pUpdates.Children.Add(c);   // (the old language row: the Look section has its own)
         }
         sections.Insert(2, new("look", 0xf53f, Tr("الشكل", "Look"), Tr("فاتح أو داكن، واللغة", "Light or dark, and the language"), () => new Control[] { pLookSec }));
         sections.Add(new("updates", 0xf2f1, Tr("التحديثات", "Updates"), Tr($"نسختك {Ver()}", $"Your version {Ver()}"), () => new Control[] { pUpdates }));
@@ -238,5 +238,37 @@ public partial class SetupWindow
         if (pg.Classes.Contains("kit")) return pg;   // (a page of the new look: its boxes are the cards, Kit.cs)
         if (pg is StackPanel sp) { sp.Margin = new Thickness(0); if (sp.Children.Count > 0 && sp.Children[0] is TextBlock t0 && t0.FontSize >= 24) t0.IsVisible = false; }
         return new Border { Background = ShPanel, CornerRadius = new CornerRadius(18), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(28, 24), Margin = new Thickness(0, 6, 0, 10), Child = pg };
+    }
+
+    // ---- the Look section, as the mockup light-2-look draws it: light or dark as two pictures to pick, the language as pills
+    //   (each opens the window again in the one picked, on this section; from the games screen they stay greyed, like before)
+    StackPanel LookSection()
+    {
+        var p = KitPage(); titles[p] = Tr("الشكل", "Look");
+        var b = KBox(p, Tr("فاتح أو داكن", "Light or dark"));
+        var g = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 12, -6, 0) }; b.Children.Add(g);
+        var rn = new RadioButton { IsChecked = !Ui.Day }; var rd = new RadioButton { IsChecked = Ui.Day };
+        KPicChoice(g, null, Tr("داكن", "Dark"), Tr("مريح للعين في الليل (موصى به)", "Easy on the eyes at night (recommended)"), rn, LookArt(false));
+        KPicChoice(g, null, Tr("فاتح", "Light"), Tr("واضح في الغرفة المنوّرة", "Clear in a bright room"), rd, LookArt(true));
+        KGroup(rn, rd);
+        rn.IsCheckedChanged += (_, _) => { if (rn.IsChecked == true && Ui.Day) ReLook("night"); };
+        rd.IsCheckedChanged += (_, _) => { if (rd.IsChecked == true && !Ui.Day) ReLook("day"); };
+        // (the light look: a joke, his own words; never soften it)
+        if (Ui.Day) { var j = KSmall(Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.")); j.Margin = new Thickness(0, 14, 0, 0); b.Children.Add(j); }
+        var lb = KBox(p, Tr("اللغة", "Language"), Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
+        KPills(lb, Tr("اللغة", "Language"), new[] { ("ar", "عربي"), ("en", "English") }, Lang.Code, k => { if (k != Lang.Code) ReLang(k); });
+        if (FromGames) foreach (var c in p.Children.OfType<Control>()) Lock(c);
+        return p;
+    }
+    // a small drawing of the window in that look: a bar at the top, three tiles under it
+    static Control LookArt(bool day)
+    {
+        IBrush B(string c) => new SolidColorBrush(Color.Parse(c));
+        var g = new Grid { Background = B(day ? "#F4F1EC" : "#111318") };
+        g.Children.Add(new Border { Width = 120, Height = 9, CornerRadius = new CornerRadius(5), Background = B(day ? "#3A3F4B" : "#C9CED8"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(18, 20, 0, 0) });
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(18, 0, 0, 20) };
+        for (int i = 0; i < 3; i++) row.Children.Add(new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(12), Background = B(day ? "#FFFFFF" : "#252A35") });
+        g.Children.Add(row);
+        return g;
     }
 }

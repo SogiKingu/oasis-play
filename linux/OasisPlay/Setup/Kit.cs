@@ -137,11 +137,12 @@ public partial class SetupWindow
     }
 
     /// a choice with its picture (the mockups' picture looks): the picture, its name and a line, a round mark at the end
-    static Border KPicChoice(Panel host, string? pic, string title, string sub, RadioButton state)
+    static Border KPicChoice(Panel host, string? pic, string title, string sub, RadioButton state, Control? art = null)
     {
         var sp = new StackPanel();
         var im = new Border { Height = 150, CornerRadius = new CornerRadius(12), ClipToBounds = true, Background = ShGlass, Margin = new Thickness(0, 0, 0, 10) };
         if (pic != null && HasPic(pic + ".png")) im.Child = new Image { Source = Pic(pic + ".png"), Stretch = Stretch.UniformToFill };
+        if (art != null) im.Child = art;
         sp.Children.Add(im);
         var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Child = dot };

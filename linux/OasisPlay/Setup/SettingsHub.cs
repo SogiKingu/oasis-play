@@ -129,22 +129,29 @@ public partial class SetupWindow
         var have = SelfUpdate.Have; var rel = have != "";
         var heads = SelfUpdate.Versions();
         if (!rel) have = SelfUpdate.IsRelease ? SelfUpdate.Version : heads.FirstOrDefault() ?? "";
-        var bx = new Border { CornerRadius = new CornerRadius(10), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Padding = T("16,12,16,12"), Margin = T("6,10,6,0") };
-        page.Children.Add(bx);
-        var sp = new StackPanel(); bx.Child = sp;
-        var hd = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(hd);
-        Text(hd, "Oasis Play", 18, White, true, "0,0,12,0");
-        Text(hd, have == "" ? "" : rel ? Tr($"الإصدار {have}", $"Version {have}") : Tr($"الإصدار {have} (نسخة المطوّر)\u200F", $"Version {have} (developer copy)"), 15, Amber, false, "0").VerticalAlignment = VerticalAlignment.Center;
-        var txt = Text(sp, "", 13, Gray, false, "0,4,0,8");
-        void Say(string s, IBrush b) { txt.Text = s + L; txt.Foreground = b; }
-        var row = new DockPanel { LastChildFill = false }; sp.Children.Add(row);
+        // the new look (the mockup s-7-updates): a box with the state of this version and its button, then what is new in it, then "Remove"
+        var all = new StackPanel(); page.Children.Add(all);
+        var bx = new Border { CornerRadius = new CornerRadius(20), Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = T("24,20"), Margin = T("0,0,0,14") };
+        all.Children.Add(bx);
+        var bar = new DockPanel(); bx.Child = bar;
+        var ico = FaIcon(0xf2f1, 24, ShAccT); ico.HorizontalAlignment = HorizontalAlignment.Center; ico.VerticalAlignment = VerticalAlignment.Center;
+        var tile = new Border { Width = 60, Height = 60, CornerRadius = new CornerRadius(16), Background = ShAcc, Margin = T("0,0,18,0"), VerticalAlignment = VerticalAlignment.Center, Child = ico };
+        DockPanel.SetDock(tile, Dock.Left); bar.Children.Add(tile);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Margin = T("18,0,0,0") }; DockPanel.SetDock(row, Dock.Right); bar.Children.Add(row);
+        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; bar.Children.Add(sp);
+        var head = new TextBlock { FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap,
+            Text = have == "" ? "Oasis Play" : rel ? Tr($"نسختك {have}", $"Your version {have}") : Tr($"نسختك {have} (نسخة المطوّر)\u200F", $"Your version {have} (developer copy)") };
+        sp.Children.Add(head);
+        var txt = KSmall(""); txt.Margin = T("0,4,0,0"); sp.Children.Add(txt);
+        void Say(string s, IBrush b) { txt.Text = s + L; txt.Foreground = b == Gray ? ShText2 : b; }
+        Button Pill(Button b) { b.CornerRadius = new CornerRadius(22); b.Padding = T("22,10"); b.FontSize = 17; b.VerticalAlignment = VerticalAlignment.Center; return b; }
         if (rel)
         {
-            var ub = Btn(Tr("دوّر على تحديث", "Check for an update"), pad: "12,5"); ub.Margin = T("0,0,8,0"); DockPanel.SetDock(ub, Dock.Left); row.Children.Add(ub); aboutUpdate = ub;
+            var ub = Pill(Btn(Tr("دوّر على تحديث", "Check for an update"))); row.Children.Add(ub); aboutUpdate = ub;
             string? ready = null;
             void Ready(string v)
             {
-                ready = v;
+                ready = v; head.Text = Tr($"فيه تحديث جديد: {v}", $"A new version is out: {v}"); ico.Text = char.ConvertFromUtf32(0xf019);
                 // from the games screen the games stay open under Settings: it goes in when Oasis Play opens again (UpdateAsk asks first)
                 if (FromGames) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
                 ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.Bold;
@@ -159,6 +166,7 @@ public partial class SetupWindow
                 var r = await Task.Run(() => SelfUpdate.Check(true, v => Dispatcher.UIThread.Post(() => Say(Tr($"فيه نسخة جديدة {v}، جاري تنزيلها…", $"A new version {v} is out, downloading it…"), Gray))));
                 ub.IsEnabled = true;
                 if (r.state == "ready") { Ready(r.ver); return; }
+                if (r.state == "newest") { head.Text = Tr("عندك آخر نسخة", "You have the newest version"); ico.Text = char.ConvertFromUtf32(0xf00c); }
                 if (r.state == "newest") Say("✓ " + Tr("عندك آخر نسخة من Oasis Play.", "You have the newest version of Oasis Play."), Green);
                 else if (r.state == "offline") Say("✗ " + Tr("ما قدرت أوصل لـ GitHub. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't reach GitHub. Check that the internet works and try again."), Amber);
                 else Say("✗ " + Tr("ما قدرت أنزّل النسخة الجديدة الحين. حاول بعدين.", "Couldn't download the new version now. Try again later."), Amber);
@@ -170,11 +178,22 @@ public partial class SetupWindow
         if (have != "" && i >= 0)
         {
             var prev = i + 1 < heads.Count ? heads[i + 1] : "0.0";
-            var nb = Btn(Tr("وش الجديد في هالنسخة", "What's new in this version"), pad: "12,5"); DockPanel.SetDock(nb, Dock.Left); row.Children.Add(nb); aboutNews = nb;
+            // the changes of this version in a box (the full "What's new" window from its button)
+            var nw = KBox(all, Tr("وش الجديد في نسختك", "What's new in your version"));
+            foreach (var (_, ls) in SelfUpdate.News(prev, have).Take(1))
+                foreach (var ln in ls.Where(x => !x.StartsWith("  ")).Take(8))
+                {
+                    var s = System.Text.RegularExpressions.Regex.Replace(ln.Replace("**", ""), @"^(✨|🔧|🐛|🙏)\s*", "");
+                    var tl = KSmall("•  " + s, 17); tl.Foreground = ShText; tl.Margin = T("0,6,0,0"); nw.Children.Add(tl);
+                }
+            var nb = Pill(Btn(Tr("كل اللي تغيّر", "Everything that changed"))); nb.Margin = T("0,16,0,0"); nb.HorizontalAlignment = HorizontalAlignment.Left; nw.Children.Add(nb); aboutNews = nb;
             nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have, FromGames ? "--full" : "--window" } }); } catch (Exception x) { HubError(x); } };
         }
-        if (unBtn != null) { Detach(unBtn); unBtn.Margin = T("0"); if (unBtn is Button b) b.Padding = T("12,5"); DockPanel.SetDock(unBtn, Dock.Right); row.Children.Add(unBtn); if (FromGames) Lock(unBtn); }
-        if (row.Children.Count == 0) sp.Children.Remove(row);
+        if (unBtn != null)
+        {
+            var ux = KBox(all, Tr("شيل Oasis Play", "Remove Oasis Play"));
+            Detach(unBtn); unBtn.Margin = T("0,12,0,0"); unBtn.HorizontalAlignment = HorizontalAlignment.Left; if (unBtn is Button b) Pill(b); ux.Children.Add(unBtn); if (FromGames) Lock(unBtn);
+        }
     }
     // "Install it now": the games closed first; the new program goes in (a running program can be replaced on Linux), then Settings close,
     // the new program shows what is new and opens Settings again (the same person: not asked for the code again, like a language switch)

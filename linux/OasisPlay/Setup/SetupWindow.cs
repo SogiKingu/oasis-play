@@ -296,15 +296,7 @@ public partial class SetupWindow : Window
         foreach (var (code, name) in new[] { ("ar", "عربي"), ("en", "English") })
         {
             var b = Btn(name, main: code == Lang.Code); b.Width = 110; row.Children.Add(b);
-            if (code != Lang.Code) b.Click += (_, _) =>
-            {
-                if (settings) { Lang.Save(Paths.Root, code); KeepUnlocked(); }   // the same person: no code again, the window where this one was
-                var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
-                var a = App.Args.ToList(); int i = a.IndexOf("--lang"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
-                a.Remove("--lang-switch");
-                foreach (var x in a.Concat(new[] { "--lang", code })) psi.ArgumentList.Add(x);
-                try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
-            };
+            if (code != Lang.Code) b.Click += (_, _) => ReLang(code);
         }
         if (true)   // (Settings too: the redesign's light look is for every window)
         {
@@ -335,18 +327,40 @@ public partial class SetupWindow : Window
             c.Children.Add(FaIcon(icon, 14, on ? Dark : White)); c.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
             if (look == "night") c.Children.Add(new TextBlock { Text = Tr("موصى به", "Recommended"), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
             b.Content = c; row.Children.Add(b);
-            if (!on) b.Click += (_, _) =>
-            {
-                try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
-                if (settings) KeepUnlocked();   // (the same person: no code again)
-                var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
-                var a = App.Args.ToList(); int i = a.IndexOf("--look"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
-                if (!a.Contains("--lang")) a.AddRange(new[] { "--lang", Lang.Code });
-                foreach (var x in a.Concat(new[] { "--look", look })) psi.ArgumentList.Add(x);
-                try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("look: " + e.Message); }
-            };
+            if (!on) b.Click += (_, _) => ReLook(look);
         }
         return row;
+    }
+    // the window opens again in the language picked (Settings: on the section it was on)
+    void ReLang(string code)
+    {
+        if (settings) { Lang.Save(Paths.Root, code); KeepUnlocked(); }   // the same person: no code again, the window where this one was
+        var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+        var a = App.Args.ToList(); int i = a.IndexOf("--lang"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+        a.Remove("--lang-switch"); Again(a);
+        foreach (var x in a.Concat(new[] { "--lang", code })) psi.ArgumentList.Add(x);
+        try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
+    }
+    // the window opens again in the look picked (night or day), and it is kept for next time
+    void ReLook(string look)
+    {
+        try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
+        if (settings) KeepUnlocked();   // (the same person: no code again)
+        var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+        var a = App.Args.ToList(); int i = a.IndexOf("--look"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+        if (!a.Contains("--lang")) a.AddRange(new[] { "--lang", Lang.Code });
+        Again(a);
+        foreach (var x in a.Concat(new[] { "--look", look })) psi.ArgumentList.Add(x);
+        try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("look: " + e.Message); }
+    }
+    // Settings open again on the section they were on (its key), not the first one
+    void Again(List<string> a)
+    {
+        if (shell == null || curKey == "") return;
+        int i = a.IndexOf("--section"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+        i = a.IndexOf("--tab"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+        i = a.IndexOf("--shot"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
+        a.AddRange(new[] { "--section", curKey });
     }
 
     // ================= small builders (the same ones as Install.ps1)
