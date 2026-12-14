@@ -85,6 +85,8 @@ public sealed partial class LibraryWindow
             case Hit.System when !v.InGames:
                 if (v.Sys == h.i || twice) Press(Pads.South); else { v.Sys = h.i; Moved(); }
                 break;
+            case Hit.Chip: if (v.Sys != h.i) { v.Sys = h.i; v.ListChanged(); } Open(v.Systems[h.i]); break;
+            case Hit.Top: Open(new LibSystem { Name = h.i == LibraryView.TopSettings ? "settings" : "players" }); break;
             case Hit.Game when v.InGames && !v.InPage:
                 if (v.Game == h.i || twice) Press(Pads.South); else { v.Game = h.i; v.GameSince = DateTime.Now; Moved(); }
                 break;

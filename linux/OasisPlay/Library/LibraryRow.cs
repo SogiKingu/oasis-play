@@ -27,9 +27,9 @@ public sealed partial class LibraryView
         var s = Cur!; var games = List; var game = CurGame!; DrewSettled = Settled;
         Backdrop(dc, Th.GamesBackground, Th.GamesDim);
         ShadeUp(dc, 0.75, 0.42);
-        // the top: where we are, and how many
-        Line(dc, Place(s), 26 * UT, Th.Text2, S(RowStart, 52, 900, 40), Medium);
-        Text(dc, T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), 24 * UT, Th.Text2), E(RowStart, 56, 400, 36), 2);
+        // the top: the bar and the systems as chips (LibraryTop.cs), then where we are in this list
+        TopBar(dc); Chips(dc);
+        Text(dc, T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), 21 * UT, Th.Text2), E(RowStart, 212, 400, 32), 2);
 
         // the covers: from the one before the chosen one (it slides off the start side) to the end of the screen
         int baseI = (int)Math.Floor(GamePos); double frac = GamePos - baseI;

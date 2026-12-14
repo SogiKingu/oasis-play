@@ -74,7 +74,7 @@ public sealed partial class LibraryView : Control
     public bool MenuOpen; public int MenuSel; public List<string> Menu = new();
 
     // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
-    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button }
+    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top }
     public readonly List<(Rect box, HitKind kind, int i)> Hits = new();
     void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); }
     public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }
@@ -208,7 +208,7 @@ public sealed partial class LibraryView : Control
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
-    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right" };
+    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1" };
     void HelpBar(DrawingContext dc)
     {
         double fs = H * 0.03 * OasisPlay.Library.Theme.DeviceScale, bh = Math.Max(H * 0.06, fs * 2), icon = fs * 1.25, gap = W * 0.022;
@@ -260,7 +260,7 @@ public sealed partial class LibraryView : Control
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
         "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
-        "☰" or "[M]" => Pads.Start, "[Alt+F4]" => ExitCode, _ => null,
+        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "[Alt+F4]" => ExitCode, _ => null,
     };
 
     /// parts with a mark between them; in Arabic each part kept apart (a right-to-left mark around the mark), so "Nintendo / 2001 / محمول"

@@ -62,7 +62,13 @@ public sealed partial class LibraryWindow : Window
         }
         Ui.Log($"library: {v.Systems.Count} systems, {v.Systems.Sum(s => s.Games.Count)} games in {ms} ms, theme {v.Th.Id}");
         if (Arg("--at") is { Length: > 0 } at) { int i = v.Systems.FindIndex(s => s.Name == at); if (i >= 0) v.Sys = i; }
-        if (App.Args.Contains("--open") && v.Systems.Count > 0 && !v.Systems[v.Sys].Tile) v.InGames = true;
+        // the games at once, as the mockup has them (the systems' own screen: ○ from the games, or --systems for a picture)
+        if (!App.Args.Contains("--systems") && v.Systems.Count > 0)
+        {
+            if (v.Systems[v.Sys].Tile) { var f = v.Systems.FindIndex(x => !x.Tile && x.Name != "bench"); if (f >= 0) v.Sys = f; }
+            if (!v.Systems[v.Sys].Tile) v.InGames = true;
+        }
+        try { var me = Players.Current(); v.PlayerName = me.name ?? ""; } catch { }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
         if (App.Args.Contains("--page") && v.InGames)
         {
@@ -246,7 +252,8 @@ public sealed partial class LibraryWindow : Window
         else
         {
             var list = v.List; int count = list.Count, g = v.Game, to = g;
-            if (count > 0 && b is Pads.L1 or Pads.R1 && v.Mixed(s))
+            if (b is Pads.L1 or Pads.R1) { NextSystem(Across(b)); v.InvalidateVisual(); return; }   // (the shoulders: the next system's games, the chips on top)
+            if (false)
             {
                 // a list divided by device (favourites, multiplayer): the shoulders go to the next / the previous device's first game
                 int dir = Across(b), i = g;
@@ -360,6 +367,14 @@ public sealed partial class LibraryWindow : Window
         }
     }
 
+    /// L1 / R1 on the games: the system before / after (the chips on top), its games at once; the tiles (Settings, exit) are skipped
+    void NextSystem(int dir)
+    {
+        if (dir == 0) return; int n = v.Systems.Count, i = v.Sys;
+        for (int k = 0; k < n; k++) { i = ((i + dir) % n + n) % n; if (!v.Systems[i].Tile && v.Systems[i].Name != "bench") break; }
+        if (i == v.Sys || v.Systems[i].Tile) return;
+        v.Sys = i; v.ListChanged(); v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
+    }
     void Open(LibSystem s)
     {
         if (s.Name == "exit") { Close(); return; }
@@ -471,14 +486,14 @@ public sealed partial class LibraryWindow : Window
             : v.InPage && v.View is PageView.Settings or PageView.Cheats ? new() { (LeftRight, Lang.Tr("غيّر", "Change")), ("✕", Lang.Tr("اختر", "Select")), ("○", v.OptChanged ? Lang.Tr("رجوع بدون حفظ", "Back without saving") : Lang.Tr("رجوع", "Back")) }
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
-            : new() { ("✕", Lang.Tr("العب", "Play")), ("○", Lang.Tr("رجوع", "Back")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("☰", Lang.Tr("القائمة", "Menu")) };
+            : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("L1 R1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")), ("○", Lang.Tr("رجوع", "Back")) };
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end
         // (two keys read left to right on the screen in both languages: the bar is laid from the right in Arabic)
         string Key(string b) => b switch
         {
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
-            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", _ => b,
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" => Lang.En ? "[Q] [E]" : "[E] [Q]", _ => b,
         };
         v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
         if (!v.MenuOpen) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
