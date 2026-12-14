@@ -407,12 +407,70 @@ function Show-ShellTab {
   $sv.ScrollToTop(); Update-HubBar
 }
 function Show-Home { Open-Hub $script:sections[0] }
-$script:shOrigEmus = ${function:Show-Emus}
-function Show-Emus {
-  $script:curKey = 'emus'; & $script:shOrigEmus
-  $script:tabPages = $null; $n = 0; foreach ($c in @($pEmus.Children)) { if ($c -is [Windows.Controls.TextBlock] -and $n -lt 2) { $c.Visibility = 'Collapsed'; $n++ } }
-  $pEmus.Margin = '0,0,0,10'; Update-HubBar
+# ---------------- "Systems and emulators", as the mockup s-0-systems draws it: each system picked in a line with its logo, its emulator and
+#   its games, ready or what is missing, and a button to its emulator's page; the systems, the folders and the storage as buttons on top
+function Get-KGames($sid) {
+  try { $d = Join-Path $gamesBox.Text $sid; if (-not (Test-Path -LiteralPath $d)) { return 0 }
+    @(Get-ChildItem -LiteralPath $d -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.Name.StartsWith('.') -and $_.Extension -notin '.txt', '.xml', '.json', '.md' }).Count } catch { 0 }
 }
+function Show-Emus {
+  $script:curKey = 'emus'; Build-Pages; $pEmus.Children.Clear(); $pEmus.Margin = '0,0,0,10'
+  $ids = Chosen; $fg = [bool]$global:OasisFromGames
+  $top = New-Object Windows.Controls.WrapPanel; [void]$pEmus.Children.Add($top)
+  foreach ($c in @(@(0xf067, (L "أضف أو شيل أجهزة ($($ids.Count))" "Add or remove systems ($($ids.Count))"), $p2, $fg), @(0xf07c, (L 'المجلدات' 'Folders'), $pWhere, $fg), @(0xf0a0, (L 'المساحة' 'Storage'), $pStorage, $false))) {
+    if (-not $c[2]) { continue }
+    $ch = KChip $c[0] $c[1] { Open-EmuLine $this.DataContext }; $ch.Margin = '0,0,10,14'; $ch.DataContext = $c[2]; if ($c[3]) { Lock-Ui $ch }; [void]$top.Children.Add($ch)
+  }
+  $box = KBox $pEmus $null $null '20,8,20,8'; $first = $true
+  $logoDir = Join-Path $payload "Tools\Themes\$(if ($global:OasisDay) { 'desert-light' } else { 'desert' })\logos"
+  foreach ($pair in $script:emuPages) {
+    $e = $pair[0]; $pg = $pair[1]
+    foreach ($s in @($e.systems | Where-Object { $_.id -in $ids })) {
+      $sid = $s.id
+      $miss = @($e.files | Where-Object { $_.required -and (-not $_.system -or $_.system -eq $sid) -and -not $global:OasisHave[$_.id] -and -not ($found[$_.id] -and $found[$_.id].Count) })
+      $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,12,0,12'
+      $lg = New-Object Windows.Controls.Border; $lg.Width = 150; $lg.Height = 48; $lg.Margin = '0,0,22,0'; $lg.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$row.Children.Add($lg)
+      $lf = Join-Path $logoDir "$sid.png"; if (-not (Test-Path -LiteralPath $lf)) { $lf = Join-Path $here "pics\emus\$(if ($e.id -like 'RA-*') { 'RetroArch' } else { $e.id }).png" }
+      if (Test-Path -LiteralPath $lf) { $im = New-Object Windows.Controls.Image; $im.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$lf); $im.Stretch = 'Uniform'; if ($lf -like '*\emus\*') { $im.Width = 44; $im.Height = 44 }; $lg.Child = $im }
+      $ch = KChip 0xf1de (L 'إعداداته' 'Settings') { Open-EmuLine $this.DataContext }; $ch.DataContext = $pg; [Windows.Controls.DockPanel]::SetDock($ch, 'Right'); [void]$row.Children.Add($ch)
+      $pill = New-Object Windows.Controls.Border; $pill.CornerRadius = 16; $pill.Padding = '14,6,14,6'; $pill.Margin = '0,0,12,0'; $pill.VerticalAlignment = 'Center'
+      $pill.Background = $(if ($miss.Count) { ShB '#26FFB062' '#1FD2711A' } else { ShB '#262CC4B3' '#1C11998A' })
+      $pt = KT $(if ($miss.Count) { (L "ناقص: $(($miss | ForEach-Object { $_.label }) -join '، ')" "Missing: $(($miss | ForEach-Object { $_.label_en }) -join ', ')") } else { (L 'جاهز' 'Ready') }) 15 $(if ($miss.Count) { $shAcc } else { $shTeal }) 'SemiBold'
+      $pt.TextWrapping = 'NoWrap'; $pt.TextTrimming = 'CharacterEllipsis'; $pt.MaxWidth = 380; $pill.Child = $pt; [Windows.Controls.DockPanel]::SetDock($pill, 'Right'); [void]$row.Children.Add($pill)
+      $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
+      [void]$tx.Children.Add((KT $s.name 20 $shText 'SemiBold')); $n = Get-KGames $sid
+      [void]$tx.Children.Add((KT ("$($e.name)" + $(if ($n) { (L " · $n لعبة" " · $n games") } else { '' })) 15 $shText2))
+      if (-not $first) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $shLine; [void]$box.Children.Add($ln) }
+      [void]$box.Children.Add($row); $first = $false
+    }
+  }
+  if ($first) { [void]$box.Children.Add((KT (L 'ما اخترت أي جهاز. اضغط "أضف أو شيل أجهزة" فوق.' 'No system is chosen. Press "Add or remove systems" above.') 16 $shText2)) }
+  if ($pEmus.Parent -is [Windows.Controls.Panel]) { [void]$pEmus.Parent.Children.Remove($pEmus) }
+  $sv.Content = $pEmus; $sv.ScrollToTop(); $script:tabPages = $null; $script:inSection = $true; $script:secUp = $null; $script:secTitle = $pEmus.Tag; Update-HubBar
+}
+# an emulator's page in the new look: the page New-EmuPage builds, its parts each in a box (a title starts one), the examples of the file
+#   names left out, round buttons, and its check boxes as switches
+function Get-KDesc($o) { foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($o)) { if ($c -is [Windows.DependencyObject]) { $c; Get-KDesc $c } } }
+function Set-KitLook($p) {
+  $kids = @($p.Children); $p.Children.Clear(); KitPage $p
+  $box = KBox $p
+  foreach ($c in $kids) {
+    if ($c -is [Windows.Controls.TextBox] -and $c.IsReadOnly) { continue }
+    if ($c -is [Windows.Controls.TextBlock] -and $c.Text -match '\((مثال|example)\)') { continue }
+    $head = $c -is [Windows.Controls.TextBlock] -and $c.FontSize -ge 18 -and $c.FontWeight -eq [Windows.FontWeights]::Bold
+    if ($head -and $box.Children.Count) { $box = KBox $p }
+    if ($head) { $c.FontSize = 22; $c.FontWeight = 'SemiBold'; $c.Foreground = $shText; $c.Margin = '0,0,0,6' }
+    [void]$box.Children.Add($c)
+  }
+  foreach ($b in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Padding = '18,8,18,8'; $b.FontSize = 16 }
+  foreach ($cb in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.CheckBox] -and $_.Tag -eq $null -and $_.Content -is [string] -and $_.Parent -is [Windows.Controls.Panel] })) {
+    $host2 = $cb.Parent; $i = $host2.Children.IndexOf($cb); $words = $cb.Content; $cb.Content = $null; $host2.Children.Remove($cb)
+    $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,10,0,4'; $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$row.Children.Add($sw)
+    $t = KT $words 18 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t); $host2.Children.Insert($i, $row)
+  }
+}
+$script:shOrigEmuPage = ${function:New-EmuPage}
+function New-EmuPage($e, $items) { $pg = & $script:shOrigEmuPage $e $items; Set-KitLook $pg; $pg }
 $script:shOrigBar = ${function:Update-HubBar}
 function Update-HubBar {
   if (-not $script:secUp) { $script:inSection = $false }   # (a section is the top here: its "back" is Close; a page of the emulators' list goes back to it)
