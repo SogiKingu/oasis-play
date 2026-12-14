@@ -29,7 +29,6 @@ public sealed partial class LibraryView
         ShadeUp(dc, 0.75, 0.42);
         // the top: the bar and the systems as chips (LibraryTop.cs), then where we are in this list
         TopBar(dc); Chips(dc);
-        Text(dc, T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), 21 * UT, Th.Text2), E(RowStart, 212, 400, 32), 2);
 
         // the covers: from the one before the chosen one (it slides off the start side) to the end of the screen
         int baseI = (int)Math.Floor(GamePos); double frac = GamePos - baseI;
@@ -65,7 +64,8 @@ public sealed partial class LibraryView
                 }
                 if (sel) dc.DrawRectangle(null, new Pen(Br(Th.Selected), 5 * U), box.Inflate(6 * U), r + 6 * U, r + 6 * U);
                 if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 30 * U : box.Right - 30 * U, box.Bottom - 30 * U), 17 * U);
-                if (Mixed(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);
+                if (Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);
+                if (sel && g.LastPlayed != "") PlayedTag(dc, g, box);
             }
             x += w + RowGap;
         }
@@ -80,16 +80,17 @@ public sealed partial class LibraryView
             dc.DrawText(nt, new Point(pill.X + (pw - nt.Width) / 2, pill.Y + (ph - nt.Height) / 2));
         }
 
-        // Play and the buttons, each with its word: centred under the row
-        var buttons = new List<(string glyph, string word, int code)>
-        {
-            ("☰", Lang.Tr("القائمة", "Menu"), Pads.Start),
-            ("★", game.Favorite ? Lang.Tr("شيلها", "Unfavourite") : Lang.Tr("مفضّلة", "Favourite"), Pads.North),
-            ("ⓘ", Lang.Tr("تفاصيل", "Details"), Pads.West),
-        };
-        double bs = 64 * U, gap = 30 * U, cy = 832 * U;
-        var playT = T(Lang.Tr("العب  ▶", "▶  Play"), 28 * UT, Th.SelectedText, 0, 1, Bold);
-        double playW = playT.Width + 92 * U, total = playW + buttons.Count * (bs + gap);
+        // Play and the game's round buttons (only what this game has), centred under the row; the mouse over one: its name over it
+        var info = RowInfo(s, game);
+        var buttons = new List<(string glyph, string word, int code)>();
+        if (info?.Settings.Count > 0) buttons.Add(("\uf1de", Lang.Tr("إعدادات اللعبة", "Game settings"), RowSettings));
+        buttons.Add(("\uf005", game.Favorite ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("حطها في المفضلة", "Favourite"), Pads.North));
+        if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("أكواد الغش", "Cheats"), RowCheats));
+        if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("كتيّب اللعبة", "Manual"), RowManual));
+        buttons.Add(("\uf129", Lang.Tr("تفاصيل اللعبة", "Details"), Pads.West));
+        double bs = 58 * U, gap = 16 * U, cy = 832 * U;
+        var playT = T(Lang.Tr("العب", "Play"), 27 * UT, Th.SelectedText, 0, 1, Bold);
+        double playW = playT.Width + 110 * U, total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
         // in Arabic Play is on the right (read first), the round buttons to its left
         var play = new Rect(Rtl ? cx + total - playW : cx, cy - 36 * U, playW, 72 * U);
@@ -97,16 +98,19 @@ public sealed partial class LibraryView
         grad.GradientStops.Add(new GradientStop(Color.Parse("#FFC27A"), 0)); grad.GradientStops.Add(new GradientStop(Color.Parse("#F08A3E"), 1));
         dc.DrawRectangle(Br(A(Th.Selected, 0.25)), null, play.Inflate(6 * U), 42 * U, 42 * U);
         dc.DrawRectangle(grad, null, play, 36 * U, 36 * U);
-        dc.DrawText(playT, new Point(play.X + (play.Width - playT.Width) / 2, play.Y + (play.Height - playT.Height) / 2));
+        var pi = Icon("\uf04b", 20 * U, Th.SelectedText); double pw2 = playT.Width + 14 * U + pi.Width, px0 = play.Center.X - pw2 / 2;
+        dc.DrawText(playT, new Point(Rtl ? px0 + pi.Width + 14 * U : px0, play.Y + (play.Height - playT.Height) / 2));
+        dc.DrawText(pi, new Point(Rtl ? px0 : px0 + playT.Width + 14 * U, play.Center.Y - pi.Height / 2));
         Hit(play, HitKind.Button, Pads.South);
         double bx = Rtl ? play.X - gap - bs : play.Right + gap;
         foreach (var (glyph, word, code) in buttons)
         {
             var c = new Rect(bx, cy - bs / 2, bs, bs);
-            dc.DrawEllipse(Br(A(Th.Text, 0.07)), new Pen(Br(A(Th.Text, 0.16)), 1), c.Center, bs / 2, bs / 2);
-            var gt = T(glyph, 26 * U, Th.Text, 0, 1, Medium); dc.DrawText(gt, new Point(c.Center.X - gt.Width / 2, c.Center.Y - gt.Height / 2));
-            var wt = T(word, 16 * UT, Th.Text2, 0, 1, Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 8 * U));
-            Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 34 * U), HitKind.Button, code);
+            bool hov = Hover == code;
+            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
+            IconAt(dc, glyph, 20 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center);
+            Hit(c, HitKind.Button, code);
+            if (hov) Tip(dc, word, c);
             bx += (Rtl ? -1 : 1) * (bs + gap);
         }
 
@@ -118,6 +122,24 @@ public sealed partial class LibraryView
             var d = T(game.Desc, 19 * UT, A(Th.Text, 0.78), W * 0.56, 2, Regular, TextAlignment.Center, 19 * UT * 1.6);
             dc.DrawText(d, new Point((W - W * 0.56) / 2, 948 * U));
         }
+    }
+
+    public const int RowSettings = 2001, RowCheats = 2002, RowManual = 2003;
+    readonly Dictionary<LibGame, GameInfo?> rowInfo = new();
+    /// what the game has (settings, cheats, a manual): read once a game is chosen and the row stands still
+    GameInfo? RowInfo(LibSystem s, LibGame g)
+    {
+        if (rowInfo.TryGetValue(g, out var i)) return i;
+        if (!Settled || s.Name == "bench") return null;
+        return rowInfo[g] = GameInfo.For(s, g);
+    }
+    /// "played yesterday" on the chosen cover's bottom corner
+    void PlayedTag(DrawingContext dc, LibGame g, Rect cover)
+    {
+        var t = T(Lang.Tr("لعبتها ", "Played ") + LastPlayed(g.LastPlayed), 15 * UT, Colors.White, 0, 1, Medium);
+        double pw = t.Width + 22 * U, ph = 32 * U; var r = new Rect(Rtl ? cover.X + 10 * U : cover.Right - 10 * U - pw, cover.Bottom - 10 * U - ph, pw, ph);
+        dc.DrawRectangle(Br(Color.FromArgb(200, 12, 10, 8)), null, r, 9 * U, 9 * U);
+        dc.DrawText(t, new Point(r.X + 11 * U, r.Center.Y - t.Height / 2));
     }
 
     /// a device's logo on a white badge, centred on the cover's bottom edge: every logo the same area, so wide ones are not tiny

@@ -25,7 +25,10 @@ public sealed partial class LibraryWindow
             var p = e.GetPosition(v); var was = lastPointer; lastPointer = p;
             if (was is not { } w || Math.Abs(p.X - w.X) + Math.Abs(p.Y - w.Y) < 3) return;
             KeysUsed(true);   // (a hand on the mouse: the bar shows the keys and Exit before the first click)
-            v.Cursor = v.HitAt(p) != null && running == null && v.Busy == null ? Hand : Arrow;
+            var at = v.HitAt(p);
+            v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;
+            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.Top } ht ? 10000 + ht.i : -1;
+            if (hov != v.Hover) { v.Hover = hov; v.InvalidateVisual(); }
         };
         v.PointerPressed += (_, e) =>
         {
@@ -74,7 +77,7 @@ public sealed partial class LibraryWindow
         }
         switch (h.kind)
         {
-            case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else Press(h.i); break;
+            case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else if (h.i >= 2000) RowAction(h.i); else Press(h.i); break;
             case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
             case Hit.PageButton: v.PageSel = h.i; Press(Pads.South); break;
             case Hit.Option:
@@ -85,8 +88,18 @@ public sealed partial class LibraryWindow
             case Hit.System when !v.InGames:
                 if (v.Sys == h.i || twice) Press(Pads.South); else { v.Sys = h.i; Moved(); }
                 break;
-            case Hit.Chip: if (v.Sys != h.i) { v.Sys = h.i; v.ListChanged(); } Open(v.Systems[h.i]); break;
-            case Hit.Top: Open(new LibSystem { Name = h.i == LibraryView.TopSettings ? "settings" : "players" }); break;
+            case Hit.Chip: if (v.Query != null) EndSearch(); if (v.Sys != h.i) { v.Sys = h.i; v.ListChanged(); } Open(v.Systems[h.i]); break;
+            case Hit.Top:
+                switch (h.i)
+                {
+                    case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
+                    case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
+                    case LibraryView.TopSearch: StartSearch(); break;
+                    case LibraryView.TopRefresh: if (v.UpdateWaiting) UpdateNow(); else Reload(); break;
+                    case LibraryView.TopWindow: ToggleWindow(); break;
+                    case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
+                }
+                break;
             case Hit.Game when v.InGames && !v.InPage:
                 if (v.Game == h.i || twice) Press(Pads.South); else { v.Game = h.i; v.GameSince = DateTime.Now; Moved(); }
                 break;

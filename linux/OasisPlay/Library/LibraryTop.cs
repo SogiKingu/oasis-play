@@ -1,6 +1,7 @@
-// The top of the games screen, as the redesign's mockup (1-row) draws it: Oasis Play's mark and name, Games / Settings, the player and
-// the time on one bar; under it every system as a chip (its white logo and how many games), the one open in sand. L1 / R1 go from one
-// system to the next (LibraryWindow), a click on a chip opens it. A child's account has no Settings pill (like the menu).
+// The top of the games screen, as the redesign's mockup (1-row) draws it: Oasis Play's mark, name and version, Games / Settings, the
+// search box (the keyboard: Ctrl+F or /, or a click), the player, a refresh button (a new version waiting: its dot) and the window
+// button. Under it every list as a chip in one band: All, Favourites, Last played, then each system (its white logo and how many);
+// the open one in sand. L1 / R1 go from one to the next (LibraryWindow), a click opens it. A child's account has no Settings.
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -9,87 +10,142 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryView
 {
-    public const int TopSettings = 1, TopPlayers = 2;
+    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6;
     public string PlayerName = "";
+    public bool Windowed, UpdateWaiting;
+    public string? Query;        // the search: null when not searching
+    public LibSystem? Found;     // its results (a list of every device, not in Systems)
+    public int Hover = -1;       // the round button the mouse is over (its name over it)
     static Bitmap? brand;
     static bool brandTried;
+    static readonly string Version = Setup.SelfUpdate.Version;
+
+    FormattedText Icon(string glyph, double size, Color c) => new(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons, size, Br(c));
+    void IconAt(DrawingContext dc, string glyph, double size, Color c, Point center) { var t = Icon(glyph, size, c); dc.DrawText(t, new Point(center.X - t.Width / 2, center.Y - t.Height / 2)); }
 
     void TopBar(DrawingContext dc)
     {
         var bar = new Rect(0, 0, W, 100 * U);
-        dc.DrawRectangle(Br(A(Th.Background, 0.6)), null, bar);
+        dc.DrawRectangle(Br(A(Th.Background, 0.55)), null, bar);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Bottom - Math.Max(1, U), W, Math.Max(1, U)));
         if (!brandTried) { brandTried = true; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { } }
-        var ic = S(40, 22, 56, 56);
-        if (brand != null) using (dc.PushClip(new RoundedRect(ic, 12 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
-        Line(dc, "Oasis Play", 30 * UT, Th.Text, S(110, 27, 260, 44), Bold);
+        var ic = S(36, 22, 56, 56);
+        if (brand != null) using (dc.PushClip(new RoundedRect(ic, 13 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
+        Line(dc, "Oasis Play", 27 * UT, Th.Text, S(104, 16, 240, 40), Bold);
+        Line(dc, Version + "  ·  " + (OperatingSystem.IsWindows() ? Lang.Tr("ويندوز", "Windows") : Lang.Tr("لينكس", "Linux")), 16 * UT, Th.Text2, S(104, 54, 240, 28), Medium);
+
         // Games (here) and Settings
         if (!LibData.KidsOnly)
         {
-            var grp = S(330, 22, 330, 56);
-            dc.DrawRectangle(Br(A(Th.Text, 0.07)), new Pen(Br(A(Th.Text, 0.1)), 1), grp, 28 * U, 28 * U);
-            var games = S(334, 26, 160, 48); var sets = S(496, 26, 160, 48);
+            var grp = S(296, 20, 316, 60);
+            dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.1)), 1), grp, 30 * U, 30 * U);
+            var games = S(302, 26, 150, 48); var sets = S(456, 26, 150, 48);
             dc.DrawRectangle(Br(Th.Selected), null, games, 24 * U, 24 * U);
-            Text(dc, T(Lang.Tr("الألعاب", "Games"), 22 * UT, Th.SelectedText, 0, 1, Bold), games, 1, true);
-            Text(dc, T(Lang.Tr("الإعدادات", "Settings"), 22 * UT, Th.Text2, 0, 1, Medium), sets, 1, true);
+            Labelled(dc, "", Lang.Tr("الألعاب", "Games"), games, Th.SelectedText, Bold);
+            Labelled(dc, "", Lang.Tr("الإعدادات", "Settings"), sets, Th.Text2, Medium);
             Hit(sets, HitKind.Top, TopSettings);
         }
-        // the player and the time, at the end side
-        var clock = T(DateTime.Now.ToString(Lang.En ? "h:mm tt" : "h:mm"), 24 * UT, Th.Text2, 0, 1, Medium);
-        var ck = E(40, 30, clock.Width / U + 4, 40); Text(dc, clock, ck, 1, true);
+
+        // the search box, in the middle
+        bool on = Query != null; var sb = new Rect(W / 2 - 290 * U, 22 * U, 580 * U, 56 * U);
+        dc.DrawRectangle(Br(A(Th.Text, on ? 0.1 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), on ? 2 * U : 1), sb, 28 * U, 28 * U);
+        IconAt(dc, "", 19 * U, Th.Text2, new Point(Rtl ? sb.Right - 34 * U : sb.X + 34 * U, sb.Center.Y));
+        var q = on && Query != "" ? T(Query! + "|", 22 * UT, Th.Text, 470 * U, 1, Medium)
+            : T(on ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), 21 * UT, A(Th.Text, 0.5), 470 * U, 1);
+        dc.DrawText(q, new Point(Rtl ? sb.Right - 62 * U - q.Width : sb.X + 62 * U, sb.Center.Y - q.Height / 2));
+        if (KeyMode && !on) { var k = T("Ctrl+F", 15 * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
+        Hit(sb, HitKind.Top, TopSearch);
+
+        // the end side: the window button, refresh, the player
+        double x = 36;
+        var wt = T(Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"), 19 * UT, Th.Selected, 0, 1, Medium);
+        double ww = wt.Width / U + 80; var wb = E(x, 26, ww, 48); x += ww + 14;
+        dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.7)), 1.5 * U), wb, 24 * U, 24 * U);
+        var wi = new Point(Rtl ? wb.X + 30 * U : wb.Right - 30 * U, wb.Center.Y); IconAt(dc, Windowed ? "" : "", 17 * U, Th.Selected, wi);
+        dc.DrawText(wt, new Point(Rtl ? wi.X + 20 * U : wi.X - 20 * U - wt.Width, wb.Center.Y - wt.Height / 2));
+        Hit(wb, HitKind.Top, TopWindow);
+
+        var rb = E(x, 26, 48, 48); x += 48 + 14;
+        dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
+        IconAt(dc, "", 18 * U, Th.Text, rb.Center);
+        if (UpdateWaiting) { var dot = new Point(rb.Right - 6 * U, rb.Y + 6 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), null, dot, 11 * U, 11 * U); IconAt(dc, "", 11 * U, Colors.White, dot); }
+        Hit(rb, HitKind.Top, TopRefresh);
+        if (Hover == 10000 + TopRefresh) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
+
         if (PlayerName != "")
         {
-            var nt = T(PlayerName, 21 * UT, Th.Text, 260 * U, 1, Medium); double pw = nt.Width / U + 96;
-            var chip = E(40 + clock.Width / U + 30, 24, pw, 52);
-            dc.DrawRectangle(Br(A(Th.Text, 0.07)), new Pen(Br(A(Th.Text, 0.1)), 1), chip, 26 * U, 26 * U);
+            var nt = T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium); double pw = nt.Width / U + 80;
+            var chip = E(x, 24, pw, 52);
+            dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), chip, 26 * U, 26 * U);
             var av = new Rect(Rtl ? chip.Right - 46 * U : chip.X + 6 * U, chip.Y + 6 * U, 40 * U, 40 * U);
             dc.DrawEllipse(Br(Th.Selected), null, av.Center, 20 * U, 20 * U);
-            var ini = T(PlayerName[..1].ToUpperInvariant(), 20 * UT, Th.SelectedText, 0, 1, Bold); dc.DrawText(ini, new Point(av.Center.X - ini.Width / 2, av.Center.Y - ini.Height / 2));
+            IconAt(dc, "", 17 * U, Th.SelectedText, av.Center);
             dc.DrawText(nt, new Point(Rtl ? av.X - 12 * U - nt.Width : av.Right + 12 * U, chip.Center.Y - nt.Height / 2));
             Hit(chip, HitKind.Top, TopPlayers);
         }
     }
 
-    /// the systems as chips under the top bar: logo (or name) and the count; the open one in sand, kept in sight
+    /// an icon and a word, centred together in a box
+    void Labelled(DrawingContext dc, string glyph, string word, Rect box, Color c, Typeface face)
+    {
+        var t = T(word, 21 * UT, c, 0, 1, face); var i = Icon(glyph, 18 * U, c); double gap = 10 * U, w = t.Width + gap + i.Width;
+        double x0 = box.Center.X - w / 2;
+        double ix = Rtl ? x0 + w - i.Width : x0, tx = Rtl ? x0 : x0 + i.Width + gap;
+        dc.DrawText(i, new Point(ix, box.Center.Y - i.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
+    }
+
+    /// a small dark label over (or under) a button: what it does
+    void Tip(DrawingContext dc, string text, Rect over, bool above = true)
+    {
+        var t = T(text, 17 * UT, Colors.White, 0, 1, Medium); double pw = t.Width + 28 * U, ph = 38 * U;
+        double px = Math.Clamp(over.Center.X - pw / 2, 8 * U, W - pw - 8 * U);
+        var r = new Rect(px, above ? over.Y - ph - 10 * U : over.Bottom + 10 * U, pw, ph);
+        dc.DrawRectangle(Br(Color.FromArgb(235, 20, 18, 16)), new Pen(Br(A(Colors.White, 0.12)), 1), r, 10 * U, 10 * U);
+        dc.DrawText(t, new Point(r.X + 14 * U, r.Center.Y - t.Height / 2));
+    }
+
+    /// the lists as chips in one band under the top bar: name or logo and how many; the open one in sand, kept in sight
     void Chips(DrawingContext dc)
     {
-        double y = 124, h = 58, gap = 12, pad = 22, logoW = 104, logoH = 26;
+        double y = 122, h = 54, gap = 6, pad = 20, logoW = 100, logoH = 24, band = 8;
         var items = new List<(int i, double w, FormattedText count, FormattedText? name, string? logo)>();
         for (int i = 0; i < Systems.Count; i++)
         {
             var s = Systems[i]; if (s.Tile || s.Name == "bench") continue;
-            bool sel = i == Sys;
+            bool sel = i == Sys && Found == null;
             var logo = Th.Picture("logos/" + s.Name + ".png");
-            var name = logo == null ? T(s.FullName, 20 * UT, sel ? Th.SelectedText : Th.Text, 260 * U, 1, Medium) : null;
-            var count = T(s.Games.Count.ToString(), 18 * UT, sel ? A(Th.SelectedText, 0.8) : Th.Text2, 0, 1, Medium);
-            double w = pad * 2 + (name != null ? name.Width / U : logoW) + 12 + count.Width / U;
+            var name = logo == null ? T(s.FullName, 19 * UT, sel ? Th.SelectedText : Th.Text, 260 * U, 1, Medium) : null;
+            var count = T(s.Games.Count.ToString(), 16 * UT, sel ? A(Th.SelectedText, 0.75) : Th.Text2, 0, 1, Medium);
+            double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U;
             items.Add((i, w, count, name, logo));
         }
-        // all in sight: centred; more than the screen holds: the row moves so the open one has one chip before it
-        double room = W / U - 80, total = items.Sum(it => it.w + gap) - gap, selAt = 0, run = 0, before = 0;
+        double room = W / U - 72, total = items.Sum(it => it.w + gap) - gap + band * 2, selAt = 0, run = 0, before = 0;
         foreach (var it in items) { if (it.i == Sys) { selAt = run; break; } before = it.w + gap; run += it.w + gap; }
-        double x = total <= room ? (W / U - total) / 2 : 40 - Math.Clamp(selAt - before - 20, 0, total - room);
-        foreach (var (i, w, count, name, logo) in items)
-        {
-            if (x > W / U) break;
-            var box = S(x, y, w, h); bool sel = i == Sys; x += w + gap;
-            if (box.Right < 0 || box.X > W) continue;
-            if (sel) dc.DrawRectangle(Br(Th.Selected), null, box, h / 2 * U, h / 2 * U);
-            else dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), box, h / 2 * U, h / 2 * U);
-            Hit(box, HitKind.Chip, i);
-            double cw = (name != null ? name.Width : logoW * U);
-            // in Arabic the logo first from the right, the count after it
-            double lx = Rtl ? box.Right - pad * U - cw : box.X + pad * U;
-            if (name != null) dc.DrawText(name, new Point(lx, box.Center.Y - name.Height / 2));
-            else if (sel && Images.Get(logo, (int)(logoW * U * Px)) is { } lb)
+        bool fits = total <= room;
+        var bandBox = fits ? S((W / U - total) / 2, y - band, total, h + band * 2) : S(36, y - band, room, h + band * 2);
+        dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), 1), bandBox, (h / 2 + band) * U, (h / 2 + band) * U);
+        double x = fits ? (W / U - total) / 2 + band : 36 + band - Math.Clamp(selAt - before - 20, 0, total - room);
+        using (dc.PushClip(new RoundedRect(bandBox, (h / 2 + band) * U)))
+            foreach (var (i, w, count, name, logo) in items)
             {
-                // on the sand the white logo is drawn in the dark text colour (its shape as a mask)
-                double k = lb.Size.Width / lb.Size.Height, lw = Math.Min(cw, logoH * U * k), lh = lw / k; var r = new Rect(lx + (cw - lw) / 2, box.Center.Y - lh / 2, lw, lh);
-                using (dc.PushOpacityMask(new ImageBrush(lb) { Stretch = Stretch.Fill }, r)) dc.DrawRectangle(Br(Th.SelectedText), null, r);
+                if (x > W / U) break;
+                var box = S(x, y, w, h); bool sel = i == Sys && Found == null; x += w + gap;
+                if (box.Right < 0 || box.X > W) continue;
+                if (sel) dc.DrawRectangle(Br(Th.Selected), null, box, h / 2 * U, h / 2 * U);
+                Hit(box, HitKind.Chip, i);
+                double cw = name != null ? name.Width : logoW * U;
+                double lx = Rtl ? box.Right - pad * U - cw : box.X + pad * U;   // (in Arabic the name first from the right, the count after it)
+                if (name != null) dc.DrawText(name, new Point(lx, box.Center.Y - name.Height / 2));
+                else if (Images.Get(logo, (int)(logoW * U * Px)) is { } lb)
+                {
+                    // every logo the same area (a wide one is not tiny, a square one not huge); on the sand in the dark text colour
+                    double k = lb.Size.Width / lb.Size.Height, lh = Math.Clamp(Math.Sqrt(1500 / k), 14, logoH) * U, lw = Math.Min(lh * k, cw); lh = lw / k;
+                    var r = new Rect(lx + (cw - lw) / 2, box.Center.Y - lh / 2, lw, lh);
+                    if (sel) using (dc.PushOpacityMask(new ImageBrush(lb) { Stretch = Stretch.Fill }, r)) dc.DrawRectangle(Br(Th.SelectedText), null, r);
+                    else using (dc.PushOpacity(0.85)) dc.DrawImage(lb, new Rect(lb.Size), r);
+                }
+                double cx = Rtl ? lx - 10 * U - count.Width : lx + cw + 10 * U;
+                dc.DrawText(count, new Point(cx, box.Center.Y - count.Height / 2));
             }
-            else using (dc.PushOpacity(0.9)) Picture(dc, logo, new Rect(lx, box.Center.Y - logoH / 2 * U, cw, logoH * U));
-            double cx = Rtl ? lx - 12 * U - count.Width : lx + cw + 12 * U;
-            dc.DrawText(count, new Point(cx, box.Center.Y - count.Height / 2));
-        }
     }
 }

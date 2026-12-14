@@ -64,16 +64,59 @@ public static class LibData
         int Order(LibSystem s) => s.Name == "multiplayer" ? 2 : 1;
         list = list.OrderBy(Order).ThenBy(s => s.FullName, StringComparer.OrdinalIgnoreCase).ToList();
         Multiplayer(list);
-        Favorites(list);
+        Collections(list);
         return (list, sw.ElapsedMilliseconds);
     }
 
-    public const string Fav = "favorites";
+    public const string Fav = "favorites", All = "all", Recent = "recent", Search = "search";
+    /// a system with its own games (not a list made from the others, not a tile)
+    public static bool Real(LibSystem s) => !s.Tile && s.Name is not (Fav or "multiplayer" or "bench" or All or Recent or Search);
+
+    /// the lists first in the row: All (every game, by device), Favourites, Last played (the last 20)
+    public static void Collections(List<LibSystem> list)
+    {
+        var games = list.Where(Real).SelectMany(s => s.Games).ToList();
+        foreach (var g in games) g.Group = g.From;
+        var all = list.FirstOrDefault(s => s.Name == All);
+        if (games.Count == 0) { if (all != null) list.Remove(all); }
+        else
+        {
+            if (all == null) { all = new LibSystem { Name = All, Theme = All, FullName = Lang.Tr("الكل", "All") }; list.Insert(0, all); }
+            Divide(list, games); all.Games = games;
+        }
+        Favorites(list); Recents(list);
+    }
+    /// what was played last, first (20 at most); there while one was played at least
+    public static void Recents(List<LibSystem> list)
+    {
+        var games = list.Where(Real).SelectMany(s => s.Games).Where(g => g.LastPlayed != "")
+            .OrderByDescending(g => g.LastPlayed, StringComparer.Ordinal).Take(20).ToList();
+        foreach (var g in games) g.Group = g.From;
+        var rec = list.FirstOrDefault(s => s.Name == Recent);
+        if (games.Count == 0) { if (rec != null) list.Remove(rec); return; }
+        if (rec == null)
+        {
+            rec = new LibSystem { Name = Recent, Theme = Recent, FullName = Lang.Tr("آخر ما لعبت", "Last played") };
+            int at = list.FindIndex(s => s.Name == Fav); if (at < 0) at = list.FindIndex(s => s.Name == All);
+            list.Insert(at + 1, rec);
+        }
+        rec.Games = games;
+    }
+    /// the search: every game whose name (or its device's name) has the words, by name
+    public static LibSystem Find(List<LibSystem> list, string q)
+    {
+        var s = new LibSystem { Name = Search, Theme = Search, FullName = Lang.Tr("البحث", "Search") };
+        q = q.Trim(); if (q == "") return s;
+        s.Games = list.Where(Real).SelectMany(x => x.Games)
+            .Where(g => g.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || (g.From?.FullName.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false))
+            .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return s;
+    }
     /// the favourites list kept up to date: every favourite of every system by name, just before the multiplayer list;
     /// there only while there is one at least
     public static void Favorites(List<LibSystem> list)
     {
-        var games = list.Where(s => s.Name is not (Fav or "multiplayer" or "bench")).SelectMany(s => s.Games).Where(g => g.Favorite)
+        var games = list.Where(Real).SelectMany(s => s.Games).Where(g => g.Favorite)
             .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var g in games) g.Group = g.From;
         Divide(list, games);
@@ -82,7 +125,7 @@ public static class LibData
         if (fav == null)
         {
             fav = new LibSystem { Name = Fav, Theme = Fav, FullName = Lang.Tr("المفضلة", "Favourites") }; Info(fav);
-            int mp = list.FindIndex(s => s.Name == "multiplayer"); list.Insert(mp >= 0 ? mp : list.Count, fav);
+            list.Insert(list.FindIndex(s => s.Name == All) + 1, fav);   // (after All, or first)
         }
         fav.Games = games;
     }

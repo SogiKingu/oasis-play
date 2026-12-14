@@ -6,6 +6,7 @@
 //     [--press <keys>]                            presses these buttons by itself (a test: see Presses; [ and ] are L1 and R1)
 //     [--click <x:y,...>]                         clicks there by itself, parts of the screen 0..1 (a test: see Clicks)
 //     [--bench <n>] [--bench-out <json>]          speed test: a made-up system with n games and covers, scrolled by itself, numbers in a file
+//     [--search <words>]                          start in the search, with these words (a picture of it)
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
 // □ / Tab: the game's page, △ / F: favourite, ☰ / M: the menu
@@ -69,6 +70,8 @@ public sealed partial class LibraryWindow : Window
             if (!v.Systems[v.Sys].Tile) v.InGames = true;
         }
         try { var me = Players.Current(); v.PlayerName = me.name ?? ""; } catch { }
+        v.UpdateWaiting = StagedVer() != null; v.Windowed = size.Success;
+        if (Arg("--search") is { Length: > 0 } sq) { StartSearch(); SetQuery(sq); }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
         if (App.Args.Contains("--page") && v.InGames)
         {
@@ -105,6 +108,15 @@ public sealed partial class LibraryWindow : Window
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
+            bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
+            // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
+            if (v.Query != null && free)
+            {
+                if (e.Key == Key.Escape) { EndSearch(); e.Handled = true; return; }
+                if (e.Key == Key.Back) { if (v.Query.Length > 0) SetQuery(v.Query[..^1]); e.Handled = true; return; }
+                if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Tab)) return;
+            }
+            if (e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control) && free) { KeysUsed(true); StartSearch(); e.Handled = true; return; }
             int b = e.Key switch
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
@@ -113,7 +125,50 @@ public sealed partial class LibraryWindow : Window
             };
             if (b >= 0) { if (running == null && v.Busy == null) { KeysUsed(true); Press(b); } e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(TextInputEvent, (object? _, TextInputEventArgs e) =>
+        {
+            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage) return;
+            if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
+            else if (e.Text == "/") { KeysUsed(true); StartSearch(); e.Handled = true; }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Mouse();
+    }
+
+    // ---------------- the search (the box on top): every game whose name has the words, each with its device's logo
+    void StartSearch()
+    {
+        if (v.Systems.Count == 0) return;
+        v.Query ??= ""; v.InGames = true; v.InPage = false; SetQuery(v.Query); SetHelp();
+    }
+    void SetQuery(string q)
+    {
+        v.Query = q; v.Found = LibData.Find(v.Systems, q); v.ListChanged();
+        v.Game = 0; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); v.InvalidateVisual();
+    }
+    void EndSearch()
+    {
+        v.Query = null; v.Found = null; v.ListChanged(); v.GamePos = v.GameTarget(); SetHelp(); v.InvalidateVisual();
+    }
+    /// the window button on top: full screen, or a window with its title bar (a PC's desktop)
+    void ToggleWindow()
+    {
+        if (WindowState == WindowState.FullScreen)
+        {
+            SystemDecorations = SystemDecorations.Full; CanResize = true; WindowState = WindowState.Normal;
+            var sc = Screens.ScreenFromWindow(this)?.WorkingArea; double k = RenderScaling;
+            if (sc is { } a) { Width = a.Width / k * 0.8; Height = a.Height / k * 0.8; Position = new PixelPoint(a.X + (int)(a.Width * 0.1), a.Y + (int)(a.Height * 0.1)); }
+            v.Windowed = true;
+        }
+        else { SystemDecorations = SystemDecorations.None; CanResize = false; WindowState = WindowState.FullScreen; v.Windowed = false; }
+        v.InvalidateVisual();
+    }
+    /// a round button under the row that is not a controller's button: opens the game's page there
+    void RowAction(int code)
+    {
+        OpenPage(); if (v.Info == null) return;
+        if (code == LibraryView.RowSettings && v.Info.Settings.Count > 0) OpenOptions(PageView.Settings);
+        else if (code == LibraryView.RowCheats && v.Info.Cheats != null) OpenOptions(PageView.Cheats);
+        else if (code == LibraryView.RowManual && v.Info.Manual != null) OpenManual();
     }
 
     // ---------------- every 16 ms: the controller (the moves: Frame below)
@@ -274,7 +329,7 @@ public sealed partial class LibraryWindow : Window
             if (b == Pads.South && v.CurGame is { } game) Play(s, game);
             else if (b == Pads.West && v.CurGame != null) OpenPage();
             else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
-            else if (b == Pads.East) { v.InGames = false; SetHelp(); }
+            else if (b == Pads.East) { if (v.Query != null) EndSearch(); else { v.InGames = false; SetHelp(); } }
         }
         v.InvalidateVisual();
     }
@@ -284,6 +339,7 @@ public sealed partial class LibraryWindow : Window
     {
         var keep = g; LibData.SetFavorite(s, g, !g.Favorite);
         LibData.Favorites(v.Systems); v.ListChanged();   // (the favourites list follows: it may come, change or go)
+        if (s == v.Found) { SetHelp(); return; }   // (the search's list stays as it is)
         if (v.Systems.IndexOf(s) is >= 0 and var si) v.Sys = si;
         else { v.Sys = Math.Clamp(v.Sys, 0, Math.Max(0, v.Systems.Count - 1)); v.InGames = v.InPage = false; v.ListChanged(); SetHelp(); return; }   // (its last one taken off)
         if (v.FavOnly || s.Name == LibData.Fav) { v.ListChanged(); var l = v.List; v.Game = Math.Clamp(l.IndexOf(keep) is >= 0 and var at ? at : v.Game, 0, Math.Max(0, l.Count - 1)); if (l.Count == 0) v.InPage = false; }
@@ -370,7 +426,8 @@ public sealed partial class LibraryWindow : Window
     /// L1 / R1 on the games: the system before / after (the chips on top), its games at once; the tiles (Settings, exit) are skipped
     void NextSystem(int dir)
     {
-        if (dir == 0) return; int n = v.Systems.Count, i = v.Sys;
+        if (dir == 0) return; if (v.Query != null) { EndSearch(); return; }
+        int n = v.Systems.Count, i = v.Sys;
         for (int k = 0; k < n; k++) { i = ((i + dir) % n + n) % n; if (!v.Systems[i].Tile && v.Systems[i].Name != "bench") break; }
         if (i == v.Sys || v.Systems[i].Tile) return;
         v.Sys = i; v.ListChanged(); v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
@@ -399,6 +456,7 @@ public sealed partial class LibraryWindow : Window
         var name = v.CurSystem?.Name; var keep = v.CurGame?.Rel;
         Lang.Reread();   // (Settings may have changed it)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; v.Th = Library.Theme.Load(Arg("--theme") is { Length: > 0 } t ? t : null);
+        v.Query = null; v.Found = null; v.UpdateWaiting = StagedVer() != null;
         v.Sys = Math.Max(0, list.FindIndex(x => x.Name == name)); v.ListChanged();
         if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) v.InGames = false; }
         v.SysPos = v.Sys; v.GamePos = v.GameTarget(); SetHelp();
@@ -419,7 +477,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (!g.Name.StartsWith("━━") && Ran(started))   // (not a title row of the multiplayer list, nor a game that did not run)
             {
-                LibData.Played(s, g, started); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
+                LibData.Played(s, g, started); LibData.Recents(v.Systems); if (v.Found == null) v.Sys = Math.Max(0, v.Systems.IndexOf(s)); v.ListChanged(); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
             }
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
@@ -486,6 +544,7 @@ public sealed partial class LibraryWindow : Window
             : v.InPage && v.View is PageView.Settings or PageView.Cheats ? new() { (LeftRight, Lang.Tr("غيّر", "Change")), ("✕", Lang.Tr("اختر", "Select")), ("○", v.OptChanged ? Lang.Tr("رجوع بدون حفظ", "Back without saving") : Lang.Tr("رجوع", "Back")) }
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
+            : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("L1 R1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")), ("○", Lang.Tr("رجوع", "Back")) };
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end

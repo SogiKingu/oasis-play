@@ -34,7 +34,7 @@ public sealed partial class LibraryView : Control
     public bool DrewSettled, Scrolling;   // Scrolling: the description moves (the window draws it often enough to look smooth)
 
     bool Rtl => !Lang.En;
-    LibSystem? Cur => Systems.Count == 0 ? null : Systems[Math.Clamp(Sys, 0, Systems.Count - 1)];
+    LibSystem? Cur => Found ?? (Systems.Count == 0 ? null : Systems[Math.Clamp(Sys, 0, Systems.Count - 1)]);
     public int Game { get => Cur != null && GameAt.TryGetValue(Cur.Name, out var g) ? g : 0; set { if (Cur != null) GameAt[Cur.Name] = value; } }
     public LibGame? CurGame => List is { Count: > 0 } l ? l[Math.Clamp(Game, 0, l.Count - 1)] : null;
     public LibSystem? CurSystem => Cur;
@@ -64,7 +64,9 @@ public sealed partial class LibraryView : Control
         listCache = q.ToList(); listOf = s; listKey = key; return listCache;
     }
     /// a list with every device's games (favourites, multiplayer), shown divided by device
-    public bool Mixed(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" && SortBy != 3;
+    public bool Mixed(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" or LibData.All && SortBy != 3;
+    /// a list of every device's games: each cover carries its device's logo
+    bool Badged(LibSystem? s) => s != null && s.Name is LibData.Fav or "multiplayer" or LibData.Recent or LibData.Search;   // (All: the chips say it, a badge on every cover is too much)
     /// the list's name, and in a divided list the chosen game's device with it ("ألعاب جماعية  ·  Sony PlayStation")
     string Place(LibSystem s) => Mixed(s) && CurGame?.Group is { } d ? s.FullName + "  ·  " + d.FullName : s.FullName;
     /// in a divided list: the i-th game is the first of its device (a line before it, its device's name over it)
@@ -189,8 +191,9 @@ public sealed partial class LibraryView : Control
         if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)
         else if (List.Count == 0)
         {
-            Backdrop(dc, Th.GamesBackground, Th.GamesDim);
-            Text(dc, T(FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
+            Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc);
+            Text(dc, T(Found != null ? (Query == "" ? Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game's or a system's name") : Lang.Tr("ما لقيت لعبة بهالاسم", "No game by that name"))
+                : FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), H * 0.035 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else if (InPage) Page(dc);
@@ -211,9 +214,21 @@ public sealed partial class LibraryView : Control
     static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1" };
     void HelpBar(DrawingContext dc)
     {
-        double fs = H * 0.03 * OasisPlay.Library.Theme.DeviceScale, bh = Math.Max(H * 0.06, fs * 2), icon = fs * 1.25, gap = W * 0.022;
+        double fs = H * 0.025 * OasisPlay.Library.Theme.DeviceScale, bh = Math.Max(H * 0.06, fs * 2), icon = fs * 1.25, gap = W * 0.022;
         var bar = new Rect(0, H - bh, W, bh); dc.DrawRectangle(Br(Th.HelpBar), null, bar);
         double cy = bar.Y + bh / 2, x = Rtl ? W - W * 0.02 : W * 0.02;
+        // the games' row: how many and the order at the start side, the buttons at the end side
+        bool row = InGames && !InPage && !MenuOpen && Systems.Count > 0;
+        if (row)
+        {
+            var real = Systems.Where(LibData.Real).ToList();
+            var ct = T(Lang.Tr($"{real.Sum(s => s.Games.Count)} لعبة في {real.Count} أجهزة", $"{real.Sum(s => s.Games.Count)} games on {real.Count} systems"), fs * 0.72, Th.Text2, 0, 1, Medium);
+            dc.DrawText(ct, new Point(Rtl ? x - ct.Width : x, cy - ct.Height / 2)); x += (Rtl ? -1 : 1) * (ct.Width + fs * 0.9);
+            var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.62, Th.Text2, 0, 1, Medium);
+            var sp = new Rect(Rtl ? x - st.Width - fs * 1.1 : x, cy - fs * 0.75, st.Width + fs * 1.1, fs * 1.5);
+            dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
+            dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort);
+        }
         // an item from x on (towards the end side); returns where the next one starts. draw false: only how wide it is
         double Item(string button, string what, double x, bool draw)
         {
@@ -246,6 +261,14 @@ public sealed partial class LibraryView : Control
             // the whole item is a button for the mouse
             if (draw && ButtonCode(button) is int code) Hit(new Rect(Math.Min(from, x) - gap / 2, bar.Y, Math.Abs(x - from) + gap, bh), HitKind.Button, code);
             return x + (Rtl ? -1 : 1) * gap;
+        }
+        if (row)
+        {
+            // all of them together at the end side, Exit last
+            double run = 0; foreach (var (button, what) in Help) run = Item(button, what, run, false);
+            double total = Math.Abs(run) - gap; x = Rtl ? W * 0.02 + total : W - W * 0.02 - total;
+            foreach (var (button, what) in Help) x = Item(button, what, x, true);
+            return;
         }
         foreach (var (button, what) in Help) if (ButtonCode(button) != ExitCode) x = Item(button, what, x, true);
         // Exit: alone at the far end, where it is easy to find
