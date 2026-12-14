@@ -22,9 +22,9 @@ public partial class SetupWindow
     static IBrush ShLine => P("#1AFFFFFF", "#1A000000");
     static IBrush ShText => P("#F5F7FB", "#1A1D25");
     static IBrush ShText2 => P("#98A2B8", "#565C6A");
-    static IBrush ShAcc => P("#FFB062", "#E8892F");
-    static IBrush ShAccT => P("#1B1208", "#FFFFFF");
-    static IBrush ShAccSoft => P("#26FFB062", "#1FE8892F");
+    static IBrush ShAcc => P("#FFB062", "#D2711A");
+    static IBrush ShAccT => P("#1B1208", "#1B1208");
+    static IBrush ShAccSoft => P("#1FFFB062", "#14D2711A");
 
     Grid? shell; StackPanel sideList = null!; TextBlock crumb = null!, bigTitle = null!, bigSub = null!, clock = null!;
     StackPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
@@ -232,8 +232,9 @@ public partial class SetupWindow
         Detach(pg); box.Children.Add(CardOf(pg)); sv.Content = box; sv.Offset = default; ShellShow();
     }
     /// a page in a card of the new look (its own title line is the window's title now: hidden while it is in the shell)
-    Border CardOf(Control pg)
+    Control CardOf(Control pg)
     {
+        if (pg.Classes.Contains("kit")) return pg;   // (a page of the new look: its boxes are the cards, Kit.cs)
         if (pg is StackPanel sp) { sp.Margin = new Thickness(0); if (sp.Children.Count > 0 && sp.Children[0] is TextBlock t0 && t0.FontSize >= 24) t0.IsVisible = false; }
         return new Border { Background = ShPanel, CornerRadius = new CornerRadius(18), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(28, 24), Margin = new Thickness(0, 6, 0, 10), Child = pg };
     }

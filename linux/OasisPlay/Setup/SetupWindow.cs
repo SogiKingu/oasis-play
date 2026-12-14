@@ -479,56 +479,62 @@ public partial class SetupWindow : Window
         else Text(p1, Tr("أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.", "Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes."), 15, White, false, "0,10,0,0");
         langRowCtl = LangRow(); p1.Children.Add(langRowCtl);
 
-        // ----- controller: how each one opens our menu, and the shortcuts (pictures: Kenney Input Prompts, CC0)
-        var pp = Step(Tr("يد التحكم", "Controller"), Tr("كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يد التحكم اللي عندك.", "Every controller works, and the buttons in our menus look like yours.")); pPad = pp;
-        // the button that opens our menu in a game (<root>/Tools/menu-button.json, the same file as on Windows): Home (recommended) or L3+R3 held.
-        // The touchpad and Share open it too, and a pad with no Home uses L3+R3. In Steam's Game Mode the Home (Steam) button is Steam's own.
-        Text(pp, Tr("زر القائمة داخل اللعبة", "The in-game menu button"), 18, White, true, "0,8,0,2");
-        Text(pp, Tr("وش الزر اللي يفتح القائمة داخل اللعبة؟ فيها حفظ الحالة، وأكواد الغش، وإعدادات اللعبة، وإغلاق اللعبة.", "Which button opens the menu in a game? It has save state, cheats, game settings and close the game."), 14, Gray, false, "0,0,0,8");
-        string savedMb = MenuButtonSaved();
-        bool steamMode = Pads.SteamGameMode, sticksNow = savedMb == "sticks" || (steamMode && savedMb != "startselect"), homeNow = savedMb == "home" && !steamMode;
-        var mb = new UniformGrid { Columns = 3 }; pp.Children.Add(mb);
-        var homeIcons = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center };
-        homeIcons.Children.Add(PadPic("ps5/home", 56)); homeIcons.Children.Add(new TextBlock { Text = "/", Foreground = Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = T("6,0,6,0") }); homeIcons.Children.Add(PadPic("xbox/home", 56));
-        var homeCard = menuHome = MenuCard(mb, homeIcons, Tr("زر الهوم", "The Home button"),
-            steamMode ? Tr("في وضع الألعاب حق Steam، هالزر لـ Steam نفسه.", "In Steam's Game Mode this button is Steam's own.")
-                      : Tr("الزر اللي في نص اليد (PS أو Xbox). ولا لعبة تستخدمه، بس Steam يفتح معه إذا كان مفتوح، إلا لو خلّيته لـ Oasis Play بس في «اضبط اليد والاختصارات».", "The button in the middle of the controller (PS or Xbox). No game uses it, but Steam opens with it while it runs, unless you keep it for Oasis Play in \"Set up the controller\"."),
-            homeNow, !steamMode);
-        menuSticks = MenuCard(mb, Buttons("ps5", new[] { "l3", "r3" }, 56), "L3 + R3",
-            Tr("اضغط العصاتين لتحت مع بعض، وثبّتهم شوي. ضغطة سريعة تبقى للعبة.", "Press both sticks in together and hold them a moment. A quick press stays the game's."), sticksNow, true);
-        menuSS = MenuCard(mb, Buttons("ps5", new[] { "select", "options" }, 56), "Select + Start", Tr("اضغطهم مع بعض ضغطة سريعة. تثبيتهم ثانية يقفل اللعبة. بعض الألعاب القديمة تستخدمهم.", "Press them together quickly. Holding them a second closes the game. Some old games use them."), savedMb == "startselect", true);
-        Text(pp, steamMode ? Tr("وضع الألعاب حق Steam: القائمة تنفتح بـ L3 + R3، والتاتش باد في بلايستيشن يفتحها بعد.", "Steam's Game Mode: L3 + R3 opens the menu, and so does the touchpad on PlayStation.")
-                           : Tr("التاتش باد في بلايستيشن وزر Share في Xbox Series يفتحون القائمة بعد. واليد اللي ما فيها زر هوم تفتحها بـ L3 + R3، ومثلها الأجهزة المحمولة زي ROG Ally. ونشيل الزر اللي تختاره من إعدادات المحاكيات عشان ما يسوي شي ثاني داخل اللعبة. ما تدري وش تختار؟ «اضبط اليد والاختصارات» يحط «موصى به» على الأنسب ليدك.",
-                                "The touchpad on PlayStation and Share on Xbox Series open it too, and a controller with no Home button uses L3 + R3, like handhelds such as the ROG Ally. The button you pick is taken out of the emulators' settings so it does nothing else in a game. Not sure? \"Set up the controller\" marks the best one for your controller as recommended."), 13, Gray, false, "5,8,5,0");
-        var tryBtn = Btn(Tr("جرّب يد التحكم", "Try your controller")); tryBtn.Width = 170; tryBtn.Margin = T("5,14,5,0"); tryBtn.HorizontalAlignment = HorizontalAlignment.Right; tryBtn.FontSize = 16; pp.Children.Add(tryBtn);
-        tryBtn.Click += async (_, _) => await new PadTest(this).ShowDialog(this);
-        // "Set up the controller": the controller check (PadCheck.cs, the same page as at the first start) in its own program: the menu
-        // button picked and every shortcut tried; then the cards above show what was picked
-        var padCheckBtn = Btn(Tr("اضبط اليد والاختصارات", "Set up the controller")); padCheckBtn.Width = 230; padCheckBtn.Margin = T("5,8,5,0"); padCheckBtn.HorizontalAlignment = HorizontalAlignment.Right; padCheckBtn.FontSize = 16; pp.Children.Add(padCheckBtn);
-        padCheckBtn.Click += async (_, _) =>
+        // ----- controller, as the mockup L-n1-pad draws it: the controller connected with "Try it" and "Set up the buttons", the button
+        // that opens our menu in a game as three cards, and the shortcuts (pictures: Kenney Input Prompts, CC0)
+        var pp = KitPage(); titles[pp] = Tr("يد التحكم", "Controller"); pPad = pp;
+        var lead = Pads.LeaderPad(); string padSet = Pads.PromptSet(lead);
         {
-            PadNav.Hold = true;   // (the check reads the controllers itself)
-            try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })?.WaitForExit()); }
-            catch (Exception x) { Ui.Log("pad check: " + x.Message); }
-            PadNav.Hold = false;
-            if (menuSticks != null && !Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks.IsChecked = now == "sticks"; homeCard.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
-        };
-        // "The controller and Steam" (SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is on this PC
-        if (SteamHelp.SteamHere)
-        {
-            var steamHelpBtn = Btn(Tr("يد التحكم وSteam", "The controller and Steam")); steamHelpBtn.Width = 230; steamHelpBtn.Margin = T("5,8,5,0"); steamHelpBtn.HorizontalAlignment = HorizontalAlignment.Right; steamHelpBtn.FontSize = 16; pp.Children.Add(steamHelpBtn);
-            steamHelpBtn.Click += async (_, _) => await new SteamHelp(false).ShowDialog(this);
+            var hb = KBox(pp, pad: new Thickness(22, 16));
+            var hd = new DockPanel(); hb.Children.Add(hd);
+            var ic = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(14), Background = ShGlass, Margin = new Thickness(0, 0, 16, 0), Child = FaIcon(0xf11b, 20, lead != null ? ShTeal : ShText2) };
+            DockPanel.SetDock(ic, Dock.Left); hd.Children.Add(ic);
+            var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(chips, Dock.Right); hd.Children.Add(chips);
+            chips.Children.Add(KChip(0xf11b, Tr("جرّبها", "Try it"), () => _ = new PadTest(this).ShowDialog(this)));
+            // "Set up the buttons": the controller check (PadCheck.cs, the same page as at the first start) in its own program: the menu
+            // button picked and every shortcut tried; then the cards below show what was picked
+            chips.Children.Add(KChip(0xf1de, Tr("اضبط الأزرار", "Set up the buttons"), async () =>
+            {
+                PadNav.Hold = true;   // (the check reads the controllers itself)
+                try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })?.WaitForExit()); }
+                catch (Exception x) { Ui.Log("pad check: " + x.Message); }
+                PadNav.Hold = false;
+                if (!Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
+            }));
+            // "The controller and Steam" (SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is on this PC
+            if (SteamHelp.SteamHere) chips.Children.Add(KChip(0xf059, Tr("اليد وSteam", "Controller and Steam"), () => _ = new SteamHelp(false).ShowDialog(this)));
+            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(tx);
+            string padName = lead == null ? "" : Pads.Kind(lead) switch { "ps5" => "DualSense", "ps4" => "DualShock 4", "xboxseries" => "Xbox Series", "xboxone" => "Xbox One", "xbox360" => "Xbox 360", _ => lead.Name };
+            tx.Children.Add(new TextBlock { Text = lead != null ? Tr($"{padName} متصلة", $"{padName} connected") + L : Tr("ما فيه يد تحكم متصلة الحين", "No controller connected right now"), FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+            tx.Children.Add(KSmall(Tr("كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يدك.", "Every controller works, and the buttons in our menus look like yours.")));
         }
-        Text(pp, Tr("الاختصارات", "Shortcuts"), 18, White, true, "0,22,0,2");
-        Text(pp, Tr("بيد اللاعب الأول بس، وتشتغل في كل الأيادي: الأزرار الأولى لبلايستيشن، والثانية لـ Xbox وباقي الأيادي.", "Player 1's controller only, and they work on every controller: the first buttons are PlayStation, the second Xbox and the rest."), 14, Gray, false, "0,0,0,8");
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") }; pp.Children.Add(Card(grid, "16,10,16,10", "0", 12));
-        var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")), (new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)")) };
-        for (int i = 0; i < sc.Length; i++)
+        // the button that opens our menu in a game (<root>/Tools/menu-button.json, the same file as on Windows): Home (recommended), L3+R3 held,
+        // or Select+Start. The touchpad and Share open it too, and a pad with no Home uses L3+R3. In Steam's Game Mode the Home (Steam) button is Steam's own.
+        string savedMb = MenuButtonSaved();
+        bool steamMode = Pads.SteamGameMode;
+        menuHome = new RadioButton { IsChecked = savedMb == "home" && !steamMode }; menuSticks = new RadioButton { IsChecked = savedMb == "sticks" || (steamMode && savedMb != "startselect") }; menuSS = new RadioButton { IsChecked = savedMb == "startselect" };
+        KGroup(menuHome, menuSticks, menuSS);
         {
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var w = Text(null, sc[i].what, 15, White, false, "0,6,24,6"); w.VerticalAlignment = VerticalAlignment.Center; Grid.SetRow(w, i); grid.Children.Add(w);
-            var bp = Buttons("ps5", sc[i].b, 32); bp.Margin = T("0,4,18,4"); Grid.SetRow(bp, i); Grid.SetColumn(bp, 1); grid.Children.Add(bp);
-            var bx = Buttons("xbox", sc[i].b, 32); bx.Margin = T("0,4,0,4"); bx.HorizontalAlignment = HorizontalAlignment.Left; Grid.SetRow(bx, i); Grid.SetColumn(bx, 2); grid.Children.Add(bx);
+            var mbx = KBox(pp, Tr("زر القائمة وأنت تلعب", "The menu button while you play"), steamMode ? Tr("وضع الألعاب حق Steam: زر الهوم لـ Steam نفسه.", "Steam's Game Mode: the Home button is Steam's own.") : null);
+            var mg = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 8, -6, 0) }; mbx.Children.Add(mg);
+            KChoice(mg, KKeys(padSet, new[] { "home" }, 40), Tr("زر الهوم", "The Home button"),
+                Tr("ضغطة وحدة. في وضع الألعاب حق Steam هالزر لـ Steam نفسه.", "One press. In Steam's Game Mode this button is Steam's own."), menuHome, steamMode ? null : Tr("موصى به", "Recommended"), !steamMode).Margin = new Thickness(6, 0);
+            KChoice(mg, KKeys(padSet, new[] { "l3", "r3" }, 40), Tr("العصاتين مع بعض", "Both sticks"),
+                Tr("اضغطهم لتحت وثبّتهم شوي. الضغطة السريعة تبقى للعبة.", "Press them in and hold a moment. A quick press stays the game's."), menuSticks, steamMode ? Tr("موصى به", "Recommended") : null).Margin = new Thickness(6, 0);
+            KChoice(mg, KKeys(padSet, new[] { "select", "options" }, 40), Tr("Select وStart", "Select and Start") + L,
+                Tr("ضغطة سريعة مع بعض.", "A quick press together."), menuSS).Margin = new Thickness(6, 0);
+        }
+        {
+            var sbx = KBox(pp, Tr("الاختصارات", "Shortcuts"), Tr("بيد اللاعب الأول، وتشتغل في كل الأيادي.", "On player 1's controller, on every controller."));
+            var sg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,30,*"), Margin = new Thickness(0, 8, 0, 0) }; sbx.Children.Add(sg);
+            var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")), (new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)")) };
+            for (int i = 0; i < sc.Length; i++)
+            {
+                if (i % 2 == 0) sg.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                var row = new DockPanel(); var k = KKeys(padSet, sc[i].b, 32); DockPanel.SetDock(k, Dock.Right); row.Children.Add(k);
+                row.Children.Add(new TextBlock { Text = sc[i].what, FontSize = 18, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+                var cell = new Border { BorderBrush = ShLine, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 11), Child = row };
+                Grid.SetRow(cell, i / 2); Grid.SetColumn(cell, i % 2 == 0 ? 0 : 2); sg.Children.Add(cell);
+            }
         }
         // (the in-game menu has one look since the 2026 redesign: its picker was dropped)
 

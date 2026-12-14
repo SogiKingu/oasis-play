@@ -239,7 +239,7 @@ public partial class SetupWindow
         if (pg == pWelcome) { ShowHome(); return; }
         if (pg == pSys) { OpenSys(); return; }
         if (pg == pWhere) { OpenFolders(); return; }
-        if (pg == pPc || pg == pLook || pg == pPad) { OpenHub(sections.First(s => s.Key == "play")); return; }
+        if (pg == pPc || pg == pLook || pg == pPad) { OpenHub(sections.First(s => s.Key == "play")); if (shell != null && tabPages != null && Array.IndexOf(tabPages, pg) is var ti and > 0) { tabAt = ti; ShowTab(); } return; }   // (the big window: on that page's tab)
         if (pg == pHandheld) { OpenSection(titles[pHandheld], new Control[] { pHandheld }, null); return; }   // (--page handheld: the page by itself, to check it)
         var sec = sections.FirstOrDefault(s => s.Key is not ("play" or "emus") && s.Pages().Contains(pg));
         if (sec != null) OpenHub(sec); else OpenSection(titles.GetValueOrDefault(pg, ""), new[] { pg }, pEmus);

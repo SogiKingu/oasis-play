@@ -147,7 +147,7 @@ public static class Ui
         ["0B1428"] = "F4F1EC", ["081022"] = "F4F1EC", ["0C1830"] = "FFFFFF", ["12203A"] = "F7F4EF", ["16284A"] = "ECE8E1",
         ["2A4470"] = "E2DDD4", ["1C3256"] = "ECE8E1", ["34507E"] = "D6D0C5",
         ["F3F7F7"] = "1A1D25", ["A9C0D8"] = "565C6A",
-        ["5FE0D2"] = "E8892F", ["8AEBE0"] = "F0A055", ["3FC7B8"] = "D9761F", ["062024"] = "1B1208",
+        ["5FE0D2"] = "D2711A", ["8AEBE0"] = "F0A055", ["3FC7B8"] = "D9761F", ["062024"] = "1B1208",
         ["6FE0B0"] = "2F855A", ["FFB062"] = "C2410C", ["F87171"] = "B91C1C",
     };
     // the dark look (the 2026 redesign, "Desert"): the games screen's colours, a sand-black night with glass boxes and the sand accent
