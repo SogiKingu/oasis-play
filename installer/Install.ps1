@@ -933,7 +933,22 @@ function global:Show-SaveSteps {
   $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($h[1])$(if ($busy -and -not $bad) { '…' })$([char]0x200F)"; $ht.FontSize = 19; $ht.FontWeight = 'Bold'; $ht.TextWrapping = 'Wrap'
   $ht.Foreground = $(if ($h[0] -eq $true) { $u.green } elseif ($h[0] -eq $false) { $u.amber } else { $u.white }); [void]$hr.Children.Add($ht)
   [void]$u.panel.Children.Add($hr)
-  if ($running -and $u.cached) {   # the last result shown while the new one comes
+  # Settings in the new look (SettingsShell.ps1, s-3-saves): the headline in the box's own line, the steps under it only when one needs something
+  $kit = $global:OasisSaveKit
+  if ($kit) {
+    $good = $h[0] -eq $true; $isBad = $h[0] -eq $false
+    $kit.tile.Background = $(if ($good) { $kit.goodBg } elseif ($isBad) { $kit.warnBg } else { $kit.plainBg })
+    $kit.icon.Text = [string][char]$(if ($good) { 0xf3ed } elseif ($isBad) { 0xf071 } elseif ($h[0] -is [string]) { 0xf254 } else { 0xf05a })
+    $kit.icon.Foreground = $(if ($good) { $kit.good } elseif ($isBad) { $kit.warn } else { $kit.plain })
+    $kit.head.Text = "$($h[1])$(if ($busy -and -not $bad) { '…' })$([char]0x200F)"
+    $kit.sub.Text = $(if ($running -and $u.cached) { $inv = [Globalization.CultureInfo]::InvariantCulture; $ago = [int]([datetime]::Now - $u.cachedTime).TotalMinutes
+        $when = if ($ago -lt 1) { (L 'قبل شوي' 'just now') } elseif ($ago -lt 60) { (L "قبل $ago دقيقة" "$ago min ago") } else { $u.cachedTime.ToString('d/M h:mm', $inv) }
+        (L "هذي نتيجة آخر فحص ($when)، وأفحص من جديد الحين…" "This is the last check ($when); checking again now…") }
+      elseif ($busy) { (L 'لحظات…' 'A moment…') } else { (L 'آخر فحص: الحين' 'Last checked: just now') })
+    $kit.check.Opacity = $(if ($running) { 0.5 } else { 1 })
+    $u.panel.Children.Clear(); $steps = @($steps | Where-Object { $_.Ok -ne $true })
+  }
+  if ($running -and $u.cached -and -not $kit) {   # the last result shown while the new one comes
     $inv = [Globalization.CultureInfo]::InvariantCulture; $ago = [int]([datetime]::Now - $u.cachedTime).TotalMinutes
     $when = if ($ago -lt 1) { (L 'قبل شوي' 'just now') } elseif ($ago -lt 60) { (L "قبل $ago دقيقة" "$ago min ago") } else { $u.cachedTime.ToString('d/M h:mm', $inv) }
     $cn = New-Object Windows.Controls.TextBlock; $cn.Text = (L "هذي نتيجة آخر فحص ($when)، وأفحص من جديد الحين…" "This is the last check ($when); checking again now…"); $cn.FontSize = 13; $cn.Foreground = $u.gray; $cn.Margin = '0,0,0,6'; $cn.TextWrapping = 'Wrap'; [void]$u.panel.Children.Add($cn)
@@ -948,6 +963,7 @@ function global:Show-SaveSteps {
     [void]$u.panel.Children.Add($row)
     if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 13; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '22,0,0,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right
   }
+  if ($kit) { $u.panel.Visibility = $(if ($u.panel.Children.Count) { 'Visible' } else { 'Collapsed' }); return }
   if ($u.btn.Parent) { [void]$u.btn.Parent.Children.Remove($u.btn) }; [void]$u.panel.Children.Add($u.btn)   # "Check now" in the box, under the steps
 }
 $saveTimer.Add_Tick({

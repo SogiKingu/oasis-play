@@ -202,6 +202,56 @@ $vsHost = KSwitchBox $pPc (L 'منع تقطيع الصورة (V-Sync)' 'No torn 
 $vsyncBox.Content = $null; if ($hzKeep) { Move-Ui $hzKeep $vsHost; $hzKeep.Margin = '0,6,0,0' }
 if ($pcKeep.Count) { $pk = KBox $pPc; foreach ($c in $pcKeep) { Move-Ui $c $pk } }
 
+# ---------------- Saves, as the mockup s-3-saves draws it: a box with the state (a tile, the headline, one line; "Check now" and "Restore an
+#   old save" at its end, the steps under it only when one needs something), "where they are kept" as two cards, "in the cloud" as a list
+#   with a button on each line; the saves from other emulators under them. The same choices as before (the radios, kept off the page)
+$svKeep = @($pSaves.Children | Where-Object { $_ -is [Windows.Controls.Border] -and $_ -ne $saveCheckBox -and $_ -ne $rsBox })
+KitPage $pSaves; $pSaves.Tag = (L 'ملفات الحفظ' 'Saves')
+$svb = KBox $pSaves $null $null '22,16,22,16'
+$svRow = New-Object Windows.Controls.DockPanel; [void]$svb.Children.Add($svRow)
+$svEnds = New-Object Windows.Controls.StackPanel; $svEnds.Orientation = 'Horizontal'; $svEnds.VerticalAlignment = 'Center'; $svEnds.Margin = '16,0,0,0'
+$svCheck = KChip 0xf021 (L 'افحص الحين' 'Check now') { if (-not ($global:OasisSaveUi.proc -and $global:OasisSaveUi.job -eq 'checks')) { Show-SaveChecks } }; [void]$svEnds.Children.Add($svCheck)
+[void]$svEnds.Children.Add((KChip 0xf1da (L 'رجّع ملف حفظ قديم' 'Restore an old save') { Show-SaveRestore }))
+[Windows.Controls.DockPanel]::SetDock($svEnds, 'Right'); [void]$svRow.Children.Add($svEnds)
+$svIco = KIcon 0xf3ed 19 $shTeal
+$svTile = New-Object Windows.Controls.Border; $svTile.Width = 46; $svTile.Height = 46; $svTile.CornerRadius = 14; $svTile.Margin = '0,0,16,0'; $svTile.VerticalAlignment = 'Center'; $svTile.Child = $svIco
+[Windows.Controls.DockPanel]::SetDock($svTile, 'Left'); [void]$svRow.Children.Add($svTile)
+$svTx = New-Object Windows.Controls.StackPanel; $svTx.VerticalAlignment = 'Center'; [void]$svRow.Children.Add($svTx)
+$svHead = KT '' 20 $shText 'SemiBold'; [void]$svTx.Children.Add($svHead); $svSub = KT '' 15 $shText2; [void]$svTx.Children.Add($svSub)
+$saveCheckBox.Child = $null; $saveCheckPanel.Margin = '62,10,0,0'; [void]$svb.Children.Add($saveCheckPanel)
+$global:OasisSaveKit = @{ tile = $svTile; icon = $svIco; head = $svHead; sub = $svSub; check = $svCheck; good = $shTeal; warn = $shAcc; plain = $shText2
+  goodBg = (ShB '#262CC4B3' '#1F11998A'); warnBg = (ShB '#26FFB062' '#1FD2711A'); plainBg = $shGlass }
+$svAll = @($saveRadios.Values)
+foreach ($r in $svAll) { Move-Ui $r $null; $r.Content = $null; $r.DataContext = $svAll; $r.Add_Checked({ foreach ($o in $this.DataContext) { if ($o -ne $this) { $o.IsChecked = $false } } }) }
+# where: two cards side by side, the folder's box under them when it is the one
+$svw = KBox $pSaves (L 'وين تنحفظ' 'Where they are kept')
+$svg = New-Object Windows.Controls.Primitives.UniformGrid; $svg.Columns = 2; $svg.Margin = '0,6,-14,0'; [void]$svw.Children.Add($svg)
+$null = KOption $svg (L 'على هالجهاز' 'On this PC') (L 'في مجلد Oasis Play على هالجهاز' 'In the Oasis Play folder on this PC') $saveRadios['None']
+$null = KOption $svg (L 'سيرفر أو مجلد في الشبكة' 'A server or network folder') (L 'مثل Unraid: نسخة بعد كل لعبة، والملفات تبقى على الجهاز' 'Like Unraid: a copy after each game, the saves stay on the PC') $saveRadios['Folder']
+$svPath = $saveBox.Parent; Move-Ui $svPath $svw; $svPath.Margin = '0,12,0,0'
+# the cloud: a line for each, "Use it" at its end, or a teal mark on the one in use
+function Set-SvCloud($r) { $t = $r.Tag; $on = [bool]$r.IsChecked; $t.pick.Visibility = $(if ($on) { 'Collapsed' } else { 'Visible' }); $t.mark.Visibility = $(if ($on) { 'Visible' } else { 'Collapsed' }); $t.sub.Text = $(if ($on) { $t.on } else { $t.off }) }
+$svc = KBox $pSaves (L 'في السحابة' 'In the cloud') (L 'نفس ملفات الحفظ في كل أجهزتك: ترتفع بعد كل لعبة، وتنزل لما تفتح البرنامج' 'The same saves on all your devices: uploaded after each game, downloaded when you open the program')
+$svN = 0
+foreach ($c in @(@('OneDrive', 'OneDrive'), @('GoogleDrive', 'Google Drive'), @('Dropbox', 'Dropbox'))) {
+  $r = $saveRadios[$c[0]]
+  if ($svN) { $sep = New-Object Windows.Controls.Border; $sep.Height = 1; $sep.Background = $shLine; $sep.Margin = '56,12,0,12'; [void]$svc.Children.Add($sep) }
+  $ln = New-Object Windows.Controls.DockPanel; $ln.Margin = $(if ($svN) { '0' } else { '0,12,0,0' }); [void]$svc.Children.Add($ln); $svN++
+  $end = New-Object Windows.Controls.Grid; $end.VerticalAlignment = 'Center'; $end.Margin = '16,0,0,0'; [Windows.Controls.DockPanel]::SetDock($end, 'Right'); [void]$ln.Children.Add($end)
+  $pick = New-Object Windows.Controls.Border; $pick.Height = 40; $pick.CornerRadius = 20; $pick.Background = $shAcc; $pick.Padding = '18,0,18,0'; $pt = KT (L 'اختره' 'Use it') 16 $shAccT 'SemiBold'; $pt.VerticalAlignment = 'Center'; $pick.Child = $pt
+  $pick.Cursor = [Windows.Input.Cursors]::Hand; $pick.Tag = $r; $pick.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true }); [void]$end.Children.Add($pick)
+  $mark = New-Object Windows.Controls.Border; $mark.Height = 36; $mark.CornerRadius = 18; $mark.Background = (ShB '#262CC4B3' '#1F11998A'); $mark.Padding = '16,0,16,0'; $mt = KT (L 'مختار' 'In use') 15 $shTeal 'SemiBold'; $mt.VerticalAlignment = 'Center'; $mark.Child = $mt; [void]$end.Children.Add($mark)
+  $ct = New-Object Windows.Controls.Border; $ct.Width = 42; $ct.Height = 42; $ct.CornerRadius = 12; $ct.Background = $shGlass; $ct.BorderBrush = $shLine; $ct.BorderThickness = 1; $ct.Margin = '0,0,14,0'; $ct.VerticalAlignment = 'Center'; $ct.Child = (KIcon 0xf0c2 16 $shText2)
+  [Windows.Controls.DockPanel]::SetDock($ct, 'Left'); [void]$ln.Children.Add($ct)
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$ln.Children.Add($tx)
+  $nm = KT $c[1] 19 $shText 'SemiBold'; $nm.FlowDirection = 'LeftToRight'; $nm.HorizontalAlignment = 'Left'; [void]$tx.Children.Add($nm)
+  $sb = KT '' 15 $shText2; [void]$tx.Children.Add($sb)
+  $r.Tag = @{ pick = $pick; mark = $mark; sub = $sb; on = (L 'ملفات حفظك هنا' 'Your saves are here'); off = (L 'تدخل بحسابك مرة وحدة بس' 'Sign in once only') }
+  $r.Add_Checked({ Set-SvCloud $this }); $r.Add_Unchecked({ Set-SvCloud $this }); Set-SvCloud $r
+}
+# the saves from other emulators: in a box of the new look
+foreach ($k in $svKeep) { $kb = KBox $pSaves; Move-Ui $k $kb; $k.Background = $shNone; $k.Padding = '0'; $k.Margin = '0'; $k.BorderThickness = '0' }
+
 # ---------------- Playing > Picture, as the mockup L-n1-picture draws it: each kind of system with its looks as pictures (clean, scanlines,
 # an old TV), the 2D ones' aspect ratio, and 16:9 for the 3D ones
 KitPage $pLook

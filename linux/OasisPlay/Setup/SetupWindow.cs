@@ -701,19 +701,69 @@ public partial class SetupWindow : Window
         BuildLook();
 
         // ----- saves (Linux: on this PC, or a copy to a server / network folder; OneDrive and Google Drive have no Linux app of their own)
-        var ps = Step(Tr("ملفات الحفظ", "Saves"), settings ? Tr("حالة ملفات حفظك، ووين تنحفظ، واسترجاع ملف حفظ قديم.", "How your saves are, where they are kept, and bringing an old one back.") : Tr("اختار مكان ملفات حفظك. وتحت: ملفات الحفظ اللي عندك من محاكيات قبل.", "Choose where your saves are kept. Below: the saves you have from emulators before.")); pSaves = ps;
+        var ps = Step(Tr("ملفات الحفظ", "Saves"), settings ? null : Tr("اختار مكان ملفات حفظك. وتحت: ملفات الحفظ اللي عندك من محاكيات قبل.", "Choose where your saves are kept. Below: the saves you have from emulators before.")); pSaves = ps;
         var (curSaves, curSaveFolder) = settings ? SaveBackup.Config() : ("None", "");
         if (curSaves is not ("Folder" or "None" or "OneDrive" or "GoogleDrive" or "Dropbox")) curSaves = "None";
         // the state box (Settings: at the top, under the title; the setup: under the choice): a headline that says it all, the steps under it
         var checkPanel = new StackPanel();
         var checkCard = new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,12,0,0"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#2A4470"), Child = checkPanel };
-        if (settings) { ps.Children.Add(checkCard); Text(ps, Tr("مكان ملفات حفظك", "Where your saves are kept"), 18, White, true, "0,20,0,6"); }
+        // Settings (the mockup s-3-saves): a box with a tile, the headline and one line, "restore an old save" and "check now" at its end;
+        // the steps under it only when one needs something; then "where they are kept" as two cards and "in the cloud" as a list
+        var stTile = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Center };
+        var stHead = new TextBlock { FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap };
+        var stSub = KSmall("", 15);
+        Border? stCheck = null;
+        if (settings)
+        {
+            var sb = KBox(ps, pad: new Thickness(22, 16));
+            var row = new DockPanel(); sb.Children.Add(row);
+            var ends = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            stCheck = KChip(0xf021, Tr("افحص الحين", "Check now"), () => { if (!saveChecksRunning) ShowSaveChecks(); });
+            ends.Children.Add(stCheck);
+            ends.Children.Add(KChip(0xf1da, Tr("رجّع ملف حفظ قديم", "Restore an old save"), async () => await SaveBackup.ShowRestore(this)));
+            DockPanel.SetDock(ends, Dock.Right); row.Children.Add(ends);
+            stTile.Margin = new Thickness(0, 0, 16, 0); DockPanel.SetDock(stTile, Dock.Left); row.Children.Add(stTile);
+            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; tx.Children.Add(stHead); tx.Children.Add(stSub); row.Children.Add(tx);
+            checkCard.Child = null; checkPanel.Margin = new Thickness(62, 10, 0, 0); sb.Children.Add(checkPanel);
+        }
+        var saveChoices = new[] { ("None", Tr("على هالجهاز بس", "On this PC only")), ("OneDrive", Tr("حسابك في OneDrive: نفس ملفات الحفظ في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح البرنامج", "Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play")), ("GoogleDrive", Tr("حسابك في Google Drive: نفس الفكرة", "Your Google Drive: the same idea")), ("Dropbox", Tr("حسابك في Dropbox: نفس الفكرة", "Your Dropbox: the same idea")), ("Folder", Tr("سيرفر أو مجلد في الشبكة، مثل Unraid: نسخة احتياطية بعد كل لعبة، وملفات الحفظ تبقى على الجهاز", "A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC")) };
         // (each Arabic choice starts with Arabic words: a line that started with "OneDrive" read in a muddled order)
-        foreach (var (k, t) in new[] { ("None", Tr("على هالجهاز بس", "On this PC only")), ("OneDrive", Tr("حسابك في OneDrive: نفس ملفات الحفظ في كل أجهزتك، ترتفع بعد كل لعبة وتنزل لما تفتح البرنامج", "Your OneDrive: the same saves on all your PCs, uploaded after each game and downloaded when you open Oasis Play")), ("GoogleDrive", Tr("حسابك في Google Drive: نفس الفكرة", "Your Google Drive: the same idea")), ("Dropbox", Tr("حسابك في Dropbox: نفس الفكرة", "Your Dropbox: the same idea")), ("Folder", Tr("سيرفر أو مجلد في الشبكة، مثل Unraid: نسخة احتياطية بعد كل لعبة، وملفات الحفظ تبقى على الجهاز", "A server or network folder (like Unraid): a backup after each game, and the saves stay on the PC")) })
-        { var r = Radio(ps, "saves", t, k == curSaves); saveRadios[k] = r; }
+        if (!settings) foreach (var (k, t) in saveChoices) { var r = Radio(ps, "saves", t, k == curSaves); saveRadios[k] = r; }
+        StackPanel savePlace = ps;
+        if (settings)
+        {
+            foreach (var (k, _) in saveChoices) saveRadios[k] = new RadioButton { IsChecked = k == curSaves };
+            KGroup(saveRadios.Values.ToArray());
+            // where: two cards side by side
+            var wb = KBox(ps, Tr("وين تنحفظ", "Where they are kept")); savePlace = wb;
+            var g = new UniformGrid { Columns = 2, Margin = new Thickness(0, 6, -14, 0) }; wb.Children.Add(g);
+            KOption(g, Tr("على هالجهاز", "On this PC"), Tr("في مجلد Oasis Play على هالجهاز", "In the Oasis Play folder on this PC"), saveRadios["None"]);
+            KOption(g, Tr("سيرفر أو مجلد في الشبكة", "A server or network folder"), Tr("مثل Unraid: نسخة بعد كل لعبة، والملفات تبقى على الجهاز", "Like Unraid: a copy after each game, the saves stay on the PC"), saveRadios["Folder"]);
+            // the cloud: one line for each, its button at the end (the one picked: a teal mark)
+            var cb = KBox(ps, Tr("في السحابة", "In the cloud"), Tr("نفس ملفات الحفظ في كل أجهزتك: ترتفع بعد كل لعبة، وتنزل لما تفتح البرنامج", "The same saves on all your devices: uploaded after each game, downloaded when you open the program"));
+            var clouds = new[] { ("OneDrive", "OneDrive"), ("GoogleDrive", "Google Drive"), ("Dropbox", "Dropbox") };
+            for (int i = 0; i < clouds.Length; i++)
+            {
+                var (k, name) = clouds[i]; var r = saveRadios[k];
+                var line = new DockPanel { Margin = new Thickness(0, i == 0 ? 12 : 0, 0, 0) };
+                var endBox = new Border { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) }; DockPanel.SetDock(endBox, Dock.Right); line.Children.Add(endBox);
+                var ct = new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(12), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 14, 0), Child = FaIcon(0xf0c2, 16, ShText2), VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(ct, Dock.Left); line.Children.Add(ct);
+                var cl = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; line.Children.Add(cl);
+                cl.Children.Add(new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (the start side: mirrored in Arabic)
+                var ls = KSmall("", 15); cl.Children.Add(ls);
+                var pick = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(18, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+                KPress(pick, () => r.IsChecked = true);
+                var mark = new Border { Height = 36, CornerRadius = new CornerRadius(18), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(16, 0), Child = new TextBlock { Text = Tr("مختار", "In use"), FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = ShTeal, VerticalAlignment = VerticalAlignment.Center } };
+                void Paint() { bool on = r.IsChecked == true; endBox.Child = on ? mark : pick; ls.Text = on ? Tr("ملفات حفظك هنا", "Your saves are here") : Tr("تدخل بحسابك مرة وحدة بس", "Sign in once only"); }
+                r.IsCheckedChanged += (_, _) => Paint(); Paint();
+                cb.Children.Add(line);
+                if (i < clouds.Length - 1) cb.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(56, 12, 0, 12) });
+            }
+        }
         // the choice as clicked: when a radio turns on, the one before is still on for a moment (it turns off after)
         var saveKind = curSaves;
-        saveBox = PathRow(ps, curSaveFolder != "" ? curSaveFolder : "/mnt/backup"); ((Control)saveBox.Parent!).IsVisible = curSaves == "Folder";
+        saveBox = PathRow(savePlace, curSaveFolder != "" ? curSaveFolder : "/mnt/backup"); ((Control)saveBox.Parent!).IsVisible = curSaves == "Folder";
         OnCheck(saveRadios["Folder"], on => ((Control)saveBox.Parent!).IsVisible = on);
         // the checks: does the saves' place really work, step by step, each failing step with a button that fixes it; each step shows as it
         // is done (a cloud takes half a minute or more), and Settings opens on the last result (Tools/save-check-last.json) while it checks
@@ -734,6 +784,21 @@ public partial class SetupWindow : Window
                 : notes ? (0xf05a, White, Tr("باقي خطوة: اضغط «احفظ التغييرات» تحت", "One step left: press \"Save the changes\" below"))
                 : settings ? (0xf00c, Green, Tr($"ملفات حفظك في أمان على {name}", $"Your saves are safe on {name}"))
                 : (0xf00c, Green, Tr($"جاهز: ملفات حفظك بتكون على {name}", $"Ready: your saves will be kept on {name}"));
+            if (settings)
+            {
+                bool good = h.fg == Green;
+                stTile.Background = good ? P("#262CC4B3", "#1F11998A") : bad ? P("#26FFB062", "#1FD2711A") : ShGlass;
+                stTile.Child = FaIcon(good ? 0xf3ed : h.icon, 19, good ? ShTeal : bad ? ShAcc : ShText2);
+                stHead.Text = h.head + L;
+                stSub.Text = running && cachedAt is { } ca ? Tr($"هذي نتيجة آخر فحص ({Ago(ca)})، وأفحص من جديد الحين…", $"This is the last check ({Ago(ca)}); checking again now…")
+                    : busy ? Tr("لحظات…", "A moment…") : Tr("آخر فحص: الحين", "Last checked: just now");
+                if (stCheck != null) stCheck.Opacity = running ? 0.5 : 1;
+                // the steps: only the ones that need something, and the one being done
+                foreach (var c in steps.Where(c => c.Ok != true)) StepRow(c, false);
+                if (doing != null && cachedAt == null) StepRow(new SaveBackup.Check(null, doing), true);
+                checkPanel.IsVisible = checkPanel.Children.Count > 0;
+                return;
+            }
             var hr = new DockPanel { Margin = T("0,0,0,6") }; var hi = FaIcon(h.icon, 20, h.fg); hi.Margin = T("0,3,10,0"); hi.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(hi, Dock.Left); hr.Children.Add(hi);
             hr.Children.Add(new TextBlock { Text = h.head + L, FontSize = 19, FontWeight = FontWeight.Bold, Foreground = h.fg, TextWrapping = TextWrapping.Wrap }); checkPanel.Children.Add(hr);
             if (running && cachedAt is { } at)   // the last result shown while the new one comes
@@ -744,7 +809,9 @@ public partial class SetupWindow : Window
             }
             var rows = steps.Select(c => (c, isDoing: false)).ToList();
             if (doing != null && cachedAt == null) rows.Add((new SaveBackup.Check(null, doing), true));   // the step being done now
-            foreach (var (c, isDoing) in rows)
+            foreach (var (c, isDoing) in rows) StepRow(c, isDoing);
+            if (checkBtn.Parent is Panel old) old.Children.Remove(checkBtn); checkPanel.Children.Add(checkBtn);   // "Check now" in the box, under the steps
+            void StepRow(SaveBackup.Check c, bool isDoing)
             {
                 var row = new DockPanel { Margin = T("0,2,0,2") }; checkPanel.Children.Add(row);
                 if (c.Fix != null && !running)
@@ -757,8 +824,8 @@ public partial class SetupWindow : Window
                 row.Children.Add(new TextBlock { Text = c.Text + (isDoing ? "…" : "") + L, FontSize = 14, Foreground = isDoing ? White : c.Ok == false ? Amber : Gray, TextWrapping = TextWrapping.Wrap });
                 if (c.Path != null) { var pt = Text(checkPanel, c.Path, 13, Gray, false, "26,0,0,2"); pt.FlowDirection = FlowDirection.LeftToRight; pt.HorizontalAlignment = HorizontalAlignment.Left; }   // a path on its own line, left to right
             }
-            if (checkBtn.Parent is Panel old) old.Children.Remove(checkBtn); checkPanel.Children.Add(checkBtn);   // "Check now" in the box, under the steps
         }
+        string Ago(DateTime at) { int ago = (int)(DateTime.Now - at).TotalMinutes; return ago < 1 ? Tr("قبل شوي", "just now") : ago < 60 ? Tr($"قبل {ago} دقيقة", $"{ago} min ago") : at.ToString("d/M h:mm", System.Globalization.CultureInfo.InvariantCulture); }
         ShowSaveChecks = async () =>
         {
             var kind = saveKind; var folder = saveBox.Text?.Trim() ?? ""; int me = ++round;
@@ -769,7 +836,7 @@ public partial class SetupWindow : Window
                 {
                     var o = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(lastFile))!;
                     if ((string?)o["kind"] == kind && (kind != "Folder" || (string?)o["folder"] == folder))
-                    { cached = o["steps"]!.AsArray().Select(s => new SaveBackup.Check((bool?)s!["ok"], (string?)s["text"] ?? "", (string?)s["path"])).ToList(); cachedAt = DateTime.Parse((string)o["time"]!, System.Globalization.CultureInfo.InvariantCulture); }
+                    { cached = o["steps"]!.AsArray().Select(s => new SaveBackup.Check((bool?)(s!["ok"] ?? s["Ok"]), (string?)(s["text"] ?? s["Text"]) ?? "", (string?)(s["path"] ?? s["Path"]))).ToList(); cachedAt = DateTime.Parse((string)o["time"]!, System.Globalization.CultureInfo.InvariantCulture); }
                 }
                 catch { }
             saveChecksRunning = true; checkBtn.IsEnabled = false;
@@ -792,15 +859,7 @@ public partial class SetupWindow : Window
         saveBox.LostFocus += (_, _) => ShowSaveChecks();
         ShowSaveChecks();
         BuildImport(ps);
-        if (settings)   // restore an older save: the dated copies made after each game (<root>/Backups/Saves)
-        {
-            // (a box like the others on the page: its title, one line, its button)
-            var rsPanel = new StackPanel(); ps.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,18,0,0"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#2A4470"), Child = rsPanel });
-            Text(rsPanel, Tr("استرجاع ملف حفظ قديم", "Restore an old save"), 16, White, true, "0,0,0,4");
-            Text(rsPanel, Tr("بعد كل لعبة تنحفظ نسخة من ملفات حفظها بالتاريخ، آخر 10 نسخ لكل لعبة. لو ملف حفظ خرب أو انمسح، ترجّعه من هنا.", "After each game a dated copy of its saves is kept, the last 10 per game. If a save breaks or gets deleted, bring it back from here."), 14, Gray);
-            var rs = Btn(Tr("استرجاع ملف حفظ", "Restore a save"), pad: "12,5,12,5"); rs.HorizontalAlignment = HorizontalAlignment.Left; rs.Margin = T("0,10,0,0"); rsPanel.Children.Add(rs);
-            rs.Click += async (_, _) => await SaveBackup.ShowRestore(this);
-        }
+        // (restore an older save, <root>/Backups/Saves: its button is in the status box at the top, s-3-saves)
 
         // ----- extras
         var pe = Step(Tr("إضافات", "Extras"), settings ? Tr("كلها اختيارية.", "All optional.") : Tr("كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings", "All optional, and you can change them later from the Oasis Play - Settings icon")); pExtras = pe;
