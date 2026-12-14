@@ -50,14 +50,27 @@ public sealed partial class LibraryView
 
         // the end side: refresh, the player (full screen or a window: F11, no button on the screen)
         double x = 36;
-        // a window: its own small buttons at the far end (close, maximize, minimize), in the bar's look; the bar moves the window
+        // a window: its own small buttons at the far end, as Lichii draws them: 34-unit rounded squares (corner 8) 4 apart, no
+        // background until the mouse is over one (a faint fill; close: red with a white mark); thin line marks (minus, square,
+        // two squares when maximized, an x). The bar's empty places move the window.
         if (Windowed)
         {
-            foreach (var (code, glyph) in new[] { (TopClose, "\uf00d"), (TopMax, Maximized ? "\uf2d2" : "\uf2d0"), (TopMin, "\uf068") })
+            foreach (var code in new[] { TopClose, TopMax, TopMin })
             {
-                var b = E(x, 30, 40, 40); bool hov = Hover == 10000 + code; x += 46;
-                if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse("#E5484D") : A(Th.Text, 0.1)), null, b, 12 * U, 12 * U);
-                IconAt(dc, glyph, 16 * U, hov && code == TopClose ? Colors.White : Th.Text2, b.Center);
+                var b = E(x, 33, 34, 34); bool hov = Hover == 10000 + code; x += 38;
+                bool day = Th.Id.EndsWith("-light");
+                if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse(day ? "#A62C35" : "#E5484D") : A(Th.Text, 0.08)), null, b, 8 * U, 8 * U);
+                var ink = hov ? (code == TopClose ? Colors.White : Th.Text) : A(Th.Text, 0.72);
+                var pen = new Pen(Br(ink), 1.5 * U, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round); var c = b.Center; double h = 6 * U;
+                if (code == TopMin) dc.DrawLine(pen, new Point(c.X - h, c.Y), new Point(c.X + h, c.Y));
+                else if (code == TopClose) { dc.DrawLine(pen, new Point(c.X - h, c.Y - h), new Point(c.X + h, c.Y + h)); dc.DrawLine(pen, new Point(c.X + h, c.Y - h), new Point(c.X - h, c.Y + h)); }
+                else if (!Maximized) dc.DrawRectangle(null, pen, new Rect(c.X - 5.5 * U, c.Y - 5.5 * U, 11 * U, 11 * U), 1.5 * U, 1.5 * U);
+                else
+                {
+                    dc.DrawRectangle(null, pen, new Rect(c.X - 6 * U, c.Y - 3.5 * U, 9.5 * U, 9.5 * U), 1.5 * U, 1.5 * U);
+                    dc.DrawLine(pen, new Point(c.X - 3 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y - 6.5 * U));
+                    dc.DrawLine(pen, new Point(c.X + 6.5 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y + 3 * U));
+                }
                 Hit(b, HitKind.Top, code);
             }
             var sep = E(x + 4, 34, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;

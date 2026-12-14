@@ -72,6 +72,7 @@ public sealed partial class LibraryWindow : Window
             if (!v.Systems[v.Sys].Tile) v.InGames = true;
         }
         try { var me = Players.Current(); v.PlayerName = me.name ?? ""; } catch { }
+        if (int.TryParse(Arg("--hover"), out var hv)) v.Hover = hv;   // (a picture with the mouse over a button: 10000 + its Top code)
         v.UpdateWaiting = StagedVer() != null; v.Windowed = size.Success && !App.Args.Contains("--as-full");   // (--as-full: a picture as the full screen looks)
         if (Arg("--search") is { Length: > 0 } sq) { StartSearch(); SetQuery(sq); }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
