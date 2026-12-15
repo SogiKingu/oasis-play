@@ -19,10 +19,10 @@ public static class Dlg
     public static IBrush Acc => P("#FFB062", "#D2711A");
     public static IBrush Teal => P("#5FE0D2", "#11998A");
     public static IBrush Warn => P("#F2B35B", "#B8650F");
-    static IBrush CardBg => P("#FC1A1D25", "#FCFFFFFF");
-    static IBrush Line => P("#1FFFFFFF", "#1A000000");
-    static IBrush BoxBg => P("#0AFFFFFF", "#08000000");
-    static IBrush OnBg => P("#24FFB062", "#1AD2711A");
+    public static IBrush CardBg => P("#FC1A1D25", "#FCFFFFFF");
+    public static IBrush Line => P("#1FFFFFFF", "#1A000000");
+    public static IBrush BoxBg => P("#0AFFFFFF", "#08000000");
+    public static IBrush OnBg => P("#24FFB062", "#1AD2711A");
 
     /// a few line icons (24 x 24, drawn with a 2 px line)
     static readonly Dictionary<string, string> Icons = new()
@@ -38,6 +38,7 @@ public static class Dlg
         ["steam"] = "M12 3 A9 9 0 1 1 11.99 3 Z M15.5 8.5 A2 2 0 1 1 15.49 8.5 Z M14 10 L9.5 14 M9.5 14 A2 2 0 1 1 7.6 16.2 M3.6 13.8 L7.6 15.4",
         ["shield"] = "M12 3 L20 6 L20 11 C20 16 16.5 19.5 12 21 C7.5 19.5 4 16 4 11 L4 6 Z M9 12 L11 14 L15 10",
         ["close"] = "M6 6 L18 18 M18 6 L6 18",
+        ["sparkle"] = "M12 3 L13.8 9.2 L20 11 L13.8 12.8 L12 19 L10.2 12.8 L4 11 L10.2 9.2 Z M19 3 L19 7 M17 5 L21 5",
         ["star"] = "M12 3 L14.6 8.9 L21 9.5 L16.2 13.7 L17.6 20 L12 16.7 L6.4 20 L7.8 13.7 L3 9.5 L9.4 8.9 Z",
     };
     public static Control Icon(string id, double size, IBrush fg)

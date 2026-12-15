@@ -36,60 +36,110 @@ if (-not $show.Count) { return }
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
-$w = New-Object Windows.Window
-if ($Window) {
-  # a window of its own over Settings: 16:9, about two thirds of the screen it opens on, the text scaled to it (the Viewbox below)
-  $wa = [Windows.SystemParameters]::WorkArea; $ww = [Math]::Min($wa.Width * 0.66, ($wa.Height * 0.8) * 16 / 9)
-  $w.Width = $ww; $w.Height = $ww * 9 / 16; $w.WindowStartupLocation = 'CenterScreen'; $w.ResizeMode = 'CanResize'
-  $w.Title = (L 'وش الجديد' "What's new")
-  try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.ico')) } catch {}
-}
-else {
-  $w.WindowStyle = 'None'; $w.ResizeMode = 'NoResize'; $w.Topmost = $true; $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50
-  if (-not $Preview) { $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' }) } else { $w.Width = 1600; $w.Height = 900 }
-}
-$bg = New-Object Windows.Media.LinearGradientBrush; $bg.StartPoint = '0,0'; $bg.EndPoint = '0,1'
-$bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#0B1428')), 0)); $bg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#081022')), 1)); $w.Background = $bg
-$w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'
-$w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); if (-not $Window) { $w.Cursor = [Windows.Input.Cursors]::None }
-$vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.StretchDirection = 'Both'; $w.Content = $vb
-$box = New-Object Windows.Controls.StackPanel; $box.Width = 1500; $box.Margin = '60,50,60,50'; $vb.Child = $box
-$t = New-Object Windows.Controls.TextBlock; $t.Text = (L "وش الجديد في Oasis Play $To$([char]0x200F)" "What's new in Oasis Play $To"); $t.FontSize = 54; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush 'F3F7F7'; [void]$box.Children.Add($t)
-$sub = New-Object Windows.Controls.TextBlock; $sub.Text = $(if ($show.Count -gt 1 -and $From) { (L "انتحدّث البرنامج من نفسه، من $From إلى $To. أهم التغييرات:" "Oasis Play updated itself, from $From to $To. The main changes:") } else { (L 'انتحدّث البرنامج من نفسه. هذي التغييرات:' 'Oasis Play updated itself. Here is what changed:') }); $sub.FontSize = 26; $sub.Foreground = Brush 'A9C0D8'; $sub.Margin = '0,6,0,24'; [void]$box.Children.Add($sub)
-$card = New-Object Windows.Controls.Border; $card.Background = Brush '0C1830'; $card.CornerRadius = 18; $card.Padding = '36,26,36,26'; [void]$box.Children.Add($card)
-$list = New-Object Windows.Controls.StackPanel; $card.Child = $list
+# the redesign's look (n4 picture): a card with the new version and the changes under ✨ new / 🔧 better / 🐛 fixed, "OK" in a strip
+# at its foot. After an update: over the night oasis (blurred), the whole screen, the key in the bar at the bottom. From Settings on
+# the desktop (-Window): the card is the window, with "All the changes" (the releases page). Same as Linux (SelfUpdate.cs).
+$day = $false; if ($Window) { try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {} }
+function P($night, $light) { if ($day) { Brush $light } else { Brush $night } }
+$cText = P 'F5F7FB' '1A1D25'; $cText2 = P 'A3ACC0' '565C6A'; $cAcc = Brush 'FFB062'; $cLine = P '1FFFFFFF' '1A000000'
 $rlm = L ([string][char]0x200F) ''
-# each change: its bold name ("**Handheld devices**: ...") and the rest. One version: the name and the rest under it.
-# Several (a PC that missed updates): only the names, newest first, at most 8, so the screen stays big and readable
-# (it once showed every line of 6 versions in tiny letters); the count of the others under them.
-$items = @(foreach ($s in $show) { foreach ($l in $s.Lines) {
-  $sub2 = $l -match '^\s{2,}[-*]'
+function T($text, $size, $fg, $weight, $margin, $parent) {
+  $x = New-Object Windows.Controls.TextBlock; $x.Text = $text; $x.FontSize = $size; $x.Foreground = $fg; $x.TextWrapping = 'Wrap'
+  if ($weight) { $x.FontWeight = $weight }; if ($margin) { $x.Margin = $margin }; if ($parent) { [void]$parent.Children.Add($x) }; $x
+}
+function Pill($text, $bg, $fg, $line) {
+  $tt = New-Object Windows.Controls.TextBlock; $tt.Text = $text; $tt.FontSize = 20; $tt.FontWeight = 'SemiBold'; $tt.Foreground = $fg; $tt.VerticalAlignment = 'Center'; $tt.HorizontalAlignment = 'Center'
+  $b = New-Object Windows.Controls.Border; $b.Height = 50; $b.MinWidth = 130; $b.CornerRadius = 25; $b.Background = $bg; $b.Padding = '26,0,26,0'; $b.Child = $tt; $b.Cursor = 'Hand'
+  if ($line) { $b.BorderBrush = $line; $b.BorderThickness = 1.5 }; $b
+}
+
+# the changes, each in its group by the mark at its start; 8 at most (a PC that missed updates still gets a card that reads well)
+$groups = @([pscustomobject]@{ Mark = '✨'; Head = (L 'جديد' 'New'); Lines = New-Object Collections.Generic.List[string] },
+            [pscustomobject]@{ Mark = '🔧'; Head = (L 'تحسينات' 'Improvements'); Lines = New-Object Collections.Generic.List[string] },
+            [pscustomobject]@{ Mark = '🐛'; Head = (L 'إصلاحات' 'Fixes'); Lines = New-Object Collections.Generic.List[string] })
+$all = 0; $kept = 0
+foreach ($s in $show) { foreach ($l in $s.Lines) {
+  if ($l -match '^\s{2,}[-*]') { continue }   # (a line under another: the card keeps to the main ones)
+  if ($l -match '^\s*[-*]\s*(✨|🔧|🐛)?\s*(Linux|لينكس)\s*:') { continue }   # ("Linux: ...": not for this PC)
   $raw = ($l -replace '^\s*[-*]\s*', '' -replace '`', '').Trim()
-  # ("**name** (Windows only): the rest": a note in brackets goes with the name, but not "Windows only" itself: this is a Windows PC,
-  # and the lines for Linux are left out above; the rest starts with a capital letter in English)
-  # (the three parts are taken out first: the test on the note below is a match of its own and would empty $matches)
-  if ($raw -match '^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$') { $hName = [string]$matches[1]; $hNote = [string]$matches[2]; $hRest = [string]$matches[3]
-    $head = ($hName.Trim().TrimEnd(':') + $(if ($hNote -and $hNote -notin '(Windows only)', '(Windows)', '(ويندوز بس)', '(ويندوز)') { " $hNote" })); $body = $hRest.Trim(); if ($body) { $body = $body.Substring(0, 1).ToUpper() + $body.Substring(1) } } else { $head = ''; $body = $raw -replace '\*\*', '' }
-  [pscustomobject]@{ Ver = $s.Ver; Head = $head; Body = ($body -replace '\*\*', ''); Sub = $sub2 } } })
-$many = $show.Count -gt 1
-if ($many) { $top = @($items | Where-Object { -not $_.Sub } | Select-Object -First 8); $more = @($items | Where-Object { -not $_.Sub }).Count - $top.Count } else { $top = $items; $more = 0 }
-$lastVer = $null
-foreach ($it in $top) {
-  if ($many -and $it.Ver -ne $lastVer) { $lastVer = $it.Ver; $h = New-Object Windows.Controls.TextBlock; $h.Text = "$($it.Ver)$rlm"; $h.FontSize = 26; $h.FontWeight = 'SemiBold'; $h.Foreground = Brush '5FE0D2'; $h.Margin = $(if ($list.Children.Count) { '0,18,0,2' } else { '0,0,0,2' }); [void]$list.Children.Add($h) }
-  $r = New-Object Windows.Controls.DockPanel; $r.Margin = $(if ($it.Sub) { '40,4,0,4' } elseif ($many) { '0,6,0,6' } else { '0,10,0,10' })
-  $dot = New-Object Windows.Controls.Border; $dot.Width = $(if ($it.Sub) { 9 } else { 12 }); $dot.Height = $dot.Width; $dot.CornerRadius = 6; $dot.Background = Brush '5FE0D2'; $dot.Margin = '0,16,16,0'; $dot.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($dot, 'Left'); [void]$r.Children.Add($dot)
-  $sp = New-Object Windows.Controls.StackPanel; [void]$r.Children.Add($sp)
-  if ($it.Head) { $tb = New-Object Windows.Controls.TextBlock; $tb.Text = "$($it.Head)$rlm"; $tb.FontSize = 32; $tb.FontWeight = 'SemiBold'; $tb.Foreground = Brush 'F3F7F7'; $tb.TextWrapping = 'Wrap'; [void]$sp.Children.Add($tb) }
-  if ((-not $many -or -not $it.Head) -and $it.Body) { $tb = New-Object Windows.Controls.TextBlock; $tb.Text = "$($it.Body)$rlm"; $tb.FontSize = $(if ($it.Sub) { 22 } else { 24 }); $tb.Foreground = Brush $(if ($it.Head) { 'C8D6E6' } else { 'F3F7F7' }); $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 38; $tb.Margin = '0,2,0,0'; [void]$sp.Children.Add($tb) }
-  [void]$list.Children.Add($r)
+  $g = $groups | Where-Object { $raw.StartsWith($_.Mark) } | Select-Object -First 1; if (-not $g) { $g = $groups[0] }
+  $raw = ($raw -replace '^(✨|🔧|🐛)\s*', '' -replace '\*\*(.+?)\*\*', '$1' -replace '\*\*', '' -replace '\s*\((Windows only|Windows|ويندوز بس|ويندوز)\)', '').Trim()
+  $all++; if ($kept -lt 8) { $g.Lines.Add($raw); $kept++ }
+} }
+$more = $all - $kept
+
+$sp = New-Object Windows.Controls.StackPanel
+$head = New-Object Windows.Controls.DockPanel; $head.Margin = '0,0,0,14'; [void]$sp.Children.Add($head)
+$tile = New-Object Windows.Controls.Border; $tile.Width = 60; $tile.Height = 60; $tile.CornerRadius = 16; $tile.Background = (P '2EFFB062' '24D2711A'); $tile.Margin = '0,0,18,0'
+$spark = New-Object Windows.Shapes.Path; $spark.Data = [Windows.Media.Geometry]::Parse('M12 3 L13.8 9.2 L20 11 L13.8 12.8 L12 19 L10.2 12.8 L4 11 L10.2 9.2 Z M19 3 L19 7 M17 5 L21 5')
+$spark.Stroke = $cAcc; $spark.StrokeThickness = 2; $spark.StrokeLineJoin = 'Round'; $spark.StrokeStartLineCap = 'Round'; $spark.StrokeEndLineCap = 'Round'
+$sv = New-Object Windows.Controls.Viewbox; $sv.Width = 28; $sv.Height = 28; $cv = New-Object Windows.Controls.Canvas; $cv.Width = 24; $cv.Height = 24; [void]$cv.Children.Add($spark); $sv.Child = $cv; $tile.Child = $sv
+[Windows.Controls.DockPanel]::SetDock($tile, 'Left'); [void]$head.Children.Add($tile)
+$ht = T (L 'وش الجديد' "What's new") 34 $cText 'SemiBold' $null $head; $ht.VerticalAlignment = 'Center'
+# the program's picture, the new version, and how many came since the last time
+$who = New-Object Windows.Controls.DockPanel; $who.Margin = '0,6,0,18'; [void]$sp.Children.Add($who)
+try { $img = New-Object Windows.Controls.Image; $img.Width = 64; $img.Height = 64; $img.Margin = '0,0,16,0'; $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.png')); [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$who.Children.Add($img) } catch {}
+$ws = New-Object Windows.Controls.StackPanel; $ws.VerticalAlignment = 'Center'; [void]$who.Children.Add($ws)
+[void](T (L "تحدّث Oasis Play للنسخة $To$rlm" "Oasis Play is now $To") 26 $cText 'SemiBold' $null $ws)
+[void](T $(if ($show.Count -gt 1) { (L "$($show.Count) نسخ جديدة من آخر مرة فتحته" "$($show.Count) new versions since you last opened it") } else { (L 'انتحدّث البرنامج من نفسه' 'It updated itself') }) 18 $cText2 $null '0,4,0,0' $ws)
+foreach ($g in $groups) {
+  if (-not $g.Lines.Count) { continue }
+  [void](T "$($g.Mark) $($g.Head)" 22 $cText 'SemiBold' '0,10,0,6' $sp)
+  foreach ($l in $g.Lines) { $x = T "• $l$rlm" 19 $cText2 $null '0,0,0,4' $sp; $x.LineHeight = 30; $x.Padding = '6,0,6,0' }
 }
 $arMore = if ($more -eq 1) { 'تغيير ثاني' } elseif ($more -eq 2) { 'تغييرين ثانيين' } elseif ($more -le 10) { "$more تغييرات ثانية" } else { "$more تغيير ثاني" }
-if ($more -gt 0) { $m = New-Object Windows.Controls.TextBlock; $m.Text = (L "وفيه $arMore في الإصدارات اللي قبل.$rlm" "And $more more $(if ($more -eq 1) { 'change' } else { 'changes' }) in the versions before."); $m.FontSize = 24; $m.Foreground = Brush 'A9C0D8'; $m.Margin = '28,16,0,0'; [void]$list.Children.Add($m) }
-$hint = New-Object Windows.Controls.TextBlock; $hint.Text = $(if ($Window) { (L 'اضغط أي زر أو انقر عشان تقفلها' 'Press any key or button, or click, to close it') } else { (L 'اضغط أي زر في يد التحكم عشان تكمل' 'Press any button on your controller to go on') }); $hint.FontSize = 24; $hint.Foreground = Brush 'A9C0D8'; $hint.Margin = '0,26,0,0'; $hint.HorizontalAlignment = 'Center'; [void]$box.Children.Add($hint)
+if ($more -gt 0) { [void](T (L "وفيه $arMore.$rlm" "And $more more $(if ($more -eq 1) { 'change' } else { 'changes' }).") 18 $cText2 $null '0,10,0,0' $sp) }
+# the strip at the foot: OK at the end; All the changes at the start (on the desktop only: a web page on a TV is no use)
+$foot = New-Object Windows.Controls.DockPanel
+$footBox = New-Object Windows.Controls.Border; $footBox.Background = (P '141820' 'F4F1EC'); $footBox.Padding = '50,20,50,20'; $footBox.Margin = '-50,30,-50,-44'; $footBox.CornerRadius = '0,0,30,30'; $footBox.Child = $foot; [void]$sp.Children.Add($footBox)
+$ok = Pill (L 'تمام' 'OK') $cAcc (Brush '1A1D25') $null; [Windows.Controls.DockPanel]::SetDock($ok, 'Right'); [void]$foot.Children.Add($ok)
+$ok.Add_MouseLeftButtonUp({ $w.Close() })
+if ($Window) {
+  $allBtn = Pill (L 'كل التغييرات' 'All the changes') ([Windows.Media.Brushes]::Transparent) $cText $cLine; $allBtn.HorizontalAlignment = 'Left'; [void]$foot.Children.Add($allBtn)
+  $allBtn.Add_MouseLeftButtonUp({ try { Start-Process 'https://github.com/SogiKingu/oasis-play/releases' } catch {} })
+} else { [void]$foot.Children.Add((New-Object Windows.Controls.Border)) }
+
+$w = New-Object Windows.Window
+$w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'
+$w.FlowDirection = (L 'RightToLeft' 'LeftToRight')
+if ($Window) {
+  $w.Width = 900; $w.SizeToContent = 'Height'; $w.WindowStartupLocation = 'CenterScreen'; $w.ResizeMode = 'NoResize'; $w.Title = (L 'وش الجديد' "What's new"); $w.Background = (P '1A1D25' 'FFFFFF')
+  try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.ico')) } catch {}
+  $pad = New-Object Windows.Controls.Border; $pad.Padding = '50,40,50,44'; $pad.Child = $sp; $w.Content = $pad
+}
+else {
+  $w.WindowStyle = 'None'; $w.ResizeMode = 'NoResize'; $w.Topmost = $true; $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50; $w.Background = Brush '0D0F13'
+  if (-not $Preview) { $w.Add_SourceInitialized({ $w.WindowState = 'Maximized' }); $w.Cursor = [Windows.Input.Cursors]::None } else { $w.Width = 1600; $w.Height = 900 }
+  $root = New-Object Windows.Controls.Grid; $root.ClipToBounds = $true
+  [void]$root.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition)); $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = 'Auto'; [void]$root.RowDefinitions.Add($rd)
+  try {
+    $pic = New-Object Windows.Controls.Border; $pic.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\splash-bg.jpg'))); $ib.Stretch = 'UniformToFill'; $pic.Background = $ib
+    $bl = New-Object Windows.Media.Effects.BlurEffect; $bl.Radius = 7; $pic.Effect = $bl; [Windows.Controls.Grid]::SetRowSpan($pic, 2); [void]$root.Children.Add($pic)
+  } catch {}
+  $shade = New-Object Windows.Controls.Border; $sg = New-Object Windows.Media.LinearGradientBrush; $sg.StartPoint = '0,0'; $sg.EndPoint = '0,1'
+  $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#8C0D0F13')), 0)); $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#B80D0F13')), 1))
+  $shade.Background = $sg; [Windows.Controls.Grid]::SetRowSpan($shade, 2); [void]$root.Children.Add($shade)
+  $card = New-Object Windows.Controls.Border; $card.Width = 980; $card.CornerRadius = 30; $card.Background = Brush 'FC1A1D25'; $card.BorderBrush = $cLine; $card.BorderThickness = 1.5; $card.Padding = '50,40,50,44'; $card.Child = $sp
+  $card.HorizontalAlignment = 'Center'; $card.VerticalAlignment = 'Center'; $card.ClipToBounds = $true
+  $ds = New-Object Windows.Media.Effects.DropShadowEffect; $ds.BlurRadius = 80; $ds.ShadowDepth = 30; $ds.Direction = 270; $ds.Opacity = 0.6; $ds.Color = 'Black'; $card.Effect = $ds
+  $mid = New-Object Windows.Controls.Grid; $mid.Width = 1920; $mid.Height = 1004
+  $cvb = New-Object Windows.Controls.Viewbox; $cvb.StretchDirection = 'DownOnly'; $cvb.Margin = '40,30,40,30'; $cvb.Child = $card; [void]$mid.Children.Add($cvb)
+  $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.Child = $mid; [void]$root.Children.Add($vb)
+  # the bar: the controller's ✕ (A) closes it, as any button does
+  $bar = New-Object Windows.Controls.Grid; $bar.Width = 1920; $bar.Height = 76
+  $keys = New-Object Windows.Controls.StackPanel; $keys.Orientation = 'Horizontal'; $keys.VerticalAlignment = 'Center'; $keys.HorizontalAlignment = 'Left'; $keys.Margin = '56,0,56,0'
+  $kc = New-Object Windows.Controls.Border; $kc.Width = 30; $kc.Height = 30; $kc.CornerRadius = 15; $kc.Background = Brush 'F5F7FB'; $kc.Margin = '0,0,12,0'
+  $kx = New-Object Windows.Controls.TextBlock; $kx.Text = '✕'; $kx.FontSize = 17; $kx.FontWeight = 'Bold'; $kx.Foreground = Brush '0D0F13'; $kx.HorizontalAlignment = 'Center'; $kx.VerticalAlignment = 'Center'; $kc.Child = $kx; [void]$keys.Children.Add($kc)
+  $kt = T (L 'تمام' 'OK') 22 (Brush 'F5F7FB') $null $null $keys; $kt.VerticalAlignment = 'Center'
+  [void]$bar.Children.Add($keys)
+  $barBox = New-Object Windows.Controls.Border; $barBox.Background = Brush 'E60D0F13'; $bvb = New-Object Windows.Controls.Viewbox; $bvb.Stretch = 'Uniform'; $bvb.Child = $bar; $barBox.Child = $bvb
+  [Windows.Controls.Grid]::SetRow($barBox, 1); [void]$root.Children.Add($barBox)
+  $w.Content = $root
+}
 
 if ($Preview) {
   $w.Show(); $w.UpdateLayout(); Start-Sleep -Milliseconds 300
-  $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap 1600, 900, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)
+  $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$w.ActualWidth), ([int]$w.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Preview); $enc.Save($fs); $fs.Close(); $w.Close(); return
 }
 # closes with any key, click, or controller button (pads read in memory: no file of the launcher is held open)

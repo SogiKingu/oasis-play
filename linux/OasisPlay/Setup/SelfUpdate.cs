@@ -229,64 +229,82 @@ public static class SelfUpdate
     }
 }
 
-/// "What's new" after Oasis Play updated itself: full screen, the Oasis colors, any controller button, key or click closes it
+/// "What's new" after Oasis Play updated itself (the redesign's n4 picture): a card with the new version, the changes under
+/// ✨ new / 🔧 better / 🐛 fixed, "OK" at the bottom. After an update: over the night oasis, the whole screen; any controller button,
+/// key or click closes it. From Settings on the desktop (window): the card is the window, with "All the changes" (the releases page)
 public class WhatsNewWindow : Window
 {
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
-    /// window: a normal window in the middle of the screen (Settings opened on the desktop, "What's new in this version"), not the whole screen
+    const string Releases = "https://github.com/SogiKingu/oasis-play/releases";
     public WhatsNewWindow(List<(string ver, List<string> lines)> news, bool window = false)
     {
-        Title = "Oasis Play"; FontFamily = Ui.Font;
-        if (window)
-        {
-            Title = Tr("وش الجديد", "What's new"); WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            // 16:9, about two thirds of the screen it opens on, the text scaled to it (the Viewbox below)
-            Opened += (_, _) => { var s = Screens.ScreenFromWindow(this) ?? Screens.Primary; if (s == null) return; var wa = s.WorkingArea.Size.ToSize(s.Scaling);
-                var w = Math.Min(wa.Width * 0.66, wa.Height * 0.8 * 16 / 9); Width = w; Height = w * 9 / 16;
-                Position = new PixelPoint(s.WorkingArea.X + (int)((s.WorkingArea.Width - w * s.Scaling) / 2), s.WorkingArea.Y + (int)((s.WorkingArea.Height - w * 9 / 16 * s.Scaling) / 2)); };
-            Width = 1100; Height = 620;
-        }
-        else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; }
-        Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#0B1428"), 0), new GradientStop(Color.Parse("#0C1830"), 1) } };
-        var sp = new StackPanel { Width = 1100, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        // the same as Windows: the new version in the title, a line under it, and the whole screen used on a big TV (it stayed small there)
-        var newest = news.Count > 0 ? news[0].ver : "";
-        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 4) });
-        sp.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr("انتحدّث البرنامج من نفسه. أهم التغييرات:", "Oasis Play updated itself. The main changes:") : Tr("انتحدّث البرنامج من نفسه. هذي التغييرات:", "Oasis Play updated itself. Here is what changed:"), FontSize = 24, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 0, 0, 20) });
-        // each change: its bold name ("**Handheld devices**: ...") and the rest. One version: the name and the rest under it.
-        // Several (a device that missed updates): only the names, newest first, at most 8, so the screen stays big and readable
-        // (it once showed every line of 6 versions in tiny letters); the count of the others under them. Same as Show-WhatsNew.ps1.
-        var items = new List<(string ver, string head, string body, bool sub)>();
-        foreach (var (ver, lines) in news)
+        Title = Tr("وش الجديد", "What's new"); FontFamily = Ui.Font;
+        FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
+        if (window) { WindowStartupLocation = WindowStartupLocation.CenterScreen; Width = 900; SizeToContent = SizeToContent.Height; CanResize = false; Background = Dlg.WinBg; }
+        else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; Background = Ui.B("#0D0F13"); }
+
+        // each line as the reader sees it: "**name**: the rest" becomes "name: the rest"; the mark at its start says its group
+        var groups = new List<(string mark, string head, List<string> lines)> { ("✨", Tr("جديد", "New"), new()), ("🔧", Tr("تحسينات", "Improvements"), new()), ("🐛", Tr("إصلاحات", "Fixes"), new()) };
+        int all = 0;
+        foreach (var (_, lines) in news)
             foreach (var l in lines)
             {
-                // ("**name** (a note): the rest": a note in brackets goes with the name, but not "Linux only" itself: this is a Linux PC, and
-                // the lines for Windows are left out above; the rest starts with a capital letter in English)
-                bool sub = l.StartsWith("  "); var raw = l.Trim(); var m = Regex.Match(raw, @"^\*\*(.+?)\*\*\s*(\([^)]*\))?\s*:?\s*(.*)$");
-                string Cap(string s) => s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
-                bool note = m.Groups[2].Success && !Regex.IsMatch(m.Groups[2].Value, @"^\((Linux only|Linux|لينكس بس|لينكس)\)$");
-                items.Add(m.Success ? (ver, m.Groups[1].Value.Trim().TrimEnd(':') + (note ? " " + m.Groups[2].Value : ""),Cap(m.Groups[3].Value.Replace("**", "").Trim()), sub) : (ver, "", raw.Replace("**", ""), sub));
+                if (l.StartsWith("  ")) continue;   // (a line under another: the card keeps to the main ones)
+                if (Regex.IsMatch(l, @"^\s*(✨|🔧|🐛)?\s*(Windows|ويندوز)\s*:")) continue;   // ("Windows: ...": not for this PC)
+                var raw = l.Trim(); var g = groups.FirstOrDefault(x => raw.StartsWith(x.mark)); if (g.lines == null) g = groups[0];
+                raw = Regex.Replace(raw, @"^(✨|🔧|🐛)\s*", "").Trim();
+                raw = Regex.Replace(raw, @"\*\*(.+?)\*\*", "$1").Replace("**", "");
+                all++; if (groups.Sum(x => x.lines.Count) < 8) g.lines.Add(raw);   // (8 at most: a PC that missed updates still gets a readable card)
             }
-        bool many = news.Count > 1;
-        var top = many ? items.Where(i => !i.sub).Take(8).ToList() : items;
-        int more = many ? items.Count(i => !i.sub) - top.Count : 0;
-        string? last = null;
-        foreach (var it in top)
+        int more = all - groups.Sum(x => x.lines.Count);
+
+        var sp = new StackPanel();
+        var newest = news.Count > 0 ? news[0].ver : "";
+        sp.Children.Add(Dlg.Head("sparkle", Tr("وش الجديد", "What's new")));
+        // the program's picture, the new version, and how many came since the last time
+        var who = new DockPanel { Margin = new Thickness(0, 6, 0, 18) };
+        try { var img = new Image { Width = 64, Height = 64, Margin = new Thickness(0, 0, 16, 0), Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))) }; DockPanel.SetDock(img, Dock.Left); who.Children.Add(img); } catch { }
+        var ws = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; who.Children.Add(ws);
+        ws.Children.Add(new TextBlock { Text = Tr($"تحدّث Oasis Play للنسخة {newest}‏", $"Oasis Play is now {newest}"), FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
+        ws.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr($"{news.Count} نسخ جديدة من آخر مرة فتحته", $"{news.Count} new versions since you last opened it") : Tr("انتحدّث البرنامج من نفسه", "It updated itself"), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 4, 0, 0) });
+        sp.Children.Add(who);
+        foreach (var (mark, head, lines) in groups)
         {
-            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#5FE0D2"), Margin = new Thickness(0, 16, 0, 2) }); }
-            var row = new StackPanel { Margin = it.sub ? new Thickness(36, 3, 0, 3) : new Thickness(0, many ? 5 : 9, 0, many ? 5 : 9) };
-            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7"), TextWrapping = TextWrapping.Wrap });
-            if ((!many || it.head == "") && it.body != "") row.Children.Add(new TextBlock { Text = (it.head == "" ? "• " : "") + it.body, FontSize = it.sub ? 21 : 23, Foreground = Ui.B(it.head == "" ? "#F3F7F7" : "#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(it.head == "" ? 0 : 22, 2, 0, 0) });
-            sp.Children.Add(row);
+            if (lines.Count == 0) continue;
+            sp.Children.Add(new TextBlock { Text = mark + " " + head, FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text, Margin = new Thickness(0, 10, 0, 6) });
+            foreach (var l in lines)
+                sp.Children.Add(new TextBlock { Text = "• " + l, FontSize = 19, Foreground = Dlg.Text2, TextWrapping = TextWrapping.Wrap, LineHeight = 30, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(6, 0) });
         }
         if (more > 0)
         {
             string ar = more == 1 ? "تغيير ثاني" : more == 2 ? "تغييرين ثانيين" : more <= 10 ? $"{more} تغييرات ثانية" : $"{more} تغيير ثاني";
-            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar} في الإصدارات اللي قبل.", $"And {more} more {(more == 1 ? "change" : "changes")} in the versions before."), FontSize = 23, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 16, 0, 0) });
+            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar}.", $"And {more} more {(more == 1 ? "change" : "changes")}."), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 10, 0, 0) });
         }
-        sp.Children.Add(new TextBlock { Text = window ? Tr("اضغط أي زر أو انقر عشان تقفلها", "Press any key or button, or click, to close it") : Tr("اضغط أي زر للمتابعة", "Press any button to go on"), FontSize = 22, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 36, 0, 0) });
-        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(60), Child = sp };
-        KeyDown += (_, _) => Close(); PointerPressed += (_, _) => Close();
+
+        // the strip at the bottom: OK at the end, All the changes at the start (on the desktop only: a web page on a TV in Game Mode is no use)
+        var foot = new DockPanel();
+        var footBox = new Border { Background = Dlg.FootBg, Padding = new Thickness(50, 20), Margin = new Thickness(-50, 30, -50, -44), CornerRadius = new CornerRadius(0, 0, 30, 30), Child = foot };
+        var ok = Dlg.Pill(Tr("تمام", "OK"), "", Dlg.Acc, Ui.B("#1A1D25"), Close); DockPanel.SetDock(ok, Dock.Right); foot.Children.Add(ok);
+        if (window)
+        {
+            var allBtn = Dlg.Pill(Tr("كل التغييرات", "All the changes"), "", Brushes.Transparent, Dlg.Text, () =>
+            {
+                try { if (OperatingSystem.IsWindows()) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Releases) { UseShellExecute = true });
+                      else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", Releases) { UseShellExecute = false }); } catch (Exception e) { Ui.Log("what's new: " + e.Message); }
+            });
+            allBtn.BorderBrush = Dlg.Line; allBtn.BorderThickness = new Thickness(1.5); allBtn.HorizontalAlignment = HorizontalAlignment.Left; foot.Children.Add(allBtn);
+        }
+        else foot.Children.Add(new Border());
+        sp.Children.Add(footBox);
+
+        if (window) Content = new Border { Padding = new Thickness(50, 40, 50, 44), Child = sp };
+        else
+        {
+            var card = new Border { Width = 980, CornerRadius = new CornerRadius(30), Background = Dlg.CardBg, BorderBrush = Dlg.Line, BorderThickness = new Thickness(1.5), Padding = new Thickness(50, 40, 50, 44),
+                BoxShadow = BoxShadows.Parse("0 30 80 0 #99000000"), ClipToBounds = true, Child = sp };
+            Content = Dlg.Stage(card, Tr("✕ تمام", "✕ OK"));
+        }
+        KeyDown += (_, _) => Close(); if (!window) PointerPressed += (_, _) => Close();
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
         timer.Tick += (_, _) => { if (Pads.Poll() >= 0) Close(); };
         Closed += (_, _) => { timer.Stop(); Pads.Shutdown(); };
