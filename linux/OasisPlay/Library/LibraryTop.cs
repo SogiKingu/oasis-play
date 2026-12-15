@@ -1,4 +1,4 @@
-// The top of the games screen, as the redesign's mockup (1-row) draws it: Oasis Play's mark, name and version, Games / Settings, the
+﻿// The top of the games screen, as the redesign's mockup (1-row) draws it: Oasis Play's mark, name and version, Games / Settings, the
 // search box (the keyboard: Ctrl+F or /, or a click), the player, a refresh button (a new version waiting: its dot) and the window
 // button. Under it every list as a chip in one band: All, Favourites, Last played, then each system (its white logo and how many);
 // the open one in sand. L1 / R1 go from one to the next (LibraryWindow), a click opens it. A child's account has no Settings.
@@ -53,7 +53,26 @@ public sealed partial class LibraryView
     }
 
     FormattedText Icon(string glyph, double size, Color c) => new(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons, size, Br(c));
-    void IconAt(DrawingContext dc, string glyph, double size, Color c, Point center) { var t = Icon(glyph, size, c); dc.DrawText(t, new Point(center.X - t.Width / 2, center.Y - t.Height / 2)); }
+    void IconAt(DrawingContext dc, string glyph, double size, Color c, Point center, bool fill = false)
+    {
+        if (LineIcon(dc, glyph, size, c, center, fill)) return;
+        var t = Icon(glyph, size, c); dc.DrawText(t, new Point(center.X - t.Width / 2, center.Y - t.Height / 2));
+    }
+    /// a mark drawn where a measured Font Awesome mark would be (its box: t at topLeft): the line icon when there is one
+    void Mark(DrawingContext dc, string glyph, FormattedText t, double size, Color c, Point topLeft)
+    {
+        if (!LineIcon(dc, glyph, size, c, new Point(topLeft.X + t.Width / 2, topLeft.Y + t.Height / 2))) dc.DrawText(t, topLeft);
+    }
+
+    bool LineIcon(DrawingContext dc, string glyph, double size, Color c, Point center, bool fill = false)
+    {
+        // (the mockups' line icons in place of Font Awesome's solid marks: LineIcons.cs; any other mark stays Font Awesome's)
+        if (glyph.Length != 1 || LineIcons.Get(glyph[0]) is not { } g) return false;
+        double k = size * 1.2 / 24;   // (a Font Awesome mark of that size looks about this big)
+        using (dc.PushTransform(Matrix.CreateTranslation(-12, -12) * Matrix.CreateScale(k, k) * Matrix.CreateTranslation(center.X, center.Y)))
+            dc.DrawGeometry(fill ? Br(c) : null, new Pen(Br(c), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), g);
+        return true;
+    }
 
     void TopBar(DrawingContext dc)
     {
@@ -108,12 +127,36 @@ public sealed partial class LibraryView
             }
             var sep = E(x + 4, 34, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
         }
+        // full screen / a window: the mockups' sand outline pill (F11, the menu's row and Settings > Look do the same; remembered,
+        // LibraryWindow.SaveFull); a handheld or a narrow window: a round button with the same mark
+        {
+            bool won = TopOn(TopWindow); var ink = Th.Selected; var glyph = Windowed ? "" : "";
+            var word = Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window");
+            if (Compact)
+            {
+                var wb = E(x, 23, 54, 54); x += 54 + 14;
+                dc.DrawEllipse(won ? Br(A(ink, 0.14)) : null, new Pen(Br(A(ink, 0.75)), 1.5 * U), wb.Center, 27 * U, 27 * U);
+                IconAt(dc, glyph, 18 * U, ink, wb.Center);
+                Hit(wb, HitKind.Top, TopWindow); Spot(wb, Zone.Top, TopWindow, 27 * U);
+                if (won) Tip(dc, word, wb, false);
+            }
+            else
+            {
+                var wt = T(word, 21 * UT, ink, 0, 1, Medium); var wi = Icon(glyph, 18 * U, ink);
+                double ww = (wt.Width + wi.Width) / U + 66; var wb = E(x, 23, ww, 54); x += ww + 22;
+                dc.DrawRectangle(won ? Br(A(ink, 0.14)) : null, new Pen(Br(A(ink, 0.75)), 1.5 * U), wb, 27 * U, 27 * U);
+                // (the mark first, then the word: on the right of it in Arabic, as the mockup draws it)
+                double ix = Rtl ? wb.Right - 24 * U - wi.Width : wb.X + 24 * U, tx = Rtl ? ix - 12 * U - wt.Width : ix + wi.Width + 12 * U;
+                dc.DrawText(wi, new Point(ix, wb.Center.Y - wi.Height / 2)); dc.DrawText(wt, new Point(tx, wb.Center.Y - wt.Height / 2));
+                Hit(wb, HitKind.Top, TopWindow); Spot(wb, Zone.Top, TopWindow, 27 * U);
+            }
+        }
         // (Settings shown: the same bar, the update and the player too, as the mockups draw it; only the search is the games' own)
-        var rb = E(x, 26, 48, 48); x += 48 + 14;
-        dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
+        var rb = E(x, 23, 54, 54); x += 54 + 22;
+        dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 27 * U, 27 * U);
         IconAt(dc, "", 18 * U, Th.Text, rb.Center);
         if (UpdateWaiting) { var dot = new Point(rb.Right - 6 * U, rb.Y + 6 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), null, dot, 11 * U, 11 * U); IconAt(dc, "", 11 * U, Colors.White, dot); }
-        Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, 24 * U);
+        Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, 27 * U);
         if (TopOn(TopRefresh)) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : SettingsOn ? Lang.Tr("التحديثات", "Updates") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
         // a new Oasis Play: one small line beside it, in sand; nothing goes in until it is pressed and "Update now" chosen
         if (UpdateLine != null && !SettingsOn)
@@ -130,33 +173,33 @@ public sealed partial class LibraryView
         if (PlayerName != "" && Compact)
         {
             // just the player's picture, round
-            var pb = E(x, 26, 48, 48); x += 48 + 14;
-            dc.DrawEllipse(Br(Th.Selected), new Pen(Br(A(Th.Text, 0.12)), 1), pb.Center, 24 * U, 24 * U);
+            var pb = E(x, 23, 54, 54); x += 54 + 22;
+            dc.DrawEllipse(Br(Th.Selected), new Pen(Br(A(Th.Text, 0.12)), 1), pb.Center, 27 * U, 27 * U);
             IconAt(dc, "\uf007", 18 * U, Th.SelectedText, pb.Center);
-            Hit(pb, HitKind.Top, TopPlayers); Spot(pb, Zone.Top, TopPlayers, 24 * U);
+            Hit(pb, HitKind.Top, TopPlayers); Spot(pb, Zone.Top, TopPlayers, 27 * U);
             if (TopOn(TopPlayers)) Tip(dc, PlayerName, pb, false);
         }
         if (SettingsOn && Compact) return;
         if (Query == null && Compact)
         {
             // the search: a round button (the box opens in its place when typing)
-            var qb = E(x, 26, 48, 48);
-            dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, 24 * U, 24 * U);
+            var qb = E(x, 23, 54, 54);
+            dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, 27 * U, 27 * U);
             IconAt(dc, "\uf002", 17 * U, Th.Text, qb.Center);
-            Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, 24 * U);
+            Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, 27 * U);
             if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
             return;
         }
         if (PlayerName != "" && !Compact)
         {
             var nt = T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium); double pw = nt.Width / U + 80;
-            var chip = E(x, 24, pw, 52);
-            dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), chip, 26 * U, 26 * U);
-            var av = new Rect(Rtl ? chip.Right - 46 * U : chip.X + 6 * U, chip.Y + 6 * U, 40 * U, 40 * U);
+            var chip = E(x, 23, pw, 54);
+            dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), chip, 27 * U, 27 * U);
+            var av = new Rect(Rtl ? chip.Right - 47 * U : chip.X + 7 * U, chip.Y + 7 * U, 40 * U, 40 * U);
             dc.DrawEllipse(Br(Th.Selected), null, av.Center, 20 * U, 20 * U);
             IconAt(dc, "", 17 * U, Th.SelectedText, av.Center);
             dc.DrawText(nt, new Point(Rtl ? av.X - 12 * U - nt.Width : av.Right + 12 * U, chip.Center.Y - nt.Height / 2));
-            Hit(chip, HitKind.Top, TopPlayers); Spot(chip, Zone.Top, TopPlayers, 26 * U);
+            Hit(chip, HitKind.Top, TopPlayers); Spot(chip, Zone.Top, TopPlayers, 27 * U);
         }
         double endUsed = x + 20 + (PlayerName != "" && !Compact ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
         if (SettingsOn) return;
@@ -199,7 +242,7 @@ public sealed partial class LibraryView
         var t = T(word, 21 * UT, c, 0, 1, face); var i = Icon(glyph, 18 * U, c); double gap = 10 * U, w = t.Width + gap + i.Width;
         double x0 = box.Center.X - w / 2;
         double ix = Rtl ? x0 + w - i.Width : x0, tx = Rtl ? x0 : x0 + i.Width + gap;
-        dc.DrawText(i, new Point(ix, box.Center.Y - i.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
+        Mark(dc, glyph, i, 18 * U, c, new Point(ix, box.Center.Y - i.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
     }
 
     /// a small dark label over (or under) a button: what it does
@@ -213,7 +256,7 @@ public sealed partial class LibraryView
     }
 
     /// the lists as chips in one band under the top bar: name or logo and how many; the open one in sand, kept in sight
-    readonly Dictionary<int, FormattedText> chipIcons = new();
+    readonly Dictionary<int, FormattedText> chipIcons = new(); readonly Dictionary<int, string> chipGlyphs = new();
     void Chips(DrawingContext dc)
     {
         double y = 122, h = 54, gap = 6, pad = 20, logoW = 100, logoH = 24, band = 8;
@@ -223,11 +266,11 @@ public sealed partial class LibraryView
             var s = Systems[i]; if (s.Tile || s.Name == "bench") continue;
             bool sel = i == Sys && Found == null;
             var logo = Th.Picture("logos/" + s.Name + ".png");
-            var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, 19 * UT, sel ? Th.SelectedText : Th.Text, 260 * U, 1, Medium) : null;
+            var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, 19 * UT, sel ? Th.SelectedText : Th.Text2, 260 * U, 1, Medium) : null;   // (the others in the second text colour, as the mockup)
             var glyph = s.Name switch { LibData.All => "\uf11b", LibData.Fav => "\uf005", LibData.Recent => "\uf017", "multiplayer" => "\uf0c0", _ => null };
             var count = T(s.Games.Count.ToString(), 16 * UT, sel ? A(Th.SelectedText, 0.75) : Th.Text2, 0, 1, Medium);
             var gi = glyph != null && name != null ? Icon(glyph, 17 * U, sel ? Th.SelectedText : Th.Text2) : null;
-            if (gi != null) chipIcons[i] = gi; else chipIcons.Remove(i);
+            if (gi != null) { chipIcons[i] = gi; chipGlyphs[i] = glyph!; } else chipIcons.Remove(i);
             double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U + (gi != null ? gi.Width / U + 10 : 0);
             items.Add((i, w, count, name, logo));
         }
@@ -246,7 +289,7 @@ public sealed partial class LibraryView
                 if (sel) dc.DrawRectangle(Br(Th.Selected), null, box, h / 2 * U, h / 2 * U);
                 Hit(box, HitKind.Chip, i); Spot(box, Zone.Chips, i, h / 2 * U);
                 double iw = chipIcons.TryGetValue(i, out var gi) ? gi.Width + 10 * U : 0;
-                if (gi != null) dc.DrawText(gi, new Point(Rtl ? box.Right - pad * U - gi.Width : box.X + pad * U, box.Center.Y - gi.Height / 2));
+                if (gi != null) Mark(dc, chipGlyphs[i], gi, 17 * U, sel ? Th.SelectedText : Th.Text2, new Point(Rtl ? box.Right - pad * U - gi.Width : box.X + pad * U, box.Center.Y - gi.Height / 2));
                 double cw = name != null ? name.Width : logoW * U;
                 double lx = Rtl ? box.Right - pad * U - iw - cw : box.X + pad * U + iw;   // (in Arabic the icon and name first from the right, the count after them)
                 if (name != null) dc.DrawText(name, new Point(lx, box.Center.Y - name.Height / 2));

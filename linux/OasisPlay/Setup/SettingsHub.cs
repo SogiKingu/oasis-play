@@ -27,6 +27,8 @@ public partial class SettingsView
     List<Section> sections = new();
     static readonly FontFamily IconFont = new("avares://oasis-play/Assets/fa#Font Awesome 7 Free");
     static IBrush OasisTile() => new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#8AEBE0")), 0), new GradientStop(Color.Parse(Ui.C("#3FC7B8")), 1) } };   // (the look's accent: sand, or orange in the light look)
+    /// the mockups' line icon for this Font Awesome code (LineIcons.cs; a bit bigger than the mark it replaces), else Font Awesome's
+    internal static Control Ico(int code, double size, IBrush fg) => LineIcons.Make(code, size, fg) ?? FaIcon(code, size * 0.8, fg);
     internal static TextBlock FaIcon(int code, double size, IBrush fg) => new() { Text = char.ConvertFromUtf32(code), FontFamily = IconFont, FontWeight = FontWeight.Black, FontSize = size, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
 
     // ---- Settings > Playing > "Handheld device": only on a device with a battery (a Steam Deck, a handheld, a laptop); Tools/handheld.json (Handheld.cs), as on Windows

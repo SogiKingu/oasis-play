@@ -100,7 +100,7 @@ public sealed partial class LibraryView
         dc.DrawRectangle(grad, null, play, 36 * U, 36 * U);
         var pi = Icon("\uf04b", 20 * U, Th.SelectedText); double pw2 = playT.Width + 14 * U + pi.Width, px0 = play.Center.X - pw2 / 2;
         dc.DrawText(playT, new Point(Rtl ? px0 + pi.Width + 14 * U : px0, play.Y + (play.Height - playT.Height) / 2));
-        dc.DrawText(pi, new Point(Rtl ? px0 : px0 + playT.Width + 14 * U, play.Center.Y - pi.Height / 2));
+        Mark(dc, "\uf04b", pi, 20 * U, Th.SelectedText, new Point(Rtl ? px0 : px0 + playT.Width + 14 * U, play.Center.Y - pi.Height / 2));
         Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, 36 * U);
         double bx = Rtl ? play.X - gap - bs : play.Right + gap;
         foreach (var (glyph, word, code) in buttons)
@@ -108,7 +108,7 @@ public sealed partial class LibraryView
             var c = new Rect(bx, cy - bs / 2, bs, bs);
             bool hov = Hover == code || (Area == Zone.Buttons && AreaCode == code);   // (the arrows on it: as the mouse over it)
             dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
-            IconAt(dc, glyph, 21 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center);
+            IconAt(dc, glyph, 21 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center, code == Pads.North && game.Favorite);
             var wt = T(word, 18 * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
             Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code); Spot(c, Zone.Buttons, code, bs / 2);
             bx += (Rtl ? -1 : 1) * (bs + gap);

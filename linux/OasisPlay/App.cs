@@ -161,8 +161,24 @@ public class App : Application
 
 public static class Ui
 {
-    // the one font of Oasis Play (IBM Plex Sans Arabic), inside the program
-    public static readonly FontFamily Font = new("avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic");
+    // Oasis Play's fonts, as Mango: English (Latin letters, numbers) in Segoe UI Variable (Windows 11's own), Arabic in IBM Plex Sans
+    // Arabic inside the program. Segoe UI Variable has no Arabic letters: they come from Plex (the fallback set in Program.Main), so an
+    // Arabic line is Plex and its English words Segoe. Without Segoe UI Variable (Windows 10, Linux) everything is Plex, as before.
+    public const string PlexName = "fonts:plex#IBM Plex Sans Arabic";
+    public static readonly bool Segoe = OperatingSystem.IsWindows() && HasSegoeVariable();
+    public static readonly FontFamily Font = Segoe ? new("Segoe UI Variable Display") : new(PlexName);
+    static bool HasSegoeVariable()
+    {
+        try { return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "SegUIVar.ttf")); } catch { return false; }
+    }
+    /// Plex inside the program, never thicker than Medium: Mango's English is 600 / 700, which Plex's Arabic matches at 500 (its
+    /// SemiBold read too heavy beside Segoe); a SemiBold or Bold line is Segoe Semibold / Bold in English and Plex Medium in Arabic
+    public sealed class PlexFonts : Avalonia.Media.Fonts.EmbeddedFontCollection
+    {
+        public PlexFonts() : base(new Uri("fonts:plex", UriKind.Absolute), new Uri("avares://oasis-play/Assets/fonts", UriKind.Absolute)) { }
+        public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IGlyphTypeface? glyphTypeface)
+            => base.TryGetGlyphTypeface(familyName, style, weight > FontWeight.Medium ? FontWeight.Medium : weight, stretch, out glyphTypeface);
+    }
     public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(C(hex)));
     // ---------------- the setup's day look (the first install only: Settings stay night): the desert in the sun, sand and warm colours
     // in place of the night's navy and teal. Every colour of the night look has its day one here, so the pages need no change.
@@ -420,7 +436,9 @@ public static class Program
         var code = AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace()
             .With(Graphics(args))
             .With(x11 != null ? new X11PlatformOptions { RenderingMode = x11 } : new X11PlatformOptions())
-            .With(new FontManagerOptions { DefaultFamilyName = "avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic" })   // our own font, also on a system with no fonts of its own
+            // our own font, also on a system with no fonts of its own; Arabic letters always from it (Ui.Font: English in Segoe UI Variable)
+            .With(new FontManagerOptions { DefaultFamilyName = Ui.PlexName, FontFallbacks = new[] { new FontFallback { FontFamily = new FontFamily(Ui.PlexName) } } })
+            .ConfigureFonts(fm => fm.AddFontCollection(new Ui.PlexFonts()))
             .StartWithClassicDesktopLifetime(args);
         return args.FirstOrDefault() == "updateask" ? code : 0;   // (the update question's answer: 10 = put it in now; the rest end with 0 as before)
     }

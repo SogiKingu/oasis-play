@@ -60,10 +60,11 @@ public sealed partial class LibraryWindow : Window
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         if (App.Args.Contains("--window")) { Framed(); }   // (a window with its title bar, as F11 makes it: pictures)
-        else if (!size.Success && App.FromSteam) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
+        else if (!size.Success && (App.FromSteam || WantFull() == true)) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
         else if (!size.Success)
         {
-            // from the desktop: a normal window, 80% of the screen in its middle (as F11 makes it); full screen is only from Steam
+            // from the desktop: a normal window, 80% of the screen in its middle (as F11 makes it); full screen from Steam, or when it
+            // was chosen last (the top bar's button, F11, the menu, Settings > Look: window.txt)
             Framed(); WindowState = WindowState.Normal; v.Windowed = true; v.Maximized = false;
             if ((Screens.Primary ?? Screens.All.FirstOrDefault()) is { } sc) { var a = sc.WorkingArea; Width = a.Width / sc.Scaling * 0.8; Height = a.Height / sc.Scaling * 0.8; }
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -204,7 +205,17 @@ public sealed partial class LibraryWindow : Window
             v.Windowed = true;
         }
         else { SystemDecorations = SystemDecorations.None; CanResize = false; WindowState = WindowState.FullScreen; v.Windowed = false; }
+        if (!Offscreen && !App.Args.Contains("--shot") && !App.FromSteam) SaveFull(!v.Windowed);   // (from Steam it is always the whole screen: not a choice to keep)
         SetHelp(); v.InvalidateVisual();
+    }
+    /// full screen or a window when Oasis Play opens from the desktop: the last choice, in the user's own state folder ("full" or
+    /// "window"; no file: a window, as before). Settings > Look writes it too.
+    public static string WindowFile => Path.Combine(Paths.UserState, "window.txt");
+    public static bool? WantFull() { try { var t = File.ReadAllText(WindowFile).Trim(); return t == "full" ? true : t == "window" ? false : null; } catch { return null; } }
+    public static void SaveFull(bool full)
+    {
+        try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(WindowFile, full ? "full" : "window"); Ui.Log("library: opens " + (full ? "full screen" : "in a window") + " from now on"); }
+        catch (Exception e) { Ui.Log("library: window choice: " + e.Message); }
     }
     void MaxWindow() { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; v.Maximized = WindowState == WindowState.Maximized; v.InvalidateVisual(); }
     /// a round button under the row that is not a controller's button: opens the game's page there
@@ -401,7 +412,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow }
+    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -461,6 +472,7 @@ public sealed partial class LibraryWindow : Window
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         if (!LibData.KidsOnly) Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (a child's account: no Settings, like ES-DE's kid mode before)
+        if (!App.FromSteam) Add(M.Window, v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"));   // (the top bar's button with a controller; F11 on the keyboard)
         Add(M.Close, Lang.Tr("الخروج", "Exit"));
         v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
     }
@@ -484,6 +496,7 @@ public sealed partial class LibraryWindow : Window
                 case M.Settings: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "settings" }); return;
                 case M.Close: Close(); return;
                 case M.UpdateNow: UpdateNow(); return;
+                case M.Window: CloseMenu(); ToggleWindow(); return;
             }
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)
             v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); v.InPage = false;

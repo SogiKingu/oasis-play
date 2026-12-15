@@ -104,7 +104,9 @@ public sealed partial class LibraryView : Control
         bool one = Rtl && lines == 1 && English(s) && s.Any(char.IsAsciiLetter) && !s.Contains(" · ") && !s.Contains(" / "), rtl = lines != 1 ? !English(s) : Rtl && !one;
         int nameEnd = -1;   // where the name ends and what stays after a cut begins
         if (one) { bool star = s.StartsWith("★ "); s = s[(star ? 2 : 0)..].Trim('\u2068', '\u2069'); nameEnd = s.Length; if (star) s += " ★"; } else nameEnd = s.LastIndexOf('\u2069');   // (no isolate marks: next to one the star had no glyph on Linux; the whole line is left to right already)
-        FormattedText Make() => new(s, CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
+        // (drawn without the isolate marks: a run that began with one took no Arabic letters from Plex behind Segoe UI Variable, only
+        // empty boxes; the right-to-left marks between the parts, Join, keep their order)
+        FormattedText Make() => new(!Ui.Segoe ? s : s.Replace("⁨", "").Replace("⁩", ""), CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
         ft = Make();
         if (lines == 1 && maxW > 0 && ft.Width > maxW && nameEnd > 0)

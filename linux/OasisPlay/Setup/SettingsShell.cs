@@ -125,7 +125,7 @@ public partial class SettingsView
             ClickTo(pill, () => GoSection("players")); end.Children.Add(pill);
         }
         var upd = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(24), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1) };
-        var ug = new Grid(); upd.Child = ug; ug.Children.Add(FaIcon(0xf2f1, 17, ShText));
+        var ug = new Grid(); upd.Child = ug; ug.Children.Add(Ico(0xf2f1, 20, ShText));
         ToolTip.SetTip(upd, Tr("التحديثات", "Updates")); ClickTo(upd, () => GoSection("updates")); end.Children.Add(upd);
         clock = new TextBlock { FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         end.Children.Add(new Border { Width = 1, Height = 30, Background = ShLine, Margin = new Thickness(6, 0) }); end.Children.Add(clock);
@@ -139,7 +139,7 @@ public partial class SettingsView
     {
         var b = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(22, 8), Background = on ? ShAcc : Brushes.Transparent };
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 }; b.Child = sp;
-        sp.Children.Add(FaIcon(icon, 15, on ? ShAccT : ShText2));
+        sp.Children.Add(Ico(icon, 19, on ? ShAccT : ShText2));
         sp.Children.Add(new TextBlock { Text = text, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = on ? ShAccT : ShText2, VerticalAlignment = VerticalAlignment.Center });
         if (click != null) ClickTo(b, click);
         return b;
@@ -186,7 +186,7 @@ public partial class SettingsView
             bool on = s.Key == curKey;
             b.Background = on ? ShAccSoft : Brushes.Transparent;
             var dp = (DockPanel)b.Child!; var ic = (Border)dp.Children[0]; var tx = (StackPanel)dp.Children[1];
-            ic.Background = on ? ShAcc : ShGlass; ic.Child = FaIcon(s.Icon, 19, on ? ShAccT : ShText2);
+            ic.Background = on ? ShAcc : ShGlass; ic.Child = Ico(s.Icon, 22, on ? ShAccT : ShText2);
             ((TextBlock)tx.Children[0]).Foreground = on ? ShAcc : ShText;
         }
     }
@@ -308,7 +308,22 @@ public partial class SettingsView
         rd.IsCheckedChanged += (_, _) => { if (rd.IsChecked == true && !Ui.Day) ReLook("day"); };
         // (the light look: a joke, his own words; never soften it)
         if (Ui.Day) { var j = KSmall(Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.")); j.Margin = new Thickness(0, 14, 0, 0); b.Children.Add(j); }
+        // the light moving in the background (the mockup ten-look's switch): Tools/motion-off.txt, which the games and Settings already
+        // follow (LibraryView.Motion), at once
+        var mo = new CheckBox { IsChecked = Library.LibraryView.Motion };
+        KSwitchBox(p, Tr("حركة خفيفة في الخلفية", "Light motion in the background"), Tr("نقاط ضوء خفيفة تلمع في الخلفية، وحركة الأزرار والصفحات.", "Soft points of light in the background, and the buttons' and pages' motion."), mo);
+        mo.IsCheckedChanged += (_, _) =>
+        {
+            var f = Path.Combine(Paths.Root, "Tools", "motion-off.txt"); Library.LibraryView.Motion = mo.IsChecked == true;
+            try { if (mo.IsChecked == true) File.Delete(f); else { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "off"); } }
+            catch (Exception e) { Ui.Log("settings: motion: " + e.Message); }
+        };
         IconLookBox(p);   // (Windows: the desktop's icon, night or day; WinExtras.cs)
+        // full screen or a window when Oasis Play opens from the desktop (the games' top-bar button, F11 and the menu change it too and
+        // it is kept: LibraryWindow.SaveFull); from Steam it is always the whole screen
+        var wbx = KBox(p, Tr("الشاشة الكاملة أو نافذة", "Full screen or a window"), Tr("كيف يفتح Oasis Play من سطح المكتب. زر الشاشة الكاملة فوق أو F11 يبدّل بينهم في أي وقت.", "How Oasis Play opens from the desktop. The full screen button on top or F11 switches any time."));
+        KPills(wbx, Tr("يفتح البرنامج", "Opens"), new[] { ("full", Tr("الشاشة الكاملة", "Full screen")), ("window", Tr("نافذة", "Window")) },
+            Library.LibraryWindow.WantFull() == true ? "full" : "window", k => Library.LibraryWindow.SaveFull(k == "full"));
         var lb = KBox(p, Tr("اللغة", "Language"),Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
         KPills(lb, Tr("اللغة", "Language"), new[] { ("ar", "عربي"), ("en", "English") }, Lang.Code, k => { if (k != Lang.Code) ReLang(k); });
         if (Limited) foreach (var c in p.Children.OfType<Control>()) Lock(c);

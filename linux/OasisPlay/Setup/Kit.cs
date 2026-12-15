@@ -40,7 +40,7 @@ public partial class SettingsView
     internal static Border KChip(int icon, string text, Action a)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        sp.Children.Add(FaIcon(icon, 15, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(Ico(icon, 18, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
         var b = new Border { Height = 42, CornerRadius = new CornerRadius(21), Background = ShGlassPill, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Child = sp, VerticalAlignment = VerticalAlignment.Center };
         AddShine(b);   // (the pills' shine: KitMotion.cs)
         KPress(b, a); return b;
@@ -167,7 +167,7 @@ public partial class SettingsView
         var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; host.Children.Add(row);
         row.Children.Add(new TextBlock { Text = label, FontSize = 18, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
         var pills = new List<(string key, Border b, TextBlock t)>();
-        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? P("#262CC4B3", "#1C11998A") : ShGlass; b.BorderBrush = sel ? Brushes.Transparent : ShLine; t.Foreground = sel ? ShTeal : ShText; t.FontWeight = sel ? FontWeight.Medium : FontWeight.Normal; } }
+        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? ShAccSoft : ShGlass; b.BorderBrush = sel ? ShAcc : ShLine; t.Foreground = sel ? ShAcc : ShText; t.FontWeight = sel ? FontWeight.Medium : FontWeight.Normal; } }
         foreach (var (k, text) in items)
         {
             var t = new TextBlock { Text = text, FontSize = 17, VerticalAlignment = VerticalAlignment.Center };

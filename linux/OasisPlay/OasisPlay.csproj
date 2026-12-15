@@ -30,7 +30,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\fonts\*.ttf" />
+    <!-- Plex Regular and Medium only: a SemiBold line is Medium in Arabic (Mango's thickness; English is Segoe UI Variable, App.cs Ui.Font) -->
+    <AvaloniaResource Include="Assets\fonts\*.ttf" Exclude="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" />
     <!-- button and controller pictures (Kenney Input Prompts, CC0) inside the program: one file to copy, nothing next to it -->
     <AvaloniaResource Include="Assets\prompts\**\*.png;Assets\pads\*.png" />
     <AvaloniaResource Include="Assets\steam-help\*.png" />
