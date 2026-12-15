@@ -36,7 +36,7 @@ $suShade = New-Object Windows.Controls.Border; $suShade.Background = (ShB '#9911
 # ----- light motion, as the mockups' "setup motion" (ten.py su_anim): at night stars that twinkle and now and then a shooting star, by day
 #   sand motes drifting; each page slides in from the reading side with its parts one after another, and Next glows slowly. Off when
 #   Windows has its animations off, or with Tools\motion-off.txt (the games screen's own switch)
-$script:suMotion = [Windows.SystemParameters]::ClientAreaAnimation -and -not (Test-Path -LiteralPath (Join-Path $payload 'Tools\motion-off.txt'))
+$script:suMotion = $script:kMotion
 $suSky = New-Object Windows.Controls.Canvas; $suSky.IsHitTestVisible = $false; $suSky.ClipToBounds = $true; [Windows.Controls.Grid]::SetColumnSpan($suSky, 2); [void]$suRoot.Children.Add($suSky)
 function Show-SuSky {
   $suSky.Children.Clear(); if (-not $script:suMotion) { return }
@@ -79,15 +79,7 @@ function Show-SuSky {
 }
 Show-SuSky
 # a page coming in: from the reading side, its parts one after another (the first ten), in a quarter of a second
-function Start-SuPageIn($pg) {
-  if (-not $script:suMotion -or -not $pg) { return }
-  $q = New-Object Windows.Media.Animation.QuadraticEase; $q.EasingMode = 'EaseOut'
-  $t = New-Object Windows.Media.TranslateTransform; $pg.RenderTransform = $t
-  $a = New-Object Windows.Media.Animation.DoubleAnimation 46, 0, ([TimeSpan]::FromMilliseconds(320)); $a.EasingFunction = $q; $t.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $a)
-  $k = 0; foreach ($c in @($pg.Children | Where-Object { $_.Visibility -eq 'Visible' } | Select-Object -First 10)) {
-    $o = New-Object Windows.Media.Animation.DoubleAnimation 0, 1, ([TimeSpan]::FromMilliseconds(260)); $o.BeginTime = [TimeSpan]::FromMilliseconds(40 * $k++); $o.EasingFunction = $q
-    $o.FillBehavior = 'Stop'; $c.BeginAnimation([Windows.UIElement]::OpacityProperty, $o) }
-}
+function Start-SuPageIn($pg) { Start-KPageIn $pg }
 
 # ----- the steps down the side
 $suSide = New-Object Windows.Controls.Border; $suSide.Background = (ShB '#E6111318' '#EBEFEBE4'); $suSide.BorderBrush = $shLine; $suSide.BorderThickness = '0,0,1,0'; $suSide.Padding = '34,40,34,40'; [void]$suRoot.Children.Add($suSide)
@@ -145,34 +137,7 @@ $suPill = [Windows.Markup.XamlReader]::Parse(@"
 "@)
 # Next and Back (and "Let's start") carry the controller's own button in them, at the start of the word: only once the controller plugged
 # in is known (PlayStation ✕ / ○, Xbox and the others A / B); none plugged in, none drawn (DataContext = the button's picture)
-$suPillPad = [Windows.Markup.XamlReader]::Parse(@"
-<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
-  <Grid>
-  <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="28" Padding="{TemplateBinding Padding}">
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <Image x:Name="pad" Width="30" Height="30" Margin="0,0,12,0" VerticalAlignment="Center" Source="{Binding DataContext, RelativeSource={RelativeSource TemplatedParent}}" RenderOptions.BitmapScalingMode="HighQuality"/>
-      <ContentPresenter VerticalAlignment="Center"/>
-      <TextBlock x:Name="arrow" Text="$([char]0xf060)" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Black" FontSize="17" Margin="14,1,0,0" VerticalAlignment="Center"/>
-    </StackPanel></Border>
-  <!-- a shine that sweeps across once when the mouse comes on it, or the controller's frame -->
-  <Rectangle x:Name="shine" RadiusX="28" RadiusY="28" IsHitTestVisible="False">
-    <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35">
-      <LinearGradientBrush.RelativeTransform><TranslateTransform X="-1.3"/></LinearGradientBrush.RelativeTransform>
-      <GradientStop Color="#00FFFFFF" Offset="0.36"/><GradientStop Color="#66FFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="0.64"/>
-    </LinearGradientBrush></Rectangle.Fill></Rectangle>
-  </Grid>
-  <ControlTemplate.Resources>
-    <Storyboard x:Key="sweep"><DoubleAnimation Storyboard.TargetName="shine" Storyboard.TargetProperty="(Rectangle.Fill).(Brush.RelativeTransform).(TranslateTransform.X)" From="-1.3" To="1.3" Duration="0:0:0.75" DecelerationRatio="0.4"/></Storyboard>
-  </ControlTemplate.Resources>
-  <ControlTemplate.Triggers>
-    <EventTrigger RoutedEvent="Mouse.MouseEnter"><BeginStoryboard Storyboard="{StaticResource sweep}"/></EventTrigger>
-    <Trigger Property="IsKeyboardFocused" Value="True"><Trigger.EnterActions><BeginStoryboard Storyboard="{StaticResource sweep}"/></Trigger.EnterActions></Trigger>
-    <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="arrow" Property="Visibility" Value="Collapsed"/></Trigger>
-    <Trigger Property="DataContext" Value="{x:Null}"><Setter TargetName="pad" Property="Visibility" Value="Collapsed"/></Trigger>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
-    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
-  </ControlTemplate.Triggers></ControlTemplate>
-"@)
+$suPillPad = $kPill
 $suBtns = New-Object Windows.Controls.StackPanel; $suBtns.Orientation = 'Horizontal'; [Windows.Controls.DockPanel]::SetDock($suBtns, 'Right'); [void]$suBar.Children.Add($suBtns)   # (the window's flow turns Right into the left in Arabic)
 if ($global:OasisLang -ne 'en') { $suBtns.FlowDirection = 'LeftToRight' }   # (Arabic: Next at the far left, Back beside it, as the mockups)
 foreach ($b in @($next, $back)) { Move-Ui $b $suBtns; $b.Template = $suPillPad; $b.DataContext = $null; $b.Height = 56; $b.Width = [double]::NaN; $b.MinWidth = 150; $b.FontSize = 20; $b.FontWeight = 'Medium'; $b.FlowDirection = (L 'RightToLeft' 'LeftToRight') }
@@ -190,9 +155,7 @@ $back.Background = $shGlass; $back.BorderBrush = $shLine; $back.Foreground = $sh
 # (the hints at the other end of the bar went: the controller's buttons are in Next and Back themselves, Set-SuPadKeys)
 $script:suPadSet = ''
 function Set-SuPadKeys {
-  $set = ''
-  try { $pn = $global:OasisPadNav; if ($pn -and $pn.ready -and ('GameLauncher.Pads' -as [type]) -and [GameLauncher.Pads]::List.Count) { $set = [GameLauncher.Pads]::PromptSet([GameLauncher.Pads]::List[0]) } } catch {}
-  if ($TestPad) { $set = $TestPad }   # (test pictures: -TestPad ps5 | xbox)
+  $set = Get-KPadSet
   if ($set -eq $script:suPadSet) { return }; $script:suPadSet = $set
   $pic = { param($n) if (-not $set) { return $null }; $f = KIconFile "prompts\$set\$n.png"; if ($f) { KPic $f } }
   $a = & $pic 'cross'; $o = & $pic 'circle'
@@ -542,35 +505,12 @@ function Show-Page {
 function Switch-LookLive($lk) {
   $global:OasisDay = $lk -eq 'day'
   if (-not $script:suSwitchTo) { try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {} }   # (a test picture does not keep its look)
-  $memo = @{}
-  $flip = { param($b) if ($null -eq $b -or $b -isnot [Windows.Media.Brush]) { return $null }; if ($memo.ContainsKey($b)) { return $memo[$b] }
-    $r = $global:OasisBrushReg[$b]; $n = $(if (-not $r) { $null } elseif ($r[0] -eq 's') { ShB $r[1] $r[2] } else { Brush $r[1] }); $memo[$b] = $n; $n }
-  # the variables first (new parts made later take these), the script's and the global ones, and the brushes inside their tables
-  foreach ($sc in 'Script', 'Global') { foreach ($v in @(Get-Variable -Scope $sc -ErrorAction SilentlyContinue)) {
-    try { $x = $v.Value
-      if ($x -is [Windows.Media.Brush]) { $n = & $flip $x; if ($n) { Set-Variable -Name $v.Name -Scope $sc -Value $n } }
-      elseif ($x -is [hashtable] -and $v.Name -ne 'OasisBrushReg') { foreach ($k in @($x.Keys)) { if ($x[$k] -is [Windows.Media.Brush]) { $n = & $flip $x[$k]; if ($n) { $x[$k] = $n } } } }
-    } catch {} } }
-  # every part of the window and of every page (also the pages not shown now), by their own brushes
-  $seen = New-Object 'System.Collections.Generic.HashSet[object]'
-  $walk = { param($o)
-    if ($null -eq $o -or $o -isnot [Windows.DependencyObject] -or -not $seen.Add($o)) { return }
-    $set = @(); $e = $o.GetLocalValueEnumerator(); while ($e.MoveNext()) { $c = $e.Current; if ($c.Value -is [Windows.Media.Brush]) { $set += , @($c.Property, $c.Value) } }
-    foreach ($s in $set) { $n = & $flip $s[1]; if ($n) { try { $o.SetValue($s[0], $n) } catch {} } }
-    foreach ($ch in @([Windows.LogicalTreeHelper]::GetChildren($o))) { & $walk $ch }
-    if ($o -is [Windows.Controls.TextBlock]) { foreach ($il in @($o.Inlines)) { & $walk $il } } }
-  & $walk $w
-  foreach ($pg in @($script:pages)) { & $walk $pg }
-  foreach ($v in @(Get-Variable -Scope Script -ErrorAction SilentlyContinue)) { if ($v.Value -is [Windows.FrameworkElement] -and -not $v.Value.Parent) { & $walk $v.Value } }
-  # the window's own styles (written in the old colours, Day-Hex), the pictures, the title bar, the controller's frame
-  try { if ($global:OasisResXaml) { $w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex $global:OasisResXaml)) } } catch {}
-  try { if ($global:OasisSbXaml) { $sv.Resources[[Windows.Controls.Primitives.ScrollBar]] = [Windows.Markup.XamlReader]::Parse((Day-Hex $global:OasisSbXaml)) } } catch {}
+  Switch-KLookCore
   $bgp = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
   if (Test-Path $bgp) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgp)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $suBack.Background = $ib } catch {} }
   try { $script:suBrandImg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })) } catch {}
   $script:suLogoDir = $(KPayloadFile "Tools\Themes\$(if ($global:OasisDay) { 'desert-light' } else { 'desert' })\logos\psx.png"); if ($script:suLogoDir) { $script:suLogoDir = Split-Path $script:suLogoDir }
   try { Show-SuSystems } catch {}
-  try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(210, 113, 26) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}
   Set-KTitleBar $w; Show-SuLookCards; try { Show-Page } catch {}
   try { Show-SuSky; Set-SuGlow $next; Set-SuGlow $go } catch {}   # (the night's stars or the day's sand; the glow in the new colour)
 }

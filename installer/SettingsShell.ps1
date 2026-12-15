@@ -310,8 +310,25 @@ foreach ($r in $lkN, $lkD) { $r.DataContext = @($lkN, $lkD) }
 $null = KPicChoice $lkg $null (L 'داكن' 'Dark') (L 'مريح للعين في الليل (موصى به)' 'Easy on the eyes at night (recommended)') $lkN (Look-Art $false)
 $null = KPicChoice $lkg $null (L 'فاتح' 'Light') (L 'واضح في الغرفة المنوّرة' 'Clear in a bright room') $lkD (Look-Art $true)
 $lkN.Add_Checked({ if ($global:OasisDay) { Switch-Look 'night' } }); $lkD.Add_Checked({ if (-not $global:OasisDay) { Switch-Look 'day' } })
+# light or dark changes here in the open window, as in the setup (before, Settings closed and opened again on this page)
+function Switch-ShLookLive($lk) {
+  $global:OasisDay = $lk -eq 'day'
+  if (-not $script:shSwitchTo) { try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {} }   # (a test picture does not keep it)
+  Switch-KLookCore
+  $bp = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
+  if ($shPic -and (Test-Path $bp)) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bp)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shPic.Background = $ib } catch {} }
+  try { $lg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })) } catch {}
+  try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload "Tools\GameLauncher\icons\$(if ($global:OasisDay) { 'oasis-play-day' } else { 'oasis-play' }).ico")) } catch {}
+  if ($script:shJoke) { $script:shJoke.Visibility = $(if ($global:OasisDay) { 'Visible' } else { 'Collapsed' }) }
+  Set-KTitleBar $w; $script:shPadSet = '-'; try { Set-ShPadKeys } catch {}; try { Update-HubBar } catch {}
+  if (-not $script:shSwitchTo -and (Get-OasisIconLook) -eq 'auto') { Set-OasisIconLook 'auto' }   # (the desktop's icon follows the look)
+}
+function global:Switch-Look($lk) { if (($lk -eq 'day') -ne [bool]$global:OasisDay) { Switch-ShLookLive $lk } }
+# -TestPage section:look:switch:day|night: Settings on Look, the look switched a moment after (test pictures)
+if ($TestPage -like '*:switch:*') { $script:shSwitchTo = ($TestPage -split ':')[-1]
+  $shSwT = New-Object Windows.Threading.DispatcherTimer; $shSwT.Interval = [TimeSpan]::FromSeconds(1.5); $shSwT.Add_Tick({ $this.Stop(); try { Switch-Look $script:shSwitchTo; $(if ($script:shSwitchTo -eq 'day') { $lkD } else { $lkN }).IsChecked = $true } catch { Add-Content (Join-Path $env:TEMP 'oasis-switch-test.txt') "$_ $($_.ScriptStackTrace)" } }); $shSwT.Start() }
 # (the light look: a joke, his own words; never soften it)
-if ($global:OasisDay) { $j = KT (L '😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.' '😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.') 16 $shText2; $j.Margin = '0,14,0,0'; [void]$lkb.Children.Add($j) }
+$j = KT (L '😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.' '😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.') 16 $shText2; $j.Margin = '0,14,0,0'; [void]$lkb.Children.Add($j); $j.Visibility = $(if ($global:OasisDay) { 'Visible' } else { 'Collapsed' }); $script:shJoke = $j   # (shown in the light look, Switch-Look)
 # the program's icon (desktop, Start menu, taskbar): the night or the day oasis, by the look picked unless one is chosen here
 #   (Tools\icon-look.txt: auto | night | day; make-shortcuts.ps1 puts the picture in place)
 function global:Get-OasisIconLook { try { $v = (Get-Content (Join-Path $global:OasisPayload 'Tools\icon-look.txt') -Raw -ErrorAction Stop).Trim(); if ($v -in 'auto', 'night', 'day') { return $v } } catch {}; 'auto' }
@@ -440,7 +457,7 @@ $main = New-Object Windows.Controls.Grid; $main.Margin = '40,26,26,0'; [Windows.
 foreach ($rh in 'Auto', 'Auto', '*') { $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = $rh; $main.RowDefinitions.Add($rd) }
 $headD = New-Object Windows.Controls.DockPanel; $headD.Margin = '0,0,14,0'; [void]$main.Children.Add($headD)
 $acts = New-Object Windows.Controls.StackPanel; $acts.Orientation = 'Horizontal'; $acts.VerticalAlignment = 'Top'; $acts.Margin = '0,30,0,0'; [Windows.Controls.DockPanel]::SetDock($acts, 'Right'); [void]$headD.Children.Add($acts)
-foreach ($b in @($quit, $back, $next)) { Move-Ui $b $acts; $b.Margin = '10,0,0,0'; $b.Height = 46; $b.HorizontalAlignment = 'Stretch' }
+foreach ($b in @($quit, $back, $next)) { Move-Ui $b $acts; $b.Margin = '10,0,0,0'; $b.Height = 46; $b.HorizontalAlignment = 'Stretch'; $b.Template = $kPillPlain; $b.DataContext = $null }   # (the pill as the setup's: the shine, the controller's button in it)
 $headT = New-Object Windows.Controls.StackPanel; [void]$headD.Children.Add($headT)
 $crumb = KT '' 16 $shText3; [void]$headT.Children.Add($crumb)
 $bigTitle = KT '' 36 $shText 'SemiBold'; $bigTitle.Margin = '0,4,0,4'; [void]$headT.Children.Add($bigTitle)
@@ -453,7 +470,20 @@ $botB = New-Object Windows.Controls.Border; $botB.Height = 56; $botB.Background 
 $bot = New-Object Windows.Controls.DockPanel; $bot.LastChildFill = $false; $botB.Child = $bot
 $vt = KT "Oasis Play $shVer" 16 $shText2; $vt.VerticalAlignment = 'Center'; [void]$bot.Children.Add($vt)
 $hints = New-Object Windows.Controls.StackPanel; $hints.Orientation = 'Horizontal'; $hints.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($hints, 'Right'); [void]$bot.Children.Add($hints)
-foreach ($h in @(@(@('✕'), (L 'اختر' 'Select')), @(@('○'), (L 'رجوع' 'Back')), @(@('L1', 'R1'), (L 'الأقسام' 'Sections')))) {
+# the controller's buttons: ✕ / ○ (A / B) inside the buttons themselves, as in the setup; here only L1 / R1 for the sections, in the
+#   controller's own pictures, and only once the controller plugged in is known (Set-ShPadKeys)
+$script:shPadSet = '-'
+function Set-ShPadKeys {
+  $set = Get-KPadSet; if ($set -eq $script:shPadSet) { return }; $script:shPadSet = $set
+  $a = Get-KPadPic $set 'cross'; $o = Get-KPadPic $set 'circle'
+  $next.DataContext = $a; $back.DataContext = $o; $quit.DataContext = $o
+  $hints.Children.Clear(); if (-not $set) { return }
+  $ks = $(if ($set -eq 'xbox') { 'xbox' } else { 'ps5' }); $hk = New-Object Windows.Controls.StackPanel; $hk.Orientation = 'Horizontal'; $hk.FlowDirection = 'LeftToRight'   # (L1 on the left, R1 on the right, as on the controller)
+  $k1 = KKey $ks 'l1' 26; $k1.Margin = '0,0,6,0'; [void]$hk.Children.Add($k1); [void]$hk.Children.Add((KKey $ks 'r1' 26)); [void]$hints.Children.Add($hk)
+  $ht = KT (L 'الأقسام' 'Sections') 15 $shText2; $ht.VerticalAlignment = 'Center'; $ht.Margin = '10,0,0,0'; [void]$hints.Children.Add($ht)
+}
+$shPadT = New-Object Windows.Threading.DispatcherTimer; $shPadT.Interval = [TimeSpan]::FromSeconds(1); $shPadT.Add_Tick({ try { Set-ShPadKeys } catch {} }); $shPadT.Start(); $w.Add_Closed({ $shPadT.Stop() })
+foreach ($h in @()) {
   foreach ($k in $h[0]) { $kb = New-Object Windows.Controls.Border; $kb.MinWidth = 26; $kb.Height = 26; $kb.CornerRadius = $(if ($k.Length -gt 1) { 7 } else { 13 }); $kb.Background = $shText; $kb.Padding = $(if ($k.Length -gt 1) { '5,0,5,0' } else { '0' }); $kb.Margin = '0,0,6,0'
     $kt = KT $k $(if ($k.Length -gt 1) { 12 } else { 14 }) $shBg 'SemiBold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; [void]$hints.Children.Add($kb) }
   $ht = KT $h[1] 15 $shText2; $ht.VerticalAlignment = 'Center'; $ht.Margin = '2,0,22,0'; [void]$hints.Children.Add($ht)
@@ -461,7 +491,7 @@ foreach ($h in @(@(@('✕'), (L 'اختر' 'Select')), @(@('○'), (L 'رجوع'
 # the mockups' canvas: every part is drawn for a 1920x1080 window (1600x900 on a handheld's small one), and the whole window is that
 # canvas made smaller or bigger to fit, so a page looks as its mockup at any window size and nothing grows past it
 $global:OasisShRoot = $shRoot
-$shZoom = New-Object Windows.Controls.Viewbox; $shZoom.Stretch = 'Uniform'; $shZoom.Child = $shRoot; $w.Content = $shZoom
+$shZoom = New-Object Windows.Controls.Viewbox; $shZoom.Stretch = 'Fill'; $shZoom.Child = $shRoot; $w.Content = $shZoom
 $shRoot.Width = 1920; $shRoot.Height = 1080 * $w.Height / $w.Width * 1920 / 1080   # (till the first layout: the canvas, the window's shape)
 $shZoom.add_SizeChanged({   # (the Viewbox fills the window: its size is the window's inside)
   $c = $this; if ($c.ActualWidth -lt 10 -or $c.ActualHeight -lt 10) { return }
@@ -482,7 +512,7 @@ function Show-ShellTab {
   $pg = $script:tabPages[[math]::Max(0, [math]::Min($script:tabAt, $script:tabPages.Count - 1))]; Move-Ui $pg $null
   if ($pg.Uid -ne 'kit') { Set-KitLook $pg; $pg.Uid = 'kitr' }   # (a page built the old way: put in the new look, again when it built itself again)
   $pg.Margin = '0,0,0,10'; $sv.Content = $pg
-  $sv.ScrollToTop(); Update-HubBar
+  $sv.ScrollToTop(); Update-HubBar; try { Start-KPageIn $pg } catch {}   # (it comes in, as the setup's pages)
 }
 function Show-Home { Open-Hub $script:sections[0] }
 # ---------------- "Systems and emulators", as the mockup s-0-systems draws it: each system picked in a line with its logo, its emulator and
