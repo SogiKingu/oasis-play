@@ -64,6 +64,8 @@ public class App : Application
                 {
                     case "ask": Pickers.Ask("Online", "أونلاين", "Play with friends over the internet", "العب مع أصحابك عبر الإنترنت", new[] { ("Host a game", "افتح لعبة", "Your friends join you", "أصحابك يدخلون عندك"), ("Join a friend", "ادخل عند صاحبك", "Type the code your friend sends", "اكتب الرمز اللي يرسله صاحبك"), ("Back", "رجوع", "", "") }, i => End(i)); break;
                     case "players": Pickers.PickPlayers(4, l => End(l), 3); break;
+                    case "who": Pickers.Who(new() { new() { Name = Lang.Tr("فيصل", "Faisal"), Ar = "مسؤول", En = "Admin", Color = "#FFB062", Locked = true }, new() { Name = Lang.Tr("سارة", "Sara"), Ar = "باقي ساعة و10 دقائق", En = "1 hour 10 min left", Color = "#FF6B93" },
+                        new() { Name = Lang.Tr("عمر", "Omar"), Ar = "خلص وقته", En = "No time left today", Color = "#2F7A6E", Faded = true }, new() { Name = Lang.Tr("ضيف", "Guest"), Ar = "ملفات حفظه لحاله", En = "Own saves", Color = "#8A93AA" } }, 1, i => End(i)); break;
                     case "code": Pickers.EnterCode("Sogi's code", "رمز Sogi", _ => false, ok => End(ok)); break;
                     case "battery": foreach (var b in BattBadge.All().Take(1)) Pickers.Notice($"Battery {b.Pct}%: save your game and plug in the charger", $"البطارية {b.Pct}٪: احفظ لعبتك واشبك الشاحن", 6000, b); Avalonia.Threading.DispatcherTimer.RunOnce(() => End(null), TimeSpan.FromSeconds(7)); break;
                     default: Pickers.PickVersion(new() { ("", "Original", "الأصلية"), ("", "Translated", "مترجمة"), ("", "Modded", "معدّلة") }, i => End(i)); break;

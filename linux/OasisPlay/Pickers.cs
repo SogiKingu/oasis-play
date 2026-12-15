@@ -392,26 +392,118 @@ public static class Pickers
     public static void PickWho(Action<bool> done)
     {
         var (own, cur, list) = Players.Load(); var here = list.Where(p => p.where != "online").ToList(); var now = DateTime.Now;
-        // a child: the time left today, or that it is over (like Windows)
-        string Tag(Player p, bool en)
+        // one line under each circle: admin, a child's time today (out of time: faded, in red), or own saves (like Windows players.ps1)
+        WhoTile Tile(Player p)
         {
-            var s = p.id == cur ? (en ? "   (now)" : "   (الحين)") : "";
-            if (Players.Kind(p) != "child") return s;
-            var a = Players.Allowance(p, now);
-            return s + (!a.ok ? (a.why == "hours" ? (en ? "   · not play time now" : "   · مو وقت لعبه الحين") : (en ? "   · no time left today" : "   · خلص وقته")) : a.left >= 0 ? (en ? $"   · {Players.Minutes(a.left, true)} left" : $"   · باقي {Players.Minutes(a.left, false)}") : "");
+            var t = new WhoTile { Name = p.name, Color = p.color, Locked = p.code != "" };
+            var k = Players.Kind(p);
+            if (k == "admin") { t.En = "Admin"; t.Ar = "مسؤول"; }
+            else if (k == "child")
+            {
+                var a = Players.Allowance(p, now);
+                if (!a.ok) { t.Faded = true; t.En = a.why == "hours" ? "Not play time now" : "No time left today"; t.Ar = a.why == "hours" ? "مو وقت لعبه الحين" : "خلص وقته"; }
+                else if (a.left >= 0) { t.En = $"{Players.Minutes(a.left, true)} left"; t.Ar = $"باقي {Players.Minutes(a.left, false)}"; }
+            }
+            else if (own) { t.En = "Own saves"; t.Ar = "ملفات حفظه لحاله"; }
+            return t;
         }
-        var items = here.Select(p => ("", p.name + Tag(p, true), p.name + Tag(p, false))).ToList();
+        var tiles = here.Select(Tile).ToList(); int sel = Math.Max(0, here.FindIndex(p => p.id == cur));
         // with a child on this PC someone has to be picked (back would leave a child on the last grown-up's account)
         bool must = Players.HasChild(list);
-        void Ask() => PickVersion(items, i =>
+        void Ask() => Who(tiles, sel, i =>
         {
             if (i < 0) { if (must) Ask(); else done(false); return; }
-            var p = here[i];
+            var p = here[i]; sel = i;
             void Keep() { var (o, _, l) = Players.Load(); Players.Save(o, p.id, l); Ui.Log("player: " + p.name); done(true); }
             if (p.code == "") Keep();
             else EnterCode(p.name + "'s code", "رمز " + p.name, presses => Players.CodeHash(p.id, presses) == p.code, ok => { if (ok) Keep(); else Ask(); });
-        }, "Who are you?", "مين أنت؟");
+        });
         Ask();
+    }
+
+    // ---------------- "Who are you?" in the redesign's look (the n3 picture; Windows MenuLooks.cs PaintWho): a big round circle per player
+    // in their own colour with their first letter, the name and one line under it, the chosen one bigger with a sand ring and a glow
+    public class WhoTile { public string Name = "", En = "", Ar = "", Color = ""; public bool Faded, Locked; }
+    static readonly string[] WhoColors = { "#FFB062", "#FF6B93", "#2F7A6E", "#8A93AA", "#6E8BFF", "#C98BFF" };
+    public static void Who(List<WhoTile> tiles, int sel, Action<int> done)
+    {
+        var w = Screen(); bool closed = false; int n = tiles.Count; sel = Math.Clamp(sel, 0, Math.Max(0, n - 1));
+        var stage = new Grid { Width = 1920, Height = 1080, ClipToBounds = true };
+        // the night oasis behind it, slightly blurred (the redesign's picture), not what was on the screen: it opens over the desktop too
+        if (CardArt() is { } art) stage.Children.Add(new Border { Margin = new Thickness(-30), Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill }, Effect = new BlurEffect { Radius = 7 } });
+        stage.Children.Add(new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.Parse("#9A0D0F13"), 0), new GradientStop(Color.Parse("#C40D0F13"), 1) } } });
+        var col = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 120) };
+        col.Children.Add(new TextBlock { Text = Lang.Tr("مين أنت؟", "Who are you?"), FontSize = 60, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F4F1EC"), HorizontalAlignment = HorizontalAlignment.Center });
+        col.Children.Add(new TextBlock { Text = Lang.Tr("كل لاعب له ملفات حفظه، ويكمل من مكانه.", "Every player has their own saves and goes on where they left off."), FontSize = 24, Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 50), FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight });
+        double d = n <= 4 ? 170 : n <= 6 ? 150 : 120, step = Math.Min(290, 1760.0 / Math.Max(1, n)); if (step < d + 40) d = step - 40;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        var cells = new List<(Border cell, Border circle, Border ring, TextBlock name)>();
+        for (int i = 0; i < n; i++)
+        {
+            var it = tiles[i]; IBrush fill; try { fill = Ui.B(it.Color != "" ? it.Color : WhoColors[i % WhoColors.Length]); } catch { fill = Ui.B(WhoColors[i % WhoColors.Length]); }
+            var letter = new TextBlock { Text = it.Name.Trim().Length > 0 ? it.Name.Trim()[..1] : "?", FontSize = d * 0.47, Foreground = Ui.B("#15171D"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -d * 0.06, 0, 0) };
+            var circle = new Border { Width = d, Height = d, CornerRadius = new CornerRadius(d), Background = fill, Opacity = it.Faded ? 0.6 : 1, Child = letter, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var ring = new Border { CornerRadius = new CornerRadius(400), BorderBrush = Sand, BorderThickness = new Thickness(5), Padding = new Thickness(5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Child = new Border { CornerRadius = new CornerRadius(400), Background = Ui.B("#14161C"), Padding = new Thickness(3), Child = new Border { Width = d, Height = d } } };
+            var holder = new Grid { Width = d * 1.18 + 26, Height = d * 1.18 + 26 }; holder.Children.Add(ring); holder.Children.Add(circle);
+            if (it.Locked)   // a code to type: a small lock at the circle's lower end side
+            {
+                double ld = d * 0.31; var lk = new Border { Width = ld, Height = ld, CornerRadius = new CornerRadius(ld), Background = Ui.B("#1E263C"), HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = Rtl ? new Thickness((holder.Width - d) / 2 - ld * 0.2, 0, 0, (holder.Height - d) / 2 + d * 0.07) : new Thickness(0, 0, (holder.Width - d) / 2 - ld * 0.2, (holder.Height - d) / 2 + d * 0.07),
+                    Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M3,7 L3,5 A3,3 0 0 1 9,5 L9,7 M1.5,7 L10.5,7 L10.5,13 L1.5,13 Z"), Stroke = Ui.B("#C8CDDC"), StrokeThickness = 1.3, Stretch = Stretch.Uniform, Width = ld * 0.42, Height = ld * 0.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                holder.Children.Add(lk);
+            }
+            var name = new TextBlock { Text = it.Name, FontSize = 30, FontWeight = FontWeight.SemiBold, Foreground = it.Faded ? Ui.B("#82F4F1EC") : Ui.B("#F4F1EC"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+            var tag = new TextBlock { Text = Rtl ? it.Ar : it.En, FontSize = 20, Foreground = it.Faded ? Ui.B("#FF8A5C") : Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+            var sp = new StackPanel(); sp.Children.Add(holder); sp.Children.Add(name); sp.Children.Add(tag);
+            var cell = new Border { Width = step, Background = Brushes.Transparent, Child = sp, FlowDirection = FlowDirection.LeftToRight };
+            if (Rtl) { name.FlowDirection = tag.FlowDirection = FlowDirection.RightToLeft; }
+            row.Children.Add(cell); cells.Add((cell, circle, ring, name));
+        }
+        col.Children.Add(row); stage.Children.Add(col);
+        // the menu's bar at the bottom: the buttons at the start side
+        var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
+        var keys = Prompts.Rich(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", 24, Brushes.White, Rtl);
+        keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; keys.VerticalAlignment = VerticalAlignment.Center; keys.Margin = new Thickness(56, 0);
+        bar.Children.Add(keys); stage.Children.Add(bar);
+        w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
+        void Paint()
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var (_, circle, ring, name) = cells[i]; bool on = i == sel; double dd = on ? d * 1.18 : d;
+                circle.Width = circle.Height = dd; ((TextBlock)circle.Child!).FontSize = dd * 0.47;
+                ring.IsVisible = on; ((Border)((Border)ring.Child!).Child!).Width = ((Border)((Border)ring.Child!).Child!).Height = dd - 8;
+                ring.BoxShadow = on ? BoxShadows.Parse("0 0 34 6 #66FFB062") : default;
+                name.FontSize = on ? 34 : 30;
+            }
+        }
+        Paint();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        void Finish(int r) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log("who: " + (r < 0 ? "back" : tiles[r].Name)); done(r); }
+        void Move(int by) { if (n == 0) return; sel = (sel + by + n) % n; Paint(); }
+        // left / right as they look (Arabic: the first player at the right), up / down too
+        t.Tick += (_, _) =>
+        {
+            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            if (btn == Pads.Up || btn == (Rtl ? Pads.Right : Pads.Left)) Move(-1);
+            else if (btn == Pads.Down || btn == (Rtl ? Pads.Left : Pads.Right)) Move(1);
+            else if (btn is Pads.South or Pads.Start) Finish(sel);
+            else if (btn is Pads.East) Finish(-1);
+        };
+        w.KeyDown += (_, e) =>
+        {
+            var k = e.Key;
+            if (k == Avalonia.Input.Key.Up || k == (Rtl ? Avalonia.Input.Key.Right : Avalonia.Input.Key.Left)) Move(-1);
+            else if (k == Avalonia.Input.Key.Down || k == (Rtl ? Avalonia.Input.Key.Left : Avalonia.Input.Key.Right)) Move(1);
+            else if (k is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) Finish(sel);
+            else if (k is Avalonia.Input.Key.Escape or Avalonia.Input.Key.Back) Finish(-1);
+        };
+        Mouse(cells.Select(c => c.cell).ToList(), i => { sel = i; Paint(); }, Finish);
+        w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
+        w.Show(); w.Activate();
+        Test(w, "who");
     }
     /// a player's code: 4 presses of ✕ ○ ▢ △ and the D-pad, shown as dots; Select starts it again, Start goes back
     public static void EnterCode(string titleEn, string titleAr, Func<string[], bool> check, Action<bool> done)

@@ -270,7 +270,7 @@ namespace GameLauncher
         readonly List<KeyValuePair<int, Rectangle>> rowAt = new List<KeyValuePair<int, Rectangle>>();   // each row shown, where it is in the window
         protected override bool ProcessCmdKey(ref Message msg, Keys k)
         {
-            int b = k == Keys.Up ? 11 : k == Keys.Down ? 12 : k == Keys.Enter || k == Keys.Space ? 0 : k == Keys.Escape || k == Keys.Back ? 1 : -1;
+            int b = k == Keys.Up ? 11 : k == Keys.Down ? 12 : k == Keys.Left ? 13 : k == Keys.Right ? 14 : k == Keys.Enter || k == Keys.Space ? 0 : k == Keys.Escape || k == Keys.Back ? 1 : -1;
             if (b >= 0) { Typed = b; return true; }
             return base.ProcessCmdKey(ref msg, k);
         }
@@ -981,6 +981,42 @@ namespace GameLauncher
 
         public static int Pick(string titleEn, string titleAr, string[] en, string[] ar, Func<int> poll) { return Pick(titleEn, titleAr, en, ar, poll, true); }
 
+        /// a player's own colour (Settings > Players), else one of the redesign's
+        static Color WhoColor(string[] colors, int i) { try { if (colors != null && i < colors.Length && !string.IsNullOrEmpty(colors[i])) return ColorTranslator.FromHtml(colors[i]); } catch { } return MenuForm.WhoColors[i % MenuForm.WhoColors.Length]; }
+        /// <summary>"Who are you?" in the redesign's look: a big round circle per player (MenuLooks.cs PaintWho). Returns the player, or -1 for ○.</summary>
+        public static int PickWho(string[] names, string[] colors, string[] tagsEn, string[] tagsAr, bool[] faded, bool[] locked, bool[] warn, int sel, Func<int> poll)
+        {
+            var form = new MenuForm { TakeFocus = true, Page = names.Length, TitleEn = "Who are you?", TitleAr = "مين أنت؟", Who = new List<MenuForm.WhoTile>(), Sel = Math.Max(0, Math.Min(sel, names.Length - 1)) };
+            for (int i = 0; i < names.Length; i++)
+            {
+                form.Rows.Add(new Row { En = names[i], Ar = names[i] });
+                form.Who.Add(new MenuForm.WhoTile { Name = names[i], TagEn = tagsEn[i], TagAr = tagsAr[i], Faded = faded[i], Locked = locked[i], Warn = warn[i], Color = WhoColor(colors, i) });
+            }
+            IntPtr front = GetForegroundWindow();
+            var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
+            form.CardOver(scr.Bounds);
+            // the night oasis behind it (the redesign's picture), not what was on the screen: it opens over the desktop too
+            try { var art = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(typeof(UiFont).Assembly.Location)), "icons", "splash-bg.jpg"); if (System.IO.File.Exists(art)) { if (form.Behind != null) form.Behind.Dispose(); form.Behind = new Bitmap(art); } } catch { }
+            form.Show(); form.Activate(); QuestionToFront(form, false); form.Refresh();
+            Thread.Sleep(200); while (poll() >= 0) { }
+            int result = -1, n = names.Length; var again = Stopwatch.StartNew();
+            while (true)
+            {
+                Application.DoEvents();
+                if (again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }
+                if (b < 0) { Thread.Sleep(30); continue; }
+                int btn = b % 100; bool rtl = !UiLang.En;
+                // left / right as they look (Arabic: the first player at the right), up / down too
+                if (btn == 11 || btn == (rtl ? 14 : 13)) { form.Sel = (form.Sel + n - 1) % n; form.Refresh(); continue; }
+                if (btn == 12 || btn == (rtl ? 13 : 14)) { form.Sel = (form.Sel + 1) % n; form.Refresh(); continue; }
+                if (btn == 0) { result = form.Sel; break; }
+                if (btn == 1) break;
+            }
+            form.Close(); form.Dispose(); form.FreeBehind();
+            return result;
+        }
+
         /// <summary>A player's code (Settings > Players): button presses on the controller, shown as dots. ✕ ○ □ △ and the D-pad make the code,
         /// Select starts it again, Start goes back. check gets the presses ("cross", "circle", "square", "triangle", "up", "down", "left", "right")
         /// and says whether they are the code. Returns true when they are, false for back.</summary>
@@ -1033,7 +1069,8 @@ namespace GameLauncher
             {
                 Application.DoEvents();
                 if (takeFocus && again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
-                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (Steam's copy of a press: Pads.Busy) if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (Steam's copy of a press: Pads.Busy)
+                if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + en.Length - 1) % en.Length; form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % en.Length; form.Refresh(); continue; }
@@ -1059,7 +1096,8 @@ namespace GameLauncher
             {
                 Application.DoEvents();
                 if (again.ElapsedMilliseconds > 500) { QuestionToFront(form, true); again.Restart(); }
-                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (Steam's copy of a press: Pads.Busy) if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (Steam's copy of a press: Pads.Busy)
+                if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100, i = form.Sel - 1;
                 if (btn == 11) { form.Sel = 1 + (i + n - 1) % n; form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = 1 + (i + 1) % n; form.Refresh(); continue; }

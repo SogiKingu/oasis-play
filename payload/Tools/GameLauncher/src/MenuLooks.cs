@@ -1016,6 +1016,7 @@ namespace GameLauncher
         Bitmap softBehind; bool softTried;
         void PaintQuestion(Graphics g, int Wd, int Ht)
         {
+            if (Who != null) { PaintWho(g, Wd, Ht); return; }
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             // what was on the screen, soft (drawn small, shown big) like the game behind the menu
             if (!softTried) { softTried = true; if (Behind != null) softBehind = MenuLook.Small(Behind); }
@@ -1071,6 +1072,59 @@ namespace GameLauncher
             // the menu's bar at the bottom: the buttons at the start side, the chosen row's hint at the end side
             bool own = FootEn != "✕ Select      ○ Back";
             Bar(g, own ? FootAr : "✕ اختر      ○ رجوع", own ? FootEn : "✕ Select      ○ Back", !message && Sel < Rows.Count ? Rows[Sel].Hint : "", Dim);
+            g.Restore(st);
+        }
+        // ---------- "Who are you?" (the redesign's n3 picture): every player a big round coloured circle with their first letter,
+        // the name and one line under it, the chosen one bigger with a sand ring; the screen behind soft and dark, the keys in the bar
+        public class WhoTile { public string Name = "", TagEn = "", TagAr = ""; public Color Color; public bool Faded, Locked, Warn; }
+        public List<WhoTile> Who;
+        public static readonly Color[] WhoColors = { Color.FromArgb(255, 176, 98), Color.FromArgb(255, 107, 147), Color.FromArgb(47, 122, 110), Color.FromArgb(138, 147, 170), Color.FromArgb(110, 139, 255), Color.FromArgb(201, 139, 255) };
+        void PaintWho(Graphics g, int Wd, int Ht)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            if (!softTried) { softTried = true; if (Behind != null) softBehind = MenuLook.Small(Behind); }
+            var bg = (Image)softBehind ?? Behind;
+            if (bg != null) using (var ia = new System.Drawing.Imaging.ImageAttributes()) { ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(bg, new Rectangle(0, 0, Wd, Ht), 0, 0, bg.Width, bg.Height, GraphicsUnit.Pixel, ia); }
+            else g.Clear(Color.FromArgb(13, 15, 19));
+            Board(true); float k = Math.Min(Wd / BW, Ht / BH), ox = (Wd - BW * k) / 2, oy = (Ht - BH * k) / 2;
+            var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
+            using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
+            Shade(g, 0x9A, 0xC4);
+            int n = Who.Count; float cy = BH * 0.46f;
+            Txt(g, Rtl ? TitleAr : TitleEn, 60, true, White, new RectangleF(0, cy - 270, BW, 90), 1);
+            Txt(g, Rtl ? "كل لاعب له ملفات حفظه، ويكمل من مكانه." : "Every player has their own saves and goes on where they left off.", 24, false, Dim, new RectangleF(0, cy - 180, BW, 40), 1);
+            // up to 6 in a row; more: smaller circles closer together
+            float d = n <= 4 ? 170 : n <= 6 ? 150 : 120, step = Math.Min(290, (BW - 160) / Math.Max(1, n));
+            if (step < d + 40) d = step - 40;
+            float x0 = BW / 2 - step * (n - 1) / 2;
+            rowAt.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                var it = Who[i]; bool on = i == Sel; float cx = Rtl ? BW - (x0 + step * i) : x0 + step * i;
+                float dd = on ? d * 1.18f : d; var c = new RectangleF(cx - dd / 2, cy - dd / 2, dd, dd);
+                if (on)
+                {
+                    for (int gl = 5; gl >= 1; gl--) using (var gp = new Pen(Color.FromArgb(14 * (6 - gl), Sand), gl * 6)) g.DrawEllipse(gp, RectangleF.Inflate(c, 10, 10));
+                    using (var ring = new Pen(Sand, 5)) g.DrawEllipse(ring, RectangleF.Inflate(c, 9, 9));
+                    using (var gap = new Pen(Color.FromArgb(20, 22, 28), 8)) g.DrawEllipse(gap, RectangleF.Inflate(c, 3, 3));
+                }
+                using (var b = new SolidBrush(it.Faded ? Color.FromArgb(150, it.Color) : it.Color)) g.FillEllipse(b, c);
+                string first = it.Name.Trim().Length > 0 ? it.Name.Trim().Substring(0, 1) : "?";
+                Txt(g, first, dd * 0.47f, false, Color.FromArgb(it.Faded ? 170 : 255, 21, 23, 29), new RectangleF(c.X - 40, c.Y - dd * 0.04f, c.Width + 80, c.Height), 1);
+                if (it.Locked)   // a code to type: a small lock at the circle's lower end side
+                {
+                    float ld = dd * 0.31f; var lr = new RectangleF((Rtl ? c.X - ld * 0.2f : c.Right - ld * 0.8f), c.Y + dd * 0.62f, ld, ld);
+                    using (var b = new SolidBrush(Color.FromArgb(30, 38, 60))) g.FillEllipse(b, lr);
+                    float u = ld / 10; var body = new RectangleF(lr.X + u * 3, lr.Y + u * 4.6f, u * 4, u * 3.2f);
+                    using (var pn = new Pen(Color.FromArgb(200, 205, 220), u * 0.75f)) { using (var bp = RoundF(body, u)) g.DrawPath(pn, bp); g.DrawArc(pn, lr.X + u * 3.7f, lr.Y + u * 2.4f, u * 2.6f, u * 4.2f, 180, 180); }
+                }
+                float ty = c.Bottom + (on ? 22 : 26);
+                Txt(g, it.Name, on ? 34 : 30, true, it.Faded ? Fade(White, 130) : White, new RectangleF(cx - step / 2, ty, step, 48), 1);
+                Txt(g, Rtl ? it.TagAr : it.TagEn, 20, false, it.Warn ? Red : Dim, new RectangleF(cx - step / 2, ty + 48, step, 34), 1);
+                var hit = RectangleF.Union(c, new RectangleF(cx - step / 2, ty, step, 82));
+                rowAt.Add(new KeyValuePair<int, Rectangle>(i, Rectangle.Round(new RectangleF(ox + hit.X * k, oy + hit.Y * k, hit.Width * k, hit.Height * k))));
+            }
+            Bar(g, "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع", "✕ That's me      ◀ ▶ Change      ○ Back", "", Dim);
             g.Restore(st);
         }
         void FreeSoft() { if (softBehind != null) { softBehind.Dispose(); softBehind = null; } softTried = false; }

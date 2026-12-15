@@ -256,24 +256,27 @@ function global:Get-GameTitle($root, $key) {
 # returns the chosen player's id, or $null for back
 function global:Show-WhoPicker($root) {
   $po = Get-Players $root; $local = @($po.players | Where-Object { $_.where -ne 'online' }); $now = Get-Date
-  $tag = {
-    param($p, $lang)
-    $s = $(if ($p.id -eq $po.current) { $(if ($lang -eq 'en') { '   (now)' } else { '   (الحين)' }) } else { '' })
-    if ((Get-PlayerKind $p) -eq 'child') {
-      $a = Get-PlayAllowance $root $p $now
-      if (-not $a.ok -and $a.why -eq 'hours') { $s += $(if ($lang -eq 'en') { '   · not play time now' } else { '   · مو وقت لعبه الحين' }) }
-      elseif (-not $a.ok) { $s += $(if ($lang -eq 'en') { '   · no time left today' } else { '   · خلص وقته' }) }
-      elseif ($a.left -ge 0) { $s += $(if ($lang -eq 'en') { "   · $(Format-Minutes $a.left 'en') left" } else { "   · باقي $(Format-Minutes $a.left 'ar')" }) }
+  # one line under each circle (the redesign's "Who are you?"): admin, a child's time today, or own saves; a child out of time is faded
+  $tEn = @(); $tAr = @(); $fade = @(); $warn = @(); $lock = @()
+  foreach ($p in $local) {
+    $kind = Get-PlayerKind $p; $e = ''; $a = ''; $f = $false
+    if ($kind -eq 'admin') { $e = 'Admin'; $a = 'مسؤول' }
+    elseif ($kind -eq 'child') {
+      $al = Get-PlayAllowance $root $p $now
+      if (-not $al.ok -and $al.why -eq 'hours') { $e = 'Not play time now'; $a = 'مو وقت لعبه الحين'; $f = $true }
+      elseif (-not $al.ok) { $e = 'No time left today'; $a = 'خلص وقته'; $f = $true }
+      elseif ($al.left -ge 0) { $e = "$(Format-Minutes $al.left 'en') left"; $a = "باقي $(Format-Minutes $al.left 'ar')" }
     }
-    $s
+    elseif ($po.own) { $e = 'Own saves'; $a = 'ملفات حفظه لحاله' }
+    $tEn += $e; $tAr += $a; $fade += $f; $warn += $f; $lock += [bool]$p.code
   }
-  $en = [string[]]@($local | ForEach-Object { "$($_.name)$(& $tag $_ 'en')" })
-  $ar = [string[]]@($local | ForEach-Object { "$($_.name)$(& $tag $_ 'ar')" })
+  $names = [string[]]@($local | ForEach-Object { [string]$_.name })
+  $sel = [Math]::Max(0, [array]::IndexOf(@($local | ForEach-Object { $_.id }), $po.current))
   $poll = [Func[int]] { [GameLauncher.Pads]::Poll() }
   while ($true) {
-    $k = [GameLauncher.InGameMenu]::Pick('Who are you?', 'مين أنت؟', $en, $ar, $poll)
+    $k = [GameLauncher.InGameMenu]::PickWho($names, [string[]]@($local | ForEach-Object { [string]$_.color }), [string[]]$tEn, [string[]]$tAr, [bool[]]$fade, [bool[]]$lock, [bool[]]$warn, $sel, $poll)
     if ($k -lt 0) { return $null }
-    $pk = $local[$k]
+    $pk = $local[$k]; $sel = $k
     if ($pk.code) {
       $ok = [GameLauncher.InGameMenu]::EnterCode("$($pk.name)'s code", "رمز $($pk.name)", 4, [Func[string[], bool]] { param($x) (Get-CodeHash $pk.id $x) -eq $pk.code }.GetNewClosure(), $poll)
       if (-not $ok) { continue }
