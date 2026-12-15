@@ -4,7 +4,8 @@
 #>
 # -Mode full  = "Oasis Play - Admin" (everything unlocked)
 # -Mode kiosk = "Oasis Play" (play only: no settings, no deleting, no editing; Options menu has only Quit in our ES-DE build)
-param([ValidateSet('', 'full', 'kid', 'kiosk')][string]$Mode = '')
+# -Settings <section> = the games open with Settings shown on that section (after "Install it now" in Settings: Update-OasisPlay.ps1 -FromLibrary)
+param([ValidateSet('', 'full', 'kid', 'kiosk')][string]$Mode = '', [ValidatePattern('^[a-z]*$')][string]$Settings = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = Split-Path (Split-Path (Split-Path $here -Parent) -Parent) -Parent
@@ -172,7 +173,7 @@ if ($updNow) { Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "
 $verAfter = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
 if ($verAfter -and $verAfter -ne $verBefore) {
   try { $one.ReleaseMutex() } catch {}
-  Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"") + @(if ($Mode) { '-Mode', $Mode })) -WindowStyle Hidden
+  Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"") + @(if ($Mode) { '-Mode', $Mode }) + @(if ($Settings) { '-Settings', $Settings })) -WindowStyle Hidden
   if ($w) { $w.Close() }; return
 }
 
@@ -208,7 +209,7 @@ $es = $null
 if ($lib) {
   $rootArg = if ($root.EndsWith('\')) { "$root\" } else { $root }   # (Oasis Play at the top of a drive, E:\: its last \ would swallow the closing quote)
   Status (L 'جاري التجهيز …' 'Getting ready …')
-  $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$rootArg`"", '--starting', "`"$statusFile`"", '--worker', "$PID", '--ask-update', "`"$askFile`"") -WorkingDirectory (Split-Path $browser) -PassThru
+  $es = Start-Process $browser -ArgumentList (@('library', '--root', "`"$rootArg`"", '--starting', "`"$statusFile`"", '--worker', "$PID", '--ask-update', "`"$askFile`"") + @(if ($Settings) { '--settings', $Settings })) -WorkingDirectory (Split-Path $browser) -PassThru
   Set-Front $es 5   # (the games watch for the front themselves too: not held up long here)
   # "A new Oasis Play" on the games' card (Library/LibraryStarting.cs): its answer before anything else is done. "now": downloaded by
   # then, the games closed themselves; it goes in here and Oasis Play opens again (this script's new version). "later" / "none": on.

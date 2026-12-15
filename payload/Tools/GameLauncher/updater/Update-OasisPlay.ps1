@@ -7,10 +7,11 @@
   - -Repair (Settings > "Check and fix", repair.ps1): this PC's own version again from its release, put in place at once (missing or broken files).
   - -Now (Settings > "Check for an update"): the same check at once; what happened goes into oasis-now.txt for the window.
   - -InstallNow -After <pid> (Settings > "Install it now"): once Settings (that pid) is closed, the downloaded version goes in,
-    "What's new" shows, and Settings opens again.
+    "What's new" shows, and Settings opens again. -FromLibrary: Settings were a page of the games window (oasis-play.exe, that pid):
+    the games open again (Start-Games.ps1, as the desktop icon) with Settings shown on Updates.
   A PC without Tools\oasis-version.txt (not installed from a release, e.g. the PC Oasis Play is made on) is never updated.
 #>
-param([switch]$Install, [switch]$Force, [switch]$Repair, [switch]$NoNews, [switch]$Now, [switch]$InstallNow, [int]$After, [switch]$FromGames)
+param([switch]$Install, [switch]$Force, [switch]$Repair, [switch]$NoNews, [switch]$Now, [switch]$InstallNow, [int]$After, [switch]$FromGames, [switch]$FromLibrary)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $here = $PSScriptRoot
 $tools = Split-Path (Split-Path $here -Parent) -Parent
@@ -30,10 +31,17 @@ if ($Now) { $Force = [switch]$true }
 # ---------- Settings > "Install it now": Settings closed first (its files are replaced), then "What's new", then Settings again ----------
 if ($InstallNow) {
   if ($After) { try { Wait-Process -Id $After -Timeout 60 -ErrorAction Stop } catch {} }
+  if ($FromLibrary) {   # (the games' own start, if it is still finishing: its files are replaced next)
+    try { foreach ($sp in @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop | Where-Object { $_.ProcessId -ne $PID -and [string]$_.CommandLine -match 'Start-Games\.ps1' })) { Wait-Process -Id $sp.ProcessId -Timeout 60 -ErrorAction SilentlyContinue } } catch {}
+  }
   & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Install
   try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}
-  # the same person who was in Settings: not asked for the code again (Install.ps1 reads this, like after a language switch)
+  # the same person who was in Settings: not asked for the code again (Install.ps1 and the games window read this, like after a language switch)
   try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {}
+  if ($FromLibrary) {   # the games again, as the desktop icon opens them, with Settings shown on Updates (Library/LibrarySettings.cs)
+    Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Start-Games.ps1')`"", '-Settings', 'updates') -WindowStyle Hidden
+    return
+  }
   Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $tools 'Setup\Install.ps1')`"", '-Settings') + @(if ($FromGames) { '-FromGames' })) -WindowStyle Hidden   # (-FromGames: opened from the games screen, back to the games after)
   return
 }

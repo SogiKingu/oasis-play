@@ -1,13 +1,11 @@
 // Settings from the games with no waiting.
-// Linux (and Windows with OASIS_INAPP_SETTINGS=1, to try it): Settings are a page of this window. Setup/SettingsView is a layer over the
+// Linux and Windows: Settings are a page of this window. Setup/SettingsView is a layer over the
 // games, under the games' own top bar (Settings lit in it, so Games | Settings stay where they are). It is made the first time it is
 // asked for and kept, so it shows at once after that. "Games" in the bar, ○ / Esc at a section's top, or "Save and back to games" hide it
 // and read the games again (as when the Settings program closed); "Close" there closes the games too. While it shows, the controller is
 // Settings' (PadNav) and the games read none. An admin's code is asked first, as for Settings from the desktop.
-// Windows: a few seconds after the games open, Settings (Install.ps1 -Settings -FromGames -Warm <pid>) is started hidden and waits, ready.
-// Opening Settings then only wakes it (the event below) and it shows at once, over the games' window in the same place and size
-// (%TEMP%\oasis-settings-place.txt). When it closes, a new one is started hidden. No warm one (not started yet, or it closed by itself):
-// Settings starts as before, reading the same place file.
+// Windows: Settings' jobs run the PowerShell scripts hidden (Setup/WinJobs.cs); the PowerShell Settings program (Install.ps1 -Settings)
+// is not started from here any more. OASIS_INAPP_SETTINGS=0 only keeps Settings from opening here (a way to tell a problem apart).
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -19,16 +17,18 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryWindow : Setup.ISettingsHost
 {
-    /// Settings in this window: Linux; on Windows only to try it for now (its Windows work runs the PowerShell jobs: Setup/WinJobs.cs)
-    static bool InAppSettings => OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("OASIS_INAPP_SETTINGS") == "1";
+    /// Settings in this window (Linux and Windows); OASIS_INAPP_SETTINGS=0: off, the Settings tile does nothing
+    static bool InAppSettings => Environment.GetEnvironmentVariable("OASIS_INAPP_SETTINGS") != "0";
     Setup.SettingsView? sView; ThemeVariantScope? sLayer;
     bool settingsShown, settingsGate, padsToSettings;
 
     /// Settings shown over the games (made the first time), on a section if one is given; an admin's code first when there is one
-    void ShowSettings(string? section = null)
+    /// (unlocked: just after an update from Settings, the same person)
+    void ShowSettings(string? section = null, bool unlocked = false)
     {
         if (settingsShown || settingsGate) return;
-        var admins = SettingsAdmins();
+        if (!InAppSettings) { Ui.Log("library: settings off (OASIS_INAPP_SETTINGS=0)"); return; }
+        var admins = unlocked ? new() : SettingsAdmins();
         if (admins.Count > 0)
         {
             settingsGate = true; PadsTo(true);   // (the code pad takes the controller's buttons as its numbers)
@@ -127,84 +127,22 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         Ui.Log("library: settings made again in place (language or look)");
     }
 
-    EventWaitHandle? settingsWake;   // Local\OasisPlay.Settings.<pid>: the warm Settings waits on it
-    Process? settingsWarm;
-    bool closing;
+    /// Settings, from the systems' tile, the top bar or the menu: always a page of this window ("Close" there closes the games too,
+    /// "Back to games" reads them again)
+    void OpenSettings() => ShowSettings();
 
-    /// pictures, tests and the speed test: no Settings waiting behind them
-    static bool WarmWanted => OperatingSystem.IsWindows() && !InAppSettings && !Offscreen && !App.Args.Contains("--shot") && !App.Args.Contains("--bench") && !App.Args.Contains("--size");
-
-    void SettingsInit()
+    /// started again right after "Install it now" in Settings (Update-OasisPlay.ps1 -FromLibrary on Windows, SettingsHub.InstallNow on
+    /// Linux): the same person who was in Settings, so no code again. The mark is used once, and only when the games open with --settings
+    static bool TakeUnlock()
     {
-        if (!WarmWanted) return;
-        try { settingsWake = new EventWaitHandle(false, EventResetMode.AutoReset, $"Local\\OasisPlay.Settings.{Environment.ProcessId}"); }
-        catch (Exception e) { Ui.Log("library: settings event: " + e.Message); return; }
-        Closed += (_, _) => SettingsStop();
-    }
-
-    /// a warm Settings about 3 s from now (after the window first shows, and after each one closes)
-    void SettingsWarmLater() { if (InAppSettings) { InAppWarm(); return; } if (settingsWake != null && !closing) DispatcherTimer.RunOnce(SettingsWarmStart, TimeSpan.FromSeconds(3)); }
-
-    void SettingsWarmStart()
-    {
-        if (settingsWake == null || closing || LibData.KidsOnly || settingsWarm is { HasExited: false }) return;
-        var ps1 = Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1");
-        if (!File.Exists(ps1)) { Ui.Log("library: settings warm: no " + ps1); return; }
+        if (Setup.SettingsView.TakeUnlock()) return true;   // (Linux: the update's own mark)
+        if (!OperatingSystem.IsWindows()) return false;
         try
         {
-            var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };   // (no console flashing up behind the games)
-            foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-WindowStyle", "Hidden", "-File", ps1, "-Settings", "-FromGames", "-Warm", Environment.ProcessId.ToString() }) psi.ArgumentList.Add(a);
-            settingsWarm = Process.Start(psi);
-            Ui.Log($"library: settings warm started (pid {settingsWarm?.Id})");
+            var f = new FileInfo(Path.Combine(Path.GetTempPath(), "oasis-settings-unlocked.txt")); if (!f.Exists) return false;
+            var ok = (DateTime.Now - f.LastWriteTime).TotalMinutes < 3; f.Delete();   // (minutes: Start-Games.ps1 gets ready in between)
+            return ok;
         }
-        catch (Exception e) { Ui.Log("library: settings warm: " + e.Message); settingsWarm = null; }
-    }
-
-    /// the games close: the hidden Settings with them
-    void SettingsStop()
-    {
-        closing = true;
-        try { if (settingsWarm is { HasExited: false } p) { p.Kill(true); Ui.Log("library: settings warm stopped"); } } catch { }
-        settingsWarm = null;
-        try { settingsWake?.Dispose(); } catch { }
-        settingsWake = null;
-    }
-
-    /// Settings, from the systems' tile, the top bar or the menu: "Close" there closes the games too, "Back to games" reads them again
-    void OpenSettings()
-    {
-        if (InAppSettings) { ShowSettings(); return; }   // (a page of this window: above)
-        Action after = () => { if (ClosedForGood()) Close(); else Reload(); };
-        SettingsPlace();
-        if (settingsWarm is { HasExited: false } p && settingsWake != null)
-        {
-            settingsWarm = null;
-            try
-            {
-                Topmost = false; AllowSetForegroundWindow(-1);   // (as Run does: the hidden Settings, a process in the background, may come over the games and get the keys)
-                settingsWake.Set();
-                Ui.Log("library: settings shown (warm)");
-                running = p; v.Busy = null; v.InvalidateVisual();
-                Watch(p, () => { after(); SettingsWarmLater(); });
-                return;
-            }
-            catch (Exception e) { Ui.Log("library: settings warm: " + e.Message); running = null; }
-        }
-        Ui.Log("library: settings shown (cold)");
-        Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), () => { after(); SettingsWarmLater(); });
-    }
-
-    /// where the games' window is, for Settings to open in the same place: "x y w h state" (pixels; state full, max or normal)
-    void SettingsPlace()
-    {
-        try
-        {
-            double k = RenderScaling;
-            var state = WindowState == WindowState.FullScreen ? "full" : WindowState == WindowState.Maximized ? "max" : "normal";
-            var line = $"{Position.X} {Position.Y} {Math.Round(Bounds.Width * k)} {Math.Round(Bounds.Height * k)} {state}";
-            File.WriteAllText(Path.Combine(Path.GetTempPath(), "oasis-settings-place.txt"), line + Environment.NewLine);
-            Ui.Log("library: settings place " + line);
-        }
-        catch (Exception e) { Ui.Log("library: settings place: " + e.Message); }
+        catch { return false; }
     }
 }

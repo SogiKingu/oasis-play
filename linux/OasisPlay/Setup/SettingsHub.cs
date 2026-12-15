@@ -156,9 +156,11 @@ public partial class SettingsView
             {
                 ready = v; head.Text = Tr($"فيه تحديث جديد: {v}", $"A new version is out: {v}"); ico.Text = char.ConvertFromUtf32(0xf019);
                 // from the games screen the games stay open under Settings: it goes in when Oasis Play opens again (UpdateAsk asks first)
-                if (FromGames) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
+                // (inside the games window it goes in now: Oasis Play closes, the new version goes in and the games open again on Settings)
+                if (Limited) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
                 ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.SemiBold;
-                Say(Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
+                Say(InGames ? Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب ينقفل Oasis Play دقيقة تقريباً ويرجع ينفتح على الإعدادات، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Oasis Play closes for about a minute while it goes in and opens again on Settings, so save any change first.")
+                    : Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
             }
             Say(Tr("يتحدّث بروحه لما تفتح Oasis Play، وتقدر تدوّر على نسخة جديدة الحين.", "It updates itself when Oasis Play opens, and you can look for a new version now."), Gray);
             if (SelfUpdate.Staged() is { } sv0) Ready(sv0);   // already downloaded (in the background, or a press before): it can go in now
@@ -209,7 +211,8 @@ public partial class SettingsView
             // Windows: a running program's files can't be replaced, so Oasis Play closes and Update-OasisPlay.ps1 -InstallNow puts the new
             // version in once it has (the same as the PowerShell Settings), then shows what is new
             var up = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1");
-            var a = new List<string> { "-InstallNow", "-After", Environment.ProcessId.ToString() }; if (FromGames) a.Add("-FromGames");
+            // (inside the games window: the games open again after it, with Settings on Updates; a Settings program of its own: Settings again)
+            var a = new List<string> { "-InstallNow", "-After", Environment.ProcessId.ToString() }; if (InGames) a.Add("-FromLibrary"); else if (FromGames) a.Add("-FromGames");
             if (WinJobs.Ps(up, a.ToArray()) == null) { ub.IsEnabled = true; say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return; }
             if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt) lt.Shutdown(); else Environment.Exit(0);
             return;
@@ -220,8 +223,10 @@ public partial class SettingsView
             say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return;
         }
         var prog = Path.Combine(Paths.Root, "Tools", "oasis-play");
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/sh") { UseShellExecute = false, ArgumentList = { "-c", "\"$0\" whatsnew; : > \"$1\"; exec \"$0\" settings $2", prog, UnlockFile, FromGames ? "--from-games" : "" } }); }
+        // (inside the games window: the games again, with Settings shown on Updates; this program closes for the new one)
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/sh") { UseShellExecute = false, ArgumentList = { "-c", InGames ? "\"$0\" whatsnew; : > \"$1\"; exec \"$0\" library --settings updates" : "\"$0\" whatsnew; : > \"$1\"; exec \"$0\" settings $2", prog, UnlockFile, FromGames ? "--from-games" : "" } }); }
         catch (Exception x) { Ui.Log("update: settings again: " + x.Message); }
+        if (InGames) { if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt) lt.Shutdown(); else Environment.Exit(0); return; }
         Close();
     }
 

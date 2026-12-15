@@ -30,6 +30,16 @@ static class Program
             using (var p = Process.Start(rp)) { p.WaitForExit(); Environment.ExitCode = p.ExitCode; }
             return;
         }
+        // -Settings (an old "Oasis Play - Settings" icon, or anything else that still asks for Settings on an installed PC): Settings are a
+        // page of the games window now, so the games open (updater\Start-Games.ps1, as the "Oasis Play" icon) with Settings shown;
+        // Install.ps1 is only the first install
+        string startGames = Path.Combine(Path.GetDirectoryName(here.TrimEnd('\\')) ?? here, "GameLauncher", "updater", "Start-Games.ps1");
+        if (Array.IndexOf(args, "-Settings") >= 0 && File.Exists(startGames))
+        {
+            Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"" + startGames + "\" -Settings home")
+            { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(startGames) });
+            return;
+        }
         string extra = "";
         foreach (string a in args) if (a == "-Settings" || a == "-FromGames") extra += " " + a;   // (only the switches it knows)
         if (!File.Exists(ps1))

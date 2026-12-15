@@ -400,6 +400,7 @@ public partial class SettingsView : UserControl
         if (InGames)   // (the games window: the file the games read, then made again in place)
         {
             try { Directory.CreateDirectory(Path.GetDirectoryName(Library.Theme.LookFile)!); File.WriteAllText(Library.Theme.LookFile, look); } catch (Exception e) { Ui.Log("look: " + e.Message); }
+            if (IconLook() == "auto") IconsAgain();   // (Windows: the desktop's icon follows the look, as Switch-ShLookLive)
             Ui.Day = look == "day"; Recolor(); host.Rebuild(curKey); return;
         }
         try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
@@ -518,7 +519,7 @@ public partial class SettingsView : UserControl
         bool ok = false;
         var yes = Btn(yesNo ? Tr("نعم", "Yes") : Tr("تمام", "OK"), main: true); yes.Width = 110; yes.Click += (_, _) => { ok = true; d.Close(); }; row.Children.Add(yes);
         if (yesNo) { var no = Btn(Tr("لا", "No")); no.Width = 110; no.Click += (_, _) => d.Close(); row.Children.Add(no); }
-        OasisTheme(d);
+        OasisTheme(d); InAppDialog.Card(d, title == "Setup" ? null : title);   // (in the games window: a card of it, no title bar)
         await d.ShowDialog(Win); return ok;
     }
     static void OpenUrl(string u) => WinJobs.Open(u);
@@ -580,7 +581,9 @@ public partial class SettingsView : UserControl
         DockPanel.SetDock(add, Dock.Right); dp.Children.Add(add);
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
         tx.Children.Add(new TextBlock { Text = Tr("أضف Oasis Play لستيم", "Add Oasis Play to Steam"), FontSize = 22, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
-        tx.Children.Add(KSmall(Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو وضع اللعب على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Big Picture or Game Mode. Steam closes and opens again by itself while it is added.")));
+        tx.Children.Add(KSmall(OperatingSystem.IsWindows()   // (Windows: no Game Mode; Armoury Crate on the ROG Ally, as Install.ps1 says)
+            ? Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Steam أو Big Picture أو Armoury Crate. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Steam, Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added.")
+            : Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو وضع اللعب على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Big Picture or Game Mode. Steam closes and opens again by itself while it is added.")));
     }
 
     StackPanel Step(string title, string? sub)
@@ -631,7 +634,14 @@ public partial class SettingsView : UserControl
             chips.Children.Add(KChip(0xf1de, Tr("اضبط الأزرار", "Set up the buttons"), async () =>
             {
                 PadNav.Hold = true;   // (the check reads the controllers itself)
-                try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck", "--root", Paths.Root } })?.WaitForExit()); }   // (--root: Windows finds the install by it)
+                // inside the games window: the check is a window of this program over the games, on the controllers already open
+                // (no second program); none connected: it says so here
+                if (InGames && Pads.Ok)
+                {
+                    try { if (PadCheck.Make(shared: true) is { } pc) await pc.ShowDialog(Win); else await Msg(Tr("ما فيه يد تحكم متصلة الحين. شبّك يدك وجرّب مرة ثانية.", "No controller is connected right now. Connect yours and try again."), "Oasis Play"); }
+                    catch (Exception x) { Ui.Log("pad check: " + x.Message); }
+                }
+                else try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck", "--root", Paths.Root } })?.WaitForExit()); }   // (--root: Windows finds the install by it)
                 catch (Exception x) { Ui.Log("pad check: " + x.Message); }
                 PadNav.Hold = false;
                 if (!Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
@@ -817,6 +827,7 @@ public partial class SettingsView : UserControl
                      $"Note: your screen runs at {hz} Hz. Without VRR (Adaptive Sync) on, games can stutter a little, RetroArch the most. To fix it, turn it on in System Settings › Display, or set the screen to 120 Hz there.")) + L;
             hzNote.IsVisible = true;
         }));
+        if (settings) PlayModeKit(pc);   // "While you play": the notifications, and (Windows) the apps closed while playing (PlayModeBox.cs)
 
         // ----- systems
         BuildSystems();
@@ -1005,7 +1016,8 @@ public partial class SettingsView : UserControl
         raPass = new TextBox { FlowDirection = FlowDirection.LeftToRight, Width = 260, HorizontalAlignment = HorizontalAlignment.Left, PasswordChar = '•' }; raPanel.Children.Add(raPass);
         OnCheck(raOn, on => raPanel.IsVisible = on);
         // Steam: add "Oasis Play" to the library with its pictures (only when Steam is here)
-        steamHere = new[] { ".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam" }.Any(d => Directory.Exists(Path.Combine(Home, d)));
+        steamHere = OperatingSystem.IsWindows() ? WinSteamPath() != ""   // (Windows: Steam's own key, as Install.ps1; add-to-steam.ps1 adds it on Save, and Steam closes and opens again)
+            : new[] { ".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam" }.Any(d => Directory.Exists(Path.Combine(Home, d)));
         steamBox = new CheckBox { Content = new TextBlock { Text = Tr("أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو وضع اللعب (Game Mode). وقت الإضافة يتقفل Steam ويرجع يفتح لحاله، وينطفي Steam Input لـ Oasis Play بس عشان يدك تشتغل مثل ما هي (ما عدا الأجهزة المحمولة).", "Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Game Mode. Steam closes and opens again by itself while it is added, and Steam Input is turned off for Oasis Play only, so your controller works as it is (not on handhelds).") + L, TextWrapping = TextWrapping.Wrap }, Margin = T("0,14,0,0") };
         if (steamHere) pe.Children.Add(steamBox);
         if (settings) ExtrasKit(pe, raBox, raPanel, link, curRaUser);
@@ -1918,6 +1930,13 @@ public partial class SettingsView : UserControl
     {
         if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();
         else if (what.StartsWith("emu:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[4..]) is { page: { } pg } ep) OpenSection(titles[pg], new[] { pg }, pEmus);
+        // files:<id>: that emulator's "games and their files" over Settings (with --shot f: a picture of it, f-files.png, after 3 s)
+        else if (what.StartsWith("files:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[6..]) is { e: { } fe })
+        {
+            var w = new GameFilesWindow(fe["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray(), (string)fe["name"]!);
+            w.Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (Shot.File is { } f) Shot.Save(w, Path.ChangeExtension(f, null) + "-files.png"); }, TimeSpan.FromSeconds(3));
+            _ = w.ShowDialog(Win);
+        }
     });
 
     // ================= Windows: Settings' save as the PowerShell Settings does it (installer/Install.ps1 Start-Save)

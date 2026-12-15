@@ -97,7 +97,7 @@ public sealed partial class LibraryWindow : Window
         }
         if (App.Args.Contains("--menu")) OpenMenu();
         v.SysPos = v.Sys; v.GamePos = v.GameTarget();
-        SetHelp(); SettingsInit();
+        SetHelp();
 
         Images.Ready = () => v.InvalidateVisual();
         timer.Tick += (_, _) => Tick();
@@ -117,14 +117,14 @@ public sealed partial class LibraryWindow : Window
             else if (Pads.List.Count > 0) v.Cursor = NoPointer;   // (a controller: no pointer in the middle of the screen until the mouse moves)
             if (App.Args.Contains("--settings") && InAppSettings)
             {
-                ShowSettings(Arg("--settings") is { Length: > 0 } ss && !ss.StartsWith("--") ? ss : null);
+                ShowSettings(Arg("--settings") is { Length: > 0 } ss && !ss.StartsWith("--") ? ss : null, TakeUnlock());
                 // tests: a page under the section (--settings-page folders | systems | storage | emu:<id>), the selection Save would write (Windows)
                 if (Arg("--settings-page") is { Length: > 0 } sp) sView?.TestPage(sp);
                 if (Arg("--settings-selection") is { Length: > 0 } sf) sView?.DumpSelection(sf, Arg("--settings-bios") is { Length: > 0 } sb ? sb : null);
             }
             Presses(Arg("--press")); Clicks(Arg("--click"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
-            SettingsWarmLater();   // (Settings ready behind the games: LibrarySettings.cs)
+            InAppWarm();   // (Settings made ahead behind the games: LibrarySettings.cs)
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
@@ -480,17 +480,6 @@ public sealed partial class LibraryWindow : Window
         if (s.Name == "settings") { RowAgain(); OpenSettings(); return; }   // (LibrarySettings.cs)
         if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
         v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
-    }
-    /// "Close" in Settings opened from the games: the games close too (Settings leaves a mark; "Back to games" leaves none)
-    static bool ClosedForGood()
-    {
-        var f = OperatingSystem.IsWindows() ? Path.Combine(Path.GetTempPath(), "oasis-stay-closed.txt") : Players.StayClosedFile;
-        try { if (!File.Exists(f)) return false; File.Delete(f); Ui.Log("library: Settings closed with Close: the games close too"); return true; } catch { return false; }
-    }
-    static (string, List<string>)? SettingsCommand()
-    {
-        if (OperatingSystem.IsWindows()) return ("powershell.exe", new() { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "Setup", "Install.ps1"), "-Settings", "-FromGames" });   // (full screen like the games, as on Linux)
-        return (Environment.ProcessPath!, new() { "settings", "--from-games" });   // (full screen, "Save and back to games")
     }
     /// everything read again after Settings or another player: the systems, the games, the theme, the language; the same system stays chosen
     void Reload()

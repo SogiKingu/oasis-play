@@ -274,7 +274,8 @@ public partial class SettingsView
         rd.IsCheckedChanged += (_, _) => { if (rd.IsChecked == true && !Ui.Day) ReLook("day"); };
         // (the light look: a joke, his own words; never soften it)
         if (Ui.Day) { var j = KSmall(Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.")); j.Margin = new Thickness(0, 14, 0, 0); b.Children.Add(j); }
-        var lb = KBox(p, Tr("اللغة", "Language"), Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
+        IconLookBox(p);   // (Windows: the desktop's icon, night or day; WinExtras.cs)
+        var lb = KBox(p, Tr("اللغة", "Language"),Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
         KPills(lb, Tr("اللغة", "Language"), new[] { ("ar", "عربي"), ("en", "English") }, Lang.Code, k => { if (k != Lang.Code) ReLang(k); });
         if (Limited) foreach (var c in p.Children.OfType<Control>()) Lock(c);
         return p;

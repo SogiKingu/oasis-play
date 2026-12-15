@@ -32,16 +32,32 @@ public static class WinJobs
     public static (int code, string output) PsWait(string script, int timeoutMs, params string[] args)
     {
         if (!File.Exists(script)) { Ui.Log("ps: not there: " + script); return (-1, ""); }
+        return RunWait(Info(script, args, true), timeoutMs, $"{Path.GetFileName(script)} {string.Join(' ', args)}");
+    }
+
+    /// a few lines of PowerShell run to their end, hidden (a script dot-sourced for one of its functions, as Settings' Check and fix
+    /// reads repair.ps1's Get-RepairChecks): its exit code (-1: did not start or took too long) and what it printed (UTF-8)
+    public static (int code, string output) PsCommand(string command, int timeoutMs, string label)
+    {
+        var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, WorkingDirectory = Tools };
+        foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes("[Console]::OutputEncoding = [Text.Encoding]::UTF8; " + command)) }) psi.ArgumentList.Add(a);
+        return RunWait(psi, timeoutMs, label);
+    }
+    /// a quoted PowerShell string ('...', its own quotes doubled)
+    public static string Q(string s) => "'" + s.Replace("'", "''") + "'";
+
+    static (int code, string output) RunWait(ProcessStartInfo psi, int timeoutMs, string label)
+    {
         try
         {
-            using var p = Process.Start(Info(script, args, true))!;
+            using var p = Process.Start(psi)!;
             var o = p.StandardOutput.ReadToEndAsync(); _ = p.StandardError.ReadToEndAsync();
-            if (!p.WaitForExit(timeoutMs)) { Stop(p); Ui.Log($"ps: {Path.GetFileName(script)} took too long, stopped"); return (-1, ""); }
+            if (!p.WaitForExit(timeoutMs)) { Stop(p); Ui.Log($"ps: {label} took too long, stopped"); return (-1, ""); }
             p.WaitForExit(); var output = o.Wait(2000) ? o.Result : "";
-            Ui.Log($"ps: {Path.GetFileName(script)} {string.Join(' ', args)} -> {p.ExitCode}");
+            Ui.Log($"ps: {label} -> {p.ExitCode}");
             return (p.ExitCode, output);
         }
-        catch (Exception e) { Ui.Log($"ps: {Path.GetFileName(script)}: {e.Message}"); return (-1, ""); }
+        catch (Exception e) { Ui.Log($"ps: {label}: {e.Message}"); return (-1, ""); }
     }
 
     /// a job stopped with everything it started (rclone waiting for the browser too)

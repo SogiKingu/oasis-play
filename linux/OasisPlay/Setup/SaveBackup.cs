@@ -279,5 +279,6 @@ public class GameFilesWindowMsg : Window
         var yes = Btn(yesNo ? Tr("نعم", "Yes") : Tr("تمام", "OK"), main: true); yes.Width = 110; yes.Click += (_, _) => { Ok = true; Close(); }; row.Children.Add(yes);
         if (yesNo) { var no = Btn(Tr("لا", "No")); no.Width = 110; no.Click += (_, _) => Close(); row.Children.Add(no); }
         Opened += (_, _) => { if (Owner is Window o) Look(o, this); };
+        InAppDialog.Card(this, null);   // (in the games window: a card of it, no title bar)
     }
 }

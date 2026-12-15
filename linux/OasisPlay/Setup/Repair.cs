@@ -32,8 +32,47 @@ public static class Repair
     static (string file, string name, string arg, string icon)[] Icons => new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") };
     static string Apps => Path.Combine(Paths.DataHome, "applications");
 
+    // ---- Windows: the checks and the fixes of Tools\GameLauncher\repair.ps1 (the same as the PowerShell Settings' Repair.ps1 and the
+    //   setup's FoundPage.ps1): Get-RepairChecks dot-sourced, its list as JSON; the fixes in their own hidden process (-Fix a,b -Status
+    //   <file>), what it is doing read from its status file ("English|Arabic" lines, the last "done|done")
+    static string WinRepair => Path.Combine(Tools, "GameLauncher", "repair.ps1");
+    static List<Check> WinChecks()
+    {
+        var cmd = $"$ErrorActionPreference = 'SilentlyContinue'; $global:OasisLang = {WinJobs.Q(Lang.Code)}; . {WinJobs.Q(WinRepair)}; ConvertTo-Json -Compress -Depth 3 -InputObject @(Get-RepairChecks {WinJobs.Q(Paths.Root.TrimEnd('\\'))})";
+        var r = new List<Check>();
+        if (File.Exists(WinRepair))
+            try
+            {
+                var (_, o) = WinJobs.PsCommand(cmd, 120000, "repair.ps1 Get-RepairChecks");
+                var s = o.Trim(); int at = s.IndexOf('['); if (at > 0) s = s[at..];   // (anything printed before the list)
+                foreach (var c in (JsonNode.Parse(s) as JsonArray ?? new()).Select(x => x!))
+                    r.Add(new((string?)c["id"] ?? "", (bool?)c["ok"] == true, (string?)c["ar"] ?? "", (string?)c["en"] ?? "", (string?)c["dAr"] ?? "", (string?)c["dEn"] ?? "", (string?)c["fix"] is { Length: > 0 } f ? f : null));
+            }
+            catch (Exception e) { Ui.Log("repair: checks: " + e.Message); }
+        if (r.Count == 0) r.Add(new("program", false, "ملفات Oasis Play", "Oasis Play's files", "ما قدرت أفحص: برنامج الفحص (repair.ps1) ناقص أو ما اشتغل.", "Couldn't check: the check (repair.ps1) is missing or did not run.", File.Exists(Path.Combine(Tools, "oasis-version.txt")) ? "program" : null));
+        return r;
+    }
+    static void WinFix(IEnumerable<string> what, Action<string, string> say)
+    {
+        var status = Path.Combine(Path.GetTempPath(), $"oasis-repair-{Environment.ProcessId}.txt"); try { File.Delete(status); } catch { }
+        var p = WinJobs.Ps(WinRepair, "-Fix", string.Join(',', what), "-Status", status); if (p == null) return;
+        string last = "";
+        void Read()
+        {
+            var l = WinJobs.Read(status).TrimStart('﻿').Replace("\r", "").Split('\n').LastOrDefault(x => x.Trim() != "")?.Trim() ?? "";
+            if (l == "" || l == last || l == "done|done") return; last = l;
+            var t = l.Split('|', 2); say(t[0], t.Length > 1 ? t[1] : t[0]);
+        }
+        while (!p.WaitForExit(500)) Read();
+        Read(); p.Dispose();
+    }
+    /// Windows: "program" put back while this program runs: its own files can't be replaced now, so the new copy waits and goes in when
+    /// Oasis Play opens again (Update-OasisPlay.ps1 -Install keeps it staged when a file is in use)
+    static bool WinWaitsForRestart => OperatingSystem.IsWindows() && File.Exists(Path.Combine(Paths.Root, "Updates", "oasis-staged", "ready.txt"));
+
     public static List<Check> Checks(JsonArray catalog)
     {
+        if (OperatingSystem.IsWindows()) return WinChecks();
         var r = new List<Check>(); var inst = Installed();
         // 1. the program
         var bad = new[] { "oasis-play", "libSDL3.so.0" }.Where(f => !File.Exists(Path.Combine(Tools, f))).ToList();
@@ -78,6 +117,7 @@ public static class Repair
     /// the fixes, one after the other (in the background); say(en, ar) = what it is doing
     public static void Fix(IEnumerable<string> what, Action<string, string> say)
     {
+        if (OperatingSystem.IsWindows()) { WinFix(what, say); return; }
         foreach (var f in what)
             try
             {
@@ -156,9 +196,12 @@ public static class Repair
             var ic = ok ? SettingsView.FaIcon(0xf00c, 14, SettingsView.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.ShAcc };
             ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; b.Child = ic; return b;
         }
-        void Show(string? after = null)
+        async Task Show(string? after = null)
         {
-            box.Children.Clear(); var checks = Checks(catalog); bool first = true;
+            // (looked at in the background: Windows runs repair.ps1, Linux asks Flatpak; the page stays free meanwhile)
+            busy = true; headline.Text = Tr("جاري الفحص …", "Checking …"); msg.Text = Tr("ثواني ويطلع وش لقينا.", "A few seconds, then what we found shows here."); msg.Foreground = SettingsView.ShText2;
+            List<Check> checks; try { checks = await Task.Run(() => Checks(catalog)); } finally { busy = false; }
+            box.Children.Clear(); bool first = true;
             foreach (var c in checks)
             {
                 if (!first) box.Children.Add(new Border { Height = 1, Background = SettingsView.ShLine }); first = false;
@@ -176,7 +219,7 @@ public static class Repair
             msg.Foreground = SettingsView.ShText2;
             btns.Children.Clear();
             if (todo.Count > 1) btns.Children.Add(Pill(Tr($"صلّح الكل ({todo.Count})", $"Fix all ({todo.Count})"), () => Fix1(todo.ToList())));
-            btns.Children.Add(SettingsView.KChip(0xf2f1, Tr("افحص مرة ثانية", "Check again"), () => { if (!busy) Show(); }));
+            btns.Children.Add(SettingsView.KChip(0xf2f1, Tr("افحص مرة ثانية", "Check again"), () => { if (!busy) _ = Show(); }));
         }
         async void Fix1(List<string> what)
         {
@@ -184,15 +227,17 @@ public static class Repair
             headline.Text = Tr("جاري الإصلاح …", "Fixing …");
             await Task.Run(() => Fix(what, (en, ar) => Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …")));
             busy = false; btns.IsEnabled = box.IsEnabled = true; btns.Opacity = box.Opacity = 1;
-            Show();
+            await Show();
             var still = what.Count(w => todo.Contains(w));
             msg.Text = still > 0 ? Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.") : left > 0 ? Tr("خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب تحت.", "Fixed. What is left is yours to add: see what it says below.") : Tr("خلص الإصلاح، وكل شي تمام.", "Fixed: everything is fine.");
             msg.Foreground = still > 0 ? SettingsView.ShAcc : SettingsView.ShTeal;
+            if (what.Contains("program") && WinWaitsForRestart)   // (Windows: the files in use go in at the next start)
+            { msg.Text += Tr(" اقفل Oasis Play وافتحه من جديد عشان تكمل ملفات البرنامج.", " Close Oasis Play and open it again to finish the program's files."); msg.Foreground = SettingsView.ShAcc; }
         }
-        TestFix = () => { if (!shown) { shown = true; Show(); } if (todo.Count > 0) Fix1(todo.ToList()); };
+        TestFix = async () => { if (!shown) { shown = true; await Show(); } if (todo.Count > 0) Fix1(todo.ToList()); };
         // checked the first time the page shows (not when Settings opens)
-        p.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && p.IsVisible && !shown) { shown = true; Show(); } };
-        p.AttachedToVisualTree += (_, _) => { if (p.IsVisible && !shown) { shown = true; Show(); } };
+        p.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && p.IsVisible && !shown) { shown = true; _ = Show(); } };
+        p.AttachedToVisualTree += (_, _) => { if (p.IsVisible && !shown) { shown = true; _ = Show(); } };
         return p;
     }
 }

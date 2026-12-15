@@ -53,8 +53,8 @@ function global:Get-RepairChecks($root) {
   } } }
   $nb = @($nb | Select-Object -Unique)
   $r += & $chk 'bios' (-not $nb.Count) 'ملفات النظام (BIOS) ونظام الجهاز' 'BIOS and firmware' $(if (-not $nb.Count) { 'كل اللي تحتاجه الأجهزة اللي اخترتها موجود.' } else { "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): $($nb -join '، ')" }) $(if (-not $nb.Count) { 'Everything the systems you chose need is here.' } else { "Missing (put it in the BIOS folder; each folder has a file that says what it needs): $($nb -join ', ')" }) $null
-  # 5. the desktop icons
-  $desk = [Environment]::GetFolderPath('Desktop'); $ic = @(@('Oasis Play', 'Oasis Play - Settings') | Where-Object { -not (Test-Path -LiteralPath (Join-Path $desk "$_.lnk")) })
+  # 5. the desktop icon (only "Oasis Play": Settings open inside it, and make-shortcuts.ps1 removes the old "Oasis Play - Settings")
+  $desk = [Environment]::GetFolderPath('Desktop'); $ic = @(@('Oasis Play') | Where-Object { -not (Test-Path -LiteralPath (Join-Path $desk "$_.lnk")) })
   $r += & $chk 'shortcuts' (-not $ic.Count) 'أيقونات سطح المكتب' 'The desktop icons' $(if (-not $ic.Count) { 'موجودة.' } else { "ناقص: $($ic -join '، ')" }) $(if (-not $ic.Count) { 'There.' } else { "Missing: $($ic -join ', ')" }) $(if ($ic.Count) { 'shortcuts' })
   # 6. free space on the games' drive (only shown)
   $free = 0; try { $free = [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($root))).AvailableFreeSpace / 1GB) } catch {}

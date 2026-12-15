@@ -50,9 +50,18 @@ public class PadCheck : Window
     readonly string set;
 
     /// the check, or null when no controller is connected (then nothing is shown)
-    public static PadCheck? Make()
+    /// shared: from Settings inside the games window, whose controllers are already open (this program's own): they are read here while
+    /// it shows and stay open after (the games read them again), as a window over the games, not a program of its own
+    public static PadCheck? Make(bool shared = false)
     {
         var fake = Environment.GetEnvironmentVariable("OASIS_FAKE_PADCHECK");   // (a picture of it without a controller: xboxseries, ps5 ...)
+        if (shared && string.IsNullOrEmpty(fake))
+        {
+            if (!Pads.Ok) return null;
+            Pads.Poll();   // (a pad plugged in since: the list is read again)
+            if (!Pads.List.Any(p => p.Handle != IntPtr.Zero)) { Ui.Log("pad check: no controller"); return null; }
+            return new PadCheck(null) { shared = true };
+        }
         if (string.IsNullOrEmpty(fake))
         {
             var err = Pads.Init(); if (err != null) { Ui.Log("pad check: " + err); return null; }
@@ -62,6 +71,7 @@ public class PadCheck : Window
         return new PadCheck(fake);
     }
 
+    bool shared;
     static Bitmap? Asset(string path) { var u = new Uri("avares://oasis-play/Assets/" + path); return AssetLoader.Exists(u) ? new Bitmap(AssetLoader.Open(u)) : null; }
 
     PadCheck(string? fake)
@@ -196,7 +206,7 @@ public class PadCheck : Window
         }
         if (fake == null || heldNow != null) { tm.Tick += (_, _) => Tick(); tm.Start(); }
         Opened += (_, _) => { Activate(); if (navAt < 0) Move(1); Shot.After(this); };   // (the highlight on the first button from the start)
-        Closed += (_, _) => { tm.Stop(); if (fake == null) Pads.Shutdown(); if (!finished) Ui.Log("pad check: closed before done, again next time"); };
+        Closed += (_, _) => { tm.Stop(); if (fake == null && !shared) Pads.Shutdown(); if (!finished) Ui.Log("pad check: closed before done, again next time"); };
     }
 
     static Func<int, bool>? heldNow;   // (the test's presses)

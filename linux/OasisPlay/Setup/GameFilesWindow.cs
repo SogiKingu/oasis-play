@@ -37,6 +37,7 @@ public class GameFilesWindow : Window
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("360,*") }; dock.Children.Add(grid);
         list.Background = Box; list.Foreground = White; list.FontSize = 14; ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled); grid.Children.Add(list);
         var sv = new ScrollViewer { Content = det, Margin = new Thickness(16, 0, 0, 0), VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }; Grid.SetColumn(sv, 1); grid.Children.Add(sv);
+        InAppDialog.Card(this, Title, closeChip: true, cover: true);   // (in the games window: a card of it, no title bar; InAppDialog.cs)
         list.SelectionChanged += (_, _) => ShowGame();
         search.TextChanged += (_, _) => Load();
         rescan.Click += async (_, _) => { rescan.IsEnabled = false; stat.Text = Tr("جاري مسح الألعاب…", "Scanning the games…"); await Task.Run(() => GameScan.Scan()); rescan.IsEnabled = true; Load(); };
@@ -249,6 +250,11 @@ public class GameFilesWindow : Window
     static void OpenSelect(string path)
     {
         if (!File.Exists(path) && !Directory.Exists(path)) { Open(Path.GetDirectoryName(path)!); return; }
+        if (OperatingSystem.IsWindows())   // (Explorer at the file, picked)
+        {
+            try { Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = false, Arguments = $"/select,\"{path}\"" }); return; } catch (Exception x) { Ui.Log("explorer: " + x.Message); }
+            Open(Directory.Exists(path) ? path : Path.GetDirectoryName(path)!); return;
+        }
         try
         {
             var p = Process.Start(new ProcessStartInfo("gdbus") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, ArgumentList = { "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", $"['{new Uri(path).AbsoluteUri}']", "" } })!;
@@ -261,6 +267,12 @@ public class GameFilesWindow : Window
     public static void Trash(string p)
     {
         if (!File.Exists(p) && !Directory.Exists(p)) return;
+        if (OperatingSystem.IsWindows())   // (the Recycle Bin, as SaveTransfer.cs does)
+        {
+            if (Directory.Exists(p)) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+            else Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+            return;
+        }
         try { var x = Process.Start(new ProcessStartInfo("gio") { UseShellExecute = false, RedirectStandardError = true, ArgumentList = { "trash", p } })!; x.WaitForExit(10000); if (x.ExitCode == 0) return; } catch { }
         // no gio: the freedesktop Trash by hand
         var t = Path.Combine(Paths.DataHome, "Trash"); Directory.CreateDirectory(Path.Combine(t, "files")); Directory.CreateDirectory(Path.Combine(t, "info"));
@@ -378,6 +390,7 @@ public class GameFilesWindow : Window
             var file = g.file; Load(); foreach (var it in list.Items.OfType<ListBoxItem>()) if ((it.Tag as GameInfo)?.file == file) { list.SelectedItem = it; break; }   // the game again, with its new cover
         }
         go.Click += async (_, _) => await DoLook();
+        InAppDialog.Card(d, d.Title);
         if (AutoCover) d.Opened += async (_, _) => { if (AutoCoverName != null) tb.Text = AutoCoverName; await DoLook(); await Task.Delay(500); if (Shot.File is { } f) Shot.Save(d, Path.ChangeExtension(f, null) + "-dialog.png"); d.Close(); EmuDone = true; };
         Look(this, d);
         await d.ShowDialog(this);
@@ -417,7 +430,7 @@ public class GameFilesWindow : Window
             st.Text = main; st.Foreground = ok == true ? Green : ok == false ? Amber : White; st2.Text = more;
             Ui.Log($"check copy {g.file}: {r.kind} {r.detail}");
         };
-        Look(this, d);
+        Look(this, d); InAppDialog.Card(d, d.Title);
         await d.ShowDialog(this);
     }
     public void CoverInfoSelected() { if ((list.SelectedItem as ListBoxItem)?.Tag is GameInfo g) _ = CoverInfo(g); else EmuDone = true; }
@@ -433,7 +446,7 @@ public class GameFilesWindow : Window
         bool ok = false;
         var yes = Btn(yesNo ? Tr("نعم", "Yes") : Tr("تمام", "OK"), main: true); yes.Width = 110; yes.Click += (_, _) => { ok = true; d.Close(); }; row.Children.Add(yes);
         if (yesNo) { var no = Btn(Tr("لا", "No")); no.Width = 110; no.Click += (_, _) => d.Close(); row.Children.Add(no); }
-        Look(this, d);
+        Look(this, d); InAppDialog.Card(d, title);
         if (AutoAnswer) { Ui.Log("game files message: " + text.Replace("\n", " / ")); d.Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (Shot.File is { } f) Shot.Save(d, Path.ChangeExtension(f, null) + $"-msg{msgN++}.png"); ok = true; d.Close(); }, TimeSpan.FromSeconds(1.5)); }
         await d.ShowDialog(this); return ok;
     }

@@ -121,9 +121,38 @@ public static class Handheld
     public static bool HasBattery()
     {
         if (Fake is "device" or "dock" || Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL") is { Length: > 0 }) return true;
-        if (!Batteries().Any()) return false;
+        if (OperatingSystem.IsWindows() ? !WinBattery() : !Batteries().Any()) return false;
         if (Find() != null) return true;
-        return int.TryParse(Dmi("chassis_type"), out int c) && c is 8 or 9 or 10 or 11 or 12 or 14 or 30 or 31 or 32;
+        var ct = OperatingSystem.IsWindows() ? WinChassis() : int.TryParse(Dmi("chassis_type"), out int c0) ? c0 : 0;
+        return ct is 8 or 9 or 10 or 11 or 12 or 14 or 30 or 31 or 32;
+    }
+
+    // ---- Windows (handheld.ps1 Test-HasBattery reads Win32_Battery and Win32_SystemEnclosure; the same facts without WMI)
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct PowerStatus { public byte AcLine, Flag, Percent, Saver; public int LifeTime, FullLifeTime; }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out PowerStatus s);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetSystemFirmwareTable(uint provider, uint id, byte[]? buffer, uint size);
+    /// a system battery (128: none, 255: not known)
+    static bool WinBattery() { try { return GetSystemPowerStatus(out var s) && s.Flag != 128 && s.Flag != 255; } catch { return false; } }
+    /// the case's type from the firmware's SMBIOS table (type 3, the byte at 5): 8-14 and 30-32 are portable ones; 0 when not known
+    static int WinChassis()
+    {
+        try
+        {
+            const uint RSMB = 0x52534D42; uint n = GetSystemFirmwareTable(RSMB, 0, null, 0); if (n == 0) return 0;
+            var b = new byte[n]; if (GetSystemFirmwareTable(RSMB, 0, b, n) == 0) return 0;
+            int at = 8, end = 8 + BitConverter.ToInt32(b, 4); end = Math.Min(end, b.Length);   // (8 bytes of header, then the structures)
+            while (at + 4 <= end)
+            {
+                int type = b[at], len = b[at + 1]; if (len < 4) break;
+                if (type == 3 && len > 5) return b[at + 5] & 0x7F;
+                if (type == 127) break;
+                int s = at + len; while (s + 1 < end && !(b[s] == 0 && b[s + 1] == 0)) s++;   // (its strings, up to two zero bytes)
+                at = s + 2;
+            }
+        }
+        catch { }
+        return 0;
     }
 
     /// the device's battery now: percent and on the charger; false when there is none
