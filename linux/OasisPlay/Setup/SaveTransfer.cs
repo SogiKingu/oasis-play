@@ -134,6 +134,14 @@ public static class SaveTransfer
     static void Remove(string p) { if (Directory.Exists(p)) Directory.Delete(p, true); else if (File.Exists(p)) File.Delete(p); }
     static void Trash(string p)
     {
+        if (OperatingSystem.IsWindows())   // (Windows: the Recycle Bin, as save-transfer.ps1 does)
+            try
+            {
+                var r = Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin; var ui = Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs;
+                if (Directory.Exists(p)) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(p, ui, r); else if (File.Exists(p)) Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(p, ui, r);
+                if (!Exists(p)) return;
+            }
+            catch { }
         try { using var g = Process.Start(new ProcessStartInfo("gio", $"trash \"{p}\"") { UseShellExecute = false, RedirectStandardError = true })!; g.WaitForExit(15000); if (g.ExitCode == 0 && !Exists(p)) return; } catch { }
         Remove(p);   // (no trash on this system)
     }

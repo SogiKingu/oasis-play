@@ -61,6 +61,7 @@ public static class Players
     /// Made again at every save of players.json and when Oasis Play opens; ES-DE shows a change at its next start.
     public static void SyncTile()
     {
+        if (OperatingSystem.IsWindows()) return;   // (Windows: players.ps1 keeps its own; this one writes a Linux command into es_systems.xml)
         SyncSettingsTile();   // (the "Settings" tile: always there, made at the same times)
         try
         {
@@ -356,7 +357,7 @@ public static class Players
     /// (the setup's choice, Tools/emu-settings.json) only with a sign-in: without one RPCS3 starts the game offline. Returns: signed in
     public static bool UseRpcs3Online(string user)
     {
-        var live = Path.Combine(Setup.EmuDirs.Rp, "rpcn.yml");
+        var live = Path.Combine(Setup.EmuDirs.RpCfg, "rpcn.yml");
         var st = OnlineState(); var have = (string?)st["rpcs3"] ?? "main";
         if (have != user)
         {
@@ -368,7 +369,7 @@ public static class Players
         }
         var signed = RpcnSigned(live);
         bool? on = null; try { on = (bool?)JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "emu-settings.json")))?["RPCS3"]?["online"]; } catch { }
-        var yml = Path.Combine(Setup.EmuDirs.Rp, "config.yml");
+        var yml = Path.Combine(Setup.EmuDirs.RpCfg, "config.yml");
         if (on != null && File.Exists(yml))
         {
             var (net, psn) = on == true && signed ? ("Connected", "RPCN") : ("Disconnected", "Disconnected");
@@ -379,7 +380,7 @@ public static class Players
         return signed;
     }
     /// does this user have an RPCN sign-in (in RPCS3 now, or kept)
-    public static bool TestRpcs3Online(string user) => RpcnSigned(((string?)OnlineState()["rpcs3"] ?? "main") == user ? Path.Combine(Setup.EmuDirs.Rp, "rpcn.yml") : RpcnKept(user));
+    public static bool TestRpcs3Online(string user) => RpcnSigned(((string?)OnlineState()["rpcs3"] ?? "main") == user ? Path.Combine(Setup.EmuDirs.RpCfg, "rpcn.yml") : RpcnKept(user));
 
     // Lichii: a Switch user's Nextendo file is named by the user's id; the ways an id can be written (as kept in profiles.dat, as Lichii writes it, ...)
     static string[] UuidForms(string hex)

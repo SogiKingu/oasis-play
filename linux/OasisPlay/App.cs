@@ -184,8 +184,9 @@ public static class Ui
         var rgb = hex[^6..]; return (Day ? DayMap : NightMap).TryGetValue(rgb, out var d) ? hex[..^6] + d : hex;
     }
     /// day or night for the setup: --look day|night (the ☀/🌙 switch opens the window again with it), else the last choice
-    /// (~/.config/oasis-play/setup-look.txt), else the desktop's own light or dark mode
-    public static string LookFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "oasis-play", "setup-look.txt");
+    /// (~/.config/oasis-play/setup-look.txt; Windows: %LOCALAPPDATA%\EmuLauncher\setup-look.txt, the one Install.ps1 and make-shortcuts.ps1 read),
+    /// else the desktop's own light or dark mode
+    public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Paths.UserState, "setup-look.txt") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "oasis-play", "setup-look.txt");
     public static void PickLook(string[] args)
     {
         var look = args.SkipWhile(a => a != "--look").Skip(1).FirstOrDefault();

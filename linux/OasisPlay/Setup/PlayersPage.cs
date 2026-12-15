@@ -144,7 +144,7 @@ public static class PlayersPage
         var rows = new List<(string kind, TextBlock text, Button btn)>();
         foreach (var (kind, label, app) in new[] { ("rpcs3", Tr("حساب RPCN لبلايستيشن 3", "PlayStation 3 (RPCN)"), "RPCS3.AppImage"), ("lichii", Tr("حساب Nextendo للسويتش", "Switch (Nextendo)"), "Lichii.AppImage") })
         {
-            var exe = Paths.Emu(app); if (!File.Exists(exe)) continue;
+            var exe = OperatingSystem.IsWindows() ? Paths.EmuExe(kind == "rpcs3" ? "RPCS3" : "Lichii")! : Paths.Emu(app); if (!File.Exists(exe)) continue;
             var dp = new DockPanel();
             var b = SettingsView.Btn("", pad: "12,4"); b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b);
             var info = new StackPanel(); dp.Children.Add(info);
@@ -162,8 +162,12 @@ public static class PlayersPage
                         if (id != "main") { var (o, c, l) = Players.Load(); var me = l.First(x => x.id == id); ix = Players.YuzuUser(me); Players.Save(o, c, l); Players.UseLichiiOnline(me, id); }   // their Switch user, without main's copied sign-in
                         Players.SetLichiiCurrentUser(ix);
                     }
-                    var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false }; Paths.AppImageEnv(psi); if (kind == "lichii") psi.Environment["QT_QPA_PLATFORM"] = "xcb";
-                    System.Diagnostics.Process.Start(psi);
+                    if (OperatingSystem.IsWindows()) WinJobs.OpenOnline(kind, exe);   // (Windows: the emulator opened on its sign-in page, Open-Rpcn.ps1 / Open-Nextendo.ps1)
+                    else
+                    {
+                        var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false }; Paths.AppImageEnv(psi); if (kind == "lichii") psi.Environment["QT_QPA_PLATFORM"] = "xcb";
+                        System.Diagnostics.Process.Start(psi);
+                    }
                 }
                 catch (Exception x) { Ui.Log("online account: " + x.Message); }
                 if (SettingsView.Of(owner) is { } sw) await sw.Msg(kind == "rpcs3"

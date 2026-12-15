@@ -48,6 +48,7 @@ public static class Uninstall
     // ---------- the work (both choices); returns the saves' backup ("" when none)
     public static string Run(string how, Action<string> say)
     {
+        if (OperatingSystem.IsWindows()) throw new Exception("Windows: Oasis Play is removed by Tools\\uninstall.ps1");   // (this is the Linux removal: never on Windows)
         if (!Offered) throw new Exception(Tr("هذا الجهاز ما تثبّت عليه Oasis Play من نسخة رسمية، فما حذفت شي.", "Oasis Play was not installed here from a release, so nothing was removed."));
         if (Root == Paths.Home || Root == "/") throw new Exception(Tr("مكان Oasis Play هو مجلدك الشخصي، فما حذفت شي.", "Oasis Play's folder is your home folder, so nothing was removed."));
         failed.Clear();

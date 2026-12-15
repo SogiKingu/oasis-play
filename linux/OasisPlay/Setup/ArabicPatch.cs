@@ -125,7 +125,7 @@ public static class ArabicPatch
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; inner.Children.Add(row);
             var st = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             var op = Btn(Tr("1. افتح صفحة الترجمة ونزّلها", "1. Open its page and download it"), pad: "12,6,12,6"); op.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(op);
-            op.Click += (_, _) => { try { var p = new ProcessStartInfo("xdg-open") { UseShellExecute = false }; p.ArgumentList.Add(e.Page); Process.Start(p); } catch (Exception x) { Ui.Log("xdg-open: " + x.Message); } };
+            op.Click += (_, _) => WinJobs.Open(e.Page);
             if (e.Format is "patch" or "ips" or "bps" or "ups")   // patch: one of the three, not known which
             {
                 var ch = Btn(Tr("2. اختر الملف اللي نزل…", "2. Choose the downloaded file…"), pad: "12,6,12,6"); row.Children.Add(ch);

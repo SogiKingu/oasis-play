@@ -676,7 +676,7 @@ public static class GameList
         try { GameScan.Scan(); } catch { }
         return (got, hit == null ? null : $"{hit.Name} [{hit.Platform}]");
     }
-    public static bool EsDeOpen() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
+    public static bool EsDeOpen() => OperatingSystem.IsWindows() ? System.Diagnostics.Process.GetProcessesByName("ES-DE").Length > 0 : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
 
     // ================= "مترجمة" / "معدّلة" on the cover of a game with a translated / modded copy (the originals kept in Backup/arabic-covers)
     public static void Labels(Action<string>? log = null)

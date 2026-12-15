@@ -134,7 +134,7 @@ public class GameFilesWindow : Window
             if (!File.Exists(c)) { Directory.CreateDirectory(Path.GetDirectoryName(c)!); File.WriteAllText(c, g.emu switch { "pcsx2" => $"gametitle={g.name} [{g.id}] [{g.crc}]\n", "dolphin" => "[Gecko]\n", _ => "" }); }
             OpenSelect(c); return Task.CompletedTask;
         }, g.cheats != null);
-        B(Tr("إعدادات اللعبة في المحاكي", "The game's settings in the emulator"), async () => { if (File.Exists(g.settings)) Run("xdg-open", g.settings!); else await Msg(Tr("ما فيه إعدادات خاصة لهاللعبة، هي على الإعدادات العامة للمحاكي.", "No settings of its own for this game; it uses the emulator's general settings.")); }, g.settings != null);
+        B(Tr("إعدادات اللعبة في المحاكي", "The game's settings in the emulator"), async () => { if (File.Exists(g.settings)) WinJobs.Open(g.settings!); else await Msg(Tr("ما فيه إعدادات خاصة لهاللعبة، هي على الإعدادات العامة للمحاكي.", "No settings of its own for this game; it uses the emulator's general settings.")); }, g.settings != null);
         B(Tr("رجّع إعداداتها للأساسي", "Reset its settings"), async () => { if (await Busy()) return; if (!await Msg(Tr($"ترجّع إعدادات {g.name} داخل المحاكي لإعداداته العامة؟ الباتشات حقتها تبقى.", $"Reset {g.name}'s settings in the emulator to its general settings? Its patches stay."), yesNo: true)) return; await Msg(ResetSettings(g)); }, g.settings != null && File.Exists(g.settings));
         B(Tr("امسح الكاش", "Delete the cache"), async () => { if (await Busy()) return; if (!await Msg(Tr($"تمسح كاش الرسوميات حق {g.name}؟ يتسوى من جديد أول ما تلعب (أول دقايق ممكن تقطّع شوي).", $"Delete {g.name}'s graphics cache? It is made again as soon as you play (the first minutes may stutter a little)."), yesNo: true)) return; foreach (var c in g.cache) Trash(c); await Msg(Tr("انمسح الكاش (في سلة المحذوفات).", "The cache is deleted (in the Recycle Bin).")); }, g.cache.Count > 0);
         B(Tr("استرجاع ملف حفظ", "Restore a save"), () => SaveBackup.ShowRestore(this, Path.GetFileNameWithoutExtension(g.file)));
@@ -204,7 +204,7 @@ public class GameFilesWindow : Window
                 b1.Click += async (_, _) =>
                 {
                     try { if (Clipboard != null) await Clipboard.SetTextAsync(g.name); } catch { }
-                    Run("xdg-open", "https://gamehacking.org/");
+                    WinJobs.Open("https://gamehacking.org/");
                     await Msg(Tr($"انفتح موقع GameHacking.org، واسم اللعبة منسوخ: الصقه في البحث فوق.\n\n1. اختار نسخة اللعبة اللي رقمها {g.id}\n2. افتح تبويب Download\n3. الصيغة: PCSX2 (.pnach)، واضغط Download\n\nبعدها ارجع هنا واضغط \"أضف ملف غش\".", $"GameHacking.org opened, and the game's name is copied: paste it in the search at the top.\n\n1. Choose the version of the game with the ID {g.id}\n2. Open the Download tab\n3. Format: PCSX2 (.pnach), and press Download\n\nThen come back here and press \"Add a cheat file\"."), "GameHacking.org");
                 };
                 var b2 = Btn(Tr("أضف ملف غش (.pnach)…", "Add a cheat file (.pnach)…"), pad: "12,6,12,6"); b2.Margin = new Thickness(0, 0, 8, 8); gh.Children.Add(b2);
@@ -239,12 +239,12 @@ public class GameFilesWindow : Window
             case "cemu": links.Add((Tr("صفحتها في ويكي Cemu", "Its page on the Cemu wiki"), $"https://wiki.cemu.info/index.php?search={q}")); break;
             case "pcsx2": links.Add((Tr("حالتها في موقع PCSX2", "Its status on the PCSX2 site"), $"https://pcsx2.net/compat?search={q}")); break;
         }
-        foreach (var (label, url) in links) { var b = Btn(label, pad: "12,6,12,6"); b.Margin = new Thickness(0, 0, 8, 8); ToolTip.SetTip(b, url); b.Click += (_, _) => Run("xdg-open", url); web.Children.Add(b); }
+        foreach (var (label, url) in links) { var b = Btn(label, pad: "12,6,12,6"); b.Margin = new Thickness(0, 0, 8, 8); ToolTip.SetTip(b, url); b.Click += (_, _) => WinJobs.Open(url); web.Children.Add(b); }
     }
 
     // ---------- helpers
     static void Run(string exe, params string[] args) { try { var p = new ProcessStartInfo(exe) { UseShellExecute = false }; foreach (var a in args) p.ArgumentList.Add(a); Process.Start(p); } catch (Exception x) { Ui.Log($"{exe}: {x.Message}"); } }
-    static void Open(string dir) { Directory.CreateDirectory(dir); Run("xdg-open", dir); }
+    static void Open(string dir) { Directory.CreateDirectory(dir); WinJobs.Open(dir); }
     /// the file manager at the file, picked (the desktop's own FileManager1), else its folder
     static void OpenSelect(string path)
     {
@@ -273,6 +273,8 @@ public class GameFilesWindow : Window
     static readonly string[] EmuNames = { "duckstation", "pcsx2", "dolphin-emu", "rpcs3", "cemu", "lichii", "retroarch", "eden" };
     public static bool EmulatorOpen()
     {
+        if (OperatingSystem.IsWindows())   // (no /proc: the running programs' names; Dolphin is Dolphin.exe there)
+            return System.Diagnostics.Process.GetProcesses().Any(p => { try { var n = p.ProcessName.ToLowerInvariant(); return EmuNames.Append("dolphin").Any(n.StartsWith); } catch { return false; } });
         foreach (var d in Directory.GetDirectories("/proc"))
             try { if (int.TryParse(Path.GetFileName(d), out _)) { var c = File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant(); if (EmuNames.Any(c.StartsWith)) return true; } } catch { }
         return false;
@@ -492,7 +494,7 @@ public class GameFilesWindow : Window
     static string Qk(string k) => Regex.IsMatch(k, @"^[A-Za-z0-9_.()\- ]+$") && k == k.Trim() ? k : "\"" + k.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
     static void Rpcs3Patch(Toggle p, bool on)
     {
-        var f = Path.Combine(EmuDirs.Rp, "patch_config.yml");
+        var f = Path.Combine(EmuDirs.RpCfg, "patch_config.yml");
         var root = new Node { Lv = -1 }; var stack = new List<Node> { root };
         if (File.Exists(f))
             foreach (var l in File.ReadAllLines(f))

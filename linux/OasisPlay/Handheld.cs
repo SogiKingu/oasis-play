@@ -57,7 +57,17 @@ public static class Handheld
         }
         catch (Exception e) { Ui.Log("handhelds list: " + e.Message); return (new(), new()); }
     }
-    static string Dmi(string f) { try { return File.ReadAllText("/sys/class/dmi/id/" + f).Trim(); } catch { return ""; } }
+    static string Dmi(string f)
+    {
+        if (OperatingSystem.IsWindows())   // (the same firmware names, from the registry: what handheld.ps1 reads from Win32_ComputerSystem / BIOS)
+            try
+            {
+                var n = f switch { "sys_vendor" => "SystemManufacturer", "product_name" => "SystemProductName", "product_family" => "SystemFamily", "product_version" => "SystemVersion", "board_name" => "BaseBoardProduct", _ => "" };
+                using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"); return n == "" ? "" : (k?.GetValue(n) as string ?? "").Trim();
+            }
+            catch { return ""; }
+        try { return File.ReadAllText("/sys/class/dmi/id/" + f).Trim(); } catch { return ""; }
+    }
     /// what the firmware says this PC is: maker | model | family | version | board (tests: OASIS_FAKE_MODEL, OASIS_FAKE_CPU, OASIS_FAKE_SCREEN=1280x800)
     public static string Ids() => Environment.GetEnvironmentVariable("OASIS_FAKE_MODEL") is { Length: > 0 } f ? f
         : $"{Dmi("sys_vendor")} | {Dmi("product_name")} | {Dmi("product_family")} | {Dmi("product_version")} | {Dmi("board_name")}";

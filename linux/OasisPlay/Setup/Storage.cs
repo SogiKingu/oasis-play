@@ -26,8 +26,12 @@ public static class Storage
         var l = new List<Item>();
         if (Directory.Exists(games)) foreach (var d in new DirectoryInfo(games).GetDirectories().OrderBy(d => d.Name)) { var n = names.GetValueOrDefault(d.Name, d.Name); l.Add(new(true, n, n, d.FullName)); }
         var R = Paths.Root;
-        l.Add(new(false, "Emulators", "المحاكيات", Path.Combine(R, "Emulators")));
-        l.Add(new(false, "Emulators' data and saves (in your home folder)", "بيانات المحاكيات وملفات الحفظ (في مجلدك الرئيسي)", ""));
+        if (OperatingSystem.IsWindows()) l.Add(new(false, "Emulators (with their saves)", "المحاكيات (مع ملفات الحفظ)", Path.Combine(R, "Emulators")));   // (Windows: portable copies, their data inside: Storage.ps1)
+        else
+        {
+            l.Add(new(false, "Emulators", "المحاكيات", Path.Combine(R, "Emulators")));
+            l.Add(new(false, "Emulators' data and saves (in your home folder)", "بيانات المحاكيات وملفات الحفظ (في مجلدك الرئيسي)", ""));
+        }
         l.Add(new(false, "Game pictures and videos", "صور وفيديوهات الألعاب", Path.Combine(R, "ES-DE", "ES-DE", "downloaded_media")));
         l.Add(new(false, "BIOS", "ملفات النظام (BIOS)", Path.Combine(R, "BIOS")));
         l.Add(new(false, "Backups and older saves", "النسخ الاحتياطية وملفات الحفظ القديمة", Path.Combine(R, "Backups")));
@@ -69,7 +73,7 @@ public static class Storage
         {
             bd.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand); ToolTip.SetTip(bd, path);
             bd.PointerEntered += (_, _) => bd.BorderBrush = SettingsView.Accent; bd.PointerExited += (_, _) => bd.BorderBrush = SettingsView.Dim;
-            bd.PointerReleased += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", path) { UseShellExecute = false }); } catch { } };
+            bd.PointerReleased += (_, _) => WinJobs.Open(path);   // (Windows: Explorer)
         }
         return bd;
     }
@@ -95,6 +99,7 @@ public static class Storage
                 long used = dr.TotalSize - dr.AvailableFreeSpace; bool low = dr.AvailableFreeSpace < Math.Max(20L << 30, dr.TotalSize / 20);
                 var what = pp == games && pp != Paths.Root ? Tr("الألعاب", "Games") : "Oasis Play";
                 var mp = dr.RootDirectory.FullName.TrimEnd('/'); var name = mp is "" or "/home" or "/var/home" or "/var" ? "" : Path.GetFileName(mp);   // the system disk: no name; an SD card or a second disk: its label (its mount folder)
+                if (OperatingSystem.IsWindows()) name = dr.RootDirectory.FullName.Equals(Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase) ? "" : dr.RootDirectory.FullName.TrimEnd('\\');   // (Windows: the drive letter, E:; the Windows drive has none)
                 disks.Children.Add(Line(name == "" ? Tr($"قرص الجهاز، فيه {what}", $"This device's disk, with {what}") : Tr($"القرص {name}‏، فيه {what}", $"Disk {name}, with {what}"), Tr($"باقي {Size(dr.AvailableFreeSpace)} من {Size(dr.TotalSize)}", $"{Size(dr.AvailableFreeSpace)} free of {Size(dr.TotalSize)}"),
                     dr.TotalSize > 0 ? used / (double)dr.TotalSize : 0, low ? SettingsView.Amber : SettingsView.Green, dr.RootDirectory.FullName));
                 if (low) SettingsView.Text(disks, Tr("المساحة الباقية قليلة: الألعاب الكبيرة والتحديثات تحتاج مكان.", "Little space is left: big games and updates need room."), 13, SettingsView.Amber, false, "4,-2,0,8");

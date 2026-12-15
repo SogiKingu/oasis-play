@@ -22,7 +22,7 @@ public static class BugReport
         if (Pads.List.Count > 0) foreach (var p in Pads.List) sb.AppendLine($"- {p.Name} {p.Vendor:X4}:{p.Product:X4} · {(p.Handle != IntPtr.Zero ? "opened" : "NOT opened: " + p.OpenError)}{(Pads.Compat ? " · compatibility" : "")}");
         return sb.ToString().Trim();
     }
-    static void Open(string url) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", url) { UseShellExecute = false }); } catch (Exception x) { Ui.Log("report: " + x.Message); } }
+    static void Open(string url) => WinJobs.Open(url);   // (Windows: the browser; Linux: xdg-open)
     static string E(string s) => Uri.EscapeDataString(s);
     /// the email program with a new message (the file is shown in its folder, to add it)
     public static void ByEmail(string title, string summary, string? file)

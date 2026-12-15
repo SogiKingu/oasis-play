@@ -252,6 +252,43 @@ public static class ImportSaves
     // again is shown only when a save in it is newer than that: the same saves, already in Oasis Play, made the person think they had never
     // been copied
     static string DoneFile => Path.Combine(Paths.Root, "Tools", "imported-saves.json");
+
+    // ---- Windows: the emulators' Windows places are known by Tools\GameLauncher\import-saves.ps1 (the setup's Saves page uses it too):
+    // run hidden, its list read back into the same Sources, its "work|n|all" / "done|copied|kept|backup|same" status read while it copies
+    static string WinScript => Path.Combine(Paths.Root, "Tools", "GameLauncher", "import-saves.ps1");
+    static List<Source> ScanWindows(string? extra)
+    {
+        var o = Path.Combine(Path.GetTempPath(), $"oasis-import-scan-{Environment.ProcessId}.json"); var l = new List<Source>();
+        try
+        {
+            var a = new List<string> { "-Action", "Scan", "-Root", Paths.Root.TrimEnd('\\'), "-Out", o }; if (extra != null) { a.Add("-Extra"); a.Add(extra); }
+            WinJobs.PsWait(WinScript, 10 * 60000, a.ToArray());
+            if (System.Text.Json.Nodes.JsonNode.Parse(WinJobs.Read(o).TrimStart('\uFEFF')) is System.Text.Json.Nodes.JsonArray arr)
+                foreach (var x in arr.OfType<System.Text.Json.Nodes.JsonObject>())
+                    l.Add(new Source { emu = (string?)x["emu"] ?? "", name = (string?)x["name"] ?? "", path = (string?)x["path"] ?? "", saves = (int?)x["saves"] ?? 0, states = (int?)x["states"] ?? 0, newest = (string?)x["newest"] ?? "" });
+        }
+        catch (Exception e) { Ui.Log("import saves (Windows): " + e.Message); }
+        finally { try { File.Delete(o); } catch { } }
+        Ui.Log($"import saves: {l.Count} found (Windows){(extra != null ? " (also " + extra + ")" : "")}");
+        return l;
+    }
+    static (int done, int kept, int same, string? backup) ImportWindows(List<Source> src, Player? p, Action<int, int>? progress)
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), $"oasis-import-{Environment.ProcessId}"); var sf = tmp + "-sources.json"; var st = tmp + "-status.txt";
+        try
+        {
+            var arr = new System.Text.Json.Nodes.JsonArray(src.Select(s => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject { ["emu"] = s.emu, ["name"] = s.name, ["path"] = s.path, ["saves"] = s.saves, ["states"] = s.states, ["newest"] = s.newest }).ToArray());
+            File.WriteAllText(sf, arr.ToJsonString()); try { File.Delete(st); } catch { }
+            var job = WinJobs.Ps(WinScript, "-Action", "Import", "-Root", Paths.Root.TrimEnd('\\'), "-Sources", sf, "-Player", p?.id ?? "main", "-Status", st);
+            if (job == null) return (0, 0, 0, null);
+            while (!job.WaitForExit(500)) { var w = WinJobs.Read(st).Trim().Split('|'); if (w[0] == "work" && w.Length > 2 && int.TryParse(w[1], out var n) && int.TryParse(w[2], out var all)) progress?.Invoke(n, all); }
+            var d = WinJobs.Read(st).Trim().Split('|');
+            if (d[0] != "done" || d.Length < 5) return (0, 0, 0, null);
+            int.TryParse(d[1], out var done); int.TryParse(d[2], out var kept); int.TryParse(d[4], out var same);
+            return (done, kept, same, d[3] == "" ? null : d[3]);
+        }
+        finally { try { File.Delete(sf); File.Delete(st); } catch { } }
+    }
     public static bool CopiedBefore => File.Exists(DoneFile);
     static Dictionary<string, DateTime> Imported()
     {
@@ -263,6 +300,7 @@ public static class ImportSaves
     /// what is on this PC (and in the folder picked by hand, with its folders three levels down)
     public static List<Source> Scan(string? extra = null)
     {
+        if (OperatingSystem.IsWindows()) return ScanWindows(extra);
         var list = new List<Source>(); var seen = new HashSet<string>(); var claimed = new HashSet<string>(); var imported = Imported();
         void Consider(string emu, string d, string name)
         {
@@ -302,6 +340,7 @@ public static class ImportSaves
     /// the chosen sources copied in for a player: (copied, kept aside, there already, backup folder or null)
     public static (int done, int kept, int same, string? backup) Import(List<Source> src, Player? p = null, Action<int, int>? progress = null)
     {
+        if (OperatingSystem.IsWindows()) return ImportWindows(src, p, progress);
         p ??= Players.Load().list.First(x => x.id == "main");
         var a = SaveTransfer.Get(p, true);
         // the Switch: no user in Oasis Play's emulator yet (not opened yet): the old emulator's users come with the saves

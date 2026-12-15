@@ -24,6 +24,9 @@ public static class Hardware
 
     public static void Scan()
     {
+        if (OperatingSystem.IsWindows()) ScanWindows();
+        else
+        {
         try { Model = (Read("/sys/class/dmi/id/product_name") + " " + Read("/sys/class/dmi/id/product_family")).Trim(); } catch { }
         // processor: /proc/cpuinfo, same clean-up as Windows ("AMD Ryzen 7 9800X3D 8-Core Processor" -> "AMD Ryzen 7 9800X3D")
         try
@@ -41,14 +44,15 @@ public static class Hardware
             var gb = kb / 1024.0 / 1024.0; RamGb = gb > 3 ? (int)Math.Ceiling(gb / 2) * 2 : (int)Math.Round(gb);
         }
         catch { }
-        var gpus = GpuNames();
+        }
+        var gpus = OperatingSystem.IsWindows() ? WinGpuNames() : GpuNames();
         // a separate card hides the one built into the processor (same as Windows)
         var sep = gpus.Where(g => !Regex.IsMatch(g, @"^AMD Radeon Graphics$|^AMD Radeon\s*\d*M?\s*Graphics$|Intel.*(UHD|Iris|HD Graphics|Arc Graphics)", RegexOptions.IgnoreCase)).ToList();
         Gpu = string.Join(" + ", sep.Count > 0 ? sep : gpus);
         GpuScore = gpus.Count == 0 ? 50 : gpus.Max(Score);
         Auto = GpuScore >= 180 ? "high" : GpuScore >= 110 ? "desktop" : GpuScore >= 55 ? "mid" : "handheld";
         var dev = OasisPlay.Handheld.Find();
-        Handheld = dev != null || (Read("/sys/class/dmi/id/chassis_type") == "11" && OasisPlay.Handheld.HasBattery());
+        Handheld = dev != null || (!OperatingSystem.IsWindows() && Read("/sys/class/dmi/id/chassis_type") == "11" && OasisPlay.Handheld.HasBattery());   // (Windows: a known handheld by its firmware's name)
         if (Handheld)
         {
             var fakeCpu = Environment.GetEnvironmentVariable("OASIS_FAKE_CPU");
@@ -71,6 +75,75 @@ public static class Hardware
     public static string Resolve(string profile, string emuId) => profile != "mid" ? profile : emuId is "RPCS3" or "Lichii" or "Cemu" ? "handheld" : "desktop";
 
     static string Read(string f) => File.Exists(f) ? File.ReadAllText(f).Trim() : "";
+
+    // ---- Windows, with no CIM (it takes seconds): the registry and two system calls, the same names gpu-tiers.ps1 gets
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static string Reg(string key, string name) { try { using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(key); return (k?.GetValue(name) as string ?? "").Trim(); } catch { return ""; } }
+    static void ScanWindows()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Model = (Reg(@"HARDWARE\DESCRIPTION\System\BIOS", "SystemProductName") + " " + Reg(@"HARDWARE\DESCRIPTION\System\BIOS", "SystemFamily")).Trim();
+        var name = Reg(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString");
+        Cpu = Regex.Replace(Regex.Replace(Regex.Replace(name, @"\s+", " "), @"\((R|TM)\)", ""), @"\s*\d+-Core Processor|\s*Processor|\s*CPU @.*$", "").Trim();
+        Cores = PhysicalCores(); if (Cores <= 0) Cores = Environment.ProcessorCount;
+        // memory: what is put in the PC (GetPhysicallyInstalledSystemMemory, 64 GB), not what Windows has left of it (about 62)
+        try { RamGb = GetPhysicallyInstalledSystemMemory(out var kb) ? (int)Math.Round(kb / 1024.0 / 1024) : 0; } catch { }
+        if (RamGb <= 0) try { var gb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024.0 / 1024 / 1024; RamGb = gb > 3 ? (int)Math.Ceiling(gb / 2) * 2 : (int)Math.Round(gb); } catch { }
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetPhysicallyInstalledSystemMemory(out ulong totalKb);
+    // the processor's real cores (not its threads): GetLogicalProcessorInformation, one entry per core (RelationProcessorCore = 0)
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern bool GetLogicalProcessorInformation(IntPtr buffer, ref uint length);
+    static int PhysicalCores()
+    {
+        try
+        {
+            uint len = 0; GetLogicalProcessorInformation(IntPtr.Zero, ref len); if (len == 0) return 0;
+            var buf = System.Runtime.InteropServices.Marshal.AllocHGlobal((int)len);
+            try
+            {
+                if (!GetLogicalProcessorInformation(buf, ref len)) return 0;
+                int size = IntPtr.Size == 8 ? 32 : 24, n = 0;   // (ProcessorMask, Relationship, a 16-byte union)
+                for (int off = 0; off + size <= len; off += size) if (System.Runtime.InteropServices.Marshal.ReadInt32(buf, off + IntPtr.Size) == 0) n++;
+                return n;
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(buf); }
+        }
+        catch { return 0; }
+    }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    struct DisplayDevice
+    {
+        public int cb;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+        public int StateFlags;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool EnumDisplayDevices(string? device, uint i, ref DisplayDevice dd, uint flags);
+    /// the graphics cards in this PC (each display adapter Windows shows; its names as the driver gives them), else the display class in
+    /// the registry (that one also keeps a card taken out)
+    static List<string> WinGpuNames()
+    {
+        var l = new List<string>();
+        if (!OperatingSystem.IsWindows()) return l;
+        try
+        {
+            var dd = new DisplayDevice { cb = System.Runtime.InteropServices.Marshal.SizeOf<DisplayDevice>() };
+            for (uint i = 0; i < 32 && EnumDisplayDevices(null, i, ref dd, 0); i++) { if (dd.DeviceString?.Trim() is { Length: > 0 } n) l.Add(n); dd.cb = System.Runtime.InteropServices.Marshal.SizeOf<DisplayDevice>(); }
+        }
+        catch { }
+        if (l.Count == 0) try
+        {
+            using var cls = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+            foreach (var sub in cls?.GetSubKeyNames().Where(n => Regex.IsMatch(n, @"^\d{4}$")) ?? Enumerable.Empty<string>())
+            {
+                using var k = cls!.OpenSubKey(sub); if (k?.GetValue("DriverDesc") is string d && d.Trim() != "") l.Add(d.Trim());
+            }
+        }
+        catch { }
+        return l.Select(Clean).Where(n => n != "" && !Regex.IsMatch(n, "llvmpipe|SVGA|VMware|VirtualBox|virgl|QXL|Basic|Virtual|Microsoft|Parsec|Remote|Indirect|Meta", RegexOptions.IgnoreCase)).Distinct().ToList();
+    }
 
     // the graphics cards' names: Vulkan first (the real product name), then OpenGL, then the PCI list
     static List<string> GpuNames()

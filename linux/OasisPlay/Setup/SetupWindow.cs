@@ -201,6 +201,9 @@ public partial class SettingsView : UserControl
     readonly bool settings = App.Args.FirstOrDefault() == "settings" || InGames;
     /// opened from the games screen (inside the games window, or the old "settings --from-games"): full screen, "Save and back to games"
     public static bool FromGames => InGames || App.Args.FirstOrDefault() == "settings" && App.Args.Contains("--from-games");
+    /// the old game settings of a separate Settings program opened from the games ("settings --from-games"): the rest greyed out there.
+    /// Inside the games window nothing is: every section works from the program itself (an admin's code still guards Settings as a whole)
+    public static bool Limited => FromGames && !InGames;
     HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true, curVsync = true;
     CheckBox fpsBox = null!, vsyncBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
 
@@ -518,7 +521,7 @@ public partial class SettingsView : UserControl
         OasisTheme(d);
         await d.ShowDialog(Win); return ok;
     }
-    static void OpenUrl(string u) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", u) { UseShellExecute = false }); } catch { } }
+    static void OpenUrl(string u) => WinJobs.Open(u);
 
     // ================= the pages before the systems: welcome, controller, where, your PC, saves, extras
     /// Settings > Extras as the mockup s-5-extras draws it: one box of rows (an icon tile, the name and a line, the switch at the end), the
@@ -601,7 +604,12 @@ public partial class SettingsView : UserControl
             {
                 var un = Btn("", pad: "10,4,10,4"); un.Content = new TextBlock { Text = Tr("احذف Oasis Play من الجهاز", "Remove Oasis Play from this PC"), Foreground = Ui.B("#F87171") }; un.Margin = T("0,6,0,0");   // (red text: the theme sets a button's own Foreground)
                 p1.Children.Add(un); unBtn = un;
-                un.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "uninstall" } }); } catch (Exception x) { Ui.Log("uninstall: " + x.Message); } Close(); };
+                un.Click += (_, _) =>
+                {
+                    // Windows: its own remover asks first (Tools\uninstall.ps1, the same as the PowerShell Settings), and the games close so nothing is in use
+                    if (OperatingSystem.IsWindows()) { WinJobs.Ps(Path.Combine(Paths.Root, "Tools", "uninstall.ps1"), "-Root", Paths.Root.TrimEnd('\\')); if (InGames) host.CloseView(true); else Close(); return; }
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "uninstall" } }); } catch (Exception x) { Ui.Log("uninstall: " + x.Message); } Close();
+                };
             }
         }
         else Text(p1, Tr("أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.", "Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes."), 15, White, false, "0,10,0,0");
@@ -623,7 +631,7 @@ public partial class SettingsView : UserControl
             chips.Children.Add(KChip(0xf1de, Tr("اضبط الأزرار", "Set up the buttons"), async () =>
             {
                 PadNav.Hold = true;   // (the check reads the controllers itself)
-                try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })?.WaitForExit()); }
+                try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck", "--root", Paths.Root } })?.WaitForExit()); }   // (--root: Windows finds the install by it)
                 catch (Exception x) { Ui.Log("pad check: " + x.Message); }
                 PadNav.Hold = false;
                 if (!Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
@@ -877,7 +885,7 @@ public partial class SettingsView : UserControl
         }
         // the choice as clicked: when a radio turns on, the one before is still on for a moment (it turns off after)
         var saveKind = curSaves;
-        saveBox = PathRow(savePlace, curSaveFolder != "" ? curSaveFolder : "/mnt/backup"); ((Control)saveBox.Parent!).IsVisible = curSaves == "Folder";
+        saveBox = PathRow(savePlace, curSaveFolder != "" ? curSaveFolder : OperatingSystem.IsWindows() ? @"\\tower\backup" : "/mnt/backup");   // (Windows: a network share, as Install.ps1 shows) ((Control)saveBox.Parent!).IsVisible = curSaves == "Folder";
         OnCheck(saveRadios["Folder"], on => ((Control)saveBox.Parent!).IsVisible = on);
         // the checks: does the saves' place really work, step by step, each failing step with a button that fixes it; each step shows as it
         // is done (a cloud takes half a minute or more), and Settings opens on the last result (Tools/save-check-last.json) while it checks
@@ -1021,7 +1029,7 @@ public partial class SettingsView : UserControl
         var agDock = new DockPanel(); addGames = Card(agDock, "16,12,16,12", "0,14,0,0"); addGames.IsVisible = false; pz.Children.Add(addGames);
         agOpen = Btn(Tr("افتح المجلد", "Open the folder"), main: true, pad: "16,6,16,6"); agOpen.Margin = T("12,0,0,0"); agOpen.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(agOpen, Dock.Right); agDock.Children.Add(agOpen);
         agText = new TextBlock { FontSize = 15, Foreground = White, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }; agDock.Children.Add(agText);
-        agOpen.Click += (_, _) => { var g = gamesBox.Text?.Trim() ?? ""; if (g == "") return; try { Directory.CreateDirectory(g); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open") { UseShellExecute = false, ArgumentList = { g } }); } catch (Exception x) { Ui.Log("open games: " + x.Message); } };
+        agOpen.Click += (_, _) => { var g = gamesBox.Text?.Trim() ?? ""; if (g == "") return; try { Directory.CreateDirectory(g); WinJobs.Open(g); } catch (Exception x) { Ui.Log("open games: " + x.Message); } };
     }
 
     // another drive for the games: a mounted disk or card (/run/media, /media, /mnt) with more free space than the install folder's,
@@ -1046,7 +1054,7 @@ public partial class SettingsView : UserControl
     {
         try
         {
-            var q = rootBox.Text?.Trim() ?? ""; if (!q.StartsWith('/')) { spaceText.Text = Tr("المساحة: اختار مجلد في جهازك", "Space: choose a folder in your PC"); spaceText.Foreground = Amber; return; }
+            var q = rootBox.Text?.Trim() ?? ""; if (!Path.IsPathRooted(q)) { spaceText.Text = Tr("المساحة: اختار مجلد في جهازك", "Space: choose a folder in your PC"); spaceText.Foreground = Amber; return; }
             var d = Paths.Disk(q);   // (the folder may not be made yet: the one above it)
             if (d == null) { spaceText.Text = ""; return; }
             spaceText.Text = Tr($"المساحة الفاضية: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} جيجا من أصل {Math.Round(d.TotalSize / 1e9 / 1.073741824)}", $"Free space: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} GB of {Math.Round(d.TotalSize / 1e9 / 1.073741824)}") + (settings ? "" : Tr(" · يحتاج من 1 إلى 15 جيجا", " · needs 1 to 15 GB")) + R;
@@ -1605,17 +1613,18 @@ public partial class SettingsView : UserControl
             p = Sec(Tr("اللعب أونلاين: RPCN", "Online play: RPCN"));
             Text(p, Tr("RPCN شبكة RPCS3 المجانية للعب أونلاين في ألعاب PS3 (بدل شبكة بلايستيشن). تحتاج حساب RPCN مجاني.", "RPCN is RPCS3's free network for online play in PS3 games (instead of the PlayStation Network). Needs a free RPCN account."), 14, Gray);
             var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (RPCN)", "Turn on online play (RPCN)"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; OnlineSwitch(p, on); OnCheck(on, v => rpcnOn = v);
-            var rpEx = Paths.Emu("RPCS3.AppImage");
+            var rpEx = OperatingSystem.IsWindows() ? Paths.EmuExe("RPCS3")! : Paths.Emu("RPCS3.AppImage");
             if (settings && File.Exists(rpEx))
             {
                 // the account: made or signed in inside RPCS3 (Manage > Network Services > RPCN); its name is in rpcn.yml
-                string npid = ""; try { npid = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(EmuDirs.Rp, "rpcn.yml")), @"(?m)^NPID:\s*(\S+)").Groups[1].Value; } catch { }
+                string npid = ""; try { npid = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(EmuDirs.RpCfg, "rpcn.yml")), @"(?m)^NPID:\s*(\S+)").Groups[1].Value; } catch { }
                 Text(p, npid != "" ? Tr("حسابك: ", "Your account: ") + L + npid : Tr("ما فيه حساب RPCN على هالجهاز للحين.", "No RPCN account on this PC yet."), 14, White);
                 var rb = Btn(npid != "" ? Tr("افتح حساب RPCN (تعديل أو حساب ثاني)", "Open the RPCN account (edit it or use another)") : Tr("سوّ حساب RPCN أو سجّل دخولك", "Make an RPCN account or sign in"), pad: "12,5,12,5"); rb.HorizontalAlignment = HorizontalAlignment.Left; rb.Margin = T("0,4,0,2"); p.Children.Add(settings ? AsChip(rb, 0xf007, Tr("غيّر الحساب", "Change the account")) : rb);
                 rb.Click += async (_, _) =>
                 {
                     try { Players.Load(); Players.UseRpcs3Online("main"); } catch { }   // the first player's sign-in (a player's own: Settings > Players > Online accounts)
-                    try { var psi = new System.Diagnostics.ProcessStartInfo(rpEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("rpcs3: " + x.Message); }
+                    if (OperatingSystem.IsWindows()) WinJobs.OpenOnline("rpcs3", rpEx);   // (Windows: RPCS3 opened on its RPCN window by Open-Rpcn.ps1)
+                    else try { var psi = new System.Diagnostics.ProcessStartInfo(rpEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("rpcs3: " + x.Message); }
                     await Msg(Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in."), "RPCN");
                 };
             }
@@ -1630,7 +1639,7 @@ public partial class SettingsView : UserControl
             p = Sec(Tr("اللعب أونلاين: Nextendo", "Online play: Nextendo"));
             Text(p, Tr("Nextendo شبكة مجانية للعب أونلاين في ألعاب سويتش (بدل شبكة نينتندو)، مثل ماريو كارت 8 وسبلاتون وسماش. تحتاج حساب Nextendo مجاني مربوط بـ Discord، واللعبة لازم تكون على آخر تحديث.", "Nextendo is a free network for online play in Switch games (instead of Nintendo's), like Mario Kart 8, Splatoon and Smash. Needs a free Nextendo account linked to Discord, and the game needs its newest update."), 14, Gray);
             var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (Nextendo)", "Turn on online play (Nextendo)"), Margin = T("0,6,0,4"), IsChecked = nxOn }; OnlineSwitch(p, on); OnCheck(on, v => nxOn = v);
-            var liEx = Paths.Emu("Lichii.AppImage");
+            var liEx = OperatingSystem.IsWindows() ? Paths.EmuExe("Lichii")! : Paths.Emu("Lichii.AppImage");
             if (settings && File.Exists(liEx))
             {
                 Text(p, nxu != "" ? Tr("حسابك: ", "Your account: ") + L + nxu : Tr("ما فيه حساب Nextendo على هالجهاز للحين.", "No Nextendo account on this PC yet."), 14, White);
@@ -1638,7 +1647,8 @@ public partial class SettingsView : UserControl
                 nb.Click += async (_, _) =>
                 {
                     try { Players.SetLichiiCurrentUser(0); } catch { }   // Lichii signs in its current Switch user: the first player's here
-                    try { var psi = new System.Diagnostics.ProcessStartInfo(liEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); psi.Environment["QT_QPA_PLATFORM"] = "xcb"; System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("lichii: " + x.Message); }
+                    if (OperatingSystem.IsWindows()) WinJobs.OpenOnline("lichii", liEx);   // (Windows: Lichii opened on its Multiplayer page by Open-Nextendo.ps1)
+                    else try { var psi = new System.Diagnostics.ProcessStartInfo(liEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); psi.Environment["QT_QPA_PLATFORM"] = "xcb"; System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("lichii: " + x.Message); }
                     await Msg(Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وشغّل Play online through Nextendo، وبعدها اضغط Sign in to Nextendo. ينفتح المتصفح على موقع Nextendo: سوّ حساب مجاني (أكّد إيميلك واربط Discord) أو سجّل دخولك ووافق. لما يكتب Lichii اسمك بدل Not signed in، اقفله.", "Lichii opened. Press the gear button (Settings) at the top, then Multiplayer, turn on Play online through Nextendo, then press Sign in to Nextendo. The browser opens on the Nextendo site: make a free account (confirm your email and link Discord) or sign in and allow it. When Lichii shows your name instead of Not signed in, close it."), "Nextendo");
                 };
             }
@@ -1663,7 +1673,7 @@ public partial class SettingsView : UserControl
                 var dirText = Text(p, ucDir, 13, Gray); dirText.FlowDirection = FlowDirection.LeftToRight; dirText.TextAlignment = TextAlignment.Right;   // a path reads left to right
                 var row2 = new WrapPanel { Margin = T("0,6,0,0") }; p.Children.Add(row2);
                 var ob2 = Btn(Tr("افتح المجلد", "Open the folder"), pad: "12,5,12,5"); ob2.Margin = T("0,0,8,4"); row2.Children.Add(AsChip(ob2, 0xf07b, Tr("افتح المجلد", "Open the folder")));
-                ob2.Click += (_, _) => { try { Directory.CreateDirectory(ucDir); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open") { ArgumentList = { ucDir }, UseShellExecute = false }); } catch (Exception x) { Ui.Log("open folder: " + x.Message); } };
+                ob2.Click += (_, _) => { try { Directory.CreateDirectory(ucDir); WinJobs.Open(ucDir); } catch (Exception x) { Ui.Log("open folder: " + x.Message); } };
                 if (u.Item1 != "switch")
                 {
                     var ib = Btn(Tr("ثبّت الجديد", "Install the new ones"), pad: "12,5,12,5"); ib.Margin = T("0,0,8,4"); row2.Children.Add(AsChip(ib, 0xf2f1, Tr("ثبّت الجديد", "Install the new ones")));
@@ -1671,6 +1681,7 @@ public partial class SettingsView : UserControl
                     ib.Click += async (_, _) =>
                     {
                         ib.IsEnabled = false; ist.Text = Tr("أدوّر على الجديد…", "Looking for new ones…");
+                        if (OperatingSystem.IsWindows()) { await WinContent(kind, ist); ib.IsEnabled = true; return; }
                         var f = await Task.Run(() => OasisPlay.Setup.Content.List(new[] { kind }));
                         if (f.Count == 0) { ist.Text = Tr("ما فيه شي جديد يتثبّت.", "Nothing new to install."); ib.IsEnabled = true; return; }
                         ist.Text = Tr($"جاري التثبيت ({f.Count})…", $"Installing ({f.Count})…");
@@ -1782,7 +1793,7 @@ public partial class SettingsView : UserControl
     // a page's choices are fine to go on (or to save, in Settings); if not it says why and gives false
     async Task<bool> PageOk(Control pg)
     {
-        if (pg == pWhere && !(rootBox.Text ?? "").Trim().StartsWith('/')) { await Msg(Tr("اختار مكان التثبيت", "Choose the install location")); return false; }
+        if (pg == pWhere && !Path.IsPathRooted((rootBox.Text ?? "").Trim())) { await Msg(Tr("اختار مكان التثبيت", "Choose the install location")); return false; }
         // (Settings: the saves place as it was saved before is not checked again, so another setting is saved at once: 0.24.1 waited for a check)
         var (svNow, svFolderNow) = settings ? SaveBackup.Config() : ("", "");
         var svPicked = saveRadios.FirstOrDefault(x => x.Value.IsChecked == true).Key ?? "None";
@@ -1822,6 +1833,50 @@ public partial class SettingsView : UserControl
         if (biosTimer.IsEnabled) { biosTimer.Stop(); ScanBios(); }
         for (int i = 0; i < 1200 && biosBusy; i++) await Task.Delay(100);
         try { SaveMenuLook(); } catch { }
+        var (sel, emus) = BuildSelection();
+        if (OperatingSystem.IsWindows() && !settings) { status.Text = Tr("التثبيت في ويندوز من برنامج التثبيت نفسه.", "On Windows, installing is done by the setup itself.") + L; return; }   // (only Settings here; the Windows install is Install.ps1)
+        running = true; next.IsEnabled = false; back.IsEnabled = false; quit.IsEnabled = false; next.Content = "…"; logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
+        // Windows: the same save as the PowerShell Settings (Install.ps1 Start-Save): its selection file, then Install-Steps.ps1 -Modify,
+        // hidden, its status file read into the same bar and lines (WinSave)
+        WinSave? win = OperatingSystem.IsWindows() ? new WinSave(WinSelection(sel, emus), WinSaveArgs(sel)) : null;
+        if (win != null && sel.Games != "") try { Directory.CreateDirectory(sel.Games); } catch { }   // (Start-Save makes the games folder first too)
+        var inst = new Installer(sel);
+        barRow.IsVisible = true; instBar.Value = 0; instBar.Foreground = Accent; SetBar(0);
+        int barStep = 0; var barT0 = DateTime.Now;
+        string stepText = ""; var textT0 = DateTime.Now;
+        Action<int, string> onStep = (n, ar) => Dispatcher.UIThread.Post(() => { stepText = Tr($"الخطوة {n} من {Installer.Steps}: {ar}", $"Step {n} of {Installer.Steps}: {ar}"); textT0 = DateTime.Now; status.Text = stepText + L; if (n != barStep) { barStep = n; barT0 = DateTime.Now; SetBar((n - 1) * 100.0 / Installer.Steps); } });
+        if (win != null) win.Step += onStep; else inst.Step += onStep;
+        var barTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };   // the steps before it full, this one creeping towards 90% of its part
+        barTimer.Tick += (_, _) =>
+        {
+            if (barStep > 0) SetBar(((barStep - 1) + 0.9 * (1 - Math.Exp(-(DateTime.Now - barT0).TotalSeconds / 60))) / Installer.Steps * 100);
+            // a long part (the saves from the cloud, the PS3 system) shows its time going up, so it does not look stuck
+            var sec = (int)(DateTime.Now - textT0).TotalSeconds;
+            if (stepText != "" && sec >= 15) status.Text = stepText + "\n" + Tr($"⏳ شغّال، صار له {sec / 60}:{sec % 60:00}", $"⏳ Still working: {sec / 60}:{sec % 60:00}") + L;
+        };
+        barTimer.Start();
+        inst.Line += s => Dispatcher.UIThread.Post(() => { logBox.Text = string.Join("\n", ((logBox.Text ?? "") + "\n" + s).Split('\n').TakeLast(14)).Trim('\n'); logBox.CaretIndex = logBox.Text.Length; });
+        if (win != null)
+        {
+            win.Tail += t => Dispatcher.UIThread.Post(() => { logBox.Text = t; logBox.CaretIndex = t.Length; });   // (the log's last 14 lines, as the PowerShell Settings shows)
+            win.Detail += d => Dispatcher.UIThread.Post(() => { if (stepText != "") status.Text = stepText + (d != "" ? "\n" + d : "") + L; });   // (how much came down: Install-Steps' Detail)
+        }
+        string? err = win != null ? await Task.Run(win.Run) : await Task.Run(inst.Run);
+        if (err == null && !settings && pHandheld != null) try { Handheld.Save(HandheldChoices(), rootBox.Text!.Trim()); } catch (Exception x) { Ui.Log("handheld: " + x.Message); }   // the handheld step's choices (Settings writes its own)
+        barTimer.Stop(); if (err == null) { SetBar(100); instBar.Foreground = Green; }
+        finished = true; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
+        // from the games screen: back to the games by itself (Players.SettingsFromGames opens them when this window closes)
+        if (FromGames && err == null) { next.Content = Tr("ارجع للعب", "Back to games"); DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(1.5)); }
+        if (err == null && !settings && (gamesBox.Text?.Trim() ?? "") is { Length: > 0 } ag) { agText.Text = Tr($"تبي تضيف ألعاب؟ حطها في {ag} في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.", $"Want to add games? Put them in {ag}, in their system's folder, and they show up by themselves when you open the program.") + L; addGames.IsVisible = true; }
+        if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب للعب، و \"Oasis Play - Settings\" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop to play, and \"Oasis Play - Settings\" for settings. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }
+        else status.Text = (settings ? Tr("صار خطأ: ", "Something went wrong: ") + err + Tr("\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message.") : Tr("التثبيت ما كمل: ", "The install didn't finish: ") + err + Tr("\nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message.")) + L;
+        if (FromGames && err == null) status.Text = Tr("جاري الرجوع للعب…", "Going back to the games…") + L;
+        else if (inst.Notes.Count > 0) status.Text += "\n\n" + string.Join("\n", inst.Notes) + L;   // what is still needed on this system (e.g. Flatpak)
+    }
+
+    /// the choices on the pages, for the save (Installer.cs on Linux, Install-Steps.ps1 on Windows)
+    (Selection sel, List<JsonNode> emus) BuildSelection()
+    {
         var ids = Chosen(); bool custom = modeCus.IsChecked == true;
         var emus = catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).ToList();
         var set = new JsonObject();
@@ -1848,33 +1903,53 @@ public partial class SettingsView : UserControl
             RaUser = raOn.IsChecked == true && raToken != "" ? raUser.Text!.Trim() : "", RaToken = raOn.IsChecked == true ? raToken : "", Content = new(contentFrom), Modify = settings,
             Import = settings ? new() : importChecks.Where(c => c.box.IsChecked == true).Select(c => c.src).ToList()   // (Settings copies them right away)
         };
-        running = true; next.IsEnabled = false; back.IsEnabled = false; quit.IsEnabled = false; next.Content = "…"; logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
-        var inst = new Installer(sel);
-        barRow.IsVisible = true; instBar.Value = 0; instBar.Foreground = Accent; SetBar(0);
-        int barStep = 0; var barT0 = DateTime.Now;
-        string stepText = ""; var textT0 = DateTime.Now;
-        inst.Step += (n, ar) => Dispatcher.UIThread.Post(() => { stepText = Tr($"الخطوة {n} من {Installer.Steps}: {ar}", $"Step {n} of {Installer.Steps}: {ar}"); textT0 = DateTime.Now; status.Text = stepText + L; if (n != barStep) { barStep = n; barT0 = DateTime.Now; SetBar((n - 1) * 100.0 / Installer.Steps); } });
-        var barTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };   // the steps before it full, this one creeping towards 90% of its part
-        barTimer.Tick += (_, _) =>
+        return (sel, emus);
+    }
+    /// test (in the games window, --settings-selection <file>): the selection Save would write on Windows, written to that file and not saved
+    public async void DumpSelection(string file, string? bios = null)
+    {
+        if (bios != null) { biosBox.Text = bios; await Task.Delay(50); }   // (--settings-bios: a BIOS folder looked through, as if typed)
+        if (biosTimer.IsEnabled) { biosTimer.Stop(); ScanBios(); }
+        for (int i = 0; i < 600 && biosBusy; i++) await Task.Delay(100);   // (the BIOS files found, as Save waits for them)
+        try { var (sel, emus) = BuildSelection(); WinSave.Write(WinSelection(sel, emus), file); File.WriteAllText(file + ".args.txt", string.Join("\n", WinSaveArgs(sel))); Ui.Log("settings: selection written to " + file); } catch (Exception e) { Ui.Log("settings: selection: " + e); }
+    }
+    /// test (in the games window, --settings-page <what>): a page under a section: folders, systems, storage, emu:<id> (an emulator's page)
+    public void TestPage(string what) => Guard(() =>
+    {
+        if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();
+        else if (what.StartsWith("emu:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[4..]) is { page: { } pg } ep) OpenSection(titles[pg], new[] { pg }, pEmus);
+    });
+
+    // ================= Windows: Settings' save as the PowerShell Settings does it (installer/Install.ps1 Start-Save)
+    static JsonArray Arr(IEnumerable<string> l) => new(l.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+    /// the selection file Install-Steps.ps1 reads, the same keys and values as Start-Save's $sel (Settings: no gameFolders, handheld,
+    /// menuLook, menuButton or importSaves; those Settings writes itself)
+    JsonObject WinSelection(Selection s, List<JsonNode> emus)
+    {
+        var files = new JsonArray();
+        foreach (var f in emus.SelectMany(e => e["files"]!.AsArray().Select(f => f!)).Where(f => found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0))
+            files.Add(new JsonObject { ["id"] = (string)f["id"]!, ["sources"] = Arr(found[(string)f["id"]!]), ["dest"] = f["dest"]!.DeepClone(), ["post"] = (string?)f["post"], ["setsPcsx2Bios"] = (bool?)f["setsPcsx2Bios"] == true });   // (dest as the catalog has it: BIOS\PS1)
+        var o = new JsonObject
         {
-            if (barStep > 0) SetBar(((barStep - 1) + 0.9 * (1 - Math.Exp(-(DateTime.Now - barT0).TotalSeconds / 60))) / Installer.Steps * 100);
-            // a long part (the saves from the cloud, the PS3 system) shows its time going up, so it does not look stuck
-            var sec = (int)(DateTime.Now - textT0).TotalSeconds;
-            if (stepText != "" && sec >= 15) status.Text = stepText + "\n" + Tr($"⏳ شغّال، صار له {sec / 60}:{sec % 60:00}", $"⏳ Still working: {sec / 60}:{sec % 60:00}") + L;
+            ["content"] = new JsonObject(s.Content.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)JsonValue.Create(kv.Value)))),
+            ["steam"] = s.Steam,
+            ["ra"] = raOn.IsChecked == true && raToken != "" ? new JsonObject { ["user"] = raUser.Text!.Trim(), ["token"] = raToken } : new JsonObject { ["off"] = true },
+            ["showFps"] = s.ShowFps, ["settings"] = s.Settings.DeepClone(),
+            ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores), ["assets"] = Arr(s.Assets), ["files"] = files,
         };
-        barTimer.Start();
-        inst.Line += s => Dispatcher.UIThread.Post(() => { logBox.Text = string.Join("\n", ((logBox.Text ?? "") + "\n" + s).Split('\n').TakeLast(14)).Trim('\n'); logBox.CaretIndex = logBox.Text.Length; });
-        string? err = await Task.Run(inst.Run);
-        if (err == null && !settings && pHandheld != null) try { Handheld.Save(HandheldChoices(), rootBox.Text!.Trim()); } catch (Exception x) { Ui.Log("handheld: " + x.Message); }   // the handheld step's choices (Settings writes its own)
-        barTimer.Stop(); if (err == null) { SetBar(100); instBar.Foreground = Green; }
-        finished = true; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
-        // from the games screen: back to the games by itself (Players.SettingsFromGames opens them when this window closes)
-        if (FromGames && err == null) { next.Content = Tr("ارجع للعب", "Back to games"); DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(1.5)); }
-        if (err == null && !settings && (gamesBox.Text?.Trim() ?? "") is { Length: > 0 } ag) { agText.Text = Tr($"تبي تضيف ألعاب؟ حطها في {ag} في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.", $"Want to add games? Put them in {ag}, in their system's folder, and they show up by themselves when you open the program.") + L; addGames.IsVisible = true; }
-        if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب للعب، و \"Oasis Play - Settings\" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop to play, and \"Oasis Play - Settings\" for settings. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }
-        else status.Text = (settings ? Tr("صار خطأ: ", "Something went wrong: ") + err + Tr("\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message.") : Tr("التثبيت ما كمل: ", "The install didn't finish: ") + err + Tr("\nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message.")) + L;
-        if (FromGames && err == null) status.Text = Tr("جاري الرجوع للعب…", "Going back to the games…") + L;
-        else if (inst.Notes.Count > 0) status.Text += "\n\n" + string.Join("\n", inst.Notes) + L;   // what is still needed on this system (e.g. Flatpak)
+        if (s.FromPath != "") { o["fromKind"] = s.FromKind; o["fromPath"] = s.FromPath; o["fromName"] = s.FromName; }   // (GamesFrom: Settings' "put the games back")
+        return o;
+    }
+    /// Install-Steps.ps1's arguments after -File (Start-Save's: the install folder is the payload too in Settings)
+    List<string> WinSaveArgs(Selection s)
+    {
+        var root = s.Root.TrimEnd('\\'); if (root.Length == 2 && root[1] == ':') root += "\\";
+        var a = new List<string> { "-Root", root, "-Payload", root, "-StatusFile", WinSave.StatusFile, "-Selection", WinSave.SelFile, "-Lang", Lang.Code, "-Modify" };
+        if (s.Games != "") { a.Add("-Games"); a.Add(s.Games); }
+        if (s.Profile != "") { a.Add("-Profile"); a.Add(s.Profile); }
+        a.Add("-Saves"); a.Add(s.Saves); if (s.Saves == "Folder") { a.Add("-SaveFolder"); a.Add(s.SaveFolder); }
+        if (s.Media) a.Add("-Media");
+        return a;
     }
 
     // ================= Settings: this PC's choices (Tools/installed.json, emu-settings.json, retroachievements.json; ~/.config/oasis-play)
@@ -1895,13 +1970,29 @@ public partial class SettingsView : UserControl
             }
         }
         catch { }
-        try { curProfile = File.ReadAllText(Path.Combine(Paths.Config, "profile.txt")).Trim(); } catch { }
-        curFps = !File.Exists(Path.Combine(Paths.Config, "fps-off.txt"));
+        try { curProfile = File.ReadAllText(Path.Combine(Paths.UserState, "profile.txt")).Trim(); } catch { }   // (Windows: %LOCALAPPDATA%\EmuLauncher, where Install-Steps.ps1 keeps them)
+        curFps = !File.Exists(Path.Combine(Paths.UserState, "fps-off.txt"));
         try { var ra = JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "retroachievements.json")))!; curRaUser = (string?)ra["user"] ?? ""; raToken = (string?)ra["token"] ?? ""; } catch { }
+    }
+    /// Windows: updates, DLC and packages installed by Tools\GameLauncher\install-content.ps1 (RPCS3 presses its own Install for each file),
+    /// how many first (-List), then its progress from Tools\content-install-status.txt ("<English>|<Arabic>"), as the PowerShell Settings does
+    static async Task WinContent(string kind, TextBlock say)
+    {
+        var ps = Path.Combine(Paths.Root, "Tools", "GameLauncher", "install-content.ps1"); var stat = Path.Combine(Paths.Root, "Tools", "content-install-status.txt");
+        var (_, o) = await Task.Run(() => WinJobs.PsWait(ps, 120000, "-List", "-Only", kind));
+        int n = 0; try { n = (int?)JsonNode.Parse(o.Trim())?[kind] ?? 0; } catch { }
+        if (n == 0) { say.Text = Tr("ما فيه شي جديد يتثبّت.", "Nothing new to install."); return; }
+        try { File.Delete(stat); } catch { }
+        var p = WinJobs.Ps(ps, "-Only", kind); if (p == null) { say.Text = Tr("ما قدرت أبدأ التثبيت.", "Couldn't start the install."); return; }
+        say.Text = Tr($"جاري التثبيت ({n})…", $"Installing ({n})…");
+        while (!p.HasExited) { await Task.Delay(800); var s = WinJobs.Read(stat).Trim().Split('|'); if (s.Length >= 2 && s[0] != "") say.Text = (Lang.En ? s[0] : s[^1]) + L; }
+        var last = WinJobs.Read(stat).Trim().Split('|'); if (last.Length >= 2 && last[0] != "") say.Text = (Lang.En ? last[0] : last[^1]) + L;
     }
     /// an emulator's own window, for what Oasis Play does not set (graphic packs, extra options...)
     static System.Diagnostics.ProcessStartInfo? OwnSettings(string id)
     {
+        if (OperatingSystem.IsWindows())   // (Windows: its own program in <root>\Emulators, started in its folder: Install.ps1 Open-EmuSettings)
+            return Paths.EmuExe(id) is { } we && File.Exists(we) ? new(we) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(we)! } : null;
         if (id.StartsWith("RA-") || id == "PPSSPP") return Paths.HasFlatpak ? new("flatpak", "run org.libretro.RetroArch") : null;
         if (id == "Dolphin") return Paths.HasFlatpak ? new("flatpak", "run org.DolphinEmu.dolphin-emu") : null;
         var exe = Paths.Emu(id + ".AppImage"); if (!File.Exists(exe)) return null;

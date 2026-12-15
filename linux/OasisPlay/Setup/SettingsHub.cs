@@ -88,12 +88,12 @@ public partial class SettingsView
         Dispatcher.UIThread.UnhandledException += onError;
         pHome = Page(); titles[pHome] = Tr("الإعدادات", "Settings");
         Text(pHome, Tr("الإعدادات", "Settings"), 28, White, true, "0,0,0,2");
-        Text(pHome, FromGames ? Tr("هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
+        Text(pHome, Limited ? Tr("هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
         var grid = new UniformGrid { Columns = 2 }; pHome.Children.Add(grid);
         BuildHandheld();
         sections = new()
         {
-            new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), FromGames ? Tr("إعدادات المحاكيات وملفاتها وألعابها", "The emulators' settings, files and games") : Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
+            new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Limited ? Tr("إعدادات المحاكيات وملفاتها وألعابها", "The emulators' settings, files and games") : Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
             new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة والصورة، ويد التحكم، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة والصورة، والاختصارات، وجرّب يد التحكم", "The quality and the picture, the menu button and shortcuts, and try your controller"),
                 () => { BuildPages(); var l = new List<Control> { pPc }; l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
             new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
@@ -108,7 +108,7 @@ public partial class SettingsView
             var ib = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Background = OasisTile(), Margin = T("0,0,12,0"), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(s.Icon, 22, Dark) };
             DockPanel.SetDock(ib, Dock.Left); dp.Children.Add(ib);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            bool off = FromGames && s.Key is "saves" or "players";   // from the games screen: only what changes the games; the rest greyed out
+            bool off = Limited && s.Key is "saves" or "players";   // from the games screen: only what changes the games; the rest greyed out
             Text(tx, s.Name, 18, White, true, "0"); Text(tx, off ? DesktopOnly : s.Sub, 13, Gray, false, "0,3,0,0");
             Clickable(bd, () => OpenHub(s)); grid.Children.Add(bd);
             if (off) Lock(bd);
@@ -117,9 +117,9 @@ public partial class SettingsView
         AboutBox(pHome);   // (from the games screen too: Steam's Game Mode has no desktop, and players there need the update; "Remove Oasis Play" stays desktop only)
         // the language and ES-DE with full control: at the bottom of the home page
         // the language at the bottom of the home page ("Advanced" in Extras: only if a button for it comes back)
-        if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); if (FromGames) Lock(langRowCtl); }
+        if (langRowCtl != null) { Detach(langRowCtl); pHome.Children.Add(langRowCtl); if (Limited) Lock(langRowCtl); }
         if (advBtn != null && pExtras is Panel pxp) { Detach(advBtn); Text(pxp, Tr("متقدم", "Advanced"), 18, White, true, "0,22,0,4"); pxp.Children.Add(advBtn); }
-        if (advBtn != null) { advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; if (FromGames) advBtn.IsVisible = false; }   // (from the games screen: the games open again after Settings anyway)
+        if (advBtn != null) { advBtn.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; if (Limited) advBtn.IsVisible = false; }   // (from the games screen: the games open again after Settings anyway)
         pEmus = Page(); titles[pEmus] = Tr("الأجهزة والمحاكيات", "Systems and emulators");
     }
 
@@ -184,18 +184,18 @@ public partial class SettingsView
             // the changes of this version in a box (the full "What's new" window from its button)
             var nw = KBox(all, Tr("وش الجديد في نسختك", "What's new in your version"));
             foreach (var (_, ls) in SelfUpdate.News(prev, have).Take(1))
-                foreach (var ln in ls.Where(x => !x.StartsWith("  ") && !System.Text.RegularExpressions.Regex.IsMatch(x, @"^(\*\*)?(Windows|ويندوز)\s*:")).Take(8))   // (a point for Windows only: not on this PC)
+                foreach (var ln in ls.Where(x => !x.StartsWith("  ") && !System.Text.RegularExpressions.Regex.IsMatch(x, OperatingSystem.IsWindows() ? @"^(\*\*)?(Linux|لينكس)\s*:" : @"^(\*\*)?(Windows|ويندوز)\s*:")).Take(8))   // (a point for the other system only: not on this PC)
                 {
                     var s = System.Text.RegularExpressions.Regex.Replace(ln.Replace("**", ""), @"^(✨|🔧|🐛|🙏)\s*", "");
                     var tl = KSmall("•  " + s, 17); tl.Foreground = ShText; tl.Margin = T("0,6,0,0"); nw.Children.Add(tl);
                 }
             var nb = Pill(Btn(Tr("كل اللي تغيّر", "Everything that changed"))); nb.Margin = T("0,16,0,0"); nb.HorizontalAlignment = HorizontalAlignment.Left; nw.Children.Add(nb); aboutNews = nb;
-            nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have, FromGames ? "--full" : "--window" } }); } catch (Exception x) { HubError(x); } };
+            nb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--from", prev, "--to", have, FromGames ? "--full" : "--window", "--root", Paths.Root } }); } catch (Exception x) { HubError(x); } };
         }
         if (unBtn != null)
         {
             var ux = KBox(all, Tr("شيل Oasis Play", "Remove Oasis Play"));
-            Detach(unBtn); unBtn.Margin = T("0,12,0,0"); unBtn.HorizontalAlignment = HorizontalAlignment.Left; if (unBtn is Button b) Pill(b); ux.Children.Add(unBtn); if (FromGames) Lock(unBtn);
+            Detach(unBtn); unBtn.Margin = T("0,12,0,0"); unBtn.HorizontalAlignment = HorizontalAlignment.Left; if (unBtn is Button b) Pill(b); ux.Children.Add(unBtn); if (Limited) Lock(unBtn);
         }
     }
     // "Install it now": the games closed first; the new program goes in (a running program can be replaced on Linux), then Settings close,
@@ -204,6 +204,16 @@ public partial class SettingsView
     {
         if (GameFilesWindow.EmulatorOpen() || GameList.EsDeOpen()) { say(Tr("اقفل الألعاب أول، وبعدها اضغط الزر.", "Close the games first, then press the button."), Amber); return; }
         ub.IsEnabled = false; say(Tr("جاري التركيب…", "Installing…"), Gray);
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows: a running program's files can't be replaced, so Oasis Play closes and Update-OasisPlay.ps1 -InstallNow puts the new
+            // version in once it has (the same as the PowerShell Settings), then shows what is new
+            var up = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1");
+            var a = new List<string> { "-InstallNow", "-After", Environment.ProcessId.ToString() }; if (FromGames) a.Add("-FromGames");
+            if (WinJobs.Ps(up, a.ToArray()) == null) { ub.IsEnabled = true; say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return; }
+            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt) lt.Shutdown(); else Environment.Exit(0);
+            return;
+        }
         if (!await Task.Run(() => SelfUpdate.Install()))
         {
             ub.IsEnabled = true; ub.Content = Tr("دوّر على تحديث", "Check for an update"); ub.Classes.Remove("main"); ub.FontWeight = FontWeight.Normal;
@@ -294,9 +304,9 @@ public partial class SettingsView
         Text(pEmus, Tr("الأجهزة والمحاكيات", "Systems and emulators"), 26, White, true, "0,0,0,2");
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();
-        var sysLine = EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), FromGames ? DesktopOnly : Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
-        var foldLine = EmuLine(Tr("المجلدات", "Folders"), FromGames ? DesktopOnly : Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
-        if (FromGames) { Lock(sysLine); Lock(foldLine); }   // (from the games screen: the emulators' settings, not what is installed or where)
+        var sysLine = EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Limited ? DesktopOnly : Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
+        var foldLine = EmuLine(Tr("المجلدات", "Folders"), Limited ? DesktopOnly : Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
+        if (Limited) { Lock(sysLine); Lock(foldLine); }   // (from the games screen: the emulators' settings, not what is installed or where)
         if (pStorage != null) EmuLine(Tr("المساحة", "Storage"), Tr("كم ياخذ كل جهاز، وكم باقي في القرص", "How much each system takes, and what is left on the disk"), "", false, null, OpenStorage, 0xf0a0);
         foreach (var (e, pg) in emuPages)
         {

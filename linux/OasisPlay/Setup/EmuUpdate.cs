@@ -25,7 +25,7 @@ public static class EmuUpdate
         // (ES-DE is not updated any more: since 0.23 the games open in Oasis Play's own game browser)
     };
     static string Target(string name) => name == "ES-DE" ? Paths.EsDe : Path.Combine(Paths.Root, "Emulators", name + ".AppImage");
-    static bool EsDeOpen() => Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
+    static bool EsDeOpen() => OperatingSystem.IsWindows() ? GameList.EsDeOpen() : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
     public static bool Has(string name) => Sources.ContainsKey(name);
     /// another emulator for one game: put in the first time a game is switched to it
     public static bool Optional(string name) => name is "Fritchii" or "PPSSPP" or "melonDS" or "Flycast";
@@ -118,6 +118,7 @@ public static class EmuUpdate
     /// returns (it worked, what to tell the person)
     public static (bool ok, string msg) UpdateNow(string name, string shown)
     {
+        if (OperatingSystem.IsWindows()) return UpdateNowWindows(name, shown);
         if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) return (false, Tr($"اقفل الألعاب و{shown} أول، وبعدها اضغط الزر.", $"Close the games and {shown} first, then press the button."));
         try
         {
@@ -143,5 +144,23 @@ public static class EmuUpdate
             return (string?)Versions()[name] == id ? (true, Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version.")) : (false, Tr("ما قدرت أركّب النسخة الجديدة. حاول بعدين.", "Couldn't install the new version. Try again later."));
         }
         catch (Exception x) { Log($"{name}: update now: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again.")); }
+    }
+    /// Windows: Update-Emulators.ps1 -Only <name> in its own hidden process (zip / 7z downloads, the version put back when the new one does
+    /// not start), what happened read from its log since it started, with the same words as the PowerShell Settings (Start-EmuUpdate)
+    static (bool ok, string msg) UpdateNowWindows(string name, string shown)
+    {
+        var upd = Path.Combine(Tools, "GameLauncher", "updater", "Update-Emulators.ps1"); var log = Path.Combine(Path.GetDirectoryName(upd)!, "update-log.txt");
+        if (!File.Exists(upd)) return (false, Tr("هالمحاكي ما يتحدّث من هنا.", "This emulator isn't updated from here."));
+        var since = DateTime.Now.AddSeconds(-2);
+        var (code, _) = WinJobs.PsWait(upd, 30 * 60000, "-Only", name);
+        if (code == -1 && !File.Exists(log)) return (false, Tr("ما قدرت أحدّثه الحين. حاول بعدين.", "Couldn't update it now. Try again later."));
+        var all = string.Join("\n", WinJobs.Read(log).Split('\n').Select(l => l.TrimEnd('\r').TrimStart('\uFEFF')).Where(l => l.Length > 19 && DateTime.TryParse(l[..19], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t) && t >= since));
+        var n = Regex.Escape(name);
+        if (Regex.IsMatch(all, $"{n} FAILED")) return (false, Tr("النسخة الجديدة ما اشتغلت، فرجّعت النسخة اللي كانت عندك.", "The new version didn't work, so I put back the version you had."));
+        if (Regex.IsMatch(all, $@"{n} skipped \(running\)")) return (false, Tr($"اقفل {shown} أول، وبعدها اضغط الزر.", $"Close {shown} first, then press the button."));
+        if (all.Contains("no internet")) return (false, Tr("ما فيه إنترنت. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "No internet. Check that the internet works and try again."));
+        if (Regex.IsMatch(all, $@"{n} updated OK|core \S+ updated")) return (true, Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version."));
+        if (Regex.IsMatch(all, $"{n} up to date")) return (true, Tr($"{shown} على آخر نسخة.", $"{shown} is up to date."));
+        return (false, Tr("ما قدرت أحدّثه الحين. حاول بعدين.", "Couldn't update it now. Try again later."));
     }
 }

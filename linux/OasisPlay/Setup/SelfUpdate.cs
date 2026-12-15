@@ -46,6 +46,7 @@ public static class SelfUpdate
     public static (string state, string ver) Check(bool force = false, Action<string>? downloading = null)
     {
         if (!File.Exists(VerFile)) return ("failed", "");
+        if (OperatingSystem.IsWindows()) return force ? CheckWindows(downloading) : ("newest", Have);   // (Windows: Update-OasisPlay.ps1 checks by itself when the games open)
         var have = File.ReadAllText(VerFile).Trim();
         var stamp = Path.Combine(Tools, "oasis-checked.txt");
         if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return ("newest", have);
@@ -73,6 +74,25 @@ public static class SelfUpdate
             return ("ready", ver);
         }
         catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return ("failed", ver); }
+    }
+
+    /// Windows, Settings > "Check for an update": Update-OasisPlay.ps1 -Now (the Windows package, staged the same way), hidden; it says
+    /// how it went in Tools\GameLauncher\updater\oasis-now.txt: looking, downloading|<v>, ready|<v>, newest|<v>, offline, failed|<v>
+    static (string state, string ver) CheckWindows(Action<string>? downloading)
+    {
+        var ps = Path.Combine(Tools, "GameLauncher", "updater", "Update-OasisPlay.ps1"); var now = Path.Combine(Path.GetDirectoryName(ps)!, "oasis-now.txt");
+        try { File.Delete(now); } catch { }
+        var p = WinJobs.Ps(ps, "-Now"); if (p == null) return ("failed", "");
+        bool said = false; var t0 = DateTime.Now;
+        while (!p.WaitForExit(500))
+        {
+            var s = WinJobs.Read(now).Trim().Split('|');
+            if (!said && s[0] == "downloading" && s.Length > 1) { said = true; downloading?.Invoke(s[1]); }
+            if ((DateTime.Now - t0).TotalMinutes > 15) { WinJobs.Stop(p); break; }
+        }
+        var r = WinJobs.Read(now).Trim().Split('|'); var ver = r.Length > 1 ? r[1] : "";
+        Log($"check (Windows): {string.Join('|', r)}");
+        return r[0] is "ready" or "newest" or "offline" ? (r[0], ver) : ("failed", ver);
     }
 
     /// a downloaded version goes in; true = it did (the caller starts the new program)
@@ -205,23 +225,27 @@ public static class SelfUpdate
     /// the versions in Tools/whats-new.md, newest first (Settings: this version's "What's new" goes from the one before it)
     public static List<string> Versions()
     {
-        try { var md = Path.Combine(Tools, "whats-new.md"); return File.Exists(md) ? File.ReadLines(md).Select(l => Regex.Match(l, @"^##\s+(\d[\d.]*)\s*$")).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList() : new(); }
+        try { var md = NewsFile; return File.Exists(md) ? File.ReadLines(md).Select(l => Regex.Match(l, @"^##\s+(\d[\d.]*)\s*$")).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList() : new(); }
         catch { return new(); }
     }
+    /// the changes file: Tools/whats-new.md (Linux), Tools\GameLauncher\whats-new.md (Windows, where Update-OasisPlay.ps1 puts it)
+    static string NewsFile => OperatingSystem.IsWindows() ? Path.Combine(Tools, "GameLauncher", "whats-new.md") : Path.Combine(Tools, "whats-new.md");
+    /// Windows: the points marked for Linux only are the ones left out (on Linux, the Windows ones)
+    static bool OtherOs => OperatingSystem.IsWindows();
     public static List<(string ver, List<string> lines)> News(string from, string to)
     {
-        var md = Path.Combine(Tools, "whats-new.md"); var o = new List<(string, List<string>)>(); if (!File.Exists(md)) return o;
+        var md = NewsFile; var o = new List<(string, List<string>)>(); if (!File.Exists(md)) return o;
         (string ver, List<string> lines)? cur = null; bool ar = false, en = false;   // English: the lines before the Arabic part
         foreach (var l in File.ReadLines(md))
         {
             var m = Regex.Match(l, @"^##\s+(\S+)"); if (m.Success) { cur = (m.Groups[1].Value, new List<string>()); o.Add(cur.Value); ar = false; en = true; continue; }
             if (cur == null) continue;
-            if (Regex.IsMatch(l, @"^For \*\*Windows\*\* only|^لـ\*\*ويندوز\*\* بس")) { cur.Value.lines.Clear(); cur = null; continue; }   // a Windows-only version: nothing in it for this PC
+            if (Regex.IsMatch(l, OtherOs ? @"^For \*\*Linux\*\* only|^لـ\*\*لينكس\*\* بس" : @"^For \*\*Windows\*\* only|^لـ\*\*ويندوز\*\* بس")) { cur.Value.lines.Clear(); cur = null; continue; }   // a version for the other system only: nothing in it for this PC
             if (l.Contains("<div dir=\"rtl\"")) { ar = true; en = false; continue; }
             if (l.Contains("</div>")) { ar = false; continue; }
             // the changes only (not the "For Windows and Linux" line), and not the ones marked for Windows only;
             // the bold name stays marked ("**name**: the rest"): the window shows the names apart; a line under another starts with two spaces
-            if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, @"\((Windows only|ويندوز بس|Windows|ويندوز)\)"))
+            if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, OtherOs ? @"\((Linux only|لينكس بس|Linux|لينكس)\)" : @"\((Windows only|ويندوز بس|Windows|ويندوز)\)"))
                 cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", ""));
         }
         var vf = V(from); var vt = V(to);

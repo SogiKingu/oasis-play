@@ -10,6 +10,21 @@ public static class Paths
     public static string DataHome => Xdg("XDG_DATA_HOME", ".local/share");
     static string Xdg(string env, string def) { var v = Environment.GetEnvironmentVariable(env); return !string.IsNullOrEmpty(v) && Path.IsPathRooted(v) ? v : Path.Combine(Home, def); }
     public static string Config => Path.Combine(ConfigHome, "oasis-play");
+    /// this user's own choices that the PowerShell side keeps outside the install (profile.txt, fps-off.txt, setup-look.txt, steam-look.txt):
+    /// Windows %LOCALAPPDATA%\EmuLauncher (Install-Steps.ps1, Install.ps1, make-shortcuts.ps1), Linux the config folder
+    public static string UserState => OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher") : Config;
+    /// an emulator's program on Windows (Install.ps1 $global:OasisEmuExe): RetroArch for its cores' pages and PPSSPP; null when there is none
+    public static string? EmuExe(string id)
+    {
+        var k = id.StartsWith("RA-") || id == "PPSSPP" ? "RetroArch" : id;
+        var rel = k switch
+        {
+            "DuckStation" => @"Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe", "PCSX2" => @"Emulators\PCSX2\pcsx2-qt.exe", "RPCS3" => @"Emulators\RPCS3\rpcs3.exe",
+            "Cemu" => @"Emulators\Cemu\Cemu.exe", "Dolphin" => @"Emulators\Dolphin\Dolphin.exe", "Lichii" => @"Emulators\Lichii\lichii.exe", "RetroArch" => @"Emulators\RetroArch\retroarch.exe",
+            _ => null
+        };
+        return rel == null ? null : Path.Combine(Root, rel);
+    }
     /// a folder given on the command line (library --root <dir>: the game browser on a Windows test PC, where root.txt is not used)
     public static string? RootOverride;
     public static string Root
@@ -25,6 +40,8 @@ public static class Paths
     /// the real path of a file (links followed): two paths are the same file when these match
     public static string Real(string p)
     {
+        if (OperatingSystem.IsWindows())   // (no libc: a junction or link followed by .NET, the rest as it is)
+            try { var fi = Directory.Exists(p) ? (FileSystemInfo)new DirectoryInfo(p) : new FileInfo(p); var t = fi.ResolveLinkTarget(true); return Path.GetFullPath(t?.FullName ?? p); } catch { return Path.GetFullPath(p); }
         try { var r = realpath(p, IntPtr.Zero); if (r == IntPtr.Zero) return Path.GetFullPath(p); var s = System.Runtime.InteropServices.Marshal.PtrToStringUTF8(r)!; free(r); return s; }
         catch { return Path.GetFullPath(p); }
     }
@@ -35,6 +52,7 @@ public static class Paths
         try
         {
             string p = path; while (p != "" && !Directory.Exists(p)) p = Path.GetDirectoryName(p) ?? ""; if (p == "") return null;
+            if (OperatingSystem.IsWindows()) { var root = Path.GetPathRoot(Real(p)); if (string.IsNullOrEmpty(root)) return null; var d = new DriveInfo(root); return d.IsReady ? d : null; }   // (a drive letter; a network share: its \\server\share)
             var real = Real(p).TrimEnd('/') + "/";
             return DriveInfo.GetDrives().Where(d => { try { return d.IsReady && d.TotalSize > 0 && real.StartsWith(d.RootDirectory.FullName.TrimEnd('/') + "/"); } catch { return false; } })
                 .OrderByDescending(d => d.RootDirectory.FullName.Length).FirstOrDefault();

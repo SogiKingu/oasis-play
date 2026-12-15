@@ -24,7 +24,7 @@ public static class Backup
     static List<(string dir, string name)> SettingsMap() => new()
     {
         (Path.Combine(EmuDirs.Ds, "gamesettings"), "DuckStation-gamesettings"), (Path.Combine(EmuDirs.Ps2, "gamesettings"), "PCSX2-gamesettings"),
-        (Path.Combine(EmuDirs.DolData, "GameSettings"), "Dolphin-GameSettings"), (Path.Combine(EmuDirs.Rp, "custom_configs"), "RPCS3-custom_configs"),
+        (Path.Combine(EmuDirs.DolData, "GameSettings"), "Dolphin-GameSettings"), (Path.Combine(EmuDirs.RpCfg, "custom_configs"), "RPCS3-custom_configs"),
         (Path.Combine(EmuDirs.CemuData, "gameProfiles"), "Cemu-gameProfiles"), (Path.Combine(EmuDirs.LiCfg, "custom"), "Lichii-custom"),
         (Path.Combine(EmuDirs.Ra, "config"), "RetroArch-config"),
     };
@@ -75,7 +75,7 @@ public static class Backup
                 foreach (var n in new[] { "localusername", "oasis.txt" }) { var p = Path.Combine(d, n); if (File.Exists(p)) entries[$"rpcs3-users/{Path.GetFileName(d)}/{n}"] = new FileInfo(p); }
         var players = new JsonArray(); try { foreach (var p in Players.Load().list.Where(p => p.where != "online")) players.Add(p.name); } catch { }
         string ver = ""; try { ver = File.ReadAllText(Path.Combine(R, "Tools", "oasis-version.txt")).Trim(); } catch { }
-        var info = new JsonObject { ["format"] = 1, ["app"] = "Oasis Play", ["version"] = ver, ["made"] = DateTime.Now.ToString("s"), ["from"] = "linux", ["pc"] = Environment.MachineName, ["players"] = players,
+        var info = new JsonObject { ["format"] = 1, ["app"] = "Oasis Play", ["version"] = ver, ["made"] = DateTime.Now.ToString("s"), ["from"] = OperatingSystem.IsWindows() ? "windows" : "linux", ["pc"] = Environment.MachineName, ["players"] = players,
             ["saves"] = entries.Keys.Count(k => k.StartsWith("saves/")), ["settings"] = entries.Keys.Count(k => k.StartsWith("settings/")) };
         var tmp = file + ".part"; Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!); if (File.Exists(tmp)) File.Delete(tmp);
         int skipped = 0, i = 0;
@@ -100,7 +100,7 @@ public static class Backup
         catch { return null; }
     }
 
-    static readonly string[] Busy = { "es-de", "retroarch", "duckstation", "pcsx2", "dolphin-emu", "rpcs3", "cemu", "lichii" };
+    static readonly string[] Busy = { "es-de", "retroarch", "duckstation", "pcsx2", OperatingSystem.IsWindows() ? "dolphin" : "dolphin-emu", "rpcs3", "cemu", "lichii" };   // (Windows: Dolphin.exe)
     /// everything in the backup back on this PC (ES-DE and the emulators closed); returns how many files, how many did not come back, this PC's copy before
     public static (int files, int failed, string before) Restore(string file, Action<string>? say = null)
     {

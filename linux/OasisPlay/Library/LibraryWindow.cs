@@ -10,6 +10,8 @@
 //     [--search <words>]                          start in the search, with these words (a picture of it)
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
 //     [--settings [<section>]]                    start with Settings shown (Settings in this window: LibrarySettings.cs), on that section
+//     [--settings-page <page>] [--settings-selection <file>]   with --settings: a page under it (folders, systems, storage, emu:<id>); the
+//                                                 selection Save would write on Windows, to that file (nothing saved)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
 // □ / Tab: the game's page, △ / F: favourite, ☰ / M: the menu
 // (favourites only, multiplayer only, the order, switch player, Settings, exit: what ES-DE had as tiles is here).
@@ -113,7 +115,13 @@ public sealed partial class LibraryWindow : Window
             catch { }
             if (!NoPads && Pads.List.Count == 0) KeysUsed(true);   // (no controller: the keys in the bar from the start)
             else if (Pads.List.Count > 0) v.Cursor = NoPointer;   // (a controller: no pointer in the middle of the screen until the mouse moves)
-            if (App.Args.Contains("--settings") && InAppSettings) ShowSettings(Arg("--settings") is { Length: > 0 } ss && !ss.StartsWith("--") ? ss : null);
+            if (App.Args.Contains("--settings") && InAppSettings)
+            {
+                ShowSettings(Arg("--settings") is { Length: > 0 } ss && !ss.StartsWith("--") ? ss : null);
+                // tests: a page under the section (--settings-page folders | systems | storage | emu:<id>), the selection Save would write (Windows)
+                if (Arg("--settings-page") is { Length: > 0 } sp) sView?.TestPage(sp);
+                if (Arg("--settings-selection") is { Length: > 0 } sf) sView?.DumpSelection(sf, Arg("--settings-bios") is { Length: > 0 } sb ? sb : null);
+            }
             Presses(Arg("--press")); Clicks(Arg("--click"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
             SettingsWarmLater();   // (Settings ready behind the games: LibrarySettings.cs)

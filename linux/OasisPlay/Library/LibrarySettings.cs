@@ -19,7 +19,7 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryWindow : Setup.ISettingsHost
 {
-    /// Settings in this window: Linux; on Windows only to try it (its pages still do the Linux work there)
+    /// Settings in this window: Linux; on Windows only to try it for now (its Windows work runs the PowerShell jobs: Setup/WinJobs.cs)
     static bool InAppSettings => OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("OASIS_INAPP_SETTINGS") == "1";
     Setup.SettingsView? sView; ThemeVariantScope? sLayer;
     bool settingsShown, settingsGate, padsToSettings;

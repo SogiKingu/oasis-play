@@ -150,7 +150,7 @@ public partial class SettingsView
             DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
             tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 18, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
-            bool off = FromGames && s.Key is "saves" or "players" or "look";
+            bool off = Limited && s.Key is "saves" or "players" or "look";
             tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 14, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Margin = new Thickness(0, 3, 0, 0) });
             var sec = s; ClickTo(b, () => OpenHub(sec));
             if (off) Lock(b);
@@ -276,7 +276,7 @@ public partial class SettingsView
         if (Ui.Day) { var j = KSmall(Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.")); j.Margin = new Thickness(0, 14, 0, 0); b.Children.Add(j); }
         var lb = KBox(p, Tr("اللغة", "Language"), Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
         KPills(lb, Tr("اللغة", "Language"), new[] { ("ar", "عربي"), ("en", "English") }, Lang.Code, k => { if (k != Lang.Code) ReLang(k); });
-        if (FromGames) foreach (var c in p.Children.OfType<Control>()) Lock(c);
+        if (Limited) foreach (var c in p.Children.OfType<Control>()) Lock(c);
         return p;
     }
     // a small drawing of the window in that look: a bar at the top, three tiles under it
@@ -300,8 +300,8 @@ public partial class SettingsView
         var ids = Chosen();
         var top = new WrapPanel(); p.Children.Add(top);
         void Chip(int icon, string text, Action a, bool lockIt) { var c = KChip(icon, text, a); c.Margin = new Thickness(0, 0, 10, 14); if (lockIt) Lock(c); top.Children.Add(c); }
-        Chip(0xf067, Tr($"أضف أو شيل أجهزة ({ids.Count})", $"Add or remove systems ({ids.Count})"), OpenSys, FromGames);
-        Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFolders, FromGames);
+        Chip(0xf067, Tr($"أضف أو شيل أجهزة ({ids.Count})", $"Add or remove systems ({ids.Count})"), OpenSys, Limited);
+        Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFolders, Limited);
         if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorage, false);
         var box = KBox(p, null, null, new Thickness(20, 8));
         bool first = true;

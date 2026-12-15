@@ -15,21 +15,27 @@ namespace OasisPlay.Setup;
 public static class EmuDirs
 {
     static string H => Paths.Home;
-    public static string Ds => Path.Combine(H, ".local/share/duckstation");
-    public static string Ps2 => Path.Combine(H, ".config/PCSX2");
-    public static string DolData => Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu");
-    public static string DolCfg => Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu");
-    public static string DolCache => Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/cache/dolphin-emu");
-    public static string Rp => Path.Combine(H, ".config/rpcs3");
-    public static string RpCache => Path.Combine(H, ".cache/rpcs3");
-    public static string CemuCfg => Path.Combine(H, ".config/Cemu");
-    public static string CemuData => Path.Combine(H, ".local/share/Cemu");
-    public static string CemuCache => Path.Combine(H, ".cache/Cemu");
+    // Windows: every emulator is a portable copy in <root>\Emulators (the folders of save-folders.ps1, backup.ps1 and GameFiles.ps1)
+    static bool W => OperatingSystem.IsWindows();
+    static string E(string rel) => Path.Combine(Paths.Root, "Emulators", rel);
+    public static string Ds => W ? E("DuckStation") : Path.Combine(H, ".local/share/duckstation");
+    public static string Ps2 => W ? E("PCSX2") : Path.Combine(H, ".config/PCSX2");
+    public static string DolData => W ? E(@"Dolphin\User") : Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu");
+    public static string DolCfg => W ? E(@"Dolphin\User\Config") : Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu");
+    public static string DolCache => W ? E(@"Dolphin\User\Cache") : Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/cache/dolphin-emu");
+    /// RPCS3's own folder (dev_hdd0, GuiConfigs, patches); its settings files are in RpCfg
+    public static string Rp => W ? E("RPCS3") : Path.Combine(H, ".config/rpcs3");
+    /// RPCS3's settings files (config.yml, rpcn.yml, patch_config.yml, custom_configs): Windows keeps them in its config folder
+    public static string RpCfg => W ? E(@"RPCS3\config") : Rp;
+    public static string RpCache => W ? E(@"RPCS3\cache") : Path.Combine(H, ".cache/rpcs3");
+    public static string CemuCfg => W ? E("Cemu") : Path.Combine(H, ".config/Cemu");
+    public static string CemuData => W ? E("Cemu") : Path.Combine(H, ".local/share/Cemu");
+    public static string CemuCache => W ? E(@"Cemu\shaderCache") : Path.Combine(H, ".cache/Cemu");
     public static string Mlc => Path.Combine(Paths.Root, "Emulators/Cemu/mlc01");
-    public static string LiData => Path.Combine(H, ".local/share/lichii");
-    public static string LiCfg => Path.Combine(H, ".config/lichii");
-    public static string LiCache => Path.Combine(H, ".cache/lichii");
-    public static string Ra => Paths.RetroArchDir;
+    public static string LiData => W ? E(@"Lichii\user") : Path.Combine(H, ".local/share/lichii");
+    public static string LiCfg => W ? E(@"Lichii\user\config") : Path.Combine(H, ".config/lichii");
+    public static string LiCache => W ? E(@"Lichii\user\cache") : Path.Combine(H, ".cache/lichii");
+    public static string Ra => W ? E("RetroArch") : Paths.RetroArchDir;
     public static string RaSaves => Path.Combine(Ra, "saves");
     /// RetroArch's BIOS folder (its retroarch.cfg; the setup points it into <root>/BIOS/RetroArch)
     public static string RaSystem
@@ -514,7 +520,7 @@ public static class GameScan
             if ((h = Regex.Match(l, @"^      (\S.*?):\s*$")).Success) { title = Unq(h.Groups[1].Value); continue; }
             if ((h = Regex.Match(l, @"^        (\S+?):\s*\[(.*)\]")).Success) Add(Unq(h.Groups[1].Value), title ?? "", Vers(h.Groups[2].Value));
         }
-        var pc = Path.Combine(EmuDirs.Rp, "patch_config.yml");
+        var pc = Path.Combine(EmuDirs.RpCfg, "patch_config.yml");
         if (File.Exists(pc))
         {
             var k = new string[5];

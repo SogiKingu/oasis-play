@@ -46,13 +46,13 @@ public static class Cloud
         {
             say?.Invoke(Tr("جاري تنزيل rclone…", "Downloading rclone…"));
             var rel = JsonNode.Parse(Net.GetString("https://api.github.com/repos/rclone/rclone/releases/latest"))!;
-            var a = rel["assets"]!.AsArray().First(x => ((string)x!["name"]!).EndsWith("-linux-amd64.zip"))!;
+            var a = rel["assets"]!.AsArray().First(x => ((string)x!["name"]!).EndsWith(OperatingSystem.IsWindows() ? "-windows-amd64.zip" : "-linux-amd64.zip"))!;
             Directory.CreateDirectory(Dir); var z = Path.Combine(Dir, "rclone.zip"); Net.Download((string)a["browser_download_url"]!, z);
             using (var zip = System.IO.Compression.ZipFile.OpenRead(z))
             {
-                var e = zip.Entries.First(x => x.Name == "rclone"); System.IO.Compression.ZipFileExtensions.ExtractToFile(e, Exe, true);
+                var e = zip.Entries.First(x => x.Name == Path.GetFileName(Exe)); System.IO.Compression.ZipFileExtensions.ExtractToFile(e, Exe, true);
             }
-            File.Delete(z); File.SetUnixFileMode(Exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+            File.Delete(z); if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(Exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
             Log($"rclone {rel["tag_name"]} downloaded");
             return true;
         }
@@ -64,7 +64,7 @@ public static class Cloud
     /// bytes: called with the bytes this copy moved so far (rclone's stats line each second), for the setup's progress
     static (int code, string output, string error) Run(int timeoutMs, Action<long>? bytes, params string[] args)
     {
-        var psi = new ProcessStartInfo(Exe) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var psi = new ProcessStartInfo(Exe) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };   // (Windows: no console over the games)
         psi.ArgumentList.Add("--config"); psi.ArgumentList.Add(Conf);
         foreach (var f in new[] { "--contimeout", "15s", "--timeout", "60s", "--retries", "2", "--low-level-retries", "3" }) psi.ArgumentList.Add(f);   // no internet: it says so soon, it does not hang
         if (bytes != null) foreach (var f in new[] { "--stats", "1s", "--stats-one-line", "--stats-log-level", "NOTICE" }) psi.ArgumentList.Add(f);
@@ -89,7 +89,7 @@ public static class Cloud
         if (Progress == null || total < 1048576) return; done = Math.Min(done, total); var pct = (int)(100 * done / total); var nm = Name(kind);
         Progress(Tr($"جاري جلب ملفات حفظك من {nm}: {Size(done, true)} من {Size(total, true)} ({pct}%)", $"Bringing your saves from {nm}: {Size(done, false)} of {Size(total, false)} ({pct}%)"));
     }
-    static void Private() { try { if (File.Exists(Conf)) File.SetUnixFileMode(Conf, UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch { } }   // the sign-in token: this user only
+    static void Private() { try { if (!OperatingSystem.IsWindows() && File.Exists(Conf)) File.SetUnixFileMode(Conf, UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch { } }   // the sign-in token: this user only
 
     public static bool SignedIn(string kind)
     {
