@@ -54,7 +54,7 @@ public sealed partial class LibraryView
                 {
                     // the ring and its glow (sand), a little outside the cover
                     var ring = box.Inflate(6 * U);
-                    for (int k = 4; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.07 * k)), 10 * U * k), ring, r + 6 * U, r + 6 * U);
+                    for (int k = 4; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.07 * k * RingOn)), 10 * U * k), ring, r + 6 * U, r + 6 * U);
                 }
                 if (bmp != null) using (dc.PushClip(new RoundedRect(box, r))) dc.DrawImage(bmp, new Rect(bmp.Size), box);
                 else
@@ -62,7 +62,7 @@ public sealed partial class LibraryView
                     dc.DrawRectangle(Br(Th.Panel), null, box, r, r);
                     Text(dc, T(Named(g), 22 * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
                 }
-                if (sel) dc.DrawRectangle(null, new Pen(Br(Th.Selected), 5 * U), box.Inflate(6 * U), r + 6 * U, r + 6 * U);
+                if (sel) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, RingOn)), 5 * U), box.Inflate(6 * U), r + 6 * U, r + 6 * U);
                 if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 30 * U : box.Right - 30 * U, box.Bottom - 30 * U), 17 * U);
                 if (Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);
                 if (sel && g.LastPlayed != "") PlayedTag(dc, g, box);
@@ -101,16 +101,16 @@ public sealed partial class LibraryView
         var pi = Icon("\uf04b", 20 * U, Th.SelectedText); double pw2 = playT.Width + 14 * U + pi.Width, px0 = play.Center.X - pw2 / 2;
         dc.DrawText(playT, new Point(Rtl ? px0 + pi.Width + 14 * U : px0, play.Y + (play.Height - playT.Height) / 2));
         dc.DrawText(pi, new Point(Rtl ? px0 : px0 + playT.Width + 14 * U, play.Center.Y - pi.Height / 2));
-        Hit(play, HitKind.Button, Pads.South);
+        Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, 36 * U);
         double bx = Rtl ? play.X - gap - bs : play.Right + gap;
         foreach (var (glyph, word, code) in buttons)
         {
             var c = new Rect(bx, cy - bs / 2, bs, bs);
-            bool hov = Hover == code;
+            bool hov = Hover == code || (Area == Zone.Buttons && AreaCode == code);   // (the arrows on it: as the mouse over it)
             dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
             IconAt(dc, glyph, 21 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center);
             var wt = T(word, 18 * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
-            Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code);
+            Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code); Spot(c, Zone.Buttons, code, bs / 2);
             bx += (Rtl ? -1 : 1) * (bs + gap);
         }
 
@@ -122,7 +122,11 @@ public sealed partial class LibraryView
             var d = T(game.Desc, 18 * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, 18 * UT * 1.55);
             dc.DrawText(d, new Point((W - W * 0.56) / 2, (958 + RowDown) * U));
         }
+        FocusRing(dc);
     }
+
+    /// the chosen game's ring: faint while the arrows are on the chips, the top bar or the buttons (their own ring shows where)
+    double RingOn => Area == Zone.Row ? 1 : 0.35;
 
     public const int RowSettings = 2001, RowCheats = 2002, RowManual = 2003;
     readonly Dictionary<LibGame, GameInfo?> rowInfo = new();

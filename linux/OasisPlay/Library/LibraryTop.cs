@@ -24,6 +24,30 @@ public sealed partial class LibraryView
     Bitmap? brand; string? brandOf;
     static readonly string Version = Setup.SelfUpdate.Version;
 
+    // ---------------- where the arrows are on the games screen (LibraryWindow.ZonePress): the row of games, the chips over it, the
+    // top bar, or the round buttons under the row. Up and Down go from one to the next, Left and Right along it, ○ back to the games.
+    public enum Zone { Row, Chips, Top, Buttons }
+    public Zone Area;
+    /// in the top bar: its Top code; under the row: the button's code (Pads.South = Play, RowSettings ...); the chips: the chosen system
+    public int AreaCode;
+    /// what the arrows can reach, as drawn last (box, zone, code, the corner of its ring)
+    public readonly List<(Rect box, Zone zone, int code, double corner)> Spots = new();
+    void Spot(Rect box, Zone zone, int code, double corner) { if (box.Width > 0 && box.Height > 0) Spots.Add((box, zone, code, corner)); }
+    /// the top bar's button has the arrows (as if the mouse were over it: its tip shows)
+    bool TopOn(int code) => Hover == 10000 + code || (Area == Zone.Top && AreaCode == code);
+    /// a sand ring with a soft glow a little outside what has the arrows, like the chosen game's
+    void FocusRing(DrawingContext dc)
+    {
+        if (Area == Zone.Row) return;
+        foreach (var (box, zone, code, corner) in Spots)
+        {
+            if (zone != Area || code != (Area == Zone.Chips ? Sys : AreaCode)) continue;
+            var ring = box.Inflate(5 * U); double r = corner + 5 * U;
+            for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.08 * k)), 6 * U * k), ring, r, r);
+            dc.DrawRectangle(null, new Pen(Br(Th.Selected), 3 * U), ring, r, r);
+        }
+    }
+
     FormattedText Icon(string glyph, double size, Color c) => new(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons, size, Br(c));
     void IconAt(DrawingContext dc, string glyph, double size, Color c, Point center) { var t = Icon(glyph, size, c); dc.DrawText(t, new Point(center.X - t.Width / 2, center.Y - t.Height / 2)); }
 
@@ -49,7 +73,7 @@ public sealed partial class LibraryView
             dc.DrawRectangle(Br(Th.Selected), null, games, 24 * U, 24 * U);
             Labelled(dc, "", Lang.Tr("الألعاب", "Games"), games, Th.SelectedText, Bold);
             Labelled(dc, "", Lang.Tr("الإعدادات", "Settings"), sets, Th.Text2, Medium);
-            Hit(sets, HitKind.Top, TopSettings);
+            Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, 24 * U);
         }
 
         // the end side: refresh, the player (full screen or a window: F11, no button on the screen)
@@ -61,7 +85,7 @@ public sealed partial class LibraryView
         {
             foreach (var code in new[] { TopClose, TopMax, TopMin })
             {
-                var b = E(x, 33, 34, 34); bool hov = Hover == 10000 + code; x += 38;
+                var b = E(x, 33, 34, 34); bool hov = TopOn(code); x += 38;
                 bool day = Th.Id.EndsWith("-light");
                 if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse(day ? "#A62C35" : "#E5484D") : A(Th.Text, 0.08)), null, b, 8 * U, 8 * U);
                 var ink = hov ? (code == TopClose ? Colors.White : Th.Text) : A(Th.Text, 0.72);
@@ -75,7 +99,7 @@ public sealed partial class LibraryView
                     dc.DrawLine(pen, new Point(c.X - 3 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y - 6.5 * U));
                     dc.DrawLine(pen, new Point(c.X + 6.5 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y + 3 * U));
                 }
-                Hit(b, HitKind.Top, code);
+                Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, 8 * U);
             }
             var sep = E(x + 4, 34, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
         }
@@ -83,8 +107,8 @@ public sealed partial class LibraryView
         dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
         IconAt(dc, "", 18 * U, Th.Text, rb.Center);
         if (UpdateWaiting) { var dot = new Point(rb.Right - 6 * U, rb.Y + 6 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), null, dot, 11 * U, 11 * U); IconAt(dc, "", 11 * U, Colors.White, dot); }
-        Hit(rb, HitKind.Top, TopRefresh);
-        if (Hover == 10000 + TopRefresh) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
+        Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, 24 * U);
+        if (TopOn(TopRefresh)) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
 
         if (PlayerName != "" && Compact)
         {
@@ -92,8 +116,8 @@ public sealed partial class LibraryView
             var pb = E(x, 26, 48, 48); x += 48 + 14;
             dc.DrawEllipse(Br(Th.Selected), new Pen(Br(A(Th.Text, 0.12)), 1), pb.Center, 24 * U, 24 * U);
             IconAt(dc, "\uf007", 18 * U, Th.SelectedText, pb.Center);
-            Hit(pb, HitKind.Top, TopPlayers);
-            if (Hover == 10000 + TopPlayers) Tip(dc, PlayerName, pb, false);
+            Hit(pb, HitKind.Top, TopPlayers); Spot(pb, Zone.Top, TopPlayers, 24 * U);
+            if (TopOn(TopPlayers)) Tip(dc, PlayerName, pb, false);
         }
         if (Query == null && Compact)
         {
@@ -101,8 +125,8 @@ public sealed partial class LibraryView
             var qb = E(x, 26, 48, 48);
             dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, 24 * U, 24 * U);
             IconAt(dc, "\uf002", 17 * U, Th.Text, qb.Center);
-            Hit(qb, HitKind.Top, TopSearch);
-            if (Hover == 10000 + TopSearch) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
+            Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, 24 * U);
+            if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
             return;
         }
         if (PlayerName != "" && !Compact)
@@ -114,7 +138,7 @@ public sealed partial class LibraryView
             dc.DrawEllipse(Br(Th.Selected), null, av.Center, 20 * U, 20 * U);
             IconAt(dc, "", 17 * U, Th.SelectedText, av.Center);
             dc.DrawText(nt, new Point(Rtl ? av.X - 12 * U - nt.Width : av.Right + 12 * U, chip.Center.Y - nt.Height / 2));
-            Hit(chip, HitKind.Top, TopPlayers);
+            Hit(chip, HitKind.Top, TopPlayers); Spot(chip, Zone.Top, TopPlayers, 26 * U);
         }
         double endUsed = x + 20 + (PlayerName != "" && !Compact ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
 
@@ -130,7 +154,7 @@ public sealed partial class LibraryView
             : T(on ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), 21 * UT, A(Th.Text, 0.5), (sw - 110) * U, 1);
         dc.DrawText(q, new Point(Rtl ? sb.Right - 62 * U - q.Width : sb.X + 62 * U, sb.Center.Y - q.Height / 2));
         if (KeyMode && !on && sw > 420) { var k = T("Ctrl+F", 15 * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
-        Hit(sb, HitKind.Top, TopSearch);
+        Hit(sb, HitKind.Top, TopSearch); Spot(sb, Zone.Top, TopSearch, 28 * U);
 
     }
 
@@ -185,7 +209,7 @@ public sealed partial class LibraryView
                 var box = S(x, y, w, h); bool sel = i == Sys && Found == null; x += w + gap;
                 if (box.Right < 0 || box.X > W) continue;
                 if (sel) dc.DrawRectangle(Br(Th.Selected), null, box, h / 2 * U, h / 2 * U);
-                Hit(box, HitKind.Chip, i);
+                Hit(box, HitKind.Chip, i); Spot(box, Zone.Chips, i, h / 2 * U);
                 double iw = chipIcons.TryGetValue(i, out var gi) ? gi.Width + 10 * U : 0;
                 if (gi != null) dc.DrawText(gi, new Point(Rtl ? box.Right - pad * U - gi.Width : box.X + pad * U, box.Center.Y - gi.Height / 2));
                 double cw = name != null ? name.Width : logoW * U;

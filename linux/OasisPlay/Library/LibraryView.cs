@@ -184,7 +184,7 @@ public sealed partial class LibraryView : Control
     public override void Render(DrawingContext dc)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        FadeOn = false; Scrolling = false; Hits.Clear();
+        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = InGames && !InPage && W >= 1400 && !Compact ? 1160 : 1080;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
@@ -192,7 +192,7 @@ public sealed partial class LibraryView : Control
         if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)
         else if (List.Count == 0)
         {
-            Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc);
+            Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
             Text(dc, T(Found != null ? (Query == "" ? Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game's or a system's name") : Lang.Tr("ما لقيت لعبة بهالاسم", "No game by that name"))
                 : FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), H * 0.035 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true);

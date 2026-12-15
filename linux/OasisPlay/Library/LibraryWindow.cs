@@ -54,7 +54,13 @@ public sealed partial class LibraryWindow : Window
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
         else if (!size.Success && App.FromSteam) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
-        else if (!size.Success) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; WindowState = WindowState.Maximized; v.Windowed = true; v.Maximized = true; }   // from the desktop: a window (full screen is only from Steam; the button on top still switches)
+        else if (!size.Success)
+        {
+            // from the desktop: a normal window, 80% of the screen in its middle (as F11 makes it); full screen is only from Steam
+            SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; WindowState = WindowState.Normal; v.Windowed = true; v.Maximized = false;
+            if ((Screens.Primary ?? Screens.All.FirstOrDefault()) is { } sc) { var a = sc.WorkingArea; Width = a.Width / sc.Scaling * 0.8; Height = a.Height / sc.Scaling * 0.8; }
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 
@@ -76,7 +82,7 @@ public sealed partial class LibraryWindow : Window
         if (int.TryParse(Arg("--hover"), out var hv)) v.Hover = hv;
         // a handheld's own screen: the compact top bar (--handheld: a picture as it looks there)
         try { v.Handheld = App.Args.Contains("--handheld") || (OasisPlay.Handheld.Find() != null && !OasisPlay.Handheld.ExternalScreen()); } catch { }   // (a picture with the mouse over a button: 10000 + its Top code)
-        v.UpdateWaiting = StagedVer() != null; v.Windowed = size.Success && !App.Args.Contains("--as-full");   // (--as-full: a picture as the full screen looks)
+        v.UpdateWaiting = StagedVer() != null; v.Windowed = (size.Success || v.Windowed) && !App.Args.Contains("--as-full");   // (--as-full: a picture as the full screen looks)
         if (Arg("--search") is { Length: > 0 } sq) { StartSearch(); SetQuery(sq); }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
         if (App.Args.Contains("--page") && v.InGames)
@@ -87,7 +93,7 @@ public sealed partial class LibraryWindow : Window
         }
         if (App.Args.Contains("--menu")) OpenMenu();
         v.SysPos = v.Sys; v.GamePos = v.GameTarget();
-        SetHelp();
+        SetHelp(); SettingsInit();
 
         Images.Ready = () => v.InvalidateVisual();
         timer.Tick += (_, _) => Tick();
@@ -107,6 +113,7 @@ public sealed partial class LibraryWindow : Window
             else if (Pads.List.Count > 0) v.Cursor = NoPointer;   // (a controller: no pointer in the middle of the screen until the mouse moves)
             Presses(Arg("--press")); Clicks(Arg("--click"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
+            SettingsWarmLater();   // (Settings ready behind the games: LibrarySettings.cs)
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
@@ -145,7 +152,7 @@ public sealed partial class LibraryWindow : Window
     void StartSearch()
     {
         if (v.Systems.Count == 0) return;
-        v.Query ??= ""; v.InGames = true; v.InPage = false; SetQuery(v.Query); SetHelp();
+        v.Query ??= ""; v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; SetQuery(v.Query); SetHelp();
     }
     void SetQuery(string q)
     {
@@ -316,6 +323,8 @@ public sealed partial class LibraryWindow : Window
         {
             var list = v.List; int count = list.Count, g = v.Game, to = g;
             if (b is Pads.L1 or Pads.R1) { NextSystem(Across(b)); v.InvalidateVisual(); return; }   // (the shoulders: the next system's games, the chips on top)
+            // Up / Down: to the chips and the top bar, or to the buttons under the row; there the arrows, ✕ and ○ are theirs (LibraryZones.cs)
+            if (v.Query == null && (v.Area != LibraryView.Zone.Row ? b is not (Pads.West or Pads.North) : b is Pads.Up or Pads.Down)) { ZonePress(b, Side); v.InvalidateVisual(); return; }
             if (false)
             {
                 // a list divided by device (favourites, multiplayer): the shoulders go to the next / the previous device's first game
@@ -443,9 +452,9 @@ public sealed partial class LibraryWindow : Window
     void Open(LibSystem s)
     {
         if (s.Name == "exit") { Close(); return; }
-        if (s.Name == "settings") { Run(Lang.Tr("يفتح الإعدادات...", "Opening Settings..."), SettingsCommand(), () => { if (ClosedForGood()) Close(); else Reload(); }); return; }
+        if (s.Name == "settings") { RowAgain(); OpenSettings(); return; }   // (LibrarySettings.cs)
         if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
-        v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
+        v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
     /// "Close" in Settings opened from the games: the games close too (Settings leaves a mark; "Back to games" leaves none)
     static bool ClosedForGood()
@@ -537,11 +546,16 @@ public sealed partial class LibraryWindow : Window
             Topmost = false;   // (what starts must come over the browser)
             if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);   // (the browser is in front: it lets the launcher's windows, "Which version?" and the game, come to the front and get the keys)
             running = Process.Start(psi); v.Busy = say; v.InvalidateVisual();
-            var p = running;
-            _ = Task.Run(() => { try { p?.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual(); }); });
+            if (running is { } p) Watch(p, after);
             DispatcherTimer.RunOnce(() => { if (running != null) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(6));   // (the game is up by then: no words over the browser behind it)
         }
         catch (Exception e) { Ui.Log("library: start failed: " + e.Message); running = null; v.Busy = null; }
+    }
+
+    /// waits for it to close (the controller is ignored meanwhile), then back to the browser and after
+    void Watch(Process p, Action? after)
+    {
+        _ = Task.Run(() => { try { p.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual(); }); });
     }
 
     void SetHelp()
@@ -552,6 +566,7 @@ public sealed partial class LibraryWindow : Window
             : v.InPage && v.View is PageView.Settings or PageView.Cheats ? new() { (LeftRight, Lang.Tr("غيّر", "Change")), ("✕", Lang.Tr("اختر", "Select")), ("○", v.OptChanged ? Lang.Tr("رجوع بدون حفظ", "Back without saving") : Lang.Tr("رجوع", "Back")) }
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
+            : v.Area != LibraryView.Zone.Row && v.Query == null ? ZoneHelp()
             : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
             // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
             : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }

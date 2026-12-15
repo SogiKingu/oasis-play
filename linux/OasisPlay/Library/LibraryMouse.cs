@@ -49,7 +49,7 @@ public sealed partial class LibraryWindow
         v.PointerWheelChanged += (_, e) =>
         {
             e.Handled = true; if (running != null || v.Busy != null) return;
-            KeysUsed(true); wheelSum += -e.Delta.Y;
+            KeysUsed(true); RowAgain(); wheelSum += -e.Delta.Y;
             while (Math.Abs(wheelSum) >= 1) { int by = Math.Sign(wheelSum); wheelSum -= by; Wheel(by); }
         };
     }
@@ -73,7 +73,7 @@ public sealed partial class LibraryWindow
 
     void Click(Point p, bool twice)
     {
-        var hit = v.HitAt(p);
+        var hit = v.HitAt(p); RowAgain();   // (the arrows start from the games' row again)
         if (v.MenuOpen && hit is not { kind: Hit.Menu or Hit.MenuPanel or Hit.Button }) { Press(Pads.East); return; }   // (outside the menu: it closes)
         if (hit is not { } h)
         {
@@ -94,23 +94,27 @@ public sealed partial class LibraryWindow
                 if (v.Sys == h.i || twice) Press(Pads.South); else { v.Sys = h.i; Moved(); }
                 break;
             case Hit.Chip: if (v.Query != null) EndSearch(); if (v.Sys != h.i) { v.Sys = h.i; v.ListChanged(); } Open(v.Systems[h.i]); break;
-            case Hit.Top:
-                switch (h.i)
-                {
-                    case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
-                    case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
-                    case LibraryView.TopSearch: StartSearch(); break;
-                    case LibraryView.TopRefresh: if (v.UpdateWaiting) UpdateNow(); else Reload(); break;
-                    case LibraryView.TopWindow: ToggleWindow(); break;
-                    case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
-                    case LibraryView.TopMax: MaxWindow(); break;
-                    case LibraryView.TopClose: Close(); break;
-                    case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
-                }
-                break;
+            case Hit.Top: TopAction(h.i); break;
             case Hit.Game when v.InGames && !v.InPage:
                 if (v.Game == h.i || twice) Press(Pads.South); else { v.Game = h.i; v.GameSince = DateTime.Now; Moved(); }
                 break;
+        }
+        v.InvalidateVisual();
+    }
+    /// a button of the top bar, clicked or pressed with the arrows on it (LibraryZones.cs)
+    void TopAction(int code)
+    {
+        switch (code)
+        {
+            case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
+            case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
+            case LibraryView.TopSearch: StartSearch(); break;
+            case LibraryView.TopRefresh: if (v.UpdateWaiting) UpdateNow(); else Reload(); break;
+            case LibraryView.TopWindow: ToggleWindow(); break;
+            case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
+            case LibraryView.TopMax: MaxWindow(); break;
+            case LibraryView.TopClose: Close(); break;
+            case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
         }
         v.InvalidateVisual();
     }
