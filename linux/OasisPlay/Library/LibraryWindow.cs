@@ -38,6 +38,7 @@ public sealed partial class LibraryWindow : Window
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     long loadMs;
     Process? running;
+    int padsSeen = -1;
     DateTime last = DateTime.Now;
     // a held direction repeats (after 0.35 s, faster after 1.5 s); the stick counts as the arrows
     int heldBtn = -1; DateTime heldSince, heldLast;
@@ -224,6 +225,7 @@ public sealed partial class LibraryWindow : Window
         if (running == null && v.Busy == null && !NoPads && !padsToSettings)   // (Settings shown, or its code asked: the controller is theirs, PadNav)
         {
             int b = Pads.Poll();   // (reads the controllers once; the checks below use what it read)
+            if (Pads.List.Count != padsSeen) { padsSeen = Pads.List.Count; WinPad.Warm(); }   // (Windows: SDL2's order for the emulators that use it, asked now and not when a game is picked)
             if (b >= 0) KeysUsed(false);   // (the controller again: its buttons in the bar, the pointer away)
             if (b >= 0) { Press(b % 100); if (b % 100 is >= Pads.Up and <= Pads.Right or Pads.L1 or Pads.R1) { heldBtn = b % 100; heldSince = heldLast = now; } }
             // the left stick as the arrows (pushed past half)
@@ -534,7 +536,7 @@ public sealed partial class LibraryWindow : Window
         // (a test: a hidden wait of that many seconds instead of the game, OASIS_PLAY_FAKE)
         if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_PLAY_FAKE"), out var fakeSec)) { parts = new() { "powershell.exe" }; args = new() { "-NoProfile", "-WindowStyle", "Hidden", "-Command", $"Start-Sleep -Seconds {fakeSec}" }; }
         var started = DateTime.Now;
-        Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), () =>
+        Action after = () =>
         {
             GameDone(r); Timing.Mark("game: ended");
             if (!g.Name.StartsWith("━━") && Ran(started))   // (not a title row of the multiplayer list, nor a game that did not run)
@@ -543,9 +545,34 @@ public sealed partial class LibraryWindow : Window
             }
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
-        });
+        };
+        // Windows: the game started here, in C# (WinLaunch.cs), not through GameLauncher.exe and Launch.ps1 (OASIS_LAUNCH_PS=1: the old way)
+        if (fakeSec == 0 && WinGame.For(parts[0], args) is { } wg) { PlayHere(g, r, wg, after); return; }
+        Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), after);
         if (running == null) GameDone(r);   // (it did not start)
         else Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick)");
+    }
+    /// a game started by WinLaunch.cs: its questions over the browser, then the emulator; the controller is the game's meanwhile
+    /// (running = this program until the emulator starts: the browser ignores the controller and keys as while a game runs)
+    void PlayHere(LibGame g, GameRun r, WinGame wg, Action after)
+    {
+        wg.Picked = r.Picked;
+        Topmost = false;   // (the questions and the game must come over the browser)
+        if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);
+        running = Process.GetCurrentProcess(); v.Busy = Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."); v.InvalidateVisual();
+        Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick, in the games window)");
+        wg.Started = p =>
+        {
+            if (p != null) running = p;
+            DispatcherTimer.RunOnce(() => { if (running != null) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(p != null ? 6 : 0));   // (no words over the game)
+        };
+        wg.Ended = () => Dispatcher.UIThread.Post(() =>
+        {
+            running = null; v.Busy = null;
+            try { after(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); }
+            Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual();
+        });
+        wg.Start();
     }
     /// the game really ran: the launcher writes Tools/last-run.txt (how many seconds it was up) when the game closes. Nothing new there
     /// (the version picker closed, a missing BIOS...) or a few seconds (the emulator failed at once): not played

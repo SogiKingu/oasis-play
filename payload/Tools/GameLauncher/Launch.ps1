@@ -621,7 +621,7 @@ Buttons/Home = Guide
   }
   'cemu' {
     # Wii U: ملف لكل لاعب (controller0..3) كيد Pro Controller.
-    $dir = Join-Path $root 'Emulators\Cemu\controllerProfiles'
+    $dir = Join-Path $root 'Emulators\Cemu\controllerProfiles'; New-Item -ItemType Directory -Force $dir | Out-Null   # (a Cemu never opened has no such folder yet)
     $blk = [IO.File]::ReadAllText((Join-Path $here 'templates\cemu-controller-block.xml'))
     for ($i = 0; $i -lt 8; $i++) {
       $f = Join-Path $dir "controller$i.xml"

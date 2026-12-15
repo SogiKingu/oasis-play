@@ -42,7 +42,16 @@ public class App : Application
             if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
             if (mode is "setup" or "settings") Ui.PickLook(Args);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)
             if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
-            if (mode == "launch")
+            if (mode == "launch" && OperatingSystem.IsWindows() && WinGame.DryRun)
+            {
+                // a test of WinLaunch.cs without the games window (systems it does not list here): oasis-play launch --emu --core --rom
+                string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var wg = WinGame.For("GameLauncher.exe", new() { "-Emu", Arg("--emu"), "-Core", Arg("--core"), "-Rom", Arg("--rom") });
+                if (wg == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
+                else { wg.Ended = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown()); Avalonia.Threading.Dispatcher.UIThread.Post(wg.Start); }
+            }
+            else if (mode == "launch")
             {
                 // a game: no window of our own until the menu opens; ends when the game closes
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
@@ -252,6 +261,8 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // oasis-play sdl2-probe <file> (Windows, hidden, from WinLaunch.cs): SDL2's controller order for RetroArch, Flycast, melonDS and Cemu
+        if (args.FirstOrDefault() == "sdl2-probe") return WinPad.Probe(args.Skip(1).FirstOrDefault());
         App.Args = args;
         Timing.Mark("main: " + string.Join(' ', args.Take(1)));
         // the Oasis Play folder given (Windows: Start-Games passes --root to the browser, the controller check, the update question; a
