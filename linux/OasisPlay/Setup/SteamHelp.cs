@@ -36,8 +36,8 @@ public class SteamHelp : Window
         Title = Tr("يد التحكم وSteam", "The controller and Steam"); Background = Dlg.WinBg; FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
         SettingsView.OasisTheme(this); Tag = "oasis-steamhelp";
-        Width = 1500 * Dlg.K; Height = 860 * Dlg.K; WindowStartupLocation = WindowStartupLocation.CenterScreen; CanResize = true;
-        if (Shot.File != null) { Height = 1000 * Dlg.K; }
+        Width = 1500 * Dlg.K; WindowStartupLocation = WindowStartupLocation.CenterScreen; CanResize = true;
+        SizeToContent = SizeToContent.Height; MaxHeight = 1000 * Dlg.K;   // (as tall as the three cards: no empty half under them, as in the n4 picture)
 
         // the redesign's n4 picture: the icon and the title, the three ways side by side as cards, "Got it" in the strip at the bottom
         var top = new StackPanel { Margin = new Thickness(40, 32, 40, 8) };
@@ -79,6 +79,8 @@ public class SteamHelp : Window
 
         sv = new ScrollViewer { Content = col, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         var ok = Dlg.Pill(Tr("فهمت", "Got it"), "", Dlg.Acc, Ui.B("#1B1208"), Close);
+        if ((ok.Child is Panel okP && okP.Children.FirstOrDefault() is StackPanel s1 ? s1 : ok.Child as StackPanel) is { } okRow && Prompts.Get("cross") is { } aPic)   // (the button that does it, on the pill: ✕ / A, as in the n4 picture)
+            okRow.Children.Insert(0, new Image { Source = Ds.Tint(aPic, Color.Parse("#1B1208")) ?? aPic, Width = Ds.KeyCapInline, Height = Ds.KeyCapInline, VerticalAlignment = VerticalAlignment.Center });
         var strip = new DockPanel { Margin = new Thickness(40, 16) };
         var tm2 = new TextBlock { Text = Tr("Steam وصوره علامة تجارية لشركة Valve.", "Steam and its screens are trademarks of Valve."), FontSize = 13, Foreground = Dlg.Text2, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(ok, Dock.Right); strip.Children.Add(ok); strip.Children.Add(tm2);
@@ -88,9 +90,10 @@ public class SteamHelp : Window
         Content = Dlg.Small(outer);
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         if (ownPads) { tm.Tick += (_, _) => Tick(); Opened += (_, _) => tm.Start(); }
-        Opened += (_, _) => { Activate(); Shot.After(this); };
+        Opened += (_, _) => { Shot.Activate(this); Shot.After(this); };
         Closed += (_, _) => tm.Stop();
         Ui.Log("steam help: opened");
+        Shot.Away(this); // (offscreen hook)
     }
 
     static TextBlock Para(string text, IBrush? color = null, double size = 17, string margin = "0,4", bool bold = false) => new()

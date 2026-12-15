@@ -131,7 +131,7 @@ public static class Pickers
             var ka = Prompts.Rich(ar, 24, Brushes.White, true); ka.HorizontalAlignment = HorizontalAlignment.Right;
             g2.Children.Add(ke); g2.Children.Add(ka); return g2;
         }
-        if (M) { var k = Prompts.Rich(Rtl ? ar : en, 26, Brushes.White, Rtl); k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; return k; }
+        if (M) return new TextBlock { Tag = "keys", Text = Rtl ? ar : en };   // (Card makes the games' own bar of it: Ds.Bar)
         var e = Prompts.Rich(en, 22, A(Cream, 0.75), false); e.HorizontalAlignment = HorizontalAlignment.Left;
         if (Lang.En) return new Border { MinHeight = 44, Child = e };
         var a = Prompts.Rich(ar, 22, A(Cream, 0.75), true); a.HorizontalAlignment = HorizontalAlignment.Right;
@@ -167,10 +167,9 @@ public static class Pickers
                 stage.Children.Add(bar2);
                 root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = stage }); w.Content = root; return stage;
             }
-            var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
-            foot.Margin = new Thickness(56, 0); foot.FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight; foot.HorizontalAlignment = HorizontalAlignment.Left; bar.Children.Add(foot);   // (the bar is mirrored in Arabic: Left is the right)
-            if (hint != null) { hint.Margin = new Thickness(56, 0); hint.HorizontalAlignment = HorizontalAlignment.Right; hint.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(hint, 1); bar.Children.Add(hint); }
-            stage.Children.Add(bar);
+            // the games' own bar (Ds.Bar): the keys at the end side, the hint at the start side
+            var keysText = foot is TextBlock { Tag: "keys" } kt ? kt.Text ?? "" : "";
+            stage.Children.Add(Ds.Bar(keysText, Rtl, Setup.Dlg.Text, Setup.Dlg.Text2, Setup.Dlg.BarBg, Setup.Dlg.Line, Ds.StageK(small, small ? 832.5 : 1080), hint));
         }
         else
         {
@@ -487,10 +486,7 @@ public static class Pickers
         // medium leaning small, as "Who's playing?" and the games screen: the whole column at 0.8
         stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(PickK, PickK), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         // the menu's bar at the bottom: the buttons at the start side
-        var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
-        var keys = Prompts.Rich(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", 20, Brushes.White, Rtl);
-        keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; keys.VerticalAlignment = VerticalAlignment.Center; keys.Margin = new Thickness(56, 0);
-        bar.Children.Add(keys); stage.Children.Add(bar);
+        stage.Children.Add(Ds.Bar(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", Rtl, Setup.Dlg.Text, Setup.Dlg.Text2, Setup.Dlg.BarBg, Setup.Dlg.Line, Ds.StageK(MenuWindow.SmallScreen())));   // (the games' own bar)
         w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
         void Paint()
         {

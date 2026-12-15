@@ -208,6 +208,7 @@ public partial class MenuWindow : Window
             if (k == Avalonia.Input.Key.Escape) Back(); else if (k == Avalonia.Input.Key.Down) Move(1); else if (k == Avalonia.Input.Key.Up) Move(-1);
             else if (k == Avalonia.Input.Key.Left) Press(Pads.Left); else if (k == Avalonia.Input.Key.Right) Press(Pads.Right); else if (k == Avalonia.Input.Key.Enter) Press(Pads.South);
         };
+        Shot.Away(this); // (offscreen hook)
     }
 
     void Header(string en, string ar, string footEn, string footAr)
@@ -510,6 +511,8 @@ public static class Prompts
     public static string Set = "ps5";
     static readonly Dictionary<string, Bitmap?> cache = new();
     static readonly Dictionary<char, string> Map = new() { ['✕'] = "cross", ['○'] = "circle", ['□'] = "square", ['△'] = "triangle", ['▣'] = "select", ['☰'] = "options", ['⊡'] = "touchpad", ['⎙'] = "share", ['◐'] = "l3", ['◑'] = "r3", ['⌂'] = "home", ['◀'] = "left", ['▶'] = "right", ['Ⓛ'] = "l1", ['Ⓡ'] = "r1", ['⇧'] = "up", ['⇩'] = "down" };   // Ⓛ Ⓡ ⇧: L1, R1 and up (the menu's looks, MenuLooks.cs)   // ▣ ☰: Select and Options/Start pictures; ⊡ ⎙ the touchpad and Share (the first-game hint)
+    /// the picture's name of a button mark (✕ ○ □ △ ◀ ▶ ⇧ ⇩ Ⓛ Ⓡ ☰ ▣ ...), else null
+    public static string? NameOf(char c) => Map.TryGetValue(c, out var n) ? n : null;
     public static Bitmap? Get(string name)
     {
         string key = Set + "/" + name;
@@ -526,7 +529,7 @@ public static class Prompts
         {
             if (!Map.TryGetValue(text[i], out var n)) continue;
             Txt(text.Substring(st, i - st)); st = i + 1;
-            var img = Get(n); if (img != null) sp.Children.Add(new Image { Source = img, Width = size * 1.2, Height = size * 1.2, Margin = new Thickness(size * 0.15, 0) }); else Txt(text[i].ToString());
+            var img = Get(n); if (img != null) sp.Children.Add(new Image { Source = Ds.Tint(img, Ds.ColorOf(fg)) ?? img, Width = size * 1.2, Height = size * 1.2, Margin = new Thickness(size * 0.15, 0) }); else Txt(text[i].ToString());
         }
         Txt(text.Substring(st));
         return sp;

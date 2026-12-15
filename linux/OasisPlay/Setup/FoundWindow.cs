@@ -151,5 +151,6 @@ public class FoundWindow : Window
                 if (state == "done") Done();
                 Shot.After(this);
             };
+        Shot.Away(this); // (offscreen hook)
     }
 }

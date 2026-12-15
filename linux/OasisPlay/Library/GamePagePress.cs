@@ -8,68 +8,78 @@ public sealed partial class LibraryWindow
     void OpenPage()
     {
         if (v.CurSystem is not { } s || v.CurGame is not { } g || g.Name.StartsWith("━━")) return;   // (a title row of the multiplayer list has no page)
-        v.InPage = true; v.PageSel = 0; v.View = PageView.Main; v.Said = "";
+        v.InPage = true; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = "";
         var info = v.Info = s.Name == "bench" ? null : GameInfo.For(s, g); SetHelp(); if (info == null) return;
-        _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) v.InvalidateVisual(); }); });
+        _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { SetHelp(); v.InvalidateVisual(); } }); });
     }
     void LeavePage() { v.InPage = false; v.View = PageView.Main; v.Info = null; SetHelp(); }
 
     void PagePress(int b, Func<int, int> side, LibSystem s)
     {
         if (v.CurGame is not { } game) { LeavePage(); return; }
-        switch (v.View) { case PageView.Settings or PageView.Cheats: OptionPress(b, side); return; case PageView.Manual: ManualPress(b); return; }
-        int one = v.Row1().Count, two = v.Row2().Count; v.PageSel = Math.Clamp(v.PageSel, 0, one + two - 1); bool second = v.PageSel >= one; int at = second ? v.PageSel - one : v.PageSel;
-        if (side(b) != 0) v.PageSel = (second ? one : 0) + Math.Clamp(at + side(b), 0, (second ? two : one) - 1);
-        else if (b == Pads.Down && !second && two > 0) v.PageSel = one + Math.Min(at, two - 1);
-        else if (b == Pads.Up && second) v.PageSel = Math.Min(at, one - 1);
-        else if (b == Pads.North) Favorite(s, game);
-        else if (b is Pads.East or Pads.West) LeavePage();
-        else if (b == Pads.South)
-            switch (v.PageChosen())
-            {
-                case PageBtn.Play: Play(s, game); break;
-                case PageBtn.Favorite: Favorite(s, game); break;
-                case PageBtn.Settings: OpenOptions(PageView.Settings); break;
-                case PageBtn.Cheats: OpenOptions(PageView.Cheats); break;
-                case PageBtn.Manual: OpenManual(); break;
-            }
+        if (v.View == PageView.Manual) { ManualPress(b); return; }
+        var tabs = v.Tabs(); bool rows = tabs.Count > 0;
+        // the shoulders: the tab before / after as seen on the screen (L1 left, R1 right; in Arabic the first tab is on the right)
+        if (b is Pads.L1 or Pads.R1 && tabs.Count > 1)
+        {
+            int dir = (b == Pads.R1) == Lang.En ? 1 : -1, at = tabs.IndexOf(v.TabNow);
+            int to = Math.Clamp(at + dir, 0, tabs.Count - 1); if (to != at) { ShowTab(tabs[to]); v.OptSel = 0; }
+            SetHelp(); return;
+        }
+        if (b == Pads.North) { Favorite(s, game); SetHelp(); return; }
+        if (v.PageFocus == 0)
+        {
+            // Play: the rows are above it towards the end side (up, or the arrow towards them)
+            if (rows && (b == Pads.Up || side(b) == 1)) { v.PageFocus = 1; v.OptSel = Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); }
+            else if (b == Pads.South) Play(s, game);
+            else if (b is Pads.East or Pads.West) LeavePage();
+            SetHelp(); return;
+        }
+        // the rows
+        int n = v.Options; var tab = v.TabNow;
+        if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = 0; }
+        else if (b == Pads.Up) v.OptSel = Math.Max(0, v.OptSel - 1);
+        else if (b == Pads.East) v.PageFocus = 0;   // (back one step: to Play)
+        else if (tab == PageView.Manual) { if (b == Pads.South || side(b) != 0) OpenManual(); }
+        else if (b == Pads.West)
+        {
+            // □: every setting back to Setup / every cheat off, kept at once
+            for (int i = 0; i < n; i++) OptSet(i, 0); SaveOptions();
+        }
+        else if (b == Pads.South) Play(s, game);   // (✕ plays from anywhere on the page, as the mockup's bar says)
+        else if (side(b) != 0) ChangeOpt(side(b));
+        SetHelp();
+    }
+    /// the chosen row's next (1) or previous (-1) value, kept at once. As seen on the screen: the arrow towards the end side is the next one
+    void ChangeOpt(int by)
+    {
+        if (v.Info == null || v.OptSel >= v.Options || v.TabNow == PageView.Manual) return;
+        int count = v.TabNow == PageView.Settings ? v.Info.Settings[v.OptSel].Values.Length + 1 : v.Info.Cheats!.items[v.OptSel].opts.Count;
+        OptSet(v.OptSel, (v.OptNow()[v.OptSel] + by + count) % count); SaveOptions();
     }
 
     // ---------------- settings and cheats
-    void OpenOptions(PageView which)
+    /// a tab shown (its values read again: the in-game menu may have changed them since the page was opened)
+    void ShowTab(PageView which)
     {
-        var info = v.Info!;
-        // (read again: the in-game menu may have changed them since the page was opened)
+        var info = v.Info; if (info == null) return;
         if (which == PageView.Settings) { foreach (var x in info.Settings) x.Value = 0; GameSetting.Load(info.Key, info.Settings); }
-        else try { info.CheatVals = Setup.Cheats.Values(info.Cheats!); } catch (Exception e) { Ui.Log("library: cheats: " + e.Message); }
-        v.View = which; v.OptSel = 0; v.Said = ""; v.OptOld = v.OptNow(); SetHelp();
+        else if (which == PageView.Cheats) try { info.CheatVals = Setup.Cheats.Values(info.Cheats!); } catch (Exception e) { Ui.Log("library: cheats: " + e.Message); }
+        v.Tab = which; v.Said = "";
     }
-    void OptSet(int i, int val) { if (v.View == PageView.Settings) v.Info!.Settings[i].Value = val; else v.Info!.CheatVals[i] = val; }
-    void OptionPress(int b, Func<int, int> side)
-    {
-        int n = v.Options, rows = n + 2;
-        if (b == Pads.Down) v.OptSel = (v.OptSel + 1) % rows;
-        else if (b == Pads.Up) v.OptSel = (v.OptSel - 1 + rows) % rows;
-        else if (b is Pads.East or Pads.West) { for (int i = 0; i < n; i++) OptSet(i, v.OptOld[i]); v.View = PageView.Main; v.Said = ""; }   // (back: nothing kept)
-        else if (v.OptSel < n && (side(b) != 0 || b == Pads.South))
-        {
-            int count = v.View == PageView.Settings ? v.Info!.Settings[v.OptSel].Values.Length + 1 : v.Info!.Cheats!.items[v.OptSel].opts.Count;
-            OptSet(v.OptSel, (v.OptNow()[v.OptSel] + (side(b) == -1 ? -1 : 1) + count) % count); v.Said = "";
-        }
-        else if (b == Pads.South && v.OptSel == n) { for (int i = 0; i < n; i++) OptSet(i, 0); v.Said = ""; }
-        else if (b == Pads.South) SaveOptions();
-        SetHelp();
-    }
+    /// the page with a tab shown and its rows chosen (the round buttons under the row, a test's --page)
+    void OpenOptions(PageView which) { if (v.Info == null) return; if (which == PageView.Manual) { OpenManual(); return; } ShowTab(which); v.PageFocus = 1; v.OptSel = 0; SetHelp(); }
+    void OptSet(int i, int val) { if (v.TabNow == PageView.Settings) v.Info!.Settings[i].Value = val; else v.Info!.CheatVals[i] = val; }
+    /// a change is kept at once (for this game only): "saved" said under the rows for a moment
     void SaveOptions()
     {
-        var info = v.Info!; var was = v.View;
+        var info = v.Info!; var tab = v.TabNow;
         try
         {
-            if (was == PageView.Settings) { GameSetting.Save(info.Key, info.Settings); Ui.Log($"library: settings of {info.Key}: {string.Join(", ", info.Settings.Where(x => x.Value > 0).Select(x => x.Id + "=" + x.Saved))}"); }
-            else if (v.OptChanged) { Setup.Cheats.Set(info.Cheats!, info.CheatVals); Setup.Cheats.SetVersions(info.Emu, info.Rom, info.Cheats!, info.CheatVals); Ui.Log($"library: cheats of {Path.GetFileName(info.Rom)}: {string.Join(",", info.CheatVals)}"); }
-            v.OptOld = v.OptNow(); v.Said = Lang.Tr("انحفظت، وتشتغل لما تفتح اللعبة", "Saved: they work when you start the game");
-            // said for a moment, then back to the page
-            DispatcherTimer.RunOnce(() => { if (v.Info == info && v.View == was && v.Said != "" && !v.OptChanged) { v.View = PageView.Main; v.Said = ""; v.PageSel = 0; SetHelp(); v.InvalidateVisual(); } }, TimeSpan.FromMilliseconds(1100));
+            if (tab == PageView.Settings) { GameSetting.Save(info.Key, info.Settings); Ui.Log($"library: settings of {info.Key}: {string.Join(", ", info.Settings.Where(x => x.Value > 0).Select(x => x.Id + "=" + x.Saved))}"); }
+            else { Setup.Cheats.Set(info.Cheats!, info.CheatVals); Setup.Cheats.SetVersions(info.Emu, info.Rom, info.Cheats!, info.CheatVals); Ui.Log($"library: cheats of {Path.GetFileName(info.Rom)}: {string.Join(",", info.CheatVals)}"); }
+            var said = v.Said = Lang.Tr("انحفظت، وتشتغل لما تفتح اللعبة", "Saved: it works when you start the game");
+            DispatcherTimer.RunOnce(() => { if (v.Said == said) { v.Said = ""; v.InvalidateVisual(); } }, TimeSpan.FromMilliseconds(1600));
         }
         catch (Exception e) { Ui.Log("library: not saved: " + e.Message); v.Said = Lang.Tr("ما انحفظت: ", "Not saved: ") + e.Message; }
     }
@@ -94,7 +104,7 @@ public sealed partial class LibraryWindow
     {
         // (like the in-game menu's: right is the next page, as the pages of an English book turn)
         void Turn(int by) { int to = Math.Clamp(v.PageNo + by, 0, Math.Max(0, v.Pages.Count - 1)); if (to != v.PageNo) { v.PageNo = to; v.ZoomY = 0; } }
-        if (b is Pads.East or Pads.West) { v.View = PageView.Main; v.Pages = new(); }
+        if (b is Pads.East or Pads.West) { v.View = PageView.Main; v.Pages = new(); v.PageFocus = 1; v.Tab = PageView.Manual; }
         else if (b is Pads.Right or Pads.R1) Turn(1);
         else if (b is Pads.Left or Pads.L1) Turn(-1);
         else if (b == Pads.South) { v.Zoomed = !v.Zoomed; v.ZoomY = 0; }

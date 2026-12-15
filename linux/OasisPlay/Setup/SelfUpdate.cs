@@ -480,5 +480,6 @@ public class WhatsNewWindow : Window
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
         timer.Tick += (_, _) => { if (Pads.Poll() >= 0) Close(); };
         Closed += (_, _) => { timer.Stop(); Pads.Shutdown(); };
+        Shot.Away(this); // (offscreen hook)
     }
 }

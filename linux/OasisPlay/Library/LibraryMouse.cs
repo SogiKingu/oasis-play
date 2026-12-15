@@ -85,15 +85,18 @@ public sealed partial class LibraryWindow
         {
             case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else if (h.i == LibraryView.WindowCode) ToggleWindow(); else if (h.i >= 2000) RowAction(h.i); else Press(h.i); break;
             case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
-            case Hit.PageButton: v.PageSel = h.i; Press(Pads.South); break;
+            case Hit.PageButton when h.i == 0: v.PageFocus = 0; Press(Pads.South); break;   // (Play)
+            case Hit.PageButton: if (v.CurSystem is { } fs && v.CurGame is { } fg) Favorite(fs, fg); break;
+            case Hit.PageTab: ShowTab((PageView)h.i); v.OptSel = 0; SetHelp(); break;
             case Hit.Option:
-                // a setting or a cheat: the first click chooses its row, the next ones change it; "all off" and Save at once
-                if (v.OptSel == h.i || h.i >= v.Options) { v.OptSel = h.i; Press(Pads.South); } else { v.OptSel = h.i; SetHelp(); }
+                // a setting or a cheat: the first click chooses its row, the next ones change it (the manual's row opens it)
+                if (v.TabNow == PageView.Manual) OpenManual(); else if (v.PageFocus == 1 && v.OptSel == h.i) ChangeOpt(1); else { v.PageFocus = 1; v.OptSel = h.i; SetHelp(); }
                 break;
             // (a double click opens the one its first click chose: the row slides it away from under the pointer meanwhile)
             case Hit.System when !v.InGames:
-                if (v.Sys == h.i || twice) Press(Pads.South); else { v.Sys = h.i; Moved(); }
+                v.SysZone = 0; if (v.Sys == h.i || twice) Press(Pads.South); else { v.Sys = h.i; v.SysPick = 0; Moved(); }
                 break;
+            case Hit.SysGame when !v.InGames: v.SysZone = 1; v.SysPick = h.i; Press(Pads.South); break;
             case Hit.Chip: if (v.Query != null) EndSearch(); if (v.Sys != h.i) { v.Sys = h.i; v.ListChanged(); } Open(v.Systems[h.i]); break;
             case Hit.Top: TopAction(h.i); break;
             case Hit.Game when v.InGames && !v.InPage:

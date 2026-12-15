@@ -99,7 +99,7 @@ public sealed partial class LibraryWindow : Window
         {
             OpenPage(); v.Info?.More();   // --page [settings|cheats|manual] [--opt <row>]
             if (Enum.TryParse<PageView>(Arg("--page"), true, out var pv) && v.Info != null) { if (pv == PageView.Manual) OpenManual(); else if (pv != PageView.Main) OpenOptions(pv); }
-            if (int.TryParse(Arg("--opt"), out var opt)) v.OptSel = v.PageSel = opt;
+            if (int.TryParse(Arg("--opt"), out var opt)) v.OptSel = opt;
         }
         if (App.Args.Contains("--menu")) OpenMenu();
         v.SysPos = v.Sys; v.GamePos = v.GameTarget();
@@ -356,13 +356,7 @@ public sealed partial class LibraryWindow : Window
         var s = v.Systems[v.Sys];
         if (v.MenuOpen) { MenuPress(b); v.InvalidateVisual(); return; }
         if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
-        if (!v.InGames)
-        {
-            int n = v.Systems.Count;
-            int step = Side(b); if (step == 0) step = Across(b);   // (the row: left and right, the shoulders too)
-            if (step != 0) v.Sys = ((v.Sys + step) % n + n) % n;
-            if (b == Pads.South) Open(s);
-        }
+        if (!v.InGames) SystemsPress(b, Side, Across);   // (the strip and its games: Systems.cs)
         else if (v.InPage)
         {
             PagePress(b, Side, s);   // (GamePagePress.cs)
@@ -518,7 +512,7 @@ public sealed partial class LibraryWindow : Window
         if (s.Name == "exit") { Close(); return; }
         if (s.Name == "settings") { RowAgain(); OpenSettings(); return; }   // (LibrarySettings.cs)
         if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
-        v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
+        v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; v.SysZone = 0; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
     /// everything read again after Settings or another player: the systems, the games, the theme, the language; the same system stays chosen
     void Reload()
@@ -649,26 +643,47 @@ public sealed partial class LibraryWindow : Window
     {
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
         v.Help = v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
-            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), ("☰", Lang.Tr("القائمة", "Menu")) }
-            : v.InPage && v.View is PageView.Settings or PageView.Cheats ? new() { (LeftRight, Lang.Tr("غيّر", "Change")), ("✕", Lang.Tr("اختر", "Select")), ("○", v.OptChanged ? Lang.Tr("رجوع بدون حفظ", "Back without saving") : Lang.Tr("رجوع", "Back")) }
+            : !v.InGames && v.SysZone == 1 ? new() { ("✕", Lang.Tr("افتح", "Open")), ("○", Lang.Tr("رجوع", "Back")) }
+            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")) }
+            : v.InPage && v.View != PageView.Manual ? PageHelp(fav)
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
-            : v.InPage ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")), ("△", fav) }
             : v.Area != LibraryView.Zone.Row && v.Query == null ? ZoneHelp()
             : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
             // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
             : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")) };
-        bool rowBar = v.InGames && !v.InPage && !v.MenuOpen && v.Query == null;
+        bool rowBar = (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end
         // (two keys read left to right on the screen in both languages: the bar is laid from the right in Arabic)
         string Key(string b) => b switch
         {
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
-            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", _ => b,
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "▲" => "[↑]", "▼" => "[↓]", _ => b,
         };
         v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
         if (!v.MenuOpen && !rowBar) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
+    }
+
+    /// the game's page: Play has the arrows, or the tab's rows (GamePage.cs)
+    List<(string button, string what)> PageHelp(string fav)
+    {
+        var tabs = v.Tabs(); var l = new List<(string, string)>();
+        if (v.PageFocus == 0)
+        {
+            l.Add(("✕", Lang.Tr("العب", "Play")));
+            if (tabs.Count > 0) l.Add(("▲", v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") }));
+            if (tabs.Count > 1) l.Add((Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأقسام", "Tabs")));
+            l.Add(("△", fav)); l.Add(("○", Lang.Tr("رجوع", "Back")));
+            return l;
+        }
+        if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
+        else { l.Add(("✕", Lang.Tr("العب", "Play"))); l.Add((LeftRight, Lang.Tr("غيّر", "Change"))); }
+        if (tabs.Count > 1) l.Add((Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأقسام", "Tabs")));
+        if (v.TabNow == PageView.Settings) l.Add(("□", Lang.Tr("رجّع الأساسي", "All to Setup")));
+        else if (v.TabNow == PageView.Cheats) l.Add(("□", Lang.Tr("وقّف الكل", "All off")));
+        l.Add(("○", Lang.Tr("رجوع", "Back")));
+        return l;
     }
 
     // ================= the speed test (library --bench N): numbers for the report

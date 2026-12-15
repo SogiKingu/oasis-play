@@ -71,8 +71,16 @@ public static class Ds
             var mem = System.Runtime.InteropServices.Marshal.AllocHGlobal(px.Length);
             try { src.CopyPixels(new Avalonia.PixelRect(ps), mem, px.Length, stride); System.Runtime.InteropServices.Marshal.Copy(mem, px, 0, px.Length); }
             finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(mem); }
-            for (int i = 0; i < px.Length; i += 4)   // (only its alpha is kept: the 4th byte in BGRA and RGBA alike; written BGRA, premultiplied)
-            { int a = px[i + 3] * c.A / 255; px[i] = (byte)(c.B * a / 255); px[i + 1] = (byte)(c.G * a / 255); px[i + 2] = (byte)(c.R * a / 255); px[i + 3] = (byte)a; }
+            // (its alpha is kept and the grey parts take the colour; a coloured part stays as it is: the D-pad's red arm says which way.
+            // The pixels come in the bitmap's own order, BGRA or RGBA: the colour test reads both the same way)
+            bool rgba = src.Format is { } f && f == Avalonia.Platform.PixelFormat.Rgba8888;
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                int a0 = px[i + 3], r = px[i + (rgba ? 0 : 2)], g = px[i + 1], bl = px[i + (rgba ? 2 : 0)];
+                if (a0 > 40 && Math.Max(r, Math.Max(g, bl)) - Math.Min(r, Math.Min(g, bl)) > a0 * 0.35)
+                { if (rgba) { px[i] = (byte)bl; px[i + 2] = (byte)r; } int ka = c.A; px[i] = (byte)(px[i] * ka / 255); px[i + 1] = (byte)(px[i + 1] * ka / 255); px[i + 2] = (byte)(px[i + 2] * ka / 255); px[i + 3] = (byte)(a0 * ka / 255); continue; }
+                int a = a0 * c.A / 255; px[i] = (byte)(c.B * a / 255); px[i + 1] = (byte)(c.G * a / 255); px[i + 2] = (byte)(c.R * a / 255); px[i + 3] = (byte)a;
+            }
             var wb = new WriteableBitmap(ps, src.Dpi, Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
             using (var fb = wb.Lock()) System.Runtime.InteropServices.Marshal.Copy(px, 0, fb.Address, px.Length);
             b = wb;
@@ -81,6 +89,43 @@ public static class Ds
         if (tints.Count > 400) tints.Clear();
         return tints[key] = b;
     }
+    // ---------------- the bottom bar of a window drawn on a 1920 x 1080 stage (the questions, who's playing, the pad check, the in-game menu):
+    // the games' own bar (LibraryView.HelpBar) at the same size, colours and place: the buttons' pictures in the text colour, the words in
+    // the second text colour, all at the end side (the left in Arabic), the first item nearest the start
+    /// the stage's scale for design pixels: the window's height over 1160 on a PC or TV screen, over 1080 on a handheld's own screen
+    /// stageH: the stage's own height (1080, or the menu's small 832.5)
+    public static double StageK(bool handheld, double stageH = 1080) => stageH / (handheld ? Short : Tall);
+    /// one row of "✕ word      ◀ ▶ word      ○ word" (items 3 spaces or more apart; the button marks of Prompts at an item's start)
+    public static Avalonia.Controls.StackPanel Keys(string text, IBrush ink, IBrush ink2, bool rtl, double k)
+    {
+        var row = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 34 * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
+        foreach (var item in System.Text.RegularExpressions.Regex.Split(text.Trim(), @"\s{3,}"))
+        {
+            var one = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = Hint * k * 0.3, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            int at = 0; var tint = ColorOf(ink);
+            while (at < item.Length && (item[at] == ' ' || Prompts.NameOf(item[at]) != null))
+            {
+                if (item[at] != ' ' && Prompts.Get(Prompts.NameOf(item[at])!) is { } bmp) one.Children.Add(new Avalonia.Controls.Image { Source = Tint(bmp, tint) ?? bmp, Width = KeyCap * k, Height = KeyCap * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+                at++;
+            }
+            var word = item[at..].Trim();
+            if (word != "") one.Children.Add(new Avalonia.Controls.TextBlock { Text = word, FontSize = Hint * k, FontWeight = Medium, Foreground = ink2, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(Hint * k * 0.2, 0, 0, 0) });
+            if (one.Children.Count > 0) row.Children.Add(one);
+        }
+        return row;
+    }
+    /// the bar: HintBarH high (times k) over the whole width, a hairline on top, the keys at the end side; note: a word at the start side
+    public static Avalonia.Controls.Control Bar(string keys, bool rtl, IBrush ink, IBrush ink2, IBrush bg, IBrush line, double k, Avalonia.Controls.Control? note = null)
+    {
+        var g = new Avalonia.Controls.Grid { Height = HintBarH * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom, FlowDirection = Avalonia.Media.FlowDirection.LeftToRight, Background = bg };
+        g.Children.Add(new Avalonia.Controls.Border { Height = Math.Max(1, k), Background = line, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top });
+        var kr = Keys(keys, ink, ink2, rtl, k); kr.HorizontalAlignment = rtl ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Right; kr.Margin = new Avalonia.Thickness(40 * k, 0);
+        g.Children.Add(kr);
+        if (note != null) { note.HorizontalAlignment = rtl ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Left; note.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; note.Margin = new Avalonia.Thickness(40 * k, 0); g.Children.Add(note); }
+        return g;
+    }
+
     /// the colour of a plain brush (a picture tinted with it), else white
     public static Color ColorOf(IBrush? b) => b is ISolidColorBrush s ? Color.FromArgb((byte)(s.Color.A * s.Opacity), s.Color.R, s.Color.G, s.Color.B) : Colors.White;
     /// a white picture as a control in one colour (in place of a Border with an opacity mask)

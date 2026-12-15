@@ -24,6 +24,8 @@ public static class Dlg
     public static IBrush Line => P("#1FFFFFFF", "#1A000000");
     public static IBrush BoxBg => P("#0AFFFFFF", "#08000000");
     public static IBrush OnBg => P("#24FFB062", "#1FE8892F");
+    /// the bottom bar's colour (as the games' HelpBar)
+    public static IBrush BarBg => P("#E60D0F13", "#E6FBF8F3");
 
     /// the small windows are drawn at these sizes and shown at K of them: medium leaning small, the size of the games screen (his choice,
     /// 2026-12-15: the first redesign's games screen is the size to keep). A window that holds Small(...) is K times its old width.
@@ -160,10 +162,9 @@ public static class Dlg
         var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = small ? Small(card, true) : card });
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = mid });
         // (the games' and Settings' bar: the same see-through colour, height and words' size)
-        var bar = new Grid { Width = 1920, Height = 64, FlowDirection = FlowDirection.LeftToRight };   // (Right is the right side, whatever the window's direction)
-        var k = Prompts.Rich(keys, 18, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(40, 0);
-        bar.Children.Add(k);
-        var barBox = new Border { Background = P("#C80B0D12", "#E6FBF8F3"), Child = new Viewbox { Stretch = Stretch.Uniform, Child = bar } }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);
+        // (the games' own bar: Ds.Bar, the keys at the end side)
+        var bar = Ds.Bar(keys, rtl, Text, Text2, BarBg, Line, Ds.StageK(MenuWindow.SmallScreen())); bar.Width = 1920;
+        var barBox = new Viewbox { Stretch = Stretch.Uniform, Child = bar }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);
         return root;
     }
 }

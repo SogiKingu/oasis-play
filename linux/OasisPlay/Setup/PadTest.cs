@@ -84,6 +84,7 @@ public class PadTest : Window
         };
         tm.Start();
         Closed += (_, _) => { tm.Stop(); if (own) { Pads.Shutdown(); PadNav.Restart(); } };   // (the controller in Settings goes on)
+        Shot.Away(this); // (offscreen hook)
     }
 
     static IBrush Raw(string hex) => new SolidColorBrush(Color.Parse(hex));   // (a colour as written: Ui.B turns the old teal into sand)

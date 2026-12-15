@@ -76,7 +76,7 @@ public sealed partial class LibraryView : Control
     public bool MenuOpen; public int MenuSel; public List<string> Menu = new();
 
     // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
-    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top }
+    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab }
     public readonly List<(Rect box, HitKind kind, int i)> Hits = new();
     void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); }
     public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }
@@ -119,7 +119,7 @@ public sealed partial class LibraryView : Control
         else if (lines == 1) { if (maxW > 0 && ft.Width > maxW) { ft = Make(); ft.MaxTextWidth = maxW; ft.Trimming = TextTrimming.CharacterEllipsis; ft.MaxLineCount = 1; } }
         else
         {
-            ft.TextAlignment = align; if (maxW > 0) { ft.MaxTextWidth = maxW; ft.Trimming = TextTrimming.CharacterEllipsis; }
+            ft.TextAlignment = align; if (maxW > 0) { ft.MaxTextWidth = maxW; if (lines > 0) ft.Trimming = TextTrimming.CharacterEllipsis; }   // (lines 0: all of it, never cut: the cut dropped a middle line of an Arabic paragraph)
             if (lines > 0) ft.MaxLineCount = lines;
         }
         if (lineH > 0) ft.LineHeight = lineH;
@@ -194,7 +194,7 @@ public sealed partial class LibraryView : Control
         // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
         if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true); return; }
-        if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)
+        if (!InGames) SystemsStage(dc);   // (the "stage" mockup: Systems.cs)
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
@@ -218,12 +218,12 @@ public sealed partial class LibraryView : Control
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
-    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1" };
+    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["▲"] = "up", ["▼"] = "down" };
     void HelpBar(DrawingContext dc)
     {
         // (one bar for every screen of the games window: the same height, words and button pictures as Settings' bar, Design.cs; the game's
         // page and the menu had their own, from the screen's height: about 40% bigger)
-        bool row = InGames && !InPage && !MenuOpen && Systems.Count > 0;
+        bool row = !InPage && !MenuOpen && Systems.Count > 0, games = row && InGames;
         double fs = Ds.Hint * UT, bh = Ds.HintBarH * U, icon = Ds.KeyCap * UT, gap = 34 * U;
         var bar = new Rect(0, H - bh, W, bh); dc.DrawRectangle(Br(Th.HelpBar), null, bar);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Y, W, Math.Max(1, U)));
@@ -234,10 +234,11 @@ public sealed partial class LibraryView : Control
             var real = Systems.Where(LibData.Real).ToList();
             var ct = T(Lang.Tr($"{real.Sum(s => s.Games.Count)} لعبة في {real.Count} أجهزة", $"{real.Sum(s => s.Games.Count)} games on {real.Count} systems"), fs, Th.Text2, 0, 1, Medium);
             dc.DrawText(ct, new Point(Rtl ? x - ct.Width : x, cy - ct.Height / 2)); x += (Rtl ? -1 : 1) * (ct.Width + fs * 0.9);
+            if (games) {
             var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.85, Th.Text2, 0, 1, Medium);
             var sp = new Rect(Rtl ? x - st.Width - fs * 1.1 : x, cy - fs * 0.75, st.Width + fs * 1.1, fs * 1.5);
             dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
-            dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort);
+            dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort); }
         }
         // an item from x on (towards the end side); returns where the next one starts. draw false: only how wide it is
         double Item(string button, string what, double x, bool draw)
@@ -296,7 +297,7 @@ public sealed partial class LibraryView : Control
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
         "[F11]" => WindowCode, "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
-        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "[Alt+F4]" => ExitCode, _ => null,
+        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
     };
 
     /// parts with a mark between them; in Arabic each part kept apart (a right-to-left mark around the mark), so "Nintendo / 2001 / محمول"
@@ -444,51 +445,6 @@ public sealed partial class LibraryView : Control
             else Faded(dc, "small photo " + Cur!.Name, file, box, fill);
         }
     }
-    // ================= systems: "hero" (a row of small ones on top, the chosen one big with its story)
-    void SystemsHero(DrawingContext dc)
-    {
-        var cur = Cur!; int n = Systems.Count;
-        Backdrop(dc, SysBackground, Th.SystemsDim);
-        Glow(dc, cur.Color, E(-40, 180, 1100, 900), 0.35);
-        Shade(dc, (0, 0.85), (0.7, 0.2), (1, 0.1));
-        // the row: the chosen one fourth from the start, a little bigger, with a white edge
-        int baseI = (int)Math.Floor(SysPos);
-        for (int k = -4; k <= 12; k++)
-        {
-            int i = baseI + k; double d = i - SysPos, ad = Math.Abs(d); if (d + 3 < -1.2) continue;
-            double size = 116 + 24 * Math.Max(0, 1 - ad), x = 90 + (d + 3) * 150 - (size - 116) / 2, y = 54 - (size - 116) / 2;
-            if ((x + size) * U > W) break;
-            int idx = ((i % n) + n) % n; var box = S(x, y, size, size); bool sel = ad < 0.5; Hit(box, HitKind.System, idx);
-            using (dc.PushOpacity(sel ? 1 : 0.72))
-            {
-                dc.DrawRectangle(Br(Color.FromArgb((byte)(sel ? 46 : 18), 255, 255, 255)), sel ? new Pen(Br(Th.Selected), 4 * U) : null, box, 22 * U, 22 * U);
-                // (a theme with white logos of its own, Desert: the logo on the glass tile, as wide as the tile allows)
-                if (Th.Picture("logos/" + Systems[idx].Name + ".png") is { } lg) Picture(dc, lg, box.Deflate(size * 0.2 * U), at: 112 * U);
-                else if (Th.SystemArt(Systems[idx].Theme) is { } art) Picture(dc, art, box.Deflate(size * 0.1 * U), at: 112 * U);
-                else Text(dc, T(Systems[idx].FullName, 18 * UT, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
-            }
-        }
-        Text(dc, T(cur.FullName, Ds.Label * UT, Th.Text, 190 * U, 1, Medium), S(90 + 3 * 150 - 37, 210, 190, 30), 1);
-        // the chosen one: its picture big at the end side, its story at the start side (the shared sizes: Design.cs)
-        SystemBig(dc, E(70, 250, 900, 700)); Hit(E(70, 250, 900, 700), HitKind.System, Sys);
-        double y0 = 330 * U; var col = S(110, 0, 760, 0);
-        y0 += Line(dc, cur.FullName, Ds.Hero * UT, Th.Text, new Rect(col.X, y0, col.Width, 80 * U), Bold) + 8 * U;
-        y0 += Line(dc, Join("  ·  ", cur.Kind, cur.Maker, cur.Year), Ds.Tab * UT, Th.Text2, new Rect(col.X, y0, col.Width, 36 * U)) + 18 * U;
-        y0 += Para(dc, cur.Desc, Ds.Label * UT, Th.Text, new Rect(col.X, y0, col.Width, 0), 5, Regular, Ds.Label * UT * 1.7) + 34 * U;
-        // the count (or what the tile does) as a pill
-        var what = cur.Tile ? Lang.Tr("افتح", "Open") : cur.Name == "multiplayer" ? Lang.Tr("العب مع أصحابك", "Play with friends") : LibData.Count(cur.Games.Count);   // (no bare ✕: the bar under it shows the button's picture)
-        var ft = T(what, Ds.Tab * UT, Th.SelectedText, 0, 1, Bold); double pw = ft.Width + 56 * U, ph = Ds.TopPillH * U;
-        var pill = new Rect(Rtl ? col.Right - pw : col.X, Math.Max(y0, 700 * U), pw, ph);
-        dc.DrawRectangle(Br(Th.Selected), null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
-    }
-
-    /// the chosen system's picture, fading from the one before; the ones beside it are read already
-    void SystemBig(DrawingContext dc, Rect box)
-    {
-        int n = Systems.Count; Faded(dc, "system", Th.SystemArt(Cur!.Theme), box, slow: false);
-        foreach (var k in new[] { 1, -1, 2, -2 }) if (Th.SystemArt(Systems[((Sys + k) % n + n) % n].Theme) is { } art) Images.Get(art, PxW(box));
-    }
-
     // ================= the menu (☰): at the start side (Arabic: the right) over a darker screen
     void MenuPanel(DrawingContext dc)
     {

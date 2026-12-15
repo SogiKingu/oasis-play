@@ -220,6 +220,7 @@ public class StartWindow : Window
         timer.Tick += (_, _) => { tick++; var x = (tick * 6) % 680 - 260; run.Margin = new Thickness(x, 0, 0, 0); };   // (from out of the bar on one side to out on the other)
         Opened += (_, _) => { timer.Start(); Shot.After(this); };
         Closed += (_, _) => timer.Stop();
+        Shot.Away(this); // (offscreen hook)
     }
     public void Say(string s) => status.Text = s;
 }

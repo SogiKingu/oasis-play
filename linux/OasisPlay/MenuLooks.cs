@@ -514,17 +514,14 @@ public partial class MenuWindow
         }
         return new Border { Child = sp };
     }
-    /// the bottom: the buttons at the start side, the chosen row's hint (or what just happened) at the end side, over a soft dark fade
+    /// the bottom: the games' own bar (Ds.Bar): the buttons at the end side, the chosen row's hint (or what just happened) at the start side
     void DesertBar(Canvas b)
     {
-        Put(b, new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Color.Parse("#000D0F13"), 0), new GradientStop(Color.Parse("#E60D0F13"), 0.4) } } }, 0, Foot - 39, SW, 115);
-        var k = Prompts.Rich(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", 23, White, Rtl);
-        k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center;
+        bool small = SW < 1900; double k = Ds.StageK(small, SH);
         var text = status != "" ? status : rows[sel].Hint; var p = text.Split('|'); var hint = Rtl ? (p.Length > 1 ? p[1] : "") : p[0];
-        var t = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = SW - 192 - 760, Child = Prompts.Rich(hint, 21, status != "" ? Sand : Dim, Rtl),
-            HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        Put(b, new Grid { Children = { k, t } }, 96, Foot, SW - 192, 76);
+        var t = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = SW - 192 - 760, Child = Prompts.Rich(hint, Ds.Hint * k, status != "" ? Sand : Dim, Rtl) };
+        var bar = Ds.Bar(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", Rtl, White, Dim, Setup.Dlg.BarBg, Setup.Dlg.Line, k, t);
+        Put(b, bar, 0, SH - Ds.HintBarH * k, SW, Ds.HintBarH * k);
     }
     List<int> ring = new();   // (the wheel's: gone with the old looks)
 
