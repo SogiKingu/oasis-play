@@ -317,10 +317,11 @@ function Switch-ShLookLive($lk) {
   $global:OasisDay = $lk -eq 'day'
   if (-not $script:shSwitchTo) { try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {} }   # (a test picture does not keep it)
   Switch-KLookCore
-  $bp = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
+  $bp = Get-ShBgPic
   if ($shPic -and (Test-Path $bp)) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bp)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shPic.Background = $ib } catch {} }
   try { $lg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })) } catch {}
   Set-KWinIcon $w (Join-Path $payload "Tools\GameLauncher\icons\$(if ($global:OasisDay) { 'oasis-play-day' } else { 'oasis-play' }).ico")
+  if ($script:shGlitter) { $script:shGlitter.Visibility = $(if ($global:OasisDay) { 'Collapsed' } else { 'Visible' }) }
   if ($script:shJoke) { $script:shJoke.Visibility = $(if ($global:OasisDay) { 'Visible' } else { 'Collapsed' }) }
   Set-KTitleBar $w; $script:shPadSet = '-'; try { Set-ShPadKeys } catch {}; try { Update-HubBar } catch {}
   if (-not $script:shSwitchTo -and (Get-OasisIconLook) -eq 'auto') { Set-OasisIconLook 'auto' }   # (the desktop's icon follows the look)
@@ -404,9 +405,34 @@ $secList.Insert(2, @{ key = 'look'; icon = 0xf53f; fb = 0xE790; name = (L 'ال�
 $script:sections = @($secList)
 
 $shRoot = New-Object Windows.Controls.Grid
-# the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
-$shBgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
-if (Test-Path $shBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$shBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shPic = New-Object Windows.Controls.Border; $shPic.Background = $ib; $shPic.Margin = '-30'; $shBl = New-Object Windows.Media.Effects.BlurEffect; $shBl.Radius = 9; $shPic.Effect = $shBl; [Windows.Controls.Grid]::SetRowSpan($shPic, 9); [Windows.Controls.Grid]::SetColumnSpan($shPic, 9); [void]$shRoot.Children.Add($shPic); $shRoot.ClipToBounds = $true; $shShade = New-Object Windows.Controls.Border; $shShade.Background = (ShB '#A6111318' '#CCF4F1EC'); [Windows.Controls.Grid]::SetRowSpan($shShade, 9); [Windows.Controls.Grid]::SetColumnSpan($shShade, 9); [void]$shRoot.Children.Add($shShade) } catch {} }
+# the games screen's own desert behind every page (Desert theme: its picture and its dim, not blurred), so Settings and the games look
+# like one program; the setup's blurred desert only when the theme's picture is missing
+function Get-ShBgPic {
+  $tp = Join-Path $payload $(if ($global:OasisDay) { 'Tools\Themes\desert-light\desert-day-games.jpg' } else { 'Tools\Themes\desert\desert-night-games.jpg' })
+  if (Test-Path -LiteralPath $tp) { return $tp }
+  Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
+}
+$shBgPic = Get-ShBgPic; $shGamesPic = $shBgPic -like '*\Themes\*'
+if (Test-Path $shBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$shBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shPic = New-Object Windows.Controls.Border; $shPic.Background = $ib; $shPic.Margin = '-30'; if (-not $shGamesPic) { $shBl = New-Object Windows.Media.Effects.BlurEffect; $shBl.Radius = 9; $shPic.Effect = $shBl; $shPic.Margin = '-30' } else { $shPic.Margin = '0' }; [Windows.Controls.Grid]::SetRowSpan($shPic, 9); [Windows.Controls.Grid]::SetColumnSpan($shPic, 9); [void]$shRoot.Children.Add($shPic); $shRoot.ClipToBounds = $true; $shShade = New-Object Windows.Controls.Border; $shShade.Background = $(if ($shGamesPic) { (ShB '#4D111318' '#80F4F1EC') } else { (ShB '#A6111318' '#CCF4F1EC') }); [Windows.Controls.Grid]::SetRowSpan($shShade, 9); [Windows.Controls.Grid]::SetColumnSpan($shShade, 9); [void]$shRoot.Children.Add($shShade) } catch {} }
+# the games screen's glitter over its desert (Library/LibraryRow.cs Glitter): tiny points that twinkle; still when motion is off
+if ($shGamesPic) { try {
+  $gv = New-Object Windows.Controls.Viewbox; $gv.Stretch = 'Fill'; $gv.IsHitTestVisible = $false; [Windows.Controls.Grid]::SetRowSpan($gv, 9); [Windows.Controls.Grid]::SetColumnSpan($gv, 9)
+  $gc = New-Object Windows.Controls.Canvas; $gc.Width = 1920; $gc.Height = 1080; $gv.Child = $gc; $rnd = New-Object Random 7
+  for ($i = 0; $i -lt 110; $i++) {
+    $d = 1.6 + $rnd.NextDouble() * 2.2; $e = New-Object Windows.Shapes.Ellipse; $e.Width = $d; $e.Height = $d
+    $e.Fill = $(if ($global:OasisDay) { ShB '#FFFFFF' '#FFFFFF' } else { [Windows.Media.Brushes]::White })
+    [Windows.Controls.Canvas]::SetLeft($e, $rnd.NextDouble() * 1920); [Windows.Controls.Canvas]::SetTop($e, $rnd.NextDouble() * 1080)
+    $lo = 0.08 + $rnd.NextDouble() * 0.15; $e.Opacity = $lo + 0.3
+    if ($script:kMotion) {
+      $an = New-Object Windows.Media.Animation.DoubleAnimation $lo, (0.55 + $rnd.NextDouble() * 0.4), ([TimeSpan]::FromSeconds(1.2 + $rnd.NextDouble() * 2.5))
+      $an.AutoReverse = $true; $an.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever; $an.BeginTime = [TimeSpan]::FromSeconds($rnd.NextDouble() * 4)
+      $e.BeginAnimation([Windows.UIElement]::OpacityProperty, $an)
+    }
+    [void]$gc.Children.Add($e)
+  }
+  [void]$shRoot.Children.Add($gv); $script:shGlitter = $gv
+  if ($global:OasisDay) { $gv.Visibility = 'Collapsed' }   # (the day desert has no stars, as the games' day look)
+} catch {} }
 foreach ($rh in 'Auto', '*', 'Auto') { $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = $rh; $shRoot.RowDefinitions.Add($rd) }
 
 # ----- the bar on top
@@ -436,7 +462,8 @@ $upd = New-Object Windows.Controls.Border; $upd.Width = 48; $upd.Height = 48; $u
 # ----- the body: the sections down the side, the page beside them
 $body = New-Object Windows.Controls.Grid; [Windows.Controls.Grid]::SetRow($body, 1); [void]$shRoot.Children.Add($body)
 foreach ($cw in '380', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $body.ColumnDefinitions.Add($cd) }
-$side = New-Object Windows.Controls.Border; $side.Background = $shSide; $side.BorderBrush = $shLine; $side.BorderThickness = '0,0,1,0'; $side.Padding = '14,22,14,22'; [void]$body.Children.Add($side)
+$side = New-Object Windows.Controls.Border; $side.Background = $(if ($shGamesPic) { (ShB '#B315171C' '#CCEFEBE4') } else { $shSide });   # (the games' desert shows through, as the games' own bars)
+ $side.BorderBrush = $shLine; $side.BorderThickness = '0,0,1,0'; $side.Padding = '14,22,14,22'; [void]$body.Children.Add($side)
 $sideSv = New-Object Windows.Controls.ScrollViewer; $sideSv.VerticalScrollBarVisibility = 'Auto'; $side.Child = $sideSv
 $sideList = New-Object Windows.Controls.StackPanel; $sideSv.Content = $sideList
 $script:sideParts = @{}
@@ -470,7 +497,7 @@ $tabRow = New-Object Windows.Controls.StackPanel; $tabRow.Orientation = 'Horizon
 Move-Ui $sv $null; $sv.Margin = '0'; $sv.Padding = '0,0,14,0'; [Windows.Controls.Grid]::SetRow($sv, 2); [void]$main.Children.Add($sv)
 
 # ----- the bar at the bottom: the version, and the controller's buttons (drawn: ink on the light look, white on the dark one)
-$botB = New-Object Windows.Controls.Border; $botB.Height = 56; $botB.Background = $shBottom; $botB.BorderBrush = $shLine; $botB.BorderThickness = '0,1,0,0'; $botB.Padding = '32,0,32,0'; [Windows.Controls.Grid]::SetRow($botB, 2); [void]$shRoot.Children.Add($botB)
+$botB = New-Object Windows.Controls.Border; $botB.Height = 56; $botB.Background = $(if ($shGamesPic) { (ShB '#C80B0D12' '#D9E9E5DE') } else { $shBottom }); $botB.BorderBrush = $shLine; $botB.BorderThickness = '0,1,0,0'; $botB.Padding = '32,0,32,0'; [Windows.Controls.Grid]::SetRow($botB, 2); [void]$shRoot.Children.Add($botB)
 $bot = New-Object Windows.Controls.DockPanel; $bot.LastChildFill = $false; $botB.Child = $bot
 $vt = KT "Oasis Play $shVer" 16 $shText2; $vt.VerticalAlignment = 'Center'; [void]$bot.Children.Add($vt)
 $hints = New-Object Windows.Controls.StackPanel; $hints.Orientation = 'Horizontal'; $hints.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($hints, 'Right'); [void]$bot.Children.Add($hints)
