@@ -566,6 +566,16 @@ public static class Pickers
     static void Test(Window w, string what)
     {
         var f = Environment.GetEnvironmentVariable("OASIS_PICKER_SHOT"); if (string.IsNullOrEmpty(f)) return;
+        if (Pads.Faking)   // with made-up presses: a picture after each one ({} = what-step)
+        {
+            int last = -1; DateTime? at = null; var st = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            st.Tick += (_, _) =>
+            {
+                if (Pads.FakeStep != last) { last = Pads.FakeStep; at = DateTime.Now; }
+                else if (at != null && (DateTime.Now - at.Value).TotalMilliseconds > 450) { at = null; try { Shot.Save(w, f.Replace("{}", $"{what}-{last}")); } catch (Exception e) { Ui.Log("shot: " + e.Message); } }
+            };
+            st.Start(); w.Closed += (_, _) => st.Stop(); return;
+        }
         DispatcherTimer.RunOnce(() =>
         {
             // (the picture is the window at its own size: 1920 x 1080 on a 4K screen at 200%. Under KDE at 200% a new full-screen window

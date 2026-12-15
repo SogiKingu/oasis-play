@@ -176,9 +176,14 @@ public static class Pads
         Open();
     }
 
+    // tests without a controller: OASIS_FAKE_PRESSES=0,100,101,... (pad*100+button), one every 1.6 s after 2 s, no real pad read
+    static readonly int[]? Fake = Environment.GetEnvironmentVariable("OASIS_FAKE_PRESSES") is { Length: > 0 } fp ? fp.Split(',').Select(int.Parse).ToArray() : null;
+    public static int FakeStep; static DateTime fakeNext = DateTime.UtcNow.AddSeconds(2);
+    public static bool Faking => Fake != null;
     /// <summary>pad*100+button of the first new press, or -1</summary>
     public static int Poll()
     {
+        if (Fake is { } f) { if (FakeStep >= f.Length || DateTime.UtcNow < fakeNext) return -1; fakeNext = DateTime.UtcNow.AddSeconds(1.6); return f[FakeStep++]; }
         if (!Ok) return -1;
         Pump(); Recheck(); int hit = -1;
         for (int i = 0; i < List.Count && i < prev.Length; i++)
