@@ -35,6 +35,7 @@ function global:Find-OasisInstall([string]$Root) {
 }
 # what of Oasis Play is open now (its files cannot be replaced while they run): ES-DE, the launcher, an emulator
 function global:Get-OasisRunning([string]$Root) {
-  $r = $Root.TrimEnd('\') + '\'
-  @(Get-CimInstance Win32_Process -Property Name, ExecutablePath -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($r, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.Name -replace '\.exe$' } | Select-Object -Unique)
+  # only Oasis Play's own folders: on a drive's top folder (E:\) everything else on that drive is not ours (another program, a build tool)
+  $rs = @('Tools', 'Emulators', 'ES-DE') | ForEach-Object { (Join-Path $Root.TrimEnd('\') $_) + '\' }
+  @(Get-CimInstance Win32_Process -Property Name, ExecutablePath -ErrorAction SilentlyContinue | Where-Object { $p = $_.ExecutablePath; $p -and @($rs | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count } | ForEach-Object { $_.Name -replace '\.exe$' } | Select-Object -Unique)
 }
