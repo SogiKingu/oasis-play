@@ -11,9 +11,16 @@ static class Shot
     public static string? File => App.Args.SkipWhile(a => a != "--shot").Skip(1).FirstOrDefault();
     public static void Save(Window w, string f)
     {
-        double k = w.Content is Viewbox { Child: Control c } vb && vb.Bounds.Width > 0 ? Math.Max(1, c.Bounds.Width / vb.Bounds.Width) : 1;   // (as After)
+        double k = Zoom(w);   // (as After)
         var size = new PixelSize((int)(w.Bounds.Width * k), (int)(w.Bounds.Height * k));
         using var rtb = new RenderTargetBitmap(size, new Vector(96 * k, 96 * k)); rtb.Render(w); rtb.Save(f);
+    }
+    /// how much a design canvas in the window is made smaller (its Viewbox: the window's content, or the content of a view in it), else 1
+    static double Zoom(Window w)
+    {
+        object? c = w.Content;
+        for (int i = 0; i < 4 && c is not Viewbox; i++) c = c is ContentControl cc ? cc.Content : c is Decorator d ? d.Child : null;
+        return c is Viewbox { Child: Control ch } vb && vb.Bounds.Width > 0 ? Math.Max(1, ch.Bounds.Width / vb.Bounds.Width) : 1;
     }
     public static void After(Window w)
     {
@@ -22,7 +29,7 @@ static class Shot
         {
             // a window drawn on a design canvas made smaller (Settings' Viewbox): the picture at the canvas's own size, so it reads as the
             // mockup (a smaller render target drops texts the Viewbox moved: an Avalonia culling quirk of pictures only, the screen is fine)
-            double k = w.Content is Viewbox { Child: Control c } vb && vb.Bounds.Width > 0 ? Math.Max(1, c.Bounds.Width / vb.Bounds.Width) : 1;
+            double k = Zoom(w);
             var size = new PixelSize((int)(w.Bounds.Width * k), (int)(w.Bounds.Height * k));
             using var rtb = new RenderTargetBitmap(size, new Vector(96 * k, 96 * k));
             rtb.Render(w); rtb.Save(f); w.Close();

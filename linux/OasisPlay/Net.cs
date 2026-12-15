@@ -18,7 +18,7 @@ public static class Net
     public static string? Missing() => http.Value != null || Tool("curl") != null || Tool("wget") != null ? null
         : Tr("التنزيل يحتاج curl أو OpenSSL 3، وهالجهاز ما فيه. ثبّت curl بالأمر: ", "Downloading needs curl or OpenSSL 3, and this PC has neither. Install curl with: ") + (File.Exists("/usr/bin/pacman") ? "sudo pacman -S curl" : File.Exists("/usr/bin/apt") ? "sudo apt install curl" : "sudo dnf install curl") + Tr("، وبعدها شغّل برنامج التثبيت مرة ثانية.", ", then run the setup again.");
 
-    public static bool Offline;   // the settings test (SetupWindow.Walk): nothing goes to the internet
+    public static bool Offline;   // the settings test (SettingsView.Walk): nothing goes to the internet
     public static string GetString(string url)
     {
         if (Offline) throw new Exception("offline (test)");

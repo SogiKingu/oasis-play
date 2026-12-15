@@ -108,9 +108,10 @@ public sealed class Theme
     /// the light look was picked in the setup (setup-look.txt "day": %LOCALAPPDATA%\EmuLauncher on Windows, ~/.config/oasis-play on Linux)
     public static bool DayLook()
     {
-        var f = OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "setup-look.txt") : Ui.LookFile;
-        try { return File.ReadAllText(f).Trim() == "day"; } catch { return false; }
+        try { return File.ReadAllText(LookFile).Trim() == "day"; } catch { return false; }
     }
+    /// where the look is kept (Settings in the games window writes it here too)
+    public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "setup-look.txt") : Ui.LookFile;
 
     public static Theme Parse(string json, string dir)
     {

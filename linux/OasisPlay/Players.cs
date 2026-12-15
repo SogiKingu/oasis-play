@@ -156,7 +156,7 @@ public static class Players
         Ui.Log("settings tile: Settings closed, the games again");
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app) { UseShellExecute = false, ArgumentList = { "play" } }); } catch (Exception e) { Ui.Log("settings tile: " + e.Message); }
     }
-    /// written by "Close" in Settings opened from the games screen (SetupWindow): the games stay closed after them
+    /// written by "Close" in Settings opened from the games screen (SettingsView): the games stay closed after them
     public static string StayClosedFile => Path.Combine(Path.GetTempPath(), "oasis-stay-closed");
     /// the player whose saves this game uses ("main" when "own saves" is off)
     public static Player Current() { var (own, cur, list) = Load(); var id = own ? cur : "main"; return list.First(p => p.id == id); }

@@ -213,7 +213,7 @@ public class GameSession
         {
             if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && s0 != hit.Value.id)) continue;
             var dests = it["dest"] is System.Text.Json.Nodes.JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
-            bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && Setup.SetupWindow.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)
+            bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && Setup.SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)
                 || (also.TryGetValue((string)it["id"]!, out var al) && al.Any(a => Directory.Exists(a.dir) && Directory.EnumerateFiles(a.dir, a.pat, opt).Any()));
             if (!have) miss.Add(it);
         }

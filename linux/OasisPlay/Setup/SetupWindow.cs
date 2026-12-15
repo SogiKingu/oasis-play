@@ -18,13 +18,47 @@ using Avalonia.Threading;
 
 namespace OasisPlay.Setup;
 
-public partial class SetupWindow : Window
+public partial class SettingsView : UserControl
 {
+    // ---- the host: a window of its own (SetupHostWindow: the first install, "oasis-play settings") or the games window (a layer in it)
+    readonly ISettingsHost host;
+    /// the window it is in (dialogs' owner, pickers)
+    Window Win => host.Window;
+    /// Settings inside the games window (LibraryWindow): set before the view is made there
+    public static bool InGames;
+    static readonly Dictionary<Window, SettingsView> live = new();
+    /// the Settings shown in this window (a dialog's owner to its Settings), else null
+    public static SettingsView? Of(Window? w) => w != null && live.TryGetValue(w, out var v) && v.IsEffectivelyVisible ? v : null;
+    /// the host showed it (its window opened, or the games showed it the first time): the test hooks wait for it
+    public event EventHandler? Opened;
+    bool openedOnce;
+    public void RaiseOpened() { if (openedOnce) return; openedOnce = true; Opened?.Invoke(this, EventArgs.Empty); }
+    /// Close: the window closes, or the games come back
+    void Close() => host.CloseView(false);
+    bool dropped;
+    /// the host is done with it (a new one takes its place): its error handler and timers stop
+    public void Drop() { dropped = true; if (onError != null) Dispatcher.UIThread.UnhandledException -= onError; onError = null; if (live.TryGetValue(Win, out var v) && v == this) live.Remove(Win); }
+    /// a saved Settings (its last page shown): the host makes a new one next time
+    public bool Finished => finished;
+    /// the host's way back (○ / B, Esc in the games window): back a page, or to the games
+    public void Back() => Guard(HubBack);
+    /// a section by its key (emus, play, saves, players, look, extras, repair, updates)
+    public void GoTo(string key) => Guard(() => GoSection(key));
+    /// the section shown (its key)
+    public string SectionKey => curKey;
+
     // the colours (the 2026 redesign, Mango's: the games screen's): charcoal night, sand for what is chosen or pressed,
     // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen.)
-    public static readonly IBrush White = Ui.B("#F5F7FB"), Gray = Ui.B("#A3ACC0"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
+    // (not readonly: Recolor makes them again when the look changes inside the games window)
+    public static IBrush White = Ui.B("#F5F7FB"), Gray = Ui.B("#A3ACC0"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
         Accent = Ui.B("#FFB062"),
         Box = Ui.B("#1A1D25"), Dim = Ui.B("#2E323C"), BtnBg = Ui.B("#262A33"), BtnLine = Ui.B("#3A3F4B"), Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"), TileOn = Ui.B("#262A33");
+    /// the colours above again, for the look in Ui.Day now (the games window: dark or light picked after they were first made)
+    public static void Recolor()
+    {
+        White = Ui.B("#F5F7FB"); Gray = Ui.B("#A3ACC0"); Green = Ui.B("#6FE0B0"); Amber = Ui.B("#FF9A6B"); Sand = Ui.B("#5FE0D2"); Accent = Ui.B("#FFB062");
+        Box = Ui.B("#1A1D25"); Dim = Ui.B("#2E323C"); BtnBg = Ui.B("#262A33"); BtnLine = Ui.B("#3A3F4B"); Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"); TileOn = Ui.B("#262A33");
+    }
     const string L = "‎", R = "‏";
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
@@ -164,9 +198,9 @@ public partial class SetupWindow : Window
     readonly Dictionary<string, string> contentFrom = new();                        // ps3 / wiiu / switch -> folder with updates, DLC, packages
     bool rpcnOn, nxOn, nxPicked; string raToken = "";
     // Settings ("Oasis Play - Settings" on an installed PC): the same window with this PC's choices; Save changes only what changed
-    readonly bool settings = App.Args.FirstOrDefault() == "settings";
-    /// opened from the games screen's "Settings" tile (Players.SettingsFromGames): full screen, "Save and back to games"
-    public static bool FromGames => App.Args.FirstOrDefault() == "settings" && App.Args.Contains("--from-games");
+    readonly bool settings = App.Args.FirstOrDefault() == "settings" || InGames;
+    /// opened from the games screen (inside the games window, or the old "settings --from-games"): full screen, "Save and back to games"
+    public static bool FromGames => InGames || App.Args.FirstOrDefault() == "settings" && App.Args.Contains("--from-games");
     HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true, curVsync = true;
     CheckBox fpsBox = null!, vsyncBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
 
@@ -207,12 +241,12 @@ public partial class SetupWindow : Window
 
     static readonly string[] LookIds = { "nes", "snes", "mastersystem", "genesis", "sega32x", "segacd", "msx" }, Look3dIds = { "n64", "saturn", "dreamcast" };
 
-    public SetupWindow()
+    public SettingsView(ISettingsHost host)
     {
-        Title = settings ? "Oasis Play - Settings" : "Oasis Play - Setup"; Width = 860; Height = 820; MinWidth = 760; MinHeight = 640; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        this.host = host; live[host.Window] = this;
+        host.Size(860, 820, 760, 640);   // (a window of its own: its size; the title and the icon are the host's)
 
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16;
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { }
         catalog = (JsonArray)JsonNode.Parse(Asset("catalog.json"))!["emulators"]!;
         if (Lang.En) UseEnglish(catalog);   // each "<field>_en" of the catalog takes the place of its Arabic "<field>"
         Hardware.Scan();
@@ -236,7 +270,7 @@ public partial class SetupWindow : Window
         if (FromGames)
         {
             DockPanel.SetDock(back, Lang.En ? Dock.Left : Dock.Right); quit.HorizontalAlignment = back.HorizontalAlignment; quit.Margin = Lang.En ? new Thickness(12, 0, 0, 0) : new Thickness(0, 0, 12, 0); quit.IsVisible = true; bar.Children.Add(quit);
-            quit.Click += (_, _) => { try { File.WriteAllText(Players.StayClosedFile, ""); } catch { } Close(); };
+            quit.Click += (_, _) => { if (InGames) { host.CloseView(true); return; } try { File.WriteAllText(Players.StayClosedFile, ""); } catch { } Close(); };   // (in the games window: they close too)
         }
         // Arabic reads from right to left: "Next" / "Save the changes" on the left, "Back" / "Close" on the right, as set above
         // (the window's right-to-left flow had mirrored them back); English: the other way round. As on Windows
@@ -256,13 +290,13 @@ public partial class SetupWindow : Window
         if (settings) BuildHub();   // Settings: a home page with 8 sections; the first install stays step by step
         if (hub) BuildShell(dock);   // ... laid out in the redesign's big window: the sections down the side (SettingsShell.cs)
         if (hub) ShowHome(); else ShowPage();
-        TestHooks();
+        if (!InGames) TestHooks();   // (the games window's own arguments are not Settings' tests)
     }
 
     // ================= look: buttons, boxes and choices in the Oasis colors (the Fluent theme underneath)
-    public static void OasisTheme(Window w)
+    public static void OasisTheme(StyledElement w)
     {
-        if (Ui.Day) w.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;   // (the light look: the boxes' words and the lists in ink, not the dark theme's white)
+        if (Ui.Day && w is TopLevel tl) tl.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;   // (a view: its host puts it in a light ThemeVariantScope)   // (the light look: the boxes' words and the lists in ink, not the dark theme's white)
         var acc = Color.Parse(Ui.C("#5FE0D2"));
         foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) w.Resources[k] = acc;
         foreach (var k in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" }) w.Resources[k] = Dark;
@@ -349,6 +383,7 @@ public partial class SetupWindow : Window
     // the window opens again in the language picked (Settings: on the section it was on)
     void ReLang(string code)
     {
+        if (InGames) { Lang.Save(Paths.Root, code); Lang.Reread(); host.Rebuild(curKey); return; }   // (the games window: made again in place, no new program)
         if (settings) { Lang.Save(Paths.Root, code); KeepUnlocked(); }   // the same person: no code again, the window where this one was
         var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         var a = App.Args.ToList(); int i = a.IndexOf("--lang"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
@@ -359,6 +394,11 @@ public partial class SetupWindow : Window
     // the window opens again in the look picked (night or day), and it is kept for next time
     void ReLook(string look)
     {
+        if (InGames)   // (the games window: the file the games read, then made again in place)
+        {
+            try { Directory.CreateDirectory(Path.GetDirectoryName(Library.Theme.LookFile)!); File.WriteAllText(Library.Theme.LookFile, look); } catch (Exception e) { Ui.Log("look: " + e.Message); }
+            Ui.Day = look == "day"; Recolor(); host.Rebuild(curKey); return;
+        }
         try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
         if (settings) KeepUnlocked();   // (the same person: no code again)
         var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
@@ -437,10 +477,10 @@ public partial class SetupWindow : Window
     async Task<string?> PickFolder(string? start = null)
     {
         IStorageFolder? from = null;
-        try { if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) from = await StorageProvider.TryGetFolderFromPathAsync(start); } catch { }
+        try { if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) from = await Win.StorageProvider.TryGetFolderFromPathAsync(start); } catch { }
         if (Walking) return null;   // (the settings test: a picker is "cancelled")
-        if (await PadNav.NoPicker(this)) return null;
-        var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
+        if (await PadNav.NoPicker(Win)) return null;
+        var r = await Win.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
         return r.Count > 0 ? r[0].TryGetLocalPath() : null;
     }
     // a choice group with a preview picture beside it (installer/pics, made by make-pics.ps1): the picture follows the choice
@@ -476,7 +516,7 @@ public partial class SetupWindow : Window
         var yes = Btn(yesNo ? Tr("نعم", "Yes") : Tr("تمام", "OK"), main: true); yes.Width = 110; yes.Click += (_, _) => { ok = true; d.Close(); }; row.Children.Add(yes);
         if (yesNo) { var no = Btn(Tr("لا", "No")); no.Width = 110; no.Click += (_, _) => d.Close(); row.Children.Add(no); }
         OasisTheme(d);
-        await d.ShowDialog(this); return ok;
+        await d.ShowDialog(Win); return ok;
     }
     static void OpenUrl(string u) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", u) { UseShellExecute = false }); } catch { } }
 
@@ -577,7 +617,7 @@ public partial class SetupWindow : Window
             var ic = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(14), Background = ShGlass, Margin = new Thickness(0, 0, 16, 0), Child = FaIcon(0xf11b, 20, lead != null ? ShTeal : ShText2) };
             DockPanel.SetDock(ic, Dock.Left); hd.Children.Add(ic);
             var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(chips, Dock.Right); hd.Children.Add(chips);
-            chips.Children.Add(KChip(0xf11b, Tr("جرّبها", "Try it"), () => _ = new PadTest(this).ShowDialog(this)));
+            chips.Children.Add(KChip(0xf11b, Tr("جرّبها", "Try it"), () => _ = new PadTest(Win).ShowDialog(Win)));
             // "Set up the buttons": the controller check (PadCheck.cs, the same page as at the first start) in its own program: the menu
             // button picked and every shortcut tried; then the cards below show what was picked
             chips.Children.Add(KChip(0xf1de, Tr("اضبط الأزرار", "Set up the buttons"), async () =>
@@ -589,7 +629,7 @@ public partial class SetupWindow : Window
                 if (!Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
             }));
             // "The controller and Steam" (SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is on this PC
-            if (SteamHelp.SteamHere) chips.Children.Add(KChip(0xf059, Tr("اليد وSteam", "Controller and Steam"), () => _ = new SteamHelp(false).ShowDialog(this)));
+            if (SteamHelp.SteamHere) chips.Children.Add(KChip(0xf059, Tr("اليد وSteam", "Controller and Steam"), () => _ = new SteamHelp(false).ShowDialog(Win)));
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(tx);
             string padName = lead == null ? "" : Pads.Kind(lead) switch { "ps5" => "DualSense", "ps4" => "DualShock 4", "xboxseries" => "Xbox Series", "xboxone" => "Xbox One", "xbox360" => "Xbox 360", _ => lead.Name };
             tx.Children.Add(new TextBlock { Text = lead != null ? Tr($"{padName} متصلة", $"{padName} connected") + L : Tr("ما فيه يد تحكم متصلة الحين", "No controller connected right now"), FontSize = 21, FontWeight = FontWeight.Medium, Foreground = ShText });
@@ -794,7 +834,7 @@ public partial class SetupWindow : Window
             var ends = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             stCheck = KChip(0xf021, Tr("افحص الحين", "Check now"), () => { if (!saveChecksRunning) ShowSaveChecks(); });
             ends.Children.Add(stCheck);
-            ends.Children.Add(KChip(0xf1da, Tr("رجّع ملف حفظ قديم", "Restore an old save"), async () => await SaveBackup.ShowRestore(this)));
+            ends.Children.Add(KChip(0xf1da, Tr("رجّع ملف حفظ قديم", "Restore an old save"), async () => await SaveBackup.ShowRestore(Win)));
             DockPanel.SetDock(ends, Dock.Right); row.Children.Add(ends);
             stTile.Margin = new Thickness(0, 0, 16, 0); DockPanel.SetDock(stTile, Dock.Left); row.Children.Add(stTile);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; tx.Children.Add(stHead); tx.Children.Add(stSub); row.Children.Add(tx);
@@ -1513,7 +1553,7 @@ public partial class SetupWindow : Window
             // this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (Setup/GameFilesWindow.cs)
             var gsys = e["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray();
             var gb = Btn(Tr($"ألعاب {name} وملفاتها: ملفات الحفظ، حفظ الحالة، حزم الصور، أكواد الغش، الباتشات", $"{name} games and their files: saves, save states, texture packs, cheats, patches"), pad: "12,5,12,5"); gb.HorizontalAlignment = HorizontalAlignment.Left; gb.Margin = T("0,4,0,2"); gb.Content = new TextBlock { Text = gb.Content as string, TextWrapping = TextWrapping.Wrap };   // (it wraps: with a long emulator name the words ran past the window in English)
-            gb.Click += async (_, _) => await new GameFilesWindow(gsys, name).ShowDialog(this);
+            gb.Click += async (_, _) => await new GameFilesWindow(gsys, name).ShowDialog(Win);
             chips.Children.Insert(1, AsChip(gb, 0xf07b, Tr("ألعابه وملفاتها", "Its games and their files")));
             Text(p, Tr("اللي تغيّره داخل المحاكي يبقى، مثل حزم الرسوميات والدقة. بس أزرار القائمة وملء الشاشة ترجع لإعداداتنا كل مرة، عشان القائمة تشتغل.", "What you change inside the emulator stays, like graphic packs and resolution. Only the menu buttons and full screen go back to our settings each time, so the menu works."), 13, Gray, false, "0,0,0,6");
         }
@@ -1705,7 +1745,7 @@ public partial class SetupWindow : Window
             if (custom || settings) { var ep = EmuPage(e, items); list.Add(ep); emuPages.Add((e, ep)); }
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
-        if (settings) { pPlayers ??= PlayersPage.Build(this, titles); pRepair ??= Repair.Page(titles, catalog); pStorage ??= Storage.Page(titles, catalog); pBackup ??= Backup.Page(this, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
+        if (settings) { pPlayers ??= PlayersPage.Build(Win, titles); pRepair ??= Repair.Page(titles, catalog); pStorage ??= Storage.Page(titles, catalog); pBackup ??= Backup.Page(Win, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
         pages = list.Concat(custom ? new[] { pSaves, pExtras, pEnd } : new[] { pSaves, pEnd }).ToList();   // (the extras' defaults are kept when the page is not shown)
     }
     Control? pPlayers, pRepair, pBackup, pStorage;   // (pStorage: Systems and emulators > Storage, Storage.cs)
@@ -1941,7 +1981,7 @@ public partial class SetupWindow : Window
                     };
                 }
                 else if (Shot.File is { } f2) w.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(w, f2); w.Close(); Close(); }, TimeSpan.FromMilliseconds(3000));
-                w.ShowDialog(this);
+                w.ShowDialog(Win);
             };
             return;
         }
@@ -1952,7 +1992,7 @@ public partial class SetupWindow : Window
         var wiz = a.SkipWhile(x => x != "--wizwalk").Skip(1).FirstOrDefault();   // setup --wizwalk <log>: the steps up to "Ready to install" (SettingsHub.cs)
         if (wiz != null && !settings) { Opened += async (_, _) => await WizWalk(wiz); return; }
         // setup --padtest [--shot f --wait s]: "Try your controller" opens by itself (a picture of it after s seconds, then both close)
-        if (a.Contains("--padtest")) { Opened += async (_, _) => { var t = new PadTest(this); if (Shot.File is { } pf) t.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(t, pf); t.Close(); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var pw) ? pw : 2)); await t.ShowDialog(this); }; return; }
-        if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (a.Contains("--shot-page")) ShotPage(f); else Shot.Save(this, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
+        if (a.Contains("--padtest")) { Opened += async (_, _) => { var t = new PadTest(Win); if (Shot.File is { } pf) t.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(t, pf); t.Close(); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var pw) ? pw : 2)); await t.ShowDialog(Win); }; return; }
+        if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (a.Contains("--shot-page")) ShotPage(f); else Shot.Save(Win, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
     }
 }

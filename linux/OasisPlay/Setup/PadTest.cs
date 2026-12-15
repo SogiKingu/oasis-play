@@ -25,7 +25,7 @@ public class PadTest : Window
     bool own;
     static readonly string[] BtnName = { "A / ✕", "B / ○", "X / □", "Y / △", "Select / Back", "Home", "Start", "L3", "R3", "L1 / LB", "R1 / RB", "↑", "↓", "←", "→", "Share", "R4", "L4", "R5", "L5", "Touchpad", "Misc 2", "Misc 3", "Misc 4", "Misc 5", "Misc 6" };
 
-    public PadTest(SetupWindow owner)
+    public PadTest(Window owner)
     {
         Title = Tr("جرّب يد التحكم", "Try your controller"); Width = 860 * Dlg.K; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
         Background = Dlg.WinBg; FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
@@ -34,12 +34,12 @@ public class PadTest : Window
         var close = Dlg.Pill(Tr("اقفل", "Close"), "", Dlg.Acc, Ui.B("#1A1D25"), Close); close.HorizontalAlignment = HorizontalAlignment.Right;
         var foot = new Border { Background = Dlg.FootBg, Padding = new Thickness(44, 18), Child = close }; DockPanel.SetDock(foot, Dock.Bottom); dock.Children.Add(foot);
         dock.Children.Add(new ScrollViewer { Content = root, MaxHeight = 760 }); Content = Dlg.Small(dock);
-        SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
+        SettingsView.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
         // (the controller in Settings, PadNav, already reads the pads: the same list, not opened twice)
         own = !(PadNav.Running && Pads.List.Count > 0);
         var err = own ? Pads.Init() : null;
-        if (err != null) { SetupWindow.Text(root, Tr("ما قدرت أقرأ الأيادي: ", "Couldn't read the controllers: ") + err, 16); return; }
+        if (err != null) { SettingsView.Text(root, Tr("ما قدرت أقرأ الأيادي: ", "Couldn't read the controllers: ") + err, 16); return; }
         // a picture of it without a controller: OASIS_FAKE_PADTEST=1 (two made-up pads, never read; the first two shortcuts shown as worked)
         bool fake = Environment.GetEnvironmentVariable("OASIS_FAKE_PADTEST") == "1";
         var fakes = new List<Pad>();
@@ -97,7 +97,7 @@ public class PadTest : Window
         if (pad == null)
         {
             root.Children.Add(Dlg.Head("pad", Tr("جرّب يد التحكم", "Try your controller")));
-            SetupWindow.Text(root, Tr("ما لقيت يد تحكم. شبّك يد التحكم (سلك أو بلوتوث أو الدونقل حقها) واضغط \"دوّر مرة ثانية\".", "No controller found. Connect your controller (cable, Bluetooth or its dongle) and press \"Search again\"."), 16);
+            SettingsView.Text(root, Tr("ما لقيت يد تحكم. شبّك يد التحكم (سلك أو بلوتوث أو الدونقل حقها) واضغط \"دوّر مرة ثانية\".", "No controller found. Connect your controller (cable, Bluetooth or its dongle) and press \"Search again\"."), 16);
             Footer(); return;
         }
         string kind = Pads.Kind(pad), mode = Pads.MenuMode(pad), set = Pads.PromptSet(pad);
@@ -120,7 +120,7 @@ public class PadTest : Window
         var list = new[] { menu, (Tr("حفظ الحالة", "Save state"), new[] { "select", "r1" }, new[] { Pads.Back, Pads.R1 }), (Tr("تحميل الحالة", "Load state"), new[] { "select", "l1" }, new[] { Pads.Back, Pads.L1 }), (Tr("تسريع اللعبة", "Fast forward"), new[] { "select", "r2" }, new[] { Pads.Back, -1 }), (Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)"), new[] { "select", "options" }, new[] { Pads.Back, Pads.Start }) }.ToList();
         if (mode == "none")   // no touchpad, no Share, sticks that do not press in (older than PS2-era): not supported
         {
-            root.Children.Add(new TextBlock { Text = Tr("يد التحكم هذي ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)، فما تقدر تفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو Xbox.", "This controller is not supported: its sticks do not press in (L3 and R3), so it cannot open the in-game menu. Use a PlayStation or Xbox controller."), FontSize = 15, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            root.Children.Add(new TextBlock { Text = Tr("يد التحكم هذي ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)، فما تقدر تفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو Xbox.", "This controller is not supported: its sticks do not press in (L3 and R3), so it cannot open the in-game menu. Use a PlayStation or Xbox controller."), FontSize = 15, Foreground = SettingsView.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
             list.RemoveAt(0);
         }
         foreach (var (what, pics, need) in list)
@@ -145,8 +145,8 @@ public class PadTest : Window
     // every pad connected, its state and the buttons pressed on it; the buttons for a pad that sends nothing
     void Footer()
     {
-        SetupWindow.Text(root, Tr("الأيادي المتوصلة", "Connected controllers"), 16, Dlg.Text2, false, "0,18,0,6");
-        if (Pads.List.Count == 0) SetupWindow.Text(root, Tr("ولا يد تحكم.", "None."), 14, Dlg.Text2);
+        SettingsView.Text(root, Tr("الأيادي المتوصلة", "Connected controllers"), 16, Dlg.Text2, false, "0,18,0,6");
+        if (Pads.List.Count == 0) SettingsView.Text(root, Tr("ولا يد تحكم.", "None."), 14, Dlg.Text2);
         foreach (var p in Pads.List)
         {
             var sp = new StackPanel();
@@ -156,20 +156,20 @@ public class PadTest : Window
             bool old = ok && how == "";   // sticks that do not press in: not supported
             sp.Children.Add(new TextBlock { Text = old ? Tr("ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)", "Not supported: its sticks do not press in (L3 and R3)") + R
                 : ok ? Tr($"شغّالة · تفتح القائمة بـ {how}", $"Working · opens the menu with {how}") + R
-                : Tr("ما انفتحت: البرنامج يشوفها بس ما يقدر يقرا أزرارها", "Not opened: seen, but its buttons can't be read") + (p.OpenError != "" ? $" ({p.OpenError})" : "") + R, FontSize = 13, Foreground = ok && !old ? SetupWindow.Green : SetupWindow.Amber, TextWrapping = TextWrapping.Wrap });
+                : Tr("ما انفتحت: البرنامج يشوفها بس ما يقدر يقرا أزرارها", "Not opened: seen, but its buttons can't be read") + (p.OpenError != "" ? $" ({p.OpenError})" : "") + R, FontSize = 13, Foreground = ok && !old ? SettingsView.Green : SettingsView.Amber, TextWrapping = TextWrapping.Wrap });
             var last = new TextBlock { Text = ok ? Tr("اضغط أي زر فيها…", "Press any button on it…") : "", FontSize = 13, Foreground = Dlg.Text2 };
             sp.Children.Add(last);
             var box = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 8), Margin = new Thickness(0, 3), Background = Dlg.BoxBg, BorderThickness = new Thickness(1.5), BorderBrush = Dlg.Line, Child = sp };
             root.Children.Add(box); padRows.Add((p, box, last));
         }
-        SetupWindow.Text(root, Tr("ما يتغيّر شي؟ جرّب الطريقة الثانية تحت، أو شبّكها بسلك، أو اقفل Steam. وإذا ما ضبط، بلّغنا.", "Nothing changes? Try the other way below, a cable, or closing Steam. Still nothing? Tell us.") + R, 13, Dlg.Text2, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
+        SettingsView.Text(root, Tr("ما يتغيّر شي؟ جرّب الطريقة الثانية تحت، أو شبّكها بسلك، أو اقفل Steam. وإذا ما ضبط، بلّغنا.", "Nothing changes? Try the other way below, a cable, or closing Steam. Still nothing? Tell us.") + R, 13, Dlg.Text2, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
         var btns = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; root.Children.Add(btns);
-        var again = SetupWindow.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again);
+        var again = SettingsView.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again);
         again.Click += (_, _) => Reopen();
-        var compat = SetupWindow.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat);
+        var compat = SettingsView.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat);
         compat.Click += (_, _) => { Pads.Compat = !Pads.Compat; Pads.SaveCompat(Pads.Compat); Ui.Log($"pads: compatibility {(Pads.Compat ? "on" : "off")} by hand"); Reopen(); };
         // "Report a problem": the report saved, then the person's email or the GitHub issue page, filled in (BugReport.cs)
-        var rep = SetupWindow.Btn(Tr("بلّغ عن مشكلة في يد التحكم", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
+        var rep = SettingsView.Btn(Tr("بلّغ عن مشكلة في يد التحكم", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
         var repBox = new StackPanel { IsVisible = false, Margin = new Thickness(0, 6, 0, 0) }; root.Children.Add(repBox);
         rep.Click += (_, _) =>
         {
@@ -178,9 +178,9 @@ public class PadTest : Window
             var sum = BugReport.Summary(seen.Count > 0 ? "Controller test: buttons reached" : "Controller test: no button reached");
             repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير يد التحكم ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; repBox.Children.Add(row);
-            var em = SetupWindow.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em);
+            var em = SettingsView.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em);
             em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
-            var gh = SetupWindow.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh);
+            var gh = SettingsView.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh);
             gh.Click += (_, _) => BugReport.OnGitHub(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
             repBox.Children.Add(new TextBlock { Text = Tr("صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.", "The GitHub page needs a GitHub account. Email needs nothing.") + R, FontSize = 12, Foreground = Dlg.Text2, TextWrapping = TextWrapping.Wrap });
         };

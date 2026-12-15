@@ -61,7 +61,7 @@ public static class Repair
             {
                 if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && !sys.Contains(s0))) continue;
                 var dests = it["dest"] is JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
-                if (!dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && SetupWindow.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)) nb.Add((string?)it["label"] ?? (string)it["id"]!);
+                if (!dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)) nb.Add((string?)it["label"] ?? (string)it["id"]!);
             }
         nb = nb.Distinct().ToList();
         r.Add(new("bios", nb.Count == 0, "ملفات النظام (BIOS) ونظام الجهاز", "BIOS and firmware", nb.Count == 0 ? "كل اللي تحتاجه الأجهزة اللي اخترتها موجود." : "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): " + string.Join("، ", nb),
@@ -136,24 +136,24 @@ public static class Repair
     /// a row that can be fixed here
     public static StackPanel Page(Dictionary<Control, string> titles, JsonArray catalog)
     {
-        var p = SetupWindow.KitPage(); titles[p] = Tr("افحص وصلّح", "Check and fix");
-        var head = SetupWindow.KBox(p, pad: new Thickness(26, 20));
+        var p = SettingsView.KitPage(); titles[p] = Tr("افحص وصلّح", "Check and fix");
+        var head = SettingsView.KBox(p, pad: new Thickness(26, 20));
         var hd = new DockPanel(); head.Children.Add(hd);
         var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(btns, Dock.Right); hd.Children.Add(btns);
         var htx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(htx);
-        var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
-        var msg = SetupWindow.KSmall(""); htx.Children.Add(msg);
-        var box = SetupWindow.KBox(p, pad: new Thickness(26, 8));
+        var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
+        var msg = SettingsView.KSmall(""); htx.Children.Add(msg);
+        var box = SettingsView.KBox(p, pad: new Thickness(26, 8));
         List<string> todo = new(); bool shown = false, busy = false; int left = 0;
         Border Pill(string text, Action a)
         {
-            var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SetupWindow.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
-            SetupWindow.KPress(b, a); return b;
+            var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SettingsView.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+            SettingsView.KPress(b, a); return b;
         }
         Border Mark(bool ok)
         {
-            var b = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Background = ok ? SetupWindow.P("#262CC4B3", "#1F11998A") : SetupWindow.ShAccSoft };
-            var ic = ok ? SetupWindow.FaIcon(0xf00c, 14, SetupWindow.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShAcc };
+            var b = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Background = ok ? SettingsView.P("#262CC4B3", "#1F11998A") : SettingsView.ShAccSoft };
+            var ic = ok ? SettingsView.FaIcon(0xf00c, 14, SettingsView.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.ShAcc };
             ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; b.Child = ic; return b;
         }
         void Show(string? after = null)
@@ -161,22 +161,22 @@ public static class Repair
             box.Children.Clear(); var checks = Checks(catalog); bool first = true;
             foreach (var c in checks)
             {
-                if (!first) box.Children.Add(new Border { Height = 1, Background = SetupWindow.ShLine }); first = false;
+                if (!first) box.Children.Add(new Border { Height = 1, Background = SettingsView.ShLine }); first = false;
                 var dp = new DockPanel { Margin = new Thickness(0, 14) }; box.Children.Add(dp);
                 var mk = Mark(c.ok); DockPanel.SetDock(mk, Dock.Left); dp.Children.Add(mk);
                 if (!c.ok && c.fix != null) { var one = c.fix; var f = Pill(Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-                tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap });
-                tx.Children.Add(SetupWindow.KSmall(En ? c.dEn : c.dAr));
+                tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap });
+                tx.Children.Add(SettingsView.KSmall(En ? c.dEn : c.dAr));
             }
             todo = checks.Where(c => !c.ok && c.fix != null).Select(c => c.fix!).ToList();
             left = checks.Count(c => !c.ok);
             headline.Text = Tr("آخر فحص: الحين", "Last check: just now");
             msg.Text = after ?? (left == 0 ? Tr("كل شي تمام.", "Everything is fine.") : left == 1 ? Tr("لقينا شي واحد يحتاج تصليح.", "We found one thing that needs fixing.") : left == 2 ? Tr("لقينا شيين يحتاجون تصليح.", "We found two things that need fixing.") : Tr($"لقينا {left} أشياء تحتاج تصليح.", $"We found {left} things that need fixing.")) + (after == null && todo.Count > 0 ? Tr(" بعض الإصلاحات تنزّل من الإنترنت.", " Some fixes download from the internet.") : "");
-            msg.Foreground = SetupWindow.ShText2;
+            msg.Foreground = SettingsView.ShText2;
             btns.Children.Clear();
             if (todo.Count > 1) btns.Children.Add(Pill(Tr($"صلّح الكل ({todo.Count})", $"Fix all ({todo.Count})"), () => Fix1(todo.ToList())));
-            btns.Children.Add(SetupWindow.KChip(0xf2f1, Tr("افحص مرة ثانية", "Check again"), () => { if (!busy) Show(); }));
+            btns.Children.Add(SettingsView.KChip(0xf2f1, Tr("افحص مرة ثانية", "Check again"), () => { if (!busy) Show(); }));
         }
         async void Fix1(List<string> what)
         {
@@ -187,7 +187,7 @@ public static class Repair
             Show();
             var still = what.Count(w => todo.Contains(w));
             msg.Text = still > 0 ? Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.") : left > 0 ? Tr("خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب تحت.", "Fixed. What is left is yours to add: see what it says below.") : Tr("خلص الإصلاح، وكل شي تمام.", "Fixed: everything is fine.");
-            msg.Foreground = still > 0 ? SetupWindow.ShAcc : SetupWindow.ShTeal;
+            msg.Foreground = still > 0 ? SettingsView.ShAcc : SettingsView.ShTeal;
         }
         TestFix = () => { if (!shown) { shown = true; Show(); } if (todo.Count > 0) Fix1(todo.ToList()); };
         // checked the first time the page shows (not when Settings opens)

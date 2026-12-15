@@ -66,9 +66,9 @@ public class PadCheck : Window
 
     PadCheck(string? fake)
     {
-        Title = Tr("جرّب يد التحكم", "Try your controller"); Background = SetupWindow.Dark; FontFamily = Ui.Font;
+        Title = Tr("جرّب يد التحكم", "Try your controller"); Background = SettingsView.Dark; FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-        SetupWindow.OasisTheme(this); Tag = "oasis-padcheck";
+        SettingsView.OasisTheme(this); Tag = "oasis-padcheck";
         if (Shot.File == null) WindowState = WindowState.FullScreen; else { Width = 1280; Height = 1000; }
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
         // the redesign's n4 picture: over the night oasis (blurred), the keys in the bar at the bottom (Dlg.cs)
@@ -93,11 +93,11 @@ public class PadCheck : Window
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
         var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 32, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
-        hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (Left = the start side, in either direction)
+        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 32, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.White });
+        hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SettingsView.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (Left = the start side, in either direction)
         if (viaSteam)
-            col.Children.Add(new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4, 0, 8), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber,
-                Child = new TextBlock { FontSize = 16, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, Text = Tr(
+            col.Children.Add(new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4, 0, 8), Background = SettingsView.Box, BorderThickness = new Thickness(2), BorderBrush = SettingsView.Amber,
+                Child = new TextBlock { FontSize = 16, Foreground = SettingsView.Amber, TextWrapping = TextWrapping.Wrap, Text = Tr(
                     "يدك جاية عن طريق Steam Input، عشان كذا تطلع كأنها يد إكس بوكس 360 وبعض أزرارها ما توصل. Oasis Play يطفي Steam Input لنفسه أول مرة تفتحه من برا Steam. أو طفّه أنت الحين: في مكتبة Steam اضغط على Oasis Play بالزر اليمين، وبعدين الخصائص، وبعدين يد التحكم، وافتحه من جديد. وبنسألك هالأسئلة مرة ثانية لما توصل يدك الحقيقية." + R,
                     "Your controller comes through Steam Input, so it shows up as an Xbox 360 controller and some of its buttons don't get through. Oasis Play turns Steam Input off for itself the first time you open it outside Steam. Or turn it off now: in your Steam library right-click Oasis Play, then Properties, then Controller, and open it again. We'll ask these again once your real controller comes through.") } });
 
@@ -113,15 +113,15 @@ public class PadCheck : Window
         if (hasHome)
         {
             var (hb, _, htx) = Row(new[] { "home" }, set, Tr("زر الهوم", "The Home button"), null); menuRows["home"] = (hb, RowState(hb));
-            homeNote = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false }; htx.Children.Add(homeNote);
+            homeNote = new TextBlock { FontSize = 14, Foreground = SettingsView.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false }; htx.Children.Add(homeNote);
             if (steamTakes)
             {
                 // Steam opens itself with Home: give it to Oasis Play alone (Steam closes and opens again)
-                var sp = new StackPanel(); steamBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber, Child = sp };
-                sp.Children.Add(new TextBlock { Text = Tr("Steam يفتح نفسه بزر الهوم. تقدر تخلي زر الهوم لـ Oasis Play بس: Steam ينقفل ويرجع يفتح (نص دقيقة)، وزر الهوم ما عاد يفتحه.", "Steam opens itself with the Home button. You can give the Home button to Oasis Play alone: Steam closes and opens again (half a minute), and Home no longer opens it.") + R, FontSize = 15, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+                var sp = new StackPanel(); steamBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 3), Background = SettingsView.Box, BorderThickness = new Thickness(2), BorderBrush = SettingsView.Amber, Child = sp };
+                sp.Children.Add(new TextBlock { Text = Tr("Steam يفتح نفسه بزر الهوم. تقدر تخلي زر الهوم لـ Oasis Play بس: Steam ينقفل ويرجع يفتح (نص دقيقة)، وزر الهوم ما عاد يفتحه.", "Steam opens itself with the Home button. You can give the Home button to Oasis Play alone: Steam closes and opens again (half a minute), and Home no longer opens it.") + R, FontSize = 15, Foreground = SettingsView.White, TextWrapping = TextWrapping.Wrap });
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), Spacing = 12 }; sp.Children.Add(row);
                 steamBtn = NavBtn(Tr("خلّ زر الهوم لـ Oasis Play بس", "Home for Oasis Play only"), ReleaseSteam); row.Children.Add(steamBtn);
-                steamState = new TextBlock { FontSize = 15, Foreground = SetupWindow.Accent, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; row.Children.Add(steamState);
+                steamState = new TextBlock { FontSize = 15, Foreground = SettingsView.Accent, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; row.Children.Add(steamState);
                 col.Children.Add(steamBox);
             }
         }
@@ -133,12 +133,12 @@ public class PadCheck : Window
         // takes the menu: this button does (it shows only then)
         ssPick = NavBtn(Tr("خلّه زر القائمة", "Make it the menu button"), () => Pick("startselect")); ssPick.IsVisible = false;
         { var sb = menuRows["startselect"].box; var dp = (DockPanel)sb.Child!; ssPick.VerticalAlignment = VerticalAlignment.Center; ssPick.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(ssPick, Dock.Right); dp.Children.Insert(1, ssPick); }
-        ssLong = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false, Text = Tr("طوّلت: تثبيتهم يقفل اللعبة. للقائمة اضغطهم وفكّهم على طول.", "Held too long: holding them closes the game. For the menu, press and let go at once.") + R };
+        ssLong = new TextBlock { FontSize = 14, Foreground = SettingsView.Amber, TextWrapping = TextWrapping.Wrap, IsVisible = false, Text = Tr("طوّلت: تثبيتهم يقفل اللعبة. للقائمة اضغطهم وفكّهم على طول.", "Held too long: holding them closes the game. For the menu, press and let go at once.") + R };
         ((StackPanel)((DockPanel)menuRows["startselect"].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(ssLong);
         // the one to take when unsure: Home (when Steam is not on it), else the touchpad, Share, the sticks, Select + Start
         var rec = new[] { hasHome && !steamTakes ? "home" : "", "touch", hasShare ? "share" : "", "sticks", "startselect" }.FirstOrDefault(k => k != "" && menuRows.ContainsKey(k));
-        if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = SetupWindow.Accent, Margin = new Thickness(0, 2, 0, 0) });
-        if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
+        if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = SettingsView.Accent, Margin = new Thickness(0, 2, 0, 0) });
+        if (menuRows.Count == 0) SettingsView.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SettingsView.Amber);
 
         // step 1's end: Next (once a button is picked), Skip
         var foot1 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(0, 18, 0, 0) }; col.Children.Add(foot1);
@@ -155,11 +155,11 @@ public class PadCheck : Window
         KeyRow("close", new[] { "select", "options" }, Tr("قفل اللعبة: ثبّت Select و Start ثانية", "Close the game: hold Select and Start a second"), () => Both(Pads.Back, Pads.Start), Pads.CloseHoldMs, closeBtn);
         // Select + Start for Oasis Play only: RetroArch neither closes the game nor opens its menu with them (shown while they are ours)
         {
-            var sp = new StackPanel(); ssBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = sp };
+            var sp = new StackPanel(); ssBox = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 3), Background = SettingsView.Box, BorderThickness = new Thickness(2), BorderBrush = SettingsView.Dim, Child = sp };
             var top = new DockPanel(); sp.Children.Add(top);
             ssBtn = NavBtn("", () => { ssOurs = !ssOurs; Ui.Log("pad check: Select+Start for Oasis Play only: " + (ssOurs ? "on" : "off")); ShowSs(); }); DockPanel.SetDock(ssBtn, Dock.Right); top.Children.Add(ssBtn);
-            top.Children.Add(new TextBlock { Text = Tr("Select و Start لـ Oasis Play بس", "Select and Start for Oasis Play only") + R, FontSize = 18, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-            sp.Children.Add(new TextBlock { Text = Tr("عشان RetroArch ما يقفل اللعبة فيهم بالغلط.", "So RetroArch can't close the game with them by mistake.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
+            top.Children.Add(new TextBlock { Text = Tr("Select و Start لـ Oasis Play بس", "Select and Start for Oasis Play only") + R, FontSize = 18, Foreground = SettingsView.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = Tr("عشان RetroArch ما يقفل اللعبة فيهم بالغلط.", "So RetroArch can't close the game with them by mistake.") + R, FontSize = 14, Foreground = SettingsView.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
             col.Children.Add(ssBox);
         }
         closeOn = !File.Exists(Pads.CloseOffFile); ssOurs = !File.Exists(Pads.StartSelectSharedFile); ShowClose();
@@ -172,7 +172,7 @@ public class PadCheck : Window
         var skip = NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip); foot.Children.Add(skip);
         if (SteamHelp.SteamHere && !viaSteam) foot.Children.Add(NavBtn(Tr("يد التحكم وSteam", "The controller and Steam"), Help));   // (Steam on this PC: what it does to the controller)
         var aName = set == "xbox" ? "A" : "✕";
-        SetupWindow.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «تخطّي الحين» إذا اليد ما تشتغل: الصفحة ترجع لك المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Skip for now\" if the controller doesn't work: this page comes back next time."), 14, SetupWindow.Gray, false, "0,12,0,0");
+        SettingsView.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «تخطّي الحين» إذا اليد ما تشتغل: الصفحة ترجع لك المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Skip for now\" if the controller doesn't work: this page comes back next time."), 14, SettingsView.Gray, false, "0,12,0,0");
         // the two steps out of the column into their own panels (the last line, how to move, stays under both)
         {
             var kids = col.Children.ToList(); int end = kids.Count - 1;
@@ -206,12 +206,12 @@ public class PadCheck : Window
 
     void Section(string title, string hint)
     {
-        SetupWindow.Text(col, title, 22, SetupWindow.White, true, "0,30,0,4");
-        SetupWindow.Text(col, hint, 15, SetupWindow.Gray, false, "0,0,0,10");
+        SettingsView.Text(col, title, 22, SettingsView.White, true, "0,30,0,4");
+        SettingsView.Text(col, hint, 15, SettingsView.Gray, false, "0,0,0,10");
     }
     Button NavBtn(string text, Action click, bool main = false)
     {
-        var b = SetupWindow.Btn(text, main, "20,7,20,7"); b.FontSize = 16; b.BorderThickness = new Thickness(3);
+        var b = SettingsView.Btn(text, main, "20,7,20,7"); b.FontSize = 16; b.BorderThickness = new Thickness(3);
         b.Click += (_, _) => click(); b.GotFocus += (_, _) => { navAt = nav.IndexOf(b); Ring(); };
         nav.Add(b); return b;
     }
@@ -219,23 +219,23 @@ public class PadCheck : Window
     (Border box, TextBlock state, StackPanel text) Row(string[] pics, string pset, string what, Control? extra, string? bar = null)
     {
         var row = new DockPanel();
-        var bd = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 10), Margin = new Thickness(0, 4), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = row };
+        var bd = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 10), Margin = new Thickness(0, 4), Background = SettingsView.Box, BorderThickness = new Thickness(2), BorderBrush = SettingsView.Dim, Child = row };
         var bp = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(bp, Dock.Left);
         for (int k = 0; k < pics.Length; k++)
         {
-            if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = SetupWindow.Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
+            if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = SettingsView.Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
             bp.Children.Add(new Image { Width = 42, Height = 42, Source = Asset($"prompts/{pset}/{pics[k]}.png") });
         }
         row.Children.Add(bp);
-        var state = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SetupWindow.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        var state = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SettingsView.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(state, Dock.Right); row.Children.Add(state);
         if (extra != null) { extra.VerticalAlignment = VerticalAlignment.Center; extra.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(extra, Dock.Right); row.Children.Add(extra); }
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
-        tx.Children.Add(new TextBlock { Text = what + R, FontSize = 19, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+        tx.Children.Add(new TextBlock { Text = what + R, FontSize = 19, Foreground = SettingsView.White, TextWrapping = TextWrapping.Wrap });
         if (bar != null)   // a press to hold: a bar that fills while it is held
         {
-            var fill = new Border { Width = 0, Height = 6, CornerRadius = new CornerRadius(3), Background = SetupWindow.Accent, HorizontalAlignment = HorizontalAlignment.Left };
-            tx.Children.Add(new Border { Width = 240, Height = 6, CornerRadius = new CornerRadius(3), Background = SetupWindow.Dim, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 2), Child = fill });
+            var fill = new Border { Width = 0, Height = 6, CornerRadius = new CornerRadius(3), Background = SettingsView.Accent, HorizontalAlignment = HorizontalAlignment.Left };
+            tx.Children.Add(new Border { Width = 240, Height = 6, CornerRadius = new CornerRadius(3), Background = SettingsView.Dim, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 2), Child = fill });
             bars[bar] = fill;
         }
         row.Children.Add(tx);
@@ -251,7 +251,7 @@ public class PadCheck : Window
         picked = id; Ui.Log("pad check: the menu button is " + id);
         foreach (var (k, (box, state)) in menuRows)
         {
-            box.BorderBrush = k == id ? SetupWindow.Accent : SetupWindow.Dim;
+            box.BorderBrush = k == id ? SettingsView.Accent : SettingsView.Dim;
             state.Text = k == id ? Tr("✓ هذا اللي يفتح القائمة", "✓ This one opens the menu") : "";
         }
         if (ssLong != null) ssLong.IsVisible = false;
@@ -276,22 +276,22 @@ public class PadCheck : Window
     {
         if (ssBox == null) return;
         ssBox.IsVisible = picked == "startselect" || closeOn;   // (only while Select + Start do something of ours)
-        ssBox.BorderBrush = ssOurs ? SetupWindow.Accent : SetupWindow.Dim;
+        ssBox.BorderBrush = ssOurs ? SettingsView.Accent : SettingsView.Dim;
         ssBtn!.Content = ssOurs ? Tr("شغّال · طفّه", "On · turn off") : Tr("مطفي · شغّله", "Off · turn on");
     }
 
     void ReleaseSteam()
     {
         if (busy || !steamTakes) return; busy = true; steamBtn!.IsEnabled = false;
-        void Say(string s) => Dispatcher.UIThread.Post(() => { steamState!.Foreground = SetupWindow.Gray; steamState.Text = s; });
+        void Say(string s) => Dispatcher.UIThread.Post(() => { steamState!.Foreground = SettingsView.Gray; steamState.Text = s; });
         Task.Run(() =>
         {
             string? err = Environment.GetEnvironmentVariable("OASIS_FAKE_STEAMHOME") == "1" ? null : SteamHome.Release(Say);
             Dispatcher.UIThread.Post(() =>
             {
                 busy = false;
-                if (err == null) { steamTakes = false; steamState!.Foreground = SetupWindow.Accent; steamState.Text = Tr("✓ زر الهوم صار لـ Oasis Play بس", "✓ The Home button is Oasis Play's alone"); steamBox!.BorderBrush = SetupWindow.Accent; steamBtn.IsVisible = false; }
-                else { steamBtn.IsEnabled = true; steamState!.Foreground = SetupWindow.Amber; steamState.Text = err; }
+                if (err == null) { steamTakes = false; steamState!.Foreground = SettingsView.Accent; steamState.Text = Tr("✓ زر الهوم صار لـ Oasis Play بس", "✓ The Home button is Oasis Play's alone"); steamBox!.BorderBrush = SettingsView.Accent; steamBtn.IsVisible = false; }
+                else { steamBtn.IsEnabled = true; steamState!.Foreground = SettingsView.Amber; steamState.Text = err; }
                 Refresh(); Activate();
             });
         });
@@ -317,7 +317,7 @@ public class PadCheck : Window
         if (homeNote != null) { homeNote.IsVisible = steamTakes; homeNote.Text = Tr("Steam ياخذه بعد: يفتح Steam مع القائمة", "Steam takes it too: it opens Steam with the menu") + R; }
         var l = Left();
         left!.Text = (l.Count == 0 ? Tr("✓ كل شي تمام", "✓ Everything works") : Tr("باقي: ", "Left: ") + string.Join(Tr("، ", ", "), l)) + R;
-        left.Foreground = l.Count == 0 ? SetupWindow.Accent : SetupWindow.Amber;
+        left.Foreground = l.Count == 0 ? SettingsView.Accent : SettingsView.Amber;
         doneBtn!.IsEnabled = l.Count == 0;
         if (nextBtn != null) nextBtn.IsEnabled = Step1Ok();
         if (step == 1) { if (nextBtn != null && Step1Ok() && navAt != nav.IndexOf(nextBtn)) { navAt = nav.IndexOf(nextBtn); nextBtn.Focus(); Ring(); } }
@@ -325,7 +325,7 @@ public class PadCheck : Window
     }
     void Ring()
     {
-        for (int i = 0; i < nav.Count; i++) nav[i].BorderBrush = i == navAt ? SetupWindow.Amber : SetupWindow.BtnLine;
+        for (int i = 0; i < nav.Count; i++) nav[i].BorderBrush = i == navAt ? SettingsView.Amber : SettingsView.BtnLine;
     }
     void Move(int d)
     {
@@ -369,8 +369,8 @@ public class PadCheck : Window
         foreach (var (id, _, box, state, held, holdMs) in keyRows)
         {
             bool on = held() && (id != "close" || closeOn);
-            if (!on) { heldSince.Remove(id); SetBar(id, 0); box.BorderBrush = works.Contains(id) && (id != "close" || closeOn) ? SetupWindow.Green : SetupWindow.Dim; continue; }
-            box.BorderBrush = SetupWindow.Accent;
+            if (!on) { heldSince.Remove(id); SetBar(id, 0); box.BorderBrush = works.Contains(id) && (id != "close" || closeOn) ? SettingsView.Green : SettingsView.Dim; continue; }
+            box.BorderBrush = SettingsView.Accent;
             if (!heldSince.ContainsKey(id)) heldSince[id] = DateTime.Now;
             if (holdMs > 0) SetBar(id, (DateTime.Now - heldSince[id]).TotalMilliseconds / holdMs);
             if (!works.Contains(id) && (DateTime.Now - heldSince[id]).TotalMilliseconds >= holdMs) { works.Add(id); state.Text = Tr("✓ يشتغل", "✓ Works"); Ui.Log("pad check: works: " + id); Refresh(); }

@@ -35,7 +35,7 @@ public class SteamHelp : Window
     {
         Title = Tr("يد التحكم وSteam", "The controller and Steam"); Background = Dlg.WinBg; FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-        SetupWindow.OasisTheme(this); Tag = "oasis-steamhelp";
+        SettingsView.OasisTheme(this); Tag = "oasis-steamhelp";
         Width = 1500 * Dlg.K; Height = 860 * Dlg.K; WindowStartupLocation = WindowStartupLocation.CenterScreen; CanResize = true;
         if (Shot.File != null) { Height = 1000 * Dlg.K; }
 
@@ -123,7 +123,7 @@ public class SteamHelp : Window
     static void Picture(StackPanel sp, string name)
     {
         var b = Pic(name); if (b == null) return;
-        sp.Children.Add(new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Margin = new Thickness(0, 12, 0, 2), BorderThickness = new Thickness(1), BorderBrush = SetupWindow.Dim, HorizontalAlignment = HorizontalAlignment.Center,
+        sp.Children.Add(new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Margin = new Thickness(0, 12, 0, 2), BorderThickness = new Thickness(1), BorderBrush = SettingsView.Dim, HorizontalAlignment = HorizontalAlignment.Center,
             Child = new Image { Source = b, MaxWidth = 440, Stretch = Stretch.Uniform } });
     }
 

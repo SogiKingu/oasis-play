@@ -54,21 +54,21 @@ public static class Storage
     static Control Bar(double frac, IBrush color)
     {
         var g = new Grid { Height = 8, Margin = new Thickness(0, 6, 0, 0), ColumnDefinitions = new ColumnDefinitions($"{Math.Max(0.001, frac).ToString(System.Globalization.CultureInfo.InvariantCulture)}*,{Math.Max(0.001, 1 - frac).ToString(System.Globalization.CultureInfo.InvariantCulture)}*") };
-        g.Children.Add(new Border { CornerRadius = new CornerRadius(4), Background = SetupWindow.Dim, [Grid.ColumnSpanProperty] = 2 });
+        g.Children.Add(new Border { CornerRadius = new CornerRadius(4), Background = SettingsView.Dim, [Grid.ColumnSpanProperty] = 2 });
         g.Children.Add(new Border { CornerRadius = new CornerRadius(4), Background = color });
         return g;
     }
     static Border Line(string title, string right, double? frac, IBrush color, string? path)
     {
         var sp = new StackPanel(); var dp = new DockPanel(); sp.Children.Add(dp);
-        var rt = new TextBlock { Text = right, FontSize = 14, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(rt, Dock.Right); dp.Children.Add(rt);
-        dp.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+        var rt = new TextBlock { Text = right, FontSize = 14, Foreground = SettingsView.White, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(rt, Dock.Right); dp.Children.Add(rt);
+        dp.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.White, TextWrapping = TextWrapping.Wrap });
         if (frac != null) sp.Children.Add(Bar(frac.Value, color));
-        var bd = new Border { CornerRadius = new CornerRadius(8), Background = SetupWindow.Box, BorderBrush = SetupWindow.Dim, BorderThickness = new Thickness(1), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = sp };
+        var bd = new Border { CornerRadius = new CornerRadius(8), Background = SettingsView.Box, BorderBrush = SettingsView.Dim, BorderThickness = new Thickness(1), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = sp };
         if (!string.IsNullOrEmpty(path))
         {
             bd.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand); ToolTip.SetTip(bd, path);
-            bd.PointerEntered += (_, _) => bd.BorderBrush = SetupWindow.Accent; bd.PointerExited += (_, _) => bd.BorderBrush = SetupWindow.Dim;
+            bd.PointerEntered += (_, _) => bd.BorderBrush = SettingsView.Accent; bd.PointerExited += (_, _) => bd.BorderBrush = SettingsView.Dim;
             bd.PointerReleased += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", path) { UseShellExecute = false }); } catch { } };
         }
         return bd;
@@ -77,12 +77,12 @@ public static class Storage
     public static StackPanel Page(Dictionary<Control, string> titles, JsonArray catalog)
     {
         var p = new StackPanel { Margin = new Thickness(28, 20, 28, 20) }; titles[p] = Tr("المساحة", "Storage");
-        SetupWindow.Text(p, Tr("المساحة", "Storage"), 26, SetupWindow.White, true, "0,0,0,4");
-        SetupWindow.Text(p, Tr("كم ياخذ كل جهاز من المساحة، وكم باقي في القرص. اضغط على أي سطر يفتح لك مجلده.", "How much space each system takes, and how much is left on the disk. Press a line to open its folder."), 15, SetupWindow.Gray, false, "0,0,0,14");
+        SettingsView.Text(p, Tr("المساحة", "Storage"), 26, SettingsView.White, true, "0,0,0,4");
+        SettingsView.Text(p, Tr("كم ياخذ كل جهاز من المساحة، وكم باقي في القرص. اضغط على أي سطر يفتح لك مجلده.", "How much space each system takes, and how much is left on the disk. Press a line to open its folder."), 15, SettingsView.Gray, false, "0,0,0,14");
         var disks = new StackPanel(); p.Children.Add(disks);
-        var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 10, 0, 8), TextWrapping = TextWrapping.Wrap, Foreground = SetupWindow.Gray }; p.Children.Add(msg);
+        var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 10, 0, 8), TextWrapping = TextWrapping.Wrap, Foreground = SettingsView.Gray }; p.Children.Add(msg);
         var list = new StackPanel(); p.Children.Add(list);
-        var again = SetupWindow.Btn(Tr("احسب من جديد", "Count again")); again.Margin = new Thickness(0, 8, 0, 0); p.Children.Add(again);
+        var again = SettingsView.Btn(Tr("احسب من جديد", "Count again")); again.Margin = new Thickness(0, 8, 0, 0); p.Children.Add(again);
         List<Item> items = new(); var res = new ConcurrentDictionary<Item, long>(); bool started = false; int shown = -1;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; System.Threading.Tasks.Task? job = null;
         void Disks(string games)
@@ -96,8 +96,8 @@ public static class Storage
                 var what = pp == games && pp != Paths.Root ? Tr("الألعاب", "Games") : "Oasis Play";
                 var mp = dr.RootDirectory.FullName.TrimEnd('/'); var name = mp is "" or "/home" or "/var/home" or "/var" ? "" : Path.GetFileName(mp);   // the system disk: no name; an SD card or a second disk: its label (its mount folder)
                 disks.Children.Add(Line(name == "" ? Tr($"قرص الجهاز، فيه {what}", $"This device's disk, with {what}") : Tr($"القرص {name}‏، فيه {what}", $"Disk {name}, with {what}"), Tr($"باقي {Size(dr.AvailableFreeSpace)} من {Size(dr.TotalSize)}", $"{Size(dr.AvailableFreeSpace)} free of {Size(dr.TotalSize)}"),
-                    dr.TotalSize > 0 ? used / (double)dr.TotalSize : 0, low ? SetupWindow.Amber : SetupWindow.Green, dr.RootDirectory.FullName));
-                if (low) SetupWindow.Text(disks, Tr("المساحة الباقية قليلة: الألعاب الكبيرة والتحديثات تحتاج مكان.", "Little space is left: big games and updates need room."), 13, SetupWindow.Amber, false, "4,-2,0,8");
+                    dr.TotalSize > 0 ? used / (double)dr.TotalSize : 0, low ? SettingsView.Amber : SettingsView.Green, dr.RootDirectory.FullName));
+                if (low) SettingsView.Text(disks, Tr("المساحة الباقية قليلة: الألعاب الكبيرة والتحديثات تحتاج مكان.", "Little space is left: big games and updates need room."), 13, SettingsView.Amber, false, "4,-2,0,8");
             }
         }
         void Paint()
@@ -107,7 +107,7 @@ public static class Storage
             foreach (var sys in new[] { true, false })
             {
                 var grp = done.Where(i => i.system == sys && (!sys || res[i] > 0)).OrderByDescending(i => res[i]).ToList(); if (grp.Count == 0) continue;   // (a system's folder with nothing in it: not shown)
-                SetupWindow.Text(list, sys ? Tr("الألعاب", "Games") : Tr("الباقي", "The rest"), 18, SetupWindow.White, true, "0,10,0,6");
+                SettingsView.Text(list, sys ? Tr("الألعاب", "Games") : Tr("الباقي", "The rest"), 18, SettingsView.White, true, "0,10,0,6");
                 foreach (var i in grp) list.Children.Add(Line(En ? i.en : i.ar, Size(res[i]), res[i] / (double)max, Ui.B("#3B82F6"), i.path == "" ? null : i.path));
             }
             int left = items.Count - done.Count;

@@ -27,7 +27,7 @@ namespace OasisPlay.Setup;
 
 public static class PadNav
 {
-    /// the main window's Back / Close / Back to games (SetupWindow)
+    /// the main window's Back / Close / Back to games (SettingsView)
     public static Button? Back;
     /// "Try your controller" reads the pads itself while it is open
     public static bool Hold;
@@ -57,6 +57,17 @@ public static class PadNav
     static bool Go(Window w, InputElement e) { if (e is TextBox t && IsField(t)) { Park(w, t); return true; } field = null; return e.Focus(NavigationMethod.Directional); }
 
     public static bool Running => ready && test == null && Pads.Ok;
+    /// Settings inside the games window: the games read the controllers while Settings are hidden (one reader at a time)
+    public static bool Paused;
+
+    /// the games window: the controllers are open already (the games read them), so they are not opened again here
+    public static void StartShared() { if (timer != null) return; ready = true; Start(); }
+    /// a press from elsewhere (the games window's keys and its tests), as if from the controller
+    public static void Feed(Window w, string press) { try { Act(w, press); Log(press + " -> " + Where(w)); } catch (Exception e) { Log("ERROR " + e.Message); } }
+    /// the highlight off (Settings hidden in the games window)
+    public static void Clear() { Unmark(); field = null; openCombo = null; }
+    /// the way the page reads: Settings' own in the games window (the window itself is left to right there)
+    static FlowDirection Flow(Window w) => SettingsView.Of(w)?.FlowDirection ?? w.FlowDirection;
 
     public static void Start()
     {
@@ -82,7 +93,7 @@ public static class PadNav
             ready = true;
             if (test == null && Pads.Init() != null) { timer!.Stop(); return; }
         }
-        if (Hold) return;
+        if (Hold || Paused) return;
         string press = "";
         if (test != null)
         {
@@ -146,7 +157,7 @@ public static class PadNav
             if (!e.Focusable || !e.IsEffectivelyVisible || !e.IsEffectivelyEnabled || e is ScrollViewer || (e as StyledElement)?.TemplatedParent != null || !KeyboardNavigation.GetIsTabStop(e)) continue;
             if (e.TranslatePoint(new Point(0, 0), w) is not { } p || p.Y < -1 || p.Y > w.Bounds.Height) continue;
             if (e.FindAncestorOfType<ScrollViewer>() is { } sv && e.TranslatePoint(new Point(0, 0), sv) is { } q && (q.Y < -1 || q.Y > sv.Viewport.Height - 4)) continue;
-            double x = w.FlowDirection == FlowDirection.RightToLeft ? -(p.X + e.Bounds.Width) : p.X;
+            double x = Flow(w) == FlowDirection.RightToLeft ? -(p.X + e.Bounds.Width) : p.X;
             if (p.Y < by - 4 || (Math.Abs(p.Y - by) <= 4 && x < bx)) { best = e; by = p.Y; bx = x; }
         }
         if (best != null) return Go(w, best);
@@ -197,7 +208,7 @@ public static class PadNav
         sp.Children.Add(new TextBlock { Text = Tr("نافذة الاختيار من النظام نفسه، ويد التحكم ما تتحرك فيها. اضغط الزر بالماوس أو باللمس، وفي Steam Deck من وضع سطح المكتب (Desktop Mode).\nالإعدادات اللي تحتاجها وأنت تلعب (الصوت والصورة والألعاب) تشتغل كلها بيد التحكم.",
             "The picker belongs to the system, and the controller can't move in it. Press the button with the mouse or touch; on a Steam Deck, in Desktop Mode.\nThe settings you need while playing (sound, picture, games) all work with the controller."), FontSize = 15, Foreground = Ui.B("#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
         var ok = new Button { Content = Tr("تمام", "OK"), Width = 110, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, Classes = { "main" } }; ok.Click += (_, _) => d.Close(); sp.Children.Add(ok);
-        SetupWindow.Look(owner, d);
+        SettingsView.Look(owner, d);
         Ui.Log("picker pressed with the controller: told to use the mouse");
         await d.ShowDialog(owner); return true;
     }
@@ -211,6 +222,7 @@ public static class PadNav
     /// after a press that may change the page: something on the new page takes the highlight
     static void Settle(Window w, bool top = false) => Dispatcher.UIThread.Post(() =>
     {
+        if (SettingsView.InGames && SettingsView.Of(w) == null) return;   // (the games window: Settings went away, the games have their own highlight)
         var f = Focused(w);
         if (f is TextBox t && IsField(t)) { Park(w, t); return; }   // (a page that put the focus in a box to write in: only the highlight)
         if (!top && f == null && Current(w) is Control c) { Show(c); return; }
@@ -250,7 +262,7 @@ public static class PadNav
                     bool more = (press == "right") != (sl.FlowDirection == FlowDirection.RightToLeft);
                     sl.Value = Math.Clamp(sl.Value + (more ? step : -step), sl.Minimum, sl.Maximum); Show(sl); return;
                 }
-                bool rtl = w.FlowDirection == FlowDirection.RightToLeft;
+                bool rtl = Flow(w) == FlowDirection.RightToLeft;
                 var d = press == "up" ? NavigationDirection.Up : press == "down" ? NavigationDirection.Down : (press == "left") != rtl ? NavigationDirection.Left : NavigationDirection.Right;
                 var next = KeyboardNavigationHandler.GetNext(f, d) as InputElement;
                 if (next == null && press is "up" or "down") next = KeyboardNavigationHandler.GetNext(f, press == "down" ? NavigationDirection.Next : NavigationDirection.Previous) as InputElement;
@@ -272,7 +284,7 @@ public static class PadNav
             case "b":
                 if (f is TextBox tx && IsField(tx) && Focused(w) == tx) { Park(w, tx); return; }   // (out of the box written in: the highlight stays on it)
                 PressBack(w); return;
-            case "l1": case "r1": if (w is SetupWindow sw && sw.ShellStep(press == "r1" ? 1 : -1)) return; Scroll(f, press == "r1" ? 8 : -8); return;   // (Settings' big window: the next / previous section)
+            case "l1": case "r1": if (SettingsView.Of(w) is { } sw && sw.ShellStep(press == "r1" ? 1 : -1)) return; Scroll(f, press == "r1" ? 8 : -8); return;   // (Settings' big window: the next / previous section)
         }
     }
 
@@ -286,7 +298,12 @@ public static class PadNav
     /// ○ / B: a small window: its cancel button or it closes; the main window: its own Back / Close / Back to games
     static void PressBack(Window w)
     {
-        if (Back != null && TopLevel.GetTopLevel(Back) == w) { if (Back.IsVisible && Back.IsEffectivelyEnabled) { Click(Back); Settle(w, true); } return; }   // (the page before: from its top)
+        if (Back != null && TopLevel.GetTopLevel(Back) == w)
+        {
+            if (Back.IsVisible && Back.IsEffectivelyEnabled) { Click(Back); Settle(w, true); }   // (the page before: from its top)
+            else if (SettingsView.InGames && SettingsView.Of(w) is { } sv) { sv.Back(); Settle(w, true); }   // (the games window: back a page, or to the games)
+            return;
+        }
         var cancel = w.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsCancel && b.IsVisible && b.IsEffectivelyEnabled);
         if (cancel != null) { Click(cancel); return; }
         w.Close();

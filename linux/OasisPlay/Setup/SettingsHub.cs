@@ -16,9 +16,10 @@ using Avalonia.Threading;
 
 namespace OasisPlay.Setup;
 
-public partial class SetupWindow
+public partial class SettingsView
 {
     bool hub, inSection; Control? secUp; string secTitle = "";
+    DispatcherUnhandledExceptionEventHandler? onError;
     StackPanel pHome = null!, pEmus = null!;
     Control? advBtn, unBtn, langRowCtl;
     readonly List<(JsonNode e, Control page)> emuPages = new();
@@ -81,8 +82,10 @@ public partial class SetupWindow
     void BuildHub()
     {
         hub = true; BuildPages();
-        // something going wrong in a click must not close Settings: it says so and stays open
-        Dispatcher.UIThread.UnhandledException += (_, e) => { e.Handled = true; HubError(e.Exception); };
+        // something going wrong in a click must not close Settings: it says so and stays open (in the games window only while Settings
+        // show: the games' own errors are not Settings'; the handler goes with the view, Drop)
+        onError = (_, e) => { if (dropped || InGames && !IsEffectivelyVisible) return; e.Handled = true; HubError(e.Exception); };
+        Dispatcher.UIThread.UnhandledException += onError;
         pHome = Page(); titles[pHome] = Tr("الإعدادات", "Settings");
         Text(pHome, Tr("الإعدادات", "Settings"), 28, White, true, "0,0,0,2");
         Text(pHome, FromGames ? Tr("هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
@@ -229,6 +232,7 @@ public partial class SetupWindow
     {
         Ui.Log("settings: " + x);
         if (Walking) { WalkLog?.Invoke("ERROR " + x.Message + " | " + x.StackTrace?.Split('\n').FirstOrDefault()?.Trim()); return; }
+        if (App.Args.Contains("--offscreen")) return;   // (a picture outside the screen: no message window on the screen of a PC in use)
         _ = Msg(Tr("صار خطأ، والإعدادات باقية مفتوحة:\n", "Something went wrong; Settings stay open:\n") + x.Message + Tr("\n\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\n\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message."), "Oasis Play");
     }
     static void Detach(Control c)
@@ -344,7 +348,7 @@ public partial class SetupWindow
 
     // ================= the language switch: the window opens again in the other language, for the same person (no code again) and in the same place
     static string UnlockFile => Path.Combine(Path.GetTempPath(), $"oasis-settings-unlocked-{Environment.UserName}.txt");
-    void KeepUnlocked() { try { File.WriteAllText(UnlockFile, $"{Position.X},{Position.Y}"); } catch { } }
+    void KeepUnlocked() { try { File.WriteAllText(UnlockFile, $"{Win.Position.X},{Win.Position.Y}"); } catch { } }
     static PixelPoint? startAt;
     /// App.cs, before asking for the code: true when the other language's window just closed (under a minute ago); the file is used once
     public static bool TakeUnlock()
@@ -358,12 +362,8 @@ public partial class SetupWindow
         }
         catch { return false; }
     }
-    protected override void OnOpened(EventArgs e)
-    {
-        base.OnOpened(e);
-        if (startAt is { } p) { Position = p; startAt = null; }
-        if (FromGames) WindowState = WindowState.FullScreen;   // from the games screen (a TV, a handheld, Steam's Game Mode): the whole screen, like the games
-    }
+    /// where the window of the other language was (its host window opens there), once
+    internal static PixelPoint? TakeStart() { var p = startAt; startAt = null; return p; }
 
     // ================= the settings test (settings --walk <log> [--walk-save]): every section and every emulator page opened, and in each one
     // every box turned on and back, every choice picked and put back, every list moved and back, every button pressed (as a person does with
@@ -405,7 +405,7 @@ public partial class SetupWindow
         Walking = true; Net.Offline = true;
         File.WriteAllText(log, ""); void W(string s) { try { File.AppendAllText(log, s + "\n"); } catch { } } WalkLog = W;
         var closer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
-        closer.Tick += (_, _) => { foreach (var w in OwnedWindows.ToList()) { W($"    window opened: '{w.Title}' {w.Bounds.Width:0}x{w.Bounds.Height:0} (closed)"); Audit(w.Content as Control, W); try { w.Close(); } catch { } } };
+        closer.Tick += (_, _) => { foreach (var w in Win.OwnedWindows.ToList()) { W($"    window opened: '{w.Title}' {w.Bounds.Width:0}x{w.Bounds.Height:0} (closed)"); Audit(w.Content as Control, W); try { w.Close(); } catch { } } };
         closer.Start();
         var skip = new HashSet<Control> { next, back }; if (advBtn != null) skip.Add(advBtn); if (unBtn != null) skip.Add(unBtn); if (aboutUpdate != null) skip.Add(aboutUpdate); if (aboutNews != null) skip.Add(aboutNews);   // ("Remove Oasis Play", the update and "What's new" are never pressed by a test)
         if (langRowCtl != null) foreach (var c in langRowCtl.GetLogicalDescendants().OfType<Control>()) skip.Add(c);   // (the language and "ES-DE full control" close the window)
@@ -484,7 +484,7 @@ public partial class SetupWindow
     {
         File.WriteAllText(log, ""); void W(string s) { try { File.AppendAllText(log, s + Environment.NewLine); } catch { } }
         var closer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
-        closer.Tick += (_, _) => { foreach (var w in OwnedWindows.ToList()) { W($"    message: '{w.Title}' (closed)"); try { w.Close(); } catch { } } };
+        closer.Tick += (_, _) => { foreach (var w in Win.OwnedWindows.ToList()) { W($"    message: '{w.Title}' (closed)"); try { w.Close(); } catch { } } };
         closer.Start();
         int last = -1, tries = 0; bool backDone = false;
         await Task.Delay(1500);

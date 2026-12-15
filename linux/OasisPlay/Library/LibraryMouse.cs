@@ -35,6 +35,7 @@ public sealed partial class LibraryWindow
         {
             e.Handled = true; if (running != null || v.Busy != null) return;
             var pt = e.GetCurrentPoint(v); KeysUsed(true);
+            if (settingsShown && pt.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed) return;   // (Settings under the bar: only its tabs and the window's buttons)
             switch (pt.Properties.PointerUpdateKind)
             {
                 case PointerUpdateKind.RightButtonPressed: Press(Pads.Start); return;   // (the menu, or closes it)
@@ -48,7 +49,7 @@ public sealed partial class LibraryWindow
         };
         v.PointerWheelChanged += (_, e) =>
         {
-            e.Handled = true; if (running != null || v.Busy != null) return;
+            e.Handled = true; if (running != null || v.Busy != null || settingsShown) return;
             KeysUsed(true); RowAgain(); wheelSum += -e.Delta.Y;
             while (Math.Abs(wheelSum) >= 1) { int by = Math.Sign(wheelSum); wheelSum -= by; Wheel(by); }
         };
@@ -104,8 +105,10 @@ public sealed partial class LibraryWindow
     /// a button of the top bar, clicked or pressed with the arrows on it (LibraryZones.cs)
     void TopAction(int code)
     {
+        if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow)) return;
         switch (code)
         {
+            case LibraryView.TopGames: HideSettings(false); break;
             case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
             case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
             case LibraryView.TopSearch: StartSearch(); break;

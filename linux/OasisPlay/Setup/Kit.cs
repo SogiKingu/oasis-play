@@ -10,7 +10,7 @@ using Avalonia.Media;
 
 namespace OasisPlay.Setup;
 
-public partial class SetupWindow
+public partial class SettingsView
 {
     internal static IBrush ShText3 => P("#7A8090", "#7A8090");
     internal static IBrush ShTeal => P("#2CC4B3", "#11998A");

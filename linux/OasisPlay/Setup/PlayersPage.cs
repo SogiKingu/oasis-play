@@ -25,37 +25,37 @@ public static class PlayersPage
     public static StackPanel Build(Window w, Dictionary<Control, string> titles)
     {
         owner = w;
-        var p = SetupWindow.KitPage(); titles[p] = Tr("اللاعبين", "Players");
+        var p = SettingsView.KitPage(); titles[p] = Tr("اللاعبين", "Players");
         var (own0, _, _) = Players.Load();
-        var pb = SetupWindow.KBox(p, Tr("اللاعبين", "Players"), Tr("اللي يلعبون على هالجهاز، واللي تلعب معهم أونلاين من جهاز ثاني.", "Who plays on this PC, and the people you play with online from another PC."));
+        var pb = SettingsView.KBox(p, Tr("اللاعبين", "Players"), Tr("اللي يلعبون على هالجهاز، واللي تلعب معهم أونلاين من جهاز ثاني.", "Who plays on this PC, and the people you play with online from another PC."));
         list = new UniformGrid { Columns = 4, Margin = new Thickness(0, 14, -14, 0) }; pb.Children.Add(list);
         // every player's own saves (a switch), the note under it; sharing the online accounts (a switch) when it is on; moving saves
         var own = new CheckBox { IsChecked = own0 };
-        var ob = SetupWindow.KSwitchBox(p, Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), own);
-        ob.Children.Add(SetupWindow.KSmall(Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 14));
+        var ob = SettingsView.KSwitchBox(p, Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), own);
+        ob.Children.Add(SettingsView.KSmall(Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 14));
         own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); Refresh(); };
         var mainName = Players.Load().list.First(x => x.id == "main").name;
         var share = new CheckBox { IsChecked = Players.ShareOnline };
-        shareBox = SetupWindow.KSwitchBox(p, Tr("شارك حسابات الأونلاين مع كل اللاعبين", "Share the online accounts with every player"), Tr($"شغّال: كل اللاعبين يلعبون أونلاين بحسابات {mainName} في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر \"حسابات الأونلاين\" جنب اسمه، ولين يسجّل يلعب بدون أونلاين.", $"On: every player plays online with {mainName}'s accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the \"Online accounts\" button by their name, and plays without online until they do."), share);
+        shareBox = SettingsView.KSwitchBox(p, Tr("شارك حسابات الأونلاين مع كل اللاعبين", "Share the online accounts with every player"), Tr($"شغّال: كل اللاعبين يلعبون أونلاين بحسابات {mainName} في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر \"حسابات الأونلاين\" جنب اسمه، ولين يسجّل يلعب بدون أونلاين.", $"On: every player plays online with {mainName}'s accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the \"Online accounts\" button by their name, and plays without online until they do."), share);
         share.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.ShareOnline = share.IsChecked == true; Players.Save(o, c, l); Refresh(); };
-        move = SetupWindow.KChip(0xf362, Tr("انقل ملفات الحفظ بين اللاعبين", "Move saves between players"), async () => await MoveSaves()); move.HorizontalAlignment = HorizontalAlignment.Left; move.Margin = new Thickness(0, 12, 0, 0);
+        move = SettingsView.KChip(0xf362, Tr("انقل ملفات الحفظ بين اللاعبين", "Move saves between players"), async () => await MoveSaves()); move.HorizontalAlignment = HorizontalAlignment.Left; move.Margin = new Thickness(0, 12, 0, 0);
         ob.Children.Add(move);
         // the children's time: the weekend days, the report
-        var kb = SetupWindow.KBox(p, Tr("وقت اللعب للأطفال", "Children's play time"), Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع تنبيه، وبعدها تنحفظ اللعبة وتنقفل.", "Only time in games counts. 10 minutes before it ends a notice shows, then the game is saved and closed."));
-        SetupWindow.KPills(kb, Tr("الويكند", "The weekend"), new[] { ("frisat", Tr("الجمعة والسبت", "Friday and Saturday")), ("satsun", Tr("السبت والأحد", "Saturday and Sunday")) }, Players.Weekend == "satsun" ? "satsun" : "frisat",
+        var kb = SettingsView.KBox(p, Tr("وقت اللعب للأطفال", "Children's play time"), Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع تنبيه، وبعدها تنحفظ اللعبة وتنقفل.", "Only time in games counts. 10 minutes before it ends a notice shows, then the game is saved and closed."));
+        SettingsView.KPills(kb, Tr("الويكند", "The weekend"), new[] { ("frisat", Tr("الجمعة والسبت", "Friday and Saturday")), ("satsun", Tr("السبت والأحد", "Saturday and Sunday")) }, Players.Weekend == "satsun" ? "satsun" : "frisat",
             k => { var (o, c, l) = Players.Load(); Players.Weekend = k; Players.Save(o, c, l); Refresh(); });
-        var stats = SetupWindow.KChip(0xf080, Tr("تقرير وقت اللعب", "Play time report"), async () => await Stats()); stats.HorizontalAlignment = HorizontalAlignment.Left; stats.Margin = new Thickness(0, 14, 0, 0); kb.Children.Add(stats);
+        var stats = SettingsView.KChip(0xf080, Tr("تقرير وقت اللعب", "Play time report"), async () => await Stats()); stats.HorizontalAlignment = HorizontalAlignment.Left; stats.Margin = new Thickness(0, 14, 0, 0); kb.Children.Add(stats);
         // Settings' lock (an admin's code)
-        var lb = SetupWindow.KBox(p, Tr("قفل الإعدادات", "Settings' lock"), Tr("الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.", "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time."));
+        var lb = SettingsView.KBox(p, Tr("قفل الإعدادات", "Settings' lock"), Tr("الإعدادات تنفتح برمز أي مسؤول، نفس رمزه على الذراع. لو فيه حساب طفل، لازم كل الكبار يكون لهم رمز، عشان الطفل ما يغيّر وقته بنفسه.", "Settings open with any admin's code, the same as their code on the controller. With a child's account every grown-up needs a code, so the child can't change their own time."));
         var passRow = new DockPanel { Margin = new Thickness(0, 12, 0, 0) }; lb.Children.Add(passRow);
-        passSet = SetupWindow.KChip(0xf023, "", async () => { var h = await Code(owner, "main"); if (h != null) { var (o, c, l) = Players.Load(); l.First(x => x.id == "main").code = h; Players.Save(o, c, l); Refresh(); } });
+        passSet = SettingsView.KChip(0xf023, "", async () => { var h = await Code(owner, "main"); if (h != null) { var (o, c, l) = Players.Load(); l.First(x => x.id == "main").code = h; Players.Save(o, c, l); Refresh(); } });
         DockPanel.SetDock(passSet, Dock.Right); passRow.Children.Add(passSet);
         passTxt = new TextBlock { FontSize = 16, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; passRow.Children.Add(passTxt);
         Refresh();
         return p;
     }
     static TextBlock? passTxt; static Border? passSet, move; static StackPanel? shareBox;
-    /// to check the look (SetupWindow test hooks): a player's window (null id: the play time)
+    /// to check the look (SettingsView test hooks): a player's window (null id: the play time)
     public static void Test(string? id) { autoRun = id == "movesaves-run"; _ = id == null ? Stats() : id.StartsWith("playstats:") ? Stats(id[10..]) : id.StartsWith("online:") ? OnlineAccounts(id[7..]) : id is "movesaves" or "movesaves-run" ? MoveSaves() : id == "codepad" ? Code(owner, "main") : Edit(id == "new" ? null : id); }
     static bool autoRun;   // (test: --player movesaves-run ticks every game and copies them)
 
@@ -79,7 +79,7 @@ public static class PlayersPage
             passTxt.Text = withCode.Count > 0 ? Tr("مقفلة برمز: " + string.Join("، ", withCode), "Locked with the code of: " + string.Join(", ", withCode))
                 : kid ? Tr("ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.", "No admin's code: a child could open Settings and change their time. Make the admin a code.")
                 : Tr("مو مقفلة: ما فيه مسؤول له رمز.", "Not locked: no admin has a code.");
-            passTxt.Foreground = withCode.Count == 0 && kid ? SetupWindow.ShAcc : SetupWindow.ShText;
+            passTxt.Foreground = withCode.Count == 0 && kid ? SettingsView.ShAcc : SettingsView.ShText;
             ((TextBlock)((StackPanel)passSet!.Child!).Children[1]).Text = main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
         }
         // moving saves: only when every player has their own saves and there are two players here
@@ -93,7 +93,7 @@ public static class PlayersPage
             var id = pl.id; bool sel = pl.id == on;
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             var b = Badge(pl, 84); b.HorizontalAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(0, 4, 0, 12); sp.Children.Add(b);
-            sp.Children.Add(new TextBlock { Text = pl.name, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShText, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            sp.Children.Add(new TextBlock { Text = pl.name, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             var sub = new List<string>();
             var kd = Players.Kind(pl);
             if (pl.where == "online") sub.Add(Tr($"أونلاين من {pl.host}", $"Online from {pl.host}"));
@@ -104,30 +104,30 @@ public static class PlayersPage
                 sub.Add(lim > 0 ? Tr($"اليوم {Players.Minutes(used, false)} من {Players.Minutes(lim, false)}", $"Today {Players.Minutes(used, true)} of {Players.Minutes(lim, true)}") : Tr($"اليوم {Players.Minutes(used, false)}", $"Today {Players.Minutes(used, true)}"));
             }
             if (own && pl.id == cur) sub.Add(Tr("يلعب الحين", "Playing now"));
-            sp.Children.Add(new TextBlock { Text = string.Join(" · ", sub), FontSize = 15, Foreground = SetupWindow.ShText2, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            sp.Children.Add(new TextBlock { Text = string.Join(" · ", sub), FontSize = 15, Foreground = SettingsView.ShText2, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
             // its small buttons: online accounts (each with their own), remove; the card itself opens it
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) }; sp.Children.Add(tools);
             tools.Children.Add(Small(0xf304, Tr("تعديل", "Edit"), async () => await Edit(id)));
             if (own && !Players.ShareOnline && pl.where != "online") tools.Children.Add(Small(0xf0ac, Tr("حسابات الأونلاين", "Online accounts"), async () => await OnlineAccounts(id)));
             if (pl.id != "main") tools.Children.Add(Small(0xf2ed, Tr("شيل", "Remove"), async () => await Remove(id)));
             var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(16, 18), Margin = new Thickness(0, 0, 14, 14), Child = sp,
-                BorderBrush = sel ? SetupWindow.ShAcc : SetupWindow.ShLine, Background = sel ? SetupWindow.ShAccSoft : SetupWindow.ShGlass };
-            SetupWindow.KPress(card, async () => await Edit(id));
+                BorderBrush = sel ? SettingsView.ShAcc : SettingsView.ShLine, Background = sel ? SettingsView.ShAccSoft : SettingsView.ShGlass };
+            SettingsView.KPress(card, async () => await Edit(id));
             list.Children.Add(card);
         }
         // a new player: a dashed card
         var ng = new Grid { MinHeight = 200, Margin = new Thickness(0, 0, 14, 14), Cursor = new Cursor(StandardCursorType.Hand) };
-        ng.Children.Add(new Avalonia.Controls.Shapes.Rectangle { RadiusX = 18, RadiusY = 18, Stroke = SetupWindow.ShText3, StrokeThickness = 1.5, StrokeDashArray = new Avalonia.Collections.AvaloniaList<double> { 4, 3 } });
+        ng.Children.Add(new Avalonia.Controls.Shapes.Rectangle { RadiusX = 18, RadiusY = 18, Stroke = SettingsView.ShText3, StrokeThickness = 1.5, StrokeDashArray = new Avalonia.Collections.AvaloniaList<double> { 4, 3 } });
         var np = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 10 }; ng.Children.Add(np);
-        np.Children.Add(new TextBlock { Text = "+", FontSize = 34, Foreground = SetupWindow.ShText2, HorizontalAlignment = HorizontalAlignment.Center });
-        np.Children.Add(new TextBlock { Text = Tr("لاعب جديد", "New player"), FontSize = 18, Foreground = SetupWindow.ShText2, HorizontalAlignment = HorizontalAlignment.Center });
-        var nb = new Border { Child = ng, Background = Brushes.Transparent }; SetupWindow.KPress(nb, async () => await Edit(null)); list.Children.Add(nb);
+        np.Children.Add(new TextBlock { Text = "+", FontSize = 34, Foreground = SettingsView.ShText2, HorizontalAlignment = HorizontalAlignment.Center });
+        np.Children.Add(new TextBlock { Text = Tr("لاعب جديد", "New player"), FontSize = 18, Foreground = SettingsView.ShText2, HorizontalAlignment = HorizontalAlignment.Center });
+        var nb = new Border { Child = ng, Background = Brushes.Transparent }; SettingsView.KPress(nb, async () => await Edit(null)); list.Children.Add(nb);
     }
     /// a small round button on a player's card (its tip says what it does); it does not open the card too
     static Border Small(int icon, string tip, Action a)
     {
-        var b = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = SetupWindow.ShGlass, BorderBrush = SetupWindow.ShLine, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand),
-            Child = SetupWindow.FaIcon(icon, 14, SetupWindow.ShText2), Focusable = true, Tag = a };
+        var b = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = SettingsView.ShGlass, BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand),
+            Child = SettingsView.FaIcon(icon, 14, SettingsView.ShText2), Focusable = true, Tag = a };
         ToolTip.SetTip(b, tip);
         b.PointerPressed += (_, e) => { e.Handled = true; if (e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) try { a(); } catch (Exception x) { Ui.Log("players: " + x.Message); } };
         return b;
@@ -139,18 +139,18 @@ public static class PlayersPage
         var pl = Players.Load().list.FirstOrDefault(x => x.id == id); if (pl == null) return;
         var d = Dialog(Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 600);
         var sp = new StackPanel { Margin = new Thickness(22, 18, 22, 18) }; d.Content = sp;
-        SetupWindow.Text(sp, Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 20, SetupWindow.White, true, "0,0,0,6");
-        SetupWindow.Text(sp, Tr($"كل حساب هنا يخص {pl.name} بس. اضغط \"سجّل\"، وينفتح المحاكي: سوّ حساب جديد أو سجّل دخولك، وبعدها اقفل المحاكي. بدون حساب يلعب بدون أونلاين.", $"Every account here is {pl.name}'s only. Press \"Sign in\" and the emulator opens: make a new account or sign in, then close the emulator. Without an account they play without online."), 13, SetupWindow.Gray, false, "0,0,0,12");
+        SettingsView.Text(sp, Tr($"حسابات الأونلاين: {pl.name}", $"Online accounts: {pl.name}"), 20, SettingsView.White, true, "0,0,0,6");
+        SettingsView.Text(sp, Tr($"كل حساب هنا يخص {pl.name} بس. اضغط \"سجّل\"، وينفتح المحاكي: سوّ حساب جديد أو سجّل دخولك، وبعدها اقفل المحاكي. بدون حساب يلعب بدون أونلاين.", $"Every account here is {pl.name}'s only. Press \"Sign in\" and the emulator opens: make a new account or sign in, then close the emulator. Without an account they play without online."), 13, SettingsView.Gray, false, "0,0,0,12");
         var rows = new List<(string kind, TextBlock text, Button btn)>();
         foreach (var (kind, label, app) in new[] { ("rpcs3", Tr("حساب RPCN لبلايستيشن 3", "PlayStation 3 (RPCN)"), "RPCS3.AppImage"), ("lichii", Tr("حساب Nextendo للسويتش", "Switch (Nextendo)"), "Lichii.AppImage") })
         {
             var exe = Paths.Emu(app); if (!File.Exists(exe)) continue;
             var dp = new DockPanel();
-            var b = SetupWindow.Btn("", pad: "12,4"); b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b);
+            var b = SettingsView.Btn("", pad: "12,4"); b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b);
             var info = new StackPanel(); dp.Children.Add(info);
-            SetupWindow.Text(info, label, 15, SetupWindow.White, true, "0,0,0,0");
+            SettingsView.Text(info, label, 15, SettingsView.White, true, "0,0,0,0");
             var st = new TextBlock { FontSize = 14, Margin = new Thickness(0, 2, 0, 0) }; info.Children.Add(st);
-            sp.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
+            sp.Children.Add(new Border { Background = SettingsView.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
             b.Click += async (_, _) =>
             {
                 try
@@ -166,14 +166,14 @@ public static class PlayersPage
                     System.Diagnostics.Process.Start(psi);
                 }
                 catch (Exception x) { Ui.Log("online account: " + x.Message); }
-                if (owner is SetupWindow sw) await sw.Msg(kind == "rpcs3"
+                if (SettingsView.Of(owner) is { } sw) await sw.Msg(kind == "rpcs3"
                     ? Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك، وبعدها اقفل RPCS3.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in, then close RPCS3.")
                     : Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وبعدها Sign in to Nextendo. سجّل دخولك في المتصفح، ولما يطلع اسمك في Lichii اقفله.", "Lichii opened. Press the gear (Settings) at the top, then Multiplayer, then Sign in to Nextendo. Sign in in the browser, and when Lichii shows your name close it."), "RPCN / Nextendo");
             };
             rows.Add((kind, st, b));
         }
-        if (rows.Count == 0) SetupWindow.Text(sp, Tr("ما فيه محاكي له حساب أونلاين مركّب (RPCS3 أو Lichii).", "No emulator with an online account is installed (RPCS3 or Lichii)."), 14, SetupWindow.White);
-        SetupWindow.Text(sp, Tr("وي يو: حساب Pretendo يتسجّل داخل Cemu نفسه، ولكل لاعب مستخدمه هناك.", "Wii U (Pretendo): the account is signed in inside Cemu itself, on each player's own user."), 12, SetupWindow.Gray, false, "0,6,0,12");
+        if (rows.Count == 0) SettingsView.Text(sp, Tr("ما فيه محاكي له حساب أونلاين مركّب (RPCS3 أو Lichii).", "No emulator with an online account is installed (RPCS3 or Lichii)."), 14, SettingsView.White);
+        SettingsView.Text(sp, Tr("وي يو: حساب Pretendo يتسجّل داخل Cemu نفسه، ولكل لاعب مستخدمه هناك.", "Wii U (Pretendo): the account is signed in inside Cemu itself, on each player's own user."), 12, SettingsView.Gray, false, "0,6,0,12");
         void Show()
         {
             var me = Players.Load().list.FirstOrDefault(x => x.id == id) ?? pl;
@@ -181,26 +181,26 @@ public static class PlayersPage
             {
                 bool signed = kind == "rpcs3" ? Players.TestRpcs3Online(id) : Players.TestLichiiOnline(me);
                 text.Text = signed ? Tr("✓ مسجّل", "✓ Signed in") : Tr("ما سجّل: يلعب بدون أونلاين", "Not signed in: plays without online");
-                text.Foreground = signed ? SetupWindow.Green : SetupWindow.Gray;
+                text.Foreground = signed ? SettingsView.Green : SettingsView.Gray;
                 btn.Content = signed ? Tr("غيّر الحساب", "Change account") : Tr("سجّل", "Sign in");
             }
         }
         Show(); d.Activated += (_, _) => Show();
-        var done = SetupWindow.Btn(Tr("تم", "Done"), main: true); done.Width = 110; done.Click += (_, _) => d.Close(); sp.Children.Add(done);
+        var done = SettingsView.Btn(Tr("تم", "Done"), main: true); done.Width = 110; done.Click += (_, _) => d.Close(); sp.Children.Add(done);
         await d.ShowDialog(owner);
     }
 
     static Window Dialog(string title, double width = 520)
     {
         var d = new Window { Title = title, Width = width, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
-        SetupWindow.Look(owner, d); return d;
+        SettingsView.Look(owner, d); return d;
     }
 
     static async Task Remove(string id)
     {
         var (own, cur, players) = Players.Load(); var pl = players.FirstOrDefault(x => x.id == id); if (pl == null) return;
         var saves = System.IO.Path.Combine(Paths.Root, "Players", id);
-        if (owner is not SetupWindow sw || !await sw.Msg(Tr($"تشيل {pl.name} من اللاعبين؟" + (Directory.Exists(saves) ? $"\n\nملفات حفظه ما تنحذف: تبقى في {saves} لو احتجتها." : ""), $"Remove {pl.name} from the players?" + (Directory.Exists(saves) ? $"\n\nTheir saves are not deleted: they stay in {saves} in case you need them." : "")), Tr("اللاعبين", "Players"), yesNo: true)) return;
+        if (SettingsView.Of(owner) is not { } sw || !await sw.Msg(Tr($"تشيل {pl.name} من اللاعبين؟" + (Directory.Exists(saves) ? $"\n\nملفات حفظه ما تنحذف: تبقى في {saves} لو احتجتها." : ""), $"Remove {pl.name} from the players?" + (Directory.Exists(saves) ? $"\n\nTheir saves are not deleted: they stay in {saves} in case you need them." : "")), Tr("اللاعبين", "Players"), yesNo: true)) return;
         players.Remove(pl); Players.Save(own, cur == id ? "main" : cur, players); Refresh();
     }
 
@@ -212,9 +212,9 @@ public static class PlayersPage
         bool isMain = pid == "main";
         var d = Dialog(pl != null ? Tr($"تعديل {pl.name}", $"Edit {pl.name}") : Tr("لاعب جديد", "New player"));
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
-        SetupWindow.Text(sp, Tr("الاسم", "Name"), 13, SetupWindow.Gray);
+        SettingsView.Text(sp, Tr("الاسم", "Name"), 13, SettingsView.Gray);
         var nm = new TextBox { Text = pl?.name ?? "", FontSize = 16, Margin = new Thickness(0, 0, 0, 12) }; sp.Children.Add(nm);
-        SetupWindow.Text(sp, Tr("اللون", "Color"), 13, SetupWindow.Gray);
+        SettingsView.Text(sp, Tr("اللون", "Color"), 13, SettingsView.Gray);
         var cr = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 12) }; sp.Children.Add(cr);
         var dots = new List<Border>();
         foreach (var c in Colors)
@@ -226,15 +226,15 @@ public static class PlayersPage
         RadioButton? rOn = null; TextBox? hb = null; var rk = new Dictionary<string, RadioButton>(); ComboBox? cbSchool = null, cbWeekend = null, cbFrom = null, cbTo = null;
         if (!isMain)
         {
-            SetupWindow.Text(sp, Tr("يلعب من", "Plays from"), 13, SetupWindow.Gray);
+            SettingsView.Text(sp, Tr("يلعب من", "Plays from"), 13, SettingsView.Gray);
             var rHere = new RadioButton { GroupName = "plwhere", Content = Tr("هذا الجهاز (له ملفات حفظه هنا)", "This PC (their saves are here)"), IsChecked = pl?.where != "online" }; sp.Children.Add(rHere);
             rOn = new RadioButton { GroupName = "plwhere", Content = Tr("جهاز ثاني، نلعب أونلاين", "Another PC, we play online"), IsChecked = pl?.where == "online" }; sp.Children.Add(rOn);
             var hostRow = new StackPanel { Margin = new Thickness(26, 0, 0, 10), IsVisible = pl?.where == "online" }; sp.Children.Add(hostRow);
-            SetupWindow.Text(hostRow, Tr("اسم جهازه أو عنوانه في البيت (مثلاً KIDS-PC أو 192.168.1.20)", "Their PC name or address at home (e.g. KIDS-PC or 192.168.1.20)"), 12, SetupWindow.Gray);
+            SettingsView.Text(hostRow, Tr("اسم جهازه أو عنوانه في البيت (مثلاً KIDS-PC أو 192.168.1.20)", "Their PC name or address at home (e.g. KIDS-PC or 192.168.1.20)"), 12, SettingsView.Gray);
             hb = new TextBox { Text = pl?.host ?? "", FlowDirection = FlowDirection.LeftToRight }; hostRow.Children.Add(hb);
             // the account: a player, a child (play time), or an admin (opens Settings, adds a child's time)
             var kindBox = new StackPanel { IsVisible = pl?.where != "online" }; sp.Children.Add(kindBox);
-            SetupWindow.Text(kindBox, Tr("الحساب", "Account"), 13, SetupWindow.Gray);
+            SettingsView.Text(kindBox, Tr("الحساب", "Account"), 13, SettingsView.Gray);
             var kind = pl != null ? Players.Kind(pl) : "player";
             foreach (var (k, label) in new[] { ("player", Tr("لاعب", "Player")), ("child", Tr("طفل: وقت لعب محدد", "Child: limited play time")), ("admin", Tr("مسؤول: يفتح الإعدادات ويزيد وقت الأطفال", "Admin: opens Settings and adds children's time")) })
             { var r = new RadioButton { GroupName = "plkind", Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }, IsChecked = kind == k }; kindBox.Children.Add(r); rk[k] = r; }
@@ -244,7 +244,7 @@ public static class PlayersPage
             {
                 // the label at the start, the box fills the rest (the window can be narrow)
                 var row = new DockPanel(); limBox.Children.Add(row);
-                var lt = new TextBlock { Text = label, Width = 120, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; DockPanel.SetDock(lt, Dock.Left); row.Children.Add(lt);
+                var lt = new TextBlock { Text = label, Width = 120, Foreground = SettingsView.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; DockPanel.SetDock(lt, Dock.Left); row.Children.Add(lt);
                 var cb = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = items.Select(i => i.text).ToArray(), Tag = items.Select(i => i.val).ToArray() }; row.Children.Add(cb);
                 cb.SelectedIndex = Math.Max(0, Array.FindIndex(items, i => i.val == value)); return cb;
             }
@@ -254,23 +254,23 @@ public static class PlayersPage
             cbFrom = Combo(Tr("يلعب من الساعة", "Plays from"), new[] { ("", Tr("أي وقت", "Any time")) }.Concat(Enumerable.Range(6, 15).Select(h => ($"{h:D2}:00", $"{h:D2}:00"))).ToArray(), lim.from);
             cbTo = Combo(Tr("إلى الساعة", "Until"), Enumerable.Range(8, 16).Select(h => ($"{h:D2}:00", $"{h:D2}:00")).Concat(new[] { ("23:59", Tr("منتصف الليل", "Midnight")) }).ToArray(), lim.to);
             var cf = cbFrom; var ct = cbTo; cf.SelectionChanged += (_, _) => ct.IsEnabled = cf.SelectedIndex > 0; ct.IsEnabled = cf.SelectedIndex > 0;
-            SetupWindow.Text(limBox, Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتنقفل (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.", "Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code."), 12, SetupWindow.Gray, false, "0,2,0,0");
+            SettingsView.Text(limBox, Tr("الوقت ينحسب داخل الألعاب بس. قبل ما يخلص بـ10 دقايق يطلع له تنبيه، وبعدها تنحفظ اللعبة وتنقفل (وفي السويتش وPS3 ووي يو ياخذ 3 دقايق يحفظ فيها بنفسه). المسؤول يقدر يزيده 30 دقيقة برمزه.", "Only time in games counts. 10 minutes before the end a notice shows, then the game keeps the spot and closes (on Switch, PS3 and Wii U they get 3 minutes to save first). An admin can add 30 minutes with their code."), 12, SettingsView.Gray, false, "0,2,0,0");
             var lb = limBox; rk["child"].IsCheckedChanged += (_, _) => lb.IsVisible = rk["child"].IsChecked == true;
             var r1 = rOn; var kb = kindBox; rOn.IsCheckedChanged += (_, _) => { hostRow.IsVisible = r1.IsChecked == true; kb.IsVisible = r1.IsChecked != true; };
         }
-        SetupWindow.Text(sp, Tr("الرمز: 4 أرقام من 1 إلى 8، وكل رقم زر على الذراع (1 ✕  2 ○  3 ▢  4 △  5 ↑  6 ↓  7 ←  8 →). لازم لو فيه حساب طفل، وإلا اختياري.", "Code: 4 numbers from 1 to 8, each a button on the controller (1 ✕  2 ○  3 ▢  4 △  5 ↑  6 ↓  7 ←  8 →). Needed when there is a child's account, otherwise optional."), 13, SetupWindow.Gray, false, "0,4,0,4");
+        SettingsView.Text(sp, Tr("الرمز: 4 أرقام من 1 إلى 8، وكل رقم زر على الذراع (1 ✕  2 ○  3 ▢  4 △  5 ↑  6 ↓  7 ←  8 →). لازم لو فيه حساب طفل، وإلا اختياري.", "Code: 4 numbers from 1 to 8, each a button on the controller (1 ✕  2 ○  3 ▢  4 △  5 ↑  6 ↓  7 ←  8 →). Needed when there is a child's account, otherwise optional."), 13, SettingsView.Gray, false, "0,4,0,4");
         var codeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 14) }; sp.Children.Add(codeRow);
-        var codeTxt = new TextBlock { FontSize = 14, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }; codeRow.Children.Add(codeTxt);
-        var setCode = SetupWindow.Btn("", pad: "12,4"); codeRow.Children.Add(setCode);
-        var clrCode = SetupWindow.Btn(Tr("امسح الرمز", "Clear the code"), pad: "12,4"); codeRow.Children.Add(clrCode);
+        var codeTxt = new TextBlock { FontSize = 14, Foreground = SettingsView.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }; codeRow.Children.Add(codeTxt);
+        var setCode = SettingsView.Btn("", pad: "12,4"); codeRow.Children.Add(setCode);
+        var clrCode = SettingsView.Btn(Tr("امسح الرمز", "Clear the code"), pad: "12,4"); codeRow.Children.Add(clrCode);
         void ShowCode() { codeTxt.Text = code != "" ? Tr("فيه رمز ●●●●", "Has a code ●●●●") : Tr("ما فيه رمز", "No code"); setCode.Content = code != "" ? Tr("غيّر الرمز", "Change the code") : Tr("سوّ رمز", "Make a code"); clrCode.IsVisible = code != ""; }
         ShowCode();
         setCode.Click += async (_, _) => { var h = await Code(d, pid); if (h != null) { code = h; ShowCode(); } };
         clrCode.Click += (_, _) => { code = ""; ShowCode(); };
-        var err = new TextBlock { Foreground = SetupWindow.Amber, FontSize = 14, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(err);
+        var err = new TextBlock { Foreground = SettingsView.Amber, FontSize = 14, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(err);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
-        var ok = SetupWindow.Btn(pl != null ? Tr("حفظ", "Save") : Tr("أضف", "Add"), main: true); ok.Width = 110; row.Children.Add(ok);
-        var cn = SetupWindow.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        var ok = SettingsView.Btn(pl != null ? Tr("حفظ", "Save") : Tr("أضف", "Add"), main: true); ok.Width = 110; row.Children.Add(ok);
+        var cn = SettingsView.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
         ok.Click += (_, _) =>
         {
             var n = nm.Text?.Trim() ?? ""; if (n == "") { err.Text = Tr("اكتب اسم اللاعب أول.", "Write the player's name first."); return; }
@@ -309,19 +309,19 @@ public static class PlayersPage
         string id = first ?? local[0].id; var thisWeek = Players.WeekStart(DateTime.Now); var w0 = thisWeek;
         var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) }; sp.Children.Add(chips);
         var nav = new DockPanel { Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(nav);
-        var prev = SetupWindow.Btn(Tr("→  الأسبوع اللي قبل", "←  Week before"), pad: "10,4"); DockPanel.SetDock(prev, Dock.Left); nav.Children.Add(prev);
-        var next = SetupWindow.Btn(Tr("اللي بعده  ←", "Week after  →"), pad: "10,4"); DockPanel.SetDock(next, Dock.Right); nav.Children.Add(next);
-        var wk = new TextBlock { FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; nav.Children.Add(wk);
+        var prev = SettingsView.Btn(Tr("→  الأسبوع اللي قبل", "←  Week before"), pad: "10,4"); DockPanel.SetDock(prev, Dock.Left); nav.Children.Add(prev);
+        var next = SettingsView.Btn(Tr("اللي بعده  ←", "Week after  →"), pad: "10,4"); DockPanel.SetDock(next, Dock.Right); nav.Children.Add(next);
+        var wk = new TextBlock { FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; nav.Children.Add(wk);
         var body = new StackPanel(); sp.Children.Add(body);
-        Border Box(Control c, string pad = "14,8", double bottom = 10) => new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = Thickness.Parse(pad), Margin = new Thickness(0, 0, 0, bottom), Child = c };
+        Border Box(Control c, string pad = "14,8", double bottom = 10) => new Border { Background = SettingsView.Box, CornerRadius = new CornerRadius(8), Padding = Thickness.Parse(pad), Margin = new Thickness(0, 0, 0, bottom), Child = c };
         void Draw()
         {
             var (_, _, players) = Players.Load(); var j = Players.PlayTime(); var pl = players.First(x => x.id == id); var today = DateTime.Today;
             chips.Children.Clear();
             foreach (var q in players.Where(x => x.where != "online"))
             {
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; row.Children.Add(Badge(q, 24)); row.Children.Add(new TextBlock { Text = q.name, VerticalAlignment = VerticalAlignment.Center, Foreground = SetupWindow.White });
-                var b = SetupWindow.Btn("", pad: "10,4"); b.Content = row; b.Margin = new Thickness(0, 0, 8, 6); var qid = q.id;
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; row.Children.Add(Badge(q, 24)); row.Children.Add(new TextBlock { Text = q.name, VerticalAlignment = VerticalAlignment.Center, Foreground = SettingsView.White });
+                var b = SettingsView.Btn("", pad: "10,4"); b.Content = row; b.Margin = new Thickness(0, 0, 8, 6); var qid = q.id;
                 if (qid == id) { b.BorderBrush = Ui.B(q.color); b.BorderThickness = new Thickness(2); }
                 b.Click += (_, _) => { id = qid; Draw(); }; chips.Children.Add(b);
             }
@@ -339,8 +339,8 @@ public static class PlayersPage
             foreach (var (label, val) in new[] { (Tr("المجموع", "Total"), Players.Minutes(tot, En)), (Tr("المعدل باليوم", "Daily average"), Players.Minutes(avg, En)), (Tr("الأسبوع اللي قبله", "The week before"), Players.Minutes(before, En)) })
             {
                 var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                c.Children.Add(new TextBlock { Text = label, FontSize = 14, Foreground = SetupWindow.Gray, HorizontalAlignment = HorizontalAlignment.Center });
-                c.Children.Add(new TextBlock { Text = val, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center });
+                c.Children.Add(new TextBlock { Text = label, FontSize = 14, Foreground = SettingsView.Gray, HorizontalAlignment = HorizontalAlignment.Center });
+                c.Children.Add(new TextBlock { Text = val, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.White, HorizontalAlignment = HorizontalAlignment.Center });
                 sg.Children.Add(c);
             }
             body.Children.Add(Box(sg));
@@ -351,20 +351,20 @@ public static class PlayersPage
                 var day = w0.AddDays(i); int m = mins[i], lim = lims[i]; bool over = lim > 0 && m > lim;
                 var col = new StackPanel();
                 var hm = $"{m / 60}:{m % 60:D2}";   // short, so 7 fit: 50 د, 2:50 س
-                col.Children.Add(new TextBlock { Text = m == 0 ? "" : m < 60 ? Tr($"{m} د", $"{m} min") : Tr($"{hm} س", $"{hm} h"), FontSize = 13, Foreground = over ? SetupWindow.Amber : SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, Height = 22, FlowDirection = FlowDirection.LeftToRight });
+                col.Children.Add(new TextBlock { Text = m == 0 ? "" : m < 60 ? Tr($"{m} د", $"{m} min") : Tr($"{hm} س", $"{hm} h"), FontSize = 13, Foreground = over ? SettingsView.Amber : SettingsView.White, HorizontalAlignment = HorizontalAlignment.Center, Height = 22, FlowDirection = FlowDirection.LeftToRight });
                 var cell = new Grid { Height = H }; col.Children.Add(cell);
-                cell.Children.Add(new Border { Width = 34, CornerRadius = new CornerRadius(5, 5, 0, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = Math.Max(m > 0 ? 3 : 0, H * m / top), Background = over ? SetupWindow.Amber : color });
-                if (lim > 0) cell.Children.Add(new Border { Height = 2, Width = 54, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, (int)(H * lim / top)), Background = SetupWindow.Amber, Opacity = 0.8 });
-                cell.Children.Add(new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Background = SetupWindow.Gray, Opacity = 0.4 });
-                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SetupWindow.Amber : SetupWindow.White, FontWeight = day == today ? FontWeight.SemiBold : FontWeight.Normal });
-                col.Children.Add(new TextBlock { Text = Players.ShortDate(day, En), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.Gray });
+                cell.Children.Add(new Border { Width = 34, CornerRadius = new CornerRadius(5, 5, 0, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = Math.Max(m > 0 ? 3 : 0, H * m / top), Background = over ? SettingsView.Amber : color });
+                if (lim > 0) cell.Children.Add(new Border { Height = 2, Width = 54, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, (int)(H * lim / top)), Background = SettingsView.Amber, Opacity = 0.8 });
+                cell.Children.Add(new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Background = SettingsView.Gray, Opacity = 0.4 });
+                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SettingsView.Amber : SettingsView.White, FontWeight = day == today ? FontWeight.SemiBold : FontWeight.Normal });
+                col.Children.Add(new TextBlock { Text = Players.ShortDate(day, En), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SettingsView.Gray });
                 cg.Children.Add(col);
             }
             body.Children.Add(Box(cg, "10,10,10,6"));
-            if (lims.Max() > 0) SetupWindow.Text(body, Tr("الخط البرتقالي: وقته المسموح لذاك اليوم.", "The orange line: the time allowed that day."), 12, SetupWindow.Gray, false, "4,-4,0,8");
+            if (lims.Max() > 0) SettingsView.Text(body, Tr("الخط البرتقالي: وقته المسموح لذاك اليوم.", "The orange line: the time allowed that day."), 12, SettingsView.Gray, false, "4,-4,0,8");
             // the week's games, the most time first
             var gl = new StackPanel();
-            SetupWindow.Text(gl, Tr("ألعاب الأسبوع", "The week's games"), 16, SetupWindow.White, true, "0,0,0,6");
+            SettingsView.Text(gl, Tr("ألعاب الأسبوع", "The week's games"), 16, SettingsView.White, true, "0,0,0,6");
             var games = new Dictionary<string, int>();
             for (int i = 0; i < 7; i++) if (j["gdays"]?[pl.id]?[w0.AddDays(i).ToString("yyyy-MM-dd")] is System.Text.Json.Nodes.JsonObject gd) foreach (var g in gd) games[g.Key] = games.GetValueOrDefault(g.Key) + ((int?)g.Value ?? 0);
             if (games.Count > 0)
@@ -372,20 +372,20 @@ public static class PlayersPage
                 {
                     var (nm, sy) = Players.GameTitle(g.Key);
                     var gr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) }; gl.Children.Add(gr);
-                    var tt = new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.Value / 60.0), En), FontSize = 14, Foreground = SetupWindow.Amber, Width = 130 }; DockPanel.SetDock(tt, Dock.Left); gr.Children.Add(tt);
+                    var tt = new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.Value / 60.0), En), FontSize = 14, Foreground = SettingsView.Amber, Width = 130 }; DockPanel.SetDock(tt, Dock.Left); gr.Children.Add(tt);
                     // the game's name in a box of its own (an English name inside an Arabic line comes out jumbled), its system after it in gray
                     var nb = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; gr.Children.Add(nb);
                     FlowDirection Dir(string s) => System.Text.RegularExpressions.Regex.IsMatch(s, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-                    nb.Children.Add(new TextBlock { Text = nm, FontSize = 14, Foreground = SetupWindow.White, FlowDirection = Dir(nm) });
-                    if (sy != "") nb.Children.Add(new TextBlock { Text = sy, FontSize = 13, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 1, 0, 0), FlowDirection = Dir(sy) });
+                    nb.Children.Add(new TextBlock { Text = nm, FontSize = 14, Foreground = SettingsView.White, FlowDirection = Dir(nm) });
+                    if (sy != "") nb.Children.Add(new TextBlock { Text = sy, FontSize = 13, Foreground = SettingsView.Gray, Margin = new Thickness(0, 1, 0, 0), FlowDirection = Dir(sy) });
                 }
-            else SetupWindow.Text(gl, tot > 0 ? Tr("ألعاب كل أسبوع تنحفظ من هالإصدار وطالع.", "Each week's games are kept from this version on.") : Tr("ما لعب هالأسبوع.", "Did not play this week."), 13, SetupWindow.Gray);
+            else SettingsView.Text(gl, tot > 0 ? Tr("ألعاب كل أسبوع تنحفظ من هالإصدار وطالع.", "Each week's games are kept from this version on.") : Tr("ما لعب هالأسبوع.", "Did not play this week."), 13, SettingsView.Gray);
             body.Children.Add(Box(gl, "14,8", 0));
         }
         prev.Click += (_, _) => { w0 = w0.AddDays(-7); Draw(); };
         next.Click += (_, _) => { w0 = w0.AddDays(7); Draw(); };
         Draw();
-        var cn = SetupWindow.Btn(Tr("تم", "Done")); cn.Width = 110; cn.HorizontalAlignment = HorizontalAlignment.Center; cn.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        var cn = SettingsView.Btn(Tr("تم", "Done")); cn.Width = 110; cn.HorizontalAlignment = HorizontalAlignment.Center; cn.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(cn); cn.Click += (_, _) => d.Close();
         await d.ShowDialog(owner);
     }
 
@@ -403,14 +403,14 @@ public static class PlayersPage
     static void CodePad(Window w, string title, string why, Func<string[], bool>? check, Action<string[]?> done)
     {
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; w.Content = sp; bool closed = false;
-        SetupWindow.Text(sp, title, 18, SetupWindow.White, true, "0,0,0,4");
-        if (why != "") SetupWindow.Text(sp, why, 13, SetupWindow.Gray, false, "0,0,0,4");
+        SettingsView.Text(sp, title, 18, SettingsView.White, true, "0,0,0,4");
+        if (why != "") SettingsView.Text(sp, why, 13, SettingsView.Gray, false, "0,0,0,4");
         var set = PadSet();
         var first = set != null ? Tr("اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر، وتحته صورته.", "Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button, its picture under it.") : Tr("اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها.", "Type 4 numbers (1 to 8) on the keyboard or click them.");
-        var hint =SetupWindow.Text(sp, first, 13, SetupWindow.Gray, false, "0,0,0,8");
-        var dotsT = new TextBlock { FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.White, Margin = new Thickness(0, 4, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(dotsT);
+        var hint =SettingsView.Text(sp, first, 13, SettingsView.Gray, false, "0,0,0,8");
+        var dotsT = new TextBlock { FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SettingsView.White, Margin = new Thickness(0, 4, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(dotsT);
         var grid = new UniformGrid { Columns = 4, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center }; sp.Children.Add(grid);
-        var msg = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6) }; sp.Children.Add(msg);
+        var msg = new TextBlock { FontSize = 14, Foreground = SettingsView.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6) }; sp.Children.Add(msg);
         var got = new List<string>(); string[]? firstCode = null;
         void Draw() => dotsT.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○"));
         void Finish(string[]? r) { if (closed) return; closed = true; done(r); w.Close(); }
@@ -473,11 +473,11 @@ public static class PlayersPage
         var (_, _, pl0) = Players.Load(); var here = pl0.Where(x => x.where != "online").ToList();
         var d = Dialog(Tr("انقل ملفات الحفظ", "Move saves"), 640);
         var sp = new StackPanel { Margin = new Thickness(22, 18), Width = 600 }; d.Content = sp; d.SizeToContent = SizeToContent.WidthAndHeight;   // (the window takes its content's width)
-        SetupWindow.Text(sp, Tr("تنقل ملفات حفظ لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.", "Move a player's saves and save states to another player, game by game."), 13, SetupWindow.Gray);
+        SettingsView.Text(sp, Tr("تنقل ملفات حفظ لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.", "Move a player's saves and save states to another player, game by game."), 13, SettingsView.Gray);
         ComboBox Pick(string label)
         {
             var r = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 6) }; sp.Children.Add(r);
-            r.Children.Add(new TextBlock { Text = label, Width = 60, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center });
+            r.Children.Add(new TextBlock { Text = label, Width = 60, Foreground = SettingsView.White, VerticalAlignment = VerticalAlignment.Center });
             var c = new ComboBox { MinWidth = 180, ItemsSource = here.Select(x => x.name).ToArray() }; r.Children.Add(c); return c;
         }
         var cFrom = Pick(Tr("من", "From")); var cTo = Pick(Tr("إلى", "To"));
@@ -487,13 +487,13 @@ public static class PlayersPage
         var kindRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(kindRow);
         var kSaves = new CheckBox { Content = Tr("ملفات الحفظ", "Saves"), IsChecked = true }; kindRow.Children.Add(kSaves);
         var kStates = new CheckBox { Content = Tr("حفظ الحالة", "Save states"), IsChecked = true }; kindRow.Children.Add(kStates);
-        var all = new CheckBox { Content = Tr("كل الألعاب", "Every game"), Foreground = SetupWindow.Gray, Margin = new Thickness(0, 4) }; sp.Children.Add(all);
+        var all = new CheckBox { Content = Tr("كل الألعاب", "Every game"), Foreground = SettingsView.Gray, Margin = new Thickness(0, 4) }; sp.Children.Add(all);
         var listP = new StackPanel(); sp.Children.Add(new ScrollViewer { MaxHeight = 330, Content = listP, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
-        var note = SetupWindow.Text(sp, "", 12, SetupWindow.Gray, false, "0,8,0,8");
-        var err = SetupWindow.Text(sp, "", 13, SetupWindow.Amber, false, "0,0,0,8");
+        var note = SettingsView.Text(sp, "", 12, SettingsView.Gray, false, "0,8,0,8");
+        var err = SettingsView.Text(sp, "", 13, SettingsView.Amber, false, "0,0,0,8");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
-        var go = SetupWindow.Btn("", main: true); go.MinWidth = 200; row.Children.Add(go);
-        var cn = SetupWindow.Btn(Tr("إغلاق", "Close")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
+        var go = SettingsView.Btn("", main: true); go.MinWidth = 200; row.Children.Add(go);
+        var cn = SettingsView.Btn(Tr("إغلاق", "Close")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
         var boxes = new List<(CheckBox cb, SaveTransfer.Item it)>();
         // names in Arabic lines: a right-to-left mark after each, or an English name pulls the words around it out of order
         const string RLM = "‏";
@@ -513,19 +513,19 @@ public static class PlayersPage
             var fid = here[cFrom.SelectedIndex].id; var tid = here[cTo.SelectedIndex].id; var (f, t) = Names();
             if (fid == tid) { note.Text = Tr("اختار لاعبين مختلفين.", "Pick two different players."); Label(); return; }
             List<SaveTransfer.Item> items; try { items = SaveTransfer.Items(fid, tid); } catch (Exception x) { items = new(); err.Text = x.Message; }
-            if (items.Count == 0) SetupWindow.Text(listP, Tr($"ما لقيت ملفات حفظ عند {f}.", $"No saves found for {f}."), 14, SetupWindow.Gray);
+            if (items.Count == 0) SettingsView.Text(listP, Tr($"ما لقيت ملفات حفظ عند {f}.", $"No saves found for {f}."), 14, SettingsView.Gray);
             foreach (var it in items)
             {
                 var tx = new StackPanel();
-                tx.Children.Add(new TextBlock { Text = it.name, FontSize = 14, Foreground = SetupWindow.White, FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(it.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+                tx.Children.Add(new TextBlock { Text = it.name, FontSize = 14, Foreground = SettingsView.White, FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(it.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
                 var what = new List<string>(); if (it.saves > 0) what.Add(Tr("ملف حفظ", "save")); if (it.states > 0) what.Add(Tr($"{it.states} حفظ حالة", $"{it.states} save state(s)"));
                 var sub = string.Join(" + ", what); if (it.sys == "ps2-card") sub += Tr("، وفيها ملفات حفظ كل ألعاب PS2 مع بعض", ", it holds every PS2 game's saves together");
                 // what it has, then the system (English) in a box of its own
                 var sr = new StackPanel { Orientation = Orientation.Horizontal }; tx.Children.Add(sr);
-                sr.Children.Add(new TextBlock { Text = sub, FontSize = 13, Foreground = SetupWindow.Gray });
-                sr.Children.Add(new TextBlock { Text = "  ·  ", FontSize = 13, Foreground = SetupWindow.Gray });
-                sr.Children.Add(new TextBlock { Text = it.system, FontSize = 13, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight });
-                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 13, Foreground = SetupWindow.Amber });
+                sr.Children.Add(new TextBlock { Text = sub, FontSize = 13, Foreground = SettingsView.Gray });
+                sr.Children.Add(new TextBlock { Text = "  ·  ", FontSize = 13, Foreground = SettingsView.Gray });
+                sr.Children.Add(new TextBlock { Text = it.system, FontSize = 13, Foreground = SettingsView.Gray, FlowDirection = FlowDirection.LeftToRight });
+                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 13, Foreground = SettingsView.Amber });
                 var cb = new CheckBox { Content = tx, Margin = new Thickness(0, 3) }; cb.IsCheckedChanged += (_, _) => Label(); listP.Children.Add(cb); boxes.Add((cb, it));
             }
             note.Text = Tr($"أي ملف حفظ بيتبدّل عند {t} ينحفظ نسخة احتياطية أول في مجلد Backups/Saves. والنقل يودّي ملفات حفظ {f} لسلة المحذوفات.", $"Anything of {t}'s that gets replaced is backed up first in Backups/Saves. Moving sends {f}'s files to the trash.");
@@ -539,12 +539,12 @@ public static class PlayersPage
             var (f, t) = Names();
             if (SaveTransfer.EmulatorRunning()) { err.Text = Tr("فيه لعبة شغّالة. اقفلها أول.", "A game is running. Close it first."); return; }
             var sel = boxes.Where(b => b.cb.IsChecked == true).Select(b => b.it).ToList();
-            if (rMove.IsChecked == true && owner is SetupWindow sw && !await sw.Msg(Tr($"تنقل {sel.Count} من {f} إلى {t}؟ ملفات {f} تروح لسلة المحذوفات.", $"Move {sel.Count} from {f} to {t}? {f}'s files go to the trash."), Tr("انقل ملفات الحفظ", "Move saves"), yesNo: true)) return;
+            if (rMove.IsChecked == true && SettingsView.Of(owner) is { } sw && !await sw.Msg(Tr($"تنقل {sel.Count} من {f} إلى {t}؟ ملفات {f} تروح لسلة المحذوفات.", $"Move {sel.Count} from {f} to {t}? {f}'s files go to the trash."), Tr("انقل ملفات الحفظ", "Move saves"), yesNo: true)) return;
             try
             {
                 var (done, backup) = SaveTransfer.Run(here[cFrom.SelectedIndex].id, here[cTo.SelectedIndex].id, sel, rMove.IsChecked == true, kSaves.IsChecked == true, kStates.IsChecked == true);
                 var m = (rMove.IsChecked == true ? Tr($"انتقلت {done} إلى {t}.", $"Moved {done} to {t}.") : Tr($"انتسخت {done} إلى {t}.", $"Copied {done} to {t}.")) + (backup != null ? Tr($"\n\nملفات حفظ {t} القديمة محفوظة في:\n{backup}", $"\n\n{t}'s old saves are kept in:\n{backup}") : "");
-                if (owner is SetupWindow sw2) await sw2.Msg(m, Tr("انقل ملفات الحفظ", "Move saves"));
+                if (SettingsView.Of(owner) is { } sw2) await sw2.Msg(m, Tr("انقل ملفات الحفظ", "Move saves"));
             }
             catch (Exception x) { err.Text = x.Message; return; }
             Fill();

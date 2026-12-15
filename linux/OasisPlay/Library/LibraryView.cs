@@ -186,8 +186,10 @@ public sealed partial class LibraryView : Control
         var sw = System.Diagnostics.Stopwatch.StartNew();
         FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        Unit = InGames && !InPage && W >= 1400 && !Compact ? 1160 : 1080;
+        Unit = (InGames && !InPage || SettingsOn) && W >= 1400 && !Compact ? 1160 : 1080;
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
+        // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
+        if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), H * 0.04 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true); return; }
         if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)
         else if (List.Count == 0)
@@ -340,6 +342,9 @@ public sealed partial class LibraryView : Control
 
     // ================= shared pieces of the new layouts (places in 1920 x 1080 units, scaled to the screen's height)
     double U => H / Unit;
+    /// Settings shown under the top bar (the games' own bar, Settings lit in it): the bar's height in pixels, as Render draws it then
+    public bool SettingsOn;
+    public double SettingsBarPx => 100 * Bounds.Height / (Handheld || Bounds.Width < 1400 ? 1080 : 1160);
     /// the screen's height in units: 1080, and on the games' row of a PC or TV screen 1160 (everything on it 7% smaller, as
     /// asked after seeing it on the PC; a small screen keeps 1080, the handhelds get their own layout)
     double Unit = 1080;

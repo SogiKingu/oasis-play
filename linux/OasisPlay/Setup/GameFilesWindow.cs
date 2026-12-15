@@ -11,7 +11,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using static OasisPlay.Setup.SetupWindow;
+using static OasisPlay.Setup.SettingsView;
 
 namespace OasisPlay.Setup;
 

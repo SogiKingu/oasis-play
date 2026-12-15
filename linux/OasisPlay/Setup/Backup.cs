@@ -168,20 +168,20 @@ public static class Backup
     public static StackPanel Page(Window owner, Dictionary<Control, string> titles)
     {
         var p = new StackPanel { Margin = new Thickness(28, 20, 28, 20) }; titles[p] = Tr("نسخة احتياطية", "Backup");
-        SetupWindow.Text(p, Tr("نسخة احتياطية", "Backup"), 26, SetupWindow.White, true, "0,0,0,4");
-        SetupWindow.Text(p, Tr("كل شي يخصك في ملف واحد: ملفات حفظ كل لاعب وحفظ حالته، واللاعبين ورموزهم ووقت لعبهم، والمفضلة وآخر ما لعبت، واختياراتك في الإعدادات، وإعدادات كل لعبة. لو خرب الجهاز أو ركّبت Oasis Play على جهاز جديد (ويندوز أو لينكس)، ترجّعه وكل شي يرجع زي ما كان.", "Everything that is yours in one file: every player's saves and save states, the players with their codes and play time, favorites and last played, your choices in Settings and each game's own settings. If the PC breaks or you install Oasis Play on a new one (Windows or Linux), bring it back and everything is as it was."), 15, SetupWindow.Gray, false, "0,0,0,8");
-        SetupWindow.Text(p, Tr("ما فيه الألعاب ولا ملفات النظام (BIOS)، لأنك أنت تحطها، ولا حسابات الأونلاين، لأنك تسجّل فيها من جديد. احفظ الملف في فلاشة، أو في مجلد Google Drive أو OneDrive عندك.", "The games and BIOS are not in it (you add those), nor the online sign-ins (you sign in again). Keep the file on a USB drive or in a Google Drive or OneDrive folder."), 13, SetupWindow.Gray, false, "0,0,0,14");
+        SettingsView.Text(p, Tr("نسخة احتياطية", "Backup"), 26, SettingsView.White, true, "0,0,0,4");
+        SettingsView.Text(p, Tr("كل شي يخصك في ملف واحد: ملفات حفظ كل لاعب وحفظ حالته، واللاعبين ورموزهم ووقت لعبهم، والمفضلة وآخر ما لعبت، واختياراتك في الإعدادات، وإعدادات كل لعبة. لو خرب الجهاز أو ركّبت Oasis Play على جهاز جديد (ويندوز أو لينكس)، ترجّعه وكل شي يرجع زي ما كان.", "Everything that is yours in one file: every player's saves and save states, the players with their codes and play time, favorites and last played, your choices in Settings and each game's own settings. If the PC breaks or you install Oasis Play on a new one (Windows or Linux), bring it back and everything is as it was."), 15, SettingsView.Gray, false, "0,0,0,8");
+        SettingsView.Text(p, Tr("ما فيه الألعاب ولا ملفات النظام (BIOS)، لأنك أنت تحطها، ولا حسابات الأونلاين، لأنك تسجّل فيها من جديد. احفظ الملف في فلاشة، أو في مجلد Google Drive أو OneDrive عندك.", "The games and BIOS are not in it (you add those), nor the online sign-ins (you sign in again). Keep the file on a USB drive or in a Google Drive or OneDrive folder."), 13, SettingsView.Gray, false, "0,0,0,14");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; p.Children.Add(row);
-        var mk = SetupWindow.Btn(Tr("سوّ نسخة احتياطية", "Make a backup")); row.Children.Add(mk);
-        var rs = SetupWindow.Btn(Tr("رجّع من نسخة احتياطية", "Restore a backup")); row.Children.Add(rs);
-        var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = SetupWindow.Gray }; p.Children.Add(msg);
+        var mk = SettingsView.Btn(Tr("سوّ نسخة احتياطية", "Make a backup")); row.Children.Add(mk);
+        var rs = SettingsView.Btn(Tr("رجّع من نسخة احتياطية", "Restore a backup")); row.Children.Add(rs);
+        var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = SettingsView.Gray }; p.Children.Add(msg);
         void Busy(bool b) { mk.IsEnabled = rs.IsEnabled = !b; }
-        void Say(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { msg.Text = t + " …"; msg.Foreground = SetupWindow.White; });
+        void Say(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { msg.Text = t + " …"; msg.Foreground = SettingsView.White; });
         async Task<IStorageFolder?> Docs() { try { return await owner.StorageProvider.TryGetFolderFromPathAsync(Directory.Exists(Path.Combine(Paths.Home, "Documents")) ? Path.Combine(Paths.Home, "Documents") : Paths.Home); } catch { return null; } }
         var zipType = new FilePickerFileType("Oasis Play backup (*.zip)") { Patterns = new[] { "*.zip" } };
         mk.Click += async (_, _) =>
         {
-            if (SetupWindow.Walking) return;   // (the settings test: the picker is "cancelled")
+            if (SettingsView.Walking) return;   // (the settings test: the picker is "cancelled")
             var f = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = Tr("وين تحفظ النسخة الاحتياطية؟", "Where to keep the backup?"), SuggestedFileName = $"Oasis-Backup-{DateTime.Now:yyyy-MM-dd}.zip", DefaultExtension = "zip", SuggestedStartLocation = await Docs(), FileTypeChoices = new[] { zipType } });
             var path = f?.TryGetLocalPath(); if (path == null) return;
             Busy(true); Say(Tr("جاري حفظ النسخة", "Making the backup"));
@@ -190,33 +190,33 @@ public static class Backup
                 var r = await Task.Run(() => Make(path, Say));
                 msg.Text = Tr($"✓ انحفظت النسخة ({Size(r.size)}):\n{r.file}", $"✓ The backup is made ({Size(r.size)}):\n{r.file}")
                     + (r.skipped > 0 ? Tr($"\n{r.skipped} ملف ما انحفظ لأن لعبة كانت مفتوحة. اقفل الألعاب وسوّها مرة ثانية.", $"\n{r.skipped} files were not kept because a game was open. Close the games and make it again.") : "");
-                msg.Foreground = SetupWindow.Green;
+                msg.Foreground = SettingsView.Green;
             }
-            catch (Exception x) { msg.Text = Tr("ما زبط: ", "It did not work: ") + x.Message; msg.Foreground = SetupWindow.Amber; Ui.Log("backup: " + x); }
+            catch (Exception x) { msg.Text = Tr("ما زبط: ", "It did not work: ") + x.Message; msg.Foreground = SettingsView.Amber; Ui.Log("backup: " + x); }
             Busy(false);
         };
         rs.Click += async (_, _) =>
         {
-            if (SetupWindow.Walking || await PadNav.NoPicker(owner)) return;
+            if (SettingsView.Walking || await PadNav.NoPicker(owner)) return;
             var fs = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr("اختار ملف النسخة الاحتياطية", "Pick the backup file"), AllowMultiple = false, SuggestedStartLocation = await Docs(), FileTypeFilter = new[] { zipType, FilePickerFileTypes.All } });
             var path = fs.FirstOrDefault()?.TryGetLocalPath(); if (path == null) return;
             var info = Read(path);
-            if (info == null) { msg.Text = Tr("هذا الملف مو نسخة احتياطية من Oasis Play.", "This file is not an Oasis Play backup."); msg.Foreground = SetupWindow.Amber; return; }
+            if (info == null) { msg.Text = Tr("هذا الملف مو نسخة احتياطية من Oasis Play.", "This file is not an Oasis Play backup."); msg.Foreground = SettingsView.Amber; return; }
             var when = DateTime.TryParse((string?)info["made"], out var dt) ? dt.ToString("yyyy/MM/dd HH:mm") : (string?)info["made"] ?? "";
             var from = (string?)info["from"] == "linux" ? Tr("لينكس", "Linux") : Tr("ويندوز", "Windows");
             var who = string.Join(Tr("، ", ", "), (info["players"] as JsonArray ?? new JsonArray()).Select(x => (string?)x));
-            if (owner is not SetupWindow sw || !await sw.Msg(Tr($"النسخة من {when} ({from})\nاللاعبين: {who}\n\nملفات حفظ هالجهاز وإعداداته تتبدّل باللي في النسخة. قبلها ينحفظ اللي عندك الحين في مجلد Backups، تقدر ترجّعه لو احتجت.\n\nترجّعها؟", $"The backup is from {when} ({from})\nPlayers: {who}\n\nThis PC's saves and settings are replaced by the ones in the backup. What you have now is kept in the Backups folder first, so it can come back.\n\nRestore it?"), Tr("رجّع من نسخة احتياطية", "Restore a backup"), yesNo: true)) return;
+            if (SettingsView.Of(owner) is not { } sw || !await sw.Msg(Tr($"النسخة من {when} ({from})\nاللاعبين: {who}\n\nملفات حفظ هالجهاز وإعداداته تتبدّل باللي في النسخة. قبلها ينحفظ اللي عندك الحين في مجلد Backups، تقدر ترجّعه لو احتجت.\n\nترجّعها؟", $"The backup is from {when} ({from})\nPlayers: {who}\n\nThis PC's saves and settings are replaced by the ones in the backup. What you have now is kept in the Backups folder first, so it can come back.\n\nRestore it?"), Tr("رجّع من نسخة احتياطية", "Restore a backup"), yesNo: true)) return;
             Busy(true); Say(Tr("جاري الترجيع", "Restoring"));
             try
             {
                 var (n, failed, before) = await Task.Run(() => Restore(path, Say));
                 msg.Text = Tr($"✓ رجعت النسخة. نسخة من اللي كان على هالجهاز قبلها في:\n{before}", $"✓ The backup is back. A copy of what this PC had before is in:\n{before}") + (failed > 0 ? Tr($"\n{failed} ملف ما رجع.", $"\n{failed} files did not come back.") : "");
-                msg.Foreground = SetupWindow.Green;
+                msg.Foreground = SettingsView.Green;
             }
             catch (Exception x)
             {
                 msg.Text = x.Message.StartsWith("close first: ") ? Tr($"اقفل الألعاب أول، وبعدها جرّب مرة ثانية ({x.Message[13..]}).", $"Close the games first, then try again ({x.Message[13..]}).") : Tr("ما زبط: ", "It did not work: ") + x.Message;
-                msg.Foreground = SetupWindow.Amber; Ui.Log("restore: " + x);
+                msg.Foreground = SettingsView.Amber; Ui.Log("restore: " + x);
             }
             Busy(false);
         };

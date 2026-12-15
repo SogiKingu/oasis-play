@@ -1,7 +1,7 @@
 // The first install in the redesign's look (the "Desert" mockups ten-*-su-*, as installer/SetupShell.ps1 on Windows): the five steps down
 // the start side (Arabic: the right) with the one you are on lit, the step's page beside them, Next / Back as round buttons at the bottom
 // with the controller's buttons for them, and the whole window drawn as a 1920x1080 canvas made bigger or smaller to fit.
-// The pages are the ones SetupWindow builds: this file lays them out again and draws their parts as cards; what they save stays in
+// The pages are the ones SettingsView builds: this file lays them out again and draws their parts as cards; what they save stays in
 // their own controls (the path boxes, the radio buttons, the system tiles), hidden where a card shows them.
 using Avalonia;
 using Avalonia.Controls;
@@ -14,7 +14,7 @@ using Avalonia.Styling;
 
 namespace OasisPlay.Setup;
 
-public partial class SetupWindow
+public partial class SettingsView
 {
     readonly List<(Border row, Border circle, TextBlock num, TextBlock title, TextBlock sub)> suParts = new();
     Border suBar = null!, suPic = null!;
@@ -23,8 +23,7 @@ public partial class SetupWindow
     /// the first install's window becomes the big one (called once the first pages are built)
     void BuildSetupShell(DockPanel dock, Control head, Control line, DockPanel bar)
     {
-        Width = 1560; Height = 960; MinWidth = 1000; MinHeight = 640;
-        var scr = Screens.Primary?.WorkingArea; if (scr is { } wa) { Width = Math.Min(Width, wa.Width / Screens.Primary!.Scaling * 0.94); Height = Math.Min(Height, wa.Height / Screens.Primary.Scaling * 0.92); }
+        host.Size(1560, 960, 1000, 640);
         head.IsVisible = false; line.IsVisible = false;
         dock.Background = P("#8C0B0D12", "#40F4F1EC");
         sv.Margin = new Thickness(70, 40, 56, 10);
@@ -93,18 +92,18 @@ public partial class SetupWindow
         var zoom = new Viewbox { Stretch = Stretch.Uniform, Child = root }; Content = zoom;
         void Fit()
         {
-            double w = ClientSize.Width, h = ClientSize.Height; if (w < 10 || h < 10) return;
+            double w = Bounds.Width, h = Bounds.Height; if (w < 10 || h < 10) return;
             double cw = w < 1400 ? 1600 : 1920, ch = w < 1400 ? 900 : 1080, s = Math.Min(w / cw, h / ch);
             root.Width = w / s; root.Height = h / s;
         }
-        Fit(); PropertyChanged += (_, e) => { if (e.Property == ClientSizeProperty) Fit(); };
+        Fit(); PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Fit(); };
 
         SuWelcome(bar);
         SuWhere();
         SuSystems();
         SuSaves();
         SuEnd();
-        var tm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; tm.Tick += (_, _) => { try { SuEndUpdate(); } catch (Exception x) { Ui.Log("setup look: " + x.Message); } }; tm.Start(); Closed += (_, _) => tm.Stop();
+        var tm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; tm.Tick += (_, _) => { try { SuEndUpdate(); } catch (Exception x) { Ui.Log("setup look: " + x.Message); } }; tm.Start(); Win.Closed += (_, _) => tm.Stop();
     }
 
     static Border SuKey(string k) => new()

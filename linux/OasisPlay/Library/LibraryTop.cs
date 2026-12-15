@@ -10,7 +10,7 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryView
 {
-    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9;
+    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10;
     public bool Maximized;
     public string PlayerName = "";
     public bool Windowed, UpdateWaiting;
@@ -70,10 +70,11 @@ public sealed partial class LibraryView
             var grp = S(296, 20, 316, 60);
             dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.1)), 1), grp, 30 * U, 30 * U);
             var games = S(302, 26, 150, 48); var sets = S(456, 26, 150, 48);
-            dc.DrawRectangle(Br(Th.Selected), null, games, 24 * U, 24 * U);
-            Labelled(dc, "", Lang.Tr("الألعاب", "Games"), games, Th.SelectedText, Bold);
-            Labelled(dc, "", Lang.Tr("الإعدادات", "Settings"), sets, Th.Text2, Medium);
-            Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, 24 * U);
+            dc.DrawRectangle(Br(Th.Selected), null, SettingsOn ? sets : games, 24 * U, 24 * U);   // (Settings shown: Settings lit, Games takes you back)
+            Labelled(dc, "", Lang.Tr("الألعاب", "Games"), games, SettingsOn ? Th.Text2 : Th.SelectedText, SettingsOn ? Medium : Bold);
+            Labelled(dc, "", Lang.Tr("الإعدادات", "Settings"), sets, SettingsOn ? Th.SelectedText : Th.Text2, SettingsOn ? Bold : Medium);
+            if (SettingsOn) Hit(games, HitKind.Top, TopGames);
+            else { Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, 24 * U); }
         }
 
         // the end side: refresh, the player (full screen or a window: F11, no button on the screen)
@@ -103,6 +104,7 @@ public sealed partial class LibraryView
             }
             var sep = E(x + 4, 34, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
         }
+        if (SettingsOn) return;   // (Settings: the brand and the two tabs; the window's own buttons above stay)
         var rb = E(x, 26, 48, 48); x += 48 + 14;
         dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
         IconAt(dc, "", 18 * U, Th.Text, rb.Center);
@@ -220,11 +222,32 @@ public sealed partial class LibraryView
                     // every logo the same area (a wide one is not tiny, a square one not huge); on the sand in the dark text colour
                     double k = lb.Size.Width / lb.Size.Height, lh = Math.Clamp(Math.Sqrt(1500 / k), 14, logoH) * U, lw = Math.Min(lh * k, cw); lh = lw / k;
                     var r = new Rect(lx + (cw - lw) / 2, box.Center.Y - lh / 2, lw, lh);
-                    if (sel) using (dc.PushOpacityMask(new ImageBrush(lb) { Stretch = Stretch.Fill }, r)) dc.DrawRectangle(Br(Th.SelectedText), null, r);
+                    if (sel) { if (Tinted(logo!, lb, Th.SelectedText) is { } tb) dc.DrawImage(tb, new Rect(tb.Size), r); }   // (an opacity mask drew nothing on some graphics cards: a dark copy instead)
                     else using (dc.PushOpacity(0.85)) dc.DrawImage(lb, new Rect(lb.Size), r);
                 }
                 double cx = Rtl ? lx - 10 * U - count.Width : lx + cw + 10 * U;
                 dc.DrawText(count, new Point(cx, box.Center.Y - count.Height / 2));
             }
     }
+    /// a logo in one colour (its own shape, the colour given): made once from its pixels, kept per file and colour
+    readonly Dictionary<string, Bitmap?> tinted = new();
+    Bitmap? Tinted(string file, Bitmap src, Color c)
+    {
+        var key = file + "|" + c; if (tinted.TryGetValue(key, out var b)) return b;
+        try
+        {
+            var ps = src.PixelSize; int stride = ps.Width * 4; var px = new byte[stride * ps.Height];
+            var mem = System.Runtime.InteropServices.Marshal.AllocHGlobal(px.Length);
+            try { src.CopyPixels(new PixelRect(ps), mem, px.Length, stride); System.Runtime.InteropServices.Marshal.Copy(mem, px, 0, px.Length); }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(mem); }
+            for (int i = 0; i < px.Length; i += 4)   // (only its alpha is kept: the 4th byte in BGRA and RGBA alike; written BGRA, premultiplied)
+            { int a = px[i + 3]; px[i] = (byte)(c.B * a / 255); px[i + 1] = (byte)(c.G * a / 255); px[i + 2] = (byte)(c.R * a / 255); }
+            var wb = new WriteableBitmap(ps, src.Dpi, Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
+            using (var fb = wb.Lock()) System.Runtime.InteropServices.Marshal.Copy(px, 0, fb.Address, px.Length);
+            b = wb;
+        }
+        catch (Exception e) { Ui.Log("library: logo colour: " + e.Message); b = null; }
+        return tinted[key] = b;
+    }
+
 }

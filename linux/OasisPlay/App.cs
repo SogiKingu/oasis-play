@@ -116,11 +116,11 @@ public class App : Application
                 var err = Pads.Init(); Ui.Log("who: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.List.FirstOrDefault());
                 Pickers.PickWho(_ => { Pads.Shutdown(); if (tile) Players.RestartEsDeLater(); d.Shutdown(); });   // (the tile: ES-DE again with the new player's lists)
             }
-            else if (mode == "settings" && !Args.Contains("--shot") && !Args.Contains("--walk") && !Setup.SetupWindow.TakeUnlock() && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
+            else if (mode == "settings" && !Args.Contains("--shot") && !Args.Contains("--walk") && !Setup.SettingsView.TakeUnlock() && Players.Load().list.Where(p => p.where != "online" && Players.Kind(p) == "admin" && p.code != "").ToList() is { Count: > 0 } admins)
             {
                 // Settings open with an admin's code (Settings > Players; with a child's account every grown-up has one): asked first; Cancel closes
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                var pw = Setup.PlayersPage.AskCode(admins, () => { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
+                var pw = Setup.PlayersPage.AskCode(admins, () => { var sw = new Setup.SetupHostWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); }, () => d.Shutdown());
                 pw.Show();
             }
             else if (mode == "library") Library.LibraryWindow.Start(d);   // Oasis Play's own game browser (phase 0, to try it beside ES-DE: Library/LibraryWindow.cs)
@@ -130,10 +130,10 @@ public class App : Application
                 // a PC that already has Oasis Play: "Update and repair" first (FoundWindow); "install a new copy somewhere else" opens the setup's pages
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var fw = new Setup.FoundWindow(foundRoot);
-                fw.Closed += (_, _) => { if (fw.New) { var sw = new Setup.SetupWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); } else d.Shutdown(); };
+                fw.Closed += (_, _) => { if (fw.New) { var sw = new Setup.SetupHostWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); } else d.Shutdown(); };
                 fw.Show();
             }
-            else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupWindow();   // the setup window (same pages as Windows)
+            else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupHostWindow();   // the setup window (same pages as Windows)
             else if (mode == "uninstall") d.MainWindow = Setup.Uninstall.Window();   // Settings' "Remove Oasis Play": the program only, or everything
             else if (mode == "whatsnew")   // after an update (whatsnew --from 0.8 --to 0.9: to check the look)
             {

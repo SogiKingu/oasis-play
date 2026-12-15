@@ -2,7 +2,7 @@ using Avalonia.LogicalTree;
 // Settings in the redesign's big window (the "Desert" mockups, 3-settings / L-n1-*): a bar on top (Oasis Play and its version, Games |
 // Settings, the player, the update button, the clock), the sections down the start side (Arabic: the right), and the section's page
 // beside them: where you are, its title and what it holds, its parts as tabs, and its boxes as cards. The pages themselves are the ones
-// SetupWindow / SettingsHub build; this file only lays them out. Dark or light: the look picked in the setup (setup-look.txt).
+// SettingsView / SettingsHub build; this file only lays them out. Dark or light: the look picked in the setup (setup-look.txt).
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -13,7 +13,7 @@ using Avalonia.Threading;
 
 namespace OasisPlay.Setup;
 
-public partial class SetupWindow
+public partial class SettingsView
 {
     // the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
     internal static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
@@ -35,8 +35,7 @@ public partial class SetupWindow
     /// the hub's window becomes the big one (called once the hub's pages are built)
     void BuildShell(DockPanel oldDock)
     {
-        Width = 1560; Height = 960; MinWidth = 1180; MinHeight = 720;
-        var scr = Screens.Primary?.WorkingArea; if (scr is { } wa) { Width = Math.Min(Width, wa.Width / (Screens.Primary!.Scaling) * 0.94); Height = Math.Min(Height, wa.Height / Screens.Primary.Scaling * 0.92); }
+        host.Size(1560, 960, 1180, 720);   // (a window of its own; in the games window it fills the place under the games' top bar)
         Background = ShBg;
         // the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
         try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
@@ -56,7 +55,7 @@ public partial class SetupWindow
         // the desert slightly blurred (9, as agreed for Settings), a little past the window so the soft edge never shows
         var pic = new Border { Background = Background, Margin = new Thickness(-30), Effect = new BlurEffect { Radius = 9 } }; Grid.SetRowSpan(pic, 3); root.Children.Add(pic);
         var shade = new Border { Background = P("#A6111318", "#CCF4F1EC") }; Grid.SetRowSpan(shade, 3); root.Children.Add(shade);
-        root.Children.Add(TopBar());
+        if (!InGames) root.Children.Add(TopBar());   // (in the games window the games' own top bar stays over it: Games | Settings in the same place)
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") }; Grid.SetRow(body, 1); root.Children.Add(body);
         body.Children.Add(Sidebar());
         var main = MainArea(oldDock); Grid.SetColumn(main, 1); body.Children.Add(main);
@@ -67,11 +66,12 @@ public partial class SetupWindow
         var zoom = new Viewbox { Stretch = Stretch.Uniform, Child = root }; Content = zoom;
         void Fit()
         {
-            double w = ClientSize.Width, h = ClientSize.Height; if (w < 10 || h < 10) return;
-            double cw = w < 1400 ? 1600 : 1920, ch = w < 1400 ? 900 : 1080, s = Math.Min(w / cw, h / ch);
+            double w = Bounds.Width, h = Bounds.Height; if (w < 10 || h < 10) return;
+            double cw = w < 1400 ? 1600 : 1920, ch = (w < 1400 ? 900 : 1080) - (InGames ? 84 : 0), s = Math.Min(w / cw, h / ch);   // (under the games' bar: the canvas without its own bar)
             root.Width = w / s; root.Height = h / s;   // (the Viewbox makes it s times its size: the same shape as the window)
         }
-        Fit(); PropertyChanged += (_, e) => { if (e.Property == ClientSizeProperty) Fit(); };
+        Fit(); PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Fit(); };
+        if (InGames) return;   // (the test hooks below read the program's own arguments: not the games window's)
         var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); var tk = App.Args.SkipWhile(x => x != "--tab").Skip(1).FirstOrDefault();
         if (int.TryParse(App.Args.SkipWhile(x => x != "--scroll").Skip(1).FirstOrDefault(), out var sy)) Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500));   // (a test: a picture further down)
         if (sk != null) Opened += (_, _) => { GoSection(sk); if (int.TryParse(tk, out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); }
@@ -112,7 +112,7 @@ public partial class SetupWindow
         clock = new TextBlock { FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         end.Children.Add(new Border { Width = 1, Height = 30, Background = ShLine, Margin = new Thickness(6, 0) }); end.Children.Add(clock);
         void Tick() => clock.Text = DateTime.Now.ToString(Lang.En ? "h:mm tt" : "h:mm") + (Lang.En ? "" : (DateTime.Now.Hour < 12 ? " ص" : " م"));
-        Tick(); DispatcherTimer.Run(() => { Tick(); return IsVisible; }, TimeSpan.FromSeconds(15));
+        Tick(); DispatcherTimer.Run(() => { Tick(); return !dropped; }, TimeSpan.FromSeconds(15));
         return bar;
     }
     static string Ver() => SelfUpdate.Have != "" ? SelfUpdate.Have : SelfUpdate.IsRelease ? SelfUpdate.Version : SelfUpdate.Versions().FirstOrDefault() ?? "";
@@ -130,6 +130,7 @@ public partial class SetupWindow
     /// "Games": back to the games (from the games screen: Settings close and the games come back; from the desktop: the games screen opens)
     void ToGames()
     {
+        if (InGames) { Close(); return; }   // (the games window: the games come back, from any page)
         if (FromGames) { HubBack(); return; }
         try { var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }; psi.ArgumentList.Add("play"); System.Diagnostics.Process.Start(psi); } catch (Exception e) { Ui.Log("games: " + e.Message); }
     }

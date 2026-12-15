@@ -9,6 +9,7 @@
 //     [--window]                                   a window with its title bar (with --size), as F11 makes it
 //     [--search <words>]                          start in the search, with these words (a picture of it)
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
+//     [--settings [<section>]]                    start with Settings shown (Settings in this window: LibrarySettings.cs), on that section
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
 // □ / Tab: the game's page, △ / F: favourite, ☰ / M: the menu
 // (favourites only, multiplayer only, the order, switch player, Settings, exit: what ES-DE had as tiles is here).
@@ -29,6 +30,7 @@ namespace OasisPlay.Library;
 public sealed partial class LibraryWindow : Window
 {
     readonly LibraryView v = new();
+    readonly Panel layers;   // the games, Settings over them when shown (LibrarySettings.cs), the starting card on top
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     long loadMs;
     Process? running;
@@ -62,7 +64,7 @@ public sealed partial class LibraryWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
-        Content = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
+        Content = layers = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 
         var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : null); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
@@ -111,6 +113,7 @@ public sealed partial class LibraryWindow : Window
             catch { }
             if (!NoPads && Pads.List.Count == 0) KeysUsed(true);   // (no controller: the keys in the bar from the start)
             else if (Pads.List.Count > 0) v.Cursor = NoPointer;   // (a controller: no pointer in the middle of the screen until the mouse moves)
+            if (App.Args.Contains("--settings") && InAppSettings) ShowSettings(Arg("--settings") is { Length: > 0 } ss && !ss.StartsWith("--") ? ss : null);
             Presses(Arg("--press")); Clicks(Arg("--click"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
             SettingsWarmLater();   // (Settings ready behind the games: LibrarySettings.cs)
@@ -122,6 +125,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
             if (Starting) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready: only the update question, LibraryStarting.cs)
+            if (settingsShown) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
             bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
             if (v.Query != null && free)
@@ -142,7 +146,7 @@ public sealed partial class LibraryWindow : Window
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, (object? _, TextInputEventArgs e) =>
         {
-            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage) return;
+            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown) return;
             if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
             else if (e.Text == "/") { KeysUsed(true); StartSearch(); e.Handled = true; }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -202,7 +206,7 @@ public sealed partial class LibraryWindow : Window
         var now = DateTime.Now; double gap = (now - last).TotalMilliseconds; TickGapMax = Math.Max(TickGapMax, gap); last = now;
         var tsw = Stopwatch.StartNew();
         if (Topmost && InFront) { Topmost = false; Ui.Log("library: in front now: not on top any more"); }   // (see Front)
-        if (running == null && v.Busy == null && !NoPads)
+        if (running == null && v.Busy == null && !NoPads && !padsToSettings)   // (Settings shown, or its code asked: the controller is theirs, PadNav)
         {
             int b = Pads.Poll();   // (reads the controllers once; the checks below use what it read)
             if (b >= 0) KeysUsed(false);   // (the controller again: its buttons in the bar, the pointer away)
@@ -228,7 +232,7 @@ public sealed partial class LibraryWindow : Window
         if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
         // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
         bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && ++glitterTick % 2 == 0;
-        if (glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();
+        if (!settingsShown && (glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled))) v.InvalidateVisual();   // (Settings shown: only the bar is drawn)
     }
     int glitterTick;
 
@@ -293,6 +297,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (i >= keys.Length) { t.Stop(); return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
+            if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, _ => -1 };
             if (b >= 0 && running == null && v.Busy == null) Press(b);
@@ -307,6 +312,7 @@ public sealed partial class LibraryWindow : Window
     // ---------------- a button
     public void Press(int b)
     {
+        lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
         if (Starting) { StartingPress(b); return; }   // (still getting ready: only the update question, LibraryStarting.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
