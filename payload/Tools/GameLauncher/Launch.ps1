@@ -223,34 +223,51 @@ function Show-PlayerPicker($pads, $max) {
     [void]$tb.Inlines.Add((New-Object Windows.Documents.LineBreak))
     $sp = New-Object Windows.Documents.Span; $sp.FontSize = $tb.FontSize * $arScale; $sp.FlowDirection = 'RightToLeft'; Add-Rich $sp.Inlines $ar ($tb.FontSize * $arScale); [void]$tb.Inlines.Add($sp)
   }
-  $stack = New-Object System.Windows.Controls.StackPanel
-  $stack.VerticalAlignment = 'Center'; $stack.HorizontalAlignment = 'Center'; $stack.Width = 900
-  $title = New-Object System.Windows.Controls.TextBlock
-  $title.FontSize = 64; $title.TextAlignment = 'Center'; SetBi $title 'Who''s playing?' 'مين يلعب؟'; $title.FontWeight = 'SemiBold'; $title.Foreground = [Windows.Media.Brushes]::White
-  $title.HorizontalAlignment = 'Center'; $title.Margin = '0,0,0,40'
-  [void]$stack.Children.Add($title)
-
+  # the redesign's look (as Linux Pickers.PickPlayers and "Who are you?"): the night oasis behind, a circle per player in their controller's
+  # colour with their number; the one to press now bigger with the sand ring, the ones in with a tick and their controller's name, the rest faint
+  function Tx($en, $ar) { if ($global:OasisLang -eq 'en') { $en } else { $ar } }
+  $rtl = $global:OasisLang -ne 'en'
+  function Rgb($hex, [int]$alpha = 255) { $c = [Windows.Media.ColorConverter]::ConvertFromString($hex); $c.A = $alpha; New-Object Windows.Media.SolidColorBrush $c }
+  $sand = Rgb '#FFB062'; $cream = Rgb '#F4F1EC'; $dim = Rgb '#A3ACC0'
+  $stage = New-Object Windows.Controls.Grid; $stage.Width = 1920; $stage.Height = 1080; $stage.ClipToBounds = $true
+  $bgPic = Join-Path $here 'icons\splash-bg.jpg'
+  if (Test-Path $bgPic) { try {
+    $bgB = New-Object Windows.Controls.Border; $bgB.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $bgB.Background = $ib
+    $bl = New-Object Windows.Media.Effects.BlurEffect; $bl.Radius = 7; $bgB.Effect = $bl; [void]$stage.Children.Add($bgB) } catch {} }
+  $shade = New-Object Windows.Controls.Border; $sg = New-Object Windows.Media.LinearGradientBrush; $sg.StartPoint = '0,0'; $sg.EndPoint = '0,1'
+  $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#9A0D0F13')), 0)); $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#C40D0F13')), 1))
+  $shade.Background = $sg; [void]$stage.Children.Add($shade)
+  $stack = New-Object Windows.Controls.StackPanel; $stack.VerticalAlignment = 'Center'; $stack.HorizontalAlignment = 'Center'; $stack.Margin = '0,0,0,120'
+  $title = New-Object Windows.Controls.TextBlock; $title.FontSize = 60; $title.FontWeight = 'SemiBold'; $title.Foreground = $cream; $title.HorizontalAlignment = 'Center'
+  $sub = New-Object Windows.Controls.TextBlock; $sub.FontSize = 24; $sub.Foreground = $dim; $sub.HorizontalAlignment = 'Center'; $sub.Margin = '0,12,0,60'; $sub.FlowDirection = $(if ($rtl) { 'RightToLeft' } else { 'LeftToRight' })
+  [void]$stack.Children.Add($title); [void]$stack.Children.Add($sub)
+  $d = 150; $step = [math]::Min(330, 1760 / [math]::Max(1, $n))
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.HorizontalAlignment = 'Center'; $row.FlowDirection = $(if ($rtl) { 'RightToLeft' } else { 'LeftToRight' })
   $rows = @()
-  $colors = @('#2F80ED', '#EB5757', '#27AE60', '#F2C94C')
+  $colors = @('#4A8CFF', '#FF6B6B', '#4FD18B', '#F2C94C')
   for ($i = 0; $i -lt $n; $i++) {
-    $b = New-Object System.Windows.Controls.Border
-    $b.CornerRadius = 14; $b.Margin = '0,8'; $b.Padding = '28,18'
-    $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(34, 34, 40))
-    $g = New-Object System.Windows.Controls.DockPanel
-    $label = New-Object System.Windows.Controls.TextBlock
-    $label.FontSize = 40; $label.FontWeight = 'SemiBold'; $label.Width = 260; SetBi $label "Player $($i + 1)" "اللاعب $($i + 1)"
-    $label.Foreground = (New-Object Windows.Media.BrushConverter).ConvertFromString($colors[$i % 4])
-    $state = New-Object System.Windows.Controls.TextBlock
-    $state.FontSize = 32; $state.VerticalAlignment = 'Center'; $state.Foreground = [Windows.Media.Brushes]::Gray
-    if ($i -eq 0) { SetBi $state 'Press any button on your controller…' 'اضغط أي زر في يد التحكم…' } else { SetBi $state 'Waiting…' 'ينتظر…' }
-    [void]$g.Children.Add($label); [void]$g.Children.Add($state); $b.Child = $g
-    [void]$stack.Children.Add($b); $rows += , @($b, $state)
+    $mark = New-Object Windows.Controls.TextBlock; $mark.FontSize = 64; $mark.FontWeight = 'SemiBold'; $mark.HorizontalAlignment = 'Center'; $mark.VerticalAlignment = 'Center'; $mark.FlowDirection = 'LeftToRight'
+    $tick = New-Object Windows.Shapes.Path; $tick.Data = [Windows.Media.Geometry]::Parse('M2,9 L7,14 L16,3'); $tick.Stroke = Rgb '#15171D'; $tick.StrokeThickness = 8; $tick.StrokeStartLineCap = 'Round'; $tick.StrokeEndLineCap = 'Round'; $tick.StrokeLineJoin = 'Round'
+    $tick.Stretch = 'Uniform'; $tick.Width = 58; $tick.Height = 46; $tick.HorizontalAlignment = 'Center'; $tick.VerticalAlignment = 'Center'
+    $face = New-Object Windows.Controls.Grid; [void]$face.Children.Add($mark); [void]$face.Children.Add($tick)
+    $circle = New-Object Windows.Controls.Border; $circle.Width = $d; $circle.Height = $d; $circle.CornerRadius = $d; $circle.BorderThickness = 3; $circle.Child = $face; $circle.HorizontalAlignment = 'Center'; $circle.VerticalAlignment = 'Center'
+    $ring = New-Object Windows.Controls.Border; $ring.CornerRadius = 400; $ring.BorderBrush = $sand; $ring.BorderThickness = 5; $ring.Padding = 5; $ring.HorizontalAlignment = 'Center'; $ring.VerticalAlignment = 'Center'
+    $ri = New-Object Windows.Controls.Border; $ri.CornerRadius = 400; $ri.Background = Rgb '#14161C'; $ri.Padding = 3; $rs = New-Object Windows.Controls.Border; $rs.Width = $d * 1.18 - 8; $rs.Height = $d * 1.18 - 8; $ri.Child = $rs; $ring.Child = $ri
+    $glow = New-Object Windows.Media.Effects.DropShadowEffect; $glow.Color = [Windows.Media.ColorConverter]::ConvertFromString('#FFB062'); $glow.BlurRadius = 40; $glow.ShadowDepth = 0; $glow.Opacity = 0.6; $ring.Effect = $glow
+    $holder = New-Object Windows.Controls.Grid; $holder.Width = $d * 1.18 + 26; $holder.Height = $d * 1.18 + 26; $holder.HorizontalAlignment = 'Center'; [void]$holder.Children.Add($ring); [void]$holder.Children.Add($circle)
+    $name = New-Object Windows.Controls.TextBlock; $name.Text = (Tx "Player $($i + 1)" "اللاعب $($i + 1)"); $name.FontSize = 30; $name.FontWeight = 'SemiBold'; $name.HorizontalAlignment = 'Center'; $name.Margin = '0,6,0,0'; $name.FlowDirection = $row.FlowDirection
+    $tag = New-Object Windows.Controls.TextBlock; $tag.FontSize = 20; $tag.HorizontalAlignment = 'Center'; $tag.TextAlignment = 'Center'; $tag.TextWrapping = 'Wrap'; $tag.MaxWidth = $step - 30; $tag.Margin = '0,6,0,0'; $tag.FlowDirection = $row.FlowDirection
+    $sp = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($holder); [void]$sp.Children.Add($name); [void]$sp.Children.Add($tag)
+    $cell = New-Object Windows.Controls.Border; $cell.Width = $step; $cell.Child = $sp; $cell.FlowDirection = 'LeftToRight'; [void]$row.Children.Add($cell)
+    $rows += , @($circle, $mark, $tick, $ring, $name, $tag)
   }
-  $hint = New-Object System.Windows.Controls.TextBlock
-  $hint.FontSize = 26; $hint.Foreground = [Windows.Media.Brushes]::DimGray
-  $hint.HorizontalAlignment = 'Center'; $hint.TextAlignment = 'Center'; $hint.Margin = '0,40,0,0'
-  [void]$stack.Children.Add($hint)
-  $w.Content = $stack
+  [void]$stack.Children.Add($row); [void]$stage.Children.Add($stack)
+  # the keys in the bar at the bottom, at the start side
+  $bar = New-Object Windows.Controls.Border; $bar.Background = Rgb '#0D0F13' 230; $bar.Height = 76; $bar.VerticalAlignment = 'Bottom'
+  $hint = New-Object Windows.Controls.TextBlock; $hint.FontSize = 24; $hint.Foreground = [Windows.Media.Brushes]::White; $hint.VerticalAlignment = 'Center'; $hint.Margin = '56,0'
+  $hint.HorizontalAlignment = $(if ($rtl) { 'Right' } else { 'Left' }); $hint.FlowDirection = $row.FlowDirection; $bar.Child = $hint; [void]$stage.Children.Add($bar)
+  $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.Child = $stage; $w.Background = Rgb '#0D0F13'
+  $w.Content = $vb
 
   $script:order = New-Object System.Collections.Generic.List[int]
   $script:doneAt = $null
@@ -258,26 +275,28 @@ function Show-PlayerPicker($pads, $max) {
   $started = Get-Date
 
   $refresh = {
-    if ($script:confirm) {
-      SetBi $title 'All set?' 'كذا تمام؟'
-      SetBi $hint '✕ or [options] = Play        ○ = Back        [select] = Start over' '✕ أو [options] = ابدأ اللعب        ○ = تراجع        [select] = من جديد' 0.9
-      $hint.Foreground = [Windows.Media.Brushes]::White
-    } else {
-      SetBi $title 'Who''s playing?' 'مين يلعب؟'
-      SetBi $hint 'Each player presses any button, in turn        ○ = Back        [select] = Start over' 'كل لاعب يضغط أي زر بالدور        ○ = تراجع        [select] = من جديد' 0.9
-      $hint.Foreground = [Windows.Media.Brushes]::DimGray
-    }
+    $title.Text = $(if ($script:confirm) { Tx 'All set?' 'كذا تمام؟' } else { Tx 'Who''s playing?' 'مين يلعب؟' })
+    $sub.Text = $(if ($script:confirm) { Tx 'This is the players'' order in the game.' 'هذا ترتيب اللاعبين في اللعبة.' } else { Tx 'Each player presses a button on their controller, in turn.' 'كل لاعب يضغط أي زر في يده، بالدور.' })
+    $hint.Inlines.Clear()
+    Add-Rich $hint.Inlines $(if ($script:confirm) { Tx '✕ Play      ○ Back      [select] Start over' '✕ ابدأ اللعب      ○ تراجع      [select] من جديد' } else { Tx '○ Back      [select] Start over      [options] Play with who''s in' '○ تراجع      [select] من جديد      [options] العب باللي دخلوا' }) 24
     for ($i = 0; $i -lt $n; $i++) {
-      $st = $rows[$i][1]
-      if ($i -lt $script:order.Count) {
-        $st.Text = "✔  $($pads[$script:order[$i]].Name)"; $st.Foreground = [Windows.Media.Brushes]::White
-        $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(48, 52, 64))
-      } elseif ($i -eq $script:order.Count) {
-        SetBi $st 'Press any button on your controller…' 'اضغط أي زر في يد التحكم…'; $st.Foreground = [Windows.Media.Brushes]::Gray
-        $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(34, 34, 40))
+      $circle, $mark, $tick, $ring, $name, $tag = $rows[$i]
+      $c = [Windows.Media.ColorConverter]::ConvertFromString($colors[$i % 4])
+      $in = $i -lt $script:order.Count; $now = (-not $script:confirm) -and $i -eq $script:order.Count
+      $dd = $(if ($now) { $d * 1.18 } else { $d }); $circle.Width = $dd; $circle.Height = $dd
+      $ring.Visibility = $(if ($now) { 'Visible' } else { 'Collapsed' })
+      $tick.Visibility = $(if ($in) { 'Visible' } else { 'Collapsed' }); $mark.Visibility = $(if ($in) { 'Collapsed' } else { 'Visible' }); $mark.Text = "$($i + 1)"
+      $name.FontSize = $(if ($now) { 34 } else { 30 })
+      if ($in) {
+        $circle.Background = New-Object Windows.Media.SolidColorBrush $c; $circle.BorderBrush = [Windows.Media.Brushes]::Transparent
+        $tag.Text = $pads[$script:order[$i]].Name; $tag.Foreground = $dim; $name.Foreground = $cream
+      } elseif ($now) {
+        $circle.Background = New-Object Windows.Media.SolidColorBrush $c; $circle.BorderBrush = [Windows.Media.Brushes]::Transparent; $mark.Foreground = Rgb '#15171D'
+        $tag.Text = (Tx 'Press any button…' 'اضغط أي زر…'); $tag.Foreground = $sand; $name.Foreground = $cream
       } else {
-        SetBi $st 'Waiting…' 'ينتظر…'; $st.Foreground = [Windows.Media.Brushes]::DimGray
-        $rows[$i][0].Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(34, 34, 40))
+        $f = $c; $f.A = 0x14; $circle.Background = New-Object Windows.Media.SolidColorBrush $f; $e = $c; $e.A = 0x88; $circle.BorderBrush = New-Object Windows.Media.SolidColorBrush $e
+        $mark.Foreground = New-Object Windows.Media.SolidColorBrush $c
+        $tag.Text = $(if ($script:confirm) { Tx 'Not in' 'ما دخل' } else { Tx 'Waiting…' 'ينتظر…' }); $tag.Foreground = Rgb '#F4F1EC' 0x66; $name.Foreground = Rgb '#F4F1EC' 0x99
       }
     }
   }
