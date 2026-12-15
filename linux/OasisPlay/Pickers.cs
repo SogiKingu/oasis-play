@@ -357,7 +357,7 @@ public static class Pickers
             var sp = new StackPanel(); sp.Children.Add(holder); sp.Children.Add(name); sp.Children.Add(tag);
             row.Children.Add(new Border { Width = step, Child = sp, FlowDirection = FlowDirection.LeftToRight }); cells.Add((circle, mark, ring, name, tag));
         }
-        col.Children.Add(row); stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(0.8, 0.8), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });   // (medium leaning small, as the games screen)
+        col.Children.Add(row); stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(PickK, PickK), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });   // (medium leaning small, as the games screen)
         var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom }; stage.Children.Add(bar);
         w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
         void Refresh()
@@ -444,6 +444,8 @@ public static class Pickers
     // in their own colour with their first letter, the name and one line under it, the chosen one bigger with a sand ring and a glow
     public class WhoTile { public string Name = "", En = "", Ar = "", Color = ""; public bool Faded, Locked; }
     static readonly string[] WhoColors = { "#FFB062", "#FF6B93", "#2F7A6E", "#8A93AA", "#6E8BFF", "#C98BFF" };
+    /// medium leaning small (0.8), as the games screen; a handheld's own screen (MenuWindow.SmallScreen): as drawn
+    static double PickK => MenuWindow.SmallScreen() ? 1 : 0.8;
     public static void Who(List<WhoTile> tiles, int sel, Action<int> done)
     {
         var w = Screen(); bool closed = false; int n = tiles.Count; sel = Math.Clamp(sel, 0, Math.Max(0, n - 1));
@@ -480,10 +482,12 @@ public static class Pickers
             if (Rtl) { name.FlowDirection = tag.FlowDirection = FlowDirection.RightToLeft; }
             row.Children.Add(cell); cells.Add((cell, circle, ring, name));
         }
-        col.Children.Add(row); stage.Children.Add(col);
+        col.Children.Add(row);
+        // medium leaning small, as "Who's playing?" and the games screen: the whole column at 0.8
+        stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(PickK, PickK), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         // the menu's bar at the bottom: the buttons at the start side
         var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom };
-        var keys = Prompts.Rich(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", 24, Brushes.White, Rtl);
+        var keys = Prompts.Rich(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", 20, Brushes.White, Rtl);
         keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; keys.VerticalAlignment = VerticalAlignment.Center; keys.Margin = new Thickness(56, 0);
         bar.Children.Add(keys); stage.Children.Add(bar);
         w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };

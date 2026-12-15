@@ -57,11 +57,18 @@ public partial class SetupWindow : Window
     void BuildImport(StackPanel page)
     {
         var sp = new StackPanel(); page.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,12"), Margin = T("0,18,0,0"), Child = sp });
-        Text(sp, Tr("ملفات حفظ من محاكيات كانت عندك قبل", "Saves from emulators you had before"), 16, White, true, "0,0,0,4");
-        var msg = Text(sp, Tr("نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"), 14, Gray, false, "0,0,0,6");
+        Text(sp, Tr("ملفات حفظ من محاكيات كانت عندك قبل", "Saves from emulators you had before"), 16, ShText, true, "0,0,0,4");
+        var msg = Text(sp, Tr("نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"), 14, ShText2, false, "0,0,0,6");
         var list = new StackPanel(); sp.Children.Add(list);
-        var note = Text(sp, Tr("تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.", "They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder."), 13, Gray, false, "0,6,0,0"); note.IsVisible = false;
+        var note = Text(sp, Tr("تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.", "They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder."), 13, ShText2, false, "0,6,0,0"); note.IsVisible = false;
         var row = new WrapPanel { Margin = T("0,8,0,0") }; sp.Children.Add(row);
+        // the setup: the list folded, as the mockup su-4-saves draws it ("See them" opens it, and closes it again)
+        Button? show = null;
+        if (!settings)
+        {
+            show = Btn(Tr("شوفها", "See them"), pad: "12,4,12,4"); show.Margin = T("0,0,10,0"); show.IsVisible = false; row.Children.Add(show);
+            show.Click += (_, _) => { bool open = !list.IsVisible; list.IsVisible = open; note.IsVisible = open; show.Content = open ? Tr("خبّها", "Hide them") : Tr("شوفها", "See them"); };
+        }
         var more = Btn(Tr("دوّر في مجلد ثاني", "Look in another folder"), pad: "12,4,12,4"); row.Children.Add(more);
         ComboBox? who = null; Button? go = null;
         if (settings)
@@ -69,7 +76,7 @@ public partial class SetupWindow : Window
             var (own, _, pl) = Players.Load(); var here = pl.Where(p => p.where != "online").ToList();
             if (own && here.Count > 1)
             {
-                row.Children.Add(new TextBlock { Text = Tr("لـ:", "For:"), Foreground = Gray, VerticalAlignment = VerticalAlignment.Center, Margin = T("14,0,6,0") });
+                row.Children.Add(new TextBlock { Text = Tr("لـ:", "For:"), Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = T("14,0,6,0") });
                 who = new ComboBox { MinWidth = 140, ItemsSource = here.Select(p => p.name).ToList(), SelectedIndex = 0, Tag = here }; row.Children.Add(who);
             }
             go = Btn(Tr("انسخها الحين", "Copy them now"), pad: "12,4,12,4"); go.Margin = T("10,0,0,0"); go.IsVisible = false; row.Children.Add(go);
@@ -82,13 +89,13 @@ public partial class SetupWindow : Window
             {
                 // copied in before (a folder shows again only with a newer save): said so, the folders themselves not listed again
                 if (ImportSaves.CopiedBefore) { msg.Text = Tr("نسخنا ملفات حفظك من محاكياتك القديمة قبل، وما فيها شي جديد بعدها. لو عندك محاكي في مجلد ثاني، اضغط «دوّر في مجلد ثاني».", "Your saves from your old emulators were copied in before, and nothing new is in them since. If you have an emulator in another folder, press \"Look in another folder\"."); msg.Foreground = Green; }
-                else { msg.Text = Tr("ما لقينا ملفات حفظ من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.", "No saves from other emulators found on this PC. If your old emulator is in another folder, press \"Look in another folder\" and choose it."); msg.Foreground = Gray; }
-                note.IsVisible = false; if (go != null) go.IsVisible = false; return;
+                else { msg.Text = Tr("ما لقينا ملفات حفظ من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.", "No saves from other emulators found on this PC. If your old emulator is in another folder, press \"Look in another folder\" and choose it."); msg.Foreground = ShText2; }
+                note.IsVisible = false; if (go != null) go.IsVisible = false; if (show != null) show.IsVisible = false; return;
             }
             msg.Text = settings ? Tr("لقينا ملفات حفظ في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:", "We found saves from other emulators on this PC. Choose what to copy into Oasis Play:")
                                 : Tr("لقينا ملفات حفظ في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:", "We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:");
             msg.Text += L;   // (a right-to-left mark: the colon after "Oasis Play" stays at the end)
-            msg.Foreground = White;
+            msg.Foreground = ShText;
             foreach (var s in found)
             {
                 // three lines: the name, what it has (Arabic words only: an English name and numbers in one Arabic line came out of order), its folder
@@ -96,15 +103,22 @@ public partial class SetupWindow : Window
                 if (s.saves > 0) what.Add(Tr(s.saves == 1 ? "ملف حفظ واحد" : s.saves == 2 ? "ملفين حفظ" : s.saves <= 10 ? $"{s.saves} ملفات حفظ" : $"{s.saves} ملف حفظ", $"{s.saves} {(s.saves == 1 ? "save" : "saves")}"));
                 if (s.states > 0) what.Add(Tr(s.states == 1 ? "حفظ حالة واحد" : $"{s.states} حفظ حالة", $"{s.states} save {(s.states == 1 ? "state" : "states")}"));
                 var cs = new StackPanel();
-                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.SemiBold, FontSize = 15, Foreground = White });
-                cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = 14, Foreground = White });
-                cs.Children.Add(new TextBlock { Text = s.path, FontSize = 13, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.SemiBold, FontSize = 15, Foreground = ShText });
+                cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = 14, Foreground = ShText });
+                cs.Children.Add(new TextBlock { Text = s.path, FontSize = 13, Foreground = ShText2, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
                 // (the saves of the program used before: ticked unless its tick on the "Where" page was taken off)
                 bool fromIt = fromCur != null && (s.name.EndsWith($"({fromCur.Name})") || Inside(Paths.Real(s.path), Paths.Real(fromCur.Home)));
                 var c = new CheckBox { IsChecked = !(fromIt && !fromSaves), Content = cs, Margin = T("0,6,0,2"), VerticalContentAlignment = VerticalAlignment.Top };
                 list.Children.Add(c); importChecks.Add((c, s));
             }
             note.IsVisible = true; if (go != null) { go.IsVisible = true; go.IsEnabled = true; }
+            if (show != null)
+            {
+                // the setup: one short line, the list under "See them" (all ticked as before: copied unless one is unticked there)
+                int n = found.Count;
+                msg.Text = Tr($"لقينا ملفات حفظ من {(n == 1 ? "محاكي واحد" : n == 2 ? "محاكيين" : n <= 10 ? $"{n} محاكيات" : $"{n} محاكي")}. بننسخها لك، والأصلية تبقى مكانها.", $"We found saves from {n} emulator{(n == 1 ? "" : "s")}. They are copied in, and the originals stay where they are.") + L;
+                list.IsVisible = false; note.IsVisible = false; show.IsVisible = true; show.Content = Tr("شوفها", "See them");
+            }
         }
         string? extra = null;
         async void Scan()

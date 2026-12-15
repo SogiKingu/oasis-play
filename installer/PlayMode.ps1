@@ -8,7 +8,7 @@ function global:New-PlayModeBox($parent) {
   try { $j = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json; if ($null -ne $j.quiet) { $cfg.quiet = [bool]$j.quiet }; $cfg.close = @($j.close | Where-Object { $_ -and $_.path } | ForEach-Object { [ordered]@{ name = [string]$_.name; path = [string]$_.path } }) } catch {}
   $save = { try { New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null; [IO.File]::WriteAllText($file, ([pscustomobject]$cfg | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false)) } catch {} }.GetNewClosure()
 
-  $card = New-Object Windows.Controls.Border; $card.Background = $global:OasisBox; $card.CornerRadius = 10; $card.Padding = '16,12,16,12'; $card.Margin = '0,18,0,0'; [void]$parent.Children.Add($card)
+  $card = New-Object Windows.Controls.Border; $card.Background = $global:OasisBox; $card.CornerRadius = 10; $card.Padding = '16,12,16,12'; $card.Margin = '0,18,0,0'; $card.Uid = 'playmode'; [void]$parent.Children.Add($card)
   $sp = New-Object Windows.Controls.StackPanel; $card.Child = $sp
   $T = { param($s, $size, $c, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'SemiBold' }; [void]$sp.Children.Add($x); $x }
   & $T (L 'وأنت تلعب' 'While you play') 18 $global:OasisWhite $true | Out-Null
@@ -42,4 +42,39 @@ function global:New-PlayModeBox($parent) {
   foreach ($a in $cfg.close) { $r = @($running | Where-Object { $_.path -eq $a.path })[0]; & $add $a.path $a.name $(if ($r) { $r.mem } else { 0 }) }
   foreach ($r in $running) { if (-not $shown[$r.path]) { & $add $r.path $r.name $r.mem } }
   if (-not $list.Children.Count) { & $T (L 'ما فيه برامج كبيرة شغّالة الحين.' 'No big apps are running now.') 13 $global:OasisGray | Out-Null }
+}
+
+# The same in Settings' new look (SettingsShell.ps1, Kit.ps1): a switch box for the notifications, and a box of the apps, each on its own
+# line with its size and a switch (the old box above, with its checkboxes, is taken off the page)
+function global:New-PlayModeKit($page) {
+  $root = $global:OasisPayload; $file = Join-Path $root 'Tools\play-mode.json'
+  $cfg = [ordered]@{ quiet = $true; close = @() }
+  try { $j = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json; if ($null -ne $j.quiet) { $cfg.quiet = [bool]$j.quiet }; $cfg.close = @($j.close | Where-Object { $_ -and $_.path } | ForEach-Object { [ordered]@{ name = [string]$_.name; path = [string]$_.path } }) } catch {}
+  $save = { try { New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null; [IO.File]::WriteAllText($file, ([pscustomobject]$cfg | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false)) } catch {} }.GetNewClosure()
+  $q = New-Object Windows.Controls.CheckBox; $q.IsChecked = $cfg.quiet
+  $null = KSwitchBox $page (L 'سكّت إشعارات ويندوز وأنت تلعب' "Quiet Windows' notifications while you play") (L 'ترجع أول ما تقفل اللعبة.' 'They come back as soon as the game closes.') $q
+  $qs = { $cfg.quiet = [bool]$q.IsChecked; & $save }.GetNewClosure(); $q.Add_Checked($qs); $q.Add_Unchecked($qs)
+
+  $box = KBox $page (L 'برامج تنقفل وأنت تلعب' 'Apps closed while you play') (L 'تنقفل مثل زر X وترجع بعد اللعبة. لو برنامج يبي يحفظ شي يبقى مفتوح، فما يضيع شي.' 'Closed as with X, opened again after the game. An app that wants to save something stays open, so nothing is lost.')
+  $list = New-Object Windows.Controls.StackPanel; $list.Margin = '0,10,0,0'; [void]$box.Children.Add($list)
+  $skip = '^(explorer|dwm|csrss|winlogon|svchost|System|Idle|Registry|smss|lsass|services|wininit|fontdrvhost|sihost|ctfmon|taskhostw|RuntimeBroker|SearchHost|StartMenuExperienceHost|ShellExperienceHost|TextInputHost|ApplicationFrameHost|SystemSettings|MsMpEng|NisSrv|SecurityHealth.*|audiodg|conhost|powershell|pwsh|WindowsTerminal|OpenConsole|LockApp|Widgets|WidgetService|PhoneExperienceHost|CrossDeviceService|dllhost|smartscreen|SgrmBroker|spoolsv|WmiPrvSE|ES-DE|StartGames|GameLauncher)$'
+  $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.ProcessName -notmatch $skip -and $_.Path -notlike "$($root.TrimEnd('\'))\*" -and $_.Path -notlike "$env:windir\*" } |
+    Group-Object Path | ForEach-Object { $p = $_.Group[0]; [pscustomobject]@{ path = $_.Name; name = $(if ($p.Description) { $p.Description } else { $p.ProcessName }); mem = ($_.Group | Measure-Object WorkingSet64 -Sum).Sum } } |
+    Sort-Object mem -Descending | Select-Object -First 8)
+  $shown = @{}
+  $add = { param($path, $name, $mem)
+    $cb = New-Object Windows.Controls.CheckBox; $cb.IsChecked = [bool]@($cfg.close | Where-Object { $_.path -eq $path }).Count
+    $dp = New-Object Windows.Controls.DockPanel
+    $sw = KSwitch $cb; $sw.Margin = '16,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$dp.Children.Add($sw)
+    $sz = KT $(if ($mem) { $(if ($mem -ge 1GB) { (L ('{0:N1} جيجا' -f ($mem / 1GB)) ('{0:N1} GB' -f ($mem / 1GB))) } else { (L ('{0:N0} ميجا' -f ($mem / 1MB)) ('{0:N0} MB' -f ($mem / 1MB))) }) } else { (L 'مو شغّال الحين' 'not running now') }) 15 $shText3
+    $sz.VerticalAlignment = 'Center'; $sz.Margin = '12,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sz, 'Right'); [void]$dp.Children.Add($sz)
+    $nm = KT $name 17 $shText; $nm.VerticalAlignment = 'Center'; $nm.TextWrapping = 'NoWrap'; $nm.TextTrimming = 'CharacterEllipsis'; $nm.ToolTip = $path; [void]$dp.Children.Add($nm)
+    $cell = New-Object Windows.Controls.Border; $cell.BorderBrush = $shLine; $cell.BorderThickness = $(if ($list.Children.Count) { '0,1,0,0' } else { '0' }); $cell.Padding = '2,10,2,10'; $cell.Child = $dp
+    $pp = $path; $nn = $name; $cf = $cfg; $sv = $save
+    $on = { $cf.close = @($cf.close | Where-Object { $_.path -ne $pp }); if ($this.IsChecked) { $cf.close += [ordered]@{ name = $nn; path = $pp } }; & $sv }.GetNewClosure()
+    $cb.Add_Checked($on); $cb.Add_Unchecked($on)
+    [void]$list.Children.Add($cell); $shown[$path] = $true }.GetNewClosure()
+  foreach ($a in $cfg.close) { $r = @($running | Where-Object { $_.path -eq $a.path })[0]; & $add $a.path $a.name $(if ($r) { $r.mem } else { 0 }) }
+  foreach ($r in $running) { if (-not $shown[$r.path]) { & $add $r.path $r.name $r.mem } }
+  if (-not $list.Children.Count) { [void]$list.Children.Add((KT (L 'ما فيه برامج كبيرة شغّالة الحين.' 'No big apps are running now.') 15 $shText2)) }
 }

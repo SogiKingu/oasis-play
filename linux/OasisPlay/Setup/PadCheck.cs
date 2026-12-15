@@ -42,7 +42,10 @@ public class PadCheck : Window
     string? picked; DateTime sticksSince = DateTime.MaxValue, ssSince = DateTime.MaxValue; bool finished, closeOn = true, steamTakes, busy, viaSteam;
     /// Steam's own copy of a controller ("Steam Virtual Gamepad", 28DE:11FF), what Steam Input shows instead of the real one
     static bool SteamPad(Pad p) => p.Vendor == 0x28DE && p.Product == 0x11FF;
-    TextBlock? homeNote, steamState, left; Button? steamBtn, closeBtn, doneBtn; Border? steamBox;
+    TextBlock? homeNote, steamState, left; Button? steamBtn, closeBtn, doneBtn, nextBtn; Border? steamBox;
+    // two steps: 1. the menu button, 2. the shortcuts and Done (one long page was too much at once)
+    readonly StackPanel step1 = new(), step2 = new(); int step = 1;
+    bool Step1Ok() => menuRows.Count == 0 || (picked != null && !(picked == "home" && steamTakes));
     bool upWas = true, downWas = true, aWas = true;
     readonly string set;
 
@@ -104,6 +107,7 @@ public class PadCheck : Window
         }
 
         // 1. the menu button: the one pressed is the one
+        int s1 = col.Children.Count;
         Section(Tr("١. أي زر يفتح قائمة اللعب؟", "1. Which button opens the game menu?"),
             Tr("اضغط الزر اللي تبيه. إذا ما ضاء، برنامج ثاني ماخذه.", "Press the one you want. If it doesn't light up, another program takes it."));
         if (hasHome)
@@ -136,7 +140,13 @@ public class PadCheck : Window
         if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = SetupWindow.Accent, Margin = new Thickness(0, 2, 0, 0) });
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
+        // step 1's end: Next (once a button is picked), Skip
+        var foot1 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(0, 18, 0, 0) }; col.Children.Add(foot1);
+        nextBtn = NavBtn(Tr("التالي", "Next"), () => ShowStep(2), main: true); nextBtn.FontSize = 18; foot1.Children.Add(nextBtn);
+        foot1.Children.Add(NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip));
+
         // 2. the shortcuts while playing: each must light up once
+        int s2 = col.Children.Count;
         Section(Tr("٢. جرّب الاختصارات وقت اللعب", "2. Try the shortcuts for playing"), Tr("اضغط كل واحد، ويضيء لما يوصل.", "Press each one; it lights up when it gets through."));
         KeyRow("save", new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state"), () => Both(Pads.Back, Pads.R1), 0, null);
         KeyRow("load", new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state"), () => Both(Pads.Back, Pads.L1), 0, null);
@@ -158,14 +168,24 @@ public class PadCheck : Window
         left = new TextBlock { FontSize = 17, FontWeight = FontWeight.Medium, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8) }; col.Children.Add(left);
         var foot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 }; col.Children.Add(foot);
         doneBtn = NavBtn(Tr("خلّصت، كل شي تمام", "Done, everything works"), Finish, main: true); doneBtn.FontSize = 18; foot.Children.Add(doneBtn);
+        foot.Children.Add(NavBtn(Tr("رجوع", "Back"), () => ShowStep(1)));
         var skip = NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip); foot.Children.Add(skip);
         if (SteamHelp.SteamHere && !viaSteam) foot.Children.Add(NavBtn(Tr("يد التحكم وSteam", "The controller and Steam"), Help));   // (Steam on this PC: what it does to the controller)
         var aName = set == "xbox" ? "A" : "✕";
         SetupWindow.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «تخطّي الحين» إذا اليد ما تشتغل: الصفحة ترجع لك المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Skip for now\" if the controller doesn't work: this page comes back next time."), 14, SetupWindow.Gray, false, "0,12,0,0");
+        // the two steps out of the column into their own panels (the last line, how to move, stays under both)
+        {
+            var kids = col.Children.ToList(); int end = kids.Count - 1;
+            for (int i = s1; i < end; i++) { col.Children.Remove(kids[i]); (i < s2 ? step1 : step2).Children.Add(kids[i]); }
+            col.Children.Insert(s1, step2); col.Children.Insert(s1, step1);
+            ((Control)step1.Children[0]).Margin = ((Control)step2.Children[0]).Margin = new Thickness(0, 14, 0, 4);
+        }
+        step = menuRows.Count == 0 ? 2 : 1; step1.IsVisible = step == 1; step2.IsVisible = step == 2;
         Refresh();
 
         KeyDown += (_, e) => { if (e.Key == Key.Escape && !helpOpen) Skip(); };
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PICK") is { Length: > 0 } fp) Pick(fp);
+        if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_STEP") == "2") ShowStep(2);   // (a picture of step 2, with OASIS_FAKE_PICK)
         // (test without a controller: OASIS_FAKE_PRESS=3:guide,5:l3+r3,7:select+r1 ... seconds after it opens, each held 0.7 s, 1.2 s with start;
         // r2 = the trigger; up / down / a = the buttons below)
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fpr)
@@ -286,6 +306,12 @@ public class PadCheck : Window
         foreach (var k in keyRows) if (!works.Contains(k.id) && (k.id != "close" || closeOn)) l.Add(Tr("جرّب «", "try \"") + k.what + Tr("»", "\""));
         return l;
     }
+    void ShowStep(int s)
+    {
+        if (s == 2 && !Step1Ok()) return;
+        step = s; step1.IsVisible = s == 1; step2.IsVisible = s == 2; Ui.Log("pad check: step " + s);
+        navAt = -1; Move(1); Refresh();
+    }
     void Refresh()
     {
         if (homeNote != null) { homeNote.IsVisible = steamTakes; homeNote.Text = Tr("Steam ياخذه بعد: يفتح Steam مع القائمة", "Steam takes it too: it opens Steam with the menu") + R; }
@@ -293,7 +319,9 @@ public class PadCheck : Window
         left!.Text = (l.Count == 0 ? Tr("✓ كل شي تمام", "✓ Everything works") : Tr("باقي: ", "Left: ") + string.Join(Tr("، ", ", "), l)) + R;
         left.Foreground = l.Count == 0 ? SetupWindow.Accent : SetupWindow.Amber;
         doneBtn!.IsEnabled = l.Count == 0;
-        if (l.Count == 0 && navAt != nav.IndexOf(doneBtn)) { navAt = nav.IndexOf(doneBtn); Ring(); }
+        if (nextBtn != null) nextBtn.IsEnabled = Step1Ok();
+        if (step == 1) { if (nextBtn != null && Step1Ok() && navAt != nav.IndexOf(nextBtn)) { navAt = nav.IndexOf(nextBtn); nextBtn.Focus(); Ring(); } }
+        else if (l.Count == 0 && navAt != nav.IndexOf(doneBtn)) { navAt = nav.IndexOf(doneBtn); Ring(); }
     }
     void Ring()
     {

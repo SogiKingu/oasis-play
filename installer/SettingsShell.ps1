@@ -53,8 +53,8 @@ for ($i = 0; $i -lt $scs.Count; $i++) {
 
 
 # ---------------- Playing > Quality, as the mockup L-n1-quality draws it: what was found in this PC, the level as five choices (the one right
-# for this PC marked), V-Sync as a switch; "While you play" (PlayMode.ps1) under them as it is
-$pcKeep = @(); $inKeep = $false; foreach ($c in @($pPc.Children)) { if ($c -eq $vsyncBox) { $inKeep = $false }; if ($inKeep) { $pcKeep += $c }; if ($c -eq $profPanel) { $inKeep = $true } }
+# for this PC marked), V-Sync as a switch; "While you play" (PlayMode.ps1) under them as switches
+$pcKeep = @(); $inKeep = $false; foreach ($c in @($pPc.Children)) { if ($c -eq $vsyncBox) { $inKeep = $false }; if ($inKeep -and $c.Uid -ne 'playmode') { $pcKeep += $c }; if ($c -eq $profPanel) { $inKeep = $true } }
 $hzKeep = $(if ($hzNote) { $hzNote } else { $null })
 KitPage $pPc; $pPc.Tag = (L 'الجودة' 'Quality')
 $hb = KBox $pPc (L 'اللي لقيناه في جهازك' 'What we found in your PC')
@@ -76,6 +76,7 @@ $profPick = $true
 $vsHost = KSwitchBox $pPc (L 'منع تقطيع الصورة (V-Sync)' 'No torn picture (V-Sync)') (L 'الصورة أنعم. اطفه لو جهازك ضعيف وحسّيت اللعبة ثقيلة.' 'A smoother picture. Turn it off if your PC is weak and games feel heavy.') $vsyncBox
 $vsyncBox.Content = $null; if ($hzKeep) { Move-Ui $hzKeep $vsHost; $hzKeep.Margin = '0,6,0,0' }
 if ($pcKeep.Count) { $pk = KBox $pPc; foreach ($c in $pcKeep) { Move-Ui $c $pk } }
+if (Get-Command New-PlayModeKit -ErrorAction SilentlyContinue) { try { New-PlayModeKit $pPc } catch {} }   # "While you play" as switches (PlayMode.ps1)
 
 # ---------------- Saves, as the mockup s-3-saves draws it: a box with the state (a tile, the headline, one line; "Check now" and "Restore an
 #   old save" at its end, the steps under it only when one needs something), "where they are kept" as two cards, "in the cloud" as a list

@@ -261,7 +261,9 @@ function Show-PlayerPicker($pads, $max) {
     $cell = New-Object Windows.Controls.Border; $cell.Width = $step; $cell.Child = $sp; $cell.FlowDirection = 'LeftToRight'; [void]$row.Children.Add($cell)
     $rows += , @($circle, $mark, $tick, $ring, $name, $tag)
   }
-  [void]$stack.Children.Add($row); $stack.LayoutTransform = New-Object Windows.Media.ScaleTransform 0.8, 0.8; [void]$stage.Children.Add($stack)   # (medium leaning small, as the games screen)
+  # medium leaning small (0.78 of the drawn sizes, 0.8 for the pickers), but not on a handheld's own screen, 26 cm wide or less (the menu's SmallScreen): there as drawn
+  if ($null -eq $script:uiK) { $script:uiK = $(if ($env:OASIS_FAKE_SMALL -eq '1' -or $(try { $ms = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop | Where-Object { $_.Active }); $ms.Count -and -not @($ms | Where-Object { $_.MaxHorizontalImageSize -eq 0 -or $_.MaxHorizontalImageSize -gt 26 }).Count } catch { $false })) { 1 } else { 0.8 }) }
+  [void]$stack.Children.Add($row); $stack.LayoutTransform = New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK; [void]$stage.Children.Add($stack)   # (medium leaning small, as the games screen)
   # the keys in the bar at the bottom, at the start side
   $bar = New-Object Windows.Controls.Border; $bar.Background = Rgb '#0D0F13' 230; $bar.Height = 76; $bar.VerticalAlignment = 'Bottom'
   $hint = New-Object Windows.Controls.TextBlock; $hint.FontSize = 20; $hint.Foreground = [Windows.Media.Brushes]::White; $hint.VerticalAlignment = 'Center'; $hint.Margin = '56,0'

@@ -1090,12 +1090,13 @@ namespace GameLauncher
             var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
             using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
             Shade(g, 0x9A, 0xC4);
-            int n = Who.Count; float cy = BH * 0.46f;
-            Txt(g, Rtl ? TitleAr : TitleEn, 60, true, White, new RectangleF(0, cy - 270, BW, 90), 1);
-            Txt(g, Rtl ? "كل لاعب له ملفات حفظه، ويكمل من مكانه." : "Every player has their own saves and goes on where they left off.", 24, false, Dim, new RectangleF(0, cy - 180, BW, 40), 1);
+            // (s: everything at 0.8 of its first size, medium leaning small as "Who's playing?" and the games screen; a handheld's own screen: as drawn)
+            int n = Who.Count; float cy = BH * 0.46f, s = MenuLook.SmallScreen(this) ? 1f : 0.8f;
+            Txt(g, Rtl ? TitleAr : TitleEn, 60 * s, true, White, new RectangleF(0, cy - 270 * s, BW, 90 * s), 1);
+            Txt(g, Rtl ? "كل لاعب له ملفات حفظه، ويكمل من مكانه." : "Every player has their own saves and goes on where they left off.", 24 * s, false, Dim, new RectangleF(0, cy - 180 * s, BW, 40 * s), 1);
             // up to 6 in a row; more: smaller circles closer together
-            float d = n <= 4 ? 170 : n <= 6 ? 150 : 120, step = Math.Min(290, (BW - 160) / Math.Max(1, n));
-            if (step < d + 40) d = step - 40;
+            float d = (n <= 4 ? 170 : n <= 6 ? 150 : 120) * s, step = Math.Min(290 * s, (BW - 160) / Math.Max(1, n));
+            if (step < d + 40 * s) d = step - 40 * s;
             float x0 = BW / 2 - step * (n - 1) / 2;
             rowAt.Clear();
             for (int i = 0; i < n; i++)
@@ -1118,10 +1119,10 @@ namespace GameLauncher
                     float u = ld / 10; var body = new RectangleF(lr.X + u * 3, lr.Y + u * 4.6f, u * 4, u * 3.2f);
                     using (var pn = new Pen(Color.FromArgb(200, 205, 220), u * 0.75f)) { using (var bp = RoundF(body, u)) g.DrawPath(pn, bp); g.DrawArc(pn, lr.X + u * 3.7f, lr.Y + u * 2.4f, u * 2.6f, u * 4.2f, 180, 180); }
                 }
-                float ty = c.Bottom + (on ? 22 : 26);
-                Txt(g, it.Name, on ? 34 : 30, true, it.Faded ? Fade(White, 130) : White, new RectangleF(cx - step / 2, ty, step, 48), 1);
-                Txt(g, Rtl ? it.TagAr : it.TagEn, 20, false, it.Warn ? Red : Dim, new RectangleF(cx - step / 2, ty + 48, step, 34), 1);
-                var hit = RectangleF.Union(c, new RectangleF(cx - step / 2, ty, step, 82));
+                float ty = c.Bottom + (on ? 22 : 26) * s;
+                Txt(g, it.Name, (on ? 34 : 30) * s, true, it.Faded ? Fade(White, 130) : White, new RectangleF(cx - step / 2, ty, step, 48 * s), 1);
+                Txt(g, Rtl ? it.TagAr : it.TagEn, 20 * s, false, it.Warn ? Red : Dim, new RectangleF(cx - step / 2, ty + 48 * s, step, 34 * s), 1);
+                var hit = RectangleF.Union(c, new RectangleF(cx - step / 2, ty, step, 82 * s));
                 rowAt.Add(new KeyValuePair<int, Rectangle>(i, Rectangle.Round(new RectangleF(ox + hit.X * k, oy + hit.Y * k, hit.Width * k, hit.Height * k))));
             }
             Bar(g, "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع", "✕ That's me      ◀ ▶ Change      ○ Back", "", Dim);

@@ -296,7 +296,31 @@ function Su-RadioCard($r, $boxHost) {
   $boxHost.Children.Insert($boxHost.Children.IndexOf($r), $card); $r.Visibility = 'Collapsed'
   $r.Tag = @{ card = $card; ring = $ring }; $r.Add_Checked({ Set-SuRadioCard $this }); $r.Add_Unchecked({ Set-SuRadioCard $this }); Set-SuRadioCard $r
 }
-foreach ($k in @($saveRadios.Keys)) { $r = $saveRadios[$k]; if ($r.Parent -is [Windows.Controls.Panel]) { Su-RadioCard $r $r.Parent } }
+# the cloud as one card, as the mockup draws it: "In the cloud", and when it is the one, its three services as small choices in it
+# (each is still its own radio button: each signs in its own way)
+$script:suCloud = @{ keys = @('OneDrive', 'GoogleDrive', 'Dropbox'); pills = @{} }
+function Set-SuCloud { $c = $script:suCloud; $on = @($c.keys | Where-Object { $saveRadios[$_].IsChecked })[0]; Set-KRing $c.ring ([bool]$on)
+  $c.card.Background = $(if ($on) { (ShB '#B3181B22' '#FFFFFFFF') } else { (ShB '#80181B22' '#B3FFFFFF') }); $c.card.BorderBrush = $(if ($on) { $shAcc } else { $shLine })
+  $c.row.Visibility = $(if ($on) { 'Visible' } else { 'Collapsed' })
+  foreach ($k in $c.keys) { $b = $c.pills[$k]; $sel = $k -eq $on; $b.Background = $(if ($sel) { (ShB '#262CC4B3' '#1C11998A') } else { $shGlass }); $b.BorderBrush = $(if ($sel) { $shNone } else { $shLine }); $b.Child.Foreground = $(if ($sel) { $shTeal } else { $shText }); $b.Child.FontWeight = $(if ($sel) { 'Medium' } else { 'Normal' }) } }
+function Su-CloudCard($boxHost, $before) {
+  $c = $script:suCloud
+  $ring = KRing; $ring.Margin = '0,0,18,0'; $ring.VerticalAlignment = 'Top'
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$tx.Children.Add((KT (L 'في السحابة' 'In the cloud') 21 $shText 'SemiBold'))
+  $s = KT (L 'نفس ملفات الحفظ في كل أجهزتك: ترتفع بعد كل لعبة، وترجع لك حتى لو غيّرت الجهاز.' 'The same saves on all your devices: uploaded after each game, and yours again even on a new PC.') 16.5 $shText2; $s.Margin = '0,4,0,0'; [void]$tx.Children.Add($s)
+  $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,10,0,0'; [void]$tx.Children.Add($row)
+  foreach ($k in $c.keys) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 19; $b.BorderThickness = 1; $b.Padding = '18,7,18,7'; $b.Margin = '0,4,10,0'; $b.Child = (KT @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$k] 17 $shText)
+    $b.Tag = $k; $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $saveRadios[$this.Tag].IsChecked = $true }); [void]$row.Children.Add($b); $c.pills[$k] = $b }
+  $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
+  $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '24,16,24,16'; $card.MinHeight = 84; $card.Margin = '0,0,0,12'; $card.Child = $dp
+  $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Add_MouseLeftButtonUp({ if (-not @($script:suCloud.keys | Where-Object { $saveRadios[$_].IsChecked }).Count) { $saveRadios['OneDrive'].IsChecked = $true } })
+  $boxHost.Children.Insert($boxHost.Children.IndexOf($before), $card); $c.card = $card; $c.ring = $ring; $c.row = $row
+  foreach ($k in $c.keys) { $saveRadios[$k].Visibility = 'Collapsed'; $saveRadios[$k].Add_Checked({ Set-SuCloud }); $saveRadios[$k].Add_Unchecked({ Set-SuCloud }) }
+  Set-SuCloud
+}
+$saveRadios['None'].Content = (L 'على هالجهاز بس: في مجلد Oasis Play، وتقدر تغيّرها بعدين من الإعدادات.' 'On this PC only: in the Oasis Play folder. You can change it later in Settings.')
+foreach ($k in @($saveRadios.Keys)) { $r = $saveRadios[$k]; if (-not ($r.Parent -is [Windows.Controls.Panel])) { continue }
+  if ($k -eq 'OneDrive') { Su-CloudCard $r.Parent $r } elseif ($script:suCloud.keys -notcontains $k) { Su-RadioCard $r $r.Parent } }
 foreach ($bx in @(Get-KDesc0 $pSaves | Where-Object { $_ -is [Windows.Controls.Border] -and $_.Background -eq $boxBg })) { $bx.Background = (ShB '#B3181B22' '#FFFFFFFF'); $bx.BorderBrush = $shLine; $bx.BorderThickness = 1; $bx.CornerRadius = 18; $bx.Padding = '24,18,24,18' }
 foreach ($x in @(Get-KDesc0 $pSaves | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.FontSize -lt 16 })) { $x.FontSize = 16 }
 foreach ($b in @(Get-KDesc0 $pSaves | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Template = $suPill; $b.Tag = $null; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.Foreground = $shText; $b.Height = 44; $b.FontSize = 16; $b.Width = [double]::NaN; $b.Padding = '20,0,20,0' }

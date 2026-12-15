@@ -15,7 +15,14 @@ function global:New-ImportBox($page, [bool]$settingsMode) {
   $note.Text = (L 'تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.' 'They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder.'); [void]$sp.Children.Add($note)
   $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,8,0,0'; [void]$sp.Children.Add($row)
   $more = New-Object Windows.Controls.Button; $more.Content = (L 'دوّر في مجلد ثاني' 'Look in another folder'); $more.Padding = '12,4,12,4'; [void]$row.Children.Add($more)
-  $ui = @{ box = $box; msg = $msg; list = $list; note = $note; more = $more; settings = $settingsMode; proc = $null; out = $null; extra = ''; ranFor = $null; found = @(); checks = @(); player = $null; go = $null; status = $null; job = '' }
+  $show = $null
+  if (-not $settingsMode) {
+    # the setup: the list folded, as the mockup su-4-saves draws it ("See them" opens it, and closes it again)
+    $show = New-Object Windows.Controls.Button; $show.Content = (L 'شوفها' 'See them'); $show.Padding = '12,4,12,4'; $show.Margin = '0,0,10,0'; $show.Visibility = 'Collapsed'; $row.Children.Insert(0, $show)
+    $show.Add_Click({ $u = $global:OasisImportUi; $open = $u.list.Visibility -ne 'Visible'; $u.list.Visibility = $(if ($open) { 'Visible' } else { 'Collapsed' }); $u.note.Visibility = $u.list.Visibility
+      $this.Content = $(if ($open) { (L 'خبّها' 'Hide them') } else { (L 'شوفها' 'See them') }) })
+  }
+  $ui = @{ box = $box; msg = $msg; list = $list; note = $note; more = $more; show = $show; settings = $settingsMode; proc = $null; out = $null; extra = ''; ranFor = $null; found = @(); checks = @(); player = $null; go = $null; status = $null; job = '' }
   if ($settingsMode) {
     # who gets them (Settings: the players of this PC; the setup has only the first one yet)
     $pl = @(); try { . (Join-Path $global:OasisPayload 'Tools\GameLauncher\players.ps1'); $o = Get-Players $global:OasisPayload; if ($o.own) { $pl = @($o.players) } } catch {}
@@ -52,7 +59,7 @@ function global:Show-ImportFound {
     try { $before = (Test-Path (Join-Path $root 'Tools\imported-saves.json')) -or [bool](Select-String -Path (Join-Path $root 'Tools\import-saves-log.txt') -Pattern ' import for ' -SimpleMatch -Quiet -ErrorAction SilentlyContinue) } catch {}
     if ($before) { $ui.msg.Text = (L 'نسخنا ملفات حفظك من محاكياتك القديمة قبل، وما فيها شي جديد بعدها. لو عندك محاكي في مجلد ثاني، اضغط «دوّر في مجلد ثاني».' 'Your saves from your old emulators were copied in before, and nothing new is in them since. If you have an emulator in another folder, press "Look in another folder".'); $ui.msg.Foreground = $global:OasisGreen }
     else { $ui.msg.Text = (L 'ما لقينا ملفات حفظ من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.' 'No saves from other emulators found on this PC. If your old emulator is in another folder, press "Look in another folder" and choose it.'); $ui.msg.Foreground = $global:OasisGray }
-    $ui.note.Visibility = 'Collapsed'; if ($ui.go) { $ui.go.Visibility = 'Collapsed' }; return }
+    $ui.note.Visibility = 'Collapsed'; if ($ui.go) { $ui.go.Visibility = 'Collapsed' }; if ($ui.show) { $ui.show.Visibility = 'Collapsed' }; return }
   $ui.msg.Text = $(if ($ui.settings) { (L 'لقينا ملفات حفظ في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:' 'We found saves from other emulators on this PC. Choose what to copy into Oasis Play:') } else { (L 'لقينا ملفات حفظ في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:' 'We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:') })
   $ui.msg.Text += (L ([string][char]0x200F) '')   # (a right-to-left mark: the colon after "Oasis Play" stays at the end)
   $ui.msg.Foreground = $global:OasisWhite
@@ -71,6 +78,11 @@ function global:Show-ImportFound {
     [void]$ui.list.Children.Add($c); $ui.checks += $c
   }
   $ui.note.Visibility = 'Visible'; if ($ui.go) { $ui.go.Visibility = 'Visible'; $ui.go.IsEnabled = $true }
+  if ($ui.show) {
+    # the setup: one short line, the list under "See them" (all ticked as before: they are copied unless one is unticked there)
+    $n = @($ui.found).Count
+    $ui.msg.Text = (L "لقينا ملفات حفظ من $(if ($n -eq 1) { 'محاكي واحد' } elseif ($n -eq 2) { 'محاكيين' } elseif ($n -le 10) { "$n محاكيات" } else { "$n محاكي" }). بننسخها لك، والأصلية تبقى مكانها.$([char]0x200F)" "We found saves from $n emulator$(if ($n -ne 1) { 's' }). They are copied in, and the originals stay where they are.")
+    $ui.list.Visibility = 'Collapsed'; $ui.note.Visibility = 'Collapsed'; $ui.show.Visibility = 'Visible'; $ui.show.Content = (L 'شوفها' 'See them') }
 }
 # the ticked ones (the setup: they go into the selection for Install-Steps.ps1)
 function global:Get-ImportChoices { $ui = $global:OasisImportUi; if (-not $ui) { return @() }; @($ui.checks | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag }) }

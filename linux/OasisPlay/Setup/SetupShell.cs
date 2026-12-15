@@ -158,15 +158,17 @@ public partial class SetupWindow
         if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
         if (!string.IsNullOrEmpty(sub)) tx.Children.Add(new TextBlock { Text = sub, FontSize = 16.5, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         var dp = new DockPanel(); DockPanel.SetDock(ring, Dock.Left); dp.Children.Add(ring); dp.Children.Add(tx);
-        var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(24, 14), MinHeight = h > 0 ? h : 78, Margin = new Thickness(0, 0, 0, 12), Child = dp, Tag = (dot, ring) };
+        var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(24, 14), MinHeight = h > 0 ? h : 78, Margin = new Thickness(0, 0, 0, 12), Child = dp };
+        suMarks.Add(card, Tuple.Create(dot, ring));   // (not in Tag: KPress keeps its action there, and the mark was never painted again)
         SuPaint(card, on);
         if (press != null) KPress(card, press);
         host.Children.Add(card); return card;
     }
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Border, Tuple<Border, Border>> suMarks = new();
     static void SuPaint(Border card, bool on)
     {
         card.Background = SuCard(on); card.BorderBrush = on ? ShAcc : ShLine;
-        if (card.Tag is (Border dot, Border ring)) { dot.IsVisible = on; ring.BorderBrush = on ? ShAcc : ShText3; }
+        if (suMarks.TryGetValue(card, out var m)) { m.Item1.IsVisible = on; m.Item2.BorderBrush = on ? ShAcc : ShText3; }
     }
 
     // ---------------- welcome, as the mockup su-welcome: the wordmarks, a line on what comes, the language and the look as cards, "Let's start"
@@ -386,17 +388,55 @@ public partial class SetupWindow
     void SuSaves()
     {
         var ps = (StackPanel)pSaves;
+        var clouds = new[] { ("OneDrive", "OneDrive"), ("GoogleDrive", "Google Drive"), ("Dropbox", "Dropbox") };
         foreach (var (k, r) in saveRadios.ToList())
         {
             if (r.Parent is not Panel host) continue;
+            if (k is "GoogleDrive" or "Dropbox") { r.IsVisible = false; continue; }
+            if (k == "OneDrive")
+            {
+                // the cloud as one card, as the mockup draws it: "In the cloud", and when it is the one, its three services as small
+                // choices in it (each still its own radio button: each signs in its own way)
+                var pills = new WrapPanel { Margin = T("0,10,0,0") };
+                var cc = SuChoice(new StackPanel(), Tr("في السحابة", "In the cloud"), Tr("نفس ملفات الحفظ في كل أجهزتك: ترتفع بعد كل لعبة، وترجع لك حتى لو غيّرت الجهاز.", "The same saves on all your devices: uploaded after each game, and yours again even on a new PC."), false, null,
+                    () => { if (!clouds.Any(c => saveRadios[c.Item1].IsChecked == true)) saveRadios["OneDrive"].IsChecked = true; }, 84);
+                ((Panel)cc.Parent!).Children.Remove(cc); host.Children.Insert(host.Children.IndexOf(r), cc);
+                if (cc.Child is DockPanel cdp && cdp.Children.OfType<StackPanel>().FirstOrDefault() is { } ctx) ctx.Children.Add(pills);
+                var pb = new Dictionary<string, Border>();
+                foreach (var (ck, cn) in clouds)
+                {
+                    var b = new Border { CornerRadius = new CornerRadius(19), BorderThickness = new Thickness(1), Padding = T("18,7,18,7"), Margin = T("0,4,10,0"), Child = new TextBlock { Text = cn, FontSize = 17, Foreground = ShText } };
+                    var key = ck; KPress(b, () => saveRadios[key].IsChecked = true); pills.Children.Add(b); pb[ck] = b;
+                }
+                void Paint()
+                {
+                    var on = clouds.Select(c => c.Item1).FirstOrDefault(c => saveRadios[c].IsChecked == true);
+                    SuPaint(cc, on != null); pills.IsVisible = on != null;
+                    foreach (var (ck, b) in pb) { bool sel = ck == on; b.Background = sel ? P("#262CC4B3", "#1C11998A") : ShGlass; b.BorderBrush = sel ? Brushes.Transparent : ShLine; if (b.Child is TextBlock tb) { tb.Foreground = sel ? ShTeal : ShText; tb.FontWeight = sel ? FontWeight.Medium : FontWeight.Normal; } }
+                }
+                foreach (var (ck, _) in clouds) saveRadios[ck].IsCheckedChanged += (_, _) => Paint();
+                r.IsVisible = false; Paint(); continue;
+            }
             var txt = (r.Content as TextBlock)?.Text?.Replace(L, "") ?? r.Content as string ?? "";
             int i = txt.IndexOf(':'); if (i < 0) i = txt.IndexOf('،');
             var title = i > 0 ? txt[..i].Trim() : txt; var sub = i > 0 ? txt[(i + 1)..].Trim() : "";
+            if (k == "None" && sub == "") sub = Tr("في مجلد Oasis Play، وتقدر تغيّرها بعدين من الإعدادات.", "In the Oasis Play folder. You can change it later in Settings.");
             var card = SuChoice(new StackPanel(), title, sub, r.IsChecked == true, k == "None" ? Tr("موصى به", "Recommended") : null, () => r.IsChecked = true, 84);
             ((Panel)card.Parent!).Children.Remove(card); host.Children.Insert(host.Children.IndexOf(r), card); r.IsVisible = false;
             r.IsCheckedChanged += (_, _) => SuPaint(card, r.IsChecked == true);
         }
         foreach (var b in ps.Children.OfType<Border>()) if (b.Background == Box || b.CornerRadius.TopLeft == 10) { b.Background = SuCard(true); b.BorderBrush = ShLine; b.BorderThickness = new Thickness(1); b.CornerRadius = new CornerRadius(18); b.Padding = new Thickness(24, 18); }
+        // its buttons (Check now, See them, Look in another folder) as the kit's glass pills, as Windows draws them
+        // (a class with its own style, added after the theme's: the theme's button style is on the template, over the button's own colours)
+        foreach (var state in new[] { "", ":pointerover", ":pressed" })
+        {
+            var st = new Style(x => { var b = x.OfType<Button>().Class("kpill"); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
+            st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, state == "" ? ShGlass : ShAccSoft));
+            st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, ShLine));
+            st.Setters.Add(new Setter(ContentPresenter.ForegroundProperty, ShText));
+            Styles.Add(st);
+        }
+        foreach (var b in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(ps).OfType<Button>()) { if (b.Classes.Contains("main") || b.Classes.Contains("link")) continue; b.Classes.Add("kpill"); b.BorderThickness = new Thickness(1); b.CornerRadius = new CornerRadius(22); b.FontSize = 16; b.Padding = T("20,8,20,8"); }
     }
 
     // ---------------- install: ready (the summary as rows), installing (as su-installing: how far, the bar, the seven steps),

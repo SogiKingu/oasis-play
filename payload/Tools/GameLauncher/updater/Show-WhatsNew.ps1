@@ -103,9 +103,11 @@ $w = New-Object Windows.Window
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight')
 if ($Window) {
-  $w.Width = 900 * 0.78; $w.SizeToContent = 'Height'; $w.WindowStartupLocation = 'CenterScreen'; $w.ResizeMode = 'NoResize'; $w.Title = (L 'وش الجديد' "What's new"); $w.Background = (P '1A1D25' 'FFFFFF')
+  # medium leaning small (0.78 of the drawn sizes, 0.8 for the pickers), but not on a handheld's own screen, 26 cm wide or less (the menu's SmallScreen): there as drawn
+  if ($null -eq $script:uiK) { $script:uiK = $(if ($env:OASIS_FAKE_SMALL -eq '1' -or $(try { $ms = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop | Where-Object { $_.Active }); $ms.Count -and -not @($ms | Where-Object { $_.MaxHorizontalImageSize -eq 0 -or $_.MaxHorizontalImageSize -gt 26 }).Count } catch { $false })) { 1 } else { 0.78 }) }
+  $w.Width = 900 * $script:uiK; $w.SizeToContent = 'Height'; $w.WindowStartupLocation = 'CenterScreen'; $w.ResizeMode = 'NoResize'; $w.Title = (L 'وش الجديد' "What's new"); $w.Background = (P '1A1D25' 'FFFFFF')
   try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.ico')) } catch {}
-  $pad = New-Object Windows.Controls.Border; $pad.Padding = '50,40,50,44'; $pad.Child = $sp; $pad.LayoutTransform = (New-Object Windows.Media.ScaleTransform 0.78, 0.78); $w.Content = $pad   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
+  $pad = New-Object Windows.Controls.Border; $pad.Padding = '50,40,50,44'; $pad.Child = $sp; $pad.LayoutTransform = (New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK); $w.Content = $pad   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
 }
 else {
   $w.WindowStyle = 'None'; $w.ResizeMode = 'NoResize'; $w.Topmost = $true; $w.WindowStartupLocation = 'Manual'; $w.Left = 50; $w.Top = 50; $w.Background = Brush '0D0F13'
@@ -123,7 +125,7 @@ else {
   $card.HorizontalAlignment = 'Center'; $card.VerticalAlignment = 'Center'; $card.ClipToBounds = $true
   $ds = New-Object Windows.Media.Effects.DropShadowEffect; $ds.BlurRadius = 80; $ds.ShadowDepth = 30; $ds.Direction = 270; $ds.Opacity = 0.6; $ds.Color = 'Black'; $card.Effect = $ds
   $mid = New-Object Windows.Controls.Grid; $mid.Width = 1920; $mid.Height = 1004
-  $cvb = New-Object Windows.Controls.Viewbox; $cvb.StretchDirection = 'DownOnly'; $cvb.Margin = '40,30,40,30'; $card.LayoutTransform = (New-Object Windows.Media.ScaleTransform 0.78, 0.78); $cvb.Child = $card; [void]$mid.Children.Add($cvb)
+  $cvb = New-Object Windows.Controls.Viewbox; $cvb.StretchDirection = 'DownOnly'; $cvb.Margin = '40,30,40,30'; $card.LayoutTransform = (New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK); $cvb.Child = $card; [void]$mid.Children.Add($cvb)
   $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.Child = $mid; [void]$root.Children.Add($vb)
   # the bar: the controller's ✕ (A) closes it, as any button does
   $bar = New-Object Windows.Controls.Grid; $bar.Width = 1920; $bar.Height = 76
