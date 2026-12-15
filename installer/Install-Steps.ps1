@@ -44,7 +44,13 @@ if (-not $Modify -and -not $NoPcSetup) {
     if ($needGroup) { $cmds += "Add-LocalGroupMember -SID 'S-1-5-32-559' -Member '$([Security.Principal.WindowsIdentity]::GetCurrent().Name)' -ErrorAction SilentlyContinue" }
     if ($needFw) { $cmds += "New-NetFirewallRule -DisplayName '$fwName' -Direction Inbound -Action Allow -Profile Private -Program '$(Join-Path $Root 'Emulators\RetroArch\retroarch.exe')' -ErrorAction SilentlyContinue | Out-Null" }
     if ($cmds) {
-      try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', ($cmds -join '; ') | Out-Null; Log '   Windows permission: given (Visual C++, FPS counter)' }
+      # Windows' permission box names the program that asks: Setup.exe (Oasis Play, our icon) runs the steps, not PowerShell (its name and logo
+      # showed at the top of the screen); without Setup.exe beside the setup, PowerShell as before
+      $sx = @((Join-Path (Split-Path $PSScriptRoot -Parent) 'Setup.exe'), (Join-Path $PSScriptRoot 'Setup.exe')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+      try {
+        if ($sx) { $rp = Join-Path $env:TEMP "oasis-permission-$PID.ps1"; [IO.File]::WriteAllText($rp, ($cmds -join "`r`n"), (New-Object Text.UTF8Encoding $true)); Start-Process $sx -Verb RunAs -Wait -ArgumentList '-RunPs', "`"$rp`"" | Out-Null; Remove-Item $rp -ErrorAction SilentlyContinue }
+        else { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', ($cmds -join '; ') | Out-Null }
+        Log '   Windows permission: given (Visual C++, FPS counter)' }
       catch { Log '   Windows permission: not given (Visual C++ and the FPS counter are left for later: Tools\setup-pc.ps1)' }
     }
     $adminAsked = $true
@@ -62,7 +68,9 @@ if (-not $Modify) {
 }
 # the setup window stays on the PC as its settings window (Tools\Setup)
 $setupDir = Join-Path $tools 'Setup'
-if ($PSScriptRoot.TrimEnd('\') -ne $setupDir) { New-Item -ItemType Directory -Force $setupDir | Out-Null; Copy-Item (Join-Path $PSScriptRoot '*') $setupDir -Recurse -Force }
+if ($PSScriptRoot.TrimEnd('\') -ne $setupDir) { New-Item -ItemType Directory -Force $setupDir | Out-Null; Copy-Item (Join-Path $PSScriptRoot '*') $setupDir -Recurse -Force
+  # Setup.exe beside it: the desktop's "Oasis Play - Settings" opens through it (no PowerShell window or icon on the way, make-shortcuts.ps1)
+  $sx = Join-Path (Split-Path $PSScriptRoot -Parent) 'Setup.exe'; if (Test-Path -LiteralPath $sx) { Copy-Item -LiteralPath $sx (Join-Path $setupDir 'Setup.exe') -Force } }
 # no "from the internet" mark on our files: Explorer's Extract All puts it on every file of a downloaded zip and Copy-Item keeps it, and
 # with Smart App Control on, Windows blocked the Oasis Play icon (StartGames.exe with the mark). Settings' Save fixes a PC set up before.
 Get-ChildItem $tools -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue

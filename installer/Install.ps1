@@ -40,6 +40,10 @@ $fontDir = Join-Path $payload 'Tools\GameLauncher\fonts\'
 # Settings open with an admin's code (Settings > Players): asked before the window opens when an admin has a code (always with a child's
 # account: then every grown-up needs one); the same 4 numbers as the admin's buttons on the controller. Cancel closes it.
 $global:OasisFontDir = $fontDir
+# our own name on the taskbar: the windows of this process grouped as Oasis Play with their own icon, not under PowerShell's
+# (the process is powershell.exe; without its own id Windows showed PowerShell's blue icon on the taskbar)
+try { Add-Type -Namespace OasisUi -Name Aumid -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);' -ErrorAction Stop
+  [void][OasisUi.Aumid]::SetCurrentProcessExplicitAppUserModelID($(if ($Settings) { 'OasisPlay.Settings' } else { 'OasisPlay.Setup' })) } catch {}
 . (Join-Path $here 'CodePad.ps1')
 # the setup and Settings with a controller too (PadNav.ps1): from here on, the code pad below included
 . (Join-Path $here 'PadNav.ps1'); try { Start-PadNav -Root $payload } catch {}

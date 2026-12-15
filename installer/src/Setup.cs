@@ -14,10 +14,24 @@ using System.Windows.Forms;
 static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         string here = AppDomain.CurrentDomain.BaseDirectory;
+        // the release zip (installer\Install.ps1), or a copy in an installed Tools\Setup (Install.ps1 beside it): there the desktop's
+        // "Oasis Play - Settings" opens it with -Settings, so no PowerShell window or icon shows on the way
         string ps1 = Path.Combine(here, "installer", "Install.ps1");
+        if (!File.Exists(ps1) && File.Exists(Path.Combine(here, "Install.ps1"))) ps1 = Path.Combine(here, "Install.ps1");
+        // -RunPs <file.ps1>: the setup's steps that need Windows' permission (Install-Steps.ps1), started as administrator through this exe so
+        // Windows' box names Oasis Play, not PowerShell; hidden, and back when they are done
+        if (args.Length == 2 && args[0] == "-RunPs" && File.Exists(args[1]))
+        {
+            var rp = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + args[1] + "\"")
+            { UseShellExecute = false, CreateNoWindow = true };
+            using (var p = Process.Start(rp)) { p.WaitForExit(); Environment.ExitCode = p.ExitCode; }
+            return;
+        }
+        string extra = "";
+        foreach (string a in args) if (a == "-Settings" || a == "-FromGames") extra += " " + a;   // (only the switches it knows)
         if (!File.Exists(ps1))
         {   // opened from inside the zip: Windows runs it alone from a temporary folder
             MessageBox.Show("Extract the zip first (right-click > Extract All), then open Setup.exe from the extracted folder.\n\n" +
@@ -26,7 +40,7 @@ static class Program
             return;
         }
         var psi = new ProcessStartInfo("powershell.exe",
-            "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"" + ps1 + "\"")
+            "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"" + ps1 + "\"" + extra)
         { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = here };
         Process.Start(psi);
     }

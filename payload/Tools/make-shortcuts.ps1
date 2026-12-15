@@ -21,7 +21,7 @@ function New-Icon($name, $key, $target, $arguments, $workdir, $icon, $desc) {
   Move-Item -LiteralPath $tmp $final
 }
 $icons = Join-Path $tools 'GameLauncher\icons'
-$setup = Join-Path $tools 'Setup\Install.ps1'
+$setup = Join-Path $tools 'Setup\Install.ps1'; $setupExe = Join-Path $tools 'Setup\Setup.exe'
 # Windows remembers a picture by its file's name: after an update with new icons the desktop and the taskbar kept the old ones.
 # So the icon is a copy named after what is in it (icons\shown\oasis-play-1a2b3c4d.ico): a new picture is a new name.
 $shown = Join-Path $icons 'shown'; New-Item -ItemType Directory -Force $shown | Out-Null
@@ -36,7 +36,9 @@ $icoName = $(if ($il -eq 'day' -and (Test-Path -LiteralPath (Join-Path $icons 'o
 $icoPlay = Get-ShownIcon $icoName; $icoSet = $icoPlay   # (Settings: the same picture, as before)
 if (-not $IconsOnly) {
 New-Icon 'Oasis Play' 'play' $exe 'kiosk' (Split-Path $exe) "$icoPlay,0" 'Oasis Play: play'
-New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$setup`" -Settings" (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings'
+# (through Setup.exe beside it when there is one: no PowerShell window or icon on the way; else PowerShell as before)
+if (Test-Path -LiteralPath $setupExe) { New-Icon 'Oasis Play - Settings' 'settings' $setupExe '-Settings' (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings' }
+else { New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$setup`" -Settings" (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings' }
 
 # old icons
 foreach ($old in 'Oasis Play - Admin', 'Oasis Play - Just Play', 'Emulator Games', 'Emulator Games - Just Play', 'Games', 'Party Mode', (-join [char[]](0x0627, 0x0644, 0x0623, 0x0644, 0x0639, 0x0627, 0x0628)), (-join [char[]](0x0628, 0x0627, 0x0631, 0x062A, 0x064A, 0x0020, 0x0645, 0x0648, 0x062F))) {
@@ -48,7 +50,7 @@ $pins = @("$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned", "
 foreach ($f in @($pins | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue })) {
   try {
     $s = $wsh.CreateShortcut($f.FullName)
-    $want = if ($s.TargetPath -eq $exe) { "$icoPlay,0" } elseif ($s.Arguments.IndexOf($setup, [StringComparison]::OrdinalIgnoreCase) -ge 0) { "$icoSet,0" } else { '' }
+    $want = if ($s.TargetPath -eq $exe) { "$icoPlay,0" } elseif ($s.TargetPath -eq $setupExe -or $s.Arguments.IndexOf($setup, [StringComparison]::OrdinalIgnoreCase) -ge 0) { "$icoSet,0" } else { '' }
     if ($want -and $s.IconLocation -ne $want) { $s.IconLocation = $want; $s.Save() }
   } catch {}
 }

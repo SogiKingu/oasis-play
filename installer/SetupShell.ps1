@@ -147,13 +147,26 @@ $suPill = [Windows.Markup.XamlReader]::Parse(@"
 # in is known (PlayStation ✕ / ○, Xbox and the others A / B); none plugged in, none drawn (DataContext = the button's picture)
 $suPillPad = [Windows.Markup.XamlReader]::Parse(@"
 <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
+  <Grid>
   <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="28" Padding="{TemplateBinding Padding}">
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
       <Image x:Name="pad" Width="30" Height="30" Margin="0,0,12,0" VerticalAlignment="Center" Source="{Binding DataContext, RelativeSource={RelativeSource TemplatedParent}}" RenderOptions.BitmapScalingMode="HighQuality"/>
       <ContentPresenter VerticalAlignment="Center"/>
       <TextBlock x:Name="arrow" Text="$([char]0xf060)" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Black" FontSize="17" Margin="14,1,0,0" VerticalAlignment="Center"/>
     </StackPanel></Border>
+  <!-- a shine that sweeps across once when the mouse comes on it, or the controller's frame -->
+  <Rectangle x:Name="shine" RadiusX="28" RadiusY="28" IsHitTestVisible="False">
+    <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35">
+      <LinearGradientBrush.RelativeTransform><TranslateTransform X="-1.3"/></LinearGradientBrush.RelativeTransform>
+      <GradientStop Color="#00FFFFFF" Offset="0.36"/><GradientStop Color="#66FFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="0.64"/>
+    </LinearGradientBrush></Rectangle.Fill></Rectangle>
+  </Grid>
+  <ControlTemplate.Resources>
+    <Storyboard x:Key="sweep"><DoubleAnimation Storyboard.TargetName="shine" Storyboard.TargetProperty="(Rectangle.Fill).(Brush.RelativeTransform).(TranslateTransform.X)" From="-1.3" To="1.3" Duration="0:0:0.75" DecelerationRatio="0.4"/></Storyboard>
+  </ControlTemplate.Resources>
   <ControlTemplate.Triggers>
+    <EventTrigger RoutedEvent="Mouse.MouseEnter"><BeginStoryboard Storyboard="{StaticResource sweep}"/></EventTrigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Trigger.EnterActions><BeginStoryboard Storyboard="{StaticResource sweep}"/></Trigger.EnterActions></Trigger>
     <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="arrow" Property="Visibility" Value="Collapsed"/></Trigger>
     <Trigger Property="DataContext" Value="{x:Null}"><Setter TargetName="pad" Property="Visibility" Value="Collapsed"/></Trigger>
     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
