@@ -162,7 +162,7 @@ public class PadTest : Window
             var box = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 8), Margin = new Thickness(0, 3), Background = Dlg.BoxBg, BorderThickness = new Thickness(1.5), BorderBrush = Dlg.Line, Child = sp };
             root.Children.Add(box); padRows.Add((p, box, last));
         }
-        SetupWindow.Text(root, Tr("لو تضغط ولا شي يتغيّر: جرّب الطريقة الثانية لقراءة الأيادي، أو شبّك يد التحكم بسلك، أو اقفل Steam وجرّب. وإذا ما ضبط، احفظ تقرير يد التحكم وارسله لنا.", "If nothing changes when you press: try the other way to read controllers, connect it with a cable, or close Steam and try again. If it still doesn't work, save a controller report and send it to us.") + R, 13, Dlg.Text2, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
+        SetupWindow.Text(root, Tr("ما يتغيّر شي؟ جرّب الطريقة الثانية تحت، أو شبّكها بسلك، أو اقفل Steam. وإذا ما ضبط، بلّغنا.", "Nothing changes? Try the other way below, a cable, or closing Steam. Still nothing? Tell us.") + R, 13, Dlg.Text2, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
         var btns = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; root.Children.Add(btns);
         var again = SetupWindow.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again);
         again.Click += (_, _) => Reopen();

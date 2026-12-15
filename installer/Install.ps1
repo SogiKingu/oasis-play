@@ -1291,7 +1291,7 @@ function Show-BiosMissing {
   foreach ($b in $script:biosPicks) { $b.Visibility = $(if ($ids.Count -and $miss.Count) { 'Visible' } else { 'Collapsed' }) }
   if ($script:pages -and $script:pages[$script:at] -eq $pEnd -and -not $script:running) { Show-Page }   # (the summary names them too: a folder picked there)
   if (-not $ids.Count) { $biosMissText.Text = '' }
-  elseif ($miss.Count) { $biosMissText.Text = (L "ناقص للأجهزة اللي اخترتها (تقدر تكمّل وتحطه بعدين في مجلد BIOS): $($miss -join '، ')" "Missing for the systems you picked (you can go on and put it in the BIOS folder later): $($miss -join ', ')"); $biosMissText.Foreground = $amber }
+  elseif ($miss.Count) { $biosMissText.Text = (L 'ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.' 'Some BIOS files are missing for the systems you picked. You can go on and put them in the BIOS folder later.'); $biosMissText.ToolTip = ($miss -join "`n"); $biosMissText.Foreground = $amber }   # (one line: the list, long, in its tip)
   else { $biosMissText.Text = (L '✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.' '✓ All the BIOS and firmware files the systems you picked need are here.'); $biosMissText.Foreground = $green }
 }
 $biosTimer = New-Object Windows.Threading.DispatcherTimer; $biosTimer.Interval = [TimeSpan]::FromMilliseconds(900)   # (typed paths: looked at once the typing stops)

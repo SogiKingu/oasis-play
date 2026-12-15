@@ -43,16 +43,16 @@ public class SteamHelp : Window
         var top = new StackPanel { Margin = new Thickness(40, 32, 40, 8) };
         top.Children.Add(Dlg.Head("pad", Tr("يد التحكم وSteam", "The controller and Steam") + R));
         var col = new Grid { ColumnDefinitions = new ColumnDefinitions("*,20,*,20,*"), Margin = new Thickness(40, 8, 40, 28) };
-        top.Children.Add(Para(Tr("Steam عنده خاصية اسمها Steam Input، تمسك يد التحكم وتغيّر وش توصل له الضغطات. هنا وش يصير في كل حالة، ووش تسوي.",
-            "Steam has a feature called Steam Input that takes the controller and changes where its presses go. Here is what happens in each case, and what to do."), Dlg.Text2, 19, "0,0,0,4"));
+        top.Children.Add(Para(Tr("Steam ممكن يغيّر وش تسوي أزرار يدك. هنا وش يصير، ووش تسوي.",
+            "Steam may change what your controller's buttons do. Here is what happens, and what to do."), Dlg.Text2, 19, "0,0,0,4"));
 
         // 1. opened from Steam
         var c1 = Card(col, 0, Tr("١. لو تفتح Oasis Play من Steam", "1. If you open Oasis Play from Steam"),
             Tr("من مكتبة Steam، أو Big Picture، أو Armoury Crate", "From the Steam library, Big Picture or Armoury Crate"));
-        c1.Children.Add(Para(Tr("Steam Input يخلي يدك تطلع كأنها يد إكس بوكس 360: التاتش باد وزر Share ما يوصلون، وزر الهوم يفتح Steam فوق اللعبة.",
-            "Steam Input makes your controller show up as an Xbox 360 controller: the touchpad and Share don't get through, and Home opens Steam over the game.")));
-        c1.Children.Add(Para(Tr("Oasis Play يطفي Steam Input لنفسه بروحه، وما يلمس ألعاب Steam الثانية: وقت التثبيت لو اخترت إضافته لمكتبة Steam، أو أول مرة تفتحه من برا Steam.",
-            "Oasis Play turns Steam Input off for itself on its own, and leaves your other Steam games alone: at install if you chose to add it to Steam, or the first time you open it outside Steam."), Dlg.Teal));
+        c1.Children.Add(Para(Tr("يدك تطلع كأنها يد إكس بوكس 360: التاتش باد وShare ما يشتغلون، والهوم يفتح Steam.",
+            "Your controller shows up as an Xbox 360 one: the touchpad and Share don't work, and Home opens Steam.")));
+        c1.Children.Add(Para(Tr("Oasis Play يطفي هذا لنفسه بروحه، وألعاب Steam الثانية ما تتأثر.",
+            "Oasis Play turns this off for itself, and your other Steam games stay as they are."), Dlg.Teal));
         c1.Children.Add(Para(Tr("ولو تبي تطفيه بنفسك:", "Or turn it off yourself:"), Dlg.Text, 17, "0,8,0,2", true));
         Steps(c1, Tr("في مكتبة Steam اضغط على Oasis Play بالزر اليمين، واختار Properties", "In your Steam library right-click Oasis Play and pick Properties"),
                   Tr("اختار Controller من اليسار", "Pick Controller on the left"),
@@ -63,8 +63,8 @@ public class SteamHelp : Window
         // 2. Steam open, Oasis Play from the desktop
         var c2 = Card(col, 2, Tr("٢. لو Steam مفتوح وأنت تفتح Oasis Play من سطح المكتب", "2. If Steam is open and you open Oasis Play from the desktop"),
             Tr("من أيقونة Oasis Play أو قائمة ابدأ", "From the Oasis Play icon or the Start menu"));
-        c2.Children.Add(Para(Tr("Steam ممكن يخلي يدك تشتغل كأنها ماوس وكيبورد بنفس الوقت: A يصير Enter، وB يصير Escape، والأسهم تصير أسهم الكيبورد.",
-            "Steam may make your controller work as a mouse and keyboard at the same time: A becomes Enter, B becomes Escape, and the D-pad becomes the arrow keys.")));
+        c2.Children.Add(Para(Tr("Steam ممكن يخلي يدك ماوس وكيبورد بعد: A يصير Enter، وB يصير Escape.",
+            "Steam may make your controller a mouse and keyboard too: A becomes Enter, B becomes Escape.")));
         c2.Children.Add(Para(Tr("داخل Oasis Play ما يأثر: نتجاهل هالضغطات الزايدة.", "Inside Oasis Play this does nothing: we ignore those extra presses."), Dlg.Teal));
         c2.Children.Add(Para(Tr("بس لو داخل لعبة صار زر يسوي شي غريب، مثل B يقفل اللعبة أو الماوس يتحرك:", "But if in a game a button does something odd, like B closing the game or the mouse moving:"), Dlg.Text, 17, "0,8,0,2", true));
         Steps(c2, Tr("أسهل حل: افتح Oasis Play من Steam بدال سطح المكتب", "Easiest: open Oasis Play from Steam instead of the desktop"),
@@ -73,8 +73,8 @@ public class SteamHelp : Window
 
         // 3. Steam Deck / Game Mode
         var c3 = Card(col, 4, Tr("٣. Steam Deck ووضع الألعاب", "3. Steam Deck and Game Mode"), Tr("Bazzite وSteamOS ووضع الألعاب في Steam", "Bazzite, SteamOS and Steam's Game Mode"));
-        c3.Children.Add(Para(Tr("هنا Steam ماسك اليد دايماً، وهذا طبيعي. زر الهوم (زر Steam) حق Steam، فقائمة اللعب تفتح بالزر الثاني اللي اخترته، مثل الضغط على العصاتين مع بعض، أو Select وStart.",
-            "Here Steam always has the controller, and that's fine. Home (the Steam button) is Steam's, so the game menu opens with the other button you picked, like both sticks pressed together, or Select and Start.")));
+        c3.Children.Add(Para(Tr("Steam ماسك اليد دايماً، وهذا طبيعي. زر Steam حقه، فالقائمة تفتح بالزر اللي اخترته، مثل العصاتين أو Select وStart.",
+            "Steam always has the controller, and that's fine. The Steam button is Steam's, so the menu opens with the button you picked, like both sticks or Select and Start.")));
         c3.Children.Add(Para(Tr("ما تحتاج تغيّر شي.", "Nothing to change."), Dlg.Teal));
 
         sv = new ScrollViewer { Content = col, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };

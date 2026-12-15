@@ -876,7 +876,7 @@ public partial class SetupWindow : Window
                 var row = new DockPanel { Margin = T("0,2,0,2") }; checkPanel.Children.Add(row);
                 if (c.Fix != null && !running)
                 {
-                    var fb = Btn(c.FixLabel ?? Tr("صلّحه", "Fix it"), pad: "10,3,10,3"); fb.Margin = T("10,0,0,0"); fb.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(fb, Dock.Right); row.Children.Add(fb);
+                    var fb = Btn(c.FixLabel ?? Tr("صلّحه", "Fix it"), pad: "10,3,10,3"); if (!settings) { fb.Classes.Add("kpill"); fb.CornerRadius = new CornerRadius(22); fb.Padding = T("16,6,16,6"); }   // (the setup: the kit's glass pill, SetupShell.cs SuSaves) fb.Margin = T("10,0,0,0"); fb.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(fb, Dock.Right); row.Children.Add(fb);
                     var fix = c.Fix; fb.Click += async (_, _) => { fb.IsEnabled = false; fb.Content = "…"; try { await fix(); } catch (Exception x) { Ui.Log("saves fix: " + x.Message); } ShowSaveChecks(); };
                 }
                 var ic = FaIcon(isDoing ? 0xf254 : c.Ok == true ? 0xf00c : c.Ok == false ? 0xf071 : 0xf05a, 13, isDoing ? White : c.Ok == true ? Green : c.Ok == false ? Amber : Gray);
@@ -1371,7 +1371,7 @@ public partial class SetupWindow : Window
             .Select(f => (string)f["label"]!).Distinct().ToList();
         foreach (var b in biosPicks) b.IsVisible = ids.Count > 0 && miss.Count > 0;
         if (ids.Count == 0) biosMissText.Text = "";
-        else if (miss.Count > 0) { biosMissText.Text = Tr("ناقص للأجهزة اللي اخترتها (تقدر تكمّل وتحطه بعدين في مجلد BIOS): ", "Missing for the systems you picked (you can go on and put it in the BIOS folder later): ") + string.Join(Tr("، ", ", "), miss) + L; biosMissText.Foreground = Amber; }
+        else if (miss.Count > 0) { biosMissText.Text = Tr("ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Some BIOS files are missing for the systems you picked. You can go on and put them in the BIOS folder later.") + L; ToolTip.SetTip(biosMissText, string.Join("\n", miss)); biosMissText.Foreground = Amber; }   // (one line: the list, long, in its tip)
         else { biosMissText.Text = Tr("✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.", "✓ All the BIOS and firmware files the systems you picked need are here.") + L; biosMissText.Foreground = Green; }
     }
 
