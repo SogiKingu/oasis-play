@@ -159,48 +159,84 @@ if ($Yes) {   # (tests: no window)
   return
 }
 
-# ---------- the window
+# ---------- the window (the redesign's n4 picture, as Linux Setup/Uninstall.cs: the icon and the title, the two ways as cards, what else goes in a box, the pills in a strip)
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 function B($h) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$h")) }
-$white = B 'F3F7F7'; $gray = B 'A9C0D8'; $amber = B 'FFB062'
-$w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasis Play'); $w.Width = 620; $w.SizeToContent = 'Height'; $w.ResizeMode = 'NoResize'; $w.WindowStartupLocation = 'CenterScreen'
-$w.Background = B '062024'; $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
-$fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#IBM Plex Sans Arabic' }
+# Settings' look (day / night, Install.ps1 OasisLookFile), else night
+$day = $false; try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {}
+function P($night, $light) { if ($day) { B $light } else { B $night } }
+$cText = P 'F5F7FB' '1A1D25'; $cText2 = P 'A3ACC0' '565C6A'; $cAcc = P 'FFB062' 'D2711A'; $cOnBg = P '24FFB062' '1AD2711A'; $cLine = P '1FFFFFFF' '1A000000'; $cBox = P '0AFFFFFF' '08000000'
+$cRed = P 'E5534B' 'D23F37'; $cWarn = P 'F2B35B' 'B8650F'; $cTeal = P '5FE0D2' '11998A'; $none = [Windows.Media.Brushes]::Transparent
+$w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasis Play'); $w.Width = 860; $w.SizeToContent = 'Height'; $w.ResizeMode = 'NoResize'; $w.WindowStartupLocation = 'CenterScreen'
+$w.Background = (P '1A1D25' 'FFFFFF'); $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
+$fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (-not (Test-Path $fd)) { $fd = Join-Path $PSScriptRoot 'GameLauncher\fonts\' }
+if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#IBM Plex Sans Arabic' }
 $ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {} }
-$sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '28,22,28,22'; $w.Content = $sp
-function T($s, $size = 15, $brush = $white, $bold = $false, $m = '0,0,0,8') { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; if ($bold) { $t.FontWeight = 'SemiBold' }; [void]$sp.Children.Add($t); $t }
-T (L 'احذف Oasis Play' 'Remove Oasis Play') 24 $white $true '0,0,0,6' | Out-Null
-T (L "من: $Root" "From: $Root") 14 $gray | Out-Null
-function New-HowRadio($text, $what, $on) { $r = New-Object Windows.Controls.RadioButton; $r.GroupName = 'how'; $r.Foreground = $white; $r.FontSize = 16; $r.Margin = '0,10,0,2'; $r.Content = "$text$([char]0x200E)"; $r.IsChecked = $on; [void]$sp.Children.Add($r); T $what 14 $gray $false '26,0,0,4' | Out-Null; $r }
-$rKeep = New-HowRadio (L 'احذف البرنامج، وخلّ ألعابي وملفات النظام (BIOS) وملفات الحفظ (موصى به)' 'Remove the program, keep my games, BIOS and saves (recommended)') (L 'قبل الحذف تنحفظ نسخة احتياطية من ملفات حفظ كل اللاعبين في نفس المجلد، وترجّعها بعدين من الإعدادات، قسم "ملفات الحفظ والنسخ الاحتياطية". وتبقى مجلدات الألعاب وملفات النظام (BIOS) والتحديثات زي ما هي، وألعاب PS3 وتحديثات السويتش ووي يو اللي ثبّتها.' 'First a backup of every player''s saves goes into the same folder (Settings › Saves and backup can bring it back). The games, BIOS and updates folders stay as they are, and so do the PS3 games and the Switch and Wii U updates you installed.') $true
-$rAll = New-HowRadio (L 'احذف كل شي' 'Remove everything') (L 'البرنامج، والألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play. هذي تروح لسلة المحذوفات وتقدر ترجعها منها. مجلد ألعابك اللي اخترته بنفسك برا مجلد البرنامج ما ينحذف.' 'The program, and the games, BIOS and saves inside the Oasis Play folder. These go to the Recycle Bin, so you can bring them back. A games folder of your own outside it is not removed.') $false
-T (L 'وتنشال أيقونات سطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam. وملفات الحفظ اللي في السحابة (OneDrive أو Google Drive أو Dropbox) تبقى هناك.' 'The desktop icons, Oasis Play in your Steam library and the program''s settings go too. Saves in your cloud (OneDrive, Google Drive or Dropbox) stay there.') 14 $gray $false '0,12,0,6' | Out-Null
-$msg = T '' 15 $amber $true '0,8,0,8'
-$bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '0,12,0,0'; $bar.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($bar)
-# the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
-$go = New-Object Windows.Controls.Button; $go.Content = (L 'احذف' 'Remove'); $go.Width = 150; $go.Height = 40; $go.FontSize = 17; $go.FontWeight = 'SemiBold'; $go.Background = B 'D9534F'; $go.Foreground = [Windows.Media.Brushes]::White; $go.BorderThickness = 0
-$no = New-Object Windows.Controls.Button; $no.Content = (L 'إلغاء' 'Cancel'); $no.Width = 120; $no.Height = 40; $no.FontSize = 16; $no.Background = B '1C3256'; $no.Foreground = $white; $no.BorderThickness = 0
-if ($global:OasisLang -eq 'en') { [Windows.Controls.DockPanel]::SetDock($go, 'Right'); [void]$bar.Children.Add($go); $no.HorizontalAlignment = 'Left'; [void]$bar.Children.Add($no) }
-else { [Windows.Controls.DockPanel]::SetDock($go, 'Left'); [void]$bar.Children.Add($go); $no.HorizontalAlignment = 'Right'; [void]$bar.Children.Add($no) }
-$no.Add_Click({ $w.Close() })
-$go.Add_Click({
+$outer = New-Object Windows.Controls.DockPanel; $w.Content = $outer
+$sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '40,34,40,24'
+function T($s, $size = 15, $brush = $cText, $weight = 'Normal', $m = '0,0,0,8', $to = $sp) { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; $t.FontWeight = $weight; if ($to) { [void]$to.Children.Add($t) }; $t }
+# a 24 x 24 line icon (Linux Dlg.cs Icons)
+function Ico($d, $size, $brush) { $p = New-Object Windows.Shapes.Path; $p.Data = [Windows.Media.Geometry]::Parse($d); $p.Stroke = $brush; $p.StrokeThickness = 2; $p.StrokeStartLineCap = 'Round'; $p.StrokeEndLineCap = 'Round'; $p.StrokeLineJoin = 'Round'
+  $c = New-Object Windows.Controls.Canvas; $c.Width = 24; $c.Height = 24; [void]$c.Children.Add($p); $v = New-Object Windows.Controls.Viewbox; $v.Width = $size; $v.Height = $size; $v.Child = $c; $v }
+$icTrash = 'M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7 M10 11 L10 16 M14 11 L14 16'; $icShield = 'M12 3 L20 6 L20 11 C20 16 16.5 19.5 12 21 C7.5 19.5 4 16 4 11 L4 6 Z M9 12 L11 14 L15 10'
+$head = New-Object Windows.Controls.DockPanel; $head.Margin = '0,0,0,14'; [void]$sp.Children.Add($head)
+$tile = New-Object Windows.Controls.Border; $tile.Width = 60; $tile.Height = 60; $tile.CornerRadius = 16; $tile.Background = (P '2EE5534B' '1FD23F37'); $tile.Margin = '0,0,18,0'; $tile.Child = (Ico $icTrash 28 $cRed); [Windows.Controls.DockPanel]::SetDock($tile, 'Left'); [void]$head.Children.Add($tile)
+$ht = T (L 'احذف Oasis Play' 'Remove Oasis Play') 34 $cText 'SemiBold' '0' $head; $ht.VerticalAlignment = 'Center'
+T (L "من: $([char]0x200E)$Root" "From: $Root") 19 $cText2 'Normal' '0,0,0,16' | Out-Null
+# a way as a card: a ring at the start, the title and a line under it
+function New-How($text, $what) {
+  $ring = New-Object Windows.Controls.Border; $ring.Width = 28; $ring.Height = 28; $ring.CornerRadius = 14; $ring.BorderThickness = 2.5; $ring.VerticalAlignment = 'Center'; $ring.Margin = '0,0,20,0'
+  $dot = New-Object Windows.Controls.Border; $dot.Width = 14; $dot.Height = 14; $dot.CornerRadius = 7; $dot.HorizontalAlignment = 'Center'; $dot.VerticalAlignment = 'Center'; $ring.Child = $dot
+  $row = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$row.Children.Add($ring)
+  $st = New-Object Windows.Controls.StackPanel; $st.VerticalAlignment = 'Center'; [void]$row.Children.Add($st)
+  T $text 25 $cText 'Medium' '0' $st | Out-Null; T $what 18 $cText2 'Normal' '0,3,0,0' $st | Out-Null
+  $b = New-Object Windows.Controls.Border; $b.CornerRadius = 18; $b.Padding = '24,16,24,16'; $b.Margin = '0,0,0,12'; $b.BorderThickness = 1.5; $b.Child = $row; $b.Cursor = 'Hand'; $b.Tag = @{ ring = $ring; dot = $dot }
+  [void]$sp.Children.Add($b); $b
+}
+function Set-How($b, $on) { $b.Background = $(if ($on) { $cOnBg } else { $none }); $b.BorderBrush = $(if ($on) { $cAcc } else { $none }); $b.Tag.ring.BorderBrush = $(if ($on) { $cAcc } else { $cText2 }); $b.Tag.dot.Background = $(if ($on) { $cAcc } else { $none }) }
+$rKeep = New-How (L 'احذف البرنامج، وخلّ ألعابي وملفات النظام (BIOS) وملفات الحفظ (موصى به)' 'Remove the program, keep my games, BIOS and saves (recommended)') (L 'تنحفظ نسخة من ملفات الحفظ أول، وتقدر ترجع تثبّته بعدين وتلقى كل شي مكانه.' 'A backup of the saves is made first; install it again later and everything is where it was.')
+$rAll = New-How (L 'احذف كل شي' 'Remove everything') (L 'الألعاب وملفات النظام وملفات الحفظ اللي داخل مجلد Oasis Play تروح لسلة المحذوفات، وتقدر ترجّعها منها. مجلد ألعاب اخترته برّا مجلد Oasis Play ما ينلمس.' 'The games, BIOS and saves inside the Oasis Play folder go to the Recycle Bin, so you can bring them back. A games folder of your own outside it is not touched.')
+$nb = New-Object Windows.Controls.Border; $nb.CornerRadius = 14; $nb.Background = $cBox; $nb.BorderBrush = $cLine; $nb.BorderThickness = 1; $nb.Padding = '20,14,20,14'; $nb.Margin = '0,8,0,0'; [void]$sp.Children.Add($nb)
+$nr = New-Object Windows.Controls.DockPanel; $nb.Child = $nr; $ni = Ico $icShield 20 $cText2; $ni.Margin = '0,2,12,0'; $ni.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($ni, 'Left'); [void]$nr.Children.Add($ni)
+T (L 'في الحالتين تنشال أيقونات سطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam. ملفات الحفظ اللي في السحابة تبقى هناك.' 'Either way the desktop icons and the program''s settings go, and Oasis Play leaves your Steam library. Saves in your cloud stay there.') 18 $cText2 'Normal' '0' $nr | Out-Null
+$msg = T '' 18 $cWarn 'Medium' '0,14,0,0'; $msg.Visibility = 'Collapsed'
+function Say($s, $c = $cWarn) { $msg.Text = "$s$([char]0x200E)"; $msg.Foreground = $c; $msg.Visibility = $(if ($s) { 'Visible' } else { 'Collapsed' }) }
+# a round button (the redesign's pills)
+function New-Pill($text, $icon, $bg, $fg) {
+  $p = New-Object Windows.Controls.StackPanel; $p.Orientation = 'Horizontal'; $p.HorizontalAlignment = 'Center'; $p.VerticalAlignment = 'Center'
+  if ($icon) { $i = Ico $icon 20 $fg; $i.Margin = '0,0,10,0'; [void]$p.Children.Add($i) }
+  $tt = T $text 20 $fg 'SemiBold' '0' $p; $tt.VerticalAlignment = 'Center'
+  $b = New-Object Windows.Controls.Border; $b.Height = 50; $b.MinWidth = 130; $b.CornerRadius = 25; $b.Background = $bg; $b.Padding = '26,0,26,0'; $b.Child = $p; $b.Cursor = 'Hand'; $b.Tag = $tt
+  $b.Add_IsEnabledChanged({ $this.Opacity = $(if ($this.IsEnabled) { 1 } else { 0.45 }) }); $b
+}
+$go = New-Pill (L 'احذف' 'Remove') $icTrash $cRed ([Windows.Media.Brushes]::White)
+$no = New-Pill (L 'إلغاء' 'Cancel') '' $cAcc (B '1B1208')
+$strip = New-Object Windows.Controls.DockPanel; $strip.Margin = '40,18,40,18'; [Windows.Controls.DockPanel]::SetDock($go, 'Left'); [void]$strip.Children.Add($go); $no.HorizontalAlignment = 'Right'; [void]$strip.Children.Add($no)
+$foot = New-Object Windows.Controls.Border; $foot.Background = (P '141820' 'F4F1EC'); $foot.Child = $strip; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot); [void]$outer.Children.Add($sp)
+$script:all = $false; $script:sure = $false; $script:busy = $false
+function Pick($a) { if ($script:busy -or $script:done) { return }; $script:all = $a; Set-How $rKeep (-not $a); Set-How $rAll $a; $script:sure = $false; $go.Tag.Text = (L 'احذف' 'Remove'); Say '' }
+$rKeep.Add_MouseLeftButtonUp({ Pick $false }); $rAll.Add_MouseLeftButtonUp({ Pick $true }); Pick $false
+$w.Add_KeyDown({ if ($_.Key -in 'Up', 'Down') { Pick (-not $script:all) } elseif ($_.Key -eq 'Escape' -and -not $script:busy) { $w.Close() } })
+$no.Add_MouseLeftButtonUp({ if ($no.IsEnabled) { $w.Close() } })
+$go.Add_MouseLeftButtonUp({
+  if (-not $go.IsEnabled) { return }
   if ($script:done) { $w.Close(); return }
-  $how = $(if ($rAll.IsChecked) { 'all' } else { 'keep' })
-  if ($how -eq 'all') {
-    $sure = [Windows.MessageBox]::Show((L 'متأكد؟ بتنحذف الألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play (تروح لسلة المحذوفات).' 'Sure? The games, BIOS and saves inside the Oasis Play folder will be removed (to the Recycle Bin).'), (L 'احذف كل شي' 'Remove everything'), 'YesNo', 'Warning')
-    if ($sure -ne 'Yes') { return }
+  $how = $(if ($script:all) { 'all' } else { 'keep' })
+  if ($how -eq 'all' -and -not $script:sure) {   # asked once more, in the window
+    $script:sure = $true; $go.Tag.Text = (L 'أكيد، احذف' 'Yes, remove')
+    Say (L 'متأكد؟ بتروح الألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play لسلة المحذوفات. اضغط "أكيد، احذف".' 'Sure? The games, BIOS and saves inside the Oasis Play folder go to the Recycle Bin. Press "Yes, remove".'); return
   }
-  $go.IsEnabled = $false; $no.IsEnabled = $false; $rKeep.IsEnabled = $false; $rAll.IsEnabled = $false
-  $say = { param($s) $msg.Text = $s; $w.Dispatcher.Invoke([action]{}, 'Background') }
+  $script:busy = $true; $go.IsEnabled = $false; $no.IsEnabled = $false; $rKeep.IsEnabled = $false; $rAll.IsEnabled = $false
+  $say = { param($s) Say $s $cText2; $w.Dispatcher.Invoke([action]{}, 'Background') }
   try {
     $kept = Start-Removal $how $say
-    $msg.Foreground = B '6FE0B0'
-    $msg.Text = $(if ($kept) { (L "انحذف Oasis Play. نسخة ملفات حفظك هنا:`n$kept" "Oasis Play is removed. Your saves' backup is here:`n$kept") } else { (L 'انحذف Oasis Play.' 'Oasis Play is removed.') })
-    if ($script:failed.Count) { $msg.Foreground = $amber; $msg.Text += (L "`nبعض الملفات ما انحذفت لأنها مفتوحة (أعد تشغيل الجهاز واحذفها بنفسك): $($script:failed[0])" "`nSome files were in use and stayed (restart the PC and delete them by hand): $($script:failed[0])") }
-    $script:done = $true; $go.Content = (L 'تم' 'Done'); $go.Background = B '5FE0D2'; $go.Foreground = B '062024'; $go.IsEnabled = $true
+    Say $(if ($kept) { (L "انحذف Oasis Play. نسخة ملفات حفظك هنا:`n$kept" "Oasis Play is removed. Your saves' backup is here:`n$kept") } else { (L 'انحذف Oasis Play.' 'Oasis Play is removed.') }) $cTeal
+    if ($script:failed.Count) { Say ($msg.Text + (L "`nبعض الملفات ما انحذفت لأنها مفتوحة (أعد تشغيل الجهاز واحذفها بنفسك): $($script:failed[0])" "`nSome files were in use and stayed (restart the PC and delete them by hand): $($script:failed[0])")) }
+    $script:done = $true; $go.Tag.Text = (L 'تم' 'Done'); $go.Background = $cAcc; $go.IsEnabled = $true; $no.Visibility = 'Collapsed'
   } catch {
-    $msg.Text = "$($_.Exception.Message)"; $go.IsEnabled = $true; $no.IsEnabled = $true; $rKeep.IsEnabled = $true; $rAll.IsEnabled = $true
+    Say "$($_.Exception.Message)"; $go.IsEnabled = $true; $no.IsEnabled = $true; $rKeep.IsEnabled = $true; $rAll.IsEnabled = $true
   }
+  $script:busy = $false
 })
 if ($Shot) { $w.Add_ContentRendered({ $w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [action]{
   $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w.ActualWidth * 1.5)), ([int]($w.ActualHeight * 1.5)), 144, 144, ([Windows.Media.PixelFormats]::Pbgra32); $bmp.Render($w)

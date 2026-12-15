@@ -188,67 +188,56 @@ public static class Uninstall
         return Directory.Exists(d) ? d : null;
     }
 
-    // ---------- the window
+    // ---------- the window (the redesign's n4 picture: the icon and the title, the two ways as cards, what else goes in a box, the pills in a strip)
     public static Window Window()
     {
-        IBrush White = SetupWindow.White, Gray = SetupWindow.Gray, Amber = SetupWindow.Amber;
-        var folder = Root;
-        var w = new Window { Title = Tr("احذف Oasis Play", "Remove Oasis Play"), Width = 640, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Background = Ui.B("#062024"), FontFamily = Ui.Font, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        var sp = new StackPanel { Margin = new Thickness(28, 22, 28, 22) }; w.Content = sp;
-        TextBlock T(string s, double size = 15, IBrush? b = null, bool bold = false, string m = "0,0,0,8") => SetupWindow.Text(sp, s, size, b ?? White, bold, m);
-        T(Tr("احذف Oasis Play", "Remove Oasis Play"), 24, White, true, "0,0,0,6");
-        T(Tr($"من: ‎{folder}", $"From: {folder}"), 14, Gray);   // (the path as left-to-right inside the Arabic line: its first / stays first)
-        RadioButton R(string text, string what, bool on)
-        {
-            var r = new RadioButton { GroupName = "how", Foreground = White, FontSize = 16, Margin = new Thickness(0, 10, 0, 2), IsChecked = on, Content = new TextBlock { Text = text + "‎", TextWrapping = TextWrapping.Wrap } };
-            sp.Children.Add(r); T(what, 14, Gray, false, "26,0,0,4"); return r;
-        }
-        var rKeep = R(Tr("احذف البرنامج، وخلّ ألعابي وملفات النظام (BIOS) وملفات الحفظ (موصى به)", "Remove the program, keep my games, BIOS and saves (recommended)"),
-            Tr("قبل الحذف تنحفظ نسخة احتياطية من ملفات حفظ كل اللاعبين في نفس المجلد، وترجّعها بعدين من الإعدادات، قسم \"ملفات الحفظ والنسخ الاحتياطية\". وتبقى مجلدات الألعاب وملفات النظام (BIOS) والتحديثات زي ما هي، وملفات حفظ المحاكيات وإعداداتها اللي في مجلدك الشخصي.",
-               "First a backup of every player's saves goes into the same folder (Settings › Saves and backup can bring it back). The games, BIOS and updates folders stay as they are, and so do the emulators' saves and settings in your home folder."), true);
-        var rAll = R(Tr("احذف كل شي", "Remove everything"),
-            Tr("البرنامج، والألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play، وملفات حفظ المحاكيات وإعداداتها اللي في مجلدك الشخصي. هذي تروح لسلة المحذوفات وتقدر ترجعها منها. مجلد ألعابك اللي اخترته بنفسك برا مجلد البرنامج ما ينحذف.",
-               "The program, the games, BIOS and saves inside the Oasis Play folder, and the emulators' saves and settings in your home folder. These go to the trash, so you can bring them back. A games folder of your own outside it is not removed."), false);
-        T(Tr("وتنشال أيقونات قائمة البرامج وسطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam، وتنشال برامج Flathub اللي نزّلها (RetroArch و Dolphin). وملفات الحفظ اللي في السحابة (OneDrive أو Google Drive أو Dropbox) تبقى هناك.",
-             "The icons in the app menu and on the desktop, Oasis Play in your Steam library, RetroArch and Dolphin from Flathub and the program's settings go too. Saves in your cloud (OneDrive, Google Drive or Dropbox) stay there."), 14, Gray, false, "0,12,0,6");
-        var msg = T("", 15, Amber, true, "0,8,0,8");
-        // the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
-        var bar = new DockPanel { Margin = new Thickness(0, 12, 0, 0), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(bar);
-        var go = new Button { Content = Tr("احذف", "Remove"), Width = 150, Height = 40, FontSize = 17, FontWeight = FontWeight.SemiBold, Background = Ui.B("#D9534F"), Foreground = Brushes.White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
-            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
-        var no = new Button { Content = Tr("إلغاء", "Cancel"), Width = 120, Height = 40, FontSize = 16, Background = Ui.B("#1C3256"), Foreground = White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
-            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
-        DockPanel.SetDock(go, Lang.En ? Dock.Right : Dock.Left); bar.Children.Add(go); no.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; bar.Children.Add(no);
-        if (!Offered) { msg.Text = Tr("هذا الجهاز ما تثبّت عليه Oasis Play من نسخة رسمية، فما فيه شي يتحذف من هنا.", "Oasis Play was not installed here from a release: there is nothing to remove from here.") + "‎"; go.IsEnabled = false; }
-        bool done = false, sure = false;
-        rAll.IsCheckedChanged += (_, _) => { sure = false; go.Content = Tr("احذف", "Remove"); if (!done) msg.Text = ""; };
-        no.Click += (_, _) => w.Close();
-        go.Click += async (_, _) =>
+        var folder = Root; bool rtl = !Lang.En; const string L = "‎";
+        var w = new Window { Title = Tr("احذف Oasis Play", "Remove Oasis Play"), Width = 860, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            Background = Dlg.WinBg, FontFamily = Ui.Font, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        var outer = new DockPanel(); w.Content = outer;
+        var sp = new StackPanel { Margin = new Thickness(40, 34, 40, 24) };
+        sp.Children.Add(Dlg.Head("trash", Tr("احذف Oasis Play", "Remove Oasis Play"), true));
+        sp.Children.Add(new TextBlock { Text = Tr($"من: ‎{folder}", $"From: {folder}"), FontSize = 19, Foreground = Dlg.Text2, Margin = new Thickness(0, 0, 0, 16) });   // (the path left to right inside the Arabic line)
+        var rKeep = Dlg.Choice(Tr("احذف البرنامج، وخلّ ألعابي وملفات النظام (BIOS) وملفات الحفظ (موصى به)", "Remove the program, keep my games, BIOS and saves (recommended)") + L,
+            Tr("تنحفظ نسخة من ملفات الحفظ أول، وتقدر ترجع تثبّته بعدين وتلقى كل شي مكانه.", "A backup of the saves is made first; install it again later and everything is where it was."));
+        var rAll = Dlg.Choice(Tr("احذف كل شي", "Remove everything"),
+            Tr("الألعاب وملفات النظام وملفات الحفظ اللي داخل مجلد Oasis Play، وملفات حفظ المحاكيات في مجلدك الشخصي، تروح لسلة المحذوفات وتقدر ترجّعها منها. مجلد ألعاب اخترته برّا مجلد Oasis Play ما ينلمس.", "The games, BIOS and saves inside the Oasis Play folder and the emulators' saves in your home folder go to the trash, so you can bring them back. A games folder of your own outside it is not touched."));
+        sp.Children.Add(rKeep); sp.Children.Add(rAll);
+        sp.Children.Add(Dlg.Note("shield", Tr("في الحالتين تنشال الأيقونات وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam، وتنشال برامج Flathub اللي نزّلها. ملفات الحفظ اللي في السحابة تبقى هناك.", "Either way the icons and the program's settings go, Oasis Play leaves your Steam library, and the Flathub apps it got are removed. Saves in your cloud stay there.") + L));
+        var msg = new TextBlock { FontSize = 18, FontWeight = FontWeight.Medium, Foreground = Dlg.Warn, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 14, 0, 0), IsVisible = false };
+        sp.Children.Add(msg);
+        void Say(string s, IBrush? c = null) { msg.Text = s + L; msg.Foreground = c ?? Dlg.Warn; msg.IsVisible = s != ""; }
+        bool all = false, done = false, sure = false, busy = false;
+        Border? go = null, no = null;
+        void Pick(bool a) { if (busy || done) return; all = a; Dlg.Mark(rKeep, !a); Dlg.Mark(rAll, a); sure = false; Dlg.PillText(go!, Tr("احذف", "Remove")); Say(""); }
+        // the strip at the bottom: remove at the start side (red), cancel at the other end (the redesign's picture)
+        go = Dlg.Pill(Tr("احذف", "Remove"), "trash", Dlg.Red, Brushes.White, async () =>
         {
             if (done) { w.Close(); return; }
-            var how = rAll.IsChecked == true ? "all" : "keep";
-            if (how == "all" && !sure)   // asked once more, in the window
+            if (all && !sure)   // asked once more, in the window
             {
-                sure = true; go.Content = Tr("أكيد، احذف", "Yes, remove");
-                msg.Foreground = Amber; msg.Text = Tr("متأكد؟ بتنحذف الألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play، وملفات حفظ المحاكيات في مجلدك الشخصي (تروح لسلة المحذوفات). اضغط \"أكيد، احذف\".", "Sure? The games, BIOS and saves inside the Oasis Play folder and the emulators' saves in your home folder will be removed (to the trash). Press \"Yes, remove\".") + "‎";
+                sure = true; Dlg.PillText(go!, Tr("أكيد، احذف", "Yes, remove"));
+                Say(Tr("متأكد؟ بتروح الألعاب وملفات النظام (BIOS) وملفات الحفظ اللي داخل مجلد Oasis Play، وملفات حفظ المحاكيات في مجلدك الشخصي، لسلة المحذوفات. اضغط \"أكيد، احذف\".", "Sure? The games, BIOS and saves inside the Oasis Play folder and the emulators' saves in your home folder go to the trash. Press \"Yes, remove\"."));
                 return;
             }
-            go.IsEnabled = no.IsEnabled = rKeep.IsEnabled = rAll.IsEnabled = false;
-            void Say(string s) => Dispatcher.UIThread.Post(() => msg.Text = s + "‎");
+            busy = true; go!.IsEnabled = no!.IsEnabled = rKeep.IsEnabled = rAll.IsEnabled = false;
             try
             {
-                var kept = await Task.Run(() => Run(how, Say));
-                msg.Foreground = SetupWindow.Green;
-                msg.Text = (kept != "" ? Tr($"انحذف Oasis Play. نسخة ملفات حفظك هنا:\n{kept}", $"Oasis Play is removed. Your saves' backup is here:\n{kept}") : Tr("انحذف Oasis Play.", "Oasis Play is removed.")) + "‎";
-                if (failed.Count > 0) { msg.Foreground = Amber; msg.Text += Tr($"\nبعض الملفات ما انحذفت (احذفها بنفسك): {failed[0]}", $"\nSome files stayed (delete them by hand): {failed[0]}"); }
-                done = true; go.Content = Tr("تم", "Done"); go.Background = Ui.B("#5FE0D2"); go.Foreground = Ui.B("#062024"); go.IsEnabled = true;
+                var kept = await Task.Run(() => Run(all ? "all" : "keep", s => Dispatcher.UIThread.Post(() => Say(s, Dlg.Text2))));
+                Say(kept != "" ? Tr($"انحذف Oasis Play. نسخة ملفات حفظك هنا:\n{kept}", $"Oasis Play is removed. Your saves' backup is here:\n{kept}") : Tr("انحذف Oasis Play.", "Oasis Play is removed."), Dlg.Teal);
+                if (failed.Count > 0) Say(msg.Text + Tr($"\nبعض الملفات ما انحذفت (احذفها بنفسك): {failed[0]}", $"\nSome files stayed (delete them by hand): {failed[0]}"));
+                done = true; Dlg.PillText(go, Tr("تم", "Done")); go.Background = Dlg.Acc; go.IsEnabled = true; no.IsVisible = false;
             }
-            catch (Exception e)
-            {
-                msg.Text = e.Message + "‎"; go.IsEnabled = no.IsEnabled = rKeep.IsEnabled = rAll.IsEnabled = true;
-            }
-        };
+            catch (Exception e) { Say(e.Message); go.IsEnabled = no.IsEnabled = rKeep.IsEnabled = rAll.IsEnabled = true; }
+            busy = false;
+        });
+        no = Dlg.Pill(Tr("إلغاء", "Cancel"), "", Dlg.Acc, Ui.B("#1B1208"), () => w.Close());
+        var strip = new DockPanel { Margin = new Thickness(40, 18) }; DockPanel.SetDock(go, Dock.Left); strip.Children.Add(go); no.HorizontalAlignment = HorizontalAlignment.Right; strip.Children.Add(no);
+        var foot = new Border { Background = Dlg.FootBg, Child = strip }; DockPanel.SetDock(foot, Dock.Bottom); outer.Children.Add(foot); outer.Children.Add(sp);
+        rKeep.PointerPressed += (_, _) => Pick(false); rAll.PointerPressed += (_, _) => Pick(true);
+        w.KeyDown += (_, e) => { if (e.Key is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down) Pick(!all); else if (e.Key == Avalonia.Input.Key.Escape && !busy) w.Close(); };
+        Pick(false);
+        if (!Offered) { Say(Tr("هذا الجهاز ما تثبّت عليه Oasis Play من نسخة رسمية، فما فيه شي يتحذف من هنا.", "Oasis Play was not installed here from a release: there is nothing to remove from here.")); go.IsEnabled = false; }
         w.Opened += (_, _) => Shot.After(w);
         return w;
     }

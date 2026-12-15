@@ -36,6 +36,8 @@ public static class Dlg
         ["cloud"] = "M7 18 A4 4 0 0 1 6.5 10 A6 6 0 0 1 18 9 A4.5 4.5 0 0 1 17.5 18 Z",
         ["lang"] = "M4 5 L14 5 M9 3 L9 5 M11.5 5 C11 9 8 13 4.5 15 M6.5 9 C8 11.5 10 13 12.5 14 M13 21 L17 11 L21 21 M14.5 17.5 L19.5 17.5",
         ["steam"] = "M12 3 A9 9 0 1 1 11.99 3 Z M15.5 8.5 A2 2 0 1 1 15.49 8.5 Z M14 10 L9.5 14 M9.5 14 A2 2 0 1 1 7.6 16.2 M3.6 13.8 L7.6 15.4",
+        ["shield"] = "M12 3 L20 6 L20 11 C20 16 16.5 19.5 12 21 C7.5 19.5 4 16 4 11 L4 6 Z M9 12 L11 14 L15 10",
+        ["close"] = "M6 6 L18 18 M18 6 L6 18",
         ["star"] = "M12 3 L14.6 8.9 L21 9.5 L16.2 13.7 L17.6 20 L12 16.7 L6.4 20 L7.8 13.7 L3 9.5 L9.4 8.9 Z",
     };
     public static Control Icon(string id, double size, IBrush fg)
@@ -89,7 +91,7 @@ public static class Dlg
             Child = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         DockPanel.SetDock(ring, Dock.Left);
         var st = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        st.Children.Add(new TextBlock { Text = title, FontSize = 25, FontWeight = FontWeight.Medium, Foreground = Text });
+        st.Children.Add(new TextBlock { Text = title, FontSize = 25, FontWeight = FontWeight.Medium, Foreground = Text, TextWrapping = TextWrapping.Wrap });
         if (note != "") st.Children.Add(new TextBlock { Text = note, FontSize = 18, Foreground = Text2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
         var row = new DockPanel(); row.Children.Add(ring); row.Children.Add(st);
         var b = new Border { CornerRadius = new CornerRadius(18), Padding = new Thickness(24, 16), Margin = new Thickness(0, 0, 0, 12), BorderThickness = new Thickness(1.5), Child = row, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
@@ -101,6 +103,40 @@ public static class Dlg
         b.Background = on ? OnBg : Brushes.Transparent; b.BorderBrush = on ? Acc : Brushes.Transparent;
         ring.BorderBrush = on ? Acc : Text2; dot.Background = on ? Acc : Brushes.Transparent;
     }
+
+    // ---------- a small window on the desktop (opened from Settings: uninstall, Steam help): the card is the window itself
+    public static IBrush WinBg => P("#1A1D25", "#FFFFFF");
+    public static IBrush FootBg => P("#141820", "#F4F1EC");
+    public static IBrush Red => P("#E5534B", "#D23F37");
+    /// the icon tile and the title in one row (red: a removal)
+    public static DockPanel Head(string icon, string title, bool red = false)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var tile = new Border { Width = 60, Height = 60, CornerRadius = new CornerRadius(16), Background = red ? P("#2EE5534B", "#1FD23F37") : OnBg, Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center,
+            Child = new Border { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = Icon(icon, 28, red ? Red : Acc) } };
+        DockPanel.SetDock(tile, Dock.Left); row.Children.Add(tile);
+        row.Children.Add(new TextBlock { Text = title, FontSize = 34, FontWeight = FontWeight.SemiBold, Foreground = Text, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+        return row;
+    }
+    /// a line in a quiet box with a small icon at its start (what else happens)
+    public static Border Note(string icon, string text)
+    {
+        var row = new DockPanel(); var ic = Icon(icon, 20, Text2); ic.Margin = new Thickness(0, 2, 12, 0); ic.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(ic, Dock.Left); row.Children.Add(ic);
+        row.Children.Add(new TextBlock { Text = text, FontSize = 18, Foreground = Text2, TextWrapping = TextWrapping.Wrap });
+        return new Border { CornerRadius = new CornerRadius(14), Background = BoxBg, BorderBrush = Line, BorderThickness = new Thickness(1), Padding = new Thickness(20, 14), Margin = new Thickness(0, 8, 0, 0), Child = row };
+    }
+    /// a round button (the redesign's pills): icon "" for none; click: what it does. Enabled(false) greys it
+    public static Border Pill(string text, string icon, IBrush bg, IBrush fg, Action click)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        if (icon != "") sp.Children.Add(Icon(icon, 20, fg));
+        sp.Children.Add(new TextBlock { Text = text, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
+        var b = new Border { Height = 50, MinWidth = 130, CornerRadius = new CornerRadius(25), Background = bg, Padding = new Thickness(26, 0), Child = sp, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
+        b.PointerPressed += (_, e) => { if (b.IsEnabled) { e.Handled = true; click(); } };
+        b.PropertyChanged += (_, e) => { if (e.Property == Avalonia.Input.InputElement.IsEnabledProperty) b.Opacity = b.IsEnabled ? 1 : 0.45; };
+        return b;
+    }
+    public static void PillText(Border pill, string text) { if (pill.Child is StackPanel sp && sp.Children.OfType<TextBlock>().LastOrDefault() is { } t) t.Text = text; }
 
     /// the window's content: the night oasis behind (blurred), the card in the middle, the keys in the bar ("✕ اختر      ○ رجوع").
     /// The picture fills any screen shape (16:10 too); the card and the bar are laid out at 1920 wide and scaled in one piece.
