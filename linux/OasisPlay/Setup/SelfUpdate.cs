@@ -1,6 +1,9 @@
-// Oasis Play updates itself from its releases (Update-OasisPlay.ps1 + Show-WhatsNew.ps1 on Windows):
-//   Check (in the background when Oasis Play opens, once a day): a newer release than Tools/oasis-version.txt -> its Linux package
-//          (oasis-play, libSDL3.so.0, CHANGELOG.md) unpacked into <root>/Updates/oasis-staged
+// Oasis Play updates itself from its releases:
+//   Check (in the background when Oasis Play opens, once a day): a newer release than Tools/oasis-version.txt -> its package downloaded,
+//          checked (size, sha256) and unpacked. Linux: oasis-play, libSDL3.so.0, CHANGELOG.md into <root>/Updates/oasis-staged.
+//          Windows: the release zip into <root>\Updates\oasis-play\<version>, Updates\oasis-staged pointing to it; it goes in through
+//          StartGames.exe apply (StartApply) when the games close or before they open, in seconds, no setup pages
+//          (Update-OasisPlay.ps1 stays for the PowerShell Settings, Check and fix's -Repair and Start-Games.ps1)
 //   Install (when Oasis Play opens, before anything else): the new program goes in (a running program can be replaced on Linux by
 //          renaming over it), then it starts itself again; saves, settings and this PC's choices are not touched
 //   WhatsNew: what is new, once, from the package's CHANGELOG (the Arabic part of each newer version); any button closes it
@@ -24,7 +27,13 @@ public static class SelfUpdate
     static string Stage => Path.Combine(Paths.Root, "Updates", "oasis-staged");
     public static string FlagFile => Path.Combine(Tools, "whats-new-show.txt");
     const string Repo = "SogiKingu/oasis-play";
-    static void Log(string m) { try { File.AppendAllText(Path.Combine(Tools, "oasis-update.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {m}\n"); } catch { } Ui.Log("update: " + m); }
+    /// (Windows: the log Update-OasisPlay.ps1 and the apply step write, Tools\GameLauncher\updater\oasis-update.log)
+    static void Log(string m)
+    {
+        var f = OperatingSystem.IsWindows() ? Path.Combine(Tools, "GameLauncher", "updater", "oasis-update.log") : Path.Combine(Tools, "oasis-update.log");
+        try { File.AppendAllText(f, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {m}{(OperatingSystem.IsWindows() ? "\r\n" : "\n")}"); } catch { }
+        Ui.Log("update: " + m);
+    }
 
     /// this program's version (the release build sets it; a build by hand is 0.0.0)
     public static string Version => Regex.Replace(Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0", @"\+.*$", "");
@@ -36,36 +45,79 @@ public static class SelfUpdate
     /// a newer version already downloaded (it goes in the next time Oasis Play opens, or now from Settings); null when none
     public static string? Staged()
     {
-        try { var r = Path.Combine(Stage, "ready.txt"); if (!File.Exists(r)) return null; var v = File.ReadAllText(r).Trim(); return V(v) is { } nv && V(Have) is { } hv && nv > hv ? v : null; }
+        try
+        {
+            var r = Path.Combine(Stage, "ready.txt"); if (!File.Exists(r)) return null; var v = File.ReadAllText(r).Trim();
+            if (OperatingSystem.IsWindows() && StagedDir() == null) return null;   // (Windows: the pointer's package folder must be there)
+            return V(v) is { } nv && V(Have) is { } hv && nv > hv ? v : null;
+        }
         catch { return null; }
     }
 
-    /// in the background, once a day: a newer release is downloaded (it goes in the next time Oasis Play opens).
-    /// Settings > "Check for an update" (force): what happened comes back: newest, ready, offline, failed (and the version);
-    /// downloading: called with the new version before its download starts
+    /// in the background, once a day: a newer release is downloaded, checked and unpacked (it goes in the next time Oasis Play opens or
+    /// closes on Windows, the next time it opens on Linux). Settings > "Check for an update" and the update card (force): what happened
+    /// comes back: newest, ready, offline, failed (and the version); downloading: called with the new version before its download starts.
+    /// Windows and Linux share the release lookup, the once-a-day stamp and the size / sha256 check; the package and its unpacking differ.
     public static (string state, string ver) Check(bool force = false, Action<string>? downloading = null)
     {
         if (!File.Exists(VerFile)) return ("failed", "");
-        if (OperatingSystem.IsWindows()) return force ? CheckWindows(downloading) : ("newest", Have);   // (Windows: Update-OasisPlay.ps1 checks by itself when the games open)
         var have = File.ReadAllText(VerFile).Trim();
-        var stamp = Path.Combine(Tools, "oasis-checked.txt");
-        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return ("newest", have);
-        File.WriteAllText(stamp, DateTime.Now.ToString("s"));
-        // (a test: OASIS_UPDATE_TAG=v0.19 takes that release, also while it is still a pre-release nobody else gets: release.yml)
+        lock (checking)   // (the background check and a press in Settings or on the card: one download at a time)
+        {
+            // (Windows keeps its stamp where Update-OasisPlay.ps1 kept it: one daily check for both)
+            var stamp = OperatingSystem.IsWindows() ? Path.Combine(Tools, "GameLauncher", "updater", "oasis-checked.txt") : Path.Combine(Tools, "oasis-checked.txt");
+            if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return Staged() is { } sv ? ("ready", sv) : ("newest", have);
+            try { File.WriteAllText(stamp, DateTime.Now.ToString("s")); } catch { }
+            JsonNode rel; try { rel = Release(); } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return ("offline", ""); }
+            var ver = ((string)rel["tag_name"]!).TrimStart('v');
+            if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return ("failed", ver); }
+            if (nv <= hv) return ("newest", have);
+            if (Staged() == ver) return ("ready", ver);
+            var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, OperatingSystem.IsWindows() ? @"^OasisPlay-(?!Linux).*\.zip$" : @"^OasisPlay-Linux-.*\.tar\.gz$"));
+            if (asset == null) { Log($"{ver}: the release has no {(OperatingSystem.IsWindows() ? "Windows" : "Linux")} package"); return ("failed", ver); }
+            downloading?.Invoke(ver);
+            return OperatingSystem.IsWindows() ? StageWindows(ver, asset) : StageLinux(ver, asset);
+        }
+    }
+    static readonly object checking = new();
+
+    /// the release to compare with: GitHub's newest (a test: OASIS_UPDATE_TAG=v0.19 takes that release, also while it is still a pre-release
+    /// nobody else gets: release.yml). A test without GitHub: OASIS_UPDATE_SOURCE=<folder> with a release.json in GitHub's shape
+    /// (tag_name, body, assets: name, size, digest, browser_download_url), whose files may be paths in that folder
+    public static JsonNode Release()
+    {
+        if (Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 } src) return JsonNode.Parse(File.ReadAllText(Path.Combine(src, "release.json")))!;
         var tag = Environment.GetEnvironmentVariable("OASIS_UPDATE_TAG") ?? "";
         var relUrl = Regex.IsMatch(tag, @"^v[\d.]+$") ? $"https://api.github.com/repos/{Repo}/releases/tags/{tag}" : $"https://api.github.com/repos/{Repo}/releases/latest";
-        JsonNode rel; try { rel = JsonNode.Parse(Net.GetString(relUrl))!; } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return ("offline", ""); }
-        var ver = ((string)rel["tag_name"]!).TrimStart('v');
-        if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return ("failed", ver); }
-        if (nv <= hv) return ("newest", have);
-        var ready = Path.Combine(Stage, "ready.txt"); if (File.Exists(ready) && File.ReadAllText(ready).Trim() == ver) return ("ready", ver);
-        var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, @"^OasisPlay-Linux-.*\.tar\.gz$"));
-        if (asset == null) { Log($"{ver}: the release has no Linux package"); return ("failed", ver); }
-        downloading?.Invoke(ver);
+        return JsonNode.Parse(Net.GetString(relUrl))!;
+    }
+    /// a release's file to "to" (it goes on from a part left by a stopped download), then checked: the size the release gives, and the
+    /// sha256 GitHub gives for every file it holds ("digest"); a file that does not match is deleted and not used
+    static void Fetch(JsonNode asset, string to)
+    {
+        var url = (string)asset["browser_download_url"]!; long size = (long?)asset["size"] ?? 0;
+        if (Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 } src && !url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            File.Copy(Path.IsPathRooted(url) ? url : Path.Combine(src, url), to, true);   // (the test's own release)
+        else Net.Download(url, to, size: size, log: Log);
+        var len = new FileInfo(to).Length;
+        if (size > 0 && len != size) { File.Delete(to); throw new Exception($"the download has {len} bytes, the release says {size}"); }
+        if ((string?)asset["digest"] is { } d && d.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+        {
+            string got; using (var f = File.OpenRead(to)) got = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(f));
+            if (!got.Equals(d[7..], StringComparison.OrdinalIgnoreCase)) { File.Delete(to); throw new Exception($"the download's sha256 {got} is not the release's {d[7..]}"); }
+            Log($"checked: {len} bytes, sha256 as the release gives it");
+        }
+        else Log($"checked: {len} bytes (the release gives no sha256)");
+    }
+
+    /// Linux: the package (oasis-play, libSDL3.so.0, CHANGELOG.md, esde-theme) unpacked into Updates/oasis-staged
+    static (string state, string ver) StageLinux(string ver, JsonNode asset)
+    {
+        var ready = Path.Combine(Stage, "ready.txt");
         try
         {
             if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
-            var tgz = Path.Combine(Stage, "oasis-play.tar.gz"); Net.Download((string)asset["browser_download_url"]!, tgz);
+            var tgz = Path.Combine(Stage, "oasis-play.tar.gz"); Fetch(asset, tgz);
             var p = Process.Start(new ProcessStartInfo("tar") { UseShellExecute = false, ArgumentList = { "-xzf", tgz, "-C", Stage } })!; p.WaitForExit(120000);
             File.Delete(tgz);
             if (!File.Exists(Path.Combine(Stage, "oasis-play"))) throw new Exception("the package has no oasis-play");
@@ -76,23 +128,119 @@ public static class SelfUpdate
         catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return ("failed", ver); }
     }
 
-    /// Windows, Settings > "Check for an update": Update-OasisPlay.ps1 -Now (the Windows package, staged the same way), hidden; it says
-    /// how it went in Tools\GameLauncher\updater\oasis-now.txt: looking, downloading|<v>, ready|<v>, newest|<v>, offline, failed|<v>
-    static (string state, string ver) CheckWindows(Action<string>? downloading)
+    // ---------- Windows: the release zip unpacked into <root>\Updates\oasis-play\<version> (the zip's own top: Setup.exe, installer, payload,
+    // version.txt). Updates\oasis-staged holds only the pointer to it, in the shape Update-OasisPlay.ps1 has always written (ready.txt = the
+    // version, dir.txt = the package's folder), so its PowerShell readers (Settings, Check and fix, Start-Games.ps1) keep working.
+    // It goes in through StartGames.exe apply (payload\Tools\GameLauncher\src\StartGames.cs): when the games close, or before they open. ----------
+    static string WinUpdates => Path.Combine(Paths.Root, "Updates", "oasis-play");
+    static (string state, string ver) StageWindows(string ver, JsonNode asset)
     {
-        var ps = Path.Combine(Tools, "GameLauncher", "updater", "Update-OasisPlay.ps1"); var now = Path.Combine(Path.GetDirectoryName(ps)!, "oasis-now.txt");
-        try { File.Delete(now); } catch { }
-        var p = WinJobs.Ps(ps, "-Now"); if (p == null) return ("failed", "");
-        bool said = false; var t0 = DateTime.Now;
-        while (!p.WaitForExit(500))
+        var into = Path.Combine(WinUpdates, ver); var tmp = into + ".new"; var zip = Path.Combine(WinUpdates, ver + ".zip");
+        var sw = Stopwatch.StartNew();
+        try
         {
-            var s = WinJobs.Read(now).Trim().Split('|');
-            if (!said && s[0] == "downloading" && s.Length > 1) { said = true; downloading?.Invoke(s[1]); }
-            if ((DateTime.Now - t0).TotalMinutes > 15) { WinJobs.Stop(p); break; }
+            Directory.CreateDirectory(WinUpdates);
+            Fetch(asset, zip);
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+            System.IO.Compression.ZipFile.ExtractToDirectory(zip, tmp);
+            // the package's top: the folder with payload\Tools (the zip has it at its top; one folder down is taken too)
+            string? Top(string d) => new[] { d }.Concat(Directory.GetDirectories(d)).FirstOrDefault(x => File.Exists(Path.Combine(x, "payload", "Tools", "GameLauncher", "StartGames.exe")) && File.Exists(Path.Combine(x, "payload", "Tools", "GameLauncher", "oasis-play.exe")));
+            var top = Top(tmp) ?? throw new Exception("the zip has no payload\\Tools with StartGames.exe and oasis-play.exe");
+            var rel = Path.GetRelativePath(tmp, top);
+            if (Directory.Exists(into)) Directory.Delete(into, true);
+            Directory.Move(tmp, into); File.Delete(zip);
+            top = Path.GetFullPath(Path.Combine(into, rel));
+            // the pointer: ready.txt last (a pointer cut short is not taken)
+            if (Directory.Exists(Stage)) Directory.Delete(Stage, true); Directory.CreateDirectory(Stage);
+            File.WriteAllText(Path.Combine(Stage, "same.txt"), SameList(top));
+            File.WriteAllText(Path.Combine(Stage, "dir.txt"), top);
+            File.WriteAllText(Path.Combine(Stage, "ready.txt"), ver);
+            // older versions' folders (a download stopped halfway, one replaced by this one): not kept
+            foreach (var d in Directory.GetDirectories(WinUpdates))
+            {
+                var n = Path.GetFileName(d); if (n == ver || n == "apply" || n.StartsWith("backup")) continue;
+                try { Directory.Delete(d, true); } catch { }
+            }
+            Log($"Oasis Play {ver} downloaded and unpacked ({sw.ElapsedMilliseconds} ms): goes in when the games close or open next");
+            return ("ready", ver);
         }
-        var r = WinJobs.Read(now).Trim().Split('|'); var ver = r.Length > 1 ? r[1] : "";
-        Log($"check (Windows): {string.Join('|', r)}");
-        return r[0] is "ready" or "newest" or "offline" ? (r[0], ver) : ("failed", ver);
+        catch (Exception x)
+        {
+            Log($"Oasis Play {ver}: download failed: {x.Message}");
+            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }   // (the zip stays when it is a part: the next try goes on from it)
+            return ("failed", ver);
+        }
+    }
+    /// the package's files that are the same as this PC's already (read through here, behind the games, so the apply step does not have to):
+    /// "<file in the package>\t<size>\t<the PC's file's last write, UTC ticks>" per line. The apply step skips such a file while the PC's
+    /// copy still has that size and time, and compares the rest itself (StartGames.cs, the same three places)
+    static string SameList(string top)
+    {
+        var sb = new System.Text.StringBuilder(); var tools = Tools;
+        void Dir(string src, string dst)
+        {
+            if (!Directory.Exists(src)) return;
+            foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories)) One(f, Path.Combine(dst, Path.GetRelativePath(src, f)));
+        }
+        void One(string f, string d)
+        {
+            try
+            {
+                var fi = new FileInfo(f); var di = new FileInfo(d);
+                if (di.Exists && di.Length == fi.Length && SameBytes(f, d)) sb.Append(Path.GetRelativePath(top, f)).Append('\t').Append(di.Length).Append('\t').Append(di.LastWriteTimeUtc.Ticks).Append('\n');
+            }
+            catch { }
+        }
+        Dir(Path.Combine(top, "payload", "Tools"), tools);
+        Dir(Path.Combine(top, "installer"), Path.Combine(tools, "Setup"));
+        One(Path.Combine(top, "Setup.exe"), Path.Combine(tools, "Setup", "Setup.exe"));
+        return sb.ToString();
+    }
+    static bool SameBytes(string a, string b)
+    {
+        using var fa = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+        using var fb = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+        if (fa.Length != fb.Length) return false;
+        byte[] x = new byte[1 << 16], y = new byte[1 << 16];
+        while (true)
+        {
+            int n = fa.ReadAtLeast(x, x.Length, false); if (n == 0) return true;
+            if (fb.ReadAtLeast(y.AsSpan(0, n), n, false) != n ||!x.AsSpan(0, n).SequenceEqual(y.AsSpan(0, n))) return false;
+        }
+    }
+    /// Windows: the downloaded package's folder (dir.txt), or null
+    public static string? StagedDir()
+    {
+        if (!OperatingSystem.IsWindows()) return Directory.Exists(Stage) ? Stage : null;
+        try { var d = File.ReadAllText(Path.Combine(Stage, "dir.txt")).Trim(); return Directory.Exists(Path.Combine(d, "payload", "Tools")) ? d : null; } catch { return null; }
+    }
+
+    /// Windows: the apply step started (the games close after this): not started twice (Update now, then the window's close)
+    public static bool ApplyStarted;
+    /// Windows: the downloaded version goes in once this program has closed. A running program's files cannot be replaced, so a small
+    /// helper does it: StartGames.exe apply, copied out of Tools first (Updates\oasis-play\apply), because Tools\GameLauncher\StartGames.exe
+    /// is one of the files it replaces. It waits for this program, copies the new files over the old ones (each one it replaces kept in
+    /// Updates\oasis-play\backup; any failure puts them all back), writes the version, and with reopen starts the games again (more: the
+    /// arguments for them, e.g. --at <system> --game-file <file>, -Settings updates). No PowerShell, no window but a small line when it
+    /// takes longer than half a second while the games are to open again.
+    public static bool StartApply(bool reopen, params string[] more)
+    {
+        if (!OperatingSystem.IsWindows() || ApplyStarted) return ApplyStarted;
+        try
+        {
+            var sg = Path.Combine(Tools, "GameLauncher", "StartGames.exe"); if (!File.Exists(sg)) { Log("apply: no StartGames.exe"); return false; }
+            var dir = Path.Combine(WinUpdates, "apply"); Directory.CreateDirectory(dir);
+            var copy = Path.Combine(dir, "StartGames.exe");
+            try { File.Copy(sg, copy, true); } catch (IOException) when (File.Exists(copy)) { }   // (one running from there already: that copy)
+            var psi = new ProcessStartInfo(copy) { UseShellExecute = false, WorkingDirectory = dir };
+            foreach (var a in new[] { "apply", "--root", Paths.Root.TrimEnd('\\'), "--wait", Environment.ProcessId.ToString() }) psi.ArgumentList.Add(a);
+            if (reopen) psi.ArgumentList.Add("--reopen");
+            foreach (var a in more) psi.ArgumentList.Add(a);
+            Process.Start(psi)?.Dispose(); ApplyStarted = true;
+            Log($"apply started ({(reopen ? "the games open again after it" : "the games stay closed")})");
+            return true;
+        }
+        catch (Exception x) { Log("apply: " + x.Message); return false; }
     }
 
     /// a downloaded version goes in; true = it did (the caller starts the new program)

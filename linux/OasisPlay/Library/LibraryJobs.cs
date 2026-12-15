@@ -3,12 +3,14 @@
 // after that frame, on threads of their own (the screen's thread never waits for them):
 //   the language, a play mode left on, the Arabic copies (one hidden PowerShell); a handheld's picture to the big screen; the
 //   emulators' settings guard (Update-Emulators.ps1 -GuardOnly); "Who are you?" (Settings > Players, accounts on); Steam's guide button
-//   (steam-guide.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded for next time (Update-OasisPlay.ps1). The PowerShell ones run
-//   hidden (Setup/WinJobs.cs). Beside them: the newest saves (Setup/SaveSync.cs) and the emulators' new versions (Setup/EmuStage.cs).
+//   (steam-guide.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded, checked and unpacked for next time (Setup/SelfUpdate.cs, C#).
+//   The PowerShell ones run hidden (Setup/WinJobs.cs). Beside them: the newest saves (Setup/SaveSync.cs) and the emulators' new versions
+//   (Setup/EmuStage.cs).
 // What they have to say comes as a small notice over the games (Notify): saves changed on two devices, Smart App Control, "What's new",
 // the first start's controller check, emulator updates downloading. A new Oasis Play is one line in the top bar ("Update ready"), which
-// opens the same question as before (the card, LibraryStarting.cs): "Update now" closes the games, puts it in and opens them again
-// (UpdateNow); nothing is put in without it.
+// opens the question (the card, LibraryStarting.cs): "Update now" closes the games, puts it in (StartGames.exe apply, seconds) and opens
+// them again where they were (UpdateNow); "Later": Windows puts it in by itself when the games close (ApplyOnClose) or before they open
+// next (StartGames.exe), in seconds, no setup pages. Linux: at its next start, as before.
 // A game picked waits only for what it needs (WaitToPlay: the words over the games say what for, then it starts by itself, ○ lets it
 // go): "Who are you?" and the settings guard (every game); its own emulator while a new version of it goes in (the other systems play);
 // its own saves, fetched first (seconds; offline it starts with this PC's and the card says so).
@@ -19,7 +21,8 @@
 // Tests: OASIS_START_FAKE=1 runs no script, each job waits as long as it took on the real PC instead (or only the jobs listed:
 // OASIS_START_FAKE=saves,who,steam,emulators,update); OASIS_TIMING=1 writes the marks (Timing.cs: "game: picked" .. "game: launcher
 // started" is the time from a pick to the game); OASIS_FAKE_SAC=on, OASIS_FAKE_UPDATE=<version> show their notice and line;
-// OASIS_RCLONE_CONF (Cloud.cs), OASIS_EMU_FAKE (EmuStage.cs), OASIS_PLAY_FAKE=<seconds> (a hidden wait instead of the game, LibraryWindow.Play).
+// OASIS_RCLONE_CONF (Cloud.cs), OASIS_EMU_FAKE (EmuStage.cs), OASIS_PLAY_FAKE=<seconds> (a hidden wait instead of the game, LibraryWindow.Play);
+// OASIS_UPDATE_SOURCE=<folder> (a release without GitHub, SelfUpdate.cs), OASIS_UPDATE_TEST=now|close (Update now / close once it is ready).
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Avalonia.Threading;
@@ -297,8 +300,20 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"); steam = k?.GetValue("SteamPath") is string sp && sp != ""; } catch { }
             if (steam && File.Exists(sg)) Ps("steam", sg, 120000, 700);
         });
-        // a new Oasis Play: downloaded in the background for next time (once a day; Update-OasisPlay.ps1 decides)
-        if (!Fake("update")) try { var p = WinJobs.Ps(Path.Combine(upd, "Update-OasisPlay.ps1")); if (p != null) p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+        // a new Oasis Play: downloaded, checked and unpacked behind the games (once a day, SelfUpdate.Check, on a low-priority thread of its
+        // own); once it is ready, the top bar's line. It goes in when the games close or open next, or now from the line's card
+        if (!Fake("update") || Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 })
+            new Thread(() =>
+            {
+                Timing.Mark("job: Oasis Play update (behind the games)"); var sw = Stopwatch.StartNew();
+                var (st, ver) = ("failed", "");
+                try { (st, ver) = Setup.SelfUpdate.Check(); } catch (Exception e) { Ui.Log("start: Oasis Play update: " + e.Message); }
+                Ui.Log($"start: Oasis Play update: {st} {ver} ({sw.ElapsedMilliseconds} ms)"); Timing.Mark($"job: Oasis Play update {st} {ver} ({sw.ElapsedMilliseconds} ms)");
+                if (st == "ready" && updateFound?.ready != true) FindUpdate();
+                // (a test: OASIS_UPDATE_TEST=now presses "Update now" once it is ready, =close closes the games: it goes in on the close)
+                if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
+                    Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
+            }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
         Timing.Mark("jobs: all done");
     }
 

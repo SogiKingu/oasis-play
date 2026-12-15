@@ -159,7 +159,7 @@ public partial class SettingsView
                 // (inside the games window it goes in now: Oasis Play closes, the new version goes in and the games open again on Settings)
                 if (Limited) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
                 ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.SemiBold; SettingsView.Pill(ub, true);
-                Say(InGames ? Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب ينقفل Oasis Play دقيقة تقريباً ويرجع ينفتح على الإعدادات، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Oasis Play closes for about a minute while it goes in and opens again on Settings, so save any change first.")
+                Say(InGames ? Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب ينقفل Oasis Play ثواني ويرجع ينفتح على الإعدادات، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Oasis Play closes for a few seconds while it goes in and opens again on Settings, so save any change first.")
                     : Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
             }
             Say(Tr("يتحدّث بروحه لما تفتح Oasis Play، وتقدر تدوّر على نسخة جديدة الحين.", "It updates itself when Oasis Play opens, and you can look for a new version now."), Gray);
@@ -208,12 +208,19 @@ public partial class SettingsView
         ub.IsEnabled = false; say(Tr("جاري التركيب…", "Installing…"), Gray);
         if (OperatingSystem.IsWindows())
         {
-            // Windows: a running program's files can't be replaced, so Oasis Play closes and Update-OasisPlay.ps1 -InstallNow puts the new
-            // version in once it has (the same as the PowerShell Settings), then shows what is new
-            var up = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1");
-            // (inside the games window: the games open again after it, with Settings on Updates; a Settings program of its own: Settings again)
-            var a = new List<string> { "-InstallNow", "-After", Environment.ProcessId.ToString() }; if (InGames) a.Add("-FromLibrary"); else if (FromGames) a.Add("-FromGames");
-            if (WinJobs.Ps(up, a.ToArray()) == null) { ub.IsEnabled = true; say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return; }
+            // Windows: a running program's files can't be replaced, so Oasis Play closes and the new version goes in once it has.
+            // Inside the games window: StartGames.exe apply (SelfUpdate.StartApply, seconds), the games again with Settings on Updates (the
+            // same person: no code again); "What's new" is the games' notice. A Settings program of its own: Update-OasisPlay.ps1 -InstallNow
+            // as before (Settings again after it)
+            bool started;
+            if (InGames) { KeepUnlocked(); started = SelfUpdate.StartApply(true, "-Settings", "updates"); }
+            else
+            {
+                var up = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1");
+                var a = new List<string> { "-InstallNow", "-After", Environment.ProcessId.ToString() }; if (FromGames) a.Add("-FromGames");
+                started = WinJobs.Ps(up, a.ToArray()) != null;
+            }
+            if (!started) { ub.IsEnabled = true; say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return; }
             if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt) lt.Shutdown(); else Environment.Exit(0);
             return;
         }

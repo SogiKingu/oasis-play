@@ -37,7 +37,8 @@ if (-not $older) {
     }
     # a downloaded update that is not newer than this one: not put in place over it at the next start
     $stage = Join-Path $Root 'Updates\oasis-staged'; $sr = Join-Path $stage 'ready.txt'
-    if ($new -and (Test-Path $sr)) { try { if ([version](Get-Content $sr -Raw).Trim() -le [version]$new) { Remove-Item $stage -Recurse -Force } } catch {} }
+    # (the games' own update keeps the package in Updates\oasis-play\<version>, oasis-staged only points to it: SelfUpdate.cs)
+    if ($new -and (Test-Path $sr)) { try { $sv = (Get-Content $sr -Raw).Trim(); if ([version]$sv -le [version]$new) { Remove-Item $stage -Recurse -Force; Remove-Item (Join-Path $Root "Updates\oasis-play\$sv") -Recurse -Force -ErrorAction SilentlyContinue } } catch {} }
     $copied = $true; Log "Oasis Play $(if ($new) { $new } else { '(no version)' }) put in place by the setup (was $have)"
   }
   catch { Log "the setup's update and repair: $($_.Exception.Message)"; Say "Copying failed: $($_.Exception.Message)" "ما ضبط نسخ الملفات: $($_.Exception.Message)" }

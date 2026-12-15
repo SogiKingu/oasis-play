@@ -91,6 +91,8 @@ public sealed partial class LibraryWindow : Window
         v.UpdateWaiting = StagedVer() != null; v.Windowed = (size.Success || v.Windowed) && !App.Args.Contains("--as-full");   // (--as-full: a picture as the full screen looks)
         if (Arg("--search") is { Length: > 0 } sq) { StartSearch(); SetQuery(sq); }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
+        // --game-file <file>: the same game again (after an update: SelfUpdate.StartApply opens the games where they were)
+        if (Arg("--game-file") is { Length: > 0 } gf && v.InGames && v.List.FindIndex(x => x.File == gf) is >= 0 and var gi) v.Game = gi;
         if (App.Args.Contains("--page") && v.InGames)
         {
             OpenPage(); v.Info?.More();   // --page [settings|cheats|manual] [--opt <row>]
@@ -130,7 +132,7 @@ public sealed partial class LibraryWindow : Window
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
             InAppWarm();   // (Settings made ahead behind the games: LibrarySettings.cs)
         };
-        Closed += (_, _) => { timer.Stop(); Images.Ready = null; };
+        Closed += (_, _) => { timer.Stop(); Images.Ready = null; ApplyOnClose(); };   // (a downloaded update goes in now, Windows)
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
         Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active");
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
@@ -411,27 +413,41 @@ public sealed partial class LibraryWindow : Window
         bool fake = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"));
         try
         {
-            // a small helper waits for the games to close (the files are free then), then starts them again: the new version goes in first
-            ProcessStartInfo psi;
             if (OperatingSystem.IsWindows())
             {
-                var sg = Path.Combine(Paths.Root, "Tools", "GameLauncher", "StartGames.exe"); string Q(string s) => "'" + s.Replace("'", "''") + "'";
-                psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
-                var upd = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1");
-                foreach (var a in new[] { "-NoProfile", "-WindowStyle", "Hidden", "-Command", $"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; & powershell -NoProfile -ExecutionPolicy Bypass -File {Q(upd)} -Install | Out-Null; Start-Process -FilePath {Q(sg)} -WorkingDirectory {Q(Path.GetDirectoryName(sg)!)}" }) psi.ArgumentList.Add(a);
-                AllowSetForegroundWindow(-1);   // (the start screen comes to the front)
+                // StartGames.exe apply (SelfUpdate.StartApply): waits for this window to close, puts the new files in (seconds), and opens the
+                // games again on the same system and game
+                var more = new List<string>();
+                if (v.CurSystem is { Tile: false } cs && cs != v.Found) more.AddRange(new[] { "--at", cs.Name });
+                if (v.InGames && v.CurGame is { } cg && cg.File != "") more.AddRange(new[] { "--game-file", cg.File });
+                Ui.Log($"library: update now: StartGames.exe apply --reopen {string.Join(' ', more)}{(fake ? " (test: not started)" : "")}");
+                if (!fake)
+                {
+                    AllowSetForegroundWindow(-1);   // (the games opened again come to the front)
+                    if (!Setup.SelfUpdate.StartApply(true, more.ToArray())) { CloseMenu(); Notify(Lang.Tr("ما قدرت أركّب التحديث الحين. نجرّب الجاية اللي تفتح فيها Oasis Play.", "Couldn't put the update in now. It is tried the next time you open Oasis Play."), warn: true); return; }
+                }
             }
             else
             {
-                psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
+                // a small helper waits for the games to close, then starts them again: the new version goes in first
+                var psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
                 foreach (var a in new[] { "-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec \"$2\" play --update", "sh", Environment.ProcessId.ToString(), Path.Combine(Paths.Root, "Tools", "oasis-play") }) psi.ArgumentList.Add(a);
+                Ui.Log($"library: update now: {psi.FileName} {string.Join(' ', psi.ArgumentList)}{(fake ? " (test: not started)" : "")}");
+                if (!fake) Process.Start(psi);
             }
-            Ui.Log($"library: update now: {psi.FileName} {string.Join(' ', psi.ArgumentList)}{(fake ? " (test: not started)" : "")}");
-            if (!fake) Process.Start(psi);
         }
         catch (Exception e) { Ui.Log("library: update now: " + e.Message); CloseMenu(); return; }
-        CloseMenu(); v.Busy = Lang.Tr("يحدّث Oasis Play...", "Updating Oasis Play..."); v.InvalidateVisual();
-        DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(700));
+        CloseMenu(); v.Busy = Lang.Tr("يحدّث Oasis Play …", "Updating Oasis Play …"); v.InvalidateVisual();
+        Timing.Mark("update: games close for the apply");
+        DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(OperatingSystem.IsWindows() ? 150 : 700));
+    }
+    /// Windows: a downloaded version goes in by itself when the games close (StartGames.exe apply, seconds; they stay closed). Only the
+    /// desktop icon's games (--start), not a test's picture; nothing while "Update now" already started it
+    void ApplyOnClose()
+    {
+        if (!OperatingSystem.IsWindows() || !StartMode || Setup.SelfUpdate.ApplyStarted || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"))) return;
+        try { if (Setup.SelfUpdate.Staged() is { } nv) { Ui.Log($"library: closing: {nv} goes in now"); Timing.Mark("update: games closed, apply"); Setup.SelfUpdate.StartApply(false); } }
+        catch (Exception e) { Ui.Log("library: apply on close: " + e.Message); }
     }
     void FillMenu()
     {

@@ -77,6 +77,17 @@ public sealed partial class LibraryWindow
     void AskCard((string ver, bool ready, List<string> notes) up)
     {
         var have = Setup.SelfUpdate.Have; bool line = askFile == null;
+        // Windows, from the top bar's line: it goes in within seconds (StartGames.exe apply), now or by itself at the next close or start
+        if (line && OperatingSystem.IsWindows())
+        {
+            card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
+                Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
+                up.notes,
+                new[] { (Lang.Tr("حدّث الحين", "Update now"), up.ready ? Lang.Tr("تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان. ألعابك وملفات الحفظ ما تتأثر.", "The games close for a few seconds and open again where you were. Your games and saves stay.")
+                                                                       : Lang.Tr("يتحمّل أول، وبعدها تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان.", "It downloads first, then the games close for a few seconds and open again where you were.")),
+                        (Lang.Tr("بعدين", "Later"), Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تقفل أو تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you close or open Oasis Play.")) });
+            return;
+        }
         card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
             Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
             up.notes,
@@ -99,22 +110,12 @@ public sealed partial class LibraryWindow
         void Now() { if (starter) { Answer("now"); Close(); } else { EndAskLine(); UpdateNow(); } }
         if (i == 1) { if (starter) Answer("later"); else EndAskLine(); return; }
         if (up.ready) { Now(); return; }
-        // not downloaded yet: here, while the card says so (Windows: Update-OasisPlay.ps1 -Force; Linux: SelfUpdate.Check)
+        // not downloaded yet: here, while the card says so (SelfUpdate.Check: downloaded, checked and unpacked, both systems)
         card.Busy = true; card.Note(Lang.Tr("يحمّل التحديث …", "Downloading the update …"), false);
         Task.Run(() =>
         {
             bool ok;
-            try
-            {
-                if (OperatingSystem.IsWindows())
-                {
-                    var ps = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
-                    foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1"), "-Force" }) ps.ArgumentList.Add(a);
-                    using var p = Process.Start(ps)!; p.WaitForExit(30 * 60 * 1000);
-                    ok = Setup.SelfUpdate.Staged() != null;
-                }
-                else ok = Setup.SelfUpdate.Check(force: true).state == "ready";
-            }
+            try { ok = Setup.SelfUpdate.Check(force: true).state == "ready"; }
             catch (Exception x) { Ui.Log("library: update download: " + x.Message); ok = false; }
             Dispatcher.UIThread.Post(() =>
             {

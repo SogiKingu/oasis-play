@@ -1,6 +1,6 @@
 // "A new Oasis Play": asked when Oasis Play opens, before anything else (Linux: Program.Main "play"; Windows: Start-Games.ps1).
 //   oasis-play updateask [--root <dir>]: a newer version already downloaded, or a quick look at GitHub (4 s at most; offline: nothing asked).
-//   "Update now": downloaded here when it is not yet (Linux: SelfUpdate.Check; Windows: Update-OasisPlay.ps1 -Force), then exit code 10:
+//   "Update now": downloaded here when it is not yet (SelfUpdate.Check, both systems), then exit code 10:
 //   the starter puts it in and goes on ("What's new" first). "Go on without it" (or ○ / B / Esc): exit 0, asked again at the next start.
 //   Nothing newer: exit 0 at once, no window. Until 0.26 a new version went in quietly at the next start and players only saw it in Settings.
 // The controller: up / down choose, ✕ / A presses, ○ / B goes on without it; the keys and the mouse too.
@@ -31,16 +31,14 @@ public class UpdateAsk : Window
             return (fake, true, Notes(ReadOr(Path.Combine(AppContext.BaseDirectory, "CHANGELOG.md")) is { Length: > 0 } c ? c : ReadOr(Path.Combine(Paths.Root, "Tools", "whats-new.md"))));
         if (SelfUpdate.Staged() is { } st)   // (downloaded in the background last time: its CHANGELOG is in the package, at its top on Linux, inside it on Windows)
         {
-            string? cl = null; try { cl = Directory.GetFiles(Path.Combine(Paths.Root, "Updates", "oasis-staged"), "CHANGELOG.md", SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault(); } catch { }
+            string? cl = null; try { cl = Directory.GetFiles(SelfUpdate.StagedDir() ?? Path.Combine(Paths.Root, "Updates", "oasis-staged"), "CHANGELOG.md", SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault(); } catch { }
             return (st, true, Notes(cl != null ? ReadOr(cl) : ""));
         }
         var have = SelfUpdate.Have; if (have == "") return null;
         try
         {
-            var tag = Environment.GetEnvironmentVariable("OASIS_UPDATE_TAG") ?? "";
-            var url = Regex.IsMatch(tag, @"^v[\d.]+$") ? $"https://api.github.com/repos/{Repo}/releases/tags/{tag}" : $"https://api.github.com/repos/{Repo}/releases/latest";
-            var t = Task.Run(() => Net.GetString(url)); if (!t.Wait(TimeSpan.FromSeconds(4))) { Ui.Log("update ask: GitHub did not answer in 4 s"); return null; }
-            var rel = JsonNode.Parse(t.Result)!; var ver = ((string)rel["tag_name"]!).TrimStart('v');
+            var t = Task.Run(SelfUpdate.Release); if (!t.Wait(TimeSpan.FromSeconds(4))) { Ui.Log("update ask: GitHub did not answer in 4 s"); return null; }
+            var rel = t.Result; var ver = ((string)rel["tag_name"]!).TrimStart('v');
             if (!Newer(ver, have)) return null;
             return (ver, false, Notes((string?)rel["body"] ?? ""));
         }
@@ -125,17 +123,7 @@ public class UpdateAsk : Window
         Task.Run(() =>
         {
             bool ok;
-            try
-            {
-                if (OperatingSystem.IsWindows())
-                {
-                    var ps = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
-                    foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Update-OasisPlay.ps1"), "-Force" }) ps.ArgumentList.Add(a);
-                    using var p = Process.Start(ps)!; p.WaitForExit(30 * 60 * 1000);
-                    ok = SelfUpdate.Staged() != null;
-                }
-                else ok = SelfUpdate.Check(force: true).state == "ready";
-            }
+            try { ok = SelfUpdate.Check(force: true).state == "ready"; }   // (Windows and Linux: SelfUpdate.cs downloads it)
             catch (Exception x) { Ui.Log("update ask: " + x.Message); ok = false; }
             Dispatcher.UIThread.Post(() =>
             {
