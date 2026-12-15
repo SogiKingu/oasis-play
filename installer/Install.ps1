@@ -5,7 +5,7 @@
     4. summary -> Install-Steps.ps1 runs hidden, this window shows its progress
 #>
 # -Settings: the same window on an installed PC ("Oasis Play - Settings"): it opens with this PC's choices and saves changes only.
-param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$DayNight)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
+param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestPad, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$DayNight)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $here = $PSScriptRoot
@@ -106,7 +106,10 @@ function global:Day-Hex([string]$s) {
   [regex]::Replace($s, '#([0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})(?![0-9A-Fa-f])', { param($m) $d = $map[$m.Groups[2].Value]; if ($d) { '#' + $m.Groups[1].Value + $d } else { $m.Value } }.GetNewClosure())
 }
 # the Oasis colors (same as the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed, orange only for a warning
-function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex "#$hex"))) }
+# every brush made here and in Kit.ps1 (ShB) is written down with how it was made: dark and light switch in the open window
+# (Switch-LookLive walks the window and makes each again in the other look; before, the window was closed and opened again)
+$global:OasisBrushReg = @{}
+function Brush($hex) { $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex "#$hex"))); $global:OasisBrushReg[$b] = @('h', $hex); $b }
 try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(210, 113, 26) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}   # (the controller's frame, PadNav.ps1)
 $white = Brush 'F3F7F7'
 $gray = Brush 'A9C0D8'
@@ -364,15 +367,27 @@ function global:Use-Found($f) {
   $biosBox.Text = $f.Bios; Set-FromKind 'keep'
   try { $gb = [math]::Floor((Get-ChildItem -LiteralPath $f.Roms -File -Recurse -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1GB); if ($gb -gt 0) { $script:fromSize = (L " تحتاج $gb جيجا زيادة." " Needs $gb GB more."); Show-FromPage } } catch {}
 }
+# more than one program ticked: the first is the main one ($script:fromCur), the others in $script:fromMore (their games come to our folder too)
+$script:fromMore = @()
+function global:Test-FoundOn($x) { ($script:fromCur -and $script:fromCur.Roms -eq $x.Roms) -or [bool]@($script:fromMore | Where-Object { $_.Roms -eq $x.Roms }).Count }
+function global:Switch-Found($x) {
+  if ($script:fromCur -and $script:fromCur.Roms -eq $x.Roms) {
+    # the main one unticked: the next ticked one becomes the main one (the same choice), or none is used
+    if (@($script:fromMore).Count) { $k = $script:fromKind; $n = $script:fromMore[0]; $rest = @($script:fromMore | Select-Object -Skip 1); Use-Found $n; $script:fromMore = $rest; if ($k -ne 'keep' -or $rest.Count) { Set-FromKind $(if ($k -eq 'keep' -and $rest.Count) { 'copy' } else { $k }) } }
+    else { Undo-Found } }
+  elseif (@($script:fromMore | Where-Object { $_.Roms -eq $x.Roms }).Count) { $script:fromMore = @($script:fromMore | Where-Object { $_.Roms -ne $x.Roms }); Show-FromPage }
+  elseif (-not $script:fromCur) { Use-Found $x }
+  else { $script:fromMore = @($script:fromMore) + @($x); if ($script:fromKind -eq 'keep') { Set-FromKind 'copy' } else { Show-FromPage } }   # ("keep" is for one program only)
+}
 function global:Set-FromKind($k) {
-  $f = $script:fromCur; if (-not $f) { return }; $script:fromKind = $k
+  $f = $script:fromCur; if (-not $f) { return }; if ($k -eq 'keep' -and @($script:fromMore).Count) { return }; $script:fromKind = $k
   $r = $rootBox.Text.Trim().TrimEnd('\'); $od = Get-OtherDrive $r
   $gamesBox.Text = $(if ($k -eq 'keep') { $f.Roms } elseif ($od) { Join-Path $od.Path 'Games' } else { Join-Path $r 'Games' })   # (copy / move: on another drive with more room when there is one)
   Show-FromPage   # (the games folder box changed: its timer reads the folder again, Show-GameScan; the window may not be up yet)
 }
 function global:Select-Found($x) { if ($x -eq 'none') { if ($script:fromCur) { Undo-Found } } elseif (-not $script:fromCur -or $script:fromCur.Roms -ne $x.Roms) { Use-Found $x } }
 function global:Undo-Found {
-  $script:fromCur = $null; $script:fromKind = ''; $script:fromPath = ''; $script:fromName = ''
+  $script:fromMore = @(); $script:fromCur = $null; $script:fromKind = ''; $script:fromPath = ''; $script:fromName = ''
   $o = $script:found0; if ($o) { $rootBox.Text = $o.root; $gamesBox.Text = $o.games; $biosBox.Text = $o.bios }
   Show-FromPage
 }
@@ -392,41 +407,47 @@ function global:Show-FromPage {
   # be there), and "don't use any" as the last line; the chosen line is lit
   $foundBox.Visibility = $(if ($script:foundList.Count) { 'Visible' } else { 'Collapsed' })
   if ($script:foundList.Count) {
-    Text $foundPanel $(if ($script:foundList.Count -eq 1) { (L "دوّرنا في جهازك ولقينا برنامج ألعاب:$rlm" 'We searched your PC and found a games program:') } else { (L "دوّرنا في جهازك ولقينا $($script:foundList.Count) برامج ألعاب. اختار اللي تبي ألعابه:$rlm" "We searched your PC and found $($script:foundList.Count) games programs. Pick the one whose games you want:") }) 16 $white $true '0,0,0,6' | Out-Null
-    foreach ($x in @($script:foundList) + @($null)) {
-      $on = $(if ($x) { $f -and $f.Roms -eq $x.Roms } else { -not $f })
+    Text $foundPanel $(if ($script:foundList.Count -eq 1) { (L "دوّرنا في جهازك ولقينا برنامج ألعاب:$rlm" 'We searched your PC and found a games program:') } else { (L "دوّرنا في جهازك ولقينا $($script:foundList.Count) برامج ألعاب. اختار اللي تبي ألعابها، واحد أو أكثر:$rlm" "We searched your PC and found $($script:foundList.Count) games programs. Pick the ones whose games you want, one or more:") }) 16 $white $true '0,0,0,6' | Out-Null
+    # every program a card with a tick (the mockups' look): more than one can be ticked, and the choice under them is for all of them
+    # (the first ticked is the main one: its folder, its BIOS; "keep them where they are" only with one, the others' games come to our folder)
+    foreach ($x in @($script:foundList)) {
+      $on = (Test-FoundOn $x)
       $body = New-Object Windows.Controls.StackPanel
-      if ($x) {
-        $n = Get-SystemsWithGames $x.Roms; $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
-        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $x.Name; $t1.FontSize = 15; $t1.FontWeight = 'Medium'; $t1.Foreground = $white; [void]$body.Children.Add($t1)
-        $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 14; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; [void]$body.Children.Add($t2)
-      } else { $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = (L "لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد$rlm" "Don't use any of them, start with a new games folder"); $t1.FontSize = 14; $t1.Foreground = $gray; [void]$body.Children.Add($t1) }
-      $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromwhich'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $(if ($x) { $x } else { 'none' })
-      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 8; $card.Padding = '10,6,10,6'; $card.Margin = '0,0,0,4'; $card.Background = $(if ($on) { Brush '1C3256' } else { $null }); $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $rb.Tag
-      $rb.Add_Checked({ try { Select-Found $this.Tag } catch { Show-HubError $_ } }); $card.Add_MouseLeftButtonUp({ try { Select-Found $this.Tag } catch { Show-HubError $_ } })
+      $n = Get-SystemsWithGames $x.Roms; $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
+      $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $x.Name; $t1.FontSize = 18; $t1.FontWeight = 'Medium'; $t1.Foreground = $white; [void]$body.Children.Add($t1)
+      $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 15; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,3,0,0'; [void]$body.Children.Add($t2)
+      $mk = New-Object Windows.Controls.Border; $mk.Width = 26; $mk.Height = 26; $mk.CornerRadius = 7; $mk.BorderThickness = 2; $mk.Margin = '0,0,16,0'; $mk.VerticalAlignment = 'Center'
+      $mk.BorderBrush = $(if ($on) { $accent } else { $global:OasisDim }); $mk.Background = $(if ($on) { $accent } else { $null })
+      if ($on) { $ck = New-Object Windows.Controls.TextBlock; $ck.Text = [string][char]0x2713; $ck.FontSize = 16; $ck.FontWeight = 'Bold'; $ck.Foreground = (Brush '062024'); $ck.HorizontalAlignment = 'Center'; $ck.VerticalAlignment = 'Center'; $mk.Child = $ck }
+      $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($mk, 'Left'); [void]$dp.Children.Add($mk); [void]$dp.Children.Add($body)
+      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 16; $card.Padding = '20,14,20,14'; $card.Margin = '0,0,0,10'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $accent } else { $global:OasisDim }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $dp; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $x
+      $card.Focusable = $true; $card.Add_MouseLeftButtonUp({ try { Switch-Found $this.Tag } catch { Show-HubError $_ } }); $card.Add_KeyDown({ if ($_.Key -in 'Enter', 'Space') { $_.Handled = $true; try { Switch-Found $this.Tag } catch { Show-HubError $_ } } })
       [void]$foundPanel.Children.Add($card)
     }
+    $nt = New-Object Windows.Controls.TextBlock; $nt.Text = $(if ($f) { (L "تقدر تختار أكثر من واحد. ما تبي شي منها؟ شيل العلامة عنها، ونبدأ بمجلد ألعاب جديد.$rlm" "You can pick more than one. Want none of them? Untick them and we start with a new games folder.") } else { (L "ما اخترت شي منها: نبدأ بمجلد ألعاب جديد. اضغط على برنامج تبي ألعابه.$rlm" "None picked: we start with a new games folder. Press a program to use its games.") }); $nt.FontSize = 14; $nt.Foreground = $gray; $nt.TextWrapping = 'Wrap'; $nt.Margin = '4,0,0,6'; [void]$foundPanel.Children.Add($nt)
   }
   # what to do with its games: three cards, the chosen one lit
   $fromOpts.Visibility = $(if ($used) { 'Visible' } else { 'Collapsed' })
   if ($used) {
-    Text $fromOpts (L 'وش نسوي في ألعابه وملفاته؟' 'What should we do with its games and files?') 15 $white $true '0,4,0,4' | Out-Null
-    $nm = $f.Name
+    Text $fromOpts $(if (@($script:fromMore).Count) { (L 'وش نسوي في ألعابهم وملفاتهم؟' 'What should we do with their games and files?') } else { (L 'وش نسوي في ألعابه وملفاته؟' 'What should we do with its games and files?') }) 19 $white $true '0,14,0,10' | Out-Null
+    $nm = (@($f) + @($script:fromMore) | ForEach-Object { $_.Name }) -join (L '، ' ', ')   # (all the programs ticked)
     # (the same choice for the games and what goes with them: Wii U updates and DLC, Switch mods; oasis-play migrate)
     foreach ($o in @(
         @('keep', (L 'خلها في مكانها' 'Keep them where they are'), (L "نستخدمها من مجلدات $nm نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و$nm يبقى يلقاها." "We use them from $nm's own folders: the games, their updates, DLC and mods. No extra space, and $nm still finds them.")),
         @('copy', (L 'انسخها لمجلداتنا' 'Copy them to our folders'), (L "ننسخها لمجلدات Oasis Play بترتيبنا، مجلد لكل جهاز.$($script:fromSize) والأصل يبقى عند $nm." "We copy them to Oasis Play's folders, a folder per system.$($script:fromSize) The originals stay with $nm.")),
         @('move', (L 'انقلها لمجلداتنا (قص)' 'Move them to our folders (cut)'), (L "ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. $nm ما يلقاها بعدها." "We move them to Oasis Play's folders, no extra space on the same drive. $nm won't find them after that.")))) {
-      $on = $script:fromKind -eq $o[0]
+      $on = $script:fromKind -eq $o[0]; $offKeep = $o[0] -eq 'keep' -and @($script:fromMore).Count
+      if ($offKeep) { $o = @($o[0], $o[1], (L "لما تختار أكثر من برنامج، ألعابهم تجي لمجلد واحد عندنا: اختار النسخ أو القص." 'With more than one program, their games come to one folder of ours: choose copy or move.')) }
       $body = New-Object Windows.Controls.StackPanel
       $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$body.Children.Add($hd)
-      $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 15; $ht.FontWeight = 'Medium'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
+      $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 18; $ht.FontWeight = 'Medium'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
       if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '1C3256'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 13; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
-      $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 14; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,2,0,0'; [void]$body.Children.Add($st)
+      $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 15; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,4,0,0'; [void]$body.Children.Add($st)
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromkind'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $o[0]
-      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 10; $card.Padding = '12,8,12,8'; $card.Margin = '0,0,0,6'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $o[0]
+      $card = New-Object Windows.Controls.Border; $card.CornerRadius = 16; $card.Padding = '20,14,20,14'; $card.Margin = '0,0,0,10'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $o[0]
       $rb.Add_Checked({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
       $card.Add_MouseLeftButtonUp({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
+      if ($offKeep) { $card.Opacity = 0.5; $rb.IsEnabled = $false; $card.Cursor = $null }
       [void]$fromOpts.Children.Add($card)
     }
     # what else comes over, and what does not (and why)
@@ -440,7 +461,7 @@ function global:Show-FromPage {
         (L '✓ تحديثات وإضافات Wii U والسويتش، ومودات السويتش: مثل اختيارك فوق' '✓ Wii U and Switch updates and DLC, Switch mods: as you chose above'),
         (L '✗ الصور والفيديو: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي' '✗ Pictures and videos: we download ours, with Arabic names and descriptions'),
         (L '✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة' '✗ Emulator settings: ours are set up for you'))) {
-      $wt = Text $what "$w$rlm" 13 $gray $false '0,1,0,0'; $wt.TextWrapping = 'Wrap' }
+      $wt = Text $what "$w$rlm" 15 $gray $false '0,2,0,0'; $wt.TextWrapping = 'Wrap' }
     # the games it put in Steam one by one (EmuDeck's Steam ROM Manager) start it, not Oasis Play: said, not changed (Linux Migrate.SteamGames)
     $inSteam = 0
     if ($f.Kind -in 'emudeck', 'retrodeck') {
@@ -453,7 +474,7 @@ function global:Show-FromPage {
       }
     }
     if ($inSteam) { Text $what (L "✗ الألعاب اللي حطها $nm في Steam ($inSteam): ما راح تشتغل مع Oasis Play. شغّل ألعابك من Oasis Play نفسه.$rlm" "✗ The games $nm put in Steam ($inSteam): they won't work with Oasis Play. Start your games from Oasis Play itself.") 13 $gray $false '0,1,0,0' | Out-Null }
-    $wc = New-Object Windows.Controls.Border; $wc.CornerRadius = 10; $wc.Padding = '12,8,12,8'; $wc.Margin = '0,2,0,6'; $wc.Background = $boxBg; $wc.BorderBrush = Brush '2A4470'; $wc.BorderThickness = 1; $wc.Child = $what
+    $wc = New-Object Windows.Controls.Border; $wc.CornerRadius = 16; $wc.Padding = '20,14,20,14'; $wc.Margin = '0,2,0,6'; $wc.Background = $boxBg; $wc.BorderBrush = Brush '2A4470'; $wc.BorderThickness = 1; $wc.Child = $what
     [void]$fromOpts.Children.Add($wc)
   }
   # the games folder: as before when nothing is used; for a copy or a move "where should the new folder be?"; for "keep" not shown
@@ -892,7 +913,7 @@ $saveCheckPanel = New-Object Windows.Controls.StackPanel; $saveCheckBox.Child = 
 $saveCheckBtn = New-Object Windows.Controls.Button; $saveCheckBtn.Content = (L 'افحص الحين' 'Check now'); $saveCheckBtn.Padding = '12,5,12,5'; $saveCheckBtn.Margin = '0,10,0,0'; $saveCheckBtn.HorizontalAlignment = 'Left'
 $saveTimer = New-Object Windows.Threading.DispatcherTimer; $saveTimer.Interval = [TimeSpan]::FromMilliseconds(400)
 $saveIconFont = $(if (Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { $null })
-$global:OasisSaveUi = @{ panel = $saveCheckPanel; radios = $saveRadios; box = $saveBox; root = $rootBox; btn = $saveCheckBtn; white = $white; gray = $gray; green = $green; amber = $amber; last = @(); timer = $saveTimer; proc = $null; job = $null; out = $null
+$global:OasisSaveUi = @{ lastDraw = [datetime]::MinValue; jobT0 = (Get-Date); panel = $saveCheckPanel; radios = $saveRadios; box = $saveBox; root = $rootBox; btn = $saveCheckBtn; white = $white; gray = $gray; green = $green; amber = $amber; last = @(); timer = $saveTimer; proc = $null; job = $null; out = $null
   card = $saveCheckBox; icons = $saveIconFont; cached = $null; cachedTime = $null; live = @() }
 # a step: Ok $true pass / $false fail (Next waits) / 'wait' still working (Next waits) / $null a note
 function global:New-SaveStep($ok, $text) { [pscustomobject]@{ Ok = $ok; Text = $text; Path = $null; FixLabel = $null; Fix = $null } }
@@ -903,7 +924,7 @@ function global:Start-SaveJob($job, $script, [string[]]$a, $waitText) {
   $u = $global:OasisSaveUi; Stop-SaveJob; $u.detach = $false
   $u.last = @(New-SaveStep 'wait' $waitText); $u.btn.IsEnabled = $false
   $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $global:OasisPayload "Tools\$script")`"") + $a
-  $u.job = $job; $u.proc = Start-Process powershell -ArgumentList $all -WindowStyle Hidden -PassThru; $u.timer.Start()
+  $u.job = $job; $u.jobT0 = Get-Date; $u.proc = Start-Process powershell -ArgumentList $all -WindowStyle Hidden -PassThru; $u.timer.Start()
   Show-SaveSteps   # (drawn once the job runs: a check shows the last result at once)
 }
 function global:Get-SaveArgs($action, $kind) {
@@ -994,6 +1015,17 @@ function global:Show-SaveSteps {
     [void]$u.panel.Children.Add($row)
     if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 14; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '22,0,0,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right
   }
+  # a fix running (a sign-in in the browser, an upload): its line once (the headline), the time going up, and "Cancel" (a sign-in looked
+  # stuck when the browser was left behind another window, and nothing on the page moved)
+  if ($u.proc -and $u.job -ne 'checks') {
+    $u.panel.Children.Clear(); [void]$u.panel.Children.Add($hr)
+    $sec = [int]((Get-Date) - $u.jobT0).TotalSeconds; $tm = $(if ($sec -lt 60) { L "$sec ثانية" "$sec s" } else { L "$([int][math]::Floor($sec / 60)) دقيقة و$($sec % 60) ثانية" "$([int][math]::Floor($sec / 60)) min $($sec % 60) s" })
+    $wt = New-Object Windows.Controls.TextBlock; $wt.TextWrapping = 'Wrap'; $wt.FontSize = 16; $wt.Foreground = $u.gray; $wt.Margin = '0,2,0,8'
+    $wt.Text = $(if ($u.last[0].Text -match 'المتصفح|browser') { L "صار له $tm. المتصفح ممكن يكون ورا هالنافذة. أول ما توافق فيه، هنا يكمّل لحاله.$([char]0x200F)" "$tm so far. The browser may be behind this window. As soon as you allow there, this goes on by itself." } else { L "صار له $tm.$([char]0x200F)" "$tm so far." })
+    [void]$u.panel.Children.Add($wt)
+    $cx = New-Object Windows.Controls.Button; $cx.Content = (L 'ألغِ' 'Cancel'); $cx.Padding = '16,4,16,4'; $cx.HorizontalAlignment = 'Left'; $cx.Add_Click({ Stop-SaveJob; Show-SaveChecks }); [void]$u.panel.Children.Add($cx)
+    if ($kit) { $u.panel.Visibility = 'Visible' }; return
+  }
   if ($kit) { $u.panel.Visibility = $(if ($u.panel.Children.Count) { 'Visible' } else { 'Collapsed' }); return }
   if ($u.btn.Parent) { [void]$u.btn.Parent.Children.Remove($u.btn) }; [void]$u.panel.Children.Add($u.btn)   # "Check now" in the box, under the steps
 }
@@ -1003,6 +1035,7 @@ $saveTimer.Add_Tick({
     # the steps written so far (cloud-sync.ps1 writes each one as it is done): shown as they come, when no last result is shown instead
     if ($u.job -eq 'checks' -and -not $u.cached -and (Test-Path $u.out)) { try { $l = @([IO.File]::ReadAllText($u.out, [Text.Encoding]::UTF8) | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_ })
         $sig = ($l | ForEach-Object { "$($_.Ok)$($_.Text)" }) -join '|'; if ($sig -ne $u.liveSig) { $u.liveSig = $sig; $u.live = $l; Show-SaveSteps } } catch {} }
+    if ($u.job -ne 'checks' -and ((Get-Date) - $u.lastDraw).TotalSeconds -ge 1) { $u.lastDraw = Get-Date; Show-SaveSteps }   # (a fix: its time goes up)
     return
   }
   if (-not $u.proc) { return }
@@ -1186,11 +1219,23 @@ if (-not $Settings) {
     foreach ($e in $emus) { $v = $script:dlMb[$e.id]; $mb += $(if ($v) { $v } else { 40 }) }
     if (@($emus | Where-Object { $_.id -like 'RA-*' }).Count) { $mb += 180 }
     $size = $(if ($mb -lt 1000) { L "$mb ميجا" "$mb MB" } else { $g = [math]::Round($mb / 1024, 1); L "$g جيجا" "$g GB" })
-    $min = [math]::Max(1, [math]::Ceiling($mb / 8 / 60))
+    # the time on this PC's own speed (measured at the start, a few seconds of a real download), else on about 8 MB a second
+    $sp = $script:netMBs; $min = [math]::Max(1, [math]::Ceiling($mb / $(if ($sp -gt 0.2) { $sp } else { 8 }) / 60))
+    $spA = $(if ($sp -gt 0.2) { $v = $(if ($sp -ge 10) { [math]::Round($sp) } else { [math]::Round($sp, 1) }); L "على سرعة نتّك الحين ($v ميجا بالثانية)" "at your internet's speed now ($v MB a second)" } elseif ($script:netTimer -and $script:netTimer.IsEnabled) { L 'نقيس سرعة نتّك…' 'measuring your internet speed…' } else { '' })
     $nA = $(switch ($n) { 1 { 'جهاز واحد' } 2 { 'جهازين' } { $_ -ge 3 -and $_ -le 10 } { "$n أجهزة" } default { "$n جهاز" } })
     $mA = $(switch ($min) { 1 { 'دقيقة' } 2 { 'دقيقتين' } { $_ -ge 3 -and $_ -le 10 } { "$min دقايق" } default { "$min دقيقة" } })
-    $dlText.Text = (L "⬇ بننزّل محاكيات $nA`: تقريباً $size، وتاخذ قرابة $mA. يتغيّر لما تشيل جهاز أو تضيفه.$([char]0x200F)" "⬇ We will download the emulators for $n system$(if ($n -ne 1) { 's' }): about $size, around $min minute$(if ($min -ne 1) { 's' }). It changes as you add or remove a system.")
+    $dlText.Text = (L "⬇ بننزّل محاكيات $nA`: تقريباً $size، وتاخذ قرابة $mA$(if ($spA) { " $spA" }). يتغيّر لما تشيل جهاز أو تضيفه.$([char]0x200F)" "⬇ We will download the emulators for $n system$(if ($n -ne 1) { 's' }): about $size, around $min minute$(if ($min -ne 1) { 's' })$(if ($spA) { " $spA" }). It changes as you add or remove a system.")
   }
+  # this PC's download speed: a hidden process pulls a big file for 5 seconds and writes MB a second (the window stays free; no internet: the 8 MB guess)
+  $script:netMBs = 0; $script:netFile = Join-Path $env:TEMP "oasis-speed-$PID.txt"; Remove-Item $script:netFile -ErrorAction SilentlyContinue
+  try {
+    $nc = '$ErrorActionPreference=''Stop''; try { [Net.ServicePointManager]::SecurityProtocol = ''Tls12''; $r = [Net.WebRequest]::Create(''https://buildbot.libretro.com/nightly/windows/x86_64/latest/mame_libretro.dll.zip''); $r.Timeout = 8000; $s = $r.GetResponse().GetResponseStream(); $buf = New-Object byte[] 65536; $n = 0; $sw = [Diagnostics.Stopwatch]::StartNew(); $t0 = 0; $n0 = 0; while ($sw.Elapsed.TotalSeconds -lt 6) { $k = $s.Read($buf, 0, $buf.Length); if ($k -le 0) { break }; $n += $k; if (-not $t0 -and $sw.Elapsed.TotalSeconds -ge 1) { $t0 = $sw.Elapsed.TotalSeconds; $n0 = $n } }; $s.Close(); $d = $sw.Elapsed.TotalSeconds - $t0; $v = $(if ($t0 -and $d -gt 0.5) { ($n - $n0) / 1MB / $d } else { $n / 1MB / [math]::Max(0.1, $sw.Elapsed.TotalSeconds) }); [IO.File]::WriteAllText($args[0], $v.ToString([Globalization.CultureInfo]::InvariantCulture)) } catch { [IO.File]::WriteAllText($args[0], ''0'') }'
+    Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', "& { $nc } '$($script:netFile)'") -WindowStyle Hidden | Out-Null
+    $script:netTimer = New-Object Windows.Threading.DispatcherTimer; $script:netTimer.Interval = [TimeSpan]::FromMilliseconds(700); $script:netT0 = Get-Date
+    $script:netTimer.Add_Tick({ $v = $null; try { $v = [IO.File]::ReadAllText($script:netFile).Trim() } catch {}
+      if ($v -or ((Get-Date) - $script:netT0).TotalSeconds -gt 25) { $script:netTimer.Stop(); try { $script:netMBs = [double]::Parse($v, [Globalization.CultureInfo]::InvariantCulture) } catch {}; Remove-Item $script:netFile -ErrorAction SilentlyContinue; try { Update-Download } catch {} } })
+    $script:netTimer.Start()
+  } catch {}
   foreach ($c in $sysBoxes.Values) { $c.Add_Checked({ Update-Download }); $c.Add_Unchecked({ Update-Download }) }
   Update-Download
 }
@@ -1284,6 +1329,13 @@ function Scan-Bios {
   Show-BiosMissing
 }
 # the systems page: for the systems ticked, the required files not found yet (the emulator pages and the summary say the same)
+# the missing BIOS line: short, with "show what is missing"; pressed, the list opens under it (a tip did not show on every PC, and a pad can't hover)
+$script:biosMissOpen = $false
+function Set-BiosMissLine {
+  $m = @($script:biosMissList); $biosMissText.Foreground = $amber; $biosMissText.Cursor = [Windows.Input.Cursors]::Hand; $biosMissText.ToolTip = $null
+  $biosMissText.Text = (L "ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها ($($m.Count)). تقدر تكمّل وتحطها بعدين في مجلد BIOS. " "Some BIOS files are missing for the systems you picked ($($m.Count)). You can go on and put them in the BIOS folder later. ") + $(if ($script:biosMissOpen) { (L "▴ اخفِ القائمة`n" "▴ Hide the list`n") + (($m | ForEach-Object { "•  $_" }) -join "`n") } else { (L '▾ شوف الناقص' '▾ Show what is missing') })
+}
+$biosMissText.Add_MouseLeftButtonUp({ if ($biosMissText.Foreground -eq $amber) { $script:biosMissOpen = -not $script:biosMissOpen; Set-BiosMissLine } })
 function Show-BiosMissing {
   if (-not $biosMissText -or $null -eq $global:OasisHave) { return }
   $ids = @($catalog | ForEach-Object { $_.systems } | Where-Object { $sysBoxes[$_.id].IsChecked } | ForEach-Object id)
@@ -1291,7 +1343,7 @@ function Show-BiosMissing {
   foreach ($b in $script:biosPicks) { $b.Visibility = $(if ($ids.Count -and $miss.Count) { 'Visible' } else { 'Collapsed' }) }
   if ($script:pages -and $script:pages[$script:at] -eq $pEnd -and -not $script:running) { Show-Page }   # (the summary names them too: a folder picked there)
   if (-not $ids.Count) { $biosMissText.Text = '' }
-  elseif ($miss.Count) { $biosMissText.Text = (L 'ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.' 'Some BIOS files are missing for the systems you picked. You can go on and put them in the BIOS folder later.'); $biosMissText.ToolTip = ($miss -join "`n"); $biosMissText.Foreground = $amber }   # (one line: the list, long, in its tip)
+  elseif ($miss.Count) { $script:biosMissList = $miss; Set-BiosMissLine }   # (one line; a press on it shows the list under it, and again hides it)
   else { $biosMissText.Text = (L '✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.' '✓ All the BIOS and firmware files the systems you picked need are here.'); $biosMissText.Foreground = $green }
 }
 $biosTimer = New-Object Windows.Threading.DispatcherTimer; $biosTimer.Interval = [TimeSpan]::FromMilliseconds(900)   # (typed paths: looked at once the typing stops)
@@ -1649,7 +1701,7 @@ if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Obj
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic'
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $w.FontSize = 16
 # the look of the buttons, boxes and choices (rounded, in the Oasis colors)
-$w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
+$w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex ($global:OasisResXaml = @"
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Style TargetType="Button">
     <Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="Background" Value="#1C3256"/><Setter Property="BorderBrush" Value="#34507E"/>
@@ -1674,8 +1726,9 @@ $w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
   <Style TargetType="RadioButton"><Setter Property="Margin" Value="0,4"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
   <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
 </ResourceDictionary>
-"@))
-try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload "Tools\GameLauncher\icons\$(if ($Settings) { 'oasis-play-admin' } else { 'oasis-play' }).ico")) } catch {}   # settings: the night icon, like its desktop icon
+"@)))
+# the window's icon: the setup's (night and day on a slant), Settings the program's in the look picked
+try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload "Tools\GameLauncher\icons\$(if (-not $Settings) { 'oasis-play-setup' } elseif ($global:OasisDay) { 'oasis-play-day' } else { 'oasis-play' }).ico")) } catch {}   # settings: the night icon, like its desktop icon
 $dock = New-Object Windows.Controls.DockPanel
 # a dark layer over the picture so the text reads well: lighter at the top (the sky shows), darker at the bottom (the sand and the buttons)
 $shade = New-Object Windows.Media.LinearGradientBrush; $shade.StartPoint = '0,0'; $shade.EndPoint = '0,1'
@@ -1703,7 +1756,7 @@ $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility 
 # a finger moves the page (touch screens: ROG Ally, Legion Go, tablets; WPF's ScrollViewer does not by itself), and the window does not bounce at the ends
 $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true })
 # a slim sand scrollbar instead of the gray Windows one
-$sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse((Day-Hex '<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#34507E" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>')))
+$sv.Resources.Add([Windows.Controls.Primitives.ScrollBar], [Windows.Markup.XamlReader]::Parse((Day-Hex ($global:OasisSbXaml = '<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#34507E" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style>'))))
  [void]$dock.Children.Add($sv); $w.Content = $dock
 
 $hhStep = @($(if ($pHandheld -and -not $Settings) { $pHandheld }))   # the setup on a handheld or a laptop: its step after "Your PC" (with "choose myself")
@@ -1768,11 +1821,11 @@ $timer.Add_Tick({
     # (a download says how much came down: the bar goes by that instead)
     $part = if ($s.Count -ge 6 -and $s[5] -match '^\d+$') { 0.9 * [math]::Min(100, [int]$s[5]) / 100 } else { 0.9 * (1 - [math]::Exp(-((Get-Date) - $script:barT0).TotalSeconds / 60)) }
     Set-Bar ((($n - 1) + $part) / 7 * 100) }
-  if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; if (-not $Settings) { try { Show-AddGames } catch {} }; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true
+  if ($s[0] -eq 'done') { $timer.Stop(); try { Show-EmuButtons $(if ($Settings) { $payload } else { $script:installRoot }) } catch {}; if (-not $Settings) { try { Show-AddGames } catch {} }; $endTitle.Text = $(if ($Settings) { (L 'انحفظت الإعدادات' 'Settings saved') } else { (L 'خلص التثبيت' 'Install finished') }); $status.Text = (L 'افتح "Oasis Play" من سطح المكتب للعب، و "Oasis Play - Settings" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).' 'Open "Oasis Play" from the desktop to play, and "Oasis Play - Settings" for settings. Put missing files in the BIOS folder (each folder has a file that explains).'); $next.Content = $(if ($Settings) { (L 'إغلاق' 'Close') } else { (L 'افتح Oasis Play' 'Open Oasis Play') }); $next.IsEnabled = $true; $script:finished = $true
     $fl = Get-FirstSyncText $(if ($Settings) { $payload } else { $script:installRoot }); if ($fl) { $status.Text = $fl + "`r`n`r`n" + $status.Text }
     # from the games screen: back to the games by itself (settings-from-games.ps1 opens them when this window closes)
     if ($global:OasisFromGames) { $status.Text = (L 'جاري الرجوع للعب…' 'Going back to the games…'); $next.Content = (L 'ارجع للعب' 'Back to games'); $bt = New-Object Windows.Threading.DispatcherTimer; $bt.Interval = [TimeSpan]::FromSeconds(1.5); $bt.Add_Tick({ $this.Stop(); $global:OasisWindow.Close() }); $bt.Start() } }
-  elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "التثبيت ما كمل: $($s[(L 2 1)])`nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "The install didn't finish: $($s[(L 2 1)])`nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message."); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true }
+  elseif ($s[0] -eq 'error') { $timer.Stop(); $status.Text = (L "التثبيت ما كمل: $($s[(L 2 1)])`nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة." "The install didn't finish: $($s[(L 2 1)])`nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message."); $next.Content = (L 'إغلاق' 'Close'); $next.IsEnabled = $true; $script:finished = $true; $script:instFailed = $true }
   else {
     # what is being done now, and for how long: a long part (the saves coming from the cloud, the emulators' settings) shows its time
     # going up, so it does not look stuck
@@ -1814,7 +1867,8 @@ function Test-PageOk($pg) {
   $true
 }
 $next.Add_Click({
-  if ($script:finished) { $w.Close(); return }
+  # (a new install that finished: "Open Oasis Play" opens the games, then the setup closes)
+  if ($script:finished) { if (-not $Settings -and -not $script:instFailed -and -not $global:OasisFromGames -and $script:installRoot) { $gl = Join-Path $script:installRoot 'Tools\GameLauncher'; try { Start-Process (Join-Path $gl 'StartGames.exe') -ArgumentList 'kiosk' -WorkingDirectory $gl } catch {} }; $w.Close(); return }
   if ($script:hub) { try { Save-FromHub } catch { Show-HubError $_ }; return }   # Settings: "Save the changes" from any section
   $pg = $script:pages[$script:at]   # not $cur: that is this PC's saved choices
   if (-not (Test-PageOk $pg)) { return }
@@ -1839,7 +1893,8 @@ function Start-Save {
   if (-not $Settings -and $script:gameScan -and $script:fromKind -notin 'copy', 'move') { foreach ($p in @($script:gameSys.Keys | Sort-Object { $k = $_; -(@($script:gameScan.Folders | Where-Object Path -eq $k)[0].Games) })) { $sid = $script:gameSys[$p]; $sy = @($sysList | Where-Object id -eq $sid)[0]
     if ($sy -and $sid -in $ids -and -not $gfo[$sy.folder] -and $p.TrimEnd('') -ne (Join-Path $gRoot $sy.folder).TrimEnd('')) { $gfo[$sy.folder] = $p } } }
   if ($gfo.Count) { $sel.gameFolders = $gfo }
-  if ($script:fromPath) { $sel.fromKind = $script:fromKind; $sel.fromPath = $script:fromPath; $sel.fromName = $script:fromName }   # (GamesFrom.ps1, step 3)
+  if ($script:fromPath) { $sel.fromKind = $script:fromKind; $sel.fromPath = $script:fromPath; $sel.fromName = $script:fromName
+    if ($script:fromKind -in 'copy', 'move' -and @($script:fromMore).Count) { $sel.fromMore = @($script:fromMore | ForEach-Object { @{ path = $_.Roms; name = $_.Name } }) } }   # (the other programs ticked: copied or moved the same way)   # (GamesFrom.ps1, step 3)
   if ($pHandheld -and -not $Settings) { $sel.handheld = Get-HandheldChoices }   # (Settings writes Tools\handheld.json itself)
   if (-not $Settings) { $sel.menuLook = Get-MenuLook; $sel.menuButton = Get-MenuButton }   # the in-game menu's look (Settings writes Tools\menu-look.txt itself)
   if (-not $Settings) { $imp = @(Get-ImportChoices); if ($imp.Count) { $sel.importSaves = $imp } }   # saves from the emulators of before: copied in at the end (Settings copies them right away)

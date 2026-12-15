@@ -23,7 +23,7 @@ function Su-Key($k) {
 # ---------------- the window: the mockups' 1920x1080 canvas made smaller or bigger to fit (as Settings)
 $wa = [Windows.SystemParameters]::WorkArea
 $w.Width = [math]::Min(1560, $wa.Width * 0.94); $w.Height = [math]::Min(960, $wa.Height * 0.92); $w.MinWidth = [math]::Min(1180, $w.Width); $w.MinHeight = [math]::Min(720, $w.Height)
-$w.Background = $shBg
+$w.Background = $shBg; Set-KTitleBar $w
 $suRoot = New-Object Windows.Controls.Grid
 foreach ($cw in '400', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $suRoot.ColumnDefinitions.Add($cd) }
 # the desert at night behind the page (the day's desert in the light look), darker where the text is
@@ -33,13 +33,68 @@ $suBack = New-Object Windows.Controls.Border; [Windows.Controls.Grid]::SetColumn
 $suBlur = New-Object Windows.Media.Effects.BlurEffect; $suBlur.Radius = 3; $suBack.Effect = $suBlur; $suBack.Margin = '-24'; $suRoot.ClipToBounds = $true
 if (Test-Path $suBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$suBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $suBack.Background = $ib } catch {} }
 $suShade = New-Object Windows.Controls.Border; $suShade.Background = (ShB '#99111318' '#B3F4F1EC'); [Windows.Controls.Grid]::SetColumnSpan($suShade, 2); [void]$suRoot.Children.Add($suShade)
+# ----- light motion, as the mockups' "setup motion" (ten.py su_anim): at night stars that twinkle and now and then a shooting star, by day
+#   sand motes drifting; each page slides in from the reading side with its parts one after another, and Next glows slowly. Off when
+#   Windows has its animations off, or with Tools\motion-off.txt (the games screen's own switch)
+$script:suMotion = [Windows.SystemParameters]::ClientAreaAnimation -and -not (Test-Path -LiteralPath (Join-Path $payload 'Tools\motion-off.txt'))
+$suSky = New-Object Windows.Controls.Canvas; $suSky.IsHitTestVisible = $false; $suSky.ClipToBounds = $true; [Windows.Controls.Grid]::SetColumnSpan($suSky, 2); [void]$suRoot.Children.Add($suSky)
+function Show-SuSky {
+  $suSky.Children.Clear(); if (-not $script:suMotion) { return }
+  $rnd = New-Object Random 7; $W = 1920; $H = 1100
+  $ease = New-Object Windows.Media.Animation.SineEase; $ease.EasingMode = 'EaseInOut'
+  if (-not $global:OasisDay) {
+    # stars: small dots in the sky, each breathing at its own pace
+    for ($i = 0; $i -lt 46; $i++) {
+      $d = 1.6 + $rnd.NextDouble() * 2.2; $e = New-Object Windows.Shapes.Ellipse; $e.Width = $d; $e.Height = $d; $e.Fill = [Windows.Media.Brushes]::White
+      [Windows.Controls.Canvas]::SetLeft($e, $rnd.NextDouble() * $W); [Windows.Controls.Canvas]::SetTop($e, $rnd.NextDouble() * $H * 0.42); [void]$suSky.Children.Add($e)
+      $a = New-Object Windows.Media.Animation.DoubleAnimation (0.12 + $rnd.NextDouble() * 0.2), (0.55 + $rnd.NextDouble() * 0.4), ([TimeSpan]::FromSeconds(1.8 + $rnd.NextDouble() * 3.4))
+      $a.AutoReverse = $true; $a.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever; $a.BeginTime = [TimeSpan]::FromSeconds($rnd.NextDouble() * 4); $a.EasingFunction = $ease
+      $e.BeginAnimation([Windows.UIElement]::OpacityProperty, $a)
+    }
+    # a shooting star every 11 seconds: a short bright line across the top, gone in under a second
+    $ln = New-Object Windows.Shapes.Rectangle; $ln.Width = 150; $ln.Height = 2.2; $ln.RadiusX = 1; $ln.RadiusY = 1; $ln.Opacity = 0
+    $gb = New-Object Windows.Media.LinearGradientBrush; $gb.StartPoint = '0,0'; $gb.EndPoint = '1,0'; $gb.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.Color]::FromArgb(0, 255, 255, 255)), 0)); $gb.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.Colors]::White), 1)); $ln.Fill = $gb
+    $tg = New-Object Windows.Media.TransformGroup; $tr = New-Object Windows.Media.TranslateTransform; $tg.Children.Add((New-Object Windows.Media.RotateTransform 18)); $tg.Children.Add($tr); $ln.RenderTransform = $tg
+    [Windows.Controls.Canvas]::SetLeft($ln, $W * 0.18); [Windows.Controls.Canvas]::SetTop($ln, $H * 0.08); [void]$suSky.Children.Add($ln)
+    $per = [TimeSpan]::FromSeconds(11)
+    $mx = New-Object Windows.Media.Animation.DoubleAnimationUsingKeyFrames; $mx.Duration = $per; $mx.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+    [void]$mx.KeyFrames.Add((New-Object Windows.Media.Animation.DiscreteDoubleKeyFrame 0, ([Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds(3)))))
+    [void]$mx.KeyFrames.Add((New-Object Windows.Media.Animation.LinearDoubleKeyFrame 620, ([Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds(3.9)))))
+    $my = $mx.Clone(); $my.KeyFrames[1].Value = 200
+    $mo = New-Object Windows.Media.Animation.DoubleAnimationUsingKeyFrames; $mo.Duration = $per; $mo.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+    foreach ($kf in @(@(0, 3), @(0.9, 3.15), @(0.7, 3.6), @(0, 3.9))) { [void]$mo.KeyFrames.Add((New-Object Windows.Media.Animation.LinearDoubleKeyFrame $kf[0], ([Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds($kf[1]))))) }
+    $tr.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $mx); $tr.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $my); $ln.BeginAnimation([Windows.UIElement]::OpacityProperty, $mo)
+  } else {
+    # sand motes: warm specks drifting with the wind, slowly
+    for ($i = 0; $i -lt 30; $i++) {
+      $d = 2 + $rnd.NextDouble() * 3; $e = New-Object Windows.Shapes.Ellipse; $e.Width = $d; $e.Height = $d; $e.Fill = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(150, 214, 150, 80))
+      [Windows.Controls.Canvas]::SetLeft($e, $rnd.NextDouble() * $W); [Windows.Controls.Canvas]::SetTop($e, $H * 0.35 + $rnd.NextDouble() * $H * 0.6); [void]$suSky.Children.Add($e)
+      $t = New-Object Windows.Media.TranslateTransform; $e.RenderTransform = $t; $s = [TimeSpan]::FromSeconds(7 + $rnd.NextDouble() * 8)
+      $ax = New-Object Windows.Media.Animation.DoubleAnimation 0, (60 + $rnd.NextDouble() * 120), $s; $ax.AutoReverse = $true; $ax.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever; $ax.EasingFunction = $ease
+      $ay = New-Object Windows.Media.Animation.DoubleAnimation 0, (-10 - $rnd.NextDouble() * 25), $s; $ay.AutoReverse = $true; $ay.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever; $ay.EasingFunction = $ease
+      $ao = New-Object Windows.Media.Animation.DoubleAnimation 0.15, 0.7, ([TimeSpan]::FromSeconds(2.5 + $rnd.NextDouble() * 3)); $ao.AutoReverse = $true; $ao.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever; $ao.BeginTime = [TimeSpan]::FromSeconds($rnd.NextDouble() * 3)
+      $t.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $ax); $t.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $ay); $e.BeginAnimation([Windows.UIElement]::OpacityProperty, $ao)
+    }
+  }
+}
+Show-SuSky
+# a page coming in: from the reading side, its parts one after another (the first ten), in a quarter of a second
+function Start-SuPageIn($pg) {
+  if (-not $script:suMotion -or -not $pg) { return }
+  $q = New-Object Windows.Media.Animation.QuadraticEase; $q.EasingMode = 'EaseOut'
+  $t = New-Object Windows.Media.TranslateTransform; $pg.RenderTransform = $t
+  $a = New-Object Windows.Media.Animation.DoubleAnimation 46, 0, ([TimeSpan]::FromMilliseconds(320)); $a.EasingFunction = $q; $t.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $a)
+  $k = 0; foreach ($c in @($pg.Children | Where-Object { $_.Visibility -eq 'Visible' } | Select-Object -First 10)) {
+    $o = New-Object Windows.Media.Animation.DoubleAnimation 0, 1, ([TimeSpan]::FromMilliseconds(260)); $o.BeginTime = [TimeSpan]::FromMilliseconds(40 * $k++); $o.EasingFunction = $q
+    $o.FillBehavior = 'Stop'; $c.BeginAnimation([Windows.UIElement]::OpacityProperty, $o) }
+}
 
 # ----- the steps down the side
 $suSide = New-Object Windows.Controls.Border; $suSide.Background = (ShB '#E6111318' '#EBEFEBE4'); $suSide.BorderBrush = $shLine; $suSide.BorderThickness = '0,0,1,0'; $suSide.Padding = '34,40,34,40'; [void]$suRoot.Children.Add($suSide)
 $suSideD = New-Object Windows.Controls.DockPanel; $suSide.Child = $suSideD
 $suBrand = New-Object Windows.Controls.DockPanel; $suBrand.Margin = '0,0,0,44'; [Windows.Controls.DockPanel]::SetDock($suBrand, 'Top'); [void]$suSideD.Children.Add($suBrand)
 try { $lg = New-Object Windows.Controls.Image; $lg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })); $lg.Width = 64; $lg.Height = 64; $lg.Margin = '0,0,16,0'
-  [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$suBrand.Children.Add($lg) } catch {}
+  [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$suBrand.Children.Add($lg); $script:suBrandImg = $lg } catch {}
 $suBt = New-Object Windows.Controls.StackPanel; $suBt.VerticalAlignment = 'Center'; [void]$suBrand.Children.Add($suBt)
 $wmS = Su-Mark 'wordmark-en.png' 26 $shText; if ($wmS) { $wmS.HorizontalAlignment = 'Left'; $wmS.Margin = '0,0,0,8'; [void]$suBt.Children.Add($wmS) } else { [void]$suBt.Children.Add((KT 'Oasis Play' 26 $shText 'SemiBold')) }
 [void]$suBt.Children.Add((KT (L 'برنامج التثبيت' 'Setup') 17 $shText2))
@@ -88,17 +143,55 @@ $suPill = [Windows.Markup.XamlReader]::Parse(@"
     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
   </ControlTemplate.Triggers></ControlTemplate>
 "@)
+# Next and Back (and "Let's start") carry the controller's own button in them, at the start of the word: only once the controller plugged
+# in is known (PlayStation ✕ / ○, Xbox and the others A / B); none plugged in, none drawn (DataContext = the button's picture)
+$suPillPad = [Windows.Markup.XamlReader]::Parse(@"
+<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
+  <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="28" Padding="{TemplateBinding Padding}">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Image x:Name="pad" Width="30" Height="30" Margin="0,0,12,0" VerticalAlignment="Center" Source="{Binding DataContext, RelativeSource={RelativeSource TemplatedParent}}" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <ContentPresenter VerticalAlignment="Center"/>
+      <TextBlock x:Name="arrow" Text="$([char]0xf060)" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Black" FontSize="17" Margin="14,1,0,0" VerticalAlignment="Center"/>
+    </StackPanel></Border>
+  <ControlTemplate.Triggers>
+    <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="arrow" Property="Visibility" Value="Collapsed"/></Trigger>
+    <Trigger Property="DataContext" Value="{x:Null}"><Setter TargetName="pad" Property="Visibility" Value="Collapsed"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+  </ControlTemplate.Triggers></ControlTemplate>
+"@)
 $suBtns = New-Object Windows.Controls.StackPanel; $suBtns.Orientation = 'Horizontal'; [Windows.Controls.DockPanel]::SetDock($suBtns, 'Right'); [void]$suBar.Children.Add($suBtns)   # (the window's flow turns Right into the left in Arabic)
 if ($global:OasisLang -ne 'en') { $suBtns.FlowDirection = 'LeftToRight' }   # (Arabic: Next at the far left, Back beside it, as the mockups)
-foreach ($b in @($next, $back)) { Move-Ui $b $suBtns; $b.Template = $suPill; $b.Height = 56; $b.Width = [double]::NaN; $b.MinWidth = 150; $b.FontSize = 20; $b.FontWeight = 'Medium'; $b.FlowDirection = (L 'RightToLeft' 'LeftToRight') }
+foreach ($b in @($next, $back)) { Move-Ui $b $suBtns; $b.Template = $suPillPad; $b.DataContext = $null; $b.Height = 56; $b.Width = [double]::NaN; $b.MinWidth = 150; $b.FontSize = 20; $b.FontWeight = 'Medium'; $b.FlowDirection = (L 'RightToLeft' 'LeftToRight') }
 $next.Background = $shAcc; $next.BorderBrush = $shAcc; $next.Foreground = $shAccT; $next.Padding = '34,0,34,0'; $next.Margin = '0,0,14,0'; $next.FontWeight = 'SemiBold'
+# Next glows slowly (the mockups' main button): a soft light of its own colour, breathing
+function Set-SuGlow($b) {
+  if (-not $script:suMotion -or -not $b) { return }
+  $g = New-Object Windows.Media.Effects.DropShadowEffect; $g.ShadowDepth = 0; $g.BlurRadius = 26; $g.Color = $b.Background.Color; $g.Opacity = 0.2; $b.Effect = $g
+  $a = New-Object Windows.Media.Animation.DoubleAnimation 0.15, 0.55, ([TimeSpan]::FromSeconds(2.2)); $a.AutoReverse = $true; $a.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+  $e = New-Object Windows.Media.Animation.SineEase; $e.EasingMode = 'EaseInOut'; $a.EasingFunction = $e; $g.BeginAnimation([Windows.Media.Effects.DropShadowEffect]::OpacityProperty, $a)
+}
+Set-SuGlow $next
 if ($script:faOk) { $next.Tag = $iconFont }
 $back.Background = $shGlass; $back.BorderBrush = $shLine; $back.Foreground = $shText; $back.Padding = '30,0,30,0'
-$suHints = New-Object Windows.Controls.StackPanel; $suHints.Orientation = 'Horizontal'; $suHints.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($suHints, 'Left'); [void]$suBar.Children.Add($suHints)
-foreach ($h in @(@('✕', (L 'التالي' 'Next')), @('○', (L 'رجوع' 'Back')))) { [void]$suHints.Children.Add((Su-Key $h[0])); $ht = KT $h[1] 17 $shText2; $ht.VerticalAlignment = 'Center'; $ht.Margin = '10,0,28,0'; [void]$suHints.Children.Add($ht) }
+# (the hints at the other end of the bar went: the controller's buttons are in Next and Back themselves, Set-SuPadKeys)
+$script:suPadSet = ''
+function Set-SuPadKeys {
+  $set = ''
+  try { $pn = $global:OasisPadNav; if ($pn -and $pn.ready -and ('GameLauncher.Pads' -as [type]) -and [GameLauncher.Pads]::List.Count) { $set = [GameLauncher.Pads]::PromptSet([GameLauncher.Pads]::List[0]) } } catch {}
+  if ($TestPad) { $set = $TestPad }   # (test pictures: -TestPad ps5 | xbox)
+  if ($set -eq $script:suPadSet) { return }; $script:suPadSet = $set
+  $pic = { param($n) if (-not $set) { return $null }; $f = KIconFile "prompts\$set\$n.png"; if ($f) { KPic $f } }
+  $a = & $pic 'cross'; $o = & $pic 'circle'
+  $next.DataContext = $a; $back.DataContext = $o; if ($go) { $go.DataContext = $a }
+  if ($padLine) { $padLine.Visibility = $(if ($set) { 'Visible' } else { 'Collapsed' }); if ($k1) { $k1.Source = $a } }
+}
+$suPadT = New-Object Windows.Threading.DispatcherTimer; $suPadT.Interval = [TimeSpan]::FromSeconds(1); $suPadT.Add_Tick({ try { Set-SuPadKeys } catch {} }); $suPadT.Start(); $w.Add_Closed({ $suPadT.Stop() })
 
 $global:OasisSuRoot = $suRoot
-$suZoom = New-Object Windows.Controls.Viewbox; $suZoom.Stretch = 'Uniform'; $suZoom.Child = $suRoot; $w.Content = $suZoom
+# (Fill, not Uniform: the canvas is sized to the window's own shape below, so nothing is stretched; Uniform left a dark strip down one side
+#  while the window's first size and the canvas's did not agree yet)
+$suZoom = New-Object Windows.Controls.Viewbox; $suZoom.Stretch = 'Fill'; $suZoom.Child = $suRoot; $w.Content = $suZoom
 $suRoot.Width = 1920; $suRoot.Height = 1920 * $w.Height / $w.Width
 $suZoom.add_SizeChanged({
   $c = $this; if ($c.ActualWidth -lt 10 -or $c.ActualHeight -lt 10) { return }
@@ -139,17 +232,27 @@ $oLook = New-Object Windows.Controls.StackPanel; [Windows.Controls.Grid]::SetCol
 $lt = KT (L 'اللغة' 'Language') 19 $shText 'Medium'; $lt.Margin = '4,0,4,12'; [void]$oLang.Children.Add($lt)
 $null = Su-Card $oLang 'العربية' $null ($global:OasisLang -ne 'en') $null { Switch-Language 'ar' }
 $null = Su-Card $oLang 'English' $null ($global:OasisLang -eq 'en') $null { Switch-Language 'en' }
-$kt2 = KT (L 'الشكل' 'Look') 19 $shText 'Medium'; $kt2.Margin = '4,0,4,12'; [void]$oLook.Children.Add($kt2)
-$null = Su-Card $oLook (L 'داكن' 'Dark') (L 'مريح للعين في الليل' 'Easy on the eyes at night') (-not $global:OasisDay) (L 'موصى به' 'Recommended') { Switch-Look 'night' }
-$null = Su-Card $oLook (L 'فاتح' 'Light') (L 'واضح في الغرفة المنوّرة' 'Clear in a bright room') ([bool]$global:OasisDay) $null { Switch-Look 'day' }
+# the look's two cards, made again when it changes (in the open window: Switch-LookLive)
+function Show-SuLookCards {
+  $oLook.Children.Clear()
+  $kt2 = KT (L 'الشكل' 'Look') 19 $shText 'Medium'; $kt2.Margin = '4,0,4,12'; [void]$oLook.Children.Add($kt2)
+  $null = Su-Card $oLook (L 'داكن' 'Dark') (L 'مريح للعين في الليل' 'Easy on the eyes at night') (-not $global:OasisDay) (L 'موصى به' 'Recommended') { Switch-Look 'night' }
+  $null = Su-Card $oLook (L 'فاتح' 'Light') (L 'واضح في الغرفة المنوّرة' 'Clear in a bright room') ([bool]$global:OasisDay) $null { Switch-Look 'day' }
+  $suJoke.Visibility = $(if ($global:OasisDay) { 'Visible' } else { 'Collapsed' }); $suJoke.Foreground = $shText2
+}
+# the light look's joke under the cards: HIS words, word for word; never soften it
+$suJoke = KT (L '😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.' '😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.') 17 $shText2
+$suJoke.TextAlignment = 'Center'; $suJoke.HorizontalAlignment = 'Center'; $suJoke.MaxWidth = 700; $suJoke.Margin = '0,10,0,0'; $p1.Children.Insert($p1.Children.IndexOf($opts) + 1, $suJoke)
+Show-SuLookCards
 # "Let's start": Next of this page
-$go = New-Object Windows.Controls.Button; $go.Template = $suPill; $go.Height = 66; $go.MinWidth = 210; $go.Padding = '40,0,40,0'; $go.FontSize = 23; $go.FontWeight = 'SemiBold'
+$go = New-Object Windows.Controls.Button; $go.Template = $suPillPad; $go.DataContext = $null; $go.Height = 66; $go.MinWidth = 210; $go.Padding = '40,0,40,0'; $go.FontSize = 23; $go.FontWeight = 'SemiBold'
 $go.Background = $shAcc; $go.BorderBrush = $shAcc; $go.Foreground = $shAccT; $go.Content = (L 'يلا نبدأ' "Let's start"); if ($script:faOk) { $go.Tag = $iconFont }
-$go.HorizontalAlignment = 'Center'; $go.Margin = '0,50,0,0'; $go.Add_Click({ $next.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }); [void]$p1.Children.Add($go)
+Set-SuGlow $go; $go.HorizontalAlignment = 'Center'; $go.Margin = '0,50,0,0'; $go.Add_Click({ $next.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }); [void]$p1.Children.Add($go)
 $padLine = New-Object Windows.Controls.StackPanel; $padLine.Orientation = 'Horizontal'; $padLine.HorizontalAlignment = 'Center'; $padLine.Margin = '0,30,0,0'; [void]$p1.Children.Add($padLine)
 $pi = KIcon 0xf11b 17 $shText2; $pi.Margin = '0,0,10,0'; $pi.VerticalAlignment = 'Center'; [void]$padLine.Children.Add($pi)
 $pt = KT (L 'يد التحكم تشتغل من الحين: تمشي بالأسهم وتختار بزر' 'Your controller works already: move with the arrows and pick with') 17 $shText2; $pt.VerticalAlignment = 'Center'; $pt.Margin = '0,0,10,0'; [void]$padLine.Children.Add($pt)
-$k1 = Su-Key '✕'; [void]$padLine.Children.Add($k1)
+$k1 = New-Object Windows.Controls.Image; $k1.Width = 28; $k1.Height = 28; $k1.VerticalAlignment = 'Center'; [void]$padLine.Children.Add($k1)
+$padLine.Visibility = 'Collapsed'; Set-SuPadKeys   # (the line and the buttons' pictures: once the controller is known)
 
 # every control inside one (its logical children)
 function Get-KDesc0($o) { foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($o)) { if ($c -is [Windows.DependencyObject]) { $c; Get-KDesc0 $c } } }
@@ -264,7 +367,7 @@ function Show-SuSystems {
 }
 foreach ($cb in $sysBoxes.Values) { $cb.Add_Checked({ if ($this.Tag -is [hashtable] -and $this.Tag.card) { Set-SuTile $this.Tag } }); $cb.Add_Unchecked({ if ($this.Tag -is [hashtable] -and $this.Tag.card) { Set-SuTile $this.Tag } }) }
 Show-SuSystems
-$gamesBox.Add_TextChanged({ $w.Dispatcher.BeginInvoke([action]{ try { Show-SuSystems } catch {} }, 'Background') | Out-Null })   # (the games counted again in the new folder)
+$gamesBox.Add_TextChanged({ $w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [action]{ try { Show-SuSystems } catch {} }) | Out-Null })   # (the games counted again in the new folder)
 # the other parts in the new look: the boxes as the kit's, the small lines readable
 foreach ($bx in @($advCard, $dlCard)) { if ($bx) { $bx.Background = (ShB '#B3181B22' '#FFFFFFFF'); $bx.BorderBrush = $shLine; $bx.BorderThickness = 1; $bx.CornerRadius = 18; $bx.Padding = '24,18,24,18' } }
 # "I want to choose myself" as a switch at the end of a line (the kit's look), the box's title in the card's size
@@ -414,11 +517,59 @@ function Show-Page {
   $suBlur.Radius = $(if ($pg -eq $p1 -or $script:finished) { 3 } else { 7 })
   $suBar.Visibility = $(if ($pg -eq $p1) { 'Collapsed' } else { 'Visible' })
   if ($pg -eq $pEnd) { try { Show-SuSummary; Update-SuEnd } catch {} }
+  if ($pg -ne $script:suLastPg) { $script:suLastPg = $pg; try { Start-SuPageIn $pg } catch {} }   # (a new page: it comes in)
   if ($pg -ne $p1 -and $pg.Uid -ne 'su') { $pg.Uid = 'su'; $pg.Margin = '0,0,0,10'
     $tb = @($pg.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] } | Select-Object -First 2)
     if ($tb.Count -ge 1) { $tb[0].FontSize = 42; $tb[0].FontWeight = 'SemiBold'; $tb[0].Foreground = $shText; $tb[0].Margin = '0,0,0,8' }
     if ($tb.Count -ge 2) { $tb[1].FontSize = 19; $tb[1].Foreground = $shText2; $tb[1].Margin = '0,0,0,26' } }
 }
+# ---------------- dark and light switched in the open window (it was closed and opened again, and that looked like a crash):
+#   every brush written down when it was made (Brush, ShB) is made again in the other look, where the window and every page use it and in
+#   the variables that make new parts; then the pictures (the desert, the logo, the systems' logos), the title bar and the look's cards
+function Switch-LookLive($lk) {
+  $global:OasisDay = $lk -eq 'day'
+  if (-not $script:suSwitchTo) { try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {} }   # (a test picture does not keep its look)
+  $memo = @{}
+  $flip = { param($b) if ($null -eq $b -or $b -isnot [Windows.Media.Brush]) { return $null }; if ($memo.ContainsKey($b)) { return $memo[$b] }
+    $r = $global:OasisBrushReg[$b]; $n = $(if (-not $r) { $null } elseif ($r[0] -eq 's') { ShB $r[1] $r[2] } else { Brush $r[1] }); $memo[$b] = $n; $n }
+  # the variables first (new parts made later take these), the script's and the global ones, and the brushes inside their tables
+  foreach ($sc in 'Script', 'Global') { foreach ($v in @(Get-Variable -Scope $sc -ErrorAction SilentlyContinue)) {
+    try { $x = $v.Value
+      if ($x -is [Windows.Media.Brush]) { $n = & $flip $x; if ($n) { Set-Variable -Name $v.Name -Scope $sc -Value $n } }
+      elseif ($x -is [hashtable] -and $v.Name -ne 'OasisBrushReg') { foreach ($k in @($x.Keys)) { if ($x[$k] -is [Windows.Media.Brush]) { $n = & $flip $x[$k]; if ($n) { $x[$k] = $n } } } }
+    } catch {} } }
+  # every part of the window and of every page (also the pages not shown now), by their own brushes
+  $seen = New-Object 'System.Collections.Generic.HashSet[object]'
+  $walk = { param($o)
+    if ($null -eq $o -or $o -isnot [Windows.DependencyObject] -or -not $seen.Add($o)) { return }
+    $set = @(); $e = $o.GetLocalValueEnumerator(); while ($e.MoveNext()) { $c = $e.Current; if ($c.Value -is [Windows.Media.Brush]) { $set += , @($c.Property, $c.Value) } }
+    foreach ($s in $set) { $n = & $flip $s[1]; if ($n) { try { $o.SetValue($s[0], $n) } catch {} } }
+    foreach ($ch in @([Windows.LogicalTreeHelper]::GetChildren($o))) { & $walk $ch }
+    if ($o -is [Windows.Controls.TextBlock]) { foreach ($il in @($o.Inlines)) { & $walk $il } } }
+  & $walk $w
+  foreach ($pg in @($script:pages)) { & $walk $pg }
+  foreach ($v in @(Get-Variable -Scope Script -ErrorAction SilentlyContinue)) { if ($v.Value -is [Windows.FrameworkElement] -and -not $v.Value.Parent) { & $walk $v.Value } }
+  # the window's own styles (written in the old colours, Day-Hex), the pictures, the title bar, the controller's frame
+  try { if ($global:OasisResXaml) { $w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex $global:OasisResXaml)) } } catch {}
+  try { if ($global:OasisSbXaml) { $sv.Resources[[Windows.Controls.Primitives.ScrollBar]] = [Windows.Markup.XamlReader]::Parse((Day-Hex $global:OasisSbXaml)) } } catch {}
+  $bgp = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
+  if (Test-Path $bgp) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgp)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $suBack.Background = $ib } catch {} }
+  try { $script:suBrandImg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })) } catch {}
+  $script:suLogoDir = $(KPayloadFile "Tools\Themes\$(if ($global:OasisDay) { 'desert-light' } else { 'desert' })\logos\psx.png"); if ($script:suLogoDir) { $script:suLogoDir = Split-Path $script:suLogoDir }
+  try { Show-SuSystems } catch {}
+  try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(210, 113, 26) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}
+  Set-KTitleBar $w; Show-SuLookCards; try { Show-Page } catch {}
+  try { Show-SuSky; Set-SuGlow $next; Set-SuGlow $go } catch {}   # (the night's stars or the day's sand; the glow in the new colour)
+}
+# the setup's welcome page: the look changes here, in the open window (Settings still open again on Look)
+function global:Switch-Look($lk) { if ($global:OasisSettingsMode) { return }; if (($lk -eq 'day') -ne [bool]$global:OasisDay) { Switch-LookLive $lk } }
+
 # -TestPage step:<n>: the setup opens on that step (0 = welcome; a test picture of each page)
 if ($script:suFound) { . (Join-Path $here 'FoundPage.ps1') }   # a PC that already has Oasis Play: "Update and repair" first
+# -TestPage switch:day|night[:<step>]: the look switched a moment after the window opens, as a press on its card (test pictures)
+if ($TestPage -like 'switch:*') { $tp = $TestPage -split ':'; $script:suSwitchTo = $tp[1]; if ($tp.Count -gt 2) { $script:at = [int]$tp[2] }
+  $swT = New-Object Windows.Threading.DispatcherTimer; $swT.Interval = [TimeSpan]::FromSeconds(1.5); $swT.Add_Tick({ $this.Stop(); try { Switch-Look $script:suSwitchTo } catch { Add-Content (Join-Path $env:TEMP 'oasis-switch-test.txt') "$_ $($_.ScriptStackTrace)" } }); $swT.Start() }
+# -TestPage multi:<n>: the "Where" page with the first program and the n-th one both ticked (test pictures)
+if ($TestPage -like 'multi:*') { $script:at = 1; $script:suMultiN = [int]$TestPage.Substring(6)
+  $mT = New-Object Windows.Threading.DispatcherTimer; $mT.Interval = [TimeSpan]::FromSeconds(1.2); $mT.Add_Tick({ $this.Stop(); try { Switch-Found $script:foundList[$script:suMultiN]; $sv.ScrollToVerticalOffset(520) } catch { Add-Content (Join-Path $env:TEMP 'oasis-switch-test.txt') "$_ $($_.ScriptStackTrace)" } }); $mT.Start() }
 if ($TestPage -like 'step:*') { $script:at = [math]::Max(0, [math]::Min([int]$TestPage.Substring(5), $script:pages.Count - 1)) }

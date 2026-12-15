@@ -287,7 +287,7 @@ foreach ($s in $script:sections) { if ($s.key -eq 'play') { $s.pages = { Build-P
 # ---------------- the window
 $wa = [Windows.SystemParameters]::WorkArea
 $w.Width = [math]::Min(1560, $wa.Width * 0.94); $w.Height = [math]::Min(960, $wa.Height * 0.92); $w.MinWidth = [math]::Min(1180, $w.Width); $w.MinHeight = [math]::Min(720, $w.Height)
-$w.Background = $shBg
+$w.Background = $shBg; Set-KTitleBar $w   # (the title bar in the page's colours)
 $shVer = $(try { $vf = Join-Path $payload 'Tools\oasis-version.txt'; if (Test-Path $vf) { (Get-Content $vf -Raw).Trim() } else { $v = ''; foreach ($l in (Get-Content (Join-Path $payload 'Tools\GameLauncher\whats-new.md') -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $v = $matches[1]; break } }; $v } } catch { '' })
 
 # the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
@@ -312,6 +312,15 @@ $null = KPicChoice $lkg $null (L 'فاتح' 'Light') (L 'واضح في الغر�
 $lkN.Add_Checked({ if ($global:OasisDay) { Switch-Look 'night' } }); $lkD.Add_Checked({ if (-not $global:OasisDay) { Switch-Look 'day' } })
 # (the light look: a joke, his own words; never soften it)
 if ($global:OasisDay) { $j = KT (L '😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.' '😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.') 16 $shText2; $j.Margin = '0,14,0,0'; [void]$lkb.Children.Add($j) }
+# the program's icon (desktop, Start menu, taskbar): the night or the day oasis, by the look picked unless one is chosen here
+#   (Tools\icon-look.txt: auto | night | day; make-shortcuts.ps1 puts the picture in place)
+function global:Get-OasisIconLook { try { $v = (Get-Content (Join-Path $global:OasisPayload 'Tools\icon-look.txt') -Raw -ErrorAction Stop).Trim(); if ($v -in 'auto', 'night', 'day') { return $v } } catch {}; 'auto' }
+function global:Set-OasisIconLook($v) {
+  try { [IO.File]::WriteAllText((Join-Path $global:OasisPayload 'Tools\icon-look.txt'), $v, (New-Object Text.UTF8Encoding $false)) } catch {}
+  $ms = Join-Path $global:OasisPayload 'Tools\make-shortcuts.ps1'; if (Test-Path -LiteralPath $ms) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$ms`"", '-IconsOnly') -WindowStyle Hidden }
+}
+$icb = KBox $pLookSec (L 'أيقونة البرنامج' 'The program''s icon') (L 'اللي على سطح المكتب وقائمة ابدأ: الواحة بالليل أو بالنهار.' 'On the desktop and in the Start menu: the oasis at night or by day.')
+KPills $icb (L 'الأيقونة' 'Icon') 'icon' @(@('auto', (L 'مع الشكل' 'With the look')), @('night', (L 'الليل' 'Night')), @('day', (L 'النهار' 'Day'))) (Get-OasisIconLook)
 $lgb = KBox $pLookSec (L 'اللغة' 'Language') (L 'البرنامج كله يتغيّر للغة اللي تختارها.' 'The whole program changes to the language you pick.')
 KPills $lgb (L 'اللغة' 'Language') 'lang' @(@('ar', 'عربي'), @('en', 'English')) $global:OasisLang
 if ($global:OasisFromGames) { foreach ($c in @($pLookSec.Children)) { Lock-Ui $c } }

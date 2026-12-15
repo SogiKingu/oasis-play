@@ -108,6 +108,10 @@ if ($sel -and $sel.fromKind -and $sel.fromPath) {
   . (Join-Path $PSScriptRoot 'GameDetect.ps1'); . (Join-Path $PSScriptRoot 'GamesFrom.ps1')
   $gfCat = @((Get-Content (Join-Path $PSScriptRoot 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).emulators); $gfLog = { param($m) Log $m }
   if ($sel.fromKind -in 'copy', 'move' -and (Test-Path -LiteralPath $sel.fromPath) -and $Games) {
+    # the other programs ticked first (their games the same way), the main one last: its record (games-from.json) is the one Settings can put back
+    foreach ($fm in @($sel.fromMore)) { if (-not $fm -or -not $fm.path -or -not (Test-Path -LiteralPath $fm.path)) { continue }
+      Log "Games: $(if ($sel.fromKind -eq 'move') { 'moving' } else { 'copying' }) the games of $($fm.name) from $($fm.path)"
+      try { $n2 = Move-GamesFrom $sel.fromKind $fm.path $fm.name $Games $Root $gfCat $gfLog; Log "   $n2 games" } catch { Log "   $($fm.name): $_" } }
     Log "Games: $(if ($sel.fromKind -eq 'move') { 'moving' } else { 'copying' }) the games of $($sel.fromName) from $($sel.fromPath)"
     $gfN = Move-GamesFrom $sel.fromKind $sel.fromPath $sel.fromName $Games $Root $gfCat $gfLog; Log "   $gfN games"; $gmap = @{}
   } elseif ($sel.fromKind -in 'revert-copy', 'revert-move') {
@@ -290,6 +294,7 @@ Step 6 'Setting up this PC' 'تجهيز الجهاز'
 if ($sel -and $sel.fromKind -in 'keep', 'copy', 'move' -and $sel.fromPath) {
   $mlog = Join-Path $Root 'Tools\migrate-log.txt'; $mAt = if (Test-Path -LiteralPath $mlog) { @(Get-Content -LiteralPath $mlog).Count } else { 0 }
   try {
+    foreach ($fm in @($sel.fromMore)) { if ($fm -and $fm.path) { Start-Process -FilePath (Join-Path $tools 'GameLauncher\oasis-play.exe') -ArgumentList @('migrate', '--root', "`"$($Root.TrimEnd('\'))`"", '--from', "`"$(([string]$fm.path).TrimEnd('\'))`"", '--how', $sel.fromKind) -Wait -WindowStyle Hidden -ErrorAction SilentlyContinue } }   # (the other programs ticked)
     Start-Process -FilePath (Join-Path $tools 'GameLauncher\oasis-play.exe') -ArgumentList @('migrate', '--root', "`"$($Root.TrimEnd('\'))`"", '--from', "`"$($sel.fromPath.TrimEnd('\'))`"", '--how', $sel.fromKind) -Wait -WindowStyle Hidden -ErrorAction Stop
     @(Get-Content -LiteralPath $mlog -Encoding UTF8 -ErrorAction SilentlyContinue) | Select-Object -Skip $mAt | ForEach-Object { Log "   $($_ -replace '^\S+ \S+  ', '')" }
   } catch { Log "   moving over: $($_.Exception.Message)" }
@@ -321,7 +326,8 @@ $ssa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 
 $cn = @{ OneDrive = 'OneDrive'; GoogleDrive = 'Google Drive'; Dropbox = 'Dropbox' }[$Saves]
 if ($cn) { Step 6 "Bringing your saves from $cn" "جاري جلب ملفات حفظك من $cn" }
 $env:OASIS_STATUS_FILE = $StatusFile; $env:OASIS_STATUS_STEP = '6'   # (cloud-sync.ps1 writes how much came down so far into the window's line)
-& powershell @ssa 2>&1 | ForEach-Object { Log "   $_" }
+# (a cloud that fails here does not stop the setup: the saves come at the next game, and the rest - the icons too - still gets done)
+try { & powershell @ssa 2>&1 | ForEach-Object { Log "   $_" } } catch { Log "   saves: $_ (the rest goes on; the saves come at the next game)" }
 Remove-Item Env:\OASIS_STATUS_FILE, Env:\OASIS_STATUS_STEP -ErrorAction SilentlyContinue
 if ($cn) { Step 6 'Setting up this PC' 'تجهيز الجهاز' }
 }

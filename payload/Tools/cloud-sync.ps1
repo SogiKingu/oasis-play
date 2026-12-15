@@ -76,7 +76,7 @@ function Get-RcloneBytes($errFile) {
 function Size($b, $ar) { if ($b -ge 1GB) { $v = ([double]$b / 1GB).ToString('0.0', [Globalization.CultureInfo]::InvariantCulture); if ($ar) { "$v جيجا" } else { "$v GB" } } else { $v = [math]::Max(1, [int][math]::Ceiling($b / 1MB)); if ($ar) { "$v ميجا" } else { "$v MB" } } }
 function Say-Progress($k, $doneB, $totalB) {
   $f = $env:OASIS_STATUS_FILE; if (-not $f -or $totalB -lt 1MB) { return }
-  $doneB = [math]::Min($doneB, $totalB); $pct = [int](100 * $doneB / $totalB); $nm = $names[$k]
+  $doneB = [math]::Min([long]$doneB, [long]$totalB); $pct = [int](100 * $doneB / $totalB); $nm = $names[$k]
   $en = "Bringing your saves from ${nm}: $(Size $doneB $false) of $(Size $totalB $false) ($pct%)"
   $ar = "جاري جلب ملفات حفظك من ${nm}: $(Size $doneB $true) من $(Size $totalB $true) ($pct%)"
   try { [IO.File]::WriteAllText($f, "$(if ($env:OASIS_STATUS_STEP) { $env:OASIS_STATUS_STEP } else { 6 })|$en|$ar", (New-Object Text.UTF8Encoding $false)) } catch {}

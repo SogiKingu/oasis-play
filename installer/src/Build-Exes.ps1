@@ -28,7 +28,7 @@ using System.Reflection;
 
 $gl = Join-Path $repo 'payload\Tools\GameLauncher'
 $jobs = @(
-  @{ Out = 'Setup.exe'; Src = @((Join-Path $repo 'installer\src\Setup.cs')); Extra = @('/r:System.Windows.Forms.dll', "/win32icon:$(Join-Path $gl 'icons\oasis-play.ico')") },
+  @{ Out = 'Setup.exe'; Src = @((Join-Path $repo 'installer\src\Setup.cs')); Extra = @('/r:System.Windows.Forms.dll', "/win32icon:$(Join-Path $gl 'icons\oasis-play-setup.ico')") },   # (the setup: night and day on a slant)
   @{ Out = 'StartGames.exe'; Src = @((Join-Path $gl 'src\StartGames.cs')); Extra = @() },
   @{ Out = 'GameLauncher.exe'; Src = @((Join-Path $gl 'src\GameLauncher.cs')); Extra = @() }
 )

@@ -5,6 +5,7 @@
      وفيها زر يفتح ES-DE بالتحكم الكامل للمتقدمين.
   وتشيل الأيقونات القديمة.
 #>
+param([switch]$IconsOnly)   # -IconsOnly: Settings' "The program's icon": the pictures changed where the icons are, none made again
 $ErrorActionPreference = 'Stop'
 $tools = $PSScriptRoot
 $root = Split-Path $tools -Parent
@@ -28,7 +29,12 @@ function Get-ShownIcon([string]$n) {
   $src = Join-Path $icons "$n.ico"
   try { $f = Join-Path $shown "$n-$((Get-FileHash -LiteralPath $src -Algorithm MD5).Hash.Substring(0, 8).ToLower()).ico"; if (-not (Test-Path -LiteralPath $f)) { Copy-Item -LiteralPath $src $f }; $f } catch { $src }
 }
-$icoPlay = Get-ShownIcon 'oasis-play'; $icoSet = Get-ShownIcon 'oasis-play-admin'
+# the night oasis or the day one: Tools\icon-look.txt (Settings, Look: auto | night | day); auto = the look picked in the setup and Settings
+$il = 'auto'; try { $il = (Get-Content (Join-Path $tools 'icon-look.txt') -Raw -ErrorAction Stop).Trim() } catch {}
+if ($il -notin 'night', 'day') { $il = 'night'; try { if ((Get-Content (Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt') -Raw -ErrorAction Stop).Trim() -eq 'day') { $il = 'day' } } catch {} }
+$icoName = $(if ($il -eq 'day' -and (Test-Path -LiteralPath (Join-Path $icons 'oasis-play-day.ico'))) { 'oasis-play-day' } else { 'oasis-play' })
+$icoPlay = Get-ShownIcon $icoName; $icoSet = $icoPlay   # (Settings: the same picture, as before)
+if (-not $IconsOnly) {
 New-Icon 'Oasis Play' 'play' $exe 'kiosk' (Split-Path $exe) "$icoPlay,0" 'Oasis Play: play'
 New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$setup`" -Settings" (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings'
 
@@ -36,8 +42,9 @@ New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPow
 foreach ($old in 'Oasis Play - Admin', 'Oasis Play - Just Play', 'Emulator Games', 'Emulator Games - Just Play', 'Games', 'Party Mode', (-join [char[]](0x0627, 0x0644, 0x0623, 0x0644, 0x0639, 0x0627, 0x0628)), (-join [char[]](0x0628, 0x0627, 0x0631, 0x062A, 0x064A, 0x0020, 0x0645, 0x0648, 0x062F))) {
   Remove-Item -LiteralPath (Join-Path $desk "$old.lnk") -ErrorAction SilentlyContinue
 }
-# the same pictures where the player put Oasis Play: the taskbar, the Start menu, and Windows' Installed apps
-$pins = @("$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs") | Where-Object { Test-Path -LiteralPath $_ }
+}
+# the same pictures where the player put Oasis Play: the taskbar, the Start menu, the desktop (-IconsOnly), and Windows' Installed apps
+$pins = @("$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", $(if ($IconsOnly) { $desk })) | Where-Object { Test-Path -LiteralPath $_ }
 foreach ($f in @($pins | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue })) {
   try {
     $s = $wsh.CreateShortcut($f.FullName)

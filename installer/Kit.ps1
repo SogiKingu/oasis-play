@@ -2,11 +2,25 @@
 # of linux/OasisPlay/Setup/Kit.cs. Dot-sourced at the script's own level (its variables are the script's).
 
 # ---------------- the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
-function ShB($n, $d) { $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($(if ($global:OasisDay) { $d } else { $n }))); $b.Freeze(); $b }
+function ShB($n, $d) { $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($(if ($global:OasisDay) { $d } else { $n }))); $b.Freeze(); if ($global:OasisBrushReg) { $global:OasisBrushReg[$b] = @('s', $n, $d) }; $b }
 $shBg = ShB '#111318' '#F4F1EC'; $shPanel = ShB '#1A1D25' '#FFFFFF'; $shGlass = ShB '#0DFFFFFF' '#0F000000'; $shLine = ShB '#1AFFFFFF' '#1A000000'
 $shText = ShB '#F5F7FB' '#1A1D25'; $shText2 = ShB '#98A2B8' '#565C6A'; $shText3 = ShB '#7A8090' '#7A8090'
 $shAcc = ShB '#FFB062' '#D2711A'; $shAccT = ShB '#1B1208' '#1B1208'; $shAccSoft = ShB '#1FFFB062' '#14D2711A'; $shTeal = ShB '#2CC4B3' '#11998A'
 $shSide = ShB '#15171C' '#EFEBE4'; $shBottom = ShB '#0F1115' '#E9E5DE'; $shNone = [Windows.Media.Brushes]::Transparent
+
+# ---------------- the window's own title bar (Windows draws it: white on a PC in light mode) in the page's colours: Windows 11 takes
+#   the bar's colour, its text's and the border's (DWM); Windows 10 only dark or light. Set again when the look changes (Set-KTitleBar).
+function Set-KTitleBar($win) {
+  try {
+    if (-not ('OasisUi.Dwm' -as [type])) { Add-Type -Namespace OasisUi -Name Dwm -MemberDefinition '[System.Runtime.InteropServices.DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr h, int a, ref int v, int s);' }
+    $go = { param($x) $h = (New-Object Windows.Interop.WindowInteropHelper $x).Handle; if ($h -eq [IntPtr]::Zero) { return }
+      $day = [bool]$global:OasisDay; $dark = $(if ($day) { 0 } else { 1 }); [void][OasisUi.Dwm]::DwmSetWindowAttribute($h, 20, [ref]$dark, 4)
+      $rgb = { param($hex) $c = [Windows.Media.ColorConverter]::ConvertFromString($hex); [int]$c.R -bor ([int]$c.G -shl 8) -bor ([int]$c.B -shl 16) }   # (COLORREF: 0x00BBGGRR)
+      $bar = & $rgb $(if ($day) { '#EFEBE4' } else { '#15171C' }); $txt = & $rgb $(if ($day) { '#1A1D25' } else { '#F5F7FB' }); $edge = & $rgb $(if ($day) { '#E2DDD4' } else { '#24272E' })
+      [void][OasisUi.Dwm]::DwmSetWindowAttribute($h, 35, [ref]$bar, 4); [void][OasisUi.Dwm]::DwmSetWindowAttribute($h, 36, [ref]$txt, 4); [void][OasisUi.Dwm]::DwmSetWindowAttribute($h, 34, [ref]$edge, 4) }
+    if ((New-Object Windows.Interop.WindowInteropHelper $win).Handle -ne [IntPtr]::Zero) { & $go $win } else { $win.Add_SourceInitialized({ & $go $this }.GetNewClosure()) }
+  } catch {}
+}
 
 # ---------------- the parts of a page of the new look (Kit.cs)
 function Move-Ui($c, $to) { if ($c.Parent -is [Windows.Controls.Panel]) { [void]$c.Parent.Children.Remove($c) } elseif ($c.Parent -is [Windows.Controls.Decorator]) { $c.Parent.Child = $null } elseif ($c.Parent -is [Windows.Controls.ContentControl]) { $c.Parent.Content = $null }; if ($to) { [void]$to.Children.Add($c) } }
@@ -123,7 +137,7 @@ function KPills($hostPanel, $label, $key, $items, $now) {
   $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,14,0,0'; [void]$hostPanel.Children.Add($row)
   $l = KT $label 18 $shText2; $l.VerticalAlignment = 'Center'; $l.Margin = '0,0,16,0'; [void]$row.Children.Add($l)
   foreach ($it in $items) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 19; $b.BorderThickness = 1; $b.Padding = '16,7,16,7'; $b.Margin = '0,4,10,4'; $b.Uid = "$key|$($it[0])"; $b.Child = (KT $it[1] 17 $shText)
-    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($p[0] -eq 'lang') { if ($p[1] -ne $global:OasisLang) { Switch-Language $p[1] }; return }; if ($p[0] -eq 'weekend') { $o = Get-Players $global:OasisPayload; $o.weekend = $p[1]; Save-Players $global:OasisPayload $o; Set-KPills $this.Parent $p[1]; PL-Refresh; return }; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
+    $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Add_MouseLeftButtonUp({ $p = $this.Uid -split '\|', 2; if ($p[0] -eq 'lang') { if ($p[1] -ne $global:OasisLang) { Switch-Language $p[1] }; return }; if ($p[0] -eq 'icon') { Set-OasisIconLook $p[1]; Set-KPills $this.Parent $p[1]; return }; if ($p[0] -eq 'weekend') { $o = Get-Players $global:OasisPayload; $o.weekend = $p[1]; Save-Players $global:OasisPayload $o; Set-KPills $this.Parent $p[1]; PL-Refresh; return }; if ($look[$p[0]] -ne $p[1]) { $look[$p[0]] = $p[1]; $script:modeCus.IsChecked = $true }; Set-KPills $this.Parent $p[1] }); [void]$row.Children.Add($b) }
   Set-KPills $row $now
 }
 function Set-KPills($row, $on) { foreach ($b in $row.Children) { if ($b -is [Windows.Controls.Border]) { $sel = ($b.Uid -split '\|', 2)[1] -eq $on

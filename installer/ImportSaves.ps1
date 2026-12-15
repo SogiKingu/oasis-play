@@ -59,7 +59,7 @@ function global:Show-ImportFound {
     try { $before = (Test-Path (Join-Path $root 'Tools\imported-saves.json')) -or [bool](Select-String -Path (Join-Path $root 'Tools\import-saves-log.txt') -Pattern ' import for ' -SimpleMatch -Quiet -ErrorAction SilentlyContinue) } catch {}
     if ($before) { $ui.msg.Text = (L 'نسخنا ملفات حفظك من محاكياتك القديمة قبل، وما فيها شي جديد بعدها. لو عندك محاكي في مجلد ثاني، اضغط «دوّر في مجلد ثاني».' 'Your saves from your old emulators were copied in before, and nothing new is in them since. If you have an emulator in another folder, press "Look in another folder".'); $ui.msg.Foreground = $global:OasisGreen }
     else { $ui.msg.Text = (L 'ما لقينا ملفات حفظ من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.' 'No saves from other emulators found on this PC. If your old emulator is in another folder, press "Look in another folder" and choose it.'); $ui.msg.Foreground = $global:OasisGray }
-    $ui.note.Visibility = 'Collapsed'; if ($ui.go) { $ui.go.Visibility = 'Collapsed' }; if ($ui.show) { $ui.show.Visibility = 'Collapsed' }; return }
+    $ui.note.Visibility = 'Collapsed'; if ($ui.chips) { $ui.chips.Children.Clear() }; if ($ui.go) { $ui.go.Visibility = 'Collapsed' }; if ($ui.show) { $ui.show.Visibility = 'Collapsed' }; return }
   $ui.msg.Text = $(if ($ui.settings) { (L 'لقينا ملفات حفظ في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:' 'We found saves from other emulators on this PC. Choose what to copy into Oasis Play:') } else { (L 'لقينا ملفات حفظ في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:' 'We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:') })
   $ui.msg.Text += (L ([string][char]0x200F) '')   # (a right-to-left mark: the colon after "Oasis Play" stays at the end)
   $ui.msg.Foreground = $global:OasisWhite
@@ -82,7 +82,13 @@ function global:Show-ImportFound {
     # the setup: one short line, the list under "See them" (all ticked as before: they are copied unless one is unticked there)
     $n = @($ui.found).Count
     $ui.msg.Text = (L "لقينا ملفات حفظ من $(if ($n -eq 1) { 'محاكي واحد' } elseif ($n -eq 2) { 'محاكيين' } elseif ($n -le 10) { "$n محاكيات" } else { "$n محاكي" }). بننسخها لك، والأصلية تبقى مكانها.$([char]0x200F)" "We found saves from $n emulator$(if ($n -ne 1) { 's' }). They are copied in, and the originals stay where they are.")
-    $ui.list.Visibility = 'Collapsed'; $ui.note.Visibility = 'Collapsed'; $ui.show.Visibility = 'Visible'; $ui.show.Content = (L 'شوفها' 'See them') }
+    $ui.list.Visibility = 'Collapsed'; $ui.note.Visibility = 'Collapsed'; $ui.show.Visibility = 'Visible'; $ui.show.Content = (L 'شوفها' 'See them')
+    # each emulator and how many it has, as small chips under the line (the count alone said too little; the ticks stay under "See them")
+    if (-not $ui.chips) { $ui.chips = New-Object Windows.Controls.WrapPanel; $ui.chips.Margin = '0,2,0,4'; $ui.msg.Parent.Children.Insert($ui.msg.Parent.Children.IndexOf($ui.msg) + 1, $ui.chips) }
+    $ui.chips.Children.Clear()
+    foreach ($s in $ui.found) { $k = [int]$s.saves + [int]$s.states; $nm = ("$($s.name)" -replace '\s*\(.*\)$', '').Trim()
+      $cb = New-Object Windows.Controls.Border; $cb.CornerRadius = 12; $cb.Padding = '10,3,10,3'; $cb.Margin = '0,4,8,0'; $cb.Background = $global:OasisBox; $cb.BorderBrush = (New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(40, 128, 128, 128))); $cb.BorderThickness = 1
+      $ct = New-Object Windows.Controls.TextBlock; $ct.Text = "$nm  $k"; $ct.FontSize = 14; $ct.Foreground = $global:OasisWhite; $ct.FlowDirection = 'LeftToRight'; $cb.Child = $ct; $cb.ToolTip = $s.path; [void]$ui.chips.Children.Add($cb) } }
 }
 # the ticked ones (the setup: they go into the selection for Install-Steps.ps1)
 function global:Get-ImportChoices { $ui = $global:OasisImportUi; if (-not $ui) { return @() }; @($ui.checks | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag }) }
