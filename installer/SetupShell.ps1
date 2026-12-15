@@ -6,7 +6,7 @@
 . (Join-Path $here 'Kit.ps1')
 $script:faOk = Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')
 $iconFont = $(if ($script:faOk) { New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fontDir.Replace('\', '/'))), './#Font Awesome 7 Free' } else { New-Object Windows.Media.FontFamily 'Segoe Fluent Icons, Segoe MDL2 Assets' })
-$suVer = $(try { $vf = Join-Path $payload 'Tools\oasis-version.txt'; if (Test-Path $vf) { (Get-Content $vf -Raw).Trim() } else { $v = ''; foreach ($l in (Get-Content (Join-Path $payload 'Tools\GameLauncher\whats-new.md') -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $v = $matches[1]; break } }; $v } } catch { '' })
+$suVer = $(try { $vf = @((Join-Path (Split-Path $here -Parent) 'version.txt'), (Join-Path $payload 'Tools\oasis-version.txt')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if ($vf) { (Get-Content $vf -Raw).Trim() } else { $v = ''; foreach ($l in (Get-Content (Join-Path $payload 'Tools\GameLauncher\whats-new.md') -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $v = $matches[1]; break } }; $v } } catch { '' })
 
 # a picture drawn in one colour (the wordmarks: white or ink, the Arabic one in the accent)
 function Su-Mark($file, $h, $brush) {
@@ -420,4 +420,5 @@ function Show-Page {
     if ($tb.Count -ge 2) { $tb[1].FontSize = 19; $tb[1].Foreground = $shText2; $tb[1].Margin = '0,0,0,26' } }
 }
 # -TestPage step:<n>: the setup opens on that step (0 = welcome; a test picture of each page)
+if ($script:suFound) { . (Join-Path $here 'FoundPage.ps1') }   # a PC that already has Oasis Play: "Update and repair" first
 if ($TestPage -like 'step:*') { $script:at = [math]::Max(0, [math]::Min([int]$TestPage.Substring(5), $script:pages.Count - 1)) }
