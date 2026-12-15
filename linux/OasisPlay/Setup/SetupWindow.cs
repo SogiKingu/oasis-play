@@ -513,8 +513,22 @@ public partial class SetupWindow : Window
         var dp = new DockPanel(); sb.Children.Add(dp);
         if (HasPic("steam-wide.png"))
         {
-            var pic = new Border { Width = 300, Height = 140, CornerRadius = new CornerRadius(12), ClipToBounds = true, Margin = new Thickness(0, 0, 22, 0), Child = new Image { Source = Pic("steam-wide.png"), Stretch = Stretch.UniformToFill } };
-            DockPanel.SetDock(pic, Dock.Left); dp.Children.Add(pic);
+            // the pictures' look in Steam: dark (night) or light (day), the picked one in a sand ring; saved at once (SteamShortcut.DayArt)
+            var looks = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 0), FlowDirection = FlowDirection.LeftToRight };
+            var tiles = new List<(Border ring, TextBlock word, bool day)>();
+            var lks = new[] { ("steam-wide.png", false, Tr("غامق", "Dark")), ("steam-wide-day.png", true, Tr("فاتح", "Light")) }; if (!Lang.En) Array.Reverse(lks);   // (Arabic: dark first, on the right)
+            foreach (var (file, day, word) in lks)
+            {
+                if (!HasPic(file)) continue;
+                var col = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+                var ring = new Border { Width = 176, Height = 82, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(3), Padding = new Thickness(2), Cursor = new Cursor(StandardCursorType.Hand),
+                    Child = new Border { CornerRadius = new CornerRadius(9), ClipToBounds = true, Child = new Image { Source = Pic(file), Stretch = Stretch.UniformToFill } } };
+                var w = new TextBlock { Text = word, FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+                col.Children.Add(ring); col.Children.Add(w); looks.Children.Add(col); tiles.Add((ring, w, day));
+            }
+            void PaintLook() { bool d = SteamShortcut.DayArt(); foreach (var (ring, w, day) in tiles) { bool on = day == d; ring.BorderBrush = on ? ShAcc : Brushes.Transparent; w.Foreground = on ? ShText : ShText2; w.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal; } }
+            foreach (var (ring, _, day) in tiles) KPress(ring, () => { SteamShortcut.SetDayArt(day); PaintLook(); });
+            PaintLook(); DockPanel.SetDock(looks, Dock.Left); dp.Children.Add(looks);
         }
         var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center };
         var add = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(20, 0), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = lbl };

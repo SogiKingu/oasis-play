@@ -247,6 +247,8 @@ public class Installer
             // Steam: Oasis Play in the library with its pictures (the setup's choice)
             var steamArt = Path.Combine(icons, "steam"); Directory.CreateDirectory(steamArt);
             foreach (var n in new[] { "capsule.png", "wide.png", "hero.png", "logo.png" }) { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", "steam", n); if (File.Exists(f)) File.Copy(f, Path.Combine(steamArt, n), true); }
+            var dayArt = Path.Combine(steamArt, "day"); Directory.CreateDirectory(dayArt);   // (the light look's pictures, picked on the Steam card)
+            foreach (var n in new[] { "capsule.png", "wide.png", "hero.png", "logo.png" }) { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", "steam", "day", n); if (File.Exists(f)) File.Copy(f, Path.Combine(dayArt, n), true); }
             if (s.Steam) Log("   " + SteamShortcut.Add(mine, Path.Combine(icons, "oasis-play.png"), steamArt));
 
             // 7. ES-DE: our systems (each game starts through this program), settings and theme, the games folder

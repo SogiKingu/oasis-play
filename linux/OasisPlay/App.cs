@@ -11,6 +11,10 @@ namespace OasisPlay;
 public class App : Application
 {
     public static string[] Args = Array.Empty<string>();
+    /// started from Steam (its library, Big Picture, Game Mode): Steam sets SteamGameId / SteamAppId for every shortcut it starts,
+    /// and the programs we start get them too. Then the start screen and the games open full screen; from the desktop icon, a window.
+    /// (--fullscreen: the same by hand, for a test)
+    public static bool FromSteam => Args.Contains("--fullscreen") || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId"));
     public override void Initialize() { Styles.Add(new FluentTheme()); RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark; }
     // every window fits the screen when it opens (Ui.FitScreen): the setup, Settings and every dialog of theirs
     // (this event comes before the window has its size (it was 0 x 0 and its height was never fitted): the fit waits for the window's own Opened)

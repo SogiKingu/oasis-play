@@ -35,6 +35,7 @@
     <AvaloniaResource Include="Assets\prompts\**\*.png;Assets\pads\*.png" />
     <AvaloniaResource Include="Assets\steam-help\*.png" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\steam\wide.png" Link="Setup\pics\steam-wide.png" />
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.png" Link="Setup\pics\steam-wide-day.png" />
     <!-- the setup: the same pictures, list of emulators and graphics card levels as the Windows setup (one copy of each, in the repo) -->
     <AvaloniaResource Include="..\..\installer\pics\**\*.png;..\..\installer\pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />

@@ -13,9 +13,22 @@ public static class SteamShortcut
     public static string? SteamDir(string? test = null) =>
         test ?? new[] { ".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam" }.Select(d => Path.Combine(Paths.Home, d)).FirstOrDefault(d => Directory.Exists(Path.Combine(d, "userdata")));
 
-    /// what happened (English, for the log); exe: our program, art: the folder with capsule/wide/hero/logo.png
+    /// the Steam pictures' look, picked on the Steam card (dark: the night desert, light: the day one): steam-look.txt "day" / "night"
+    /// beside setup-look.txt (%LOCALAPPDATA%\EmuLauncher on Windows, ~/.config/oasis-play on Linux); nothing picked = the app's own look
+    public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "steam-look.txt") : Path.Combine(Path.GetDirectoryName(Ui.LookFile)!, "steam-look.txt");
+    public static bool DayArt()
+    {
+        try { var s = File.ReadAllText(LookFile).Trim(); if (s == "day" || s == "night") return s == "day"; } catch { }
+        return Library.Theme.DayLook();
+    }
+    public static void SetDayArt(bool day) { try { Directory.CreateDirectory(Path.GetDirectoryName(LookFile)!); File.WriteAllText(LookFile, day ? "day" : "night"); } catch (Exception e) { Ui.Log("steam look: " + e.Message); } }
+    /// the folder of the picked look: art (night) or art/day
+    static string Art(string art) => DayArt() && File.Exists(Path.Combine(art, "day", "wide.png")) ? Path.Combine(art, "day") : art;
+
+    /// what happened (English, for the log); exe: our program, art: the folder with capsule/wide/hero/logo.png (and day/ the same, light)
     public static string Add(string exe, string icon, string art, bool remove = false, string? testSteam = null)
     {
+        art = Art(art);
         var steam = SteamDir(testSteam); if (steam == null) return "Steam: not installed or never signed in here";
         var exeQ = $"\"{exe}\"";
         uint appid = Crc32(Encoding.UTF8.GetBytes(exeQ + Name)) | 0x80000000;   // Steam's id for a non-Steam game: its pictures in config/grid use it
@@ -69,6 +82,7 @@ public static class SteamShortcut
     /// after an update: the new pictures over the ones Add() put there before (Steam stays open); how many
     public static int Pictures(string exe, string art)
     {
+        art = Art(art);
         var steam = SteamDir(); if (steam == null) return 0; int n = 0;
         uint appid = Crc32(Encoding.UTF8.GetBytes($"\"{exe}\"" + Name)) | 0x80000000;
         foreach (var u in Directory.GetDirectories(Path.Combine(steam, "userdata")))

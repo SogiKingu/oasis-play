@@ -53,7 +53,8 @@ public sealed partial class LibraryWindow : Window
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
-        else if (!size.Success) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
+        else if (!size.Success && App.FromSteam) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
+        else if (!size.Success) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; WindowState = WindowState.Maximized; v.Windowed = true; v.Maximized = true; }   // from the desktop: a window (full screen is only from Steam; the button on top still switches)
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 

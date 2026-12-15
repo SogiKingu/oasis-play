@@ -185,9 +185,27 @@ if ($Settings -and $pExtras -and $raOn) {
     $exS = KBox $pExtras $null $null '20,20,20,20'; $exD = New-Object Windows.Controls.DockPanel; [void]$exS.Children.Add($exD)
     $exPic = @((Join-Path $here '..\payload\Tools\GameLauncher\icons\steam\wide.png'), (Join-Path $payload 'Tools\GameLauncher\icons\steam\wide.png')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($exPic) {
-      $pb = New-Object Windows.Controls.Border; $pb.Width = 300; $pb.Height = 140; $pb.CornerRadius = 12; $pb.Margin = '0,0,22,0'; $pb.FlowDirection = 'LeftToRight'
-      $ib = New-Object Windows.Media.ImageBrush; $ib.ImageSource = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Resolve-Path -LiteralPath $exPic).Path); $ib.Stretch = 'UniformToFill'; $pb.Background = $ib
-      [Windows.Controls.DockPanel]::SetDock($pb, 'Left'); [void]$exD.Children.Add($pb)
+      # the pictures' look in Steam: dark (night) or light (day), the picked one in a sand ring; saved at once in steam-look.txt (add-to-steam.ps1 reads it)
+      $script:exLookFile = Join-Path $env:LOCALAPPDATA 'EmuLauncher\steam-look.txt'
+      $lv = ''; foreach ($lf in $script:exLookFile, (Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt')) { if (-not $lv) { try { $v = (Get-Content $lf -Raw -ErrorAction Stop).Trim(); if ($v -in 'day', 'night') { $lv = $v } } catch {} } }
+      $script:exDay = $lv -eq 'day'
+      $exLooks = New-Object Windows.Controls.StackPanel; $exLooks.Orientation = 'Horizontal'; $exLooks.Margin = '0,0,22,0'; $exLooks.FlowDirection = 'LeftToRight'
+      $script:exTiles = @()
+      $exLk = @(@{ f = $exPic; day = $false; w = (L 'غامق' 'Dark') }, @{ f = (Join-Path (Split-Path $exPic) 'day\wide.png'); day = $true; w = (L 'فاتح' 'Light') }); if ($global:OasisLang -ne 'en') { [array]::Reverse($exLk) }   # (Arabic: dark first, on the right)
+      foreach ($lk in $exLk) {
+        if (-not (Test-Path -LiteralPath $lk.f)) { continue }
+        $col = New-Object Windows.Controls.StackPanel; $col.Margin = '0,0,12,0'
+        $ring = New-Object Windows.Controls.Border; $ring.Width = 176; $ring.Height = 82; $ring.CornerRadius = 12; $ring.BorderThickness = 3; $ring.Padding = 2; $ring.Cursor = [Windows.Input.Cursors]::Hand
+        $in = New-Object Windows.Controls.Border; $in.CornerRadius = 9
+        $ib = New-Object Windows.Media.ImageBrush; $ib.ImageSource = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Resolve-Path -LiteralPath $lk.f).Path); $ib.Stretch = 'UniformToFill'; $in.Background = $ib; $ring.Child = $in
+        $wd = KT $lk.w 15 $shText2; $wd.HorizontalAlignment = 'Center'; $wd.Margin = '0,6,0,0'
+        [void]$col.Children.Add($ring); [void]$col.Children.Add($wd); [void]$exLooks.Children.Add($col)
+        $ring.Tag = $lk.day; $script:exTiles += , @($ring, $wd, $lk.day)
+        $ring.Add_MouseLeftButtonUp({ param($s, $e) $script:exDay = [bool]$s.Tag; try { New-Item -ItemType Directory -Force (Split-Path $script:exLookFile) | Out-Null; Set-Content -LiteralPath $script:exLookFile -Value $(if ($script:exDay) { 'day' } else { 'night' }) -Encoding ascii } catch {}; & $script:exLookPaint })
+      }
+      $script:exLookPaint = { foreach ($t in $script:exTiles) { $on = $t[2] -eq $script:exDay; $t[0].BorderBrush = $(if ($on) { $shAcc } else { [Windows.Media.Brushes]::Transparent }); $t[1].Foreground = $(if ($on) { $shText } else { $shText2 }); $t[1].FontWeight = $(if ($on) { 'SemiBold' } else { 'Normal' }) } }
+      & $script:exLookPaint
+      [Windows.Controls.DockPanel]::SetDock($exLooks, 'Left'); [void]$exD.Children.Add($exLooks)
     }
     $exLbl = KT '' 16 $shAccT 'Medium'; $exLbl.VerticalAlignment = 'Center'
     $exAdd = New-Object Windows.Controls.Border; $exAdd.Height = 40; $exAdd.CornerRadius = 20; $exAdd.Padding = '20,0,20,0'; $exAdd.Margin = '20,0,0,0'; $exAdd.VerticalAlignment = 'Center'; $exAdd.Child = $exLbl; $exAdd.Cursor = [Windows.Input.Cursors]::Hand

@@ -11,6 +11,9 @@ $tools = $PSScriptRoot
 $exe = Join-Path $tools 'GameLauncher\StartGames.exe'
 $icon = Join-Path $tools 'GameLauncher\icons\oasis-play.ico'
 $art = Join-Path $tools 'GameLauncher\icons\steam'
+# the pictures' look picked on the Steam card (steam-look.txt: day / night); nothing picked = the app's own look (setup-look.txt)
+$stLook = ''; foreach ($lf in 'steam-look.txt', 'setup-look.txt') { if (-not $stLook) { try { $v = (Get-Content (Join-Path $env:LOCALAPPDATA "EmuLauncher\$lf") -Raw -ErrorAction Stop).Trim(); if ($v -in 'day', 'night') { $stLook = $v } } catch {} } }
+if ($stLook -eq 'day' -and (Test-Path -LiteralPath (Join-Path $art 'day\wide.png'))) { $art = Join-Path $art 'day' }
 $name = 'Oasis Play'
 . (Join-Path $tools 'steam-input.ps1')   # Steam Input off for Oasis Play only
 $steam = if ($TestSteamPath) { $TestSteamPath } else { (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath }

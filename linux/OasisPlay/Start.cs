@@ -157,7 +157,10 @@ public class StartWindow : Window
     int tick;
     public StartWindow()
     {
-        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font; Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);
+        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; FontFamily = Ui.Font;
+        if (App.FromSteam) { WindowState = WindowState.FullScreen; Topmost = true; }   // from Steam: the whole screen; from the desktop: a window in the middle
+        else { Width = 1100; Height = 720; WindowStartupLocation = WindowStartupLocation.CenterScreen; }
+        if (App.FromSteam) Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);   // (no mouse pointer on the TV; on the desktop it stays)
         Background = new SolidColorBrush(Color.Parse("#0D0F13"));
         static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
         var grid = new Grid();
