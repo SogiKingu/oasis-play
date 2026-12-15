@@ -89,6 +89,13 @@ public class App : Application
                 if (w == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
                 else { w.Closed += (_, _) => d.Shutdown(); w.Show(); }
             }
+            else if (mode == "arabic-demo")   // a picture of "Arabic translation" (Setup/ArabicPatch.cs) without a game: the first one in the list
+            {
+                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var host = new Window { Width = 1, Height = 1, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, Opacity = 0 };
+                host.Opened += async (_, _) => { var hits = Setup.ArabicPatch.Demo(); await Setup.ArabicPatch.Show(host, new Setup.GameInfo { name = hits.Count > 0 ? hits[0].E.Names.FirstOrDefault() ?? hits[0].E.Title : "Game", cover = Args.SkipWhile(a => a != "--cover").Skip(1).FirstOrDefault() }, hits); d.Shutdown(); };
+                host.Show();
+            }
             else if (mode == "steamhelp")   // "The controller and Steam" on its own (Windows Settings, Install.ps1; Setup/SteamHelp.cs)
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;

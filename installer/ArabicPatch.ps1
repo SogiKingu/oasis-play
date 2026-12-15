@@ -60,22 +60,41 @@ function global:AP-Apply($g, $e, [string]$patch) {
 }
 
 function global:GF-ArabicPatch($g, $hits, $lst) {
-  $W = $global:OasisWhite; $Gy = $global:OasisGray
-  $dlg = New-Object Windows.Window; $dlg.Title = (L 'الترجمة العربية' 'Arabic translation'); $dlg.Width = 600; $dlg.SizeToContent = 'Height'; $dlg.ResizeMode = 'NoResize'; $dlg.WindowStartupLocation = 'CenterOwner'
-  $dlg.Owner = [Windows.Window]::GetWindow($lst); $dlg.Background = $global:OasisWindow.Background; $dlg.FontFamily = $global:OasisWindow.FontFamily; $dlg.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $dlg.Resources = $global:OasisWindow.Resources
-  $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '22,18,22,18'; $dlg.Content = $sp
-  $T = { param($s, $size, $c, $m = '0,0,0,6', $ltr = $false) $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($ltr) { $x.FlowDirection = 'LeftToRight'; $x.TextAlignment = (L 'Right' 'Left') }; [void]$sp.Children.Add($x); $x }
-  & $T (L "$($g.name)$([char]0x200F) لها ترجمة عربية سوّاها متطوعين:" "$($g.name) has an Arabic translation made by fans:") 16 $W | Out-Null
-  & $T (L 'الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.' "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is.") 12 $Gy '0,0,0,4' | Out-Null
+  # the redesign's n4 picture: the icon and the title, the game's cover beside what it has, each translation a card, Close in the strip
+  # (as Linux, Setup/ArabicPatch.cs). Raw: a colour as written (Brush turns the old teal into sand)
+  function Raw($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
+  $dy = [bool]$global:OasisDay
+  $W = Raw $(if ($dy) { '1A1D25' } else { 'F5F7FB' }); $Gy = Raw $(if ($dy) { '565C6A' } else { 'A3ACC0' }); $Tl = Raw $(if ($dy) { '11998A' } else { '5FE0D2' }); $Wn = Raw $(if ($dy) { 'B8650F' } else { 'F2B35B' })
+  $Ac = Raw $(if ($dy) { 'D2711A' } else { 'FFB062' }); $Ln = Raw $(if ($dy) { '1A000000' } else { '1FFFFFFF' })
+  $Ico = { param($size, $fg) $pa = New-Object Windows.Shapes.Path; $pa.Data = [Windows.Media.Geometry]::Parse('M4 5 L14 5 M9 3 L9 5 M11.5 5 C11 9 8 13 4.5 15 M6.5 9 C8 11.5 10 13 12.5 14 M13 21 L17 11 L21 21 M14.5 17.5 L19.5 17.5'); $pa.Stroke = $fg; $pa.StrokeThickness = 2; $pa.StrokeLineJoin = 'Round'; $pa.StrokeStartLineCap = 'Round'; $pa.StrokeEndLineCap = 'Round'
+    $cv = New-Object Windows.Controls.Canvas; $cv.Width = 24; $cv.Height = 24; [void]$cv.Children.Add($pa); $vb = New-Object Windows.Controls.Viewbox; $vb.Width = $size; $vb.Height = $size; $vb.Child = $cv; $vb }
+  $dlg = New-Object Windows.Window; $dlg.Title = (L 'الترجمة العربية' 'Arabic translation'); $dlg.Width = 900; $dlg.SizeToContent = 'Height'; $dlg.ResizeMode = 'NoResize'; $dlg.WindowStartupLocation = 'CenterOwner'
+  $dlg.Owner = [Windows.Window]::GetWindow($lst); $dlg.Background = Raw $(if ($dy) { 'FFFFFF' } else { '1A1D25' }); $dlg.FontFamily = $global:OasisWindow.FontFamily; $dlg.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $dlg.Resources = $global:OasisWindow.Resources
+  $outer = New-Object Windows.Controls.DockPanel; $dlg.Content = $outer
+  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'اقفل' 'Close'); $cl.Padding = '26,8,26,8'; $cl.FontSize = 18; $cl.IsCancel = $true; $cl.HorizontalAlignment = 'Right'; $cl.Style = $global:OasisWindow.Resources['Main']
+  $foot = New-Object Windows.Controls.Border; $foot.Background = Raw $(if ($dy) { 'F4F1EC' } else { '141820' }); $foot.Padding = '40,16,40,16'; $foot.Child = $cl; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot)
+  $top = New-Object Windows.Controls.StackPanel; $top.Margin = '40,32,40,24'; [void]$outer.Children.Add($top)
+  $hd = New-Object Windows.Controls.DockPanel; $hd.Margin = '0,0,0,14'; [void]$top.Children.Add($hd)
+  $tile = New-Object Windows.Controls.Border; $tile.Width = 60; $tile.Height = 60; $tile.CornerRadius = 16; $tile.Background = Raw $(if ($dy) { '24D2711A' } else { '2EFFB062' }); $tile.Margin = '0,0,18,0'; $tile.Child = (& $Ico 28 $Ac)
+  [Windows.Controls.DockPanel]::SetDock($tile, 'Left'); [void]$hd.Children.Add($tile)
+  $ht = New-Object Windows.Controls.TextBlock; $ht.Text = (L 'الترجمة العربية' 'Arabic translation'); $ht.FontSize = 34; $ht.FontWeight = 'SemiBold'; $ht.Foreground = $W; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
+  $mid = New-Object Windows.Controls.DockPanel; [void]$top.Children.Add($mid)
+  if ($g.cover -and (Test-Path -LiteralPath $g.cover)) { try {
+    $im = New-Object Windows.Controls.Image; $im.Width = 220; $im.Stretch = 'Uniform'; $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.UriSource = [Uri]$g.cover; $bi.EndInit(); $im.Source = $bi
+    $cb = New-Object Windows.Controls.Border; $cb.CornerRadius = 12; $cb.ClipToBounds = $true; $cb.Margin = '0,4,24,0'; $cb.VerticalAlignment = 'Top'; $cb.Child = $im; [Windows.Controls.DockPanel]::SetDock($cb, 'Left'); [void]$mid.Children.Add($cb) } catch {} }
+  $sp = New-Object Windows.Controls.StackPanel; [void]$mid.Children.Add($sp)
+  $T = { param($s, $size, $c, $m = '0,0,0,6', $ltr = $false) $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; $x.Padding = '4,0,4,0'; if ($ltr) { $x.FlowDirection = 'LeftToRight'; $x.TextAlignment = (L 'Right' 'Left') }; [void]$sp.Children.Add($x); $x }
+  (& $T (L "$($g.name)$([char]0x200F) لها ترجمة عربية سوّاها متطوعين:" "$($g.name) has an Arabic translation made by fans:") 22 $W).FontWeight = 'SemiBold'
   foreach ($h in $hits) {
     $e = $h.e
-    $box = New-Object Windows.Controls.Border; $box.Background = $global:OasisBox; $box.CornerRadius = 6; $box.Padding = '14,10,14,10'; $box.Margin = '0,8,0,4'; [void]$sp.Children.Add($box)
-    $in = New-Object Windows.Controls.StackPanel; $box.Child = $in
-    $Ti = { param($s, $size, $c, $ltr = $false) $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = '0,0,0,4'; if ($ltr) { $x.FlowDirection = 'LeftToRight'; $x.TextAlignment = (L 'Right' 'Left') }; [void]$in.Children.Add($x); $x }
-    & $Ti "$($e.title)" 15 $W $true | Out-Null
-    & $Ti ((L "من: $($e.by)$([char]0x200E)، النسخة $($e.version)" "By $($e.by), version $($e.version)") + $(if (-not $e.complete) { (L ' (ما خلصت كلها)' ' (not finished)') })) 13 $Gy | Out-Null
-    if ($h.exact) { & $Ti (L '✓ ملفك هو نفس النسخة اللي انسوت عليها الترجمة.' '✓ Your file is the version the translation was made for.') 13 $global:OasisGreen | Out-Null }
-    else { & $Ti (L 'الترجمة تحتاج هالنسخة من اللعبة (ملفك نسخة ثانية):' 'The translation needs this version of the game (your file is another one):') 13 $global:OasisAmber | Out-Null; & $Ti "$($e.rom)" 13 $W $true | Out-Null }
+    $box = New-Object Windows.Controls.Border; $box.Background = Raw $(if ($dy) { '08000000' } else { '0AFFFFFF' }); $box.BorderBrush = $Ln; $box.BorderThickness = 1.5; $box.CornerRadius = 16; $box.Padding = '20,16,20,16'; $box.Margin = '0,10,0,6'; [void]$sp.Children.Add($box)
+    $cd = New-Object Windows.Controls.DockPanel; $box.Child = $cd; $ic = & $Ico 26 $W; $ic.Margin = '0,2,14,0'; $ic.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($ic, 'Left'); [void]$cd.Children.Add($ic)
+    $in = New-Object Windows.Controls.StackPanel; [void]$cd.Children.Add($in)
+    $Ti = { param($s, $size, $c, $ltr = $false) $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = '0,0,0,4'; $x.Padding = '4,0,4,0'; if ($ltr) { $x.FlowDirection = 'LeftToRight'; $x.TextAlignment = (L 'Right' 'Left') }; [void]$in.Children.Add($x); $x }
+    (& $Ti "$($e.title)" 20 $W $true).FontWeight = 'Medium'
+    & $Ti ((L "من: $($e.by)$([char]0x200E)، النسخة $($e.version)" "By $($e.by), version $($e.version)") + $(if (-not $e.complete) { (L ' (ما خلصت كلها)' ' (not finished)') })) 16 $Gy | Out-Null
+    if ($h.exact) { & $Ti (L '✓ ملفك هو نفس النسخة اللي انسوت عليها الترجمة.' '✓ Your file is the version the translation was made for.') 16 $Tl | Out-Null }
+    else { & $Ti (L 'الترجمة تحتاج هالنسخة من اللعبة (ملفك نسخة ثانية):' 'The translation needs this version of the game (your file is another one):') 16 $Wn | Out-Null; & $Ti "$($e.rom)" 15 $W $true | Out-Null }
     $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,6,0,0'; [void]$in.Children.Add($row)
     $st = New-Object Windows.Controls.TextBlock; $st.FontSize = 13; $st.TextWrapping = 'Wrap'; $st.Margin = '0,4,0,0'
     $op = New-Object Windows.Controls.Button; $op.Content = (L '1. افتح صفحة الترجمة ونزّلها' '1. Open its page and download it'); $op.Padding = '12,6,12,6'; $op.Margin = '0,0,8,0'; [void]$row.Children.Add($op)
@@ -87,14 +106,14 @@ function global:GF-ArabicPatch($g, $hits, $lst) {
         $od = New-Object Microsoft.Win32.OpenFileDialog; $od.Filter = (L 'الترجمة' 'Translation') + ' (*.ips, *.bps, *.ups, *.zip, *.rar, *.7z)|*.ips;*.bps;*.ups;*.zip;*.rar;*.7z'; $od.InitialDirectory = (Join-Path $env:USERPROFILE 'Downloads')
         if (-not $od.ShowDialog()) { return }
         if (-not $ex -and $ee.format -in 'ips', 'patch' -and [Windows.MessageBox]::Show((L 'ملفك مو نفس النسخة اللي انسوت عليها الترجمة، ممكن ما تشتغل صح. تكمّل؟' 'Your file is not the version the translation was made for; it may not work right. Go on?'), (L 'الترجمة العربية' 'Arabic translation'), 'YesNo') -ne 'Yes') { return }
-        $st.Foreground = $global:OasisGray; $st.Text = (L 'جاري الترجمة…' 'Translating…')
+        $st.Foreground = $Gy; $st.Text = (L 'جاري الترجمة…' 'Translating…')
         $r = AP-Apply $gg $ee $od.FileName
         if ($r -like 'ok|*') {
-          $st.Foreground = $global:OasisGreen
+          $st.Foreground = $Tl
           $st.Text = (L "✓ انسوت «$([IO.Path]::GetFileNameWithoutExtension(($r -split '\|', 2)[1]))$([char]0x200E)» جنب اللعبة. أول ما تفتح اللعبة يسألك: الأصلية ولا المترجمة." "✓ ""$([IO.Path]::GetFileNameWithoutExtension(($r -split '\|', 2)[1]))"" is made next to the game. When you open the game, it asks: the original or the translated one.")
           return
         }
-        $st.Foreground = $global:OasisAmber
+        $st.Foreground = $Wn
         $st.Text = switch ($r) {
           'wrong-game' { (L "هالترجمة لنسخة ثانية من اللعبة. تحتاج: $($ee.rom)$([char]0x200E)" "This translation is for another version of the game. It needs: $($ee.rom)") }
           'no-patch' { (L 'ما لقيت ترجمة (IPS أو BPS أو UPS) في الملف اللي اخترته.' 'No translation (IPS, BPS or UPS) in the file you chose.') }
@@ -104,10 +123,11 @@ function global:GF-ArabicPatch($g, $hits, $lst) {
         }
       }.GetNewClosure())
     } else {
-      & $Ti (L 'هالترجمة تنحط بطريقة مترجمها: الخطوات في صفحتها.' "This one is put on the game the translator's way: the steps are on its page.") 12 $Gy | Out-Null
+      & $Ti (L 'هالترجمة تنحط بطريقة مترجمها: الخطوات في صفحتها.' "This one is put on the game the translator's way: the steps are on its page.") 14 $Gy | Out-Null
     }
     [void]$in.Children.Add($st)
   }
-  $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'سكّر' 'Close'); $cl.Padding = '14,6,14,6'; $cl.IsCancel = $true; $cl.HorizontalAlignment = 'Left'; $cl.Margin = '0,10,0,0'; [void]$sp.Children.Add($cl)
+  # (who made them, under the cards)
+  $cr = New-Object Windows.Controls.TextBlock; $cr.Text = (L 'الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.' "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is."); $cr.FontSize = 15; $cr.Foreground = $Gy; $cr.TextWrapping = 'Wrap'; $cr.Margin = '0,12,0,0'; [void]$top.Children.Add($cr)
   [void]$dlg.ShowDialog()
 }

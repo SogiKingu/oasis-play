@@ -89,26 +89,39 @@ public static class ArabicPatch
         finally { if (tmp != null) try { Directory.Delete(tmp, true); } catch { } }
     }
 
-    public static async Task Show(GameFilesWindow owner, GameInfo g, List<Hit> hits)
+    /// a picture of the window without a game (oasis-play arabic-demo): the first translation in the list, as if the file were its version
+    public static List<Hit> Demo() => Catalog().Take(1).Select(e => new Hit(e, true)).ToList();
+
+    /// the redesign's n4 picture: the icon and the title, the game's cover beside what it has, each translation a card, Close in the strip
+    public static async Task Show(Window owner, GameInfo g, List<Hit> hits)
     {
-        var d = new Window { Title = Tr("الترجمة العربية", "Arabic translation"), Width = 600, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
-        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
+        var d = new Window { Title = Tr("الترجمة العربية", "Arabic translation"), Width = 900, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Dlg.WinBg };
+        var outer = new DockPanel(); d.Content = outer;
+        var cl = Btn(Tr("اقفل", "Close"), true, "26,10"); cl.FontSize = 18; cl.HorizontalAlignment = HorizontalAlignment.Right; cl.Click += (_, _) => d.Close();
+        var foot = new Border { Background = Dlg.FootBg, Padding = new Thickness(40, 16), Child = cl }; DockPanel.SetDock(foot, Dock.Bottom); outer.Children.Add(foot);
+        var top = new StackPanel { Margin = new Thickness(40, 32, 40, 24) }; outer.Children.Add(top);
+        top.Children.Add(Dlg.Head("lang", Tr("الترجمة العربية", "Arabic translation")));
+        var mid = new DockPanel(); top.Children.Add(mid);
+        if (g.cover is { } cv && File.Exists(cv))
+            try { var im = new Image { Width = 220, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Top, Source = new Avalonia.Media.Imaging.Bitmap(cv) }; var cb = new Border { CornerRadius = new CornerRadius(12), ClipToBounds = true, Margin = new Thickness(0, 4, 24, 0), VerticalAlignment = VerticalAlignment.Top, Child = im }; DockPanel.SetDock(cb, Dock.Left); mid.Children.Add(cb); } catch { }
+        var sp = new StackPanel(); mid.Children.Add(sp);
         TextBlock T(Panel into, string s, double size, IBrush c, bool ltr = false)
         {
-            var x = new TextBlock { Text = s, FontSize = size, Foreground = c, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+            var x = new TextBlock { Text = s, FontSize = size, Foreground = c, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(4, 0) };
             if (ltr) { x.FlowDirection = FlowDirection.LeftToRight; x.TextAlignment = Lang.En ? TextAlignment.Left : TextAlignment.Right; }
             into.Children.Add(x); return x;
         }
-        T(sp, Tr($"{g.name}‏ لها ترجمة عربية سوّاها متطوعين:", $"{g.name} has an Arabic translation made by fans:"), 16, White);
-        T(sp, Tr("الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.", "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is."), 12, Gray);
+        var head = T(sp, Tr($"{g.name}‏ لها ترجمة عربية سوّاها متطوعين:", $"{g.name} has an Arabic translation made by fans:"), 22, Dlg.Text); head.FontWeight = FontWeight.SemiBold;
+        T(top, Tr("الترجمات من عمل أصحابها وكل الحق لهم. Oasis Play ما يرفع ولا ينزّل أي ترجمة بنفسه، وملف لعبتك الأصلي يبقى زي ما هو.", "The translations are their makers' work, all credit to them. Oasis Play never hosts or downloads a translation itself, and your own game file stays as it is."), 15, Dlg.Text2).Margin = new Thickness(0, 12, 0, 0);   // (under the cards)
         foreach (var h in hits)
         {
-            var e = h.E; var inner = new StackPanel();
-            sp.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(6), Padding = new Thickness(14, 10), Margin = new Thickness(0, 8, 0, 4), Child = inner });
-            T(inner, e.Title, 15, White, true);
-            T(inner, Tr($"من: {e.By}‎، النسخة {e.Version}", $"By {e.By}, version {e.Version}") + (e.Complete ? "" : Tr(" (ما خلصت كلها)", " (not finished)")), 13, Gray);
-            if (h.Exact) T(inner, Tr("✓ ملفك هو نفس النسخة اللي انسوت عليها الترجمة.", "✓ Your file is the version the translation was made for."), 13, Green);
-            else { T(inner, Tr("الترجمة تحتاج هالنسخة من اللعبة (ملفك نسخة ثانية):", "The translation needs this version of the game (your file is another one):"), 13, Amber); T(inner, e.Rom, 13, White, true); }
+            var e = h.E; var inner = new StackPanel(); var card = new DockPanel();
+            var ic = Dlg.Icon("lang", 26, Dlg.Text); ic.Margin = new Thickness(0, 2, 14, 0); ic.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(ic, Dock.Left); card.Children.Add(ic); card.Children.Add(inner);
+            sp.Children.Add(new Border { Background = Dlg.BoxBg, BorderBrush = Dlg.Line, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(16), Padding = new Thickness(20, 16), Margin = new Thickness(0, 10, 0, 6), Child = card });
+            var tt = T(inner, e.Title, 20, Dlg.Text, true); tt.FontWeight = FontWeight.Medium;
+            T(inner, Tr($"من: {e.By}‎، النسخة {e.Version}", $"By {e.By}, version {e.Version}") + (e.Complete ? "" : Tr(" (ما خلصت كلها)", " (not finished)")), 16, Dlg.Text2);
+            if (h.Exact) T(inner, Tr("✓ ملفك هو نفس النسخة اللي انسوت عليها الترجمة.", "✓ Your file is the version the translation was made for."), 16, Dlg.Teal);
+            else { T(inner, Tr("الترجمة تحتاج هالنسخة من اللعبة (ملفك نسخة ثانية):", "The translation needs this version of the game (your file is another one):"), 16, Dlg.Warn); T(inner, e.Rom, 15, Dlg.Text, true); }
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; inner.Children.Add(row);
             var st = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             var op = Btn(Tr("1. افتح صفحة الترجمة ونزّلها", "1. Open its page and download it"), pad: "12,6,12,6"); op.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(op);
@@ -122,17 +135,17 @@ public static class ArabicPatch
                     IStorageFolder? dl = null; try { dl = await d.StorageProvider.TryGetFolderFromPathAsync(Path.Combine(Paths.Home, "Downloads")); } catch { }
                     var f = await d.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = dl, FileTypeFilter = new[] { new FilePickerFileType(Tr("الترجمة", "Translation") + " (*.ips, *.bps, *.ups, *.zip, *.rar, *.7z)") { Patterns = new[] { "*.ips", "*.bps", "*.ups", "*.zip", "*.rar", "*.7z", "*.IPS", "*.BPS", "*.UPS", "*.ZIP", "*.RAR", "*.7Z" } } } });
                     var path = f.Count > 0 ? f[0].TryGetLocalPath() : null; if (path == null) return;
-                    if (!h.Exact && e.Format is ("ips" or "patch") && !await owner.Msg(Tr("ملفك مو نفس النسخة اللي انسوت عليها الترجمة، ممكن ما تشتغل صح. تكمّل؟", "Your file is not the version the translation was made for; it may not work right. Go on?"), Tr("الترجمة العربية", "Arabic translation"), yesNo: true)) return;
-                    st.Foreground = Gray; st.Text = Tr("جاري الترجمة…", "Translating…");
+                    if (!h.Exact && e.Format is ("ips" or "patch") && owner is GameFilesWindow gw && !await gw.Msg(Tr("ملفك مو نفس النسخة اللي انسوت عليها الترجمة، ممكن ما تشتغل صح. تكمّل؟", "Your file is not the version the translation was made for; it may not work right. Go on?"), Tr("الترجمة العربية", "Arabic translation"), yesNo: true)) return;
+                    st.Foreground = Dlg.Text2; st.Text = Tr("جاري الترجمة…", "Translating…");
                     var r = await Task.Run(() => Apply(g, e, path));
                     Ui.Log($"arabic patch {g.file}: {r}");
                     if (r.StartsWith("ok|"))
                     {
                         var made = Path.GetFileNameWithoutExtension(r[3..]);
-                        st.Foreground = Green; st.Text = Tr($"✓ انسوت «{made}‎» جنب اللعبة. أول ما تفتح اللعبة يسألك: الأصلية ولا المترجمة.", $"✓ \"{made}\" is made next to the game. When you open the game, it asks: the original or the translated one.");
+                        st.Foreground = Dlg.Teal; st.Text = Tr($"✓ انسوت «{made}‎» جنب اللعبة. أول ما تفتح اللعبة يسألك: الأصلية ولا المترجمة.", $"✓ \"{made}\" is made next to the game. When you open the game, it asks: the original or the translated one.");
                         return;
                     }
-                    st.Foreground = Amber;
+                    st.Foreground = Dlg.Warn;
                     st.Text = r switch
                     {
                         "wrong-game" => Tr($"هالترجمة لنسخة ثانية من اللعبة. تحتاج: {e.Rom}‎", $"This translation is for another version of the game. It needs: {e.Rom}"),
@@ -143,10 +156,9 @@ public static class ArabicPatch
                     };
                 };
             }
-            else T(inner, Tr("هالترجمة تنحط بطريقة مترجمها: الخطوات في صفحتها.", "This one is put on the game the translator's way: the steps are on its page."), 12, Gray);
+            else T(inner, Tr("هالترجمة تنحط بطريقة مترجمها: الخطوات في صفحتها.", "This one is put on the game the translator's way: the steps are on its page."), 14, Dlg.Text2);
             inner.Children.Add(st);
         }
-        var cl = Btn(Tr("سكّر", "Close")); cl.HorizontalAlignment = HorizontalAlignment.Left; cl.Margin = new Thickness(0, 10, 0, 0); cl.Click += (_, _) => d.Close(); sp.Children.Add(cl);
         Look(owner, d);
         await d.ShowDialog(owner);
     }
