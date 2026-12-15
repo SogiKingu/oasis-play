@@ -54,6 +54,7 @@ public partial class MenuWindow
 
     // ---------------- the game: its name, system and pictures (ES-DE's gamelist and downloaded_media) ----------------
     string gName = "", gSys = "", gSettings = "", gSettingsEn = ""; string? gCover, gShot, gRead;   // gRead: the game they were read for (Game is set after the window is made)
+    Bitmap? gShotBmp; Bitmap? ShotPic() => gShotBmp ??= Pic(gShot);   // the game's screenshot, read once (the saved spots without a picture of their own)
     static readonly Dictionary<string, Bitmap?> pics = new();
     static Bitmap? Pic(string? f) { if (f == null) return null; if (pics.TryGetValue(f, out var b)) return b; try { b = new Bitmap(f); } catch { b = null; } pics[f] = b; return b; }
     void ReadGame()
@@ -80,7 +81,7 @@ public partial class MenuWindow
                 foreach (XmlElement s in doc.SelectNodes("/systemList/system")!) if (s["name"]?.InnerText == sys) { gSys = s["fullname"]?.InnerText ?? sys; break; }
             }
             string? Find(string kind) { foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = System.IO.Path.Combine(es, "downloaded_media", sys, kind, stem + e); if (File.Exists(p)) return p; } return null; }
-            gCover = Find("covers"); gShot = Find("screenshots") ?? Find("titlescreens") ?? Find("fanart");
+            gCover = Find("covers"); gShot = Find("screenshots") ?? Find("titlescreens") ?? Find("fanart"); gShotBmp = null;
         }
         catch (Exception e) { Ui.Log("menu look: " + e.Message); }
         try   // this game's picture settings, in short ("4K · CRT"), on the Game Settings item
@@ -454,6 +455,11 @@ public partial class MenuWindow
                 var when = SlotPics.When(Game, Emu, Core, n); var pic = when != null ? SlotPics.Picture(Game, Emu, Core, n) : null;
                 Control inner;
                 if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill, Width = tw, Height = ph };
+                else if (when != null && ShotPic() is { } gp)   // saved, no picture of its own (DuckStation, Dolphin; no screen grab on Wayland): the game's screenshot, dimmed, the save mark on it
+                {
+                    var ic = Glyph("save", 32, on ? Sand : White); ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center;
+                    var gg = new Grid { Width = tw, Height = ph }; gg.Children.Add(new Image { Source = gp, Stretch = Stretch.UniformToFill, Width = tw, Height = ph }); gg.Children.Add(new Border { Background = Ui.B("#780D0F13") }); gg.Children.Add(ic); inner = gg;
+                }
                 else { var ic = Glyph(when != null ? "save" : "slot", 32, on ? Sand : Fade(Dim, 150)); ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; inner = new Border { Background = Glass2, Width = tw, Height = ph, Child = ic }; }
                 Put(b, new Border { CornerRadius = new CornerRadius(12), ClipToBounds = true, Child = inner }, tx, ty, tw, ph);
                 Put(b, new Border { CornerRadius = new CornerRadius(on ? 14 : 12), BorderBrush = on ? Sand : Line, BorderThickness = new Thickness(on ? 3 : 1.5) }, on ? tx - 3 : tx, on ? ty - 3 : ty, on ? tw + 6 : tw, on ? ph + 6 : ph);

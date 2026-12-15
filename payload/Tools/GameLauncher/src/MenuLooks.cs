@@ -799,6 +799,8 @@ namespace GameLauncher
                     bool on = n == SlotNow; var r = R(sx + 32 + (n - 1) * (tw + 16), y2 + 84, tw, ph);
                     var when = Spec != null ? SlotPics.When(Spec, n) : null; var pic = when != null && Spec != null ? SlotPics.Picture(Spec, n) : null;
                     if (pic != null) Pic(g, pic, r, 12, true);
+                    else if (when != null && gShot != null)   // saved, no picture of its own (DuckStation, Dolphin): the game's screenshot, dimmed, the save mark on it
+                    { Pic(g, gShot, r, 12, true); Fill(g, r, 12, Color.FromArgb(120, 13, 15, 19)); Glyph(g, "save", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), on ? Sand : White); }
                     else { Fill(g, r, 12, Glass2); Glyph(g, when != null ? "save" : "slot", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), Fade(on ? Sand : Dim, 150)); }
                     if (on) Stroke(g, new RectangleF(r.X - 3, r.Y - 3, r.Width + 6, r.Height + 6), 14, Sand, 3f); else Stroke(g, r, 12, Line);
                     Txt(g, (Rtl ? "خانة " : "Slot ") + n, 21, on, on ? White : Dim, new RectangleF(r.X, r.Bottom + 10, r.Width, 32), 1);

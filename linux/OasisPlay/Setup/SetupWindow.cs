@@ -881,7 +881,7 @@ public partial class SetupWindow : Window
                 }
                 var ic = FaIcon(isDoing ? 0xf254 : c.Ok == true ? 0xf00c : c.Ok == false ? 0xf071 : 0xf05a, 13, isDoing ? White : c.Ok == true ? Green : c.Ok == false ? Amber : Gray);
                 ic.Margin = T("0,3,8,0"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Width = 18; DockPanel.SetDock(ic, Dock.Left); row.Children.Add(ic);
-                row.Children.Add(new TextBlock { Text = c.Text + (isDoing ? "…" : "") + L, FontSize = 14, Foreground = isDoing ? White : c.Ok == false ? Amber : Gray, TextWrapping = TextWrapping.Wrap });
+                row.Children.Add(new TextBlock { Text = c.Text + (isDoing ? "…" : "") + L, FontSize = settings ? 14 : 16, Foreground = isDoing ? (settings ? White : ShText) : c.Ok == false ? Amber : (settings ? Gray : ShText2), TextWrapping = TextWrapping.Wrap });
                 if (c.Path != null) { var pt = Text(checkPanel, c.Path, 13, Gray, false, "26,0,0,2"); pt.FlowDirection = FlowDirection.LeftToRight; pt.HorizontalAlignment = HorizontalAlignment.Left; }   // a path on its own line, left to right
             }
         }

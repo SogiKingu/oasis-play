@@ -362,7 +362,7 @@ public partial class SetupWindow
             if (SuLogo(id) is { } lf) { var bmp = new Avalonia.Media.Imaging.Bitmap(lf); logo = new Border { FlowDirection = FlowDirection.LeftToRight, Height = 24, Width = Math.Min(150, 24 * bmp.Size.Width / bmp.Size.Height), Background = ShText, OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform } }; }
             else logo = new TextBlock { Text = (string)s["name"]! + L, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis };
             logo.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(logo);
-            var cnt = new TextBlock { FontSize = 14, Foreground = ShText3, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) }; sp.Children.Add(cnt);
+            var cnt = new TextBlock { FontSize = 16, Foreground = ShText2, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) }; sp.Children.Add(cnt);
             g2.Children.Add(sp);
             var mark = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Background = ShAcc, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(-6, -4, 0, 0), Child = FaIcon(0xf00c, 11, ShAccT) };
             g2.Children.Add(mark);

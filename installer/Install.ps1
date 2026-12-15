@@ -989,7 +989,7 @@ function global:Show-SaveSteps {
     if ($c.FixLabel -and -not $running) { $b = New-Object Windows.Controls.Button; $b.Content = $c.FixLabel; $b.Padding = '10,3,10,3'; $b.Margin = '10,0,0,0'; $b.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($b, 'Right'); $fix = $c.Fix
       $b.Add_Click({ $this.IsEnabled = $false; $this.Content = '…'; Invoke-SaveFix $fix }.GetNewClosure()); [void]$row.Children.Add($b) }
     $ic = New-SaveIcon $c.Ok 13; [Windows.Controls.DockPanel]::SetDock($ic, 'Left'); [void]$row.Children.Add($ic)
-    $t = New-Object Windows.Controls.TextBlock; $t.TextWrapping = 'Wrap'; $t.FontSize = 14; $t.Text = "$($c.Text)$(if ($c.Ok -is [string]) { '…' })$([char]0x200F)"
+    $t = New-Object Windows.Controls.TextBlock; $t.TextWrapping = 'Wrap'; $t.FontSize = $(if ($global:OasisSettingsMode) { 14 } else { 16 }); $t.Text = "$($c.Text)$(if ($c.Ok -is [string]) { '…' })$([char]0x200F)"
     $t.Foreground = $(if ($c.Ok -is [string]) { $u.white } elseif ($c.Ok -eq $false) { $u.amber } else { $u.gray }); [void]$row.Children.Add($t)
     [void]$u.panel.Children.Add($row)
     if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 14; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '22,0,0,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right

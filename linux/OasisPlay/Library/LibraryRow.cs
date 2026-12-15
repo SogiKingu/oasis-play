@@ -109,7 +109,7 @@ public sealed partial class LibraryView
             bool hov = Hover == code;
             dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
             IconAt(dc, glyph, 21 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center);
-            var wt = T(word, 16 * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 12 * U));
+            var wt = T(word, 18 * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
             Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code);
             bx += (Rtl ? -1 : 1) * (bs + gap);
         }

@@ -253,7 +253,7 @@ function Show-SuSystems {
     if ($lf -and (Test-Path -LiteralPath $lf)) { $logo = New-Object Windows.Controls.Image; $logo.Source = KPic $lf; $logo.Height = 24; $logo.MaxWidth = 150; $logo.Stretch = 'Uniform'; $logo.FlowDirection = 'LeftToRight' }
     else { $logo = KT $s.name 19 $shText 'SemiBold'; $logo.TextAlignment = 'Center'; $logo.FlowDirection = 'LeftToRight' }
     [void]$sp.Children.Add($logo)
-    $cnt = KT '' 15 $shText3; $cnt.HorizontalAlignment = 'Center'; $cnt.Margin = '0,10,0,0'; [void]$sp.Children.Add($cnt)
+    $cnt = KT '' 16 $shText2; $cnt.HorizontalAlignment = 'Center'; $cnt.Margin = '0,10,0,0'; [void]$sp.Children.Add($cnt)
     $mark = New-Object Windows.Controls.Border; $mark.Width = 26; $mark.Height = 26; $mark.CornerRadius = 13; $mark.Background = $shAcc; $mark.HorizontalAlignment = 'Right'; $mark.VerticalAlignment = 'Top'; $mark.Margin = '10'
     $mi = KIcon 0xf00c 12 $shAccT; $mark.Child = $mi; [void]$g.Children.Add($mark)
     $card = New-Object Windows.Controls.Border; $card.CornerRadius = 16; $card.BorderThickness = 1.5; $card.Height = 92; $card.Margin = '0,0,12,12'; $card.Child = $g; $card.ToolTip = $cb.ToolTip
