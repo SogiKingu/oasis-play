@@ -77,13 +77,13 @@ public class UpdateAsk : Window
         if (Shot.File == null) { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; } else { Width = 1280; Height = 720; }
         Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#0B1428"), 0), new GradientStop(Color.Parse("#0C1830"), 1) } };
         var sp = new StackPanel { Width = 1000, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 24, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#5FE0D2") });
-        sp.Children.Add(new TextBlock { Text = Lang.Tr("فيه تحديث جديد", "A new version is out") + R, FontSize = 50, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3F7F7") });
+        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 24, FontWeight = FontWeight.Medium, Foreground = Ui.B("#5FE0D2") });
+        sp.Children.Add(new TextBlock { Text = Lang.Tr("فيه تحديث جديد", "A new version is out") + R, FontSize = 50, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7") });
         var have = SelfUpdate.Have;
         sp.Children.Add(new TextBlock { Text = Lang.Tr($"النسخة {ver} جاهزة{(have != "" ? $"، وعندك الحين {have}" : "")}.", $"Version {ver} is ready{(have != "" ? $"; you have {have}" : "")}.") + R, FontSize = 26, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 4, 0, 18) });
         if (up.notes.Count > 0)
         {
-            sp.Children.Add(new TextBlock { Text = Lang.Tr("الجديد فيها:", "What's new in it:") + R, FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 6) });
+            sp.Children.Add(new TextBlock { Text = Lang.Tr("الجديد فيها:", "What's new in it:") + R, FontSize = 26, FontWeight = FontWeight.Medium, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 6) });
             foreach (var n in up.notes) sp.Children.Add(new TextBlock { Text = "• " + n + R, FontSize = 23, Foreground = Ui.B("#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3) });
         }
         var gap = new Border { Height = 26 }; sp.Children.Add(gap);
@@ -110,7 +110,7 @@ public class UpdateAsk : Window
     {
         int i = btns.Count;
         var st = new StackPanel();
-        st.Children.Add(new TextBlock { Text = text + R, FontSize = 30, FontWeight = FontWeight.Bold });
+        st.Children.Add(new TextBlock { Text = text + R, FontSize = 30, FontWeight = FontWeight.SemiBold });
         st.Children.Add(new TextBlock { Text = note + R, FontSize = 19, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
         var b = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(28, 14), Margin = new Thickness(0, 6), BorderThickness = new Thickness(3), Child = st, Cursor = new Cursor(StandardCursorType.Hand) };
         b.PointerPressed += (_, _) => { Show(i); Choose(i); };

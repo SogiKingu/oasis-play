@@ -8,7 +8,7 @@
 function global:New-ImportBox($page, [bool]$settingsMode) {
   $box = New-Object Windows.Controls.Border; $box.Background = $global:OasisBox; $box.CornerRadius = 8; $box.Padding = '14,10,14,12'; $box.Margin = '0,18,0,0'; [void]$page.Children.Add($box)
   $sp = New-Object Windows.Controls.StackPanel; $box.Child = $sp
-  $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'ملفات حفظ من محاكيات كانت عندك قبل' 'Saves from emulators you had before'); $t.FontSize = 16; $t.FontWeight = 'Bold'; $t.Foreground = $global:OasisWhite; [void]$sp.Children.Add($t)
+  $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'ملفات حفظ من محاكيات كانت عندك قبل' 'Saves from emulators you had before'); $t.FontSize = 16; $t.FontWeight = 'SemiBold'; $t.Foreground = $global:OasisWhite; [void]$sp.Children.Add($t)
   $msg = New-Object Windows.Controls.TextBlock; $msg.FontSize = 14; $msg.TextWrapping = 'Wrap'; $msg.Foreground = $global:OasisGray; $msg.Margin = '0,4,0,6'; [void]$sp.Children.Add($msg)
   $list = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($list)
   $note = New-Object Windows.Controls.TextBlock; $note.FontSize = 13; $note.TextWrapping = 'Wrap'; $note.Foreground = $global:OasisGray; $note.Margin = '0,6,0,0'; $note.Visibility = 'Collapsed'
@@ -65,7 +65,7 @@ function global:Show-ImportFound {
     $fromIt = $script:fromCur -and ("$($s.name)".EndsWith("($($script:fromCur.Name))") -or "$($s.path)".StartsWith("$($script:fromCur.Home)".TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or "$($s.path)".StartsWith("$env:APPDATA\EmuDeck\", [StringComparison]::OrdinalIgnoreCase))
     $c = New-Object Windows.Controls.CheckBox; $c.IsChecked = -not ($fromIt -and -not $script:fromSaves); $c.Margin = '0,6,0,2'; $c.Foreground = $global:OasisWhite; $c.Tag = $s; $c.VerticalContentAlignment = 'Top'
     $cs = New-Object Windows.Controls.StackPanel; $c.Content = $cs
-    $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = $s.name; $l1.FontWeight = 'Bold'; $l1.FontSize = 15; [void]$cs.Children.Add($l1)
+    $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = $s.name; $l1.FontWeight = 'SemiBold'; $l1.FontSize = 15; [void]$cs.Children.Add($l1)
     $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = "$($what -join (L ' و' ' and '))$(if ($s.newest) { (L "، آخرها $(Format-ImportDate $s.newest)" ", newest $(Format-ImportDate $s.newest)") })$(L ([string][char]0x200F) '')"; $l2.FontSize = 14; [void]$cs.Children.Add($l2)
     $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $s.path; $pt.FontSize = 12; $pt.Foreground = $global:OasisGray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; [void]$cs.Children.Add($pt)
     [void]$ui.list.Children.Add($c); $ui.checks += $c

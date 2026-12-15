@@ -23,7 +23,7 @@ public partial class SetupWindow
     {
         var sp = new StackPanel();
         var bx = new Border { Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(20), Padding = pad ?? new Thickness(26, 20), Margin = new Thickness(0, 0, 0, 14), Child = sp }; bx.Classes.Add("kbox"); page.Children.Add(bx);
-        if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 0, 0, 4) });
+        if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeight.Medium, Foreground = ShText, Margin = new Thickness(0, 0, 0, 4) });
         if (sub != null) sp.Children.Add(KSmall(sub));
         return sp;
     }
@@ -40,7 +40,7 @@ public partial class SetupWindow
     internal static Border KChip(int icon, string text, Action a)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        sp.Children.Add(FaIcon(icon, 15, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(FaIcon(icon, 15, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
         var b = new Border { Height = 42, CornerRadius = new CornerRadius(21), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Child = sp, VerticalAlignment = VerticalAlignment.Center };
         KPress(b, a); return b;
     }
@@ -49,7 +49,7 @@ public partial class SetupWindow
     static Control KKey(string set, string name, double h)
     {
         var was = Prompts.Set; Prompts.Set = set; var bmp = Prompts.Get(name); Prompts.Set = was;
-        if (bmp == null) return new TextBlock { Text = name.ToUpperInvariant(), FontSize = h * 0.45, FontWeight = FontWeight.Bold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center };
+        if (bmp == null) return new TextBlock { Text = name.ToUpperInvariant(), FontSize = h * 0.45, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center };
         return new Border { Width = h, Height = h, Background = ShText, OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform }, VerticalAlignment = VerticalAlignment.Center };
     }
     /// buttons joined by "+", left to right as on the controller
@@ -70,7 +70,7 @@ public partial class SetupWindow
     {
         var sp = new StackPanel();
         if (top != null) { top.HorizontalAlignment = HorizontalAlignment.Left; top.Margin = new Thickness(0, 0, 0, 10); sp.Children.Add(top); }
-        sp.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+        sp.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });
         sp.Children.Add(KSmall(sub, 15));
         if (badge != null) sp.Children.Add(new TextBlock { Text = badge, FontSize = 14, Foreground = ShAcc, Margin = new Thickness(0, 6, 0, 0) });
         var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(18, 16), Child = sp };
@@ -93,8 +93,8 @@ public partial class SetupWindow
         var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(3), Margin = new Thickness(0, 2, 14, 0), VerticalAlignment = VerticalAlignment.Top, Child = dot };
         var tx = new StackPanel();
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; tx.Children.Add(head);
-        head.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
-        if (badge != null) head.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(10, 2), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = ShTeal } });
+        head.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+        if (badge != null) head.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(10, 2), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 13, FontWeight = FontWeight.Medium, Foreground = ShTeal } });
         tx.Children.Add(KSmall(sub, 15.5));
         var dp = new DockPanel(); DockPanel.SetDock(ring, Dock.Left); dp.Children.Add(ring); dp.Children.Add(tx);
         var card = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(16, 14), Margin = new Thickness(0, 8, 14, 0), Child = dp };
@@ -121,7 +121,7 @@ public partial class SetupWindow
         var dp = new DockPanel(); b.Children.Add(dp);
         var sw = KSwitch(state); DockPanel.SetDock(sw, Dock.Right); sw.Margin = new Thickness(20, 0, 0, 0); dp.Children.Add(sw);
         var tx = new StackPanel(); dp.Children.Add(tx);
-        tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+        tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
         tx.Children.Add(KSmall(sub));
         return tx;
     }
@@ -132,7 +132,7 @@ public partial class SetupWindow
         var sp = new StackPanel();
         var lb = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(lb);
         lb.Children.Add(FaIcon(icon, 13, ShText3)); lb.Children.Add(new TextBlock { Text = label, FontSize = 15, Foreground = ShText3 });
-        sp.Children.Add(new TextBlock { Text = value, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
         return new Border { Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 12), Margin = new Thickness(0, 12, 12, 0), Child = sp };
     }
 
@@ -148,7 +148,7 @@ public partial class SetupWindow
         var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Child = dot };
         var row = new DockPanel(); DockPanel.SetDock(ring, Dock.Right); row.Children.Add(ring);
         var tx = new StackPanel(); row.Children.Add(tx);
-        tx.Children.Add(new TextBlock { Text = title, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+        tx.Children.Add(new TextBlock { Text = title, FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText });
         tx.Children.Add(KSmall(sub, 15));
         sp.Children.Add(row);
         var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(10), Margin = new Thickness(6, 0), Child = sp };
@@ -164,7 +164,7 @@ public partial class SetupWindow
         var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; host.Children.Add(row);
         row.Children.Add(new TextBlock { Text = label, FontSize = 18, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
         var pills = new List<(string key, Border b, TextBlock t)>();
-        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? P("#262CC4B3", "#1C11998A") : ShGlass; b.BorderBrush = sel ? Brushes.Transparent : ShLine; t.Foreground = sel ? ShTeal : ShText; t.FontWeight = sel ? FontWeight.SemiBold : FontWeight.Normal; } }
+        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? P("#262CC4B3", "#1C11998A") : ShGlass; b.BorderBrush = sel ? Brushes.Transparent : ShLine; t.Foreground = sel ? ShTeal : ShText; t.FontWeight = sel ? FontWeight.Medium : FontWeight.Normal; } }
         foreach (var (k, text) in items)
         {
             var t = new TextBlock { Text = text, FontSize = 17, VerticalAlignment = VerticalAlignment.Center };

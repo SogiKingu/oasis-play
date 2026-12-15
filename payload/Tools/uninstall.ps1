@@ -168,7 +168,7 @@ $w.Background = B '062024'; $w.FlowDirection = $(if ($global:OasisLang -eq 'en')
 $fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#IBM Plex Sans Arabic' }
 $ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {} }
 $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '28,22,28,22'; $w.Content = $sp
-function T($s, $size = 15, $brush = $white, $bold = $false, $m = '0,0,0,8') { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; if ($bold) { $t.FontWeight = 'Bold' }; [void]$sp.Children.Add($t); $t }
+function T($s, $size = 15, $brush = $white, $bold = $false, $m = '0,0,0,8') { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; if ($bold) { $t.FontWeight = 'SemiBold' }; [void]$sp.Children.Add($t); $t }
 T (L 'احذف Oasis Play' 'Remove Oasis Play') 24 $white $true '0,0,0,6' | Out-Null
 T (L "من: $Root" "From: $Root") 14 $gray | Out-Null
 function New-HowRadio($text, $what, $on) { $r = New-Object Windows.Controls.RadioButton; $r.GroupName = 'how'; $r.Foreground = $white; $r.FontSize = 16; $r.Margin = '0,10,0,2'; $r.Content = "$text$([char]0x200E)"; $r.IsChecked = $on; [void]$sp.Children.Add($r); T $what 14 $gray $false '26,0,0,4' | Out-Null; $r }
@@ -178,7 +178,7 @@ T (L 'وتنشال أيقونات سطح المكتب وإعدادات البر�
 $msg = T '' 15 $amber $true '0,8,0,8'
 $bar = New-Object Windows.Controls.DockPanel; $bar.Margin = '0,12,0,0'; $bar.FlowDirection = 'LeftToRight'; [void]$sp.Children.Add($bar)
 # the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
-$go = New-Object Windows.Controls.Button; $go.Content = (L 'احذف' 'Remove'); $go.Width = 150; $go.Height = 40; $go.FontSize = 17; $go.FontWeight = 'Bold'; $go.Background = B 'D9534F'; $go.Foreground = [Windows.Media.Brushes]::White; $go.BorderThickness = 0
+$go = New-Object Windows.Controls.Button; $go.Content = (L 'احذف' 'Remove'); $go.Width = 150; $go.Height = 40; $go.FontSize = 17; $go.FontWeight = 'SemiBold'; $go.Background = B 'D9534F'; $go.Foreground = [Windows.Media.Brushes]::White; $go.BorderThickness = 0
 $no = New-Object Windows.Controls.Button; $no.Content = (L 'إلغاء' 'Cancel'); $no.Width = 120; $no.Height = 40; $no.FontSize = 16; $no.Background = B '1C3256'; $no.Foreground = $white; $no.BorderThickness = 0
 if ($global:OasisLang -eq 'en') { [Windows.Controls.DockPanel]::SetDock($go, 'Right'); [void]$bar.Children.Add($go); $no.HorizontalAlignment = 'Left'; [void]$bar.Children.Add($no) }
 else { [Windows.Controls.DockPanel]::SetDock($go, 'Left'); [void]$bar.Children.Add($go); $no.HorizontalAlignment = 'Right'; [void]$bar.Children.Add($no) }

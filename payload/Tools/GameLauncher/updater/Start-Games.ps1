@@ -87,8 +87,8 @@ $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; 
 $logo = New-Object Windows.Controls.Image; $logo.Width = 300; $logo.Height = 300; $logo.Margin = '0,0,0,26'
 foreach ($ic in 'icons\oasis-play-1024.png', 'icons\oasis-play.png') { $p = Join-Path $gl $ic; if (Test-Path $p) { try { $logo.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$p); break } catch {} } }
 [Windows.Media.RenderOptions]::SetBitmapScalingMode($logo, 'HighQuality'); [void]$sp.Children.Add($logo)
-$t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Oasis Play'; $t1.FontSize = 76; $t1.FontWeight = 'Bold'; $t1.Foreground = [Windows.Media.Brushes]::White; $t1.HorizontalAlignment = 'Center'
-$t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعاب'; $t1b.FontSize = 40; $t1b.FontWeight = 'SemiBold'; $t1b.Foreground = $sand; $t1b.HorizontalAlignment = 'Center'; $t1b.FlowDirection = 'RightToLeft'; $t1b.Margin = '0,-4,0,0'
+$t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Oasis Play'; $t1.FontSize = 76; $t1.FontWeight = 'SemiBold'; $t1.Foreground = [Windows.Media.Brushes]::White; $t1.HorizontalAlignment = 'Center'
+$t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعاب'; $t1b.FontSize = 40; $t1b.FontWeight = 'Medium'; $t1b.Foreground = $sand; $t1b.HorizontalAlignment = 'Center'; $t1b.FlowDirection = 'RightToLeft'; $t1b.Margin = '0,-4,0,0'
 $t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'; $t2.FlowDirection = (L 'RightToLeft' 'LeftToRight')   # (an Arabic line reads from the right: its dots at the end, an emulator's name inside it)
 $t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
 [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
@@ -101,7 +101,7 @@ try {
       $lsrc = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$lp)
       foreach ($side in 'Left', 'Right') { $li = New-Object Windows.Controls.Image; $li.Source = $lsrc; $li.Height = 520; $li.VerticalAlignment = 'Top'; $li.HorizontalAlignment = $side; $li.Margin = $(if ($side -eq 'Left') { '120,0,0,0' } else { '0,0,120,0' }); [Windows.Media.RenderOptions]::SetBitmapScalingMode($li, 'HighQuality'); [void]$shade.Children.Insert(0, $li) }
     }
-    $tr = New-Object Windows.Controls.TextBlock; $tr.Text = (L 'رمضان كريم' 'Ramadan Kareem'); $tr.FontSize = 34; $tr.FontWeight = 'SemiBold'; $tr.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 214, 120)); $tr.HorizontalAlignment = 'Center'; $tr.Margin = '0,18,0,0'; $tr.FlowDirection = (L 'RightToLeft' 'LeftToRight')
+    $tr = New-Object Windows.Controls.TextBlock; $tr.Text = (L 'رمضان كريم' 'Ramadan Kareem'); $tr.FontSize = 34; $tr.FontWeight = 'Medium'; $tr.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 214, 120)); $tr.HorizontalAlignment = 'Center'; $tr.Margin = '0,18,0,0'; $tr.FlowDirection = (L 'RightToLeft' 'LeftToRight')
     $sp.Children.Insert(2, $tr)
   }
 } catch {}

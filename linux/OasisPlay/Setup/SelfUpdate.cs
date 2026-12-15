@@ -251,7 +251,7 @@ public class WhatsNewWindow : Window
         var sp = new StackPanel { Width = 1100, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         // the same as Windows: the new version in the title, a line under it, and the whole screen used on a big TV (it stayed small there)
         var newest = news.Count > 0 ? news[0].ver : "";
-        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 4) });
+        sp.Children.Add(new TextBlock { Text = Tr($"وش الجديد في Oasis Play {newest}‏", $"What's new in Oasis Play {newest}"), FontSize = 46, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 4) });
         sp.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr("انتحدّث البرنامج من نفسه. أهم التغييرات:", "Oasis Play updated itself. The main changes:") : Tr("انتحدّث البرنامج من نفسه. هذي التغييرات:", "Oasis Play updated itself. Here is what changed:"), FontSize = 24, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 0, 0, 20) });
         // each change: its bold name ("**Handheld devices**: ...") and the rest. One version: the name and the rest under it.
         // Several (a device that missed updates): only the names, newest first, at most 8, so the screen stays big and readable
@@ -273,9 +273,9 @@ public class WhatsNewWindow : Window
         string? last = null;
         foreach (var it in top)
         {
-            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Ui.B("#5FE0D2"), Margin = new Thickness(0, 16, 0, 2) }); }
+            if (many && it.ver != last) { last = it.ver; sp.Children.Add(new TextBlock { Text = it.ver, FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#5FE0D2"), Margin = new Thickness(0, 16, 0, 2) }); }
             var row = new StackPanel { Margin = it.sub ? new Thickness(36, 3, 0, 3) : new Thickness(0, many ? 5 : 9, 0, many ? 5 : 9) };
-            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.B("#F3F7F7"), TextWrapping = TextWrapping.Wrap });
+            if (it.head != "") row.Children.Add(new TextBlock { Text = "• " + it.head, FontSize = 30, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7"), TextWrapping = TextWrapping.Wrap });
             if ((!many || it.head == "") && it.body != "") row.Children.Add(new TextBlock { Text = (it.head == "" ? "• " : "") + it.body, FontSize = it.sub ? 21 : 23, Foreground = Ui.B(it.head == "" ? "#F3F7F7" : "#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(it.head == "" ? 0 : 22, 2, 0, 0) });
             sp.Children.Add(row);
         }

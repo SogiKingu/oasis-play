@@ -64,7 +64,7 @@ public class FoundWindow : Window
         bool older = V(have) is { } hv && V(mine) is { } mv && mv < hv, same = mine != "" && mine == have;
         var sp = new StackPanel { Margin = new Thickness(28, 22, 28, 22) }; Content = sp;
         TextBlock Txt(Panel p, string s, double size, IBrush b, bool bold = false, string m = "0,0,0,0")
-        { var t = new TextBlock { Text = s + (Lang.En ? "" : "‏"), FontSize = size, Foreground = b, TextWrapping = TextWrapping.Wrap, Margin = Thickness.Parse(m), FontWeight = bold ? FontWeight.Bold : FontWeight.Normal }; p.Children.Add(t); return t; }
+        { var t = new TextBlock { Text = s + (Lang.En ? "" : "‏"), FontSize = size, Foreground = b, TextWrapping = TextWrapping.Wrap, Margin = Thickness.Parse(m), FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal }; p.Children.Add(t); return t; }
         var title = Txt(sp, Tr("Oasis Play موجود في جهازك", "Oasis Play is already on this PC"), 24, SetupWindow.White, true, "0,0,0,6");
         var where = Txt(sp, have != "" ? Tr($"النسخة {have}، في {P(root)}", $"Version {have}, in {root}") : Tr($"في {P(root)}", $"In {root}"), 15, SetupWindow.Gray, false, "0,0,0,14");
         var bp = new StackPanel();

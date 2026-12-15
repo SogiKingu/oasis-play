@@ -96,7 +96,7 @@ public partial class SetupWindow : Window
                 if (s.saves > 0) what.Add(Tr(s.saves == 1 ? "ملف حفظ واحد" : s.saves == 2 ? "ملفين حفظ" : s.saves <= 10 ? $"{s.saves} ملفات حفظ" : $"{s.saves} ملف حفظ", $"{s.saves} {(s.saves == 1 ? "save" : "saves")}"));
                 if (s.states > 0) what.Add(Tr(s.states == 1 ? "حفظ حالة واحد" : $"{s.states} حفظ حالة", $"{s.states} save {(s.states == 1 ? "state" : "states")}"));
                 var cs = new StackPanel();
-                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.Bold, FontSize = 15, Foreground = White });
+                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.SemiBold, FontSize = 15, Foreground = White });
                 cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = 14, Foreground = White });
                 cs.Children.Add(new TextBlock { Text = s.path, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
                 // (the saves of the program used before: ticked unless its tick on the "Where" page was taken off)
@@ -395,13 +395,13 @@ public partial class SetupWindow : Window
     }
     public static TextBlock Text(Panel? panel, string s, double size = 16, IBrush? brush = null, bool bold = false, string margin = "0,0,0,8")
     {
-        var t = new TextBlock { Text = s + L, FontSize = size, Foreground = brush ?? White, TextWrapping = TextWrapping.Wrap, Margin = T(margin), FontWeight = bold ? FontWeight.Bold : FontWeight.Normal };
+        var t = new TextBlock { Text = s + L, FontSize = size, Foreground = brush ?? White, TextWrapping = TextWrapping.Wrap, Margin = T(margin), FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal };
         panel?.Children.Add(t); return t;
     }
     public static Button Btn(string text, bool main = false, string pad = "14,6")
     {
         var b = new Button { Content = text, Padding = T(pad), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand), HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
-        if (main) { b.Classes.Add("main"); b.FontWeight = FontWeight.Bold; }
+        if (main) { b.Classes.Add("main"); b.FontWeight = FontWeight.SemiBold; }
         return b;
     }
     static Border Card(Control child, string pad = "16,10,16,10", string margin = "0", double radius = 10) => new() { Background = Box, CornerRadius = new CornerRadius(radius), Padding = T(pad), Margin = T(margin), Child = child };
@@ -484,7 +484,7 @@ public partial class SetupWindow : Window
             DockPanel.SetDock(tile, Dock.Left); dp.Children.Add(tile);
             var sw = KSwitch(state); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+            tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
             tx.Children.Add(KSmall(sub));
             return tx;
         }
@@ -502,13 +502,13 @@ public partial class SetupWindow : Window
             var pic = new Border { Width = 300, Height = 140, CornerRadius = new CornerRadius(12), ClipToBounds = true, Margin = new Thickness(0, 0, 22, 0), Child = new Image { Source = Pic("steam-wide.png"), Stretch = Stretch.UniformToFill } };
             DockPanel.SetDock(pic, Dock.Left); dp.Children.Add(pic);
         }
-        var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center };
+        var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center };
         var add = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(20, 0), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = lbl };
         void Paint() { bool on = steamBox.IsChecked == true; lbl.Text = on ? Tr("✓  ينضاف لما تحفظ", "✓  Added when you save") : Tr("+  أضف", "+  Add"); add.Background = on ? ShAccSoft : ShAcc; lbl.Foreground = on ? ShAcc : ShAccT; }
         KPress(add, () => steamBox.IsChecked = steamBox.IsChecked != true); steamBox.IsCheckedChanged += (_, _) => Paint(); Paint();
         DockPanel.SetDock(add, Dock.Right); dp.Children.Add(add);
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-        tx.Children.Add(new TextBlock { Text = Tr("أضف Oasis Play لستيم", "Add Oasis Play to Steam"), FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+        tx.Children.Add(new TextBlock { Text = Tr("أضف Oasis Play لستيم", "Add Oasis Play to Steam"), FontSize = 22, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
         tx.Children.Add(KSmall(Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو وضع اللعب على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Big Picture or Game Mode. Steam closes and opens again by itself while it is added.")));
     }
 
@@ -564,7 +564,7 @@ public partial class SetupWindow : Window
             if (SteamHelp.SteamHere) chips.Children.Add(KChip(0xf059, Tr("اليد وSteam", "Controller and Steam"), () => _ = new SteamHelp(false).ShowDialog(this)));
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(tx);
             string padName = lead == null ? "" : Pads.Kind(lead) switch { "ps5" => "DualSense", "ps4" => "DualShock 4", "xboxseries" => "Xbox Series", "xboxone" => "Xbox One", "xbox360" => "Xbox 360", _ => lead.Name };
-            tx.Children.Add(new TextBlock { Text = lead != null ? Tr($"{padName} متصلة", $"{padName} connected") + L : Tr("ما فيه يد تحكم متصلة الحين", "No controller connected right now"), FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+            tx.Children.Add(new TextBlock { Text = lead != null ? Tr($"{padName} متصلة", $"{padName} connected") + L : Tr("ما فيه يد تحكم متصلة الحين", "No controller connected right now"), FontSize = 21, FontWeight = FontWeight.Medium, Foreground = ShText });
             tx.Children.Add(KSmall(Tr("كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يدك.", "Every controller works, and the buttons in our menus look like yours.")));
         }
         // the button that opens our menu in a game (<root>/Tools/menu-button.json, the same file as on Windows): Home (recommended), L3+R3 held,
@@ -756,7 +756,7 @@ public partial class SetupWindow : Window
         // Settings (the mockup s-3-saves): a box with a tile, the headline and one line, "restore an old save" and "check now" at its end;
         // the steps under it only when one needs something; then "where they are kept" as two cards and "in the cloud" as a list
         var stTile = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Center };
-        var stHead = new TextBlock { FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap };
+        var stHead = new TextBlock { FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap };
         var stSub = KSmall("", 15);
         Border? stCheck = null;
         if (settings)
@@ -796,11 +796,11 @@ public partial class SetupWindow : Window
                 var ct = new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(12), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 14, 0), Child = FaIcon(0xf0c2, 16, ShText2), VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(ct, Dock.Left); line.Children.Add(ct);
                 var cl = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; line.Children.Add(cl);
-                cl.Children.Add(new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (the start side: mirrored in Arabic)
+                cl.Children.Add(new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (the start side: mirrored in Arabic)
                 var ls = KSmall("", 15); cl.Children.Add(ls);
-                var pick = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(18, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+                var pick = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(18, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = 16, FontWeight = FontWeight.Medium, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center } };
                 KPress(pick, () => r.IsChecked = true);
-                var mark = new Border { Height = 36, CornerRadius = new CornerRadius(18), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(16, 0), Child = new TextBlock { Text = Tr("مختار", "In use"), FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = ShTeal, VerticalAlignment = VerticalAlignment.Center } };
+                var mark = new Border { Height = 36, CornerRadius = new CornerRadius(18), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(16, 0), Child = new TextBlock { Text = Tr("مختار", "In use"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = ShTeal, VerticalAlignment = VerticalAlignment.Center } };
                 void Paint() { bool on = r.IsChecked == true; endBox.Child = on ? mark : pick; ls.Text = on ? Tr("ملفات حفظك هنا", "Your saves are here") : Tr("تدخل بحسابك مرة وحدة بس", "Sign in once only"); }
                 r.IsCheckedChanged += (_, _) => Paint(); Paint();
                 cb.Children.Add(line);
@@ -846,7 +846,7 @@ public partial class SetupWindow : Window
                 return;
             }
             var hr = new DockPanel { Margin = T("0,0,0,6") }; var hi = FaIcon(h.icon, 20, h.fg); hi.Margin = T("0,3,10,0"); hi.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(hi, Dock.Left); hr.Children.Add(hi);
-            hr.Children.Add(new TextBlock { Text = h.head + L, FontSize = 19, FontWeight = FontWeight.Bold, Foreground = h.fg, TextWrapping = TextWrapping.Wrap }); checkPanel.Children.Add(hr);
+            hr.Children.Add(new TextBlock { Text = h.head + L, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = h.fg, TextWrapping = TextWrapping.Wrap }); checkPanel.Children.Add(hr);
             if (running && cachedAt is { } at)   // the last result shown while the new one comes
             {
                 int ago = (int)(DateTime.Now - at).TotalMinutes;
@@ -945,7 +945,7 @@ public partial class SetupWindow : Window
         status = Text(pz, "", 18, White, true, "0,14,0,4");
         // how far the install is: each of the steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
         barRow = new DockPanel { Margin = T("0,2,0,10"), IsVisible = false }; pz.Children.Add(barRow);
-        barPct = new TextBlock { Foreground = White, FontSize = 15, FontWeight = FontWeight.Bold, Width = 52, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(barPct, Dock.Right); barRow.Children.Add(barPct);
+        barPct = new TextBlock { Foreground = White, FontSize = 15, FontWeight = FontWeight.SemiBold, Width = 52, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(barPct, Dock.Right); barRow.Children.Add(barPct);
         instBar = new ProgressBar { Height = 14, MinHeight = 14, Minimum = 0, Maximum = 100, Foreground = Accent, Background = Box, VerticalAlignment = VerticalAlignment.Center }; barRow.Children.Add(instBar);
         logBox = new TextBox { Height = 220, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontSize = 12, Foreground = Gray, IsVisible = false, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap }; pz.Children.Add(logBox);
         emuEnd = new StackPanel { Margin = T("0,12,0,0"), IsVisible = false }; pz.Children.Add(emuEnd);
@@ -1009,7 +1009,7 @@ public partial class SetupWindow : Window
             {
                 var s = AllSystems.First(x => (string)x["id"]! == id);
                 var sp = new StackPanel();
-                sp.Children.Add(new TextBlock { Text = (string)s["name"]! + L, FontSize = 15, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = White });
+                sp.Children.Add(new TextBlock { Text = (string)s["name"]! + L, FontSize = 15, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = White });
                 sp.Children.Add(new TextBlock { Text = "Games/" + (string)s["folder"]!, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
                 // PS3 and Switch lean on the processor: a warning on their tiles when this PC's is weak
                 if (Hardware.CpuWeak && id is "ps3" or "switch" or "switch2")
@@ -1125,7 +1125,7 @@ public partial class SetupWindow : Window
                 if (x != null)
                 {
                     int n = Existing.SystemsWithGames(x.Roms);
-                    body.Children.Add(new TextBlock { Text = x.Name, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = White });
+                    body.Children.Add(new TextBlock { Text = x.Name, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White });
                     body.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "‎" + x.Roms + "‎", FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
                 }
                 else body.Children.Add(new TextBlock { Text = Tr("لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد", "Don't use any of them, start with a new games folder") + L, FontSize = 14, Foreground = Gray });
@@ -1152,7 +1152,7 @@ public partial class SetupWindow : Window
             {
                 var on = fromKind == k;
                 var head2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                head2.Children.Add(new TextBlock { Text = head + L, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = White, VerticalAlignment = VerticalAlignment.Center });
+                head2.Children.Add(new TextBlock { Text = head + L, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White, VerticalAlignment = VerticalAlignment.Center });
                 if (k == "keep") head2.Children.Add(new Border { Background = TileOn, CornerRadius = new CornerRadius(6), Padding = T("8,1,8,1"), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Tr("المستحسن", "Recommended"), FontSize = 12, Foreground = Sand } });
                 var body = new StackPanel(); body.Children.Add(head2); body.Children.Add(new TextBlock { Text = sub + L, FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,2,0,0") });
                 var rb = new RadioButton { GroupName = "fromkind", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
@@ -1447,7 +1447,7 @@ public partial class SetupWindow : Window
         if (!settings) { p.Children.Add(on); return; }
         var r = new DockPanel { Margin = T("0,12,0,6") }; p.Children.Add(r);
         var sw = KSwitch(on); sw.Margin = T("20,0,0,0"); DockPanel.SetDock(sw, Dock.Right); r.Children.Add(sw);
-        r.Children.Add(new TextBlock { Text = on.Content as string, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+        r.Children.Add(new TextBlock { Text = on.Content as string, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
     }
     Control EmuPage(JsonNode e, List<JsonNode> items)
     {
@@ -1509,7 +1509,7 @@ public partial class SetupWindow : Window
                 mk = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = T("0,0,16,0"), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(mk, Dock.Left); row.Children.Add(mk);
                 var ch = AsChip(b, 0xf07b, Tr("اختار المجلد", "Choose the folder")); ch.Margin = T("20,0,0,0"); DockPanel.SetDock(ch, Dock.Right); row.Children.Add(ch);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
-                tx.Children.Add(new TextBlock { Text = (string)it["label"]! + (req ? "" : Tr(" (اختياري)", " (optional)")), FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+                tx.Children.Add(new TextBlock { Text = (string)it["label"]! + (req ? "" : Tr(" (اختياري)", " (optional)")), FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
                 if (it["note"] != null) tx.Children.Add(KSmall((string)it["note"]!));
                 st.Margin = T("0,2,0,0"); st.FontSize = 15; tx.Children.Add(st);
             }
@@ -1524,7 +1524,7 @@ public partial class SetupWindow : Window
             {
                 if (mk == null) return; bool ok = (found.TryGetValue(iid, out var f2) && f2.Count > 0) || Have().ContainsKey(iid);
                 st.Foreground = ok ? ShTeal : req ? ShAcc : ShText2; mk.Background = ok ? P("#262CC4B3", "#1F11998A") : req ? ShAccSoft : ShGlass;
-                Control ic = ok ? FaIcon(0xf00c, 14, ShTeal) : new TextBlock { Text = req ? "!" : "–", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = req ? ShAcc : ShText3 };
+                Control ic = ok ? FaIcon(0xf00c, 14, ShTeal) : new TextBlock { Text = req ? "!" : "–", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = req ? ShAcc : ShText3 };
                 ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; mk.Child = ic;
             }
             Show(); Mark();
@@ -1654,7 +1654,7 @@ public partial class SetupWindow : Window
             if (cb.Parent is not Panel host) continue;
             int i = host.Children.IndexOf(cb); var words = (cb.Content as string ?? (cb.Content as TextBlock)?.Text ?? "").Replace(L, ""); cb.Content = null; host.Children.Remove(cb);
             var row = new DockPanel { Margin = T("0,10,0,4") }; var sw = KSwitch(cb); sw.Margin = T("20,0,0,0"); DockPanel.SetDock(sw, Dock.Right); row.Children.Add(sw);
-            row.Children.Add(new TextBlock { Text = words, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = words, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             host.Children.Insert(i, row);
         }
     }

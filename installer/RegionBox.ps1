@@ -7,7 +7,7 @@ function global:New-RegionBox($parent) {
   try { $j = Get-Content -LiteralPath $file -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json; if ($null -ne $j.one) { $cfg.one = [bool]$j.one }; if ($j.prefer) { $cfg.prefer = [string]$j.prefer } } catch {}
   $card = New-Object Windows.Controls.Border; $card.Background = $global:OasisBox; $card.CornerRadius = 10; $card.Padding = '16,12,16,12'; $card.Margin = '0,12,0,0'; [void]$parent.Children.Add($card)
   $sp = New-Object Windows.Controls.StackPanel; $card.Child = $sp
-  $T = { param($s, $size, $c, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'Bold' }; [void]$sp.Children.Add($x); $x }
+  $T = { param($s, $size, $c, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'SemiBold' }; [void]$sp.Children.Add($x); $x }
   & $T (L 'نفس اللعبة من أكثر من منطقة' 'The same game from more than one region') 17 $global:OasisWhite $true | Out-Null
   & $T (L 'مثل "(USA)" و "(Europe)" و "(Japan)" في اسم الملف. تطلع لعبة وحدة في القائمة، ولما تشغّلها يسألك أي نسخة.' 'Like "(USA)", "(Europe)" and "(Japan)" in the file name. One game shows in the list, and when you play it you are asked which copy.') 13 $global:OasisGray | Out-Null
   $opts = @(

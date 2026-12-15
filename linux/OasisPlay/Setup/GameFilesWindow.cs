@@ -96,7 +96,7 @@ public class GameFilesWindow : Window
     StackPanel into = null!;
     TextBlock T(string s, double size = 14, IBrush? c = null, bool bold = false, string m = "0,0,0,4")
     {
-        var x = new TextBlock { Text = s, FontSize = size, Foreground = c ?? White, TextWrapping = TextWrapping.Wrap, Margin = Thickness.Parse(m), FontWeight = bold ? FontWeight.Bold : FontWeight.Normal }; into.Children.Add(x); return x;
+        var x = new TextBlock { Text = s, FontSize = size, Foreground = c ?? White, TextWrapping = TextWrapping.Wrap, Margin = Thickness.Parse(m), FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal }; into.Children.Add(x); return x;
     }
     void ShowGame()
     {

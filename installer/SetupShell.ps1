@@ -17,7 +17,7 @@ function Su-Mark($file, $h, $brush) {
 # a controller button drawn round (✕ ○), as on the games screen's bar
 function Su-Key($k) {
   $kb = New-Object Windows.Controls.Border; $kb.Width = 28; $kb.Height = 28; $kb.CornerRadius = 14; $kb.Background = $shText; $kb.VerticalAlignment = 'Center'
-  $kt = KT $k 15 $shBg 'Bold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; $kb
+  $kt = KT $k 15 $shBg 'SemiBold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; $kb
 }
 
 # ---------------- the window: the mockups' 1920x1080 canvas made smaller or bigger to fit (as Settings)
@@ -39,7 +39,7 @@ $suBrand = New-Object Windows.Controls.DockPanel; $suBrand.Margin = '0,0,0,44'; 
 try { $lg = New-Object Windows.Controls.Image; $lg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })); $lg.Width = 64; $lg.Height = 64; $lg.Margin = '0,0,16,0'
   [Windows.Controls.DockPanel]::SetDock($lg, 'Left'); [void]$suBrand.Children.Add($lg) } catch {}
 $suBt = New-Object Windows.Controls.StackPanel; $suBt.VerticalAlignment = 'Center'; [void]$suBrand.Children.Add($suBt)
-$wmS = Su-Mark 'wordmark-en.png' 26 $shText; if ($wmS) { $wmS.HorizontalAlignment = 'Left'; $wmS.Margin = '0,0,0,8'; [void]$suBt.Children.Add($wmS) } else { [void]$suBt.Children.Add((KT 'Oasis Play' 26 $shText 'Bold')) }
+$wmS = Su-Mark 'wordmark-en.png' 26 $shText; if ($wmS) { $wmS.HorizontalAlignment = 'Left'; $wmS.Margin = '0,0,0,8'; [void]$suBt.Children.Add($wmS) } else { [void]$suBt.Children.Add((KT 'Oasis Play' 26 $shText 'SemiBold')) }
 [void]$suBt.Children.Add((KT (L 'برنامج التثبيت' 'Setup') 17 $shText2))
 $suVt = KT "$(L 'النسخة' 'Version') $suVer · $(L 'ويندوز' 'Windows')" 15 $shText3; [Windows.Controls.DockPanel]::SetDock($suVt, 'Bottom'); [void]$suSideD.Children.Add($suVt)
 $suSteps = New-Object Windows.Controls.StackPanel; [void]$suSideD.Children.Add($suSteps)
@@ -51,10 +51,10 @@ for ($i = 0; $i -lt 5; $i++) {
   $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 18; $bd.Padding = '18,16,18,16'; $bd.Margin = '0,0,0,10'
   $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
   $cir = New-Object Windows.Controls.Border; $cir.Width = 48; $cir.Height = 48; $cir.CornerRadius = 24; $cir.BorderThickness = 2; $cir.Margin = '0,0,18,0'; $cir.VerticalAlignment = 'Center'
-  $num = KT "$($i + 1)" 19 $shText2 'SemiBold'; $num.HorizontalAlignment = 'Center'; $num.VerticalAlignment = 'Center'; $cir.Child = $num
+  $num = KT "$($i + 1)" 19 $shText2 'Medium'; $num.HorizontalAlignment = 'Center'; $num.VerticalAlignment = 'Center'; $cir.Child = $num
   [Windows.Controls.DockPanel]::SetDock($cir, 'Left'); [void]$dp.Children.Add($cir)
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-  $nm = KT $script:suStepDefs[$i][0] 23 $shText 'SemiBold'; [void]$tx.Children.Add($nm); $sb = KT $script:suStepDefs[$i][1] 16 $shText3; $sb.Margin = '0,2,0,0'; [void]$tx.Children.Add($sb)
+  $nm = KT $script:suStepDefs[$i][0] 23 $shText 'Medium'; [void]$tx.Children.Add($nm); $sb = KT $script:suStepDefs[$i][1] 16 $shText3; $sb.Margin = '0,2,0,0'; [void]$tx.Children.Add($sb)
   [void]$suSteps.Children.Add($bd); $script:suStepParts += @{ bd = $bd; cir = $cir; num = $num; nm = $nm }
 }
 function Get-SuStep($pg) { if ($pg -eq $p1) { 0 } elseif ($pg -eq $pWhere) { 1 } elseif ($pg -eq $pSaves) { 3 } elseif ($pg -eq $pEnd) { 4 } else { 2 } }
@@ -88,8 +88,8 @@ $suPill = [Windows.Markup.XamlReader]::Parse(@"
 "@)
 $suBtns = New-Object Windows.Controls.StackPanel; $suBtns.Orientation = 'Horizontal'; [Windows.Controls.DockPanel]::SetDock($suBtns, 'Right'); [void]$suBar.Children.Add($suBtns)   # (the window's flow turns Right into the left in Arabic)
 if ($global:OasisLang -ne 'en') { $suBtns.FlowDirection = 'LeftToRight' }   # (Arabic: Next at the far left, Back beside it, as the mockups)
-foreach ($b in @($next, $back)) { Move-Ui $b $suBtns; $b.Template = $suPill; $b.Height = 56; $b.Width = [double]::NaN; $b.MinWidth = 150; $b.FontSize = 20; $b.FontWeight = 'SemiBold'; $b.FlowDirection = (L 'RightToLeft' 'LeftToRight') }
-$next.Background = $shAcc; $next.BorderBrush = $shAcc; $next.Foreground = $shAccT; $next.Padding = '34,0,34,0'; $next.Margin = '0,0,14,0'; $next.FontWeight = 'Bold'
+foreach ($b in @($next, $back)) { Move-Ui $b $suBtns; $b.Template = $suPill; $b.Height = 56; $b.Width = [double]::NaN; $b.MinWidth = 150; $b.FontSize = 20; $b.FontWeight = 'Medium'; $b.FlowDirection = (L 'RightToLeft' 'LeftToRight') }
+$next.Background = $shAcc; $next.BorderBrush = $shAcc; $next.Foreground = $shAccT; $next.Padding = '34,0,34,0'; $next.Margin = '0,0,14,0'; $next.FontWeight = 'SemiBold'
 if ($script:faOk) { $next.Tag = $iconFont }
 $back.Background = $shGlass; $back.BorderBrush = $shLine; $back.Foreground = $shText; $back.Padding = '30,0,30,0'
 $suHints = New-Object Windows.Controls.StackPanel; $suHints.Orientation = 'Horizontal'; $suHints.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($suHints, 'Left'); [void]$suBar.Children.Add($suHints)
@@ -111,17 +111,17 @@ foreach ($x in @($suSac, $suHh)) { if ($x) { Move-Ui $x $null } }
 $p1.Children.Clear(); $p1.Margin = '0,30,0,10'; $p1.MaxWidth = 760; $p1.HorizontalAlignment = 'Center'
 $wm1 = Su-Mark 'wordmark-en.png' 96 $shText; if ($wm1) { $wm1.HorizontalAlignment = 'Center'; [void]$p1.Children.Add($wm1) }
 $wm2 = Su-Mark 'wordmark-ar.png' 46 $shAcc; if ($wm2) { $wm2.HorizontalAlignment = 'Center'; $wm2.Margin = '0,18,0,0'; [void]$p1.Children.Add($wm2) }
-$hi = KT (L 'أهلاً بك' 'Welcome') 40 $shText 'Bold'; $hi.HorizontalAlignment = 'Center'; $hi.Margin = '0,34,0,16'; [void]$p1.Children.Add($hi)
+$hi = KT (L 'أهلاً بك' 'Welcome') 40 $shText 'SemiBold'; $hi.HorizontalAlignment = 'Center'; $hi.Margin = '0,34,0,16'; [void]$p1.Children.Add($hi)
 $intro = New-Object Windows.Controls.TextBlock; $intro.TextWrapping = 'Wrap'; $intro.TextAlignment = 'Center'; $intro.FontSize = 21; $intro.LineHeight = 37; $intro.Foreground = $shText2; $intro.MaxWidth = 640
 $intro.Inlines.Add((New-Object Windows.Documents.Run (L 'أربع خطوات قصيرة: وين تثبّت ووين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. ' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves go, then the install. Everything is set for your PC from the start, and you can go back to any step. ')))
-$ir = New-Object Windows.Documents.Run (L 'تاخذ تقريباً 5 دقايق.' 'It takes about 5 minutes.'); $ir.FontWeight = 'Bold'; $ir.Foreground = $shText; $intro.Inlines.Add($ir); [void]$p1.Children.Add($intro)
+$ir = New-Object Windows.Documents.Run (L 'تاخذ تقريباً 5 دقايق.' 'It takes about 5 minutes.'); $ir.FontWeight = 'SemiBold'; $ir.Foreground = $shText; $intro.Inlines.Add($ir); [void]$p1.Children.Add($intro)
 foreach ($x in @($suSac, $suHh)) { if ($x) { $x.Margin = '0,24,0,0'; [void]$p1.Children.Add($x) } }
 # the language and the look as cards with a round mark (the window opens again in the one picked)
 function Su-Card($hostPanel, $title, $sub, $on, $badge, $do) {
   $ring = KRing; Set-KRing $ring $on; $ring.Margin = '0,0,16,0'; $ring.VerticalAlignment = 'Center'
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$tx.Children.Add($hd)
-  $t = KT $title 22 $shText 'Bold'; $t.VerticalAlignment = 'Center'; [void]$hd.Children.Add($t)
-  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 10; $bb.Background = $shAccSoft; $bb.Padding = '10,2,10,3'; $bb.Margin = '12,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 13 $shAcc 'SemiBold'); [void]$hd.Children.Add($bb) }
+  $t = KT $title 22 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$hd.Children.Add($t)
+  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 10; $bb.Background = $shAccSoft; $bb.Padding = '10,2,10,3'; $bb.Margin = '12,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 13 $shAcc 'Medium'); [void]$hd.Children.Add($bb) }
   if ($sub) { $s = KT $sub 16 $shText2; $s.Margin = '0,4,0,0'; [void]$tx.Children.Add($s) }
   $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
   $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '22,0,22,0'; $card.Height = $(if ($sub) { 104 } else { 78 }); $card.Margin = '0,0,0,16'; $card.Child = $dp
@@ -134,14 +134,14 @@ foreach ($cw in '*', '40', '*') { $cd = New-Object Windows.Controls.ColumnDefini
 [void]$p1.Children.Add($opts)
 $oLang = New-Object Windows.Controls.StackPanel; [void]$opts.Children.Add($oLang)
 $oLook = New-Object Windows.Controls.StackPanel; [Windows.Controls.Grid]::SetColumn($oLook, 2); [void]$opts.Children.Add($oLook)
-$lt = KT (L 'اللغة' 'Language') 19 $shText 'SemiBold'; $lt.Margin = '4,0,4,12'; [void]$oLang.Children.Add($lt)
+$lt = KT (L 'اللغة' 'Language') 19 $shText 'Medium'; $lt.Margin = '4,0,4,12'; [void]$oLang.Children.Add($lt)
 $null = Su-Card $oLang 'العربية' $null ($global:OasisLang -ne 'en') $null { Switch-Language 'ar' }
 $null = Su-Card $oLang 'English' $null ($global:OasisLang -eq 'en') $null { Switch-Language 'en' }
-$kt2 = KT (L 'الشكل' 'Look') 19 $shText 'SemiBold'; $kt2.Margin = '4,0,4,12'; [void]$oLook.Children.Add($kt2)
+$kt2 = KT (L 'الشكل' 'Look') 19 $shText 'Medium'; $kt2.Margin = '4,0,4,12'; [void]$oLook.Children.Add($kt2)
 $null = Su-Card $oLook (L 'داكن' 'Dark') (L 'مريح للعين في الليل' 'Easy on the eyes at night') (-not $global:OasisDay) (L 'موصى به' 'Recommended') { Switch-Look 'night' }
 $null = Su-Card $oLook (L 'فاتح' 'Light') (L 'واضح في الغرفة المنوّرة' 'Clear in a bright room') ([bool]$global:OasisDay) $null { Switch-Look 'day' }
 # "Let's start": Next of this page
-$go = New-Object Windows.Controls.Button; $go.Template = $suPill; $go.Height = 66; $go.MinWidth = 210; $go.Padding = '40,0,40,0'; $go.FontSize = 23; $go.FontWeight = 'Bold'
+$go = New-Object Windows.Controls.Button; $go.Template = $suPill; $go.Height = 66; $go.MinWidth = 210; $go.Padding = '40,0,40,0'; $go.FontSize = 23; $go.FontWeight = 'SemiBold'
 $go.Background = $shAcc; $go.BorderBrush = $shAcc; $go.Foreground = $shAccT; $go.Content = (L 'يلا نبدأ' "Let's start"); if ($script:faOk) { $go.Tag = $iconFont }
 $go.HorizontalAlignment = 'Center'; $go.Margin = '0,50,0,0'; $go.Add_Click({ $next.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }); [void]$p1.Children.Add($go)
 $padLine = New-Object Windows.Controls.StackPanel; $padLine.Orientation = 'Horizontal'; $padLine.HorizontalAlignment = 'Center'; $padLine.Margin = '0,30,0,0'; [void]$p1.Children.Add($padLine)
@@ -165,9 +165,9 @@ function Su-DriveCard($hostPanel, $d, $path, $on, $badge, $do) {
   $free = KT $(if ($d) { (L "فاضي $(Su-Size $d.FreeSpace)" "$(Su-Size $d.FreeSpace) free") } else { '' }) 19 $shText2; $free.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($free, 'Right'); [void]$g.Children.Add($free)
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$g.Children.Add($tx)
   $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$tx.Children.Add($hd)
-  [void]$hd.Children.Add((KT $(if ($d) { Su-DriveName $d } else { L 'مجلد' 'Folder' }) 22 $shText 'Bold'))
+  [void]$hd.Children.Add((KT $(if ($d) { Su-DriveName $d } else { L 'مجلد' 'Folder' }) 22 $shText 'SemiBold'))
   $pt = KT " $([char]0x200E)($path)$([char]0x200E)" 20 $shText2; $pt.VerticalAlignment = 'Center'; [void]$hd.Children.Add($pt)
-  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 11; $bb.Background = $shAccSoft; $bb.Padding = '12,2,12,3'; $bb.Margin = '14,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 15 $shAcc 'SemiBold'); [void]$hd.Children.Add($bb) }
+  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 11; $bb.Background = $shAccSoft; $bb.Padding = '12,2,12,3'; $bb.Margin = '14,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 15 $shAcc 'Medium'); [void]$hd.Children.Add($bb) }
   if ($d -and $d.Size) {
     $track = New-Object Windows.Controls.Border; $track.Width = 420; $track.Height = 8; $track.CornerRadius = 4; $track.Background = $shGlass; $track.HorizontalAlignment = 'Left'; $track.Margin = '0,14,0,0'
     $fill = New-Object Windows.Controls.Border; $fill.Width = [math]::Max(8, 420 * ($d.Size - $d.FreeSpace) / $d.Size); $fill.CornerRadius = 4; $fill.HorizontalAlignment = 'Left'; $fill.Background = $(if ($on) { $shAcc } else { $shText3 }); $track.Child = $fill; [void]$tx.Children.Add($track)
@@ -190,7 +190,7 @@ function Show-SuWhere {
     $wd = New-Object Windows.Controls.DockPanel; $wb.Child = $wd; $wi = KIcon 0xf071 22 $shAcc; $wi.Margin = '0,2,16,0'; $wi.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($wi, 'Left'); [void]$wd.Children.Add($wi)
     [void]$wd.Children.Add((KT $spaceText.Text 18 $shText)); [void]$suWhere.Children.Add($wb)
   }
-  $h1 = KT (L 'البرنامج' 'The program') 21 $shText 'SemiBold'; $h1.Margin = '4,0,4,14'; [void]$suWhere.Children.Add($h1)
+  $h1 = KT (L 'البرنامج' 'The program') 21 $shText 'Medium'; $h1.Margin = '4,0,4,14'; [void]$suWhere.Children.Add($h1)
   # three drives at most: Windows' own, the one picked, and the one with the most room (a PC with many drives: the rest by "Choose another folder")
   $show = @(@($drives | Where-Object { $_.DeviceID -eq $env:SystemDrive -or $_.DeviceID -eq $rl }) + @($drives | Where-Object { $_.DeviceID -ne $env:SystemDrive -and $_.DeviceID -ne $rl } | Sort-Object FreeSpace -Descending | Select-Object -First 1) | Sort-Object DeviceID -Unique)
   foreach ($d in $show) { $on = $d.DeviceID -eq $rl; $p = $(if ($on) { $r } else { "$($d.DeviceID)\Emulation" })
@@ -199,7 +199,7 @@ function Show-SuWhere {
   $lkb0 = New-Object Windows.Controls.Border; $lkb0.Background = $shNone; $lkb0.Child = $lk0; $lkb0.HorizontalAlignment = 'Left'; KPress $lkb0 { $b = @($rootBox.Parent.Children | Where-Object { $_ -is [Windows.Controls.Button] })[0]; if ($b) { $b.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } }
   [void]$suWhere.Children.Add($lkb0)
   if (-not $drives.Count) { $null = Su-DriveCard $suWhere $null $r $true $null $null }
-  $h2 = KT (L 'ألعابك' 'Your games') 21 $shText 'SemiBold'; $h2.Margin = '4,22,4,14'; [void]$suWhere.Children.Add($h2)
+  $h2 = KT (L 'ألعابك' 'Your games') 21 $shText 'Medium'; $h2.Margin = '4,22,4,14'; [void]$suWhere.Children.Add($h2)
   $n = 0; if ($script:gameScan) { $n = [int](@($script:gameScan.Folders | Where-Object { $_.How -notin 'skip', 'empty' } | ForEach-Object { $_.Games }) | Measure-Object -Sum).Sum + @($script:gameScan.Loose).Count }
   $gd = @($drives | Where-Object { $_.DeviceID -eq $gl })[0]
   $null = Su-DriveCard $suWhere $gd $gm $true $(if ($n -gt 0) { L "لقينا فيه $n لعبة" "$n games found in it" } else { $null }) $null
@@ -249,7 +249,7 @@ function Show-SuSystems {
     $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.HorizontalAlignment = 'Center'; [void]$g.Children.Add($sp)
     $lf = $(if ($script:suLogoDir) { Join-Path $script:suLogoDir "$($s.id).png" })
     if ($lf -and (Test-Path -LiteralPath $lf)) { $logo = New-Object Windows.Controls.Image; $logo.Source = KPic $lf; $logo.Height = 24; $logo.MaxWidth = 150; $logo.Stretch = 'Uniform'; $logo.FlowDirection = 'LeftToRight' }
-    else { $logo = KT $s.name 19 $shText 'Bold'; $logo.TextAlignment = 'Center'; $logo.FlowDirection = 'LeftToRight' }
+    else { $logo = KT $s.name 19 $shText 'SemiBold'; $logo.TextAlignment = 'Center'; $logo.FlowDirection = 'LeftToRight' }
     [void]$sp.Children.Add($logo)
     $cnt = KT '' 15 $shText3; $cnt.HorizontalAlignment = 'Center'; $cnt.Margin = '0,10,0,0'; [void]$sp.Children.Add($cnt)
     $mark = New-Object Windows.Controls.Border; $mark.Width = 26; $mark.Height = 26; $mark.CornerRadius = 13; $mark.Background = $shAcc; $mark.HorizontalAlignment = 'Right'; $mark.VerticalAlignment = 'Top'; $mark.Margin = '10'
@@ -265,6 +265,14 @@ Show-SuSystems
 $gamesBox.Add_TextChanged({ $w.Dispatcher.BeginInvoke([action]{ try { Show-SuSystems } catch {} }, 'Background') | Out-Null })   # (the games counted again in the new folder)
 # the other parts in the new look: the boxes as the kit's, the small lines readable
 foreach ($bx in @($advCard, $dlCard)) { if ($bx) { $bx.Background = (ShB '#B3181B22' '#FFFFFFFF'); $bx.BorderBrush = $shLine; $bx.BorderThickness = 1; $bx.CornerRadius = 18; $bx.Padding = '24,18,24,18' } }
+# "I want to choose myself" as a switch at the end of a line (the kit's look), the box's title in the card's size
+if ($advBox -and $advBox.Parent -is [Windows.Controls.Panel]) {
+  $ah = @($advSp.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] }); if ($ah.Count -gt 0) { $ah[0].FontSize = 22; $ah[0].Foreground = $shText; $ah[0].Margin = '0,0,0,4' }; if ($ah.Count -gt 1) { $ah[1].FontSize = 16; $ah[1].Foreground = $shText2 }
+  $advSp.Children.Remove($advBox); $advBox.Content = $null
+  $ar = New-Object Windows.Controls.DockPanel; $ar.Margin = '0,14,0,0'; $asw = KSwitch $advBox; $asw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($asw, 'Right'); [void]$ar.Children.Add($asw)
+  $atx = New-Object Windows.Controls.StackPanel; $atx.VerticalAlignment = 'Center'; [void]$atx.Children.Add((KT (L 'أبي أختار بنفسي' 'I want to choose myself') 18 $shText 'Medium')); [void]$atx.Children.Add((KT (L 'للمتقدمين: الدقة وشكل الصورة وكل محاكي والإضافات' 'Advanced: resolution, picture, each emulator and the extras') 16 $shText2)); [void]$ar.Children.Add($atx)
+  [void]$advSp.Children.Add($ar)
+}
 if ($dlText) { $dlText.FontSize = 17; $dlText.Foreground = $shText2 }
 foreach ($x in @(Get-KDesc0 $p2 | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.FontSize -lt 16 -and -not ((Get-KDesc0 $suSys) -contains $_) })) { $x.FontSize = 16 }
 foreach ($b in @(Get-KDesc0 $p2 | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Template = $suPill; $b.Tag = $null; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.Foreground = $shText; $b.Height = 44; $b.FontSize = 16; $b.Width = [double]::NaN; $b.Padding = '20,0,20,0' }
@@ -279,7 +287,7 @@ function Su-RadioCard($r, $boxHost) {
   $i = $txt.IndexOf(':'); if ($i -lt 0) { $i = $txt.IndexOf('،') }
   $title = $(if ($i -gt 0) { $txt.Substring(0, $i).Trim() } else { $txt }); $sub = $(if ($i -gt 0) { $txt.Substring($i + 1).Trim() } else { '' })
   $ring = KRing; $ring.Margin = '0,0,18,0'; $ring.VerticalAlignment = 'Center'
-  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$tx.Children.Add((KT $title 21 $shText 'Bold')); if ($sub) { $s = KT $sub 16.5 $shText2; $s.Margin = '0,4,0,0'; [void]$tx.Children.Add($s) }
+  $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$tx.Children.Add((KT $title 21 $shText 'SemiBold')); if ($sub) { $s = KT $sub 16.5 $shText2; $s.Margin = '0,4,0,0'; [void]$tx.Children.Add($s) }
   $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
   $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '24,16,24,16'; $card.MinHeight = 84; $card.Margin = '0,0,0,12'; $card.Child = $dp
   $card.Tag = $r; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
@@ -307,7 +315,7 @@ function Show-SuSummary {
     $i = $ln.IndexOf(':'); $k = $(if ($i -gt 0) { $ln.Substring(0, $i).Trim() } else { '' }); $v = $(if ($i -gt 0) { $ln.Substring($i + 1).Trim() } else { $ln.Trim() })
     $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,0,0,0'
     $kt = KT $k 18 $shText2; $kt.Width = 190; $kt.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($kt, 'Left'); [void]$row.Children.Add($kt)
-    $vt = KT $v 18 $shText 'SemiBold'; if ($v -match '^[A-Za-z]:\\') { $vt.Text = "$([char]0x200E)$v" }; [void]$row.Children.Add($vt)
+    $vt = KT $v 18 $shText 'Medium'; if ($v -match '^[A-Za-z]:\\') { $vt.Text = "$([char]0x200E)$v" }; [void]$row.Children.Add($vt)
     $cell = New-Object Windows.Controls.Border; $cell.BorderBrush = $shLine; $cell.BorderThickness = $(if ($first) { '0' } else { '0,1,0,0' }); $cell.Padding = '0,14,0,14'; $cell.Child = $row; [void]$suSum.Children.Add($cell); $first = $false
   }
 }
@@ -318,7 +326,7 @@ $spP = New-Object Windows.Controls.StackPanel; $suProg.Child = $spP
 $spHead = New-Object Windows.Controls.DockPanel; [void]$spP.Children.Add($spHead)
 $suStepOf = KT '' 18 $shText2; $suStepOf.VerticalAlignment = 'Bottom'; $suStepOf.Margin = '0,0,0,10'; [Windows.Controls.DockPanel]::SetDock($suStepOf, 'Right'); [void]$spHead.Children.Add($suStepOf)
 $hp = New-Object Windows.Controls.StackPanel; $hp.Orientation = 'Horizontal'; [void]$spHead.Children.Add($hp)
-$suPct = KT '0%' 64 $shAcc 'Bold'; $suPct.FlowDirection = 'LeftToRight'; [void]$hp.Children.Add($suPct)
+$suPct = KT '0%' 64 $shAcc 'SemiBold'; $suPct.FlowDirection = 'LeftToRight'; [void]$hp.Children.Add($suPct)
 $suNow = KT '' 18 $shText2; $suNow.VerticalAlignment = 'Bottom'; $suNow.Margin = '18,0,0,16'; $suNow.MaxWidth = 700; [void]$hp.Children.Add($suNow)
 $suTrack = New-Object Windows.Controls.Grid; $suTrack.Height = 10; $suTrack.Margin = '0,6,0,18'
 foreach ($cw in '0*', '100*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $suTrack.ColumnDefinitions.Add($cd) }
@@ -335,7 +343,7 @@ foreach ($nm in $script:suInstNames) {
 # done: three tiles (games, systems, how long it took) and adding games in the kit's look
 $suTiles = New-Object Windows.Controls.Primitives.UniformGrid; $suTiles.Columns = 3; $suTiles.Margin = '0,8,0,8'; $suTiles.Visibility = 'Collapsed'; $pEnd.Children.Insert($pEnd.Children.IndexOf($suProg) + 1, $suTiles)
 function Su-Tile($v, $label) { $b = New-Object Windows.Controls.Border; $b.CornerRadius = 18; $b.Background = (ShB '#B3181B22' '#FFFFFFFF'); $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.Padding = '26,20,26,20'; $b.Margin = '0,0,14,0'
-  $sp = New-Object Windows.Controls.StackPanel; $b.Child = $sp; [void]$sp.Children.Add((KT $v 40 $shText 'Bold')); [void]$sp.Children.Add((KT $label 17 $shText2)); $b }
+  $sp = New-Object Windows.Controls.StackPanel; $b.Child = $sp; [void]$sp.Children.Add((KT $v 40 $shText 'SemiBold')); [void]$sp.Children.Add((KT $label 17 $shText2)); $b }
 foreach ($x in @($addGames)) { if ($x) { $x.Background = (ShB '#B3181B22' '#FFFFFFFF'); $x.BorderBrush = $shLine; $x.BorderThickness = 1; $x.CornerRadius = 18; $x.Padding = '24,18,24,18'; $x.Margin = '0,14,0,0' } }
 function Update-SuEnd {
   if ($script:pages[$script:at] -ne $pEnd) { return }
@@ -354,7 +362,7 @@ function Update-SuEnd {
     for ($i = 0; $i -lt 7; $i++) { $r = $script:suInstRows[$i]; $st = $(if ($i + 1 -lt $n) { 'done' } elseif ($i + 1 -eq $n) { 'now' } else { 'wait' })
       $r.mk.BorderBrush = $(if ($st -eq 'done') { $shTeal } elseif ($st -eq 'now') { $shAcc } else { $shText3 }); $r.mk.Background = $(if ($st -eq 'done') { (ShB '#262CC4B3' '#1F11998A') } else { $shNone })
       $r.mk.Child = $(if ($st -eq 'done') { KIcon 0xf00c 12 $shTeal } elseif ($st -eq 'now') { $d = New-Object Windows.Controls.Border; $d.Width = 10; $d.Height = 10; $d.CornerRadius = 5; $d.Background = $shAcc; $d } else { $null })
-      $r.t.Foreground = $(if ($st -eq 'wait') { $shText3 } else { $shText }); $r.t.FontWeight = $(if ($st -eq 'now') { 'SemiBold' } else { 'Normal' }) }
+      $r.t.Foreground = $(if ($st -eq 'wait') { $shText3 } else { $shText }); $r.t.FontWeight = $(if ($st -eq 'now') { 'Medium' } else { 'Normal' }) }
   }
   if ($done -and -not $suTiles.Children.Count) {
     $ids = Chosen; $g = 0; foreach ($s in @($allSys | Where-Object { $_.id -in $ids })) { $g += Get-SuGames $s }
@@ -381,7 +389,7 @@ function Show-Page {
   if ($pg -eq $pEnd) { try { Show-SuSummary; Update-SuEnd } catch {} }
   if ($pg -ne $p1 -and $pg.Uid -ne 'su') { $pg.Uid = 'su'; $pg.Margin = '0,0,0,10'
     $tb = @($pg.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] } | Select-Object -First 2)
-    if ($tb.Count -ge 1) { $tb[0].FontSize = 42; $tb[0].FontWeight = 'Bold'; $tb[0].Foreground = $shText; $tb[0].Margin = '0,0,0,8' }
+    if ($tb.Count -ge 1) { $tb[0].FontSize = 42; $tb[0].FontWeight = 'SemiBold'; $tb[0].Foreground = $shText; $tb[0].Margin = '0,0,0,8' }
     if ($tb.Count -ge 2) { $tb[1].FontSize = 19; $tb[1].Foreground = $shText2; $tb[1].Margin = '0,0,0,26' } }
 }
 # -TestPage step:<n>: the setup opens on that step (0 = welcome; a test picture of each page)

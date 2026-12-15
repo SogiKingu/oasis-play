@@ -40,7 +40,7 @@ public class SteamHelp : Window
         if (Shot.File != null) { Height = 1360; }
 
         var col = new StackPanel { Margin = new Thickness(34, 26), MaxWidth = 900 };
-        col.Children.Add(new TextBlock { Text = Tr("يد التحكم وSteam", "The controller and Steam") + R, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
+        col.Children.Add(new TextBlock { Text = Tr("يد التحكم وSteam", "The controller and Steam") + R, FontSize = 30, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
         col.Children.Add(Para(Tr("Steam عنده خاصية اسمها Steam Input، تمسك يد التحكم وتغيّر وش توصل له الضغطات. هنا وش يصير في كل حالة، ووش تسوي.",
             "Steam has a feature called Steam Input that takes the controller and changes where its presses go. Here is what happens in each case, and what to do."), SetupWindow.Gray, 17, "0,6,0,10"));
 
@@ -91,13 +91,13 @@ public class SteamHelp : Window
     static TextBlock Para(string text, IBrush? color = null, double size = 17, string margin = "0,4", bool bold = false) => new()
     {
         Text = Rt(text), FontSize = size, Foreground = color ?? SetupWindow.White, TextWrapping = TextWrapping.Wrap, Margin = Thickness.Parse(margin),
-        FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, LineHeight = size * 1.5
+        FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, LineHeight = size * 1.5
     };
     static StackPanel Card(StackPanel col, string title, string sub)
     {
         var sp = new StackPanel();
         col.Children.Add(new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(22, 16), Margin = new Thickness(0, 8), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = sp });
-        sp.Children.Add(new TextBlock { Text = Rt(title), FontSize = 21, FontWeight = FontWeight.Bold, Foreground = SetupWindow.Accent, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = Rt(title), FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.Accent, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = Rt(sub), FontSize = 15, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) });
         return sp;
     }
@@ -107,7 +107,7 @@ public class SteamHelp : Window
         {
             var row = new DockPanel { Margin = new Thickness(0, 3) };
             var n = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = SetupWindow.BtnBg, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = Lang.En ? $"{i + 1}" : "١٢٣٤٥٦٧٨٩"[i].ToString(), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                Child = new TextBlock { Text = Lang.En ? $"{i + 1}" : "١٢٣٤٥٦٧٨٩"[i].ToString(), FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
             DockPanel.SetDock(n, Dock.Left); row.Children.Add(n);
             row.Children.Add(new TextBlock { Text = Rt(steps[i]), FontSize = 17, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             sp.Children.Add(row);

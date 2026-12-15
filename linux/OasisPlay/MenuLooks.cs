@@ -152,7 +152,7 @@ public partial class MenuWindow
         SandFill = Ui.B("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
     static TextBlock T(string s, double size, IBrush fg, bool bold = false) => new()
     {
-        Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+        Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
         FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, TextAlignment = TextAlignment.Left, VerticalAlignment = VerticalAlignment.Center
     };
     static Control Rich(string s, double size, IBrush fg) => Prompts.Rich(s, size, fg, Rtl);
@@ -160,7 +160,7 @@ public partial class MenuWindow
     static Control Word(string s, double size, IBrush fg, bool bold, bool rtl)
     {
         if (s.IndexOfAny("✕○□△Ⓛ Ⓡ⇧⇩☰".Replace(" ", "").ToCharArray()) >= 0) { var r = Prompts.Rich(s, size * 0.9, fg, rtl); r.HorizontalAlignment = HorizontalAlignment.Left; return r; }
-        return new TextBlock { Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = rtl ? TextTrimming.CharacterEllipsis : TextTrimming.None,   // (the English is never cut: it is short)
+        return new TextBlock { Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, TextTrimming = rtl ? TextTrimming.CharacterEllipsis : TextTrimming.None,   // (the English is never cut: it is short)
             FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, TextAlignment = TextAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     }
     /// the same brush, fainter
@@ -568,7 +568,7 @@ public partial class MenuWindow
         // the name: both languages side by side when they fit, else the Arabic over the English
         Control name;
         double room = w - 48 - (val ? 330 : 0);
-        if (!Both) name = new TextBlock { Text = Rtl ? r.Ar : r.En, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, FontSize = (Rtl ? r.Ar : r.En).Length > 46 ? 19 : 26, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeight.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center };
+        if (!Both) name = new TextBlock { Text = Rtl ? r.Ar : r.En, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, FontSize = (Rtl ? r.Ar : r.En).Length > 46 ? 19 : 26, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeight.Medium, Foreground = fg, VerticalAlignment = VerticalAlignment.Center };
         else
         {
             var a = Word(r.Ar, 26, fg, true, true); var e = Word(r.En, 20, en, false, false); a.Measure(Size.Infinity); e.Measure(Size.Infinity);

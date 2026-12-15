@@ -467,9 +467,9 @@ public partial class MenuWindow : Window
     static Grid Bi(string en, string ar, double size, bool bold)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
-        g.Children.Add(new TextBlock { Text = en, FontSize = size, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, Foreground = Brushes.White });
+        g.Children.Add(new TextBlock { Text = en, FontSize = size, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, Foreground = Brushes.White });
         if (Lang.En) return g;   // English only
-        var a = new TextBlock { Text = ar, FontSize = size, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right, FlowDirection = FlowDirection.RightToLeft };
+        var a = new TextBlock { Text = ar, FontSize = size, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right, FlowDirection = FlowDirection.RightToLeft };
         Grid.SetColumn(a, 1); g.Children.Add(a); return g;
     }
 

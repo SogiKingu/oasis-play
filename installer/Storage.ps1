@@ -52,7 +52,7 @@ function global:New-StoragePage {
     $sp = New-Object Windows.Controls.StackPanel; $bd.Child = $sp
     $dp = New-Object Windows.Controls.DockPanel; [void]$sp.Children.Add($dp)
     $rt = New-Object Windows.Controls.TextBlock; $rt.Text = $right; $rt.FontSize = 14; $rt.Foreground = $global:OasisWhite; $rt.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($rt, 'Right'); [void]$dp.Children.Add($rt)
-    $tt = New-Object Windows.Controls.TextBlock; $tt.Text = $title; $tt.FontSize = 16; $tt.FontWeight = 'Bold'; $tt.Foreground = $global:OasisWhite; [void]$dp.Children.Add($tt)
+    $tt = New-Object Windows.Controls.TextBlock; $tt.Text = $title; $tt.FontSize = 16; $tt.FontWeight = 'SemiBold'; $tt.Foreground = $global:OasisWhite; [void]$dp.Children.Add($tt)
     if ($null -ne $frac) { [void]$sp.Children.Add((& $ui.bar $frac $color)) }
     if ($path) { $bd.Cursor = [Windows.Input.Cursors]::Hand; $bd.Tag = $path; $bd.ToolTip = $path
       $bd.Add_MouseEnter({ $this.BorderBrush = $global:OasisAmber }); $bd.Add_MouseLeave({ $this.BorderBrush = $global:OasisDim })

@@ -35,8 +35,8 @@ public static class Pickers
     /// the in-game menu's style (every look but "list"), read when a question opens
     static bool M = true;
     static bool Rtl => !Lang.En;
-    /// the menu's style on an Arabic screen: the English beside the Arabic (the owner's choice; the list has it its own way)
-    static bool Both => M && !Lang.En;
+    /// the English beside the Arabic: off since the 2026 redesign (one language per screen, as the in-game menu)
+    static bool Both => false;
     static readonly IBrush EnDim = Ui.B("#C8B9B2A8"), EnOn = Ui.B("#FFC98C");
     /// an English line beside the Arabic (Mark colours it: tagged "en")
     static TextBlock En(string text, double size, IBrush fg) { var t = T(text, size, fg); t.Tag = "en"; return t; }
@@ -58,7 +58,7 @@ public static class Pickers
     /// a line of text; rtl: Arabic, at the right
     static TextBlock T(string text, double size, IBrush fg, bool bold = false, bool rtl = false) => new()
     {
-        Text = text, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, VerticalAlignment = VerticalAlignment.Center,
+        Text = text, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
         TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap
     };
@@ -98,7 +98,7 @@ public static class Pickers
         var g = new Grid { Width = 30, Height = 30, VerticalAlignment = VerticalAlignment.Center };
         g.Children.Add(new Avalonia.Controls.Shapes.Ellipse { Fill = A(Cream, 0.9) });
         var ink = new SolidColorBrush(Navy);
-        if (Prompts.Set == "xbox") g.Children.Add(new TextBlock { Text = ok ? "A" : "B", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        if (Prompts.Set == "xbox") g.Children.Add(new TextBlock { Text = ok ? "A" : "B", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         else if (ok) g.Children.Add(new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 8.4 8.4 L 21.6 21.6 M 8.4 21.6 L 21.6 8.4"), Stroke = ink, StrokeThickness = 2.2, StrokeLineCap = PenLineCap.Round });
         else g.Children.Add(new Avalonia.Controls.Shapes.Ellipse { Width = 14.5, Height = 14.5, Stroke = ink, StrokeThickness = 2.2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         return g;
@@ -197,7 +197,7 @@ public static class Pickers
         var sp = new StackPanel { HorizontalAlignment = align };
         var a = Prompts.Rich(en, size, fg, false); a.HorizontalAlignment = align; sp.Children.Add(a);
         if (!Lang.En && ar != en) { var b = Prompts.Rich(ar, size * arScale, fg, true); b.HorizontalAlignment = align; sp.Children.Add(b); }   // English: no Arabic line under it (nor when both say the same: a player's name)
-        if (bold) foreach (var t in sp.GetLogicalDescendants().OfType<TextBlock>()) t.FontWeight = FontWeight.Bold;
+        if (bold) foreach (var t in sp.GetLogicalDescendants().OfType<TextBlock>()) t.FontWeight = FontWeight.SemiBold;
         return sp;
     }
 
@@ -226,7 +226,7 @@ public static class Pickers
             SizeToContent = SizeToContent.Manual, WindowStartupLocation = WindowStartupLocation.Manual };
         var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); double sc = w.Screens.Primary?.Scaling ?? 1, k = s.Height / sc / 1080;   // (the same part of every screen)
         w.Width = Math.Min(806 * k, s.Width / sc); w.Height = 81 * k;
-        var t = new TextBlock { Text = rtl ? ar : en, FontSize = 25 * k, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        var t = new TextBlock { Text = rtl ? ar : en, FontSize = 25 * k, FontWeight = FontWeight.Medium, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
         var badge = BattBadge.Make(batt, 40 * k); var g = new Grid { ColumnDefinitions = new ColumnDefinitions(rtl ? "*,Auto" : "Auto,*"), FlowDirection = FlowDirection.LeftToRight };
         Grid.SetColumn(badge, rtl ? 1 : 0); Grid.SetColumn(t, rtl ? 0 : 1); t.Margin = new Thickness(rtl ? 0 : 28 * k, 0, rtl ? 28 * k : 0, 0); g.Children.Add(badge); g.Children.Add(t);
         w.Content = new Border { Background = Ui.B("#F8171A20"), CornerRadius = new CornerRadius(22 * k), Padding = new Thickness(28 * k, 0), Child = g };

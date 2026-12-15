@@ -63,7 +63,7 @@ public static class PlayersPage
     {
         var g = new Grid { Width = size, Height = size };
         g.Children.Add(new Ellipse { Fill = Ui.B(pl.color) });
-        g.Children.Add(new TextBlock { Text = pl.name.Length > 0 ? pl.name[..1] : "?", FontSize = size * 0.45, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        g.Children.Add(new TextBlock { Text = pl.name.Length > 0 ? pl.name[..1] : "?", FontSize = size * 0.45, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         return g;
     }
 
@@ -93,7 +93,7 @@ public static class PlayersPage
             var id = pl.id; bool sel = pl.id == on;
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             var b = Badge(pl, 84); b.HorizontalAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(0, 4, 0, 12); sp.Children.Add(b);
-            sp.Children.Add(new TextBlock { Text = pl.name, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShText, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            sp.Children.Add(new TextBlock { Text = pl.name, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShText, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             var sub = new List<string>();
             var kd = Players.Kind(pl);
             if (pl.where == "online") sub.Add(Tr($"أونلاين من {pl.host}", $"Online from {pl.host}"));
@@ -311,7 +311,7 @@ public static class PlayersPage
         var nav = new DockPanel { Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(nav);
         var prev = SetupWindow.Btn(Tr("→  الأسبوع اللي قبل", "←  Week before"), pad: "10,4"); DockPanel.SetDock(prev, Dock.Left); nav.Children.Add(prev);
         var next = SetupWindow.Btn(Tr("اللي بعده  ←", "Week after  →"), pad: "10,4"); DockPanel.SetDock(next, Dock.Right); nav.Children.Add(next);
-        var wk = new TextBlock { FontSize = 17, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; nav.Children.Add(wk);
+        var wk = new TextBlock { FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; nav.Children.Add(wk);
         var body = new StackPanel(); sp.Children.Add(body);
         Border Box(Control c, string pad = "14,8", double bottom = 10) => new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = Thickness.Parse(pad), Margin = new Thickness(0, 0, 0, bottom), Child = c };
         void Draw()
@@ -340,7 +340,7 @@ public static class PlayersPage
             {
                 var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
                 c.Children.Add(new TextBlock { Text = label, FontSize = 13, Foreground = SetupWindow.Gray, HorizontalAlignment = HorizontalAlignment.Center });
-                c.Children.Add(new TextBlock { Text = val, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center });
+                c.Children.Add(new TextBlock { Text = val, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center });
                 sg.Children.Add(c);
             }
             body.Children.Add(Box(sg));
@@ -356,7 +356,7 @@ public static class PlayersPage
                 cell.Children.Add(new Border { Width = 34, CornerRadius = new CornerRadius(5, 5, 0, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = Math.Max(m > 0 ? 3 : 0, H * m / top), Background = over ? SetupWindow.Amber : color });
                 if (lim > 0) cell.Children.Add(new Border { Height = 2, Width = 54, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, (int)(H * lim / top)), Background = SetupWindow.Amber, Opacity = 0.8 });
                 cell.Children.Add(new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Background = SetupWindow.Gray, Opacity = 0.4 });
-                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SetupWindow.Amber : SetupWindow.White, FontWeight = day == today ? FontWeight.Bold : FontWeight.Normal });
+                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SetupWindow.Amber : SetupWindow.White, FontWeight = day == today ? FontWeight.SemiBold : FontWeight.Normal });
                 col.Children.Add(new TextBlock { Text = Players.ShortDate(day, En), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.Gray });
                 cg.Children.Add(col);
             }
@@ -428,7 +428,7 @@ public static class PlayersPage
         {
             var n = i;
             var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            c.Children.Add(new TextBlock { Text = n.ToString(), FontSize = 22, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center });
+            c.Children.Add(new TextBlock { Text = n.ToString(), FontSize = 22, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
             if (set != null) try { c.Children.Add(new Image { Width = 26, Height = 26, Margin = new Thickness(0, 3, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Assets/prompts/{set}/{CodeButtons[n - 1]}.png"))) }); } catch { }
             var b = new Button { Content = c, Width = 78, Height = set != null ? 74 : 56, Background = Ui.B("#1C3256"), Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(4), Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
             b.Click += (_, _) => Press(n); grid.Children.Add(b);

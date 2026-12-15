@@ -10,7 +10,7 @@ function global:New-PlayModeBox($parent) {
 
   $card = New-Object Windows.Controls.Border; $card.Background = $global:OasisBox; $card.CornerRadius = 10; $card.Padding = '16,12,16,12'; $card.Margin = '0,18,0,0'; [void]$parent.Children.Add($card)
   $sp = New-Object Windows.Controls.StackPanel; $card.Child = $sp
-  $T = { param($s, $size, $c, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'Bold' }; [void]$sp.Children.Add($x); $x }
+  $T = { param($s, $size, $c, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'SemiBold' }; [void]$sp.Children.Add($x); $x }
   & $T (L 'وأنت تلعب' 'While you play') 18 $global:OasisWhite $true | Out-Null
   $q = New-Object Windows.Controls.CheckBox; $q.Foreground = $global:OasisWhite; $q.Margin = '0,4,0,2'; $q.IsChecked = $cfg.quiet
   $q.Content = (L 'سكّت إشعارات ويندوز وأنت تلعب (ترجع أول ما تقفل اللعبة)' "Quiet Windows' notifications while you play (they come back as soon as the game closes)")

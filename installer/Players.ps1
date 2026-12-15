@@ -11,13 +11,13 @@ $global:OasisPlColors = @('#378ADD', '#D4537E', '#639922', '#EF9F27', '#7F77DD',
 function global:PL-Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($hex)) }
 function global:PL-Text($panel, $s, $size = 15, $brush = $global:OasisWhite, $bold = $false, $margin = '0,0,0,6') {
   $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $margin
-  if ($bold) { $t.FontWeight = 'Bold' }; [void]$panel.Children.Add($t); $t
+  if ($bold) { $t.FontWeight = 'SemiBold' }; [void]$panel.Children.Add($t); $t
 }
 # a round picture with the player's first letter in their color
 function global:PL-Badge($pl, $size = 40) {
   $g = New-Object Windows.Controls.Grid; $g.Width = $size; $g.Height = $size
   $e = New-Object Windows.Shapes.Ellipse; $e.Fill = (PL-Brush $(if ($pl.color) { $pl.color } else { '#378ADD' })); [void]$g.Children.Add($e)
-  $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($pl.name) { ([string]$pl.name).Substring(0, 1) } else { '?' }); $t.FontSize = $size * 0.45; $t.FontWeight = 'Bold'; $t.Foreground = [Windows.Media.Brushes]::White
+  $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($pl.name) { ([string]$pl.name).Substring(0, 1) } else { '?' }); $t.FontSize = $size * 0.45; $t.FontWeight = 'SemiBold'; $t.Foreground = [Windows.Media.Brushes]::White
   $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; [void]$g.Children.Add($t); $g
 }
 function global:PL-Window($title, $width = 520) {
@@ -86,7 +86,7 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
   $nav = New-Object Windows.Controls.DockPanel; $nav.Margin = '0,0,0,8'; [void]$sp.Children.Add($nav)
   $prev = New-Object Windows.Controls.Button; $prev.Content = (L '→  الأسبوع اللي قبل' '←  Week before'); $prev.Padding = '10,4,10,4'; [Windows.Controls.DockPanel]::SetDock($prev, 'Left'); [void]$nav.Children.Add($prev)
   $next = New-Object Windows.Controls.Button; $next.Content = (L 'اللي بعده  ←' 'Week after  →'); $next.Padding = '10,4,10,4'; [Windows.Controls.DockPanel]::SetDock($next, 'Right'); [void]$nav.Children.Add($next)
-  $wk = New-Object Windows.Controls.TextBlock; $wk.FontSize = 17; $wk.FontWeight = 'Bold'; $wk.Foreground = $global:OasisWhite; $wk.HorizontalAlignment = 'Center'; $wk.VerticalAlignment = 'Center'; [void]$nav.Children.Add($wk)
+  $wk = New-Object Windows.Controls.TextBlock; $wk.FontSize = 17; $wk.FontWeight = 'SemiBold'; $wk.Foreground = $global:OasisWhite; $wk.HorizontalAlignment = 'Center'; $wk.VerticalAlignment = 'Center'; [void]$nav.Children.Add($wk)
   $body = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($body)
   $draw = {
     $lg = $global:OasisLang; $h = Get-PlayTime $global:OasisPayload; $o = Get-Players $global:OasisPayload
@@ -114,7 +114,7 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
     foreach ($it in @(@((L 'المجموع' 'Total'), (Format-Minutes $tot $lg)), @((L 'المعدل باليوم' 'Daily average'), (Format-Minutes $avg $lg)), @((L 'الأسبوع اللي قبله' 'The week before'), (Format-Minutes $before $lg)))) {
       $c = New-Object Windows.Controls.StackPanel; $c.HorizontalAlignment = 'Center'
       $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $it[0]; $t1.FontSize = 13; $t1.Foreground = $global:OasisGray; $t1.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t1)
-      $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $it[1]; $t2.FontSize = 18; $t2.FontWeight = 'Bold'; $t2.Foreground = $global:OasisWhite; $t2.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t2)
+      $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $it[1]; $t2.FontSize = 18; $t2.FontWeight = 'SemiBold'; $t2.Foreground = $global:OasisWhite; $t2.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t2)
       [void]$sg.Children.Add($c)
     }
     # the days: a bar for each, the child's limit as a line
@@ -131,7 +131,7 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
       $bar = New-Object Windows.Controls.Border; $bar.Width = 34; $bar.CornerRadius = '5,5,0,0'; $bar.VerticalAlignment = 'Bottom'; $bar.Height = [math]::Max($(if ($m) { 3 } else { 0 }), $barH * $m / $top); $bar.Background = $(if ($lim -and $m -gt $lim) { $global:OasisAmber } else { $color }); [void]$cell.Children.Add($bar)
       if ($lim) { $ln = New-Object Windows.Controls.Border; $ln.Height = 2; $ln.Width = 54; $ln.VerticalAlignment = 'Bottom'; $ln.Margin = "0,0,0,$([int]($barH * $lim / $top))"; $ln.Background = $global:OasisAmber; $ln.Opacity = 0.8; [void]$cell.Children.Add($ln) }
       $base = New-Object Windows.Controls.Border; $base.Height = 1; $base.VerticalAlignment = 'Bottom'; $base.Background = $global:OasisGray; $base.Opacity = 0.4; [void]$cell.Children.Add($base)
-      $dn = New-Object Windows.Controls.TextBlock; $dn.Text = (Get-DayName $day $lg); $dn.FontSize = 13; $dn.HorizontalAlignment = 'Center'; $dn.Margin = '0,4,0,0'; $dn.Foreground = $(if ($day -eq $today) { $global:OasisAccent } else { $global:OasisWhite }); $dn.FontWeight = $(if ($day -eq $today) { 'Bold' } else { 'Normal' }); [void]$col.Children.Add($dn)
+      $dn = New-Object Windows.Controls.TextBlock; $dn.Text = (Get-DayName $day $lg); $dn.FontSize = 13; $dn.HorizontalAlignment = 'Center'; $dn.Margin = '0,4,0,0'; $dn.Foreground = $(if ($day -eq $today) { $global:OasisAccent } else { $global:OasisWhite }); $dn.FontWeight = $(if ($day -eq $today) { 'SemiBold' } else { 'Normal' }); [void]$col.Children.Add($dn)
       $dd = New-Object Windows.Controls.TextBlock; $dd.Text = (Get-ShortDate $day $lg); $dd.FontSize = 11; $dd.HorizontalAlignment = 'Center'; $dd.Foreground = $global:OasisGray; [void]$col.Children.Add($dd)
       [void]$cg.Children.Add($col)
     }
@@ -175,7 +175,7 @@ function global:PL-Cards($o) {
     $id = [string]$pl.id; $sel = $id -eq $on; $kd = Get-PlayerKind $pl
     $sp = New-Object Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'
     $bg = PL-Badge $pl 84; $bg.Margin = '0,4,0,12'; $bg.HorizontalAlignment = 'Center'; [void]$sp.Children.Add($bg)
-    $nm = New-Object Windows.Controls.TextBlock; $nm.Text = [string]$pl.name; $nm.FontSize = 20; $nm.FontWeight = 'SemiBold'; $nm.Foreground = $k.text; $nm.HorizontalAlignment = 'Center'; $nm.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($nm)
+    $nm = New-Object Windows.Controls.TextBlock; $nm.Text = [string]$pl.name; $nm.FontSize = 20; $nm.FontWeight = 'Medium'; $nm.Foreground = $k.text; $nm.HorizontalAlignment = 'Center'; $nm.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($nm)
     $sub = @($(if ($pl.where -eq 'online') { (L "أونلاين من $($pl.host)" "Online from $($pl.host)") } else { switch ($kd) { 'admin' { (L 'المسؤول' 'Admin') } 'child' { (L 'طفل' 'Child') } default { (L 'لاعب' 'Player') } } }))
     if ($kd -eq 'child' -and $pl.where -ne 'online') {
       $h = Get-PlayTime $global:OasisPayload; $now = Get-Date

@@ -226,7 +226,7 @@ function Show-PlayerPicker($pads, $max) {
   $stack = New-Object System.Windows.Controls.StackPanel
   $stack.VerticalAlignment = 'Center'; $stack.HorizontalAlignment = 'Center'; $stack.Width = 900
   $title = New-Object System.Windows.Controls.TextBlock
-  $title.FontSize = 64; $title.TextAlignment = 'Center'; SetBi $title 'Who''s playing?' 'مين يلعب؟'; $title.FontWeight = 'Bold'; $title.Foreground = [Windows.Media.Brushes]::White
+  $title.FontSize = 64; $title.TextAlignment = 'Center'; SetBi $title 'Who''s playing?' 'مين يلعب؟'; $title.FontWeight = 'SemiBold'; $title.Foreground = [Windows.Media.Brushes]::White
   $title.HorizontalAlignment = 'Center'; $title.Margin = '0,0,0,40'
   [void]$stack.Children.Add($title)
 
@@ -238,7 +238,7 @@ function Show-PlayerPicker($pads, $max) {
     $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(34, 34, 40))
     $g = New-Object System.Windows.Controls.DockPanel
     $label = New-Object System.Windows.Controls.TextBlock
-    $label.FontSize = 40; $label.FontWeight = 'Bold'; $label.Width = 260; SetBi $label "Player $($i + 1)" "اللاعب $($i + 1)"
+    $label.FontSize = 40; $label.FontWeight = 'SemiBold'; $label.Width = 260; SetBi $label "Player $($i + 1)" "اللاعب $($i + 1)"
     $label.Foreground = (New-Object Windows.Media.BrushConverter).ConvertFromString($colors[$i % 4])
     $state = New-Object System.Windows.Controls.TextBlock
     $state.FontSize = 32; $state.VerticalAlignment = 'Center'; $state.Foreground = [Windows.Media.Brushes]::Gray

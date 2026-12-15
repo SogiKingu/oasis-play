@@ -215,7 +215,7 @@ public static class Uninstall
         var msg = T("", 15, Amber, true, "0,8,0,8");
         // the main button where Settings has it: on the left in Arabic (it reads right to left), on the right in English
         var bar = new DockPanel { Margin = new Thickness(0, 12, 0, 0), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(bar);
-        var go = new Button { Content = Tr("احذف", "Remove"), Width = 150, Height = 40, FontSize = 17, FontWeight = FontWeight.Bold, Background = Ui.B("#D9534F"), Foreground = Brushes.White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
+        var go = new Button { Content = Tr("احذف", "Remove"), Width = 150, Height = 40, FontSize = 17, FontWeight = FontWeight.SemiBold, Background = Ui.B("#D9534F"), Foreground = Brushes.White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
         var no = new Button { Content = Tr("إلغاء", "Cancel"), Width = 120, Height = 40, FontSize = 16, Background = Ui.B("#1C3256"), Foreground = White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };

@@ -139,7 +139,7 @@ public partial class SetupWindow
         DockPanel.SetDock(tile, Dock.Left); bar.Children.Add(tile);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Margin = T("18,0,0,0") }; DockPanel.SetDock(row, Dock.Right); bar.Children.Add(row);
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; bar.Children.Add(sp);
-        var head = new TextBlock { FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText, TextWrapping = TextWrapping.Wrap,
+        var head = new TextBlock { FontSize = 23, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap,
             Text = have == "" ? "Oasis Play" : rel ? Tr($"نسختك {have}", $"Your version {have}") : Tr($"نسختك {have} (نسخة المطوّر)\u200F", $"Your version {have} (developer copy)") };
         sp.Children.Add(head);
         var txt = KSmall(""); txt.Margin = T("0,4,0,0"); sp.Children.Add(txt);
@@ -154,7 +154,7 @@ public partial class SetupWindow
                 ready = v; head.Text = Tr($"فيه تحديث جديد: {v}", $"A new version is out: {v}"); ico.Text = char.ConvertFromUtf32(0xf019);
                 // from the games screen the games stay open under Settings: it goes in when Oasis Play opens again (UpdateAsk asks first)
                 if (FromGames) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
-                ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.Bold;
+                ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.SemiBold;
                 Say(Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
             }
             Say(Tr("يتحدّث بروحه لما تفتح Oasis Play، وتقدر تدوّر على نسخة جديدة الحين.", "It updates itself when Oasis Play opens, and you can look for a new version now."), Gray);

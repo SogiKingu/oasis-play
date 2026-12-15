@@ -54,7 +54,7 @@ $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Pa
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight'); if (-not $Window) { $w.Cursor = [Windows.Input.Cursors]::None }
 $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.StretchDirection = 'Both'; $w.Content = $vb
 $box = New-Object Windows.Controls.StackPanel; $box.Width = 1500; $box.Margin = '60,50,60,50'; $vb.Child = $box
-$t = New-Object Windows.Controls.TextBlock; $t.Text = (L "وش الجديد في Oasis Play $To$([char]0x200F)" "What's new in Oasis Play $To"); $t.FontSize = 54; $t.FontWeight = 'Bold'; $t.Foreground = Brush 'F3F7F7'; [void]$box.Children.Add($t)
+$t = New-Object Windows.Controls.TextBlock; $t.Text = (L "وش الجديد في Oasis Play $To$([char]0x200F)" "What's new in Oasis Play $To"); $t.FontSize = 54; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush 'F3F7F7'; [void]$box.Children.Add($t)
 $sub = New-Object Windows.Controls.TextBlock; $sub.Text = $(if ($show.Count -gt 1 -and $From) { (L "انتحدّث البرنامج من نفسه، من $From إلى $To. أهم التغييرات:" "Oasis Play updated itself, from $From to $To. The main changes:") } else { (L 'انتحدّث البرنامج من نفسه. هذي التغييرات:' 'Oasis Play updated itself. Here is what changed:') }); $sub.FontSize = 26; $sub.Foreground = Brush 'A9C0D8'; $sub.Margin = '0,6,0,24'; [void]$box.Children.Add($sub)
 $card = New-Object Windows.Controls.Border; $card.Background = Brush '0C1830'; $card.CornerRadius = 18; $card.Padding = '36,26,36,26'; [void]$box.Children.Add($card)
 $list = New-Object Windows.Controls.StackPanel; $card.Child = $list
@@ -75,11 +75,11 @@ $many = $show.Count -gt 1
 if ($many) { $top = @($items | Where-Object { -not $_.Sub } | Select-Object -First 8); $more = @($items | Where-Object { -not $_.Sub }).Count - $top.Count } else { $top = $items; $more = 0 }
 $lastVer = $null
 foreach ($it in $top) {
-  if ($many -and $it.Ver -ne $lastVer) { $lastVer = $it.Ver; $h = New-Object Windows.Controls.TextBlock; $h.Text = "$($it.Ver)$rlm"; $h.FontSize = 26; $h.FontWeight = 'Bold'; $h.Foreground = Brush '5FE0D2'; $h.Margin = $(if ($list.Children.Count) { '0,18,0,2' } else { '0,0,0,2' }); [void]$list.Children.Add($h) }
+  if ($many -and $it.Ver -ne $lastVer) { $lastVer = $it.Ver; $h = New-Object Windows.Controls.TextBlock; $h.Text = "$($it.Ver)$rlm"; $h.FontSize = 26; $h.FontWeight = 'SemiBold'; $h.Foreground = Brush '5FE0D2'; $h.Margin = $(if ($list.Children.Count) { '0,18,0,2' } else { '0,0,0,2' }); [void]$list.Children.Add($h) }
   $r = New-Object Windows.Controls.DockPanel; $r.Margin = $(if ($it.Sub) { '40,4,0,4' } elseif ($many) { '0,6,0,6' } else { '0,10,0,10' })
   $dot = New-Object Windows.Controls.Border; $dot.Width = $(if ($it.Sub) { 9 } else { 12 }); $dot.Height = $dot.Width; $dot.CornerRadius = 6; $dot.Background = Brush '5FE0D2'; $dot.Margin = '0,16,16,0'; $dot.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($dot, 'Left'); [void]$r.Children.Add($dot)
   $sp = New-Object Windows.Controls.StackPanel; [void]$r.Children.Add($sp)
-  if ($it.Head) { $tb = New-Object Windows.Controls.TextBlock; $tb.Text = "$($it.Head)$rlm"; $tb.FontSize = 32; $tb.FontWeight = 'Bold'; $tb.Foreground = Brush 'F3F7F7'; $tb.TextWrapping = 'Wrap'; [void]$sp.Children.Add($tb) }
+  if ($it.Head) { $tb = New-Object Windows.Controls.TextBlock; $tb.Text = "$($it.Head)$rlm"; $tb.FontSize = 32; $tb.FontWeight = 'SemiBold'; $tb.Foreground = Brush 'F3F7F7'; $tb.TextWrapping = 'Wrap'; [void]$sp.Children.Add($tb) }
   if ((-not $many -or -not $it.Head) -and $it.Body) { $tb = New-Object Windows.Controls.TextBlock; $tb.Text = "$($it.Body)$rlm"; $tb.FontSize = $(if ($it.Sub) { 22 } else { 24 }); $tb.Foreground = Brush $(if ($it.Head) { 'C8D6E6' } else { 'F3F7F7' }); $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 38; $tb.Margin = '0,2,0,0'; [void]$sp.Children.Add($tb) }
   [void]$list.Children.Add($r)
 }

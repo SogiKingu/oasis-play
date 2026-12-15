@@ -88,7 +88,7 @@ public class PadCheck : Window
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
         var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
+        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 30, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
         if (viaSteam)
             col.Children.Add(new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4, 0, 8), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber,
@@ -132,7 +132,7 @@ public class PadCheck : Window
         ((StackPanel)((DockPanel)menuRows["startselect"].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(ssLong);
         // the one to take when unsure: Home (when Steam is not on it), else the touchpad, Share, the sticks, Select + Start
         var rec = new[] { hasHome && !steamTakes ? "home" : "", "touch", hasShare ? "share" : "", "sticks", "startselect" }.FirstOrDefault(k => k != "" && menuRows.ContainsKey(k));
-        if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.Accent, Margin = new Thickness(0, 2, 0, 0) });
+        if (rec != null) ((StackPanel)((DockPanel)menuRows[rec].box.Child!).Children.OfType<StackPanel>().Last()).Children.Add(new TextBlock { Text = Tr("موصى به ليدك", "Recommended for your controller") + R, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = SetupWindow.Accent, Margin = new Thickness(0, 2, 0, 0) });
         if (menuRows.Count == 0) SetupWindow.Text(col, Tr("يد التحكم هذي ما فيها زر يفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو إكس بوكس.", "This controller has no button that can open the in-game menu. Use a PlayStation or Xbox controller."), 16, SetupWindow.Amber);
 
         // 2. the shortcuts while playing: each must light up once
@@ -154,7 +154,7 @@ public class PadCheck : Window
         closeOn = !File.Exists(Pads.CloseOffFile); ssOurs = !File.Exists(Pads.StartSelectSharedFile); ShowClose();
 
         // what is left, then Done / Skip
-        left = new TextBlock { FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8) }; col.Children.Add(left);
+        left = new TextBlock { FontSize = 17, FontWeight = FontWeight.Medium, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8) }; col.Children.Add(left);
         var foot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 }; col.Children.Add(foot);
         doneBtn = NavBtn(Tr("خلّصت، كل شي تمام", "Done, everything works"), Finish, main: true); doneBtn.FontSize = 18; foot.Children.Add(doneBtn);
         var skip = NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip); foot.Children.Add(skip);
@@ -206,7 +206,7 @@ public class PadCheck : Window
             bp.Children.Add(new Image { Width = 42, Height = 42, Source = Asset($"prompts/{pset}/{pics[k]}.png") });
         }
         row.Children.Add(bp);
-        var state = new TextBlock { FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        var state = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SetupWindow.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(state, Dock.Right); row.Children.Add(state);
         if (extra != null) { extra.VerticalAlignment = VerticalAlignment.Center; extra.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(extra, Dock.Right); row.Children.Add(extra); }
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };

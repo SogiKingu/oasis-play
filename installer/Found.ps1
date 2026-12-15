@@ -63,13 +63,13 @@ function global:Show-FoundInstall {
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="#081022"/><Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="#081022"/><Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
 </ResourceDictionary>
 "@)
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '28,22,28,22'; $d.Content = $sp
   $T = { param($panel, $s, $size, $brush, $bold, $margin) $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$(if ($global:OasisLang -ne 'en') { [char]0x200F })"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $margin
-    if ($bold) { $t.FontWeight = 'Bold' }; [void]$panel.Children.Add($t); $t }
+    if ($bold) { $t.FontWeight = 'SemiBold' }; [void]$panel.Children.Add($t); $t }
   $title = & $T $sp (L 'Oasis Play موجود في جهازك' 'Oasis Play is already on this PC') 24 $white $true '0,0,0,6'
   $where = & $T $sp $(if ($Found.ver) { L "النسخة $($Found.ver)، في $($Found.root)" "Version $($Found.ver), in $($Found.root)" } else { L "في $($Found.root)" "In $($Found.root)" }) 15 $gray $false '0,0,0,14'
   $box = New-Object Windows.Controls.Border; $box.CornerRadius = 10; $box.Background = & $B '1C3256'; $box.Padding = '16,12,16,12'; $box.Margin = '0,0,0,16'; [void]$sp.Children.Add($box)

@@ -62,7 +62,7 @@ public static class Storage
     {
         var sp = new StackPanel(); var dp = new DockPanel(); sp.Children.Add(dp);
         var rt = new TextBlock { Text = right, FontSize = 14, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(rt, Dock.Right); dp.Children.Add(rt);
-        dp.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
+        dp.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, TextWrapping = TextWrapping.Wrap });
         if (frac != null) sp.Children.Add(Bar(frac.Value, color));
         var bd = new Border { CornerRadius = new CornerRadius(8), Background = SetupWindow.Box, BorderBrush = SetupWindow.Dim, BorderThickness = new Thickness(1), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = sp };
         if (!string.IsNullOrEmpty(path))

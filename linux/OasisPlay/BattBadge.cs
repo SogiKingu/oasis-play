@@ -36,7 +36,7 @@ public static class BattBadge
         foreach (var b in l) sp.Children.Add(Make(b, h));
         return sp;
     }
-    static TextBlock Word(string s, double px, string col) => new() { Text = s, FontSize = px, FontFamily = Ui.Font, FontWeight = FontWeight.SemiBold, Foreground = Ui.B(col), FlowDirection = FlowDirection.LeftToRight, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+    static TextBlock Word(string s, double px, string col) => new() { Text = s, FontSize = px, FontFamily = Ui.Font, FontWeight = FontWeight.Medium, Foreground = Ui.B(col), FlowDirection = FlowDirection.LeftToRight, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
     static double Wide(string s, double px) { var t = Word(s, px, "#FFFFFF"); t.Measure(Size.Infinity); return t.DesiredSize.Width; }
 
     /// one badge for a height h (the ring is Ring x h tall)

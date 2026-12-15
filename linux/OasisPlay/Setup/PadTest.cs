@@ -68,7 +68,7 @@ public class PadTest : Window
         var head = new DockPanel(); root.Children.Add(head);
         var img = new Image { Width = 96, Height = 96, Margin = new Thickness(0, 0, 16, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("لقيت يد التحكم", "Found your controller"), FontSize = 22, FontWeight = FontWeight.Bold, Foreground = SetupWindow.White });
+        hs.Children.Add(new TextBlock { Text = Tr("لقيت يد التحكم", "Found your controller"), FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad.Name, FontSize = 14, Foreground = SetupWindow.Gray });
         root.Children.Add(new TextBlock { Text = Tr("اضغط كل اختصار، ويضيء لما يشتغل.", "Press each shortcut; it lights up when it works."), FontSize = 14, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 14, 0, 6) });
         // [what, buttons (pictures), SDL buttons that must be held (-1 = R2 trigger)]
@@ -104,7 +104,7 @@ public class PadTest : Window
         foreach (var p in Pads.List)
         {
             var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = p.Name == "" ? Tr("يد بدون اسم", "A controller with no name") : p.Name, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
+            sp.Children.Add(new TextBlock { Text = p.Name == "" ? Tr("يد بدون اسم", "A controller with no name") : p.Name, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = SetupWindow.White });
             var ok = p.Handle != IntPtr.Zero;
             string how = Pads.MenuMode(p) switch { "home" => Tr("زر الهوم", "the Home button"), "share" => "Share", "touch" => Tr("التاتش باد", "the touchpad"), "sticks" => "L3 + R3", "startselect" => "Select + Start", _ => "" };
             bool old = ok && how == "";   // sticks that do not press in: not supported

@@ -166,14 +166,14 @@ public class StartWindow : Window
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         if (Pic("oasis-play.png") is { } logo) sp.Children.Add(new Image { Source = logo, Width = 300, Height = 300, Margin = new Thickness(0, 0, 0, 26) });
         var sand = Ui.B("#5FE0D2");
-        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
-        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, -4, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.Medium, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, -4, 0, 0) });
         status = new TextBlock { FontSize = 28, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 40, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         dots = new TextBlock { FontSize = 40, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
         sp.Children.Add(status); sp.Children.Add(dots);
         // Ramadan (Season.cs): "رمضان كريم" under the names, and two lanterns hanging at the top corners (added below)
         bool ramadan = Season.Ramadan();
-        if (ramadan) sp.Children.Insert(2, new TextBlock { Text = Tr("رمضان كريم", "Ramadan Kareem"), FontSize = 34, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#FFD678"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft });
+        if (ramadan) sp.Children.Insert(2, new TextBlock { Text = Tr("رمضان كريم", "Ramadan Kareem"), FontSize = 34, FontWeight = FontWeight.Medium, Foreground = Ui.B("#FFD678"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft });
         // the same look on a 1080p or a 4K screen, and on a handheld's small one
         if (ramadan && Pic("ramadan-lantern.png") is { } lan)
             foreach (var side in new[] { HorizontalAlignment.Left, HorizontalAlignment.Right })

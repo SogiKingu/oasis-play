@@ -19,7 +19,7 @@ function KBox($page, $title = $null, $sub = $null, $pad = '26,20,26,20') {
   $sp = New-Object Windows.Controls.StackPanel
   $bd = New-Object Windows.Controls.Border; $bd.Background = $shPanel; $bd.BorderBrush = $shLine; $bd.BorderThickness = 1; $bd.CornerRadius = 20; $bd.Padding = $pad; $bd.Margin = '0,0,0,14'; $bd.Child = $sp; $bd.Uid = 'kbox'
   [void]$page.Children.Add($bd)
-  if ($title) { $t = KT $title 23 $shText 'SemiBold'; $t.Margin = '0,0,0,4'; [void]$sp.Children.Add($t) }
+  if ($title) { $t = KT $title 23 $shText 'Medium'; $t.Margin = '0,0,0,4'; [void]$sp.Children.Add($t) }
   if ($sub) { [void]$sp.Children.Add((KT $sub 16 $shText2)) }
   $sp
 }
@@ -29,14 +29,14 @@ function KPress($bd, $do) { $bd.Cursor = [Windows.Input.Cursors]::Hand; $bd.Tag 
 # a small round button with an icon (the mockups' "جرّبها", "اضبط الأزرار")
 function KChip($icon, $text, $do) {
   $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'; $sp.VerticalAlignment = 'Center'
-  $ic = KIcon $icon 15 $shText; $ic.Margin = '0,0,8,0'; [void]$sp.Children.Add($ic); $t = KT $text 17 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$sp.Children.Add($t)
+  $ic = KIcon $icon 15 $shText; $ic.Margin = '0,0,8,0'; [void]$sp.Children.Add($ic); $t = KT $text 17 $shText 'Medium'; $t.VerticalAlignment = 'Center'; [void]$sp.Children.Add($t)
   $b = New-Object Windows.Controls.Border; $b.Height = 42; $b.CornerRadius = 21; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.Padding = '18,0,18,0'; $b.Margin = '10,0,0,0'; $b.Child = $sp; $b.VerticalAlignment = 'Center'
   KPress $b $do; $b
 }
 # a button's picture (Kenney's white prompts, pics\pads) drawn in the text colour: ink on the light look, white on the dark one
 function KKey($set, $name, $h) {
   $f = Join-Path $here "pics\pads\$set\$name.png"
-  if (-not (Test-Path -LiteralPath $f)) { $t = KT $name.ToUpper() ($h * 0.45) $shText 'Bold'; $t.VerticalAlignment = 'Center'; return $t }
+  if (-not (Test-Path -LiteralPath $f)) { $t = KT $name.ToUpper() ($h * 0.45) $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; return $t }
   $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$f)); $ib.Stretch = 'Uniform'
   $b = New-Object Windows.Controls.Border; $b.Width = $h; $b.Height = $h; $b.Background = $shText; $b.OpacityMask = $ib; $b.VerticalAlignment = 'Center'; $b
 }
@@ -51,7 +51,7 @@ function KKeys($set, $names, $h) {
 function KChoice($hostPanel, $top, $title, $sub, $radio, $badge = $null, $enabled = $true) {
   $sp = New-Object Windows.Controls.StackPanel
   if ($top) { $top.HorizontalAlignment = 'Left'; $top.Margin = '0,0,0,10'; [void]$sp.Children.Add($top) }
-  [void]$sp.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$sp.Children.Add((KT $sub 15 $shText2))
+  [void]$sp.Children.Add((KT $title 20 $shText 'Medium')); [void]$sp.Children.Add((KT $sub 15 $shText2))
   if ($badge) { $bg = KT $badge 14 $shAcc; $bg.Margin = '0,6,0,0'; [void]$sp.Children.Add($bg) }
   $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '18,16,18,16'; $card.Margin = '6,0,6,0'; $card.Child = $sp
   $radio.Tag = $card; $radio.Add_Checked({ Set-KChoice $this }); $radio.Add_Unchecked({ Set-KChoice $this }); Set-KChoice $radio
@@ -71,8 +71,8 @@ function Set-KRing($ring, $on) { $ring.BorderBrush = $(if ($on) { $shAcc } else 
 function KOption($hostPanel, $title, $sub, $radio, $badge = $null) {
   $ring = KRing; $ring.Margin = '0,2,14,0'; $ring.VerticalAlignment = 'Top'
   $tx = New-Object Windows.Controls.StackPanel; $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$tx.Children.Add($hd)
-  $t = KT $title 20 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$hd.Children.Add($t)
-  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 10; $bb.Background = (ShB '#262CC4B3' '#1F11998A'); $bb.Padding = '10,2,10,2'; $bb.Margin = '10,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 13 $shTeal 'SemiBold'); [void]$hd.Children.Add($bb) }
+  $t = KT $title 20 $shText 'Medium'; $t.VerticalAlignment = 'Center'; [void]$hd.Children.Add($t)
+  if ($badge) { $bb = New-Object Windows.Controls.Border; $bb.CornerRadius = 10; $bb.Background = (ShB '#262CC4B3' '#1F11998A'); $bb.Padding = '10,2,10,2'; $bb.Margin = '10,0,0,0'; $bb.VerticalAlignment = 'Center'; $bb.Child = (KT $badge 13 $shTeal 'Medium'); [void]$hd.Children.Add($bb) }
   [void]$tx.Children.Add((KT $sub 15.5 $shText2))
   $dp = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Left'); [void]$dp.Children.Add($ring); [void]$dp.Children.Add($tx)
   $card = New-Object Windows.Controls.Border; $card.CornerRadius = 14; $card.BorderThickness = 1; $card.Padding = '16,14,16,14'; $card.Margin = '0,8,14,0'; $card.Child = $dp
@@ -97,12 +97,12 @@ function Set-KSwitch($cb) { $sw = $cb.Tag; $on = [bool]$cb.IsChecked; $sw.Backgr
 function KSwitchBox($page, $title, $sub, $cb) {
   $b = KBox $page $null $null '26,18,26,18'; $dp = New-Object Windows.Controls.DockPanel; [void]$b.Children.Add($dp)
   $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$dp.Children.Add($sw)
-  $tx = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($tx); [void]$tx.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
+  $tx = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($tx); [void]$tx.Children.Add((KT $title 20 $shText 'Medium')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
 }
 function KTile($icon, $label, $value) {
   $sp = New-Object Windows.Controls.StackPanel; $lb = New-Object Windows.Controls.StackPanel; $lb.Orientation = 'Horizontal'; [void]$sp.Children.Add($lb)
   $ic = KIcon $icon 13 $shText3; $ic.Margin = '0,0,8,0'; [void]$lb.Children.Add($ic); [void]$lb.Children.Add((KT $label 15 $shText3))
-  $v = KT $value 19 $shText 'SemiBold'; $v.TextWrapping = 'NoWrap'; $v.TextTrimming = 'CharacterEllipsis'; $v.Margin = '0,4,0,0'; [void]$sp.Children.Add($v)
+  $v = KT $value 19 $shText 'Medium'; $v.TextWrapping = 'NoWrap'; $v.TextTrimming = 'CharacterEllipsis'; $v.Margin = '0,4,0,0'; [void]$sp.Children.Add($v)
   $b = New-Object Windows.Controls.Border; $b.Background = $shGlass; $b.BorderBrush = $shLine; $b.BorderThickness = 1; $b.CornerRadius = 14; $b.Padding = '16,12,16,12'; $b.Margin = '0,12,12,0'; $b.Child = $sp; $b
 }
 function KPicChoice($hostPanel, $pic, $title, $sub, $radio, $art = $null) {
@@ -112,7 +112,7 @@ function KPicChoice($hostPanel, $pic, $title, $sub, $radio, $art = $null) {
   if ($art) { $im.Child = $art; $im.ClipToBounds = $true }
   $ring = KRing; $ring.VerticalAlignment = 'Center'
   $row = New-Object Windows.Controls.DockPanel; [Windows.Controls.DockPanel]::SetDock($ring, 'Right'); [void]$row.Children.Add($ring)
-  $tx = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($tx); [void]$tx.Children.Add((KT $title 19 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 15 $shText2)); [void]$sp.Children.Add($row)
+  $tx = New-Object Windows.Controls.StackPanel; [void]$row.Children.Add($tx); [void]$tx.Children.Add((KT $title 19 $shText 'Medium')); [void]$tx.Children.Add((KT $sub 15 $shText2)); [void]$sp.Children.Add($row)
   $card = New-Object Windows.Controls.Border; $card.CornerRadius = 18; $card.BorderThickness = 2; $card.Padding = '10'; $card.Margin = '6,0,6,0'; $card.Child = $sp
   $radio.Tag = @{ card = $card; ring = $ring; soft = $false }; $radio.Add_Checked({ Set-KOption $this }); $radio.Add_Unchecked({ Set-KOption $this }); Set-KOption $radio
   $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $radio; $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true })
@@ -127,7 +127,7 @@ function KPills($hostPanel, $label, $key, $items, $now) {
   Set-KPills $row $now
 }
 function Set-KPills($row, $on) { foreach ($b in $row.Children) { if ($b -is [Windows.Controls.Border]) { $sel = ($b.Uid -split '\|', 2)[1] -eq $on
-  $b.Background = $(if ($sel) { (ShB '#262CC4B3' '#1C11998A') } else { $shGlass }); $b.BorderBrush = $(if ($sel) { $shNone } else { $shLine }); $b.Child.Foreground = $(if ($sel) { $shTeal } else { $shText }); $b.Child.FontWeight = $(if ($sel) { 'SemiBold' } else { 'Normal' }) } } }
+  $b.Background = $(if ($sel) { (ShB '#262CC4B3' '#1C11998A') } else { $shGlass }); $b.BorderBrush = $(if ($sel) { $shNone } else { $shLine }); $b.Child.Foreground = $(if ($sel) { $shTeal } else { $shText }); $b.Child.FontWeight = $(if ($sel) { 'Medium' } else { 'Normal' }) } } }
 
 # a picture read whole at once (one read later, when first drawn, was missing in the window's test pictures)
 function KPic($f) { $bi = New-Object Windows.Media.Imaging.BitmapImage; $bi.BeginInit(); $bi.UriSource = [Uri]$f; $bi.CacheOption = 'OnLoad'; $bi.EndInit(); $bi.Freeze(); $bi }

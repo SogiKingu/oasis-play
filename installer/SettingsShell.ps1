@@ -19,7 +19,7 @@ $chips = New-Object Windows.Controls.StackPanel; $chips.Orientation = 'Horizonta
 if (Test-Path -LiteralPath $checkExe) { [void]$chips.Children.Add((KChip 0xf1de (L 'اضبط الأزرار' 'Set up the buttons') { $checkBtn.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) })) }
 if ($steamHelpBtn.Parent) { [void]$chips.Children.Add((KChip 0xf059 (L 'اليد وSteam' 'Controller and Steam') { $steamHelpBtn.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) })) }
 $padTx = New-Object Windows.Controls.StackPanel; $padTx.VerticalAlignment = 'Center'; [void]$hd.Children.Add($padTx)
-$padName = KT (L 'ما فيه يد تحكم متصلة الحين' 'No controller connected right now') 21 $shText 'SemiBold'; [void]$padTx.Children.Add($padName)
+$padName = KT (L 'ما فيه يد تحكم متصلة الحين' 'No controller connected right now') 21 $shText 'Medium'; [void]$padTx.Children.Add($padName)
 [void]$padTx.Children.Add((KT (L 'كل الأيادي تشتغل، والأزرار في قوائمنا تطلع بشكل يدك.' 'Every controller works, and the buttons in our menus look like yours.') 16 $shText2))
 # the controller's name once PadNav has read the controllers (in the background: a moment after the window opens), and again when one is plugged in
 $padTimer = New-Object Windows.Threading.DispatcherTimer; $padTimer.Interval = [TimeSpan]::FromSeconds(1.5)
@@ -92,7 +92,7 @@ $svIco = KIcon 0xf3ed 19 $shTeal
 $svTile = New-Object Windows.Controls.Border; $svTile.Width = 46; $svTile.Height = 46; $svTile.CornerRadius = 14; $svTile.Margin = '0,0,16,0'; $svTile.VerticalAlignment = 'Center'; $svTile.Child = $svIco
 [Windows.Controls.DockPanel]::SetDock($svTile, 'Left'); [void]$svRow.Children.Add($svTile)
 $svTx = New-Object Windows.Controls.StackPanel; $svTx.VerticalAlignment = 'Center'; [void]$svRow.Children.Add($svTx)
-$svHead = KT '' 20 $shText 'SemiBold'; [void]$svTx.Children.Add($svHead); $svSub = KT '' 15 $shText2; [void]$svTx.Children.Add($svSub)
+$svHead = KT '' 20 $shText 'Medium'; [void]$svTx.Children.Add($svHead); $svSub = KT '' 15 $shText2; [void]$svTx.Children.Add($svSub)
 $saveCheckBox.Child = $null; $saveCheckPanel.Margin = '62,10,0,0'; [void]$svb.Children.Add($saveCheckPanel)
 $global:OasisSaveKit = @{ tile = $svTile; icon = $svIco; head = $svHead; sub = $svSub; check = $svCheck; good = $shTeal; warn = $shAcc; plain = $shText2
   goodBg = (ShB '#262CC4B3' '#1F11998A'); warnBg = (ShB '#26FFB062' '#1FD2711A'); plainBg = $shGlass }
@@ -113,13 +113,13 @@ foreach ($c in @(@('OneDrive', 'OneDrive'), @('GoogleDrive', 'Google Drive'), @(
   if ($svN) { $sep = New-Object Windows.Controls.Border; $sep.Height = 1; $sep.Background = $shLine; $sep.Margin = '56,12,0,12'; [void]$svc.Children.Add($sep) }
   $ln = New-Object Windows.Controls.DockPanel; $ln.Margin = $(if ($svN) { '0' } else { '0,12,0,0' }); [void]$svc.Children.Add($ln); $svN++
   $end = New-Object Windows.Controls.Grid; $end.VerticalAlignment = 'Center'; $end.Margin = '16,0,0,0'; [Windows.Controls.DockPanel]::SetDock($end, 'Right'); [void]$ln.Children.Add($end)
-  $pick = New-Object Windows.Controls.Border; $pick.Height = 40; $pick.CornerRadius = 20; $pick.Background = $shAcc; $pick.Padding = '18,0,18,0'; $pt = KT (L 'اختره' 'Use it') 16 $shAccT 'SemiBold'; $pt.VerticalAlignment = 'Center'; $pick.Child = $pt
+  $pick = New-Object Windows.Controls.Border; $pick.Height = 40; $pick.CornerRadius = 20; $pick.Background = $shAcc; $pick.Padding = '18,0,18,0'; $pt = KT (L 'اختره' 'Use it') 16 $shAccT 'Medium'; $pt.VerticalAlignment = 'Center'; $pick.Child = $pt
   $pick.Cursor = [Windows.Input.Cursors]::Hand; $pick.Tag = $r; $pick.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = $true }); [void]$end.Children.Add($pick)
-  $mark = New-Object Windows.Controls.Border; $mark.Height = 36; $mark.CornerRadius = 18; $mark.Background = (ShB '#262CC4B3' '#1F11998A'); $mark.Padding = '16,0,16,0'; $mt = KT (L 'مختار' 'In use') 15 $shTeal 'SemiBold'; $mt.VerticalAlignment = 'Center'; $mark.Child = $mt; [void]$end.Children.Add($mark)
+  $mark = New-Object Windows.Controls.Border; $mark.Height = 36; $mark.CornerRadius = 18; $mark.Background = (ShB '#262CC4B3' '#1F11998A'); $mark.Padding = '16,0,16,0'; $mt = KT (L 'مختار' 'In use') 15 $shTeal 'Medium'; $mt.VerticalAlignment = 'Center'; $mark.Child = $mt; [void]$end.Children.Add($mark)
   $ct = New-Object Windows.Controls.Border; $ct.Width = 42; $ct.Height = 42; $ct.CornerRadius = 12; $ct.Background = $shGlass; $ct.BorderBrush = $shLine; $ct.BorderThickness = 1; $ct.Margin = '0,0,14,0'; $ct.VerticalAlignment = 'Center'; $ct.Child = (KIcon 0xf0c2 16 $shText2)
   [Windows.Controls.DockPanel]::SetDock($ct, 'Left'); [void]$ln.Children.Add($ct)
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$ln.Children.Add($tx)
-  $nm = KT $c[1] 19 $shText 'SemiBold'; $nm.FlowDirection = 'LeftToRight'; $nm.HorizontalAlignment = 'Left'; [void]$tx.Children.Add($nm)
+  $nm = KT $c[1] 19 $shText 'Medium'; $nm.FlowDirection = 'LeftToRight'; $nm.HorizontalAlignment = 'Left'; [void]$tx.Children.Add($nm)
   $sb = KT '' 15 $shText2; [void]$tx.Children.Add($sb)
   $r.Tag = @{ pick = $pick; mark = $mark; sub = $sb; on = (L 'ملفات حفظك هنا' 'Your saves are here'); off = (L 'تدخل بحسابك مرة وحدة بس' 'Sign in once only') }
   $r.Add_Checked({ Set-SvCloud $this }); $r.Add_Unchecked({ Set-SvCloud $this }); Set-SvCloud $r
@@ -168,7 +168,7 @@ function Ex-Row($bx, $icon, $title, $sub, $cb, $first) {
   [Windows.Controls.DockPanel]::SetDock($tl, 'Left'); [void]$dp.Children.Add($tl)
   $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$dp.Children.Add($sw)
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-  [void]$tx.Children.Add((KT $title 20 $shText 'SemiBold')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
+  [void]$tx.Children.Add((KT $title 20 $shText 'Medium')); [void]$tx.Children.Add((KT $sub 16 $shText2)); $tx
 }
 if ($Settings -and $pExtras -and $raOn) {
   $exTag = $pExtras.Tag; KitPage $pExtras; $pExtras.Tag = $exTag; $raBox.Children.Clear()
@@ -188,13 +188,13 @@ if ($Settings -and $pExtras -and $raOn) {
       $ib = New-Object Windows.Media.ImageBrush; $ib.ImageSource = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Resolve-Path -LiteralPath $exPic).Path); $ib.Stretch = 'UniformToFill'; $pb.Background = $ib
       [Windows.Controls.DockPanel]::SetDock($pb, 'Left'); [void]$exD.Children.Add($pb)
     }
-    $exLbl = KT '' 16 $shAccT 'SemiBold'; $exLbl.VerticalAlignment = 'Center'
+    $exLbl = KT '' 16 $shAccT 'Medium'; $exLbl.VerticalAlignment = 'Center'
     $exAdd = New-Object Windows.Controls.Border; $exAdd.Height = 40; $exAdd.CornerRadius = 20; $exAdd.Padding = '20,0,20,0'; $exAdd.Margin = '20,0,0,0'; $exAdd.VerticalAlignment = 'Center'; $exAdd.Child = $exLbl; $exAdd.Cursor = [Windows.Input.Cursors]::Hand
     $script:exPaint = { $on = [bool]$steamBox.IsChecked; $exLbl.Text = $(if ($on) { (L '✓  ينضاف لما تحفظ' '✓  Added when you save') } else { (L '+  أضف' '+  Add') }); $exAdd.Background = $(if ($on) { $shAccSoft } else { $shAcc }); $exLbl.Foreground = $(if ($on) { $shAcc } else { $shAccT }) }
     $exAdd.Add_MouseLeftButtonUp({ $steamBox.IsChecked = -not $steamBox.IsChecked; & $script:exPaint }); & $script:exPaint
     [Windows.Controls.DockPanel]::SetDock($exAdd, 'Right'); [void]$exD.Children.Add($exAdd)
     $exT = New-Object Windows.Controls.StackPanel; $exT.VerticalAlignment = 'Center'; [void]$exD.Children.Add($exT)
-    [void]$exT.Children.Add((KT (L 'أضف Oasis Play لستيم' 'Add Oasis Play to Steam') 22 $shText 'SemiBold'))
+    [void]$exT.Children.Add((KT (L 'أضف Oasis Play لستيم' 'Add Oasis Play to Steam') 22 $shText 'Medium'))
     [void]$exT.Children.Add((KT (L 'يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو Armoury Crate على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.' 'It shows in the Steam library with its pictures, and opens from Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added.') 16 $shText2))
   }
 }
@@ -209,7 +209,7 @@ if ($pRepair -and $global:OasisRepairUi) {
   $rpAll = New-Object Windows.Controls.StackPanel; $rpAll.Orientation = 'Horizontal'; [void]$rpBtns.Children.Add($rpAll)
   [void]$rpBtns.Children.Add((KChip 0xf2f1 (L 'افحص مرة ثانية' 'Check again') { $u = $global:OasisRepairUi; if ($u.again.IsEnabled) { & $u.show } }))
   $rpT = New-Object Windows.Controls.StackPanel; $rpT.VerticalAlignment = 'Center'; [void]$rpD.Children.Add($rpT)
-  $rpHl = KT '' 23 $shText 'SemiBold'; [void]$rpT.Children.Add($rpHl); $rpMsg = KT '' 16 $shText2; [void]$rpT.Children.Add($rpMsg)
+  $rpHl = KT '' 23 $shText 'Medium'; [void]$rpT.Children.Add($rpHl); $rpMsg = KT '' 16 $shText2; [void]$rpT.Children.Add($rpMsg)
   $rpBox = KBox $pRepair $null $null '26,8,26,8'
   $rpUi = $global:OasisRepairUi; $rpUi.list = $rpBox; $rpUi.msg = $rpMsg; $rpUi.head = $rpHl; $rpUi.all = $rpAll
   $rpUi.kit = @{ text = $shText; text2 = $shText2; acc = $shAcc; accT = $shAccT; accSoft = $shAccSoft; teal = $shTeal; tealSoft = (ShB '#262CC4B3' '#1F11998A'); line = $shLine; font = $(if ($script:faOk) { $iconFont } else { $null }) }
@@ -219,7 +219,7 @@ if ($pRepair -and $global:OasisRepairUi) {
     $u = $global:OasisRepairUi; $k = $u.kit; $u.list.Children.Clear(); $checks = @(Get-RepairChecks $global:OasisPayload); $en = $global:OasisLang -eq 'en'; $first = $true
     if ($env:OASIS_FAKE_REPAIR -eq '1' -and $checks.Count -gt 4) { foreach ($i in 1, 4) { $checks[$i].ok = $false; if (-not $checks[$i].fix) { $checks[$i].fix = 'shortcuts' } } }   # (test: two things to fix, for pictures of the page)
     $pill = { param($text, $what) $b = New-Object Windows.Controls.Border; $b.Height = 40; $b.CornerRadius = 20; $b.Background = $k.acc; $b.Padding = '20,0,20,0'; $b.VerticalAlignment = 'Center'; $b.Cursor = [Windows.Input.Cursors]::Hand
-      $t = New-Object Windows.Controls.TextBlock; $t.Text = $text; $t.FontSize = 16; $t.FontWeight = 'SemiBold'; $t.Foreground = $k.accT; $t.VerticalAlignment = 'Center'; $b.Child = $t
+      $t = New-Object Windows.Controls.TextBlock; $t.Text = $text; $t.FontSize = 16; $t.FontWeight = 'Medium'; $t.Foreground = $k.accT; $t.VerticalAlignment = 'Center'; $b.Child = $t
       $b.Tag = @($what); $b.Add_MouseLeftButtonUp({ & $global:OasisRepairUi.fixSome $this.Tag }); $b }
     foreach ($c in $checks) {
       if (-not $first) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $k.line; [void]$u.list.Children.Add($ln) }; $first = $false
@@ -227,11 +227,11 @@ if ($pRepair -and $global:OasisRepairUi) {
       $dp = New-Object Windows.Controls.DockPanel; $row.Child = $dp
       $mk = New-Object Windows.Controls.Border; $mk.Width = 34; $mk.Height = 34; $mk.CornerRadius = 17; $mk.Margin = '0,0,16,0'; $mk.VerticalAlignment = 'Center'; $mk.Background = $(if ($c.ok) { $k.tealSoft } else { $k.accSoft })
       $mt = New-Object Windows.Controls.TextBlock; $mt.HorizontalAlignment = 'Center'; $mt.VerticalAlignment = 'Center'
-      if ($c.ok) { $mt.Foreground = $k.teal; if ($k.font) { $mt.FontFamily = $k.font; $mt.FontWeight = 'Black'; $mt.FontSize = 14; $mt.Text = [string][char]0xf00c } else { $mt.Text = '✓'; $mt.FontSize = 16 } } else { $mt.Text = '!'; $mt.FontSize = 17; $mt.FontWeight = 'Bold'; $mt.Foreground = $k.acc }
+      if ($c.ok) { $mt.Foreground = $k.teal; if ($k.font) { $mt.FontFamily = $k.font; $mt.FontWeight = 'Black'; $mt.FontSize = 14; $mt.Text = [string][char]0xf00c } else { $mt.Text = '✓'; $mt.FontSize = 16 } } else { $mt.Text = '!'; $mt.FontSize = 17; $mt.FontWeight = 'SemiBold'; $mt.Foreground = $k.acc }
       $mk.Child = $mt; [Windows.Controls.DockPanel]::SetDock($mk, 'Left'); [void]$dp.Children.Add($mk)
       if (-not $c.ok -and $c.fix) { $f = & $pill (L 'صلّح' 'Fix') $c.fix; $f.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($f, 'Right'); [void]$dp.Children.Add($f) }
       $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-      $h = New-Object Windows.Controls.TextBlock; $h.Text = $(if ($en) { $c.en } else { $c.ar }); $h.FontSize = 20; $h.FontWeight = 'SemiBold'; $h.Foreground = $k.text; $h.TextWrapping = 'Wrap'; [void]$tx.Children.Add($h)
+      $h = New-Object Windows.Controls.TextBlock; $h.Text = $(if ($en) { $c.en } else { $c.ar }); $h.FontSize = 20; $h.FontWeight = 'Medium'; $h.Foreground = $k.text; $h.TextWrapping = 'Wrap'; [void]$tx.Children.Add($h)
       $s = New-Object Windows.Controls.TextBlock; $s.Text = "$(if ($en) { $c.dEn } else { $c.dAr })$([char]0x200F)"; $s.FontSize = 16; $s.Foreground = $k.text2; $s.TextWrapping = 'Wrap'; $s.Margin = '0,2,0,0'; [void]$tx.Children.Add($s)
     }
     $u.todo = @($checks | Where-Object { -not $_.ok -and $_.fix } | ForEach-Object { $_.fix }); $left = @($checks | Where-Object { -not $_.ok }).Count
@@ -310,7 +310,7 @@ function New-KitAbout($page) {
   [Windows.Controls.DockPanel]::SetDock($tile, 'Left'); [void]$dp.Children.Add($tile)
   $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.VerticalAlignment = 'Center'; $row.Margin = '18,0,0,0'; [Windows.Controls.DockPanel]::SetDock($row, 'Right'); [void]$dp.Children.Add($row)
   $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; [void]$dp.Children.Add($sp)
-  $head = KT $(if (-not $have) { 'Oasis Play' } elseif ($isRel) { (L "نسختك $have" "Your version $have") } else { (L "نسختك $have (نسخة المطوّر)$([char]0x200F)" "Your version $have (developer copy)") }) 23 $shText 'SemiBold'; [void]$sp.Children.Add($head)
+  $head = KT $(if (-not $have) { 'Oasis Play' } elseif ($isRel) { (L "نسختك $have" "Your version $have") } else { (L "نسختك $have (نسخة المطوّر)$([char]0x200F)" "Your version $have (developer copy)") }) 23 $shText 'Medium'; [void]$sp.Children.Add($head)
   $txt = KT '' 16 $shText2; $txt.Margin = '0,4,0,0'; [void]$sp.Children.Add($txt)
   $job = @{ txt = $txt; now = Join-Path $tools 'GameLauncher\updater\oasis-now.txt'; ready = $null; btn = $null; head = $head; ico = $ico }
   if ($isRel) {
@@ -357,6 +357,9 @@ $secList.Insert(2, @{ key = 'look'; icon = 0xf53f; fb = 0xE790; name = (L 'ال�
 $script:sections = @($secList)
 
 $shRoot = New-Object Windows.Controls.Grid
+# the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
+$shBgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
+if (Test-Path $shBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$shBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shRoot.Background = $ib; $shShade = New-Object Windows.Controls.Border; $shShade.Background = (ShB '#A6111318' '#CCF4F1EC'); [Windows.Controls.Grid]::SetRowSpan($shShade, 9); [Windows.Controls.Grid]::SetColumnSpan($shShade, 9); [void]$shRoot.Children.Add($shShade) } catch {} }
 foreach ($rh in 'Auto', '*', 'Auto') { $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = $rh; $shRoot.RowDefinitions.Add($rd) }
 
 # ----- the bar on top
@@ -365,17 +368,17 @@ $top = New-Object Windows.Controls.DockPanel; $top.LastChildFill = $false; $topB
 $brand = New-Object Windows.Controls.StackPanel; $brand.Orientation = 'Horizontal'; $brand.VerticalAlignment = 'Center'; [void]$top.Children.Add($brand)
 try { $lg = New-Object Windows.Controls.Image; $lg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })); $lg.Width = 46; $lg.Height = 46; $lg.Margin = '0,0,12,0'; [void]$brand.Children.Add($lg) } catch {}
 $bt = New-Object Windows.Controls.StackPanel; $bt.VerticalAlignment = 'Center'; [void]$brand.Children.Add($bt)
-$bn = KT 'Oasis Play' 23 $shText 'SemiBold'; [void]$bt.Children.Add($bn); [void]$bt.Children.Add((KT "$shVer · $(L 'ويندوز' 'Windows')" 14 $shText2))
+$bn = KT 'Oasis Play' 23 $shText 'Medium'; [void]$bt.Children.Add($bn); [void]$bt.Children.Add((KT "$shVer · $(L 'ويندوز' 'Windows')" 14 $shText2))
 $tabs = New-Object Windows.Controls.Border; $tabs.CornerRadius = 26; $tabs.Background = $shGlass; $tabs.BorderBrush = $shLine; $tabs.BorderThickness = 1; $tabs.Padding = '5'; $tabs.Margin = '28,0,0,0'; $tabs.VerticalAlignment = 'Center'; [void]$top.Children.Add($tabs)
 $tabsP = New-Object Windows.Controls.StackPanel; $tabsP.Orientation = 'Horizontal'; $tabs.Child = $tabsP
 foreach ($tb in @(@(0xf11b, (L 'الألعاب' 'Games'), $false), @(0xf013, (L 'الإعدادات' 'Settings'), $true))) {
   $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
-  $ic = KIcon $tb[0] 15 $(if ($tb[2]) { $shAccT } else { $shText2 }); $ic.Margin = '0,0,10,0'; [void]$sp.Children.Add($ic); $tt = KT $tb[1] 18 $(if ($tb[2]) { $shAccT } else { $shText2 }) 'SemiBold'; [void]$sp.Children.Add($tt)
+  $ic = KIcon $tb[0] 15 $(if ($tb[2]) { $shAccT } else { $shText2 }); $ic.Margin = '0,0,10,0'; [void]$sp.Children.Add($ic); $tt = KT $tb[1] 18 $(if ($tb[2]) { $shAccT } else { $shText2 }) 'Medium'; [void]$sp.Children.Add($tt)
   $b = New-Object Windows.Controls.Border; $b.CornerRadius = 22; $b.Padding = '22,8,22,8'; $b.Child = $sp; $b.Background = $(if ($tb[2]) { $shAcc } else { $shNone }); [void]$tabsP.Children.Add($b)
   # "Games": from the games screen Settings close and the games come back; from the desktop the games screen opens
   if (-not $tb[2]) { KPress $b { if ($global:OasisFromGames) { $w.Close() } else { $ge = Join-Path $payload 'Tools\GameLauncher\StartGames.exe'; if (Test-Path -LiteralPath $ge) { Start-Process $ge -ArgumentList 'kiosk' -WorkingDirectory (Split-Path $ge) } } } }
 }
-$clock = KT '' 20 $shText 'SemiBold'; $clock.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($clock, 'Right'); [void]$top.Children.Add($clock)
+$clock = KT '' 20 $shText 'Medium'; $clock.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($clock, 'Right'); [void]$top.Children.Add($clock)
 function Set-ShellClock { $t = Get-Date; $clock.Text = "$($t.ToString('h:mm')) $(if ($t.Hour -lt 12) { L 'ص' 'AM' } else { L 'م' 'PM' })" }
 Set-ShellClock; $clockT = New-Object Windows.Threading.DispatcherTimer; $clockT.Interval = [TimeSpan]::FromSeconds(15); $clockT.Add_Tick({ Set-ShellClock }); $clockT.Start(); $w.Add_Closed({ $clockT.Stop() })
 $upd = New-Object Windows.Controls.Border; $upd.Width = 48; $upd.Height = 48; $upd.CornerRadius = 24; $upd.Background = $shGlass; $upd.BorderBrush = $shLine; $upd.BorderThickness = 1; $upd.Margin = '0,0,22,0'; $upd.VerticalAlignment = 'Center'; $upd.Child = (KIcon 0xf2f1 17 $shText)
@@ -395,7 +398,7 @@ foreach ($sec in $script:sections) {
   [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
   $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players', 'look'
-  $nm = KT $sec.name 19 $shText 'SemiBold'; [void]$tx.Children.Add($nm)
+  $nm = KT $sec.name 19 $shText 'Medium'; [void]$tx.Children.Add($nm)
   $sb = KT $(if ($off) { $script:desktopOnly } else { $sec.sub }) 13.5 $shText3; $sb.MaxHeight = 42; $sb.TextTrimming = 'CharacterEllipsis'; $sb.Margin = '0,3,0,0'; [void]$tx.Children.Add($sb)
   KPress $bd { Open-Hub $this.DataContext }; $bd.DataContext = $sec
   if ($off) { Lock-Ui $bd }
@@ -412,7 +415,7 @@ $acts = New-Object Windows.Controls.StackPanel; $acts.Orientation = 'Horizontal'
 foreach ($b in @($quit, $back, $next)) { Move-Ui $b $acts; $b.Margin = '10,0,0,0'; $b.Height = 46; $b.HorizontalAlignment = 'Stretch' }
 $headT = New-Object Windows.Controls.StackPanel; [void]$headD.Children.Add($headT)
 $crumb = KT '' 16 $shText3; [void]$headT.Children.Add($crumb)
-$bigTitle = KT '' 36 $shText 'Bold'; $bigTitle.Margin = '0,4,0,4'; [void]$headT.Children.Add($bigTitle)
+$bigTitle = KT '' 36 $shText 'SemiBold'; $bigTitle.Margin = '0,4,0,4'; [void]$headT.Children.Add($bigTitle)
 $bigSub = KT '' 17 $shText2; [void]$headT.Children.Add($bigSub)
 $tabRow = New-Object Windows.Controls.StackPanel; $tabRow.Orientation = 'Horizontal'; $tabRow.Margin = '0,16,0,14'; [Windows.Controls.Grid]::SetRow($tabRow, 1); [void]$main.Children.Add($tabRow)
 Move-Ui $sv $null; $sv.Margin = '0'; $sv.Padding = '0,0,14,0'; [Windows.Controls.Grid]::SetRow($sv, 2); [void]$main.Children.Add($sv)
@@ -424,7 +427,7 @@ $vt = KT "Oasis Play $shVer" 16 $shText2; $vt.VerticalAlignment = 'Center'; [voi
 $hints = New-Object Windows.Controls.StackPanel; $hints.Orientation = 'Horizontal'; $hints.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($hints, 'Right'); [void]$bot.Children.Add($hints)
 foreach ($h in @(@(@('✕'), (L 'اختر' 'Select')), @(@('○'), (L 'رجوع' 'Back')), @(@('L1', 'R1'), (L 'الأقسام' 'Sections')))) {
   foreach ($k in $h[0]) { $kb = New-Object Windows.Controls.Border; $kb.MinWidth = 26; $kb.Height = 26; $kb.CornerRadius = $(if ($k.Length -gt 1) { 7 } else { 13 }); $kb.Background = $shText; $kb.Padding = $(if ($k.Length -gt 1) { '5,0,5,0' } else { '0' }); $kb.Margin = '0,0,6,0'
-    $kt = KT $k $(if ($k.Length -gt 1) { 12 } else { 14 }) $shBg 'Bold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; [void]$hints.Children.Add($kb) }
+    $kt = KT $k $(if ($k.Length -gt 1) { 12 } else { 14 }) $shBg 'SemiBold'; $kt.HorizontalAlignment = 'Center'; $kt.VerticalAlignment = 'Center'; $kb.Child = $kt; [void]$hints.Children.Add($kb) }
   $ht = KT $h[1] 15 $shText2; $ht.VerticalAlignment = 'Center'; $ht.Margin = '2,0,22,0'; [void]$hints.Children.Add($ht)
 }
 # the mockups' canvas: every part is drawn for a 1920x1080 window (1600x900 on a handheld's small one), and the whole window is that
@@ -482,10 +485,10 @@ function Show-Emus {
       $ch = KChip 0xf1de (L 'إعداداته' 'Settings') { Open-EmuLine $this.DataContext }; $ch.DataContext = $pg; [Windows.Controls.DockPanel]::SetDock($ch, 'Right'); [void]$row.Children.Add($ch)
       $pill = New-Object Windows.Controls.Border; $pill.CornerRadius = 16; $pill.Padding = '14,6,14,6'; $pill.Margin = '0,0,12,0'; $pill.VerticalAlignment = 'Center'
       $pill.Background = $(if ($miss.Count) { ShB '#26FFB062' '#1FD2711A' } else { ShB '#262CC4B3' '#1C11998A' })
-      $pt = KT $(if ($miss.Count) { (L "ناقص: $(($miss | ForEach-Object { $_.label }) -join '، ')" "Missing: $(($miss | ForEach-Object { $_.label_en }) -join ', ')") } else { (L 'جاهز' 'Ready') }) 15 $(if ($miss.Count) { $shAcc } else { $shTeal }) 'SemiBold'
+      $pt = KT $(if ($miss.Count) { (L "ناقص: $(($miss | ForEach-Object { $_.label }) -join '، ')" "Missing: $(($miss | ForEach-Object { $_.label_en }) -join ', ')") } else { (L 'جاهز' 'Ready') }) 15 $(if ($miss.Count) { $shAcc } else { $shTeal }) 'Medium'
       $pt.TextWrapping = 'NoWrap'; $pt.TextTrimming = 'CharacterEllipsis'; $pt.MaxWidth = 380; $pill.Child = $pt; [Windows.Controls.DockPanel]::SetDock($pill, 'Right'); [void]$row.Children.Add($pill)
       $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
-      [void]$tx.Children.Add((KT $s.name 20 $shText 'SemiBold')); $n = Get-KGames $sid
+      [void]$tx.Children.Add((KT $s.name 20 $shText 'Medium')); $n = Get-KGames $sid
       [void]$tx.Children.Add((KT ("$($e.name)" + $(if ($n) { (L " · $n لعبة" " · $n games") } else { '' })) 15 $shText2))
       if (-not $first) { $ln = New-Object Windows.Controls.Border; $ln.Height = 1; $ln.Background = $shLine; [void]$box.Children.Add($ln) }
       [void]$box.Children.Add($row); $first = $false
@@ -507,16 +510,16 @@ function Set-KitLook($p) {
     if ($c -is [Windows.Controls.TextBlock] -and $c.FontSize -ge 24) { $c.Visibility = 'Collapsed'; [void]$p.Children.Add($c); continue }   # (the page's title: the big window shows its own)
     if ($c -is [Windows.Controls.TextBox] -and $c.IsReadOnly) { continue }
     if ($c -is [Windows.Controls.TextBlock] -and $c.Text -match '\((مثال|example)\)') { continue }
-    $head = $c -is [Windows.Controls.TextBlock] -and $c.FontSize -ge 18 -and $c.FontWeight -eq [Windows.FontWeights]::Bold
+    $head = $c -is [Windows.Controls.TextBlock] -and $c.FontSize -ge 18 -and $c.FontWeight -eq [Windows.FontWeights]::SemiBold
     if (-not $box -or ($head -and $box.Children.Count)) { $box = KBox $p }
-    if ($head) { $c.FontSize = 22; $c.FontWeight = 'SemiBold'; $c.Foreground = $shText; $c.Margin = '0,0,0,6' }
+    if ($head) { $c.FontSize = 22; $c.FontWeight = 'Medium'; $c.Foreground = $shText; $c.Margin = '0,0,0,6' }
     [void]$box.Children.Add($c)
   }
   foreach ($b in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.Button] })) { $b.Padding = '18,8,18,8'; $b.FontSize = 16 }
   foreach ($cb in @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.CheckBox] -and $_.Tag -eq $null -and ($_.Content -is [string] -or $_.Content -is [Windows.Controls.TextBlock]) -and $_.Parent -is [Windows.Controls.Panel] })) {
     $host2 = $cb.Parent; $i = $host2.Children.IndexOf($cb); $words = "$(if ($cb.Content -is [string]) { $cb.Content } else { $cb.Content.Text })".Replace([string][char]0x200E, ''); $cb.Content = $null; $host2.Children.Remove($cb)
     $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,10,0,4'; $sw = KSwitch $cb; $sw.Margin = '20,0,0,0'; [Windows.Controls.DockPanel]::SetDock($sw, 'Right'); [void]$row.Children.Add($sw)
-    $t = KT $words 18 $shText 'SemiBold'; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t); $host2.Children.Insert($i, $row)
+    $t = KT $words 18 $shText 'Medium'; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t); $host2.Children.Insert($i, $row)
   }
   # the choices: cards in place of the round marks ("name: what it does" → the name and the line under it), each group still one choice
   $rads = @(Get-KDesc $p | Where-Object { $_ -is [Windows.Controls.RadioButton] -and $_.Tag -eq $null -and ($_.Content -is [string] -or $_.Content -is [Windows.Controls.TextBlock]) -and "$(if ($_.Content -is [string]) { $_.Content } else { $_.Content.Text })".Trim() -and $_.Parent -is [Windows.Controls.Panel] })
@@ -562,7 +565,7 @@ function Set-EmuKit($p) {
       $st.Margin = '0,2,0,0'; $st.FontSize = 15; [void]$tx.Children.Add($st)
       $paint = { $ok = "$($st.Text)".StartsWith('✓'); $mk.Background = $(if ($ok) { $k.tealSoft } elseif ($req) { $k.accSoft } else { $k.glass }); $st.Foreground = $(if ($ok) { $k.teal } elseif ($req) { $k.acc } else { $k.text3 })
         $m = New-Object Windows.Controls.TextBlock; $m.HorizontalAlignment = 'Center'; $m.VerticalAlignment = 'Center'
-        if ($ok -and $k.font) { $m.FontFamily = $k.font; $m.FontWeight = 'Black'; $m.FontSize = 14; $m.Text = [string][char]0xf00c; $m.Foreground = $k.teal } else { $m.Text = $(if ($ok) { '✓' } elseif ($req) { '!' } else { '–' }); $m.FontSize = 17; $m.FontWeight = 'Bold'; $m.Foreground = $(if ($ok) { $k.teal } elseif ($req) { $k.acc } else { $k.text3 }) }
+        if ($ok -and $k.font) { $m.FontFamily = $k.font; $m.FontWeight = 'Black'; $m.FontSize = 14; $m.Text = [string][char]0xf00c; $m.Foreground = $k.teal } else { $m.Text = $(if ($ok) { '✓' } elseif ($req) { '!' } else { '–' }); $m.FontSize = 17; $m.FontWeight = 'SemiBold'; $m.Foreground = $(if ($ok) { $k.teal } elseif ($req) { $k.acc } else { $k.text3 }) }
         $mk.Child = $m }.GetNewClosure()
       & $paint; [ComponentModel.DependencyPropertyDescriptor]::FromProperty([Windows.Controls.TextBlock]::TextProperty, [Windows.Controls.TextBlock]).AddValueChanged($st, ({ & $paint }.GetNewClosure()))
     }
@@ -598,7 +601,7 @@ function Update-HubBar {
   if ($script:tabPages -and $script:tabPages.Count -gt 1) {
     for ($i = 0; $i -lt $script:tabPages.Count; $i++) { $on = $i -eq $script:tabAt
       $tb = New-Object Windows.Controls.Border; $tb.CornerRadius = 22; $tb.Padding = '22,9,22,9'; $tb.Margin = '0,0,8,0'; $tb.BorderThickness = 1; $tb.BorderBrush = $(if ($on) { $shNone } else { $shLine }); $tb.Background = $(if ($on) { $shAcc } else { $shGlass })
-      $tb.Child = (KT $script:tabPages[$i].Tag 17 $(if ($on) { $shAccT } else { $shText2 }) 'SemiBold'); $tb.DataContext = $i
+      $tb.Child = (KT $script:tabPages[$i].Tag 17 $(if ($on) { $shAccT } else { $shText2 }) 'Medium'); $tb.DataContext = $i
       $tb.Cursor = [Windows.Input.Cursors]::Hand; $tb.Add_MouseLeftButtonUp({ try { $script:tabAt = $this.DataContext; Show-ShellTab } catch { Show-HubError $_ } }); [void]$tabRow.Children.Add($tb) }
   }
   $tabRow.Visibility = $(if ($tabRow.Children.Count) { 'Visible' } else { 'Collapsed' })

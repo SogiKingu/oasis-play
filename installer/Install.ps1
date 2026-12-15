@@ -120,7 +120,7 @@ $global:OasisGray = $gray; $global:OasisWhite = $white; $global:OasisAmber = $am
 function New-Page { $p = New-Object Windows.Controls.StackPanel; $p.Margin = '28,20,28,20'; $p }
 function Text($panel, $s, $size = 16, $brush = $white, $bold = $false, $margin = '0,0,0,8') {
   $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $margin
-  if ($bold) { $t.FontWeight = 'Bold' }; [void]$panel.Children.Add($t); $t
+  if ($bold) { $t.FontWeight = 'SemiBold' }; [void]$panel.Children.Add($t); $t
 }
 function PathRow($panel, $value) {
   $g = New-Object Windows.Controls.DockPanel; $g.Margin = '0,0,0,6'
@@ -398,7 +398,7 @@ function global:Show-FromPage {
       $body = New-Object Windows.Controls.StackPanel
       if ($x) {
         $n = Get-SystemsWithGames $x.Roms; $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
-        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $x.Name; $t1.FontSize = 15; $t1.FontWeight = 'SemiBold'; $t1.Foreground = $white; [void]$body.Children.Add($t1)
+        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $x.Name; $t1.FontSize = 15; $t1.FontWeight = 'Medium'; $t1.Foreground = $white; [void]$body.Children.Add($t1)
         $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 13; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; [void]$body.Children.Add($t2)
       } else { $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = (L "لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد$rlm" "Don't use any of them, start with a new games folder"); $t1.FontSize = 14; $t1.Foreground = $gray; [void]$body.Children.Add($t1) }
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromwhich'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $(if ($x) { $x } else { 'none' })
@@ -420,7 +420,7 @@ function global:Show-FromPage {
       $on = $script:fromKind -eq $o[0]
       $body = New-Object Windows.Controls.StackPanel
       $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$body.Children.Add($hd)
-      $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 15; $ht.FontWeight = 'SemiBold'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
+      $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 15; $ht.FontWeight = 'Medium'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
       if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '1C3256'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 12; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
       $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 13; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,2,0,0'; [void]$body.Children.Add($st)
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromkind'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $o[0]
@@ -503,7 +503,7 @@ $langRow = New-Object Windows.Controls.StackPanel; $langRow.Orientation = 'Horiz
 $langTxt = New-Object Windows.Controls.TextBlock; $langTxt.Text = 'اللغة · Language'; $langTxt.Foreground = $gray; $langTxt.FontSize = 15; $langTxt.VerticalAlignment = 'Center'; $langTxt.Margin = '0,0,12,0'; [void]$langRow.Children.Add($langTxt)
 foreach ($lg in @(@('ar', 'عربي'), @('en', 'English'))) {
   $lb = New-Object Windows.Controls.Button; $lb.Content = $lg[1]; $lb.Width = 110; $lb.Margin = '0,0,8,0'; $lc = $lg[0]; [void]$langRow.Children.Add($lb)
-  if ($lc -eq $global:OasisLang) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Language $lc }.GetNewClosure()) }
+  if ($lc -eq $global:OasisLang) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'SemiBold' } else { $lb.Add_Click({ Switch-Language $lc }.GetNewClosure()) }
 }
 # the look: night or day (☀/🌙), the first install only. The window opens again in the one picked, and it is kept for next time
 $lookRow = New-Object Windows.Controls.StackPanel; $lookRow.Orientation = 'Horizontal'; $lookRow.Margin = '0,10,0,0'
@@ -517,7 +517,7 @@ foreach ($lg in @(@('night', 0xf186, [char]0x263E, (L 'داكن' 'Dark')), @('da
   if ($lookFa) { $li.FontFamily = $lookFa; $li.FontWeight = 'Black'; $li.Text = [string][char]$lg[1] } else { $li.Text = [string]$lg[2] }   # (the moon and the sun of the icon font)
   [void]$lc.Children.Add($li); $lt = New-Object Windows.Controls.TextBlock; $lt.Text = $lg[3]; $lt.VerticalAlignment = 'Center'; [void]$lc.Children.Add($lt)
   if ($lk -eq 'night') { $rec = New-Object Windows.Controls.TextBlock; $rec.Text = (L 'موصى به' 'Recommended'); $rec.FontSize = 12; $rec.Opacity = 0.8; $rec.VerticalAlignment = 'Center'; $rec.Margin = '8,1,0,0'; [void]$lc.Children.Add($rec) }
-  if ($on) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'Bold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
+  if ($on) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'SemiBold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
 }
 function global:Switch-Look($lk) {
   try { New-Item -ItemType Directory -Force (Split-Path $global:OasisLookFile) | Out-Null; [IO.File]::WriteAllText($global:OasisLookFile, $lk, (New-Object Text.UTF8Encoding $false)) } catch {}
@@ -563,7 +563,7 @@ if ($sacScript) { try { . $sacScript; ${function:global:Get-SacState} = ${functi
     $sacH = Text $sacSp $sacT.Title 18 $amber $true '0,0,0,4'
     $sacB = Text $sacSp $sacT.Text 14 $white $false '0,0,0,10'
     $sacRow = New-Object Windows.Controls.StackPanel; $sacRow.Orientation = 'Horizontal'; [void]$sacSp.Children.Add($sacRow)
-    $sacOpen = New-Object Windows.Controls.Button; $sacOpen.Content = (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings'); $sacOpen.Padding = '12,5,12,5'; $sacOpen.Margin = '0,0,8,0'; $sacOpen.Background = $amber; $sacOpen.Foreground = Brush '081022'; $sacOpen.FontWeight = 'Bold'; [void]$sacRow.Children.Add($sacOpen)
+    $sacOpen = New-Object Windows.Controls.Button; $sacOpen.Content = (L 'افتح إعدادات Smart App Control' 'Open Smart App Control settings'); $sacOpen.Padding = '12,5,12,5'; $sacOpen.Margin = '0,0,8,0'; $sacOpen.Background = $amber; $sacOpen.Foreground = Brush '081022'; $sacOpen.FontWeight = 'SemiBold'; [void]$sacRow.Children.Add($sacOpen)
     $sacOpen.Add_Click({ Open-SacSettings })
     $sacAgain = New-Object Windows.Controls.Button; $sacAgain.Content = (L 'تحقق مرة ثانية' 'Check again'); $sacAgain.Padding = '12,5,12,5'; [void]$sacRow.Children.Add($sacAgain)
     $sacAgain.Add_Click({ if ((Get-SacState) -eq 'off') { $sacH.Text = (L 'تمام، Smart App Control طافي' 'Done, Smart App Control is off'); $sacH.Foreground = $green; $sacB.Text = (L 'تقدر تكمل التثبيت.' 'You can go on with the setup.'); $sacBox.BorderBrush = $green; $sacRow.Visibility = 'Collapsed' }
@@ -674,7 +674,7 @@ function global:Show-PadTest {
     $img = New-Object Windows.Controls.Image; $img.Width = 96; $img.Height = 96; $img.Margin = '0,0,16,0'; try { $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl "icons\pads\$kind.png")) } catch {}
     [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$head.Children.Add($img)
     $hs = New-Object Windows.Controls.StackPanel; $hs.VerticalAlignment = 'Center'; [void]$head.Children.Add($hs)
-    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = (L 'لقيت يد التحكم' 'Found your controller'); $n1.FontSize = 22; $n1.FontWeight = 'Bold'; $n1.Foreground = $global:OasisWhite; [void]$hs.Children.Add($n1)
+    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = (L 'لقيت يد التحكم' 'Found your controller'); $n1.FontSize = 22; $n1.FontWeight = 'SemiBold'; $n1.Foreground = $global:OasisWhite; [void]$hs.Children.Add($n1)
     $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = $pad.Name; $n2.FontSize = 14; $n2.Foreground = $global:OasisGray; [void]$hs.Children.Add($n2)
     $n3 = New-Object Windows.Controls.TextBlock; $n3.Text = (L 'اضغط كل اختصار، ويضيء لما يشتغل.' 'Press each shortcut; it lights up when it works.'); $n3.FontSize = 14; $n3.Foreground = $global:OasisGray; $n3.Margin = '0,14,0,6'; [void]$root.Children.Add($n3)
     # [what, buttons (pictures), test: SDL buttons that must be held (-1 = R2 trigger)]
@@ -930,7 +930,7 @@ function global:Show-SaveSteps {
        else { @($true, (L "جاهز: ملفات حفظك بتكون على $nm" "Ready: your saves will be kept on $nm")) }
   $hr = New-Object Windows.Controls.DockPanel; $hr.Margin = '0,0,0,6'
   $hi = New-SaveIcon $h[0] 20; [Windows.Controls.DockPanel]::SetDock($hi, 'Left'); $hi.Margin = '0,3,0,0'; [void]$hr.Children.Add($hi)
-  $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($h[1])$(if ($busy -and -not $bad) { '…' })$([char]0x200F)"; $ht.FontSize = 19; $ht.FontWeight = 'Bold'; $ht.TextWrapping = 'Wrap'
+  $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($h[1])$(if ($busy -and -not $bad) { '…' })$([char]0x200F)"; $ht.FontSize = 19; $ht.FontWeight = 'SemiBold'; $ht.TextWrapping = 'Wrap'
   $ht.Foreground = $(if ($h[0] -eq $true) { $u.green } elseif ($h[0] -eq $false) { $u.amber } else { $u.white }); [void]$hr.Children.Add($ht)
   [void]$u.panel.Children.Add($hr)
   # Settings in the new look (SettingsShell.ps1, s-3-saves): the headline in the box's own line, the steps under it only when one needs something
@@ -1119,7 +1119,7 @@ foreach ($mk in $makers.Keys) {
     $s = $allSys | Where-Object { $_.id -eq $id } | Select-Object -First 1
     $c = New-Object Windows.Controls.CheckBox; $c.Style = $tileStyle
     $sp = New-Object Windows.Controls.StackPanel
-    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = "$($s.name)$([char]0x200E)"; $n1.FontSize = 15; $n1.FontWeight = 'SemiBold'; $n1.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($n1)
+    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = "$($s.name)$([char]0x200E)"; $n1.FontSize = 15; $n1.FontWeight = 'Medium'; $n1.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($n1)
     $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = "Games\$($s.folder)"; $n2.FontSize = 12; $n2.Foreground = $gray; $n2.FlowDirection = 'LeftToRight'; $n2.HorizontalAlignment = (L 'Right' 'Left'); [void]$sp.Children.Add($n2)
     # PS3 and Switch lean on the processor: a warning on their tiles when this PC's is weak (gpu-tiers.ps1 Get-CpuInfo)
     if ($cpuInfo -and $cpuInfo.Weak -and $s.id -in 'ps3', 'switch', 'switch2') {
@@ -1563,7 +1563,7 @@ if (-not $Settings) { Text $pEnd (L "يد التحكم: أول ما تفتح Oas
 $status = Text $pEnd '' 18 $white $true '0,14,0,4'
 # how far the install is: each of the 7 steps fills its part; inside a long step (downloads) the bar keeps creeping on, never past the step's end
 $barRow = New-Object Windows.Controls.DockPanel; $barRow.Margin = '0,2,0,10'; $barRow.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($barRow)
-$barPct = New-Object Windows.Controls.TextBlock; $barPct.Foreground = $white; $barPct.FontSize = 15; $barPct.FontWeight = 'Bold'; $barPct.Width = 52; $barPct.TextAlignment = 'Center'; $barPct.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($barPct, 'Right'); [void]$barRow.Children.Add($barPct)
+$barPct = New-Object Windows.Controls.TextBlock; $barPct.Foreground = $white; $barPct.FontSize = 15; $barPct.FontWeight = 'SemiBold'; $barPct.Width = 52; $barPct.TextAlignment = 'Center'; $barPct.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($barPct, 'Right'); [void]$barRow.Children.Add($barPct)
 $instBar = New-Object Windows.Controls.ProgressBar; $instBar.Height = 14; $instBar.Minimum = 0; $instBar.Maximum = 100; $instBar.Foreground = $accent; $instBar.Background = $boxBg; $instBar.BorderThickness = 0; $instBar.VerticalAlignment = 'Center'; [void]$barRow.Children.Add($instBar)
 $script:barStep = 0; $script:barT0 = Get-Date
 function Set-Bar([double]$v) { $instBar.Value = [math]::Min(100, [math]::Max($instBar.Value, $v)); $barPct.Text = "$([int]$instBar.Value)%" }
@@ -1632,7 +1632,7 @@ $w.Resources = [Windows.Markup.XamlReader]::Parse((Day-Hex @"
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="$(if ($global:OasisDay) { '#1F2D3D' } else { '#081022' })"/><Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Background" Value="#5FE0D2"/><Setter Property="BorderBrush" Value="#8AEBE0"/><Setter Property="Foreground" Value="$(if ($global:OasisDay) { '#1F2D3D' } else { '#081022' })"/><Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
   <Style TargetType="TextBox">
     <Setter Property="Background" Value="#0C1830"/><Setter Property="Foreground" Value="#F3F7F7"/><Setter Property="BorderBrush" Value="#34507E"/><Setter Property="CaretBrush" Value="#F3F7F7"/><Setter Property="Padding" Value="6,4"/>
@@ -2027,7 +2027,7 @@ elseif ($Settings -and $TestPage -eq 'hubwalk' -and $Shot) { $w.Add_ContentRende
         'tile' { $el = $hubGrid.Children[$s[1]]; & $mouse $el; Add-Content -Encoding utf8 $log "tile $($el.Tag.key): $($stepText.Text)" }
         'emu' { $rows = @($pEmus.Children | Where-Object { $_ -is [Windows.Controls.Border] }); if ($s[1] -lt $rows.Count) { & $mouse $rows[$s[1]]; Add-Content -Encoding utf8 $log "line $($s[1]): $($stepText.Text)" } else { [void]$q.Dequeue() } }
         'back' { & $press $back; Add-Content -Encoding utf8 $log "  back: $($stepText.Text)" }
-        'lang' { $lb = @($langRow.Children | Where-Object { $_ -is [Windows.Controls.Button] -and $_.FontWeight -ne 'Bold' })[0]; Add-Content $log "lang: pressing $($lb.Content)"; $tw.Stop(); & $press $lb }
+        'lang' { $lb = @($langRow.Children | Where-Object { $_ -is [Windows.Controls.Button] -and $_.FontWeight -ne 'SemiBold' })[0]; Add-Content $log "lang: pressing $($lb.Content)"; $tw.Stop(); & $press $lb }
         'boxes' { foreach ($cb in @($pPlayers.Children | ForEach-Object { if ($_ -is [Windows.Controls.Border]) { $_.Child.Children } } | Where-Object { $_ -is [Windows.Controls.Primitives.ToggleButton] -or ($_ -is [Windows.Controls.StackPanel] -and $_.Children) } | ForEach-Object { if ($_ -is [Windows.Controls.StackPanel]) { $_.Children } else { $_ } } | Where-Object { $_ -is [Windows.Controls.CheckBox] -and $_.IsVisible })) { $cb.IsChecked = -not $cb.IsChecked; & $press $cb; Add-Content -Encoding utf8 $log "box '$($cb.Content)' now $($cb.IsChecked)" } }
         'alive' { Add-Content -Encoding utf8 $log "still open: $($w.IsVisible)" }
         'done' { Add-Content $log 'DONE'; $tw.Stop(); $w.Close() }

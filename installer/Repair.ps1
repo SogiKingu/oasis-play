@@ -22,7 +22,7 @@ function global:New-RepairPage {
     foreach ($c in $checks) {
       $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 8; $bd.Background = $global:OasisBox; $bd.Padding = '12,8,12,8'; $bd.Margin = '0,0,0,6'; [void]$ui.list.Children.Add($bd)
       $dp = New-Object Windows.Controls.DockPanel; $bd.Child = $dp
-      $ic = New-Object Windows.Controls.TextBlock; $ic.Text = $(if ($c.ok) { '✓' } else { '!' }); $ic.FontSize = 20; $ic.FontWeight = 'Bold'; $ic.Width = 30; $ic.VerticalAlignment = 'Top'; $ic.TextAlignment = 'Center'
+      $ic = New-Object Windows.Controls.TextBlock; $ic.Text = $(if ($c.ok) { '✓' } else { '!' }); $ic.FontSize = 20; $ic.FontWeight = 'SemiBold'; $ic.Width = 30; $ic.VerticalAlignment = 'Top'; $ic.TextAlignment = 'Center'
       $ic.Foreground = $(if ($c.ok) { $global:OasisGreen } else { $global:OasisAmber }); [Windows.Controls.DockPanel]::SetDock($ic, 'Left'); [void]$dp.Children.Add($ic)
       $tx = New-Object Windows.Controls.StackPanel; $tx.Margin = '8,0,0,0'; [void]$dp.Children.Add($tx)
       PL-Text $tx $(if ($en) { $c.en } else { $c.ar }) 16 $global:OasisWhite $true '0,0,0,0' | Out-Null

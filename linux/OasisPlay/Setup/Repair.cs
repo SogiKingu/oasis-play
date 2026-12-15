@@ -141,19 +141,19 @@ public static class Repair
         var hd = new DockPanel(); head.Children.Add(hd);
         var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(btns, Dock.Right); hd.Children.Add(btns);
         var htx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(htx);
-        var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
+        var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
         var msg = SetupWindow.KSmall(""); htx.Children.Add(msg);
         var box = SetupWindow.KBox(p, pad: new Thickness(26, 8));
         List<string> todo = new(); bool shown = false, busy = false; int left = 0;
         Border Pill(string text, Action a)
         {
-            var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SetupWindow.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+            var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SetupWindow.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
             SetupWindow.KPress(b, a); return b;
         }
         Border Mark(bool ok)
         {
             var b = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Background = ok ? SetupWindow.P("#262CC4B3", "#1F11998A") : SetupWindow.ShAccSoft };
-            var ic = ok ? SetupWindow.FaIcon(0xf00c, 14, SetupWindow.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = SetupWindow.ShAcc };
+            var ic = ok ? SetupWindow.FaIcon(0xf00c, 14, SetupWindow.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShAcc };
             ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; b.Child = ic; return b;
         }
         void Show(string? after = null)
@@ -166,7 +166,7 @@ public static class Repair
                 var mk = Mark(c.ok); DockPanel.SetDock(mk, Dock.Left); dp.Children.Add(mk);
                 if (!c.ok && c.fix != null) { var one = c.fix; var f = Pill(Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-                tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap });
+                tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SetupWindow.ShText, TextWrapping = TextWrapping.Wrap });
                 tx.Children.Add(SetupWindow.KSmall(En ? c.dEn : c.dAr));
             }
             todo = checks.Where(c => !c.ok && c.fix != null).Select(c => c.fix!).ToList();

@@ -40,7 +40,7 @@ function global:Show-CodePad {
     if ($global:OasisFontDir) { $d.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $global:OasisFontDir.Replace('\', '/'))), './#IBM Plex Sans Arabic' } }
   $d.FlowDirection = $(if ($en) { 'LeftToRight' } else { 'RightToLeft' })
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '22,18,22,18'; $d.Content = $sp
-  $txt = { param($s, $size, $brush, $bold, $margin) $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $margin; if ($bold) { $t.FontWeight = 'Bold' }; [void]$sp.Children.Add($t); $t }
+  $txt = { param($s, $size, $brush, $bold, $margin) $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $margin; if ($bold) { $t.FontWeight = 'SemiBold' }; [void]$sp.Children.Add($t); $t }
   [void](& $txt $d.Title 18 $white $true '0,0,0,4')
   if ($Why) { [void](& $txt $Why 13 $gray $false '0,0,0,4') }
   $first = $(if ($padSet) { & $T 'اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها. نفس الرمز على الذراع: كل رقم زر، وتحته صورته.' 'Type 4 numbers (1 to 8) on the keyboard or click them. The same code on the controller: every number is a button, its picture under it.' } else { & $T 'اكتب 4 أرقام (من 1 إلى 8) بالكيبورد أو اضغطها.' 'Type 4 numbers (1 to 8) on the keyboard or click them.' })
@@ -79,7 +79,7 @@ function global:Show-CodePad {
   for ($i = 1; $i -le 8; $i++) {
     $b = New-Object Windows.Controls.Button; $b.Style = $bs; $b.Width = 78; $b.Height = $(if ($padSet) { 74 } else { 56 }); $b.Margin = '4'; $b.Tag = $i; $b.Focusable = $false
     $c = New-Object Windows.Controls.StackPanel
-    $n = New-Object Windows.Controls.TextBlock; $n.Text = "$i"; $n.FontSize = 22; $n.FontWeight = 'Bold'; $n.HorizontalAlignment = 'Center'; [void]$c.Children.Add($n)
+    $n = New-Object Windows.Controls.TextBlock; $n.Text = "$i"; $n.FontSize = 22; $n.FontWeight = 'SemiBold'; $n.HorizontalAlignment = 'Center'; [void]$c.Children.Add($n)
     if ($padSet) { $g = New-Object Windows.Controls.Image; $g.Width = 26; $g.Height = 26; $g.Margin = '0,3,0,0'; $g.HorizontalAlignment = 'Center'
       try { $g.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $pics "$padSet\$($global:OasisCodeButtons[$i - 1]).png")) } catch {}; [void]$c.Children.Add($g) }
     $b.Content = $c; [void]$grid.Children.Add($b)

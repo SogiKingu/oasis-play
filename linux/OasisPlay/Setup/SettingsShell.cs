@@ -38,6 +38,8 @@ public partial class SetupWindow
         Width = 1560; Height = 960; MinWidth = 1180; MinHeight = 720;
         var scr = Screens.Primary?.WorkingArea; if (scr is { } wa) { Width = Math.Min(Width, wa.Width / (Screens.Primary!.Scaling) * 0.94); Height = Math.Min(Height, wa.Height / Screens.Primary.Scaling * 0.92); }
         Background = ShBg;
+        // the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
+        try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
 
         // the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
         pLookSec = LookSection();
@@ -50,7 +52,8 @@ public partial class SetupWindow
         sections.Insert(2, new("look", 0xf53f, Tr("الشكل", "Look"), Tr("فاتح أو داكن، واللغة", "Light or dark, and the language"), () => new Control[] { pLookSec }));
         sections.Add(new("updates", 0xf2f1, Tr("التحديثات", "Updates"), Tr($"نسختك {Ver()}", $"Your version {Ver()}"), () => new Control[] { pUpdates }));
 
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), Background = Background };
+        var shade = new Border { Background = P("#A6111318", "#CCF4F1EC") }; Grid.SetRowSpan(shade, 3); root.Children.Add(shade);
         root.Children.Add(TopBar());
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") }; Grid.SetRow(body, 1); root.Children.Add(body);
         body.Children.Add(Sidebar());
@@ -82,7 +85,7 @@ public partial class SetupWindow
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
         try { brand.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(Ui.Day ? "avares://oasis-play/Setup/brand-day.png" : "avares://oasis-play/Setup/brand-night.png"))), Width = 46, Height = 46 }); } catch { }
         var bt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        bt.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+        bt.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 23, FontWeight = FontWeight.Medium, Foreground = ShText });
         var ver = Ver();
         bt.Children.Add(new TextBlock { Text = ver + " · " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, FontSize = 14, Foreground = ShText2 });
         brand.Children.Add(bt); g.Children.Add(brand);
@@ -98,13 +101,13 @@ public partial class SetupWindow
         {
             var pill = Pill(); var pc = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; pill.Child = pc;
             pc.Children.Add(new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(1, 1), GradientStops = { new GradientStop(Color.Parse("#F5B971"), 0), new GradientStop(Color.Parse("#E0705A"), 1) } }, Child = FaIcon(0xf007, 13, P("#1B1208", "#1B1208")) });
-            pc.Children.Add(new TextBlock { Text = who + L, FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+            pc.Children.Add(new TextBlock { Text = who + L, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
             ClickTo(pill, () => GoSection("players")); end.Children.Add(pill);
         }
         var upd = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(24), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1) };
         var ug = new Grid(); upd.Child = ug; ug.Children.Add(FaIcon(0xf2f1, 17, ShText));
         ToolTip.SetTip(upd, Tr("التحديثات", "Updates")); ClickTo(upd, () => GoSection("updates")); end.Children.Add(upd);
-        clock = new TextBlock { FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        clock = new TextBlock { FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         end.Children.Add(new Border { Width = 1, Height = 30, Background = ShLine, Margin = new Thickness(6, 0) }); end.Children.Add(clock);
         void Tick() => clock.Text = DateTime.Now.ToString(Lang.En ? "h:mm tt" : "h:mm") + (Lang.En ? "" : (DateTime.Now.Hour < 12 ? " ص" : " م"));
         Tick(); DispatcherTimer.Run(() => { Tick(); return IsVisible; }, TimeSpan.FromSeconds(15));
@@ -117,7 +120,7 @@ public partial class SetupWindow
         var b = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(22, 8), Background = on ? ShAcc : Brushes.Transparent };
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 }; b.Child = sp;
         sp.Children.Add(FaIcon(icon, 15, on ? ShAccT : ShText2));
-        sp.Children.Add(new TextBlock { Text = text, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = on ? ShAccT : ShText2, VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = text, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = on ? ShAccT : ShText2, VerticalAlignment = VerticalAlignment.Center });
         if (click != null) ClickTo(b, click);
         return b;
     }
@@ -143,7 +146,7 @@ public partial class SetupWindow
             var ic = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 18, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 18, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
             bool off = FromGames && s.Key is "saves" or "players" or "look";
             tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 13, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Margin = new Thickness(0, 3, 0, 0) });
             var sec = s; ClickTo(b, () => OpenHub(sec));
@@ -186,7 +189,7 @@ public partial class SetupWindow
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") }; g.Children.Add(head);
         var tx = new StackPanel(); head.Children.Add(tx);
         crumb = new TextBlock { FontSize = 15, Foreground = ShText2 }; tx.Children.Add(crumb);
-        bigTitle = new TextBlock { FontSize = 34, FontWeight = FontWeight.Bold, Foreground = ShText, Margin = new Thickness(0, 6, 0, 4) }; tx.Children.Add(bigTitle);
+        bigTitle = new TextBlock { FontSize = 34, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 6, 0, 4) }; tx.Children.Add(bigTitle);
         bigSub = new TextBlock { FontSize = 16, Foreground = ShText2, TextWrapping = TextWrapping.Wrap }; tx.Children.Add(bigSub);
         // "Save the changes" (it stays a button: saving writes the emulators' settings and can take a moment) and Back for the controller
         foreach (var c in new Control[] { next, back, quit }) Detach(c);
@@ -210,7 +213,7 @@ public partial class SetupWindow
             var h = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             foreach (var k in keys)
                 h.Children.Add(new Border { MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(k.Length > 1 ? 7 : 13), Background = ShText, Padding = new Thickness(k.Length > 1 ? 5 : 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = k, FontSize = k.Length > 1 ? 12 : 14, FontWeight = FontWeight.Bold, Foreground = ShBg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+                    Child = new TextBlock { Text = k, FontSize = k.Length > 1 ? 12 : 14, FontWeight = FontWeight.SemiBold, Foreground = ShBg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
             h.Children.Add(new TextBlock { Text = what, FontSize = 15, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
             hints.Children.Add(h);
         }
@@ -235,7 +238,7 @@ public partial class SetupWindow
             {
                 int k = i; bool on = i == tabAt;
                 var t = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(20, 8), Background = on ? ShAcc : ShGlass, BorderBrush = on ? ShAcc : ShLine, BorderThickness = new Thickness(1) };
-                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = on ? ShAccT : ShText };
+                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = on ? ShAccT : ShText };
                 ClickTo(t, () => { tabAt = k; ShowTab(); }); tabRow.Children.Add(t);
             }
     }
@@ -316,10 +319,10 @@ public partial class SetupWindow
                 var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);
                 var pill = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
                     Background = miss.Count > 0 ? P("#26FFB062", "#1FD2711A") : P("#262CC4B3", "#1C11998A"),
-                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = miss.Count > 0 ? ShAcc : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
+                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = miss.Count > 0 ? ShAcc : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
                 DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
-                tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = ShText });
+                tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });
                 int n = GamesIn(sid);
                 tx.Children.Add(KSmall((string)e["name"]! + (n > 0 ? Tr($" · {n} لعبة", $" · {n} games") : ""), 15));
                 if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine });
@@ -352,9 +355,9 @@ public partial class SetupWindow
         {
             if (c.Classes.Contains("kbox")) { page.Children.Add(c); box = null; continue; }
             if (c is TextBlock t && t.FontSize >= 24) { t.IsVisible = false; page.Children.Add(t); continue; }   // (the page's title: the big window shows its own)
-            bool head = c is TextBlock h && h.FontSize >= 18 && h.FontWeight >= FontWeight.SemiBold;
+            bool head = c is TextBlock h && h.FontSize >= 18 && h.FontWeight >= FontWeight.Medium;
             if (box == null || head && box.Children.Count > 0) box = KBox(page);
-            if (head && c is TextBlock ht) { ht.FontSize = 22; ht.FontWeight = FontWeight.SemiBold; ht.Foreground = ShText; ht.Margin = new Thickness(0, 0, 0, 6); }
+            if (head && c is TextBlock ht) { ht.FontSize = 22; ht.FontWeight = FontWeight.Medium; ht.Foreground = ShText; ht.Margin = new Thickness(0, 0, 0, 6); }
             box.Children.Add(c);
         }
         KitPolish(page);

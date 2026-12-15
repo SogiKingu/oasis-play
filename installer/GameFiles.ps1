@@ -328,7 +328,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
   $show = {
     $det.Children.Clear(); $g = $list.SelectedItem.Tag; if (-not $g) { return }
     $into = @{ p = $det }
-    $T = { param($s, $size = 14, $c = $W, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'Bold' }; [void]$into.p.Children.Add($x); $x }
+    $T = { param($s, $size = 14, $c = $W, $b = $false, $m = '0,0,0,4') $x = New-Object Windows.Controls.TextBlock; $x.Text = $s; $x.FontSize = $size; $x.Foreground = $c; $x.TextWrapping = 'Wrap'; $x.Margin = $m; if ($b) { $x.FontWeight = 'SemiBold' }; [void]$into.p.Children.Add($x); $x }
     # the cover next to the name and numbers
     $hd = New-Object Windows.Controls.DockPanel; [void]$det.Children.Add($hd)
     $cv = GF-Img $g.cover 150 210; $cv.Margin = '0,0,16,0'; $cv.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($cv, 'Left'); [void]$hd.Children.Add($cv)
