@@ -161,7 +161,7 @@ $global:OasisRes.Cemu.small = (L 'الأصلية (720p)' 'Native (720p)')
 $global:OasisLevels = @{ small = @(1, 1); handheld = @(2, 1); desktop = @(4, 3); high = @(5, 5) }   # sharpness, load on the graphics card (of 5)
 function global:New-Meter($label, $n) {
   $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,3,0,3'
-  $t = New-Object Windows.Controls.TextBlock; $t.Text = $label; $t.Width = 120; $t.FontSize = 13; $t.Foreground = $global:OasisGray; [Windows.Controls.DockPanel]::SetDock($t, 'Right'); [void]$row.Children.Add($t)
+  $t = New-Object Windows.Controls.TextBlock; $t.Text = $label; $t.Width = 120; $t.FontSize = 14; $t.Foreground = $global:OasisGray; [Windows.Controls.DockPanel]::SetDock($t, 'Right'); [void]$row.Children.Add($t)
   $bars = New-Object Windows.Controls.StackPanel; $bars.Orientation = 'Horizontal'; $bars.VerticalAlignment = 'Center'; [void]$row.Children.Add($bars)
   for ($i = 1; $i -le 5; $i++) { $b = New-Object Windows.Controls.Border; $b.Width = 26; $b.Height = 9; $b.CornerRadius = 4; $b.Margin = '0,0,4,0'; $b.Background = $(if ($i -le $n) { $global:OasisAccent } else { $global:OasisDim }); [void]$bars.Children.Add($b) }
   $row
@@ -172,8 +172,8 @@ function global:Show-ResInfo($card, $id, $q) {
   $lv = $global:OasisLevels[$q]
   [void]$card.Children.Add((New-Meter (L 'الوضوح' 'Sharpness') $lv[0])); [void]$card.Children.Add((New-Meter (L 'الحمل على الكرت' 'Graphics card load') $lv[1]))
   $info = $global:OasisRes[$id]
-  if ($info) { $t = New-Object Windows.Controls.TextBlock; $t.Text = (L "الدقة داخل اللعبة: $($info[$q])$([char]0x200F)" "Resolution in the game: $($info[$q])"); $t.FontSize = 13; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; $t.Margin = '0,8,0,0'; [void]$card.Children.Add($t) }
-  $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = (L 'كل ما زادت: حواف أنعم بدون تسنين، وتفاصيل أوضح في الأشياء البعيدة. الألوان والإضاءة ما تتغير.' 'The higher it is: smoother edges with no jaggies, and clearer detail far away. Colors and lighting stay the same.'); $t2.FontSize = 12; $t2.Foreground = $global:OasisGray; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,6,0,0'; [void]$card.Children.Add($t2)
+  if ($info) { $t = New-Object Windows.Controls.TextBlock; $t.Text = (L "الدقة داخل اللعبة: $($info[$q])$([char]0x200F)" "Resolution in the game: $($info[$q])"); $t.FontSize = 14; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; $t.Margin = '0,8,0,0'; [void]$card.Children.Add($t) }
+  $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = (L 'كل ما زادت: حواف أنعم بدون تسنين، وتفاصيل أوضح في الأشياء البعيدة. الألوان والإضاءة ما تتغير.' 'The higher it is: smoother edges with no jaggies, and clearer detail far away. Colors and lighting stay the same.'); $t2.FontSize = 13; $t2.Foreground = $global:OasisGray; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,6,0,0'; [void]$card.Children.Add($t2)
 }
 # a choice group with the resolution card beside it (same place as the pictures)
 function ResRow($panel) {
@@ -399,7 +399,7 @@ function global:Show-FromPage {
       if ($x) {
         $n = Get-SystemsWithGames $x.Roms; $sysTxt = if ($n -eq 1) { 'لجهاز واحد' } elseif ($n -eq 2) { 'لجهازين' } elseif ($n -le 10) { "لـ $n أجهزة" } else { "لـ $n جهاز" }
         $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $x.Name; $t1.FontSize = 15; $t1.FontWeight = 'Medium'; $t1.Foreground = $white; [void]$body.Children.Add($t1)
-        $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 13; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; [void]$body.Children.Add($t2)
+        $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $(if ($n -gt 0) { (L "ألعاب $sysTxt · " "Games for $n systems · ") } else { (L 'ما فيه ألعاب للحين · ' 'No games yet · ') }) + "$lrm$($x.Roms)$lrm"; $t2.FontSize = 14; $t2.Foreground = $gray; $t2.TextWrapping = 'Wrap'; [void]$body.Children.Add($t2)
       } else { $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = (L "لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد$rlm" "Don't use any of them, start with a new games folder"); $t1.FontSize = 14; $t1.Foreground = $gray; [void]$body.Children.Add($t1) }
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromwhich'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $(if ($x) { $x } else { 'none' })
       $card = New-Object Windows.Controls.Border; $card.CornerRadius = 8; $card.Padding = '10,6,10,6'; $card.Margin = '0,0,0,4'; $card.Background = $(if ($on) { Brush '1C3256' } else { $null }); $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $rb.Tag
@@ -421,8 +421,8 @@ function global:Show-FromPage {
       $body = New-Object Windows.Controls.StackPanel
       $hd = New-Object Windows.Controls.StackPanel; $hd.Orientation = 'Horizontal'; [void]$body.Children.Add($hd)
       $ht = New-Object Windows.Controls.TextBlock; $ht.Text = "$($o[1])$rlm"; $ht.FontSize = 15; $ht.FontWeight = 'Medium'; $ht.Foreground = $white; $ht.VerticalAlignment = 'Center'; [void]$hd.Children.Add($ht)
-      if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '1C3256'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 12; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
-      $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 13; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,2,0,0'; [void]$body.Children.Add($st)
+      if ($o[0] -eq 'keep') { $bd = New-Object Windows.Controls.Border; $bd.Background = Brush '1C3256'; $bd.CornerRadius = 6; $bd.Padding = '8,1,8,1'; $bd.Margin = '8,0,8,0'; $bd.VerticalAlignment = 'Center'; $bt = New-Object Windows.Controls.TextBlock; $bt.Text = (L 'المستحسن' 'Recommended'); $bt.FontSize = 13; $bt.Foreground = $sand; $bd.Child = $bt; [void]$hd.Children.Add($bd) }
+      $st = New-Object Windows.Controls.TextBlock; $st.Text = "$($o[2])$rlm"; $st.FontSize = 14; $st.Foreground = $gray; $st.TextWrapping = 'Wrap'; $st.Margin = '0,2,0,0'; [void]$body.Children.Add($st)
       $rb = New-Object Windows.Controls.RadioButton; $rb.GroupName = 'fromkind'; $rb.IsChecked = $on; $rb.Content = $body; $rb.Foreground = $white; $rb.VerticalContentAlignment = 'Top'; $rb.Tag = $o[0]
       $card = New-Object Windows.Controls.Border; $card.CornerRadius = 10; $card.Padding = '12,8,12,8'; $card.Margin = '0,0,0,6'; $card.Background = $boxBg; $card.BorderBrush = $(if ($on) { $accent } else { Brush '2A4470' }); $card.BorderThickness = $(if ($on) { 2 } else { 1 }); $card.Child = $rb; $card.Cursor = [Windows.Input.Cursors]::Hand; $card.Tag = $o[0]
       $rb.Add_Checked({ try { if ($script:fromKind -ne $this.Tag) { Set-FromKind $this.Tag } } catch { Show-HubError $_ } })
@@ -516,7 +516,7 @@ foreach ($lg in @(@('night', 0xf186, [char]0x263E, (L 'داكن' 'Dark')), @('da
   $li = New-Object Windows.Controls.TextBlock; $li.VerticalAlignment = 'Center'; $li.Margin = '0,0,8,0'; $li.FontSize = 14
   if ($lookFa) { $li.FontFamily = $lookFa; $li.FontWeight = 'Black'; $li.Text = [string][char]$lg[1] } else { $li.Text = [string]$lg[2] }   # (the moon and the sun of the icon font)
   [void]$lc.Children.Add($li); $lt = New-Object Windows.Controls.TextBlock; $lt.Text = $lg[3]; $lt.VerticalAlignment = 'Center'; [void]$lc.Children.Add($lt)
-  if ($lk -eq 'night') { $rec = New-Object Windows.Controls.TextBlock; $rec.Text = (L 'موصى به' 'Recommended'); $rec.FontSize = 12; $rec.Opacity = 0.8; $rec.VerticalAlignment = 'Center'; $rec.Margin = '8,1,0,0'; [void]$lc.Children.Add($rec) }
+  if ($lk -eq 'night') { $rec = New-Object Windows.Controls.TextBlock; $rec.Text = (L 'موصى به' 'Recommended'); $rec.FontSize = 13; $rec.Opacity = 0.8; $rec.VerticalAlignment = 'Center'; $rec.Margin = '8,1,0,0'; [void]$lc.Children.Add($rec) }
   if ($on) { $lb.Background = $accent; $lb.Foreground = $(if ($global:OasisDay) { Brush '1F2D3D' } else { Brush '081022' }); $lb.FontWeight = 'SemiBold' } else { $lb.Add_Click({ Switch-Look $lk }.GetNewClosure()) }
 }
 function global:Switch-Look($lk) {
@@ -636,13 +636,13 @@ function global:Add-PadReportUi($root) {
   $b.Add_Click({ try {
     $bx = $this.Tag; $bx.Children.Clear(); $bx.Visibility = 'Visible'
     $f = try { Write-PadReport } catch { $null }; $global:OasisBugFile = $f; $global:OasisBugSum = Get-BugSummary 'Controller test'
-    $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($f) { (L "جهّزنا تقرير يد التحكم ($(Split-Path $f -Leaf)). اختار وين ترسله، وحط الملف مع رسالتك:$([char]0x200F)" "The controller report is ready ($(Split-Path $f -Leaf)). Choose where to send it, and add the file to your message:") } else { (L 'اختار وين ترسل المشكلة:' 'Choose where to send the problem:') }); $t.FontSize = 13; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; [void]$bx.Children.Add($t)
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = $(if ($f) { (L "جهّزنا تقرير يد التحكم ($(Split-Path $f -Leaf)). اختار وين ترسله، وحط الملف مع رسالتك:$([char]0x200F)" "The controller report is ready ($(Split-Path $f -Leaf)). Choose where to send it, and add the file to your message:") } else { (L 'اختار وين ترسل المشكلة:' 'Choose where to send the problem:') }); $t.FontSize = 14; $t.Foreground = $global:OasisWhite; $t.TextWrapping = 'Wrap'; [void]$bx.Children.Add($t)
     $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,6,0,0'; [void]$bx.Children.Add($row)
     $em = New-Object Windows.Controls.Button; $em.Content = (L 'ارسلها بالإيميل' 'Send it by email'); $em.Padding = '12,4,12,4'; $em.Margin = '0,0,8,6'; [void]$row.Children.Add($em)
     $em.Add_Click({ Open-BugEmail (L 'مشكلة في يد التحكم' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
     $gh = New-Object Windows.Controls.Button; $gh.Content = (L 'افتح صفحة المشاكل في GitHub' 'Open the GitHub issues page'); $gh.Padding = '12,4,12,4'; $gh.Margin = '0,0,8,6'; [void]$row.Children.Add($gh)
     $gh.Add_Click({ Open-BugGitHub (L 'مشكلة في يد التحكم' 'Controller problem') $global:OasisBugSum $global:OasisBugFile })
-    $n = New-Object Windows.Controls.TextBlock; $n.Text = (L 'صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.' 'The GitHub page needs a GitHub account. Email needs nothing.'); $n.FontSize = 12; $n.Foreground = $global:OasisGray; $n.TextWrapping = 'Wrap'; [void]$bx.Children.Add($n)
+    $n = New-Object Windows.Controls.TextBlock; $n.Text = (L 'صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.' 'The GitHub page needs a GitHub account. Email needs nothing.'); $n.FontSize = 13; $n.Foreground = $global:OasisGray; $n.TextWrapping = 'Wrap'; [void]$bx.Children.Add($n)
   } catch { [Windows.MessageBox]::Show("$_", 'Oasis Play') | Out-Null } })
 }
 function global:Show-PadTest {
@@ -659,10 +659,10 @@ function global:Show-PadTest {
   $dy = [bool]$global:OasisDay
   $global:OasisTeal = Raw $(if ($dy) { '11998A' } else { '5FE0D2' }); $global:OasisTealBg = Raw $(if ($dy) { '1A11998A' } else { '1F5FE0D2' }); $global:OasisTealLine = Raw $(if ($dy) { '6611998A' } else { '665FE0D2' })
   $cText = Raw $(if ($dy) { '1A1D25' } else { 'F5F7FB' }); $cText2 = Raw $(if ($dy) { '565C6A' } else { 'A3ACC0' })
-  $d = New-Object Windows.Window; $d.Title = (L 'جرّب يد التحكم' 'Try your controller'); $d.Width = 860; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
+  $d = New-Object Windows.Window; $d.Title = (L 'جرّب يد التحكم' 'Try your controller'); $d.Width = 860 * 0.78; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
   $d.Tag = 'oasis-padtest'   # (PadNav: every button here is being tried; ○ / B held for 2 seconds closes it)
   $d.Background = Raw $(if ($dy) { 'FFFFFF' } else { '1A1D25' }); $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
-  $outer = New-Object Windows.Controls.DockPanel; $d.Content = $outer
+  $outer = New-Object Windows.Controls.DockPanel; $outer.LayoutTransform = (New-Object Windows.Media.ScaleTransform 0.78, 0.78); $d.Content = $outer   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
   $closeT = New-Object Windows.Controls.TextBlock; $closeT.Text = (L 'اقفل' 'Close'); $closeT.FontSize = 20; $closeT.FontWeight = 'SemiBold'; $closeT.Foreground = Raw '1A1D25'; $closeT.HorizontalAlignment = 'Center'; $closeT.VerticalAlignment = 'Center'
   $close = New-Object Windows.Controls.Border; $close.Height = 50; $close.MinWidth = 130; $close.CornerRadius = 25; $close.Background = Raw $(if ($dy) { 'D2711A' } else { 'FFB062' }); $close.Padding = '26,0,26,0'; $close.Child = $closeT; $close.Cursor = 'Hand'; $close.HorizontalAlignment = 'Right'
   $close.Add_MouseLeftButtonUp({ $d.Close() }.GetNewClosure())
@@ -722,7 +722,7 @@ function global:Show-PadTest {
       $tx = New-Object Windows.Controls.TextBlock; $tx.Text = $it[0]; $tx.FontSize = 21; $tx.FontWeight = 'Medium'; $tx.Foreground = $cText; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
       [void]$root.Children.Add($bd); $global:OasisTestRows += , @($bd, $it[2])
     }
-    $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيد التحكم: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 13; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
+    $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيد التحكم: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 14; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
     Add-PadReportUi $root
   }.GetNewClosure()
   $global:OasisFill = $fill; & $fill
@@ -841,7 +841,7 @@ $radios = @{}; foreach ($k in $profiles.Keys) {
   $r = Radio $profPanel 'profile' '' ($k -eq $profNow); $r.Margin = '0,4,0,6'; $r.VerticalContentAlignment = 'Top'
   $sp = New-Object Windows.Controls.StackPanel
   $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = $profiles[$k][0] + $(if ($k -eq $auto) { (L '   ← المناسب لجهازك' '   ← right for your PC') } else { '' }) + (L ([string][char]0x200F) ''); $l1.Foreground = $(if ($k -eq $auto) { $sand } else { $white }); [void]$sp.Children.Add($l1)
-  $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = $profiles[$k][1]; $l2.FontSize = 12; $l2.Foreground = $gray; $l2.TextWrapping = 'Wrap'
+  $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = $profiles[$k][1]; $l2.FontSize = 13; $l2.Foreground = $gray; $l2.TextWrapping = 'Wrap'
   if ($k -notin 'handheld', 'small' -and $global:OasisLang -ne 'en') { $l2.FlowDirection = 'LeftToRight'; $l2.HorizontalAlignment = 'Right' }; [void]$sp.Children.Add($l2)
   $r.Content = $sp; $radios[$k] = $r }$profPanel.Visibility = $(if ($cur.mode -eq 'custom') { 'Visible' } else { 'Collapsed' })
 $modeCus.Add_Checked({ $profPanel.Visibility = 'Visible' }); $modeRec.Add_Checked({ $profPanel.Visibility = 'Collapsed' })
@@ -980,7 +980,7 @@ function global:Show-SaveSteps {
   if ($running -and $u.cached -and -not $kit) {   # the last result shown while the new one comes
     $inv = [Globalization.CultureInfo]::InvariantCulture; $ago = [int]([datetime]::Now - $u.cachedTime).TotalMinutes
     $when = if ($ago -lt 1) { (L 'قبل شوي' 'just now') } elseif ($ago -lt 60) { (L "قبل $ago دقيقة" "$ago min ago") } else { $u.cachedTime.ToString('d/M h:mm', $inv) }
-    $cn = New-Object Windows.Controls.TextBlock; $cn.Text = (L "هذي نتيجة آخر فحص ($when)، وأفحص من جديد الحين…" "This is the last check ($when); checking again now…"); $cn.FontSize = 13; $cn.Foreground = $u.gray; $cn.Margin = '0,0,0,6'; $cn.TextWrapping = 'Wrap'; [void]$u.panel.Children.Add($cn)
+    $cn = New-Object Windows.Controls.TextBlock; $cn.Text = (L "هذي نتيجة آخر فحص ($when)، وأفحص من جديد الحين…" "This is the last check ($when); checking again now…"); $cn.FontSize = 14; $cn.Foreground = $u.gray; $cn.Margin = '0,0,0,6'; $cn.TextWrapping = 'Wrap'; [void]$u.panel.Children.Add($cn)
   }
   foreach ($c in $steps) {
     $row = New-Object Windows.Controls.DockPanel; $row.Margin = '0,2,0,2'
@@ -990,7 +990,7 @@ function global:Show-SaveSteps {
     $t = New-Object Windows.Controls.TextBlock; $t.TextWrapping = 'Wrap'; $t.FontSize = 14; $t.Text = "$($c.Text)$(if ($c.Ok -is [string]) { '…' })$([char]0x200F)"
     $t.Foreground = $(if ($c.Ok -is [string]) { $u.white } elseif ($c.Ok -eq $false) { $u.amber } else { $u.gray }); [void]$row.Children.Add($t)
     [void]$u.panel.Children.Add($row)
-    if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 13; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '22,0,0,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right
+    if ($c.Path) { $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $c.Path; $pt.FontSize = 14; $pt.Foreground = $u.gray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; $pt.Margin = '22,0,0,2'; [void]$u.panel.Children.Add($pt) }   # a path on its own line, left to right
   }
   if ($kit) { $u.panel.Visibility = $(if ($u.panel.Children.Count) { 'Visible' } else { 'Collapsed' }); return }
   if ($u.btn.Parent) { [void]$u.btn.Parent.Children.Remove($u.btn) }; [void]$u.panel.Children.Add($u.btn)   # "Check now" in the box, under the steps
@@ -1049,7 +1049,7 @@ function global:Show-SaveRestore($pick) {   # $pick: a game to open on (from "Ga
   $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'اختار اللعبة، وبعدها النسخة اللي تبي ترجع لها:' 'Choose the game, then the copy you want to go back to:'); $t.Foreground = $global:OasisWhite; $t.FontSize = 16; $t.Margin = '0,0,0,10'; [Windows.Controls.DockPanel]::SetDock($t, 'Top'); [void]$g.Children.Add($t)
   $bar = New-Object Windows.Controls.StackPanel; $bar.Orientation = 'Horizontal'; $bar.Margin = '0,12,0,0'; [Windows.Controls.DockPanel]::SetDock($bar, 'Bottom'); [void]$g.Children.Add($bar)
   $go = New-Object Windows.Controls.Button; $go.Content = (L 'استرجع هالنسخة' 'Restore this copy'); $go.Width = 180; $go.IsEnabled = $false; $go.Style = $global:OasisWindow.Resources['Main']; [void]$bar.Children.Add($go)
-  $note = New-Object Windows.Controls.TextBlock; $note.Text = (L 'ملف الحفظ الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.' 'The current save is kept as a copy before restoring, so you can go back to it.'); $note.Foreground = $global:OasisGray; $note.FontSize = 13; $note.Margin = '14,0,0,0'; $note.VerticalAlignment = 'Center'; [void]$bar.Children.Add($note)
+  $note = New-Object Windows.Controls.TextBlock; $note.Text = (L 'ملف الحفظ الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.' 'The current save is kept as a copy before restoring, so you can go back to it.'); $note.Foreground = $global:OasisGray; $note.FontSize = 14; $note.Margin = '14,0,0,0'; $note.VerticalAlignment = 'Center'; [void]$bar.Children.Add($note)
   $cols = New-Object Windows.Controls.Grid; [void]$g.Children.Add($cols)
   foreach ($w0 in '*', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w0; $cols.ColumnDefinitions.Add($cd) }
   $games = New-Object Windows.Controls.ListBox; $games.Background = $global:OasisBox; $games.Foreground = $global:OasisWhite; $games.FontSize = 15; $games.Margin = '0,0,0,0'; [void]$cols.Children.Add($games)
@@ -1149,10 +1149,10 @@ foreach ($mk in $makers.Keys) {
     $c = New-Object Windows.Controls.CheckBox; $c.Style = $tileStyle
     $sp = New-Object Windows.Controls.StackPanel
     $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = "$($s.name)$([char]0x200E)"; $n1.FontSize = 15; $n1.FontWeight = 'Medium'; $n1.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($n1)
-    $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = "Games\$($s.folder)"; $n2.FontSize = 12; $n2.Foreground = $gray; $n2.FlowDirection = 'LeftToRight'; $n2.HorizontalAlignment = (L 'Right' 'Left'); [void]$sp.Children.Add($n2)
+    $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = "Games\$($s.folder)"; $n2.FontSize = 13; $n2.Foreground = $gray; $n2.FlowDirection = 'LeftToRight'; $n2.HorizontalAlignment = (L 'Right' 'Left'); [void]$sp.Children.Add($n2)
     # PS3 and Switch lean on the processor: a warning on their tiles when this PC's is weak (gpu-tiers.ps1 Get-CpuInfo)
     if ($cpuInfo -and $cpuInfo.Weak -and $s.id -in 'ps3', 'switch', 'switch2') {
-      $n3 = New-Object Windows.Controls.TextBlock; $n3.Text = (L '⚠ يحتاج معالج أقوى' '⚠ Needs a stronger processor'); $n3.FontSize = 11; $n3.Foreground = $amber; $n3.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($n3)
+      $n3 = New-Object Windows.Controls.TextBlock; $n3.Text = (L '⚠ يحتاج معالج أقوى' '⚠ Needs a stronger processor'); $n3.FontSize = 12; $n3.Foreground = $amber; $n3.TextTrimming = 'CharacterEllipsis'; [void]$sp.Children.Add($n3)
       $c.ToolTip = (L "$($s.name): يعتمد على المعالج أكثر من كرت الشاشة، ومعالجك ($($cpuInfo.Name)) ممكن ما يلحق. الألعاب الخفيفة تمشي، والثقيلة ممكن تتقطع." "$($s.name): leans on the processor more than the graphics card, and your processor ($($cpuInfo.Name)) may not keep up. Light games run; heavy ones may stutter.")
     } else { $c.ToolTip = $s.name }
     $c.Content = $sp
@@ -1465,7 +1465,7 @@ function New-EmuPage($e, $items) {
     if ($un) {
       $urow = New-Object Windows.Controls.StackPanel; $urow.Orientation = 'Horizontal'; $urow.Margin = '0,4,0,2'; [void]$p.Children.Add($urow)
       $ub = New-Object Windows.Controls.Button; $ub.Content = (L "حدّث $uname لآخر نسخة" "Update $uname to the newest version"); $ub.Padding = '12,5,12,5'; [void]$urow.Children.Add($ub)
-      $ut = New-Object Windows.Controls.TextBlock; $ut.FontSize = 13; $ut.Margin = '10,0,0,0'; $ut.VerticalAlignment = 'Center'; $ut.TextWrapping = 'Wrap'; [void]$urow.Children.Add($ut)
+      $ut = New-Object Windows.Controls.TextBlock; $ut.FontSize = 14; $ut.Margin = '10,0,0,0'; $ut.VerticalAlignment = 'Center'; $ut.TextWrapping = 'Wrap'; [void]$urow.Children.Add($ut)
       $ub.Add_Click({ Start-EmuUpdate $un $uname $ub $ut }.GetNewClosure())
     }
     # this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (GameFiles.ps1)
@@ -1596,7 +1596,7 @@ $barPct = New-Object Windows.Controls.TextBlock; $barPct.Foreground = $white; $b
 $instBar = New-Object Windows.Controls.ProgressBar; $instBar.Height = 14; $instBar.Minimum = 0; $instBar.Maximum = 100; $instBar.Foreground = $accent; $instBar.Background = $boxBg; $instBar.BorderThickness = 0; $instBar.VerticalAlignment = 'Center'; [void]$barRow.Children.Add($instBar)
 $script:barStep = 0; $script:barT0 = Get-Date
 function Set-Bar([double]$v) { $instBar.Value = [math]::Min(100, [math]::Max($instBar.Value, $v)); $barPct.Text = "$([int]$instBar.Value)%" }
-$log = New-Object Windows.Controls.TextBox; $log.Height = 220; $log.IsReadOnly = $true; $log.FlowDirection = 'LeftToRight'; $log.FontSize = 12; $log.VerticalScrollBarVisibility = 'Auto'; $log.Background = $boxBg; $log.Foreground = $gray; $log.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($log)
+$log = New-Object Windows.Controls.TextBox; $log.Height = 220; $log.IsReadOnly = $true; $log.FlowDirection = 'LeftToRight'; $log.FontSize = 13; $log.VerticalScrollBarVisibility = 'Auto'; $log.Background = $boxBg; $log.Foreground = $gray; $log.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($log)
 # after the install: each emulator's own settings, while the setup is still open
 $emuEnd = New-Object Windows.Controls.StackPanel; $emuEnd.Margin = '0,12,0,0'; $emuEnd.Visibility = 'Collapsed'; [void]$pEnd.Children.Add($emuEnd)
 Text $emuEnd (L 'إعدادات المحاكيات (اختياري)' 'Emulator settings (optional)') 16 $white $true '0,0,0,2' | Out-Null
@@ -1934,7 +1934,7 @@ function Show-Emus {
     if ($logo -and (Test-Path -LiteralPath $logo)) { $im = New-Object Windows.Controls.Image; $im.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$logo); $im.Stretch = 'Uniform'; $lg.Child = $im }
     else { $lg.CornerRadius = 10; $lg.Background = $(if ($script:hubStyle -eq 'oasis') { $script:oasisTile } else { Brush '16284A' }); $li = New-Object Windows.Controls.TextBlock; $li.Text = [string][char]$(if ($script:faOk) { $icon[0] } else { $icon[1] }); $li.FontFamily = $iconFont; $li.FontWeight = 'Black'; $li.FontSize = 18; $li.Foreground = $(if ($script:hubStyle -eq 'oasis') { Brush '081022' } else { $accent }); $li.HorizontalAlignment = 'Center'; $li.VerticalAlignment = 'Center'; $li.FlowDirection = 'LeftToRight'; $lg.Child = $li }
     $ar = New-Object Windows.Controls.TextBlock; $ar.Text = [string][char]$(if ($script:faOk) { if ($global:OasisLang -eq 'en') { 0xf054 } else { 0xf053 } } elseif ($global:OasisLang -eq 'en') { 0xE76C } else { 0xE76B }); $ar.FontFamily = $iconFont; $ar.FontWeight = 'Black'; $ar.FontSize = 14; $ar.Foreground = $gray; $ar.VerticalAlignment = 'Center'; $ar.FlowDirection = 'LeftToRight'; [Windows.Controls.DockPanel]::SetDock($ar, 'Right'); [void]$dp.Children.Add($ar)
-    if ($state) { $st = New-Object Windows.Controls.TextBlock; $st.Text = $state; $st.FontSize = 13; $st.Margin = '0,0,14,0'; $st.VerticalAlignment = 'Center'; $st.Foreground = $(if ($warn) { $amber } else { $green }); [Windows.Controls.DockPanel]::SetDock($st, 'Right'); [void]$dp.Children.Add($st) }
+    if ($state) { $st = New-Object Windows.Controls.TextBlock; $st.Text = $state; $st.FontSize = 14; $st.Margin = '0,0,14,0'; $st.VerticalAlignment = 'Center'; $st.Foreground = $(if ($warn) { $amber } else { $green }); [Windows.Controls.DockPanel]::SetDock($st, 'Right'); [void]$dp.Children.Add($st) }
     $sp = New-Object Windows.Controls.StackPanel; [void]$dp.Children.Add($sp); Text $sp $title 17 $white $true '0,0,0,0' | Out-Null; if ($sub) { Text $sp $sub 13 $gray $false '0,2,0,0' | Out-Null }
     $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $accent }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2A4470' })
     $bd.Add_MouseLeftButtonUp({ try { Open-EmuLine $this.Tag } catch { Show-HubError $_ } }) }

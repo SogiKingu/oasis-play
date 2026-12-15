@@ -299,7 +299,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
   $upd = New-Object Windows.Controls.Button; $upd.Content = (L 'حدّث أكواد الغش والباتشات' 'Update cheats and patches'); $upd.Padding = '12,5,12,5'; $upd.Margin = '8,0,0,0'; $upd.ToolTip = (L 'آخر أكواد الغش والباتشات من مصدر كل محاكي: أكواد غش RetroArch، أكواد Dolphin، باتشات RPCS3، حزم Cemu' "The newest cheats and patches from each emulator's source: RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs"); [Windows.Controls.DockPanel]::SetDock($upd, 'Left'); [void]$top.Children.Add($upd)
   $state = @{ games = @() }
   $search = New-Object Windows.Controls.TextBox; $search.FontSize = 15; $search.Margin = '0,0,12,0'; $search.Background = $Bx; $search.Foreground = $W; $search.Padding = '6,4,6,4'; [void]$top.Children.Add($search)
-  $stat = New-Object Windows.Controls.TextBlock; $stat.Foreground = $Gy; $stat.FontSize = 12; $stat.Margin = '0,0,0,6'; [Windows.Controls.DockPanel]::SetDock($stat, 'Top'); [void]$dock.Children.Add($stat)
+  $stat = New-Object Windows.Controls.TextBlock; $stat.Foreground = $Gy; $stat.FontSize = 13; $stat.Margin = '0,0,0,6'; [Windows.Controls.DockPanel]::SetDock($stat, 'Top'); [void]$dock.Children.Add($stat)
   $grid = New-Object Windows.Controls.Grid; [void]$dock.Children.Add($grid)
   $list = New-Object Windows.Controls.ListBox; $list.Background = $Bx; $list.Foreground = $W; $list.FontSize = 14; [Windows.Controls.ScrollViewer]::SetHorizontalScrollBarVisibility($list, 'Disabled'); [void]$grid.Children.Add($list)
   $sv = New-Object Windows.Controls.ScrollViewer; $sv.PanningMode = 'VerticalFirst'; $sv.Add_ManipulationBoundaryFeedback({ $_.Handled = $true }); $sv.VerticalScrollBarVisibility = 'Auto'; [void]$grid.Children.Add($sv)
@@ -320,7 +320,7 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
       $it = New-Object Windows.Controls.ListBoxItem; $it.Tag = $g
       $row = New-Object Windows.Controls.DockPanel; $c = GF-Img $g.cover 56 56; $c.VerticalAlignment = 'Center'; $c.Margin = '0,2,10,2'; [Windows.Controls.DockPanel]::SetDock($c, 'Left'); [void]$row.Children.Add($c)
       $st = New-Object Windows.Controls.StackPanel; $st.VerticalAlignment = 'Center'; $n = New-Object Windows.Controls.TextBlock; $n.Text = "$($g.name)$([char]0x200E)"; $n.FontSize = 15; $n.TextTrimming = 'CharacterEllipsis'; if ($g.name -notmatch '[؀-ۿ]') { $n.FlowDirection = 'LeftToRight'; $n.TextAlignment = 'Right' }; [void]$st.Children.Add($n)
-      $sub = @($(if (@($Systems).Count -gt 1) { $g.systemName }), $g.id, $(if ($g.variant) { L $g.variant $(if ($g.variant -eq (-join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629))) { 'Translated' } else { 'Modded' }) })) | Where-Object { $_ }; if ($sub) { $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = "$($sub -join ' · ')$([char]0x200E)"; $s2.FontSize = 12; $s2.Foreground = $Gy; $s2.TextTrimming = 'CharacterEllipsis'; [void]$st.Children.Add($s2) }; [void]$row.Children.Add($st); $it.Content = $row
+      $sub = @($(if (@($Systems).Count -gt 1) { $g.systemName }), $g.id, $(if ($g.variant) { L $g.variant $(if ($g.variant -eq (-join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629))) { 'Translated' } else { 'Modded' }) })) | Where-Object { $_ }; if ($sub) { $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = "$($sub -join ' · ')$([char]0x200E)"; $s2.FontSize = 13; $s2.Foreground = $Gy; $s2.TextTrimming = 'CharacterEllipsis'; [void]$st.Children.Add($s2) }; [void]$row.Children.Add($st); $it.Content = $row
       [void]$list.Items.Add($it)
     }
   }.GetNewClosure()
@@ -359,8 +359,8 @@ function global:Show-GameFiles([string[]]$Systems, [string]$Title) {   # one emu
       $erow = New-Object Windows.Controls.StackPanel; $erow.Orientation = 'Horizontal'; $erow.Margin = '0,4,0,2'; [void]$det.Children.Add($erow)
       $eco = New-Object Windows.Controls.ComboBox; $eco.MinWidth = 260; [void]$eco.Items.Add((L "$($ch.main) (الأساسي)" "$($ch.main) (main)")); foreach ($a in $ch.alts) { [void]$eco.Items.Add($a.name) }
       $cur = GF-GameEmu $g; $ix = 0; for ($i = 0; $i -lt $ch.alts.Count; $i++) { if ($ch.alts[$i].id -eq $cur) { $ix = $i + 1 } }; $eco.SelectedIndex = $ix; [void]$erow.Children.Add($eco)
-      $est = New-Object Windows.Controls.TextBlock; $est.FontSize = 13; $est.Margin = '10,0,0,0'; $est.VerticalAlignment = 'Center'; $est.TextWrapping = 'Wrap'; $est.MaxWidth = 300; [void]$erow.Children.Add($est)
-      $enote = New-Object Windows.Controls.TextBlock; $enote.FontSize = 12; $enote.Foreground = $Gy; $enote.TextWrapping = 'Wrap'; $enote.Margin = '0,2,0,2'; [void]$det.Children.Add($enote)
+      $est = New-Object Windows.Controls.TextBlock; $est.FontSize = 14; $est.Margin = '10,0,0,0'; $est.VerticalAlignment = 'Center'; $est.TextWrapping = 'Wrap'; $est.MaxWidth = 300; [void]$erow.Children.Add($est)
+      $enote = New-Object Windows.Controls.TextBlock; $enote.FontSize = 13; $enote.Foreground = $Gy; $enote.TextWrapping = 'Wrap'; $enote.Margin = '0,2,0,2'; [void]$det.Children.Add($enote)
       $showNote = { param($i) $enote.Text = $(if ($i -gt 0) { $ch.alts[$i - 1].note } else { '' }); $enote.Visibility = $(if ($i -gt 0) { 'Visible' } else { 'Collapsed' }) }.GetNewClosure()
       & $showNote $ix
       $es = @{ ix = $ix; skip = $false }

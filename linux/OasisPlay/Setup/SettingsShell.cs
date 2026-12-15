@@ -150,7 +150,7 @@ public partial class SetupWindow
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
             tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 18, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
             bool off = FromGames && s.Key is "saves" or "players" or "look";
-            tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 13, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Margin = new Thickness(0, 3, 0, 0) });
+            tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 14, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Margin = new Thickness(0, 3, 0, 0) });
             var sec = s; ClickTo(b, () => OpenHub(sec));
             if (off) Lock(b);
             sideItems[s.Key] = b; sideList.Children.Add(b);

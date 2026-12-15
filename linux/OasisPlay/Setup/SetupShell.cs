@@ -155,7 +155,7 @@ public partial class SetupWindow
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var hd = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }; tx.Children.Add(hd);
         hd.Children.Add(new TextBlock { Text = title, FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
-        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 13, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
+        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
         if (!string.IsNullOrEmpty(sub)) tx.Children.Add(new TextBlock { Text = sub, FontSize = 16.5, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         var dp = new DockPanel(); DockPanel.SetDock(ring, Dock.Left); dp.Children.Add(ring); dp.Children.Add(tx);
         var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(24, 14), MinHeight = h > 0 ? h : 78, Margin = new Thickness(0, 0, 0, 12), Child = dp, Tag = (dot, ring) };
@@ -226,7 +226,7 @@ public partial class SetupWindow
         var hd = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }; tx.Children.Add(hd);
         hd.Children.Add(new TextBlock { Text = name, FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
         hd.Children.Add(new TextBlock { Text = "‎(" + root.TrimEnd('/', '\\') + (root == "/" ? "/" : "") + ")‎", FontSize = 17, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
-        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 13, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
+        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
         var used = (double)(total - free) / total;
         var track = new Grid { Width = 420, Height = 8, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0), ColumnDefinitions = new ColumnDefinitions($"{Math.Max(0.01, used)}*,{Math.Max(0.01, 1 - used)}*") };
         var tbg = new Border { CornerRadius = new CornerRadius(4), Background = ShGlass }; Grid.SetColumnSpan(tbg, 2); track.Children.Add(tbg);

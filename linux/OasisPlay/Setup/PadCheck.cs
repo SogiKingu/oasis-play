@@ -70,7 +70,7 @@ public class PadCheck : Window
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
         // the redesign's n4 picture: over the night oasis (blurred), the keys in the bar at the bottom (Dlg.cs)
         col.Width = 1000;
-        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, Tr("✕ اختر      ⇧⇩ فوق وتحت", "✕ Choose      ⇧⇩ Up and down"));
+        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, small: false, keys: Tr("✕ اختر      ⇧⇩ فوق وتحت", "✕ Choose      ⇧⇩ Up and down"));
 
         // (a real controller before Steam's own copy of one, when both are there)
         var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader && !SteamPad(p))
@@ -90,7 +90,7 @@ public class PadCheck : Window
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
         var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
+        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 32, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
         hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (Left = the start side, in either direction)
         if (viaSteam)
             col.Children.Add(new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4, 0, 8), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber,
@@ -105,8 +105,7 @@ public class PadCheck : Window
 
         // 1. the menu button: the one pressed is the one
         Section(Tr("١. أي زر يفتح قائمة اللعب؟", "1. Which button opens the game menu?"),
-            Tr("اضغط الزر اللي تبيه الحين. إذا ضغطته وما ضاء، معناه برنامج ثاني ماخذه: اختار غيره.", "Press the one you want now. If it doesn't light up, another program takes it: pick another one."));
-        SetupWindow.Text(col, Tr("ضغطة سريعة: تضغط وتفك على طول. تثبيت: تخليه مضغوط لين يمتلي الشريط اللي تحته.", "Quick press: press and let go at once. Hold: keep it down until the bar under it fills."), 15, SetupWindow.Accent, false, "0,0,0,6");
+            Tr("اضغط الزر اللي تبيه. إذا ما ضاء، برنامج ثاني ماخذه.", "Press the one you want. If it doesn't light up, another program takes it."));
         if (hasHome)
         {
             var (hb, _, htx) = Row(new[] { "home" }, set, Tr("زر الهوم", "The Home button"), null); menuRows["home"] = (hb, RowState(hb));
@@ -150,7 +149,7 @@ public class PadCheck : Window
             var top = new DockPanel(); sp.Children.Add(top);
             ssBtn = NavBtn("", () => { ssOurs = !ssOurs; Ui.Log("pad check: Select+Start for Oasis Play only: " + (ssOurs ? "on" : "off")); ShowSs(); }); DockPanel.SetDock(ssBtn, Dock.Right); top.Children.Add(ssBtn);
             top.Children.Add(new TextBlock { Text = Tr("Select و Start لـ Oasis Play بس", "Select and Start for Oasis Play only") + R, FontSize = 18, Foreground = SetupWindow.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-            sp.Children.Add(new TextBlock { Text = Tr("بعض الإعدادات القديمة، مثل EmuDeck و RetroBat، تخلي RetroArch يقفل اللعبة أو يفتح قائمته بهالزرين. لما يكون شغّال نطفي هذا في RetroArch عشان ما يتضارب مع Oasis Play.", "Some older settings, like EmuDeck's and RetroBat's, make RetroArch close the game or open its own menu with these two. When on, we turn that off in RetroArch so it does not clash with Oasis Play.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
+            sp.Children.Add(new TextBlock { Text = Tr("عشان RetroArch ما يقفل اللعبة فيهم بالغلط.", "So RetroArch can't close the game with them by mistake.") + R, FontSize = 14, Foreground = SetupWindow.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
             col.Children.Add(ssBox);
         }
         closeOn = !File.Exists(Pads.CloseOffFile); ssOurs = !File.Exists(Pads.StartSelectSharedFile); ShowClose();
@@ -187,8 +186,8 @@ public class PadCheck : Window
 
     void Section(string title, string hint)
     {
-        SetupWindow.Text(col, title, 22, SetupWindow.White, true, "0,16,0,2");
-        SetupWindow.Text(col, hint, 15, SetupWindow.Gray, false, "0,0,0,4");
+        SetupWindow.Text(col, title, 22, SetupWindow.White, true, "0,30,0,4");
+        SetupWindow.Text(col, hint, 15, SetupWindow.Gray, false, "0,0,0,10");
     }
     Button NavBtn(string text, Action click, bool main = false)
     {

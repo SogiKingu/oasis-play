@@ -261,10 +261,10 @@ function Show-PlayerPicker($pads, $max) {
     $cell = New-Object Windows.Controls.Border; $cell.Width = $step; $cell.Child = $sp; $cell.FlowDirection = 'LeftToRight'; [void]$row.Children.Add($cell)
     $rows += , @($circle, $mark, $tick, $ring, $name, $tag)
   }
-  [void]$stack.Children.Add($row); [void]$stage.Children.Add($stack)
+  [void]$stack.Children.Add($row); $stack.LayoutTransform = New-Object Windows.Media.ScaleTransform 0.8, 0.8; [void]$stage.Children.Add($stack)   # (medium leaning small, as the games screen)
   # the keys in the bar at the bottom, at the start side
   $bar = New-Object Windows.Controls.Border; $bar.Background = Rgb '#0D0F13' 230; $bar.Height = 76; $bar.VerticalAlignment = 'Bottom'
-  $hint = New-Object Windows.Controls.TextBlock; $hint.FontSize = 24; $hint.Foreground = [Windows.Media.Brushes]::White; $hint.VerticalAlignment = 'Center'; $hint.Margin = '56,0'
+  $hint = New-Object Windows.Controls.TextBlock; $hint.FontSize = 20; $hint.Foreground = [Windows.Media.Brushes]::White; $hint.VerticalAlignment = 'Center'; $hint.Margin = '56,0'
   $hint.HorizontalAlignment = $(if ($rtl) { 'Right' } else { 'Left' }); $hint.FlowDirection = $row.FlowDirection; $bar.Child = $hint; [void]$stage.Children.Add($bar)
   $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.Child = $stage; $w.Background = Rgb '#0D0F13'
   $w.Content = $vb
@@ -278,7 +278,7 @@ function Show-PlayerPicker($pads, $max) {
     $title.Text = $(if ($script:confirm) { Tx 'All set?' 'كذا تمام؟' } else { Tx 'Who''s playing?' 'مين يلعب؟' })
     $sub.Text = $(if ($script:confirm) { Tx 'This is the players'' order in the game.' 'هذا ترتيب اللاعبين في اللعبة.' } else { Tx 'Each player presses a button on their controller, in turn.' 'كل لاعب يضغط أي زر في يده، بالدور.' })
     $hint.Inlines.Clear()
-    Add-Rich $hint.Inlines $(if ($script:confirm) { Tx '✕ Play      ○ Back      [select] Start over' '✕ ابدأ اللعب      ○ تراجع      [select] من جديد' } else { Tx '○ Back      [select] Start over      [options] Play with who''s in' '○ تراجع      [select] من جديد      [options] العب باللي دخلوا' }) 24
+    Add-Rich $hint.Inlines $(if ($script:confirm) { Tx '✕ Play      ○ Back      [select] Start over' '✕ ابدأ اللعب      ○ تراجع      [select] من جديد' } else { Tx '○ Back      [select] Start over      [options] Play with who''s in' '○ تراجع      [select] من جديد      [options] العب باللي دخلوا' }) 20
     for ($i = 0; $i -lt $n; $i++) {
       $circle, $mark, $tick, $ring, $name, $tag = $rows[$i]
       $c = [Windows.Media.ColorConverter]::ConvertFromString($colors[$i % 4])

@@ -95,8 +95,8 @@ public static class ArabicPatch
     /// the redesign's n4 picture: the icon and the title, the game's cover beside what it has, each translation a card, Close in the strip
     public static async Task Show(Window owner, GameInfo g, List<Hit> hits)
     {
-        var d = new Window { Title = Tr("الترجمة العربية", "Arabic translation"), Width = 900, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Dlg.WinBg };
-        var outer = new DockPanel(); d.Content = outer;
+        var d = new Window { Title = Tr("الترجمة العربية", "Arabic translation"), Width = 900 * Dlg.K, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, Background = Dlg.WinBg };
+        var outer = new DockPanel(); d.Content = Dlg.Small(outer);
         var cl = Btn(Tr("اقفل", "Close"), true, "26,10"); cl.FontSize = 18; cl.HorizontalAlignment = HorizontalAlignment.Right; cl.Click += (_, _) => d.Close();
         var foot = new Border { Background = Dlg.FootBg, Padding = new Thickness(40, 16), Child = cl }; DockPanel.SetDock(foot, Dock.Bottom); outer.Children.Add(foot);
         var top = new StackPanel { Margin = new Thickness(40, 32, 40, 24) }; outer.Children.Add(top);

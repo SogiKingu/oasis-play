@@ -149,7 +149,7 @@ public static class PlayersPage
             var b = SetupWindow.Btn("", pad: "12,4"); b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b);
             var info = new StackPanel(); dp.Children.Add(info);
             SetupWindow.Text(info, label, 15, SetupWindow.White, true, "0,0,0,0");
-            var st = new TextBlock { FontSize = 13, Margin = new Thickness(0, 2, 0, 0) }; info.Children.Add(st);
+            var st = new TextBlock { FontSize = 14, Margin = new Thickness(0, 2, 0, 0) }; info.Children.Add(st);
             sp.Children.Add(new Border { Background = SetupWindow.Box, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 6), Child = dp });
             b.Click += async (_, _) =>
             {
@@ -267,7 +267,7 @@ public static class PlayersPage
         ShowCode();
         setCode.Click += async (_, _) => { var h = await Code(d, pid); if (h != null) { code = h; ShowCode(); } };
         clrCode.Click += (_, _) => { code = ""; ShowCode(); };
-        var err = new TextBlock { Foreground = SetupWindow.Amber, FontSize = 13, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(err);
+        var err = new TextBlock { Foreground = SetupWindow.Amber, FontSize = 14, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(err);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
         var ok = SetupWindow.Btn(pl != null ? Tr("حفظ", "Save") : Tr("أضف", "Add"), main: true); ok.Width = 110; row.Children.Add(ok);
         var cn = SetupWindow.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
@@ -339,7 +339,7 @@ public static class PlayersPage
             foreach (var (label, val) in new[] { (Tr("المجموع", "Total"), Players.Minutes(tot, En)), (Tr("المعدل باليوم", "Daily average"), Players.Minutes(avg, En)), (Tr("الأسبوع اللي قبله", "The week before"), Players.Minutes(before, En)) })
             {
                 var c = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                c.Children.Add(new TextBlock { Text = label, FontSize = 13, Foreground = SetupWindow.Gray, HorizontalAlignment = HorizontalAlignment.Center });
+                c.Children.Add(new TextBlock { Text = label, FontSize = 14, Foreground = SetupWindow.Gray, HorizontalAlignment = HorizontalAlignment.Center });
                 c.Children.Add(new TextBlock { Text = val, FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center });
                 sg.Children.Add(c);
             }
@@ -351,13 +351,13 @@ public static class PlayersPage
                 var day = w0.AddDays(i); int m = mins[i], lim = lims[i]; bool over = lim > 0 && m > lim;
                 var col = new StackPanel();
                 var hm = $"{m / 60}:{m % 60:D2}";   // short, so 7 fit: 50 د, 2:50 س
-                col.Children.Add(new TextBlock { Text = m == 0 ? "" : m < 60 ? Tr($"{m} د", $"{m} min") : Tr($"{hm} س", $"{hm} h"), FontSize = 12, Foreground = over ? SetupWindow.Amber : SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, Height = 22, FlowDirection = FlowDirection.LeftToRight });
+                col.Children.Add(new TextBlock { Text = m == 0 ? "" : m < 60 ? Tr($"{m} د", $"{m} min") : Tr($"{hm} س", $"{hm} h"), FontSize = 13, Foreground = over ? SetupWindow.Amber : SetupWindow.White, HorizontalAlignment = HorizontalAlignment.Center, Height = 22, FlowDirection = FlowDirection.LeftToRight });
                 var cell = new Grid { Height = H }; col.Children.Add(cell);
                 cell.Children.Add(new Border { Width = 34, CornerRadius = new CornerRadius(5, 5, 0, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = Math.Max(m > 0 ? 3 : 0, H * m / top), Background = over ? SetupWindow.Amber : color });
                 if (lim > 0) cell.Children.Add(new Border { Height = 2, Width = 54, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, (int)(H * lim / top)), Background = SetupWindow.Amber, Opacity = 0.8 });
                 cell.Children.Add(new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, Background = SetupWindow.Gray, Opacity = 0.4 });
-                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SetupWindow.Amber : SetupWindow.White, FontWeight = day == today ? FontWeight.SemiBold : FontWeight.Normal });
-                col.Children.Add(new TextBlock { Text = Players.ShortDate(day, En), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.Gray });
+                col.Children.Add(new TextBlock { Text = Players.DayName(day, En), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Foreground = day == today ? SetupWindow.Amber : SetupWindow.White, FontWeight = day == today ? FontWeight.SemiBold : FontWeight.Normal });
+                col.Children.Add(new TextBlock { Text = Players.ShortDate(day, En), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.Gray });
                 cg.Children.Add(col);
             }
             body.Children.Add(Box(cg, "10,10,10,6"));
@@ -372,12 +372,12 @@ public static class PlayersPage
                 {
                     var (nm, sy) = Players.GameTitle(g.Key);
                     var gr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) }; gl.Children.Add(gr);
-                    var tt = new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.Value / 60.0), En), FontSize = 13, Foreground = SetupWindow.Amber, Width = 130 }; DockPanel.SetDock(tt, Dock.Left); gr.Children.Add(tt);
+                    var tt = new TextBlock { Text = Players.Minutes((int)Math.Ceiling(g.Value / 60.0), En), FontSize = 14, Foreground = SetupWindow.Amber, Width = 130 }; DockPanel.SetDock(tt, Dock.Left); gr.Children.Add(tt);
                     // the game's name in a box of its own (an English name inside an Arabic line comes out jumbled), its system after it in gray
                     var nb = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; gr.Children.Add(nb);
                     FlowDirection Dir(string s) => System.Text.RegularExpressions.Regex.IsMatch(s, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-                    nb.Children.Add(new TextBlock { Text = nm, FontSize = 13, Foreground = SetupWindow.White, FlowDirection = Dir(nm) });
-                    if (sy != "") nb.Children.Add(new TextBlock { Text = sy, FontSize = 12, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 1, 0, 0), FlowDirection = Dir(sy) });
+                    nb.Children.Add(new TextBlock { Text = nm, FontSize = 14, Foreground = SetupWindow.White, FlowDirection = Dir(nm) });
+                    if (sy != "") nb.Children.Add(new TextBlock { Text = sy, FontSize = 13, Foreground = SetupWindow.Gray, Margin = new Thickness(0, 1, 0, 0), FlowDirection = Dir(sy) });
                 }
             else SetupWindow.Text(gl, tot > 0 ? Tr("ألعاب كل أسبوع تنحفظ من هالإصدار وطالع.", "Each week's games are kept from this version on.") : Tr("ما لعب هالأسبوع.", "Did not play this week."), 13, SetupWindow.Gray);
             body.Children.Add(Box(gl, "14,8", 0));
@@ -410,7 +410,7 @@ public static class PlayersPage
         var hint =SetupWindow.Text(sp, first, 13, SetupWindow.Gray, false, "0,0,0,8");
         var dotsT = new TextBlock { FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Foreground = SetupWindow.White, Margin = new Thickness(0, 4, 0, 10), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(dotsT);
         var grid = new UniformGrid { Columns = 4, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center }; sp.Children.Add(grid);
-        var msg = new TextBlock { FontSize = 13, Foreground = SetupWindow.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6) }; sp.Children.Add(msg);
+        var msg = new TextBlock { FontSize = 14, Foreground = SetupWindow.Amber, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6) }; sp.Children.Add(msg);
         var got = new List<string>(); string[]? firstCode = null;
         void Draw() => dotsT.Text = string.Join("  ", Enumerable.Range(0, 4).Select(i => i < got.Count ? "●" : "○"));
         void Finish(string[]? r) { if (closed) return; closed = true; done(r); w.Close(); }
@@ -522,10 +522,10 @@ public static class PlayersPage
                 var sub = string.Join(" + ", what); if (it.sys == "ps2-card") sub += Tr("، وفيها ملفات حفظ كل ألعاب PS2 مع بعض", ", it holds every PS2 game's saves together");
                 // what it has, then the system (English) in a box of its own
                 var sr = new StackPanel { Orientation = Orientation.Horizontal }; tx.Children.Add(sr);
-                sr.Children.Add(new TextBlock { Text = sub, FontSize = 12, Foreground = SetupWindow.Gray });
-                sr.Children.Add(new TextBlock { Text = "  ·  ", FontSize = 12, Foreground = SetupWindow.Gray });
-                sr.Children.Add(new TextBlock { Text = it.system, FontSize = 12, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight });
-                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 12, Foreground = SetupWindow.Amber });
+                sr.Children.Add(new TextBlock { Text = sub, FontSize = 13, Foreground = SetupWindow.Gray });
+                sr.Children.Add(new TextBlock { Text = "  ·  ", FontSize = 13, Foreground = SetupWindow.Gray });
+                sr.Children.Add(new TextBlock { Text = it.system, FontSize = 13, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight });
+                if (it.theirs) tx.Children.Add(new TextBlock { Text = Tr($"عند {t} ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول", $"{t} has a save for this game: it is replaced, after a backup"), FontSize = 13, Foreground = SetupWindow.Amber });
                 var cb = new CheckBox { Content = tx, Margin = new Thickness(0, 3) }; cb.IsCheckedChanged += (_, _) => Label(); listP.Children.Add(cb); boxes.Add((cb, it));
             }
             note.Text = Tr($"أي ملف حفظ بيتبدّل عند {t} ينحفظ نسخة احتياطية أول في مجلد Backups/Saves. والنقل يودّي ملفات حفظ {f} لسلة المحذوفات.", $"Anything of {t}'s that gets replaced is backed up first in Backups/Saves. Moving sends {f}'s files to the trash.");

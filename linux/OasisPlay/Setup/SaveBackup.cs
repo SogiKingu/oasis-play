@@ -236,7 +236,7 @@ public static class SaveBackup
         var t = new TextBlock { Text = Tr("اختار اللعبة، وبعدها النسخة اللي تبي ترجع لها:", "Choose the game, then the copy you want to go back to:"), Foreground = White, FontSize = 16, Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(t, Dock.Top); g.Children.Add(t);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(bar, Dock.Bottom); g.Children.Add(bar);
         var go = Btn(Tr("استرجع هالنسخة", "Restore this copy"), main: true); go.Width = 180; go.IsEnabled = false; bar.Children.Add(go);
-        bar.Children.Add(new TextBlock { Text = Tr("ملف الحفظ الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.", "The current save is kept as a copy before restoring, so you can go back to it."), Foreground = Gray, FontSize = 13, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        bar.Children.Add(new TextBlock { Text = Tr("ملف الحفظ الحالي ينحفظ كنسخة قبل الاسترجاع، فتقدر ترجع له.", "The current save is kept as a copy before restoring, so you can go back to it."), Foreground = Gray, FontSize = 14, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         var cols = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") }; g.Children.Add(cols);
         var games = new ListBox { Background = Box, Foreground = White, FontSize = 15 }; cols.Children.Add(games);
         var copies = new ListBox { Background = Box, Foreground = White, FontSize = 15, Margin = new Thickness(10, 0, 0, 0) }; Grid.SetColumn(copies, 1); cols.Children.Add(copies);

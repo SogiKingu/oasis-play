@@ -68,9 +68,9 @@ function global:GF-ArabicPatch($g, $hits, $lst) {
   $Ac = Raw $(if ($dy) { 'D2711A' } else { 'FFB062' }); $Ln = Raw $(if ($dy) { '1A000000' } else { '1FFFFFFF' })
   $Ico = { param($size, $fg) $pa = New-Object Windows.Shapes.Path; $pa.Data = [Windows.Media.Geometry]::Parse('M4 5 L14 5 M9 3 L9 5 M11.5 5 C11 9 8 13 4.5 15 M6.5 9 C8 11.5 10 13 12.5 14 M13 21 L17 11 L21 21 M14.5 17.5 L19.5 17.5'); $pa.Stroke = $fg; $pa.StrokeThickness = 2; $pa.StrokeLineJoin = 'Round'; $pa.StrokeStartLineCap = 'Round'; $pa.StrokeEndLineCap = 'Round'
     $cv = New-Object Windows.Controls.Canvas; $cv.Width = 24; $cv.Height = 24; [void]$cv.Children.Add($pa); $vb = New-Object Windows.Controls.Viewbox; $vb.Width = $size; $vb.Height = $size; $vb.Child = $cv; $vb }
-  $dlg = New-Object Windows.Window; $dlg.Title = (L 'الترجمة العربية' 'Arabic translation'); $dlg.Width = 900; $dlg.SizeToContent = 'Height'; $dlg.ResizeMode = 'NoResize'; $dlg.WindowStartupLocation = 'CenterOwner'
+  $dlg = New-Object Windows.Window; $dlg.Title = (L 'الترجمة العربية' 'Arabic translation'); $dlg.Width = 900 * 0.78; $dlg.SizeToContent = 'Height'; $dlg.ResizeMode = 'NoResize'; $dlg.WindowStartupLocation = 'CenterOwner'
   $dlg.Owner = [Windows.Window]::GetWindow($lst); $dlg.Background = Raw $(if ($dy) { 'FFFFFF' } else { '1A1D25' }); $dlg.FontFamily = $global:OasisWindow.FontFamily; $dlg.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $dlg.Resources = $global:OasisWindow.Resources
-  $outer = New-Object Windows.Controls.DockPanel; $dlg.Content = $outer
+  $outer = New-Object Windows.Controls.DockPanel; $outer.LayoutTransform = (New-Object Windows.Media.ScaleTransform 0.78, 0.78); $dlg.Content = $outer   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
   $cl = New-Object Windows.Controls.Button; $cl.Content = (L 'اقفل' 'Close'); $cl.Padding = '26,8,26,8'; $cl.FontSize = 18; $cl.IsCancel = $true; $cl.HorizontalAlignment = 'Right'; $cl.Style = $global:OasisWindow.Resources['Main']
   $foot = New-Object Windows.Controls.Border; $foot.Background = Raw $(if ($dy) { 'F4F1EC' } else { '141820' }); $foot.Padding = '40,16,40,16'; $foot.Child = $cl; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot)
   $top = New-Object Windows.Controls.StackPanel; $top.Margin = '40,32,40,24'; [void]$outer.Children.Add($top)

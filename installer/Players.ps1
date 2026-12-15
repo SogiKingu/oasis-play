@@ -113,7 +113,7 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
     $sg = New-Object Windows.Controls.Primitives.UniformGrid; $sg.Columns = 3; $sb.Child = $sg
     foreach ($it in @(@((L 'المجموع' 'Total'), (Format-Minutes $tot $lg)), @((L 'المعدل باليوم' 'Daily average'), (Format-Minutes $avg $lg)), @((L 'الأسبوع اللي قبله' 'The week before'), (Format-Minutes $before $lg)))) {
       $c = New-Object Windows.Controls.StackPanel; $c.HorizontalAlignment = 'Center'
-      $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $it[0]; $t1.FontSize = 13; $t1.Foreground = $global:OasisGray; $t1.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t1)
+      $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $it[0]; $t1.FontSize = 14; $t1.Foreground = $global:OasisGray; $t1.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t1)
       $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $it[1]; $t2.FontSize = 18; $t2.FontWeight = 'SemiBold'; $t2.Foreground = $global:OasisWhite; $t2.HorizontalAlignment = 'Center'; [void]$c.Children.Add($t2)
       [void]$sg.Children.Add($c)
     }
@@ -126,13 +126,13 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
       $day = $w0.AddDays($i); $m = $mins[$i]; $lim = $lims[$i]
       $col = New-Object Windows.Controls.StackPanel
       $hm = "$([math]::Floor($m / 60)):$(([string]($m % 60)).PadLeft(2, '0'))"   # short, so 7 fit: 50 د, 2:50 س
-      $mt = New-Object Windows.Controls.TextBlock; $mt.Text = $(if (-not $m) { '' } elseif ($m -lt 60) { (L "$m د" "$m min") } else { (L "$hm س" "$hm h") }); $mt.FontSize = 12; $mt.FlowDirection = 'LeftToRight'; $mt.Foreground = $(if ($lim -and $m -gt $lim) { $global:OasisAmber } else { $global:OasisWhite }); $mt.HorizontalAlignment = 'Center'; $mt.TextAlignment = 'Center'; $mt.TextWrapping = 'Wrap'; $mt.Height = 32; $mt.VerticalAlignment = 'Bottom'; [void]$col.Children.Add($mt)
+      $mt = New-Object Windows.Controls.TextBlock; $mt.Text = $(if (-not $m) { '' } elseif ($m -lt 60) { (L "$m د" "$m min") } else { (L "$hm س" "$hm h") }); $mt.FontSize = 13; $mt.FlowDirection = 'LeftToRight'; $mt.Foreground = $(if ($lim -and $m -gt $lim) { $global:OasisAmber } else { $global:OasisWhite }); $mt.HorizontalAlignment = 'Center'; $mt.TextAlignment = 'Center'; $mt.TextWrapping = 'Wrap'; $mt.Height = 32; $mt.VerticalAlignment = 'Bottom'; [void]$col.Children.Add($mt)
       $cell = New-Object Windows.Controls.Grid; $cell.Height = $barH; [void]$col.Children.Add($cell)
       $bar = New-Object Windows.Controls.Border; $bar.Width = 34; $bar.CornerRadius = '5,5,0,0'; $bar.VerticalAlignment = 'Bottom'; $bar.Height = [math]::Max($(if ($m) { 3 } else { 0 }), $barH * $m / $top); $bar.Background = $(if ($lim -and $m -gt $lim) { $global:OasisAmber } else { $color }); [void]$cell.Children.Add($bar)
       if ($lim) { $ln = New-Object Windows.Controls.Border; $ln.Height = 2; $ln.Width = 54; $ln.VerticalAlignment = 'Bottom'; $ln.Margin = "0,0,0,$([int]($barH * $lim / $top))"; $ln.Background = $global:OasisAmber; $ln.Opacity = 0.8; [void]$cell.Children.Add($ln) }
       $base = New-Object Windows.Controls.Border; $base.Height = 1; $base.VerticalAlignment = 'Bottom'; $base.Background = $global:OasisGray; $base.Opacity = 0.4; [void]$cell.Children.Add($base)
-      $dn = New-Object Windows.Controls.TextBlock; $dn.Text = (Get-DayName $day $lg); $dn.FontSize = 13; $dn.HorizontalAlignment = 'Center'; $dn.Margin = '0,4,0,0'; $dn.Foreground = $(if ($day -eq $today) { $global:OasisAccent } else { $global:OasisWhite }); $dn.FontWeight = $(if ($day -eq $today) { 'SemiBold' } else { 'Normal' }); [void]$col.Children.Add($dn)
-      $dd = New-Object Windows.Controls.TextBlock; $dd.Text = (Get-ShortDate $day $lg); $dd.FontSize = 11; $dd.HorizontalAlignment = 'Center'; $dd.Foreground = $global:OasisGray; [void]$col.Children.Add($dd)
+      $dn = New-Object Windows.Controls.TextBlock; $dn.Text = (Get-DayName $day $lg); $dn.FontSize = 14; $dn.HorizontalAlignment = 'Center'; $dn.Margin = '0,4,0,0'; $dn.Foreground = $(if ($day -eq $today) { $global:OasisAccent } else { $global:OasisWhite }); $dn.FontWeight = $(if ($day -eq $today) { 'SemiBold' } else { 'Normal' }); [void]$col.Children.Add($dn)
+      $dd = New-Object Windows.Controls.TextBlock; $dd.Text = (Get-ShortDate $day $lg); $dd.FontSize = 12; $dd.HorizontalAlignment = 'Center'; $dd.Foreground = $global:OasisGray; [void]$col.Children.Add($dd)
       [void]$cg.Children.Add($col)
     }
     if (($lims | Measure-Object -Maximum).Maximum) { PL-Text $body (L 'الخط البرتقالي: وقته المسموح لذاك اليوم.' 'The orange line: the time allowed that day.') 12 $global:OasisGray $false '4,-4,0,8' | Out-Null }
@@ -146,11 +146,11 @@ function global:Show-PlayStats([string]$first) {   # ($first: the player shown f
       foreach ($g in @($games.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8)) {
         $nm, $sy = Get-GameTitle $global:OasisPayload $g.Key
         $gr = New-Object Windows.Controls.DockPanel; $gr.Margin = '0,0,0,4'; [void]$gl.Children.Add($gr)
-        $tt = New-Object Windows.Controls.TextBlock; $tt.Text = (Format-Minutes ([int][math]::Ceiling($g.Value / 60)) $lg); $tt.FontSize = 13; $tt.Foreground = $global:OasisAmber; $tt.Width = 130; [Windows.Controls.DockPanel]::SetDock($tt, 'Left'); [void]$gr.Children.Add($tt)
+        $tt = New-Object Windows.Controls.TextBlock; $tt.Text = (Format-Minutes ([int][math]::Ceiling($g.Value / 60)) $lg); $tt.FontSize = 14; $tt.Foreground = $global:OasisAmber; $tt.Width = 130; [Windows.Controls.DockPanel]::SetDock($tt, 'Left'); [void]$gr.Children.Add($tt)
         # the game's name in a box of its own (an English name inside an Arabic line comes out jumbled), its system after it in gray
         $nb = New-Object Windows.Controls.StackPanel; $nb.Orientation = 'Horizontal'; [void]$gr.Children.Add($nb)
-        $tn = New-Object Windows.Controls.TextBlock; $tn.Text = $nm; $tn.FontSize = 13; $tn.Foreground = $global:OasisWhite; if ($nm -notmatch '[؀-ۿ]') { $tn.FlowDirection = 'LeftToRight' }; [void]$nb.Children.Add($tn)
-        if ($sy) { $ts = New-Object Windows.Controls.TextBlock; $ts.Text = $sy; $ts.FontSize = 12; $ts.Foreground = $global:OasisGray; $ts.Margin = '10,1,0,0'; if ($sy -notmatch '[؀-ۿ]') { $ts.FlowDirection = 'LeftToRight' }; [void]$nb.Children.Add($ts) }
+        $tn = New-Object Windows.Controls.TextBlock; $tn.Text = $nm; $tn.FontSize = 14; $tn.Foreground = $global:OasisWhite; if ($nm -notmatch '[؀-ۿ]') { $tn.FlowDirection = 'LeftToRight' }; [void]$nb.Children.Add($tn)
+        if ($sy) { $ts = New-Object Windows.Controls.TextBlock; $ts.Text = $sy; $ts.FontSize = 13; $ts.Foreground = $global:OasisGray; $ts.Margin = '10,1,0,0'; if ($sy -notmatch '[؀-ۿ]') { $ts.FlowDirection = 'LeftToRight' }; [void]$nb.Children.Add($ts) }
       }
     } elseif ($tot) { PL-Text $gl (L 'ألعاب كل أسبوع تنحفظ من هالإصدار وطالع.' "Each week's games are kept from this version on.") 13 $global:OasisGray | Out-Null }
     else { PL-Text $gl (L 'ما لعب هالأسبوع.' 'Did not play this week.') 13 $global:OasisGray | Out-Null }
@@ -355,7 +355,7 @@ function global:Show-PlayerDialog($id) {
   & $showCode
   $setCode.Add_Click({ $h = Show-CodeDialog $d $st.id; if ($h) { $st.code = $h; & $showCode } }.GetNewClosure())
   $clrCode.Add_Click({ $st.code = ''; & $showCode }.GetNewClosure())
-  $err = New-Object Windows.Controls.TextBlock; $err.Foreground = $global:OasisAmber; $err.FontSize = 13; $err.Margin = '0,0,0,8'; [void]$sp.Children.Add($err)
+  $err = New-Object Windows.Controls.TextBlock; $err.Foreground = $global:OasisAmber; $err.FontSize = 14; $err.Margin = '0,0,0,8'; [void]$sp.Children.Add($err)
   $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; [void]$sp.Children.Add($row)
   $ok = New-Object Windows.Controls.Button; $ok.Content = $(if ($pl) { (L 'حفظ' 'Save') } else { (L 'أضف' 'Add') }); $ok.Width = 110; $ok.Style = $global:OasisWindow.Resources['Main']; $ok.IsDefault = $true; [void]$row.Children.Add($ok)
   $cn = New-Object Windows.Controls.Button; $cn.Content = (L 'إلغاء' 'Cancel'); $cn.Width = 110; $cn.Margin = '8,0,0,0'; $cn.IsCancel = $true; [void]$row.Children.Add($cn)
@@ -444,9 +444,9 @@ function global:Show-SaveTransfer {
       if ($it.sys -eq 'ps2-card') { $sub += (L '، وفيها ملفات حفظ كل ألعاب PS2 مع بعض' ', it holds every PS2 game''s saves together') }
       # what it has, then the system (English) in a box of its own
       $sr = New-Object Windows.Controls.StackPanel; $sr.Orientation = 'Horizontal'; [void]$tx.Children.Add($sr)
-      $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = $sub; $s2.FontSize = 12; $s2.Foreground = $global:OasisGray; [void]$sr.Children.Add($s2)
-      $s5 = New-Object Windows.Controls.TextBlock; $s5.Text = '  ·  '; $s5.FontSize = 12; $s5.Foreground = $global:OasisGray; [void]$sr.Children.Add($s5); $s4 = New-Object Windows.Controls.TextBlock; $s4.Text = [string]$it.system; $s4.FontSize = 12; $s4.Foreground = $global:OasisGray; $s4.FlowDirection = 'LeftToRight'; [void]$sr.Children.Add($s4)
-      if ($it.theirs) { $s3 = New-Object Windows.Controls.TextBlock; $s3.Text = (L "عند $t ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول" "$t has a save for this game: it is replaced, after a backup"); $s3.FontSize = 12; $s3.Foreground = $global:OasisAmber; [void]$tx.Children.Add($s3) }
+      $s2 = New-Object Windows.Controls.TextBlock; $s2.Text = $sub; $s2.FontSize = 13; $s2.Foreground = $global:OasisGray; [void]$sr.Children.Add($s2)
+      $s5 = New-Object Windows.Controls.TextBlock; $s5.Text = '  ·  '; $s5.FontSize = 13; $s5.Foreground = $global:OasisGray; [void]$sr.Children.Add($s5); $s4 = New-Object Windows.Controls.TextBlock; $s4.Text = [string]$it.system; $s4.FontSize = 13; $s4.Foreground = $global:OasisGray; $s4.FlowDirection = 'LeftToRight'; [void]$sr.Children.Add($s4)
+      if ($it.theirs) { $s3 = New-Object Windows.Controls.TextBlock; $s3.Text = (L "عند $t ملف حفظ لهالعبة: بيتبدّل، وينحفظ نسخة احتياطية أول" "$t has a save for this game: it is replaced, after a backup"); $s3.FontSize = 13; $s3.Foreground = $global:OasisAmber; [void]$tx.Children.Add($s3) }
       $cb.Content = $tx; [void]$list.Children.Add($cb); $st.boxes += $cb
       $cb.Add_Click({ & $label }.GetNewClosure())
     }

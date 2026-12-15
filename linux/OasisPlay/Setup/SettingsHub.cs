@@ -315,7 +315,7 @@ public partial class SetupWindow
         else { lg.CornerRadius = new CornerRadius(10); lg.Background = OasisTile(); lg.Child = FaIcon(icon, 18, Dark); }
         DockPanel.SetDock(lg, Dock.Left); dp.Children.Add(lg);
         var ar = FaIcon(Lang.En ? 0xf054 : 0xf053, 14, Gray); DockPanel.SetDock(ar, Dock.Right); dp.Children.Add(ar);
-        if (state != "") { var st = new TextBlock { Text = state + L, FontSize = 13, Margin = T("0,0,14,0"), VerticalAlignment = VerticalAlignment.Center, Foreground = warn ? Amber : Green }; DockPanel.SetDock(st, Dock.Right); dp.Children.Add(st); }
+        if (state != "") { var st = new TextBlock { Text = state + L, FontSize = 14, Margin = T("0,0,14,0"), VerticalAlignment = VerticalAlignment.Center, Foreground = warn ? Amber : Green }; DockPanel.SetDock(st, Dock.Right); dp.Children.Add(st); }
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(sp);
         Text(sp, title, 17, White, true, "0"); if (sub != "") Text(sp, sub, 13, Gray, false, "0,2,0,0");
         Clickable(bd, open); pEmus.Children.Add(bd); return bd;

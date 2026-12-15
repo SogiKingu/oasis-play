@@ -27,13 +27,13 @@ public class PadTest : Window
 
     public PadTest(SetupWindow owner)
     {
-        Title = Tr("جرّب يد التحكم", "Try your controller"); Width = 860; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
+        Title = Tr("جرّب يد التحكم", "Try your controller"); Width = 860 * Dlg.K; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; CanResize = false;
         Background = Dlg.WinBg; FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
         // the redesign's n4 picture: the card is the window, Close in the strip at its foot
         var dock = new DockPanel();
         var close = Dlg.Pill(Tr("اقفل", "Close"), "", Dlg.Acc, Ui.B("#1A1D25"), Close); close.HorizontalAlignment = HorizontalAlignment.Right;
         var foot = new Border { Background = Dlg.FootBg, Padding = new Thickness(44, 18), Child = close }; DockPanel.SetDock(foot, Dock.Bottom); dock.Children.Add(foot);
-        dock.Children.Add(new ScrollViewer { Content = root, MaxHeight = 760 }); Content = dock;
+        dock.Children.Add(new ScrollViewer { Content = root, MaxHeight = 760 }); Content = Dlg.Small(dock);
         SetupWindow.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
         // (the controller in Settings, PadNav, already reads the pads: the same list, not opened twice)

@@ -17,7 +17,7 @@ namespace OasisPlay.Setup;
 
 public class GameFilesWindow : Window
 {
-    readonly string[] systems; readonly ListBox list = new(); readonly StackPanel det = new(); readonly TextBlock stat = new() { Foreground = Gray, FontSize = 12, Margin = new Thickness(0, 0, 0, 6) };
+    readonly string[] systems; readonly ListBox list = new(); readonly StackPanel det = new(); readonly TextBlock stat = new() { Foreground = Gray, FontSize = 13, Margin = new Thickness(0, 0, 0, 6) };
     readonly TextBox search = new() { FontSize = 15, Margin = new Thickness(0, 0, 12, 0), Padding = new Thickness(6, 4) };
     readonly Button rescan = Btn(Tr("امسح الألعاب من جديد", "Scan the games again"), pad: "12,5,12,5"), upd = Btn(Tr("حدّث أكواد الغش والباتشات", "Update cheats and patches"), pad: "12,5,12,5");
     List<GameInfo> games = new();
@@ -78,7 +78,7 @@ public class GameFilesWindow : Window
             if (!Regex.IsMatch(g.name, "[؀-ۿ]")) { n.FlowDirection = FlowDirection.LeftToRight; n.TextAlignment = TextAlignment.Right; }
             st.Children.Add(n);
             var sub = new[] { systems.Length > 1 ? g.systemName : null, g.id, g.variant == null ? null : Variant(g.variant) }.Where(x => !string.IsNullOrEmpty(x)).ToList();
-            if (sub.Count > 0) st.Children.Add(new TextBlock { Text = string.Join(" · ", sub) + LRM, FontSize = 12, Foreground = Gray, TextTrimming = TextTrimming.CharacterEllipsis });   // (a long file name ends in "…", like the name above it: it was cut at the edge)
+            if (sub.Count > 0) st.Children.Add(new TextBlock { Text = string.Join(" · ", sub) + LRM, FontSize = 13, Foreground = Gray, TextTrimming = TextTrimming.CharacterEllipsis });   // (a long file name ends in "…", like the name above it: it was cut at the edge)
             row.Children.Add(st);
             var it = new ListBoxItem { Tag = g, Content = row }; list.Items.Add(it);
             if (keep != null && keep.file == g.file) list.SelectedItem = it;
@@ -313,7 +313,7 @@ public class GameFilesWindow : Window
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) }; det.Children.Add(row);
         int ix = GameEmu(g) == a.id ? 1 : 0;
         var co = new ComboBox { MinWidth = 260, ItemsSource = new[] { ch.main + Tr(" (الأساسي)", " (main)"), a.name }, SelectedIndex = ix, IsEnabled = runs || ix == 1 }; row.Children.Add(co); emuBox = co;
-        var st = new TextBlock { FontSize = 13, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 300 }; row.Children.Add(st);
+        var st = new TextBlock { FontSize = 14, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 300 }; row.Children.Add(st);
         var note = T(runs ? a.note : Tr("Fritchii في لينكس يحتاج نظام أحدث (glibc 2.43 أو أحدث)، فما يشتغل على هالجهاز للحين.", "Fritchii on Linux needs a newer system (glibc 2.43 or newer), so it doesn't run on this PC yet."), 12, runs ? Gray : Amber);
         note.IsVisible = ix == 1 || !runs;
         bool skip = false;
@@ -348,12 +348,12 @@ public class GameFilesWindow : Window
         var d = new Window { Title = Tr("الغلاف والمعلومات", "Cover and info"), Width = 540, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
         sp.Children.Add(new TextBlock { Text = Tr($"ينزّل غلاف {g.name}‏ وصورها ومعلوماتها من جديد.", $"Downloads {g.name}'s cover, pictures and info again."), FontSize = 15, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-        sp.Children.Add(new TextBlock { Text = Tr("لو ما لقاها، أو طلع غلاف لعبة ثانية: اكتب اسمها بالإنجليزي مثل ما ينكتب في المتجر، وجرّب مرة ثانية. الاسم ينحفظ لهاللعبة.", "If it is not found, or another game's cover comes: write its name in English as the store writes it, and try again. The name is kept for this game."), FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        sp.Children.Add(new TextBlock { Text = Tr("لو ما لقاها، أو طلع غلاف لعبة ثانية: اكتب اسمها بالإنجليزي مثل ما ينكتب في المتجر، وجرّب مرة ثانية. الاسم ينحفظ لهاللعبة.", "If it is not found, or another game's cover comes: write its name in English as the store writes it, and try again. The name is kept for this game."), FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var tb = new TextBox { Text = saved ?? g.name, FontSize = 15, Padding = new Thickness(6, 4), FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 10) }; sp.Children.Add(tb);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; sp.Children.Add(row);
         var go = Btn(Tr("دوّر ونزّل", "Look and download"), main: true); row.Children.Add(go);
         var cl = Btn(Tr("اقفل", "Close")); cl.Click += (_, _) => d.Close(); row.Children.Add(cl);
-        var st = new TextBlock { FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) }; sp.Children.Add(st);
+        var st = new TextBlock { FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) }; sp.Children.Add(st);
         async Task DoLook()
         {
             var n = tb.Text?.Trim() ?? ""; string? lookFor = n != "" && n != g.name ? n : saved != null ? "" : null;   // a new name / back to the game's own / as it was

@@ -240,7 +240,7 @@ public class WhatsNewWindow : Window
     {
         Title = Tr("وش الجديد", "What's new"); FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-        if (window) { WindowStartupLocation = WindowStartupLocation.CenterScreen; Width = 900; SizeToContent = SizeToContent.Height; CanResize = false; Background = Dlg.WinBg; }
+        if (window) { WindowStartupLocation = WindowStartupLocation.CenterScreen; Width = 900 * Dlg.K; SizeToContent = SizeToContent.Height; CanResize = false; Background = Dlg.WinBg; }
         else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; Background = Ui.B("#0D0F13"); }
 
         // each line as the reader sees it: "**name**: the rest" becomes "name: the rest"; the mark at its start says its group
@@ -297,7 +297,7 @@ public class WhatsNewWindow : Window
         else foot.Children.Add(new Border());
         sp.Children.Add(footBox);
 
-        if (window) Content = new Border { Padding = new Thickness(50, 40, 50, 44), Child = sp };
+        if (window) Content = Dlg.Small(new Border { Padding = new Thickness(50, 40, 50, 44), Child = sp });
         else
         {
             var card = new Border { Width = 980, CornerRadius = new CornerRadius(30), Background = Dlg.CardBg, BorderBrush = Dlg.Line, BorderThickness = new Thickness(1.5), Padding = new Thickness(50, 40, 50, 44),

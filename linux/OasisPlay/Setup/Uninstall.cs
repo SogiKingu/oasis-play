@@ -192,9 +192,9 @@ public static class Uninstall
     public static Window Window()
     {
         var folder = Root; bool rtl = !Lang.En; const string L = "‎";
-        var w = new Window { Title = Tr("احذف Oasis Play", "Remove Oasis Play"), Width = 860, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
+        var w = new Window { Title = Tr("احذف Oasis Play", "Remove Oasis Play"), Width = 860 * Dlg.K, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Background = Dlg.WinBg, FontFamily = Ui.Font, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
-        var outer = new DockPanel(); w.Content = outer;
+        var outer = new DockPanel(); w.Content = Dlg.Small(outer);
         var sp = new StackPanel { Margin = new Thickness(40, 34, 40, 24) };
         sp.Children.Add(Dlg.Head("trash", Tr("احذف Oasis Play", "Remove Oasis Play"), true));
         sp.Children.Add(new TextBlock { Text = Tr($"من: ‎{folder}", $"From: {folder}"), FontSize = 19, Foreground = Dlg.Text2, Margin = new Thickness(0, 0, 0, 16) });   // (the path left to right inside the Arabic line)

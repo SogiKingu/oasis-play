@@ -98,7 +98,7 @@ public partial class SetupWindow : Window
                 var cs = new StackPanel();
                 cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.SemiBold, FontSize = 15, Foreground = White });
                 cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = 14, Foreground = White });
-                cs.Children.Add(new TextBlock { Text = s.path, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+                cs.Children.Add(new TextBlock { Text = s.path, FontSize = 13, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
                 // (the saves of the program used before: ticked unless its tick on the "Where" page was taken off)
                 bool fromIt = fromCur != null && (s.name.EndsWith($"({fromCur.Name})") || Inside(Paths.Real(s.path), Paths.Real(fromCur.Home)));
                 var c = new CheckBox { IsChecked = !(fromIt && !fromSaves), Content = cs, Margin = T("0,6,0,2"), VerticalContentAlignment = VerticalAlignment.Top };
@@ -326,7 +326,7 @@ public partial class SetupWindow : Window
             var b = Btn("", main: on); b.MinWidth = 110;
             var c = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
             c.Children.Add(FaIcon(icon, 14, on ? Dark : White)); c.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
-            if (look == "night") c.Children.Add(new TextBlock { Text = Tr("موصى به", "Recommended"), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
+            if (look == "night") c.Children.Add(new TextBlock { Text = Tr("موصى به", "Recommended"), FontSize = 13, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
             b.Content = c; row.Children.Add(b);
             if (!on) b.Click += (_, _) => ReLook(look);
         }
@@ -653,7 +653,7 @@ public partial class SetupWindow : Window
                 "move" => Tr($"انتقلت من مجلد {gf.Name}{L} لمجلد الألعاب ({gf.Items.Count}). {gf.Name}{L} ما يلقاها هناك.", $"Moved from {gf.Name}'s folder into the games folder ({gf.Items.Count}). {gf.Name} doesn't find them there."),
                 _ => Tr($"تنقرا من مجلد {gf.Name}{L} بدون نسخ.", $"Read from {gf.Name}'s folder, nothing copied."),
             } + L, 14, Gray, false, "0,0,0,2");
-            gp.Children.Add(new TextBlock { Text = gf.Source, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+            gp.Children.Add(new TextBlock { Text = gf.Source, FontSize = 13, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
             if (gf.Kind is "copy" or "move")
             {
                 var back = Btn(gf.Kind == "move" ? Tr($"رجّع الألعاب لمجلد {gf.Name}", $"Put the games back in {gf.Name}'s folder") : Tr($"ارجع لمجلد {gf.Name}", $"Go back to {gf.Name}'s folder"), pad: "12,4,12,4");
@@ -947,7 +947,7 @@ public partial class SetupWindow : Window
         barRow = new DockPanel { Margin = T("0,2,0,10"), IsVisible = false }; pz.Children.Add(barRow);
         barPct = new TextBlock { Foreground = White, FontSize = 15, FontWeight = FontWeight.SemiBold, Width = 52, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(barPct, Dock.Right); barRow.Children.Add(barPct);
         instBar = new ProgressBar { Height = 14, MinHeight = 14, Minimum = 0, Maximum = 100, Foreground = Accent, Background = Box, VerticalAlignment = VerticalAlignment.Center }; barRow.Children.Add(instBar);
-        logBox = new TextBox { Height = 220, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontSize = 12, Foreground = Gray, IsVisible = false, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap }; pz.Children.Add(logBox);
+        logBox = new TextBox { Height = 220, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontSize = 13, Foreground = Gray, IsVisible = false, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap }; pz.Children.Add(logBox);
         emuEnd = new StackPanel { Margin = T("0,12,0,0"), IsVisible = false }; pz.Children.Add(emuEnd);
         // after the first install: the one next thing, adding games, and where
         var agDock = new DockPanel(); addGames = Card(agDock, "16,12,16,12", "0,14,0,0"); addGames.IsVisible = false; pz.Children.Add(addGames);
@@ -1010,11 +1010,11 @@ public partial class SetupWindow : Window
                 var s = AllSystems.First(x => (string)x["id"]! == id);
                 var sp = new StackPanel();
                 sp.Children.Add(new TextBlock { Text = (string)s["name"]! + L, FontSize = 15, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = White });
-                sp.Children.Add(new TextBlock { Text = "Games/" + (string)s["folder"]!, FontSize = 12, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
+                sp.Children.Add(new TextBlock { Text = "Games/" + (string)s["folder"]!, FontSize = 13, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
                 // PS3 and Switch lean on the processor: a warning on their tiles when this PC's is weak
                 if (Hardware.CpuWeak && id is "ps3" or "switch" or "switch2")
                 {
-                    sp.Children.Add(new TextBlock { Text = Tr("⚠ يحتاج معالج أقوى", "⚠ Needs a stronger processor"), FontSize = 11, Foreground = Amber, TextTrimming = TextTrimming.CharacterEllipsis });
+                    sp.Children.Add(new TextBlock { Text = Tr("⚠ يحتاج معالج أقوى", "⚠ Needs a stronger processor"), FontSize = 12, Foreground = Amber, TextTrimming = TextTrimming.CharacterEllipsis });
                     ToolTip.SetTip(sp, Tr($"{s["name"]}: يعتمد على المعالج أكثر من كرت الشاشة، ومعالجك ({Hardware.Cpu}) ممكن ما يلحق. الألعاب الخفيفة تمشي، والثقيلة ممكن تتقطع.", $"{s["name"]}: leans on the processor more than the graphics card, and your processor ({Hardware.Cpu}) may not keep up. Light games run; heavy ones may stutter."));
                 }
                 var tile = new Border { Width = 176, MinHeight = 62, Margin = T("0,0,10,10"), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = T("12,6"), Child = sp, Cursor = new Cursor(StandardCursorType.Hand) };
@@ -1126,7 +1126,7 @@ public partial class SetupWindow : Window
                 {
                     int n = Existing.SystemsWithGames(x.Roms);
                     body.Children.Add(new TextBlock { Text = x.Name, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White });
-                    body.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "‎" + x.Roms + "‎", FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
+                    body.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "‎" + x.Roms + "‎", FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
                 }
                 else body.Children.Add(new TextBlock { Text = Tr("لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد", "Don't use any of them, start with a new games folder") + L, FontSize = 14, Foreground = Gray });
                 var rb = new RadioButton { GroupName = "fromwhich", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
@@ -1153,8 +1153,8 @@ public partial class SetupWindow : Window
                 var on = fromKind == k;
                 var head2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 head2.Children.Add(new TextBlock { Text = head + L, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White, VerticalAlignment = VerticalAlignment.Center });
-                if (k == "keep") head2.Children.Add(new Border { Background = TileOn, CornerRadius = new CornerRadius(6), Padding = T("8,1,8,1"), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Tr("المستحسن", "Recommended"), FontSize = 12, Foreground = Sand } });
-                var body = new StackPanel(); body.Children.Add(head2); body.Children.Add(new TextBlock { Text = sub + L, FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,2,0,0") });
+                if (k == "keep") head2.Children.Add(new Border { Background = TileOn, CornerRadius = new CornerRadius(6), Padding = T("8,1,8,1"), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Tr("المستحسن", "Recommended"), FontSize = 13, Foreground = Sand } });
+                var body = new StackPanel(); body.Children.Add(head2); body.Children.Add(new TextBlock { Text = sub + L, FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,2,0,0") });
                 var rb = new RadioButton { GroupName = "fromkind", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
                 var card = new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,0,0,6"), Background = Box, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
                 var kk = k; rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true && fromKind != kk) SetFromKind(kk); };
@@ -1410,7 +1410,7 @@ public partial class SetupWindow : Window
     static Control Meter(string label, int n)
     {
         var row = new DockPanel { Margin = T("0,3,0,3") };
-        var t = new TextBlock { Text = label, Width = 120, FontSize = 13, Foreground = Gray }; DockPanel.SetDock(t, Dock.Right); row.Children.Add(t);
+        var t = new TextBlock { Text = label, Width = 120, FontSize = 14, Foreground = Gray }; DockPanel.SetDock(t, Dock.Right); row.Children.Add(t);
         var bars = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(bars);
         for (int i = 1; i <= 5; i++) bars.Children.Add(new Border { Width = 26, Height = 9, CornerRadius = new CornerRadius(4), Margin = T("0,0,4,0"), Background = i <= n ? Accent : Dim });
         return row;
@@ -1422,8 +1422,8 @@ public partial class SetupWindow : Window
         card.Children.Add(Meter(Tr("الوضوح", "Sharpness"), lv.sharp)); card.Children.Add(Meter(Tr("الحمل على الكرت", "Graphics card load"), lv.load));
         // small (a handheld with a small screen or a weak chip): the 1080p level, lower for PS1, Switch and Wii U (the settings guard writes the same)
         string Info(Dictionary<string, string> i) => q != "small" ? i[q] : id switch { "DuckStation" => Tr("3 أضعاف الأصلية (720p)", "3x native (720p)"), "Lichii" => Tr("الأصلية، وضع المحمول (720p)", "Native, handheld mode (720p)"), "Cemu" => Tr("الأصلية (720p)", "Native (720p)"), _ => i["handheld"] };
-        if (ResInfo.TryGetValue(id, out var info)) card.Children.Add(new TextBlock { Text = Tr($"الدقة داخل اللعبة: {Info(info)}", $"Resolution in the game: {Info(info)}") + R, FontSize = 13, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = T("0,8,0,0") });
-        card.Children.Add(new TextBlock { Text = Tr("كل ما زادت: حواف أنعم بدون تسنين، وتفاصيل أوضح في الأشياء البعيدة. الألوان والإضاءة ما تتغير.", "The higher it is: smoother edges with no jaggies, and clearer detail far away. Colors and lighting stay the same."), FontSize = 12, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,6,0,0") });
+        if (ResInfo.TryGetValue(id, out var info)) card.Children.Add(new TextBlock { Text = Tr($"الدقة داخل اللعبة: {Info(info)}", $"Resolution in the game: {Info(info)}") + R, FontSize = 14, Foreground = White, TextWrapping = TextWrapping.Wrap, Margin = T("0,8,0,0") });
+        card.Children.Add(new TextBlock { Text = Tr("كل ما زادت: حواف أنعم بدون تسنين، وتفاصيل أوضح في الأشياء البعيدة. الألوان والإضاءة ما تتغير.", "The higher it is: smoother edges with no jaggies, and clearer detail far away. Colors and lighting stay the same."), FontSize = 13, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,6,0,0") });
     }
     internal static List<string> FindFiles(JsonNode item, string folder)
     {
@@ -1474,7 +1474,7 @@ public partial class SetupWindow : Window
             {
                 var urow = chips;
                 var ub = Btn(Tr($"حدّث {uname} لآخر نسخة", $"Update {uname} to the newest version"), pad: "12,5,12,5"); urow.Children.Add(AsChip(ub, 0xf019, Tr($"حدّث {uname}", $"Update {uname}")));
-                var ut = new TextBlock { FontSize = 13, Margin = T("10,0,0,0"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Foreground = Gray }; urow.Children.Add(ut);
+                var ut = new TextBlock { FontSize = 14, Margin = T("10,0,0,0"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Foreground = Gray }; urow.Children.Add(ut);
                 ub.Click += async (_, _) =>
                 {
                     ub.IsEnabled = false; ut.Foreground = Gray; ut.Text = Tr("جاري البحث عن نسخة جديدة وتنزيلها…", "Looking for a new version and downloading it…");

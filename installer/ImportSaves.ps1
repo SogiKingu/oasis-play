@@ -11,7 +11,7 @@ function global:New-ImportBox($page, [bool]$settingsMode) {
   $t = New-Object Windows.Controls.TextBlock; $t.Text = (L 'ملفات حفظ من محاكيات كانت عندك قبل' 'Saves from emulators you had before'); $t.FontSize = 16; $t.FontWeight = 'SemiBold'; $t.Foreground = $global:OasisWhite; [void]$sp.Children.Add($t)
   $msg = New-Object Windows.Controls.TextBlock; $msg.FontSize = 14; $msg.TextWrapping = 'Wrap'; $msg.Foreground = $global:OasisGray; $msg.Margin = '0,4,0,6'; [void]$sp.Children.Add($msg)
   $list = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($list)
-  $note = New-Object Windows.Controls.TextBlock; $note.FontSize = 13; $note.TextWrapping = 'Wrap'; $note.Foreground = $global:OasisGray; $note.Margin = '0,6,0,0'; $note.Visibility = 'Collapsed'
+  $note = New-Object Windows.Controls.TextBlock; $note.FontSize = 14; $note.TextWrapping = 'Wrap'; $note.Foreground = $global:OasisGray; $note.Margin = '0,6,0,0'; $note.Visibility = 'Collapsed'
   $note.Text = (L 'تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.' 'They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder.'); [void]$sp.Children.Add($note)
   $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,8,0,0'; [void]$sp.Children.Add($row)
   $more = New-Object Windows.Controls.Button; $more.Content = (L 'دوّر في مجلد ثاني' 'Look in another folder'); $more.Padding = '12,4,12,4'; [void]$row.Children.Add($more)
@@ -67,7 +67,7 @@ function global:Show-ImportFound {
     $cs = New-Object Windows.Controls.StackPanel; $c.Content = $cs
     $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = $s.name; $l1.FontWeight = 'SemiBold'; $l1.FontSize = 15; [void]$cs.Children.Add($l1)
     $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = "$($what -join (L ' و' ' and '))$(if ($s.newest) { (L "، آخرها $(Format-ImportDate $s.newest)" ", newest $(Format-ImportDate $s.newest)") })$(L ([string][char]0x200F) '')"; $l2.FontSize = 14; [void]$cs.Children.Add($l2)
-    $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $s.path; $pt.FontSize = 12; $pt.Foreground = $global:OasisGray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; [void]$cs.Children.Add($pt)
+    $pt = New-Object Windows.Controls.TextBlock; $pt.Text = $s.path; $pt.FontSize = 13; $pt.Foreground = $global:OasisGray; $pt.FlowDirection = 'LeftToRight'; $pt.HorizontalAlignment = 'Left'; [void]$cs.Children.Add($pt)
     [void]$ui.list.Children.Add($c); $ui.checks += $c
   }
   $ui.note.Visibility = 'Visible'; if ($ui.go) { $ui.go.Visibility = 'Visible'; $ui.go.IsEnabled = $true }

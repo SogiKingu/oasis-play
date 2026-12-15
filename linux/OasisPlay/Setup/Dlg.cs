@@ -24,6 +24,12 @@ public static class Dlg
     public static IBrush BoxBg => P("#0AFFFFFF", "#08000000");
     public static IBrush OnBg => P("#24FFB062", "#1AD2711A");
 
+    /// the small windows are drawn at these sizes and shown at K of them: medium leaning small, the size of the games screen (his choice,
+    /// 2026-12-15: the first redesign's games screen is the size to keep). A window that holds Small(...) is K times its old width.
+    public const double K = 0.78;
+    public static Control Small(Control c, bool centre = false) => new LayoutTransformControl { LayoutTransform = new ScaleTransform(K, K), Child = c,
+        HorizontalAlignment = centre ? HorizontalAlignment.Center : HorizontalAlignment.Stretch, VerticalAlignment = centre ? VerticalAlignment.Center : VerticalAlignment.Stretch };
+
     /// a few line icons (24 x 24, drawn with a 2 px line)
     static readonly Dictionary<string, string> Icons = new()
     {
@@ -141,7 +147,7 @@ public static class Dlg
 
     /// the window's content: the night oasis behind (blurred), the card in the middle, the keys in the bar ("✕ اختر      ○ رجوع").
     /// The picture fills any screen shape (16:10 too); the card and the bar are laid out at 1920 wide and scaled in one piece.
-    public static Control Stage(Control card, string keys)
+    public static Control Stage(Control card, string keys, bool small = true)   // small false: a page laid out at its own sizes (the pad check)
     {
         bool rtl = !Lang.En;
         var root = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), ClipToBounds = true, Background = P("#0D0F13", "#F4F1EC") };
@@ -149,10 +155,10 @@ public static class Dlg
         var shade = new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
             GradientStops = { new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#8C0D0F13"), 0), new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#B80D0F13"), 1) } } };
         Grid.SetRowSpan(shade, 2); root.Children.Add(shade);
-        var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = card });
+        var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = small ? Small(card, true) : card });
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = mid });
         var bar = new Grid { Width = 1920, Height = 76, FlowDirection = FlowDirection.LeftToRight };   // (Right is the right side, whatever the window's direction)
-        var k = Prompts.Rich(keys, 22, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(56, 0);
+        var k = Prompts.Rich(keys, 19, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(56, 0);
         bar.Children.Add(k);
         var barBox = new Border { Background = P("#E60D0F13", "#F2FFFFFF"), Child = new Viewbox { Stretch = Stretch.Uniform, Child = bar } }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);
         return root;

@@ -167,12 +167,12 @@ $day = $false; try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA
 function P($night, $light) { if ($day) { B $light } else { B $night } }
 $cText = P 'F5F7FB' '1A1D25'; $cText2 = P 'A3ACC0' '565C6A'; $cAcc = P 'FFB062' 'D2711A'; $cOnBg = P '24FFB062' '1AD2711A'; $cLine = P '1FFFFFFF' '1A000000'; $cBox = P '0AFFFFFF' '08000000'
 $cRed = P 'E5534B' 'D23F37'; $cWarn = P 'F2B35B' 'B8650F'; $cTeal = P '5FE0D2' '11998A'; $none = [Windows.Media.Brushes]::Transparent
-$w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasis Play'); $w.Width = 860; $w.SizeToContent = 'Height'; $w.ResizeMode = 'NoResize'; $w.WindowStartupLocation = 'CenterScreen'
+$w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasis Play'); $w.Width = 860 * 0.78; $w.SizeToContent = 'Height'; $w.ResizeMode = 'NoResize'; $w.WindowStartupLocation = 'CenterScreen'
 $w.Background = (P '1A1D25' 'FFFFFF'); $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
 $fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (-not (Test-Path $fd)) { $fd = Join-Path $PSScriptRoot 'GameLauncher\fonts\' }
 if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#IBM Plex Sans Arabic' }
 $ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {} }
-$outer = New-Object Windows.Controls.DockPanel; $w.Content = $outer
+$outer = New-Object Windows.Controls.DockPanel; $outer.LayoutTransform = (New-Object Windows.Media.ScaleTransform 0.78, 0.78); $w.Content = $outer   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
 $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '40,34,40,24'
 function T($s, $size = 15, $brush = $cText, $weight = 'Normal', $m = '0,0,0,8', $to = $sp) { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; $t.FontWeight = $weight; if ($to) { [void]$to.Children.Add($t) }; $t }
 # a 24 x 24 line icon (Linux Dlg.cs Icons)

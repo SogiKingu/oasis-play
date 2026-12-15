@@ -357,7 +357,7 @@ public static class Pickers
             var sp = new StackPanel(); sp.Children.Add(holder); sp.Children.Add(name); sp.Children.Add(tag);
             row.Children.Add(new Border { Width = step, Child = sp, FlowDirection = FlowDirection.LeftToRight }); cells.Add((circle, mark, ring, name, tag));
         }
-        col.Children.Add(row); stage.Children.Add(col);
+        col.Children.Add(row); stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(0.8, 0.8), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });   // (medium leaning small, as the games screen)
         var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom }; stage.Children.Add(bar);
         w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
         void Refresh()
@@ -365,7 +365,7 @@ public static class Pickers
             head.Text = confirm ? Lang.Tr("كذا تمام؟", "All set?") : Lang.Tr("مين يلعب؟", "Who's playing?");
             sub.Text = confirm ? Lang.Tr("هذا ترتيب اللاعبين في اللعبة.", "This is the players' order in the game.") : Lang.Tr("كل لاعب يضغط أي زر في يده، بالدور.", "Each player presses a button on their controller, in turn.");
             bar.Children.Clear();
-            var keys = Prompts.Rich(confirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over") : Lang.Tr("○ تراجع      ▣ من جديد      ☰ العب باللي دخلوا", "○ Back      ▣ Start over      ☰ Play with who's in"), 24, Brushes.White, Rtl);
+            var keys = Prompts.Rich(confirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over") : Lang.Tr("○ تراجع      ▣ من جديد      ☰ العب باللي دخلوا", "○ Back      ▣ Start over      ☰ Play with who's in"), 20, Brushes.White, Rtl);
             keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; keys.VerticalAlignment = VerticalAlignment.Center; keys.Margin = new Thickness(56, 0); bar.Children.Add(keys);
             for (int i = 0; i < n; i++)
             {

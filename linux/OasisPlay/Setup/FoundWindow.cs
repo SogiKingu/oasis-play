@@ -83,7 +83,7 @@ public class FoundWindow : Window
         var play = SetupWindow.Btn(Tr("افتح Oasis Play", "Open Oasis Play"), true, "16,8"); play.IsVisible = false; row.Children.Add(play);
         var close = SetupWindow.Btn(Tr("اقفل", "Close"), false, "16,8"); row.Children.Add(close);
         // (a button, not only words: reached with Tab and the controller too)
-        var fresh = new Button { Content = new TextBlock { Text = Tr("أو ثبّت نسخة جديدة في مكان ثاني", "Or install a new copy somewhere else"), FontSize = 13, Foreground = SetupWindow.Gray, TextDecorations = TextDecorations.Underline },
+        var fresh = new Button { Content = new TextBlock { Text = Tr("أو ثبّت نسخة جديدة في مكان ثاني", "Or install a new copy somewhere else"), FontSize = 14, Foreground = SetupWindow.Gray, TextDecorations = TextDecorations.Underline },
             Margin = new Thickness(-6, 10, -6, 0), Padding = new Thickness(6, 4), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Left, Cursor = new Cursor(StandardCursorType.Hand) };
         fresh.Classes.Add("link");
         sp.Children.Add(fresh);

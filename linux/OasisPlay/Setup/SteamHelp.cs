@@ -36,8 +36,8 @@ public class SteamHelp : Window
         Title = Tr("يد التحكم وSteam", "The controller and Steam"); Background = Dlg.WinBg; FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
         SetupWindow.OasisTheme(this); Tag = "oasis-steamhelp";
-        Width = 1500; Height = 860; WindowStartupLocation = WindowStartupLocation.CenterScreen; CanResize = true;
-        if (Shot.File != null) { Height = 1000; }
+        Width = 1500 * Dlg.K; Height = 860 * Dlg.K; WindowStartupLocation = WindowStartupLocation.CenterScreen; CanResize = true;
+        if (Shot.File != null) { Height = 1000 * Dlg.K; }
 
         // the redesign's n4 picture: the icon and the title, the three ways side by side as cards, "Got it" in the strip at the bottom
         var top = new StackPanel { Margin = new Thickness(40, 32, 40, 8) };
@@ -85,7 +85,7 @@ public class SteamHelp : Window
         var foot = new Border { Background = Dlg.FootBg, Child = strip }; DockPanel.SetDock(foot, Dock.Bottom);
         DockPanel.SetDock(top, Dock.Top);
         var outer = new DockPanel(); outer.Children.Add(foot); outer.Children.Add(top); outer.Children.Add(sv);
-        Content = outer;
+        Content = Dlg.Small(outer);
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         if (ownPads) { tm.Tick += (_, _) => Tick(); Opened += (_, _) => tm.Start(); }
         Opened += (_, _) => { Activate(); Shot.After(this); };

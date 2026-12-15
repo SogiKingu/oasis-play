@@ -94,7 +94,7 @@ public partial class SetupWindow
         var tx = new StackPanel();
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; tx.Children.Add(head);
         head.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
-        if (badge != null) head.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(10, 2), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 13, FontWeight = FontWeight.Medium, Foreground = ShTeal } });
+        if (badge != null) head.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(10, 2), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShTeal } });
         tx.Children.Add(KSmall(sub, 15.5));
         var dp = new DockPanel(); DockPanel.SetDock(ring, Dock.Left); dp.Children.Add(ring); dp.Children.Add(tx);
         var card = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(16, 14), Margin = new Thickness(0, 8, 14, 0), Child = dp };
