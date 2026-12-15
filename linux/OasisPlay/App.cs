@@ -89,6 +89,10 @@ public class App : Application
                 if (w == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
                 else { w.Closed += (_, _) => d.Shutdown(); w.Show(); }
             }
+            else if (mode == "start-demo")   // a picture of the start screen (Start.cs) on its own, a step said under the bar
+            {
+                var sw = new StartWindow(); sw.Say(Tr("جاري تجهيز قائمة الألعاب…", "Getting the game list ready…")); d.MainWindow = sw;
+            }
             else if (mode == "arabic-demo")   // a picture of "Arabic translation" (Setup/ArabicPatch.cs) without a game: the first one in the list
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;

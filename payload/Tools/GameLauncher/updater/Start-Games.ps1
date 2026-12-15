@@ -81,17 +81,26 @@ if (Test-Path $bgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Obj
 $w.FlowDirection = 'LeftToRight'; $w.Cursor = [Windows.Input.Cursors]::None
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'   # one font everywhere
 $sand = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(95, 224, 210))
-$shade = New-Object Windows.Controls.Grid; $shade.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(90, 12, 24, 48))
+$shade = New-Object Windows.Controls.Grid; $shade.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(150, 13, 15, 19))
 $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.MaxHeight = 640; $vb.Margin = '60'; [void]$shade.Children.Add($vb)   # the same look on a 1080p or a 4K screen (640: the icon and words not too big)
 $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.HorizontalAlignment = 'Center'; $sp.Width = 900; $vb.Child = $sp
-$logo = New-Object Windows.Controls.Image; $logo.Width = 300; $logo.Height = 300; $logo.Margin = '0,0,0,26'
-foreach ($ic in 'icons\oasis-play-1024.png', 'icons\oasis-play.png') { $p = Join-Path $gl $ic; if (Test-Path $p) { try { $logo.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$p); break } catch {} } }
-[Windows.Media.RenderOptions]::SetBitmapScalingMode($logo, 'HighQuality'); [void]$sp.Children.Add($logo)
-$t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Oasis Play'; $t1.FontSize = 76; $t1.FontWeight = 'SemiBold'; $t1.Foreground = [Windows.Media.Brushes]::White; $t1.HorizontalAlignment = 'Center'
-$t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعاب'; $t1b.FontSize = 40; $t1b.FontWeight = 'Medium'; $t1b.Foreground = $sand; $t1b.HorizontalAlignment = 'Center'; $t1b.FlowDirection = 'RightToLeft'; $t1b.Margin = '0,-4,0,0'
-$t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 28; $t2.Foreground = $sand; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,40,0,0'; $t2.FlowDirection = (L 'RightToLeft' 'LeftToRight')   # (an Arabic line reads from the right: its dots at the end, an emulator's name inside it)
-$t3 = New-Object Windows.Controls.TextBlock; $t3.FontSize = 40; $t3.Foreground = $sand; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,14,0,0'
-[void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $w.Content = $shade
+# (the redesign's n4 picture: the dark icon, the name as drawn, the Arabic name in teal, a bar that runs and the step under it; as Linux, Start.cs)
+$logo = New-Object Windows.Controls.Image; $logo.Stretch = 'UniformToFill'
+foreach ($ic in 'icons\brand-night.png', 'icons\oasis-play-1024.png', 'icons\oasis-play.png') { $p = Join-Path $gl $ic; if (Test-Path $p) { try { $logo.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$p); break } catch {} } }
+[Windows.Media.RenderOptions]::SetBitmapScalingMode($logo, 'HighQuality')
+$lb = New-Object Windows.Controls.Border; $lb.Width = 220; $lb.Height = 220; $lb.CornerRadius = 48; $lb.Margin = '0,0,0,34'; $lb.HorizontalAlignment = 'Center'
+if ($logo.Source) { $lb.Background = New-Object Windows.Media.ImageBrush $logo.Source; $lb.Background.Stretch = 'UniformToFill'; [void]$sp.Children.Add($lb) }
+$wm = Join-Path $gl 'icons\wordmark-en.png'
+if (Test-Path $wm) { $t1 = New-Object Windows.Controls.Image; $t1.Height = 88; $t1.HorizontalAlignment = 'Center'; $t1.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$wm); [Windows.Media.RenderOptions]::SetBitmapScalingMode($t1, 'HighQuality') }
+else { $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Oasis Play'; $t1.FontSize = 76; $t1.FontWeight = 'SemiBold'; $t1.Foreground = [Windows.Media.Brushes]::White; $t1.HorizontalAlignment = 'Center' }
+$t1b = New-Object Windows.Controls.TextBlock; $t1b.Text = 'واحة الألعاب'; $t1b.FontSize = 40; $t1b.FontWeight = 'Medium'; $t1b.Foreground = $sand; $t1b.HorizontalAlignment = 'Center'; $t1b.FlowDirection = 'RightToLeft'; $t1b.Margin = '0,14,0,0'
+$runG = New-Object Windows.Media.LinearGradientBrush; $runG.StartPoint = '0,0'; $runG.EndPoint = '1,0'
+$runG.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.Color]::FromRgb(255, 201, 140)), 0)); $runG.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.Color]::FromRgb(240, 154, 74)), 1))
+$run = New-Object Windows.Controls.Border; $run.Width = 260; $run.Height = 10; $run.CornerRadius = 5; $run.HorizontalAlignment = 'Left'; $run.Background = $runG
+$track = New-Object Windows.Controls.Border; $track.Width = 420; $track.Height = 10; $track.CornerRadius = 5; $track.ClipToBounds = $true; $track.Margin = '0,64,0,0'; $track.HorizontalAlignment = 'Center'
+$track.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(38, 255, 255, 255)); $track.Child = $run
+$t2 = New-Object Windows.Controls.TextBlock; $t2.FontSize = 24; $t2.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(163, 172, 192)); $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,22,0,0'; $t2.FlowDirection = (L 'RightToLeft' 'LeftToRight')   # (an Arabic line reads from the right: its dots at the end, an emulator's name inside it)
+[void]$sp.Children.Add($t1); [void]$sp.Children.Add($t1b); [void]$sp.Children.Add($track); [void]$sp.Children.Add($t2); $w.Content = $shade
 # Ramadan (season.ps1): two lanterns hanging at the top corners, and "رمضان كريم" under the names
 try {
   . (Join-Path $gl 'season.ps1')
@@ -105,11 +114,11 @@ try {
     $sp.Children.Insert(2, $tr)
   }
 } catch {}
-# the screen stays alive while the steps below run in this script: Tick draws it (the status line, the dots) between them
+# the screen stays alive while the steps below run in this script: Tick draws it (the status line, the running bar) between them
 $script:tick = 0; $script:lastDot = [Diagnostics.Stopwatch]::StartNew()
 function Pump { $f = New-Object Windows.Threading.DispatcherFrame; [void]$w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Windows.Threading.DispatcherOperationCallback]{ param($o) $o.Continue = $false; $null }, $f); [Windows.Threading.Dispatcher]::PushFrame($f) }
 function Tick {
-  if ($script:lastDot.ElapsedMilliseconds -ge 300) { $script:lastDot.Restart(); $script:tick++; $t3.Text = ('●' * (($script:tick % 3) + 1)).PadRight(3, '○') }
+  $run.Margin = "$((([int]($script:lastDot.ElapsedMilliseconds / 30) * 6) % 680) - 260),0,0,0"   # (from out of the bar on one side to out on the other)
   try { $t2.Text = [IO.File]::ReadAllText($statusFile, [Text.Encoding]::UTF8) } catch {}
   Pump
 }

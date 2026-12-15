@@ -152,25 +152,28 @@ public static class Start
 /// the start screen: the night desert (no lake or palm in it: the icon has them), the program's icon, its names and what is being done (the same as Windows)
 public class StartWindow : Window
 {
-    readonly TextBlock status, dots;
+    readonly TextBlock status; readonly Border run;   // run: the sand piece that goes along the bar while it works
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     int tick;
     public StartWindow()
     {
         Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; FontFamily = Ui.Font; Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);
-        Background = Ui.B("#0B1428");
+        Background = new SolidColorBrush(Color.Parse("#0D0F13"));
         static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
         var grid = new Grid();
         if (Pic("splash-bg.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
-        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(90, 12, 24, 48)) });
+        grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 13, 15, 19)) });
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        if (Pic("oasis-play.png") is { } logo) sp.Children.Add(new Image { Source = logo, Width = 300, Height = 300, Margin = new Thickness(0, 0, 0, 26) });
-        var sand = Ui.B("#5FE0D2");
-        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
-        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.Medium, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, -4, 0, 0) });
-        status = new TextBlock { FontSize = 28, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 40, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        dots = new TextBlock { FontSize = 40, Foreground = sand, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
-        sp.Children.Add(status); sp.Children.Add(dots);
+        // the redesign's n4 picture: the icon, the name as drawn (brand-night.png), the Arabic name in teal, a bar that runs and the step under it
+        if ((Pic("brand-night.png") ?? Pic("oasis-play.png")) is { } logo) sp.Children.Add(new Border { Width = 220, Height = 220, CornerRadius = new CornerRadius(48), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 34), HorizontalAlignment = HorizontalAlignment.Center, Child = new Image { Source = logo, Stretch = Stretch.UniformToFill } });
+        if (Pic("pics/wordmark-en.png") is { } brand) sp.Children.Add(new Image { Source = brand, Height = 88, HorizontalAlignment = HorizontalAlignment.Center });
+        else sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.Medium, Foreground = new SolidColorBrush(Color.Parse("#5FE0D2")), HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, 14, 0, 0) });
+        run = new Border { Width = 260, Height = 10, CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left,
+            Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#FFC98C"), 0), new GradientStop(Color.Parse("#F09A4A"), 1) } } };
+        sp.Children.Add(new Border { Width = 420, Height = 10, CornerRadius = new CornerRadius(5), ClipToBounds = true, Background = new SolidColorBrush(Color.Parse("#26FFFFFF")), Margin = new Thickness(0, 64, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = run });
+        status = new TextBlock { FontSize = 24, Foreground = new SolidColorBrush(Color.Parse("#A3ACC0")), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
+        sp.Children.Add(status);
         // Ramadan (Season.cs): "رمضان كريم" under the names, and two lanterns hanging at the top corners (added below)
         bool ramadan = Season.Ramadan();
         if (ramadan) sp.Children.Insert(2, new TextBlock { Text = Tr("رمضان كريم", "Ramadan Kareem"), FontSize = 34, FontWeight = FontWeight.Medium, Foreground = Ui.B("#FFD678"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft });
@@ -180,7 +183,8 @@ public class StartWindow : Window
                 grid.Children.Add(new Image { Source = lan, Height = 520, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = side, Margin = side == HorizontalAlignment.Left ? new Thickness(120, 0, 0, 0) : new Thickness(0, 0, 120, 0) });
         grid.Children.Add(new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, MaxHeight = 640, Margin = new Thickness(60), Child = sp });
         Content = grid;
-        timer.Tick += (_, _) => { tick++; dots.Text = new string('●', tick % 3 + 1).PadRight(3, '○'); };
+        timer.Interval = TimeSpan.FromMilliseconds(30);
+        timer.Tick += (_, _) => { tick++; var x = (tick * 6) % 680 - 260; run.Margin = new Thickness(x, 0, 0, 0); };   // (from out of the bar on one side to out on the other)
         Opened += (_, _) => { timer.Start(); Shot.After(this); };
         Closed += (_, _) => timer.Stop();
     }
