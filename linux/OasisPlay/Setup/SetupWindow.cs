@@ -20,11 +20,11 @@ namespace OasisPlay.Setup;
 
 public partial class SetupWindow : Window
 {
-    // the Oasis colors (same as the Windows setup and the ES-DE "oasis" scheme): navy night, teal for what is chosen or pressed,
-    // orange only for a warning
-    public static readonly IBrush White = Ui.B("#F3F7F7"), Gray = Ui.B("#A9C0D8"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FFB062"), Sand = Ui.B("#5FE0D2"),
-        Accent = Ui.B("#5FE0D2"),
-        Box = Ui.B("#0C1830"), Dim = Ui.B("#2A4470"), BtnBg = Ui.B("#1C3256"), BtnLine = Ui.B("#34507E"), Dark = Ui.B(Ui.Day ? "#1F2D3D" : "#081022"), TileOn = Ui.B("#1C3256");
+    // the colours (the 2026 redesign, Mango's: the games screen's): charcoal night, sand for what is chosen or pressed,
+    // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen.)
+    public static readonly IBrush White = Ui.B("#F5F7FB"), Gray = Ui.B("#A3ACC0"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
+        Accent = Ui.B("#FFB062"),
+        Box = Ui.B("#1A1D25"), Dim = Ui.B("#2E323C"), BtnBg = Ui.B("#262A33"), BtnLine = Ui.B("#3A3F4B"), Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"), TileOn = Ui.B("#262A33");
     const string L = "‎", R = "‏";
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 

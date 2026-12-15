@@ -29,7 +29,7 @@ public static class Pickers
     }
 
     // ---------------- the card
-    static readonly Color Cream = Color.Parse("#F3F7F7"), Teal = Color.Parse("#FFB062"), Navy = Color.Parse("#0C1830");
+    static readonly Color Cream = Color.Parse("#F3F7F7"), Teal = Color.Parse("#FFB062"), Navy = Color.Parse("#1A1D25");
     static readonly IBrush Ink = Ui.B("#15171D"), Dim = Ui.B("#B9B2A8"), Glass = Ui.B("#17FFFFFF"), Blue = Ui.B("#6E4824"), SandFill = Ui.B("#2AFFB062"), Sand = Ui.B("#FFB062");
     static IBrush A(Color c, double a) => new SolidColorBrush(c, a);
     /// the in-game menu's style (every look but "list"), read when a question opens
@@ -207,7 +207,7 @@ public static class Pickers
         try
         {
             if (batt != null) { BattNotice(en, ar, ms, batt); return; }
-            var w = new Window { Background = Ui.B("#12203A"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
+            var w = new Window { Background = Ui.B("#1A1D25"), FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
                 SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.Manual, BorderBrush = Ui.B("#FFB062"), BorderThickness = new Thickness(4) };
             var sp = Bi(en, ar, 34, Brushes.White, true, 0.9); sp.Margin = new Thickness(40, 18); w.Content = sp;
             w.Opened += (_, _) => { var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); var sc = w.Screens.Primary?.Scaling ?? 1; w.Position = new PixelPoint(s.X + (int)((s.Width - w.Bounds.Width * sc) / 2), s.Y + (int)(s.Height * 0.04)); };

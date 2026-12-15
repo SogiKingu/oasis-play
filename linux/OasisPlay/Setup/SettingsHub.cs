@@ -42,7 +42,7 @@ public partial class SetupWindow
         pHandheld = p; titles[p] = settings || name != "" ? Tr("الجهاز المحمول", "Handheld device") : Tr("جهاز فيه بطارية", "A device with a battery");
         if (!settings)
         {
-            var box = new Border { Background = Ui.B("#0C1830"), BorderBrush = Sand, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10), Margin = T("0,12,0,4") };
+            var box = new Border { Background = Ui.B("#1A1D25"), BorderBrush = Sand, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10), Margin = T("0,12,0,4") };
             var bs = new StackPanel(); box.Child = bs;
             Text(bs, name != "" ? Tr($"لقينا جهازك: {name}", $"We found your device: {name}") : Tr("جهازك فيه بطارية", "Your device has a battery"), 18, Sand, true, "0,0,0,4");
             var lv = Hardware.Auto switch { "small" => Tr("حوالي 720p إلى 900p", "about 720p to 900p"), "mid" => Tr("1440p، والأجهزة الثقيلة على 1080p", "1440p, the heavy systems at 1080p"), "desktop" => "1440p", "high" => "4K", _ => Tr("حوالي 1080p", "about 1080p") };

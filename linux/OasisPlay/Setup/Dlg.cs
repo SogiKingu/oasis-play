@@ -150,7 +150,7 @@ public static class Dlg
         Grid.SetRowSpan(shade, 2); root.Children.Add(shade);
         var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = card });
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = mid });
-        var bar = new Grid { Width = 1920, Height = 76 };
+        var bar = new Grid { Width = 1920, Height = 76, FlowDirection = FlowDirection.LeftToRight };   // (Right is the right side, whatever the window's direction)
         var k = Prompts.Rich(keys, 22, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(56, 0);
         bar.Children.Add(k);
         var barBox = new Border { Background = P("#E60D0F13", "#F2FFFFFF"), Child = new Viewbox { Stretch = Stretch.Uniform, Child = bar } }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);

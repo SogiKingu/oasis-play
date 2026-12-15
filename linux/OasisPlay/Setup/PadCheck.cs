@@ -68,7 +68,9 @@ public class PadCheck : Window
         SetupWindow.OasisTheme(this); Tag = "oasis-padcheck";
         if (Shot.File == null) WindowState = WindowState.FullScreen; else { Width = 1280; Height = 1000; }
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
-        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(30), Child = new Border { Padding = new Thickness(16), Child = col } };
+        // the redesign's n4 picture: over the night oasis (blurred), the keys in the bar at the bottom (Dlg.cs)
+        col.Width = 1000;
+        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, Tr("✕ اختر      ⇧⇩ فوق وتحت", "✕ Choose      ⇧⇩ Up and down"));
 
         // (a real controller before Steam's own copy of one, when both are there)
         var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader && !SteamPad(p))
@@ -88,8 +90,8 @@ public class PadCheck : Window
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
         var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
-        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 30, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
-        hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
+        hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = SetupWindow.White });
+        hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SetupWindow.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (Left = the start side, in either direction)
         if (viaSteam)
             col.Children.Add(new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10), Margin = new Thickness(0, 4, 0, 8), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Amber,
                 Child = new TextBlock { FontSize = 16, Foreground = SetupWindow.Amber, TextWrapping = TextWrapping.Wrap, Text = Tr(
@@ -198,7 +200,7 @@ public class PadCheck : Window
     (Border box, TextBlock state, StackPanel text) Row(string[] pics, string pset, string what, Control? extra, string? bar = null)
     {
         var row = new DockPanel();
-        var bd = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 8), Margin = new Thickness(0, 3), Background = SetupWindow.Box, BorderThickness = new Thickness(3), BorderBrush = SetupWindow.Dim, Child = row };
+        var bd = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 10), Margin = new Thickness(0, 4), Background = SetupWindow.Box, BorderThickness = new Thickness(2), BorderBrush = SetupWindow.Dim, Child = row };
         var bp = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(bp, Dock.Left);
         for (int k = 0; k < pics.Length; k++)
         {
