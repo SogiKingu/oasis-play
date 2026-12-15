@@ -180,6 +180,7 @@ public sealed class StartCard : Control
     public override void Render(DrawingContext dc)
     {
         double W = Bounds.Width, H = Bounds.Height, U = Math.Min(W / 1920, H / 1080);
+        if (U <= 0) return;   // (not laid out yet, or hidden: drawn with no size its texts had a size of 0, which throws)
         Color bg = Light ? Color.Parse("#F4F1EC") : Color.Parse("#111318"), tx = Light ? Color.Parse("#1B1A18") : Color.Parse("#F4F1EC"),
               tx2 = Light ? Color.Parse("#6B655C") : Color.Parse("#B9B2A8"), acc = Light ? Color.Parse("#D2711A") : Color.Parse("#FFB062"),
               warn = Light ? Color.Parse("#B4471B") : Color.Parse("#FF8A65"), teal = Light ? Color.Parse("#11998A") : Color.Parse("#2CC4B3");
