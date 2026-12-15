@@ -126,25 +126,55 @@ public static class Start
         Ui.Log("ES-DE's theme folder removed" + (moved.Count > 0 ? " (to Backup/ES-DE themes: " + string.Join(", ", moved) + ")" : ""));
     }
     /// the game browser, in its own process (this one ends after the start screen)
+    static bool libOpen;
     public static void Browser()
     {
+        if (libOpen) return;   // (open already, blurred while the steps ran: Run below)
         try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "library" } }); }
         catch (Exception e) { Ui.Log("browser: " + e.Message); }
     }
 
-    /// the start screen, then the steps on their own thread; the program ends once the game browser is started
+    /// the games at once, blurred, with what is being done on their card (Library/LibraryStarting.cs; no start screen of its own any more):
+    /// first "A new Oasis Play" on that card, then the steps on their own thread; the program ends once they are done ("@done")
     public static void Run(IClassicDesktopStyleApplicationLifetime d, string[] args)
     {
         d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        var w = new StartWindow(); w.Show();
-        if (Shot.File != null) { w.Closed += (_, _) => d.Shutdown(); return; }   // (oasis-play play --shot <png>: only the look)
+        if (Shot.File != null) { var sw = new StartWindow(); sw.Show(); sw.Closed += (_, _) => d.Shutdown(); return; }   // (oasis-play play --shot <png>: the old look)
+        string status = Path.Combine(Paths.Config, "starting.txt"), ask = Path.Combine(Paths.Config, "update-answer.txt");
+        try { Directory.CreateDirectory(Paths.Config); File.WriteAllText(status, ""); File.Delete(ask); } catch { }
+        Process? lib = null;
+        try
+        {
+            var si = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "library", "--starting", status, "--worker", Environment.ProcessId.ToString() } };
+            if (!args.Contains("--update")) { si.ArgumentList.Add("--ask-update"); si.ArgumentList.Add(ask); }
+            lib = Process.Start(si); libOpen = lib != null;
+        }
+        catch (Exception e) { Ui.Log("browser: " + e.Message); }
+        void Say(string s) { try { File.WriteAllText(status, s); } catch { } }
         Task.Run(() =>
         {
-            try { Steps(args, s => Dispatcher.UIThread.Post(() => w.Say(s)), on => Dispatcher.UIThread.Invoke(() => { if (on) w.Show(); else w.Hide(); })); }
+            try
+            {
+                // the update question's answer first (now: the games closed themselves; it goes in and Oasis Play starts again)
+                string ans = ""; var t0 = DateTime.Now;
+                while (libOpen && ans == "" && lib is { HasExited: false } && DateTime.Now - t0 < TimeSpan.FromMinutes(40)) { Thread.Sleep(150); try { if (File.Exists(ask)) ans = File.ReadAllText(ask).Trim(); } catch { } }
+                try { File.Delete(ask); } catch { }
+                if (ans == "now")
+                {
+                    try { lib?.WaitForExit(15000); } catch { }
+                    if (Setup.SelfUpdate.Install())
+                    {
+                        var again = new ProcessStartInfo(Path.Combine(Paths.Root, "Tools", "oasis-play")) { UseShellExecute = false };
+                        foreach (var a in args) again.ArgumentList.Add(a);
+                        Process.Start(again);
+                    }
+                    else Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "play" } });
+                }
+                else if (!libOpen || lib is { HasExited: false }) Steps(args, Say, _ => { });
+            }
             catch (Exception e) { Ui.Log("start: " + e); }
-            // the browser takes a moment to show its window: the start screen stays until then
-            Thread.Sleep(2500);
-            Dispatcher.UIThread.Post(() => { w.Close(); d.Shutdown(); });
+            Say("@done");
+            Dispatcher.UIThread.Post(() => d.Shutdown());
         });
     }
 }

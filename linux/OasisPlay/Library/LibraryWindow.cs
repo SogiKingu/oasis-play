@@ -62,9 +62,9 @@ public sealed partial class LibraryWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
-        Content = v; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
+        Content = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
 
-        var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : null);   // (one look, dark or light as picked in the setup; --theme: a test)
+        var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : null); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
         if (int.TryParse(Arg("--bench"), out var n) && n > 0)
         {
@@ -121,6 +121,7 @@ public sealed partial class LibraryWindow : Window
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
+            if (Starting) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready: only the update question, LibraryStarting.cs)
             bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
             if (v.Query != null && free)
@@ -306,6 +307,7 @@ public sealed partial class LibraryWindow : Window
     // ---------------- a button
     public void Press(int b)
     {
+        if (Starting) { StartingPress(b); return; }   // (still getting ready: only the update question, LibraryStarting.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
         bool rtl = !Lang.En;

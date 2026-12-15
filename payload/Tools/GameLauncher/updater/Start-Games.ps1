@@ -43,11 +43,10 @@ if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { 
 # Asked first (oasis-play.exe updateask, Setup/UpdateAsk.cs): a newer version downloaded, or out on GitHub. "Update now" (exit 10, it is
 # downloaded by then) puts it in here; "Go on without it" leaves it for the next start (asked again). An older browser without the
 # question (exit code other than 0 and 10): it goes in as before.
-$updBrowser = Join-Path (Split-Path $here -Parent) 'oasis-play.exe'; $updNow = $true
-if (Test-Path -LiteralPath $updBrowser) {
-  $updRoot = if ($root.EndsWith('\')) { "$root\" } else { $root }
-  try { $ua = Start-Process $updBrowser -ArgumentList @('updateask', '--root', "`"$updRoot`"") -WorkingDirectory (Split-Path $updBrowser) -Wait -PassThru; $updNow = $ua.ExitCode -ne 0 } catch {}
-}
+$updBrowser = Join-Path (Split-Path $here -Parent) 'oasis-play.exe'
+# (the question is on the games' own card now, once they are open: --ask-update below. An install still on ES-DE: in quietly, as before)
+$updNow = -not (Test-Path -LiteralPath $updBrowser)
+$askFile = Join-Path $here 'update-answer.txt'; Remove-Item -LiteralPath $askFile -Force -ErrorAction SilentlyContinue
 if ($updNow -and (Test-Path (Join-Path $root 'Updates\oasis-staged\ready.txt'))) { try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {} }
 
 # Smart App Control on: Windows blocks ES-DE's libraries and many emulator files (smart-app-control.ps1). Say so and how to turn it
@@ -69,6 +68,12 @@ try {
 # and with nothing on the screen a double-click looked like it did nothing ----------
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 [IO.File]::WriteAllText($statusFile, '', (New-Object Text.UTF8Encoding $false))
+# Oasis Play's own games screen there (every install since 0.23): no start screen of its own any more. The games open at once,
+# blurred, with what is done here written on them (status.txt, read by the games: Library/LibraryStarting.cs), and "@done" lets
+# them be played. One program from the first moment. The start screen below only for an install still on ES-DE.
+$lib = Test-Path -LiteralPath $browser
+$w = $null; $run = $null; $t2 = $null
+if (-not $lib) {
 $w = New-Object Windows.Window
 $w.WindowStyle = 'None'
 # from the desktop: a normal window where the games window opens next (80% of the screen, in its middle: Library/LibraryWindow.cs), so it
@@ -126,10 +131,12 @@ try {
     $sp.Children.Insert(2, $tr)
   }
 } catch {}
+}   # (the start screen: ES-DE only)
 # the screen stays alive while the steps below run in this script: Tick draws it (the status line, the running bar) between them
 $script:tick = 0; $script:lastDot = [Diagnostics.Stopwatch]::StartNew()
-function Pump { $f = New-Object Windows.Threading.DispatcherFrame; [void]$w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Windows.Threading.DispatcherOperationCallback]{ param($o) $o.Continue = $false; $null }, $f); [Windows.Threading.Dispatcher]::PushFrame($f) }
+function Pump { if (-not $w) { return }; $f = New-Object Windows.Threading.DispatcherFrame; [void]$w.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Windows.Threading.DispatcherOperationCallback]{ param($o) $o.Continue = $false; $null }, $f); [Windows.Threading.Dispatcher]::PushFrame($f) }
 function Tick {
+  if (-not $w) { return }
   $run.Margin = "$((([int]($script:lastDot.ElapsedMilliseconds / 30) * 6) % 680) - 260),0,0,0"   # (from out of the bar on one side to out on the other)
   try { $t2.Text = [IO.File]::ReadAllText($statusFile, [Text.Encoding]::UTF8) } catch {}
   Pump
@@ -138,7 +145,7 @@ function Status($s) { try { [IO.File]::WriteAllText($statusFile, $s, (New-Object
 # a step in its own process: the screen keeps moving while it runs ($ms: the most it is waited for)
 function Wait-Step($proc, [int]$ms) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($proc -and -not $proc.HasExited -and $sw.ElapsedMilliseconds -lt $ms) { Tick; Start-Sleep -Milliseconds 60 } }
 function Run-Step([string[]]$a, [int]$ms = 600000) { try { Wait-Step (Start-Process powershell -ArgumentList $a -WindowStyle Hidden -PassThru) $ms } catch {} }
-$w.Show(); Tick
+if ($w) { $w.Show() }; Tick
 
 # ---------- always on the primary screen (the same on every PC) ----------
 # ES-DE numbers screens like SDL2, and SDL's order is not always the primary first: find the screen at 0,0 each time
@@ -166,7 +173,62 @@ $verAfter = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
 if ($verAfter -and $verAfter -ne $verBefore) {
   try { $one.ReleaseMutex() } catch {}
   Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"") + @(if ($Mode) { '-Mode', $Mode })) -WindowStyle Hidden
-  $w.Close(); return
+  if ($w) { $w.Close() }; return
+}
+
+# Windows does not let a background script hand focus to a new window, so ES-DE (and the browser) opened without focus
+# (fullscreen only after a mouse click). Bring it to the front: Alt tap + attach to the focused window's thread.
+Add-Type -Namespace GL -Name Focus -MemberDefinition @'
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
+[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, UIntPtr e);
+'@
+function Set-Front($es, [int]$hold = 20) {   # ($hold: how many 0.2 s it is watched once in front)
+ for ($i = 0; $i -lt 150; $i++) {
+  Start-Sleep -Milliseconds 200; if (-not $es) { break }; $es.Refresh()
+  if ($es.HasExited) { break }
+  $h = $es.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
+  if ([GL.Focus]::GetForegroundWindow() -eq $h) { if ($i -gt $hold) { break } else { continue } }   # keep checking ~4 s: ES-DE may lose it while loading
+  $fg = [GL.Focus]::GetWindowThreadProcessId([GL.Focus]::GetForegroundWindow(), [IntPtr]::Zero); $me = [GL.Focus]::GetCurrentThreadId()
+  [GL.Focus]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [GL.Focus]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  [void][GL.Focus]::AttachThreadInput($me, $fg, $true)
+  [void][GL.Focus]::ShowWindow($h, 5); [void][GL.Focus]::BringWindowToTop($h); [void][GL.Focus]::SetForegroundWindow($h)
+  [void][GL.Focus]::AttachThreadInput($me, $fg, $false)
+ }
+}
+
+# ---------- the games, at once (blurred until the steps below are done: Library/LibraryStarting.cs) ----------
+# (after a new version went in above: the games screen's own program was replaced while it was closed)
+$es = $null
+if ($lib) {
+  $rootArg = if ($root.EndsWith('\')) { "$root\" } else { $root }   # (Oasis Play at the top of a drive, E:\: its last \ would swallow the closing quote)
+  Status (L 'جاري التجهيز …' 'Getting ready …')
+  $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$rootArg`"", '--starting', "`"$statusFile`"", '--worker', "$PID", '--ask-update', "`"$askFile`"") -WorkingDirectory (Split-Path $browser) -PassThru
+  Set-Front $es 5   # (the games watch for the front themselves too: not held up long here)
+  # "A new Oasis Play" on the games' card (Library/LibraryStarting.cs): its answer before anything else is done. "now": downloaded by
+  # then, the games closed themselves; it goes in here and Oasis Play opens again (this script's new version). "later" / "none": on.
+  $sw = [Diagnostics.Stopwatch]::StartNew(); $ans = ''
+  while (-not $ans -and -not $es.HasExited -and $sw.Elapsed.TotalMinutes -lt 40) {
+    Start-Sleep -Milliseconds 150
+    if (Test-Path -LiteralPath $askFile) { try { $ans = [IO.File]::ReadAllText($askFile).Trim() } catch {} }
+  }
+  Remove-Item -LiteralPath $askFile -Force -ErrorAction SilentlyContinue
+  if ($ans -eq 'now') {
+    try { [void]$es.WaitForExit(15000) } catch {}
+    $verBefore = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
+    try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'Update-OasisPlay.ps1') -Install | Out-Null } catch {}
+    $verAfter = try { [IO.File]::ReadAllText($verFile).Trim() } catch { '' }
+    try { $one.ReleaseMutex() } catch {}
+    Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"") + @(if ($Mode) { '-Mode', $Mode })) -WindowStyle Hidden
+    try { Add-Content -LiteralPath (Join-Path $here 'oasis-update.log') -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  update from the games' card: $verBefore -> $verAfter, Oasis Play opens again" -Encoding UTF8 } catch {}
+    return
+  }
+  if ($es.HasExited) { return }   # (closed while asked: nothing more to get ready)
 }
 # ES-DE's program, from before Oasis Play had its own game browser (0.23): removed, while it is closed. Its data stays in ES-DE\ES-DE:
 # game lists, favourites, last played, settings, downloaded_media (the browser reads them)
@@ -223,7 +285,7 @@ if (Test-Path -LiteralPath $picList) {
   } catch {}
 }
 # after an update: what is new, once (any button closes it; the start screen steps aside meanwhile)
-if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { $w.Hide(); try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
+if (Test-Path (Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'whats-new-show.txt')) { if ($w) { $w.Hide() }; try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}; $w.Show(); Tick }
 # مزامنة ملفات الحفظ: الأحدث ينزل من السحابة (لعبت في جهاز ثاني) أو من السيرفر، قبل ما تفتح الألعاب (دقيقة بالكثير: بدون إنترنت يكمل)
 # saves: the newer ones come down from the cloud (rclone) or the backup server before the games open (at most a minute: no internet, it goes on)
 # play mode left on by a launcher stopped halfway (Windows' notifications quiet, apps closed): back now, no game runs yet
@@ -241,7 +303,7 @@ try {
       $what = if ($nm.Count -eq 1) { $nm[0] } else { $null }
       Status $(if ($what) { (L "ملف حفظ $what تغيّر في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ" "$what's save changed here and on another device: the newer one is used, the other is kept in Settings > Saves > Restore a save") }
         else { (L "$($nm.Count) ملفات حفظ تغيّرت في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ" "$($nm.Count) saves changed here and on another device: the newer ones are used, the others are kept in Settings > Saves > Restore a save") })
-      $t2.TextWrapping = 'Wrap'; $t2.TextAlignment = 'Center'
+      if ($t2) { $t2.TextWrapping = 'Wrap'; $t2.TextAlignment = 'Center' }
       $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 7000) { Tick; Start-Sleep -Milliseconds 60 }
       foreach ($x in $cl) { $x.seen = $true }
       [IO.File]::WriteAllText($cf, (ConvertTo-Json @($cl) -Depth 3), (New-Object Text.UTF8Encoding $false))
@@ -257,7 +319,7 @@ if (Test-Path $sg) { if (-not (Test-Path (Join-Path $root 'Tools\steam-guide-off
 Status (L 'جاري البحث عن تحديثات …' 'Checking for updates …')
 # the emulators' updates and the settings guard (it writes what it does into status.txt, shown on the screen)
 Run-Step @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-Emulators.ps1')`"") (20 * 60000)
-$w.Close()
+if ($w) { $w.Close() }
 
 # ---------- who plays (Settings > Players, with "every player has their own saves" on or a child's account): their saves and play time
 # in every game until Oasis Play opens again or "Switch player" in the game menu ----------
@@ -287,38 +349,14 @@ if (Test-Path -LiteralPath $browser) {
   if (-not (Test-Path -LiteralPath (Join-Path $root 'Tools\pad-check.txt'))) {
     try { Start-Process $browser -ArgumentList @('padcheck', '--root', "`"$rootArg`"") -WorkingDirectory (Split-Path $browser) -Wait } catch {}
   }
-  # the game browser (full screen on the primary screen; Settings, players and exit are in its ☰ menu)
-  # (Oasis Play at the top of a drive, E:\: its last \ would swallow the closing quote, the browser got E:" and found no games, 0.23.1: $rootArg above)
-  $es = Start-Process $browser -ArgumentList @('library', '--root', "`"$rootArg`"") -WorkingDirectory (Split-Path $browser) -PassThru
+  # the games are open already (blurred, above): now they can be played
+  try { [IO.File]::WriteAllText($statusFile, '@done', (New-Object Text.UTF8Encoding $false)) } catch {}   # (the games come to the front themselves then)
 } else {
   $esArgs = @('--no-update-check', '--no-splash')   # no ES-DE logo: our start screen was just shown
   if ($mainNumber -gt 0) { $esArgs += '--display', "$mainNumber" }   # the primary screen (this line had slipped into the comment above on 2026-11-29)
   $es = Start-Process $esde -ArgumentList $esArgs -WorkingDirectory (Split-Path $esde) -PassThru
+  Set-Front $es
 }
 # new Oasis Play release? download it in the background (once a day; it goes in the next time)
 try { $bo = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Update-OasisPlay.ps1')`"") -WindowStyle Hidden -PassThru; $bo.PriorityClass = 'BelowNormal' } catch {}
-
-# Windows does not let a background script hand focus to a new window, so ES-DE (and the browser) opened without focus
-# (fullscreen only after a mouse click). Bring it to the front: Alt tap + attach to the focused window's thread.
-Add-Type -Namespace GL -Name Focus -MemberDefinition @'
-[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-[DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
-[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
-[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
-[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
-[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, UIntPtr e);
-'@
-for ($i = 0; $i -lt 150; $i++) {
-  Start-Sleep -Milliseconds 200; $es.Refresh()
-  if ($es.HasExited) { break }
-  $h = $es.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
-  if ([GL.Focus]::GetForegroundWindow() -eq $h) { if ($i -gt 20) { break } else { continue } }   # keep checking ~4 s: ES-DE may lose it while loading
-  $fg = [GL.Focus]::GetWindowThreadProcessId([GL.Focus]::GetForegroundWindow(), [IntPtr]::Zero); $me = [GL.Focus]::GetCurrentThreadId()
-  [GL.Focus]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [GL.Focus]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-  [void][GL.Focus]::AttachThreadInput($me, $fg, $true)
-  [void][GL.Focus]::ShowWindow($h, 5); [void][GL.Focus]::BringWindowToTop($h); [void][GL.Focus]::SetForegroundWindow($h)
-  [void][GL.Focus]::AttachThreadInput($me, $fg, $false)
-}
 [GC]::KeepAlive($one)   # (the 'already starting' lock: held until the games are up and in front)

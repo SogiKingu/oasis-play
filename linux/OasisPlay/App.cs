@@ -265,9 +265,7 @@ public static class Program
             // a new Oasis Play: asked first, before anything else ("Update now" / "Go on without it", Setup/UpdateAsk.cs; in its own process,
             // the program's file is replaced after). --update: chosen already (the games screen's menu). Then it goes in and starts again as itself.
             bool update = args.Contains("--update");
-            if (!update && !args.Contains("--shot") && Setup.SelfUpdate.Have != "" && !Start.EsDeOpen())
-                try { var ua = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "updateask" } })!; ua.WaitForExit(); update = ua.ExitCode == Setup.UpdateAsk.UpdateCode; }
-                catch (Exception e) { Ui.Log("update ask: " + e.Message); }
+            // (the question itself is on the games' own card now, as they open blurred: Start.Run --ask-update, Library/LibraryStarting.cs)
             if (update && Setup.SelfUpdate.Install())
             {
                 var again = new System.Diagnostics.ProcessStartInfo(Path.Combine(Paths.Root, "Tools", "oasis-play")) { UseShellExecute = false };
