@@ -238,6 +238,7 @@ public partial class SetupWindow : Window
         pages = settings ? new() { pWelcome, pPad, pWhere, pPc, pSys, pSaves, pExtras, pEnd } : new() { pWelcome, pWhere, pSys, pSaves, pEnd };
         back.Click += (_, _) => { if (hub) { Guard(HubBack); return; } if (at > 0) { at--; ShowPage(); } };   // Settings: back to the list or the home page (SettingsHub.cs)
         next.Click += async (_, _) => { if (hub) { await GuardAsync(SaveFromHub); return; } await Next(); };   // Settings: "Save the changes" from any section
+        if (!settings) BuildSetupShell(dock, head, line, bar);   // the first install in the redesign's big window (SetupShell.cs)
         if (settings) BuildHub();   // Settings: a home page with 8 sections; the first install stays step by step
         if (hub) BuildShell(dock);   // ... laid out in the redesign's big window: the sections down the side (SettingsShell.cs)
         if (hub) ShowHome(); else ShowPage();
@@ -1041,7 +1042,7 @@ public partial class SetupWindow : Window
             OnCheck(modeCus, on => { if (adv.IsChecked != on) adv.IsChecked = on; });
         }
     }
-    void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); ShowDownload(); }
+    void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); ShowDownload(); SuPaintTile(id); }
     // how much the emulators of the ticked systems download, and about how long (on about 8 MB a second; RetroArch once for all its systems)
     TextBlock? dlText;
     static readonly Dictionary<string, int> DlMb = new() { ["DuckStation"] = 40, ["PCSX2"] = 50, ["RPCS3"] = 160, ["PPSSPP"] = 60, ["Lichii"] = 90, ["Cemu"] = 50, ["Dolphin"] = 50, ["RA-Nintendo"] = 30, ["RA-Sega"] = 20, ["RA-MSX"] = 5 };
@@ -1181,7 +1182,7 @@ public partial class SetupWindow : Window
         }
         // the games folder: as before when nothing is used; for a copy or a move "where should the new folder be?"; for "keep" not shown
         destLabel.IsVisible = newFolder;
-        foreach (var c in new Control?[] { (Control?)gamesBox.Parent, gamesNote }) if (c != null) c.IsVisible = !used || newFolder;
+        foreach (var c in new Control?[] { (Control?)gamesBox.Parent, gamesNote }) if (c != null) c.IsVisible = (!used || newFolder) && suParts.Count == 0;   // (the first install's new look: the cards on top hold the folder)
         if (otherRow != null && used && !newFolder) otherRow.IsVisible = false;
         if (used) gameScanBox.IsVisible = false;   // (still read: the systems page ticks what is there)
         // the links under part 2
@@ -1699,6 +1700,7 @@ public partial class SetupWindow : Window
                 + (missing.Count > 0 ? Tr($"\n\nناقص، وتقدر تحطه بعدين من الإعدادات، قسم الأجهزة والمحاكيات: {string.Join("، ", missing)}", $"\n\nMissing; you can add it later in Settings, Systems and emulators: {string.Join(", ", missing)}") : Tr("\n\nكل الملفات المطلوبة محددة.", "\n\nAll the required files are chosen."));
         }
         else if (!running) next.Content = Tr("التالي", "Next");
+        if (!settings) SuSide();
     }
 
     async Task Next()
