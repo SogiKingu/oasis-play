@@ -324,47 +324,66 @@ public static class Pickers
     {
         int n = Math.Max(Math.Min(Pads.List.Count, max), demo); var order = new List<int>(); bool confirm = false, closed = false; var started = DateTime.Now; DateTime? doneAt = null;
         var w = Screen();
-        string[] colors = { "#2F80ED", "#EB5757", "#27AE60", "#F2C94C" };
-        var body = new StackPanel(); var rows = new List<(Border box, ContentControl state)>();
+        // the redesign's look (as "Who are you?"): the night oasis behind, a circle per player in their controller's colour with their
+        // number; the one to press now bigger with the sand ring, the ones in with a tick and their controller's name, the rest faint
+        string[] colors = { "#4A8CFF", "#FF6B6B", "#4FD18B", "#F2C94C" };
+        // (a picture with no controllers: picker-demo players, OASIS_FAKE_JOINED=n shows the first n in)
+        string[] demoPads = { "DualSense Wireless Controller", "Xbox Wireless Controller", "DualShock 4", "Xbox Series Controller" };
+        if (demo > 0 && Pads.List.Count == 0 && int.TryParse(Environment.GetEnvironmentVariable("OASIS_FAKE_JOINED"), out var fj)) for (int k = 0; k < Math.Min(fj, n); k++) order.Add(k);
+        string PadName(int pad) => pad < Pads.List.Count ? Pads.List[pad].Name : demoPads[pad % demoPads.Length];
+        var stage = new Grid { Width = 1920, Height = 1080, ClipToBounds = true };
+        if (CardArt() is { } art) stage.Children.Add(new Border { Margin = new Thickness(-30), Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill }, Effect = new BlurEffect { Radius = 7 } });
+        stage.Children.Add(new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.Parse("#9A0D0F13"), 0), new GradientStop(Color.Parse("#C40D0F13"), 1) } } });
+        var col = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 120) };
+        var head = new TextBlock { FontSize = 60, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F4F1EC"), HorizontalAlignment = HorizontalAlignment.Center };
+        var sub = new TextBlock { FontSize = 24, Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 60), FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        col.Children.Add(head); col.Children.Add(sub);
+        const double d = 150; double step = Math.Min(330, 1760.0 / Math.Max(1, n));
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        var cells = new List<(Border circle, TextBlock mark, Border ring, TextBlock name, TextBlock tag)>();
         for (int i = 0; i < n; i++)
         {
-            // a row: the player's number in their colour, then who joined or what to do (Arabic: from the right)
-            var g = new DockPanel { FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-            var label = T(Lang.Tr($"اللاعب {i + 1}", $"Player {i + 1}"), 27, Ui.B(colors[i % 4]), true); label.Width = 170; label.FlowDirection = g.FlowDirection; DockPanel.SetDock(label, Dock.Left); g.Children.Add(label);
-            var st = new ContentControl { VerticalAlignment = VerticalAlignment.Center }; g.Children.Add(st);
-            var b = M ? new Border { CornerRadius = new CornerRadius(16), Height = 76, Margin = new Thickness(0, 0, 0, 12), Padding = new Thickness(30, 0), Child = g }
-                      : new Border { CornerRadius = new CornerRadius(14), Height = 64, Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(18, 0), Child = g };
-            body.Children.Add(b); rows.Add((b, st));
+            var mark = new TextBlock { FontSize = 64, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
+            // (the tick drawn, not a font's ✓: the Arabic font has none)
+            var tick = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M2,9 L7,14 L16,3"), Stroke = Ui.B("#15171D"), StrokeThickness = 8, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Stretch = Stretch.Uniform, Width = 58, Height = 46, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var face = new Grid(); face.Children.Add(mark); face.Children.Add(tick);
+            var circle = new Border { Width = d, Height = d, CornerRadius = new CornerRadius(d), BorderThickness = new Thickness(3), Child = face, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var ring = new Border { CornerRadius = new CornerRadius(400), BorderBrush = Sand, BorderThickness = new Thickness(5), Padding = new Thickness(5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Child = new Border { CornerRadius = new CornerRadius(400), Background = Ui.B("#14161C"), Padding = new Thickness(3), Child = new Border { Width = d * 1.18 - 8, Height = d * 1.18 - 8 } } };
+            var holder = new Grid { Width = d * 1.18 + 26, Height = d * 1.18 + 26, HorizontalAlignment = HorizontalAlignment.Center }; holder.Children.Add(ring); holder.Children.Add(circle);
+            var name = new TextBlock { Text = Lang.Tr($"اللاعب {i + 1}", $"Player {i + 1}"), FontSize = 30, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+            var tag = new TextBlock { FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = step - 30, Margin = new Thickness(0, 6, 0, 0), FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+            var sp = new StackPanel(); sp.Children.Add(holder); sp.Children.Add(name); sp.Children.Add(tag);
+            row.Children.Add(new Border { Width = step, Child = sp, FlowDirection = FlowDirection.LeftToRight }); cells.Add((circle, mark, ring, name, tag));
         }
-        var foot = new ContentControl();
-        Card(w, "Who's playing?", "مين يلعب؟", 900, body, foot, out var title);
+        col.Children.Add(row); stage.Children.Add(col);
+        var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom }; stage.Children.Add(bar);
+        w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
         void Refresh()
         {
-            title.Content = confirm ? Two("All set?", "كذا تمام؟", 34, Brushes.White, true) : Two("Who's playing?", "مين يلعب؟", 34, Brushes.White, true);
-            foot.Content = confirm ? FootText("✕ or ☰ Play     ○ Back     ▣ Start over", "✕ أو ☰ ابدأ اللعب     ○ تراجع     ▣ من جديد", true)
-                                   : FootText("Each player presses a button, in turn     ○ Back     ▣ Start over", "كل لاعب يضغط أي زر بالدور     ○ تراجع     ▣ من جديد", true);
+            head.Text = confirm ? Lang.Tr("كذا تمام؟", "All set?") : Lang.Tr("مين يلعب؟", "Who's playing?");
+            sub.Text = confirm ? Lang.Tr("هذا ترتيب اللاعبين في اللعبة.", "This is the players' order in the game.") : Lang.Tr("كل لاعب يضغط أي زر في يده، بالدور.", "Each player presses a button on their controller, in turn.");
+            bar.Children.Clear();
+            var keys = Prompts.Rich(confirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over") : Lang.Tr("○ تراجع      ▣ من جديد      ☰ العب باللي دخلوا", "○ Back      ▣ Start over      ☰ Play with who's in"), 24, Brushes.White, Rtl);
+            keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; keys.VerticalAlignment = VerticalAlignment.Center; keys.Margin = new Thickness(56, 0); bar.Children.Add(keys);
             for (int i = 0; i < n; i++)
             {
-                var (box, st) = rows[i]; var fd = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-                Control S(string en, string ar, IBrush fg)
-                {
-                    if (Both) return new TwoLine(T(ar, 24, fg, false, true), En($"Player {i + 1} · {en}", 19, fg == Ink ? EnOn : EnDim));   // (the Arabic beside the player's number, the English at the left end)
-                    var t = T(Lang.Tr(ar, en), 24, fg); t.FlowDirection = fd; return t;
-                }
-                // joined: glass with their pad's name; the one to press now: chosen (white / blue); the rest wait, faint
-                var label = (TextBlock)((DockPanel)box.Child!).Children[0]; label.Foreground = Ui.B(colors[i % 4]);
-                if (i < order.Count) { st.Content = S("✔  " + Pads.List[order[i]].Name, "✔  " + Pads.List[order[i]].Name, Brushes.White); box.Background = M ? Glass : A(Teal, 0.16); box.BoxShadow = default; }
-                else if (i == order.Count)
-                {
-                    st.Content = S("Press any button on your controller…", "اضغط أي زر في يد التحكم…", Brushes.White); box.Background = M ? SandFill : Blue;
-                    box.BoxShadow = M ? BoxShadows.Parse("0 10 24 0 #55000000") : default; label.Foreground = M ? Ink : Brushes.White;
-                }
-                else { st.Content = S("Waiting…", "ينتظر…", A(Cream, 0.45)); box.Background = M ? Ui.B("#0DFFFFFF") : Brushes.Transparent; box.BoxShadow = default; }
+                var (circle, mark, ring, name, tag) = cells[i]; var c = Color.Parse(colors[i % 4]);
+                bool inn = i < order.Count, now = !confirm && i == order.Count; double dd = now ? d * 1.18 : d;
+                circle.Width = circle.Height = dd; circle.Opacity = 1;
+                ring.IsVisible = now; ring.BoxShadow = now ? BoxShadows.Parse("0 0 34 6 #66FFB062") : default;
+                var tk = ((Grid)circle.Child!).Children[1]; tk.IsVisible = inn; mark.IsVisible = !inn;
+                if (inn) { circle.Background = new SolidColorBrush(c); circle.BorderBrush = Brushes.Transparent; mark.Foreground = Ui.B("#15171D"); tag.Text = PadName(order[i]); tag.Foreground = Dim; name.Foreground = Ui.B("#F4F1EC"); }
+                else if (now) { circle.Background = new SolidColorBrush(c); circle.BorderBrush = Brushes.Transparent; mark.Text = $"{i + 1}"; mark.Foreground = Ui.B("#15171D"); tag.Text = Lang.Tr("اضغط أي زر…", "Press any button…"); tag.Foreground = Sand; name.Foreground = Ui.B("#F4F1EC"); }
+                else { circle.Background = new SolidColorBrush(Color.FromArgb(0x14, c.R, c.G, c.B)); circle.BorderBrush = new SolidColorBrush(Color.FromArgb(0x88, c.R, c.G, c.B)); mark.Text = $"{i + 1}"; mark.Foreground = new SolidColorBrush(c);
+                       tag.Text = confirm ? Lang.Tr("ما دخل", "Not in") : Lang.Tr("ينتظر…", "Waiting…"); tag.Foreground = Ui.B("#66F4F1EC"); name.Foreground = Ui.B("#99F4F1EC"); }
+                name.FontSize = now ? 34 : 30;
             }
         }
         Refresh();
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
-        void Finish() { if (closed) return; closed = true; t.Stop(); w.Close(); var r = order.Count > 0 ? order : new List<int> { 0 }; Ui.Log("players: " + string.Join(" > ", r.Select(i => Pads.List[i].Name))); done(r); }
+        void Finish() { if (closed) return; closed = true; t.Stop(); w.Close(); var r = order.Count > 0 ? order : new List<int> { 0 }; Ui.Log("players: " + string.Join(" > ", r.Select(PadName))); done(r); }
         t.Tick += (_, _) =>
         {
             if (doneAt != null && DateTime.Now >= doneAt) { Finish(); return; }
