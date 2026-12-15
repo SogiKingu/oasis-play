@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 
 namespace OasisPlay.Setup;
@@ -22,6 +23,10 @@ public static class InAppDialog
         d.Content = null;
         // a list's chosen line in Settings' sand, not the theme's blue
         foreach (var s in new[] { "Selected", "SelectedPointerOver", "SelectedPressed" }) { d.Resources["ListBoxItemBackground" + s] = SettingsView.ShAccSoft; d.Resources["ListBoxItemForeground" + s] = SettingsView.ShText; }
+        // (the theme's own accent, what the list's chosen line and the ticks are drawn with: Settings' sand too)
+        var sand = ((ISolidColorBrush)SettingsView.ShAcc).Color;
+        foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) d.Resources[k] = sand;
+        d.Resources["SystemControlHighlightListAccentLowBrush"] = d.Resources["SystemControlHighlightListAccentMediumBrush"] = d.Resources["SystemControlHighlightListAccentHighBrush"] = SettingsView.ShAccSoft;
         var dock = new DockPanel();
         if (title != null || closeChip)
         {
@@ -34,7 +39,14 @@ public static class InAppDialog
             head.Children.Add(new TextBlock { Text = title ?? "", FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         }
         dock.Children.Add(inner);
-        d.Content = new Border { Background = SettingsView.ShPanel, BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(18), ClipToBounds = true, Child = dock };
+        // (Settings' card: the same radius, line and colours; it comes in as Settings' pages do)
+        d.Content = new Border { Background = SettingsView.ShPanel, BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(20), ClipToBounds = true, Child = dock };
+        // its buttons as Settings' pills (round, the shine on the mouse or the highlight); ticks, switches and links stay as they are.
+        // Looked for again while it shows: a page in it makes new buttons (a game picked in "games and their files")
+        void Pills() { foreach (var b in inner.GetLogicalDescendants().OfType<Button>().ToList()) if (b is not Avalonia.Controls.Primitives.ToggleButton && !b.Classes.Contains("link") && !SettingsView.IsPill(b)) SettingsView.Pill(b); }
+        var pt = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) }; pt.Tick += (_, _) => Pills();
+        d.Opened += (_, _) => { Pills(); pt.Start(); SettingsView.PageIn(dock); };
+        d.Closed += (_, _) => pt.Stop();
         // Esc closes it, as ○ does (PadNav: its cancel button, else the window)
         d.KeyDown += (_, e) => { if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) { e.Handled = true; d.Close(); } };
         if (cover && d.Owner == null)

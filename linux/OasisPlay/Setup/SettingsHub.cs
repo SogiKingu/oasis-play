@@ -147,7 +147,7 @@ public partial class SettingsView
         sp.Children.Add(head);
         var txt = KSmall(""); txt.Margin = T("0,4,0,0"); sp.Children.Add(txt);
         void Say(string s, IBrush b) { txt.Text = s + L; txt.Foreground = b == Gray ? ShText2 : b; }
-        Button Pill(Button b) { b.CornerRadius = new CornerRadius(22); b.Padding = T("22,10"); b.FontSize = 17; b.VerticalAlignment = VerticalAlignment.Center; return b; }
+        Button Pill(Button b) { b.CornerRadius = new CornerRadius(22); b.Padding = T("22,10"); b.FontSize = 17; b.VerticalAlignment = VerticalAlignment.Center; SettingsView.Pill(b); return b; }
         if (rel)
         {
             var ub = Pill(Btn(Tr("دوّر على تحديث", "Check for an update"))); row.Children.Add(ub); aboutUpdate = ub;
@@ -158,7 +158,7 @@ public partial class SettingsView
                 // from the games screen the games stay open under Settings: it goes in when Oasis Play opens again (UpdateAsk asks first)
                 // (inside the games window it goes in now: Oasis Play closes, the new version goes in and the games open again on Settings)
                 if (Limited) { ub.IsVisible = false; Say(Tr($"النسخة الجديدة {v} نزلت. اضغط \"اقفل\" تحت وافتح Oasis Play من جديد، وأول ما يفتح يسألك تركّبها.", $"The new version {v} is downloaded. Press \"Close\" below and open Oasis Play again: it asks you to install it as it opens."), Green); return; }
-                ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.SemiBold;
+                ub.Content = Tr("ركّبها الحين", "Install it now"); ub.Classes.Add("main"); ub.FontWeight = FontWeight.SemiBold; SettingsView.Pill(ub, true);
                 Say(InGames ? Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب ينقفل Oasis Play دقيقة تقريباً ويرجع ينفتح على الإعدادات، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Oasis Play closes for about a minute while it goes in and opens again on Settings, so save any change first.")
                     : Tr($"النسخة الجديدة {v} جاهزة. وقت التركيب تنقفل الإعدادات وترجع تنفتح، فاحفظ أي تغيير قبلها.", $"The new version {v} is ready. Settings close while it goes in and open again, so save any change first."), Green);
             }
@@ -219,7 +219,7 @@ public partial class SettingsView
         }
         if (!await Task.Run(() => SelfUpdate.Install()))
         {
-            ub.IsEnabled = true; ub.Content = Tr("دوّر على تحديث", "Check for an update"); ub.Classes.Remove("main"); ub.FontWeight = FontWeight.Normal;
+            ub.IsEnabled = true; ub.Content = Tr("دوّر على تحديث", "Check for an update"); ub.Classes.Remove("main"); ub.FontWeight = FontWeight.Normal; SettingsView.Pill(ub, false);
             say("✗ " + Tr("ما قدرت أركّبها الحين. دوّر على تحديث مرة ثانية بعدين.", "Couldn't install it now. Check for an update again later."), Amber); return;
         }
         var prog = Path.Combine(Paths.Root, "Tools", "oasis-play");
@@ -298,14 +298,20 @@ public partial class SettingsView
             back.Content = !inSection ? (FromGames ? Tr("ارجع للعب", "Back to games") : Tr("اقفل", "Close")) : secUp != null ? Tr($"→  {titles[secUp]}", $"←  {titles[secUp]}") : Tr("→  الإعدادات", "←  Settings");
         }
         next.Width = FromGames ? 250 : 190; back.Width = 200;
-        if (shell != null) { next.Width = double.NaN; ShellShow(); }
+        if (shell != null)
+        {
+            // the big window: the pills sized by their words; a section's top goes back to the games (or closes), a page under it to the list
+            next.Width = back.Width = quit.Width = double.NaN;
+            if (!running && !finished) { back.Content = secUp != null ? Tr($"→  {titles[secUp]}", $"←  {titles[secUp]}") : FromGames ? Tr("ارجع للعب", "Back to games") : Tr("اقفل", "Close"); back.IsVisible = true; }
+            ShellShow();
+        }
     }
 
     // "Systems and emulators": the systems picked, then every emulator in a line (its picture, its systems, its files there or missing)
     void ShowEmus()
     {
         BuildPages(); pEmus.Children.Clear();
-        if (shell != null) { KitEmus(); curKey = "emus"; tabPages = null; Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar(); return; }   // (the big window: the new look)
+        if (shell != null) { KitEmus(); curKey = "emus"; tabPages = null; Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar(); PageIn(pEmus); return; }   // (the big window: the new look, coming in)
         Text(pEmus, Tr("الأجهزة والمحاكيات", "Systems and emulators"), 26, White, true, "0,0,0,2");
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();

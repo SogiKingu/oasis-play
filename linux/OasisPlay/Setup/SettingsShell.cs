@@ -15,17 +15,24 @@ namespace OasisPlay.Setup;
 
 public partial class SettingsView
 {
-    // the mockups' colours: the night (sand-black, glass, the sand accent) and the day (warm paper, white cards, a deeper orange)
+    // the games screen's colours (the Desert theme, payload/Tools/Themes/desert*/theme.json): the night (sand-black, glass, the sand
+    // accent) and the day (warm paper, white cards, the theme's orange with white on it), so Settings and the games are one program
     internal static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
     internal static IBrush ShBg => P("#111318", "#F4F1EC");
     internal static IBrush ShPanel => P("#1A1D25", "#FFFFFF");
     internal static IBrush ShGlass => P("#0DFFFFFF", "#0F000000");
     internal static IBrush ShLine => P("#1AFFFFFF", "#1A000000");
-    internal static IBrush ShText => P("#F5F7FB", "#1A1D25");
-    internal static IBrush ShText2 => P("#98A2B8", "#565C6A");
-    internal static IBrush ShAcc => P("#FFB062", "#D2711A");
-    internal static IBrush ShAccT => P("#1B1208", "#1B1208");
-    internal static IBrush ShAccSoft => P("#1FFFB062", "#14D2711A");
+    internal static IBrush ShText => P("#F4F1EC", "#1A1D25");
+    internal static IBrush ShText2 => P("#B9B2A8", "#4A443D");
+    internal static IBrush ShAcc => P("#FFB062", "#E8892F");
+    internal static IBrush ShAccT => P("#1B1208", "#FFFFFF");
+    internal static IBrush ShAccSoft => P("#1FFFB062", "#1FE8892F");
+    // the bars over the games' desert: see-through, as the games' own (the side as Settings had it in PowerShell, the bottom as the
+    // games' bar: the theme's helpBar)
+    internal static IBrush ShSide => P("#B315171C", "#CCEFEBE4");
+    internal static IBrush ShBottom => P("#C80B0D12", "#E6FBF8F3");
+    /// the games window's unit (its height / 1160, or / 1080 on a small screen and a handheld): Settings drawn at the games' own size
+    public static Func<double>? GamesUnit;
 
     Grid? shell; StackPanel sideList = null!; TextBlock crumb = null!, bigTitle = null!, bigSub = null!, clock = null!;
     StackPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
@@ -52,9 +59,18 @@ public partial class SettingsView
         sections.Add(new("updates", 0xf2f1, Tr("التحديثات", "Updates"), Tr($"نسختك {Ver()}", $"Your version {Ver()}"), () => new Control[] { pUpdates }));
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), ClipToBounds = true };
-        // the desert slightly blurred (9, as agreed for Settings), a little past the window so the soft edge never shows
-        var pic = new Border { Background = Background, Margin = new Thickness(-30), Effect = new BlurEffect { Radius = 9 } }; Grid.SetRowSpan(pic, 3); root.Children.Add(pic);
-        var shade = new Border { Background = P("#A6111318", "#CCF4F1EC") }; Grid.SetRowSpan(shade, 3); root.Children.Add(shade);
+        if (InGames)
+        {
+            // the games window: nothing behind the pages of Settings' own. The games' desert and its glitter show through (LibraryView
+            // draws them under this layer), so going from Games to Settings and back leaves the background exactly as it is
+            Background = null; root.Background = Brushes.Transparent;   // (still Settings' own under the mouse)
+        }
+        else
+        {
+            // a window of its own: the desert slightly blurred (9, as agreed for Settings), a little past the window so the soft edge never shows
+            var pic = new Border { Background = Background, Margin = new Thickness(-30), Effect = new BlurEffect { Radius = 9 } }; Grid.SetRowSpan(pic, 3); root.Children.Add(pic);
+            var shade = new Border { Background = P("#A6111318", "#CCF4F1EC") }; Grid.SetRowSpan(shade, 3); root.Children.Add(shade);
+        }
         if (!InGames) root.Children.Add(TopBar());   // (in the games window the games' own top bar stays over it: Games | Settings in the same place)
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") }; Grid.SetRow(body, 1); root.Children.Add(body);
         body.Children.Add(Sidebar());
@@ -68,6 +84,8 @@ public partial class SettingsView
         {
             double w = Bounds.Width, h = Bounds.Height; if (w < 10 || h < 10) return;
             double cw = w < 1400 ? 1600 : 1920, ch = (w < 1400 ? 900 : 1080) - (InGames ? 84 : 0), s = Math.Min(w / cw, h / ch);   // (under the games' bar: the canvas without its own bar)
+            // the games window: the games' own unit, so a word, a button or a bar is the same size on both tabs ("medium leaning small")
+            if (InGames && GamesUnit?.Invoke() is > 0.05 and var gu) s = gu;
             root.Width = w / s; root.Height = h / s;   // (the Viewbox makes it s times its size: the same shape as the window)
         }
         Fit(); PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Fit(); };
@@ -139,19 +157,20 @@ public partial class SettingsView
     // ---------------- the sections down the start side
     Control Sidebar()
     {
-        var side = new Border { BorderBrush = ShLine, BorderThickness = Lang.En ? new Thickness(0, 0, 1, 0) : new Thickness(0, 0, 1, 0), Padding = new Thickness(14, 22) };
+        // (see-through over the games' desert, as the games' own bars; as Settings had it in PowerShell: SettingsShell.ps1)
+        var side = new Border { Background = InGames ? ShSide : null, BorderBrush = ShLine, BorderThickness = new Thickness(0, 0, 1, 0), Padding = new Thickness(14, 22) };
         sideList = new StackPanel { Spacing = 6 };
         side.Child = new ScrollViewer { Content = sideList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         foreach (var s in sections)
         {
-            var b = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 12) };
+            var b = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 12) };
             var dp = new DockPanel(); b.Child = dp;
-            var ic = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+            var ic = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 18, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+            tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = 19, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
             bool off = Limited && s.Key is "saves" or "players" or "look";
-            tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 14, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Margin = new Thickness(0, 3, 0, 0) });
+            tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = 14, Foreground = ShText3, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
             var sec = s; ClickTo(b, () => OpenHub(sec));
             if (off) Lock(b);
             sideItems[s.Key] = b; sideList.Children.Add(b);
@@ -188,39 +207,52 @@ public partial class SettingsView
     // ---------------- the page: where you are, the title, its tabs, the page in cards
     Control MainArea(DockPanel oldDock)
     {
-        var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Margin = new Thickness(48, 26, 48, 0) };
-        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") }; g.Children.Add(head);
+        var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Margin = new Thickness(40, 26, 26, 0) };
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 14, 0) }; g.Children.Add(head);
         var tx = new StackPanel(); head.Children.Add(tx);
-        crumb = new TextBlock { FontSize = 15, Foreground = ShText2 }; tx.Children.Add(crumb);
-        bigTitle = new TextBlock { FontSize = 34, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 6, 0, 4) }; tx.Children.Add(bigTitle);
-        bigSub = new TextBlock { FontSize = 16, Foreground = ShText2, TextWrapping = TextWrapping.Wrap }; tx.Children.Add(bigSub);
-        // "Save the changes" (it stays a button: saving writes the emulators' settings and can take a moment) and Back for the controller
+        crumb = new TextBlock { FontSize = 16, Foreground = ShText3 }; tx.Children.Add(crumb);
+        bigTitle = new TextBlock { FontSize = 36, FontWeight = FontWeight.SemiBold, Foreground = ShText, Margin = new Thickness(0, 4, 0, 4) }; tx.Children.Add(bigTitle);
+        bigSub = new TextBlock { FontSize = 17, Foreground = ShText2, TextWrapping = TextWrapping.Wrap }; tx.Children.Add(bigSub);
+        // Close, Back and "Save" as the PowerShell Settings had them: pills at the end side of the title (the left in Arabic), "Save" at the
+        // far end in the accent, each with the controller's own button in it once the controller is known (PadKeys). "Save" stays a button:
+        // saving writes the emulators' settings and can take a moment
         foreach (var c in new Control[] { next, back, quit }) Detach(c);
-        var acts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Bottom }; Grid.SetColumn(acts, 1); head.Children.Add(acts);
-        back.IsVisible = false; acts.Children.Add(back); if (FromGames) acts.Children.Add(quit);
-        next.Width = double.NaN; next.Padding = new Thickness(26, 10); acts.Children.Add(next);
-        tabRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 18, 0, 6) }; Grid.SetRow(tabRow, 1); g.Children.Add(tabRow);
-        Detach(sv); sv.Margin = new Thickness(0, 8, -20, 0); sv.Padding = new Thickness(0, 0, 20, 24); Grid.SetRow(sv, 2); g.Children.Add(sv);
+        var acts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(24, 30, 0, 0) }; Grid.SetColumn(acts, 1); head.Children.Add(acts);
+        foreach (var b in new[] { quit, back, next })
+        {
+            b.Width = double.NaN; b.MinWidth = 120; b.Height = 46; b.Padding = new Thickness(24, 0); b.FontSize = 17; b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0);
+            Pill(b, b == next); if (b != quit || FromGames) acts.Children.Add(b);
+        }
+        tabRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 16, 0, 14) }; Grid.SetRow(tabRow, 1); g.Children.Add(tabRow);
+        Detach(sv); sv.Margin = new Thickness(0, 0, -20, 0); sv.Padding = new Thickness(0, 0, 34, 24); Grid.SetRow(sv, 2); g.Children.Add(sv);
         return g;
     }
+    // the bar at the bottom, as the games' own (its height, its see-through colour, its words): the version at the start side, and at the
+    // end side only L1 / R1 for the sections, in the controller's own pictures once it is known, else the keyboard's Q / E (✕ / ○ are in
+    // the buttons themselves, as in the PowerShell Settings). L1 on the left and R1 on the right, as on the controller, in both languages
+    StackPanel hintKeys = null!; string padShown = "-";
     Control BottomBar()
     {
-        var b = new Border { Height = 52, BorderBrush = ShLine, BorderThickness = new Thickness(0, 1, 0, 0), Background = P("#CC0C0D11", "#ECE8E1"), Padding = new Thickness(32, 0) };
+        var b = new Border { Height = 64, BorderBrush = ShLine, BorderThickness = new Thickness(0, 1, 0, 0), Background = ShBottom, Padding = new Thickness(36, 0) };
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") }; b.Child = g;
-        var ver = Ver();
-        g.Children.Add(new TextBlock { Text = "Oasis Play " + ver + L, FontSize = 15, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
-        // the controller's buttons, drawn here (ink on the light look, white on the dark one): ✕ Select, ○ Back, L1 R1 Sections
-        var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(hints, 1); g.Children.Add(hints);
-        foreach (var (keys, what) in new[] { (new[] { "✕" }, Tr("اختر", "Select")), (new[] { "○" }, Tr("رجوع", "Back")), (new[] { "L1", "R1" }, Tr("الأقسام", "Sections")) })
-        {
-            var h = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            foreach (var k in keys)
-                h.Children.Add(new Border { MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(k.Length > 1 ? 7 : 13), Background = ShText, Padding = new Thickness(k.Length > 1 ? 5 : 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = k, FontSize = k.Length > 1 ? 12 : 14, FontWeight = FontWeight.SemiBold, Foreground = ShBg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
-            h.Children.Add(new TextBlock { Text = what, FontSize = 15, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
-            hints.Children.Add(h);
-        }
+        g.Children.Add(new TextBlock { Text = "Oasis Play " + Ver() + L, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
+        hintKeys = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(hintKeys, 1); g.Children.Add(hintKeys);
+        PadKeys(); DispatcherTimer.Run(() => { if (!dropped) PadKeys(); return !dropped; }, TimeSpan.FromSeconds(1));
         return b;
+    }
+    /// the controller plugged in (or the keyboard) shown again in the bar and the buttons, when it changed
+    void PadKeys()
+    {
+        var set = PadSetNow(); var now = set ?? "keys"; if (now == padShown) return; padShown = now;
+        SetPillPad(next, set, "cross"); SetPillPad(back, set, "circle"); SetPillPad(quit, set, "circle");
+        hintKeys.Children.Clear();
+        var two = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center };
+        if (set != null) { two.Children.Add(KKey(set, "l1", 30)); two.Children.Add(KKey(set, "r1", 30)); }
+        else { two.Children.Add(KeyCap("Q")); two.Children.Add(KeyCap("E")); }
+        var press = new Border { Background = Brushes.Transparent, Child = two, Cursor = new Cursor(StandardCursorType.Hand) };   // (a click: the next section, as R1)
+        press.PointerPressed += (_, e) => { if (e.GetCurrentPoint(press).Properties.IsLeftButtonPressed) ShellStep(1); };
+        hintKeys.Children.Add(press);
+        hintKeys.Children.Add(new TextBlock { Text = Tr("الأقسام", "Sections"), FontSize = 18, FontWeight = FontWeight.Medium, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
     }
 
     /// the page area after the hub opened something (OpenSection / ShowEmus call UpdateHubBar): the side, the title, the tabs, the cards
@@ -240,8 +272,9 @@ public partial class SettingsView
             for (int i = 0; i < tp.Length; i++)
             {
                 int k = i; bool on = i == tabAt;
-                var t = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(20, 8), Background = on ? ShAcc : ShGlass, BorderBrush = on ? ShAcc : ShLine, BorderThickness = new Thickness(1) };
-                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = on ? ShAccT : ShText };
+                var t = new Border { CornerRadius = new CornerRadius(22), Padding = new Thickness(22, 9), Background = on ? ShAcc : ShGlassPill, BorderBrush = on ? Brushes.Transparent : ShLine, BorderThickness = new Thickness(1) };
+                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = on ? ShAccT : ShText2 };
+                if (!on) AddShine(t);
                 ClickTo(t, () => { tabAt = k; ShowTab(); }); tabRow.Children.Add(t);
             }
     }
@@ -249,14 +282,15 @@ public partial class SettingsView
     {
         if (tabPages == null) return;
         var box = new StackPanel(); var pg = tabPages[Math.Clamp(tabAt, 0, tabPages.Length - 1)];
-        Detach(pg); box.Children.Add(CardOf(pg)); sv.Content = box; sv.Offset = default; ShellShow();
+        Detach(pg); var shown = CardOf(pg); box.Children.Add(shown); sv.Content = box; sv.Offset = default; ShellShow();
+        PageIn(shown);   // (it comes in, as the PowerShell Settings' pages: KitMotion.cs)
     }
     /// a page in a card of the new look (its own title line is the window's title now: hidden while it is in the shell)
     Control CardOf(Control pg)
     {
         if (pg is StackPanel rp && (!pg.Classes.Contains("kit") || pg.Classes.Contains("kitr"))) { KitRegroup(rp); return pg; }   // (a page built the old way: put in the new look)
         if (pg.Classes.Contains("kit")) return pg;   // (a page of the new look: its boxes are the cards, Kit.cs)
-        return new Border { Background = ShPanel, CornerRadius = new CornerRadius(18), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(28, 24), Margin = new Thickness(0, 6, 0, 10), Child = pg };
+        return new Border { Background = ShPanel, CornerRadius = new CornerRadius(20), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(26, 20), Margin = new Thickness(0, 0, 0, 14), Child = pg };
     }
 
     // ---- the Look section, as the mockup light-2-look draws it: light or dark as two pictures to pick, the language as pills

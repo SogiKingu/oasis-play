@@ -2,6 +2,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
+using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 
 namespace OasisPlay;
@@ -9,6 +10,20 @@ namespace OasisPlay;
 static class Shot
 {
     public static string? File => App.Args.SkipWhile(a => a != "--shot").Skip(1).FirstOrDefault();
+    /// --offscreen: pictures and tests on a PC in use, every window outside the screen and never in front
+    public static bool Off => App.Args.Contains("--offscreen");
+    /// a window of its own (a question, the controller check, "Who's playing?") put outside the screen for a picture (--offscreen): not
+    /// full screen, not on top, the size of --size (else 1920x1080)
+    public static void Away(Window w)
+    {
+        if (!Off) return;
+        var m = System.Text.RegularExpressions.Regex.Match(App.Args.SkipWhile(a => a != "--size").Skip(1).FirstOrDefault() ?? "", @"^(\d+)x(\d+)$");
+        w.WindowState = WindowState.Normal; w.SystemDecorations = SystemDecorations.None; w.Topmost = false; w.ShowActivated = false; w.ShowInTaskbar = false;
+        w.Width = m.Success ? int.Parse(m.Groups[1].Value) : 1920; w.Height = m.Success ? int.Parse(m.Groups[2].Value) : 1080;
+        w.WindowStartupLocation = WindowStartupLocation.Manual; w.Position = new PixelPoint(-20000, -20000); w.MaxWidth = w.MaxHeight = 20000;
+    }
+    /// the window in front, as asked; outside the screen (--offscreen) never (it would take the keys from the program in use)
+    public static void Activate(Window w) { if (!Off) w.Activate(); }
     public static void Save(Window w, string f)
     {
         double k = Zoom(w);   // (as After)
@@ -22,17 +37,37 @@ static class Shot
         for (int i = 0; i < 4 && c is not Viewbox; i++) c = c is ContentControl cc ? cc.Content : c is Decorator d ? d.Child : null;
         return c is Viewbox { Child: Control ch } vb && vb.Bounds.Width > 0 ? Math.Max(1, ch.Bounds.Width / vb.Bounds.Width) : 1;
     }
+    /// the picture as the screen draws it: the window's own composition (the renderer the screen uses), at the window's real size.
+    /// RenderTargetBitmap draws with another renderer that drops texts and pictures inside a Viewbox made smaller (Settings in the games
+    /// window: buttons with no words, blank button pictures); this one has none of that. False: not possible here (then the old way)
+    public static async Task<bool> SnapAsync(Window w, string f, double scale = 1)
+    {
+        try
+        {
+            if (ElementComposition.GetElementVisual(w) is not { } vis) return false;
+            using var bmp = await vis.Compositor.CreateCompositionVisualSnapshot(vis, scale);
+            bmp.Save(f); return true;
+        }
+        catch (Exception e) { Ui.Log("shot: " + e.Message); return false; }
+    }
+    /// a picture of a window that stays open after it: the screen's renderer, else the old way
+    public static async void SaveLater(Window w, string f) { if (App.Args.Contains("--shot-rtb") || !await SnapAsync(w, f)) try { Save(w, f); } catch (Exception e) { Ui.Log("shot: " + e.Message); } }
     public static void After(Window w)
     {
         var f = File; if (f == null) return;
-        DispatcherTimer.RunOnce(() =>
+        DispatcherTimer.RunOnce(async () =>
         {
-            // a window drawn on a design canvas made smaller (Settings' Viewbox): the picture at the canvas's own size, so it reads as the
-            // mockup (a smaller render target drops texts the Viewbox moved: an Avalonia culling quirk of pictures only, the screen is fine)
-            double k = Zoom(w);
-            var size = new PixelSize((int)(w.Bounds.Width * k), (int)(w.Bounds.Height * k));
-            using var rtb = new RenderTargetBitmap(size, new Vector(96 * k, 96 * k));
-            rtb.Render(w); rtb.Save(f); w.Close();
+            // the screen's own renderer first; the old way only when that is not possible (--shot-rtb: the old way, to compare)
+            if (App.Args.Contains("--shot-rtb") || !await SnapAsync(w, f))
+            {
+                // a window drawn on a design canvas made smaller (a Viewbox): the picture at the canvas's own size (a smaller render
+                // target drops texts the Viewbox moved: a quirk of RenderTargetBitmap only)
+                double k = Zoom(w);
+                var size = new PixelSize((int)(w.Bounds.Width * k), (int)(w.Bounds.Height * k));
+                using var rtb = new RenderTargetBitmap(size, new Vector(96 * k, 96 * k));
+                rtb.Render(w); rtb.Save(f);
+            }
+            w.Close();
         }, TimeSpan.FromMilliseconds(int.TryParse(App.Args.SkipWhile(a => a != "--shot-wait").Skip(1).FirstOrDefault(), out var ms) ? ms : 800));   // --shot-wait <ms>: for a page that fills itself in
     }
 }

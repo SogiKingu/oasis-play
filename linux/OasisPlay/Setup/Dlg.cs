@@ -14,15 +14,16 @@ namespace OasisPlay.Setup;
 public static class Dlg
 {
     static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
-    public static IBrush Text => P("#F5F7FB", "#1A1D25");
-    public static IBrush Text2 => P("#A3ACC0", "#565C6A");
-    public static IBrush Acc => P("#FFB062", "#D2711A");
+    // (the games' own colours, as Settings: warm text, the same sand)
+    public static IBrush Text => P("#F4F1EC", "#1A1D25");
+    public static IBrush Text2 => P("#B9B2A8", "#4A443D");
+    public static IBrush Acc => P("#FFB062", "#E8892F");
     public static IBrush Teal => P("#5FE0D2", "#11998A");
     public static IBrush Warn => P("#F2B35B", "#B8650F");
     public static IBrush CardBg => P("#FC1A1D25", "#FCFFFFFF");
     public static IBrush Line => P("#1FFFFFFF", "#1A000000");
     public static IBrush BoxBg => P("#0AFFFFFF", "#08000000");
-    public static IBrush OnBg => P("#24FFB062", "#1AD2711A");
+    public static IBrush OnBg => P("#24FFB062", "#1FE8892F");
 
     /// the small windows are drawn at these sizes and shown at K of them: medium leaning small, the size of the games screen (his choice,
     /// 2026-12-15: the first redesign's games screen is the size to keep). A window that holds Small(...) is K times its old width.
@@ -141,9 +142,10 @@ public static class Dlg
         var b = new Border { Height = 50, MinWidth = 130, CornerRadius = new CornerRadius(25), Background = bg, Padding = new Thickness(26, 0), Child = sp, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
         b.PointerPressed += (_, e) => { if (b.IsEnabled) { e.Handled = true; click(); } };
         b.PropertyChanged += (_, e) => { if (e.Property == Avalonia.Input.InputElement.IsEnabledProperty) b.Opacity = b.IsEnabled ? 1 : 0.45; };
+        SettingsView.AddShine(b);   // (the shine over it on the mouse or the highlight, as Settings' pills)
         return b;
     }
-    public static void PillText(Border pill, string text) { if (pill.Child is StackPanel sp && sp.Children.OfType<TextBlock>().LastOrDefault() is { } t) t.Text = text; }
+    public static void PillText(Border pill, string text) { if ((pill.Child is Panel p && p.Children.FirstOrDefault() is StackPanel s1 ? s1 : pill.Child as StackPanel) is { } sp && sp.Children.OfType<TextBlock>().LastOrDefault() is { } t) t.Text = text; }
 
     /// the window's content: the night oasis behind (blurred), the card in the middle, the keys in the bar ("✕ اختر      ○ رجوع").
     /// The picture fills any screen shape (16:10 too); the card and the bar are laid out at 1920 wide and scaled in one piece.
@@ -157,10 +159,11 @@ public static class Dlg
         Grid.SetRowSpan(shade, 2); root.Children.Add(shade);
         var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = small ? Small(card, true) : card });
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = mid });
-        var bar = new Grid { Width = 1920, Height = 76, FlowDirection = FlowDirection.LeftToRight };   // (Right is the right side, whatever the window's direction)
-        var k = Prompts.Rich(keys, 19, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(56, 0);
+        // (the games' and Settings' bar: the same see-through colour, height and words' size)
+        var bar = new Grid { Width = 1920, Height = 64, FlowDirection = FlowDirection.LeftToRight };   // (Right is the right side, whatever the window's direction)
+        var k = Prompts.Rich(keys, 18, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(40, 0);
         bar.Children.Add(k);
-        var barBox = new Border { Background = P("#E60D0F13", "#F2FFFFFF"), Child = new Viewbox { Stretch = Stretch.Uniform, Child = bar } }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);
+        var barBox = new Border { Background = P("#C80B0D12", "#E6FBF8F3"), Child = new Viewbox { Stretch = Stretch.Uniform, Child = bar } }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);
         return root;
     }
 }

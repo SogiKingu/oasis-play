@@ -75,6 +75,7 @@ public class UpdateAsk : Window
         ver = up.ver; ready = up.ready;
         Title = "Oasis Play"; FontFamily = Ui.Font; Topmost = true;
         if (Shot.File == null) { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; } else { Width = 1280; Height = 720; }
+        Shot.Away(this);   // (--offscreen: a picture outside the screen)
         Background = Ui.B("#0D0F13");
         // the redesign's n4 picture (Dlg.cs): the card over the night oasis, the changes in a box, the two choices as cards
         var have = SelfUpdate.Have;
@@ -88,7 +89,7 @@ public class UpdateAsk : Window
         Show(0);
 
         KeyDown += (_, e) => { if (e.Key == Key.Up) Show(sel - 1); else if (e.Key == Key.Down) Show(sel + 1); else if (e.Key is Key.Enter or Key.Space) Choose(sel); else if (e.Key is Key.Escape or Key.Back) Choose(1); };
-        Opened += (_, _) => { Activate(); Pads.Poll(); timer.Start(); if (Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fp) FakePresses(fp); Shot.After(this); };
+        Opened += (_, _) => { Shot.Activate(this); Pads.Poll(); timer.Start(); if (Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fp) FakePresses(fp); Shot.After(this); };
         timer.Tick += (_, _) =>
         {
             if (busy) return;

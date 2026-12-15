@@ -28,8 +28,8 @@ public sealed partial class LibraryView
     public PageBtn PageChosen() { var l = Row1().Concat(Row2()).ToList(); return l[Math.Clamp(PageSel, 0, l.Count - 1)]; }
 
     static readonly Typeface Icons = new(new FontFamily("avares://oasis-play/Assets/fa#Font Awesome 7 Free"), FontStyle.Normal, FontWeight.Black);
-    /// an Arabic screen has the English beside the Arabic, smaller ("" when they are the same word, and on an English screen)
-    static string Beside(string ar, string en) => Lang.En || ar == en ? "" : en;
+    /// the English beside the Arabic: off since the redesign (one language per screen, as the questions, the menu and Settings)
+    static string Beside(string ar, string en) => "";
 
     void PageBack(DrawingContext dc, LibGame game, double dim)
     {

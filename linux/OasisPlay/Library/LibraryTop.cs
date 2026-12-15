@@ -104,13 +104,13 @@ public sealed partial class LibraryView
             }
             var sep = E(x + 4, 34, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
         }
-        if (SettingsOn) return;   // (Settings: the brand and the two tabs; the window's own buttons above stay)
+        // (Settings shown: the same bar, the update and the player too, as the mockups draw it; only the search is the games' own)
         var rb = E(x, 26, 48, 48); x += 48 + 14;
         dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), rb.Center, 24 * U, 24 * U);
         IconAt(dc, "", 18 * U, Th.Text, rb.Center);
         if (UpdateWaiting) { var dot = new Point(rb.Right - 6 * U, rb.Y + 6 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), null, dot, 11 * U, 11 * U); IconAt(dc, "", 11 * U, Colors.White, dot); }
         Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, 24 * U);
-        if (TopOn(TopRefresh)) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
+        if (TopOn(TopRefresh)) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : SettingsOn ? Lang.Tr("التحديثات", "Updates") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
 
         if (PlayerName != "" && Compact)
         {
@@ -121,6 +121,7 @@ public sealed partial class LibraryView
             Hit(pb, HitKind.Top, TopPlayers); Spot(pb, Zone.Top, TopPlayers, 24 * U);
             if (TopOn(TopPlayers)) Tip(dc, PlayerName, pb, false);
         }
+        if (SettingsOn && Compact) return;
         if (Query == null && Compact)
         {
             // the search: a round button (the box opens in its place when typing)
@@ -143,6 +144,7 @@ public sealed partial class LibraryView
             Hit(chip, HitKind.Top, TopPlayers); Spot(chip, Zone.Top, TopPlayers, 26 * U);
         }
         double endUsed = x + 20 + (PlayerName != "" && !Compact ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
+        if (SettingsOn) return;
 
         // the search box, in the middle
         // (between the two sides: the middle of the screen when there is room, narrower on a narrow screen, never over them)

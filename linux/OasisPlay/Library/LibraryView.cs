@@ -489,13 +489,15 @@ public sealed partial class LibraryView : Control
     void MenuPanel(DrawingContext dc)
     {
         dc.DrawRectangle(Br(Color.FromArgb(140, 0, 0, 0)), null, new Rect(0, 0, W, H));
-        var panel = S(0, 0, 600, H / U); dc.DrawRectangle(Br(Th.Background), null, panel); dc.DrawRectangle(Br(Th.Panel), null, panel); Hit(panel, HitKind.MenuPanel, 0);
-        Line(dc, Lang.Tr("القائمة", "Menu"), 42 * UT, Th.Text, S(54, 64, 492, 60 * OasisPlay.Library.Theme.DeviceScale), Bold);
+        // Settings' side bar: the same see-through panel, a line at its edge, the rows' radius and sizes (medium leaning small)
+        var panel = S(0, 0, 500, H / U); dc.DrawRectangle(Br(A(Th.Background, 0.94)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
+        dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, S(499, 0, 1, H / U));
+        Line(dc, Lang.Tr("القائمة", "Menu"), 36 * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
         for (int i = 0; i < Menu.Count; i++)
         {
-            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(30, 160 * k + i * 92 * k, 540, 80 * k);
-            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, 14 * U, 14 * U); Hit(row, HitKind.Menu, i);
-            Text(dc, T(Menu[i], 29 * UT, sel ? Th.SelectedText : Th.ListText, row.Width - 60 * U, 1, sel ? Bold : Medium), new Rect(row.X + 30 * U, row.Y, row.Width - 60 * U, row.Height), 0, true);
+            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * 74 * k, 452, 64 * k);
+            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, 16 * U, 16 * U); Hit(row, HitKind.Menu, i);
+            Text(dc, T(Menu[i], 22 * UT, sel ? Th.SelectedText : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
         }
     }
 }

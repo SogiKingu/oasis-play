@@ -50,6 +50,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         if (sView == null) MakeSettings();
         if (section != null) sView!.GoTo(section);
         sLayer!.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sLayer.IsVisible = true;
+        Setup.SettingsView.KeysLast = v.KeyMode;   // (the keyboard or the mouse used last on the games: its keys in Settings' bar too)
         v.SettingsOn = true; v.MenuOpen = false; v.Focusable = false; settingsShown = true;   // (not focusable: the controller's highlight never lands on the games' picture)
         PadsTo(true); FocusManager?.ClearFocus(); v.InvalidateVisual();
         sView!.RaiseOpened();
@@ -57,7 +58,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     }
     void MakeSettings()
     {
-        Setup.SettingsView.InGames = true;
+        Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / 100;   // (Settings at the games' own size)
         Ui.Day = v.Th.Id.EndsWith("-light"); Setup.SettingsView.Recolor();   // (Settings in the games' own look, dark or light)
         sView = new Setup.SettingsView(this);
         sLayer = new ThemeVariantScope { RequestedThemeVariant = Ui.Day ? ThemeVariant.Light : ThemeVariant.Dark, Child = sView, IsVisible = false };
@@ -104,7 +105,11 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     /// a key while Settings show: theirs (Tab, the arrows, Enter, typing); Esc goes back as ○ does, F11 the window as on the games
     void SettingsKey(KeyEventArgs e)
     {
+        Setup.SettingsView.KeysLast = true;   // (the keyboard used: its keys in Settings' bar)
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) { e.Handled = true; Setup.PadNav.Feed(this, "b"); return; }
+        // Q / E (Page Up / Page Down): the section before / after, as L1 / R1 (not while writing in a box)
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Q or Key.E or Key.PageUp or Key.PageDown && FocusManager?.GetFocusedElement() is not TextBox && sView != null)
+        { e.Handled = true; sView.ShellStep(e.Key is Key.E or Key.PageDown ? 1 : -1); return; }
         if (e.Key == Key.F11 && running == null) { e.Handled = true; ToggleWindow(); }
     }
     /// a test press (--press) while Settings show: as the controller's there

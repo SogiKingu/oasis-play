@@ -123,6 +123,7 @@ public static class PadNav
             else if (dir != "" && now >= repeatAt) repeatAt = now.AddMilliseconds(110);
             else dir = "";
             if (press == "") press = dir;
+            if (press != "") SettingsView.KeysLast = false;   // (the controller used: its buttons in Settings' bar again)
         }
         if (press == "") { KeepRing(); return; }
         var w = Front(); if (w == null) return;
@@ -170,7 +171,10 @@ public static class PadNav
         if (c == ringOn && ring != null && ring.IsAttachedToVisualTree()) return;
         Unmark();
         if (c == null || c is Window) return;
-        ring = new Border { BorderBrush = Ui.B("#FFB062"), BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(9), Margin = new Thickness(-4), IsHitTestVisible = false };
+        // (round as what it is around: a pill's ring is a pill, a box's has the box's corners)
+        double r = c is Border cb ? cb.CornerRadius.TopLeft : c is TemplatedControl tc ? tc.CornerRadius.TopLeft : 5;
+        r = Math.Min(Math.Max(r, 5) + 4, Math.Max(c.Bounds.Height, 10) / 2 + 4);
+        ring = new Border { BorderBrush = Ui.B("#FFB062"), BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(r), Margin = new Thickness(-4), IsHitTestVisible = false };
         // (not cut to the thing it is around: it sits just outside it, so cut it showed only as a dot in one corner)
         AdornerLayer.SetIsClipEnabled(ring, false);
         try { AdornerLayer.SetAdorner(c, ring); ringOn = c; } catch { ring = null; }
@@ -202,7 +206,7 @@ public static class PadNav
         if ((DateTime.Now - padClick).TotalSeconds > 2) return false;
         padClick = default;
         string Tr(string ar, string en) => Lang.En ? en : ar;
-        var d = new Window { Title = "Oasis Play", Width = 500, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
+        var d = new Window { Title = "Oasis Play", Width = 500, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = SettingsView.ShPanel };
         var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
         sp.Children.Add(new TextBlock { Text = Tr("اختيار مجلد أو ملف يحتاج ماوس", "Picking a folder or a file needs a mouse"), FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         sp.Children.Add(new TextBlock { Text = Tr("نافذة الاختيار من النظام نفسه، ويد التحكم ما تتحرك فيها. اضغط الزر بالماوس أو باللمس، وفي Steam Deck من وضع سطح المكتب (Desktop Mode).\nالإعدادات اللي تحتاجها وأنت تلعب (الصوت والصورة والألعاب) تشتغل كلها بيد التحكم.",

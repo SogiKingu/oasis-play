@@ -48,15 +48,15 @@ public partial class SettingsView : UserControl
     public string SectionKey => curKey;
 
     // the colours (the 2026 redesign, Mango's: the games screen's): charcoal night, sand for what is chosen or pressed,
-    // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen.)
+    // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen; then cool white and blue-grey text, now the games' warm ones.)
     // (not readonly: Recolor makes them again when the look changes inside the games window)
-    public static IBrush White = Ui.B("#F5F7FB"), Gray = Ui.B("#A3ACC0"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
+    public static IBrush White = Ui.B("#F4F1EC"), Gray = Ui.B("#B9B2A8"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
         Accent = Ui.B("#FFB062"),
         Box = Ui.B("#1A1D25"), Dim = Ui.B("#2E323C"), BtnBg = Ui.B("#262A33"), BtnLine = Ui.B("#3A3F4B"), Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"), TileOn = Ui.B("#262A33");
     /// the colours above again, for the look in Ui.Day now (the games window: dark or light picked after they were first made)
     public static void Recolor()
     {
-        White = Ui.B("#F5F7FB"); Gray = Ui.B("#A3ACC0"); Green = Ui.B("#6FE0B0"); Amber = Ui.B("#FF9A6B"); Sand = Ui.B("#5FE0D2"); Accent = Ui.B("#FFB062");
+        White = Ui.B("#F4F1EC"); Gray = Ui.B("#B9B2A8"); Green = Ui.B("#6FE0B0"); Amber = Ui.B("#FF9A6B"); Sand = Ui.B("#5FE0D2"); Accent = Ui.B("#FFB062");
         Box = Ui.B("#1A1D25"); Dim = Ui.B("#2E323C"); BtnBg = Ui.B("#262A33"); BtnLine = Ui.B("#3A3F4B"); Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"); TileOn = Ui.B("#262A33");
     }
     const string L = "‎", R = "‏";
@@ -512,7 +512,7 @@ public partial class SettingsView : UserControl
     public static void Look(Window from, Window to) => OasisTheme(to);
     public async Task<bool> Msg(string text, string title = "Setup", bool yesNo = false)
     {
-        var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
+        var d = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = SettingsView.ShPanel };
         var sp = new StackPanel { Margin = T("22,18,22,18") }; d.Content = sp;
         Text(sp, text, 16, White, false, "0,0,0,14");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);
@@ -1739,7 +1739,8 @@ public partial class SettingsView : UserControl
     // the new look over a page built the old way: round buttons, and every check box a switch with its words beside it
     void KitPolish(Panel page)
     {
-        foreach (var b in page.GetLogicalDescendants().OfType<Button>().ToList()) { b.CornerRadius = new CornerRadius(20); b.Padding = T("18,8"); b.FontSize = 16; }
+        // (the buttons as the redesign's pills, with their shine: KitMotion.cs; a link stays a link)
+        foreach (var b in page.GetLogicalDescendants().OfType<Button>().ToList()) { b.CornerRadius = new CornerRadius(20); b.Padding = T("18,8"); b.FontSize = 16; if (!b.Classes.Contains("link") && b is not ToggleButton) Pill(b); }
         foreach (var cb in page.GetLogicalDescendants().OfType<CheckBox>().ToList())
         {
             if (cb.Parent is not Panel host) continue;
@@ -1928,13 +1929,17 @@ public partial class SettingsView : UserControl
     /// test (in the games window, --settings-page <what>): a page under a section: folders, systems, storage, emu:<id> (an emulator's page)
     public void TestPage(string what) => Guard(() =>
     {
+        // (tab:<n>: the section's n-th tab; scroll:<y>: the page that far down, after a moment; several with a + between them)
+        if (what.Contains('+')) { foreach (var part in what.Split('+')) TestPage(part); return; }
+        if (what.StartsWith("tab:") && int.TryParse(what[4..], out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); return; }
+        if (what.StartsWith("scroll:") && double.TryParse(what[7..], out var sy)) { DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500)); return; }
         if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();
         else if (what.StartsWith("emu:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[4..]) is { page: { } pg } ep) OpenSection(titles[pg], new[] { pg }, pEmus);
         // files:<id>: that emulator's "games and their files" over Settings (with --shot f: a picture of it, f-files.png, after 3 s)
         else if (what.StartsWith("files:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[6..]) is { e: { } fe })
         {
             var w = new GameFilesWindow(fe["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray(), (string)fe["name"]!);
-            w.Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (Shot.File is { } f) Shot.Save(w, Path.ChangeExtension(f, null) + "-files.png"); }, TimeSpan.FromSeconds(3));
+            w.Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (Shot.File is { } f) Shot.SaveLater(w, Path.ChangeExtension(f, null) + "-files.png"); }, TimeSpan.FromSeconds(3));
             _ = w.ShowDialog(Win);
         }
     });

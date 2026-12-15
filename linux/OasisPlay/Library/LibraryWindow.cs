@@ -240,7 +240,7 @@ public sealed partial class LibraryWindow : Window
         if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
         // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
         bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && ++glitterTick % 2 == 0;
-        if (!settingsShown && (glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled))) v.InvalidateVisual();   // (Settings shown: only the bar is drawn)
+        if (settingsShown ? glitter : glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();   // (Settings shown: the bar and the desert with its glitter, under Settings' see-through layer)
     }
     int glitterTick;
 

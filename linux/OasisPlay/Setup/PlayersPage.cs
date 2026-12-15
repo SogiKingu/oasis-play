@@ -80,7 +80,7 @@ public static class PlayersPage
                 : kid ? Tr("ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.", "No admin's code: a child could open Settings and change their time. Make the admin a code.")
                 : Tr("مو مقفلة: ما فيه مسؤول له رمز.", "Not locked: no admin has a code.");
             passTxt.Foreground = withCode.Count == 0 && kid ? SettingsView.ShAcc : SettingsView.ShText;
-            ((TextBlock)((StackPanel)passSet!.Child!).Children[1]).Text = main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
+            SettingsView.ChipText(passSet!).Text =main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
         }
         // moving saves: only when every player has their own saves and there are two players here
         if (move != null) move.IsVisible = own && players.Count(x => x.where != "online") > 1;
@@ -196,7 +196,7 @@ public static class PlayersPage
 
     static Window Dialog(string title, double width = 520)
     {
-        var d = new Window { Title = title, Width = width, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
+        var d = new Window { Title = title, Width = width, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = SettingsView.ShPanel };
         SettingsView.Look(owner, d); return d;
     }
 
@@ -466,7 +466,7 @@ public static class PlayersPage
     public static Window AskCode(List<Player> admins, Action ok, Action cancel)
     {
         var w = new Window { Title = Tr("إعدادات Oasis Play", "Oasis Play Settings"), Width = 460, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = Ui.B("#0E1A30") };
+            FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = SettingsView.ShPanel };
         CodePad(w, Tr("رمز المسؤول", "Admin's code"), Tr("الإعدادات تنفتح برمز مسؤول.", "Settings open with an admin's code."), p => admins.Any(a => Players.CodeHash(a.id, p) == a.code), p => { if (p != null) ok(); else cancel(); });
         return w;
     }

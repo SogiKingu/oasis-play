@@ -25,6 +25,7 @@ public static class Pickers
         M = MenuWindow.LookSaved != "list";
         // no see-through window (no compositor): the night oasis behind the card
         w.Opened += (_, _) => { if (w.ActualTransparencyLevel == WindowTransparencyLevel.None && CardArt() is { } bg) w.Background = new ImageBrush(bg) { Stretch = Stretch.UniformToFill }; };
+        Shot.Away(w);   // (--offscreen: a picture outside the screen)
         return w;
     }
 
@@ -280,7 +281,7 @@ public static class Pickers
         w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) Finish(sel); else if (e.Key is Avalonia.Input.Key.Escape or Avalonia.Input.Key.Back) Finish(-1); };
         Mouse(rows, i => { sel = i; Paint(); }, Finish);
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
-        w.Show(); w.Activate();
+        w.Show(); Shot.Activate(w);
         Test(w, "version");
     }
 
@@ -315,7 +316,7 @@ public static class Pickers
         w.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); } else if (e.Key == Avalonia.Input.Key.Down) { sel = (sel + 1) % rows.Count; Paint(); } else if (e.Key is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) Finish(sel); else if (e.Key is Avalonia.Input.Key.Escape or Avalonia.Input.Key.Back) Finish(-1); };
         Mouse(rows, i => { sel = i; Paint(); }, Finish);
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
-        w.Show(); w.Activate();
+        w.Show(); Shot.Activate(w);
         Test(w, "ask");
     }
 
@@ -402,7 +403,7 @@ public static class Pickers
             if (!joined) { order.Add(pad); if (order.Count == n) confirm = true; Refresh(); }
         };
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
-        w.Show(); w.Activate();
+        w.Show(); Shot.Activate(w);
         Test(w, "players");
     }
 
@@ -525,7 +526,7 @@ public static class Pickers
         };
         Mouse(cells.Select(c => c.cell).ToList(), i => { sel = i; Paint(); }, Finish);
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
-        w.Show(); w.Activate();
+        w.Show(); Shot.Activate(w);
         Test(w, "who");
     }
     /// a player's code: 4 presses of ✕ ○ ▢ △ and the D-pad, shown as dots; Select starts it again, Start goes back
@@ -562,7 +563,7 @@ public static class Pickers
             if (check(got.ToArray())) Finish(true); else { got.Clear(); Paint(true); }
         };
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
-        w.Show(); w.Activate();
+        w.Show(); Shot.Activate(w);
         Test(w, "code");
     }
 
@@ -585,7 +586,7 @@ public static class Pickers
             // (the picture is the window at its own size: 1920 x 1080 on a 4K screen at 200%. Under KDE at 200% a new full-screen window
             // is twice the screen for its first moments (3840 x 2160 at 2) and then right: the picture waits 3 s)
             var sc = w.Screens.ScreenFromWindow(w); Ui.Log($"picker shot {what}: window {w.Bounds.Width}x{w.Bounds.Height} at {w.RenderScaling}, screen {sc?.Bounds.Width}x{sc?.Bounds.Height}");
-            try { Shot.Save(w, f.Replace("{}", what)); } catch (Exception e) { Ui.Log("shot: " + e.Message); }
+            Shot.SaveLater(w, f.Replace("{}", what));
         }, TimeSpan.FromMilliseconds(3000));
     }
 }

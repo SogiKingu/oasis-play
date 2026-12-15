@@ -105,7 +105,10 @@ public sealed partial class LibraryWindow
     /// a button of the top bar, clicked or pressed with the arrows on it (LibraryZones.cs)
     void TopAction(int code)
     {
-        if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow)) return;
+        // Settings shown: the player and the update button open their sections there (a new version waiting still goes in at once)
+        if (settingsShown && code == LibraryView.TopPlayers) { sView?.GoTo("players"); return; }
+        if (settingsShown && code == LibraryView.TopRefresh && !v.UpdateWaiting) { sView?.GoTo("updates"); return; }
+        if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow or LibraryView.TopRefresh)) return;
         switch (code)
         {
             case LibraryView.TopGames: HideSettings(false); break;

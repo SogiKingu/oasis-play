@@ -80,6 +80,7 @@ public class PadCheck : Window
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
         SettingsView.OasisTheme(this); Tag = "oasis-padcheck";
         if (Shot.File == null) WindowState = WindowState.FullScreen; else { Width = 1280; Height = 1000; }
+        Shot.Away(this);   // (--offscreen: a picture outside the screen)
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
         // the redesign's n4 picture: over the night oasis (blurred), the keys in the bar at the bottom (Dlg.cs)
         col.Width = 1000;
@@ -205,7 +206,7 @@ public class PadCheck : Window
             heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + (p.d > 0 ? p.d : p.b.Contains(Pads.Start) ? 1.2 : 0.4));
         }
         if (fake == null || heldNow != null) { tm.Tick += (_, _) => Tick(); tm.Start(); }
-        Opened += (_, _) => { Activate(); if (navAt < 0) Move(1); Shot.After(this); };   // (the highlight on the first button from the start)
+        Opened += (_, _) => { Shot.Activate(this); if (navAt < 0) Move(1); Shot.After(this); };   // (the highlight on the first button from the start)
         Closed += (_, _) => { tm.Stop(); if (fake == null && !shared) Pads.Shutdown(); if (!finished) Ui.Log("pad check: closed before done, again next time"); };
     }
 
@@ -221,7 +222,8 @@ public class PadCheck : Window
     }
     Button NavBtn(string text, Action click, bool main = false)
     {
-        var b = SettingsView.Btn(text, main, "20,7,20,7"); b.FontSize = 16; b.BorderThickness = new Thickness(3);
+        var b = SettingsView.Btn(text, main, "22,9,22,9"); b.FontSize = 16; b.BorderThickness = new Thickness(3);
+        SettingsView.Pill(b, main);   // (Settings' pill: round, the shine as the highlight comes on it; Ring paints the highlight's line)
         b.Click += (_, _) => click(); b.GotFocus += (_, _) => { navAt = nav.IndexOf(b); Ring(); };
         nav.Add(b); return b;
     }
@@ -335,7 +337,7 @@ public class PadCheck : Window
     }
     void Ring()
     {
-        for (int i = 0; i < nav.Count; i++) nav[i].BorderBrush = i == navAt ? SettingsView.Amber : SettingsView.BtnLine;
+        for (int i = 0; i < nav.Count; i++) { nav[i].BorderBrush = i == navAt ? SettingsView.Amber : SettingsView.BtnLine; SettingsView.SetPillRing(nav[i], i == navAt ? SettingsView.Amber : null); }
     }
     void Move(int d)
     {

@@ -12,7 +12,7 @@ namespace OasisPlay.Setup;
 
 public partial class SettingsView
 {
-    internal static IBrush ShText3 => P("#7A8090", "#7A8090");
+    internal static IBrush ShText3 => P("#9A938A", "#7A736A");
     internal static IBrush ShTeal => P("#2CC4B3", "#11998A");
 
     /// a page of the new look: shown without a card round it (its boxes are the cards)
@@ -41,9 +41,12 @@ public partial class SettingsView
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         sp.Children.Add(FaIcon(icon, 15, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
-        var b = new Border { Height = 42, CornerRadius = new CornerRadius(21), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Child = sp, VerticalAlignment = VerticalAlignment.Center };
+        var b = new Border { Height = 42, CornerRadius = new CornerRadius(21), Background = ShGlassPill, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Child = sp, VerticalAlignment = VerticalAlignment.Center };
+        AddShine(b);   // (the pills' shine: KitMotion.cs)
         KPress(b, a); return b;
     }
+    /// a chip's words (to change them later)
+    internal static TextBlock ChipText(Border chip) => (TextBlock)((StackPanel)((Panel)chip.Child!).Children[0]).Children[1];
 
     /// a button's picture (Kenney's white prompts) drawn in the text colour: ink on the light look, white on the dark one
     static Control KKey(string set, string name, double h)
