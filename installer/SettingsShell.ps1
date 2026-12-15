@@ -359,7 +359,7 @@ $script:sections = @($secList)
 $shRoot = New-Object Windows.Controls.Grid
 # the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
 $shBgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
-if (Test-Path $shBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$shBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shRoot.Background = $ib; $shShade = New-Object Windows.Controls.Border; $shShade.Background = (ShB '#A6111318' '#CCF4F1EC'); [Windows.Controls.Grid]::SetRowSpan($shShade, 9); [Windows.Controls.Grid]::SetColumnSpan($shShade, 9); [void]$shRoot.Children.Add($shShade) } catch {} }
+if (Test-Path $shBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$shBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shPic = New-Object Windows.Controls.Border; $shPic.Background = $ib; $shPic.Margin = '-30'; $shBl = New-Object Windows.Media.Effects.BlurEffect; $shBl.Radius = 9; $shPic.Effect = $shBl; [Windows.Controls.Grid]::SetRowSpan($shPic, 9); [Windows.Controls.Grid]::SetColumnSpan($shPic, 9); [void]$shRoot.Children.Add($shPic); $shRoot.ClipToBounds = $true; $shShade = New-Object Windows.Controls.Border; $shShade.Background = (ShB '#A6111318' '#CCF4F1EC'); [Windows.Controls.Grid]::SetRowSpan($shShade, 9); [Windows.Controls.Grid]::SetColumnSpan($shShade, 9); [void]$shRoot.Children.Add($shShade) } catch {} }
 foreach ($rh in 'Auto', '*', 'Auto') { $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = $rh; $shRoot.RowDefinitions.Add($rd) }
 
 # ----- the bar on top

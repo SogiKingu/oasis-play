@@ -17,7 +17,7 @@ namespace OasisPlay.Setup;
 public partial class SetupWindow
 {
     readonly List<(Border row, Border circle, TextBlock num, TextBlock title, TextBlock sub)> suParts = new();
-    Border suBar = null!;
+    Border suBar = null!, suPic = null!;
     static IBrush SuCard(bool on) => on ? P("#B3181B22", "#FFFFFFFF") : P("#80181B22", "#B3FFFFFF");
 
     /// the first install's window becomes the big one (called once the first pages are built)
@@ -60,7 +60,8 @@ public partial class SetupWindow
 
         // the start side: Oasis Play, the five steps, the version
         var root = new Grid { ColumnDefinitions = new ColumnDefinitions("400,*") };
-        root.Background = Background; Background = Brushes.Black;
+        // the desert slightly blurred (the welcome 3, the steps 7, as agreed), a little past the window so the soft edge never shows
+        suPic = new Border { Background = Background, Margin = new Thickness(-30), Effect = new BlurEffect { Radius = 3 } }; Grid.SetColumnSpan(suPic, 2); root.Children.Add(suPic); root.ClipToBounds = true; Background = Brushes.Black;
         var side = new Border { Background = P("#E6111318", "#E6F4F1EC"), BorderBrush = ShLine, BorderThickness = new Thickness(0, 0, 1, 0), Padding = new Thickness(26, 34, 26, 30) };
         root.Children.Add(side);
         var sg = new DockPanel(); side.Child = sg;
@@ -119,6 +120,7 @@ public partial class SetupWindow
     {
         if (suParts.Count == 0) return;
         int now = SuStep(pages[at]);
+        if (suPic.Effect is BlurEffect be) be.Radius = pages[at] == pWelcome || finished ? 3 : 7;
         for (int i = 0; i < suParts.Count; i++)
         {
             var (row, cir, num, tt, st) = suParts[i]; bool on = i == now && !finished, done = i < now || finished;

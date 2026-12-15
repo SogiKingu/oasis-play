@@ -52,7 +52,9 @@ public partial class SetupWindow
         sections.Insert(2, new("look", 0xf53f, Tr("الشكل", "Look"), Tr("فاتح أو داكن، واللغة", "Light or dark, and the language"), () => new Control[] { pLookSec }));
         sections.Add(new("updates", 0xf2f1, Tr("التحديثات", "Updates"), Tr($"نسختك {Ver()}", $"Your version {Ver()}"), () => new Control[] { pUpdates }));
 
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), Background = Background };
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), ClipToBounds = true };
+        // the desert slightly blurred (9, as agreed for Settings), a little past the window so the soft edge never shows
+        var pic = new Border { Background = Background, Margin = new Thickness(-30), Effect = new BlurEffect { Radius = 9 } }; Grid.SetRowSpan(pic, 3); root.Children.Add(pic);
         var shade = new Border { Background = P("#A6111318", "#CCF4F1EC") }; Grid.SetRowSpan(shade, 3); root.Children.Add(shade);
         root.Children.Add(TopBar());
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") }; Grid.SetRow(body, 1); root.Children.Add(body);

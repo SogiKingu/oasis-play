@@ -29,6 +29,8 @@ foreach ($cw in '400', '*') { $cd = New-Object Windows.Controls.ColumnDefinition
 # the desert at night behind the page (the day's desert in the light look), darker where the text is
 $suBgPic = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
 $suBack = New-Object Windows.Controls.Border; [Windows.Controls.Grid]::SetColumnSpan($suBack, 2); [void]$suRoot.Children.Add($suBack)
+# the desert slightly blurred, as agreed: the welcome 3, the steps 7 (a little past the window, so the soft edge never shows)
+$suBlur = New-Object Windows.Media.Effects.BlurEffect; $suBlur.Radius = 3; $suBack.Effect = $suBlur; $suBack.Margin = '-24'; $suRoot.ClipToBounds = $true
 if (Test-Path $suBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$suBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $suBack.Background = $ib } catch {} }
 $suShade = New-Object Windows.Controls.Border; $suShade.Background = (ShB '#99111318' '#B3F4F1EC'); [Windows.Controls.Grid]::SetColumnSpan($suShade, 2); [void]$suRoot.Children.Add($suShade)
 
@@ -385,6 +387,7 @@ $script:suShow0 = ${function:Show-Page}
 function Show-Page {
   & $script:suShow0
   $pg = $script:pages[$script:at]; Set-SuSide
+  $suBlur.Radius = $(if ($pg -eq $p1 -or $script:finished) { 3 } else { 7 })
   $suBar.Visibility = $(if ($pg -eq $p1) { 'Collapsed' } else { 'Visible' })
   if ($pg -eq $pEnd) { try { Show-SuSummary; Update-SuEnd } catch {} }
   if ($pg -ne $p1 -and $pg.Uid -ne 'su') { $pg.Uid = 'su'; $pg.Margin = '0,0,0,10'
