@@ -1,0 +1,123 @@
+// The small windows' one look (the redesign's n4 pictures: update question, pad check, Steam help, uninstall ...), on Windows and Linux alike:
+// the night oasis behind, slightly blurred and shaded; one card in the middle with an icon in a sand tile, the title, a line under it,
+// the body (a box with notes, choices as cards: the chosen one sand with a filled ring), and the controller's keys in the bar at the bottom.
+// Laid out at 1920 x 1080 and scaled to the window in one piece (sharp on 4K).
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+
+namespace OasisPlay.Setup;
+
+public static class Dlg
+{
+    static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
+    public static IBrush Text => P("#F5F7FB", "#1A1D25");
+    public static IBrush Text2 => P("#A3ACC0", "#565C6A");
+    public static IBrush Acc => P("#FFB062", "#D2711A");
+    public static IBrush Teal => P("#5FE0D2", "#11998A");
+    public static IBrush Warn => P("#F2B35B", "#B8650F");
+    static IBrush CardBg => P("#FC1A1D25", "#FCFFFFFF");
+    static IBrush Line => P("#1FFFFFFF", "#1A000000");
+    static IBrush BoxBg => P("#0AFFFFFF", "#08000000");
+    static IBrush OnBg => P("#24FFB062", "#1AD2711A");
+
+    /// a few line icons (24 x 24, drawn with a 2 px line)
+    static readonly Dictionary<string, string> Icons = new()
+    {
+        ["download"] = "M12 4 L12 15 M7 10 L12 15 L17 10 M4 15 L4 19 L20 19 L20 15",
+        ["lock"] = "M7 11 L7 8 A5 5 0 0 1 17 8 L17 11 M5 11 L19 11 L19 21 L5 21 Z",
+        ["pad"] = "M7 8 L17 8 A5 5 0 0 1 21.5 15 L20.5 18 A2 2 0 0 1 17 18.5 L15 15.5 L9 15.5 L7 18.5 A2 2 0 0 1 3.5 18 L2.5 15 A5 5 0 0 1 7 8 Z M7 11 L7 13.5 M5.8 12.2 L8.3 12.2 M16 11.5 L16.1 11.5 M17.8 13 L17.9 13",
+        ["trash"] = "M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7 M10 11 L10 16 M14 11 L14 16",
+        ["info"] = "M12 3 A9 9 0 1 1 11.99 3 Z M12 11 L12 16 M12 7.5 L12.01 7.5",
+        ["bug"] = "M9 7 A3 3 0 0 1 15 7 M7 10 A5 5 0 0 1 17 10 L17 14 A5 5 0 0 1 7 14 Z M12 10 L12 19 M3 12 L7 12 M17 12 L21 12 M4 7 L7 9 M20 7 L17 9 M4 18 L7 16 M20 18 L17 16",
+        ["cloud"] = "M7 18 A4 4 0 0 1 6.5 10 A6 6 0 0 1 18 9 A4.5 4.5 0 0 1 17.5 18 Z",
+        ["lang"] = "M4 5 L14 5 M9 3 L9 5 M11.5 5 C11 9 8 13 4.5 15 M6.5 9 C8 11.5 10 13 12.5 14 M13 21 L17 11 L21 21 M14.5 17.5 L19.5 17.5",
+        ["steam"] = "M12 3 A9 9 0 1 1 11.99 3 Z M15.5 8.5 A2 2 0 1 1 15.49 8.5 Z M14 10 L9.5 14 M9.5 14 A2 2 0 1 1 7.6 16.2 M3.6 13.8 L7.6 15.4",
+        ["star"] = "M12 3 L14.6 8.9 L21 9.5 L16.2 13.7 L17.6 20 L12 16.7 L6.4 20 L7.8 13.7 L3 9.5 L9.4 8.9 Z",
+    };
+    public static Control Icon(string id, double size, IBrush fg)
+    {
+        var p = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(Icons.TryGetValue(id, out var d) ? d : Icons["info"]), Stroke = fg, StrokeThickness = 2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round };
+        return new Viewbox { Width = size, Height = size, Child = new Canvas { Width = 24, Height = 24, Children = { p } } };
+    }
+
+    static Bitmap? art; static bool artTried;
+    static Bitmap? Art()
+    {
+        if (artTried) return art; artTried = true;
+        try { art = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/splash-bg.jpg"))); } catch { art = null; }
+        return art;
+    }
+
+    /// the card: the icon tile, the title, the line under it; body: where the rest goes. width: the card's (the stage is 1920 x 1080)
+    public static Border Card(string icon, string title, string sub, out StackPanel body, double width = 820)
+    {
+        bool rtl = !Lang.En;
+        var sp = new StackPanel { FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        if (icon != "")
+            sp.Children.Add(new Border { Width = 76, Height = 76, CornerRadius = new CornerRadius(20), Background = OnBg, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 26),
+                Child = new Border { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = Icon(icon, 36, Acc) } });
+        sp.Children.Add(new TextBlock { Text = title, FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = Text, TextWrapping = TextWrapping.Wrap });
+        if (sub != "") sp.Children.Add(new TextBlock { Text = sub, FontSize = 23, Foreground = Text2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), LineHeight = 36 });
+        body = new StackPanel { Margin = new Thickness(0, 24, 0, 0) }; sp.Children.Add(body);
+        return new Border { Width = width, CornerRadius = new CornerRadius(30), Background = CardBg, BorderBrush = Line, BorderThickness = new Thickness(1.5), Padding = new Thickness(50, 44),
+            BoxShadow = BoxShadows.Parse("0 30 80 0 #99000000"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = sp };
+    }
+
+    /// a box with a heading and lines (what is new, what goes, ...)
+    public static Border Box(string head, IEnumerable<string> lines, string mark = "✨")
+    {
+        var sp = new StackPanel { Spacing = 6 };
+        if (head != "") sp.Children.Add(new TextBlock { Text = head, FontSize = 22, FontWeight = FontWeight.Medium, Foreground = Text, Margin = new Thickness(0, 0, 0, 4) });
+        foreach (var l in lines)
+        {
+            var row = new DockPanel();
+            if (mark != "") { var m = new TextBlock { Text = mark, FontSize = 19, Margin = new Thickness(0, 2, 0, 0), Width = 32 }; DockPanel.SetDock(m, Dock.Left); row.Children.Add(m); }
+            row.Children.Add(new TextBlock { Text = l, FontSize = 21, Foreground = Text2, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(row);
+        }
+        return new Border { CornerRadius = new CornerRadius(18), Background = BoxBg, BorderBrush = Line, BorderThickness = new Thickness(1), Padding = new Thickness(26, 20), Margin = new Thickness(0, 0, 0, 22), Child = sp };
+    }
+
+    /// a choice as a card: a ring at the start, the title and a line under it; Mark paints it chosen or not
+    public static Border Choice(string title, string note)
+    {
+        var ring = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2.5), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 20, 0),
+            Child = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+        DockPanel.SetDock(ring, Dock.Left);
+        var st = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        st.Children.Add(new TextBlock { Text = title, FontSize = 25, FontWeight = FontWeight.Medium, Foreground = Text });
+        if (note != "") st.Children.Add(new TextBlock { Text = note, FontSize = 18, Foreground = Text2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+        var row = new DockPanel(); row.Children.Add(ring); row.Children.Add(st);
+        var b = new Border { CornerRadius = new CornerRadius(18), Padding = new Thickness(24, 16), Margin = new Thickness(0, 0, 0, 12), BorderThickness = new Thickness(1.5), Child = row, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
+        Mark(b, false); return b;
+    }
+    public static void Mark(Border b, bool on)
+    {
+        var row = (DockPanel)b.Child!; var ring = (Border)row.Children[0]; var dot = (Border)ring.Child!;
+        b.Background = on ? OnBg : Brushes.Transparent; b.BorderBrush = on ? Acc : Brushes.Transparent;
+        ring.BorderBrush = on ? Acc : Text2; dot.Background = on ? Acc : Brushes.Transparent;
+    }
+
+    /// the window's content: the night oasis behind (blurred), the card in the middle, the keys in the bar ("✕ اختر      ○ رجوع").
+    /// The picture fills any screen shape (16:10 too); the card and the bar are laid out at 1920 wide and scaled in one piece.
+    public static Control Stage(Control card, string keys)
+    {
+        bool rtl = !Lang.En;
+        var root = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), ClipToBounds = true, Background = P("#0D0F13", "#F4F1EC") };
+        if (!Ui.Day && Art() is { } a) { var pic = new Border { Margin = new Thickness(-30), Background = new ImageBrush(a) { Stretch = Stretch.UniformToFill }, Effect = new BlurEffect { Radius = 7 } }; Grid.SetRowSpan(pic, 2); root.Children.Add(pic); }
+        var shade = new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#8C0D0F13"), 0), new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#B80D0F13"), 1) } } };
+        Grid.SetRowSpan(shade, 2); root.Children.Add(shade);
+        var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = card });
+        root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = mid });
+        var bar = new Grid { Width = 1920, Height = 76 };
+        var k = Prompts.Rich(keys, 22, Text, rtl); k.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(56, 0);
+        bar.Children.Add(k);
+        var barBox = new Border { Background = P("#E60D0F13", "#F2FFFFFF"), Child = new Viewbox { Stretch = Stretch.Uniform, Child = bar } }; Grid.SetRow(barBox, 1); root.Children.Add(barBox);
+        return root;
+    }
+}

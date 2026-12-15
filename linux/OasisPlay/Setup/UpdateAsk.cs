@@ -66,7 +66,7 @@ public class UpdateAsk : Window
     }
 
     readonly List<Border> btns = new(); int sel; bool busy;
-    readonly TextBlock status = new() { FontSize = 24, Foreground = Ui.B("#5FE0D2"), Margin = new Thickness(0, 18, 0, 0), IsVisible = false, TextWrapping = TextWrapping.Wrap };
+    readonly TextBlock status = new() { FontSize = 21, Foreground = Dlg.Teal, Margin = new Thickness(0, 8, 0, 0), IsVisible = false, TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     readonly string ver; readonly bool ready;
 
@@ -75,24 +75,16 @@ public class UpdateAsk : Window
         ver = up.ver; ready = up.ready;
         Title = "Oasis Play"; FontFamily = Ui.Font; Topmost = true;
         if (Shot.File == null) { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; } else { Width = 1280; Height = 720; }
-        Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#0B1428"), 0), new GradientStop(Color.Parse("#0C1830"), 1) } };
-        var sp = new StackPanel { Width = 1000, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
-        sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 24, FontWeight = FontWeight.Medium, Foreground = Ui.B("#5FE0D2") });
-        sp.Children.Add(new TextBlock { Text = Lang.Tr("فيه تحديث جديد", "A new version is out") + R, FontSize = 50, FontWeight = FontWeight.SemiBold, Foreground = Ui.B("#F3F7F7") });
+        Background = Ui.B("#0D0F13");
+        // the redesign's n4 picture (Dlg.cs): the card over the night oasis, the changes in a box, the two choices as cards
         var have = SelfUpdate.Have;
-        sp.Children.Add(new TextBlock { Text = Lang.Tr($"النسخة {ver} جاهزة{(have != "" ? $"، وعندك الحين {have}" : "")}.", $"Version {ver} is ready{(have != "" ? $"; you have {have}" : "")}.") + R, FontSize = 26, Foreground = Ui.B("#A9C0D8"), Margin = new Thickness(0, 4, 0, 18) });
-        if (up.notes.Count > 0)
-        {
-            sp.Children.Add(new TextBlock { Text = Lang.Tr("الجديد فيها:", "What's new in it:") + R, FontSize = 26, FontWeight = FontWeight.Medium, Foreground = Ui.B("#F3F7F7"), Margin = new Thickness(0, 0, 0, 6) });
-            foreach (var n in up.notes) sp.Children.Add(new TextBlock { Text = "• " + n + R, FontSize = 23, Foreground = Ui.B("#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3) });
-        }
-        var gap = new Border { Height = 26 }; sp.Children.Add(gap);
+        var card = Dlg.Card("download", Lang.Tr("فيه تحديث جديد", "A new version is out") + R,
+            Lang.Tr($"النسخة {ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {ver} is ready{(have != "" ? $" (you have {have})" : "")}.") + R, out var sp);
+        if (up.notes.Count > 0) sp.Children.Add(Dlg.Box(Lang.Tr("الجديد فيها:", "What's new in it:") + R, up.notes.Select(n => n + R)));
         Btn(sp, Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute: it downloads, goes in and opens again. Your games and saves are not touched."));
         Btn(sp, Lang.Tr("كمّل بدون تحديث", "Go on without it"), Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play."));
         sp.Children.Add(status);
-        var set = Prompts.Set; bool ps = set is "ps4" or "ps5";
-        sp.Children.Add(new TextBlock { Text = Lang.Tr($"اختار بالأسهم واضغط {(ps ? "✕" : "A")}  ·  {(ps ? "○" : "B")} يكمّل بدون تحديث", $"Choose with the arrows and press {(ps ? "✕" : "A")}  ·  {(ps ? "○" : "B")} goes on without it") + R, FontSize = 20, Foreground = Ui.B("#7F93AD"), Margin = new Thickness(0, 26, 0, 0) });
-        Content = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Margin = new Thickness(60), Child = sp };
+        Content = Dlg.Stage(card, Lang.Tr("✕ اختر      ⇧⇩ فوق وتحت      ○ كمّل بدونه", "✕ Choose      ⇧⇩ Up and down      ○ Go on without it"));
         Show(0);
 
         KeyDown += (_, e) => { if (e.Key == Key.Up) Show(sel - 1); else if (e.Key == Key.Down) Show(sel + 1); else if (e.Key is Key.Enter or Key.Space) Choose(sel); else if (e.Key is Key.Escape or Key.Back) Choose(1); };
@@ -108,11 +100,7 @@ public class UpdateAsk : Window
 
     void Btn(StackPanel sp, string text, string note)
     {
-        int i = btns.Count;
-        var st = new StackPanel();
-        st.Children.Add(new TextBlock { Text = text + R, FontSize = 30, FontWeight = FontWeight.SemiBold });
-        st.Children.Add(new TextBlock { Text = note + R, FontSize = 19, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
-        var b = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(28, 14), Margin = new Thickness(0, 6), BorderThickness = new Thickness(3), Child = st, Cursor = new Cursor(StandardCursorType.Hand) };
+        int i = btns.Count; var b = Dlg.Choice(text + R, note + R);
         b.PointerPressed += (_, _) => { Show(i); Choose(i); };
         b.PointerEntered += (_, _) => Show(i);
         btns.Add(b); sp.Children.Add(b);
@@ -120,13 +108,7 @@ public class UpdateAsk : Window
     void Show(int i)
     {
         if (busy) return; sel = Math.Clamp(i, 0, btns.Count - 1);
-        for (int k = 0; k < btns.Count; k++)
-        {
-            bool on = k == sel; var st = (StackPanel)btns[k].Child!;
-            btns[k].Background = on ? Ui.B("#5FE0D2") : Ui.B("#12203A"); btns[k].BorderBrush = on ? Ui.B("#F3F7F7") : Ui.B("#2A3E5C");
-            ((TextBlock)st.Children[0]).Foreground = on ? Ui.B("#0B1428") : Ui.B("#F3F7F7");
-            ((TextBlock)st.Children[1]).Foreground = on ? Ui.B("#16284A") : Ui.B("#A9C0D8");
-        }
+        for (int k = 0; k < btns.Count; k++) Dlg.Mark(btns[k], k == sel);
     }
     void Choose(int i)
     {
@@ -159,7 +141,7 @@ public class UpdateAsk : Window
                 tick.Stop();
                 if (ok) { Result = UpdateCode; Close(); return; }
                 // (no internet, or GitHub did not give it: the games open as they are, asked again next time)
-                busy = false; foreach (var b in btns) b.Opacity = 1; status.Foreground = Ui.B("#F2B35B");
+                busy = false; foreach (var b in btns) b.Opacity = 1; status.Foreground = Dlg.Warn;
                 status.Text = Lang.Tr("ما قدرنا نحمّل التحديث الحين (تأكد من الإنترنت). اختار «كمّل بدون تحديث» ونجرّب المرة الجاية.", "The update could not be downloaded now (check the internet). Choose \"Go on without it\" and we try again next time.") + R;
                 Show(1);
             });
