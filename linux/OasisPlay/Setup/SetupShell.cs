@@ -144,7 +144,7 @@ public partial class SettingsView
     static Control? SuMark(string file, double h, IBrush brush)
     {
         if (!HasPic(file)) return null; var bmp = Pic(file);
-        return new Border { FlowDirection = FlowDirection.LeftToRight, Height = h, Width = h * bmp.Size.Width / bmp.Size.Height, Background = brush, OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform } };
+        return new Image { FlowDirection = FlowDirection.LeftToRight, Height = h, Width = h * bmp.Size.Width / bmp.Size.Height, Source = Ds.Tint(bmp, Ds.ColorOf(brush)) ?? bmp, Stretch = Stretch.Uniform };   // (a copy in the colour: an opacity mask drew nothing on some graphics cards)
     }
     /// a card with a round mark: its name, a badge, a line under it (the welcome's language and look, the saves' places)
     static Border SuChoice(Panel host, string title, string? sub, bool on, string? badge, Action? press, double h = 0)
@@ -358,7 +358,7 @@ public partial class SettingsView
             g2.Children.Add(dash);
             var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             Control logo;
-            if (SuLogo(id) is { } lf) { var bmp = new Avalonia.Media.Imaging.Bitmap(lf); logo = new Border { FlowDirection = FlowDirection.LeftToRight, Height = 24, Width = Math.Min(150, 24 * bmp.Size.Width / bmp.Size.Height), Background = ShText, OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform } }; }
+            if (SuLogo(id) is { } lf) { var bmp = new Avalonia.Media.Imaging.Bitmap(lf); logo = new Image { FlowDirection = FlowDirection.LeftToRight, Height = 24, Width = Math.Min(150, 24 * bmp.Size.Width / bmp.Size.Height), Source = Ds.Tint(bmp, Ds.ColorOf(ShText)) ?? bmp, Stretch = Stretch.Uniform }; }
             else logo = new TextBlock { Text = (string)s["name"]! + L, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis };
             logo.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(logo);
             var cnt = new TextBlock { FontSize = 16, Foreground = ShText2, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) }; sp.Children.Add(cnt);

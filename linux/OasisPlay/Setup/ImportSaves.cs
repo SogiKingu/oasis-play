@@ -300,6 +300,9 @@ public static class ImportSaves
     /// what is on this PC (and in the folder picked by hand, with its folders three levels down)
     public static List<Source> Scan(string? extra = null)
     {
+        // a test: OASIS_FAKE_IMPORT=<n> finds n made-up emulators (pictures of the Saves page with its list; nothing is read or copied)
+        if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_FAKE_IMPORT"), out var fake) && fake > 0)
+            return Enumerable.Range(0, fake).Select(i => new Source { emu = "fake", name = new[] { "DuckStation", "PCSX2", "Dolphin", "PPSSPP", "RetroArch" }[i % 5], path = $@"C:\Users\Player\AppData\Roaming\Emulator{i + 1}\saves", saves = 3 + i * 4, states = i, newest = "2026-12-1" + i }).ToList();
         if (OperatingSystem.IsWindows()) return ScanWindows(extra);
         var list = new List<Source>(); var seen = new HashSet<string>(); var claimed = new HashSet<string>(); var imported = Imported();
         void Consider(string emu, string d, string name)

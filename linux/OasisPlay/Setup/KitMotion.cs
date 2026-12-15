@@ -77,7 +77,7 @@ public partial class SettingsView
         Bitmap? bmp = null;
         if (pp.PadSet != null && pp.PadName != null) { var was = Prompts.Set; Prompts.Set = pp.PadSet; bmp = Prompts.Get(pp.PadName); Prompts.Set = was; }
         pp.Pad.IsVisible = bmp != null;
-        if (bmp != null) { pp.Pad.Background = pp.Main ? ShAccT : ShText; pp.Pad.OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform }; }
+        if (bmp != null) { pp.Pad.Background = null; pp.Pad.OpacityMask = null; pp.Pad.Child = new Image { Source = Ds.Tint(bmp, Ds.ColorOf(pp.Main ? ShAccT : ShText)) ?? bmp, Stretch = Stretch.Uniform }; }   // (a copy in the colour: an opacity mask drew nothing on some graphics cards)
     }
     /// the controller's button inside a pill, at the start of its words (set: ps4 / ps5 / xbox; null: none, the keyboard or no controller)
     internal static void SetPillPad(Button b, string? set, string? name)

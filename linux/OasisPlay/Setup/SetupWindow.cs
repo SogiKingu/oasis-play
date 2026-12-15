@@ -90,11 +90,16 @@ public partial class SettingsView : UserControl
     // page is made, one tick per emulator folder. The setup copies the ticked ones at the end of the install; Settings copies them right away.
     void BuildImport(StackPanel page)
     {
-        var sp = new StackPanel(); page.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,12"), Margin = T("0,18,0,0"), Child = sp });
-        Text(sp, Tr("ملفات حفظ من محاكيات كانت عندك قبل", "Saves from emulators you had before"), 16, ShText, true, "0,0,0,4");
-        var msg = Text(sp, Tr("نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"), 14, ShText2, false, "0,0,0,6");
+        // (Settings: a box of the new look, its own box among the page's, at the shared sizes; the setup: its small box as before)
+        var sp = new StackPanel();
+        var bx = settings ? new Border { Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Ds.RBox), Padding = new Thickness(Ds.BoxPadX, Ds.BoxPadY), Margin = new Thickness(0, 0, 0, Ds.BoxGap), Child = sp }
+            : new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,12"), Margin = T("0,18,0,0"), Child = sp };
+        if (settings) bx.Classes.Add("kbox");
+        page.Children.Add(bx);
+        Text(sp, Tr("ملفات حفظ من محاكيات كانت عندك قبل", "Saves from emulators you had before"), settings ? Ds.BoxTitle : 16, ShText, true, "0,0,0,4");
+        var msg = Text(sp, Tr("نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"), settings ? Ds.Small : 14, ShText2, false, "0,0,0,6");
         var list = new StackPanel(); sp.Children.Add(list);
-        var note = Text(sp, Tr("تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.", "They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder."), 13, ShText2, false, "0,6,0,0"); note.IsVisible = false;
+        var note = Text(sp, Tr("تنتسخ وما تنحذف: المحاكي القديم يبقى زي ما هو. ولو اللعبة لها ملف حفظ في Oasis Play، يبقى الأحدث، والثاني ينحفظ في مجلد Backups.", "They are copied, not moved: the old emulator keeps them. If Oasis Play has a save for the same game, the newer one stays and the other is kept in the Backups folder."), settings ? Ds.Small : 13, ShText2, false, "0,6,0,0"); note.IsVisible = false;
         var row = new WrapPanel { Margin = T("0,8,0,0") }; sp.Children.Add(row);
         // the setup: the list folded, as the mockup su-4-saves draws it ("See them" opens it, and closes it again)
         Button? show = null;
@@ -137,13 +142,22 @@ public partial class SettingsView : UserControl
                 if (s.saves > 0) what.Add(Tr(s.saves == 1 ? "ملف حفظ واحد" : s.saves == 2 ? "ملفين حفظ" : s.saves <= 10 ? $"{s.saves} ملفات حفظ" : $"{s.saves} ملف حفظ", $"{s.saves} {(s.saves == 1 ? "save" : "saves")}"));
                 if (s.states > 0) what.Add(Tr(s.states == 1 ? "حفظ حالة واحد" : $"{s.states} حفظ حالة", $"{s.states} save {(s.states == 1 ? "state" : "states")}"));
                 var cs = new StackPanel();
-                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = FontWeight.SemiBold, FontSize = 15, Foreground = ShText });
-                cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = 14, Foreground = ShText });
-                cs.Children.Add(new TextBlock { Text = s.path, FontSize = 13, Foreground = ShText2, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
+                cs.Children.Add(new TextBlock { Text = s.name, FontWeight = settings ? Ds.Medium : FontWeight.SemiBold, FontSize = settings ? Ds.Label : 15, Foreground = ShText });
+                cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = settings ? Ds.Small : 14, Foreground = settings ? ShText2 : ShText, TextWrapping = TextWrapping.Wrap });
+                cs.Children.Add(new TextBlock { Text = s.path, FontSize = settings ? Ds.Caption : 13, Foreground = settings ? ShText3 : ShText2, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left, TextTrimming = TextTrimming.CharacterEllipsis });
                 // (the saves of the program used before: ticked unless its tick on the "Where" page was taken off)
                 bool fromIt = fromCur != null && (s.name.EndsWith($"({fromCur.Name})") || Inside(Paths.Real(s.path), Paths.Real(fromCur.Home)));
-                var c = new CheckBox { IsChecked = !(fromIt && !fromSaves), Content = cs, Margin = T("0,6,0,2"), VerticalContentAlignment = VerticalAlignment.Top };
-                list.Children.Add(c); importChecks.Add((c, s));
+                var c = new CheckBox { IsChecked = !(fromIt && !fromSaves), Margin = T("0,6,0,2"), VerticalContentAlignment = VerticalAlignment.Top };
+                if (settings)
+                {
+                    // Settings: a line of the new look, its name and what it has beside a switch (the tick stays in the check box, kept off the page)
+                    var row = new DockPanel { Margin = new Thickness(0, Ds.S3, 0, Ds.S3) }; var sw = KSwitch(c); sw.Margin = new Thickness(Ds.S5, 0, 0, 0); sw.VerticalAlignment = VerticalAlignment.Center;
+                    DockPanel.SetDock(sw, Dock.Right); row.Children.Add(sw); row.Children.Add(cs);
+                    if (list.Children.Count > 0) list.Children.Add(new Border { Height = 1, Background = ShLine });
+                    list.Children.Add(row);
+                }
+                else { c.Content = cs; list.Children.Add(c); }
+                importChecks.Add((c, s));
             }
             note.IsVisible = true; if (go != null) { go.IsVisible = true; go.IsEnabled = true; }
             if (show != null)
@@ -883,11 +897,11 @@ public partial class SettingsView : UserControl
                 var ct = new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(12), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 14, 0), Child = FaIcon(0xf0c2, 16, ShText2), VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(ct, Dock.Left); line.Children.Add(ct);
                 var cl = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; line.Children.Add(cl);
-                cl.Children.Add(new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (the start side: mirrored in Arabic)
-                var ls = KSmall("", 15); cl.Children.Add(ls);
-                var pick = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(18, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = 16, FontWeight = FontWeight.Medium, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+                cl.Children.Add(new TextBlock { Text = name, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (the start side: mirrored in Arabic)
+                var ls = KSmall(""); cl.Children.Add(ls);
+                var pick = new Border { Height = Ds.ChipH, MinWidth = 110, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = ShAcc, Padding = new Thickness(20, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = Ds.Button, FontWeight = Ds.Medium, HorizontalAlignment = HorizontalAlignment.Center, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center } };
                 KPress(pick, () => r.IsChecked = true);
-                var mark = new Border { Height = 36, CornerRadius = new CornerRadius(18), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(16, 0), Child = new TextBlock { Text = Tr("مختار", "In use"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = ShTeal, VerticalAlignment = VerticalAlignment.Center } };
+                var mark = new Border { Height = Ds.ChipH, MinWidth = 110, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(20, 0), Child = new TextBlock { Text = Tr("مختار", "In use"), FontSize = Ds.Button, FontWeight = Ds.Medium, HorizontalAlignment = HorizontalAlignment.Center, Foreground = ShTeal, VerticalAlignment = VerticalAlignment.Center } };
                 void Paint() { bool on = r.IsChecked == true; endBox.Child = on ? mark : pick; ls.Text = on ? Tr("ملفات حفظك هنا", "Your saves are here") : Tr("تدخل بحسابك مرة وحدة بس", "Sign in once only"); }
                 r.IsCheckedChanged += (_, _) => Paint(); Paint();
                 cb.Children.Add(line);
@@ -896,7 +910,8 @@ public partial class SettingsView : UserControl
         }
         // the choice as clicked: when a radio turns on, the one before is still on for a moment (it turns off after)
         var saveKind = curSaves;
-        saveBox = PathRow(savePlace, curSaveFolder != "" ? curSaveFolder : OperatingSystem.IsWindows() ? @"\\tower\backup" : "/mnt/backup");   // (Windows: a network share, as Install.ps1 shows) ((Control)saveBox.Parent!).IsVisible = curSaves == "Folder";
+        saveBox = PathRow(savePlace, curSaveFolder != "" ? curSaveFolder : OperatingSystem.IsWindows() ? @"\\tower\backup" : "/mnt/backup");   // (Windows: a network share, as Install.ps1 shows)
+        ((Control)saveBox.Parent!).IsVisible = curSaves == "Folder";   // (only with a network folder picked: it was always shown, under two unpicked choices)
         OnCheck(saveRadios["Folder"], on => ((Control)saveBox.Parent!).IsVisible = on);
         // the checks: does the saves' place really work, step by step, each failing step with a button that fixes it; each step shows as it
         // is done (a cloud takes half a minute or more), and Settings opens on the last result (Tools/save-check-last.json) while it checks
@@ -1744,9 +1759,17 @@ public partial class SettingsView : UserControl
         foreach (var cb in page.GetLogicalDescendants().OfType<CheckBox>().ToList())
         {
             if (cb.Parent is not Panel host) continue;
-            int i = host.Children.IndexOf(cb); var words = (cb.Content as string ?? (cb.Content as TextBlock)?.Text ?? "").Replace(L, ""); cb.Content = null; host.Children.Remove(cb);
+            // (its words beside the switch: a plain text, or what it held, moved as it is: a check box with several lines in it, the saves
+            // from the emulators of before, became four switches with no words at all)
+            int i = host.Children.IndexOf(cb); var content = cb.Content; cb.Content = null; host.Children.Remove(cb);
             var row = new DockPanel { Margin = T("0,10,0,4") }; var sw = KSwitch(cb); sw.Margin = T("20,0,0,0"); DockPanel.SetDock(sw, Dock.Right); row.Children.Add(sw);
-            row.Children.Add(new TextBlock { Text = words, FontSize = 18, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            if (content is Control own && content is not TextBlock) { own.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(own); }
+            else
+            {
+                var words = (content as string ?? (content as TextBlock)?.Text ?? "").Replace(L, "");
+                if (words == "") Ui.Log("settings: a switch with no words (" + (cb.Name ?? "?") + ")");
+                row.Children.Add(new TextBlock { Text = words, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            }
             host.Children.Insert(i, row);
         }
     }

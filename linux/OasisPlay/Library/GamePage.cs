@@ -43,64 +43,122 @@ public sealed partial class LibraryView
     {
         DrewSettled = Settled;
         switch (View) { case PageView.Settings or PageView.Cheats: OptionsPage(dc); return; case PageView.Manual: ManualPage(dc); return; }
-        var s = Cur!; var game = CurGame!; PageBack(dc, game, 0.84);
-        double cr = PageCorner; var cov = S(90, 90, 440, 586);
+        // the mockup n2-gamepage at the shared sizes (Design.cs): the top bar, the cover at the start side with a picture of the game
+        // under it, then its device, its name, the facts (a small label over each value), the story and the buttons
+        var s = Cur!; var game = CurGame!; PageBack(dc, game, 0.86);
+        TopBar(dc);
+        double cr = Ds.RCard * U, cw = W / U, ch = H / U, top = Ds.TopBarH + 50, coverW = 360, coverH = 480;
+        double bottom = ch - Ds.HintBarH - 36;
+        // the cover, at its own shape inside 360 x 480
+        var cov = S(Ds.Margin, top, coverW, coverH); double usedH = 0;
         if (game.Cover is { } c && Images.Get(c, (int)(cov.Width * Px), !Settled) is { } bmp)
         {
             double k = Math.Min(cov.Width / bmp.Size.Width, cov.Height / bmp.Size.Height), bw = bmp.Size.Width * k, bh = bmp.Size.Height * k;
-            var dst = new Rect(Rtl ? cov.Right - bw : cov.X, cov.Y, bw, bh);
-            dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, dst.Translate(new Vector(0, 14 * U)).Inflate(6 * U), cr, cr);
+            var dst = new Rect(Rtl ? cov.Right - bw : cov.X, cov.Y, bw, bh); usedH = bh / U;
+            dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, dst.Translate(new Vector(0, 12 * U)).Inflate(4 * U), cr, cr);
             using (dc.PushClip(new RoundedRect(dst, cr))) dc.DrawImage(bmp, new Rect(bmp.Size), dst);
         }
-        double d = OasisPlay.Library.Theme.DeviceScale, tw = Math.Min(1250, W / U - 670); var col = S(580, 0, tw, 0); double y = 86 * U;
-        y += Line(dc, (game.From ?? s).FullName, 26 * UT, Th.Label, new Rect(col.X, y, col.Width, 40 * U)) + 4 * U;
-        y += Para(dc, Named(game), 68 * U, Th.Text, new Rect(col.X, y, col.Width, 0), 2, Bold, 68 * U * 1.12) + 12 * U;
-        if (game.Rating >= 0) { StarsFrom(dc, new Rect(col.X, y, col.Width, 34 * U), 16 * U, game.Rating); y += 48 * U; }
-        y += Para(dc, game.Desc, 25 * U, Th.Text, new Rect(col.X, y, col.Width, 0), Math.Max(2, (int)((470 * U - y) / (25 * U * 1.65))), Regular, 25 * U * 1.65) + 26 * U;
-        // the facts in boxes
-        var facts = new[] { (Lang.Tr("المطوّر", "Developer"), game.Developer), (Lang.Tr("السنة", "Year"), game.Year), (Lang.Tr("النوع", "Genre"), game.Genre), (Lang.Tr("اللاعبين", "Players"), PlayersText(game.Players)) };
-        double fw = (tw - 3 * 18) / 4, fh = 122 * d;
-        for (int i = 0; i < 4; i++)
+        else
         {
-            var b = S(580 + i * (fw + 18), y / U, fw, fh); dc.DrawRectangle(Br(A(Th.Text, 0.09)), null, b, cr, cr);
-            Line(dc, facts[i].Item1, 19 * UT, Th.Label, new Rect(b.X + 22 * U, b.Y + 12 * U * d, b.Width - 44 * U, 30 * U));
-            Para(dc, facts[i].Item2 == "" ? "-" : facts[i].Item2, 25 * UT, Th.Text, new Rect(b.X + 22 * U, b.Y + 44 * U * d, b.Width - 44 * U, 0), 2, Medium, 25 * UT * 1.35);
+            usedH = coverH; dc.DrawRectangle(Br(A(Th.Text, 0.07)), new Pen(Br(A(Th.Text, 0.12)), 1), cov, cr, cr);
+            Text(dc, T(Named(game), Ds.Label * UT, Th.Text, cov.Width * 0.85, 4, Medium, TextAlignment.Center), cov, 1, true);
         }
-        y += fh * U + 32 * U;
-        // the buttons, the chosen one filled
-        int n = 0; double rowEnd = 0;
-        void Buttons(List<PageBtn> row, double h, double size)
+        // a picture of the game under the cover, when there is room
+        if ((game.Shot ?? game.Title) is { } pic && game.Cover != null)
         {
-            double x = 580;
+            double py = top + usedH + Ds.S5, ph = Math.Min(coverW * 9 / 16, bottom - py);
+            if (ph > 120) Picture(dc, pic, S(Ds.Margin, py, coverW, ph), fill: true, peek: !Settled, corner: cr);
+        }
+
+        // the start of the words: after the cover; as wide as the screen allows, never past 1100
+        double ix = Ds.Margin + coverW + 56, iw = Math.Min(1100, cw - ix - Ds.Margin); var col = S(ix, 0, iw, 0); double y = top * U;
+        y += Line(dc, (game.From ?? s).FullName, Ds.Label * UT, Th.Selected, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
+        y += Para(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(col.X, y, col.Width, 0), 2, Bold, Ds.Hero * UT * 1.15) + 14 * U;
+        if (game.Rating >= 0) { StarsFrom(dc, new Rect(col.X, y, col.Width, 20 * U), 9 * U, game.Rating); y += 34 * U; }
+        // the facts: a small label over each value, side by side (the mockup's stats), only the ones the game has
+        var facts = new List<(string label, string value)>();
+        void Fact(string ar, string en, string v) { if (!string.IsNullOrWhiteSpace(v)) facts.Add((Lang.Tr(ar, en), v)); }
+        Fact("المطوّر", "Developer", game.Developer); Fact("السنة", "Year", game.Year); Fact("النوع", "Genre", GenreText(game.Genre));
+        Fact("اللاعبين", "Players", PlayersText(game.Players)); if (game.LastPlayed != "") Fact("آخر مرة لعبتها", "Last played", LastPlayed(game.LastPlayed));
+        if (facts.Count > 0)
+        {
+            double fx = 0, rowH = 0;
+            foreach (var (label, value) in facts)
+            {
+                var lt = T(label, Ds.Caption * UT, A(Th.Text, 0.6), 0, 1); var vt = T(value, Ds.Label * UT, Th.Text, 300 * U, 1, Medium);
+                double w = Math.Max(lt.Width, vt.Width);
+                if (fx > 0 && fx + w > col.Width) { y += rowH + Ds.S4 * U; fx = 0; }
+                double at = Rtl ? col.Right - fx : col.X + fx;
+                dc.DrawText(lt, new Point(Rtl ? at - lt.Width : at, y)); dc.DrawText(vt, new Point(Rtl ? at - vt.Width : at, y + lt.Height + 2 * U));
+                rowH = lt.Height + vt.Height + 2 * U; fx += w + Ds.S7 * U;
+            }
+            y += rowH + Ds.S5 * U;
+        }
+        // the story: as many lines as leave room for the buttons
+        double buttonsH = (Ds.PlayH + (Row2().Count > 0 ? Ds.S4 + Ds.PillH : 0) + Ds.S6) * U;
+        int lines = Math.Clamp((int)((bottom * U - buttonsH - y) / (Ds.Body * UT * 1.6)), 0, 6);
+        if (lines > 0 && game.Desc != "") y += Para(dc, game.Desc, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), lines, Regular, Ds.Body * UT * 1.6) + Ds.S6 * U;
+        else y += Ds.S4 * U;
+
+        // the buttons: Play (the row's own, 72 high) then the page's pills; the second row (cheats, manual) under them
+        int n = 0;
+        void Buttons(List<PageBtn> row, bool first, double h, double size)
+        {
+            double x = 0, cyRow = y + (first ? Ds.PlayH : h) / 2 * U;   // (every button of a row on one middle line)
             foreach (var btn in row)
             {
                 var (icon, ar, en) = btn switch
                 {
-                    PageBtn.Play => ("", "العب", "Play"),
-                    PageBtn.Settings => ("", "إعدادات اللعبة", "Game settings"),
-                    PageBtn.Favorite => game.Favorite ? ("", "شيلها من المفضلة", "Unfavourite") : ("", "أضف للمفضلة", "Favourite"),
-                    PageBtn.Cheats => ("", $"أكواد الغش ({Info!.Cheats!.items.Count})", $"Cheats ({Info.Cheats.items.Count})"),
-                    _ => ("", "كتيّب اللعبة", "Game manual"),
+                    PageBtn.Play => ("\uf04b", "العب", "Play"),
+                    PageBtn.Settings => ("\uf1de", "إعدادات اللعبة", "Game settings"),
+                    PageBtn.Favorite => game.Favorite ? ("\uf005", "شيلها من المفضلة", "Unfavourite") : ("\uf005", "أضف للمفضلة", "Favourite"),
+                    PageBtn.Cheats => ("\ue2ca", $"أكواد الغش ({Info!.Cheats!.items.Count})", $"Cheats ({Info.Cheats.items.Count})"),
+                    _ => ("\uf02d", "كتيّب اللعبة", "Game manual"),
                 };
-                bool sel = n++ == PageSel; var color = sel ? Th.SelectedText : Th.Text;
-                var fi = icon != "" ? T(icon, size * 0.82 * U, color, face: Icons) : null;
-                var ft = T(Lang.Tr(ar, en), size * U, color, 0, 1, sel ? Bold : Medium);
-                var fe = Beside(ar, en) is { Length: > 0 } be ? T(btn == PageBtn.Cheats ? "Cheats" : be, size * 0.66 * U, A(color, 0.72)) : null;
-                double gap = 14 * U, inner = (fi != null ? fi.Width + gap : 0) + ft.Width + (fe != null ? fe.Width + gap : 0), w = inner / U + h * 0.9;
-                var b = S(x, y / U, w, h); dc.DrawRectangle(Br(sel ? Th.Selected : A(Th.Text, 0.12)), null, b, h / 2 * U, h / 2 * U); Hit(b, HitKind.PageButton, n - 1);
+                bool play = btn == PageBtn.Play, sel = n++ == PageSel; double bh = play ? Ds.PlayH : h, fs = play ? Ds.PlayText : size;
+                var color = play || sel ? Th.SelectedText : Th.Text;
+                var ft = T(Lang.Tr(ar, en), fs * UT, color, 0, 1, play || sel ? Bold : Medium);
+                double isz = (play ? 20 : Ds.IconM) * U, gap = 12 * U, inner = isz + gap + ft.Width, w = inner / U + (play ? 92 : 48);
+                var b0 = S(ix + x, 0, w, bh); var b = new Rect(b0.X, cyRow - bh / 2 * U, b0.Width, b0.Height);
+                if (play)
+                {
+                    var grad = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative) };
+                    grad.GradientStops.Add(new GradientStop(Color.Parse("#FFC27A"), 0)); grad.GradientStops.Add(new GradientStop(Color.Parse("#F08A3E"), 1));
+                    if (sel) dc.DrawRectangle(Br(A(Th.Selected, 0.25)), null, b.Inflate(6 * U), (bh / 2 + 6) * U, (bh / 2 + 6) * U);
+                    dc.DrawRectangle(grad, null, b, bh / 2 * U, bh / 2 * U);
+                }
+                else dc.DrawRectangle(Br(sel ? Th.Selected : A(Th.Text, 0.07)), sel ? null : new Pen(Br(A(Th.Text, 0.16)), 1), b, bh / 2 * U, bh / 2 * U);
+                if (sel && play) dc.DrawRectangle(null, new Pen(Br(Th.Text), 2 * U), b.Inflate(3 * U), (bh / 2 + 3) * U, (bh / 2 + 3) * U);
+                Hit(b, HitKind.PageButton, n - 1);
                 double at = Rtl ? b.Right - (b.Width - inner) / 2 : b.X + (b.Width - inner) / 2;
-                void Put(FormattedText? f) { if (f == null) return; dc.DrawText(f, new Point(Rtl ? at - f.Width : at, b.Y + (b.Height - f.Height) / 2)); at += (Rtl ? -1 : 1) * (f.Width + gap); }
-                Put(fi); Put(ft); Put(fe); x += w + 18;
+                var ic = new Point(Rtl ? at - isz / 2 : at + isz / 2, b.Center.Y);
+                IconAt(dc, icon, isz / 1.2, btn == PageBtn.Favorite && game.Favorite && !sel ? Color.Parse("#FFD166") : color, ic, btn == PageBtn.Favorite && game.Favorite);
+                at += (Rtl ? -1 : 1) * (isz + gap);
+                dc.DrawText(ft, new Point(Rtl ? at - ft.Width : at, b.Center.Y - ft.Height / 2));
+                x += w + Ds.S3;
             }
-            y += h * U; rowEnd = x;
         }
-        Buttons(Row1(), 76 * d, 27 * d); double under = y / U + 24; y += 18 * U;
-        if (Row2() is { Count: > 0 } r2) { Buttons(r2, 62 * d, 23 * d); if (rowEnd > W / U - 520) under = y / U + 24; }
-        // a picture of it in the corner left under the buttons (not over them)
-        if ((game.Shot ?? game.Title) is { } pic)
-        {
-            double h = Math.Min(315, 966 - Math.Max(under, 651)); if (h > 130) Picture(dc, pic, E(90, 966 - h, h * 4 / 3, h), fill: true, peek: !Settled, corner: cr);
-        }
+        Buttons(Row1(), true, Ds.PillH, Ds.Button); y += (Ds.PlayH + Ds.S4) * U;
+        if (Row2() is { Count: > 0 } r2) Buttons(r2, false, Ds.PillH, Ds.Button);
+    }
+
+    /// a game's kind in the screen's language: the common English words of the game lists in Arabic (a word with no Arabic stays)
+    static readonly Dictionary<string, string> GenresAr = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["action"] = "أكشن", ["adventure"] = "مغامرة", ["platform"] = "منصات", ["platformer"] = "منصات", ["racing"] = "سباق", ["driving"] = "سباق",
+        ["sports"] = "رياضة", ["sport"] = "رياضة", ["puzzle"] = "ألغاز", ["fighting"] = "قتال", ["beat'em up"] = "قتال شوارع", ["beat 'em up"] = "قتال شوارع",
+        ["shooter"] = "تصويب", ["shoot'em up"] = "تصويب", ["shoot 'em up"] = "تصويب", ["role-playing"] = "تقمّص أدوار", ["role playing"] = "تقمّص أدوار",
+        ["rpg"] = "تقمّص أدوار", ["strategy"] = "استراتيجية", ["simulation"] = "محاكاة", ["music"] = "موسيقى", ["rhythm"] = "إيقاع",
+        ["party"] = "حفلات", ["board"] = "ألعاب لوحية", ["card"] = "ورق", ["horror"] = "رعب", ["survival"] = "بقاء", ["stealth"] = "تخفّي",
+        ["arcade"] = "أركيد", ["pinball"] = "فليبرز", ["educational"] = "تعليمية", ["quiz"] = "أسئلة", ["compilation"] = "مجموعة", ["open world"] = "عالم مفتوح",
+        ["sandbox"] = "عالم مفتوح", ["light-gun"] = "مسدس ضوئي", ["lightgun"] = "مسدس ضوئي", ["flight"] = "طيران", ["maze"] = "متاهات", ["breakout"] = "تكسير الطوب",
+        ["first-person"] = "منظور أول", ["third-person"] = "منظور ثالث", ["visual novel"] = "رواية مصوّرة", ["metroidvania"] = "مترويدفانيا", ["casual"] = "خفيفة",
+    };
+    static string GenreText(string g)
+    {
+        if (Lang.En || g == "" || !English(g)) return g;
+        var parts = System.Text.RegularExpressions.Regex.Split(g, @"\s*[/,;]\s*|\s+-\s+").Where(p => p != "").Select(p => GenresAr.TryGetValue(p.Trim(), out var a) ? a : p.Trim()).Distinct().ToList();
+        return string.Join("، ", parts);
     }
 
     // ================= Game settings, and Cheats: rows on the start side, what they do on the end side
@@ -126,13 +184,13 @@ public sealed partial class LibraryView
             tx = 90 + w / U + 28;
         }
         var head = S(tx, 0, W / U - tx - 90, 0);
-        Line(dc, Join("  ·  ", set ? Lang.Tr("إعدادات اللعبة", "Game settings") : Lang.Tr("أكواد الغش", "Cheats"), Beside("", set ? "Game settings" : "Cheats"), (game.From ?? s).FullName), 26 * U * d, Th.Label, new Rect(head.X, (60 - (d - 1) * 32) * U, head.Width, 40 * U));
-        Line(dc, Named(game), 52 * U, Th.Text, new Rect(head.X, 92 * U, head.Width, 76 * U), Bold);
+        Line(dc, Join("  ·  ", set ? Lang.Tr("إعدادات اللعبة", "Game settings") : Lang.Tr("أكواد الغش", "Cheats"), Beside("", set ? "Game settings" : "Cheats"), (game.From ?? s).FullName), Ds.Label * U * d, Th.Selected, new Rect(head.X, 64 * U, head.Width, 30 * U), Medium);
+        Line(dc, Named(game), Ds.PageTitle * U * d, Th.Text, new Rect(head.X, 96 * U, head.Width, 52 * U), Bold);
         var under = Said != "" ? Said : set ? Lang.Tr("تنحفظ لهاللعبة بس. «الأساسي» يعني اللي اخترته في التثبيت.", "Saved for this game only. “Setup” is what you picked in the setup.")
             : Lang.Tr("تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها.", "Saved for this game only; they work when you start it.");
-        Line(dc, under, 22 * U * d, Said != "" ? Th.Label : A(Th.Text, 0.78), new Rect(head.X, 168 * U, head.Width, 34 * U));
+        Line(dc, under, Ds.Small * U * d, Said != "" ? Th.Selected : A(Th.Text, 0.78), new Rect(head.X, 152 * U, head.Width, 30 * U));
         // the rows (a long list of cheats: the ones around the chosen one)
-        int n = Options, last = Math.Min(OptSel, n - 1); double rw = 790, rh = 84 * d, step = rh + 6, y = 250; int fit = Math.Max(2, (int)((975 - y - 2 * step - 36) / step));
+        int n = Options, last = Math.Min(OptSel, n - 1); double rw = 790, rh = Ds.RowH * d, step = rh + 6, y = 230; int fit = Math.Max(2, (int)((H / U - Ds.HintBarH - 30 - y - 2 * step - 36) / step));
         optFirst = n <= fit ? 0 : Math.Clamp(optFirst, Math.Max(0, last - fit + 1), Math.Min(n - fit, last));
         // a word in the row, from the start side on; how much room is left
         double at = 0, room = 0;
@@ -149,39 +207,39 @@ public sealed partial class LibraryView
                 if (st.Value == 0 && basic != "") val += " · " + basic;   // "Setup · 4K": what it is now
                 else if (st.Value > 0 && basic != "") tag = Lang.Tr("الأساسي: ", "Setup: ") + basic;
             }
-            var vt = T(val, 27 * U * d, color, 330 * U, 1, sel ? Bold : Medium); double pad = 30 * U, aw = 9 * U, gap = 18 * U, cy = b.Center.Y; var arrows = A(color, sel ? 0.75 : 0.5);
+            var vt = T(val, Ds.Label * U * d, color, 330 * U, 1, sel ? Bold : Medium); double pad = 24 * U, aw = 7 * U, gap = 14 * U, cy = b.Center.Y; var arrows = A(color, sel ? 0.75 : 0.5);
             double vx = Rtl ? b.X + pad + aw + gap : b.Right - pad - aw - gap - vt.Width; dc.DrawText(vt, new Point(vx, cy - vt.Height / 2));
             Chevron(dc, vx - gap - aw, cy, aw, true, arrows); Chevron(dc, vx + vt.Width + gap, cy, aw, false, arrows);
             // its name, the English beside it, and the setup's own choice when the game has another
             at = Rtl ? b.Right - pad : b.X + pad; room = b.Width - 2 * pad - vt.Width - 2 * (aw + gap) - 20 * U;
-            var tt = tag != "" ? T(tag, 18 * U * d, sel ? A(color, 0.85) : Th.Label) : null; var en = Beside(r.ar, r.en);
-            Put(T(Lang.Tr(r.ar, r.en), 28 * U * d, color, room, 1, sel ? Bold : Medium), cy);
-            var te = en != "" && room > 60 * U ? T(en, 18 * U * d, A(color, 0.7), room) : null;
+            var tt = tag != "" ? T(tag, Ds.Caption * U * d, sel ? A(color, 0.85) : A(Th.Text, 0.6)) : null; var en = Beside(r.ar, r.en);
+            Put(T(Lang.Tr(r.ar, r.en), Ds.Label * U * d, color, room, 1, sel ? Bold : Medium), cy);
+            var te = en != "" && room > 60 * U ? T(en, Ds.Caption * U * d, A(color, 0.7), room) : null;
             bool side = tt != null && room >= tt.Width + (te != null ? te.Width + 14 * U : 0);   // (no room for all three on the line: the tag under the name)
             if (te != null) Put(te, cy);
             if (tt != null && side) Put(tt, cy);
-            else if (tt != null) { tt = T(tag, 16 * U * d, sel ? A(color, 0.85) : Th.Label); dc.DrawText(tt, new Point(Rtl ? b.Right - pad - tt.Width : b.X + pad, b.Bottom - tt.Height - 2 * U)); }
+            else if (tt != null) { tt = T(tag, Ds.Caption * U * d, sel ? A(color, 0.85) : A(Th.Text, 0.6)); dc.DrawText(tt, new Point(Rtl ? b.Right - pad - tt.Width : b.X + pad, b.Bottom - tt.Height - 2 * U)); }
         }
-        if (n > fit) { Line(dc, Lang.Tr($"{last + 1} من {n}", $"{last + 1} of {n}"), 18 * U, A(Th.Text, 0.6), S(120, y - 2, 300, 26)); y += 22; }
+        if (n > fit) { Line(dc, Lang.Tr($"{last + 1} من {n}", $"{last + 1} of {n}"), Ds.Caption * U, A(Th.Text, 0.6), S(120, y - 2, 300, 26)); y += 22; }
         y += 8; dc.DrawRectangle(Br(A(Th.Text, 0.2)), null, S(90, y, rw, 1.5)); y += 14;
         var acts = new[] { set ? ("رجّع كل شي للأساسي", "Everything back to Setup") : ("وقّف كل الأكواد", "All cheats off"), ("احفظ", "Save") };
         for (int i = 0; i < 2; i++, y += step)
         {
             bool sel = OptSel == n + i; var b = S(90, y, rw, rh); var color = sel ? Th.SelectedText : Th.Text; Hit(b, HitKind.Option, n + i); if (sel) dc.DrawRectangle(Br(Th.Selected), null, b, cr, cr);
-            at = Rtl ? b.Right - 30 * U : b.X + 30 * U; Put(T(Lang.Tr(acts[i].Item1, acts[i].Item2), 28 * U * d, color, 0, 1, sel ? Bold : Medium), b.Center.Y);
-            if (Beside(acts[i].Item1, acts[i].Item2) is { Length: > 0 } en) Put(T(en, 18 * U * d, A(color, 0.7)), b.Center.Y);
+            at = Rtl ? b.Right - 30 * U : b.X + 30 * U; Put(T(Lang.Tr(acts[i].Item1, acts[i].Item2), Ds.Label * U * d, color, 0, 1, sel ? Bold : Medium), b.Center.Y);
+            if (Beside(acts[i].Item1, acts[i].Item2) is { Length: > 0 } en) Put(T(en, Ds.Caption * U * d, A(color, 0.7)), b.Center.Y);
         }
         // the end side: the game as it will look, and a word about the chosen row
-        double pw = Math.Min(920, W / U - 90 * 2 - rw - 30); if (pw < 300) return; var box = E(90, 250, pw, pw * 9 / 16); bool shows = (game.Shot ?? game.Title ?? game.Cover) != null;   // (a game with no picture yet: only the words, not an empty black screen)
+        double pw = Math.Min(820, W / U - 90 * 2 - rw - 40); if (pw < 300) return; var box = E(90, 230, pw, pw * 9 / 16); bool shows = (game.Shot ?? game.Title ?? game.Cover) != null;   // (a game with no picture yet: only the words, not an empty black screen)
         if (shows) Preview(dc, game, box, cr);
         double by = shows ? box.Bottom + 12 * U : box.Y;
-        if (!shows) { } else if (set) { Text(dc, T(Lang.Tr("كذا بتطلع اللعبة", "How the game will look"), 21 * U * d, A(Th.Text, 0.75)), new Rect(box.X, by, box.Width, 32 * U), 1); by += 44 * U; } else by += 8 * U;
-        var nt = T(Note(), 21 * U * d, Th.Text, box.Width - 44 * U, 4, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, 21 * U * d * 1.55);
+        if (!shows) { } else if (set) { Text(dc, T(Lang.Tr("كذا بتطلع اللعبة", "How the game will look"), Ds.Small * U * d, A(Th.Text, 0.75)), new Rect(box.X, by, box.Width, 32 * U), 1); by += 44 * U; } else by += 8 * U;
+        var nt = T(Note(), Ds.Body * U * d, Th.Text, box.Width - 44 * U, 4, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, Ds.Body * U * d * Ds.LineK);
         var nb = new Rect(box.X, by, box.Width, nt.Height + 28 * U); dc.DrawRectangle(Br(A(Th.Text, 0.1)), null, nb, cr, cr); dc.DrawText(nt, new Point(nb.X + 22 * U, nb.Y + 14 * U));
     }
     void Chevron(DrawingContext dc, double x, double cy, double w, bool left, Color c)
     {
-        var pen = new Pen(Br(c), 3 * U, lineCap: PenLineCap.Round); double h = w * 0.95;
+        var pen = new Pen(Br(c), 2.5 * U, lineCap: PenLineCap.Round); double h = w * 0.95;
         var tip = new Point(left ? x : x + w, cy); double back = left ? x + w : x;
         dc.DrawLine(pen, new Point(back, cy - h), tip); dc.DrawLine(pen, tip, new Point(back, cy + h));
     }
@@ -228,7 +286,7 @@ public sealed partial class LibraryView
     void ManualPage(DrawingContext dc)
     {
         dc.DrawRectangle(Br(Color.Parse("#121216")), null, new Rect(0, 0, W, H)); double room = H * 0.94;
-        if (Pages.Count == 0) { Text(dc, T(Lang.Pick(PagesWhy), 32 * UT, Th.Text), new Rect(0, 0, W, room), 1, true); return; }
+        if (Pages.Count == 0) { Text(dc, T(Lang.Pick(PagesWhy), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, room), 1, true); return; }
         int no = Math.Clamp(PageNo, 0, Pages.Count - 1); if (no + 1 < Pages.Count) Images.Get(Pages[no + 1], 3840);   // (the next one ready)
         if (Images.Get(Pages[no], 3840) is not { } bmp) return;   // (as it was made, 2160 lines tall)
         double k = Zoomed ? W * 0.96 / bmp.Size.Width : Math.Min(W * 0.96 / bmp.Size.Width, room / bmp.Size.Height), w = bmp.Size.Width * k, h = bmp.Size.Height * k;

@@ -60,7 +60,7 @@ public sealed partial class LibraryView
                 else
                 {
                     dc.DrawRectangle(Br(Th.Panel), null, box, r, r);
-                    Text(dc, T(Named(g), 22 * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
+                    Text(dc, T(Named(g), Ds.Label * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
                 }
                 if (sel) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, RingOn)), 5 * U), box.Inflate(6 * U), r + 6 * U, r + 6 * U);
                 if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 30 * U : box.Right - 30 * U, box.Bottom - 30 * U), 17 * U);
@@ -73,7 +73,7 @@ public sealed partial class LibraryView
         // the chosen one's name over it
         if (chosen.Width > 0)
         {
-            var nt = T(Named(game), 24 * UT, Th.Text, 700 * U, 1, Bold);
+            var nt = T(Named(game), Ds.Tab * UT, Th.Text, 700 * U, 1, Bold);
             double pw = nt.Width + 36 * U, ph = 46 * U, px = Rtl ? chosen.Right - pw : chosen.X;
             var pill = new Rect(px, chosen.Y - ph - 18 * U, pw, ph);
             dc.DrawRectangle(Br(A(Th.Background, 0.86)), new Pen(Br(A(Th.Text, 0.12)), 1), pill, 12 * U, 12 * U);
@@ -88,12 +88,12 @@ public sealed partial class LibraryView
         if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("الغش", "Cheats"), RowCheats));
         if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
         buttons.Add(("\uf129", Lang.Tr("عنها", "About"), Pads.West));
-        double bs = 64 * U, gap = 30 * U, cy = (842 + RowDown) * U;
-        var playT = T(Lang.Tr("العب", "Play"), 30 * UT, Th.SelectedText, 0, 1, Bold);
+        double bs = Ds.ActionH * U, gap = 30 * U, cy = (842 + RowDown) * U;
+        var playT = T(Lang.Tr("العب", "Play"), Ds.PlayText * UT, Th.SelectedText, 0, 1, Bold);
         double playW = Math.Max(190 * U, playT.Width + 110 * U), total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
         // in Arabic Play is on the right (read first), the round buttons to its left
-        var play = new Rect(Rtl ? cx + total - playW : cx, cy - 36 * U, playW, 72 * U);
+        var play = new Rect(Rtl ? cx + total - playW : cx, cy - Ds.PlayH / 2 * U, playW, Ds.PlayH * U);
         var grad = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative) };
         grad.GradientStops.Add(new GradientStop(Color.Parse("#FFC27A"), 0)); grad.GradientStops.Add(new GradientStop(Color.Parse("#F08A3E"), 1));
         dc.DrawRectangle(Br(A(Th.Selected, 0.25)), null, play.Inflate(6 * U), 42 * U, 42 * U);
@@ -108,18 +108,18 @@ public sealed partial class LibraryView
             var c = new Rect(bx, cy - bs / 2, bs, bs);
             bool hov = Hover == code || (Area == Zone.Buttons && AreaCode == code);   // (the arrows on it: as the mouse over it)
             dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
-            IconAt(dc, glyph, 21 * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center, code == Pads.North && game.Favorite);
-            var wt = T(word, 18 * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
+            IconAt(dc, glyph, Ds.IconL * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center, code == Pads.North && game.Favorite);
+            var wt = T(word, Ds.Body * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
             Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code); Spot(c, Zone.Buttons, code, bs / 2);
             bx += (Rtl ? -1 : 1) * (bs + gap);
         }
 
         // the facts and the story, centred
-        var facts = T(GameFacts(game), 20 * UT, Th.Text2, W * 0.7, 1);
+        var facts = T(GameFacts(game), Ds.Hint * UT, Th.Text2, W * 0.7, 1);
         dc.DrawText(facts, new Point((W - facts.Width) / 2, (922 + RowDown) * U));
         if (game.Desc != "")
         {
-            var d = T(game.Desc, 18 * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, 18 * UT * 1.55);
+            var d = T(game.Desc, Ds.Body * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, Ds.Body * UT * Ds.LineK);
             dc.DrawText(d, new Point((W - W * 0.56) / 2, (958 + RowDown) * U));
         }
         FocusRing(dc);
@@ -140,7 +140,7 @@ public sealed partial class LibraryView
     /// "played yesterday" on the chosen cover's bottom corner
     void PlayedTag(DrawingContext dc, LibGame g, Rect cover)
     {
-        var t = T(Lang.Tr("لعبتها ", "Played ") + LastPlayed(g.LastPlayed), 15 * UT, Colors.White, 0, 1, Medium);
+        var t = T(Lang.Tr("لعبتها ", "Played ") + LastPlayed(g.LastPlayed), Ds.Caption * UT, Colors.White, 0, 1, Medium);
         double pw = t.Width + 22 * U, ph = 32 * U; var r = new Rect(Rtl ? cover.X + 10 * U : cover.Right - 10 * U - pw, cover.Bottom - 10 * U - ph, pw, ph);
         dc.DrawRectangle(Br(Color.FromArgb(200, 12, 10, 8)), null, r, 9 * U, 9 * U);
         dc.DrawText(t, new Point(r.X + 11 * U, r.Center.Y - t.Height / 2));
@@ -160,7 +160,7 @@ public sealed partial class LibraryView
         }
         else
         {
-            var t = T(dev.FullName, 15 * UT, Color.Parse("#111318"), 200 * U, 1, Bold); double pw = t.Width + 30 * U;
+            var t = T(dev.FullName, Ds.Caption * UT, Color.Parse("#111318"), 200 * U, 1, Bold); double pw = t.Width + 30 * U;
             var pill = new Rect(cover.Center.X - pw / 2, cover.Bottom - ph / 2, pw, ph);
             dc.DrawRectangle(Br(Colors.White), sel ? new Pen(Br(Th.Selected), 2.5 * U) : null, pill, ph / 2, ph / 2);
             dc.DrawText(t, new Point(pill.Center.X - t.Width / 2, pill.Center.Y - t.Height / 2));

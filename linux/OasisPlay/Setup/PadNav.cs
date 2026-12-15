@@ -196,7 +196,9 @@ public static class PadNav
         if (f == null && field != null) return $"field (not in it) '{field.Text}' in '{w.Title}'";
         if (f == null) return "(nothing)";
         string text = f is ContentControl { Content: string s } ? s : string.Join(" ", f.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").Where(t => t.Length > 1).Take(2));
-        return $"{f.GetType().Name} '{text.Replace("\n", " ")}' in '{w.Title}'";
+        // (where it is on the screen, its middle in window pixels: the test log shows which way the highlight went)
+        var at = f.TranslatePoint(new Point(f.Bounds.Width / 2, f.Bounds.Height / 2), w) is { } p ? $" at x={p.X:0} y={p.Y:0}" : "";
+        return $"{f.GetType().Name} '{text.Replace("\n", " ")}'{at} in '{w.Title}'";
     }
 
     static DateTime padClick;
@@ -266,8 +268,9 @@ public static class PadNav
                     bool more = (press == "right") != (sl.FlowDirection == FlowDirection.RightToLeft);
                     sl.Value = Math.Clamp(sl.Value + (more ? step : -step), sl.Minimum, sl.Maximum); Show(sl); return;
                 }
-                bool rtl = Flow(w) == FlowDirection.RightToLeft;
-                var d = press == "up" ? NavigationDirection.Up : press == "down" ? NavigationDirection.Down : (press == "left") != rtl ? NavigationDirection.Left : NavigationDirection.Right;
+                // left / right as seen on the screen, in both languages: Avalonia's own Left / Right already go by where things are drawn
+                // (a right-to-left page included), so they are not turned round for Arabic (that sent the highlight the other way)
+                var d = press == "up" ? NavigationDirection.Up : press == "down" ? NavigationDirection.Down : press == "left" ? NavigationDirection.Left : NavigationDirection.Right;
                 var next = KeyboardNavigationHandler.GetNext(f, d) as InputElement;
                 if (next == null && press is "up" or "down") next = KeyboardNavigationHandler.GetNext(f, press == "down" ? NavigationDirection.Next : NavigationDirection.Previous) as InputElement;
                 if (next != null && next != w && next != f && Go(w, next)) Show(Current(w) as Control);

@@ -142,7 +142,7 @@ public sealed partial class LibraryView
             }
             else
             {
-                var wt = T(word, 21 * UT, ink, 0, 1, Medium); var wi = Icon(glyph, 18 * U, ink);
+                var wt = T(word, Ds.Label * UT, ink, 0, 1, Medium); var wi = Icon(glyph, 18 * U, ink);
                 double ww = (wt.Width + wi.Width) / U + 66; var wb = E(x, 23, ww, 54); x += ww + 22;
                 dc.DrawRectangle(won ? Br(A(ink, 0.14)) : null, new Pen(Br(A(ink, 0.75)), 1.5 * U), wb, 27 * U, 27 * U);
                 // (the mark first, then the word: on the right of it in Arabic, as the mockup draws it)
@@ -161,7 +161,7 @@ public sealed partial class LibraryView
         // a new Oasis Play: one small line beside it, in sand; nothing goes in until it is pressed and "Update now" chosen
         if (UpdateLine != null && !SettingsOn)
         {
-            var ut = T(UpdateLine, 17 * UT, Th.SelectedText, 0, 1, Bold); var ui = Icon("", 14 * U, Th.SelectedText);
+            var ut = T(UpdateLine, Ds.Small * UT, Th.SelectedText, 0, 1, Bold); var ui = Icon("", 14 * U, Th.SelectedText);
             double uw = (ut.Width + ui.Width) / U + 48; var ub = E(x, 30, uw, 40); x += uw + 14;
             dc.DrawRectangle(Br(Th.Selected), TopOn(TopUpdate) ? new Pen(Br(Th.Text), 2 * U) : null, ub, 20 * U, 20 * U);
             double ix = Rtl ? ub.Right - 18 * U - ui.Width : ub.X + 18 * U, tx = Rtl ? ix - 8 * U - ut.Width : ix + ui.Width + 8 * U;
@@ -192,7 +192,7 @@ public sealed partial class LibraryView
         }
         if (PlayerName != "" && !Compact)
         {
-            var nt = T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium); double pw = nt.Width / U + 80;
+            var nt = T(PlayerName, Ds.Label * UT, Th.Text, 240 * U, 1, Medium); double pw = nt.Width / U + 80;
             var chip = E(x, 23, pw, 54);
             dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), chip, 27 * U, 27 * U);
             var av = new Rect(Rtl ? chip.Right - 47 * U : chip.X + 7 * U, chip.Y + 7 * U, 40 * U, 40 * U);
@@ -201,7 +201,7 @@ public sealed partial class LibraryView
             dc.DrawText(nt, new Point(Rtl ? av.X - 12 * U - nt.Width : av.Right + 12 * U, chip.Center.Y - nt.Height / 2));
             Hit(chip, HitKind.Top, TopPlayers); Spot(chip, Zone.Top, TopPlayers, 27 * U);
         }
-        double endUsed = x + 20 + (PlayerName != "" && !Compact ? T(PlayerName, 20 * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
+        double endUsed = x + 20 + (PlayerName != "" && !Compact ? T(PlayerName, Ds.Label * UT, Th.Text, 240 * U, 1, Medium).Width / U + 80 : 0);
         if (SettingsOn) return;
 
         // the search box, in the middle
@@ -212,10 +212,10 @@ public sealed partial class LibraryView
         bool on = Query != null; var sb = S(sx, 22, sw, 56);
         dc.DrawRectangle(Br(A(Th.Text, on ? 0.1 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), on ? 2 * U : 1), sb, 28 * U, 28 * U);
         IconAt(dc, "", 19 * U, Th.Text2, new Point(Rtl ? sb.Right - 34 * U : sb.X + 34 * U, sb.Center.Y));
-        var q = on && Query != "" ? T(Query! + "|", 22 * UT, Th.Text, (sw - 110) * U, 1, Medium)
-            : T(on ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), 21 * UT, A(Th.Text, 0.5), (sw - 110) * U, 1);
+        var q = on && Query != "" ? T(Query! + "|", Ds.Label * UT, Th.Text, (sw - 110) * U, 1, Medium)
+            : T(on ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), Ds.Label * UT, A(Th.Text, 0.5), (sw - 110) * U, 1);
         dc.DrawText(q, new Point(Rtl ? sb.Right - 62 * U - q.Width : sb.X + 62 * U, sb.Center.Y - q.Height / 2));
-        if (KeyMode && !on && sw > 420) { var k = T("Ctrl+F", 15 * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
+        if (KeyMode && !on && sw > 420) { var k = T("Ctrl+F", Ds.Caption * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
         Hit(sb, HitKind.Top, TopSearch); Spot(sb, Zone.Top, TopSearch, 28 * U);
 
     }
@@ -226,7 +226,7 @@ public sealed partial class LibraryView
     {
         if (StartNote == null) return;
         var c = StartNoteWarn ? Color.Parse(Th.Id.EndsWith("-light") ? "#B4471B" : "#FF8A65") : Th.Selected;
-        var t = T(StartNote, 18 * UT, Th.Text, W * 0.62, 1, Medium); var ic = Icon(StartNoteWarn ? "" : "", 18 * U, c);
+        var t = T(StartNote, Ds.Body * UT, Th.Text, W * 0.62, 1, Medium); var ic = Icon(StartNoteWarn ? "" : "", 18 * U, c);
         double h = 48 * U, w = t.Width + ic.Width + 60 * U;
         var box = new Rect(W / 2 - w / 2, 196 * U, w, h);   // (under the chips, over the row: the game's story is at the bottom)
         bool on = TopOn(TopNote);
@@ -239,7 +239,7 @@ public sealed partial class LibraryView
     /// an icon and a word, centred together in a box
     void Labelled(DrawingContext dc, string glyph, string word, Rect box, Color c, Typeface face)
     {
-        var t = T(word, 21 * UT, c, 0, 1, face); var i = Icon(glyph, 18 * U, c); double gap = 10 * U, w = t.Width + gap + i.Width;
+        var t = T(word, Ds.Tab * UT, c, 0, 1, face); var i = Icon(glyph, 18 * U, c); double gap = 10 * U, w = t.Width + gap + i.Width;
         double x0 = box.Center.X - w / 2;
         double ix = Rtl ? x0 + w - i.Width : x0, tx = Rtl ? x0 : x0 + i.Width + gap;
         Mark(dc, glyph, i, 18 * U, c, new Point(ix, box.Center.Y - i.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
@@ -248,7 +248,7 @@ public sealed partial class LibraryView
     /// a small dark label over (or under) a button: what it does
     void Tip(DrawingContext dc, string text, Rect over, bool above = true)
     {
-        var t = T(text, 17 * UT, Colors.White, 0, 1, Medium); double pw = t.Width + 28 * U, ph = 38 * U;
+        var t = T(text, Ds.Small * UT, Colors.White, 0, 1, Medium); double pw = t.Width + 28 * U, ph = 38 * U;
         double px = Math.Clamp(over.Center.X - pw / 2, 8 * U, W - pw - 8 * U);
         var r = new Rect(px, above ? over.Y - ph - 10 * U : over.Bottom + 10 * U, pw, ph);
         dc.DrawRectangle(Br(Color.FromArgb(235, 20, 18, 16)), new Pen(Br(A(Colors.White, 0.12)), 1), r, 10 * U, 10 * U);
@@ -266,9 +266,9 @@ public sealed partial class LibraryView
             var s = Systems[i]; if (s.Tile || s.Name == "bench") continue;
             bool sel = i == Sys && Found == null;
             var logo = Th.Picture("logos/" + s.Name + ".png");
-            var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, 19 * UT, sel ? Th.SelectedText : Th.Text2, 260 * U, 1, Medium) : null;   // (the others in the second text colour, as the mockup)
+            var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.Label * UT, sel ? Th.SelectedText : Th.Text2, 260 * U, 1, Medium) : null;   // (the others in the second text colour, as the mockup)
             var glyph = s.Name switch { LibData.All => "\uf11b", LibData.Fav => "\uf005", LibData.Recent => "\uf017", "multiplayer" => "\uf0c0", _ => null };
-            var count = T(s.Games.Count.ToString(), 16 * UT, sel ? A(Th.SelectedText, 0.75) : Th.Text2, 0, 1, Medium);
+            var count = T(s.Games.Count.ToString(), Ds.Caption * UT, sel ? A(Th.SelectedText, 0.75) : Th.Text2, 0, 1, Medium);
             var gi = glyph != null && name != null ? Icon(glyph, 17 * U, sel ? Th.SelectedText : Th.Text2) : null;
             if (gi != null) { chipIcons[i] = gi; chipGlyphs[i] = glyph!; } else chipIcons.Remove(i);
             double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U + (gi != null ? gi.Width / U + 10 : 0);

@@ -189,18 +189,18 @@ public sealed partial class LibraryView : Control
         Timing.Once("library: first frame drawn");
         FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        Unit = (InGames && !InPage || SettingsOn) && W >= 1400 && !Compact ? 1160 : 1080;
+        Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
         if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
-        if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), H * 0.04 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true); return; }
+        if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true); return; }
         if (!InGames) SystemsHero(dc);   // (the Desert look: the old layouts are gone)
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
             Text(dc, T(Found != null ? (Query == "" ? Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game's or a system's name") : Lang.Tr("ما لقيت لعبة بهالاسم", "No game by that name"))
                 : FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
-                : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), H * 0.035 * Th.TextScale, Th.Text), new Rect(0, 0, W, H * 0.94), 1, true);
+                : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else if (InPage) Page(dc);
         else GamesRow(dc);
@@ -211,7 +211,7 @@ public sealed partial class LibraryView : Control
         {
             dc.DrawRectangle(Br(A(Th.HelpBar, 0.85)), null, new Rect(0, 0, W, H));
             // low on the screen, not in the middle: a question before the game (a card in the middle, over a picture of this) does not cover it
-            Text(dc, T(Busy, H * 0.045 * OasisPlay.Library.Theme.DeviceScale, Th.Text, face: Medium), new Rect(0, H * 0.8, W, H * 0.09), 1, true);
+            Text(dc, T(Busy, Ds.PageTitle * UT, Th.Text, face: Medium), new Rect(0, H * 0.8, W, H * 0.09), 1, true);
         }
         Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; RenderMsMax = Math.Max(RenderMsMax, LastRenderMs);
     }
@@ -221,10 +221,13 @@ public sealed partial class LibraryView : Control
     static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1" };
     void HelpBar(DrawingContext dc)
     {
+        // (one bar for every screen of the games window: the same height, words and button pictures as Settings' bar, Design.cs; the game's
+        // page and the menu had their own, from the screen's height: about 40% bigger)
         bool row = InGames && !InPage && !MenuOpen && Systems.Count > 0;
-        double fs = (row ? 19 * UT : H * 0.025 * OasisPlay.Library.Theme.DeviceScale), bh = row ? 64 * U : Math.Max(H * 0.06, fs * 2), icon = fs * (row ? 1.45 : 1.25), gap = row ? 34 * U : W * 0.022;
+        double fs = Ds.Hint * UT, bh = Ds.HintBarH * U, icon = Ds.KeyCap * UT, gap = 34 * U;
         var bar = new Rect(0, H - bh, W, bh); dc.DrawRectangle(Br(Th.HelpBar), null, bar);
-        double cy = bar.Y + bh / 2, x = Rtl ? W - W * 0.02 : W * 0.02;
+        dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Y, W, Math.Max(1, U)));
+        double cy = bar.Y + bh / 2, x = Rtl ? W - 40 * U : 40 * U;
         // the games' row: how many and the order at the start side, the buttons at the end side
         if (row)
         {
@@ -244,11 +247,13 @@ public sealed partial class LibraryView : Control
             var parts = new List<(Bitmap? bmp, FormattedText? txt, bool key)>();
             foreach (var b in button.Split(' '))
             {
-                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], fs * (row ? 0.74 : 0.78), Th.Text, face: Medium), true)); continue; }
-                var bmp = PromptFile.TryGetValue(b, out var n) && n != "" ? Prompts.Get(n) : null;
-                parts.Add(bmp != null ? (bmp, null, false) : (null, T(b, fs, Th.Text, face: Medium), false));
+                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], fs * 0.74, Th.Text, face: Medium), true)); continue; }
+                // the controller's picture in the text colour (a copy made from its pixels: Ds.Tint), never the bare symbol: ✕ □ ☰ have
+                // no letters in Segoe UI Variable or Plex
+                var bmp = PromptFile.TryGetValue(b, out var n) && n != "" && Prompts.Get(n) is { } pb ? Ds.Tint(pb, Th.Text) ?? pb : null;
+                parts.Add(bmp != null ? (bmp, null, false) : (null, T(b, fs, Th.Text, face: Medium), b.Length is > 0 and <= 3));   // (no picture: its name in a key's outline)
             }
-            parts.Add((null, T(what, fs, row ? Th.Text2 : Th.Text), false));
+            parts.Add((null, T(what, fs, Th.Text2, face: Medium), false));
             for (int i = 0; i < parts.Count; i++)
             {
                 var (bmpI, txt, key) = parts[i];
@@ -256,16 +261,11 @@ public sealed partial class LibraryView : Control
                 double left = Rtl ? x - w : x;
                 if (!draw) { }
                 else if (bmpI is { } bm)
-                {
-                    // the pictures are white: drawn in the text colour (their shape as a mask), so they show on the light look too
-                    var r = new Rect(left, cy - icon / 2, icon, icon);
-                    using (dc.PushOpacityMask(new ImageBrush(bm) { Stretch = Stretch.Fill }, r)) dc.DrawRectangle(Br(Th.Text), null, r);
-                }
+                    dc.DrawImage(bm, new Rect(bm.Size), new Rect(left, cy - icon / 2, icon, icon));   // (already in the text colour)
                 else if (key)
                 {
                     var cap = new Rect(left, cy - icon / 2, w, icon);
-                    if (row) dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.28)), Math.Max(1, U)), cap, icon * 0.26, icon * 0.26);
-                    else dc.DrawRectangle(Br(A(Th.Text, 0.12)), new Pen(Br(A(Th.Text, 0.75)), Math.Max(1, H * 0.0012)), cap, icon * 0.22, icon * 0.22);
+                    dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.28)), Math.Max(1, U)), cap, icon * 0.26, icon * 0.26);
                     dc.DrawText(txt!, new Point(cap.X + (w - txt!.Width) / 2, cy - txt.Height / 2));
                 }
                 else dc.DrawText(txt!, new Point(left, cy - txt!.Height / 2));
@@ -279,16 +279,16 @@ public sealed partial class LibraryView : Control
         {
             // all of them together at the end side, Exit last
             double run = 0; foreach (var (button, what) in Help) run = Item(button, what, run, false);
-            double total = Math.Abs(run) - gap; x = Rtl ? W * 0.02 + total : W - W * 0.02 - total;
+            double total = Math.Abs(run) - gap; x = Rtl ? 40 * U + total : W - 40 * U - total;
             foreach (var (button, what) in Help) x = Item(button, what, x, true);
             return;
         }
-        foreach (var (button, what) in Help) if (ButtonCode(button) != ExitCode) x = Item(button, what, x, true);
-        // Exit: alone at the far end, where it is easy to find
-        foreach (var (button, what) in Help) if (ButtonCode(button) == ExitCode)
+        // the other screens (a game's page, the menu, the systems): the buttons at the end side, as the row and Settings have them, Exit last
         {
-            double w = Math.Abs(Item(button, what, 0, false)) - gap;
-            Item(button, what, Rtl ? W * 0.02 + w : W - W * 0.02 - w, true);
+            double run = 0; foreach (var (button, what) in Help) run = Item(button, what, run, false);
+            double total = Math.Abs(run) - gap; x = Rtl ? 40 * U + total : W - 40 * U - total;
+            foreach (var (button, what) in Help) if (ButtonCode(button) != ExitCode) x = Item(button, what, x, true);
+            foreach (var (button, what) in Help) if (ButtonCode(button) == ExitCode) x = Item(button, what, x, true);
         }
     }
     /// what an item of the bar does when it is clicked: the controller's button it stands for (Exit: closes)
@@ -348,9 +348,9 @@ public sealed partial class LibraryView : Control
     double U => H / Unit;
     /// Settings shown under the top bar (the games' own bar, Settings lit in it): the bar's height in pixels, as Render draws it then
     public bool SettingsOn;
-    public double SettingsBarPx => 100 * Bounds.Height / (Handheld || Bounds.Width < 1400 ? 1080 : 1160);
-    /// the screen's height in units: 1080, and on the games' row of a PC or TV screen 1160 (everything on it 7% smaller, as
-    /// asked after seeing it on the PC; a small screen keeps 1080, the handhelds get their own layout)
+    public double SettingsBarPx => Ds.TopBarH * Ds.Unit(Bounds.Width, Bounds.Height, Handheld);
+    /// the screen's height in units (Design.cs, the same for every screen): 1160 on a PC or TV screen, 1080 on a small window or a
+    /// handheld's own screen. The game's page, the menu, the systems and the bars used 1080 before: 7% bigger than the row and Settings
     double Unit = 1080;
     /// the row's extra room at the bottom when it is drawn smaller: the row and what is under it move down into it
     double RowDown => (Unit - 1080) * 0.6;
@@ -432,7 +432,7 @@ public sealed partial class LibraryView : Control
     }
     /// a game's name in its own direction (in Arabic "007 - Tomorrow Never Dies" would read "Tomorrow Never Dies - 007")
     string Named(LibGame g) => Rtl ? "\u2068" + g.Name + "\u2069" : g.Name;
-    string GameFacts(LibGame g) => Join("  ·  ", g.Developer, g.Year, g.Genre, PlayersText(g.Players));
+    string GameFacts(LibGame g) => Join("  ·  ", g.Developer, g.Year, GenreText(g.Genre), PlayersText(g.Players));
     /// a picture inside a photo's white border, turned a little (deg: to the end side in Arabic, mirrored in English)
     void Photo(DrawingContext dc, string? file, Rect box, double deg, double border, bool fill = true, bool frame = true)
     {
@@ -468,16 +468,16 @@ public sealed partial class LibraryView : Control
                 else Text(dc, T(Systems[idx].FullName, 18 * UT, Th.Text, box.Width * 0.9, 3, Medium, TextAlignment.Center), box, 1, true);
             }
         }
-        Text(dc, T(cur.FullName, 22 * UT, Th.Text, 190 * U, 1, Medium), S(90 + 3 * 150 - 37, 210, 190, 30), 1);
-        // the chosen one: its picture big at the end side, its story at the start side
+        Text(dc, T(cur.FullName, Ds.Label * UT, Th.Text, 190 * U, 1, Medium), S(90 + 3 * 150 - 37, 210, 190, 30), 1);
+        // the chosen one: its picture big at the end side, its story at the start side (the shared sizes: Design.cs)
         SystemBig(dc, E(70, 250, 900, 700)); Hit(E(70, 250, 900, 700), HitKind.System, Sys);
         double y0 = 330 * U; var col = S(110, 0, 760, 0);
-        y0 += Line(dc, cur.FullName, 64 * UT, Th.Text, new Rect(col.X, y0, col.Width, 90 * U), Bold) + 8 * U;
-        y0 += Line(dc, Join("  ·  ", cur.Kind, cur.Maker, cur.Year), 28 * UT, Th.Text2, new Rect(col.X, y0, col.Width, 40 * U)) + 18 * U;
-        y0 += Para(dc, cur.Desc, 24 * U, Th.Text, new Rect(col.X, y0, col.Width, 0), 5, Regular, 24 * U * 1.7) + 34 * U;
+        y0 += Line(dc, cur.FullName, Ds.Hero * UT, Th.Text, new Rect(col.X, y0, col.Width, 80 * U), Bold) + 8 * U;
+        y0 += Line(dc, Join("  ·  ", cur.Kind, cur.Maker, cur.Year), Ds.Tab * UT, Th.Text2, new Rect(col.X, y0, col.Width, 36 * U)) + 18 * U;
+        y0 += Para(dc, cur.Desc, Ds.Label * UT, Th.Text, new Rect(col.X, y0, col.Width, 0), 5, Regular, Ds.Label * UT * 1.7) + 34 * U;
         // the count (or what the tile does) as a pill
-        var what = cur.Tile ? (KeyMode ? Lang.Tr("افتح", "Open") : Lang.Tr("✕ افتح", "✕ Open")) : cur.Name == "multiplayer" ? Lang.Tr("العب مع أصحابك", "Play with friends") : LibData.Count(cur.Games.Count);
-        var ft = T(what, 27 * UT, Th.SelectedText, 0, 1, Bold); double pw = ft.Width + 80 * U, ph = 70 * U;
+        var what = cur.Tile ? Lang.Tr("افتح", "Open") : cur.Name == "multiplayer" ? Lang.Tr("العب مع أصحابك", "Play with friends") : LibData.Count(cur.Games.Count);   // (no bare ✕: the bar under it shows the button's picture)
+        var ft = T(what, Ds.Tab * UT, Th.SelectedText, 0, 1, Bold); double pw = ft.Width + 56 * U, ph = Ds.TopPillH * U;
         var pill = new Rect(Rtl ? col.Right - pw : col.X, Math.Max(y0, 700 * U), pw, ph);
         dc.DrawRectangle(Br(Th.Selected), null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
     }
@@ -496,12 +496,12 @@ public sealed partial class LibraryView : Control
         // Settings' side bar: the same see-through panel, a line at its edge, the rows' radius and sizes (medium leaning small)
         var panel = S(0, 0, 500, H / U); dc.DrawRectangle(Br(A(Th.Background, 0.94)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, S(499, 0, 1, H / U));
-        Line(dc, Lang.Tr("القائمة", "Menu"), 36 * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
+        Line(dc, Lang.Tr("القائمة", "Menu"), Ds.PageTitle * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
         for (int i = 0; i < Menu.Count; i++)
         {
-            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * 74 * k, 452, 64 * k);
-            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, 16 * U, 16 * U); Hit(row, HitKind.Menu, i);
-            Text(dc, T(Menu[i], 22 * UT, sel ? Th.SelectedText : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
+            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * (Ds.RowH + 8) * k, 452, Ds.RowH * k);
+            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
+            Text(dc, T(Menu[i], Ds.Label * UT, sel ? Th.SelectedText : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
         }
     }
 }

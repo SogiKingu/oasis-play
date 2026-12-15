@@ -194,7 +194,7 @@ public sealed class StartCard : Control
 
     public override void Render(DrawingContext dc)
     {
-        double W = Bounds.Width, H = Bounds.Height, U = Math.Min(W / 1920, H / 1080);
+        double W = Bounds.Width, H = Bounds.Height, U = Ds.Unit(W, H);   // (the one unit of every screen: Design.cs)
         if (U <= 0) return;   // (not laid out yet, or hidden: drawn with no size its texts had a size of 0, which throws)
         Color bg = Light ? Color.Parse("#F4F1EC") : Color.Parse("#111318"), tx = Light ? Color.Parse("#1B1A18") : Color.Parse("#F4F1EC"),
               tx2 = Light ? Color.Parse("#6B655C") : Color.Parse("#B9B2A8"), acc = Light ? Color.Parse("#D2711A") : Color.Parse("#FFB062"),
@@ -205,7 +205,7 @@ public sealed class StartCard : Control
         bool ask = Asking;
         double bw = ask ? 720 : 600, bh = ask ? 300 + Math.Min(qNotes.Count, 4) * 34 + (qNotes.Count > 0 ? 50 : 0) + qBtns.Length * 96 + (qNote != null ? 60 : 0) : 340;
         var box = new Rect(W / 2 - bw / 2 * U, H / 2 - bh / 2 * U, bw * U, bh * U);
-        dc.DrawRectangle(new SolidColorBrush(bg, 0.9), new Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), box, 28 * U, 28 * U);
+        dc.DrawRectangle(new SolidColorBrush(bg, 0.9), new Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), box, Ds.RBox * U, Ds.RBox * U);
         var bf = Light ? "brand-day" : "brand-night";
         if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.png"))); } catch { brand = null; } }
         var ic = new Rect(W / 2 - 48 * U, box.Y + 40 * U, 96 * U, 96 * U);
@@ -213,9 +213,9 @@ public sealed class StartCard : Control
         double inner = box.Width - 80 * U, x0 = box.X + 40 * U;
         if (!ask)
         {
-            var name = new FormattedText("Oasis Play", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face(FontWeight.SemiBold), 34 * U, new SolidColorBrush(tx));
+            var name = new FormattedText("Oasis Play", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face(Ds.Strong), Ds.PageTitle * U, new SolidColorBrush(tx));
             dc.DrawText(name, new Point(W / 2 - name.Width / 2, ic.Bottom + 18 * U));
-            dc.DrawText(Para(text, 20 * U, new SolidColorBrush(tx2), inner, FontWeight.Medium, TextAlignment.Center), new Point(x0, ic.Bottom + 76 * U));
+            dc.DrawText(Para(text, Ds.Label * U, new SolidColorBrush(tx2), inner, Ds.Medium, TextAlignment.Center), new Point(x0, ic.Bottom + 76 * U));
             // the running bar: from out of it on one side to out on the other
             var track = new Rect(W / 2 - 160 * U, box.Bottom - 46 * U, 320 * U, 8 * U);
             using (dc.PushClip(new RoundedRect(track, 4 * U)))
@@ -228,29 +228,29 @@ public sealed class StartCard : Control
         }
         // the question: the title and the version, what is new in it, the two choices
         double y = ic.Bottom + 20 * U;
-        var t1 = Para(qTitle!, 32 * U, new SolidColorBrush(tx), inner, FontWeight.SemiBold, TextAlignment.Center, 1); dc.DrawText(t1, new Point(x0, y)); y += 50 * U;
-        var t2 = Para(qLine!, 20 * U, new SolidColorBrush(tx2), inner, FontWeight.Medium, TextAlignment.Center, 1); dc.DrawText(t2, new Point(x0, y)); y += 46 * U;
+        var t1 = Para(qTitle!, Ds.PageTitle * U, new SolidColorBrush(tx), inner, FontWeight.SemiBold, TextAlignment.Center, 1); dc.DrawText(t1, new Point(x0, y)); y += 50 * U;
+        var t2 = Para(qLine!, Ds.Label * U, new SolidColorBrush(tx2), inner, FontWeight.Medium, TextAlignment.Center, 1); dc.DrawText(t2, new Point(x0, y)); y += 46 * U;
         if (qNotes.Count > 0)
         {
             var nb = new Rect(x0, y, inner, (Math.Min(qNotes.Count, 4) * 34 + 50) * U);
             dc.DrawRectangle(new SolidColorBrush(tx, 0.05), null, nb, 16 * U, 16 * U);
-            dc.DrawText(Para(Lang.Tr("الجديد فيها:", "What's new in it:"), 17 * U, new SolidColorBrush(teal), inner - 40 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, y + 14 * U));
+            dc.DrawText(Para(Lang.Tr("الجديد فيها:", "What's new in it:"), Ds.Small * U, new SolidColorBrush(teal), inner - 40 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, y + 14 * U));
             double ny = y + 48 * U;
-            foreach (var n in qNotes.Take(4)) { dc.DrawText(Para("•  " + n, 16 * U, new SolidColorBrush(tx2), inner - 40 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, ny)); ny += 34 * U; }
+            foreach (var n in qNotes.Take(4)) { dc.DrawText(Para("•  " + n, Ds.Small * U, new SolidColorBrush(tx2), inner - 40 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, ny)); ny += 34 * U; }
             y = nb.Bottom + 20 * U;
         }
         for (int i = 0; i < qBtns.Length; i++)
         {
             var r = new Rect(x0, y, inner, 80 * U); btnRects.Add(r);
             bool on = i == Sel && !Busy;
-            dc.DrawRectangle(new SolidColorBrush(on ? acc : tx, on ? 0.16 : 0.05), new Pen(new SolidColorBrush(on ? acc : tx, on ? 1 : 0.10), on ? 2 * U : Math.Max(1, U)), r, 18 * U, 18 * U);
+            dc.DrawRectangle(new SolidColorBrush(on ? acc : tx, on ? 0.16 : 0.05), new Pen(new SolidColorBrush(on ? acc : tx, on ? 1 : 0.10), on ? 2 * U : Math.Max(1, U)), r, Ds.RCard * U, Ds.RCard * U);
             using (dc.PushOpacity(Busy ? 0.45 : 1))
             {
-                dc.DrawText(Para(qBtns[i].text, 20 * U, new SolidColorBrush(on ? acc : tx), inner - 48 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 12 * U));
-                dc.DrawText(Para(qBtns[i].note, 15 * U, new SolidColorBrush(tx2), inner - 48 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 44 * U));
+                dc.DrawText(Para(qBtns[i].text, Ds.Label * U, new SolidColorBrush(on ? acc : tx), inner - 48 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 12 * U));
+                dc.DrawText(Para(qBtns[i].note, Ds.Caption * U, new SolidColorBrush(tx2), inner - 48 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 44 * U));
             }
             y += 96 * U;
         }
-        if (qNote != null) dc.DrawText(Para(qNote, 17 * U, new SolidColorBrush(qWarn ? warn : teal), inner, FontWeight.Medium, TextAlignment.Center), new Point(x0, y));
+        if (qNote != null) dc.DrawText(Para(qNote, Ds.Small * U, new SolidColorBrush(qWarn ? warn : teal), inner, FontWeight.Medium, TextAlignment.Center), new Point(x0, y));
     }
 }
