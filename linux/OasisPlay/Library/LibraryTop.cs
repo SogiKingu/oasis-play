@@ -10,10 +10,14 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryView
 {
-    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10;
+    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10, TopUpdate = 11, TopNote = 12;
     public bool Maximized;
     public string PlayerName = "";
     public bool Windowed, UpdateWaiting;
+    /// a new Oasis Play found as the games opened (LibraryJobs.cs): "Update ready" in the top bar, it opens the question
+    public string? UpdateLine;
+    /// a notice from the start's jobs at the bottom (LibraryJobs.cs Notify); NoteAction: a click does what it says
+    public string? StartNote; public bool StartNoteWarn, StartNoteAction;
     /// a handheld's own screen (ROG Ally, Steam Deck: the ten-ally / ten-deck mock-ups) or a small window: the top bar with round
     /// buttons (search, the player's picture) and the games at full size
     public bool Handheld;
@@ -111,6 +115,17 @@ public sealed partial class LibraryView
         if (UpdateWaiting) { var dot = new Point(rb.Right - 6 * U, rb.Y + 6 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), null, dot, 11 * U, 11 * U); IconAt(dc, "", 11 * U, Colors.White, dot); }
         Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, 24 * U);
         if (TopOn(TopRefresh)) Tip(dc, UpdateWaiting ? Lang.Tr("نسخة جديدة جاهزة: ثبّتها", "A new version is ready: install it") : SettingsOn ? Lang.Tr("التحديثات", "Updates") : Lang.Tr("اقرا الألعاب من جديد", "Read the games again"), rb, false);
+        // a new Oasis Play: one small line beside it, in sand; nothing goes in until it is pressed and "Update now" chosen
+        if (UpdateLine != null && !SettingsOn)
+        {
+            var ut = T(UpdateLine, 17 * UT, Th.SelectedText, 0, 1, Bold); var ui = Icon("", 14 * U, Th.SelectedText);
+            double uw = (ut.Width + ui.Width) / U + 48; var ub = E(x, 30, uw, 40); x += uw + 14;
+            dc.DrawRectangle(Br(Th.Selected), TopOn(TopUpdate) ? new Pen(Br(Th.Text), 2 * U) : null, ub, 20 * U, 20 * U);
+            double ix = Rtl ? ub.Right - 18 * U - ui.Width : ub.X + 18 * U, tx = Rtl ? ix - 8 * U - ut.Width : ix + ui.Width + 8 * U;
+            dc.DrawText(ui, new Point(ix, ub.Center.Y - ui.Height / 2)); dc.DrawText(ut, new Point(tx, ub.Center.Y - ut.Height / 2));
+            Hit(ub, HitKind.Top, TopUpdate); Spot(ub, Zone.Top, TopUpdate, 20 * U);
+            if (TopOn(TopUpdate)) Tip(dc, Lang.Tr("نسخة جديدة من Oasis Play: شوف الجديد وحدّث", "A new Oasis Play: see what's new and update"), ub, false);
+        }
 
         if (PlayerName != "" && Compact)
         {
@@ -160,6 +175,22 @@ public sealed partial class LibraryView
         if (KeyMode && !on && sw > 420) { var k = T("Ctrl+F", 15 * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sb.X + 22 * U : sb.Right - 22 * U - k.Width, sb.Center.Y - k.Height / 2)); }
         Hit(sb, HitKind.Top, TopSearch); Spot(sb, Zone.Top, TopSearch, 28 * U);
 
+    }
+
+    /// a notice from the start's jobs (LibraryJobs.cs): a pill under the chips, in the middle; a warning has its own colour, one with
+    /// something to do is in the top row for the arrows too
+    void NoteBar(DrawingContext dc)
+    {
+        if (StartNote == null) return;
+        var c = StartNoteWarn ? Color.Parse(Th.Id.EndsWith("-light") ? "#B4471B" : "#FF8A65") : Th.Selected;
+        var t = T(StartNote, 18 * UT, Th.Text, W * 0.62, 1, Medium); var ic = Icon(StartNoteWarn ? "" : "", 18 * U, c);
+        double h = 48 * U, w = t.Width + ic.Width + 60 * U;
+        var box = new Rect(W / 2 - w / 2, 196 * U, w, h);   // (under the chips, over the row: the game's story is at the bottom)
+        bool on = TopOn(TopNote);
+        dc.DrawRectangle(Br(A(Th.HelpBar, 0.96)), new Pen(Br(on ? Th.Selected : A(c, 0.7)), on ? 2.5 * U : 1.2 * U), box, h / 2, h / 2);
+        double ix = Rtl ? box.Right - 22 * U - ic.Width : box.X + 22 * U, tx = Rtl ? ix - 12 * U - t.Width : ix + ic.Width + 12 * U;
+        dc.DrawText(ic, new Point(ix, box.Center.Y - ic.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
+        Hit(box, HitKind.Top, TopNote); if (StartNoteAction) Spot(box, Zone.Top, TopNote, h / 2);
     }
 
     /// an icon and a word, centred together in a box

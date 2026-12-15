@@ -253,6 +253,7 @@ public static class Program
     public static int Main(string[] args)
     {
         App.Args = args;
+        Timing.Mark("main: " + string.Join(' ', args.Take(1)));
         // the Oasis Play folder given (Windows: Start-Games passes --root to the browser, the controller check, the update question; a
         // drive's top folder may come as E:" when its last \ swallowed the closing quote). Before, only the browser read it, and on
         // Windows the controller check kept its "done" mark in the user's own folder.
@@ -260,6 +261,8 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Ui.Log("CRASH " + e.ExceptionObject);
         Ui.Log("start " + string.Join(' ', args));
         Scale.Pick();   // a 4K TV in Steam's Game Mode: drawn as large as on a 1080p screen (Scale.cs)
+        // the desktop icon (StartGames.exe: library --start): one games window at a time, a second click brings it to the front (LibraryJobs.cs)
+        if (OperatingSystem.IsWindows() && args.FirstOrDefault() == "library" && args.Contains("--start") && !Library.StartOnce.Take()) { Ui.Log("library: open already: brought to the front"); return 0; }
         if (args.FirstOrDefault() == "play")
         {
             // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)

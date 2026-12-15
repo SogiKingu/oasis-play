@@ -184,6 +184,7 @@ public sealed partial class LibraryView : Control
     public override void Render(DrawingContext dc)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
+        Timing.Once("library: first frame drawn");
         FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear();
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = (InGames && !InPage || SettingsOn) && W >= 1400 && !Compact ? 1160 : 1080;
@@ -203,6 +204,7 @@ public sealed partial class LibraryView : Control
         else GamesRow(dc);
         if (MenuOpen) MenuPanel(dc);
         HelpBar(dc);
+        if (!MenuOpen) NoteBar(dc);   // (a notice from the start's jobs: LibraryTop.cs)
         if (Busy != null)
         {
             dc.DrawRectangle(Br(A(Th.HelpBar, 0.85)), null, new Rect(0, 0, W, H));

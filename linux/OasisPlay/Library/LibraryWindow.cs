@@ -12,6 +12,8 @@
 //     [--settings [<section>]]                    start with Settings shown (Settings in this window: LibrarySettings.cs), on that section
 //     [--settings-page <page>] [--settings-selection <file>]   with --settings: a page under it (folders, systems, storage, emu:<id>); the
 //                                                 selection Save would write on Windows, to that file (nothing saved)
+//     [--start]                                   opened by the desktop icon (StartGames.exe): sharp and playable at once, the start's
+//                                                 work behind the games (LibraryJobs.cs); one such window at a time (Program.Main)
 // A controller (every pad, SDL) or the keyboard: arrows move, ✕ / Enter opens and starts, ○ / Esc goes back,
 // □ / Tab: the game's page, △ / F: favourite, ☰ / M: the menu
 // (favourites only, multiplayer only, the order, switch player, Settings, exit: what ES-DE had as tiles is here).
@@ -46,7 +48,7 @@ public sealed partial class LibraryWindow : Window
         // (a drive's top folder from an older starter came as E:" : its last \ had swallowed the closing quote, and no games were found)
         if (Arg("--root") is { Length: > 0 } r) { r = r.Trim().Trim('"').Trim(); if (r.Length == 2 && r[1] == ':') r += "\\"; Paths.RootOverride = r; }
         if (!NoPads) { var err = Pads.Init(); Ui.Log("library: SDL " + (err ?? "ok")); Prompts.Set = Pads.PromptSet(Pads.LeaderPad()); }
-        var w = new LibraryWindow(); d.MainWindow = w; w.Show();
+        var w = new LibraryWindow(); Timing.Mark("library: window made"); d.MainWindow = w; w.Show();
         w.Closed += (_, _) => Pads.Shutdown();
     }
 
@@ -104,6 +106,8 @@ public sealed partial class LibraryWindow : Window
         Opened += (_, _) =>
         {
             Pads.Poll(); timer.Start(); Front(); v.Focus();
+            Timing.Mark("library: window opened");
+            RequestAnimationFrame(_ => { Timing.Once("library: first frame shown"); if (!Starting) Timing.Once("library: playable (first frame)"); Dispatcher.UIThread.Post(StartJobs, DispatcherPriority.Background); });   // (the start's jobs behind the games: LibraryJobs.cs)
             // how it is drawn (the log: a slow screen is often a computer drawing without its graphics card)
             Images.Screen(Bounds.Width * RenderScaling, Bounds.Height * RenderScaling);
             try
@@ -132,7 +136,8 @@ public sealed partial class LibraryWindow : Window
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
-            if (Starting) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready: only the update question, LibraryStarting.cs)
+            if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
+            if (Starting || card.Asking) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
             if (settingsShown) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
             bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
@@ -235,6 +240,8 @@ public sealed partial class LibraryWindow : Window
                 }
             }
         }
+        if (v.StartNote != null && now >= noteUntil) NextNote();   // (the notices go by themselves: LibraryJobs.cs)
+        if (reloadWanted) TryReload();
         double padMs = tsw.Elapsed.TotalMilliseconds; PadMsMax = Math.Max(PadMsMax, padMs); PadMsSum += padMs; Ticks++;
         if (v.InPage && v.View == PageView.Manual) ManualLook();
         if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
@@ -321,7 +328,8 @@ public sealed partial class LibraryWindow : Window
     public void Press(int b)
     {
         lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
-        if (Starting) { StartingPress(b); return; }   // (still getting ready: only the update question, LibraryStarting.cs)
+        if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
+        if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
         bool rtl = !Lang.En;
@@ -499,6 +507,7 @@ public sealed partial class LibraryWindow : Window
     void Play(LibSystem s, LibGame g)
     {
         if (s.Name == "bench") return;
+        if (WaitToPlay(() => Play(s, g))) return;   // (the newest saves still coming down, an emulator being changed: LibraryJobs.cs)
         s = g.From ?? s;   // (a game of the favourites list starts with its own system)
         var cmd = s.Command.Replace("%ESPATH%", Path.Combine(Paths.Root, "ES-DE")).Replace("%ROMPATH%", Paths.Games);
         var parts = Split(cmd); if (parts.Count == 0) { Ui.Log($"library: {s.Name} has no command"); return; }

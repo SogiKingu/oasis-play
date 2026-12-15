@@ -9,6 +9,24 @@ param([ValidateSet('', 'full', 'kid', 'kiosk')][string]$Mode = '', [ValidatePatt
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = Split-Path (Split-Path (Split-Path $here -Parent) -Parent) -Parent
+# OASIS_TIMING=1: how long each step takes, in %TEMP%\oasis-timing.txt (with the game browser's own marks, linux\OasisPlay\Timing.cs)
+function TMark($m) { if ($env:OASIS_TIMING -eq '1') { try { $now = [DateTimeOffset]::Now; Add-Content -LiteralPath (Join-Path $env:TEMP 'oasis-timing.txt') ("{0}`t+{1:0} ms`t{2}`t{3}" -f $now.ToUnixTimeMilliseconds(), ([DateTime]::Now - (Get-Process -Id $PID).StartTime).TotalMilliseconds, $PID, "Start-Games.ps1: $m") } catch {} } }
+TMark 'running'
+
+# ---------- Oasis Play's own game browser here (every install since 0.23): the games open at once, sharp and playable, and what this
+# script did before them runs behind them (oasis-play.exe library --start: linux\OasisPlay\Library\LibraryJobs.cs). The desktop icon
+# (StartGames.exe) starts it straight away; this is only the way there for what still calls this script (Settings' "Install it now":
+# Update-OasisPlay.ps1 -FromLibrary, settings-from-games.ps1, an older StartGames.exe or Setup.exe). Everything after this block is for
+# an install still on ES-DE (no oasis-play.exe). OASIS_START_PS=1: the old way here too (to compare).
+$gameBrowser = Join-Path (Split-Path $here -Parent) 'oasis-play.exe'
+if ((Test-Path -LiteralPath $gameBrowser) -and $env:OASIS_START_PS -ne '1') {
+  $rootArg = $root.TrimEnd('\')   # (a drive's top folder as E: : the game browser adds its \, and no \ swallows the closing quote)
+  $la = @('library', '--root', "`"$rootArg`"", '--start') + @(if ($Settings) { '--settings', $Settings })
+  if ($env:OASIS_LIB_ARGS) { $la += @($env:OASIS_LIB_ARGS -split ' ' | Where-Object { $_ }) }   # (tests: --offscreen ...)
+  Start-Process $gameBrowser -ArgumentList $la -WorkingDirectory (Split-Path $gameBrowser)
+  TMark 'game browser started'
+  return
+}
 $esde = Join-Path $root 'ES-DE\ES-DE.exe'
 # Oasis Play's own game browser (the same program as Linux, built for Windows): what the icon opens now
 $browser = Join-Path (Split-Path $here -Parent) 'oasis-play.exe'

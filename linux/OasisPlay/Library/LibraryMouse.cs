@@ -120,6 +120,8 @@ public sealed partial class LibraryWindow
             case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
             case LibraryView.TopMax: MaxWindow(); break;
             case LibraryView.TopClose: Close(); break;
+            case LibraryView.TopUpdate: ShowUpdateAsk(); break;   // (a new Oasis Play: the question, LibraryJobs.cs)
+            case LibraryView.TopNote: NoteClick(); break;   // (a notice: what it says, or away)
             case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
         }
         v.InvalidateVisual();

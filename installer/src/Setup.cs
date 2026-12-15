@@ -33,7 +33,14 @@ static class Program
         // -Settings (an old "Oasis Play - Settings" icon, or anything else that still asks for Settings on an installed PC): Settings are a
         // page of the games window now, so the games open (updater\Start-Games.ps1, as the "Oasis Play" icon) with Settings shown;
         // Install.ps1 is only the first install
-        string startGames = Path.Combine(Path.GetDirectoryName(here.TrimEnd('\\')) ?? here, "GameLauncher", "updater", "Start-Games.ps1");
+        // (StartGames.exe: the games at once, no PowerShell in front; Start-Games.ps1 for an install from before it could)
+        string gl = Path.Combine(Path.GetDirectoryName(here.TrimEnd('\\')) ?? here, "GameLauncher");
+        string startGames = Path.Combine(gl, "updater", "Start-Games.ps1"), startExe = Path.Combine(gl, "StartGames.exe");
+        if (Array.IndexOf(args, "-Settings") >= 0 && File.Exists(startExe) && File.Exists(Path.Combine(gl, "oasis-play.exe")))
+        {
+            Process.Start(new ProcessStartInfo(startExe, "-Settings home") { UseShellExecute = false, WorkingDirectory = gl });
+            return;
+        }
         if (Array.IndexOf(args, "-Settings") >= 0 && File.Exists(startGames))
         {
             Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"" + startGames + "\" -Settings home")

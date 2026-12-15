@@ -5,6 +5,9 @@
 // --ask-update <file>: "A new Oasis Play" is asked on this card first (it was its own window, Setup/UpdateAsk.cs): the answer goes
 // into that file for the starter: "now" (downloaded by then; this window closes, the starter puts it in and opens Oasis Play again),
 // "later" or "none" (nothing newer, offline).
+// The desktop icon does not open the games this way any more (LibraryJobs.cs: sharp and playable at once, the jobs behind them, a new
+// version as a line in the top bar that opens this card's question). --starting stays for Linux's start (Start.cs) and an older starter;
+// the card is kept for what really has to hold the games.
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
@@ -63,16 +66,22 @@ public sealed partial class LibraryWindow
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (up == null) { Answer("none"); return; }
-                    update = up; var have = Setup.SelfUpdate.Have;
-                    card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
-                        Lang.Tr($"النسخة {up.Value.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.Value.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
-                        up.Value.notes,
-                        new[] { (Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute: it downloads, goes in and opens again. Your games and saves stay.")),
-                                (Lang.Tr("كمّل بدون تحديث", "Go on without it"), Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play.")) });
-                    Ui.Log($"library: update ask: {up.Value.ver} (have {have}, {(up.Value.ready ? "downloaded" : "on GitHub")})");
+                    update = up; AskCard(up.Value);
+                    Ui.Log($"library: update ask: {up.Value.ver} (have {Setup.SelfUpdate.Have}, {(up.Value.ready ? "downloaded" : "on GitHub")})");
                 });
             });
         }
+    }
+    /// the question on the card: the version, what is new in it, "Update now" / "Go on without it"
+    /// (asked from the top bar's line, LibraryJobs.cs: the line stays there for later)
+    void AskCard((string ver, bool ready, List<string> notes) up)
+    {
+        var have = Setup.SelfUpdate.Have; bool line = askFile == null;
+        card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
+            Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
+            up.notes,
+            new[] { (Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute: it downloads, goes in and opens again. Your games and saves stay.")),
+                    (Lang.Tr("كمّل بدون تحديث", "Go on without it"), line ? Lang.Tr("تقدر تحدّث بعدين من «تحديث جاهز» فوق.", "You can update later from \"Update ready\" at the top.") : Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play.")) });
     }
     void Answer(string a)
     {
@@ -84,8 +93,12 @@ public sealed partial class LibraryWindow
     void AskChoose(int i)
     {
         if (update is not { } up || card.Busy) return;
-        if (i == 1) { Answer("later"); return; }
-        if (up.ready) { Answer("now"); Close(); return; }
+        // (asked by the starter, --ask-update: the answer is the starter's to act on; asked from the top bar's line: here, UpdateNow
+        // closes the games, puts it in and opens them again)
+        bool starter = askFile != null;
+        void Now() { if (starter) { Answer("now"); Close(); } else { EndAskLine(); UpdateNow(); } }
+        if (i == 1) { if (starter) Answer("later"); else EndAskLine(); return; }
+        if (up.ready) { Now(); return; }
         // not downloaded yet: here, while the card says so (Windows: Update-OasisPlay.ps1 -Force; Linux: SelfUpdate.Check)
         card.Busy = true; card.Note(Lang.Tr("يحمّل التحديث …", "Downloading the update …"), false);
         Task.Run(() =>
@@ -106,7 +119,7 @@ public sealed partial class LibraryWindow
             Dispatcher.UIThread.Post(() =>
             {
                 card.Busy = false;
-                if (ok) { Answer("now"); Close(); return; }
+                if (ok) { Now(); return; }
                 card.Note(Lang.Tr("ما قدرنا نحمّل التحديث الحين (تأكد من الإنترنت). اختار «كمّل بدون تحديث» ونجرّب المرة الجاية.", "The update could not be downloaded now (check the internet). Pick \"Go on without it\" and it is tried next time."), true);
                 card.Sel = 1; card.InvalidateVisual();
             });
@@ -140,6 +153,7 @@ public sealed partial class LibraryWindow
         startTimer?.Stop(); startTimer = null; startFile = null;
         card.IsVisible = false; card.SetSnap(null); v.InvalidateVisual(); v.Focus(); Front();
         Ui.Log($"library: ready ({why}, {(DateTime.Now - startAt).TotalSeconds:0.0} s)");
+        Timing.Mark("library: playable (blur gone, " + why + ")");
     }
 }
 
