@@ -232,3 +232,55 @@ function Switch-KLookCore {
   try { if ($global:OasisSbXaml) { $sv.Resources[[Windows.Controls.Primitives.ScrollBar]] = [Windows.Markup.XamlReader]::Parse((Day-Hex $global:OasisSbXaml)) } } catch {}
   try { [OasisPad.Nav]::RingColor = $(if ($global:OasisDay) { [Windows.Media.Color]::FromRgb(210, 113, 26) } else { [Windows.Media.Color]::FromRgb(255, 176, 98) }) } catch {}
 }
+
+# ---------------- the window's own frame, as the games screen draws it (and the mockups, like Lichii): no Windows title bar, our ✕ □ —
+#   on top at the reading side's far end (Arabic: the left), the window dragged by its empty parts, resized from its edges; Windows 11
+#   still rounds its corners and gives it its shadow
+function Set-KChrome($win) {
+  $win.WindowStyle = 'None'; $win.ResizeMode = 'CanResize'
+  $wc = New-Object System.Windows.Shell.WindowChrome; $wc.CaptionHeight = 0; $wc.ResizeBorderThickness = '6'; $wc.GlassFrameThickness = '0,0,0,1'; $wc.UseAeroCaptionButtons = $false; $wc.CornerRadius = '0'
+  [System.Windows.Shell.WindowChrome]::SetWindowChrome($win, $wc)
+  # maximized, the window reaches past the screen by its frame: the inside kept in
+  $win.Add_StateChanged({ try { $this.Content.Margin = $(if ($this.WindowState -eq 'Maximized' -and -not $global:OasisFullScreen) { '7' } else { '0' }) } catch {} })
+  # dragged by what is not a button, a box or a page: the side, the bars, the background; a double press makes it big or back
+  $win.Add_PreviewMouseLeftButtonDown({ param($s, $e)
+    try {
+      if ($global:OasisFullScreen) { return }
+      $o = $e.OriginalSource
+      while ($o -and $o -ne $s) {
+        if ($o -is [Windows.Controls.Primitives.ButtonBase] -or $o -is [Windows.Controls.Primitives.TextBoxBase] -or $o -is [Windows.Controls.Primitives.ScrollBar] -or $o -is [Windows.Controls.ScrollViewer] -or $o -is [Windows.Controls.Primitives.Selector] -or $o -is [Windows.Controls.PasswordBox]) { return }
+        if ($o -is [Windows.FrameworkElement] -and $o.Cursor -eq [Windows.Input.Cursors]::Hand) { return }
+        $o = $(if ($o -is [Windows.Media.Visual] -or $o -is [Windows.Media.Media3D.Visual3D]) { [Windows.Media.VisualTreeHelper]::GetParent($o) } else { [Windows.LogicalTreeHelper]::GetParent($o) })
+      }
+      if ($e.ClickCount -eq 2) { $s.WindowState = $(if ($s.WindowState -eq 'Maximized') { 'Normal' } else { 'Maximized' }); $e.Handled = $true; return }
+      $s.DragMove()
+    } catch {} })
+}
+# the three buttons, thin as the games screen's (Segoe's own window glyphs); the close one red under the mouse
+function New-KCaption($win) {
+  $p = New-Object Windows.Controls.StackPanel; $p.Orientation = 'Horizontal'; $p.VerticalAlignment = 'Top'
+  $glyph = New-Object Windows.Media.FontFamily 'Segoe Fluent Icons, Segoe MDL2 Assets'
+  foreach ($k in 'min', 'max', 'close') {
+    $b = New-Object Windows.Controls.Border; $b.Width = 52; $b.Height = 40; $b.CornerRadius = 10; $b.Background = $shNone; $b.Cursor = [Windows.Input.Cursors]::Hand; $b.Tag = $k
+    $t = New-Object Windows.Controls.TextBlock; $t.FontFamily = $glyph; $t.FontSize = 15; $t.Foreground = $shText2; $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'
+    $t.Text = [string][char]$(switch ($k) { 'min' { 0xE921 } 'max' { 0xE922 } default { 0xE8BB } }); $b.Child = $t
+    $b.Add_MouseEnter({ $this.Background = $(if ($this.Tag -eq 'close') { New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(196, 43, 28)) } else { $shGlass }); if ($this.Tag -eq 'close') { $this.Child.Foreground = [Windows.Media.Brushes]::White } })
+    $b.Add_MouseLeave({ $this.Background = $shNone; $this.Child.Foreground = $shText2 })
+    $b.Add_MouseLeftButtonUp({ $wn = [Windows.Window]::GetWindow($this); switch ($this.Tag) { 'min' { $wn.WindowState = 'Minimized' } 'max' { $wn.WindowState = $(if ($wn.WindowState -eq 'Maximized') { 'Normal' } else { 'Maximized' }) } default { $wn.Close() } } })
+    [void]$p.Children.Add($b); if ($k -eq 'max') { $script:kMaxGlyph = $t }
+  }
+  $win.Add_StateChanged({ try { $script:kMaxGlyph.Text = [string][char]$(if ($this.WindowState -eq 'Maximized') { 0xE923 } else { 0xE922 }) } catch {} })
+  $p
+}
+# the window's icon at the taskbar's own size: WPF gave Windows a small picture, drawn tiny in the middle of the taskbar's button
+function Set-KWinIcon($win, $ico) {
+  if (-not $ico -or -not (Test-Path -LiteralPath $ico)) { return }
+  try {
+    if (-not ('OasisUi.Icon' -as [type])) { Add-Type -Namespace OasisUi -Name Icon -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr LoadImage(System.IntPtr h, string name, uint type, int cx, int cy, uint load); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr SendMessage(System.IntPtr h, int msg, System.IntPtr w, System.IntPtr l);' }
+    $go = { param($x, $f) $h = (New-Object Windows.Interop.WindowInteropHelper $x).Handle; if ($h -eq [IntPtr]::Zero) { return }
+      $big = [OasisUi.Icon]::LoadImage([IntPtr]::Zero, $f, 1, 256, 256, 0x10); $small = [OasisUi.Icon]::LoadImage([IntPtr]::Zero, $f, 1, 32, 32, 0x10)
+      if ($big -ne [IntPtr]::Zero) { [void][OasisUi.Icon]::SendMessage($h, 0x80, [IntPtr]1, $big) }; if ($small -ne [IntPtr]::Zero) { [void][OasisUi.Icon]::SendMessage($h, 0x80, [IntPtr]0, $small) } }
+    try { $win.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {}
+    if ((New-Object Windows.Interop.WindowInteropHelper $win).Handle -ne [IntPtr]::Zero) { & $go $win $ico } else { $win.Add_SourceInitialized({ & $go $this $ico }.GetNewClosure()) }
+  } catch {}
+}

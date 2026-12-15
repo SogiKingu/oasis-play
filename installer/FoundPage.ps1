@@ -5,8 +5,10 @@
 # install ($script:suFound, from Find-OasisInstall in Found.ps1). Linux: linux/OasisPlay/Setup/FoundWindow.cs (still its own small window).
 $F = $script:suFound; $suTop = Split-Path $here -Parent
 $fNew = try { ([IO.File]::ReadAllText((Join-Path $suTop 'version.txt'))).Trim() } catch { '' }
-$fOlder = $false; try { if ($F.ver -and $fNew -and [version]$fNew -lt [version]$F.ver) { $fOlder = $true } } catch {}
-$fSame = ($fNew -and $fNew -eq $F.ver)
+# more than one copy on this PC: none is picked till the person picks one (the last one put in is not always the one with the games)
+$script:fMany = @($F.all).Count -gt 1; $script:fChosen = -not $script:fMany
+function Set-SuFVer { $script:fOlder = $false; try { if ($F.ver -and $fNew -and [version]$fNew -lt [version]$F.ver) { $script:fOlder = $true } } catch {}; $script:fSame = [bool]($fNew -and $fNew -eq $F.ver) }
+Set-SuFVer
 $script:fPick = 'fix'; $script:fState = 'ask'   # ask | work | done
 $fRun = [char]0x200F; if ($global:OasisLang -eq 'en') { $fRun = '' }
 # a line with the folder in it: the folder its own left-to-right run ("E:\", not ":E" inside the Arabic line)
@@ -20,18 +22,39 @@ $pFound = New-Object Windows.Controls.StackPanel; $pFound.Uid = 'su'; $pFound.Ma
 $fTitle = KT (L 'Oasis Play موجود في جهازك' 'Oasis Play is already on this PC') 42 $shText 'SemiBold'; $fTitle.Margin = '0,0,0,8'; $fTitle.TextWrapping = 'Wrap'; [void]$pFound.Children.Add($fTitle)
 $fLead = KT '' 19 $shText2; $fLead.Margin = '0,0,0,26'; $fLead.TextWrapping = 'Wrap'; [void]$pFound.Children.Add($fLead)
 if ($F.ver) { Set-SuFLine $fLead (L "النسخة $($F.ver)، في " "Version $($F.ver), in ") (L '. وش تبي تسوي؟' '. What would you like to do?') } else { Set-SuFLine $fLead (L 'في ' 'In ') (L '. وش تبي تسوي؟' '. What would you like to do?') }
+if ($script:fMany) { Set-SuFLine $fLead '' ''; $fLead.Text = (L "لقينا $(@($F.all).Count) نسخ من Oasis Play في جهازك. اختار النسخة اللي تبيها:" "We found $(@($F.all).Count) copies of Oasis Play on this PC. Pick the one you want:") + $fRun }
+$fCopies = New-Object Windows.Controls.StackPanel; $fCopies.Margin = '0,0,0,18'; [void]$pFound.Children.Add($fCopies)
+function Show-SuFCopies {
+  $fCopies.Children.Clear(); if (-not $script:fMany) { return }
+  foreach ($c in @($F.all)) {
+    $p = $c.root; if ($p -match ':$') { $p += '\' }
+    $sub = @(); if ($c.ver) { $sub += (L "النسخة $($c.ver)" "Version $($c.ver)") }; $sub += (L "$($c.games) لعبة" "$($c.games) games")
+    $null = Su-Card $fCopies "$([char]0x200E)$p$([char]0x200E)" (($sub -join ' · ') + $fRun) ($script:fChosen -and $F.root -eq $c.root) $null ([scriptblock]::Create("Set-SuFCopy '$($c.root -replace "'", "''")'"))
+  }
+}
+function Set-SuFCopy($root) {
+  $c = @($F.all | Where-Object { $_.root -eq $root })[0]; if (-not $c) { return }
+  $all = $F.all; $n = $c.Clone(); $n.all = $all; $script:F = $n; $script:fChosen = $true; Set-SuFVer
+  if ($F.ver) { Set-SuFLine $fLead (L "النسخة $($F.ver)، في " "Version $($F.ver), in ") (L '. وش تبي تسوي؟' '. What would you like to do?') } else { Set-SuFLine $fLead (L 'في ' 'In ') (L '. وش تبي تسوي؟' '. What would you like to do?') }
+  Set-SuFSub; Show-SuFCopies; Show-SuFCards; Set-SuFNext
+}
+Show-SuFCopies
 $fCards = New-Object Windows.Controls.StackPanel; [void]$pFound.Children.Add($fCards)
-$fFixSub = $(if ($fOlder) { L "برنامج التثبيت هذا أقدم ($fNew) من اللي في جهازك، فملفات البرنامج تبقى زي ما هي. بس يفحص كل شي ويرجّع الناقص." "This setup ($fNew) is older than the one on this PC, so the program files stay as they are. It only checks everything and puts back what is missing." }
+function Set-SuFSub {
+$script:fFixSub = $(if ($fOlder) { L "برنامج التثبيت هذا أقدم ($fNew) من اللي في جهازك، فملفات البرنامج تبقى زي ما هي. بس يفحص كل شي ويرجّع الناقص." "This setup ($fNew) is older than the one on this PC, so the program files stay as they are. It only checks everything and puts back what is missing." }
   elseif ($fSame) { L "نفس النسخة ($fNew): يرجّع ملفات البرنامج زي ما كانت، ويفحص كل شي ويرجّع الناقص." "The same version ($fNew): it puts the program files back as they were, checks everything and puts back what is missing." }
   elseif ($fNew) { L "يحدّث Oasis Play للنسخة $fNew، ويفحص كل شي ويرجّع الناقص." "Updates Oasis Play to $fNew, checks everything and puts back what is missing." }
   else { L 'يحط ملفات البرنامج من برنامج التثبيت هذا، ويفحص كل شي ويرجّع الناقص.' "Puts in this setup's program files, checks everything and puts back what is missing." })
-$fGo = $(if ($fOlder) { L 'افحص وصلّح' 'Check and fix' } else { L 'حدّث وصلّح' 'Update and repair' })
+$script:fGo = $(if ($fOlder) { L 'افحص وصلّح' 'Check and fix' } else { L 'حدّث وصلّح' 'Update and repair' })
+}
+Set-SuFSub
 function Show-SuFCards {
   $fCards.Children.Clear()
   $null = Su-Card $fCards $(if ($fOlder) { L 'فحص وإصلاح' 'Check and fix' } else { L 'تحديث وإصلاح' 'Update and repair' }) $fFixSub ($script:fPick -eq 'fix') (L 'موصى به' 'Recommended') { $script:fPick = 'fix'; Show-SuFCards; Set-SuFNext }
   $null = Su-Card $fCards (L 'ثبّت نسخة جديدة في مكان ثاني' 'Install a new copy somewhere else') (L 'نسخة ثانية منفصلة، بألعاب وملفات حفظ لحالها.' 'A second, separate copy with its own games and saves.') ($script:fPick -eq 'new') $null { $script:fPick = 'new'; Show-SuFCards; Set-SuFNext }
 }
-function Set-SuFNext { $next.Content = $(if ($script:fState -eq 'done') { L 'افتح Oasis Play' 'Open Oasis Play' } elseif ($script:fPick -eq 'fix') { $fGo } else { L 'التالي' 'Next' }) }
+function Set-SuFNext { $next.Content = $(if ($script:fState -eq 'done') { L 'افتح Oasis Play' 'Open Oasis Play' } elseif ($script:fPick -eq 'fix' -and -not $script:fChosen) { L 'اختار النسخة أول' 'Pick a copy first' } elseif ($script:fPick -eq 'fix') { $fGo } else { L 'التالي' 'Next' })
+  if ($script:fState -eq 'ask' -and $script:pages[$script:at] -eq $pFound) { $next.IsEnabled = $script:fChosen -or $script:fPick -ne 'fix' } }
 Show-SuFCards
 # what stays as it is and how long it takes (a card with two lines, icons as drawn)
 $fInfo = New-Object Windows.Controls.Border; $fInfo.CornerRadius = 18; $fInfo.Background = (ShB '#80181B22' '#B3FFFFFF'); $fInfo.BorderBrush = $shLine; $fInfo.BorderThickness = 1; $fInfo.Padding = '26,20,26,20'; $fInfo.Margin = '0,4,0,0'
@@ -48,7 +71,7 @@ $fRest = New-Object Windows.Controls.StackPanel; [void]$pFound.Children.Add($fRe
 $script:fSt = @{ proc = $null; file = $null; lines = @() }
 
 function Show-SuFDone {
-  $script:fState = 'done'; $fBar.Visibility = 'Collapsed'; $fCards.Visibility = 'Collapsed'; $fInfo.Visibility = 'Collapsed'
+  $script:fState = 'done'; $fBar.Visibility = 'Collapsed'; $fCards.Visibility = 'Collapsed'; $fCopies.Visibility = 'Collapsed'; $fInfo.Visibility = 'Collapsed'
   $now = try { ([IO.File]::ReadAllText((Join-Path $F.root 'Tools\oasis-version.txt'))).Trim() } catch { '' }
   $fTitle.Text = $(if ($fOlder) { L 'تم الفحص والإصلاح' 'Checked and fixed' } else { L 'تم التحديث والإصلاح' 'Updated and repaired' })
   if ($now) { Set-SuFLine $fLead (L "النسخة $now، في " "Version $now, in ") '' } else { Set-SuFLine $fLead (L 'في ' 'In ') '' }
@@ -75,7 +98,7 @@ function Start-SuFix {
   $script:fSt.proc = Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Found-Work.ps1')`"", '-Root', "`"$($F.root)`"", '-Top', "`"$suTop`"", '-Status', "`"$($script:fSt.file)`"") -WindowStyle Hidden -PassThru
   Set-SuFWork; $fTimer.Start()
 }
-function Set-SuFWork { $script:fState = 'work'; $fCards.Visibility = 'Collapsed'; $next.IsEnabled = $false; $fMsg.Text = (L 'جاري التحديث …' 'Updating …'); $fMsg.Foreground = $shText; $fMsg.Visibility = 'Visible'; $fBar.Visibility = 'Visible' }
+function Set-SuFWork { $script:fState = 'work'; $fCards.Visibility = 'Collapsed'; $fCopies.Visibility = 'Collapsed'; $next.IsEnabled = $false; $fMsg.Text = (L 'جاري التحديث …' 'Updating …'); $fMsg.Foreground = $shText; $fMsg.Visibility = 'Visible'; $fBar.Visibility = 'Visible' }
 $w.Add_Closing({ param($s, $e) if ($script:fState -eq 'work') { $e.Cancel = $true } })   # (its files are being copied: the window stays until it is done)
 
 # the first step on the side reads "Already here / Update and repair" while this page is there
@@ -89,7 +112,7 @@ function Test-PageOk($pg) {
   if ($pg -ne $pFound) { return (& $script:suOk0 $pg) }
   if ($script:fState -eq 'done') { try { Start-Process (Join-Path $F.root 'Tools\GameLauncher\StartGames.exe') -ArgumentList 'kiosk' -WorkingDirectory (Join-Path $F.root 'Tools\GameLauncher') } catch {}; $w.Close(); return $false }
   if ($script:fState -eq 'work') { return $false }
-  if ($script:fPick -eq 'fix') { Start-SuFix; return $false }
+  if ($script:fPick -eq 'fix') { if ($script:fChosen) { Start-SuFix }; return $false }
   # a new copy: this page goes, the setup goes on from its welcome page (Next adds one to -1)
   $script:pages = @($script:pages | Where-Object { $_ -ne $pFound }); $script:at = -1
   $fStep.nm.Text = $fStepWas[0]; $fStepSub.Text = $fStepWas[1]; $true

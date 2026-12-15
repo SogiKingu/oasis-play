@@ -24,6 +24,8 @@ function Su-Key($k) {
 $wa = [Windows.SystemParameters]::WorkArea
 $w.Width = [math]::Min(1560, $wa.Width * 0.94); $w.Height = [math]::Min(960, $wa.Height * 0.92); $w.MinWidth = [math]::Min(1180, $w.Width); $w.MinHeight = [math]::Min(720, $w.Height)
 $w.Background = $shBg; Set-KTitleBar $w
+# our own frame, as the games screen (no Windows title bar), and the icon at the taskbar's size
+Set-KChrome $w; Set-KWinIcon $w (Join-Path $payload 'Tools\GameLauncher\icons\oasis-play-setup.ico')
 $suRoot = New-Object Windows.Controls.Grid
 foreach ($cw in '400', '*') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $cw; $suRoot.ColumnDefinitions.Add($cd) }
 # the desert at night behind the page (the day's desert in the light look), darker where the text is
@@ -33,13 +35,14 @@ $suBack = New-Object Windows.Controls.Border; [Windows.Controls.Grid]::SetColumn
 $suBlur = New-Object Windows.Media.Effects.BlurEffect; $suBlur.Radius = 3; $suBack.Effect = $suBlur; $suBack.Margin = '-24'; $suRoot.ClipToBounds = $true
 if (Test-Path $suBgPic) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$suBgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $suBack.Background = $ib } catch {} }
 $suShade = New-Object Windows.Controls.Border; $suShade.Background = (ShB '#99111318' '#B3F4F1EC'); [Windows.Controls.Grid]::SetColumnSpan($suShade, 2); [void]$suRoot.Children.Add($suShade)
+$suCap = New-KCaption $w; $suCap.HorizontalAlignment = 'Right'; $suCap.Margin = '14,12,14,0'; [Windows.Controls.Panel]::SetZIndex($suCap, 100); [Windows.Controls.Grid]::SetColumnSpan($suCap, 2); [void]$suRoot.Children.Add($suCap)   # (Right: the left in Arabic)
 # ----- light motion, as the mockups' "setup motion" (ten.py su_anim): at night stars that twinkle and now and then a shooting star, by day
 #   sand motes drifting; each page slides in from the reading side with its parts one after another, and Next glows slowly. Off when
 #   Windows has its animations off, or with Tools\motion-off.txt (the games screen's own switch)
 $script:suMotion = $script:kMotion
 $suSky = New-Object Windows.Controls.Canvas; $suSky.IsHitTestVisible = $false; $suSky.ClipToBounds = $true; [Windows.Controls.Grid]::SetColumnSpan($suSky, 2); [void]$suRoot.Children.Add($suSky)
 function Show-SuSky {
-  $suSky.Children.Clear(); if (-not $script:suMotion) { return }
+  $suSky.Children.Clear(); return   # (he did not want the stars and the sand: the shine on the buttons and Next's glow stay)
   $rnd = New-Object Random 7; $W = 1920; $H = 1100
   $ease = New-Object Windows.Media.Animation.SineEase; $ease.EasingMode = 'EaseInOut'
   if (-not $global:OasisDay) {

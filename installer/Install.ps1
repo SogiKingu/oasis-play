@@ -5,7 +5,7 @@
     4. summary -> Install-Steps.ps1 runs hidden, this window shows its progress
 #>
 # -Settings: the same window on an installed PC ("Oasis Play - Settings"): it opens with this PC's choices and saves changes only.
-param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestPad, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$DayNight)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
+param([switch]$Settings, [string]$Lang, [string]$TestPage, [string]$TestPad, [string]$TestSaves, [string]$TestFolder, [string]$TestBios, [string]$TestGames, [string]$Shot, [double]$ShotWait = 1.2, [switch]$TestCustom, [double]$ShotScale = 1, [string]$TestRoot, [string]$TestGameFiles, [string]$TestGame, [int]$WinLeft = -100000, [int]$WinTop = -100000, [switch]$FromGames, [string]$DayNight, [int]$Warm)   # Test*: open on a page with a choice, -Shot: a picture of the window, then close (to check the look)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $here = $PSScriptRoot
@@ -53,6 +53,7 @@ if ($Settings -and -not $Shot -and -not $unlocked) {
   $po = $null; try { . (Join-Path $payload 'Tools\GameLauncher\players.ps1'); $po = Get-Players $payload } catch {}
   $admins = @(if ($po) { $po.players | Where-Object { $_.where -ne 'online' -and (Get-PlayerKind $_) -eq 'admin' -and $_.code } })
   if ($admins.Count) {
+    if ($Warm) { return }   # (made ready in the background: with an admin's code it opens the usual way, when it is pressed)
     $ok = Show-CodePad -Mode check -Root $payload -Title (L 'رمز المسؤول' "Admin's code") -Why (L 'الإعدادات تنفتح برمز مسؤول.' "Settings open with an admin's code.") -Check { param($p) [bool]($admins | Where-Object { (Get-CodeHash $_.id $p) -eq $_.code }) }.GetNewClosure()
     if (-not $ok) { return }
   }
@@ -69,7 +70,7 @@ if ((-not $Settings -and -not $Shot -and -not $TestPage) -or $TestPage -like 'fo
 # a small "opening" window right away: building the pages takes a few seconds, and with nothing on the screen it looked like the
 # double-click did nothing (it closes when the real window is drawn)
 $script:opening = $null
-if (-not $Shot -and -not $TestPage) {
+if (-not $Shot -and -not $TestPage -and -not $Warm) {
   try {
     $ow = New-Object Windows.Window; $ow.WindowStyle = 'None'; $ow.ResizeMode = 'NoResize'; $ow.SizeToContent = 'WidthAndHeight'; $ow.WindowStartupLocation = 'CenterScreen'; $ow.Topmost = $true; $ow.ShowInTaskbar = $false
     $ow.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(27, 30, 37)); $ow.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(255, 176, 98)); $ow.BorderThickness = 1
@@ -908,6 +909,9 @@ foreach ($k in 'None', 'OneDrive', 'GoogleDrive', 'Dropbox') { $saveRadios[$k].A
 #     Settings: every save on this PC also in the cloud (button: upload now)
 #   Folder: reachable, a test file written and read back; Settings: every save also on the server (button: make a copy now)
 $global:OasisSettingsMode = [bool]$Settings
+# (Settings opened from the games used to be the game settings only, the rest greyed out for the desktop's Settings icon; that icon
+#  went (one program): every part is there from the games too. An admin's code still guards them. $true brings the old way back.)
+$global:OasisLimited = $false
 $global:OasisFromGames = [bool]($Settings -and $FromGames)   # opened from the games screen's "Settings" tile (settings-from-games.ps1): full screen, "Save and back to games"
 # the state box: a headline that says it all (safe / something needs you / checking), the steps under it as they come, and "Check now"
 # in it. Settings: at the top of the page, opening on the last result (Tools\save-check-last.json) while it checks again
@@ -1287,7 +1291,7 @@ Text $box (L 'ألعاب Dreamcast اللي لها باتش عريضة دايم�
 Text $sec3d (L 'سكان لاين' 'Scanlines') 16 $gray $true '0,10,0,2' | Out-Null
 $box, $img3 = PicRow $sec3d; SetPic $img3 "shader3d-$($look.shader3d)"
 foreach ($k in $sOpts.Keys) { $rb = Radio $box 'shader3d' $sOpts[$k] ($look.shader3d -eq $k); $kk = $k; $rb.Add_Checked({ $look.shader3d = $kk; SetPic $img3 "shader3d-$kk" }.GetNewClosure()) }
-Text $pLook (L 'تقدر تغيّرها بعدين من أيقونة Oasis Play - Settings' 'You can change them later from the Oasis Play - Settings icon') 13 $gray $false '0,16,0,0' | Out-Null
+Text $pLook (L 'تقدر تغيّرها بعدين من الإعدادات في Oasis Play' 'You can change them later in Oasis Play''s Settings') 13 $gray $false '0,16,0,0' | Out-Null
 $lookIds = 'nes', 'snes', 'mastersystem', 'genesis', 'sega32x', 'segacd', 'msx'; $look3dIds = 'n64', 'saturn', 'dreamcast'
 
 # ================= page 3..: one per chosen emulator that needs files
@@ -1436,7 +1440,7 @@ function New-AboutBox($page) {
   }
   if ($unBtn) {
     if ($unBtn.Parent) { [void]$unBtn.Parent.Children.Remove($unBtn) }
-    $unBtn.Margin = '0'; $unBtn.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($unBtn, 'Right'); [void]$row.Children.Add($unBtn); if ($global:OasisFromGames) { Lock-Ui $unBtn }
+    $unBtn.Margin = '0'; $unBtn.Padding = '12,5,12,5'; [Windows.Controls.DockPanel]::SetDock($unBtn, 'Right'); [void]$row.Children.Add($unBtn); if ($global:OasisLimited) { Lock-Ui $unBtn }
   }
   if (-not $row.Children.Count) { [void]$sp.Children.Remove($row) }
 }
@@ -1688,7 +1692,7 @@ $w = New-Object Windows.Window; $global:OasisWindow = $w
 $w.Title = $(if ($Settings) { 'Oasis Play - Settings' } else { 'Oasis Play - Setup' }); $w.Width = 860; $w.Height = 820; $w.WindowStartupLocation = 'CenterScreen'
 if ($WinLeft -gt -100000 -and $WinTop -gt -100000) { $w.WindowStartupLocation = 'Manual'; $w.Left = $WinLeft; $w.Top = $WinTop }
 if ($Shot) { $w.WindowStartupLocation = 'Manual'; $w.Left = -32000; $w.Top = -32000; $w.ShowActivated = $false; $w.ShowInTaskbar = $false }   # (a picture: never on the screen)   # (after a language switch: where the other one was)
-if ($global:OasisFromGames) { $w.WindowStyle = 'None'; $w.WindowState = 'Maximized' }   # from the games screen (a TV, a handheld, Steam): the whole screen like the games, over the taskbar
+if ($global:OasisFromGames) { $w.WindowStyle = 'None'; $w.WindowState = 'Maximized'; $global:OasisFullScreen = $true }   # from the games screen (a TV, a handheld, Steam): the whole screen like the games, over the taskbar
 $global:OasisTestRoot = $TestRoot
 $w.Dispatcher.Add_UnhandledException({ param($sender, $ev) $ev.Handled = $true; $m = $ev.Exception.InnerException; if (-not $m) { $m = $ev.Exception }
   try { Add-Content -Encoding utf8 (Join-Path $env:TEMP 'oasis-settings-errors.txt') "$(Get-Date -Format s)  $($m.Message)`n$($m.ErrorRecord.ScriptStackTrace)" } catch {}
@@ -1929,7 +1933,7 @@ $script:hub = [bool]$Settings; $script:inSection = $false; $script:secUp = $null
 if ($Settings) {
   $pHome = New-Page; $pHome.Tag = (L 'الإعدادات' 'Settings')
   Text $pHome (L 'الإعدادات' 'Settings') 28 $white $true '0,0,0,2' | Out-Null
-  Text $pHome $(if ($global:OasisFromGames) { (L 'هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط "احفظ وارجع للعب" تحت.' 'These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press "Save and back to games" below.') } else { (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') }) 15 $gray $false '0,0,0,14' | Out-Null
+  Text $pHome $(if ($global:OasisLimited) { (L 'هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط "احفظ وارجع للعب" تحت.' 'These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press "Save and back to games" below.') } else { (L 'اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط "احفظ التغييرات" تحت.' 'Pick what you want to change. The changes are kept when you press "Save the changes" below.') }) 15 $gray $false '0,0,0,14' | Out-Null
   $hubGrid = New-Object Windows.Controls.Primitives.UniformGrid; $hubGrid.Columns = 2; [void]$pHome.Children.Add($hubGrid)
   # the icons: Font Awesome Free (filled; Tools\GameLauncher\fonts\fa-solid-900.ttf, CC BY 4.0); without it Windows' own (Segoe Fluent Icons / MDL2)
   $script:faOk = Test-Path (Join-Path $fontDir 'fa-solid-900.ttf')
@@ -1939,7 +1943,7 @@ if ($Settings) {
   $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#8AEBE0'))), 0)); $script:oasisTile.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Day-Hex '#3FC7B8'))), 1))
   # key, icon (Font Awesome; fb: Segoe's), colour (the 'colors' style), name, what is in it, its page(s)
   $script:sections = @(
-    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = $(if ($global:OasisFromGames) { (L 'إعدادات المحاكيات وملفاتها وألعابها' 'The emulators'' settings, files and games') } else { (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders') }); pages = { @($pEmus) } }
+    @{ key = 'emus'; icon = 0xf5fd; fb = 0xE7F4; color = '8B5CF6'; name = (L 'الأجهزة والمحاكيات' 'Systems and emulators'); sub = $(if ($global:OasisLimited) { (L 'إعدادات المحاكيات وملفاتها وألعابها' 'The emulators'' settings, files and games') } else { (L 'أجهزتك وإعدادات محاكياتها، والمجلدات' 'Your systems, their emulators'' settings, and the folders') }); pages = { @($pEmus) } }
     @{ key = 'play'; icon = 0xf085; fb = 0xE713; color = 'F59E0B'; name = (L 'اللعب' 'Playing'); sub = $(if ($pHandheld) { (L 'الجودة والصورة، ويد التحكم، والجهاز المحمول' 'The quality and the picture, your controller, and the handheld') } else { (L 'الجودة والصورة، والاختصارات، وجرّب يد التحكم' 'The quality and the picture, the menu button and shortcuts, and try your controller') }); pages = { Build-Pages; @($pPc) + $(if ($script:pages -contains $pLook) { @($pLook) } else { @() }) + @($pPad) + $(if ($pHandheld) { @($pHandheld) } else { @() }) } }
     @{ key = 'saves'; icon = 0xf0c7; fb = 0xE74E; color = '10B981'; name = (L 'ملفات الحفظ والنسخ الاحتياطية' 'Saves and backup'); sub = (L 'مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة' 'Where the saves go, and the full backup'); pages = { @($pSaves, $pBackup) } }
     @{ key = 'players'; icon = 0xf0c0; fb = 0xE716; color = '3B82F6'; name = (L 'اللاعبين' 'Players'); sub = (L 'الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين' 'Accounts and codes, children''s play time, online accounts'); pages = { @($pPlayers) } }
@@ -1952,7 +1956,7 @@ if ($Settings) {
     $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 12; $ib.Background = $(switch ($script:hubStyle) { 'colors' { Brush $sec.color } 'oasis' { $script:oasisTile } default { Brush '16284A' } }); $ib.Margin = '0,0,12,0'; $ib.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
     $ic = New-Object Windows.Controls.TextBlock; $ic.Text = [string][char]$(if ($script:faOk) { $sec.icon } else { $sec.fb }); $ic.FontFamily = $iconFont; $ic.FontWeight = 'Black'; $ic.FontSize = 22; $ic.Foreground = $(switch ($script:hubStyle) { 'colors' { Brush 'FFFFFF' } 'oasis' { Brush '081022' } default { $accent } }); $ic.HorizontalAlignment = 'Center'; $ic.VerticalAlignment = 'Center'; $ic.FlowDirection = 'LeftToRight'; $ib.Child = $ic
     $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-    $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players'   # from the games screen: only what changes the games; the rest greyed out (Lock-Ui)
+    $off = $global:OasisLimited -and $sec.key -in 'saves', 'players'   # from the games screen: only what changes the games; the rest greyed out (Lock-Ui)
     Text $tx $sec.name 18 $white $true '0,0,0,0' | Out-Null; Text $tx $(if ($off) { $script:desktopOnly } else { $sec.sub }) 13 $gray $false '0,3,0,0' | Out-Null
     # (no closures: they cannot see this window's functions, and an error in a click or a hover closes the window; the section rides in Tag)
     $bd.Tag = $sec; $bd.Add_MouseEnter({ $this.BorderBrush = $accent }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2A4470' }); $bd.Add_MouseLeftButtonUp({ try { Open-Hub $this.Tag } catch { Show-HubError $_ } })
@@ -1961,8 +1965,8 @@ if ($Settings) {
   # Oasis Play itself, in a box under the sections: its version, an update now, what is new in it, and "Remove Oasis Play" (New-AboutBox)
   $n0 = $pHome.Children.Count; $script:aboutAt = $n0; New-AboutBox $pHome; $script:aboutEnd = $pHome.Children.Count   # (from the games screen too: a TV or Steam has no desktop to go to, and players there need the update; "Remove Oasis Play" stays desktop only)
   # the language at the bottom of the home page
-  if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow); if ($global:OasisFromGames) { Lock-Ui $langRow } }
-  if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox); if ($global:OasisFromGames) { Lock-Ui $ramadanBox } }   # (Ramadan's look: under the language)
+  if ($langRow) { if ($langRow.Parent) { [void]$langRow.Parent.Children.Remove($langRow) }; [void]$pHome.Children.Add($langRow); if ($global:OasisLimited) { Lock-Ui $langRow } }
+  if ($ramadanBox) { if ($ramadanBox.Parent) { [void]$ramadanBox.Parent.Children.Remove($ramadanBox) }; [void]$pHome.Children.Add($ramadanBox); if ($global:OasisLimited) { Lock-Ui $ramadanBox } }   # (Ramadan's look: under the language)
   $pEmus = New-Page; $pEmus.Tag = (L 'الأجهزة والمحاكيات' 'Systems and emulators')
 }
 # something went wrong in Settings: say so and stay open (an error in a click must not close the window)
@@ -2000,7 +2004,7 @@ function Show-Emus {
     $bd.Tag = $target; $bd.Add_MouseEnter({ $this.BorderBrush = $accent }); $bd.Add_MouseLeave({ $this.BorderBrush = Brush '2A4470' })
     $bd.Add_MouseLeftButtonUp({ try { Open-EmuLine $this.Tag } catch { Show-HubError $_ } }) }
   $ids = Chosen
-  $fg = [bool]$global:OasisFromGames; $n0 = $pEmus.Children.Count
+  $fg = [bool]$global:OasisLimited; $n0 = $pEmus.Children.Count
   & $line (L 'الأجهزة اللي عندك' 'Your systems') $(if ($fg) { $script:desktopOnly } else { (L "$($ids.Count) جهاز مختار. اضغط تضيف أو تشيل." "$($ids.Count) chosen. Press to add or remove.") }) '' $false $p2
   & $line (L 'المجلدات' 'Folders') $(if ($fg) { $script:desktopOnly } else { (L 'مكان البرنامج والألعاب وملفات النظام (BIOS)' 'Where the program, the games and the BIOS are') }) '' $false $pWhere $null @(0xf07c, 0xE8B7)
   if ($fg) { for ($i = $n0; $i -lt $pEmus.Children.Count; $i++) { Lock-Ui $pEmus.Children[$i] } }   # (from the games screen: the emulators' settings, not what is installed or where)
@@ -2141,4 +2145,26 @@ if ($script:hub) {   # Settings: the home page, or the section of the page a tes
   Show-Page
 }
 if ($script:opening) { $w.Add_ContentRendered({ try { $script:opening.Close() } catch {}; [void]$w.Activate() }) }   # (the "opening" window gives way to this one)
+# -Warm <the games screen's pid>: Settings made ready in the background while the games are open (LibraryWindow.cs), shown at once when
+#   "Settings" is pressed there (it sets the event); the games screen gone, this goes too
+if ($Warm) {
+  $ev = $null; try { $ev = [Threading.EventWaitHandle]::OpenExisting("Local\OasisPlay.Settings.$Warm") } catch {}
+  if (-not $ev) { return }
+  while (-not $ev.WaitOne(1500)) { if (-not (Get-Process -Id $Warm -ErrorAction SilentlyContinue)) { return } }
+  $w.Add_ContentRendered({ try { $w.Topmost = $true; [void]$w.Activate(); $w.Topmost = $false } catch {} })   # (in front of the games)
+}
+# from the games screen: Settings where the games are (%TEMP%\oasis-settings-place.txt, written by it: x y w h full|max|normal, in the
+#   screen's pixels): the whole screen, a big window or a window of the same size in the same place, as one program
+if ($global:OasisFromGames) { try {
+  $pf = Join-Path $env:TEMP 'oasis-settings-place.txt'
+  if ((Test-Path -LiteralPath $pf) -and ((Get-Date) - (Get-Item -LiteralPath $pf).LastWriteTime).TotalSeconds -lt 30) {
+    $v = @(([IO.File]::ReadAllText($pf)).Trim() -split '\s+'); Add-Type -AssemblyName System.Drawing
+    $g = [Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $k = 96 / $g.DpiX; $g.Dispose()
+    $w.WindowStartupLocation = 'Manual'; $w.WindowState = 'Normal'; $w.Left = [double]$v[0] * $k; $w.Top = [double]$v[1] * $k
+    if ($v[4] -eq 'full') { $global:OasisFullScreen = $true; $w.WindowState = 'Maximized' }
+    else {
+      $global:OasisFullScreen = $false; if ($shCap) { $shCap.Visibility = 'Visible' }
+      if ($v[4] -eq 'max') { $w.WindowState = 'Maximized' } else { $w.Width = [double]$v[2] * $k; $w.Height = [double]$v[3] * $k }
+    }
+  } } catch {} }
 [void]$w.ShowDialog()

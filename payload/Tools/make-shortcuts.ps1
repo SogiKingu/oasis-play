@@ -1,7 +1,7 @@
 ﻿<#
   أيقونتين على سطح المكتب:
    - "Oasis Play": تدخل وتلعب بس (ES-DE مقفل على وضع Kiosk؛ في نسختنا من ES-DE قائمة Options فيها Quit بس).
-   - "Oasis Play - Settings": نافذة الإعدادات (نفس نافذة برنامج التثبيت): الأجهزة، ملفات النظام (BIOS)، الصورة، ملفات الحفظ...
+   - (no "Oasis Play - Settings" any more: Settings open from the games screen, as one program; an old one is removed)
      وفيها زر يفتح ES-DE بالتحكم الكامل للمتقدمين.
   وتشيل الأيقونات القديمة.
 #>
@@ -36,12 +36,10 @@ $icoName = $(if ($il -eq 'day' -and (Test-Path -LiteralPath (Join-Path $icons 'o
 $icoPlay = Get-ShownIcon $icoName; $icoSet = $icoPlay   # (Settings: the same picture, as before)
 if (-not $IconsOnly) {
 New-Icon 'Oasis Play' 'play' $exe 'kiosk' (Split-Path $exe) "$icoPlay,0" 'Oasis Play: play'
-# (through Setup.exe beside it when there is one: no PowerShell window or icon on the way; else PowerShell as before)
-if (Test-Path -LiteralPath $setupExe) { New-Icon 'Oasis Play - Settings' 'settings' $setupExe '-Settings' (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings' }
-else { New-Icon 'Oasis Play - Settings' 'settings' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$setup`" -Settings" (Split-Path $setup) "$icoSet,0" 'Oasis Play: settings' }
+# no "Oasis Play - Settings" any more: Settings are in Oasis Play itself (the games screen's Settings tab, as one program)
 
 # old icons
-foreach ($old in 'Oasis Play - Admin', 'Oasis Play - Just Play', 'Emulator Games', 'Emulator Games - Just Play', 'Games', 'Party Mode', (-join [char[]](0x0627, 0x0644, 0x0623, 0x0644, 0x0639, 0x0627, 0x0628)), (-join [char[]](0x0628, 0x0627, 0x0631, 0x062A, 0x064A, 0x0020, 0x0645, 0x0648, 0x062F))) {
+foreach ($old in 'Oasis Play - Settings', 'Oasis Play - Admin', 'Oasis Play - Just Play', 'Emulator Games', 'Emulator Games - Just Play', 'Games', 'Party Mode', (-join [char[]](0x0627, 0x0644, 0x0623, 0x0644, 0x0639, 0x0627, 0x0628)), (-join [char[]](0x0628, 0x0627, 0x0631, 0x062A, 0x064A, 0x0020, 0x0645, 0x0648, 0x062F))) {
   Remove-Item -LiteralPath (Join-Path $desk "$old.lnk") -ErrorAction SilentlyContinue
 }
 }
@@ -62,4 +60,4 @@ Get-ChildItem -LiteralPath $shown -Filter '*.ico' -ErrorAction SilentlyContinue 
 try { Add-Type -Namespace OasisShell -Name Icons -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);' -ErrorAction Stop; [OasisShell.Icons]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero) } catch {}
 # Steam keeps its own copies of our pictures: the new ones, when Oasis Play is in its library (Steam stays open)
 try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tools 'add-to-steam.ps1') -Pictures | Out-Null } catch {}
-'desktop icons: Oasis Play, Oasis Play - Settings'
+'desktop icon: Oasis Play'

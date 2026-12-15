@@ -15,13 +15,23 @@ function global:Find-OasisInstall([string]$Root) {
       $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Oasis Play.lnk'
       if (Test-Path -LiteralPath $lnk) { $t = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath; if ($t -like '*\Tools\GameLauncher\*') { $roots += Split-Path (Split-Path (Split-Path $t -Parent) -Parent) -Parent } }
     } catch {}
+    # every copy on this PC, not only the last one put in: a drive's top folder (E:\) or <drive>\OasisPlay, and the Start menu's icon
+    #   (a PC with two copies got the last one updated, not the one with the games)
+    try { $sm = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oasis Play.lnk'; if (Test-Path -LiteralPath $sm) { $t = (New-Object -ComObject WScript.Shell).CreateShortcut($sm).TargetPath; if ($t -like '*\Tools\GameLauncher\*') { $roots += Split-Path (Split-Path (Split-Path $t -Parent) -Parent) -Parent } } } catch {}
+    try { foreach ($d in [IO.DriveInfo]::GetDrives()) { if ($d.DriveType -in 'Fixed', 'Removable' -and $d.IsReady) { $roots += $d.RootDirectory.FullName; $roots += Join-Path $d.RootDirectory.FullName 'OasisPlay' } } } catch {}
   }
+  $all = @(); $seen = @{}
   foreach ($r in $roots) {
     if (-not $r -or -not (Test-Path -LiteralPath (Join-Path $r 'Tools\GameLauncher\updater'))) { continue }
+    $k = $r.TrimEnd('\').ToLowerInvariant(); if ($seen[$k]) { continue }; $seen[$k] = 1
     $ver = try { ([IO.File]::ReadAllText((Join-Path $r 'Tools\oasis-version.txt'))).Trim() } catch { '' }
-    return @{ root = $r.TrimEnd('\'); ver = $ver }
+    if (-not $ver) { try { foreach ($l in [IO.File]::ReadLines((Join-Path $r 'Tools\GameLauncher\whats-new.md'))) { if ($l -match '^##\s*\[?v?(\d+\.\d+(\.\d+)?)') { $ver = $Matches[1]; break } } } catch {} }   # (a copy not from a release zip: its notes' newest version)
+    # how many games (the game lists: quick), to tell the copies apart
+    $n = 0; try { foreach ($gl in Get-ChildItem -LiteralPath (Join-Path $r 'ES-DE\ES-DE\gamelists') -Filter gamelist.xml -Recurse -File -ErrorAction Stop) { $n += ([regex]::Matches([IO.File]::ReadAllText($gl.FullName), '<game[ >]')).Count } } catch {}
+    $all += @{ root = $r.TrimEnd('\'); ver = $ver; games = $n }
   }
-  $null
+  if (-not $all.Count) { return $null }
+  $f = $all[0].Clone(); $f.all = $all; $f
 }
 # what of Oasis Play is open now (its files cannot be replaced while they run): ES-DE, the launcher, an emulator
 function global:Get-OasisRunning([string]$Root) {

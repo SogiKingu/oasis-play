@@ -155,7 +155,7 @@ if ($pPlayers -and $global:OasisPlUi) {
   $plTxt = KT '' 16 $shText; $plTxt.VerticalAlignment = 'Center'; [void]$plRow.Children.Add($plTxt)
   $global:OasisPlUi = @{ list = $plGrid; passTxt = $plTxt; passSet = $plPass; passLabel = $plPass.Child.Children[1]; move = $plMove; shareBox = $plSh.Parent.Parent.Parent
     kit = @{ text = $shText; text2 = $shText2; text3 = $shText3; acc = $shAcc; accSoft = $shAccSoft; glass = $shGlass; line = $shLine; font = $(if ($script:faOk) { $iconFont } else { $null }) } }
-  if ($global:OasisFromGames) { foreach ($c in @($pPlayers.Children)) { Lock-Ui $c } }
+  if ($global:OasisLimited) { foreach ($c in @($pPlayers.Children)) { Lock-Ui $c } }
   PL-Refresh
 }
 
@@ -288,6 +288,8 @@ foreach ($s in $script:sections) { if ($s.key -eq 'play') { $s.pages = { Build-P
 $wa = [Windows.SystemParameters]::WorkArea
 $w.Width = [math]::Min(1560, $wa.Width * 0.94); $w.Height = [math]::Min(960, $wa.Height * 0.92); $w.MinWidth = [math]::Min(1180, $w.Width); $w.MinHeight = [math]::Min(720, $w.Height)
 $w.Background = $shBg; Set-KTitleBar $w   # (the title bar in the page's colours)
+# our own frame, as the games screen (no Windows title bar: ✕ □ — in the top bar), and the icon at the taskbar's size
+Set-KChrome $w; Set-KWinIcon $w (Join-Path $payload "Tools\GameLauncher\icons\$(if ($global:OasisDay) { 'oasis-play-day' } else { 'oasis-play' }).ico")
 $shVer = $(try { $vf = Join-Path $payload 'Tools\oasis-version.txt'; if (Test-Path $vf) { (Get-Content $vf -Raw).Trim() } else { $v = ''; foreach ($l in (Get-Content (Join-Path $payload 'Tools\GameLauncher\whats-new.md') -Encoding UTF8)) { if ($l -match '^##\s+(\d[\d.]*)\s*$') { $v = $matches[1]; break } }; $v } } catch { '' })
 
 # the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
@@ -318,7 +320,7 @@ function Switch-ShLookLive($lk) {
   $bp = Join-Path $here $(if ($global:OasisDay) { 'pics\background-day.jpg' } else { 'pics\background-desert.jpg' })
   if ($shPic -and (Test-Path $bp)) { try { $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bp)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $shPic.Background = $ib } catch {} }
   try { $lg.Source = KPic (KIconFile $(if ($global:OasisDay) { 'brand-day.png' } else { 'brand-night.png' })) } catch {}
-  try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $payload "Tools\GameLauncher\icons\$(if ($global:OasisDay) { 'oasis-play-day' } else { 'oasis-play' }).ico")) } catch {}
+  Set-KWinIcon $w (Join-Path $payload "Tools\GameLauncher\icons\$(if ($global:OasisDay) { 'oasis-play-day' } else { 'oasis-play' }).ico")
   if ($script:shJoke) { $script:shJoke.Visibility = $(if ($global:OasisDay) { 'Visible' } else { 'Collapsed' }) }
   Set-KTitleBar $w; $script:shPadSet = '-'; try { Set-ShPadKeys } catch {}; try { Update-HubBar } catch {}
   if (-not $script:shSwitchTo -and (Get-OasisIconLook) -eq 'auto') { Set-OasisIconLook 'auto' }   # (the desktop's icon follows the look)
@@ -340,7 +342,7 @@ $icb = KBox $pLookSec (L 'أيقونة البرنامج' 'The program''s icon') 
 KPills $icb (L 'الأيقونة' 'Icon') 'icon' @(@('auto', (L 'مع الشكل' 'With the look')), @('night', (L 'الليل' 'Night')), @('day', (L 'النهار' 'Day'))) (Get-OasisIconLook)
 $lgb = KBox $pLookSec (L 'اللغة' 'Language') (L 'البرنامج كله يتغيّر للغة اللي تختارها.' 'The whole program changes to the language you pick.')
 KPills $lgb (L 'اللغة' 'Language') 'lang' @(@('ar', 'عربي'), @('en', 'English')) $global:OasisLang
-if ($global:OasisFromGames) { foreach ($c in @($pLookSec.Children)) { Lock-Ui $c } }
+if ($global:OasisLimited) { foreach ($c in @($pLookSec.Children)) { Lock-Ui $c } }
 
 # ---------------- the Updates section, as the mockup s-7-updates draws it: the state of this version with its button, what is new in it,
 #   and "Remove Oasis Play" in its own box (the old About box's work: Start-OasisCheck, Set-OasisReady, Install-OasisNow)
@@ -389,7 +391,7 @@ function New-KitAbout($page) {
   if ($unBtn) {
     $ux = KBox $page (L 'شيل Oasis Play' 'Remove Oasis Play')
     if ($unBtn.Parent) { [void]$unBtn.Parent.Children.Remove($unBtn) }
-    $unBtn.Margin = '0,12,0,0'; $unBtn.Padding = '22,10,22,10'; $unBtn.FontSize = 17; $unBtn.HorizontalAlignment = 'Left'; [void]$ux.Children.Add($unBtn); if ($global:OasisFromGames) { Lock-Ui $unBtn }
+    $unBtn.Margin = '0,12,0,0'; $unBtn.Padding = '22,10,22,10'; $unBtn.FontSize = 17; $unBtn.HorizontalAlignment = 'Left'; [void]$ux.Children.Add($unBtn); if ($global:OasisLimited) { Lock-Ui $unBtn }
   }
 }
 # a new version ready: the box's title and picture say so too
@@ -423,6 +425,8 @@ foreach ($tb in @(@(0xf11b, (L 'الألعاب' 'Games'), $false), @(0xf013, (L 
   # "Games": from the games screen Settings close and the games come back; from the desktop the games screen opens
   if (-not $tb[2]) { KPress $b { if ($global:OasisFromGames) { $w.Close() } else { $ge = Join-Path $payload 'Tools\GameLauncher\StartGames.exe'; if (Test-Path -LiteralPath $ge) { Start-Process $ge -ArgumentList 'kiosk' -WorkingDirectory (Split-Path $ge) } } } }
 }
+$shCap = New-KCaption $w; $shCap.VerticalAlignment = 'Center'; $shCap.Margin = '18,0,0,0'; [Windows.Controls.DockPanel]::SetDock($shCap, 'Right'); [void]$top.Children.Add($shCap)   # (the far end: the left in Arabic)
+if ($global:OasisFullScreen) { $shCap.Visibility = 'Collapsed' }
 $clock = KT '' 20 $shText 'Medium'; $clock.VerticalAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($clock, 'Right'); [void]$top.Children.Add($clock)
 function Set-ShellClock { $t = Get-Date; $clock.Text = "$($t.ToString('h:mm')) $(if ($t.Hour -lt 12) { L 'ص' 'AM' } else { L 'م' 'PM' })" }
 Set-ShellClock; $clockT = New-Object Windows.Threading.DispatcherTimer; $clockT.Interval = [TimeSpan]::FromSeconds(15); $clockT.Add_Tick({ Set-ShellClock }); $clockT.Start(); $w.Add_Closed({ $clockT.Stop() })
@@ -442,7 +446,7 @@ foreach ($sec in $script:sections) {
   $ib = New-Object Windows.Controls.Border; $ib.Width = 48; $ib.Height = 48; $ib.CornerRadius = 14; $ib.Margin = '0,0,14,0'; $ib.VerticalAlignment = 'Center'; $ic = KIcon $sec.icon 19 $shText2; $ib.Child = $ic
   [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$dp.Children.Add($ib)
   $tx = New-Object Windows.Controls.StackPanel; $tx.VerticalAlignment = 'Center'; [void]$dp.Children.Add($tx)
-  $off = $global:OasisFromGames -and $sec.key -in 'saves', 'players', 'look'
+  $off = $global:OasisLimited -and $sec.key -in 'saves', 'players', 'look'
   $nm = KT $sec.name 19 $shText 'Medium'; [void]$tx.Children.Add($nm)
   $sb = KT $(if ($off) { $script:desktopOnly } else { $sec.sub }) 13.5 $shText3; $sb.MaxHeight = 42; $sb.TextTrimming = 'CharacterEllipsis'; $sb.Margin = '0,3,0,0'; [void]$tx.Children.Add($sb)
   KPress $bd { Open-Hub $this.DataContext }; $bd.DataContext = $sec
@@ -523,7 +527,7 @@ function Get-KGames($sid) {
 }
 function Show-Emus {
   $script:curKey = 'emus'; Build-Pages; $pEmus.Children.Clear(); $pEmus.Margin = '0,0,0,10'
-  $ids = Chosen; $fg = [bool]$global:OasisFromGames
+  $ids = Chosen; $fg = [bool]$global:OasisLimited
   $top = New-Object Windows.Controls.WrapPanel; [void]$pEmus.Children.Add($top)
   foreach ($c in @(@(0xf067, (L "أضف أو شيل أجهزة ($($ids.Count))" "Add or remove systems ($($ids.Count))"), $p2, $fg), @(0xf07c, (L 'المجلدات' 'Folders'), $pWhere, $fg), @(0xf0a0, (L 'المساحة' 'Storage'), $pStorage, $false))) {
     if (-not $c[2]) { continue }
