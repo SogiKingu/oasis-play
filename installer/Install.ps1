@@ -654,13 +654,33 @@ function global:Show-PadTest {
   # (the controller in Settings, PadNav.ps1, already reads the pads: the same list, not opened twice)
   $own = -not ($global:OasisPadNav -and $global:OasisPadNav.ready -and [GameLauncher.Pads]::List.Count)
   if ($own) { $err = [GameLauncher.Pads]::Init($gl); if ($err) { [Windows.MessageBox]::Show((L "ما قدرت أقرأ الأيادي: $err" "Couldn't read the controllers: $err"), 'Setup') | Out-Null; return } }
-  $d = New-Object Windows.Window; $d.Title = (L 'جرّب يد التحكم' 'Try your controller'); $d.Width = 620; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
+  # the redesign's n4 picture: the card is the window, Close in the strip at its foot; teal for what works (as Linux, Setup/PadTest.cs)
+  function Raw($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }   # (as written: Brush turns the old teal into sand)
+  $dy = [bool]$global:OasisDay
+  $global:OasisTeal = Raw $(if ($dy) { '11998A' } else { '5FE0D2' }); $global:OasisTealBg = Raw $(if ($dy) { '1A11998A' } else { '1F5FE0D2' }); $global:OasisTealLine = Raw $(if ($dy) { '6611998A' } else { '665FE0D2' })
+  $cText = Raw $(if ($dy) { '1A1D25' } else { 'F5F7FB' }); $cText2 = Raw $(if ($dy) { '565C6A' } else { 'A3ACC0' })
+  $d = New-Object Windows.Window; $d.Title = (L 'جرّب يد التحكم' 'Try your controller'); $d.Width = 860; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterOwner'; $d.Owner = $global:OasisWindow; $d.ResizeMode = 'NoResize'
   $d.Tag = 'oasis-padtest'   # (PadNav: every button here is being tried; ○ / B held for 2 seconds closes it)
-  $d.Background = $global:OasisWindow.Background; $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
-  $root = New-Object Windows.Controls.StackPanel; $root.Margin = '24,20,24,20'; $d.Content = $root
+  $d.Background = Raw $(if ($dy) { 'FFFFFF' } else { '1A1D25' }); $d.FontFamily = $global:OasisWindow.FontFamily; $d.FlowDirection = (L 'RightToLeft' 'LeftToRight'); $d.Resources = $global:OasisWindow.Resources
+  $outer = New-Object Windows.Controls.DockPanel; $d.Content = $outer
+  $closeT = New-Object Windows.Controls.TextBlock; $closeT.Text = (L 'اقفل' 'Close'); $closeT.FontSize = 20; $closeT.FontWeight = 'SemiBold'; $closeT.Foreground = Raw '1A1D25'; $closeT.HorizontalAlignment = 'Center'; $closeT.VerticalAlignment = 'Center'
+  $close = New-Object Windows.Controls.Border; $close.Height = 50; $close.MinWidth = 130; $close.CornerRadius = 25; $close.Background = Raw $(if ($dy) { 'D2711A' } else { 'FFB062' }); $close.Padding = '26,0,26,0'; $close.Child = $closeT; $close.Cursor = 'Hand'; $close.HorizontalAlignment = 'Right'
+  $close.Add_MouseLeftButtonUp({ $d.Close() }.GetNewClosure())
+  $foot = New-Object Windows.Controls.Border; $foot.Background = Raw $(if ($dy) { 'F4F1EC' } else { '141820' }); $foot.Padding = '44,18,44,18'; $foot.Child = $close; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot)
+  $sv = New-Object Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'; $sv.MaxHeight = 760; [void]$outer.Children.Add($sv)
+  $root = New-Object Windows.Controls.StackPanel; $root.Margin = '44,36,44,24'; $sv.Content = $root
+  # the icon tile and the title
+  $title = New-Object Windows.Controls.DockPanel; $title.Margin = '0,0,0,14'
+  $tile = New-Object Windows.Controls.Border; $tile.Width = 60; $tile.Height = 60; $tile.CornerRadius = 16; $tile.Background = Raw $(if ($dy) { '24D2711A' } else { '2EFFB062' }); $tile.Margin = '0,0,18,0'
+  $tp = New-Object Windows.Shapes.Path; $tp.Data = [Windows.Media.Geometry]::Parse('M7 8 L17 8 A5 5 0 0 1 21.5 15 L20.5 18 A2 2 0 0 1 17 18.5 L15 15.5 L9 15.5 L7 18.5 A2 2 0 0 1 3.5 18 L2.5 15 A5 5 0 0 1 7 8 Z M7 11 L7 13.5 M5.8 12.2 L8.3 12.2 M16 11.5 L16.1 11.5 M17.8 13 L17.9 13'); $tp.Stroke = Raw $(if ($dy) { 'D2711A' } else { 'FFB062' }); $tp.StrokeThickness = 2; $tp.StrokeLineJoin = 'Round'; $tp.StrokeStartLineCap = 'Round'; $tp.StrokeEndLineCap = 'Round'
+  $tc = New-Object Windows.Controls.Canvas; $tc.Width = 24; $tc.Height = 24; [void]$tc.Children.Add($tp); $ti = New-Object Windows.Controls.Viewbox; $ti.Width = 28; $ti.Height = 28; $ti.Child = $tc; $tile.Child = $ti   # (the pad drawn, as Linux's Dlg.Icon)
+  [Windows.Controls.DockPanel]::SetDock($tile, 'Left'); [void]$title.Children.Add($tile)
+  $tt = New-Object Windows.Controls.TextBlock; $tt.Text = (L 'جرّب يد التحكم' 'Try your controller'); $tt.FontSize = 34; $tt.FontWeight = 'SemiBold'; $tt.Foreground = $cText; $tt.VerticalAlignment = 'Center'; [void]$title.Children.Add($tt)
+  $global:OasisPadTitle = $title
   $global:OasisTestRows = @()
   $fill = {
-    $root.Children.Clear(); $global:OasisTestRows = @()
+    $root.Children.Clear(); $global:OasisTestRows = @(); $global:OasisWorked = @{}
+    [void]$root.Children.Add($global:OasisPadTitle)
     $pad = [GameLauncher.Pads]::LeaderPad()
     if (-not $pad) {
       $m = New-Object Windows.Controls.TextBlock; $m.Text = (L 'ما لقيت يد تحكم. شبّك يد التحكم (سلك أو بلوتوث) واضغط "دوّر مرة ثانية".' 'No controller found. Connect your controller (cable or Bluetooth) and press "Search again".'); $m.Foreground = $global:OasisWhite; $m.FontSize = 16; $m.TextWrapping = 'Wrap'; [void]$root.Children.Add($m)
@@ -670,13 +690,15 @@ function global:Show-PadTest {
       return
     }
     $kind = [GameLauncher.Pads]::PadKind($pad); $mode = [GameLauncher.Pads]::MenuMode($pad); $set = [GameLauncher.Pads]::PromptSet($pad)
-    $head = New-Object Windows.Controls.DockPanel; [void]$root.Children.Add($head)
-    $img = New-Object Windows.Controls.Image; $img.Width = 96; $img.Height = 96; $img.Margin = '0,0,16,0'; try { $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl "icons\pads\$kind.png")) } catch {}
-    [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$head.Children.Add($img)
+    # the controller found: a teal box with its picture, its name and what to do
+    $head = New-Object Windows.Controls.DockPanel
+    $hb = New-Object Windows.Controls.Border; $hb.CornerRadius = 16; $hb.Padding = '20,14,20,14'; $hb.Margin = '0,0,0,10'; $hb.Background = $global:OasisTealBg; $hb.BorderBrush = $global:OasisTealLine; $hb.BorderThickness = 1.5; $hb.Child = $head; [void]$root.Children.Add($hb)
+    $img = New-Object Windows.Controls.Image; $img.Width = 64; $img.Height = 64; try { $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl "icons\pads\$kind.png")) } catch {}
+    $ib = New-Object Windows.Controls.Border; $ib.Margin = '0,0,16,0'; $ib.CornerRadius = 14; $ib.VerticalAlignment = 'Center'; $ib.Child = $img; if ($dy) { $ib.Padding = '6'; $ib.Background = Raw '2A2E37' }
+    [Windows.Controls.DockPanel]::SetDock($ib, 'Left'); [void]$head.Children.Add($ib)
     $hs = New-Object Windows.Controls.StackPanel; $hs.VerticalAlignment = 'Center'; [void]$head.Children.Add($hs)
-    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = (L 'لقيت يد التحكم' 'Found your controller'); $n1.FontSize = 22; $n1.FontWeight = 'SemiBold'; $n1.Foreground = $global:OasisWhite; [void]$hs.Children.Add($n1)
-    $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = $pad.Name; $n2.FontSize = 14; $n2.Foreground = $global:OasisGray; [void]$hs.Children.Add($n2)
-    $n3 = New-Object Windows.Controls.TextBlock; $n3.Text = (L 'اضغط كل اختصار، ويضيء لما يشتغل.' 'Press each shortcut; it lights up when it works.'); $n3.FontSize = 14; $n3.Foreground = $global:OasisGray; $n3.Margin = '0,14,0,6'; [void]$root.Children.Add($n3)
+    $n1 = New-Object Windows.Controls.TextBlock; $n1.Text = (L 'لقيت يد التحكم' 'Found your controller'); $n1.FontSize = 22; $n1.FontWeight = 'SemiBold'; $n1.Foreground = $cText; [void]$hs.Children.Add($n1)
+    $n2 = New-Object Windows.Controls.TextBlock; $n2.Text = $pad.Name + ' · ' + (L 'اضغط كل اختصار، ويضيء لما يشتغل.' 'press each shortcut; it lights up when it works.'); $n2.FontSize = 16; $n2.TextWrapping = 'Wrap'; $n2.Margin = '0,3,0,0'; $n2.Foreground = $cText2; [void]$hs.Children.Add($n2)
     # [what, buttons (pictures), test: SDL buttons that must be held (-1 = R2 trigger)]
     # (home: the Home button, the player's choice (Tools\menu-button.json), on any pad that has one; L3+R3: any pad whose sticks click and has no touchpad or Share; none: a pad with none of the three, older than PS2-era: not supported)
     $menuRow = switch ($mode) { 'startselect' { @((L 'فتح القائمة (اضغطهم مع بعض)' 'Open the menu (press them together)'), @('select', 'options'), @(4, 6)) } 'home' { @((L 'فتح القائمة (زر الهوم)' 'Open the menu (the Home button)'), @('home'), @(5)) } 'share' { @((L 'فتح القائمة' 'Open the menu'), @('share'), @(15)) } 'sticks' { @((L 'فتح القائمة (اضغط العصاتين)' 'Open the menu (press both sticks in)'), @('l3', 'r3'), @(7, 8)) } default { @((L 'فتح القائمة' 'Open the menu'), @('touchpad'), @(20)) } }
@@ -687,14 +709,17 @@ function global:Show-PadTest {
       $list = $list[1..($list.Count - 1)]
     }
     foreach ($it in $list) {
-      $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 10; $bd.Padding = '14,8,14,8'; $bd.Margin = '0,4,0,4'; $bd.Background = $global:OasisBox; $bd.BorderThickness = 2; $bd.BorderBrush = $global:OasisDim
+      $bd = New-Object Windows.Controls.Border; $bd.CornerRadius = 16; $bd.Padding = '20,10,20,10'; $bd.Margin = '0,3,0,3'; $bd.Background = [Windows.Media.Brushes]::Transparent; $bd.BorderThickness = 1.5; $bd.BorderBrush = [Windows.Media.Brushes]::Transparent
       $row = New-Object Windows.Controls.DockPanel; $bd.Child = $row
-      $bp = New-Object Windows.Controls.StackPanel; $bp.Orientation = 'Horizontal'; $bp.FlowDirection = 'LeftToRight'; [Windows.Controls.DockPanel]::SetDock($bp, 'Left')
+      $tick = New-Object Windows.Controls.TextBlock; $tick.Width = 30; $tick.FontSize = 22; $tick.FontWeight = 'SemiBold'; $tick.Foreground = $global:OasisTeal; $tick.VerticalAlignment = 'Center'; $tick.TextAlignment = 'Center'; [Windows.Controls.DockPanel]::SetDock($tick, 'Right'); [void]$row.Children.Add($tick)
+      $bp = New-Object Windows.Controls.StackPanel; $bp.Orientation = 'Horizontal'; $bp.FlowDirection = 'LeftToRight'; $bp.VerticalAlignment = 'Center'
       $k = 0; foreach ($nm in $it[1]) {
-        if ($k++) { $pl = New-Object Windows.Controls.TextBlock; $pl.Text = '+'; $pl.Foreground = $global:OasisGray; $pl.FontSize = 18; $pl.VerticalAlignment = 'Center'; $pl.Margin = '4,0,4,0'; [void]$bp.Children.Add($pl) }
-        $bi = New-Object Windows.Controls.Image; $bi.Width = 36; $bi.Height = 36; try { $bi.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl "icons\prompts\$set\$nm.png")) } catch {}; [void]$bp.Children.Add($bi) }
-      [void]$row.Children.Add($bp)
-      $tx = New-Object Windows.Controls.TextBlock; $tx.Text = $it[0]; $tx.FontSize = 16; $tx.Foreground = $global:OasisWhite; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
+        if ($k++) { $pl = New-Object Windows.Controls.TextBlock; $pl.Text = '+'; $pl.Foreground = $cText2; $pl.FontSize = 18; $pl.VerticalAlignment = 'Center'; $pl.Margin = '6,0,6,0'; [void]$bp.Children.Add($pl) }
+        $bi = New-Object Windows.Controls.Image; $bi.Width = 34; $bi.Height = 34; try { $bi.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl "icons\prompts\$set\$nm.png")) } catch {}; [void]$bp.Children.Add($bi) }
+      # (the button pictures are white: on a dark chip in the day look)
+      if ($dy) { $dk = New-Object Windows.Controls.Border; $dk.Background = Raw '2A2E37'; $dk.CornerRadius = 12; $dk.Padding = '10,4,10,4'; $dk.VerticalAlignment = 'Center'; $dk.Child = $bp; [Windows.Controls.DockPanel]::SetDock($dk, 'Right'); [void]$row.Children.Add($dk) }
+      else { [Windows.Controls.DockPanel]::SetDock($bp, 'Right'); [void]$row.Children.Add($bp) }
+      $tx = New-Object Windows.Controls.TextBlock; $tx.Text = $it[0]; $tx.FontSize = 21; $tx.FontWeight = 'Medium'; $tx.Foreground = $cText; $tx.VerticalAlignment = 'Center'; [void]$row.Children.Add($tx)
       [void]$root.Children.Add($bd); $global:OasisTestRows += , @($bd, $it[2])
     }
     $hx = New-Object Windows.Controls.TextBlock; $hx.Text = (L 'عشان تقفلها بيد التحكم: اضغط زر الرجوع مطوّل ثانيتين.' 'To close it with your controller: hold the back button for 2 seconds.'); $hx.FontSize = 13; $hx.Foreground = $global:OasisGray; $hx.Margin = '0,12,0,0'; $hx.TextWrapping = 'Wrap'; [void]$root.Children.Add($hx)
@@ -705,7 +730,11 @@ function global:Show-PadTest {
   $tm.Add_Tick({
     foreach ($r in $global:OasisTestRows) {
       $on = $true; foreach ($b in $r[1]) { $h = if ($b -eq -1) { [GameLauncher.Pads]::AxisMax(5) -gt 20000 } else { [GameLauncher.Pads]::AnyHeld($b) }; if (-not $h) { $on = $false } }
-      $r[0].BorderBrush = $(if ($on) { $global:OasisAmber } else { $global:OasisDim })
+      # (a shortcut that lit once keeps its tick)
+      if ($on -and -not $global:OasisWorked.ContainsKey($r[0])) { $global:OasisWorked[$r[0]] = $true; $r[0].Child.Children[0].Text = [string][char]0x2713 }
+      $w0 = $global:OasisWorked.ContainsKey($r[0])
+      $r[0].Background = $(if ($w0) { $global:OasisTealBg } else { [Windows.Media.Brushes]::Transparent })
+      $r[0].BorderBrush = $(if ($on) { $global:OasisTeal } elseif ($w0) { $global:OasisTealLine } else { [Windows.Media.Brushes]::Transparent })
     }
   })
   $tm.Start()
