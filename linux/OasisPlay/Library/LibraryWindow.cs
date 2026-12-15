@@ -52,12 +52,12 @@ public sealed partial class LibraryWindow : Window
         SystemDecorations = SystemDecorations.None; CanResize = false;
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
-        if (App.Args.Contains("--window")) { SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; }   // (a window with its title bar, as F11 makes it: pictures)
+        if (App.Args.Contains("--window")) { Framed(); }   // (a window with its title bar, as F11 makes it: pictures)
         else if (!size.Success && App.FromSteam) WindowState = WindowState.FullScreen;   // (--size: a picture of that size, never the whole screen)
         else if (!size.Success)
         {
             // from the desktop: a normal window, 80% of the screen in its middle (as F11 makes it); full screen is only from Steam
-            SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; WindowState = WindowState.Normal; v.Windowed = true; v.Maximized = false;
+            Framed(); WindowState = WindowState.Normal; v.Windowed = true; v.Maximized = false;
             if ((Screens.Primary ?? Screens.All.FirstOrDefault()) is { } sc) { var a = sc.WorkingArea; Width = a.Width / sc.Scaling * 0.8; Height = a.Height / sc.Scaling * 0.8; }
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
@@ -163,12 +163,21 @@ public sealed partial class LibraryWindow : Window
     {
         v.Query = null; v.Found = null; v.ListChanged(); v.GamePos = v.GameTarget(); SetHelp(); v.InvalidateVisual();
     }
+    /// a window with no title bar of Windows' or any strip over the top bar: our own buttons there, Windows' resize edges, snap and
+    /// round corners kept (Windows: the client area over the whole frame); Linux: the border only, as before
+    void Framed()
+    {
+        CanResize = true;
+        if (!OperatingSystem.IsWindows()) { SystemDecorations = SystemDecorations.BorderOnly; return; }
+        SystemDecorations = SystemDecorations.Full; ExtendClientAreaToDecorationsHint = true;
+        ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = -1;
+    }
     /// the window button on top: full screen, or a window with its title bar (a PC's desktop)
     void ToggleWindow()
     {
         if (WindowState == WindowState.FullScreen)
         {
-            SystemDecorations = SystemDecorations.BorderOnly; CanResize = true; WindowState = WindowState.Normal;   // (its own buttons in the top bar)
+            Framed(); WindowState = WindowState.Normal;   // (its own buttons in the top bar)
             var sc = Screens.ScreenFromWindow(this)?.WorkingArea; double k = RenderScaling;
             if (sc is { } a) { Width = a.Width / k * 0.8; Height = a.Height / k * 0.8; Position = new PixelPoint(a.X + (int)(a.Width * 0.1), a.Y + (int)(a.Height * 0.1)); }
             v.Windowed = true;
