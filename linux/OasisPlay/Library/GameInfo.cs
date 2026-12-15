@@ -44,6 +44,27 @@ public sealed class GameInfo
         catch (Exception e) { Ui.Log($"library: page of {g.Name}: {e.Message}"); return null; }
     }
 
+    /// only the emulator and core it starts with (a game picked: which saves and which emulator update it waits for, LibraryJobs.cs);
+    /// ("", "") when not known
+    public static (string emu, string core) EmuOf(LibSystem s, LibGame g)
+    {
+        try
+        {
+            s = g.From ?? s;
+            var i = new GameInfo { Emu = Opt(s.Command, "Emu").ToLowerInvariant(), Core = Opt(s.Command, "Core").ToLowerInvariant(), Rom = g.File };
+            if (i.Emu == "mp")
+            {
+                var m = Regex.Match(File.ReadAllText(g.File).Trim(), @"^([^|]+)\|([^|]*)\|(.+)$"); if (!m.Success) return ("", "");
+                i.Emu = m.Groups[1].Value.ToLowerInvariant(); i.Core = m.Groups[2].Value.ToLowerInvariant(); i.Rom = m.Groups[3].Value;
+            }
+            if (i.Emu == "") return ("", "");
+            i.Rom = Path.GetFullPath(Path.IsPathRooted(i.Rom) ? i.Rom : Path.Combine(Paths.Root, OperatingSystem.IsWindows() ? i.Rom : i.Rom.Replace('\\', '/')));
+            i.OwnEmulator();
+            return (i.Emu, i.Core);
+        }
+        catch (Exception e) { Ui.Log($"library: emulator of {g.Name}: {e.Message}"); return ("", ""); }
+    }
+
     /// the slower part (off the screen's thread): the game's cheats and its manual
     public void More()
     {

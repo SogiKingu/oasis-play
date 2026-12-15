@@ -507,14 +507,20 @@ public sealed partial class LibraryWindow : Window
     void Play(LibSystem s, LibGame g)
     {
         if (s.Name == "bench") return;
-        if (WaitToPlay(() => Play(s, g))) return;   // (the newest saves still coming down, an emulator being changed: LibraryJobs.cs)
+        WaitToPlay(s, g, r => PlayNow(s, g, r));   // (its own saves first, its emulator while a new version goes in, "Who are you?": LibraryJobs.cs)
+    }
+    void PlayNow(LibSystem s, LibGame g, GameRun r)
+    {
         s = g.From ?? s;   // (a game of the favourites list starts with its own system)
         var cmd = s.Command.Replace("%ESPATH%", Path.Combine(Paths.Root, "ES-DE")).Replace("%ROMPATH%", Paths.Games);
-        var parts = Split(cmd); if (parts.Count == 0) { Ui.Log($"library: {s.Name} has no command"); return; }
+        var parts = Split(cmd); if (parts.Count == 0) { Ui.Log($"library: {s.Name} has no command"); GameDone(r); return; }
         var args = parts.Skip(1).Select(a => a.Replace("%ROM%", g.File).Replace("%ROMRAW%", g.File).Replace("%BASENAME%", Path.GetFileNameWithoutExtension(g.File))).ToList();
+        // (a test: a hidden wait of that many seconds instead of the game, OASIS_PLAY_FAKE)
+        if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_PLAY_FAKE"), out var fakeSec)) { parts = new() { "powershell.exe" }; args = new() { "-NoProfile", "-WindowStyle", "Hidden", "-Command", $"Start-Sleep -Seconds {fakeSec}" }; }
         var started = DateTime.Now;
         Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), () =>
         {
+            GameDone(r); Timing.Mark("game: ended");
             if (!g.Name.StartsWith("━━") && Ran(started))   // (not a title row of the multiplayer list, nor a game that did not run)
             {
                 LibData.Played(s, g, started); LibData.Recents(v.Systems); if (v.Found == null) v.Sys = Math.Max(0, v.Systems.IndexOf(s)); v.ListChanged(); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
@@ -522,6 +528,8 @@ public sealed partial class LibraryWindow : Window
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
         });
+        if (running == null) GameDone(r);   // (it did not start)
+        else Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick)");
     }
     /// the game really ran: the launcher writes Tools/last-run.txt (how many seconds it was up) when the game closes. Nothing new there
     /// (the version picker closed, a missing BIOS...) or a few seconds (the emulator failed at once): not played

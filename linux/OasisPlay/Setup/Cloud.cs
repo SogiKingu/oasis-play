@@ -30,7 +30,8 @@ public static class Cloud
     public static string? Base;
     static string Dir => Path.Combine(Base ?? Paths.Root, "Tools", "rclone");
     public static string Exe => Path.Combine(Dir, OperatingSystem.IsWindows() ? "rclone.exe" : "rclone");
-    static string Conf => Path.Combine(Dir, "rclone.conf");
+    /// (tests: OASIS_RCLONE_CONF=<a config whose remote is a local folder>: nothing goes to the person's real cloud)
+    static string Conf => Environment.GetEnvironmentVariable("OASIS_RCLONE_CONF") is { Length: > 0 } t ? t : Path.Combine(Dir, "rclone.conf");
     static void Log(string m) { try { File.AppendAllText(Path.Combine(Paths.Root, "Tools", "save-sync-log.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {m}\n"); } catch { } Ui.Log("cloud: " + m); }
 
     /// rclone itself: the newest Linux build from its GitHub releases, once
@@ -62,11 +63,15 @@ public static class Cloud
     /// rclone with our config; returns exit code, output, errors
     static (int code, string output, string error) Run(int timeoutMs, params string[] args) => Run(timeoutMs, null, args);
     /// bytes: called with the bytes this copy moved so far (rclone's stats line each second), for the setup's progress
-    static (int code, string output, string error) Run(int timeoutMs, Action<long>? bytes, params string[] args)
+    static (int code, string output, string error) Run(int timeoutMs, Action<long>? bytes, params string[] args) => Run(timeoutMs, bytes, Slow, default, args);
+    static readonly string[] Slow = { "--contimeout", "15s", "--timeout", "60s", "--retries", "2", "--low-level-retries", "3" };   // no internet: it says so soon, it does not hang
+    /// a game waiting for its saves: no internet is known in seconds, not in a minute
+    static readonly string[] Quick = { "--contimeout", "4s", "--timeout", "10s", "--retries", "1", "--low-level-retries", "1" };   // (offline: told in about 4 seconds)
+    static (int code, string output, string error) Run(int timeoutMs, Action<long>? bytes, string[] net, CancellationToken stop, params string[] args)
     {
         var psi = new ProcessStartInfo(Exe) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };   // (Windows: no console over the games)
         psi.ArgumentList.Add("--config"); psi.ArgumentList.Add(Conf);
-        foreach (var f in new[] { "--contimeout", "15s", "--timeout", "60s", "--retries", "2", "--low-level-retries", "3" }) psi.ArgumentList.Add(f);   // no internet: it says so soon, it does not hang
+        foreach (var f in net) psi.ArgumentList.Add(f);
         if (bytes != null) foreach (var f in new[] { "--stats", "1s", "--stats-one-line", "--stats-log-level", "NOTICE" }) psi.ArgumentList.Add(f);
         foreach (var a in args) psi.ArgumentList.Add(a);
         using var p = new Process { StartInfo = psi }; var err = new System.Text.StringBuilder();
@@ -78,7 +83,12 @@ public static class Cloud
             else lock (err) err.AppendLine(e.Data);
         };
         p.Start(); var o = p.StandardOutput.ReadToEndAsync(); p.BeginErrorReadLine();
-        if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } return (-1, "", "timed out"); }
+        var until = DateTime.Now.AddMilliseconds(timeoutMs);
+        while (!p.WaitForExit(200))
+        {
+            if (stop.IsCancellationRequested) { try { p.Kill(true); } catch { } return (-1, "", "stopped"); }
+            if (DateTime.Now > until) { try { p.Kill(true); } catch { } return (-1, "", "timed out"); }
+        }
         p.WaitForExit(); lock (err) return (p.ExitCode, o.Result, err.ToString());
     }
     /// the setup's status line while saves come down: "جاري جلب ملفات حفظك من OneDrive: 1.2 من 3.4 جيجا (35%)" (Installer sets it)
@@ -258,12 +268,14 @@ public static class Cloud
 
     /// the saves changed since a game started (or everything newer: since = null) go up
     /// (this PC's first sync with this cloud instead, until it has had it)
-    public static int Upload(string kind, DateTime? since = null)
+    /// skip: a cloud folder left for later (a game is playing on it: SaveSync.cs)
+    public static int Upload(string kind, DateTime? since = null, Func<string, bool>? skip = null)
     {
         if (!FirstSyncDone(kind)) return FirstSync(kind)?.Up ?? -1;
         int n = 0, bad = 0; var st = SaveConflicts.Load(); Dictionary<string, (long size, DateTime time)>? all = null; bool listed = false;
         foreach (var (dir, name) in SaveBackup.Map())
         {
+            if (skip?.Invoke(name) == true) continue;
             var changed = LocalFiles(dir).Where(f => since == null || File.GetLastWriteTime(f) >= since.Value.AddSeconds(-10)).ToList(); if (changed.Count == 0) continue;
             // the cloud's times: a copy another device put there after the last sync, that ours (newer) is about to replace, is kept first
             // (after a game: only its folders, one by one; when the games open, every folder changed: the whole cloud once, 12-14 s)
@@ -293,8 +305,10 @@ public static class Cloud
         return bad == 0 ? n : -1;
     }
 
-    /// newer saves from the cloud come down (another PC played): only the folders that have some
-    public static int BringIn(string kind)
+    /// newer saves from the cloud come down (another PC played): only the folders that have some.
+    /// skip: asked just before a folder would come down: true leaves it (a game is playing on it, or it was just fetched for one: SaveSync.cs);
+    /// done: each folder that is up to date now (nothing newer there, or it came down)
+    public static int BringIn(string kind, Func<string, bool>? skip = null, Action<string>? done = null)
     {
         if (!FirstSyncDone(kind)) return FirstSync(kind)?.Down ?? -1;
         var cloud = List(kind); if (cloud == null) return -1;
@@ -308,21 +322,72 @@ public static class Cloud
             {
                 var p = Path.Combine(dir, c.Key[(name.Length + 1)..]);
                 if (!File.Exists(p) || File.GetLastWriteTimeUtc(p) < c.Value.time.AddSeconds(-1)) newer.Add(c);
-                else if (!st.ContainsKey(p) && Math.Abs((File.GetLastWriteTimeUtc(p) - c.Value.time).TotalSeconds) <= 2) SaveConflicts.Synced(st, p);   // the same on both: its time noted
+                else if (!SaveConflicts.Noted(st, p) && Math.Abs((File.GetLastWriteTimeUtc(p) - c.Value.time).TotalSeconds) <= 2) SaveConflicts.Synced(st, p);   // the same on both: its time noted
             }
             if (newer.Count > 0) todo.Add((dir, name, newer));
         }
-        long total = todo.Sum(t => t.newer.Sum(c => c.Value.size)), done = 0;
+        if (done != null) foreach (var (_, name) in SaveBackup.Map().Where(m => !todo.Any(t => t.name == m.name))) done(name);   // (nothing newer there)
+        long total = todo.Sum(t => t.newer.Sum(c => c.Value.size)), moved = 0; int left = 0;
         foreach (var (dir, name, newer) in todo)
         {
+            if (skip?.Invoke(name) == true) { left++; continue; }
             // this PC changed one too since the last sync (played offline): its copy is kept before the newer one comes over it
             foreach (var c in newer) { var p = Path.Combine(dir, c.Key[(name.Length + 1)..]); if (SaveConflicts.ChangedHere(st, p)) SaveConflicts.Keep(c.Key, p, "here"); }
-            var before = done; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update");
+            var before = moved; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update");
             if (r.code == 0) { n += newer.Count; foreach (var c in newer) SaveConflicts.Synced(st, Path.Combine(dir, c.Key[(name.Length + 1)..])); } else Log($"{kind} download {name}: {Short(r.error)}");
-            done += newer.Sum(c => c.Value.size); Say(kind, done, total);
+            done?.Invoke(name);   // (a folder shared by two places: told once per place, harmless)
+            moved += newer.Sum(c => c.Value.size); Say(kind, moved, total);
         }
+        if (left > 0) Log($"cloud download: {left} folders left for later (a game is using them, or they were just brought in for it)");
         SaveConflicts.Save(st);
         Log($"cloud download ({Name(kind)}): {n} newer files");
+        return n;
+    }
+
+    /// one game's saves before it starts (SaveSync.cs): only its emulator's cloud folders are listed (sub: only that part of one, "" all
+    /// of it), and only the files newer there come down, with the same "both changed" care as BringIn. Quick to give up: past timeoutMs,
+    /// or stop, or no internet: -1 (the game starts with what this PC has). Else the files that came down.
+    public static int BringInFor(string kind, List<(string dir, string name, string sub)> specs, int timeoutMs, CancellationToken stop)
+    {
+        if (specs.Count == 0) return 0;
+        var until = DateTime.Now.AddMilliseconds(timeoutMs);
+        int Left() => Math.Max(500, (int)(until - DateTime.Now).TotalMilliseconds);
+        static string Glob(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"[\\\[\]{}*?]", m => "\\" + m.Value);
+        var args = new List<string> { "lsjson", "-R", "--files-only", "--checkers", "32", Root(kind) };
+        foreach (var inc in specs.Select(s => "/" + Glob(s.name) + "/" + (s.sub == "" ? "" : Glob(s.sub) + "/") + "**").Distinct()) { args.Add("--include"); args.Add(inc); }
+        var r = Run(Left(), null, Quick, stop, args.ToArray()); if (r.code == 3) return 0;   // (no EmuSaves yet)
+        if (r.code != 0) { Log($"{kind} list for a game: {Short(r.error)}"); return -1; }
+        var cloud = new Dictionary<string, (long size, DateTime time)>();
+        foreach (var e in JsonNode.Parse(r.output)!.AsArray()) cloud[(string)e!["Path"]!] = ((long)e["Size"]!, DateTime.Parse((string)e["ModTime"]!).ToUniversalTime());
+        var st = SaveConflicts.Load(); int n = 0;
+        try
+        {
+            foreach (var (dir, name, sub) in specs)   // (two places can share one cloud folder, like Dolphin and RetroArch's Dolphin: both get it)
+            {
+                var pre = name + "/" + (sub == "" ? "" : sub + "/"); var newer = new List<string>();
+                foreach (var c in cloud.Where(c => c.Key.StartsWith(pre)))
+                {
+                    var p = Path.Combine(dir, c.Key[(name.Length + 1)..]);
+                    if (!File.Exists(p) || File.GetLastWriteTimeUtc(p) < c.Value.time.AddSeconds(-1)) newer.Add(c.Key);
+                    else if (!SaveConflicts.Noted(st, p) && Math.Abs((File.GetLastWriteTimeUtc(p) - c.Value.time).TotalSeconds) <= 2) SaveConflicts.Synced(st, p);
+                }
+                if (newer.Count == 0) continue;
+                foreach (var k in newer) { var p = Path.Combine(dir, k[(name.Length + 1)..]); if (SaveConflicts.ChangedHere(st, p)) SaveConflicts.Keep(k, p, "here"); }
+                // only those files, without listing the folder again
+                var list = Path.Combine(Path.GetTempPath(), $"oasis-files-{Guid.NewGuid():N}.txt");
+                File.WriteAllLines(list, newer.Select(k => k[(name.Length + 1)..]));
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    var c = Run(Left(), null, Quick, stop, "copy", $"{Root(kind)}/{name}", dir, "--files-from-raw", list, "--no-traverse", "--update");
+                    if (c.code != 0) { Log($"{kind} download for a game {name}: {Short(c.error)}"); return -1; }
+                }
+                finally { try { File.Delete(list); } catch { } }
+                n += newer.Count; foreach (var k in newer) SaveConflicts.Synced(st, Path.Combine(dir, k[(name.Length + 1)..]));
+            }
+        }
+        finally { SaveConflicts.Save(st); }
+        Log($"cloud download for a game ({Name(kind)}): {n} newer files in {string.Join(", ", specs.Select(s => s.name + (s.sub == "" ? "" : "/" + s.sub)).Distinct())}");
         return n;
     }
 }

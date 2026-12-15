@@ -36,10 +36,18 @@ public static class SaveConflicts
             }
             catch { }
     }
+    /// a save file's name in the state file: Linux its whole path; Windows its path from the install folder, as save-conflicts.ps1 writes
+    /// it (cloud-sync.ps1 still uploads after each game there, and both must read the same times)
+    static string Key(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return path;
+        var rel = Path.GetRelativePath(R, path); return rel.StartsWith("..") || Path.IsPathRooted(rel) ? path : rel;
+    }
     /// the file here is the same as there now: its time noted
-    public static void Synced(Dictionary<string, long> h, string path) { if (File.Exists(path)) h[path] = File.GetLastWriteTimeUtc(path).Ticks; }
-    public static bool ChangedHere(Dictionary<string, long> h, string path) => h.TryGetValue(path, out var t) && File.Exists(path) && File.GetLastWriteTimeUtc(path).Ticks > t + Slack;
-    public static bool ChangedThere(Dictionary<string, long> h, string path, DateTime thereUtc) => h.TryGetValue(path, out var t) && thereUtc.ToUniversalTime().Ticks > t + Slack;
+    public static void Synced(Dictionary<string, long> h, string path) { if (File.Exists(path)) h[Key(path)] = File.GetLastWriteTimeUtc(path).Ticks; }
+    public static bool ChangedHere(Dictionary<string, long> h, string path) => h.TryGetValue(Key(path), out var t) && File.Exists(path) && File.GetLastWriteTimeUtc(path).Ticks > t + Slack;
+    public static bool ChangedThere(Dictionary<string, long> h, string path, DateTime thereUtc) => h.TryGetValue(Key(path), out var t) && thereUtc.ToUniversalTime().Ticks > t + Slack;
+    public static bool Noted(Dictionary<string, long> h, string path) => h.ContainsKey(Key(path));
 
     /// a readable name for the save: the game's file name for most emulators; the PS1 / PS2 memory card; a PS3 save folder
     static string SaveName(string key)
@@ -99,7 +107,7 @@ public static class SaveConflicts
             foreach (var f in Directory.EnumerateFiles(here, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }))
             {
                 var o = Path.Combine(there, Path.GetRelativePath(here, f));
-                try { if (File.Exists(o) && Math.Abs((File.GetLastWriteTimeUtc(o) - File.GetLastWriteTimeUtc(f)).TotalSeconds) <= 2) st[f] = File.GetLastWriteTimeUtc(f).Ticks; } catch { }
+                try { if (File.Exists(o) && Math.Abs((File.GetLastWriteTimeUtc(o) - File.GetLastWriteTimeUtc(f)).TotalSeconds) <= 2) Synced(st, f); } catch { }
             }
         Save(st); return n;
     }

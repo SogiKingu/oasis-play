@@ -6,7 +6,11 @@
   -GuardOnly : يفحص الإعدادات بس بدون تحديث.   -Force : يتجاهل مهلة الـ 20 دقيقة بين كل فحص.
 #>
 #   -Only <name> : that emulator now (Settings > its page > "update"), RetroArch with its cores
-param([switch]$GuardOnly, [switch]$Force, [string]$Only)
+#   -Apply <name> -From <folder> -Id <version> : a new version Oasis Play downloaded and unpacked in the background (Setup\EmuStage.cs),
+#     put in now that the emulator is closed: the same steps as an update here (Install, Ensure-Settings, the start check, the old version
+#     back if it fails). Exit 0 in, 1 failed (rolled back), 2 not an emulator of this PC, 3 running (later).
+#     (OASIS_EMU_FAKE set: a test; the settings guard and the start check are skipped, 8 seconds of waiting instead)
+param([switch]$GuardOnly, [switch]$Force, [string]$Only, [string]$Apply, [string]$From, [string]$Id)
 if ($Only) { $Force = $true }
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -723,6 +727,38 @@ function Set-VSync([bool]$on) {
   if ($ms -and (Test-Path "$emuRoot\PPSSPP\PPSSPPWindows64.exe")) { Edit-Text "$ms\PSP\SYSTEM\ppsspp.ini" { param($t) Set-IniKey $t 'Graphics' 'VerticalSync' $B } }
   if (Test-Path "$emuRoot\melonDS\melonDS.exe") { Edit-Text "$emuRoot\melonDS\melonDS.toml" { param($t) Set-IniKey $t 'Screen' 'VSync' $b } }
   if (Test-Path "$emuRoot\Flycast\flycast.exe") { Edit-Text "$emuRoot\Flycast\emu.cfg" { param($t) Set-IniKey $t 'config' 'rend.vsync' $(if ($on) { 'yes' } else { 'no' }) } }
+}
+
+# ---------------------------------------------------------------- a version downloaded in the background goes in (-Apply)
+function Apply-Staged {
+  $e = $E[$Apply]; if (-not $e) { Log "$Apply apply: not an emulator of this PC"; return 2 }
+  $dir = Join-Path $emuRoot $e.Dir
+  if (Running $dir) { Log "$Apply apply: running, later"; return 3 }
+  if (-not $From -or -not (Test-Path -LiteralPath $From)) { Log "$Apply apply: nothing downloaded in $From"; return 2 }
+  Status (L "جاري تحديث $Apply … يتركّب" "Updating $Apply … putting it in")
+  Log "$Apply update: '$($state[$Apply])' -> '$Id' (downloaded in the background)"
+  $res = Install $Apply $e $From
+  if ($env:OASIS_EMU_FAKE) {   # (a test: the start check's 8 seconds, without starting it)
+    Log "$Apply apply: test (OASIS_EMU_FAKE): settings guard and start check skipped"
+    Status (L "جاري تحديث $Apply … يتجرّب" "Updating $Apply … trying it"); Start-Sleep 8; $ok = $true }
+  else {
+    Ensure-Settings   # put our settings back before testing
+    Status (L "جاري تحديث $Apply … يتجرّب" "Updating $Apply … trying it")
+    $ok = Smoke (Join-Path $dir $e.Exe)
+  }
+  if ($ok) {
+    $state[$Apply] = $Id; $state.Remove("failed:$Apply"); Save-State; Log "$Apply updated OK ($($res.Changed) files)"
+    Remove-Item -LiteralPath $res.Backup -Recurse -Force -ErrorAction SilentlyContinue
+    return 0
+  }
+  Rollback $e $res.Backup; Ensure-Settings; Log "$Apply FAILED to start after update -> rolled back"
+  $state["failed:$Apply"] = "$Id|$((Get-Date).ToString('o'))"; Save-State
+  return 1
+}
+if ($Apply) {
+  $code = 2
+  try { $code = @(Apply-Staged)[-1] } catch { Log "$Apply apply ERROR: $($_.Exception.Message)"; $code = 1 } finally { Status (L 'جاهز' 'Ready') }
+  exit $code
 }
 
 # ---------------------------------------------------------------- main

@@ -107,13 +107,14 @@ public static class SaveBackup
         File.WriteAllText(ConfigFile, new JsonObject { ["provider"] = provider, ["folder"] = folder }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
     /// new and changed saves to their place (after each game: since = when it started): the backup folder, or the cloud through rclone
-    public static void Backup(DateTime? since = null)
+    /// (skip: a save folder left for later, a game is playing on it: SaveSync.cs)
+    public static void Backup(DateTime? since = null, Func<string, bool>? skip = null)
     {
         var (p, folder) = Config();
-        if (Cloud.IsCloud(p)) { if (Cloud.SignedIn(p)) Cloud.Upload(p, since); return; }
+        if (Cloud.IsCloud(p)) { if (Cloud.SignedIn(p)) Cloud.Upload(p, since, skip); return; }
         if (p != "Folder" || folder == "" || !Directory.Exists(folder)) return;
         var dest = Path.Combine(folder, "EmuSaves"); int n = 0;
-        foreach (var (dir, name) in Map()) n += SaveConflicts.CopyNewer(dir, Path.Combine(dest, name), name, false);   // (a save changed here and there too: the one replaced is kept)
+        foreach (var (dir, name) in Map()) if (skip?.Invoke(name) != true) n += SaveConflicts.CopyNewer(dir, Path.Combine(dest, name), name, false);   // (a save changed here and there too: the one replaced is kept)
         Log($"save backup: {n} files -> {dest}");
     }
     /// the saves already in the backup folder, to this PC (the setup)

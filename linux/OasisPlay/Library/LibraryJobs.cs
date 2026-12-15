@@ -1,24 +1,25 @@
 // Oasis Play opens at once: oasis-play library --start (the desktop icon through StartGames.exe on Windows). The games are sharp and
 // playable from the first frame, with no card over them. What Start-Games.ps1 did before the games could be played now runs here,
-// after that frame, on a thread of its own (the screen's thread never waits for it):
-//   the language, a play mode left on, the Arabic copies (one hidden PowerShell); a handheld's picture to the big screen; the newest
-//   saves (setup-save-sync.ps1); "Who are you?" (Settings > Players, accounts on); Steam's guide button (steam-guide.ps1); the
-//   emulators' settings guard and updates (Update-Emulators.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded for next time
-//   (Update-OasisPlay.ps1). The PowerShell ones run hidden (Setup/WinJobs.cs).
+// after that frame, on threads of their own (the screen's thread never waits for them):
+//   the language, a play mode left on, the Arabic copies (one hidden PowerShell); a handheld's picture to the big screen; the
+//   emulators' settings guard (Update-Emulators.ps1 -GuardOnly); "Who are you?" (Settings > Players, accounts on); Steam's guide button
+//   (steam-guide.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded for next time (Update-OasisPlay.ps1). The PowerShell ones run
+//   hidden (Setup/WinJobs.cs). Beside them: the newest saves (Setup/SaveSync.cs) and the emulators' new versions (Setup/EmuStage.cs).
 // What they have to say comes as a small notice over the games (Notify): saves changed on two devices, Smart App Control, "What's new",
-// the first start's controller check. A new Oasis Play is one line in the top bar ("Update ready"), which opens the same question as
-// before (the card, LibraryStarting.cs): "Update now" closes the games, puts it in and opens them again (UpdateNow); nothing is put in
-// without it.
-// A game started while the saves are still coming down, while "Who are you?" is open, or while the guard or an update changes an
-// emulator waits for that first (WaitToPlay: the words over the games say what for, then it starts by itself). This is the hook for
-// the next step: only the emulator the game needs, its update downloaded aside and swapped in a moment.
+// the first start's controller check, emulator updates downloading. A new Oasis Play is one line in the top bar ("Update ready"), which
+// opens the same question as before (the card, LibraryStarting.cs): "Update now" closes the games, puts it in and opens them again
+// (UpdateNow); nothing is put in without it.
+// A game picked waits only for what it needs (WaitToPlay: the words over the games say what for, then it starts by itself, ○ lets it
+// go): "Who are you?" and the settings guard (every game); its own emulator while a new version of it goes in (the other systems play);
+// its own saves, fetched first (seconds; offline it starts with this PC's and the card says so).
 // The game lists read again when a job changed them (a new language, the Arabic copies, another player's favourites), once nothing
 // is open over the games.
 // Linux: its start (Start.cs, oasis-play play) still opens the games blurred with the card while its steps run (all C#, they make the
 // game lists before the games read them); the notices, the update line and the play hook are here for it too.
 // Tests: OASIS_START_FAKE=1 runs no script, each job waits as long as it took on the real PC instead (or only the jobs listed:
-// OASIS_START_FAKE=saves,who,steam,emulators,update); OASIS_TIMING=1 writes the marks
-// (Timing.cs); OASIS_FAKE_SAC=on, OASIS_FAKE_UPDATE=<version> show their notice and line.
+// OASIS_START_FAKE=saves,who,steam,emulators,update); OASIS_TIMING=1 writes the marks (Timing.cs: "game: picked" .. "game: launcher
+// started" is the time from a pick to the game); OASIS_FAKE_SAC=on, OASIS_FAKE_UPDATE=<version> show their notice and line;
+// OASIS_RCLONE_CONF (Cloud.cs), OASIS_EMU_FAKE (EmuStage.cs), OASIS_PLAY_FAKE=<seconds> (a hidden wait instead of the game, LibraryWindow.Play).
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Avalonia.Threading;
@@ -51,48 +52,107 @@ public sealed partial class LibraryWindow
     }
     void NoteClick() { var a = noteAct; NextNote(); try { a?.Invoke(); } catch (Exception e) { Ui.Log("library: notice: " + e.Message); } }
 
-    // ---------------- what a game waits for (set from the jobs' thread): job -> the words shown while it waits
+    // ---------------- what a game waits for (set from the jobs' thread): job -> the words shown while it waits.
+    // Every game: "who" (Who are you?) and "emu" (the settings guard, it rewrites every emulator's settings). Only that game: its emulator
+    // while a new version goes in (Setup/EmuStage.cs), its own saves coming first (Setup/SaveSync.cs).
     static readonly ConcurrentDictionary<string, string> blocking = new();
-    static string? PlayBlocked() { foreach (var k in new[] { "who", "saves", "emu" }) if (blocking.TryGetValue(k, out var s)) return s; return null; }
-    DispatcherTimer? waitTimer;
+    /// a game picked and what it needs: the emulator and core it starts with, its saves' fetch
+    public sealed class GameRun
+    {
+        public string Emu = "", Core = "", Upd = "";
+        public Setup.SaveSync.Fetch? Saves; public List<string> Folders = new();
+        public bool SavesAsked, Offline; public DateTime OfflineUntil;
+        public readonly DateTime Picked = DateTime.Now;
+    }
+    DispatcherTimer? waitTimer; GameRun? held;
     /// a game held: the card over the games (LibraryStarting.cs) says what for, ○ / Esc lets it go
     bool GameHeld => waitTimer != null;
-    /// true: the game waits (it starts by itself once nothing holds it); false: nothing to wait for, start it now.
-    /// The card is shown only here and in the starter's way (--starting): when something really has to finish first.
-    bool WaitToPlay(Action play)
+    /// the game starts now (go) or once nothing holds it, with the card saying what for (○ lets it go). The card is shown only here and in
+    /// the starter's way (--starting): when something really has to finish first.
+    void WaitToPlay(LibSystem s, LibGame g, Action<GameRun> go)
     {
-        if (PlayBlocked() is not { } why) return false;
-        if (waitTimer != null) return true;
-        static string Say(string w) => w.TrimEnd(' ', '…', '.') + " …\n" + Lang.Tr("اللعبة تشتغل أول ما يخلص", "The game starts as soon as it is done");
-        card.Light = v.Th.Id.EndsWith("-light"); Snap(); card.Say(Say(why)); card.IsVisible = true;
-        Ui.Log("library: the game waits for: " + why); Timing.Mark("library: a game waits for: " + why);
+        if (waitTimer != null) return;
+        var (emu, core) = GameInfo.EmuOf(s, g);
+        var r = new GameRun { Emu = emu, Core = core, Upd = OperatingSystem.IsWindows() ? Setup.EmuStage.NameOf(emu) : "" };
+        Timing.Mark($"game: picked ({g.Name}, {emu}{(core != "" ? "/" + core : "")})");
+        if (Holds(r) is not { } why) { go(r); return; }
+        static string Say(string w, bool tail) => tail ? w.TrimEnd(' ', '…', '.') + " …\n" + Lang.Tr("اللعبة تشتغل أول ما يخلص، و ○ يرجّعك للألعاب", "The game starts as soon as it is done; ○ takes you back to the games") : w;
+        card.Light = v.Th.Id.EndsWith("-light"); Snap(); card.Say(Say(why, !r.Offline)); card.IsVisible = true;
+        Ui.Log("library: the game waits for: " + why); Timing.Mark("game: waits for: " + why.Replace('\n', ' '));
+        held = r; string lastWhy = why;
         waitTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         waitTimer.Tick += (_, _) =>
         {
             card.InvalidateVisual();   // (the running bar)
-            if (PlayBlocked() is { } w) { card.Say(Say(w)); return; }
-            EndHold(); Ui.Log("library: nothing to wait for now: the game starts"); play();
+            if (Holds(r) is { } w) { card.Say(Say(w, !r.Offline)); if (w != lastWhy) { lastWhy = w; Timing.Mark("game: waits for: " + w.Replace('\n', ' ')); } return; }
+            held = null; EndHold(); Ui.Log("library: nothing to wait for now: the game starts"); go(r);
         };
         waitTimer.Start();
-        return true;
     }
+    /// what holds this game now (null: it starts, and from now its emulator and save folders are its own until it ends)
+    string? Holds(GameRun r)
+    {
+        if (blocking.TryGetValue("who", out var who)) return who;
+        // its saves first (Windows' start: the rest of them come behind the games), asked at once: they come while the rest is waited for
+        // (after "Who are you?": the player's own folder is one of them)
+        if (r.Emu != "" && !r.SavesAsked) { r.SavesAsked = true; r.Saves = Setup.SaveSync.ForGame(r.Emu, r.Core); r.Folders = r.Saves?.Names ?? Setup.SaveSync.Specs(r.Emu, r.Core).Select(x => x.name).Distinct().ToList(); }
+        if (blocking.TryGetValue("emu", out var guard)) return guard;
+        if (r.Upd != "" && Setup.EmuStage.Busy(r.Upd) is { } u) return u;
+        if (r.Saves is { } f)
+        {
+            if (!f.Job.IsCompleted) return f.WaitsForAll ? Lang.Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …") : Lang.Tr("أجيب ملفات الحفظ حق هاللعبة …", "Getting this game's saves …");
+            if (f.Job.Result < 0 && !r.Offline && !f.Stop.IsCancellationRequested)
+            {
+                r.Offline = true; r.OfflineUntil = DateTime.Now.AddSeconds(2.5);
+                Ui.Log("library: the game's saves could not be fetched: it starts with this PC's"); Timing.Mark("game: saves not reached");
+            }
+            if (r.Offline && DateTime.Now < r.OfflineUntil)
+                return Lang.Tr("ما قدرت أوصل لملفات الحفظ في السحابة (الإنترنت؟)\nاللعبة تبدأ بملفات الحفظ اللي على هالجهاز", "Couldn't reach the saves in the cloud (the internet?)\nThe game starts with the saves on this PC");
+        }
+        // nothing holds it: its emulator is its own now (no new version goes in while it plays), and so are its save folders
+        if (!Setup.EmuStage.TryStartGame(r.Upd)) return Setup.EmuStage.Busy(r.Upd) ?? Lang.Tr("جاري تحديث المحاكي …", "Updating the emulator …");
+        Setup.SaveSync.GameStarts(r.Folders);
+        return null;
+    }
+    /// the game has ended (or did not start): its emulator and save folders are free for the background jobs again
+    static void GameDone(GameRun r) { Setup.EmuStage.GameEnded(r.Upd); Setup.SaveSync.GameEnded(r.Folders); }
     void EndHold() { waitTimer?.Stop(); waitTimer = null; card.IsVisible = false; card.SetSnap(null); v.Focus(); v.InvalidateVisual(); }
-    /// a button while a game is held: ○ / B lets it go (the games again, nothing starts)
-    void HoldPress(int b) { if (b == Pads.East) { EndHold(); Ui.Log("library: the held game let go"); } }
+    /// a button while a game is held: ○ / B lets it go (the games again, nothing starts; its saves' fetch stops)
+    void HoldPress(int b)
+    {
+        if (b != Pads.East) return;
+        held?.Saves?.Stop.Cancel(); held = null; EndHold(); Ui.Log("library: the held game let go"); Timing.Mark("game: let go");
+    }
 
     // ---------------- the start's jobs, once the first frame is on the screen
     void StartJobs()
     {
         if (!StartMode || jobsStarted) return;
         jobsStarted = true; Timing.Mark("jobs: start");
-        // (a game started at once waits for the saves and "Who are you?": both are known now, before their turn comes)
-        blocking["saves"] = Lang.Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …");
+        // (a game started at once waits for "Who are you?": known now, before its turn comes; the settings guard while it runs; its own
+        // saves and its emulator's update are per game, WaitToPlay)
         bool who = false; try { who = Players.AccountsOn(); } catch { }
         if (who) blocking["who"] = Lang.Tr("اختار مين يلعب …", "Pick who is playing …");
         SacNotice(); NewsNotice(); PadCheckNotice(); FindUpdate();
-        if (OperatingSystem.IsWindows()) new Thread(() => { try { WinJobsRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = true, Name = "start jobs" }.Start();
+        if (OperatingSystem.IsWindows())
+        {
+            // the saves: the whole sync on a thread of its own (a game fetches its own first meanwhile: Setup/SaveSync.cs)
+            bool fakeSaves = FakeJob("saves");
+            try { Setup.SaveSync.Begin(fakeSaves); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+            new Thread(() =>
+            {
+                Timing.Mark("job: saves (whole sync, behind the games)"); var sw = Stopwatch.StartNew();
+                Setup.SaveSync.Full(fakeSaves);
+                Ui.Log($"start: saves {sw.ElapsedMilliseconds} ms"); Timing.Mark($"job: saves done ({sw.ElapsedMilliseconds} ms)");
+                if (Setup.SaveConflicts.TakeNotice() is { } cn) Notify(cn, ms: 15000);
+                if (ListsStamp() != listsAtStart) Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (another player's lists came down)
+            }) { IsBackground = true, Name = "saves" }.Start();
+            new Thread(() => { try { WinJobsRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = true, Name = "start jobs" }.Start();
+        }
         else blocking.Clear();   // (Linux: its steps ran in Start.cs before these games)
     }
+    static bool FakeJob(string job) { var f = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? ""; return f == "1" || f.Split(',').Contains(job); }
+    static readonly long listsAtStart = ListsStamp();
 
     /// Smart App Control on (Windows 11): it blocks the unsigned emulators (smart-app-control.ps1, the setup says it too); its settings from the notice
     void SacNotice()
@@ -170,7 +230,7 @@ public sealed partial class LibraryWindow
     {
         string root = Paths.Root, tools = Path.Combine(root, "Tools"), gl = Path.Combine(tools, "GameLauncher"), upd = Path.Combine(gl, "updater");
         var fakeEnv = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? "";
-        bool Fake(string job) => fakeEnv == "1" || fakeEnv.Split(',').Contains(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update)
+        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update)
         bool fake = fakeEnv != "";
         void Step(string name, Action a)
         {
@@ -195,13 +255,14 @@ public sealed partial class LibraryWindow
             (playMode ? $"try {{ . {Q(Path.Combine(gl, "play-mode.ps1"))}; Exit-PlayMode }} catch {{}}\n" : "") +
             $"try {{ & {Q(Path.Combine(gl, "arabic-copies.ps1"))} | Out-Null }} catch {{}}", 120000, 1200));
         Step("ES-DE leftovers", () => EsdeLeftovers(root, gl));
-        // the newest saves from the cloud or the backup folder (at most a minute: no internet, it goes on); a game waits for them
-        Step("saves", () =>
-        {
-            try { Ps("saves", Path.Combine(tools, "setup-save-sync.ps1"), 60000, 7000, "-Quiet"); } finally { blocking.TryRemove("saves", out _); }
-            if (Setup.SaveConflicts.TakeNotice() is { } cn) Notify(cn, ms: 15000);
-            if (!Fake("saves")) WinJobs.Ps(Path.Combine(tools, "save-backup.ps1"));
-        });
+        // (the newest saves: their own thread, StartJobs)
+        // the emulators' settings guard (Update-Emulators.ps1 -GuardOnly: a game waits for it, it rewrites their settings; a few seconds,
+        // before "Who are you?"); then their new versions on a thread of their own: checked and downloaded behind the games, each put in
+        // while it is closed (Setup/EmuStage.cs)
+        Step("emulators' settings", () => EmuGuard(upd, Fake("emulators")));
+        if (!Fake("emulators") || Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 })
+            new Thread(() => { Timing.Mark("job: emulator updates (behind the games)"); var sw = Stopwatch.StartNew(); Setup.EmuStage.Run(s => Notify(s, ms: 10000)); Timing.Mark($"job: emulator updates done ({sw.ElapsedMilliseconds} ms)"); }) { IsBackground = true, Name = "emulator updates" }.Start();
+        if (ListsStamp() != lists) { lists = ListsStamp(); Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }
         // who plays (accounts on): "Who are you?" in its own window over the games, their favourites and last played after it
         Step("who", () =>
         {
@@ -236,34 +297,28 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"); steam = k?.GetValue("SteamPath") is string sp && sp != ""; } catch { }
             if (steam && File.Exists(sg)) Ps("steam", sg, 120000, 700);
         });
-        // the emulators' settings guard and their updates (Update-Emulators.ps1 writes what it does into updater\status.txt)
-        Step("emulators", () => EmuJob(upd, Fake("emulators")));
-        if (ListsStamp() != lists) Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });
         // a new Oasis Play: downloaded in the background for next time (once a day; Update-OasisPlay.ps1 decides)
         if (!Fake("update")) try { var p = WinJobs.Ps(Path.Combine(upd, "Update-OasisPlay.ps1")); if (p != null) p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
         Timing.Mark("jobs: all done");
     }
 
-    /// Update-Emulators.ps1, hidden; while it changes an emulator (the guard, an update going in) a game waits (its status line says what)
-    void EmuJob(string upd, bool fake)
+    /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)
+    void EmuGuard(string upd, bool fake)
     {
         string Guard = Lang.Tr("جاري تجهيز الإعدادات …", "Checking the settings …");
-        if (fake) { blocking["emu"] = Guard; Thread.Sleep(1000); blocking.TryRemove("emu", out _); Thread.Sleep(5000); return; }
+        if (fake) { blocking["emu"] = Guard; Thread.Sleep(1000); blocking.TryRemove("emu", out _); return; }
         var status = Path.Combine(upd, "status.txt");
         try { File.WriteAllText(status, ""); } catch { }
         blocking["emu"] = Guard;   // (its first step, before the script has written a word)
         try
         {
-            var p = WinJobs.Ps(Path.Combine(upd, "Update-Emulators.ps1")); if (p == null) return;
-            var sw = Stopwatch.StartNew(); string last = ""; bool told = false;
+            var p = WinJobs.Ps(Path.Combine(upd, "Update-Emulators.ps1"), "-GuardOnly"); if (p == null) return;
+            var sw = Stopwatch.StartNew(); string last = "";
             while (!p.WaitForExit(300))
             {
-                if (sw.Elapsed > TimeSpan.FromMinutes(20)) { WinJobs.Stop(p); Ui.Log("start: emulators took over 20 minutes: stopped"); break; }
+                if (sw.Elapsed > TimeSpan.FromMinutes(5)) { WinJobs.Stop(p); Ui.Log("start: the emulators' settings took over 5 minutes: stopped"); break; }
                 var s = WinJobs.Read(status).Trim(); if (s == last || s == "") continue; last = s;
-                bool free = s is "جاهز" or "Ready" || s.StartsWith("جاري البحث عن تحديثات") || s.StartsWith("Checking for updates");
-                if (free) blocking.TryRemove("emu", out _); else blocking["emu"] = s;
-                if (!told && (s.StartsWith("جاري تحديث") || s.StartsWith("Updating")))
-                { told = true; Notify(Lang.Tr("نحدّث المحاكيات في الخلفية: تقدر تتصفح ألعابك، واللعبة تبدأ أول ما يخلص", "Updating the emulators in the background: browse your games, a game starts once it is done"), ms: 10000); }
+                if (s is "جاهز" or "Ready") blocking.TryRemove("emu", out _); else blocking["emu"] = s;
             }
         }
         finally { blocking.TryRemove("emu", out _); }
