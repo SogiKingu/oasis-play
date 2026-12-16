@@ -23,4 +23,17 @@ Expand-Archive $zip $dir -Force; Remove-Item $zip -Force
 $setup = Get-ChildItem $dir -Recurse -Filter Setup.exe | Where-Object { Test-Path -LiteralPath (Join-Path $_.DirectoryName 'payload') } | Select-Object -First 1
 if (-not $setup) { throw 'The setup was not found in the download.' }
 Write-Host '  Opening the setup window.' -ForegroundColor Green
-Start-Process $setup.FullName -WorkingDirectory $setup.DirectoryName
+# a release from before 0.27 has the PowerShell setup (installer\Install.ps1): opened the same way as before, so it can still say
+# when Smart App Control is on (Setup.exe is not signed yet, and Smart App Control may block it)
+$old = Join-Path $setup.DirectoryName 'installer\Install.ps1'
+try
+{
+    if (Test-Path -LiteralPath $old) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$old`"" }
+    else { Start-Process $setup.FullName -WorkingDirectory $setup.DirectoryName }
+}
+catch
+{
+    Write-Host "  Windows did not let the setup open: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host '  On Windows 11 this is often Smart App Control: https://github.com/SogiKingu/oasis-play#windows-smart-app-control'
+    Write-Host "  The setup is in $($setup.DirectoryName)"
+}

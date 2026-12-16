@@ -18,23 +18,40 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 >
 > **On Windows 11?** Read [Smart App Control](#windows-smart-app-control) before you install.
 
-**Contents:** [Features](#features) · [Install](#install) · [Where your files go](#where-your-files-go) · [Windows: Smart App Control](#windows-smart-app-control) · [For developers](#for-developers) · [Issues and ideas](#issues-and-ideas) · [License and credits](#license-and-credits)
+**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Install](#install) · [Where your files go](#where-your-files-go) · [Windows: Smart App Control](#windows-smart-app-control) · [For developers](#for-developers) · [Issues and ideas](#issues-and-ideas) · [License and credits](#license-and-credits)
+
+## Screenshots
+
+| The games: row | Grid | Shelves |
+|---|---|---|
+| <img src="docs/screenshots/games-row-en.jpg" alt="The games in a row" width="280"> | <img src="docs/screenshots/games-grid-en.jpg" alt="The games in a grid" width="280"> | <img src="docs/screenshots/games-shelves-en.jpg" alt="The systems on shelves" width="280"> |
+| **A game's page: its own settings** | **Settings: systems and emulators** | **Light look** |
+| <img src="docs/screenshots/game-page-en.jpg" alt="A game's page with its settings" width="280"> | <img src="docs/screenshots/settings-en.jpg" alt="Settings, systems and emulators" width="280"> | <img src="docs/screenshots/games-light-en.jpg" alt="The games in the light look" width="280"> |
+| **The in-game menu** | **The setup: welcome** | **The setup: your systems** |
+| <img src="docs/screenshots/in-game-menu-en.jpg" alt="The in-game menu" width="280"> | <img src="docs/screenshots/setup-welcome-en.jpg" alt="The setup's first step" width="280"> | <img src="docs/screenshots/setup-systems-en.jpg" alt="The setup picks your systems" width="280"> |
 
 ## Features
 
-- One setup for 25 systems, from NES to PS3, Wii U and Switch
-- Its own games screen: favourites, last played, games to play with friends, and themes to pick
-- Emulators downloaded from their official sources, and kept up to date
+- One setup for 25 systems, from NES to PS3, Wii U and Switch: five short steps, in the same look as the rest
+- One program: your games and Settings in one window, open at once
+- Three ways to see your games: a row, a grid or shelves; favourites, last played, and games to play with friends
+- A page for each game: what it is, its own settings (resolution, 16:9, screen look) and its cheats
+- Dark or light, Arabic or English, switched from the top bar in a second; everything is in both languages
+- A controller, a keyboard or a mouse on every screen
+- Emulators downloaded from their official sources; their updates come in the background, and the update button shows what is new
 - Settings picked for your PC, handheld or TV, with no questions
-- An in-game menu on any controller, opened with the Home button: save, load, rewind, cheats, close
-- Players with their own saves, and children's accounts with play time
+- An in-game menu on any controller, opened with the button you pick (Home by default) or Ctrl+Shift+M: save, load, rewind, cheats, close
+- "Who's playing?": players with their own saves, and children's accounts with play time
+- Clear messages when something is wrong (no games found, no internet, a game that did not start), with what to do next
+- Windows: a PC without Vulkan gets RetroArch games on Direct3D 11 by itself
 - Saves on your PC, in OneDrive, Google Drive or Dropbox, or on your server
 - Saves from emulators you used before, copied in during the setup
 - Games from EmuDeck, RetroDECK, RetroBat, LaunchBox or ES-DE: kept where they are, copied or moved, with a way back
 - Patches, cheats and mods for each game, switched on with a tick
 - Covers and game info, RetroAchievements, and Oasis Play in Steam
-- Arabic and English, chosen on the first page
 - Updates itself, and repairs itself with one press
+
+Everything above works the same on Windows and Linux, unless it says otherwise.
 
 ## Install
 
@@ -109,7 +126,7 @@ Oasis Play folder/
 **What it is.** Smart App Control (SAC) is a Windows 11 feature that blocks programs Windows does not recognize.
 It blocks many files of Oasis Play and the emulators, because they are not digitally signed.
 That is not because they are harmful: free, open-source projects often cannot pay for code signing.
-With SAC on, the games do not open. The setup tells you if it is on.
+With SAC on, the setup or the games may not open. Oasis Play tells you when it is on.
 
 **How to turn it off**
 
@@ -252,23 +269,40 @@ Privacy: this program will not transfer any information to other networked syste
 >
 > **عندك ويندوز 11؟** اقرا [التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) قبل ما تثبّت.
 
-**المحتويات:** [المميزات](#المميزات) · [التثبيت](#التثبيت) · [وين تحط ملفاتك](#وين-تحط-ملفاتك) · [ويندوز: التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) · [للمطورين](#للمطورين) · [المشاكل والاقتراحات](#المشاكل-والاقتراحات) · [الرخصة والحقوق](#الرخصة-والحقوق)
+**المحتويات:** [صور](#صور) · [المميزات](#المميزات) · [التثبيت](#التثبيت) · [وين تحط ملفاتك](#وين-تحط-ملفاتك) · [ويندوز: التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) · [للمطورين](#للمطورين) · [المشاكل والاقتراحات](#المشاكل-والاقتراحات) · [الرخصة والحقوق](#الرخصة-والحقوق)
+
+## صور
+
+| الألعاب: صف | شبكة | رفوف |
+|---|---|---|
+| <img src="docs/screenshots/games-row-ar.jpg" alt="الألعاب في صف" width="280"> | <img src="docs/screenshots/games-grid-ar.jpg" alt="الألعاب في شبكة" width="280"> | <img src="docs/screenshots/games-shelves-ar.jpg" alt="الأجهزة في رفوف" width="280"> |
+| **صفحة اللعبة: إعداداتها** | **الإعدادات: الأجهزة والمحاكيات** | **الشكل الفاتح** |
+| <img src="docs/screenshots/game-page-ar.jpg" alt="صفحة اللعبة وإعداداتها" width="280"> | <img src="docs/screenshots/settings-ar.jpg" alt="الإعدادات: الأجهزة والمحاكيات" width="280"> | <img src="docs/screenshots/games-light-ar.jpg" alt="الألعاب بالشكل الفاتح" width="280"> |
+| **القائمة داخل اللعبة** | **برنامج التثبيت: أهلاً** | **برنامج التثبيت: أجهزتك** |
+| <img src="docs/screenshots/in-game-menu-ar.jpg" alt="القائمة داخل اللعبة" width="280"> | <img src="docs/screenshots/setup-welcome-ar.jpg" alt="أول خطوة في برنامج التثبيت" width="280"> | <img src="docs/screenshots/setup-systems-ar.jpg" alt="برنامج التثبيت يختار أجهزتك" width="280"> |
 
 ## المميزات
 
-- برنامج تثبيت واحد لـ 25 جهاز، من NES إلى بلايستيشن 3 وWii U والسويتش
-- واجهة ألعاب خاصة فيه: المفضلة، وآخر مرة لعبتها، وألعاب تلعبها مع أصحابك، وثيمات تختار منها
-- المحاكيات تنزل من مصادرها الرسمية، وتتحدّث لحالها
+- برنامج تثبيت واحد لـ 25 جهاز، من NES إلى بلايستيشن 3 وWii U والسويتش: خمس خطوات قصيرة، بنفس شكل باقي البرنامج
+- برنامج واحد: ألعابك والإعدادات في نافذة وحدة، وتفتح على طول
+- ثلاث طرق تشوف فيها ألعابك: صف أو شبكة أو رفوف، مع المفضلة وآخر ما لعبت وألعاب تلعبها مع أصحابك
+- صفحة لكل لعبة: وش هي، وإعداداتها هي بس (الدقة، و16:9، وشكل الشاشة)، وأكواد الغش حقها
+- داكن أو فاتح، عربي أو إنجليزي، تبدّلها من الشريط اللي فوق بثانية، وكل شي موجود باللغتين
+- يد التحكم أو الكيبورد أو الماوس في كل الشاشات
+- المحاكيات تنزل من مصادرها الرسمية، وتحديثاتها تنزل بالخلفية، وزر التحديثات يوريك وش الجديد
 - إعدادات مضبوطة لجهازك أو جهازك المحمول أو التلفزيون، بدون أسئلة
-- قائمة داخل اللعبة بأي يد تحكم، تنفتح بزر Home: حفظ، وتحميل، وترجيع، وأكواد غش، وإغلاق
-- كل لاعب له ملفات حفظه، وحسابات للأطفال بوقت لعب محدد
+- قائمة داخل اللعبة بأي يد تحكم، تنفتح بالزر اللي تختاره (Home من البداية) أو بـ Ctrl+Shift+M: حفظ، وتحميل، وترجيع، وأكواد غش، وإغلاق
+- «مين يلعب؟»: كل لاعب له ملفات حفظه، وحسابات للأطفال بوقت لعب محدد
+- رسائل واضحة لو صار شي (ما فيه ألعاب، أو ما فيه إنترنت، أو لعبة ما اشتغلت)، وتقول لك وش تسوي
+- ويندوز: الجهاز اللي ما فيه Vulkan تشتغل فيه ألعاب RetroArch على Direct3D 11 لحالها
 - ملفات الحفظ على جهازك، أو في OneDrive أو Google Drive أو Dropbox، أو على السيرفر حقك
 - ملفات حفظك من المحاكيات اللي كانت عندك قبل، تنتسخ وقت التثبيت
 - ألعابك من EmuDeck أو RetroDECK أو RetroBat أو LaunchBox أو ES-DE: تخليها مكانها أو تنسخها أو تنقلها، وتقدر ترجّعها
 - باتشات وأكواد غش ومودات لكل لعبة، تشغّلها بعلامة صح
 - الأغلفة ومعلومات الألعاب، وRetroAchievements، وإضافة البرنامج لـ Steam
-- عربي وإنجليزي، تختار من أول صفحة
 - يحدّث نفسه، ويصلّح نفسه بضغطة
+
+كل اللي فوق يشتغل بنفس الطريقة في ويندوز ولينكس، إلا لو مكتوب غير كذا.
 
 ## التثبيت
 
@@ -356,7 +390,7 @@ Oasis Play folder/
 **وش هو.** التحكم الذكي في التطبيقات (Smart App Control) ميزة في ويندوز 11 تمنع البرامج اللي ويندوز ما يعرفها.
 تمنع كثير من ملفات Oasis Play والمحاكيات لأنها مو موقّعة رقمياً.
 وهذا مو لأنها ضارة: البرامج المجانية مفتوحة المصدر غالباً ما تقدر تدفع على التوقيع.
-ولو كانت الميزة شغّالة، الألعاب ما تفتح. وبرنامج التثبيت يقول لك إذا كانت شغّالة.
+ولو كانت الميزة شغّالة، ممكن برنامج التثبيت أو الألعاب ما تفتح. وOasis Play يقول لك إذا كانت شغّالة.
 
 **كيف تطفّيها**
 
