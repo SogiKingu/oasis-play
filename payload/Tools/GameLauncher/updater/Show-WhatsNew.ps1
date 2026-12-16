@@ -147,11 +147,35 @@ if ($Preview) {
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Preview); $enc.Save($fs); $fs.Close(); $w.Close(); return
 }
 # closes with any key, click, or controller button (pads read in memory: no file of the launcher is held open)
-$w.Add_KeyDown({ $w.Close() }); $w.Add_MouseDown({ $w.Close() })
+$w.Add_KeyDown({ param($s, $e) if ($e.Key -ne 'F24') { $w.Close() } }); $w.Add_MouseDown({ $w.Close() })   # (F24: the press that brought it to the front)
 $pads = $false
 try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\MenuLooks.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml; $pads = -not [GameLauncher.Pads]::Init($gl) } catch {}
 $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(60); $script:wait = 12   # ignore buttons for the first moment
 $tm.Add_Tick({ if ($script:wait -gt 0) { $script:wait--; if ($pads) { [void][GameLauncher.Pads]::Poll() }; return }; if ($pads -and [GameLauncher.Pads]::Poll() -ge 0) { $w.Close() } })
-$w.Add_Loaded({ $tm.Start(); $w.Activate() })
+# in front with the keys: shown by the updater after Oasis Play closed, Windows kept the focus on the taskbar (Enter opened Start,
+# the taskbar stayed over the full-screen look); taken as the in-game menu's questions take it (Menu.cs QuestionToFront)
+$front = $null
+try { $front = Add-Type -PassThru -Name WnFront -Namespace OasisWhatsNew -MemberDefinition @'
+[DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+[DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+[DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+[DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+public static bool Take(IntPtr h)
+{
+    IntPtr fg = GetForegroundWindow(); if (fg == h) return true;
+    uint me = GetCurrentThreadId(), ft = GetWindowThreadProcessId(fg, IntPtr.Zero);
+    if (ft != 0 && ft != me) AttachThreadInput(me, ft, true);
+    SetForegroundWindow(h);
+    if (ft != 0 && ft != me) AttachThreadInput(me, ft, false);
+    if (GetForegroundWindow() != h) { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); }   // (F24: the last key press is ours)
+    return GetForegroundWindow() == h;
+}
+'@ } catch {}
+$w.Add_Loaded({
+  $tm.Start(); $w.Activate()
+  if ($front) { try { $h = (New-Object Windows.Interop.WindowInteropHelper $w).Handle; if (-not $front::Take($h)) { $w.Dispatcher.BeginInvoke([Action]{ [void]$front::Take($h); $w.Activate(); $w.Focus() }, 'ApplicationIdle') | Out-Null }; $w.Focus() } catch {} }
+})
 [void]$w.ShowDialog(); $tm.Stop()
 if ($pads) { [GameLauncher.Pads]::Shutdown() }
