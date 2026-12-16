@@ -60,7 +60,7 @@ public static class Dlg
     static Bitmap? Art()
     {
         if (artTried) return art; artTried = true;
-        try { art = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/splash-bg.jpg"))); } catch { art = null; }
+        try { art = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/pics/background-desert.jpg"))); } catch { art = null; }
         return art;
     }
 

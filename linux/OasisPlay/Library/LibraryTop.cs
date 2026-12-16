@@ -10,7 +10,7 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryView
 {
-    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10, TopUpdate = 11, TopNote = 12, TopTheme = 13, TopLang = 14;
+    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10, TopUpdate = 11, TopNote = 12, TopTheme = 13, TopLang = 14, TopCoverLess = 15, TopCoverMore = 16;
     public bool Maximized;
     public string PlayerName = "";
     public bool Windowed, UpdateWaiting;
@@ -274,6 +274,26 @@ public sealed partial class LibraryView
                 dc.DrawText(wt, new Point(sb.Center.X - wt.Width / 2, sb.Center.Y - wt.Height / 2));
                 Hit(sb, HitKind.Top, TopLook + i); Spot(sb, Zone.Top, TopLook + i, segH / 2 * U);
             }
+        }
+
+        // the grid's covers' size, beside the views: [-] its name [+], - on the left and + on the right in both languages (as L2 / R2 on
+        // the controller); the end one dim at the smallest / the biggest (Ctrl + the wheel, Ctrl + / -, the menu, Settings > Look the same)
+        if (InGames && !InPage && Look == "grid" && Systems.Count > 0 && W / U - startEnd - endUsed > 500)
+        {
+            double bs = ph - 8, nw = Enumerable.Range(0, CoverWidths.Length).Max(i => T(CoverName(i), Ds.Caption * UT, Th.Text2, 0, 1, Medium).Width) / U + 16;
+            double zw = 8 + bs + nw + bs; var zb = E(endUsed, py, zw, ph); endUsed += zw + 18;
+            dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), 1), zb, rr, rr);
+            var less = new Rect(zb.X + 4 * U, zb.Y + 4 * U, bs * U, bs * U); var more = new Rect(zb.Right - (4 + bs) * U, zb.Y + 4 * U, bs * U, bs * U);
+            foreach (var (b, code, glyph, can) in new[] { (less, TopCoverLess, "", CoverSize > 0), (more, TopCoverMore, "", CoverSize < CoverWidths.Length - 1) })
+            {
+                bool on = TopOn(code) && can;
+                if (on) dc.DrawEllipse(Br(A(Th.Text, 0.1)), null, b.Center, b.Width / 2, b.Height / 2);
+                IconAt(dc, glyph, Ds.IconS * U, can ? (on ? Th.Text : A(Th.Text, 0.85)) : A(Th.Text, 0.28), b.Center);
+                Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, b.Width / 2);
+                if (TopOn(code)) Tip(dc, (code == TopCoverLess ? Lang.Tr("أغلفة أصغر", "Smaller covers") : Lang.Tr("أغلفة أكبر", "Bigger covers")) + (KeyMode ? (code == TopCoverLess ? "  (Ctrl −)" : "  (Ctrl +)") : "  (" + (code == TopCoverLess ? "L2" : "R2") + ")"), b, false);
+            }
+            var zt = T(CoverName(CoverSize), Ds.Caption * UT, Th.Text2, 0, 1, Medium);
+            dc.DrawText(zt, new Point(zb.Center.X - zt.Width / 2, zb.Center.Y - zt.Height / 2));
         }
 
         // the search box, in the middle

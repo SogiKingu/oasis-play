@@ -199,161 +199,162 @@ if (-not $Resumed -and -not $NoLaunch -and $romListed) {
 
 # ---------- شاشة اختيار اللاعبين ----------
 function Show-PlayerPicker($pads, $max) {
+  # the games window's «مين يلعب؟» card (linux\OasisPlay\Library\LibraryJoin.cs, Pickers.PickPlayers): one card in the middle over the
+  # desert of the games (dark or light, as picked in the setup), a circle per place in the controllers' colours, the buttons' pictures
+  # in one line and two pills for the mouse. ○ takes back the last one in; with nobody in, ○ / Esc / «رجوع» go back to the games and
+  # nothing starts (returns an empty list). Nobody pressing for a minute: back too.
   Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-  $n = [math]::Min($pads.Count, $max)   # عدد خانات اللاعبين في الشاشة
+  $n = [math]::Max(1, [math]::Min($pads.Count, $max))
+  $day = $false; try { $day = (Get-Content (Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt') -Raw -ErrorAction Stop).Trim() -eq 'day' } catch {}
+  function Tx($en, $ar) { if ($global:OasisLang -eq 'en') { $en } else { $ar } }
+  $rtl = $global:OasisLang -ne 'en'
+  function Rgb($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($hex)) }
+  function Pick($night, $light) { if ($day) { Rgb $light } else { Rgb $night } }
+  $text = Pick '#F4F1EC' '#1A1D25'; $text2 = Pick '#B9B2A8' '#4A443D'; $line = Pick '#1AFFFFFF' '#1A000000'; $glass = Pick '#0DFFFFFF' '#0D000000'
+  $sand = Pick '#FFB062' '#B85A0C'; $cardBg = Pick '#F51A1D25' '#FAFFFFFF'; $ink = Rgb '#15171D'
+
   $w = New-Object System.Windows.Window
   $w.WindowStyle = 'None'; $w.WindowState = 'Maximized'; $w.Topmost = $true; $w.ResizeMode = 'NoResize'
-  $w.Background = [Windows.Media.Brushes]::Black; $w.FlowDirection = 'LeftToRight'; $w.Cursor = [Windows.Input.Cursors]::None
+  $w.Background = Rgb '#111318'; $w.FlowDirection = 'LeftToRight'; $w.Cursor = [Windows.Input.Cursors]::None
+  $w.Add_MouseMove({ $w.Cursor = [Windows.Input.Cursors]::Arrow })
   $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $here 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'   # one font everywhere
-
-  # English on top, Arabic under it (smaller)
-  # ✕ ○ [select] [options] in the text: the PlayStation buttons as pictures (icons\prompts, Kenney Input Prompts, CC0)
+  # the buttons' pictures in the text (icons\prompts, Kenney Input Prompts, CC0)
   function Add-Rich($coll, $text, $size) {
     foreach ($part in [regex]::Split($text, '(✕|○|\[select\]|\[options\])')) {
       if (-not $part) { continue }
       $icon = @{ '✕' = 'cross'; '○' = 'circle'; '[select]' = 'select'; '[options]' = 'options' }[$part]
       $png = if ($icon) { Join-Path $here "icons\prompts\$([GameLauncher.Prompts]::Set)\$icon.png" } else { $null }
       if ($png -and (Test-Path $png)) {
-        $img = New-Object Windows.Controls.Image; $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$png); $img.Width = $size * 1.25; $img.Height = $size * 1.25; $img.Margin = '6,0,6,0'
+        $img = New-Object Windows.Controls.Image; $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$png); $img.Width = $size * 1.3; $img.Height = $size * 1.3; $img.Margin = '6,0,6,0'
         $c = New-Object Windows.Documents.InlineUIContainer $img; $c.BaselineAlignment = 'Center'; [void]$coll.Add($c)
       } else { [void]$coll.Add((New-Object Windows.Documents.Run $part)) }
     }
   }
-  function SetBi($tb, $en, $ar, $arScale = 0.7) {
-    $tb.Inlines.Clear(); Add-Rich $tb.Inlines $en $tb.FontSize; if ($global:OasisLang -eq 'en') { return }   # English only: no Arabic line under it
-    [void]$tb.Inlines.Add((New-Object Windows.Documents.LineBreak))
-    $sp = New-Object Windows.Documents.Span; $sp.FontSize = $tb.FontSize * $arScale; $sp.FlowDirection = 'RightToLeft'; Add-Rich $sp.Inlines $ar ($tb.FontSize * $arScale); [void]$tb.Inlines.Add($sp)
-  }
-  # the redesign's look (as Linux Pickers.PickPlayers and "Who are you?"): the night oasis behind, a circle per player in their controller's
-  # colour with their number; the one to press now bigger with the sand ring, the ones in with a tick and their controller's name, the rest faint
-  function Tx($en, $ar) { if ($global:OasisLang -eq 'en') { $en } else { $ar } }
-  $rtl = $global:OasisLang -ne 'en'
-  function Rgb($hex, [int]$alpha = 255) { $c = [Windows.Media.ColorConverter]::ConvertFromString($hex); $c.A = $alpha; New-Object Windows.Media.SolidColorBrush $c }
-  $sand = Rgb '#FFB062'; $cream = Rgb '#F4F1EC'; $dim = Rgb '#A3ACC0'
+  function TextLine($size, $brush, $weight = 'Normal') { $t = New-Object Windows.Controls.TextBlock; $t.FontSize = $size; $t.Foreground = $brush; $t.FontWeight = $weight; $t.HorizontalAlignment = 'Center'; $t.TextAlignment = 'Center'; $t.TextWrapping = 'Wrap'; $t.FlowDirection = $(if ($rtl) { 'RightToLeft' } else { 'LeftToRight' }); $t }
+
+  # the stage: the desert of the games behind (the light one in the light look), dimmed; the card in the middle
   $stage = New-Object Windows.Controls.Grid; $stage.Width = 1920; $stage.Height = 1080; $stage.ClipToBounds = $true
-  $bgPic = Join-Path $here 'icons\splash-bg.jpg'
-  if (Test-Path $bgPic) { try {
-    $bgB = New-Object Windows.Controls.Border; $bgB.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $bgB.Background = $ib
-    $bl = New-Object Windows.Media.Effects.BlurEffect; $bl.Radius = 7; $bgB.Effect = $bl; [void]$stage.Children.Add($bgB) } catch {} }
-  $shade = New-Object Windows.Controls.Border; $sg = New-Object Windows.Media.LinearGradientBrush; $sg.StartPoint = '0,0'; $sg.EndPoint = '0,1'
-  $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#9A0D0F13')), 0)); $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#C40D0F13')), 1))
-  $shade.Background = $sg; [void]$stage.Children.Add($shade)
-  $stack = New-Object Windows.Controls.StackPanel; $stack.VerticalAlignment = 'Center'; $stack.HorizontalAlignment = 'Center'; $stack.Margin = '0,0,0,120'
-  $title = New-Object Windows.Controls.TextBlock; $title.FontSize = 60; $title.FontWeight = 'SemiBold'; $title.Foreground = $cream; $title.HorizontalAlignment = 'Center'
-  $sub = New-Object Windows.Controls.TextBlock; $sub.FontSize = 24; $sub.Foreground = $dim; $sub.HorizontalAlignment = 'Center'; $sub.Margin = '0,12,0,60'; $sub.FlowDirection = $(if ($rtl) { 'RightToLeft' } else { 'LeftToRight' })
+  $bgPic = Join-Path $root $(if ($day) { 'Tools\Themes\desert-light\desert-day-games.jpg' } else { 'Tools\Themes\desert\desert-night-games.jpg' })
+  if (Test-Path $bgPic) { try { $bgB = New-Object Windows.Controls.Border; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $bgB.Background = $ib; [void]$stage.Children.Add($bgB) } catch {} }
+  $shade = New-Object Windows.Controls.Border; $shade.Background = Rgb $(if ($day) { '#66000000' } else { '#8C000000' }); [void]$stage.Children.Add($shade)
+  $stack = New-Object Windows.Controls.StackPanel
+  $title = TextLine 27 $text 'SemiBold'; $sub = TextLine 17 $text2 'Medium'; $sub.Margin = '0,10,0,0'
   [void]$stack.Children.Add($title); [void]$stack.Children.Add($sub)
-  $d = 150; $step = [math]::Min(330, 1760 / [math]::Max(1, $n))
-  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.HorizontalAlignment = 'Center'; $row.FlowDirection = $(if ($rtl) { 'RightToLeft' } else { 'LeftToRight' })
-  $rows = @()
-  $colors = @('#4A8CFF', '#FF6B6B', '#4FD18B', '#F2C94C')
+  $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.HorizontalAlignment = 'Center'; $row.Margin = '0,20,0,8'; $row.FlowDirection = $(if ($rtl) { 'RightToLeft' } else { 'LeftToRight' })
+  $rows = @(); $colors = @('#4A8CFF', '#FF6B6B', '#4FD18B', '#F2C94C')
   for ($i = 0; $i -lt $n; $i++) {
-    $mark = New-Object Windows.Controls.TextBlock; $mark.FontSize = 64; $mark.FontWeight = 'SemiBold'; $mark.HorizontalAlignment = 'Center'; $mark.VerticalAlignment = 'Center'; $mark.FlowDirection = 'LeftToRight'
-    $tick = New-Object Windows.Shapes.Path; $tick.Data = [Windows.Media.Geometry]::Parse('M2,9 L7,14 L16,3'); $tick.Stroke = Rgb '#15171D'; $tick.StrokeThickness = 8; $tick.StrokeStartLineCap = 'Round'; $tick.StrokeEndLineCap = 'Round'; $tick.StrokeLineJoin = 'Round'
-    $tick.Stretch = 'Uniform'; $tick.Width = 58; $tick.Height = 46; $tick.HorizontalAlignment = 'Center'; $tick.VerticalAlignment = 'Center'
+    $mark = New-Object Windows.Controls.TextBlock; $mark.FontSize = 30; $mark.FontWeight = 'SemiBold'; $mark.HorizontalAlignment = 'Center'; $mark.VerticalAlignment = 'Center'; $mark.FlowDirection = 'LeftToRight'
+    $tick = New-Object Windows.Shapes.Path; $tick.Data = [Windows.Media.Geometry]::Parse('M2,9 L7,14 L16,3'); $tick.Stroke = $ink; $tick.StrokeThickness = 4; $tick.StrokeStartLineCap = 'Round'; $tick.StrokeEndLineCap = 'Round'; $tick.StrokeLineJoin = 'Round'
+    $tick.Stretch = 'Uniform'; $tick.Width = 28; $tick.Height = 22; $tick.HorizontalAlignment = 'Center'; $tick.VerticalAlignment = 'Center'; $tick.FlowDirection = 'LeftToRight'
     $face = New-Object Windows.Controls.Grid; [void]$face.Children.Add($mark); [void]$face.Children.Add($tick)
-    $circle = New-Object Windows.Controls.Border; $circle.Width = $d; $circle.Height = $d; $circle.CornerRadius = $d; $circle.BorderThickness = 3; $circle.Child = $face; $circle.HorizontalAlignment = 'Center'; $circle.VerticalAlignment = 'Center'
-    $ring = New-Object Windows.Controls.Border; $ring.CornerRadius = 400; $ring.BorderBrush = $sand; $ring.BorderThickness = 5; $ring.Padding = 5; $ring.HorizontalAlignment = 'Center'; $ring.VerticalAlignment = 'Center'
-    $ri = New-Object Windows.Controls.Border; $ri.CornerRadius = 400; $ri.Background = Rgb '#14161C'; $ri.Padding = 3; $rs = New-Object Windows.Controls.Border; $rs.Width = $d * 1.18 - 8; $rs.Height = $d * 1.18 - 8; $ri.Child = $rs; $ring.Child = $ri
-    $glow = New-Object Windows.Media.Effects.DropShadowEffect; $glow.Color = [Windows.Media.ColorConverter]::ConvertFromString('#FFB062'); $glow.BlurRadius = 40; $glow.ShadowDepth = 0; $glow.Opacity = 0.6; $ring.Effect = $glow
-    $holder = New-Object Windows.Controls.Grid; $holder.Width = $d * 1.18 + 26; $holder.Height = $d * 1.18 + 26; $holder.HorizontalAlignment = 'Center'; [void]$holder.Children.Add($ring); [void]$holder.Children.Add($circle)
-    $name = New-Object Windows.Controls.TextBlock; $name.Text = (Tx "Player $($i + 1)" "اللاعب $($i + 1)"); $name.FontSize = 30; $name.FontWeight = 'SemiBold'; $name.HorizontalAlignment = 'Center'; $name.Margin = '0,6,0,0'; $name.FlowDirection = $row.FlowDirection
-    $tag = New-Object Windows.Controls.TextBlock; $tag.FontSize = 20; $tag.HorizontalAlignment = 'Center'; $tag.TextAlignment = 'Center'; $tag.TextWrapping = 'Wrap'; $tag.MaxWidth = $step - 30; $tag.Margin = '0,6,0,0'; $tag.FlowDirection = $row.FlowDirection
-    $sp = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($holder); [void]$sp.Children.Add($name); [void]$sp.Children.Add($tag)
-    $cell = New-Object Windows.Controls.Border; $cell.Width = $step; $cell.Child = $sp; $cell.FlowDirection = 'LeftToRight'; [void]$row.Children.Add($cell)
-    $rows += , @($circle, $mark, $tick, $ring, $name, $tag)
+    $circle = New-Object Windows.Controls.Border; $circle.Width = 72; $circle.Height = 72; $circle.CornerRadius = 36; $circle.BorderThickness = 2; $circle.Child = $face
+    $ring = New-Object Windows.Controls.Border; $ring.CornerRadius = 44; $ring.Padding = 4; $ring.BorderThickness = 3; $ring.HorizontalAlignment = 'Center'; $ring.Child = $circle
+    $glow = New-Object Windows.Media.Effects.DropShadowEffect; $glow.Color = ([Windows.Media.ColorConverter]::ConvertFromString('#FFB062')); $glow.BlurRadius = 22; $glow.ShadowDepth = 0; $glow.Opacity = 0.35
+    $name = TextLine 20 $text 'Medium'; $name.Text = (Tx "Player $($i + 1)" "اللاعب $($i + 1)"); $name.Margin = '0,6,0,0'
+    $tag = TextLine 16 $text2 'Medium'; $tag.Margin = '0,4,0,0'
+    $sp = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($ring); [void]$sp.Children.Add($name); [void]$sp.Children.Add($tag)
+    $cell = New-Object Windows.Controls.Border; $cell.Width = 132; $cell.Margin = '6,0,6,0'; $cell.Padding = '6,8,6,8'; $cell.CornerRadius = 16; $cell.Child = $sp; [void]$row.Children.Add($cell)
+    $rows += , @($circle, $mark, $tick, $ring, $name, $tag, $cell, $glow)
   }
-  # medium leaning small (0.78 of the drawn sizes, 0.8 for the pickers), but not on a handheld's own screen, 26 cm wide or less (the menu's SmallScreen): there as drawn
+  [void]$stack.Children.Add($row)
+  $keys = TextLine 18 $text2 'Medium'; $keys.Margin = '0,12,0,0'; [void]$stack.Children.Add($keys)
+  # the pills (the mouse): Play in the sand gradient, Back in glass
+  $script:pickResult = $null
+  function Pill($word, $main) {
+    $b = New-Object Windows.Controls.Border; $b.Height = 48; $b.MinWidth = 120; $b.CornerRadius = 24; $b.Padding = '22,0,22,0'; $b.Margin = '6,0,6,0'; $b.Cursor = [Windows.Input.Cursors]::Hand
+    if ($main) { $g = New-Object Windows.Media.LinearGradientBrush; $g.StartPoint = '0,0'; $g.EndPoint = '1,1'; $g.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); $g.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F08A3E')), 1)); $b.Background = $g }
+    else { $b.Background = $glass; $b.BorderBrush = $line; $b.BorderThickness = 1 }
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = $word; $t.FontSize = 19; $t.FontWeight = $(if ($main) { 'SemiBold' } else { 'Medium' }); $t.Foreground = $(if ($main) { Rgb '#1B1208' } else { $text }); $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; $b.Child = $t
+    $b
+  }
+  $pills = New-Object Windows.Controls.StackPanel; $pills.Orientation = 'Horizontal'; $pills.HorizontalAlignment = 'Center'; $pills.Margin = '0,12,0,0'; $pills.FlowDirection = $row.FlowDirection
+  $playPill = Pill (Tx 'Play' 'العب') $true; $backPill = Pill (Tx 'Back' 'رجوع') $false
+  [void]$pills.Children.Add($playPill); [void]$pills.Children.Add($backPill); [void]$stack.Children.Add($pills)
+  $card = New-Object Windows.Controls.Border; $card.Width = 700; $card.CornerRadius = 18; $card.Background = $cardBg; $card.BorderBrush = $line; $card.BorderThickness = 1; $card.Padding = '32,24,32,24'; $card.Child = $stack
+  $card.HorizontalAlignment = 'Center'; $card.VerticalAlignment = 'Center'
+  $cs = New-Object Windows.Media.Effects.DropShadowEffect; $cs.BlurRadius = 70; $cs.ShadowDepth = 24; $cs.Direction = 270; $cs.Opacity = 0.5; $card.Effect = $cs
+  # medium leaning small: the desktop's own size (0.75 of the drawn one, as the games window), a handheld's own screen (26 cm wide or less) bigger
   if ($null -eq $script:uiK) { $script:uiK = $(if ($env:OASIS_FAKE_SMALL -eq '1' -or $(try { $ms = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop | Where-Object { $_.Active }); $ms.Count -and -not @($ms | Where-Object { $_.MaxHorizontalImageSize -eq 0 -or $_.MaxHorizontalImageSize -gt 26 }).Count } catch { $false })) { 1 } else { 0.8 }) }
-  [void]$stack.Children.Add($row); $stack.LayoutTransform = New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK; [void]$stage.Children.Add($stack)   # (medium leaning small, as the games screen)
-  # the keys in the bar at the bottom, at the start side
-  $bar = New-Object Windows.Controls.Border; $bar.Background = Rgb '#0D0F13' 230; $bar.Height = 76; $bar.VerticalAlignment = 'Bottom'
-  $hint = New-Object Windows.Controls.TextBlock; $hint.FontSize = 20; $hint.Foreground = [Windows.Media.Brushes]::White; $hint.VerticalAlignment = 'Center'; $hint.Margin = '56,0'
-  $hint.HorizontalAlignment = $(if ($rtl) { 'Right' } else { 'Left' }); $hint.FlowDirection = $row.FlowDirection; $bar.Child = $hint; [void]$stage.Children.Add($bar)
-  $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.Child = $stage; $w.Background = Rgb '#0D0F13'
+  $k = $(if ($script:uiK -ge 1) { 1.2 } else { 0.95 }); $card.LayoutTransform = New-Object Windows.Media.ScaleTransform $k, $k
+  [void]$stage.Children.Add($card)
+  $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'UniformToFill'; $vb.Child = $stage
   $w.Content = $vb
 
   $script:order = New-Object System.Collections.Generic.List[int]
-  $script:doneAt = $null
-  $script:confirm = $false
-  $started = Get-Date
-
+  $script:doneAt = $null; $script:confirm = $false; $script:cancel = $false
+  $script:started = Get-Date
   $refresh = {
     $title.Text = $(if ($script:confirm) { Tx 'All set?' 'كذا تمام؟' } else { Tx 'Who''s playing?' 'مين يلعب؟' })
     $sub.Text = $(if ($script:confirm) { Tx 'This is the players'' order in the game.' 'هذا ترتيب اللاعبين في اللعبة.' } else { Tx 'Each player presses a button on their controller, in turn.' 'كل لاعب يضغط أي زر في يده، بالدور.' })
-    $hint.Inlines.Clear()
-    Add-Rich $hint.Inlines $(if ($script:confirm) { Tx '✕ Play      ○ Back      [select] Start over' '✕ ابدأ اللعب      ○ تراجع      [select] من جديد' } else { Tx '○ Back      [select] Start over      [options] Play with who''s in' '○ تراجع      [select] من جديد      [options] العب باللي دخلوا' }) 20
+    $keys.Inlines.Clear()
+    Add-Rich $keys.Inlines $(if ($script:confirm) { Tx '✕ Play      ○ Back      [select] Start over' '✕ ابدأ اللعب      ○ تراجع      [select] من جديد' }
+                             elseif ($script:order.Count -eq 0) { Tx 'Any button joins      ○ Back to the games' 'أي زر يدخّلك      ○ رجوع للألعاب' }
+                             else { Tx '[options] Play with who''s in      ○ Back      [select] Start over' '[options] العب باللي دخلوا      ○ تراجع      [select] من جديد' }) 18
     for ($i = 0; $i -lt $n; $i++) {
-      $circle, $mark, $tick, $ring, $name, $tag = $rows[$i]
+      $circle, $mark, $tick, $ring, $name, $tag, $cell, $glow = $rows[$i]
       $c = [Windows.Media.ColorConverter]::ConvertFromString($colors[$i % 4])
       $in = $i -lt $script:order.Count; $now = (-not $script:confirm) -and $i -eq $script:order.Count
-      $dd = $(if ($now) { $d * 1.18 } else { $d }); $circle.Width = $dd; $circle.Height = $dd
-      $ring.Visibility = $(if ($now) { 'Visible' } else { 'Collapsed' })
       $tick.Visibility = $(if ($in) { 'Visible' } else { 'Collapsed' }); $mark.Visibility = $(if ($in) { 'Collapsed' } else { 'Visible' }); $mark.Text = "$($i + 1)"
-      $name.FontSize = $(if ($now) { 34 } else { 30 })
-      if ($in) {
-        $circle.Background = New-Object Windows.Media.SolidColorBrush $c; $circle.BorderBrush = [Windows.Media.Brushes]::Transparent
-        $tag.Text = $pads[$script:order[$i]].Name; $tag.Foreground = $dim; $name.Foreground = $cream
-      } elseif ($now) {
-        $circle.Background = New-Object Windows.Media.SolidColorBrush $c; $circle.BorderBrush = [Windows.Media.Brushes]::Transparent; $mark.Foreground = Rgb '#15171D'
-        $tag.Text = (Tx 'Press any button…' 'اضغط أي زر…'); $tag.Foreground = $sand; $name.Foreground = $cream
-      } else {
-        $f = $c; $f.A = 0x14; $circle.Background = New-Object Windows.Media.SolidColorBrush $f; $e = $c; $e.A = 0x88; $circle.BorderBrush = New-Object Windows.Media.SolidColorBrush $e
-        $mark.Foreground = New-Object Windows.Media.SolidColorBrush $c
-        $tag.Text = $(if ($script:confirm) { Tx 'Not in' 'ما دخل' } else { Tx 'Waiting…' 'ينتظر…' }); $tag.Foreground = Rgb '#F4F1EC' 0x66; $name.Foreground = Rgb '#F4F1EC' 0x99
-      }
+      $ring.BorderBrush = $(if ($now) { $sand } else { [Windows.Media.Brushes]::Transparent }); $ring.Effect = $(if ($now) { $glow } else { $null })
+      $cell.Background = $(if ($now) { Pick '#0DFFFFFF' '#0D000000' } else { [Windows.Media.Brushes]::Transparent }); $cell.Opacity = $(if ($in -or $now) { 1 } else { 0.7 })
+      if ($in -or $now) { $circle.Background = New-Object Windows.Media.SolidColorBrush $c; $circle.BorderBrush = [Windows.Media.Brushes]::Transparent; $mark.Foreground = $ink }
+      else { $f = $c; $f.A = 0x14; $circle.Background = New-Object Windows.Media.SolidColorBrush $f; $e = $c; $e.A = 0x88; $circle.BorderBrush = New-Object Windows.Media.SolidColorBrush $e; $mark.Foreground = New-Object Windows.Media.SolidColorBrush $c }
+      $tag.Foreground = $(if ($now) { $sand } else { $text2 })
+      $tag.Text = $(if ($in) { $pads[$script:order[$i]].Name } elseif ($now) { Tx 'Press any button…' 'اضغط أي زر…' } elseif ($script:confirm) { Tx 'Not in' 'ما دخل' } else { Tx 'Waiting…' 'ينتظر…' })
     }
   }
-
   & $refresh
-  if ($script:previewAssigned) { foreach ($k in 0..($n - 1)) { $script:order.Add($k) }; $script:confirm = $true; & $refresh }
+  if ($script:previewAssigned) { foreach ($q in 0..($n - 1)) { $script:order.Add($q) }; $script:confirm = $true; & $refresh }
   $timer = New-Object System.Windows.Threading.DispatcherTimer
   $timer.Interval = [TimeSpan]::FromMilliseconds(30)
+  $back = { $script:cancel = $true; $timer.Stop(); $w.Close() }
+  $play = { $timer.Stop(); $w.Close() }
+  $playPill.Add_MouseLeftButtonUp($play); $backPill.Add_MouseLeftButtonUp($back)
+  $w.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Escape' -or $e.Key -eq 'Back') { & $back } elseif ($e.Key -eq 'Return') { & $play } })
   $timer.Add_Tick({
-    if ($script:doneAt -and (Get-Date) -ge $script:doneAt) { $timer.Stop(); $w.Close(); return }
-    if (((Get-Date) - $started).TotalSeconds -gt 60) { $timer.Stop(); $w.Close(); return }   # ما أحد ضغط: الترتيب الافتراضي
+    if ($script:doneAt -and (Get-Date) -ge $script:doneAt) { & $play; return }
+    if (((Get-Date) - $script:started).TotalSeconds -gt 60) { if ($script:order.Count) { & $play } else { & $back }; return }   # nobody pressed for a minute: nothing starts by itself
     $hit = [GameLauncher.Pads]::Poll()
     if ($hit -lt 0 -or $script:doneAt) { return }
+    $script:started = Get-Date
     $pad = [int][math]::Floor($hit / 100); $btn = [int]($hit % 100)
     $joined = $script:order.Contains($pad)
-    if ($btn -eq [GameLauncher.Pads]::Back) {                       # Select: من جديد
-      $script:order.Clear(); $script:confirm = $false; & $refresh; return
-    }
-    if ($btn -eq [GameLauncher.Pads]::East -and $joined) {          # ○ / B: تراجع عن آخر اختيار
+    if ($btn -eq [GameLauncher.Pads]::Back) { $script:order.Clear(); $script:confirm = $false; & $refresh; return }   # Select: start over
+    if ($btn -eq [GameLauncher.Pads]::East) {                       # ○ / B: the last one out again; nobody in: back to the games
+      if ($script:order.Count -eq 0) { & $back; return }
       $script:order.RemoveAt($script:order.Count - 1); $script:confirm = $false; & $refresh; return
     }
     if ($script:confirm) {
       if ($joined -and ($btn -eq [GameLauncher.Pads]::South -or $btn -eq [GameLauncher.Pads]::Start)) { $script:doneAt = (Get-Date).AddMilliseconds(150); return }
-      if (-not $joined -and $script:order.Count -lt $n) { $script:order.Add($pad); & $refresh }    # لاعب تأخر: ينضم لو فيه مكان
+      if (-not $joined -and $script:order.Count -lt $n) { $script:order.Add($pad); & $refresh }    # a late player joins while there is room
       return
     }
-    if ($btn -eq [GameLauncher.Pads]::Start -and $joined) { $script:confirm = $true; & $refresh; return }   # ابدأ بالموجودين
-    if (-not $joined) {
-      $script:order.Add($pad)
-      if ($script:order.Count -eq $n) { $script:confirm = $true }
-      & $refresh
-    }
+    if ($joined) { if ($btn -eq [GameLauncher.Pads]::Start -or $btn -eq [GameLauncher.Pads]::South) { $script:confirm = $true; & $refresh }; return }   # play with the ones in
+    $script:order.Add($pad); if ($script:order.Count -ge $n) { $script:confirm = $true }
+    & $refresh
   })
-  if ($PreviewPng) {   # للتجربة: على الشاشة الثانية (مو الرئيسية) وبحجم 1920x1080
+  if ($PreviewPng) {   # a test: on the second screen (not the main one), 1920x1080
     Add-Type -AssemblyName System.Windows.Forms
     $scr = [System.Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Select-Object -First 1
     if (-not $scr) { $scr = [System.Windows.Forms.Screen]::PrimaryScreen }
-    $k = [System.Windows.SystemParameters]::PrimaryScreenWidth / [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width
+    $kk = [System.Windows.SystemParameters]::PrimaryScreenWidth / [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width
     $w.WindowState = 'Normal'; $w.WindowStartupLocation = 'Manual'; $w.ShowActivated = $false
-    $w.Left = $scr.Bounds.X * $k; $w.Top = $scr.Bounds.Y * $k; $w.Width = 1920 * $k; $w.Height = 1080 * $k
+    $w.Left = $scr.Bounds.X * $kk; $w.Top = $scr.Bounds.Y * $kk; $w.Width = 1920 * $kk; $w.Height = 1080 * $kk
   }
   $w.Add_Loaded({
-    if ($PreviewPng) {   # للتجربة: يحفظ صورة للشاشة ويقفل
+    if ($PreviewPng) {   # a test: a picture of the screen, then it closes
       $w.Dispatcher.Invoke([action]{}, 'Render')
       $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$w.ActualWidth), ([int]$w.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
       $bmp.Render($w); $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
       $fs = [IO.File]::Create($PreviewPng); $enc.Save($fs); $fs.Close(); $w.Close(); return
     }
-    $timer.Start()
+    [void][GameLauncher.Pads]::Poll(); $timer.Start()
   })
   [void]$w.ShowDialog()
 
+  if ($script:cancel) { return , @() }   # back to the games: nothing starts
   $result = @($script:order)
-  if ($result.Count -eq 0) { $result = @(0) }   # ما أحد ضغط: أول يد هي اللاعب 1
+  if ($result.Count -eq 0) { $result = @(0) }   # Play with nobody in: the first controller is player 1
   return , $result
 }
 
@@ -363,7 +364,7 @@ if ($PreviewPng) {
   [void](Show-PlayerPicker $fake 4); [GameLauncher.Pads]::Shutdown(); return
 }
 if ($ForceOrder) { $order = $ForceOrder }
-elseif ($pads.Count -ge 2) { $order = Show-PlayerPicker $pads $maxPlayers }
+elseif ($pads.Count -ge 2) { $order = Show-PlayerPicker $pads $maxPlayers; if (-not @($order).Count) { Log "who's playing: back to the games (nothing started)"; [GameLauncher.Pads]::Shutdown(); return } }
 else { $order = @(0) }
 $players = @($order | Where-Object { $_ -lt $pads.Count } | Select-Object -First $maxPlayers | ForEach-Object { $pads[$_] })
 if ($players.Count) { [GameLauncher.Prompts]::Set = [GameLauncher.Pads]::PromptSet($players[0]); [GameLauncher.Pads]::Order = [uint32[]]@($players | ForEach-Object { $_.Id }) }   # the menu's batteries say P1, P2... as picked

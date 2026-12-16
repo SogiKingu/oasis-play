@@ -1001,8 +1001,8 @@ namespace GameLauncher
             IntPtr front = GetForegroundWindow();
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
             form.CardOver(scr.Bounds);
-            // the night oasis behind it (the redesign's picture), not what was on the screen: it opens over the desktop too
-            try { var art = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(typeof(UiFont).Assembly.Location)), "icons", "splash-bg.jpg"); if (System.IO.File.Exists(art)) { if (form.Behind != null) form.Behind.Dispose(); form.Behind = new Bitmap(art); } } catch { }
+            // the desert of the games behind it (the redesign's picture, as the games window), not what was on the screen: it opens over the desktop too
+            try { var gl = System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(typeof(UiFont).Assembly.Location)); var art = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(gl) ?? gl, "Themes", "desert", "desert-night-games.jpg"); if (!System.IO.File.Exists(art)) art = System.IO.Path.Combine(gl, "icons", "splash-bg.jpg"); if (System.IO.File.Exists(art)) { if (form.Behind != null) form.Behind.Dispose(); form.Behind = new Bitmap(art); } } catch { }
             form.Show(); form.Activate(); QuestionToFront(form, false); form.Refresh();
             Thread.Sleep(200); while (poll() >= 0) { }
             int result = -1, n = names.Length; var again = Stopwatch.StartNew();

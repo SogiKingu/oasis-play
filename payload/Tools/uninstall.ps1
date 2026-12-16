@@ -165,7 +165,8 @@ function B($h) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorC
 # Settings' look (day / night, the setup's look file), else night
 $day = $false; try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {}
 function P($night, $light) { if ($day) { B $light } else { B $night } }
-$cText = P 'F5F7FB' '1A1D25'; $cText2 = P 'A3ACC0' '565C6A'; $cAcc = P 'FFB062' 'D2711A'; $cOnBg = P '24FFB062' '1AD2711A'; $cLine = P '1FFFFFFF' '1A000000'; $cBox = P '0AFFFFFF' '08000000'
+$cText = P 'F4F1EC' '1A1D25'; $cText2 = P 'B9B2A8' '565C6A'; $cAcc = P 'FFB062' 'D2711A'; $cOnBg = P '24FFB062' '1AD2711A'; $cLine = P '1FFFFFFF' '1A000000'; $cBox = P '0AFFFFFF' '08000000'
+$cGrad = New-Object Windows.Media.LinearGradientBrush; $cGrad.StartPoint = '0,0'; $cGrad.EndPoint = '1,1'; [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F08A3E')), 1))   # (the main buttons: the sand gradient, as every screen)
 $cRed = P 'E5534B' 'D23F37'; $cWarn = P 'F2B35B' 'B8650F'; $cTeal = P '5FE0D2' '11998A'; $none = [Windows.Media.Brushes]::Transparent
 # medium leaning small (0.78 of the drawn sizes, 0.8 for the pickers), but not on a handheld's own screen, 26 cm wide or less (the menu's SmallScreen): there as drawn
 if ($null -eq $script:uiK) { $script:uiK = $(if ($env:OASIS_FAKE_SMALL -eq '1' -or $(try { $ms = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop | Where-Object { $_.Active }); $ms.Count -and -not @($ms | Where-Object { $_.MaxHorizontalImageSize -eq 0 -or $_.MaxHorizontalImageSize -gt 26 }).Count } catch { $false })) { 1 } else { 0.78 }) }
@@ -212,7 +213,7 @@ function New-Pill($text, $icon, $bg, $fg) {
   $b.Add_IsEnabledChanged({ $this.Opacity = $(if ($this.IsEnabled) { 1 } else { 0.45 }) }); $b
 }
 $go = New-Pill (L 'احذف' 'Remove') $icTrash $cRed ([Windows.Media.Brushes]::White)
-$no = New-Pill (L 'إلغاء' 'Cancel') '' $cAcc (B '1B1208')
+$no = New-Pill (L 'إلغاء' 'Cancel') '' $cGrad (B '1B1208')
 $strip = New-Object Windows.Controls.DockPanel; $strip.Margin = '40,18,40,18'; [Windows.Controls.DockPanel]::SetDock($go, 'Left'); [void]$strip.Children.Add($go); $no.HorizontalAlignment = 'Right'; [void]$strip.Children.Add($no)
 $foot = New-Object Windows.Controls.Border; $foot.Background = (P '141820' 'F4F1EC'); $foot.Child = $strip; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot); [void]$outer.Children.Add($sp)
 $script:all = $false; $script:sure = $false; $script:busy = $false
@@ -234,7 +235,7 @@ $go.Add_MouseLeftButtonUp({
     $kept = Start-Removal $how $say
     Say $(if ($kept) { (L "انحذف Oasis Play. نسخة ملفات حفظك هنا:`n$kept" "Oasis Play is removed. Your saves' backup is here:`n$kept") } else { (L 'انحذف Oasis Play.' 'Oasis Play is removed.') }) $cTeal
     if ($script:failed.Count) { Say ($msg.Text + (L "`nبعض الملفات ما انحذفت لأنها مفتوحة (أعد تشغيل الجهاز واحذفها بنفسك): $($script:failed[0])" "`nSome files were in use and stayed (restart the PC and delete them by hand): $($script:failed[0])")) }
-    $script:done = $true; $go.Tag.Text = (L 'تم' 'Done'); $go.Background = $cAcc; $go.IsEnabled = $true; $no.Visibility = 'Collapsed'
+    $script:done = $true; $go.Tag.Text = (L 'تم' 'Done'); $go.Background = $cGrad; $go.IsEnabled = $true; $no.Visibility = 'Collapsed'
   } catch {
     Say "$($_.Exception.Message)"; $go.IsEnabled = $true; $no.IsEnabled = $true; $rKeep.IsEnabled = $true; $rAll.IsEnabled = $true
   }

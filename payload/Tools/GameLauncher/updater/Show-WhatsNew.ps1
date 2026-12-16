@@ -41,7 +41,8 @@ function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.
 # the desktop (-Window): the card is the window, with "All the changes" (the releases page). Same as Linux (SelfUpdate.cs).
 $day = $false; if ($Window) { try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {} }
 function P($night, $light) { if ($day) { Brush $light } else { Brush $night } }
-$cText = P 'F5F7FB' '1A1D25'; $cText2 = P 'A3ACC0' '565C6A'; $cAcc = Brush 'FFB062'; $cLine = P '1FFFFFFF' '1A000000'
+$cText = P 'F4F1EC' '1A1D25'; $cText2 = P 'B9B2A8' '565C6A'; $cAcc = Brush 'FFB062'; $cLine = P '1FFFFFFF' '1A000000'
+$cGrad = New-Object Windows.Media.LinearGradientBrush; $cGrad.StartPoint = '0,0'; $cGrad.EndPoint = '1,1'; [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F08A3E')), 1))   # (the main buttons: the sand gradient, as every screen)
 $rlm = L ([string][char]0x200F) ''
 function T($text, $size, $fg, $weight, $margin, $parent) {
   $x = New-Object Windows.Controls.TextBlock; $x.Text = $text; $x.FontSize = $size; $x.Foreground = $fg; $x.TextWrapping = 'Wrap'
@@ -91,8 +92,8 @@ $arMore = if ($more -eq 1) { 'تغيير ثاني' } elseif ($more -eq 2) { 'ت�
 if ($more -gt 0) { [void](T (L "وفيه $arMore.$rlm" "And $more more $(if ($more -eq 1) { 'change' } else { 'changes' }).") 18 $cText2 $null '0,10,0,0' $sp) }
 # the strip at the foot: OK at the end; All the changes at the start (on the desktop only: a web page on a TV is no use)
 $foot = New-Object Windows.Controls.DockPanel
-$footBox = New-Object Windows.Controls.Border; $footBox.Background = (P '141820' 'F4F1EC'); $footBox.Padding = '50,20,50,20'; $footBox.Margin = '-50,30,-50,-44'; $footBox.CornerRadius = '0,0,30,30'; $footBox.Child = $foot; [void]$sp.Children.Add($footBox)
-$ok = Pill (L 'تمام' 'OK') $cAcc (Brush '1A1D25') $null; [Windows.Controls.DockPanel]::SetDock($ok, 'Right'); [void]$foot.Children.Add($ok)
+$footBox = New-Object Windows.Controls.Border; $footBox.Background = (P '141820' 'F4F1EC'); $footBox.Padding = '50,20,50,20'; $footBox.Margin = '-50,30,-50,-44'; $footBox.CornerRadius = '0,0,18,18'; $footBox.Child = $foot; [void]$sp.Children.Add($footBox)
+$ok = Pill (L 'تمام' 'OK') $cGrad (Brush '1B1208') $null; [Windows.Controls.DockPanel]::SetDock($ok, 'Right'); [void]$foot.Children.Add($ok)
 $ok.Add_MouseLeftButtonUp({ $w.Close() })
 if ($Window) {
   $allBtn = Pill (L 'كل التغييرات' 'All the changes') ([Windows.Media.Brushes]::Transparent) $cText $cLine; $allBtn.HorizontalAlignment = 'Left'; [void]$foot.Children.Add($allBtn)
@@ -116,13 +117,13 @@ else {
   $root = New-Object Windows.Controls.Grid; $root.ClipToBounds = $true
   [void]$root.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition)); $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = 'Auto'; [void]$root.RowDefinitions.Add($rd)
   try {
-    $pic = New-Object Windows.Controls.Border; $pic.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\splash-bg.jpg'))); $ib.Stretch = 'UniformToFill'; $pic.Background = $ib
+    $pic = New-Object Windows.Controls.Border; $pic.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $tools 'Themes\desert\desert-night-games.jpg'))); $ib.Stretch = 'UniformToFill'; $pic.Background = $ib
     $bl = New-Object Windows.Media.Effects.BlurEffect; $bl.Radius = 7; $pic.Effect = $bl; [Windows.Controls.Grid]::SetRowSpan($pic, 2); [void]$root.Children.Add($pic)
   } catch {}
   $shade = New-Object Windows.Controls.Border; $sg = New-Object Windows.Media.LinearGradientBrush; $sg.StartPoint = '0,0'; $sg.EndPoint = '0,1'
   $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#8C0D0F13')), 0)); $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#B80D0F13')), 1))
   $shade.Background = $sg; [Windows.Controls.Grid]::SetRowSpan($shade, 2); [void]$root.Children.Add($shade)
-  $card = New-Object Windows.Controls.Border; $card.Width = 980; $card.CornerRadius = 30; $card.Background = Brush 'FC1A1D25'; $card.BorderBrush = $cLine; $card.BorderThickness = 1.5; $card.Padding = '50,40,50,44'; $card.Child = $sp
+  $card = New-Object Windows.Controls.Border; $card.Width = 980; $card.CornerRadius = 18; $card.Background = Brush 'FC1A1D25'; $card.BorderBrush = $cLine; $card.BorderThickness = 1.5; $card.Padding = '50,40,50,44'; $card.Child = $sp
   $card.HorizontalAlignment = 'Center'; $card.VerticalAlignment = 'Center'; $card.ClipToBounds = $true
   $ds = New-Object Windows.Media.Effects.DropShadowEffect; $ds.BlurRadius = 80; $ds.ShadowDepth = 30; $ds.Direction = 270; $ds.Opacity = 0.6; $ds.Color = 'Black'; $card.Effect = $ds
   $mid = New-Object Windows.Controls.Grid; $mid.Width = 1920; $mid.Height = 1004
@@ -131,9 +132,9 @@ else {
   # the bar: the controller's ✕ (A) closes it, as any button does
   $bar = New-Object Windows.Controls.Grid; $bar.Width = 1920; $bar.Height = 76
   $keys = New-Object Windows.Controls.StackPanel; $keys.Orientation = 'Horizontal'; $keys.VerticalAlignment = 'Center'; $keys.HorizontalAlignment = 'Left'; $keys.Margin = '56,0,56,0'
-  $kc = New-Object Windows.Controls.Border; $kc.Width = 30; $kc.Height = 30; $kc.CornerRadius = 15; $kc.Background = Brush 'F5F7FB'; $kc.Margin = '0,0,12,0'
+  $kc = New-Object Windows.Controls.Border; $kc.Width = 30; $kc.Height = 30; $kc.CornerRadius = 15; $kc.Background = Brush 'F4F1EC'; $kc.Margin = '0,0,12,0'
   $kx = New-Object Windows.Controls.TextBlock; $kx.Text = '✕'; $kx.FontSize = 17; $kx.FontWeight = 'Bold'; $kx.Foreground = Brush '0D0F13'; $kx.HorizontalAlignment = 'Center'; $kx.VerticalAlignment = 'Center'; $kc.Child = $kx; [void]$keys.Children.Add($kc)
-  $kt = T (L 'تمام' 'OK') 22 (Brush 'F5F7FB') $null $null $keys; $kt.VerticalAlignment = 'Center'
+  $kt = T (L 'تمام' 'OK') 22 (Brush 'F4F1EC') $null $null $keys; $kt.VerticalAlignment = 'Center'
   [void]$bar.Children.Add($keys)
   $barBox = New-Object Windows.Controls.Border; $barBox.Background = Brush 'E60D0F13'; $bvb = New-Object Windows.Controls.Viewbox; $bvb.Stretch = 'Uniform'; $bvb.Child = $bar; $barBox.Child = $bvb
   [Windows.Controls.Grid]::SetRow($barBox, 1); [void]$root.Children.Add($barBox)

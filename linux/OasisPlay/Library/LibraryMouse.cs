@@ -15,7 +15,7 @@ namespace OasisPlay.Library;
 public sealed partial class LibraryWindow
 {
     static readonly Cursor Arrow = new(StandardCursorType.Arrow), Hand = new(StandardCursorType.Hand), NoPointer = new(StandardCursorType.None);
-    double wheelSum;   // (a touchpad turns the wheel in small parts: a step for every whole one)
+    double wheelSum, zoomSum;   // (a touchpad turns the wheel in small parts: a step for every whole one)
     Point? lastPointer;
 
     void Mouse()
@@ -55,7 +55,10 @@ public sealed partial class LibraryWindow
         v.PointerWheelChanged += (_, e) =>
         {
             e.Handled = true; if (running != null || v.Busy != null || settingsShown) return;
-            KeysUsed(true); RowAgain(); wheelSum += -e.Delta.Y;
+            KeysUsed(true); RowAgain();
+            // Ctrl + the wheel: the grid's covers bigger (up) / smaller (down), a step a notch (LibraryViews.cs)
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) { zoomSum += e.Delta.Y; while (Math.Abs(zoomSum) >= 1) { int by = Math.Sign(zoomSum); zoomSum -= by; CtrlWheel(by); } return; }
+            wheelSum += -e.Delta.Y;
             while (Math.Abs(wheelSum) >= 1) { int by = Math.Sign(wheelSum); wheelSum -= by; Wheel(by); }
         };
     }
@@ -76,6 +79,9 @@ public sealed partial class LibraryWindow
         bool row = !v.MenuOpen && !v.InPage;   // (the systems and the games are rows)
         Press(row ? (by > 0 ? next : before) : by > 0 ? Pads.Down : Pads.Up);
     }
+
+    /// Ctrl + the wheel: up bigger, down smaller (the grid's covers; nothing on the other screens, the browser's way of zooming)
+    void CtrlWheel(int by) { if (!v.MenuOpen && v.Query == null) CoverStep(by > 0 ? 1 : -1); }
 
     void Click(Point p, bool twice)
     {
@@ -136,6 +142,8 @@ public sealed partial class LibraryWindow
             case LibraryView.TopUpdate: ShowUpdateAsk(); break;   // (a new Oasis Play: the question, LibraryJobs.cs)
             case LibraryView.TopNote: NoteClick(); break;   // (a notice: what it says, or away)
             case >= LibraryView.TopLook and < LibraryView.TopLook + 5: if (code - LibraryView.TopLook < LibraryView.Looks.Length) SetLook(LibraryView.Looks[code - LibraryView.TopLook]); break;
+            case LibraryView.TopCoverLess: CoverStep(-1); break;   // (the grid's - / + beside the views)
+            case LibraryView.TopCoverMore: CoverStep(1); break;
             case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
         }
         v.InvalidateVisual();

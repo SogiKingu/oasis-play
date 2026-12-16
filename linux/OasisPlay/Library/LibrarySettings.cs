@@ -63,6 +63,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         {
             // (the view: shown when Settings close; the size: at once, Settings with it)
             var k = SavedLook(); if (k != v.Look) { v.Look = k; pendingLook = true; }
+            v.SetCover(SavedCoverSize());   // (the grid's covers' size: shown as it is when Settings close)
             Ds.TenFoot = Ds.TenFootNow(v.Handheld); if (sLayer != null) sLayer.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sView?.InvalidateMeasure(); v.InvalidateVisual();
         };   // (Settings at the games' own size)
         Ui.Day = v.Th.Id.EndsWith("-light"); Setup.SettingsView.Recolor();   // (Settings in the games' own look, dark or light)

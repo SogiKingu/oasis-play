@@ -224,6 +224,7 @@ public class GameSession
         int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" ? 1 : 4;   // handhelds: one player
         if (Pads.List.Count >= 2 && max > 1) Pickers.PickPlayers(max, order =>
         {
+            if (order.Count == 0) { Ui.Log("who's playing: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); return; }   // (○ / Esc / «رجوع»)
             Pads.Order = order.Select(i => Pads.List[i].Id).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked
             Prompts.Set = Pads.PromptSet(Pads.List[order[0]]);
             Online();

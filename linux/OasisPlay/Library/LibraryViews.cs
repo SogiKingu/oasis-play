@@ -33,16 +33,22 @@ public sealed partial class LibraryView
         var shotR = new Rect(inner.X, y, inner.Width, inner.Width * 9 / 16);
         if ((game.Shot ?? game.Title ?? game.Cover) is { } pic) { using (dc.PushClip(new RoundedRect(shotR, Ds.RCard * U))) Faded(dc, "grid " + s.Name, pic, shotR, fill: true); }
         else dc.DrawRectangle(Br(A(Th.Text, 0.06)), null, shotR, Ds.RCard * U, Ds.RCard * U);
-        // (as the mockup: the cover over the picture's bottom corner at the end side, when the picture is another one)
+        // (as the mockup: the cover on the picture's bottom corner at the start side, when the picture is another one; wholly INSIDE the
+        // picture: it hung under it before and the game's name, under the picture at the same side, was written over it)
+        double picBottom = shotR.Bottom;
         if (game.Cover is { } gc && (game.Shot ?? game.Title) != null)
         {
-            double cvh = shotR.Height * 0.62, cvw = cvh * 0.75;
-            var cvr = new Rect(Rtl ? shotR.Right - 14 * U - cvw : shotR.X + 14 * U, shotR.Bottom - cvh * 0.72, cvw, cvh);
-            dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, cvr.Translate(new Vector(0, 6 * U)).Inflate(3 * U), 10 * U, 10 * U);
+            double inset = 12 * U, cvh = shotR.Height * 0.6, cvw = cvh * 0.75;
+            var cvr = new Rect(Rtl ? shotR.Right - inset - cvw : shotR.X + inset, shotR.Bottom - inset - cvh, cvw, cvh);
+            dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, cvr.Translate(new Vector(0, 4 * U)).Inflate(2 * U), 9 * U, 9 * U);
             Picture(dc, gc, cvr, fill: true, corner: 8 * U, at: cvw, placeholder: A(Th.Text, 0.07));
+            dc.DrawRectangle(null, new Pen(Br(A(Colors.White, 0.22)), Math.Max(1, U)), cvr, 8 * U, 8 * U);
+            picBottom = Math.Max(picBottom, cvr.Bottom);
         }
-        y = shotR.Bottom + Ds.S5 * U;
-        y += Para(dc, Named(game), Ds.BoxTitle * 1.25 * UT, Th.Text, new Rect(inner.X, y, inner.Width, 0), 2, Bold, Ds.BoxTitle * 1.25 * UT * 1.2) + 2 * U;
+        // the name and the system in their own room under the picture block: never over a picture; two lines at most, then "…"
+        y = picBottom + Ds.S5 * U;
+        double titleSize = Ds.BoxTitle * 1.2 * UT;
+        y += Para(dc, Named(game), titleSize, Th.Text, new Rect(inner.X, y, inner.Width, 0), 2, Bold, titleSize * 1.22) + 4 * U;
         y += Line(dc, (game.Group ?? game.From ?? s).FullName, Ds.Button * UT, Th.Selected, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
         // the facts as small chips (year, kind, players, the maker), as the mockup; they wrap
         var chips = new[] { game.Year, GenreText(game.Genre), PlayersText(game.Players), game.Developer }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
@@ -82,7 +88,9 @@ public sealed partial class LibraryView
             }
         }
         int lines = (int)((playTop - Ds.S5 * U - y) / (Ds.Body * UT * 1.6));
-        if (game.Desc != "" && lines > 0) Para(dc, game.Desc, Ds.Body * UT, A(Th.Text, 0.75), new Rect(inner.X, y, inner.Width, 0), Math.Min(lines, 8), Regular, Ds.Body * UT * 1.6);
+        // (the story whole when it fits; else cut at a word with "…" and drawn uncut: the text's own cut dropped a middle line of an
+        // Arabic story, its first line ending in "…" and the last one after it)
+        if (game.Desc != "" && lines > 0) Para(dc, Fit(game.Desc, Ds.Body * UT, inner.Width, Math.Min(lines, 8), Ds.Body * UT * 1.6), Ds.Body * UT, A(Th.Text, 0.75), new Rect(inner.X, y, inner.Width, 0), 0, Regular, Ds.Body * UT * 1.6);
         var play = new Rect(inner.X, inner.Bottom - Ds.PlayH * U, inner.Width, Ds.PlayH * U);
         PillButton(dc, play, "", Lang.Tr("العب", "Play"), true, Area == Zone.Buttons && AreaCode == Pads.South);
         Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, play.Height / 2);
@@ -94,35 +102,111 @@ public sealed partial class LibraryView
         var cnt = T(LibData.Count(games.Count), Ds.Small * UT, Th.Text2, 0, 1, Medium);
         dc.DrawText(cnt, new Point(Rtl ? S(ax, 0, areaW, 0).X : S(ax, 0, areaW, 0).Right - cnt.Width, (top - 4) * U + (head.Height - cnt.Height) / 2));
         double gTop = top + 48;
-        int cols = Math.Max(2, (int)((areaW + gapX) / (190 + gapX))); GridCols = cols;
-        double tw = (areaW - (cols - 1) * gapX) / cols, th = tw * 4 / 3, nameH = 50, pitch = th + nameH + gapY;
-        int rows = (games.Count + cols - 1) / cols; double fit = (bottom - gTop) / pitch;
-        double want = Math.Clamp(GamePos / cols - (fit - 1) / 2, 0, Math.Max(0, rows - fit + 0.15));
-        gridScroll = want;
+        // the covers' size (CoverSize, a step of CoverWidths). While it changes (Ds.MsUi, eased) the grid zooms about the chosen cover:
+        // the old layout grows / shrinks to the new size and fades out, the new one comes from the old size and fades in, the chosen cover
+        // gliding from its old place to its new one (covers sliding one by one to new rows crossed over each other). Its row in sight in both
+        var now = GridGeo(CoverSize, areaW, gapX, gapY, bottom - gTop, games.Count); GridCols = now.cols;
+        double mk = Ds.MotionNow ? Ds.Ease((DateTime.Now - coverAt).TotalMilliseconds / Ds.MsUi) : 1;
+        var was = mk < 1 ? GridGeo(coverFrom, areaW, gapX, gapY, bottom - gTop, games.Count) : now;
+        if (mk < 1) MoreFrames = true;
+        gridScroll = now.scroll;
+        Rect At(in GridLayout l, int i) => S(ax + i % l.cols * (l.tw + gapX), gTop + (i / l.cols - l.scroll) * l.pitch, l.tw, l.th);
         var clip = S(ax - 12, gTop - 12, areaW + 24, bottom - gTop + 12);
         using (dc.PushClip(clip))
         {
-            int r0 = Math.Max(0, (int)Math.Floor(gridScroll)), r1 = Math.Min(rows - 1, (int)Math.Ceiling(gridScroll + fit));
-            for (int r = r0; r <= r1; r++)
-                for (int c = 0; c < cols; c++)
-                {
-                    int i = r * cols + c; if (i >= games.Count) break;
-                    var g = games[i]; bool sel = i == Game;
-                    var box = S(ax + c * (tw + gapX), gTop + (r - gridScroll) * pitch, tw, th);
-                    double rc = Ds.RCard * U;
-                    dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, box.Translate(new Vector(0, 8 * U)).Inflate(2 * U), rc, rc);
-                    if ((g.Cover ?? g.Shot) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: tw * U, placeholder: A(Th.Text, 0.07));
-                    else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), Ds.Button * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
-                    if (sel) Ring(dc, box, rc);
-                    if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 22 * U : box.Right - 22 * U, box.Bottom - 22 * U), 13 * U);
-                    var nm = T(Named(g), Ds.Button * UT, sel ? Th.Selected : Th.Text, box.Width, 1, Bold);
-                    Text(dc, nm, new Rect(box.X, box.Bottom + 10 * U, box.Width, nm.Height));
-                    var sub = (Badged(s) && (g.Group ?? g.From) is { } dev ? dev.FullName : g.Year);
-                    if (sub != "") Text(dc, T(sub, Ds.Caption * UT, Th.Text2, box.Width, 1, Medium), new Rect(box.X, box.Bottom + 10 * U + nm.Height + 2 * U, box.Width, 20 * U));
-                    Hit(box, HitKind.Game, i);
-                }
+            if (mk >= 1) Covers(now, 1, null, true);
+            else
+            {
+                int gi = Math.Clamp(Game, 0, games.Count - 1);
+                Point c0 = At(was, gi).Center, c1 = At(now, gi).Center, cm = new(c0.X + (c1.X - c0.X) * mk, c0.Y + (c1.Y - c0.Y) * mk);
+                double f = now.tw / was.tw, so = 1 + (f - 1) * mk, sn = 1 / f + (1 - 1 / f) * mk;
+                Matrix Zoom(Point from, double sc) => Matrix.CreateTranslation(-from.X, -from.Y) * Matrix.CreateScale(sc, sc) * Matrix.CreateTranslation(cm.X, cm.Y);
+                // (the new one over the old: the old stays whole for the first half and goes in the second, so the two are never both faint)
+                Covers(was, Math.Clamp((1 - mk) / 0.5, 0, 1), Zoom(c0, so), false);
+                Covers(now, Math.Clamp(mk / 0.6, 0, 1), Zoom(c1, sn), true);
+            }
+        }
+        // the covers of one layout, at a strength and moved by m (the zoom); hits: where they are clicked (the new layout's places)
+        void Covers(in GridLayout l, double op, Matrix? m, bool hits)
+        {
+            if (hits) for (int i = l.first; i <= l.last && i < games.Count; i++) { var fin = At(l, i); if (fin.Bottom > clip.Y && fin.Y < clip.Bottom) Hit(fin, HitKind.Game, i); }
+            if (op <= 0.01) return;
+            using var _o = op < 1 ? dc.PushOpacity(op) : default(DrawingContext.PushedState?);
+            using var _m = m is { } mm ? dc.PushTransform(mm) : default(DrawingContext.PushedState?);
+            bool small = l.tw < 170, tiny = l.tw < 135;
+            double nameSize = (small ? Ds.Small : Ds.Button) * UT, rc = (small ? Ds.RCard * 0.75 : Ds.RCard) * U;
+            for (int i = l.first; i <= l.last && i < games.Count; i++)
+            {
+                var g = games[i]; bool sel = i == Game; var box = At(l, i);
+                dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, box.Translate(new Vector(0, (small ? 5 : 8) * U)).Inflate(2 * U), rc, rc);
+                if ((g.Cover ?? g.Shot) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: l.tw * U, placeholder: A(Th.Text, 0.07));
+                else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), (small ? Ds.Caption : Ds.Button) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
+                if (sel) Ring(dc, box, rc);
+                if (g.Favorite) { double sr = (small ? 10 : 13) * U; Star(dc, new Point(Rtl ? box.X + sr * 1.7 : box.Right - sr * 1.7, box.Bottom - sr * 1.7), sr); }
+                var nm = T(Named(g), nameSize, sel ? Th.Selected : Th.Text, box.Width, 1, Bold);
+                Text(dc, nm, new Rect(box.X, box.Bottom + (small ? 7 : 10) * U, box.Width, nm.Height));
+                var sub = (Badged(s) && (g.Group ?? g.From) is { } dev ? dev.FullName : g.Year);
+                if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, box.Width, 1, Medium), new Rect(box.X, box.Bottom + (small ? 7 : 10) * U + nm.Height + 2 * U, box.Width, 20 * U));
+            }
         }
         FocusRing(dc);
+    }
+
+    /// a paragraph broken into lines here, word by word (one line measured at a time), at most this many lines, the last one ending in
+    /// "…" when the rest does not fit. (The text's own wrapping of an Arabic story at this width lost words: the first line ran past the
+    /// edge and was cut with "…" and the middle of the story was gone, "باز يطير ... جامع ألعاب…" then the last line)
+    string Fit(string s, double size, double w, int lines, double lineH)
+    {
+        var rows = new List<string> { "" }; bool cut = false;
+        foreach (var word in s.Replace('\n', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string more = rows[^1] == "" ? word : rows[^1] + " " + word;
+            if (rows[^1] == "" || T(more, size, Th.Text, 0, 1, Regular).Width <= w * 0.98) { rows[^1] = more; continue; }
+            if (rows.Count == lines) { cut = true; break; }
+            rows.Add(word);
+        }
+        if (cut)
+        {
+            string last = rows[^1];
+            while (last.Contains(' ') && T(last + "…", size, Th.Text, 0, 1, Regular).Width > w * 0.98) last = last[..last.LastIndexOf(' ')];
+            rows[^1] = last.TrimEnd('،', ',', '.', ' ') + "…";
+        }
+        return string.Join('\n', rows);
+    }
+
+    // ---------------- the grid's cover size: five steps, the middle one as before 0.27.1 (about 190 wide: 9 in a row on a 1920 desk)
+    /// the covers' width (design px) of each step; the row's count follows from the room (2 to 12 in a row)
+    public static readonly double[] CoverWidths = { 120, 150, 190, 260, 380 };
+    public const int CoverDefault = 2;
+    public static string CoverName(int k) => k switch
+    {
+        0 => Lang.Tr("صغير جداً", "Very small"), 1 => Lang.Tr("صغير", "Small"), 3 => Lang.Tr("كبير", "Large"), 4 => Lang.Tr("كبير جداً", "Very large"), _ => Lang.Tr("متوسط", "Medium"),
+    };
+    /// the step shown, the one before it and when it changed (the covers slide from one to the other)
+    public int CoverSize = CoverDefault; int coverFrom = CoverDefault; DateTime coverAt = DateTime.MinValue;
+    /// another size (clamped); false when it is already the smallest / the biggest
+    public bool SetCover(int k)
+    {
+        k = Math.Clamp(k, 0, CoverWidths.Length - 1); if (k == CoverSize) return false;
+        coverFrom = CoverSize; CoverSize = k; coverAt = DateTime.Now; InvalidateVisual(); return true;
+    }
+    readonly record struct GridLayout(int cols, double tw, double th, double pitch, double scroll, int first, int last);
+    /// the grid at a size step: how many in a row, a cover's width and height, a row's pitch, the first row drawn (the chosen one's row in
+    /// the middle when it can be) and the first / last game on the screen. A cover never taller than the room (a small window, the biggest
+    /// step: one row still shows whole)
+    GridLayout GridGeo(int step, double areaW, double gapX, double gapY, double room, int count)
+    {
+        double want = CoverWidths[Math.Clamp(step, 0, CoverWidths.Length - 1)];
+        double nameH = want < 170 ? 40 : 50, maxTw = Math.Max(90, (room - nameH - gapY - 8) * 0.75);
+        want = Math.Min(want, maxTw);
+        int cols = Math.Clamp((int)((areaW + gapX) / (want + gapX)), 2, 12);
+        double tw = (areaW - (cols - 1) * gapX) / cols;
+        if (tw > maxTw && cols < 12) { cols = Math.Clamp((int)Math.Ceiling((areaW + gapX) / (maxTw + gapX)), 2, 12); tw = (areaW - (cols - 1) * gapX) / cols; }
+        double th = tw * 4 / 3, pitch = th + (tw < 170 ? 40 : 50) + gapY;
+        int rows = (count + cols - 1) / cols; double fit = room / pitch;
+        double scroll = Math.Clamp(GamePos / cols - (fit - 1) / 2, 0, Math.Max(0, rows - fit + 0.15));
+        int r0 = Math.Max(0, (int)Math.Floor(scroll)), r1 = Math.Min(rows - 1, (int)Math.Ceiling(scroll + fit));
+        return new GridLayout(cols, tw, th, pitch, scroll, r0 * cols, Math.Min(count - 1, r1 * cols + cols - 1));
     }
 
     // ================= shelves: the systems as big glass tiles in rows
@@ -257,6 +341,48 @@ public sealed partial class LibraryWindow
         SetHelp(); v.InvalidateVisual();
     }
     void NextLook() { int i = Array.IndexOf(LibraryView.Looks, v.Look); SetLook(LibraryView.Looks[(Math.Max(i, -1) + 1) % LibraryView.Looks.Length]); }
+
+    /// the covers' size of a view (only the grid has one now: the row's covers grow with the room, under them Play and the story), a
+    /// "view=step" line each in the user's state folder (cover-size.txt), as view.txt; --cover-size <0..4> for pictures. A test with
+    /// OASIS_TEST_STORE keeps it in that folder, never in the user's own
+    static string CoverFile => Path.Combine(GameSetting.TestStore ?? Paths.UserState, "cover-size.txt");
+    public static int SavedCoverSize(string look = "grid")
+    {
+        if (Arg("--cover-size") is { Length: > 0 } a && int.TryParse(a, out var n)) return Math.Clamp(n, 0, LibraryView.CoverWidths.Length - 1);
+        try
+        {
+            foreach (var line in File.ReadAllLines(CoverFile))
+                if (line.Split('=') is [var lk, var lv] && lk.Trim() == look && int.TryParse(lv.Trim(), out var s)) return Math.Clamp(s, 0, LibraryView.CoverWidths.Length - 1);
+        }
+        catch { }
+        return LibraryView.CoverDefault;
+    }
+    public static void SaveCoverSize(int step, string look = "grid")
+    {
+        try
+        {
+            var lines = File.Exists(CoverFile) ? File.ReadAllLines(CoverFile).Where(l => l.Split('=')[0].Trim() != look && l.Trim() != "").ToList() : new List<string>();
+            lines.Add($"{look}={step}");
+            Directory.CreateDirectory(Path.GetDirectoryName(CoverFile)!); File.WriteAllLines(CoverFile, lines);
+        }
+        catch (Exception e) { Ui.Log("library: cover size: " + e.Message); }
+    }
+    /// the grid's covers a step bigger (+1) or smaller (-1): Ctrl + the wheel, Ctrl + / -, L2 / R2, the top bar's - / +, the menu.
+    /// Kept for the next time (a test's picture: only with OASIS_TEST_STORE, there); at the smallest / biggest a short notice says so
+    void CoverStep(int by)
+    {
+        if (v.Look != "grid" || !v.InGames || v.InPage) return;
+        int to = v.CoverSize + by;
+        if (!v.SetCover(to))
+        {
+            var say = by > 0 ? Lang.Tr("هذا أكبر حجم للأغلفة", "The covers are at their biggest") : Lang.Tr("هذا أصغر حجم للأغلفة", "The covers are at their smallest");
+            if (v.StartNote != say) Notify(say, ms: 2500);
+            return;
+        }
+        if (!(Offscreen || App.Args.Contains("--shot")) || GameSetting.TestStore != null) SaveCoverSize(v.CoverSize);
+        Ui.Log($"library: covers step {v.CoverSize} of {LibraryView.CoverWidths.Length - 1} ({LibraryView.CoverWidths[v.CoverSize]:0} wide)");
+        SetHelp(); v.InvalidateVisual();
+    }
 
     /// a button on the shelves or the wheel (the stage: SystemsPress in Systems.cs)
     bool ShelvesPress(int b, Func<int, int> side, Func<int, int> across)

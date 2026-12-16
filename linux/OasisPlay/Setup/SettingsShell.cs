@@ -337,6 +337,11 @@ public partial class SettingsView
         // sizes, a TV growing with the screen; auto: a TV only from Steam's Big Picture / Game Mode or on a handheld
         var vbx = KBox(p, Tr("طريقة العرض", "View"), Tr("كيف تنعرض ألعابك. R3 في يد التحكم أو V في الكيبورد يبدّل بينها في أي وقت.", "How your games are shown. R3 on the controller or V on the keyboard switches any time."));
         KPills(vbx, Tr("طريقة العرض", "View"), Library.LibraryView.Looks.Select(k => (k, Library.LibraryView.LookName(k))).ToArray(), Library.LibraryWindow.SavedLook(), k => { Library.LibraryWindow.SaveLook(k); LookChanged?.Invoke(); });
+        // the grid's covers' size (LibraryViews.cs): five steps, the middle one as before; kept in the user's state folder (cover-size.txt)
+        var cbx = KBox(p, Tr("حجم الأغلفة", "Cover size"), Tr("حجم صور الألعاب في عرض الشبكة. يتغيّر في أي وقت: Ctrl مع عجلة الماوس، أو Ctrl و + / − في الكيبورد، أو L2 و R2 في يد التحكم.",
+            "How big the games' covers are in the grid view. Change it any time: Ctrl with the mouse wheel, Ctrl and + / − on the keyboard, or L2 and R2 on the controller."));
+        KPills(cbx, Tr("حجم الأغلفة", "Cover size"), Enumerable.Range(0, Library.LibraryView.CoverWidths.Length).Select(i => (i.ToString(), Library.LibraryView.CoverName(i))).ToArray(),
+            Library.LibraryWindow.SavedCoverSize().ToString(), k => { Library.LibraryWindow.SaveCoverSize(int.Parse(k)); LookChanged?.Invoke(); });
         var zbx = KBox(p, Tr("حجم الواجهة", "Screen size"), Tr("شاشة كمبيوتر: أحجام ثابتة مثل برامج الكمبيوتر، والنافذة الأكبر تعرض أكثر. تلفزيون: كل شي يكبر مع الشاشة عشان ينقرا من الكنبة. تلقائي: تلفزيون بس من Steam (Big Picture) أو على جهاز محمول.",
             "Computer screen: fixed sizes like desktop programs, a bigger window shows more. TV: everything grows with the screen, to read from the sofa. Auto: TV only from Steam (Big Picture) or on a handheld."));
         KPills(zbx, Tr("حجم الواجهة", "Screen size"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });

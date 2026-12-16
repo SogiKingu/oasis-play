@@ -225,16 +225,25 @@ public sealed class WinGame
         Dispatcher.UIThread.Post(() => { try { show(i => t.TrySetResult(i)); } catch (Exception e) { Log($"{what} question: {e.Message}"); t.TrySetResult(-1); } });
         return t.Task;
     }
+    /// the games window asks «مين يلعب؟» in itself (LibraryJoin.cs): the places, the controllers' names; null back = nothing starts
+    public Action<int, List<string>, Action<List<int>?>>? AskPlayersHere;
+    /// who plays in which order (the pads' numbers); empty: ○ / Esc / «رجوع» on it, back to the games and nothing starts
     Task<List<int>> AskPlayers(int max, int count)
     {
-        if (DryRun)
+        bool showDry = Regex.IsMatch(Environment.GetEnvironmentVariable("OASIS_LAUNCH_PICK") ?? "", @"(?:^|,)players=ask") && AskPlayersHere != null;   // (a test: the card shown in a dry run)
+        if (DryRun && !showDry)
         {
             var m = Regex.Match(Environment.GetEnvironmentVariable("OASIS_LAUNCH_PICK") ?? "", @"(?:^|,)players=([\d;]+)");
             var l = m.Success ? m.Groups[1].Value.Split(';').Select(int.Parse).ToList() : Enumerable.Range(0, Math.Min(count, max)).ToList();
             Log("dry run: who's playing answered " + string.Join(";", l)); return Task.FromResult(l);
         }
         var t = new TaskCompletionSource<List<int>>();
-        Dispatcher.UIThread.Post(() => { try { Pickers.PickPlayers(max, o => t.TrySetResult(o)); } catch (Exception e) { Log("players question: " + e.Message); t.TrySetResult(new() { 0 }); } });
+        var here = AskPlayersHere; var names = pads.Select(p => p.Name).ToList();
+        Dispatcher.UIThread.Post(() =>
+        {
+            try { if (here != null) here(max, names, o => t.TrySetResult(o ?? new())); else Pickers.PickPlayers(max, o => t.TrySetResult(o)); }
+            catch (Exception e) { Log("players question: " + e.Message); t.TrySetResult(new() { 0 }); }
+        });
         return t.Task;
     }
     Task<bool> AskCode(List<Player> admins)
@@ -380,7 +389,7 @@ public sealed class WinGame
 
         // ---------- who's playing (2 or more controllers): each player presses a button in turn
         List<int> order = pads.Count >= 2 ? await AskPlayers(maxPlayers, pads.Count) : new() { 0 };
-        if (order.Count == 0) order = new() { 0 };
+        if (order.Count == 0) { Log("who's playing: back to the games (nothing started)"); return false; }   // (○ / Esc / «رجوع»: no emulator, no watcher, the games again)
         players = order.Where(i => i < pads.Count).Take(maxPlayers).Select(i => pads[i]).ToList();
         Log("Order: " + string.Join(" > ", players.Select(p => p.Name)));
 
@@ -1068,7 +1077,7 @@ public sealed class WinGame
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them
             await Task.Run(() => { try { proc.WaitForExit(15000); } catch { } Thread.Sleep(500); });
             if (!Pads.Faking && Pads.Ok) { Pads.Shutdown(); Pads.Init(); }
-            var again = new WinGame(Emu, coreAsked, Rom) { listed = gsRom, resumed = true, resumeState = playerState ?? "", Picked = DateTime.Now };
+            var again = new WinGame(Emu, coreAsked, Rom) { listed = gsRom, resumed = true, resumeState = playerState ?? "", Picked = DateTime.Now, AskPlayersHere = AskPlayersHere };
             Log("new controller: the launcher again for the same game");
             await again.Flow();
         }

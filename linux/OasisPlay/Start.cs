@@ -194,7 +194,7 @@ public class StartWindow : Window
         Background = new SolidColorBrush(Color.Parse("#0D0F13"));
         static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
         var grid = new Grid();
-        if (Pic("splash-bg.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
+        if (Pic(Ui.Day ? "pics/background-day.jpg" : "pics/background-desert.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
         grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 13, 15, 19)) });
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         // the redesign's n4 picture: the icon, the name as drawn (brand-night.png), the Arabic name in teal, a bar that runs and the step under it
