@@ -393,9 +393,10 @@ public partial class SettingsView
                 DockPanel.SetDock(lg, Dock.Left); row.Children.Add(lg);
                 // the emulator's own icon beside the system's logo: taken from the program installed on this PC (EmuIcons.cs), a plain mark when there is none
                 var eb = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(Ds.RSmall), Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
-                if (EmuIcons.Get(id) is { } ei) { var im = new Image { Source = ei, Stretch = Stretch.Uniform, Width = 40, Height = 40 }; RenderOptions.SetBitmapInterpolationMode(im, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality); eb.Child = im; }
+                // (what runs the system: RetroArch's icon for a system played through its core, PSP included: EmuIcons.Runner)
+                if (EmuIcons.For(e) is { } ei) { var im = new Image { Source = ei, Stretch = Stretch.Uniform, Width = 40, Height = 40 }; RenderOptions.SetBitmapInterpolationMode(im, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality); eb.Child = im; }
                 else { eb.Background = ShGlass; eb.BorderBrush = ShLine; eb.BorderThickness = new Thickness(1); eb.Child = Ico(0xf11b, Ds.IconM, ShText2); }
-                ToolTip.SetTip(eb, EmuIcons.NameOf(id)); DockPanel.SetDock(eb, Dock.Left); row.Children.Add(eb);
+                ToolTip.SetTip(eb, EmuIcons.Runner(e)); DockPanel.SetDock(eb, Dock.Left); row.Children.Add(eb);
                 var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);
                 var pill = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
                     Background = miss.Count > 0 ? P("#26FFB062", "#1FD2711A") : P("#262CC4B3", "#1C11998A"),
@@ -404,7 +405,7 @@ public partial class SettingsView
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });
                 int n = GamesIn(sid);
-                tx.Children.Add(KSmall((string)e["name"]! + (n > 0 ? " · " + Lang.Games(n) : ""), 15));
+                tx.Children.Add(KSmall(EmuIcons.RunnerName(e, (string)e["name"]!) + (n > 0 ? " · " + Lang.Games(n) : ""), 15));
                 if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine });
                 box.Children.Add(row); first = false;
             }

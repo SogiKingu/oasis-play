@@ -1,6 +1,7 @@
 // The setup and Settings with a controller, next to the mouse and keyboard (same as Windows installer/PadNav.ps1):
 //   D-pad or left stick : the highlight (an amber ring) moves to the next button, box or choice that way (held: it keeps going)
-//   ✕ / A (south)       : presses it (a section tile, a button, a tick box; a list opens, then up / down pick a line and ✕ / A keeps it)
+//   ✕ / A (south)       : presses it (a section tile, a button, a tick box; a list opens, then up / down pick a line and ✕ / A keeps it);
+//                         a section in Settings' list opens its page and the highlight stays in the list (the arrow toward the page goes in)
 //                         a box to write in: the highlight goes on it without going in (no on-screen keyboard pops up on its own);
 //                         ✕ / A goes in to write, and ○ / B comes out again
 //   ○ / B (east)        : back: closes an open list or a small window, or presses the window's own "Back" / "Close" / "Back to games"
@@ -402,9 +403,11 @@ public static class PadNav
                 if (f is TextBox) return;   // (one that only shows words)
                 if (f is Control c)
                 {
-                    // a section in the list opens its page and the highlight goes into it; anything else: it stays, or the page's first
+                    // a section in the list opens its page and the highlight stays on it in the list (up / down go on along the list; the
+                    // arrow toward the page goes into it); anything else: it stays, or the page's first
                     bool section = SettingsView.Of(w) is { } s0 && Part(w, c) == s0.PadSide && s0.IsSection(c);
-                    padClick = DateTime.Now; Click(c); Settle(w, section);
+                    padClick = DateTime.Now; Click(c);
+                    if (section) AfterSection(w, true); else Settle(w);
                 }
                 return;
             case "b":

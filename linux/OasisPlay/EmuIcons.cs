@@ -12,7 +12,8 @@ namespace OasisPlay;
 
 public static class EmuIcons
 {
-    static string Cache => Path.Combine(Paths.UserState, "emu-icons");
+    /// (OASIS_EMU_ICONS: another folder for them, a test that must not write into the PC's own state)
+    static string Cache => Environment.GetEnvironmentVariable("OASIS_EMU_ICONS") is { Length: > 0 } t ? t : Path.Combine(Paths.UserState, "emu-icons");
     static readonly Dictionary<string, Bitmap?> kept = new();
     /// the programs' names in their folders (as Update-Emulators.ps1 / EmuStage.cs)
     static readonly Dictionary<string, string> Exes = new(StringComparer.OrdinalIgnoreCase)
@@ -22,6 +23,28 @@ public static class EmuIcons
     };
     /// a catalog id (DuckStation, RA-snes ...) to the emulator's name
     public static string NameOf(string id) => id.StartsWith("RA-") ? "RetroArch" : id;
+    /// what runs a catalog entry's systems: RetroArch for its own entries (RA-...) and for one whose systems play through a RetroArch core
+    /// ("cores": PSP runs on PPSSPP's core on both systems; the PPSSPP program itself is only a game's own pick in Game files), else the
+    /// emulator itself (Lichii, PCSX2 ...)
+    public static string Runner(System.Text.Json.Nodes.JsonNode e)
+    {
+        var id = (string?)e["id"] ?? "";
+        return id.StartsWith("RA-") || e["cores"] is System.Text.Json.Nodes.JsonArray { Count: > 0 } ? "RetroArch" : id;
+    }
+    /// the line under a system in Settings: the catalog's name, and "RetroArch (PPSSPP)" for an entry run through a core (as the NES / SNES
+    /// rows read, and as Game files names it)
+    public static string RunnerName(System.Text.Json.Nodes.JsonNode e, string name)
+    {
+        var id = (string?)e["id"] ?? "";
+        return Runner(e) == "RetroArch" && !id.StartsWith("RA-") && !name.StartsWith("RetroArch") ? $"RetroArch ({name})" : name;
+    }
+    /// the icon of what runs a catalog entry's systems (Runner); the emulator's own program when that one has none (RetroArch missing
+    /// but the program there); null: neither is on this PC
+    public static Bitmap? For(System.Text.Json.Nodes.JsonNode e)
+    {
+        var run = Runner(e); var id = (string?)e["id"] ?? "";
+        return Get(run) ?? (NameOf(id) != run ? Get(id) : null);
+    }
 
     /// the icon of an emulator (its name or catalog id), or null
     public static Bitmap? Get(string id)
