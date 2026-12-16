@@ -58,15 +58,18 @@ function Pill($text, $bg, $fg, $line) {
 $groups = @([pscustomobject]@{ Mark = '✨'; Head = (L 'جديد' 'New'); Lines = New-Object Collections.Generic.List[string] },
             [pscustomobject]@{ Mark = '🔧'; Head = (L 'تحسينات' 'Improvements'); Lines = New-Object Collections.Generic.List[string] },
             [pscustomobject]@{ Mark = '🐛'; Head = (L 'إصلاحات' 'Fixes'); Lines = New-Object Collections.Generic.List[string] })
-$all = 0; $kept = 0
+# (several versions missed: the new things first, then the improvements, then the fixes, each newest first; a PC on 0.26 gets 0.27's
+# new look on the card, not only the fixes of the versions after it)
+$all = 0; $kept = 0; $cand = New-Object Collections.Generic.List[object]
 foreach ($s in $show) { foreach ($l in $s.Lines) {
   if ($l -match '^\s{2,}[-*]') { continue }   # (a line under another: the card keeps to the main ones)
   if ($l -match '^\s*[-*]\s*(✨|🔧|🐛)?\s*(Linux|لينكس)\s*:') { continue }   # ("Linux: ...": not for this PC)
   $raw = ($l -replace '^\s*[-*]\s*', '' -replace '`', '').Trim()
   $g = $groups | Where-Object { $raw.StartsWith($_.Mark) } | Select-Object -First 1; if (-not $g) { $g = $groups[0] }
   $raw = ($raw -replace '^(✨|🔧|🐛)\s*', '' -replace '\*\*(.+?)\*\*', '$1' -replace '\*\*', '' -replace '\s*\((Windows only|Windows|ويندوز بس|ويندوز)\)', '').Trim()
-  $all++; if ($kept -lt 8) { $g.Lines.Add($raw); $kept++ }
+  $all++; $cand.Add([pscustomobject]@{ G = $g; Text = $raw })
 } }
+foreach ($g in $groups) { foreach ($c in $cand) { if ($c.G -eq $g -and $kept -lt 8) { $g.Lines.Add($c.Text); $kept++ } } }
 $more = $all - $kept
 
 $sp = New-Object Windows.Controls.StackPanel

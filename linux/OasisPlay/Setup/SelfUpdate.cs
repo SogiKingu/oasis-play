@@ -417,7 +417,9 @@ public class WhatsNewWindow : Window
 
         // each line as the reader sees it: "**name**: the rest" becomes "name: the rest"; the mark at its start says its group
         var groups = new List<(string mark, string head, List<string> lines)> { ("✨", Tr("جديد", "New"), new()), ("🔧", Tr("تحسينات", "Improvements"), new()), ("🐛", Tr("إصلاحات", "Fixes"), new()) };
-        int all = 0;
+        // (several versions missed: the new things first, then the improvements, then the fixes, each newest first; a PC on 0.26 gets
+        // 0.27's new look on the card, not only the fixes of the versions after it)
+        int all = 0; var cand = new List<(int g, string text)>();
         foreach (var (_, lines) in news)
             foreach (var l in lines)
             {
@@ -426,8 +428,11 @@ public class WhatsNewWindow : Window
                 var raw = l.Trim(); var g = groups.FirstOrDefault(x => raw.StartsWith(x.mark)); if (g.lines == null) g = groups[0];
                 raw = Regex.Replace(raw, @"^(✨|🔧|🐛)\s*", "").Trim();
                 raw = Regex.Replace(raw, @"\*\*(.+?)\*\*", "$1").Replace("**", "");
-                all++; if (groups.Sum(x => x.lines.Count) < 8) g.lines.Add(raw);   // (8 at most: a PC that missed updates still gets a readable card)
+                all++; cand.Add((groups.IndexOf(g), raw));
             }
+        for (int gi = 0; gi < groups.Count; gi++)
+            foreach (var c in cand)
+                if (c.g == gi && groups.Sum(x => x.lines.Count) < 8) groups[gi].lines.Add(c.text);   // (8 at most: a PC that missed updates still gets a readable card)
         int more = all - groups.Sum(x => x.lines.Count);
 
         var sp = new StackPanel();

@@ -1,5 +1,25 @@
 # What's new · وش الجديد
 
+## 0.27.2
+
+For **Windows** only.
+
+- 🐛 The questions before a game, like Which version? and a player's code, come to the front and work with the keyboard (Windows only)
+- 🐛 What's new after an update comes to the front, and any key closes it (Windows only)
+- 🐛 The in-game menu with the keyboard no longer freezes over the game (Windows only)
+- 🐛 After an update the games open in one window, not two (Windows only)
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** بس.
+
+- 🐛 أسئلة ما قبل اللعبة، مثل «أي نسخة؟» ورمز اللاعب، صارت تطلع قدّام وتشتغل بالكيبورد، ويندوز بس
+- 🐛 «وش الجديد» بعد التحديث صار يطلع قدّام، وأي زر في الكيبورد يقفله، ويندوز بس
+- 🐛 قائمة اللعبة بالكيبورد ما عادت تعلّق فوق اللعبة، ويندوز بس
+- 🐛 بعد التحديث تنفتح الألعاب في نافذة وحدة، مو ثنتين، ويندوز بس
+
+</div>
+
 ## 0.27.1
 
 For **Windows** and **Linux**: everything below is on both.
