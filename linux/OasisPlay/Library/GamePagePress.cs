@@ -110,7 +110,7 @@ public sealed partial class LibraryWindow
     }
     /// the page with a tab shown and its rows chosen (the round buttons under the row, a test's --page)
     void OpenOptions(PageView which) { if (v.Info == null) return; if (which == PageView.Manual) { OpenManual(); return; } ShowTab(which); v.PageFocus = 1; v.OptSel = 0; SetHelp(); }
-    void OptSet(int i, int val) { if (v.TabNow == PageView.Settings) v.Info!.Settings[i].Value = val; else v.Info!.CheatVals[i] = val; }
+    void OptSet(int i, int val) { if (v.TabNow == PageView.Settings) v.Info!.Settings[i].Value = val; else if (i < v.Info!.CheatVals.Length) v.Info.CheatVals[i] = val; }
     /// a change is kept at once (for this game only): "saved" said under the rows for a moment
     void SaveOptions()
     {

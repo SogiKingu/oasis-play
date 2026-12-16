@@ -68,7 +68,8 @@ public sealed class GameInfo
     /// the slower part (off the screen's thread): the game's cheats and its manual
     public void More()
     {
-        try { Cheats = Setup.Cheats.For(Emu, Rom); if (Cheats is { items.Count: > 0 }) CheatVals = Setup.Cheats.Values(Cheats); else Cheats = null; }
+        // the page may be drawing the cheats while this runs: the values go in first, the list after, so the page never sees a list longer than its values
+        try { var list = Setup.Cheats.For(Emu, Rom); if (list is { items.Count: > 0 }) { CheatVals = Setup.Cheats.Values(list); Cheats = list; } else Cheats = null; }
         catch (Exception e) { Cheats = null; Ui.Log("library: cheats: " + e.Message); }
         try { Manual = OasisPlay.Manual.Find(Rom); } catch (Exception e) { Ui.Log("library: manual: " + e.Message); }
     }
