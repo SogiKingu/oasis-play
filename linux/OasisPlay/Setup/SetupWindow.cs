@@ -588,9 +588,9 @@ public partial class SettingsView : UserControl
             foreach (var (ring, _, day) in tiles) KPress(ring, () => { SteamShortcut.SetDayArt(day); PaintLook(); });
             PaintLook(); DockPanel.SetDock(looks, Dock.Left); dp.Children.Add(looks);
         }
-        var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center };
-        var add = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = ShAcc, Padding = new Thickness(20, 0), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = lbl };
-        void Paint() { bool on = steamBox.IsChecked == true; lbl.Text = on ? Tr("✓  ينضاف لما تحفظ", "✓  Added when you save") : Tr("+  أضف", "+  Add"); add.Background = on ? ShAccSoft : ShAcc; lbl.Foreground = on ? ShAcc : ShAccT; }
+        var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = Ds.AccInk, VerticalAlignment = VerticalAlignment.Center };
+        var add = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = Ds.AccGrad, Padding = new Thickness(20, 0), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = lbl };
+        void Paint() { bool on = steamBox.IsChecked == true; lbl.Text = on ? Tr("✓  ينضاف لما تحفظ", "✓  Added when you save") : Tr("+  أضف", "+  Add"); add.Background = on ? ShAccSoft : Ds.AccGrad; lbl.Foreground = on ? ShAcc : Ds.AccInk; }
         KPress(add, () => steamBox.IsChecked = steamBox.IsChecked != true); steamBox.IsCheckedChanged += (_, _) => Paint(); Paint();
         DockPanel.SetDock(add, Dock.Right); dp.Children.Add(add);
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
@@ -899,7 +899,7 @@ public partial class SettingsView : UserControl
                 var cl = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; line.Children.Add(cl);
                 cl.Children.Add(new TextBlock { Text = name, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (the start side: mirrored in Arabic)
                 var ls = KSmall(""); cl.Children.Add(ls);
-                var pick = new Border { Height = Ds.ChipH, MinWidth = 110, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = ShAcc, Padding = new Thickness(20, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = Ds.Button, FontWeight = Ds.Medium, HorizontalAlignment = HorizontalAlignment.Center, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center } };
+                var pick = new Border { Height = Ds.ChipH, MinWidth = 110, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = Ds.AccGrad, Padding = new Thickness(20, 0), Child = new TextBlock { Text = Tr("اختره", "Use it"), FontSize = Ds.Button, FontWeight = Ds.Medium, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Ds.AccInk, VerticalAlignment = VerticalAlignment.Center } };
                 KPress(pick, () => r.IsChecked = true);
                 var mark = new Border { Height = Ds.ChipH, MinWidth = 110, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = P("#262CC4B3", "#1F11998A"), Padding = new Thickness(20, 0), Child = new TextBlock { Text = Tr("مختار", "In use"), FontSize = Ds.Button, FontWeight = Ds.Medium, HorizontalAlignment = HorizontalAlignment.Center, Foreground = ShTeal, VerticalAlignment = VerticalAlignment.Center } };
                 void Paint() { bool on = r.IsChecked == true; endBox.Child = on ? mark : pick; ls.Text = on ? Tr("ملفات حفظك هنا", "Your saves are here") : Tr("تدخل بحسابك مرة وحدة بس", "Sign in once only"); }

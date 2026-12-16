@@ -213,8 +213,9 @@ public sealed class StartCard : Control
         double inner = box.Width - 80 * U, x0 = box.X + 40 * U;
         if (!ask)
         {
-            var name = new FormattedText("Oasis Play", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face(Ds.Strong), Ds.PageTitle * U, new SolidColorBrush(tx));
-            dc.DrawText(name, new Point(W / 2 - name.Width / 2, ic.Bottom + 18 * U));
+            // our wordmark (the palm in the O), light or ink as the look (Design.cs), sharp at any size
+            if (Ds.Wordmark(Light) is { } wm) { double mh = 34 * U, mw = mh * wm.Size.Width / wm.Size.Height; using (dc.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality })) dc.DrawImage(wm, new Rect(wm.Size), new Rect(W / 2 - mw / 2, ic.Bottom + 22 * U, mw, mh)); }
+            else { var name = new FormattedText("Oasis Play", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face(Ds.Strong), Ds.PageTitle * U, new SolidColorBrush(tx)); dc.DrawText(name, new Point(W / 2 - name.Width / 2, ic.Bottom + 18 * U)); }
             dc.DrawText(Para(text, Ds.Label * U, new SolidColorBrush(tx2), inner, Ds.Medium, TextAlignment.Center), new Point(x0, ic.Bottom + 76 * U));
             // the running bar: from out of it on one side to out on the other
             var track = new Rect(W / 2 - 160 * U, box.Bottom - 46 * U, 320 * U, 8 * U);
@@ -222,7 +223,7 @@ public sealed class StartCard : Control
             {
                 dc.DrawRectangle(new SolidColorBrush(tx, 0.12), null, track);
                 double run = 130 * U, x = track.X - run + (clock.Elapsed.TotalSeconds * 260 * U) % (track.Width + run);
-                dc.DrawRectangle(new SolidColorBrush(acc), null, new Rect(x, track.Y, run, track.Height), 4 * U, 4 * U);
+                dc.DrawRectangle(Ds.AccGrad, null, new Rect(x, track.Y, run, track.Height), 4 * U, 4 * U);
             }
             return;
         }
@@ -243,11 +244,11 @@ public sealed class StartCard : Control
         {
             var r = new Rect(x0, y, inner, 80 * U); btnRects.Add(r);
             bool on = i == Sel && !Busy;
-            dc.DrawRectangle(new SolidColorBrush(on ? acc : tx, on ? 0.16 : 0.05), new Pen(new SolidColorBrush(on ? acc : tx, on ? 1 : 0.10), on ? 2 * U : Math.Max(1, U)), r, Ds.RCard * U, Ds.RCard * U);
+            dc.DrawRectangle(on ? Ds.AccGrad : new SolidColorBrush(tx, 0.05), on ? null : new Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), r, Ds.RCard * U, Ds.RCard * U);   // (the chosen one in the one sand gradient: Design.cs)
             using (dc.PushOpacity(Busy ? 0.45 : 1))
             {
-                dc.DrawText(Para(qBtns[i].text, Ds.Label * U, new SolidColorBrush(on ? acc : tx), inner - 48 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 12 * U));
-                dc.DrawText(Para(qBtns[i].note, Ds.Caption * U, new SolidColorBrush(tx2), inner - 48 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 44 * U));
+                dc.DrawText(Para(qBtns[i].text, Ds.Label * U, on ? Ds.AccInk : new SolidColorBrush(tx), inner - 48 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 12 * U));
+                dc.DrawText(Para(qBtns[i].note, Ds.Caption * U, on ? new SolidColorBrush(Ds.AccInkColor, 0.75) : new SolidColorBrush(tx2), inner - 48 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 44 * U));
             }
             y += 96 * U;
         }

@@ -138,6 +138,8 @@ public static class Dlg
     /// a round button (the redesign's pills): icon "" for none; click: what it does. Enabled(false) greys it
     public static Border Pill(string text, string icon, IBrush bg, IBrush fg, Action click)
     {
+        // (the accent: the one sand gradient with dark words, as every main button: Design.cs)
+        if (bg is ISolidColorBrush sb && Acc is ISolidColorBrush ab && sb.Color == ab.Color) { bg = Ds.AccGrad; fg = Ds.AccInk; }
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         if (icon != "") sp.Children.Add(Icon(icon, 20, fg));
         sp.Children.Add(new TextBlock { Text = text, FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
@@ -159,6 +161,15 @@ public static class Dlg
         var shade = new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
             GradientStops = { new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#8C0D0F13"), 0), new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#B80D0F13"), 1) } } };
         Grid.SetRowSpan(shade, 2); root.Children.Add(shade);
+        // the one size rule (Design.cs): on a PC's desktop the card and the bar at the desktop's fixed sizes (a bigger screen shows more
+        // room around them, never bigger words); on a TV, Steam's Big Picture or a handheld the 1920 x 1080 stage scaled to the screen
+        if (!Ds.TenFootNow(false) && !MenuWindow.SmallScreen())
+        {
+            var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24), Child = new LayoutTransformControl { LayoutTransform = new ScaleTransform(Ds.Desk, Ds.Desk), Child = card } };
+            root.Children.Add(fit);
+            var dbar = Ds.Bar(keys, rtl, Text, Text2, BarBg, Line, Ds.Desk); Grid.SetRow(dbar, 1); root.Children.Add(dbar);
+            return root;
+        }
         var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = small ? Small(card, true) : card });
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = mid });
         // (the games' and Settings' bar: the same see-through colour, height and words' size)

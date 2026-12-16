@@ -194,7 +194,7 @@ public sealed partial class LibraryView : Control
         // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
         if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
         if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true); return; }
-        if (!InGames) SystemsStage(dc);   // (the "stage" mockup: Systems.cs)
+        if (!InGames) { if (Look == "shelves") SystemsShelves(dc); else if (Look == "wheel") SystemsWheel(dc); else SystemsStage(dc); }   // (the "stage" mockup: Systems.cs; shelves and wheel: LibraryViews.cs)
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
@@ -203,6 +203,7 @@ public sealed partial class LibraryView : Control
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else if (InPage) Page(dc);
+        else if (Look == "grid") GamesGrid(dc);   // (the views: LibraryViews.cs)
         else GamesRow(dc);
         if (MenuOpen) MenuPanel(dc);
         HelpBar(dc);
@@ -218,7 +219,7 @@ public sealed partial class LibraryView : Control
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
-    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["▲"] = "up", ["▼"] = "down" };
+    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["R3"] = "r3", ["▲"] = "up", ["▼"] = "down" };
     void HelpBar(DrawingContext dc)
     {
         // (one bar for every screen of the games window: the same height, words and button pictures as Settings' bar, Design.cs; the game's
@@ -297,7 +298,7 @@ public sealed partial class LibraryView : Control
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
         "[F11]" => WindowCode, "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
-        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
+        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "R3" or "[V]" => Pads.R3, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
     };
 
     /// parts with a mark between them; in Arabic each part kept apart (a right-to-left mark around the mark), so "Nintendo / 2001 / محمول"
@@ -456,8 +457,8 @@ public sealed partial class LibraryView : Control
         for (int i = 0; i < Menu.Count; i++)
         {
             double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * (Ds.RowH + 8) * k, 452, Ds.RowH * k);
-            if (sel) dc.DrawRectangle(Br(Th.Selected), null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
-            Text(dc, T(Menu[i], Ds.Label * UT, sel ? Th.SelectedText : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
+            if (sel) dc.DrawRectangle(Ds.AccGrad, null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
+            Text(dc, T(Menu[i], Ds.Label * UT, sel ? Ds.AccInkColor : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
         }
     }
 }

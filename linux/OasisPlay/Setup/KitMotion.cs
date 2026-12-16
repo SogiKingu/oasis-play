@@ -70,14 +70,14 @@ public partial class SettingsView
     static void PaintPill(PillParts pp)
     {
         if (pp.Face == null || pp.Words == null || pp.Pad == null) return;
-        pp.Face.Background = pp.Main ? ShAcc : ShGlassPill;
+        pp.Face.Background = pp.Main ? Ds.AccGrad : ShGlassPill;   // (the one sand gradient of every main button: Design.cs)
         pp.Face.BorderBrush = pp.Ring ?? (pp.Main ? Brushes.Transparent : ShLine);
         pp.Face.BorderThickness = new Thickness(pp.Ring != null ? 2.5 : 1);
-        pp.Words.Foreground = pp.Main ? ShAccT : ShText;
+        pp.Words.Foreground = pp.Main ? Ds.AccInk : ShText;
         Bitmap? bmp = null;
         if (pp.PadSet != null && pp.PadName != null) { var was = Prompts.Set; Prompts.Set = pp.PadSet; bmp = Prompts.Get(pp.PadName); Prompts.Set = was; }
         pp.Pad.IsVisible = bmp != null;
-        if (bmp != null) { pp.Pad.Background = null; pp.Pad.OpacityMask = null; pp.Pad.Child = new Image { Source = Ds.Tint(bmp, Ds.ColorOf(pp.Main ? ShAccT : ShText)) ?? bmp, Stretch = Stretch.Uniform }; }   // (a copy in the colour: an opacity mask drew nothing on some graphics cards)
+        if (bmp != null) { pp.Pad.Background = null; pp.Pad.OpacityMask = null; pp.Pad.Child = new Image { Source = Ds.Tint(bmp, Ds.ColorOf(pp.Main ? Ds.AccInk : ShText)) ?? bmp, Stretch = Stretch.Uniform }; }   // (a copy in the colour: an opacity mask drew nothing on some graphics cards)
     }
     /// the controller's button inside a pill, at the start of its words (set: ps4 / ps5 / xbox; null: none, the keyboard or no controller)
     internal static void SetPillPad(Button b, string? set, string? name)

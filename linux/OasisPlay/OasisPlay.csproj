@@ -47,6 +47,8 @@
     <!-- the mark in the screens' top bars (the redesign's logo, Gemini 16): a night sky on the dark look, a day sky on the light one -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\brand-night.png" Link="Setup\brand-night.png" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\brand-day.png" Link="Setup\brand-day.png" />
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\wordmark-en.png" Link="Setup\wordmark-en.png" />
+    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\wordmark-en-ink.png" Link="Setup\wordmark-en-ink.png" />
     <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
     <!-- Ramadan's lantern on the start screen (Season.cs; made by dev/ramadan-art.py) -->

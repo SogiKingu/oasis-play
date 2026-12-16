@@ -1,8 +1,8 @@
 // Oasis Play's one design system: every screen (the games, a game's page, the top bar, the hint bars, Settings and its boxes, the
 // in-app windows, the start card, the setup pages, the in-game menu) takes its sizes from here, so a word, a button or a bar is the same
 // size everywhere. The numbers are design pixels of the agreed "ten" mockups (plexmango-mango-ten-*, make.py / ten.py CSS) drawn at
-// 1920x1080; every screen multiplies them by the same unit (Ds.Unit): the window's height over 1160 on a PC or TV screen ("medium
-// leaning small", the size of the first redesign's games row), over 1080 on a small window or a handheld's own screen.
+// 1920x1080; every screen multiplies them by the same unit (Ds.Unit): fixed on a PC's desktop (Desk: Mango's sizes), the window's
+// height over 1160 on a ten-foot screen (a TV, Steam's Big Picture; a handheld over 1080).
 // Weights as Mango: SemiBold (600) for titles and chosen things, Medium (500) for labels, Regular for reading text. English is Segoe UI
 // Variable at those weights; Arabic is IBM Plex Sans Arabic, never thicker than Medium (App.cs Ui.PlexFonts).
 using Avalonia.Media;
@@ -12,41 +12,114 @@ namespace OasisPlay;
 
 public static class Ds
 {
-    // ---------------- the unit
-    /// design units in the height of a PC or TV screen, and of a small window or a handheld's screen
+    // ---------------- the unit: ONE rule for every screen
+    // A PC's desktop (a window or full screen on a monitor, any size, any Windows scale): fixed logical sizes like a desktop app
+    // (Mango at 1x times about 1.18 for Arabic: tabs 16.5, body 13.5, hints 13.5, top pills 37.5, Play 48), so a bigger window
+    // shows more, never bigger words. Before 0.27 every screen grew with the window's height (height / 1160): on a 4K screen at 150%
+    // the full screen was 1.24x, about twice Mango ("made for someone with weak eyesight").
+    // A ten-foot screen (a TV picked in Settings > Look, Steam's Big Picture / Game Mode, a handheld's own screen): the whole design
+    // grows with the height (height / 1160; a handheld or a small screen / 1080), read from the sofa.
+    /// design units in the height of a ten-foot screen, and of a small window or a handheld's screen
     public const double Tall = 1160, Short = 1080;
     /// below this width (design px of the window) a screen counts as small: the 1080 unit and the compact top bar
     public const double SmallWidth = 1400;
-    /// how many pixels one design pixel is in a window this big
-    public static double Unit(double w, double h, bool handheld = false) => h <= 0 ? 1 : h / (w >= SmallWidth && !handheld ? Tall : Short);
+    /// logical pixels per design pixel on a PC's desktop (the design numbers below are the mockups' 1920x1080 pixels)
+    public const double Desk = 0.75;
+    /// the screen is read from far away (set by the games window and Settings' own window: TenFootNow)
+    public static bool TenFoot;
+    /// how many pixels one design pixel is in a window this big (on a desktop never more than a 1080-high canvas needs: a small
+    /// window keeps the whole layout in it)
+    public static double Unit(double w, double h, bool handheld = false) => h <= 0 ? 1 : TenFoot || handheld ? h / (w >= SmallWidth && !handheld ? Tall : Short) : Math.Min(Desk, h / Short);
     /// the design canvas of a window this big (its width and height in design pixels)
     public static (double w, double h) Canvas(double w, double h, bool handheld = false) { var u = Unit(w, h, handheld); return (w / u, h / u); }
+    /// Settings > Look «Screen size»: auto (a TV only from Steam's Big Picture / Game Mode or on a handheld), desk, tv; the user's state folder
+    public static string SizeFile => Path.Combine(Paths.UserState, "ui-size.txt");
+    public static string SizeChoice { get { try { var t = File.ReadAllText(SizeFile).Trim(); return t is "desk" or "tv" ? t : "auto"; } catch { return "auto"; } } }
+    public static void SaveSize(string v) { try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(SizeFile, v); } catch (Exception e) { Ui.Log("ui size: " + e.Message); } }
+    /// a ten-foot screen now: --tv / --desk (pictures), the player's choice, else Steam's Big Picture (SteamTenfoot) or Game Mode
+    /// (gamescope, SteamDeck, SteamGamepadUI), or a handheld's own screen
+    public static bool TenFootNow(bool handheld)
+    {
+        if (App.Args.Contains("--tv")) return true;
+        if (App.Args.Contains("--desk")) return false;
+        var c = SizeChoice; if (c != "auto") return c == "tv";
+        static bool Env(string n) => Environment.GetEnvironmentVariable(n) is { Length: > 0 } v && v != "0";
+        return handheld || Env("SteamTenfoot") || Env("SteamGamepadUI") || Env("SteamDeck") || Env("OASIS_TV")
+            || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ---------------- the accent as the mockups draw a chosen thing (.acc, Play, a dialog's main button): sand, light to dark at 135
+    // degrees, dark words on it. Every chosen tab, chip or pill and every main button of every screen uses these (dark and light looks)
+    public static readonly Color AccFrom = Color.Parse("#FFC27A"), AccTo = Color.Parse("#F08A3E"), AccInkColor = Color.Parse("#1B1208");
+    public static readonly IBrush AccGrad = new LinearGradientBrush
+    {
+        StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative), EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+        GradientStops = { new GradientStop(AccFrom, 0), new GradientStop(AccTo, 1) },
+    }.ToImmutable();
+    public static readonly IBrush AccInk = new SolidColorBrush(AccInkColor).ToImmutable();
+
+    // ---------------- Oasis Play's wordmark (the palm in the O): light letters on the dark look, ink on the light one; kept per look,
+    // drawn from its own big bitmap scaled down with high quality (sharp on 4K)
+    static readonly Dictionary<bool, Bitmap?> marks = new();
+    public static Bitmap? Wordmark(bool day)
+    {
+        if (marks.TryGetValue(day, out var b)) return b;
+        try { b = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{(day ? "wordmark-en-ink.png" : "wordmark-en.png")}"))); } catch (Exception e) { Ui.Log("wordmark: " + e.Message); b = null; }
+        return marks[day] = b;
+    }
+    /// the wordmark as a control this high (its own width), for the top bars made of controls (Settings' own window, the setup)
+    public static Avalonia.Controls.Image? WordmarkImage(bool day, double h)
+    {
+        if (Wordmark(day) is not { } bmp) return null;
+        var img = new Avalonia.Controls.Image { Source = bmp, Height = h, Width = h * bmp.Size.Width / bmp.Size.Height, Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
+        return img;
+    }
+    /// a top bar's brand: the app's icon, the wordmark beside it, a small line under the wordmark (the version · the system). In Arabic
+    /// the icon is at the right, the wordmark to its left (the wordmark itself always reads left to right)
+    public static Avalonia.Controls.Control Brand(bool day, string line, IBrush ink2, double iconH = 44, double markH = 22)
+    {
+        var sp = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        try
+        {
+            var ic = new Avalonia.Controls.Image { Source = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(day ? "avares://oasis-play/Setup/brand-day.png" : "avares://oasis-play/Setup/brand-night.png"))), Width = iconH, Height = iconH };
+            RenderOptions.SetBitmapInterpolationMode(ic, BitmapInterpolationMode.HighQuality);
+            sp.Children.Add(new Avalonia.Controls.Border { CornerRadius = new Avalonia.CornerRadius(iconH * 0.23), ClipToBounds = true, Child = ic, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+        }
+        catch { }
+        var col = new Avalonia.Controls.StackPanel { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Spacing = 4 };
+        if (WordmarkImage(day, markH) is { } wm) { wm.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left; col.Children.Add(wm); }
+        else col.Children.Add(new Avalonia.Controls.TextBlock { Text = "Oasis Play", FontSize = markH, FontWeight = Strong });
+        if (line != "") col.Children.Add(new Avalonia.Controls.TextBlock { Text = line, FontSize = Caption, FontWeight = Medium, Foreground = ink2, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left });
+        sp.Children.Add(col);
+        return sp;
+    }
 
     // ---------------- type ramp (px at 1920x1080)
     public const double Caption = 15;     // counts, paths, small tags
     public const double Small = 17;       // the line under a name, notes, helper text
     public const double Body = 18;        // descriptions and paragraphs
-    public const double Hint = 19;        // the words in the bottom bars
+    public const double Hint = 18;        // the words in the bottom bars
     public const double Button = 19;      // the words in pills, chips, page tabs and in-window buttons
     public const double Label = 20;       // a row's, a card's or a side item's name; a fact's value
     public const double Tab = 22;         // the top bar's Games / Settings and its pills
     public const double BoxTitle = 24;    // a box's title, a window's title
     public const double PageTitle = 34;   // a page's title (Settings, a game's settings, a dialog's big line)
     public const double Hero = 52;        // the one big name of a screen (a game's page, the chosen system)
-    public const double PlayText = 28;    // the words of the Play button
+    public const double PlayText = 25;    // the words of the Play button
     public static readonly FontWeight Regular = FontWeight.Normal, Medium = FontWeight.Medium, Strong = FontWeight.SemiBold;
     public const double LineK = 1.55;     // a paragraph's line height over its size
 
     // ---------------- control heights
     public const double ChipH = 42;       // a small pill (a choice in a row, an action chip)
     public const double PillH = 48;       // a button pill (Settings' and the windows' buttons, a page's tabs)
-    public const double TopPillH = 54;    // the top bar's pills and round buttons, the chips band
-    public const double RoundH = 54;      // a round button with an icon (top bar)
+    public const double TopPillH = 50;    // the top bar's pills and round buttons, the chips band
+    public const double RoundH = 50;      // a round button with an icon (top bar)
     public const double ActionH = 64;     // the round buttons under a game (and a list row)
-    public const double PlayH = 72;       // Play
+    public const double PlayH = 64;       // Play
     public const double RowH = 64;        // a row of a list (a game setting, a cheat, a menu line)
     public const double SwitchW = 58, SwitchH = 32;
-    public const double TopBarH = 100;    // the top bar
+    public const double TopBarH = 92;     // the top bar
     public const double HintBarH = 64;    // the bottom bar
     public const double KeyCap = 26;      // a controller button's picture or a key in the bottom bar
     public const double KeyCapInline = 22; // the same inside a button
@@ -54,7 +127,7 @@ public static class Ds
     // ---------------- spacing, radii, padding, icons
     public const double S1 = 4, S2 = 8, S3 = 12, S4 = 16, S5 = 24, S6 = 32, S7 = 48;
     public const double Margin = 90;      // a full-screen page's side margin
-    public const double RSmall = 10, RCard = 14, RBox = 20;
+    public const double RSmall = 10, RCard = 16, RBox = 18;   // (7.5, 12, 13.5 px on a desktop: no big rounded slabs)
     public const double BoxPadX = 26, BoxPadY = 22, BoxGap = 14;
     public const double IconS = 16, IconM = 18, IconL = 22;
 

@@ -123,9 +123,9 @@ public sealed partial class LibraryView
         };
         if (story != "") y += Para(dc, story, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 5, Regular, Ds.Body * UT * 1.75) + Ds.S6 * U;
         var what = cur.Tile ? Lang.Tr("افتح", "Open") : LibData.Count(cur.Games.Count);
-        var ft = T(what, Ds.Tab * UT, Th.SelectedText, 0, 1, Bold); double pw = ft.Width + 52 * U, ph = Ds.PillH * U;
+        var ft = T(what, Ds.Tab * UT, Ds.AccInkColor, 0, 1, Bold); double pw = ft.Width + 52 * U, ph = Ds.PillH * U;
         var pill = new Rect(Rtl ? col.Right - pw : col.X, y, pw, ph);
-        dc.DrawRectangle(Br(Th.Selected), null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
+        dc.DrawRectangle(Ds.AccGrad, null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
 
         if (fit == 0) return;
         var bx = E(Ds.Margin, top + 6, boxW, boxH);

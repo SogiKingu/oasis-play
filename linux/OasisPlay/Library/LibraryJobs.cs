@@ -193,7 +193,7 @@ public sealed partial class LibraryWindow
         (string ver, bool ready, List<string> notes)? up = null;
         try { up = Setup.UpdateAsk.Find(); } catch (Exception e) { Ui.Log("library: update: " + e.Message); }
         if (up == null) return;
-        Dispatcher.UIThread.Post(() => { updateFound = up; v.UpdateLine = Lang.Tr("تحديث جاهز", "Update ready"); v.InvalidateVisual(); Ui.Log($"library: update line: {up.Value.ver} ({(up.Value.ready ? "downloaded" : "on GitHub")})"); Timing.Mark("library: update line shown"); });
+        Dispatcher.UIThread.Post(() => { updateFound = up; v.NewVersion = up.Value.ver;   /* (the update button's dot and its card: LibraryUpdates.cs) */ v.InvalidateVisual(); Ui.Log($"library: update line: {up.Value.ver} ({(up.Value.ready ? "downloaded" : "on GitHub")})"); Timing.Mark("library: update line shown"); });
     });
     void ShowUpdateAsk()
     {

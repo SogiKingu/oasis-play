@@ -184,7 +184,7 @@ public partial class SettingsView
         var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; host.Children.Add(row);
         row.Children.Add(new TextBlock { Text = label, FontSize = Ds.Body, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Ds.S4, 0) });
         var pills = new List<(string key, Border b, TextBlock t)>();
-        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? ShAccSoft : ShGlass; b.BorderBrush = sel ? ShAcc : ShLine; t.Foreground = sel ? ShAcc : ShText; t.FontWeight = sel ? FontWeight.Medium : FontWeight.Normal; } }
+        void Paint(string on) { foreach (var (k, b, t) in pills) { bool sel = k == on; b.Background = sel ? Ds.AccGrad : ShGlass; b.BorderBrush = sel ? Brushes.Transparent : ShLine; t.Foreground = sel ? Ds.AccInk : ShText; t.FontWeight = sel ? FontWeight.SemiBold : FontWeight.Normal; } }   // (the chosen one in the sand gradient: Design.cs)
         foreach (var (k, text) in items)
         {
             var t = new TextBlock { Text = text, FontSize = Ds.Button, VerticalAlignment = VerticalAlignment.Center };

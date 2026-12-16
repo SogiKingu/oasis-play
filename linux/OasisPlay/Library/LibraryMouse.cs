@@ -42,7 +42,7 @@ public sealed partial class LibraryWindow
                 case PointerUpdateKind.XButton1Pressed: Press(Pads.East); return;     // (the mouse's back button)
                 case PointerUpdateKind.LeftButtonPressed:
                     // a window: the top bar's empty places move it, two clicks there make it big / small again
-                    if (v.Windowed && v.HitAt(pt.Position) == null && pt.Position.Y < v.Bounds.Height / 1080 * 100)
+                    if (v.Windowed && v.HitAt(pt.Position) == null && pt.Position.Y < v.SettingsBarPx)
                     { if (e.ClickCount >= 2) MaxWindow(); else BeginMoveDrag(e); return; }
                     Click(pt.Position, e.ClickCount >= 2); return;
             }
@@ -75,6 +75,7 @@ public sealed partial class LibraryWindow
     void Click(Point p, bool twice)
     {
         var hit = v.HitAt(p); RowAgain();   // (the arrows start from the games' row again)
+        if (updCard.IsVisible && hit is not { kind: Hit.Top, i: LibraryView.TopRefresh }) HideUpdates();   // (a click outside the updates' card puts it away)
         if (v.MenuOpen && hit is not { kind: Hit.Menu or Hit.MenuPanel or Hit.Button }) { Press(Pads.East); return; }   // (outside the menu: it closes)
         if (hit is not { } h)
         {
@@ -110,7 +111,6 @@ public sealed partial class LibraryWindow
     {
         // Settings shown: the player and the update button open their sections there (a new version waiting still goes in at once)
         if (settingsShown && code == LibraryView.TopPlayers) { sView?.GoTo("players"); return; }
-        if (settingsShown && code == LibraryView.TopRefresh && !v.UpdateWaiting) { sView?.GoTo("updates"); return; }
         if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow or LibraryView.TopRefresh)) return;
         switch (code)
         {
@@ -118,13 +118,14 @@ public sealed partial class LibraryWindow
             case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
             case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
             case LibraryView.TopSearch: StartSearch(); break;
-            case LibraryView.TopRefresh: if (v.UpdateWaiting) UpdateNow(); else Reload(); break;
+            case LibraryView.TopRefresh: ToggleUpdates(); break;   // (the updates' card, the same in Games and Settings: LibraryUpdates.cs)
             case LibraryView.TopWindow: ToggleWindow(); break;
             case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
             case LibraryView.TopMax: MaxWindow(); break;
             case LibraryView.TopClose: Close(); break;
             case LibraryView.TopUpdate: ShowUpdateAsk(); break;   // (a new Oasis Play: the question, LibraryJobs.cs)
             case LibraryView.TopNote: NoteClick(); break;   // (a notice: what it says, or away)
+            case >= LibraryView.TopLook and < LibraryView.TopLook + 5: SetLook(LibraryView.Looks[code - LibraryView.TopLook]); break;
             case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
         }
         v.InvalidateVisual();

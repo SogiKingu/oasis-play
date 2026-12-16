@@ -58,14 +58,20 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     }
     void MakeSettings()
     {
-        Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / 100;   // (Settings at the games' own size)
+        Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / Ds.TopBarH; Setup.SettingsView.RescanGames = Rescan;
+        Setup.SettingsView.LookChanged = () =>
+        {
+            // (the view: shown when Settings close; the size: at once, Settings with it)
+            var k = SavedLook(); if (k != v.Look) { v.Look = k; pendingLook = true; }
+            Ds.TenFoot = Ds.TenFootNow(v.Handheld); if (sLayer != null) sLayer.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sView?.InvalidateMeasure(); v.InvalidateVisual();
+        };   // (Settings at the games' own size)
         Ui.Day = v.Th.Id.EndsWith("-light"); Setup.SettingsView.Recolor();   // (Settings in the games' own look, dark or light)
         sView = new Setup.SettingsView(this);
         sLayer = new ThemeVariantScope { RequestedThemeVariant = Ui.Day ? ThemeVariant.Light : ThemeVariant.Dark, Child = sView, IsVisible = false };
         layers.Children.Insert(1, sLayer);   // (over the games, under the starting card)
         if (!barFollows) { barFollows = true; v.PropertyChanged += (_, e) => { if (e.Property == BoundsProperty && sLayer != null) sLayer.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); }; }
     }
-    bool barFollows;
+    bool barFollows, pendingLook;
     DispatcherTimer? warmTimer; DateTime lastPress;
     /// Settings made ahead, hidden, a few seconds after the games open (and again after a save): the first press on Settings shows them
     /// at once. Made when nothing was pressed for 2 seconds and nothing moves (making them holds the window for about a second).
@@ -92,7 +98,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         Ui.Log("library: settings hidden" + (forGood ? " with Close: the games close too" : ""));
         if (forGood) { Close(); return; }
         if (sView!.Finished) { DropSettings(); InAppWarm(); }   // (saved: the next one is made again, with what is on the PC now)
-        Reload(); v.Focus(); SetHelp(); v.InvalidateVisual();
+        Reload(); if (pendingLook) { pendingLook = false; SetLook(v.Look, false); } v.Focus(); SetHelp(); v.InvalidateVisual();
     }
     void DropSettings() { sView?.Drop(); if (sLayer != null) layers.Children.Remove(sLayer); sView = null; sLayer = null; }
     /// the controller to Settings (PadNav) or back to the games (this window's Tick): one reader at a time
@@ -106,6 +112,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void SettingsKey(KeyEventArgs e)
     {
         Setup.SettingsView.KeysLast = true;   // (the keyboard used: its keys in Settings' bar)
+        if (e.Key == Key.Escape && updCard.IsVisible) { e.Handled = true; HideUpdates(); return; }   // (the updates' card first)
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) { e.Handled = true; Setup.PadNav.Feed(this, "b"); return; }
         // Q / E (Page Up / Page Down): the section before / after, as L1 / R1 (not while writing in a box)
         if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Q or Key.E or Key.PageUp or Key.PageDown && FocusManager?.GetFocusedElement() is not TextBox && sView != null)

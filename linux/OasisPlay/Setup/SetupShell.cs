@@ -36,12 +36,12 @@ public partial class SettingsView
         {
             b.Classes.Remove("main"); b.Width = double.NaN; b.MinWidth = main ? 170 : 120; b.Height = 56; b.CornerRadius = new CornerRadius(28); b.Padding = new Thickness(30, 0);
             b.FontSize = 19; b.FontWeight = main ? FontWeight.SemiBold : FontWeight.Medium; b.BorderThickness = new Thickness(1);
-            b.Background = main ? ShAcc : ShGlass; b.Foreground = main ? ShAccT : ShText; b.BorderBrush = main ? ShAcc : ShLine;
+            b.Background = main ? Ds.AccGrad : ShGlass; b.Foreground = main ? Ds.AccInk : ShText; b.BorderBrush = main ? Brushes.Transparent : ShLine;   // (the main one in the one sand gradient: Design.cs)
             b.HorizontalAlignment = HorizontalAlignment.Left; b.VerticalContentAlignment = VerticalAlignment.Center; b.HorizontalContentAlignment = HorizontalAlignment.Center;
         }
         btns.Children.Add(back); btns.Children.Add(next);
         // (the theme draws every button's inside itself, OasisTheme: these two draw their own, added after it so they win)
-        foreach (var (cls, bg, fg, ln) in new[] { ("sunext", ShAcc, ShAccT, ShAcc), ("suback", ShGlass, ShText, ShLine) })
+        foreach (var (cls, bg, fg, ln) in new[] { ("sunext", Ds.AccGrad, Ds.AccInk, (IBrush)Brushes.Transparent), ("suback", ShGlass, ShText, ShLine) })
         {
             (cls == "sunext" ? next : back).Classes.Add(cls);
             foreach (var state in new[] { "", ":pointerover", ":pressed", ":disabled" })
@@ -65,10 +65,8 @@ public partial class SettingsView
         root.Children.Add(side);
         var sg = new DockPanel(); side.Child = sg;
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(8, 0, 0, 46) }; DockPanel.SetDock(brand, Dock.Top); sg.Children.Add(brand);
-        try { brand.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(Ui.Day ? "avares://oasis-play/Setup/brand-day.png" : "avares://oasis-play/Setup/brand-night.png"))), Width = 58, Height = 58 }); } catch { }
-        var bt = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; brand.Children.Add(bt);
-        bt.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = ShText, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
-        bt.Children.Add(new TextBlock { Text = Tr("برنامج التثبيت", "Setup"), FontSize = 15, Foreground = ShText2 });
+        // our wordmark with the palm beside the app's icon, "Setup" under it (Design.cs: the same brand on every top bar)
+        brand.Children.Add(Ds.Brand(Ui.Day, Tr("برنامج التثبيت", "Setup"), ShText2, 58, 26));
         var verT = new TextBlock { Text = Tr("النسخة ", "Version ") + Ver() + " · " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, FontSize = 14, Foreground = ShText3, Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(verT, Dock.Bottom); sg.Children.Add(verT);
         var steps = new StackPanel(); sg.Children.Add(steps);
@@ -193,9 +191,9 @@ public partial class SettingsView
         SuChoice(oLook, Tr("فاتح", "Light"), Tr("واضح في الغرفة المنوّرة", "Clear in a bright room"), Ui.Day, null, Ui.Day ? null : () => ReLook("day"), 104);
         // "Let's start": Next of this page
         var gs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        gs.Children.Add(new TextBlock { Text = Tr("يلا نبدأ", "Let's start"), FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = ShAccT, VerticalAlignment = VerticalAlignment.Center });
-        gs.Children.Add(FaIcon(Lang.En ? 0xf061 : 0xf060, 18, ShAccT));
-        var go = new Border { Height = 66, MinWidth = 210, CornerRadius = new CornerRadius(33), Background = ShAcc, Padding = new Thickness(40, 0), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 50, 0, 0), Child = new Panel { Children = { gs } } };
+        gs.Children.Add(new TextBlock { Text = Tr("يلا نبدأ", "Let's start"), FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = Ds.AccInk, VerticalAlignment = VerticalAlignment.Center });
+        gs.Children.Add(FaIcon(Lang.En ? 0xf061 : 0xf060, 18, Ds.AccInk));
+        var go = new Border { Height = 66, MinWidth = 210, CornerRadius = new CornerRadius(33), Background = Ds.AccGrad, Padding = new Thickness(40, 0), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 50, 0, 0), Child = new Panel { Children = { gs } } };
         gs.HorizontalAlignment = HorizontalAlignment.Center; gs.VerticalAlignment = VerticalAlignment.Center;
         KPress(go, () => next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent))); p1.Children.Add(go);
         var pl = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 30, 0, 0), Spacing = 10 }; p1.Children.Add(pl);

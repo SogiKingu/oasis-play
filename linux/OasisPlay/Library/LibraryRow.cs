@@ -89,19 +89,17 @@ public sealed partial class LibraryView
         if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
         buttons.Add(("\uf129", Lang.Tr("عنها", "About"), Pads.West));
         double bs = Ds.ActionH * U, gap = 30 * U, cy = (842 + RowDown) * U;
-        var playT = T(Lang.Tr("العب", "Play"), Ds.PlayText * UT, Th.SelectedText, 0, 1, Bold);
+        var playT = T(Lang.Tr("العب", "Play"), Ds.PlayText * UT, Ds.AccInkColor, 0, 1, Bold);
         double playW = Math.Max(190 * U, playT.Width + 110 * U), total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
         // in Arabic Play is on the right (read first), the round buttons to its left
         var play = new Rect(Rtl ? cx + total - playW : cx, cy - Ds.PlayH / 2 * U, playW, Ds.PlayH * U);
-        var grad = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative) };
-        grad.GradientStops.Add(new GradientStop(Color.Parse("#FFC27A"), 0)); grad.GradientStops.Add(new GradientStop(Color.Parse("#F08A3E"), 1));
-        dc.DrawRectangle(Br(A(Th.Selected, 0.25)), null, play.Inflate(6 * U), 42 * U, 42 * U);
-        dc.DrawRectangle(grad, null, play, 36 * U, 36 * U);
-        var pi = Icon("\uf04b", 20 * U, Th.SelectedText); double pw2 = playT.Width + 14 * U + pi.Width, px0 = play.Center.X - pw2 / 2;
+        dc.DrawRectangle(Br(A(Ds.AccFrom, 0.25)), null, play.Inflate(5 * U), play.Height / 2 + 5 * U, play.Height / 2 + 5 * U);
+        dc.DrawRectangle(Ds.AccGrad, null, play, play.Height / 2, play.Height / 2);   // (the one sand gradient of every main button: Design.cs)
+        var pi = Icon("\uf04b", Ds.IconM * U, Ds.AccInkColor); double pw2 = playT.Width + 14 * U + pi.Width, px0 = play.Center.X - pw2 / 2;
         dc.DrawText(playT, new Point(Rtl ? px0 + pi.Width + 14 * U : px0, play.Y + (play.Height - playT.Height) / 2));
-        Mark(dc, "\uf04b", pi, 20 * U, Th.SelectedText, new Point(Rtl ? px0 : px0 + playT.Width + 14 * U, play.Center.Y - pi.Height / 2));
-        Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, 36 * U);
+        Mark(dc, "\uf04b", pi, Ds.IconM * U, Ds.AccInkColor, new Point(Rtl ? px0 : px0 + playT.Width + 14 * U, play.Center.Y - pi.Height / 2));
+        Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, play.Height / 2);
         double bx = Rtl ? play.X - gap - bs : play.Right + gap;
         foreach (var (glyph, word, code) in buttons)
         {

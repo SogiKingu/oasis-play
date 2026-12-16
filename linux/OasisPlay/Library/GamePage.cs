@@ -48,13 +48,11 @@ public sealed partial class LibraryView
         double r = b.Height / 2;
         if (play)
         {
-            var grad = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative) };
-            grad.GradientStops.Add(new GradientStop(Day ? Color.Parse("#F0A050") : Color.Parse("#FFC27A"), 0)); grad.GradientStops.Add(new GradientStop(Day ? Color.Parse("#D9762E") : Color.Parse("#F08A3E"), 1));
-            dc.DrawRectangle(grad, null, b, r, r);
+            dc.DrawRectangle(Ds.AccGrad, null, b, r, r);   // (the one sand gradient of every main button: Design.cs)
         }
         else dc.DrawRectangle(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), b, r, r);
         if (on) Ring(dc, b, r);
-        var color = play ? Th.SelectedText : Th.Text;
+        var color = play ? Ds.AccInkColor : Th.Text;
         var ft = T(word, (play ? Ds.PlayText : Ds.Button) * UT, color, 0, 1, play ? Bold : Medium);
         double isz = (play ? Ds.IconL : Ds.IconM) * U, gap = Ds.S3 * U, inner = isz + gap + ft.Width;
         double at = Rtl ? b.Right - (b.Width - inner) / 2 : b.X + (b.Width - inner) / 2;
@@ -155,8 +153,8 @@ public sealed partial class LibraryView
             {
                 var (t, g, word, width) = parts[i]; bool on = t == tab;
                 var b = new Rect(Rtl ? grp.Right - (x + width) * U : grp.X + x * U, grp.Y + pad * U, width * U, Ds.PillH * U); x += width + 4;
-                if (on) dc.DrawRectangle(Br(Th.Selected), null, b, b.Height / 2, b.Height / 2);
-                var color = on ? Th.SelectedText : Th.Text2; var ft = T(word, Ds.Button * UT, color, 0, 1, on ? Bold : Medium);
+                if (on) dc.DrawRectangle(Ds.AccGrad, null, b, b.Height / 2, b.Height / 2);
+                var color = on ? Ds.AccInkColor : Th.Text2; var ft = T(word, Ds.Button * UT, color, 0, 1, on ? Bold : Medium);
                 double isz = Ds.IconM * U, gap = Ds.S3 * U, inner = isz + gap + ft.Width, at = Rtl ? b.Right - (b.Width - inner) / 2 : b.X + (b.Width - inner) / 2;
                 IconAt(dc, g, isz / 1.2, color, new Point(Rtl ? at - isz / 2 : at + isz / 2, b.Center.Y)); at += (Rtl ? -1 : 1) * (isz + gap);
                 dc.DrawText(ft, new Point(Rtl ? at - ft.Width : at, b.Center.Y - ft.Height / 2));
@@ -232,9 +230,9 @@ public sealed partial class LibraryView
             {
                 // a cheat with on and off: a switch
                 bool onV = row.value == 1; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U; var t = new Rect(Rtl ? endX : endX - sw, cy - sh / 2, sw, sh);
-                dc.DrawRectangle(Br(onV ? Th.Selected : A(Th.Text, 0.18)), null, t, sh / 2, sh / 2);
+                dc.DrawRectangle(onV ? Ds.AccGrad : Br(A(Th.Text, 0.18)), null, t, sh / 2, sh / 2);
                 double kr = sh / 2 - 4 * U, kx = (onV != Rtl) ? t.Right - sh / 2 : t.X + sh / 2;
-                dc.DrawEllipse(Br(onV ? Th.SelectedText : Th.Text), null, new Point(kx, cy), kr, kr);
+                dc.DrawEllipse(Br(onV ? Ds.AccInkColor : Th.Text), null, new Point(kx, cy), kr, kr);
                 continue;
             }
             // the value between two arrows; for a setting left on "Setup": what Setup is, with a small "Setup" beside it

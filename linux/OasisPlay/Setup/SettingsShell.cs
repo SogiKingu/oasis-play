@@ -33,6 +33,10 @@ public partial class SettingsView
     internal static IBrush ShBottom => P("#C80B0D12", "#E6FBF8F3");
     /// the games window's unit (its height / 1160, or / 1080 on a small screen and a handheld): Settings drawn at the games' own size
     public static Func<double>? GamesUnit;
+    /// «دوّر على ألعاب جديدة» in Settings > Systems and emulators (the games window: LibraryWindow.Rescan)
+    public static Action? RescanGames;
+    /// the view or the screen size changed in Settings > Look: the games window follows at once
+    public static Action? LookChanged;
 
     Grid? shell; StackPanel sideList = null!; TextBlock crumb = null!, bigTitle = null!, bigSub = null!, clock = null!;
     StackPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
@@ -102,13 +106,9 @@ public partial class SettingsView
         var bar = new Border { Height = Ds.TopBarH, Background = P("#99111318", "#E6F4F1EC"), BorderBrush = ShLine, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(32, 0) };
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") }; bar.Child = g;
         // Oasis Play, its version and the system
-        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
-        try { brand.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(Ui.Day ? "avares://oasis-play/Setup/brand-day.png" : "avares://oasis-play/Setup/brand-night.png"))), Width = 56, Height = 56 }); } catch { }
-        var bt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        bt.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 27, FontWeight = Ds.Strong, Foreground = ShText });
-        var ver = Ver();
-        bt.Children.Add(new TextBlock { Text = ver + " · " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, FontSize = 16, Foreground = ShText2 });
-        brand.Children.Add(bt); g.Children.Add(brand);
+        // our wordmark with the palm beside the app's icon, the version under it (Design.cs: the same brand on every top bar)
+        var brand = Ds.Brand(Ui.Day, Ver() + "  ·  " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, ShText2, 52, 24);
+        g.Children.Add(brand);
         // Games | Settings
         var tabs = new Border { CornerRadius = new CornerRadius(999), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(4), Margin = new Thickness(26, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         var tp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 }; tabs.Child = tp;
@@ -137,10 +137,10 @@ public partial class SettingsView
     Border Pill() => new() { Height = Ds.TopPillH, CornerRadius = new CornerRadius(Ds.TopPillH / 2), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(16, 0), VerticalAlignment = VerticalAlignment.Center };
     Border TopTab(int icon, string text, bool on, Action? click)
     {
-        var b = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(22, 8), Background = on ? ShAcc : Brushes.Transparent };
+        var b = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(22, 8), Background = on ? Ds.AccGrad : Brushes.Transparent };
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 }; b.Child = sp;
-        sp.Children.Add(Ico(icon, Ds.IconM, on ? ShAccT : ShText2));
-        sp.Children.Add(new TextBlock { Text = text, FontSize = Ds.Tab, FontWeight = on ? Ds.Strong : Ds.Medium, Foreground = on ? ShAccT : ShText2, VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(Ico(icon, Ds.IconM, on ? Ds.AccInk : ShText2));
+        sp.Children.Add(new TextBlock { Text = text, FontSize = Ds.Tab, FontWeight = on ? Ds.Strong : Ds.Medium, Foreground = on ? Ds.AccInk : ShText2, VerticalAlignment = VerticalAlignment.Center });
         if (click != null) ClickTo(b, click);
         return b;
     }
@@ -186,7 +186,7 @@ public partial class SettingsView
             bool on = s.Key == curKey;
             b.Background = on ? ShAccSoft : Brushes.Transparent;
             var dp = (DockPanel)b.Child!; var ic = (Border)dp.Children[0]; var tx = (StackPanel)dp.Children[1];
-            ic.Background = on ? ShAcc : ShGlass; ic.Child = Ico(s.Icon, Ds.IconL, on ? ShAccT : ShText2);
+            ic.Background = on ? Ds.AccGrad : ShGlass; ic.Child = Ico(s.Icon, Ds.IconL, on ? Ds.AccInk : ShText2);
             ((TextBlock)tx.Children[0]).Foreground = on ? ShAcc : ShText;
         }
     }
@@ -272,8 +272,8 @@ public partial class SettingsView
             for (int i = 0; i < tp.Length; i++)
             {
                 int k = i; bool on = i == tabAt;
-                var t = new Border { CornerRadius = new CornerRadius(Ds.PillH / 2), Height = Ds.PillH, Padding = new Thickness(22, 0), Background = on ? ShAcc : ShGlassPill, BorderBrush = on ? Brushes.Transparent : ShLine, BorderThickness = new Thickness(1) };
-                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = Ds.Button, FontWeight = on ? Ds.Strong : Ds.Medium, VerticalAlignment = VerticalAlignment.Center, Foreground = on ? ShAccT : ShText2 };
+                var t = new Border { CornerRadius = new CornerRadius(Ds.PillH / 2), Height = Ds.PillH, Padding = new Thickness(22, 0), Background = on ? Ds.AccGrad : ShGlassPill, BorderBrush = on ? Brushes.Transparent : ShLine, BorderThickness = new Thickness(1) };
+                t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = Ds.Button, FontWeight = on ? Ds.Strong : Ds.Medium, VerticalAlignment = VerticalAlignment.Center, Foreground = on ? Ds.AccInk : ShText2 };
                 if (!on) AddShine(t);
                 ClickTo(t, () => { tabAt = k; ShowTab(); }); tabRow.Children.Add(t);
             }
@@ -319,6 +319,13 @@ public partial class SettingsView
             catch (Exception e) { Ui.Log("settings: motion: " + e.Message); }
         };
         IconLookBox(p);   // (Windows: the desktop's icon, night or day; WinExtras.cs)
+        // the games' view (R3 / V switch it any time, LibraryViews.cs) and the one size rule (Design.cs): a computer screen at fixed
+        // sizes, a TV growing with the screen; auto: a TV only from Steam's Big Picture / Game Mode or on a handheld
+        var vbx = KBox(p, Tr("طريقة العرض", "View"), Tr("كيف تنعرض ألعابك. R3 في يد التحكم أو V في الكيبورد يبدّل بينها في أي وقت.", "How your games are shown. R3 on the controller or V on the keyboard switches any time."));
+        KPills(vbx, Tr("طريقة العرض", "View"), Library.LibraryView.Looks.Select(k => (k, Library.LibraryView.LookName(k))).ToArray(), Library.LibraryWindow.SavedLook(), k => { Library.LibraryWindow.SaveLook(k); LookChanged?.Invoke(); });
+        var zbx = KBox(p, Tr("حجم الواجهة", "Screen size"), Tr("شاشة كمبيوتر: أحجام ثابتة مثل برامج الكمبيوتر، والنافذة الأكبر تعرض أكثر. تلفزيون: كل شي يكبر مع الشاشة عشان ينقرا من الكنبة. تلقائي: تلفزيون بس من Steam (Big Picture) أو على جهاز محمول.",
+            "Computer screen: fixed sizes like desktop programs, a bigger window shows more. TV: everything grows with the screen, to read from the sofa. Auto: TV only from Steam (Big Picture) or on a handheld."));
+        KPills(zbx, Tr("حجم الواجهة", "Screen size"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });
         // full screen or a window when Oasis Play opens from the desktop (the games' top-bar button, F11 and the menu change it too and
         // it is kept: LibraryWindow.SaveFull); from Steam it is always the whole screen
         var wbx = KBox(p, Tr("الشاشة الكاملة أو نافذة", "Full screen or a window"), Tr("كيف يفتح Oasis Play من سطح المكتب. زر الشاشة الكاملة فوق أو F11 يبدّل بينهم في أي وقت.", "How Oasis Play opens from the desktop. The full screen button on top or F11 switches any time."));
@@ -353,6 +360,7 @@ public partial class SettingsView
         Chip(0xf067, Tr($"أضف أو شيل أجهزة ({ids.Count})", $"Add or remove systems ({ids.Count})"), OpenSys, Limited);
         Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFolders, Limited);
         if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorage, false);
+        if (InGames && RescanGames != null) Chip(0xf002, Tr("دوّر على ألعاب جديدة", "Look for new games"), () => RescanGames(), false);   // (the games window reads the folders again: LibraryUpdates.cs)
         var box = KBox(p, null, null, new Thickness(20, 8));
         bool first = true;
         foreach (var (e, pg) in emuPages)
@@ -369,6 +377,11 @@ public partial class SettingsView
                 try { if (File.Exists(lf)) lg.Child = new Image { Source = new Avalonia.Media.Imaging.Bitmap(lf), Stretch = Stretch.Uniform }; } catch { }
                 if (lg.Child == null) { var ep = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png"; if (HasPic(ep)) lg.Child = new Image { Source = Pic(ep), Stretch = Stretch.Uniform, Width = 44, Height = 44 }; }
                 DockPanel.SetDock(lg, Dock.Left); row.Children.Add(lg);
+                // the emulator's own icon beside the system's logo: taken from the program installed on this PC (EmuIcons.cs), a plain mark when there is none
+                var eb = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(Ds.RSmall), Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
+                if (EmuIcons.Get(id) is { } ei) { var im = new Image { Source = ei, Stretch = Stretch.Uniform, Width = 40, Height = 40 }; RenderOptions.SetBitmapInterpolationMode(im, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality); eb.Child = im; }
+                else { eb.Background = ShGlass; eb.BorderBrush = ShLine; eb.BorderThickness = new Thickness(1); eb.Child = Ico(0xf11b, Ds.IconM, ShText2); }
+                ToolTip.SetTip(eb, EmuIcons.NameOf(id)); DockPanel.SetDock(eb, Dock.Left); row.Children.Add(eb);
                 var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);
                 var pill = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
                     Background = miss.Count > 0 ? P("#26FFB062", "#1FD2711A") : P("#262CC4B3", "#1C11998A"),

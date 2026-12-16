@@ -71,6 +71,7 @@ public sealed partial class LibraryWindow : Window
         }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = layers = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
+        UpdatesInit();   // (the update button's card over everything: LibraryUpdates.cs)
 
         var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : null); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
@@ -80,8 +81,11 @@ public sealed partial class LibraryWindow : Window
         }
         Ui.Log($"library: {v.Systems.Count} systems, {v.Systems.Sum(s => s.Games.Count)} games in {ms} ms, theme {v.Th.Id}");
         if (Arg("--at") is { Length: > 0 } at) { int i = v.Systems.FindIndex(s => s.Name == at); if (i >= 0) v.Sys = i; }
-        // the games at once, as the mockup has them (the systems' own screen: ○ from the games, or --systems for a picture)
-        if (!App.Args.Contains("--systems") && v.Systems.Count > 0)
+        // the view (LibraryViews.cs): the games at once in the row and the grid, the systems first in the stage, the shelves and the wheel
+        // (○ from the games, or --systems for a picture: the systems' own screen)
+        v.Look = SavedLook();
+        bool gameArgs = Arg("--game") != "" || App.Args.Contains("--page") || Arg("--search") != "" || Arg("--game-file") != "";
+        if (!App.Args.Contains("--systems") && v.Systems.Count > 0 && !(v.SystemsLook && !gameArgs))
         {
             if (v.Systems[v.Sys].Tile) { var f = v.Systems.FindIndex(x => !x.Tile && x.Name != "bench"); if (f >= 0) v.Sys = f; }
             if (!v.Systems[v.Sys].Tile) v.InGames = true;
@@ -90,6 +94,8 @@ public sealed partial class LibraryWindow : Window
         if (int.TryParse(Arg("--hover"), out var hv)) v.Hover = hv;
         // a handheld's own screen: the compact top bar (--handheld: a picture as it looks there)
         try { v.Handheld = App.Args.Contains("--handheld") || (OasisPlay.Handheld.Find() != null && !OasisPlay.Handheld.ExternalScreen()); } catch { }   // (a picture with the mouse over a button: 10000 + its Top code)
+        // the one size rule (Design.cs): a PC's desktop at fixed sizes, a TV / Steam's Big Picture / a handheld from the screen's height
+        Ds.TenFoot = Ds.TenFootNow(v.Handheld); Ui.Log("library: " + (Ds.TenFoot ? "ten-foot sizes (TV, Steam's Big Picture or a handheld)" : "desktop sizes"));
         v.UpdateWaiting = StagedVer() != null; v.Windowed = (size.Success || v.Windowed) && !App.Args.Contains("--as-full");   // (--as-full: a picture as the full screen looks)
         if (Arg("--search") is { Length: > 0 } sq) { StartSearch(); SetQuery(sq); }
         if (int.TryParse(Arg("--game"), out var g)) v.Game = Math.Clamp(g, 0, Math.Max(0, v.List.Count - 1));
@@ -157,7 +163,7 @@ public sealed partial class LibraryWindow : Window
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
                 Key.Enter => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab or Key.Space => Pads.West,
-                Key.PageUp or Key.Q => Pads.L1, Key.PageDown or Key.E => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, _ => -1
+                Key.PageUp or Key.Q => Pads.L1, Key.PageDown or Key.E => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, Key.V => Pads.R3, _ => -1
             };
             if (b >= 0) { if (running == null && v.Busy == null) { KeysUsed(true); Press(b); } e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -318,7 +324,7 @@ public sealed partial class LibraryWindow : Window
         }
     }
     /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, "." waits; K: as from the keyboard,
-    /// W / V: the mouse wheel down / up)
+    /// W / V: the mouse wheel down / up, 3: R3)
     void Presses(string keys)
     {
         int i = 0; if (keys == "") return;
@@ -329,7 +335,7 @@ public sealed partial class LibraryWindow : Window
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
-            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, _ => -1 };
+            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, _ => -1 };
             if (b >= 0 && running == null && v.Busy == null) Press(b);
         };
         t.Start();
@@ -354,9 +360,11 @@ public sealed partial class LibraryWindow : Window
         // R1 to the next one, which is on the left)
         int Across(int btn) => btn == Pads.R1 ? (rtl ? -1 : 1) : btn == Pads.L1 ? (rtl ? 1 : -1) : 0;
         var s = v.Systems[v.Sys];
+        if (UpdatesPress(b)) return;   // (the updates' card is down: its buttons, LibraryUpdates.cs)
         if (v.MenuOpen) { MenuPress(b); v.InvalidateVisual(); return; }
         if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
-        if (!v.InGames) SystemsPress(b, Side, Across);   // (the strip and its games: Systems.cs)
+        if (b == Pads.R3 && !v.InPage) { NextLook(); return; }   // (the next view: LibraryViews.cs)
+        if (!v.InGames) { if (!ShelvesPress(b, Side, Across)) SystemsPress(b, Side, Across); }   // (the strip and its games: Systems.cs; the shelves and the wheel: LibraryViews.cs)
         else if (v.InPage)
         {
             PagePress(b, Side, s);   // (GamePagePress.cs)
@@ -365,6 +373,7 @@ public sealed partial class LibraryWindow : Window
         {
             var list = v.List; int count = list.Count, g = v.Game, to = g;
             if (b is Pads.L1 or Pads.R1) { NextSystem(Across(b)); v.InvalidateVisual(); return; }   // (the shoulders: the next system's games, the chips on top)
+            if (GridPress(b)) { v.InvalidateVisual(); return; }   // (the grid: a row up or down, LibraryViews.cs)
             // Up / Down: to the chips and the top bar, or to the buttons under the row; there the arrows, ✕ and ○ are theirs (LibraryZones.cs)
             if (v.Query == null && (v.Area != LibraryView.Zone.Row ? b is not (Pads.West or Pads.North) : b is Pads.Up or Pads.Down)) { ZonePress(b, Side); v.InvalidateVisual(); return; }
             if (false)
@@ -406,7 +415,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window }
+    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window, Rescan, Look }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -465,6 +474,8 @@ public sealed partial class LibraryWindow : Window
         if (v.InGames && v.CurSystem?.Name != "multiplayer") Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"));
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
+        Add(M.Look, Lang.Tr("طريقة العرض: ", "View: ") + LibraryView.LookName(v.Look));
+        Add(M.Rescan, Lang.Tr("دوّر على ألعاب جديدة", "Look for new games"));   // (the list reads itself again after the start's jobs; this: at once)
         if (!LibData.KidsOnly) Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (a child's account: no Settings, like ES-DE's kid mode before)
         if (!App.FromSteam) Add(M.Window, v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"));   // (the top bar's button with a controller; F11 on the keyboard)
         Add(M.Close, Lang.Tr("الخروج", "Exit"));
@@ -491,6 +502,8 @@ public sealed partial class LibraryWindow : Window
                 case M.Close: Close(); return;
                 case M.UpdateNow: UpdateNow(); return;
                 case M.Window: CloseMenu(); ToggleWindow(); return;
+                case M.Look: NextLook(); v.MenuOpen = true; FillMenu(); SetHelp(); return;
+                case M.Rescan: CloseMenu(); Rescan(); return;
             }
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)
             v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); v.InPage = false;
@@ -520,7 +533,7 @@ public sealed partial class LibraryWindow : Window
         var name = v.CurSystem?.Name; var keep = v.CurGame?.Rel;
         Lang.Reread();   // (Settings may have changed it)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; v.Th = Library.Theme.Load(Arg("--theme") is { Length: > 0 } t ? t : null);
-        v.Query = null; v.Found = null; v.UpdateWaiting = StagedVer() != null;
+        v.Query = null; v.Found = null; v.UpdateWaiting = StagedVer() != null; v.EmuWaiting = EmuWaiting();
         v.Sys = Math.Max(0, list.FindIndex(x => x.Name == name)); v.ListChanged();
         if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) v.InGames = false; }
         v.SysPos = v.Sys; v.GamePos = v.GameTarget(); SetHelp();
@@ -644,14 +657,14 @@ public sealed partial class LibraryWindow : Window
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
         v.Help = v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
             : !v.InGames && v.SysZone == 1 ? new() { ("✕", Lang.Tr("افتح", "Open")), ("○", Lang.Tr("رجوع", "Back")) }
-            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")) }
+            : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) }
             : v.InPage && v.View != PageView.Manual ? PageHelp(fav)
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.Area != LibraryView.Zone.Row && v.Query == null ? ZoneHelp()
             : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
             // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
-            : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
-            : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("☰", Lang.Tr("القائمة", "Menu")) };
+            : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
+            : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) };
         bool rowBar = (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end
@@ -659,7 +672,7 @@ public sealed partial class LibraryWindow : Window
         string Key(string b) => b switch
         {
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
-            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "▲" => "[↑]", "▼" => "[↓]", _ => b,
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "▲" => "[↑]", "▼" => "[↓]", "R3" => "[V]", _ => b,
         };
         v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
         if (!v.MenuOpen && !rowBar) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
