@@ -165,6 +165,8 @@ public sealed class StartCard : Control
     public bool Light, Busy;
     public int Sel;
     public Action<int>? Chose; public Action<int>? Hovered;
+    /// a click on the card while it only says what is being done (a game held for the start's jobs: the click lets it go, as ○)
+    public Action? Clicked;
     string text = "";
     Bitmap? brand; string? brandOf;
     readonly Stopwatch clock = Stopwatch.StartNew();
@@ -183,7 +185,7 @@ public sealed class StartCard : Control
     public StartCard()
     {
         PointerMoved += (_, e) => { int i = At(e.GetPosition(this)); if (i >= 0 && i != Sel && Asking && !Busy) Hovered?.Invoke(i); };
-        PointerPressed += (_, e) => { e.Handled = true; int i = At(e.GetPosition(this)); if (i >= 0 && Asking && !Busy) Chose?.Invoke(i); };
+        PointerPressed += (_, e) => { e.Handled = true; int i = At(e.GetPosition(this)); if (i >= 0 && Asking && !Busy) Chose?.Invoke(i); else if (!Asking) Clicked?.Invoke(); };
     }
     int At(Point p) { for (int i = 0; i < btnRects.Count; i++) if (btnRects[i].Contains(p)) return i; return -1; }
 

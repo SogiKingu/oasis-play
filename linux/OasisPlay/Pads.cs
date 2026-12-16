@@ -209,17 +209,26 @@ public static class Pads
         if (!Ok) return false;
         if (!triggersOnly && (DateTime.UtcNow - PressedAt).TotalMilliseconds < 300) return true;
         Pump();
+        bool trig = false, held = false;
         foreach (var p in List)
         {
             if (p.Handle == IntPtr.Zero) continue;
-            if (Sdl.SDL_GetGamepadAxis(p.Handle, 4) > 8000 || Sdl.SDL_GetGamepadAxis(p.Handle, 5) > 8000) return true;
+            if (Sdl.SDL_GetGamepadAxis(p.Handle, 4) > 8000 || Sdl.SDL_GetGamepadAxis(p.Handle, 5) > 8000) trig = true;
             if (triggersOnly) continue;
-            for (int b = 0; b < ButtonCount; b++) if (Sdl.SDL_GetGamepadButton(p.Handle, b)) return true;
-            for (int a = 0; a < 4; a++) if (Math.Abs((int)Sdl.SDL_GetGamepadAxis(p.Handle, a)) > 20000) return true;
+            for (int b = 0; b < ButtonCount; b++) if (Sdl.SDL_GetGamepadButton(p.Handle, b)) held = true;
+            for (int a = 0; a < 4; a++) if (Math.Abs((int)Sdl.SDL_GetGamepadAxis(p.Handle, a)) > 20000) held = true;
         }
-        return false;
+        // (held without a break for 8 s: a stuck button, a stick resting off its middle, a trigger resting half-way (a pad in a
+        // compatibility mode, a second pad on the table) is not a press, and the keyboard's Esc / Enter and the mouse work again: before,
+        // they were dropped as long as it lasted, and «جرّب يد التحكم» could not be left with Esc or the mouse)
+        var now = DateTime.UtcNow;
+        if (trig) { if (trigSince == DateTime.MaxValue) trigSince = now; else if ((now - trigSince).TotalSeconds > 8) trig = false; } else trigSince = DateTime.MaxValue;
+        if (!triggersOnly) { if (held) { if (heldSince == DateTime.MaxValue) heldSince = now; else if ((now - heldSince).TotalSeconds > 8) held = false; } else heldSince = DateTime.MaxValue; }
+        return trig || held;
     }
+    static DateTime trigSince = DateTime.MaxValue, heldSince = DateTime.MaxValue;
     public static DateTime PressedAt = DateTime.MinValue;
+    static DateTime lastHitAt = DateTime.MinValue; static int lastHitBtn = -1, lastHitPad = -1;
     public static bool AnyHeld(int button) { if (!Ok) return false; Pump(); return List.Any(p => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button)); }
     public static int AxisMax(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Max(); }
     /// the lowest of an axis (a stick pushed left or up: the setup and Settings with a controller, Setup/PadNav.cs)
@@ -228,7 +237,6 @@ public static class Pads
     public static int Connected() { if (!Ok) return 0; Pump(); var a = Sdl.SDL_GetGamepads(out int n); if (a != IntPtr.Zero) Sdl.SDL_free(a); return n; }
     public static int Axis(Pad p, int axis) => p.Handle == IntPtr.Zero ? 0 : Sdl.SDL_GetGamepadAxis(p.Handle, axis);   // (one pad's trigger: "Try your controller")
     public static bool Held(Pad p, int button) => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button);
-    static DateTime lastHitAt = DateTime.MinValue; static int lastHitBtn = -1, lastHitPad = -1;
 
     // ---- kinds (same as the Windows launcher)
     public static string Kind(Pad p)

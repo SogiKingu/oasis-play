@@ -1,5 +1,6 @@
 // The controller check (oasis-play padcheck): before the game browser until it is done once (Windows: Start-Games.ps1, Linux: Start.cs),
-// and again from Settings. The player sets up and tries every shortcut, and leaves only when all of them work:
+// and again from Settings. The player sets up and tries every shortcut, and is done when all of them work (out at any time: ○ back /
+// held a second, Esc, «تخطّي الحين»):
 //   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, L3+R3 held, Select+Start pressed and let go).
 //      When Steam opens itself
 //      with Home, "Home for Oasis Play only" turns that off in Steam (SteamHome.cs); Home picked while Steam still takes it cannot be kept.
@@ -84,7 +85,7 @@ public class PadCheck : Window
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
         // the redesign's n4 picture: over the night oasis (blurred), the keys in the bar at the bottom (Dlg.cs)
         col.Width = 1000;
-        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, small: false, keys: Tr("✕ اختر      ⇧⇩ فوق وتحت", "✕ Choose      ⇧⇩ Up and down"));
+        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, small: false, keys: Tr("✕ اختر      ⇧⇩ فوق وتحت      ○ رجوع (ثبّته: خروج)      Esc خروج", "✕ Choose      ⇧⇩ Up and down      ○ Back (hold: leave)      Esc Leave"));
 
         // (a real controller before Steam's own copy of one, when both are there)
         var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader && !SteamPad(p))
@@ -201,7 +202,7 @@ public class PadCheck : Window
         // r2 = the trigger; up / down / a = the buttons below)
         if (fake != null && Environment.GetEnvironmentVariable("OASIS_FAKE_PRESS") is { Length: > 0 } fpr)
         {
-            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["r2"] = -1 };
+            var t0 = DateTime.Now; var names = new Dictionary<string, int> { ["guide"] = Pads.Guide, ["touchpad"] = Pads.Touchpad, ["share"] = Pads.Misc1, ["l3"] = Pads.L3, ["r3"] = Pads.R3, ["select"] = Pads.Back, ["r1"] = Pads.R1, ["l1"] = Pads.L1, ["start"] = Pads.Start, ["up"] = Pads.Up, ["down"] = Pads.Down, ["a"] = Pads.South, ["b"] = Pads.East, ["r2"] = -1 };
             var plan = fpr.Split(',').Select(x => x.Split(':')).Select(x => (t: double.Parse(x[0], System.Globalization.CultureInfo.InvariantCulture), b: x[1].Split('+').Select(k => names[k]).ToArray(), d: x.Length > 2 ? double.Parse(x[2], System.Globalization.CultureInfo.InvariantCulture) : -1)).ToList();
             heldNow = b => plan.Any(p => p.b.Contains(b) && (DateTime.Now - t0).TotalSeconds is var s && s >= p.t && s < p.t + (p.d > 0 ? p.d : p.b.Contains(Pads.Start) ? 1.2 : 0.4));
         }
@@ -353,8 +354,9 @@ public class PadCheck : Window
     {
         if (helpOpen) return; helpOpen = true;
         try { await new SteamHelp(true).ShowDialog(this); } catch (Exception e) { Ui.Log("steam help: " + e.Message); }
-        helpOpen = false; upWas = downWas = aWas = true;   // (the press that closed it is not taken here too)
+        helpOpen = false; upWas = downWas = aWas = true; bBlock = true;   // (the press that closed it is not taken here too)
     }
+    DateTime bSince = DateTime.MaxValue; bool bBlock = true;   // (○: held from before the page opened is not a press here)
 
     void Tick()
     {
@@ -387,8 +389,20 @@ public class PadCheck : Window
             if (holdMs > 0) SetBar(id, (DateTime.Now - heldSince[id]).TotalMilliseconds / holdMs);
             if (!works.Contains(id) && (DateTime.Now - heldSince[id]).TotalMilliseconds >= holdMs) { works.Add(id); state.Text = Tr("✓ يشتغل", "✓ Works"); Ui.Log("pad check: works: " + id); Refresh(); }
         }
-        // the buttons below: up / down, ✕ / A (none of the tests uses them)
-        bool up = Held(Pads.Up), down = Held(Pads.Down), a = Held(Pads.South);
+        // ○ / B (none of the tests uses it): a press goes back (step 2 to step 1, step 1 out: "Skip for now"), held a second it leaves from
+        // anywhere. (There was no ○ at all: the only way out with a controller was down to «تخطّي الحين» and ✕, and players stayed stuck)
+        if (Held(Pads.East))
+        {
+            if (!bBlock) { if (bSince == DateTime.MaxValue) bSince = DateTime.Now; else if ((DateTime.Now - bSince).TotalMilliseconds >= 1000) { Ui.Log("pad check: ○ held: out"); Skip(); return; } }
+        }
+        else
+        {
+            if (!bBlock && bSince != DateTime.MaxValue) { bSince = DateTime.MaxValue; if (step == 2 && menuRows.Count > 0) ShowStep(1); else { Ui.Log("pad check: ○: out"); Skip(); return; } }
+            bSince = DateTime.MaxValue; bBlock = false;
+        }
+        // the buttons below: up / down (the D-pad or the left stick), ✕ / A (none of the tests uses them)
+        int sy = heldNow != null ? 0 : Pads.List.Where(p => p.Handle != IntPtr.Zero).Select(p => Pads.Axis(p, 1)).OrderByDescending(Math.Abs).FirstOrDefault();
+        bool up = Held(Pads.Up) || sy < -20000 || (upWas && sy < -10000), down = Held(Pads.Down) || sy > 20000 || (downWas && sy > 10000), a = Held(Pads.South);
         if (up && !upWas) Move(-1);
         if (down && !downWas) Move(1);
         if (a && !aWas && navAt >= 0 && navAt < nav.Count && nav[navAt].IsEffectivelyEnabled && nav[navAt].IsEffectivelyVisible) nav[navAt].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

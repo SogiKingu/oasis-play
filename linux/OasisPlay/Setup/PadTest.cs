@@ -22,7 +22,7 @@ public class PadTest : Window
     readonly List<(Pad pad, Border box, TextBlock last)> padRows = new();
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly HashSet<uint> seen = new();
-    bool own;
+    bool own, gone; DateTime bAt = DateTime.MaxValue;
     static readonly string[] BtnName = { "A / ✕", "B / ○", "X / □", "Y / △", "Select / Back", "Home", "Start", "L3", "R3", "L1 / LB", "R1 / RB", "↑", "↓", "←", "→", "Share", "R4", "L4", "R5", "L5", "Touchpad", "Misc 2", "Misc 3", "Misc 4", "Misc 5", "Misc 6" };
 
     public PadTest(Window owner)
@@ -36,6 +36,7 @@ public class PadTest : Window
         dock.Children.Add(new ScrollViewer { Content = root, MaxHeight = 760 }); Content = Dlg.Small(dock);
         SettingsView.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
+        KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Escape) { e.Handled = true; Close(); } };   // (Esc closes it too: it had no key at all)
         // (the controller in Settings, PadNav, already reads the pads: the same list, not opened twice)
         own = !(PadNav.Running && Pads.List.Count > 0);
         var err = own ? Pads.Init() : null;
@@ -81,9 +82,13 @@ public class PadTest : Window
                 }
                 else box.BorderBrush = Dlg.Line;
             }
+            // ○ / B held 2 s closes it here too (PadNav did it only while this window was the active one: in Steam's Game Mode or with
+            // another window in front it never did)
+            if (Pads.AnyHeld(Pads.East)) { if (bAt == DateTime.MaxValue) bAt = DateTime.Now; else if ((DateTime.Now - bAt).TotalMilliseconds >= 2200 && !gone) { gone = true; Close(); } }
+            else bAt = DateTime.MaxValue;
         };
         tm.Start();
-        Closed += (_, _) => { tm.Stop(); if (own) { Pads.Shutdown(); PadNav.Restart(); } };   // (the controller in Settings goes on)
+        Closed += (_, _) => { gone = true; tm.Stop(); if (own) { Pads.Shutdown(); PadNav.Restart(); } };   // (the controller in Settings goes on)
         Shot.Away(this); // (offscreen hook)
     }
 

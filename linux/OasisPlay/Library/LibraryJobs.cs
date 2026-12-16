@@ -81,6 +81,7 @@ public sealed partial class LibraryWindow
         if (Holds(r) is not { } why) { go(r); return; }
         static string Say(string w, bool tail) => tail ? w.TrimEnd(' ', '…', '.') + " …\n" + Lang.Tr("اللعبة تشتغل أول ما يخلص، و ○ يرجّعك للألعاب", "The game starts as soon as it is done; ○ takes you back to the games") : w;
         card.Light = v.Th.Id.EndsWith("-light"); Snap(); card.Say(Say(why, !r.Offline)); card.IsVisible = true;
+        card.Clicked = () => { if (GameHeld) HoldPress(Pads.East); };   // (the mouse lets it go too: it had only ○ and Esc)
         Ui.Log("library: the game waits for: " + why); Timing.Mark("game: waits for: " + why.Replace('\n', ' '));
         held = r; string lastWhy = why;
         waitTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
