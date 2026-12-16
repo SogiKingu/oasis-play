@@ -149,13 +149,33 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(Br(Day ? A(Colors.White, sel ? 0.75 : 0.5) : A(Colors.White, sel ? 0.09 : 0.04)), sel ? null : new Pen(Br(A(Th.Text, Day ? 0.10 : 0.07)), Math.Max(1, U)), box, rc, rc);
                 if (sel) Ring(dc, box, rc);
                 var lb = new Rect(box.X + box.Width * 0.17, box.Y + box.Height * 0.2, box.Width * 0.66, box.Height * 0.42);
-                SysLogo(dc, s, lb, 9000, sel);
+                if (SysGlyph(s) is { } glyph && Th.Picture("logos/" + s.Name + ".png") == null) ListTile(dc, s, glyph, box, sel);
+                else SysLogo(dc, s, lb, 9000, sel);
                 var sub = LibData.Real(s) ? Join("  ·  ", s.Year, LibData.Count(s.Games.Count)) : s.Tile ? "" : LibData.Count(s.Games.Count);
                 if (LibData.Real(s) && Th.Picture("logos/" + s.Name + ".png") == null) sub = LibData.Count(s.Games.Count);
                 var st = T(sub, Ds.Small * UT, sel ? Th.Text : Th.Text2, box.Width - 30 * U, 1, Medium);
                 dc.DrawText(st, new Point(box.Center.X - st.Width / 2, box.Y + box.Height * 0.72));
                 Hit(box, HitKind.System, i);
             }
+    }
+
+    /// a list tile of the shelves (All, Favourites, Last played, Multiplayer) built like a system's tile: its line icon big in a soft
+    /// sand circle where a logo is, its name under it, the count on the same line as a system's "year · N games" (drawn by the caller)
+    void ListTile(DrawingContext dc, LibSystem s, string glyph, Rect box, bool sel)
+    {
+        double d = Math.Min(box.Height * 0.32, box.Width * 0.30);
+        var name = T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.Label * 1.15 * UT, sel ? Th.Text : A(Th.Text, 0.9), box.Width - 30 * U, 1, sel ? Bold : Medium);
+        double gap = Ds.S3 * U, hh = d + gap + name.Height;
+        // (the circle and the name as one group, centred where a logo's middle is; the count stays at the systems' line under it)
+        double cy0 = box.Y + box.Height * 0.41 - hh / 2;
+        var c = new Point(box.Center.X, cy0 + d / 2);
+        var sand = Th.Selected;
+        var rg = new RadialGradientBrush();
+        rg.GradientStops.Add(new GradientStop(A(sand, Day ? (sel ? 0.26 : 0.18) : (sel ? 0.24 : 0.15)), 0));
+        rg.GradientStops.Add(new GradientStop(A(sand, Day ? (sel ? 0.16 : 0.10) : (sel ? 0.12 : 0.07)), 1));
+        dc.DrawEllipse(rg, new Pen(Br(A(sand, sel ? 0.55 : 0.32)), Math.Max(1, 1.5 * U)), c, d / 2, d / 2);
+        IconAt(dc, glyph, d * 0.46 / 1.2, sel ? sand : A(sand, 0.9), c);
+        dc.DrawText(name, new Point(box.Center.X - name.Width / 2, cy0 + d + gap));
     }
 
     // ================= wheel: the systems' logos down the start side, the chosen one big; its story at the end side
