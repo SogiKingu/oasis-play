@@ -163,6 +163,14 @@ public static class LibData
         Divide(list, mp.Games);
     }
 
+    /// a game's pictures found again (they changed on the disk: «الغلاف غلط؟», LibraryCover.cs); sys: the list it is in
+    public static void Repic(LibSystem sys, LibGame g)
+    {
+        var media = Path.Combine(EsData, "downloaded_media", sys.Name); var rel = g.Rel.StartsWith("./") ? g.Rel[2..] : g.Rel;
+        var key = Path.ChangeExtension(rel, null)!.Replace('/', Path.DirectorySeparatorChar);
+        string? Pic(string kind) { foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = Path.Combine(media, kind, key + e); if (System.IO.File.Exists(p)) return p; } return null; }
+        g.Cover = Pic("covers"); g.Shot = Pic("screenshots"); g.Title = Pic("titlescreens");
+    }
     /// the system's games from its gamelist.xml (hidden ones left out), sorted by name like ES-DE, with their pictures
     static void Games(LibSystem sys)
     {

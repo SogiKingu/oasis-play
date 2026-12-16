@@ -18,7 +18,7 @@ public sealed partial class LibraryView
     public PageView View, Tab = PageView.Settings; public GameInfo? Info;
     /// where the arrows are: Play, the tab's rows, the tab pills or Favourite
     public int PageFocus;
-    public const int FocusPlay = 0, FocusRows = 1, FocusTabs = 2, FocusFav = 3;
+    public const int FocusPlay = 0, FocusRows = 1, FocusTabs = 2, FocusFav = 3, FocusCover = 4;   // (FocusCover: «الغلاف غلط؟», LibraryCover.cs)
     /// the arrow last pressed on a row (lit for a moment): its row, -1 the one before / 1 the next one, when
     public int ArrowRow = -1, ArrowDir; public DateTime ArrowAt;
     public int OptSel;                     // the chosen row of the tab
@@ -80,7 +80,11 @@ public sealed partial class LibraryView
         PillButton(dc, fav, "\uf005", game.Favorite ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("أضف للمفضلة", "Favourite"), false, false, game.Favorite ? Color.Parse("#FFD166") : null, game.Favorite);
         if (PageFocus == FocusFav) Ring(dc, fav, fav.Height / 2);
         Hit(fav, HitKind.PageButton, 1);
-        double coverH = bottom - Ds.PlayH - Ds.S4 - Ds.PillH - Ds.S6 - top;
+        // «الغلاف غلط؟» over Favourite: its pictures looked for again on its own system (LibraryCover.cs); not for the multiplayer list's title rows
+        var wrong = S(Ds.Margin, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, coverW, Ds.PillH);
+        PillButton(dc, wrong, "\uf03e", Lang.Tr("الغلاف غلط؟", "Wrong cover?"), false, PageFocus == FocusCover);
+        Hit(wrong, HitKind.PageButton, 2);
+        double coverH = bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH - Ds.S6 - top;
         var cov = S(Ds.Margin, top, coverW, coverH);
         if (game.Cover is { } c && Images.Get(c, (int)(cov.Width * Px), !Settled) is { } bmp)
         {

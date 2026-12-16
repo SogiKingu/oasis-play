@@ -120,6 +120,7 @@ public sealed partial class LibraryWindow
     void WhoInit()
     {
         layers.Children.Add(whoLayer); JoinInit();   // (the controllers' «مين يلعب؟» before a game: LibraryJoin.cs)
+        CoverInit();   // («الغلاف غلط؟» on a game's page: LibraryCover.cs)
         if (App.Args.Contains("--who")) Opened += (_, _) => DispatcherTimer.RunOnce(ShowWho, TimeSpan.FromMilliseconds(300));
     }
 

@@ -151,6 +151,7 @@ public sealed partial class LibraryWindow : Window
             if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
             if (Starting || card.Asking) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
             if (WhoKey(e)) return;   // («مين يلعب؟» open: its keys, LibraryWho.cs)
+            if (CoverKey(e)) return;   // («الغلاف غلط؟» open: its keys, LibraryCover.cs)
             if (QuickKey(e)) return;   // (Ctrl+T dark / light, Ctrl+L Arabic / English: here and in Settings, LibraryQuick.cs)
             if (settingsShown) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
             bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
@@ -382,6 +383,7 @@ public sealed partial class LibraryWindow : Window
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         if (WhoPress(b)) return;   // («مين يلعب؟» open: its players and buttons, LibraryWho.cs)
+        if (CoverPress(b)) return;   // («الغلاف غلط؟» open: its buttons, LibraryCover.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (!v.MenuOpen && StatePress(b)) { v.InvalidateVisual(); return; }   // (a state: its own buttons, LibraryStates.cs)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
@@ -783,8 +785,11 @@ public sealed partial class LibraryWindow : Window
                 if (tabs.Count > 0) l.Add(("▼", tabWord));
                 if (tabs.Count > 1) l.Add((shoulders, Lang.Tr("الأقسام", "Tabs")));
                 l.Add(("△", fav)); break;
+            case LibraryView.FocusCover:
+                l.Add(("✕", Lang.Tr("دوّر على صورها من جديد", "Look for its pictures again"))); l.Add(("▼", fav));
+                break;
             case LibraryView.FocusFav:
-                l.Add(("✕", fav)); l.Add(("▼", Lang.Tr("العب", "Play")));
+                l.Add(("✕", fav)); l.Add(("▼", Lang.Tr("العب", "Play"))); l.Add(("▲", Lang.Tr("الغلاف غلط؟", "Wrong cover?")));
                 if (tabs.Count > 0) l.Add((LeftRight, tabWord));
                 break;
             case LibraryView.FocusTabs:

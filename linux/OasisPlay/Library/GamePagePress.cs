@@ -14,7 +14,7 @@ public sealed partial class LibraryWindow
     }
     void LeavePage() { v.InPage = false; v.View = PageView.Main; v.Info = null; SetHelp(); }
 
-    // The arrows on the page go by what is on the screen: the cover's column (Favourite over Play) at the start side, the tabs and their rows
+    // The arrows on the page go by what is on the screen: the cover's column («الغلاف غلط؟» over Favourite over Play) at the start side, the tabs and their rows
     // at the end side. Play: ▲ Favourite, ▼ or the arrow towards the end side the rows. Favourite: ▼ Play, towards the end side the rows.
     // The tab pills: ◀ ▶ the tabs (past the first one, towards the start side: Favourite), ▼ / ✕ the rows. The rows: ▲ ▼ one row (above
     // the first one the tabs, under the last one Play), ◀ ▶ the value, ✕ the next value or a cheat's switch, □ all back to Setup / off.
@@ -46,8 +46,15 @@ public sealed partial class LibraryWindow
                 else if (b == Pads.South) Play(s, game);
                 else if (b == Pads.West) { LeavePage(); return; }   // (□ again: the page closes, as it opened)
                 break;
+            case LibraryView.FocusCover:
+                if (b == Pads.Down) v.PageFocus = LibraryView.FocusFav;
+                else if (rows && sd == 1) EnterRows();
+                else if (b == Pads.South) { ShowCoverFix(); return; }   // (LibraryCover.cs)
+                else if (b == Pads.West) { LeavePage(); return; }
+                break;
             case LibraryView.FocusFav:
-                if (b == Pads.Down) v.PageFocus = LibraryView.FocusPlay;
+                if (b == Pads.Up) v.PageFocus = LibraryView.FocusCover;
+                else if (b == Pads.Down) v.PageFocus = LibraryView.FocusPlay;
                 else if (rows && sd == 1) EnterRows();
                 else if (b == Pads.South) Favorite(s, game);
                 else if (b == Pads.West) { LeavePage(); return; }

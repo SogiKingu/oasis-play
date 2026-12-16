@@ -98,6 +98,7 @@ public sealed partial class LibraryWindow
             case Hit.Button: if (h.i == LibraryView.ExitCode) Close(); else if (h.i == LibraryView.WindowCode) ToggleWindow(); else if (h.i >= 2000) RowAction(h.i); else Press(h.i); break;
             case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
             case Hit.PageButton when h.i == 0: v.PageFocus = 0; Press(Pads.South); break;   // (Play)
+            case Hit.PageButton when h.i == 2: v.PageFocus = LibraryView.FocusCover; ShowCoverFix(); break;   // («الغلاف غلط؟», LibraryCover.cs)
             case Hit.PageButton: if (v.CurSystem is { } fs && v.CurGame is { } fg) Favorite(fs, fg); break;
             case Hit.PageTab: ShowTab((PageView)h.i); v.OptSel = 0; SetHelp(); break;
             case Hit.Option:

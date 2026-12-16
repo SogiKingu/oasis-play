@@ -110,5 +110,12 @@ public static class Images
         }
         if (gone.Count > 0) DispatcherTimer.RunOnce(() => { foreach (var b in gone) b.Dispose(); }, TimeSpan.FromSeconds(3));
     }
+    /// a picture changed on the disk under the same name: its copies in memory go (the disk's small copies follow its size and date)
+    public static void Forget(string? file)
+    {
+        if (file == null) return;
+        foreach (var k in cache.Keys.Where(k => k.EndsWith("|" + file, StringComparison.Ordinal)).ToList()) if (cache.TryRemove(k, out var e) && e.Bmp != null) { Interlocked.Add(ref bytes, -e.Bytes); var b = e.Bmp; DispatcherTimer.RunOnce(() => b.Dispose(), TimeSpan.FromSeconds(3)); }
+        sizes.TryRemove(file, out _);
+    }
     public static int InMemory => cache.Count(k => k.Value.Bmp != null);
 }
