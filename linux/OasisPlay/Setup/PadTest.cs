@@ -4,6 +4,7 @@
 // seen but sends nothing shows at once; "the other way to read controllers" (Pads.Compat) and "Save a controller report" for a friend to send.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -23,6 +24,9 @@ public class PadTest : Window
     readonly DispatcherTimer tm = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly HashSet<uint> seen = new();
     bool own, gone; DateTime bAt = DateTime.MaxValue;
+    // the controller moves over the buttons at the foot (⇧⇩ / ⇦⇨ or the left stick, ✕ presses): «اقفل» is the last one. None is chosen
+    // until the first move, so ✕ tried as a button closes nothing. (Only ○ held 2 s closed it, and nothing said so)
+    readonly List<Button> navBtns = new(); Border? closePill; int navAt = -1; bool navUp = true, navDown = true, navA = true;
     static readonly string[] BtnName = { "A / ✕", "B / ○", "X / □", "Y / △", "Select / Back", "Home", "Start", "L3", "R3", "L1 / LB", "R1 / RB", "↑", "↓", "←", "→", "Share", "R4", "L4", "R5", "L5", "Touchpad", "Misc 2", "Misc 3", "Misc 4", "Misc 5", "Misc 6" };
 
     public PadTest(Window owner)
@@ -31,8 +35,11 @@ public class PadTest : Window
         Background = Dlg.WinBg; FontFamily = Ui.Font; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
         // the redesign's n4 picture: the card is the window, Close in the strip at its foot
         var dock = new DockPanel();
-        var close = Dlg.Pill(Tr("اقفل", "Close"), "", Dlg.Acc, Ui.B("#1A1D25"), Close); close.HorizontalAlignment = HorizontalAlignment.Right;
-        var foot = new Border { Background = Dlg.FootBg, Padding = new Thickness(44, 18), Child = close }; DockPanel.SetDock(foot, Dock.Bottom); dock.Children.Add(foot);
+        var close = Dlg.Pill(Tr("اقفل", "Close"), "", Dlg.Acc, Ui.B("#1A1D25"), Close); close.HorizontalAlignment = HorizontalAlignment.Right; closePill = close;
+        close.BorderBrush = Dlg.Text; close.BorderThickness = new Thickness(0);
+        var footRow = new DockPanel(); DockPanel.SetDock(close, Dock.Right); footRow.Children.Add(close);
+        footRow.Children.Add(new TextBlock { Text = Tr("بيد التحكم: انزل بالأسهم لين «اقفل» واضغط ✕", "With the controller: go down to «Close» and press ✕") + R, FontSize = 15, Foreground = Dlg.Text2, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 20, 0) });
+        var foot = new Border { Background = Dlg.FootBg, Padding = new Thickness(44, 18), Child = footRow }; DockPanel.SetDock(foot, Dock.Bottom); dock.Children.Add(foot);
         dock.Children.Add(new ScrollViewer { Content = root, MaxHeight = 760 }); Content = Dlg.Small(dock);
         SettingsView.OasisTheme(this);   // the same look (its own copy: a style can belong to one window only)
         Tag = "oasis-padtest";   // (PadNav: every button is tried here; ○ / B held for 2 seconds closes it)
@@ -84,6 +91,13 @@ public class PadTest : Window
             }
             // ○ / B held 2 s closes it here too (PadNav did it only while this window was the active one: in Steam's Game Mode or with
             // another window in front it never did)
+            // the buttons at the foot with the controller (the D-pad isn't one of the shortcuts tried above)
+            int sy = Pads.List.Where(p => p.Handle != IntPtr.Zero).Select(p => Pads.Axis(p, 1)).OrderByDescending(Math.Abs).FirstOrDefault();
+            bool up = Pads.AnyHeld(Pads.Up) || Pads.AnyHeld(Pads.Left) || sy < -20000, down = Pads.AnyHeld(Pads.Down) || Pads.AnyHeld(Pads.Right) || sy > 20000, a = Pads.AnyHeld(Pads.South);
+            if (down && !navDown) NavMove(1);
+            if (up && !navUp) NavMove(-1);
+            if (a && !navA && navAt >= 0) { if (navAt >= navBtns.Count) { if (!gone) { gone = true; Close(); } return; } navBtns[navAt].RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+            navUp = up; navDown = down; navA = a;
             if (Pads.AnyHeld(Pads.East)) { if (bAt == DateTime.MaxValue) bAt = DateTime.Now; else if ((DateTime.Now - bAt).TotalMilliseconds >= 2200 && !gone) { gone = true; Close(); } }
             else bAt = DateTime.MaxValue;
         };
@@ -92,12 +106,20 @@ public class PadTest : Window
         Shot.Away(this); // (offscreen hook)
     }
 
+    /// the highlight one button on (the last place: «اقفل»), kept in view
+    void NavMove(int d)
+    {
+        int n = navBtns.Count + 1; navAt = navAt < 0 ? (d > 0 ? 0 : n - 1) : Math.Clamp(navAt + d, 0, n - 1);
+        for (int i = 0; i < navBtns.Count; i++) { navBtns[i].BorderBrush = i == navAt ? Dlg.Acc : null; navBtns[i].BorderThickness = new Thickness(i == navAt ? 2.5 : 1); }
+        if (closePill != null) closePill.BorderThickness = new Thickness(navAt == navBtns.Count ? 3 : 0);
+        if (navAt < navBtns.Count) navBtns[navAt].BringIntoView();
+    }
     static IBrush Raw(string hex) => new SolidColorBrush(Color.Parse(hex));   // (a colour as written: Ui.B turns the old teal into sand)
     static Bitmap? Asset(string path) { var u = new Uri("avares://oasis-play/Assets/" + path); return AssetLoader.Exists(u) ? new Bitmap(AssetLoader.Open(u)) : null; }
 
     void Fill()
     {
-        root.Children.Clear(); rows.Clear(); padRows.Clear();
+        root.Children.Clear(); rows.Clear(); padRows.Clear(); navBtns.Clear(); navAt = -1;
         // (the first pad that opened: one seen but not opened can't light anything)
         var pad = Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader) ?? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero) ?? Pads.LeaderPad();
         if (pad == null)
@@ -170,12 +192,12 @@ public class PadTest : Window
         }
         SettingsView.Text(root, Tr("ما يتغيّر شي؟ جرّب الطريقة الثانية تحت، أو شبّكها بسلك، أو اقفل Steam. وإذا ما ضبط، بلّغنا.", "Nothing changes? Try the other way below, a cable, or closing Steam. Still nothing? Tell us.") + R, 13, Dlg.Text2, false, "0,10,0,4").TextWrapping = TextWrapping.Wrap;
         var btns = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; root.Children.Add(btns);
-        var again = SettingsView.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again);
+        var again = SettingsView.Btn(Tr("دوّر مرة ثانية", "Search again"), pad: "12,4,12,4"); again.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(again); navBtns.Add(again);
         again.Click += (_, _) => Reopen();
-        var compat = SettingsView.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat);
+        var compat = SettingsView.Btn(Pads.Compat ? Tr("ارجع للطريقة العادية لقراءة الأيادي", "Back to the usual way to read controllers") : Tr("جرّب الطريقة الثانية لقراءة الأيادي", "Try the other way to read controllers"), pad: "12,4,12,4"); compat.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(compat); navBtns.Add(compat);
         compat.Click += (_, _) => { Pads.Compat = !Pads.Compat; Pads.SaveCompat(Pads.Compat); Ui.Log($"pads: compatibility {(Pads.Compat ? "on" : "off")} by hand"); Reopen(); };
         // "Report a problem": the report saved, then the person's email or the GitHub issue page, filled in (BugReport.cs)
-        var rep = SettingsView.Btn(Tr("بلّغ عن مشكلة في يد التحكم", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep);
+        var rep = SettingsView.Btn(Tr("بلّغ عن مشكلة في يد التحكم", "Report a controller problem"), pad: "12,4,12,4"); rep.Margin = new Thickness(0, 0, 8, 6); btns.Children.Add(rep); navBtns.Add(rep);
         var repBox = new StackPanel { IsVisible = false, Margin = new Thickness(0, 6, 0, 0) }; root.Children.Add(repBox);
         rep.Click += (_, _) =>
         {
@@ -184,9 +206,9 @@ public class PadTest : Window
             var sum = BugReport.Summary(seen.Count > 0 ? "Controller test: buttons reached" : "Controller test: no button reached");
             repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير يد التحكم ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; repBox.Children.Add(row);
-            var em = SettingsView.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em);
+            var em = SettingsView.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em); navBtns.Remove(em); navBtns.Add(em);
             em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
-            var gh = SettingsView.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh);
+            var gh = SettingsView.Btn(Tr("افتح صفحة المشاكل في GitHub", "Open the GitHub issues page"), pad: "12,4,12,4"); gh.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(gh); navBtns.Remove(gh); navBtns.Add(gh);
             gh.Click += (_, _) => BugReport.OnGitHub(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);
             repBox.Children.Add(new TextBlock { Text = Tr("صفحة GitHub تحتاج حساب GitHub. الإيميل ما يحتاج شي.", "The GitHub page needs a GitHub account. Email needs nothing.") + R, FontSize = 12, Foreground = Dlg.Text2, TextWrapping = TextWrapping.Wrap });
         };

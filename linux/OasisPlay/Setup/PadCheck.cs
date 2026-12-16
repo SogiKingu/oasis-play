@@ -1,6 +1,6 @@
 // The controller check (oasis-play padcheck): before the game browser until it is done once (Windows: Start-Games.ps1, Linux: Start.cs),
 // and again from Settings. The player sets up and tries every shortcut, and is done when all of them work (out at any time: ○ back /
-// held a second, Esc, «تخطّي الحين»):
+// held a second, Esc, «اقفل»):
 //   1. the button for the in-game menu: the one pressed is the one (Home, the touchpad, Share, L3+R3 held, Select+Start pressed and let go).
 //      When Steam opens itself
 //      with Home, "Home for Oasis Play only" turns that off in Steam (SteamHome.cs); Home picked while Steam still takes it cannot be kept.
@@ -85,7 +85,7 @@ public class PadCheck : Window
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)
         // the redesign's n4 picture: over the night oasis (blurred), the keys in the bar at the bottom (Dlg.cs)
         col.Width = 1000;
-        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, small: false, keys: Tr("✕ اختر      ⇧⇩ فوق وتحت      ○ رجوع (ثبّته: خروج)      Esc خروج", "✕ Choose      ⇧⇩ Up and down      ○ Back (hold: leave)      Esc Leave"));
+        Content = Dlg.Stage(new Border { Padding = new Thickness(16), Child = col }, small: false, keys: Tr("✕ اختر      ⇧⇩ فوق وتحت      ○ رجوع      Esc خروج", "✕ Choose      ⇧⇩ Up and down      ○ Back      Esc Leave"));
 
         // (a real controller before Steam's own copy of one, when both are there)
         var pad = string.IsNullOrEmpty(fake) ? Pads.List.FirstOrDefault(p => p.Handle != IntPtr.Zero && Pads.Leader != 0 && p.Id == Pads.Leader && !SteamPad(p))
@@ -155,7 +155,7 @@ public class PadCheck : Window
         // step 1's end: Next (once a button is picked), Skip
         var foot1 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(0, 18, 0, 0) }; col.Children.Add(foot1);
         nextBtn = NavBtn(Tr("التالي", "Next"), () => ShowStep(2), main: true); nextBtn.FontSize = 18; foot1.Children.Add(nextBtn);
-        foot1.Children.Add(NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip));
+        foot1.Children.Add(NavBtn(Tr("اقفل", "Close"), Skip));
 
         // 2. the shortcuts while playing: each must light up once
         int s2 = col.Children.Count;
@@ -181,10 +181,10 @@ public class PadCheck : Window
         var foot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 }; col.Children.Add(foot);
         doneBtn = NavBtn(Tr("خلّصت، كل شي تمام", "Done, everything works"), Finish, main: true); doneBtn.FontSize = 18; foot.Children.Add(doneBtn);
         foot.Children.Add(NavBtn(Tr("رجوع", "Back"), () => ShowStep(1)));
-        var skip = NavBtn(Tr("تخطّي الحين", "Skip for now"), Skip); foot.Children.Add(skip);
+        var skip = NavBtn(Tr("اقفل", "Close"), Skip); foot.Children.Add(skip);
         if (SteamHelp.SteamHere && !viaSteam) foot.Children.Add(NavBtn(Tr("يد التحكم وSteam", "The controller and Steam"), Help));   // (Steam on this PC: what it does to the controller)
         var aName = set == "xbox" ? "A" : "✕";
-        SettingsView.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «تخطّي الحين» إذا اليد ما تشتغل: الصفحة ترجع لك المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Skip for now\" if the controller doesn't work: this page comes back next time."), 14, SettingsView.Gray, false, "0,12,0,0");
+        SettingsView.Text(col, Tr($"امشِ بين الأزرار بالأسهم واضغط {aName}. «اقفل» يطلّعك الحين، وإذا ما خلّصت ترجع لك الصفحة المرة الجاية.", $"Move between the buttons with the arrows and press {aName}. \"Close\" leaves now; if you didn't finish, this page comes back next time."), 14, SettingsView.Gray, false, "0,12,0,0");
         // the two steps out of the column into their own panels (the last line, how to move, stays under both)
         {
             var kids = col.Children.ToList(); int end = kids.Count - 1;
