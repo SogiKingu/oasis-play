@@ -17,6 +17,7 @@ namespace OasisPlay.Setup;
 public partial class SettingsView
 {
     TextBox? searchBox; StackPanel? searchResults;
+    readonly Dictionary<Border, (Section sec, int page, string title, string words, Control anchor)> resultOf = new();
     List<(Section sec, int page, string title, string words, Control anchor)>? searchIndex;
 
     /// a word as it is compared: Arabic letters made one form, the vowel marks gone, English in small letters
@@ -46,11 +47,12 @@ public partial class SettingsView
         searchBox.Resources["TextControlBackgroundFocused"] = ShGlass; searchBox.Resources["TextControlBackgroundPointerOver"] = ShGlass;
         searchBox.Resources["TextControlForegroundFocused"] = ShText; searchBox.Resources["TextControlBorderBrushFocused"] = ShAcc;
         searchBox.TextChanged += (_, _) => Guard(() => ShowSearch(searchBox.Text ?? ""));
-        searchBox.KeyDown += (_, e) =>
+        // (before the box itself: a TextBox takes ↓ for its caret, so ↓ never reached the results)
+        searchBox.AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Escape) { e.Handled = true; searchBox.Text = ""; TopLevel.GetTopLevel(this)?.FocusManager?.ClearFocus(); Focus(); }
-            else if (e.Key is Key.Enter or Key.Down && searchResults?.Children.OfType<Border>().FirstOrDefault() is { } first) { e.Handled = true; if (e.Key == Key.Enter) PickResult(first); else first.Focus(NavigationMethod.Directional); }
-        };
+            else if (e.Key is Key.Enter or Key.Down && searchResults?.Children.OfType<Border>().FirstOrDefault() is { } first) { e.Handled = true; if (e.Key == Key.Enter) PickResult(first); else ResultFocus(first); }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         sp.Children.Add(searchBox);
         searchResults = new StackPanel { Spacing = 4, IsVisible = false }; sp.Children.Add(searchResults);
         return sp;
@@ -60,6 +62,10 @@ public partial class SettingsView
     public bool SearchKey(KeyEventArgs e)
     {
         if (searchBox == null || !searchBox.IsEffectivelyVisible) return false;
+        // Esc while something is searched for: the search emptied and the sections back first, the next Esc goes back as before (the games
+        // window took Esc as "back" first, so the box's own Esc never came, the results stayed, and Esc closed Settings from the box)
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && !string.IsNullOrEmpty(searchBox.Text))
+        { e.Handled = true; searchBox.Text = ""; TopLevel.GetTopLevel(this)?.FocusManager?.ClearFocus(); Focus(); PadNav.Clear(); return true; }
         bool ctrlF = e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control);
         bool slash = e.KeyModifiers == KeyModifiers.None && e.Key is Key.Oem2 or Key.Divide && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox;
         if (!ctrlF && !slash) return false;
@@ -96,7 +102,7 @@ public partial class SettingsView
         if (searchResults == null) return;
         var words = Fold(q).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         foreach (var b in sideItems.Values) b.IsVisible = words.Length == 0;
-        searchResults.Children.Clear(); searchResults.IsVisible = words.Length > 0;
+        searchResults.Children.Clear(); resultOf.Clear(); searchResults.IsVisible = words.Length > 0;
         if (words.Length == 0) return;
         if (searchIndex == null) BuildSearchIndex();
         var hits = searchIndex!.Where(x => words.All(w => x.words.Contains(w)))
@@ -108,21 +114,34 @@ public partial class SettingsView
         }
         foreach (var h in hits)
         {
-            var b = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 10), Background = Brushes.Transparent, Tag = h };
+            var b = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 10), Background = Brushes.Transparent };
+            resultOf[b] = h; b.Tag = (Action)(() => PickResult(b));   // (an Action: the controller's ✕ / A and the keyboard's Enter press it through PadNav)
             var st = new StackPanel();
             st.Children.Add(new TextBlock { Text = h.title + L, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis });
             st.Children.Add(new TextBlock { Text = h.sec.Name + L, FontSize = Ds.Caption, Foreground = ShText2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
             b.Child = st;
             var bb = b; ClickTo(b, () => PickResult(bb));
             b.PointerEntered += (_, _) => bb.Background = ShGlass; b.PointerExited += (_, _) => bb.Background = Brushes.Transparent;
+            // the keyboard on a result: ↑ / ↓ the one above / below (↑ on the first: back in the box), Enter or Space opens it
+            b.Focusable = true;
+            b.KeyDown += (_, e) =>
+            {
+                var all = searchResults.Children.OfType<Border>().ToList(); int i = all.IndexOf(bb);
+                if (e.Key is Key.Enter or Key.Space) { e.Handled = true; PickResult(bb); }
+                else if (e.Key == Key.Down && i >= 0 && i + 1 < all.Count) { e.Handled = true; ResultFocus(all[i + 1]); }
+                else if (e.Key == Key.Up) { e.Handled = true; if (i > 0) ResultFocus(all[i - 1]); else { searchBox?.Focus(NavigationMethod.Tab); PadNav.ShowFor(searchBox!); } }
+            };
             searchResults.Children.Add(b);
         }
     }
 
+    /// a result with the focus and the one focus ring on it
+    void ResultFocus(Border b) { b.Focusable = true; b.Focus(NavigationMethod.Directional); PadNav.ShowFor(b); }
+
     /// a result picked: its section, its page's tab, the box in view with the focus ring on it
     void PickResult(Border b)
     {
-        if (b.Tag is not ValueTuple<Section, int, string, string, Control> h) return;
+        if (!resultOf.TryGetValue(b, out var h)) return;
         var (sec, page, _, _, anchor) = h;
         OpenHub(sec);
         if (shell != null && tabPages != null && page < tabPages.Length && page != tabAt) { tabAt = page; ShowTab(); }

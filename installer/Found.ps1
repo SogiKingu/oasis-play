@@ -18,7 +18,7 @@ function global:Find-OasisInstall([string]$Root) {
     # every copy on this PC, not only the last one put in: a drive's top folder (E:\) or <drive>\OasisPlay, and the Start menu's icon
     #   (a PC with two copies got the last one updated, not the one with the games)
     try { $sm = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oasis Play.lnk'; if (Test-Path -LiteralPath $sm) { $t = (New-Object -ComObject WScript.Shell).CreateShortcut($sm).TargetPath; if ($t -like '*\Tools\GameLauncher\*') { $roots += Split-Path (Split-Path (Split-Path $t -Parent) -Parent) -Parent } } } catch {}
-    try { foreach ($d in [IO.DriveInfo]::GetDrives()) { if ($d.DriveType -in 'Fixed', 'Removable' -and $d.IsReady) { $roots += $d.RootDirectory.FullName; $roots += Join-Path $d.RootDirectory.FullName 'OasisPlay' } } } catch {}
+    try { foreach ($d in [IO.DriveInfo]::GetDrives()) { if ($d.DriveType -in 'Fixed', 'Removable' -and $d.IsReady) { $roots += $d.RootDirectory.FullName; $roots += Join-Path $d.RootDirectory.FullName 'OasisPlay'; $roots += Join-Path $d.RootDirectory.FullName 'Emulation' } } } catch {}   # (<drive>\Emulation: the folder the setup suggests; a copy there with no icon left was not found, and a new install went over it)
   }
   $all = @(); $seen = @{}
   foreach ($r in $roots) {

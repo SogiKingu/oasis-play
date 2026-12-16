@@ -115,6 +115,11 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         if (sView?.SearchKey(e) == true) return;   // (Ctrl+F or /: Settings' own search, SettingsSearch.cs)
         if (e.Key == Key.Escape && updCard.IsVisible) { e.Handled = true; HideUpdates(); return; }   // (the updates' card first)
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) { e.Handled = true; Setup.PadNav.Feed(this, "b"); return; }
+        // the arrows and Enter as the controller's (PadNav: left / right as seen on the screen, the one sand ring, a section tile or a choice
+        // pressed). Settings open with nothing focused (Reveal clears it), so the arrows did nothing and Tab gave no ring (seen in the VM, 4K)
+        // (not while writing in a box: the arrows and Enter are the box's there)
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Enter && FocusManager?.GetFocusedElement() is not TextBox)
+        { e.Handled = true; Setup.PadNav.Feed(this, e.Key switch { Key.Up => "up", Key.Down => "down", Key.Left => "left", Key.Right => "right", _ => "a" }); return; }
         // Q / E (Page Up / Page Down): the section before / after, as L1 / R1 (not while writing in a box)
         if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Q or Key.E or Key.PageUp or Key.PageDown && FocusManager?.GetFocusedElement() is not TextBox && sView != null)
         { e.Handled = true; sView.ShellStep(e.Key is Key.E or Key.PageDown ? 1 : -1); return; }

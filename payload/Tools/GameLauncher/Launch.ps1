@@ -92,6 +92,7 @@ $raCfg = Join-Path $here 'runtime\retroarch-players.cfg'
 # ---------- قراءة الأيادي ----------
 $dll = Join-Path $here 'bin\GameLauncher.Pads.dll'
 if (-not (Test-Path $dll) -or ((Get-ChildItem (Join-Path $here 'src') -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -gt (Get-Item $dll).LastWriteTime)) {
+  New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null   # (a new install has no bin folder)
   Add-Type -Path (Join-Path $here 'src\Pads.cs'), (Join-Path $here 'src\Menu.cs'), (Join-Path $here 'src\MenuLooks.cs'), (Join-Path $here 'src\Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml
 }
 Add-Type -Path $dll

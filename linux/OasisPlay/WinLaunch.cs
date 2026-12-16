@@ -1020,7 +1020,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
-            exeShown = exe; FailedFast = result == 0 && w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15;   // (the games screen's "didn't start" card)
+            exeShown = exe; FailedFast = result == 0 && (w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15 || (DateTime.Now - playStart).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
             extra = new();
             if (result == 4) playerState = FreshState();
             if (result == 2)
