@@ -244,8 +244,6 @@ public sealed partial class LibraryView : Control
         double fs = Ds.Hint * UT, bh = Ds.HintBarH * U, icon = Ds.KeyCap * UT, gap = 34 * U;
         var bar = new Rect(0, H - bh, W, bh); dc.DrawRectangle(Br(Th.HelpBar), null, bar);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Y, W, Math.Max(1, U)));
-        // (the menu's panel goes down to the screen's edge: the bar's strip was over its foot, see-through)
-        if (MenuOpen) { var mp = MenuRect; dc.DrawRectangle(Br(Th.Background), null, new Rect(mp.X, bar.Y, mp.Width, bh)); dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, MenuEdge.WithY(bar.Y).WithHeight(bh)); }
         double cy = bar.Y + bh / 2, x = Rtl ? W - 40 * U : 40 * U;
         // the games' row: how many and the order at the start side, the buttons at the end side
         if (row)
@@ -463,21 +461,16 @@ public sealed partial class LibraryView : Control
         }
     }
     // ================= the menu (☰): at the start side (Arabic: the right) over a darker screen
-    Rect MenuRect => S(0, 0, 500, H / U);
-    Rect MenuEdge => S(499, 0, 1, H / U);
     void MenuPanel(DrawingContext dc)
     {
-        dc.DrawRectangle(Br(Color.FromArgb(Day ? (byte)110 : (byte)170, 0, 0, 0)), null, new Rect(0, 0, W, H));
-        // Settings' side bar, a line at its edge, the rows' radius and sizes (medium leaning small). Wholly opaque: at 94% the covers and
-        // the shelves' chosen tile showed through it as ghosts on a bright TV, behind the menu's words
-        var panel = MenuRect; dc.DrawRectangle(Br(A(Th.Background, 1)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
-        dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, MenuEdge);
+        dc.DrawRectangle(Br(Color.FromArgb(140, 0, 0, 0)), null, new Rect(0, 0, W, H));
+        // Settings' side bar: the same see-through panel, a line at its edge, the rows' radius and sizes (medium leaning small)
+        var panel = S(0, 0, 500, H / U); dc.DrawRectangle(Br(A(Th.Background, 0.94)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
+        dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, S(499, 0, 1, H / U));
         Line(dc, Lang.Tr("القائمة", "Menu"), Ds.PageTitle * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
-        // (every row above the bottom bar: a long menu (the update row, Switch player, the grid's cover size) on a low window went under it)
-        double k = OasisPlay.Library.Theme.DeviceScale, pitch = Math.Min((Ds.RowH + 8) * k, (H / U - Ds.HintBarH - 16 - 136 * k) / Math.Max(1, Menu.Count)), rh = Math.Min(Ds.RowH * k, pitch - 4);
         for (int i = 0; i < Menu.Count; i++)
         {
-            bool sel = i == MenuSel; var row = S(24, 136 * k + i * pitch, 452, rh);
+            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * (Ds.RowH + 8) * k, 452, Ds.RowH * k);
             if (sel) dc.DrawRectangle(Ds.AccGrad, null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
             Text(dc, T(Menu[i], Ds.Label * UT, sel ? Ds.AccInkColor : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
         }
