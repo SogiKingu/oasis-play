@@ -16,8 +16,11 @@ public sealed partial class LibraryView
     public bool InPage; public int PageSel;
     /// View: the page (Main) or the manual over the whole screen; Tab: the tab shown on the page (Settings, Cheats or Manual)
     public PageView View, Tab = PageView.Settings; public GameInfo? Info;
-    /// the arrows are on Play (0) or on the tab's rows (1)
+    /// where the arrows are: Play, the tab's rows, the tab pills or Favourite
     public int PageFocus;
+    public const int FocusPlay = 0, FocusRows = 1, FocusTabs = 2, FocusFav = 3;
+    /// the arrow last pressed on a row (lit for a moment): its row, -1 the one before / 1 the next one, when
+    public int ArrowRow = -1, ArrowDir; public DateTime ArrowAt;
     public int OptSel;                     // the chosen row of the tab
     public string Said = "";               // "saved" for a moment under the rows
     public List<string> Pages = new(); public int PageNo; public bool Zoomed; public double ZoomY; public string PagesWhy = "";   // the manual
@@ -75,6 +78,7 @@ public sealed partial class LibraryView
         PillButton(dc, play, "\uf04b", Lang.Tr("العب", "Play"), true, PageFocus == 0); Hit(play, HitKind.PageButton, 0);
         var fav = S(Ds.Margin, bottom - Ds.PlayH - Ds.S4 - Ds.PillH, coverW, Ds.PillH);
         PillButton(dc, fav, "\uf005", game.Favorite ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("أضف للمفضلة", "Favourite"), false, false, game.Favorite ? Color.Parse("#FFD166") : null, game.Favorite);
+        if (PageFocus == FocusFav) Ring(dc, fav, fav.Height / 2);
         Hit(fav, HitKind.PageButton, 1);
         double coverH = bottom - Ds.PlayH - Ds.S4 - Ds.PillH - Ds.S6 - top;
         var cov = S(Ds.Margin, top, coverW, coverH);
@@ -154,6 +158,7 @@ public sealed partial class LibraryView
                 var (t, g, word, width) = parts[i]; bool on = t == tab;
                 var b = new Rect(Rtl ? grp.Right - (x + width) * U : grp.X + x * U, grp.Y + pad * U, width * U, Ds.PillH * U); x += width + 4;
                 if (on) dc.DrawRectangle(Ds.AccGrad, null, b, b.Height / 2, b.Height / 2);
+                if (on && PageFocus == FocusTabs) Ring(dc, b, b.Height / 2);
                 var color = on ? Ds.AccInkColor : Th.Text2; var ft = T(word, Ds.Button * UT, color, 0, 1, on ? Bold : Medium);
                 double isz = Ds.IconM * U, gap = Ds.S3 * U, inner = isz + gap + ft.Width, at = Rtl ? b.Right - (b.Width - inner) / 2 : b.X + (b.Width - inner) / 2;
                 IconAt(dc, g, isz / 1.2, color, new Point(Rtl ? at - isz / 2 : at + isz / 2, b.Center.Y)); at += (Rtl ? -1 : 1) * (isz + gap);
@@ -245,7 +250,17 @@ public sealed partial class LibraryView
             }
             var vt = T(val, Ds.Label * UT, Th.Text, 300 * U, 1, Bold); double aw = 6 * U, ag = 12 * U;
             double vx = Rtl ? endX + aw + ag : endX - aw - ag - vt.Width; dc.DrawText(vt, new Point(vx, cy - vt.Height / 2));
-            Chevron(dc, vx - ag - aw, cy, aw, true, A(Th.Text, on ? 0.8 : 0.45)); Chevron(dc, vx + vt.Width + ag, cy, aw, false, A(Th.Text, on ? 0.8 : 0.45));
+            // the two arrows: the one towards the end side is the next value (left in Arabic); lit for a moment when pressed, a button for the mouse
+            bool lit = (DateTime.Now - ArrowAt).TotalMilliseconds < 240 && ArrowRow == i;
+            void Arrow(double x, bool left)
+            {
+                int by = left == Rtl ? 1 : -1; bool press = lit && ArrowDir == by, hover = Hover == 30000 + i * 2 + (by > 0 ? 1 : 0);
+                var c = press ? Th.Selected : hover ? A(Th.Selected, 0.9) : A(Th.Text, on ? 0.8 : 0.45);
+                if (press) dc.DrawEllipse(Br(A(Th.Selected, 0.18)), null, new Point(x + aw / 2, cy), 15 * U, 15 * U);
+                Chevron(dc, x, cy, aw, left, c, press ? 3.4 : 2.5);
+                Hit(new Rect(x + aw / 2 - 20 * U, b.Y, 40 * U, rh), HitKind.OptArrow, i * 2 + (by > 0 ? 1 : 0));
+            }
+            Arrow(vx - ag - aw, true); Arrow(vx + vt.Width + ag, false);
             if (tag != "")
             {
                 var tt = T(tag, Ds.Caption * UT, Th.Text2, 0, 1, Medium); double tx = Rtl ? vx + vt.Width + ag + aw + Ds.S5 * U : vx - ag - aw - Ds.S5 * U - tt.Width;
@@ -294,9 +309,9 @@ public sealed partial class LibraryView
     public int Options => Info == null ? 0 : TabNow switch { PageView.Settings => Info.Settings.Count, PageView.Cheats => Info.Cheats?.items.Count ?? 0, PageView.Manual => 1, _ => 0 };
     public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : (int[])Info!.CheatVals.Clone();
 
-    void Chevron(DrawingContext dc, double x, double cy, double w, bool left, Color c)
+    void Chevron(DrawingContext dc, double x, double cy, double w, bool left, Color c, double thick = 2.5)
     {
-        var pen = new Pen(Br(c), 2.5 * U, lineCap: PenLineCap.Round); double h = w * 0.95;
+        var pen = new Pen(Br(c), thick * U, lineCap: PenLineCap.Round); double h = w * 0.95;
         var tip = new Point(left ? x : x + w, cy); double back = left ? x + w : x;
         dc.DrawLine(pen, new Point(back, cy - h), tip); dc.DrawLine(pen, tip, new Point(back, cy + h));
     }

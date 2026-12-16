@@ -687,29 +687,44 @@ public sealed partial class LibraryWindow : Window
         string Key(string b) => b switch
         {
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
-            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "▲" => "[↑]", "▼" => "[↓]", "R3" => "[V]", _ => b,
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "▲" => "[↑]", "▼" => "[↓]", "▲ ▼" => "[↑] [↓]", "R3" => "[V]", _ => b,
         };
         v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
         if (!v.MenuOpen && !rowBar) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
     }
 
-    /// the game's page: Play has the arrows, or the tab's rows (GamePage.cs)
+    /// the game's page: what the buttons do where the arrows are now (Play, Favourite, the tabs or the tab's rows: GamePagePress.cs)
     List<(string button, string what)> PageHelp(string fav)
     {
-        var tabs = v.Tabs(); var l = new List<(string, string)>();
-        if (v.PageFocus == 0)
+        var tabs = v.Tabs(); var l = new List<(string, string)>(); string shoulders = Lang.En ? "L1 R1" : "R1 L1";
+        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
+        switch (v.PageFocus)
         {
-            l.Add(("✕", Lang.Tr("العب", "Play")));
-            if (tabs.Count > 0) l.Add(("▲", v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") }));
-            if (tabs.Count > 1) l.Add((Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأقسام", "Tabs")));
-            l.Add(("△", fav)); l.Add(("○", Lang.Tr("رجوع", "Back")));
-            return l;
+            case LibraryView.FocusPlay:
+                l.Add(("✕", Lang.Tr("العب", "Play")));
+                if (tabs.Count > 0) l.Add(("▼", tabWord));
+                if (tabs.Count > 1) l.Add((shoulders, Lang.Tr("الأقسام", "Tabs")));
+                l.Add(("△", fav)); break;
+            case LibraryView.FocusFav:
+                l.Add(("✕", fav)); l.Add(("▼", Lang.Tr("العب", "Play")));
+                if (tabs.Count > 0) l.Add((LeftRight, tabWord));
+                break;
+            case LibraryView.FocusTabs:
+                if (tabs.Count > 1) l.Add((LeftRight, Lang.Tr("الأقسام", "Tabs")));
+                l.Add(("▼", tabWord)); break;
+            default:
+                if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
+                else
+                {
+                    bool sw = v.TabNow == PageView.Cheats && v.Info?.Cheats is { } cl && v.OptSel < cl.items.Count && cl.items[v.OptSel].opts.Count == 2;
+                    l.Add((LeftRight, Lang.Tr("غيّر", "Change"))); l.Add(("✕", sw ? Lang.Tr("شغّله أو طفّه", "On or off") : Lang.Tr("التالي", "Next")));
+                }
+                l.Add(("▲ ▼", Lang.Tr("تنقّل", "Move")));
+                if (tabs.Count > 1) l.Add((shoulders, Lang.Tr("الأقسام", "Tabs")));
+                if (v.TabNow == PageView.Settings) l.Add(("□", Lang.Tr("رجّع الأساسي", "All to Setup")));
+                else if (v.TabNow == PageView.Cheats) l.Add(("□", Lang.Tr("وقّف الكل", "All off")));
+                break;
         }
-        if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
-        else { l.Add(("✕", Lang.Tr("العب", "Play"))); l.Add((LeftRight, Lang.Tr("غيّر", "Change"))); }
-        if (tabs.Count > 1) l.Add((Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأقسام", "Tabs")));
-        if (v.TabNow == PageView.Settings) l.Add(("□", Lang.Tr("رجّع الأساسي", "All to Setup")));
-        else if (v.TabNow == PageView.Cheats) l.Add(("□", Lang.Tr("وقّف الكل", "All off")));
         l.Add(("○", Lang.Tr("رجوع", "Back")));
         return l;
     }

@@ -51,7 +51,9 @@ public class GameSetting
 
     // ~/.config/oasis-play/game-settings.json: { "<game>": { "res": "high", "wide": "on" } }; on Windows Tools\game-settings.json
     // (the game browser runs there too, and Launch.ps1 reads the same file)
-    static string FilePath => OperatingSystem.IsWindows() ? Path.Combine(Paths.Root, "Tools", "game-settings.json") : Path.Combine(Paths.Config, "game-settings.json");
+    static string FilePath => TestStore is { } t ? Path.Combine(t, "game-settings.json") : OperatingSystem.IsWindows() ? Path.Combine(Paths.Root, "Tools", "game-settings.json") : Path.Combine(Paths.Config, "game-settings.json");
+    /// a test (OASIS_TEST_STORE=<folder>): a game's settings and cheats changed on its page are kept in that folder, never in the games' drive
+    public static string? TestStore => Environment.GetEnvironmentVariable("OASIS_TEST_STORE") is { Length: > 0 } d ? d : null;
     /// two ways to write one game's path are the same game: files from before 0.23 have "ES-DE\..\Games\PS2\x.chd" for "Games\PS2\x.chd"
     /// (and "ES-DE\..\..\Games\x.chd" for a game outside Oasis Play's folder, now its whole path)
     static string Norm(string key)
