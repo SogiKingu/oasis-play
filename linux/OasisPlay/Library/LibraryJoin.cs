@@ -95,7 +95,7 @@ public sealed partial class LibraryWindow
         if (joinGoAt is { } at && DateTime.Now >= at) { JoinPlay(); return; }
         if ((DateTime.Now - joinAt).TotalSeconds > 60) { if (joinOrder.Count > 0) JoinPlay(); else JoinEnd(null); return; }   // (nobody pressed: nothing starts by itself)
         if (NoPads && !Pads.Faking) return;
-        int hit = Pads.Poll(); if (hit < 0 || joinGoAt != null) return;
+        int hit = Pads.Poll(eachPad: true); if (hit < 0 || joinGoAt != null) return;
         JoinPad(hit / 100, hit % 100);
     }
     /// a button of one controller

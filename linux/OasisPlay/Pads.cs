@@ -181,7 +181,8 @@ public static class Pads
     public static int FakeStep; static DateTime fakeNext = DateTime.UtcNow.AddSeconds(2);
     public static bool Faking => Fake != null;
     /// <summary>pad*100+button of the first new press, or -1</summary>
-    public static int Poll()
+    /// eachPad: every controller counts on its own (players joining a game press together on purpose)
+    public static int Poll(bool eachPad = false)
     {
         if (Fake is { } f) { if (FakeStep >= f.Length || DateTime.UtcNow < fakeNext) return -1; fakeNext = DateTime.UtcNow.AddSeconds(1.6); return f[FakeStep++]; }
         if (!Ok) return -1;
@@ -194,7 +195,7 @@ public static class Pads
                 bool d = Sdl.SDL_GetGamepadButton(List[i].Handle, b);
                 // (the same button on ANOTHER pad a moment after: one controller seen twice (Steam's virtual pad beside the real one, a
                 // frame later) is one press, not two: the grid went two rows at a press)
-                if (d && !prev[i][b] && hit < 0 && !(b == lastHitBtn && i != lastHitPad && (DateTime.UtcNow - lastHitAt).TotalMilliseconds < 90)) hit = i * 100 + b;
+                if (d && !prev[i][b] && hit < 0 && (eachPad || !(b == lastHitBtn && i != lastHitPad && (DateTime.UtcNow - lastHitAt).TotalMilliseconds < 90))) hit = i * 100 + b;
                 prev[i][b] = d;
             }
         }
