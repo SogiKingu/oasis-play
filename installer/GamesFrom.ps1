@@ -1,73 +1,13 @@
 <#
-  What the person used before Oasis Play (EmuDeck, RetroBat, LaunchBox, ES-DE), and its games (the same rules as linux/OasisPlay/Setup/Existing.cs
-  and GamesFrom.cs; RetroBat and LaunchBox are Windows-only programs):
-    Find-Existing        EmuDeck from %APPDATA%\EmuDeck\settings.ps1 (older: %USERPROFILE%\EmuDeck\settings.ps1): $emulationPath, $romsPath,
-                         $biosPath (its folders can be on any drive); ES-DE on its own from %USERPROFILE%\ES-DE\settings\es_settings.xml ROMDirectory
-    Get-ExistingFolder   a folder the person picked (EmuDeck's Emulation folder on another drive, an ES-DE ROMs folder): what it is
+  The games of a program used before Oasis Play (EmuDeck, RetroBat, LaunchBox, ES-DE), moved or copied in by the Windows install (the same
+  rules as linux/OasisPlay/Setup/GamesFrom.cs; what was there is found by Setup/Existing.cs, in the setup window):
     Get-GamesFromMap     their folder for each of our system folders (the one with the most games: EmuDeck has snes and sfc, nes and famicom)
     Move-GamesFrom       copy or move every system folder's games into <games>\<our folder name>
     Undo-GamesFrom       back to how it was before the copy (the copies to the Recycle Bin) or the move (every game back)
   What was done is kept in <root>\Tools\games-from.json { kind, source, name, when, items: [{ from, to }] } for Settings' way back.
-  Dot-sourced by Install-Steps.ps1 (the install; the setup window's own copy is Setup/GamesFrom.cs), and they need GameDetect.ps1 first.
+  Dot-sourced by Install-Steps.ps1, and they need GameDetect.ps1 first.
 #>
 $global:GFNotes = @('systeminfo.txt', 'metadata.txt', 'systems.txt', 'readme.txt', 'roms.txt', 'pfx.txt')   # EmuDeck's notes in every system folder
-
-function global:Get-GFDirOk($p) { $p -and (Test-Path -LiteralPath $p -PathType Container) }
-function global:Get-SystemsWithGames($roms) {
-  if (-not (Get-GFDirOk $roms)) { return 0 }
-  @(Get-ChildItem -LiteralPath $roms -Directory -Force -ErrorAction SilentlyContinue | Where-Object {
-      @(Get-ChildItem -LiteralPath $_.FullName -File -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.txt' } | Select-Object -First 1).Count }).Count
-}
-function global:New-Existing($kind, $name, $homeDir, $roms, $bios) { [pscustomobject]@{ Kind = $kind; Name = $name; Home = $homeDir; Roms = $roms; Bios = $(if (Get-GFDirOk $bios) { $bios } else { '' }) } }
-
-function global:Find-Existing {
-  $list = New-Object Collections.Generic.List[object]
-  $add = { param($f) if ($f -and (Get-GFDirOk $f.Roms) -and -not @($list | Where-Object { $_.Roms -eq $f.Roms }).Count) { $list.Add($f) } }
-  foreach ($p in @($global:ExistingPicked)) { if ($p) { & $add $p } }
-  # EmuDeck: its settings file (PowerShell lines like $romsPath="D:\Emulation\roms")
-  try {
-    $sf = @("$env:APPDATA\EmuDeck\settings.ps1", "$env:USERPROFILE\EmuDeck\settings.ps1") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    $v = @{}
-    if ($sf) { foreach ($l in Get-Content -LiteralPath $sf -ErrorAction SilentlyContinue) { if ($l -match '^\s*\$(emulationPath|romsPath|biosPath|savesPath|storagePath)\s*=\s*["'']?([^"'']+)["'']?') { $v[$matches[1]] = $matches[2].Trim().TrimEnd('\') } } }
-    else {   # no settings file (copied from another PC): its folders as EmuDeck makes them, on any drive
-      $d = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -in 'Fixed', 'Removable' } | ForEach-Object { Join-Path $_.RootDirectory.FullName 'Emulation' } | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'roms\psx\systeminfo.txt') })[0]
-      if ($d) { $v.emulationPath = $d }
-    }
-    if ($v.emulationPath -or $v.romsPath) {
-      $h = if ($v.emulationPath) { $v.emulationPath } else { Split-Path $v.romsPath }
-      & $add (New-Existing 'emudeck' 'EmuDeck' $h $(if ($v.romsPath) { $v.romsPath } else { Join-Path $h 'roms' }) $(if ($v.biosPath) { $v.biosPath } else { Join-Path $h 'bios' }))
-    }
-  } catch {}
-  # RetroBat (<drive>\RetroBat: roms and bios in it, its own ES-DE) and LaunchBox (its Games folder, a folder per platform name), on any drive
-  # or in the person's folder
-  try {
-    $tops = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -in 'Fixed', 'Removable' } | ForEach-Object { $_.RootDirectory.FullName }) + @($env:USERPROFILE)   # ("C:\", not "C:": Join-Path "C:" x is relative)
-    foreach ($tp in $tops) {
-      $rb = Join-Path $tp 'RetroBat'; if ((Get-GFDirOk (Join-Path $rb 'roms')) -and ((Test-Path -LiteralPath (Join-Path $rb 'retrobat.exe')) -or (Get-GFDirOk (Join-Path $rb 'emulationstation')))) { & $add (New-Existing 'retrobat' 'RetroBat' $rb (Join-Path $rb 'roms') (Join-Path $rb 'bios')) }
-      $lb = Join-Path $tp 'LaunchBox'; if ((Test-Path -LiteralPath (Join-Path $lb 'LaunchBox.exe')) -and (Get-SystemsWithGames (Join-Path $lb 'Games')) -gt 0) { & $add (New-Existing 'launchbox' 'LaunchBox' $lb (Join-Path $lb 'Games') '') }
-    }
-  } catch {}
-  # ES-DE on its own: its ROMDirectory (empty: %USERPROFILE%\ROMs)
-  try {
-    $es = "$env:USERPROFILE\ES-DE\settings\es_settings.xml"
-    if (Test-Path -LiteralPath $es) {
-      $m = [regex]::Match((Get-Content -LiteralPath $es -Raw), 'name="ROMDirectory"\s+value="([^"]*)"'); $r = if ($m.Success) { [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() } else { '' }
-      $r = if ($r) { $r.Replace('%HOME%', $env:USERPROFILE).Replace('/', '\') } else { "$env:USERPROFILE\ROMs" }
-      if ((Get-SystemsWithGames $r) -gt 0) { & $add (New-Existing 'esde' 'ES-DE' "$env:USERPROFILE\ES-DE" $r '') }
-    }
-  } catch {}
-  $list.ToArray()
-}
-function global:Get-ExistingFolder($dir) {
-  $dir = $dir.TrimEnd('\'); if (-not (Get-GFDirOk $dir)) { return $null }
-  $p = { param($n) Join-Path $dir $n }
-  if ((Get-GFDirOk (& $p 'roms')) -and ((Get-GFDirOk (& $p 'storage')) -or (Get-GFDirOk (& $p 'tools')) -or (Test-Path -LiteralPath (& $p 'roms\psx\systeminfo.txt')))) { return New-Existing 'emudeck' 'EmuDeck' $dir (& $p 'roms') (& $p 'bios') }
-  if ((Get-GFDirOk (& $p 'roms')) -and ((Test-Path -LiteralPath (& $p 'retrobat.exe')) -or (Get-GFDirOk (& $p 'emulationstation')))) { return New-Existing 'retrobat' 'RetroBat' $dir (& $p 'roms') (& $p 'bios') }
-  if ((Test-Path -LiteralPath (& $p 'LaunchBox.exe')) -and (Get-GFDirOk (& $p 'Games'))) { return New-Existing 'launchbox' 'LaunchBox' $dir (& $p 'Games') '' }
-  if (Get-GFDirOk (& $p 'roms')) { return New-Existing 'folder' (Split-Path $dir -Leaf) $dir (& $p 'roms') (& $p 'bios') }
-  if ((Get-SystemsWithGames $dir) -gt 0) { return New-Existing 'esde' 'ES-DE' $dir $dir '' }
-  $null
-}
 
 function global:Get-GFFile($root) { Join-Path $root 'Tools\games-from.json' }
 function global:Read-GamesFrom($root) { $f = Get-GFFile $root; if (-not (Test-Path -LiteralPath $f)) { return $null }; try { Get-Content -LiteralPath $f -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { $null } }

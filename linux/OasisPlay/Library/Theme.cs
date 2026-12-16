@@ -1,10 +1,10 @@
-// The game browser's themes (phase 0 of Oasis Play's own browser, in place of ES-DE one day).
+// The game browser's themes (Desert, dark and light: the look of Oasis Play's own game browser).
 // A theme is a folder with a theme.json and its pictures; anyone can make one (docs/themes.md says how):
 //   <root>/Tools/Themes/<id>/   the ones that come with Oasis Play (payload/Tools/Themes in the repo)
 //   <root>/Themes/<id>/         the player's own (copied there by hand, kept by updates)
 // The themes that come with Oasis Play are also built into the program (payload/Tools/Themes/*/theme.json), so the browser always has them.
-// A picture a theme names is looked for in its own folder first, then in the shared pictures of today's ES-DE theme
-// (linear-plus-es-de: the oasis at night, the system pictures), so a theme can be only colours.
+// A picture a theme names is looked for in its own folder first, then in the shared pictures (SharedDir: the backgrounds, the system
+// pictures and facts), so a theme can be only colours.
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Avalonia.Media;
@@ -29,7 +29,7 @@ public sealed class Theme
     /// the player turned motion off (Tools/motion.txt "off") or on battery
     public bool Glitter;
     /// the theme's text size, and larger on a handheld's own small screen when "big text" is chosen (Settings > Playing > Handheld device:
-    /// the start writes Tools/text-size.txt, Handheld.TextSize / handheld.ps1 Set-TextSize, as ES-DE's ThemeFontSize was before)
+    /// the start writes Tools/text-size.txt: Handheld.TextSize, Linux only for now)
     public double TextScale { get => textScale * DeviceText.Value; set => textScale = value; }
     double textScale = 1;
     /// that handheld factor alone (1 or 1.25): for the text of the menu, the button bar and the layouts sized in screen units
@@ -39,7 +39,7 @@ public sealed class Theme
     public string Name => Lang.Tr(NameAr, NameEn);
     // the shared pictures and the systems' facts (maker, year, kind, story): Oasis Play's own copy, Tools\GameLauncher\esde-theme on Windows
     // (an update brings it), Tools/esde-theme on Linux (SelfUpdate.Theme, the setup). ES-DE's theme folder only until those are there:
-    // the start removes it once they are (Start-Games.ps1, Start.cs RemoveEsdeThemes), so an update that could not get them yet still has pictures
+    // the start removes it once they are (LibraryJobs.EsdeLeftovers, Start.cs RemoveEsdeThemes), so an update that could not get them yet still has pictures
     public static string SharedDir => shared ?? FindShared();
     static string? shared;   // (found once and kept: it is asked for on every frame)
     static string FindShared()

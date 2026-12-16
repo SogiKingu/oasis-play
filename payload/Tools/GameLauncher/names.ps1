@@ -52,9 +52,4 @@ $post = @{
   'MARIO KART 8' = 'Mario Kart 8'; 'Demons Souls' = "Demon's Souls"; 'DARK SOULS REMASTERED' = 'Dark Souls: Remastered'
   'The Legend of Zelda - Twilight Princess' = 'The Legend of Zelda: Twilight Princess'; 'Pitfall The Lost Expedition' = 'Pitfall: The Lost Expedition'
 }
-function Rel([string]$full) { $full.Substring($root.Length).TrimStart('\') }
-function Add-Game($name, $platform, $emu, $core, $rom) {
-  $games.Add([pscustomobject]@{ Name = $name; Platform = $platform; Emu = $emu; Core = $core; Rom = (Rel $rom) })
-}
-function Files($dir, $extRx) { Get-ChildItem -LiteralPath (Join-Path $root "Games\$dir") -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match $extRx } }
 

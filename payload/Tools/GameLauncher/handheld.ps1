@@ -5,7 +5,6 @@
     Get-HandheldState <root>      .device (a battery: the page and all this only there), .external (a screen or TV plugged in),
                                   .docked (a device with a screen plugged in and "play on the big screen" chosen), .settings
     Switch-ToBigScreen            Windows shows the picture on the plugged-in screen only (the device's own goes dark), like Win+P "Second screen only"
-    Set-EsdeFontSize <root> <state>   the games screen's text: large on the device's own small screen (when chosen), medium on the big screen (Tools\text-size.txt)
   Tests on a PC without a battery: $env:OASIS_FAKE_HANDHELD = 'device' (a handheld on its own screen) or 'dock' (one with a TV plugged in).
 #>
 function global:Get-HandheldSettings($root) {
@@ -82,17 +81,4 @@ function global:Switch-ToBigScreen {
   do { Start-Sleep -Milliseconds 400; $n = [Windows.Forms.SystemInformation]::MonitorCount } while ($n -gt 1 -and ((Get-Date) - $t0).TotalSeconds -lt 8)
   Start-Sleep -Milliseconds 800   # (the new screen settles: its size, then the windows move)
   "screens $before -> $n"
-}
-function global:Set-EsdeFontSize($root, $state) {
-  # the game browser reads Tools\text-size.txt (linux/OasisPlay/Library/Theme.cs); ES-DE's own setting too, for a PC that still has ES-DE's data
-  $tf = Join-Path $root 'Tools\text-size.txt'
-  if (-not $state.device) { Remove-Item -LiteralPath $tf -ErrorAction SilentlyContinue; return }   # a desktop PC: as the theme has it
-  $size = if ($state.settings.bigText -and -not $state.docked) { 'large' } else { 'medium' }
-  try { [IO.File]::WriteAllText($tf, $size) } catch {}
-  $es = Join-Path $root 'ES-DE\ES-DE\settings\es_settings.xml'; if (-not (Test-Path -LiteralPath $es)) { return $size }
-  $t = [IO.File]::ReadAllText($es, [Text.Encoding]::UTF8)
-  $n = if ($t -match '<string name="ThemeFontSize" value="[^"]*" />') { [regex]::Replace($t, '<string name="ThemeFontSize" value="[^"]*" />', "<string name=`"ThemeFontSize`" value=`"$size`" />") }
-       else { $t.TrimEnd() + "`r`n<string name=`"ThemeFontSize`" value=`"$size`" />`r`n" }   # (ES-DE's file: one line per setting, no root element)
-  if ($n -ne $t) { [IO.File]::WriteAllText($es, $n, (New-Object Text.UTF8Encoding $false)) }
-  $size
 }

@@ -248,18 +248,13 @@ public static class Handheld
     }
 
     /// the games screen's text: large on the device's own small screen (when chosen), medium on the big screen. The game browser reads
-    /// Tools/text-size.txt (Library/Theme.cs); ES-DE's own setting too, for a PC that still has ES-DE's data
-    public static string? EsdeFontSize(Now s)
+    /// Tools/text-size.txt (Library/Theme.cs)
+    public static string? TextSize(Now s)
     {
         var tf = Path.Combine(Paths.Root, "Tools", "text-size.txt");
         if (!s.Device) { try { File.Delete(tf); } catch { } return null; }   // a desktop PC: as the theme has it
         var size = s.Settings.BigText && !s.Docked ? "large" : "medium";
         try { File.WriteAllText(tf, size); } catch (Exception e) { Ui.Log("handheld: text size: " + e.Message); }
-        var es = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "settings", "es_settings.xml"); if (!File.Exists(es)) return size;
-        var t = File.ReadAllText(es);
-        var n = Regex.IsMatch(t, @"<string name=""ThemeFontSize"" value=""[^""]*"" />") ? Regex.Replace(t, @"<string name=""ThemeFontSize"" value=""[^""]*"" />", $"<string name=\"ThemeFontSize\" value=\"{size}\" />")
-              : t.TrimEnd() + $"\n<string name=\"ThemeFontSize\" value=\"{size}\" />\n";
-        if (n != t) File.WriteAllText(es, n);
         return size;
     }
 
@@ -317,14 +312,14 @@ public static class Handheld
     }
 
     /// in App "play": before the start screen and the game browser
-    public static void BeforeEsDe()
+    public static void BeforeGames()
     {
         try
         {
             var s = State();
             if (s.Docked) Ui.Log("handheld: big screen: " + BigScreen());
             else if (OwnScreenBack() is string r) Ui.Log("handheld: " + r);
-            if (EsdeFontSize(s) is string f) Ui.Log("handheld: text " + f);
+            if (TextSize(s) is string f) Ui.Log("handheld: text " + f);
         }
         catch (Exception e) { Ui.Log("handheld: " + e.Message); }
     }

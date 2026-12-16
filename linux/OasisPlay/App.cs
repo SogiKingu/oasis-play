@@ -315,8 +315,8 @@ public static class Program
             // ES-DE's program, from before Oasis Play had its own game browser (0.23): removed (it is closed now). Its data stays in
             // ES-DE/ES-DE: game lists, favourites, last played, settings, downloaded_media (the browser reads them)
             try { if (File.Exists(Paths.EsDe)) { File.Delete(Paths.EsDe); Ui.Log("play: ES-DE's program removed (its data stays)"); } } catch (Exception e) { Ui.Log("play: ES-DE: " + e.Message); }
-            Handheld.BeforeEsDe();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and ES-DE); ES-DE's text larger on the device's own screen (Settings > Playing)
-            // the rest behind the start screen (Start.Steps): the saves, the settings guard, the game lists, "Who are you?", then ES-DE
+            Handheld.BeforeGames();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and the games); the games' text larger on the device's own screen (Settings > Playing)
+            // the rest behind the start screen (Start.Steps): the saves, the settings guard, the game lists, "Who are you?", then the game browser
         }
         // the "Settings" tile in ES-DE (Players.SyncSettingsTile): the helper on its own (ES-DE closes, Settings, then the games again), this ends now
         // the "Exit" tile: the same helper, which only closes ES-DE (like its Quit)

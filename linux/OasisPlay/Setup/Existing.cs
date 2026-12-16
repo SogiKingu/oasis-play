@@ -121,7 +121,7 @@ public static class Existing
         return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), Dir(savesDir) ? new() { savesDir } : new());
     }
 
-    // ---------- Windows (the same rules as installer/GamesFrom.ps1 Find-Existing, which the PowerShell setup used)
+    // ---------- Windows (the rules the PowerShell setup had in installer/GamesFrom.ps1 Find-Existing, removed in 0.27.3: this is the only copy)
     static IEnumerable<string> WinDrives() => DriveInfo.GetDrives().Where(d => { try { return d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Removable; } catch { return false; } }).Select(d => d.RootDirectory.FullName);
     /// EmuDeck on Windows: %APPDATA%\EmuDeck\settings.ps1 (older: %USERPROFILE%\EmuDeck\settings.ps1), PowerShell lines like
     /// $romsPath="D:\Emulation\roms"; no file (copied from another PC): an Emulation folder on any drive as EmuDeck makes it

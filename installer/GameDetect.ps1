@@ -6,8 +6,6 @@
                          3. inside the files that several systems share: an ISO / BIN disc says its console (Sega's discs their name, GameCube / Wii
                             their magic number, PlayStation discs SYSTEM.CNF: BOOT2 = PS2, BOOT = PS1), a CHD its tracks (MODE2 = PS1, a DVD = PS2, GD-ROM = Dreamcast)
                        and the games lying loose (in the folder itself, in a folder of mixed systems, or a folder that is one game), each with its system
-    GD-Sort            moves the loose games into a folder per system (inside the same games folder; their own files together: .cue with its .bin...),
-                       every move written in oasis-sorted-<date>.txt in that folder
   Nothing is changed by GD-Scan.
 #>
 $global:GDAlias = [ordered]@{
@@ -173,18 +171,4 @@ function global:GD-Companions($g, $all) {
   $stem = [IO.Path]::GetFileNameWithoutExtension($g.Name)
   $set += @($all | Where-Object { $_.DirectoryName -eq $g.DirectoryName -and [IO.Path]::GetFileNameWithoutExtension($_.Name) -eq $stem } | ForEach-Object FullName)
   @($set | Select-Object -Unique)
-}
-# the loose games into a folder per system: $into = system id -> folder; written to <games folder>\oasis-sorted-<date>.txt ("from" -> "to")
-function global:GD-Sort($dir, $loose, $into) {
-  $log = Join-Path $dir "oasis-sorted-$(Get-Date -Format 'yyyyMMdd-HHmmss').txt"; $moved = 0
-  foreach ($g in $loose) {
-    if (-not $g.System -or $g.System -match '/' -or -not $into[$g.System]) { continue }
-    $to = $into[$g.System]; New-Item -ItemType Directory -Force $to | Out-Null
-    foreach ($p in $g.Paths) {
-      $dst = Join-Path $to (Split-Path $p -Leaf); if (Test-Path -LiteralPath $dst) { continue }
-      try { Move-Item -LiteralPath $p $dst -ErrorAction Stop; Add-Content -LiteralPath $log "$p -> $dst" -Encoding UTF8 } catch {}
-    }
-    $moved++
-  }
-  [pscustomobject]@{ Moved = $moved; Log = $log }
 }

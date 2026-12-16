@@ -1,4 +1,4 @@
-// Moving saves between players (Settings > Players > Move saves), the same as Windows (Tools/GameLauncher/save-transfer.ps1):
+// Moving saves between players (Settings > Players > Move saves), on Windows and Linux (Windows' save-transfer.ps1 keeps only Get-SaveAreas):
 // a player's saves and save states, game by game, copied (both keep them) or moved to another player. The games come from Tools/game-files.json.
 // Where each player's saves are (Players.Apply points every emulator there): "main" = the emulators' own folders, every other player =
 // <root>/Players/<id>/..., and on Switch / Wii U / PS3 a user of their own inside the emulator. (Dolphin's saves are shared on Linux.)
@@ -134,7 +134,7 @@ public static class SaveTransfer
     static void Remove(string p) { if (Directory.Exists(p)) Directory.Delete(p, true); else if (File.Exists(p)) File.Delete(p); }
     static void Trash(string p)
     {
-        if (OperatingSystem.IsWindows())   // (Windows: the Recycle Bin, as save-transfer.ps1 does)
+        if (OperatingSystem.IsWindows())   // (Windows: the Recycle Bin)
             try
             {
                 var r = Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin; var ui = Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs;
