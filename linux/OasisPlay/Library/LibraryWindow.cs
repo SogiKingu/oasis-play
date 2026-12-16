@@ -583,6 +583,7 @@ public sealed partial class LibraryWindow : Window
     }
     void PlayNow(LibSystem s, LibGame g, GameRun r)
     {
+        var home = v.Found ?? v.CurSystem;   // (the list the game was started from: the player comes back to it, BackTo)
         s = g.From ?? s;   // (a game of the favourites list starts with its own system)
         var cmd = s.Command.Replace("%ESPATH%", Path.Combine(Paths.Root, "ES-DE")).Replace("%ROMPATH%", Paths.Games);
         var parts = Split(cmd); if (parts.Count == 0) { Ui.Log($"library: {s.Name} has no command"); GameDone(r); return; }
@@ -595,7 +596,7 @@ public sealed partial class LibraryWindow : Window
             GameDone(r); Timing.Mark("game: ended");
             if (!g.Name.StartsWith("━━") && Ran(started))   // (not a title row of the multiplayer list, nor a game that did not run)
             {
-                LibData.Played(s, g, started); LibData.Recents(v.Systems); if (v.Found == null) v.Sys = Math.Max(0, v.Systems.IndexOf(s)); v.ListChanged(); if (v.SortBy == 3) { v.ListChanged(); v.Game = Math.Max(0, v.List.IndexOf(g)); v.GamePos = v.GameTarget(); }
+                LibData.Played(s, g, started); LibData.Recents(v.Systems); BackTo(home, g);
             }
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
@@ -605,6 +606,22 @@ public sealed partial class LibraryWindow : Window
         Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), after);
         if (running == null) GameDone(r);   // (it did not start)
         else Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick)");
+    }
+    /// after a game: the same list it was started from («الكل», the favourites, a search, its own system...), the ring on the game just
+    /// played (its place may have moved: last played first, a new «آخر ما لعبت» chip before it), in every view and on its page
+    void BackTo(LibSystem? home, LibGame g)
+    {
+        if (v.Found == null && home != null)
+        {
+            int at = v.Systems.IndexOf(home); if (at < 0) at = v.Systems.FindIndex(x => x.Name == home.Name);
+            if (at < 0 && g.From != null) at = v.Systems.IndexOf(g.From);
+            if (at >= 0 && at != v.Sys) { v.Sys = at; v.SysPos = at; }
+        }
+        v.ListChanged(); var l = v.List; int gi = l.IndexOf(g);
+        if (gi < 0) gi = l.FindIndex(x => x.Rel == g.Rel && x.From == g.From);
+        v.Game = gi >= 0 ? gi : Math.Clamp(v.Game, 0, Math.Max(0, l.Count - 1)); v.GamePos = v.GameTarget();
+        if (l.Count == 0) v.InPage = false;
+        Ui.Log($"library: back from the game in {v.CurSystem?.Name}, game {v.Game} of {l.Count} ({(gi >= 0 ? "the same game" : "not in the list")})");
     }
     /// a game started by WinLaunch.cs: its questions over the browser, then the emulator; the controller is the game's meanwhile
     /// (running = this program until the emulator starts: the browser ignores the controller and keys as while a game runs)
