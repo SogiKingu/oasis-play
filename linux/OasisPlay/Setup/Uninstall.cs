@@ -239,7 +239,7 @@ public static class Uninstall
         w.KeyDown += (_, e) => { if (e.Key is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down) Pick(!all); else if (e.Key == Avalonia.Input.Key.Escape && !busy) w.Close(); };
         Pick(false);
         if (!Offered) { Say(Tr("هذا الجهاز ما تثبّت عليه Oasis Play من نسخة رسمية، فما فيه شي يتحذف من هنا.", "Oasis Play was not installed here from a release: there is nothing to remove from here.")); go.IsEnabled = false; }
-        w.Opened += (_, _) => Shot.After(w);
+        w.Opened += (_, _) => { Shot.Activate(w); Shot.After(w); };   // (a window of its own: in front with the keys, Windows too)
         return w;
     }
 }

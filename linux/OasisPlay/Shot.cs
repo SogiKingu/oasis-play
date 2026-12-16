@@ -23,7 +23,18 @@ static class Shot
         w.WindowStartupLocation = WindowStartupLocation.Manual; w.Position = new PixelPoint(-20000, -20000); w.MaxWidth = w.MaxHeight = 20000;
     }
     /// the window in front, as asked; outside the screen (--offscreen) never (it would take the keys from the program in use)
-    public static void Activate(Window w) { if (!Off) w.Activate(); }
+    /// On Windows a window of its own (the questions before a game, the update question, Who are you?, the pad check) got no keys when
+    /// the program was not in front just then (the games window under the taskbar, opened by the updater or the desktop): Avalonia's
+    /// Activate asks, Windows says no, the keys went to the taskbar. It is taken as the in-game menu's questions take it (GameLauncher
+    /// Menu.cs QuestionToFront): the front window's input joined for a moment, else a key press of ours (F24) first; again once shown
+    public static void Activate(Window w)
+    {
+        if (Off) return;
+        w.Activate();
+        if (!OperatingSystem.IsWindows()) return;
+        void Take() { try { if (w.IsVisible && w.TryGetPlatformHandle()?.Handle is { } h && h != 0 && WinFront.Take(h)) { w.Activate(); w.Focus(); } } catch (Exception e) { Ui.Log("front: " + e.Message); } }
+        Take(); Dispatcher.UIThread.Post(Take, DispatcherPriority.Background); DispatcherTimer.RunOnce(Take, TimeSpan.FromMilliseconds(350));
+    }
     public static void Save(Window w, string f)
     {
         double k = Zoom(w);   // (as After)
@@ -69,5 +80,27 @@ static class Shot
             }
             w.Close();
         }, TimeSpan.FromMilliseconds(int.TryParse(App.Args.SkipWhile(a => a != "--shot-wait").Skip(1).FirstOrDefault(), out var ms) ? ms : 800));   // --shot-wait <ms>: for a page that fills itself in
+    }
+}
+
+/// the front window to one of ours on Windows (Windows lets only the program in front, or the one with the last key press, pick it)
+static class WinFront
+{
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetForegroundWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(nint h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(nint h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint h, nint p);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, nuint extra);
+    /// true: it is in front (already, or now)
+    public static bool Take(nint h)
+    {
+        nint fg = GetForegroundWindow(); if (fg == h) return true;
+        uint me = GetCurrentThreadId(), ft = fg == 0 ? 0 : GetWindowThreadProcessId(fg, 0);
+        bool join = ft != 0 && ft != me && AttachThreadInput(me, ft, true);
+        try { BringWindowToTop(h); SetForegroundWindow(h); } finally { if (join) AttachThreadInput(me, ft, false); }
+        if (GetForegroundWindow() != h) { keybd_event(0x87, 0, 0, 0); keybd_event(0x87, 0, 2, 0); SetForegroundWindow(h); }   // (F24: the last key press is ours)
+        bool ok = GetForegroundWindow() == h; Ui.Log($"front: {(ok ? "taken" : "refused")}"); return ok;
     }
 }

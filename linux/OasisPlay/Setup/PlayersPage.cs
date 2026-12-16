@@ -470,6 +470,7 @@ public static class PlayersPage
         var w = new Window { Title = Tr("إعدادات Oasis Play", "Oasis Play Settings"), Width = 460, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = SettingsView.ShPanel };
         CodePad(w, Tr("رمز المسؤول", "Admin's code"), Tr("الإعدادات تنفتح برمز مسؤول.", "Settings open with an admin's code."), p => admins.Any(a => Players.CodeHash(a.id, p) == a.code), p => { if (p != null) ok(); else cancel(); });
+        w.Opened += (_, _) => Shot.Activate(w);   // (opened on its own before Settings: in front with the keys, Windows too)
         return w;
     }
 
