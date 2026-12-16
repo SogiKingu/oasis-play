@@ -456,7 +456,7 @@ public sealed partial class LibraryWindow : Window
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
     enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Covers, Theme, Language }
     readonly List<M> menuItems = new();
-    void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
+    void OpenMenu() { v.MenuOpen = true; v.MenuSel = -1; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
 
     // ---------------- a new Oasis Play is asked about when Oasis Play opens (Setup/UpdateAsk.cs). One downloaded while playing, or put off
@@ -506,22 +506,32 @@ public sealed partial class LibraryWindow : Window
     }
     void FillMenu()
     {
-        menuItems.Clear(); v.Menu.Clear();
-        void Add(M m, string text) { menuItems.Add(m); v.Menu.Add(text); }
+        // the same lines in the same places in every view and list: a line that does nothing here stays, greyed (it changed with the view,
+        // and the chosen line moved under the player). The chosen line stays the same item when the menu is filled again
+        M? was = v.MenuSel >= 0 && v.MenuSel < menuItems.Count ? menuItems[v.MenuSel] : null;
+        menuItems.Clear(); v.Menu.Clear(); v.MenuOff.Clear();
+        void Add(M m, string text, bool on = true) { menuItems.Add(m); v.Menu.Add(text); v.MenuOff.Add(!on); }
         if (StagedVer() is { } nv) Add(M.UpdateNow, Lang.Tr($"⬆  حدّث Oasis Play إلى {nv}", $"⬆  Update Oasis Play to {nv}"));   // (downloaded while playing, or "Go on without it" when it opened)
-        if (v.InGames && v.CurSystem?.Name != LibData.Fav) Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"));
-        if (v.InGames && v.CurSystem?.Name != "multiplayer") Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"));
-        if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
+        Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"), v.InGames && v.CurSystem?.Name != LibData.Fav);
+        Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"), v.InGames && v.CurSystem?.Name != "multiplayer");
+        Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]), v.InGames);
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         Add(M.Look, Lang.Tr("طريقة العرض: ", "View: ") + LibraryView.LookName(v.Look));
-        if (v.Look == "grid" && v.InGames) Add(M.Covers, Lang.Tr("حجم الأغلفة: ", "Cover size: ") + LibraryView.CoverName(v.CoverSize));   // (✕: the next size, round)
+        Add(M.Covers, Lang.Tr("حجم الأغلفة: ", "Cover size: ") + LibraryView.CoverName(v.CoverSize), v.Look == "grid" && v.InGames);   // (✕: the next size, round; the grid's only)
         Add(M.Theme, v.Th.Id.EndsWith("-light") ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look"));   // (as the top bar's button, Ctrl+T)
         Add(M.Language, Lang.Tr("English", "العربية"));   // (in the other language's own words, as the top bar's button, Ctrl+L)
         Add(M.Rescan, Lang.Tr("دوّر على ألعاب جديدة", "Look for new games"));   // (the list reads itself again after the start's jobs; this: at once)
         if (!LibData.KidsOnly) Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (a child's account: no Settings, like ES-DE's kid mode before)
         if (!App.FromSteam) Add(M.Window, v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"));   // (the top bar's button with a controller; F11 on the keyboard)
         Add(M.Close, Lang.Tr("الخروج", "Exit"));
-        v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
+        int at = was is { } w ? menuItems.IndexOf(w) : -1;
+        v.MenuSel = MenuOn(at >= 0 ? at : Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1), 1);
+    }
+    /// from line i the first one that does something, going by step (round)
+    int MenuOn(int i, int step)
+    {
+        for (int n = 0; n < v.Menu.Count; n++, i = ((i + step) % v.Menu.Count + v.Menu.Count) % v.Menu.Count) if (!v.MenuOff[i]) return i;
+        return 0;
     }
     static string Tr(string arEn) { var p = arEn.Split('|'); return Lang.Tr(p[0], p[1]); }
     /// the "favourites only" notice goes as soon as all the games show again (it stayed over the systems' strip after ○ ○)
@@ -531,11 +541,12 @@ public sealed partial class LibraryWindow : Window
     static string PlayerName() { try { return Players.Active().name; } catch { return ""; } }
     void MenuPress(int b)
     {
-        if (b == Pads.Down) v.MenuSel = (v.MenuSel + 1) % v.Menu.Count;
-        else if (b == Pads.Up) v.MenuSel = (v.MenuSel - 1 + v.Menu.Count) % v.Menu.Count;
+        if (b == Pads.Down) v.MenuSel = MenuOn((v.MenuSel + 1) % v.Menu.Count, 1);
+        else if (b == Pads.Up) v.MenuSel = MenuOn((v.MenuSel - 1 + v.Menu.Count) % v.Menu.Count, -1);
         else if (b is Pads.East or Pads.Start) CloseMenu();
         else if (b == Pads.South)
         {
+            if (v.MenuOff[v.MenuSel]) return;   // (a greyed line: nothing here)
             var keep = v.CurGame; var item = menuItems[v.MenuSel];
             switch (item)
             {

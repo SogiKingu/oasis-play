@@ -73,7 +73,7 @@ public sealed partial class LibraryView : Control
     bool Starts(List<LibGame> games, int i, LibSystem s) => Mixed(s) && i > 0 && i < games.Count && games[i].Group != games[i - 1].Group;
 
     // ---------------- the menu (the window moves the choice in it); the game's page: GamePage.cs
-    public bool MenuOpen; public int MenuSel; public List<string> Menu = new();
+    public bool MenuOpen; public int MenuSel; public List<string> Menu = new(); public List<bool> MenuOff = new();   // (MenuOff: a line that does nothing here, greyed, so the menu keeps its lines in every view)
 
     // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
     public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab, OptArrow }
@@ -471,8 +471,9 @@ public sealed partial class LibraryView : Control
         for (int i = 0; i < Menu.Count; i++)
         {
             double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * (Ds.RowH + 8) * k, 452, Ds.RowH * k);
+            bool off = i < MenuOff.Count && MenuOff[i]; sel &= !off;
             if (sel) dc.DrawRectangle(Ds.AccGrad, null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
-            Text(dc, T(Menu[i], Ds.Label * UT, sel ? Ds.AccInkColor : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
+            Text(dc, T(Menu[i], Ds.Label * UT, sel ? Ds.AccInkColor : off ? A(Th.Text, 0.32) : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);
         }
     }
 }
