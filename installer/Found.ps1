@@ -1,5 +1,5 @@
 ﻿<#
-  The setup on a PC that already has Oasis Play (Install.ps1, without -Settings): its first page (FoundPage.ps1) says where it is and offers
+  The setup on a PC that already has Oasis Play (oasis-play.exe setup: Setup/WinSetup.cs, Setup/SetupFound.cs): its first page says where it is and offers
   "Update and repair": this setup's program files go in, then everything is checked and what is missing comes back (Found-Work.ps1).
   Games, saves, players and every choice made in Settings stay as they are.
     Find-OasisInstall [-Root <folder>]   -> @{ root; ver } of the Oasis Play on this PC (Windows' Installed apps entry, else the desktop icon), or $null

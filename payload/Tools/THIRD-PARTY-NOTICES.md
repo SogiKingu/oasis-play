@@ -11,15 +11,15 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 | [7-Zip](https://www.7-zip.org) reduced console version | `Tools/GameLauncher/updater/7zr.exe` | GNU LGPL 2.1; source code at [7-zip.org](https://www.7-zip.org) |
 | [IBM Plex Sans Arabic](https://github.com/IBM/plex) (font) | `Tools/GameLauncher/fonts/` | SIL Open Font License 1.1 (`OFL.txt` next to the font) |
 | [Font Awesome Free](https://fontawesome.com) 7.2 by Fonticons, Inc. (the icons in Settings) | `Tools/GameLauncher/fonts/fa-solid-900.ttf`; Linux: inside the program | icons CC BY 4.0, font SIL Open Font License 1.1 (`FontAwesome-LICENSE.txt` next to the font) |
-| Linear ES-DE theme by the [ES-DE project](https://es-de.org), based on Weestuarty's work, with carousel icons by Szymon Kulak (MIT), with our changes | `ES-DE/ES-DE/themes/linear-plus-es-de/` | MIT (`LICENSE` and `CREDITS.md` in the theme folder); its system information files (`system/metadata/`) are CC BY-NC-SA 2.0, as their README says |
-| Nintendo Switch 2 system picture in the theme, made from the photo "Nintendo Switch 2 in Handheld Mode" by Crisco 1492 ([Wikimedia Commons](https://commons.wikimedia.org/)) and the console's logo | `ES-DE/ES-DE/themes/linear-plus-es-de/system/systemart/switch2.webp` | CC BY-SA 4.0 (the photo, and our picture made from it); the logo is public domain |
+| System pictures and system information from the Linear ES-DE theme by the [ES-DE project](https://es-de.org), based on Weestuarty's work, with carousel icons by Szymon Kulak (MIT), with our changes (the games screen's pictures) | `Tools/GameLauncher/esde-theme/` (Linux: `Tools/esde-theme/`) | MIT (`LICENSE` and `CREDITS.md` in that folder); its system information files (`system/metadata/`) are CC BY-NC-SA 2.0, as their README says |
+| Nintendo Switch 2 system picture, made from the photo "Nintendo Switch 2 in Handheld Mode" by Crisco 1492 ([Wikimedia Commons](https://commons.wikimedia.org/)) and the console's logo | `Tools/GameLauncher/esde-theme/system/systemart/switch2.webp` | CC BY-SA 4.0 (the photo, and our picture made from it); the logo is public domain |
 | [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (controller and button pictures) | `Tools/GameLauncher/icons/` | CC0 1.0 (public domain) |
-| Emulator logos in the setup (Cemu, Dolphin, DuckStation, Lichii, PCSX2, PPSSPP, RetroArch, RPCS3) | the setup's `pics/emus/` | belong to each emulator's project; shown unchanged, only to name the emulator the setup installs |
+| Emulator logos in the setup (Cemu, Dolphin, DuckStation, Lichii, PCSX2, PPSSPP, RetroArch, RPCS3) | inside the program (`oasis-play`), source in `linux/OasisPlay/Assets/setup-pics/emus/` | belong to each emulator's project; shown unchanged, only to name the emulator the setup installs |
 | Cheat lists for some PS1 and PS2 games, tidied and with Arabic names | `Emulators/DuckStation/cheats/`, `Emulators/PCSX2/cheats/` | from the community lists credited in the README |
 
 ## Downloaded on your PC, not included
 
-The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), ES-DE, covers and game information,
+The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), covers and game information,
 cheat and patch lists, and Cemu graphic packs are downloaded from their own sources during the setup or later.
 Each one comes with its own license.
 

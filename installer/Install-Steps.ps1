@@ -1,5 +1,5 @@
 ﻿<#
-  The installer's work (runs hidden; the window in Install.ps1 shows its progress from status/log files).
+  The installer's work (runs hidden; the setup window, oasis-play.exe setup, shows its progress from status/log files).
   -Root    where everything goes (e.g. D:\Emulation)
   -Games   the games folder the user picked (system folders inside: PS1, PS2, Genesis, ...)
   -Media   download covers, screenshots and game info from the internet
@@ -101,7 +101,7 @@ $sel = if ($Selection -and (Test-Path $Selection)) { Get-Content $Selection -Raw
 if ($sel -and $sel.ra) { $raf = Join-Path $tools 'retroachievements.json'; if ($sel.ra.off) { Remove-Item $raf -ErrorAction SilentlyContinue; New-Item -ItemType File -Force (Join-Path $tools 'retroachievements-off.txt') | Out-Null } else { [IO.File]::WriteAllText($raf, (@{ user = $sel.ra.user; token = $sel.ra.token } | ConvertTo-Json), $utf8); Remove-Item (Join-Path $tools 'retroachievements-off.txt') -ErrorAction SilentlyContinue } }
 if ($sel -and $sel.settings) { [IO.File]::WriteAllText((Join-Path $tools 'emu-settings.json'), ($sel.settings | ConvertTo-Json -Depth 4), $utf8) }
 # a handheld or a laptop: the choices of the setup's "Handheld device" step (Settings > Playing has the same page; handheld.ps1 reads them)
-if ($sel -and $sel.menuLook) { [IO.File]::WriteAllText((Join-Path $tools 'menu-look.txt'), [string]$sel.menuLook, $utf8) }   # the in-game menu's look (Install.ps1's controller page)
+if ($sel -and $sel.menuLook) { [IO.File]::WriteAllText((Join-Path $tools 'menu-look.txt'), [string]$sel.menuLook, $utf8) }   # the in-game menu's look (the setup's controller page)
 if ($sel -and $sel.menuButton) { [IO.File]::WriteAllText((Join-Path $tools 'menu-button.json'), ('{ "button": "' + [string]$sel.menuButton + '" }'), $utf8) }   # the button that opens it (Pads.cs, play-mode.ps1)
 if ($sel -and $sel.handheld) { [IO.File]::WriteAllText((Join-Path $tools 'handheld.json'), ($sel.handheld | ConvertTo-Json), $utf8); Log "handheld: $(($sel.handheld | ConvertTo-Json -Compress))" }
 if ($sel -and $null -ne $sel.showFps -and -not $NoPcSetup) { $off = Join-Path $env:LOCALAPPDATA 'EmuLauncher\fps-off.txt'; if ($sel.showFps) { Remove-Item $off -ErrorAction SilentlyContinue } else { New-Item -ItemType Directory -Force (Split-Path $off) | Out-Null; Set-Content $off 'off' } }

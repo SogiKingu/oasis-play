@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ github.ref_name }}'; $ver = $tag.TrimStart('v')
-          # the ES-DE theme's stamp must match its files, or PCs that update keep their old theme (Windows: the settings guard, Linux: SelfUpdate.Theme)
+          # the games screen's pictures' stamp (esde-theme) must match its files, or PCs that update keep their old pictures (Windows: the game browser's start, Linux: SelfUpdate.Theme)
           ./dev/theme-stamp.ps1; if (git status --porcelain -- payload) { throw 'oasis-stamp.txt is out of date: run dev/theme-stamp.ps1 and commit it' }
           $name = "OasisPlay-Windows-$ver"
           New-Item -ItemType Directory $name | Out-Null

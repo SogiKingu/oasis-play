@@ -18,15 +18,7 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 >
 > **On Windows 11?** Read [Smart App Control](#windows-smart-app-control) before you install.
 
-**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Install](#install) · [Where your files go](#where-your-files-go) · [Windows: Smart App Control](#windows-smart-app-control) · [For developers](#for-developers) · [Issues and ideas](#issues-and-ideas) · [License and credits](#license-and-credits)
-
-## Screenshots
-
-| The games screen | Wheel theme | Shelves theme |
-|---|---|---|
-| <img src="docs/screenshots/games-en.jpg" alt="The games screen" width="280"> | <img src="docs/screenshots/theme-wheel-en.jpg" alt="Wheel theme" width="280"> | <img src="docs/screenshots/theme-shelves-en.jpg" alt="Shelves theme" width="280"> |
-| **Spotlight theme** | **The setup finds your games** | **Settings** |
-| <img src="docs/screenshots/theme-spotlight-en.jpg" alt="Spotlight theme" width="280"> | <img src="docs/screenshots/setup-where-en.png" alt="The setup finds your games" width="280"> | <img src="docs/screenshots/settings-en.png" alt="Settings" width="280"> |
+**Contents:** [Features](#features) · [Install](#install) · [Where your files go](#where-your-files-go) · [Windows: Smart App Control](#windows-smart-app-control) · [For developers](#for-developers) · [Issues and ideas](#issues-and-ideas) · [License and credits](#license-and-credits)
 
 ## Features
 
@@ -140,20 +132,19 @@ We are working on a way to make Oasis Play run with SAC on.
 
 **Layout**
 
-- `installer/`: the Windows setup and Settings (PowerShell and WPF)
+- `installer/`: the Windows setup's steps (PowerShell, run hidden by the setup) and `Setup.exe`'s source
 - `payload/`: what goes on the player's PC: the game launcher, the in-game menu, the systems and the games screen's pictures
-- `linux/OasisPlay/`: the Linux app, setup and Settings (C#, .NET 8, Avalonia)
+- `linux/OasisPlay/`: Oasis Play itself, Windows and Linux: the games screen, the setup and Settings (C#, .NET 8, Avalonia)
 - `.github/workflows/`: the release builds
 
 **Requirements**
 
 - Windows: Windows 10 or 11 with Windows PowerShell 5.1 (built in)
-- Linux app: the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Both: the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 
 **Run and build**
 
-- Windows setup from source: clone the repository and run `Setup.cmd`.
-- Windows programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`):
+- Windows programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`, `oasis-play.exe`): copy `StartGames.exe`, `GameLauncher.exe` and `oasis-play.exe` into `payload/Tools/GameLauncher/` and `Setup.exe` to the top of the repository, then run `Setup.exe`:
   ```powershell
   ./installer/src/Build-Exes.ps1 -Version 0.0.0 -Out built
   ```
@@ -261,15 +252,7 @@ Privacy: this program will not transfer any information to other networked syste
 >
 > **عندك ويندوز 11؟** اقرا [التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) قبل ما تثبّت.
 
-**المحتويات:** [صور](#صور) · [المميزات](#المميزات) · [التثبيت](#التثبيت) · [وين تحط ملفاتك](#وين-تحط-ملفاتك) · [ويندوز: التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) · [للمطورين](#للمطورين) · [المشاكل والاقتراحات](#المشاكل-والاقتراحات) · [الرخصة والحقوق](#الرخصة-والحقوق)
-
-## صور
-
-| واجهة الألعاب | ثيم العجلة | ثيم الرفوف |
-|---|---|---|
-| <img src="docs/screenshots/games-ar.jpg" alt="واجهة الألعاب" width="280"> | <img src="docs/screenshots/theme-wheel-ar.jpg" alt="ثيم العجلة" width="280"> | <img src="docs/screenshots/theme-shelves-ar.jpg" alt="ثيم الرفوف" width="280"> |
-| **ثيم المنصة** | **برنامج التثبيت يلقى ألعابك** | **الإعدادات** |
-| <img src="docs/screenshots/theme-spotlight-ar.jpg" alt="ثيم المنصة" width="280"> | <img src="docs/screenshots/setup-where-ar.png" alt="برنامج التثبيت يلقى ألعابك" width="280"> | <img src="docs/screenshots/settings-ar.png" alt="الإعدادات" width="280"> |
+**المحتويات:** [المميزات](#المميزات) · [التثبيت](#التثبيت) · [وين تحط ملفاتك](#وين-تحط-ملفاتك) · [ويندوز: التحكم الذكي في التطبيقات](#ويندوز-التحكم-الذكي-في-التطبيقات) · [للمطورين](#للمطورين) · [المشاكل والاقتراحات](#المشاكل-والاقتراحات) · [الرخصة والحقوق](#الرخصة-والحقوق)
 
 ## المميزات
 
@@ -396,20 +379,19 @@ Oasis Play folder/
 
 **ترتيب المشروع**
 
-- `installer/`: برنامج التثبيت في ويندوز والإعدادات (PowerShell وWPF)
+- `installer/`: خطوات برنامج التثبيت في ويندوز (PowerShell، يشغّلها برنامج التثبيت بالخلفية) وكود `Setup.exe`
 - `payload/`: اللي ينحط في جهاز اللاعب: مشغّل الألعاب، والقائمة داخل اللعبة، والأجهزة وصور واجهة الألعاب
-- `linux/OasisPlay/`: برنامج لينكس وبرنامج التثبيت والإعدادات (C# و.NET 8 وAvalonia)
+- `linux/OasisPlay/`: Oasis Play نفسه، ويندوز ولينكس: واجهة الألعاب وبرنامج التثبيت والإعدادات (C# و.NET 8 وAvalonia)
 - `.github/workflows/`: بناء الإصدارات
 
 **المتطلبات**
 
 - ويندوز: ويندوز 10 أو 11 مع Windows PowerShell 5.1 (موجود فيه)
-- برنامج لينكس: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- الاثنين: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 
 **التشغيل والبناء**
 
-- برنامج التثبيت في ويندوز من الكود: انسخ المستودع وشغّل `Setup.cmd`.
-- برامج ويندوز (`Setup.exe` و`StartGames.exe` و`GameLauncher.exe`): الأمر الأول تحت.
+- برامج ويندوز (`Setup.exe` و`StartGames.exe` و`GameLauncher.exe` و`oasis-play.exe`): الأمر الأول تحت. حط `StartGames.exe` و`GameLauncher.exe` و`oasis-play.exe` في `payload/Tools/GameLauncher/` و`Setup.exe` في أعلى المستودع، وشغّل `Setup.exe`.
 - برنامج لينكس: الأمر الثاني تحت.
 - الإصدارات تنبني في GitHub Actions من تاق `vX.Y.Z` ([release.yml](.github/workflows/release.yml)).
 

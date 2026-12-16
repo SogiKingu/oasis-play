@@ -252,10 +252,6 @@ function Sync-SwitchProfile($nand, $backupRoot) {
 }
 function Ensure-Settings {
   $R = $root.TrimEnd('\')
-  # one font everywhere (IBM Plex Sans Arabic): ES-DE menus + theme; an ES-DE or theme update would bring the old fonts back
-  # (only while ES-DE's program is here: an Oasis Play older than 0.23, half updated. The game browser has the font in it.)
-  $esdeHere = Test-Path -LiteralPath (Join-Path $root 'ES-DE\ES-DE.exe')
-  if ($esdeHere) { try { $fm = & (Join-Path (Split-Path $PSScriptRoot -Parent) 'apply-font.ps1'); if ($fm -notmatch 'already') { Log "guard: $fm" } } catch { Log "guard: font: $_" } }
   # emulators started from their own defaults: what Oasis Play needs from each (no first-run windows, full screen, our keys, our folders)
   # (DuckStation and PCSX2 reset a settings file without their SettingsVersion, so a new file gets it)
   Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t)

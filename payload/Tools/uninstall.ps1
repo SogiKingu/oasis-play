@@ -162,7 +162,7 @@ if ($Yes) {   # (tests: no window)
 # ---------- the window (the redesign's n4 picture, as Linux Setup/Uninstall.cs: the icon and the title, the two ways as cards, what else goes in a box, the pills in a strip)
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 function B($h) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$h")) }
-# Settings' look (day / night, Install.ps1 OasisLookFile), else night
+# Settings' look (day / night, the setup's look file), else night
 $day = $false; try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {}
 function P($night, $light) { if ($day) { B $light } else { B $night } }
 $cText = P 'F5F7FB' '1A1D25'; $cText2 = P 'A3ACC0' '565C6A'; $cAcc = P 'FFB062' 'D2711A'; $cOnBg = P '24FFB062' '1AD2711A'; $cLine = P '1FFFFFFF' '1A000000'; $cBox = P '0AFFFFFF' '08000000'

@@ -23,7 +23,7 @@ if (Test-Path $out) {
   } elseif ($Check) { 'the payload has nothing this PC does not have'; exit 0 }
 }
 if ($Check) { exit 0 }
-# the games screen's pictures are kept as they are in the repository (dev\theme-art makes them; no copy of them on this PC): aside and back
+# the games screen's pictures are kept as they are in the repository (no copy of them on this PC): aside and back
 $thKeep = Join-Path $env:TEMP 'oasis-payload-esde-theme'; $thOut = Join-Path $out 'Tools\GameLauncher\esde-theme'
 if (Test-Path $thKeep) { Remove-Item $thKeep -Recurse -Force }
 if (Test-Path $thOut) { Move-Item $thOut $thKeep }
@@ -41,14 +41,17 @@ function Take($rel, [string[]]$include = @('*'), [switch]$Recurse, [int]$maxKB =
 $gl = 'Tools\GameLauncher'
 Take $gl @('*.ps1', '*.exe', '*.dll', 'rom-patch.cs') -maxKB 4096   # no *.json: game info is made from each person's own games
 Take $gl @('local-players.json')   # except how many play together in known games (the multiplayer list)
-foreach ($d in 'src', 'fonts', 'presentmon', 'cheats', 'templates', 'esde', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }   # (theme-art: the Switch 2 picture's sources, in dev\theme-art, not in the package)
+foreach ($d in 'src', 'fonts', 'presentmon', 'cheats', 'templates', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }
 Take "$gl\updater" @('*.ps1', '*.exe')
 Take 'Tools' @('make-shortcuts.ps1', 'setup-save-sync.ps1', 'cloud-sync.ps1', 'save-folders.ps1', 'save-backup.ps1', 'save-snapshot.ps1', 'save-conflicts.ps1', 'setup-pc.ps1', 'change-drive-letter.ps1', 'add-to-steam.ps1', 'steam-guide.ps1', 'steam-input.ps1', 'uninstall.ps1')
+# files this PC may still have that Oasis Play no longer ships (0.27: the old start screen's helpers, ES-DE's last scripts, unused icons;
+# an installed PC removes them itself: linux\OasisPlay\Library\LibraryJobs.cs Dropped)
+foreach ($x in 'updater\Update-ESDE.ps1', 'apply-font.ps1', 'season.ps1', 'smart-app-control.ps1', 'fit-screen.ps1', 'get-game-info.ps1', 'icons\oasis-play-admin.ico', 'icons\oasis-play-day.png', 'icons\oasis-play-setup.png') { Remove-Item -LiteralPath (Join-Path $out "$gl\$x") -Force -ErrorAction SilentlyContinue }
 foreach ($n in 'LICENSE', 'THIRD-PARTY-NOTICES.md') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination (Join-Path $out "Tools\$n") }   # licenses go with every install
 Get-ChildItem (Join-Path $out "$gl\cheats") -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log' } | Remove-Item
 Remove-Item (Join-Path $out "$gl\cheats\menus") -Recurse -Force -ErrorAction SilentlyContinue   # this PC's lists (its games, its paths): each PC builds its own (cheats\Update-Cheats.ps1)
 # --- ES-DE's data folder: our systems and settings (games lists and covers are made on the new PC). Not its theme (since 0.23.1): the
-#     games screen's pictures are in Tools\GameLauncher\esde-theme, kept in the repository itself (dev\theme-art makes them)
+#     games screen's pictures are in Tools\GameLauncher\esde-theme, kept in the repository itself
 Take 'ES-DE\ES-DE\custom_systems' -Recurse
 Take 'ES-DE\ES-DE\settings' @('es_settings.xml')
 Remove-Item (Join-Path $out 'ES-DE\ES-DE\themes') -Recurse -Force -ErrorAction SilentlyContinue
@@ -123,7 +126,7 @@ Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\launchbox\*.json') $ddl -F
 # the Arabic names people know games by (data\names): build-esde.ps1 shows them beside the game's name in Arabic
 $ddn = Join-Path $dd 'names'; New-Item -ItemType Directory -Force $ddn | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'data\names\*.json') $ddn -Force -ErrorAction SilentlyContinue
-# the Arabic fan translations (data\patches): Game files > a game > "Arabic translation…" (installer\ArabicPatch.ps1, with rom-patch.cs)
+# the Arabic fan translations (data\patches): Game files > a game > "Arabic translation…" (Setup/ArabicPatch.cs, with rom-patch.cs)
 $dp = Join-Path $out 'Tools\GameLauncher\patches'; New-Item -ItemType Directory -Force $dp | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'data\patches\*.json') $dp -Force -ErrorAction SilentlyContinue
 # what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)

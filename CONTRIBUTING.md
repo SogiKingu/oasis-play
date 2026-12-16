@@ -18,12 +18,13 @@ Thanks for helping. Fixes, tests on real devices, translations and ideas are all
 
 ## Building
 
-- Windows setup from source: run `Setup.cmd`.
-- Windows programs:
+Both need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+
+- Windows programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe` and `oasis-play.exe`, the app itself; the setup is `oasis-play.exe setup`, started by `Setup.exe`):
   ```powershell
   ./installer/src/Build-Exes.ps1 -Version 0.0.0 -Out built
   ```
-- The app (Linux, and the games screen on Windows), with the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0):
+- The app on Linux:
   ```bash
   dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
   ```

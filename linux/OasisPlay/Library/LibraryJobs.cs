@@ -258,6 +258,7 @@ public sealed partial class LibraryWindow
             (playMode ? $"try {{ . {Q(Path.Combine(gl, "play-mode.ps1"))}; Exit-PlayMode }} catch {{}}\n" : "") +
             $"try {{ & {Q(Path.Combine(gl, "arabic-copies.ps1"))} | Out-Null }} catch {{}}", 120000, 1200));
         Step("ES-DE leftovers", () => EsdeLeftovers(root, gl));
+        Step("dropped files", () => DroppedFiles(root, gl));
         // (the newest saves: their own thread, StartJobs)
         // the emulators' settings guard (Update-Emulators.ps1 -GuardOnly: a game waits for it, it rewrites their settings; a few seconds,
         // before "Who are you?"); then their new versions on a thread of their own: checked and downloaded behind the games, each put in
@@ -396,6 +397,36 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             Log($"the game browser's pictures: {extra.Count} files it does not use removed");
         }
         catch { }
+    }
+
+    /// Program files older versions had and this one does not (Tools\...; a name ending in \ is a folder): an update only adds and replaces
+    /// files, so these go here, at each start, only what is still there. 0.27: the PowerShell setup and Settings (Tools\Setup: its own
+    /// pictures too, inside oasis-play.exe now), ES-DE's last scripts and patches, the PowerShell start screen's helpers, unused icons.
+    /// Only on a PC installed from a release (Tools\oasis-version.txt): never the PC Oasis Play is made on.
+    static readonly string[] Dropped =
+    {
+        @"Setup\Install.ps1", @"Setup\SetupShell.ps1", @"Setup\Kit.ps1", @"Setup\SettingsShell.ps1", @"Setup\FoundPage.ps1", @"Setup\ArabicPatch.ps1",
+        @"Setup\Backup.ps1", @"Setup\BugReport.ps1", @"Setup\CodePad.ps1", @"Setup\GameFiles.ps1", @"Setup\ImportSaves.ps1", @"Setup\PadNav.ps1",
+        @"Setup\PlayMode.ps1", @"Setup\Players.ps1", @"Setup\RegionBox.ps1", @"Setup\Repair.ps1", @"Setup\Storage.ps1", @"Setup\make-pics.ps1",
+        @"Setup\make-ra-pic.ps1", @"Setup\pics\",
+        @"GameLauncher\updater\Update-ESDE.ps1", @"GameLauncher\apply-font.ps1", @"GameLauncher\esde\", @"GameLauncher\season.ps1",
+        @"GameLauncher\smart-app-control.ps1", @"GameLauncher\fit-screen.ps1", @"GameLauncher\get-game-info.ps1",
+        @"GameLauncher\icons\oasis-play-admin.ico", @"GameLauncher\icons\oasis-play-day.png", @"GameLauncher\icons\oasis-play-setup.png",
+    };
+    static void DroppedFiles(string root, string gl)
+    {
+        var tools = Path.Combine(root, "Tools"); if (!File.Exists(Path.Combine(tools, "oasis-version.txt"))) return;
+        var gone = new List<string>();
+        foreach (var rel in Dropped)
+            try
+            {
+                var p = Path.Combine(tools, rel.TrimEnd('\\'));
+                if (rel.EndsWith('\\')) { if (Directory.Exists(p)) { Directory.Delete(p, true); gone.Add(rel); } }
+                else if (File.Exists(p)) { File.Delete(p); gone.Add(rel); }
+            }
+            catch { }
+        if (gone.Count > 0)
+            try { File.AppendAllText(Path.Combine(gl, "updater", "oasis-update.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  files this version no longer has, removed: {string.Join(", ", gone)}\r\n"); } catch { }
     }
 }
 

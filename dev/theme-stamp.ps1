@@ -4,7 +4,7 @@
   stamp changed (SelfUpdate.Theme, the stamp built into the program), so every change needs a new stamp: release.yml runs this before it packs.
   (MD5 over "\relative\path:MD5" lines, the stamp and the list left out). Run: powershell -File theme-stamp.ps1
   Also oasis-files.txt: the folder's files, one relative path a line. An update only adds files, so the first start removes from a PC's copy
-  what is not on this list (Start-Games.ps1; Linux mirrors the folder itself, SelfUpdate.Theme).
+  what is not on this list (the game browser, Library/LibraryJobs.cs; Linux mirrors the folder itself, SelfUpdate.Theme).
 #>
 param([string]$Repo = (Split-Path $PSScriptRoot -Parent))
 $ErrorActionPreference = 'Stop'

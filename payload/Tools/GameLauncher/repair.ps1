@@ -17,7 +17,7 @@ function global:Get-RepairChecks($root) {
   $chk = { param($id, $ok, $ar, $en, $dAr, $dEn, $fix) [pscustomobject]@{ id = $id; ok = [bool]$ok; ar = $ar; en = $en; dAr = $dAr; dEn = $dEn; fix = $fix } }
   # 1. Oasis Play's own files: the main ones there, and every script readable
   $need = @('GameLauncher\Launch.ps1', 'GameLauncher\players.ps1', 'GameLauncher\build-esde.ps1', 'GameLauncher\language.ps1', 'GameLauncher\GameLauncher.exe', 'GameLauncher\StartGames.exe', 'GameLauncher\oasis-play.exe',
-    'GameLauncher\updater\Start-Games.ps1', 'GameLauncher\updater\Update-Emulators.ps1', 'GameLauncher\updater\Update-OasisPlay.ps1', 'Setup\Install.ps1', 'Setup\Players.ps1', 'Setup\catalog.json')
+    'GameLauncher\updater\Start-Games.ps1', 'GameLauncher\updater\Update-Emulators.ps1', 'GameLauncher\updater\Update-OasisPlay.ps1', 'Setup\Install-Steps.ps1', 'Setup\catalog.json')
   $bad = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $tools $_)) })
   foreach ($f in @(Get-ChildItem $gl, (Join-Path $tools 'Setup') -Filter *.ps1 -Recurse -ErrorAction SilentlyContinue)) {
     $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e); if ($e.Count) { $bad += $f.FullName.Substring($tools.Length + 1) }

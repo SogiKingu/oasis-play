@@ -1,14 +1,15 @@
 ﻿<#
   Oasis Play updates itself from its releases (github.com/SogiKingu/oasis-play):
-  - background (after ES-DE opens, once a day): a newer release than this PC's (Tools\oasis-version.txt) -> downloaded and unpacked into <root>\Updates\oasis-staged
-  - -Install (Start-Games, before anything else): the new tools go in: Tools (scripts, launcher, updaters) and Tools\Setup (the settings window).
-    Saves, emulator and ES-DE settings, game lists and this PC's choices (installed.json, emu-settings.json, save-sync.json) are not touched;
+  - background (once a day): a newer release than this PC's (Tools\oasis-version.txt) -> downloaded and unpacked into <root>\Updates\oasis-staged
+    (the games window does this itself now, linux\OasisPlay\Setup\SelfUpdate.cs; this script stays for Settings > "Check and fix" and older callers)
+  - -Install: the new tools go in: Tools (scripts, launcher, updaters) and Tools\Setup (the setup's steps, Setup.exe).
+    Saves, emulator settings, game lists and this PC's choices (installed.json, emu-settings.json, save-sync.json) are not touched;
     the settings guard puts the new settings in place when the games open.
   - -Repair (Settings > "Check and fix", repair.ps1): this PC's own version again from its release, put in place at once (missing or broken files).
   - -Now (Settings > "Check for an update"): the same check at once; what happened goes into oasis-now.txt for the window.
   - -InstallNow -After <pid> (Settings > "Install it now"): once Settings (that pid) is closed, the downloaded version goes in,
-    "What's new" shows, and Settings opens again. -FromLibrary: Settings were a page of the games window (oasis-play.exe, that pid):
-    the games open again (Start-Games.ps1, as the desktop icon) with Settings shown on Updates.
+    "What's new" shows, and the games open again (Start-Games.ps1, as the desktop icon) with Settings shown on Updates.
+    -FromLibrary: Settings were a page of the games window (oasis-play.exe, that pid).
   A PC without Tools\oasis-version.txt (not installed from a release, e.g. the PC Oasis Play is made on) is never updated.
 #>
 param([switch]$Install, [switch]$Force, [switch]$Repair, [switch]$NoNews, [switch]$Now, [switch]$InstallNow, [int]$After, [switch]$FromGames, [switch]$FromLibrary)
@@ -36,13 +37,11 @@ if ($InstallNow) {
   }
   & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Install
   try { & powershell -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $here 'Show-WhatsNew.ps1') | Out-Null } catch {}
-  # the same person who was in Settings: not asked for the code again (Install.ps1 and the games window read this, like after a language switch)
+  # the same person who was in Settings: not asked for the code again (the games window reads this, like after a language switch)
   try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {}
-  if ($FromLibrary) {   # the games again, as the desktop icon opens them, with Settings shown on Updates (Library/LibrarySettings.cs)
-    Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Start-Games.ps1')`"", '-Settings', 'updates') -WindowStyle Hidden
-    return
-  }
-  Start-Process powershell -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $tools 'Setup\Install.ps1')`"", '-Settings') + @(if ($FromGames) { '-FromGames' })) -WindowStyle Hidden   # (-FromGames: opened from the games screen, back to the games after)
+  # the games again, as the desktop icon opens them, with Settings shown on Updates (Library/LibrarySettings.cs); Settings are a page
+  # of the games window, also after Settings opened on their own (oasis-play.exe settings; -FromGames: no difference any more)
+  Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'Start-Games.ps1')`"", '-Settings', 'updates') -WindowStyle Hidden
   return
 }
 

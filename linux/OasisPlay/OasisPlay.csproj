@@ -37,8 +37,8 @@
     <AvaloniaResource Include="Assets\steam-help\*.png" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\steam\wide.png" Link="Setup\pics\steam-wide.png" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.png" Link="Setup\pics\steam-wide-day.png" />
-    <!-- the setup: the same pictures, list of emulators and graphics card levels as the Windows setup (one copy of each, in the repo) -->
-    <AvaloniaResource Include="..\..\installer\pics\**\*.png;..\..\installer\pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- the setup's pictures (inside the program only: Windows and Linux), its list of emulators and graphics card levels (one copy of each, in the repo) -->
+    <AvaloniaResource Include="Assets\setup-pics\**\*.png;Assets\setup-pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />
     <!-- the icons in Settings: Font Awesome Free, solid (CC BY 4.0, font OFL 1.1; the same file as Windows) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\fonts\fa-solid-900.ttf" Link="Assets\fa\fa-solid-900.ttf" />
@@ -51,7 +51,7 @@
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\wordmark-en-ink.png" Link="Setup\wordmark-en-ink.png" />
     <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
-    <!-- Ramadan's lantern on the start screen (Season.cs; made by dev/ramadan-art.py) -->
+    <!-- Ramadan's lantern on the start screen (Season.cs) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\ramadan-lantern.png" Link="Setup\ramadan-lantern.png" />
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
          the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->

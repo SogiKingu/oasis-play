@@ -87,7 +87,7 @@ body:
         - Cemu
         - Lichii
         - "PPSSPP, melonDS, Flycast or Fritchii"
-        - "ES-DE (the game list) · قائمة الألعاب"
+        - "The games screen (not a game) · واجهة الألعاب"
         - "Not sure · ما أدري"
     validations:
       required: false

@@ -8,7 +8,7 @@
     Move-GamesFrom       copy or move every system folder's games into <games>\<our folder name>
     Undo-GamesFrom       back to how it was before the copy (the copies to the Recycle Bin) or the move (every game back)
   What was done is kept in <root>\Tools\games-from.json { kind, source, name, when, items: [{ from, to }] } for Settings' way back.
-  Dot-sourced by Install.ps1 (the setup window) and Install-Steps.ps1 (the install), and they need GameDetect.ps1 first.
+  Dot-sourced by Install-Steps.ps1 (the install; the setup window's own copy is Setup/GamesFrom.cs), and they need GameDetect.ps1 first.
 #>
 $global:GFNotes = @('systeminfo.txt', 'metadata.txt', 'systems.txt', 'readme.txt', 'roms.txt', 'pfx.txt')   # EmuDeck's notes in every system folder
 

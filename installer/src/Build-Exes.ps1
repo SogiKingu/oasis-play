@@ -1,8 +1,8 @@
 # Builds Oasis Play's own programs from this repository's source, with the release's name and version in their file details:
 #   Setup.exe       (installer\src\Setup.cs)                       the top of the release zip: opens the setup window
-#   StartGames.exe  (payload\Tools\GameLauncher\src\StartGames.cs)  the desktop icons: the start screen, then the games
+#   StartGames.exe  (payload\Tools\GameLauncher\src\StartGames.cs)  the desktop icon: the games (and an update's apply step)
 #   GameLauncher.exe (payload\Tools\GameLauncher\src\GameLauncher.cs) every game is started through it
-#   oasis-play.exe  (linux\OasisPlay, the same program as Linux)     the game browser (needs the .NET 8 SDK: dotnet, or -Dotnet <path>)
+#   oasis-play.exe  (linux\OasisPlay, the same program as Linux)     Oasis Play itself: games, setup, Settings (needs the .NET 8 SDK: dotnet, or -Dotnet <path>)
 # release.yml runs it on GitHub, then SignPath signs the three (when set up), so what is signed is built in the open from this source.
 # Usage: Build-Exes.ps1 -Version 0.18 -Out <folder>
 param([Parameter(Mandatory)][string]$Version, [Parameter(Mandatory)][string]$Out, [string]$Dotnet = 'dotnet')

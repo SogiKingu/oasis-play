@@ -1,8 +1,7 @@
 ﻿<#
-  أيقونتين على سطح المكتب:
-   - "Oasis Play": تدخل وتلعب بس (ES-DE مقفل على وضع Kiosk؛ في نسختنا من ES-DE قائمة Options فيها Quit بس).
+  أيقونة سطح المكتب:
+   - "Oasis Play": يفتح شاشة الألعاب حقت Oasis Play (StartGames.exe).
    - (no "Oasis Play - Settings" any more: Settings open from the games screen, as one program; an old one is removed)
-     وفيها زر يفتح ES-DE بالتحكم الكامل للمتقدمين.
   وتشيل الأيقونات القديمة.
 #>
 param([switch]$IconsOnly)   # -IconsOnly: Settings' "The program's icon": the pictures changed where the icons are, none made again
@@ -21,7 +20,7 @@ function New-Icon($name, $key, $target, $arguments, $workdir, $icon, $desc) {
   Move-Item -LiteralPath $tmp $final
 }
 $icons = Join-Path $tools 'GameLauncher\icons'
-$setup = Join-Path $tools 'Setup\Install.ps1'; $setupExe = Join-Path $tools 'Setup\Setup.exe'
+$setup = Join-Path $tools 'Setup\Install.ps1'; $setupExe = Join-Path $tools 'Setup\Setup.exe'   # (Install.ps1: only to find old shortcuts that pointed to it)
 # Windows remembers a picture by its file's name: after an update with new icons the desktop and the taskbar kept the old ones.
 # So the icon is a copy named after what is in it (icons\shown\oasis-play-1a2b3c4d.ico): a new picture is a new name.
 $shown = Join-Path $icons 'shown'; New-Item -ItemType Directory -Force $shown | Out-Null
@@ -48,6 +47,9 @@ $pins = @("$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned", "
 foreach ($f in @($pins | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue })) {
   try {
     $s = $wsh.CreateShortcut($f.FullName)
+    # an old "Oasis Play - Settings" pinned to the taskbar or the Start menu (PowerShell with Setup\Install.ps1, gone since 0.27): through
+    # Setup.exe -Settings now, which opens the games with Settings shown
+    if ($s.Arguments.IndexOf($setup, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and (Test-Path -LiteralPath $setupExe)) { $s.TargetPath = $setupExe; $s.Arguments = '-Settings'; $s.WorkingDirectory = Split-Path $setupExe; $s.Save() }
     $want = if ($s.TargetPath -eq $exe) { "$icoPlay,0" } elseif ($s.TargetPath -eq $setupExe -or $s.Arguments.IndexOf($setup, [StringComparison]::OrdinalIgnoreCase) -ge 0) { "$icoSet,0" } else { '' }
     if ($want -and $s.IconLocation -ne $want) { $s.IconLocation = $want; $s.Save() }
   } catch {}

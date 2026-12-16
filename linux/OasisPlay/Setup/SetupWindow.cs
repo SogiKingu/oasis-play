@@ -515,7 +515,7 @@ public partial class SettingsView : UserControl
         var r = await Win.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
         return r.Count > 0 ? r[0].TryGetLocalPath() : null;
     }
-    // a choice group with a preview picture beside it (installer/pics, made by make-pics.ps1): the picture follows the choice
+    // a choice group with a preview picture beside it (Assets/setup-pics, inside the program): the picture follows the choice
     (StackPanel opts, Image img) PicRow(Panel panel)
     {
         var row = new DockPanel { Margin = T("0,0,0,4") }; panel.Children.Add(row);
@@ -524,18 +524,6 @@ public partial class SettingsView : UserControl
         var opts = new StackPanel(); row.Children.Add(opts); return (opts, img);
     }
     static void SetPic(Image img, string name) { if (HasPic(name + ".png")) img.Source = Pic(name + ".png"); }
-    public static Image PadPic(string name, double size) { var i = new Image { Width = size, Height = size, Margin = T("3,0,3,0"), VerticalAlignment = VerticalAlignment.Center }; try { i.Source = Pic($"pads/{name}.png"); } catch { } return i; }
-    // buttons as pictures, joined by "+", left to right like on the pad
-    public static StackPanel Buttons(string set, string[] names, double size)
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center };
-        for (int k = 0; k < names.Length; k++)
-        {
-            if (k > 0) row.Children.Add(new TextBlock { Text = "+", Foreground = Gray, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, Margin = T("2,0,2,0") });
-            row.Children.Add(PadPic($"{set}/{names[k]}", size));
-        }
-        return row;
-    }
     /// the same look in another window (its buttons, boxes and colors)
     public static void Look(Window from, Window to) => OasisTheme(to);
     public async Task<bool> Msg(string text, string title = "Setup", bool yesNo = false)

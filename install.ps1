@@ -20,7 +20,7 @@ if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
 Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
 Write-Host "  Unpacking $($rel.tag_name)..."
 Expand-Archive $zip $dir -Force; Remove-Item $zip -Force
-$setup = Get-ChildItem $dir -Recurse -Filter Install.ps1 | Where-Object { $_.Directory.Name -eq 'installer' } | Select-Object -First 1
+$setup = Get-ChildItem $dir -Recurse -Filter Setup.exe | Where-Object { Test-Path -LiteralPath (Join-Path $_.DirectoryName 'payload') } | Select-Object -First 1
 if (-not $setup) { throw 'The setup was not found in the download.' }
 Write-Host '  Opening the setup window.' -ForegroundColor Green
-Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$($setup.FullName)`""
+Start-Process $setup.FullName -WorkingDirectory $setup.DirectoryName
