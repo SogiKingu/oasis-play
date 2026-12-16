@@ -1,0 +1,90 @@
+# License, legal notes and credits | الرخصة والحقوق
+
+<p><a href="#بالعربي">عربي</a> · <a href="../README.md">Oasis Play</a></p>
+
+## English
+
+**License.** Oasis Play's own code is under the [GNU General Public License v3.0](../LICENSE).
+The name "Oasis Play" and its logo are not part of the license: a shared, changed copy must use another name.
+
+**No games or BIOS included.** Oasis Play does not include or download any games, BIOS, firmware or keys.
+You are responsible for getting them legally, for example by dumping them from consoles and games you own, as the law in your country allows.
+
+Oasis Play is an independent project, not affiliated with Sony, Nintendo, Sega, Microsoft, Valve or any emulator's team.
+All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
+
+**Contributors.** Thanks to [Muhammad Alfaifi](https://github.com/Alfaifi) for his fixes to the setup and the saves page. The full list is in [CONTRIBUTING.md](../CONTRIBUTING.md#contributors).
+
+**Emulators** (downloaded from their makers during the setup)
+
+- [RetroArch](https://www.retroarch.com) · GPL-3.0
+- [DuckStation](https://github.com/stenzek/duckstation) · CC BY-NC-ND 4.0
+- [PCSX2](https://pcsx2.net) · GPL-3.0
+- [RPCS3](https://rpcs3.net) · GPL-2.0
+- [Dolphin](https://dolphin-emu.org) · GPL-2.0-or-later
+- [Cemu](https://cemu.info) · MPL-2.0
+- [Lichii](https://github.com/zortos293/Lichii) · GPL-3.0
+- [Fritchii](https://github.com/Frizti/Fritchii) · GPL-3.0
+- [PPSSPP](https://www.ppsspp.org) · GPL-2.0-or-later
+- [melonDS](https://melonds.kuribo64.net) · GPL-3.0
+- [Flycast](https://github.com/flyinghead/flycast) · GPL-2.0
+
+**RetroArch cores**
+
+- [Mesen](https://github.com/SourMesen/Mesen2) · GPL-3.0
+- [Snes9x](https://github.com/libretro/snes9x) · Snes9x license (non-commercial)
+- [Mupen64Plus-Next](https://github.com/libretro/mupen64plus-libretro-nx) · GPL-2.0
+- [Genesis Plus GX](https://github.com/libretro/Genesis-Plus-GX) · Genesis Plus GX license (non-commercial)
+- [PicoDrive](https://github.com/libretro/picodrive) · PicoDrive license (non-commercial)
+- [Beetle Saturn](https://github.com/libretro/beetle-saturn-libretro) · GPL-2.0
+- [blueMSX](https://github.com/libretro/blueMSX-libretro) · blueMSX license (non-commercial)
+- [mGBA](https://mgba.io) · MPL-2.0
+- [Gearsystem](https://github.com/drhelius/Gearsystem) · GPL-3.0
+- [melonDS DS](https://github.com/JesseTG/melonds-ds) · GPL-3.0
+- [Azahar](https://azahar-emu.org) · GPL-3.0
+
+**Front end, tools and libraries**
+
+- [Linear ES-DE theme](https://es-de.org) · MIT (its pictures, with our changes, in the games screen)
+- [PresentMon](https://github.com/GameTechDev/PresentMon) · MIT (FPS counter, included)
+- [SDL](https://www.libsdl.org) · zlib (controllers, included)
+- [7-Zip](https://www.7-zip.org) · LGPL-2.1 with unRAR restriction (included)
+- [rclone](https://rclone.org) · MIT (cloud saves, downloaded)
+- [Avalonia](https://avaloniaui.net) · MIT (Linux app)
+- [.NET](https://dotnet.microsoft.com) · MIT (Linux app)
+- [IBM Plex Sans Arabic](https://github.com/IBM/plex) · SIL OFL 1.1 (font, included)
+- [Font Awesome Free](https://fontawesome.com) · icons CC BY 4.0, font SIL OFL 1.1 (included)
+- [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) · CC0 (button pictures, included)
+
+**Data and services**
+
+- [libretro-thumbnails](https://github.com/libretro-thumbnails) and [LaunchBox Games Database](https://gamesdb.launchbox-app.com): covers and game info
+- Arabic game descriptions: our own texts, and [LaunchBox Games Database](https://gamesdb.launchbox-app.com) descriptions we translated to Arabic. The original texts and their rights belong to LaunchBox and their authors: we only translated them. The translations are open in [data/descriptions/launchbox](../data/descriptions/launchbox) for anyone to use and share.
+- Cheats and patches: [libretro-database](https://github.com/libretro/libretro-database), [pcsx2_cheats_collection](https://github.com/xs1l3n7x/pcsx2_cheats_collection), [NX-60FPS-RES-GFX-Cheats](https://github.com/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats), [GeckoCodes](https://codes.rc24.xyz), [Cemu graphic packs](https://github.com/cemu-project/cemu_graphic_packs), [GameHacking.org](https://gamehacking.org)
+- Online services run by others: [RetroAchievements](https://retroachievements.org), RPCN (PS3), Nextendo Network (Switch)
+
+Full license texts for the included parts: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+The icons, the header image and the setup background were made with Google Gemini.
+
+Code signing: see the [Code signing policy](../README.md#code-signing-policy).
+
+<div dir="rtl" align="right">
+
+## بالعربي
+
+**الرخصة.** كود Oasis Play تحت رخصة [GNU General Public License v3.0](../LICENSE).
+اسم "Oasis Play" وشعاره مو داخلين في الرخصة: النسخة المعدّلة اللي تنتشر لازم يكون لها اسم ثاني.
+
+**ما فيه ألعاب ولا ملفات نظام (BIOS).** البرنامج ما فيه ولا ينزّل أي ألعاب أو ملفات نظام (BIOS) أو نظام الجهاز أو مفاتيح.
+وأنت المسؤول إنك تجيبها بطريقة نظامية، مثلاً من أجهزتك وألعابك اللي تملكها، وحسب قانون بلدك.
+
+**وصف الألعاب.** بعض الوصف العربي مترجم من [قاعدة ألعاب LaunchBox](https://gamesdb.launchbox-app.com)، وإحنا ترجمناه بس: النص الأصلي وحقوقه لـ LaunchBox وأصحابه. والترجمة مفتوحة في [data/descriptions/launchbox](../data/descriptions/launchbox) لأي أحد يستخدمها ويشاركها.
+
+Oasis Play مشروع مستقل، وما له علاقة بسوني ولا نينتندو ولا سيجا ولا مايكروسوفت ولا Valve ولا فرق المحاكيات.
+وكل العلامات التجارية لأصحابها. وشوف بعد [PRIVACY.md](../PRIVACY.md).
+
+**المساهمين.** شكر لـ [محمد الفيفي](https://github.com/Alfaifi) على إصلاحاته في برنامج التثبيت وصفحة ملفات الحفظ. والقائمة كاملة في [CONTRIBUTING.md](../CONTRIBUTING.md#contributors).
+
+قائمة المحاكيات والأدوات والمكتبات، مع روابطها ورخصها، في [القسم الإنجليزي فوق](#english)، ونصوص الرخص الكاملة في [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
+</div>
