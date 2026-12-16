@@ -1,5 +1,27 @@
 # What's new · وش الجديد
 
+## 0.27.3
+
+For **Windows** and **Linux**: everything below is on both.
+
+- ✨ A wrong cover? On the game's page, «Wrong cover?» looks for it again on the game's own console
+- ✨ Check and fix: «Look and download» adds new games and downloads the covers still missing
+- 🔧 The ☰ menu has the same lines in every view, and a game takes covers only from its own console
+- 🐛 The grid's rows no longer jump when you move left and right, and a game's page with cheats no longer closes the program
+- 🐛 Try your controller: «Close» with the controller, and ○ takes you back; Favourites only closes the menu on your games
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- ✨ الغلاف غلط؟ من صفحة اللعبة، «الغلاف غلط؟» يدوّر عليه من جديد في جهاز اللعبة نفسه
+- ✨ «افحص وصلّح»: «دوّر وحمّل» يضيف الألعاب الجديدة وينزّل الأغلفة الناقصة
+- 🔧 القائمة ☰ صارت نفس الأسطر في كل طريقة عرض، وكل لعبة تاخذ غلافها من جهازها بس
+- 🐛 صفوف الشبكة ما عادت تنط لما تتحرك يمين ويسار، وصفحة اللعبة اللي فيها أكواد غش ما عادت تقفل البرنامج
+- 🐛 «جرّب يد التحكم»: «اقفل» بيد التحكم، و○ يرجّعك، و«المفضلة بس» تقفل القائمة على ألعابك
+
+</div>
+
 ## 0.27.2
 
 For **Windows** only.
