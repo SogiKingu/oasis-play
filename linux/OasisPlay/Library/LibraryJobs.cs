@@ -419,6 +419,8 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         @"GameLauncher\exit-tile\",
         // 0.27.3: "Check the game copy" in PowerShell (Setup/GameCheck.cs does it on both systems)
         @"GameLauncher\check-game.ps1",
+        // 0.27.3: the Arabic translations' patching code (inside oasis-play.exe since 0.27, Setup/RomPatch.cs; nothing read this copy)
+        @"GameLauncher\rom-patch.cs",
     };
     static void DroppedFiles(string root, string gl)
     {

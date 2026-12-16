@@ -65,9 +65,8 @@
     <EmbeddedResource Include="..\..\data\descriptions\*.json" LogicalName="descriptions/%(Filename).json" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\data\descriptions\launchbox\*.json" LogicalName="descriptions-lb/%(Filename).json" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\data\names\*.json" LogicalName="names/%(Filename).json" />
-    <!-- the Arabic fan translations (Setup/ArabicPatch.cs): their list; the patching code is the one Windows uses too -->
+    <!-- the Arabic fan translations (Setup/ArabicPatch.cs, the patching in Setup/RomPatch.cs): their list -->
     <EmbeddedResource Include="..\..\data\patches\*.json" LogicalName="patches/%(Filename).json" />
-    <Compile Include="..\..\payload\Tools\GameLauncher\rom-patch.cs" Link="Setup\RomPatch.cs" />
     <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
     <!-- Linux: the icons in the app menu, on the desktop and in Steam, put in again after an update (Setup/AppIcons.cs) -->

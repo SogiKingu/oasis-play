@@ -1,5 +1,5 @@
 // Arabic fan translations (data/patches/ar.json): the translator's patch put on the player's own game file, written next to it as "<game> - AR".
-// One copy for both: Windows compiles it in arabic-patch.ps1 (Add-Type, so C# 5: Windows PowerShell 5.1), Linux links it into OasisPlay.
+// Part of oasis-play (Setup/ArabicPatch.cs), on Windows and Linux; it was in Tools\GameLauncher (rom-patch.cs) until 0.27.3.
 // IPS, BPS and UPS (the cartridge games' patches); BPS and UPS say which file they are for (CRC32), IPS does not (the catalog's SHA-1 does).
 using System;
 using System.Collections.Generic;

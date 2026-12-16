@@ -1,8 +1,8 @@
-// Oasis Play - Game files > a game > "Arabic translation…" (installer/ArabicPatch.ps1 on Windows): the Arabic fan translations people made for
+// Oasis Play - Game files > a game > "Arabic translation…" (Windows and Linux): the Arabic fan translations people made for
 // this game (data/patches/ar.json, inside the program). It opens the translation's own page (Oasis Play never hosts or downloads a patch: the
 // person downloads it there), then puts the patch they chose on their own game file and writes the result next to it as "<game> - AR"
 // (the launcher then asks which version to play; the list shows the game once, with a "مترجمة" label).
-// The patching itself: payload/Tools/GameLauncher/rom-patch.cs (IPS / BPS / UPS), the same code as Windows.
+// The patching itself: Setup/RomPatch.cs (IPS / BPS / UPS).
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json.Nodes;

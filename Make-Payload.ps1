@@ -39,7 +39,7 @@ function Take($rel, [string[]]$include = @('*'), [switch]$Recurse, [int]$maxKB =
 }
 # --- our scripts (no logs, state, backups, build leftovers)
 $gl = 'Tools\GameLauncher'
-Take $gl @('*.ps1', '*.exe', '*.dll', 'rom-patch.cs') -maxKB 4096   # no *.json: game info is made from each person's own games
+Take $gl @('*.ps1', '*.exe', '*.dll') -maxKB 4096   # no *.json: game info is made from each person's own games
 Take $gl @('local-players.json')   # except how many play together in known games (the multiplayer list)
 foreach ($d in 'src', 'fonts', 'presentmon', 'cheats', 'templates', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }
 Take "$gl\updater" @('*.ps1', '*.exe')
