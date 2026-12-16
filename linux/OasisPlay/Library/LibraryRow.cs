@@ -43,7 +43,9 @@ public sealed partial class LibraryView
         // the covers: from the one before the chosen one (it slides off the start side) to the end of the screen
         int baseI = (int)Math.Floor(GamePos); double frac = GamePos - baseI;
         double Grow(int i) => Math.Max(0, 1 - Math.Abs(i - GamePos));
-        double Wd(int i) => (rh + rg * Grow(i)) * Shape(games[i]);
+        // (a place past the list's end: after a game the view goes to the game's own, shorter list while GamePos still glides from the
+        // old place; games[i] there closed Oasis Play at the return from every game played as the last ones of "All")
+        double Wd(int i) => (rh + rg * Grow(i)) * (i >= 0 && i < games.Count ? Shape(games[i]) : 0.75);
         double x = RowStart - frac * ((baseI >= 0 && baseI < games.Count ? Wd(baseI) : rh * 0.75) + rgap);
         int first = baseI;
         // the one going away, only while it goes (fading as it leaves): settled, the row starts with the chosen one and no sliver of the
