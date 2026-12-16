@@ -70,6 +70,7 @@ public static class Repair
         }
         while (!p.WaitForExit(500)) Read();
         Read(); p.Dispose();
+        if (WinJobs.Read(status).Contains("GitHub busy|")) say("GitHub busy", "GitHub busy");   // (a line soon after another is not read above)
     }
     /// Windows: "program" put back while this program runs: its own files can't be replaced now, so the new copy waits and goes in when
     /// Oasis Play opens again (Update-OasisPlay.ps1 -Install keeps it staged when a file is in use)
@@ -292,7 +293,8 @@ public static class Repair
             headline.Text = media ? Tr("جاري البحث والتنزيل …", "Looking and downloading …") : Tr("جاري الإصلاح …", "Fixing …");
             if (media) msg.Text = Tr("ياخذ من دقيقة لكم دقيقة حسب عدد الألعاب والإنترنت. تقدر تكمل وهو يشتغل.", "It takes a minute to a few minutes, by the number of games and the internet. You can go on meanwhile.");
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            await Task.Run(() => Fix(what, (en, ar) => Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …" + (media && clock.Elapsed.TotalSeconds >= 60 ? Tr($"  (مرّت {(int)clock.Elapsed.TotalMinutes} دقيقة)", $"  ({(int)clock.Elapsed.TotalMinutes} min so far)") : ""))));
+            Media.Busy = false;
+            await Task.Run(() => Fix(what, (en, ar) => { if (en.StartsWith("GitHub busy")) { Media.Busy = true; return; } Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …" + (media && clock.Elapsed.TotalSeconds >= 60 ? Tr($"  (مرّت {(int)clock.Elapsed.TotalMinutes} دقيقة)", $"  ({(int)clock.Elapsed.TotalMinutes} min so far)") : "")); }));
             busy = false; btns.IsEnabled = box.IsEnabled = true; btns.Opacity = box.Opacity = 1;
             await Show();
             if (media)
@@ -302,7 +304,9 @@ public static class Repair
                 msg.Text = Tr($"خلص: {(added == 0 ? "ما فيه ألعاب جديدة" : $"انضافت {Lang.Games(added)}")}، {(got == 0 ? "وما نزل غلاف جديد" : $"ونزل غلاف {Lang.Games(got)}")}.", $"Done: {(added == 0 ? "no new games" : $"{Lang.Games(added)} added")}, {(got == 0 ? "no new covers" : $"covers for {Lang.Games(got)}")}.")
                     + (none > 0 ? Tr($" {Lang.Games(none)} ما لقينا لها غلاف على الإنترنت، ويطلع اسمها بداله.", $" {Lang.Games(none)} have no cover on the internet: their names show instead.") : "")
                     + Tr(" غلاف غلط؟ افتح صفحة اللعبة واختر «الغلاف غلط؟».", " A wrong cover? Open the game's page and choose «Wrong cover?».");
-                msg.Foreground = SettingsView.ShTeal; ListsChanged?.Invoke();
+                // (a library's list could not be read: GitHub's limit, or the internet. Said, not "done" alone)
+                if (Media.Busy) msg.Text += Tr(" بعض قوائم الأغلفة ما قدرنا نقراها الحين (الإنترنت أو ضغط على الموقع)، فممكن يكون فيه أغلفة ما نزلت. جرّب «دوّر وحمّل» مرة ثانية بعد ساعة.", " Some cover lists couldn't be read now (the internet, or the site is busy), so some covers may be missing. Try «Look and download» again in an hour.");
+                msg.Foreground = Media.Busy ? SettingsView.ShAcc : SettingsView.ShTeal; ListsChanged?.Invoke();
                 return;
             }
             var still = what.Count(w => todo.Contains(w));

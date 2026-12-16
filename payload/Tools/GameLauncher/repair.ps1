@@ -90,7 +90,7 @@ foreach ($f in @($Fix -split ',')) {
         [void](& $ps (Join-Path $here 'get-metadata.ps1') @())
         Say '(3 of 4) Downloading the missing covers' '(3 من 4) جاري تنزيل الأغلفة الناقصة'
         # (a line per system as it finishes: "gc  games 8  matched 8  images 0")
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -match '^(\S+)\s+games\s+\d+') { Say "(3 of 4) Downloading the missing covers: $($Matches[1]) done" "(3 من 4) جاري تنزيل الأغلفة الناقصة: خلص $($Matches[1])" } }
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -eq 'github-busy') { Say 'GitHub busy' 'GitHub busy' } elseif ("$_" -match '^(\S+)\s+games\s+\d+') { Say "(3 of 4) Downloading the missing covers: $($Matches[1]) done" "(3 من 4) جاري تنزيل الأغلفة الناقصة: خلص $($Matches[1])" } }
         Say '(3 of 4) Downloading the pictures still missing' '(3 من 4) جاري تنزيل الصور اللي باقي ناقصة'
         [void](& $ps (Join-Path $here 'get-screenshots.ps1') @())
         Say '(4 of 4) Updating the game lists' '(4 من 4) جاري تحديث قوائم الألعاب'

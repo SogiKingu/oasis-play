@@ -146,15 +146,23 @@ public static class Media
             var games = file != null ? new List<FileInfo> { new(Path.Combine(dir, file)) }   // (only its name is used: a game that is a folder works too)
                 : Games(dir, ext).Where(f => !Copy.IsMatch(Path.GetFileNameWithoutExtension(f.Name))).ToList();
             if (games.Count == 0) continue;
-            var (index, _) = LibretroIndex(repos, m => log?.Invoke($"covers {name}: {m}"));
+            var (index, noList) = LibretroIndex(repos, m => log?.Invoke($"covers {name}: {m}"));
             int matched = 0, got = 0; var jobs = new List<(string url, string dest, string kind)>();
             foreach (var g in games)
             {
                 var b = Path.GetFileNameWithoutExtension(g.Name);
                 var mine = lookFor ?? own.GetValueOrDefault($"{name}|{g.Name}");   // the name the person wrote first
                 var keys = new[] { mine == null ? "" : Norm(mine), Norm(Base(g.Name)) }.Where(x => x != "").Distinct().ToList();
-                if (Pick(index, keys) is not { } best) continue;
-                matched++;
+                if (Pick(index, keys) is not { } best)
+                {
+                    // no list: the cover asked for by the game's own name; found, its other pictures by the same name
+                    if (!noList || index.Count > 0 || (!force && HasPicture(Path.Combine(media, name, "covers"), b))) continue;
+                    var cov = Path.Combine(media, name, "covers", b + ".png"); Directory.CreateDirectory(Path.GetDirectoryName(cov)!);
+                    var hit = Guesses(repos, new[] { mine ?? "", Base(g.Name) }).FirstOrDefault(p => GetPicture(LibretroUrl(p, "Named_Boxarts"), cov));
+                    if (hit == default) continue;
+                    matched++; Interlocked.Increment(ref got); gotKinds.Add("covers"); best = hit;
+                }
+                else matched++;
                 foreach (var (from, to) in Types)
                 {
                     var dest = Path.Combine(media, name, to, b + ".png");
@@ -178,21 +186,45 @@ public static class Media
     {
         var index = new Dictionary<string, List<(string repo, string name)>>(); bool failed = false;
         foreach (var repo in repos)
-            try
+        {
+            var names = RepoNames(repo, log); if (names == null) { failed = true; continue; }
+            foreach (var nm in names)
             {
-                var top = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master"))!;
-                var sha = (string?)top["tree"]!.AsArray().FirstOrDefault(e => (string?)e!["path"] == "Named_Boxarts")?["sha"]; if (sha == null) continue;
-                var tree = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{sha}"))!;
-                foreach (var e in tree["tree"]!.AsArray())
-                {
-                    var p = (string)e!["path"]!; if (!p.EndsWith(".png")) continue;
-                    var nm = Path.GetFileNameWithoutExtension(p); var k = Norm(nm);
-                    if (!index.TryGetValue(k, out var l)) index[k] = l = new(); l.Add((repo, nm));
-                }
+                var k = Norm(nm);
+                if (!index.TryGetValue(k, out var l)) index[k] = l = new(); l.Add((repo, nm));
             }
-            catch (Exception x) { failed = true; log?.Invoke(x.Message); }
+        }
+        if (failed) Busy = true;
         return (index, failed);
     }
+    /// a list could not be read this run (GitHub's limit for people without an account: 60 asks an hour, two a system; or no internet)
+    public static bool Busy;
+    /// a library's cover names: kept 14 days in ~/.cache (GitHub answers 60 asks an hour without an account: a second «دوّر وحمّل» in
+    /// the same hour got nothing, and said nothing). A list that can't be read now: the one kept, however old; none: null
+    static List<string>? RepoNames(string repo, Action<string>? log)
+    {
+        var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "libretro"); var f = Path.Combine(dir, repo + ".txt");
+        try { if (File.Exists(f) && (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 14) return File.ReadAllLines(f).Where(x => x != "").ToList(); } catch { }
+        try
+        {
+            var top = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master"))!;
+            var sha = (string?)top["tree"]!.AsArray().FirstOrDefault(e => (string?)e!["path"] == "Named_Boxarts")?["sha"]; if (sha == null) return new();
+            var tree = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{sha}"))!;
+            var l = tree["tree"]!.AsArray().Select(e => (string)e!["path"]!).Where(p => p.EndsWith(".png")).Select(Path.GetFileNameWithoutExtension).Select(x => x!).ToList();
+            try { Directory.CreateDirectory(dir); File.WriteAllLines(f + ".part", l); File.Move(f + ".part", f, true); } catch { }
+            return l;
+        }
+        catch (Exception x)
+        {
+            log?.Invoke(x.Message);
+            try { if (File.Exists(f)) { log?.Invoke($"{repo}: the list kept from {File.GetLastWriteTime(f):yyyy-MM-dd}"); return File.ReadAllLines(f).Where(x => x != "").ToList(); } } catch { }
+            return null;
+        }
+    }
+    /// no list (GitHub said no, nothing kept): the picture asked for by the game's own name, as the library writes its names (No-Intro's,
+    /// often the file's name; ':' as '_'). Found or not: one ask each, not counted by GitHub
+    static IEnumerable<(string repo, string name)> Guesses(string[] repos, IEnumerable<string> names) =>
+        names.Where(n => n != "").SelectMany(n => new[] { n, n.Replace(" - ", "_ ") }).Distinct().SelectMany(n => repos.Select(r => (r, n)));
     /// the game's picture in that list: the same name first, else one close enough (Close); of its versions the USA / World one
     static (string repo, string name)? Pick(Dictionary<string, List<(string repo, string name)>> index, List<string> keys)
     {
@@ -211,8 +243,17 @@ public static class Media
         if (!Repos.TryGetValue(sys, out var repos)) return (new(), "", false);
         var (index, failed) = LibretroIndex(repos);
         var keys = names.Select(Norm).Where(k => k != "").Distinct().ToList();
-        if (Pick(index, keys) is not { } best) return (new(), "", failed);
         var got = new List<string>(); Directory.CreateDirectory(dir);
+        if (Pick(index, keys) is not { } best)
+        {
+            // no list (GitHub said no): asked for by the game's own names
+            if (!failed || index.Count > 0) return (new(), "", failed);
+            var hit = Guesses(repos, names).FirstOrDefault(p => GetPicture(LibretroUrl(p, "Named_Boxarts"), Path.Combine(dir, "covers.png")));
+            if (hit == default) return (new(), "", failed);
+            got.Add("covers"); best = hit;
+            foreach (var (from, to) in Types.Where(t => t.Item2 != "covers")) if (GetPicture(LibretroUrl(best, from), Path.Combine(dir, to + ".png"))) got.Add(to);
+            return (got, best.name, failed);
+        }
         foreach (var (from, to) in Types) if (GetPicture(LibretroUrl(best, from), Path.Combine(dir, to + ".png"))) got.Add(to);
         return (got, best.name, failed);
     }

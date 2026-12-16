@@ -72,7 +72,28 @@ function Get-Picture([string]$url) {
   $null
 }
 
-$report = @(); $got = @()
+# a library's cover names: kept 14 days in ~\.cache (GitHub answers 60 asks an hour without an account, two a system: a second run in the
+# same hour stopped at its first system and got nothing). Can't be read now: the one kept, however old; none: $null. The same as Media.RepoNames
+$cache = Join-Path $HOME '.cache\oasis-play\libretro'
+function Repo-Names([string]$repo) {
+  $f = Join-Path $cache "$repo.txt"
+  if ((Test-Path -LiteralPath $f) -and ((Get-Date) - (Get-Item -LiteralPath $f).LastWriteTime).TotalDays -lt 14) { return @(Get-Content -LiteralPath $f -Encoding UTF8 | Where-Object { $_ }) }
+  try {
+    $top = Invoke-RestMethod "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master" -Headers @{ 'User-Agent' = 'emu-setup' }
+    $sha = ($top.tree | Where-Object path -eq 'Named_Boxarts').sha
+    if (-not $sha) { return @() }
+    $tree = Invoke-RestMethod "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/$sha" -Headers @{ 'User-Agent' = 'emu-setup' }
+    if ($tree.truncated) { Write-Host "[$repo] list truncated" }
+    $l = @($tree.tree | Where-Object { $_.path -like '*.png' } | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.path) })
+    try { New-Item -ItemType Directory -Force $cache | Out-Null; [IO.File]::WriteAllLines("$f.part", [string[]]$l, (New-Object Text.UTF8Encoding $false)); Move-Item -LiteralPath "$f.part" $f -Force } catch {}
+    return $l
+  } catch {
+    Write-Host "[$repo] $($_.Exception.Message)"
+    if (Test-Path -LiteralPath $f) { return @(Get-Content -LiteralPath $f -Encoding UTF8 | Where-Object { $_ }) }
+    return $null
+  }
+}
+$report = @(); $got = @(); $busy = $false
 foreach ($sys in $repos.Keys) {
   if ($System -and $sys -ne $System) { continue }
   $gl = Join-Path $esde "gamelists\$sys\gamelist.xml"
@@ -84,16 +105,12 @@ foreach ($sys in $repos.Keys) {
 
   # فهرس الصور المتوفرة لهذا الجهاز
   $index = @{}   # norm -> list of [repo, name]
+  $noList = $false
   foreach ($repo in $repos[$sys]) {
-    # قائمة مجلد Named_Boxarts بس (أسرع، وما تنقص في المكتبات الكبيرة)
-    $top = Invoke-RestMethod "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master" -Headers @{ 'User-Agent' = 'emu-setup' }
-    $sha = ($top.tree | Where-Object path -eq 'Named_Boxarts').sha
-    if (-not $sha) { continue }
-    $tree = Invoke-RestMethod "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/$sha" -Headers @{ 'User-Agent' = 'emu-setup' }
-    if ($tree.truncated) { Write-Host "[$sys] list truncated" }
-    foreach ($e in $tree.tree) {
-      if ($e.path -notlike '*.png') { continue }
-      $nm = [IO.Path]::GetFileNameWithoutExtension($e.path)
+    # قائمة مجلد Named_Boxarts بس (أسرع، وما تنقص في المكتبات الكبيرة)، محفوظة أسبوعين
+    $l = Repo-Names $repo
+    if ($null -eq $l) { $noList = $true; $busy = $true; continue }
+    foreach ($nm in $l) {
       $k = Norm $nm
       if (-not $index.ContainsKey($k)) { $index[$k] = New-Object System.Collections.Generic.List[object] }
       $index[$k].Add(@($repo, $nm))
@@ -110,6 +127,21 @@ foreach ($sys in $repos.Keys) {
     $keys = @($(if ($own) { Norm $own }), (Norm $g.name), (Norm (Base-Name $rel))) | Where-Object { $_ } | Select-Object -Unique
     foreach ($k in $keys) { if ($index.ContainsKey($k)) { $cands += $index[$k]; break } }
     if (-not $cands) { $hit = Close-Name $keys @($index.Keys); if ($hit) { $cands += $index[$hit] } }   # تقريبي (Close-Name)
+    if (-not $cands -and $noList -and $index.Count -eq 0) {
+      # no list (GitHub said no, nothing kept): the cover asked for by the game's own name, as the library writes names (':' as '_')
+      $cov = Join-Path $media "$sys\covers\$base.png"
+      $has = $(if (-not $Force) { @(Get-ChildItem -LiteralPath (Split-Path $cov) -Filter "$([IO.Path]::GetFileName($base)).*" -ErrorAction SilentlyContinue | Where-Object { Is-PictureFile $_.FullName }).Count } else { 0 })
+      if (-not $has) {
+        foreach ($n in @(@($own, (Base-Name $rel)) | Where-Object { $_ } | ForEach-Object { $_; $_ -replace ' - ', '_ ' } | Select-Object -Unique)) {
+          foreach ($repo in $repos[$sys]) {
+            $u = "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/Named_Boxarts/" + [uri]::EscapeDataString(($n -replace '[&*/:`<>?\\|"]', '_') + '.png')
+            $bytes = $null; try { $bytes = Get-Picture $u } catch {}
+            if ($bytes) { New-Item -ItemType Directory -Force (Split-Path $cov) | Out-Null; [IO.File]::WriteAllBytes($cov, $bytes); $got += 'covers'; $cands = @(, @($repo, $n)); break }
+          }
+          if ($cands) { break }
+        }
+      }
+    }
     if (-not $cands) { $missing += $g.name; continue }
     $best = $cands | Sort-Object { - (Score $_[1]) } | Select-Object -First 1
     $matched++
@@ -142,6 +174,7 @@ foreach ($sys in $repos.Keys) {
   "{0,-10} games {1,4}  matched {2,4}  images {3,5}" -f $sys, $games.Count, $matched, $ok
   $report += [pscustomobject]@{ System = $sys; Missing = $missing }
 }
+if ($busy) { 'github-busy' }   # (repair.ps1: «دوّر وحمّل» says some lists couldn't be read)
 "--- no cover found ---"
 foreach ($r in $report) { if ($r.Missing) { "[$($r.System)] " + ($r.Missing -join ' | ') } }
 if ($File) { "got: $(($got | Select-Object -Unique) -join ',')" }
