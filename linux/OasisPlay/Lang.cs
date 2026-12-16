@@ -29,6 +29,16 @@ public static class Lang
     public static string Pick(string pair) { var p = pair.Split('|'); return En ? p[0] : p[^1]; }
     /// a game's other version as the scan keeps it ("مترجمة" / "معدّلة"), in this language
     public static string Variant(string v) => !En ? v : v == "مترجمة" ? "Translated" : v == "معدّلة" ? "Modded" : v;
+    /// a count with its word, the Arabic way (one helper for every screen): 1 "لعبة واحدة", 2 "لعبتين", 3-10 "3 ألعاب", 11+ "11 لعبة";
+    /// English "1 game" / "5 games". (0: the number with the plural; the callers say "none" in their own words)
+    public static string Num(int n, string one, string two, string few, string many, string enOne, string enMany)
+    {
+        if (En) return n == 1 ? $"1 {enOne}" : $"{n} {enMany}";
+        return n switch { 1 => one, 2 => two, >= 3 and <= 10 => $"{n} {few}", _ => $"{n} {many}" };
+    }
+    public static string Games(int n) => Num(n, "لعبة واحدة", "لعبتين", "ألعاب", "لعبة", "game", "games");
+    public static string Systems(int n) => Num(n, "جهاز واحد", "جهازين", "أجهزة", "جهاز", "system", "systems");
+    public static string Minutes(int n) => Num(n, "دقيقة", "دقيقتين", "دقايق", "دقيقة", "minute", "minutes");
     /// keeps the choice for this PC (<root>/Tools/language.txt)
     public static void Save(string root, string code)
     {

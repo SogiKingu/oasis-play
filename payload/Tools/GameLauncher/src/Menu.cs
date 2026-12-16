@@ -528,6 +528,8 @@ namespace GameLauncher
         }
         public static void MenuHintText(MenuSpec m, out string en, out string ar)
         {
+            // no controller: the keyboard's shortcut (Pads.MenuKey)
+            if (Pads.List.Count == 0) { en = "Press Ctrl+Shift+M for the menu: save, load, settings, close"; ar = "اضغط Ctrl+Shift+M عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; return; }
             string mode = Pads.MenuMode(Pads.LeaderPad());
             if (mode == "home") { en = "Press ⌂ (the Home button) for the menu: save, load, settings, close"; ar = "اضغط ⌂ (زر الهوم) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "startselect") { en = "Press ▣ + ☰ together for the menu: save, load, settings, close"; ar = "اضغط ▣ و ☰ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }

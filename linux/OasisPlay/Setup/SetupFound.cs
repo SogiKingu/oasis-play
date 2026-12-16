@@ -24,6 +24,7 @@ public partial class SettingsView
     void SuFindCopies()
     {
         var a = App.Args;
+        if (CarryPage >= 0) return;   // (the view made again for a look change: the player was past this already)
         if (settings || a.Contains("--walk") || a.Contains("--wizwalk") || a.Contains("--go") || (Shot.File != null && !a.Contains("--found"))) return;
         static List<WinSetup.Copy> Look()
         {
@@ -85,7 +86,7 @@ public partial class SettingsView
         fCopies.Children.Clear(); fCopies.IsVisible = fAll.Count > 1 && fState == "ask"; if (!fCopies.IsVisible) return;
         foreach (var c in fAll)
         {
-            var sub = new List<string>(); if (c.ver != "") sub.Add(Tr($"النسخة {c.ver}", $"Version {c.ver}")); sub.Add(Tr($"{c.games} لعبة", $"{c.games} games"));
+            var sub = new List<string>(); if (c.ver != "") sub.Add(Tr($"النسخة {c.ver}", $"Version {c.ver}")); sub.Add(Lang.Games(c.games));
             var cc = c; SuChoice(fCopies, FPath(c.root), string.Join(" · ", sub) + (Lang.En ? "" : R), fChosen && fCur.root == c.root, null, () => { fCur = cc; fChosen = true; SuFVer(); SuFLead(); SuFCopies(); SuFCards(); SuFButton(); });
         }
     }

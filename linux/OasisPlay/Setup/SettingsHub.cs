@@ -84,6 +84,7 @@ public partial class SettingsView
     void BuildHub()
     {
         hub = true; BuildPages();
+        TakeOpenPrint();   // (what a save would hand the install steps, to see later whether anything for them changed)
         // something going wrong in a click must not close Settings: it says so and stays open (in the games window only while Settings
         // show: the games' own errors are not Settings'; the handler goes with the view, Drop)
         onError = (_, e) => { if (dropped || InGames && !IsEffectivelyVisible) return; e.Handled = true; HubError(e.Exception); };
@@ -324,7 +325,7 @@ public partial class SettingsView
         Text(pEmus, Tr("الأجهزة والمحاكيات", "Systems and emulators"), 26, White, true, "0,0,0,2");
         Text(pEmus, Tr("اضغط على أي محاكي تشوف إعداداته وملفاته وألعابه.", "Press an emulator to see its settings, files and games."), 15, Gray, false, "0,0,0,14");
         var ids = Chosen();
-        var sysLine = EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Limited ? DesktopOnly : Tr($"{ids.Count} جهاز مختار. اضغط تضيف أو تشيل.", $"{ids.Count} chosen. Press to add or remove."), "", false, null, OpenSys);
+        var sysLine = EmuLine(Tr("الأجهزة اللي عندك", "Your systems"), Limited ? DesktopOnly : Tr($"اخترت {Lang.Systems(ids.Count)}. اضغط تضيف أو تشيل.", $"{Lang.Systems(ids.Count)} chosen. Press to add or remove."), "", false, null, OpenSys);
         var foldLine = EmuLine(Tr("المجلدات", "Folders"), Limited ? DesktopOnly : Tr("مكان البرنامج والألعاب وملفات النظام (BIOS)", "Where the program, the games and the BIOS are"), "", false, null, OpenFolders, 0xf07c);
         if (Limited) { Lock(sysLine); Lock(foldLine); }   // (from the games screen: the emulators' settings, not what is installed or where)
         if (pStorage != null) EmuLine(Tr("المساحة", "Storage"), Tr("كم ياخذ كل جهاز، وكم باقي في القرص", "How much each system takes, and what is left on the disk"), "", false, null, OpenStorage, 0xf0a0);
@@ -371,9 +372,57 @@ public partial class SettingsView
         try { SaveHandheld(); } catch (Exception x) { HubError(x); }   // the handheld page (Settings > Playing): its choices straight into Tools/handheld.json
         try { SaveMenuLook(); } catch (Exception x) { HubError(x); }   // the in-game menu's look (the controller page)
         try { SaveMenuButton(); } catch (Exception x) { HubError(x); }   // the button that opens it (Tools/menu-button.json)
+        if (!await NeedsInstall()) { SavedAtOnce(); return; }   // (only the look, the size, the handheld page, the menu button...: saved already)
         BuildPages(); at = pages.IndexOf(pEnd); ShowPage();   // the last page: what is saved, then its progress
         inSection = true; secUp = null; secTitle = titles[pEnd]; UpdateHubBar(); back.IsEnabled = false;
         await Install();
+    }
+
+    // ================= the save without the install steps: «احفظ وارجع للعب» after a change of the look (or anything else the pages write
+    // themselves) ran Install-Steps.ps1 in full on Windows (28 s, "downloading the emulators") and Installer.cs on Linux. What the install
+    // steps are given (the selection, the arguments, the games folders) is kept when Settings open; the same at the save: nothing to run.
+    string? openPrint;
+    string? Print()
+    {
+        try
+        {
+            var (sel, emus) = BuildSelection();
+            return WinSelection(sel, emus).ToJsonString() + "\n" + string.Join("\n", WinSaveArgs(sel)) + "\n" + string.Join("\n", sel.GameFolders.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value))
+                   + "\n" + string.Join("\n", sel.FromMore.Select(m => m.path)) + "\n" + sel.Import.Count;
+        }
+        catch (Exception x) { Ui.Log("settings: print: " + x.Message); return null; }
+    }
+    /// when Settings open: the print once the BIOS folder was looked through (its files are part of the selection)
+    void TakeOpenPrint()
+    {
+        int tries = 0;
+        DispatcherTimer.Run(() =>
+        {
+            if (dropped || running) return false;
+            if ((biosBusy || biosTimer.IsEnabled) && ++tries < 120) return true;
+            openPrint = Print(); Ui.Log("settings: what the install steps would get, kept" + (openPrint == null ? " (not: every save runs them)" : ""));
+            return false;
+        }, TimeSpan.FromMilliseconds(500));
+    }
+    async Task<bool> NeedsInstall()
+    {
+        if (biosTimer.IsEnabled) { biosTimer.Stop(); ScanBios(); }
+        for (int i = 0; i < 1200 && biosBusy; i++) await Task.Delay(100);
+        if (openPrint == null) return true;   // (not taken yet, or it failed: the full save, as before)
+        var now = Print(); bool need = now == null || now != openPrint;
+        Ui.Log(need ? "settings: something for the install steps changed: the full save" : "settings: nothing for the install steps changed: saved at once");
+        return need;
+    }
+    /// the save with nothing to install: from the games straight back to them; from the desktop the end page says it is saved
+    void SavedAtOnce()
+    {
+        if (FromGames) { finished = true; Close(); return; }
+        BuildPages(); at = pages.IndexOf(pEnd); ShowPage();
+        inSection = true; secUp = null; secTitle = titles[pEnd]; UpdateHubBar();
+        finished = true; barRow.IsVisible = false; logBox.IsVisible = false; summary.Text = "";
+        endTitle.Text = Tr("انحفظت الإعدادات", "Settings saved") + L;
+        status.Text = Tr("انحفظ كل شي على طول، وما يحتاج شي ثاني.", "Everything is saved already; nothing else to do.") + L;
+        next.IsEnabled = true; next.Content = Tr("إغلاق", "Close"); back.IsEnabled = false;
     }
 
     // ================= the language switch: the window opens again in the other language, for the same person (no code again) and in the same place

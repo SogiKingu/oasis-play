@@ -272,9 +272,12 @@ function Ensure-Settings {
   # PS2 memory card: a folder card on a new PC, so each game sees only its own saves (PCSX2 makes a folder per game inside it); an existing card is left as it is
   $mc = "$emuRoot\PCSX2\memcards\Mcd001.ps2"; if ((Test-Path "$emuRoot\PCSX2") -and -not (Test-Path -LiteralPath $mc)) { New-Item -ItemType Directory -Force $mc | Out-Null; Log 'guard: PS2 folder memory card' }
   Edit-Text "$emuRoot\Dolphin\User\Config\Dolphin.ini" { param($t) $t = Set-IniKey $t 'Analytics' 'PermissionAsked' 'True'; $t = Set-IniKey $t 'Analytics' 'Enabled' 'False'; Set-IniKey $t 'Interface' 'PauseOnFocusLost' 'False' }
+  # Vulkan where this PC has it, else Direct3D 11 (gpu-tiers.ps1 Get-RaVideoDriver: a PC where Vulkan failed in a game keeps d3d11)
+  $raVideo = try { Get-RaVideoDriver $root } catch { 'vulkan' }
+  if ($raVideo -ne 'vulkan') { Log "guard: RetroArch on $raVideo (no Vulkan here)" }
   Edit-Text "$emuRoot\RetroArch\retroarch.cfg" { param($t)
     # Vulkan: OpenGL full screen hides the in-game menu on NVIDIA; SDL2 pads: the launcher picks each player's pad by its SDL2 number
-    foreach ($kv in @(@('video_fullscreen', '"true"'), @('pause_nonactive', '"false"'), @('quit_press_twice', '"false"'), @('video_driver', '"vulkan"'), @('input_joypad_driver', '"sdl2"'), @('system_directory', "`"$R\BIOS\RetroArch`""))) {
+    foreach ($kv in @(@('video_fullscreen', '"true"'), @('pause_nonactive', '"false"'), @('quit_press_twice', '"false"'), @('video_driver', "`"$raVideo`""), @('input_joypad_driver', '"sdl2"'), @('system_directory', "`"$R\BIOS\RetroArch`""))) {
       if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", { param($m) "$($kv[0]) = $($kv[1])" }) } else { $t = $t.TrimEnd() + "`r`n$($kv[0]) = $($kv[1])`r`n" } }
     $t.TrimStart() }
   $cemuNew = "<?xml version=`"1.0`" encoding=`"UTF-8`"?>`r`n<content>`r`n    <check_update>true</check_update>`r`n    <mlc_path></mlc_path>`r`n    <GraphicPack>`r`n    </GraphicPack>`r`n    <Graphic>`r`n        <AsyncCompile>false</AsyncCompile>`r`n        <Overlay>`r`n            <Position>0</Position>`r`n            <FPS>false</FPS>`r`n        </Overlay>`r`n    </Graphic>`r`n</content>`r`n"

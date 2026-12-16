@@ -561,7 +561,7 @@ function global:Switch-Language($lc) {
   if ($global:OasisSettingsMode) { try { [IO.File]::WriteAllText((Join-Path $env:TEMP 'oasis-settings-unlocked.txt'), (Get-Date).ToString('o')) } catch {} }
   Start-Process powershell -ArgumentList $a; $global:OasisWindow.Close()
 }
-if (-not $Settings) { Text $p1 (L 'أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.' 'Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes.') 15 $white $false '0,10,0,0' | Out-Null }
+if (-not $Settings) { Text $p1 (L 'خمس خطوات قصيرة، وهذي أولها. بعدها: وين تثبّت ووين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وآخرها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.' 'Five short steps, and this is the first. Then: where to install and where your games are, the systems you have games for, where your saves are kept, and last the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes.') 15 $white $false '0,10,0,0' | Out-Null }
 [void]$p1.Children.Add($langRow)
 if (-not $Settings) { [void]$p1.Children.Add($lookRow) }
 # (the light look: a joke, his own words; never soften it)

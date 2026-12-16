@@ -459,6 +459,8 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
       $lines += "input_player$($i + 1)_joypad_index = `"$idx`""
     }
     if ($Core -and $CoreExtra.ContainsKey($Core)) { $lines += $CoreExtra[$Core] }
+    # no Vulkan on this PC (or it failed here before): Direct3D 11 for this game too, whatever retroarch.cfg says (updater\gpu-tiers.ps1)
+    elseif ($Core) { try { . (Join-Path $here 'updater\gpu-tiers.ps1'); $vd = Get-RaVideoDriver $root; if ($vd -ne 'vulkan') { $lines += "video_driver = `"$vd`"" } } catch { Log "video driver: $_" } }
     # in-game menu cheats: the game's cheat list loads by itself, the menu turns cheats on/off over the network command port
     $lines += 'network_cmd_enable = "true"', 'network_cmd_port = "55355"', 'apply_cheats_after_load = "true"'
     # Home is our menu: RetroArch's own menu stays on F1 only (a button no pad has, so the pad's autoconfig "Guide = menu" is not used)

@@ -30,8 +30,11 @@ public sealed partial class LibraryWindow
             v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;
             int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.Top } ht ? 10000 + ht.i : -1;
             foreach (var (box, pad) in v.StateHits) if (box.Contains(p)) { hov = 20000 + pad; v.Cursor = Hand; }   // (a state's button: LibraryStates.cs)
-            if (hov != v.Hover) { v.Hover = hov; v.InvalidateVisual(); }
+            if (hov != v.Hover) { v.Hover = hov; v.TipQuiet = -1; v.InvalidateVisual(); }
         };
+        // the mouse left the window (or the window went to the back): no button is under it any more, so no tip stays on screen
+        v.PointerExited += (_, _) => { lastPointer = null; if (v.Hover != -1) { v.Hover = -1; v.InvalidateVisual(); } };
+        Deactivated += (_, _) => { if (v.Hover != -1) { v.Hover = -1; v.InvalidateVisual(); } };
         v.PointerPressed += (_, e) =>
         {
             e.Handled = true; if (running != null || v.Busy != null) return;

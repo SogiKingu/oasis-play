@@ -455,8 +455,9 @@ namespace GameLauncher
         public static int WatchWithMenu(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
         {
             Device.Begin(spec);   // a handheld or laptop: its battery, saving before it runs out or sleeps, battery saver (Settings > Playing)
+            MenuKey.Start();      // Ctrl+Shift+M on the keyboard opens the menu too (with or without a controller)
             try { return Watch(proc, holdMs, spec, saveKey, loadKey, ffKey); }
-            finally { FastLetGo(); Device.End(); }
+            finally { MenuKey.Stop(); FastLetGo(); Device.End(); }
         }
         static int Watch(Process proc, int holdMs, MenuSpec spec, int saveKey, int loadKey, int ffKey)
         {
@@ -571,12 +572,13 @@ namespace GameLauncher
                     selPrev[i] = sel;
                     r1Prev[i] = r1; l1Prev[i] = l1; r2Prev[i] = r2;
                 }
+                if (MenuKey.Pressed) { MenuKey.Pressed = false; open = true; InGameMenu.Log("menu: Ctrl+Shift+M on the keyboard"); }
                 if (open)
                 {
                     if (prev != null) for (int i = 0; i < prev.Length; i++) for (int b = 0; b < ButtonCount; b++) prev[i][b] = true;   // ignore buttons already down
                     InGameMenu.Log("menu opened");
                     int r = InGameMenu.Show(proc, spec, Poll, () => AnyHeld(South));
-                    InGameMenu.Log("menu closed: " + r);
+                    InGameMenu.Log("menu closed: " + r); MenuKey.Pressed = false;   // (pressed again while it was open: not a new open)
                     if (r != InGameMenu.Stay) { Close(proc); return r; }
                     // the Select (or touchpad) that closed the menu is still down: its release must not open it again
                     for (int i = 0; i < selPrev.Length; i++) { selPrev[i] = true; selDirty[i] = true; touchPrev[i] = true; miscPrev[i] = true; sticksDone[i] = true; homePrev[i] = true; ssWait[i] = true; closeSw[i].Reset(); }
@@ -585,6 +587,69 @@ namespace GameLauncher
                 Thread.Sleep(40);
             }
             return 0;
+        }
+
+        /// <summary>
+        /// The keyboard's shortcut for the in-game menu: Ctrl+Shift+M (M for menu). No emulator here uses it: RetroArch (F1 menu, F2/F4 states,
+        /// M = next shader, modifiers ignored), PCSX2 / DuckStation (Esc, Space, F-keys, Tab, Ctrl+Alt+letters), Dolphin (F-keys, Shift+F-keys,
+        /// Alt+Enter), PPSSPP (F-keys, Esc), Cemu (Alt+Enter, Esc), RPCS3 (Ctrl+E/P/R/S, F10-F12, Alt+Enter) have nothing on Ctrl+Shift+M, and
+        /// the F-keys are all taken (DuckStation's fast forward is F12 here). A low-level keyboard hook sees it whichever window is in front and
+        /// swallows the M, so RetroArch's "next shader" (it ignores Ctrl and Shift) never sees it. Keys we press ourselves (injected) pass.
+        /// </summary>
+        public static class MenuKey
+        {
+            public static volatile bool Pressed;
+            delegate IntPtr HookProc(int code, IntPtr w, IntPtr l);
+            [StructLayout(LayoutKind.Sequential)] struct KbInfo { public uint Vk, Scan, Flags, Time; public IntPtr Extra; }
+            [StructLayout(LayoutKind.Sequential)] struct Msg { public IntPtr Hwnd; public uint Message; public IntPtr W, L; public uint Time; public int X, Y; }
+            [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetWindowsHookEx(int id, HookProc fn, IntPtr mod, uint thread);
+            [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+            [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] static extern int GetMessage(out Msg m, IntPtr h, uint min, uint max);
+            [DllImport("user32.dll")] static extern bool PostThreadMessage(uint thread, uint msg, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+            [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string name);
+            const int VkM = 0x4D, VkShift = 0x10, VkCtrl = 0x11;
+            static HookProc keep; static IntPtr hook; static Thread thread; static uint threadId;
+            public static void Start()
+            {
+                if (thread != null) return;
+                Pressed = false;
+                thread = new Thread(() =>
+                {
+                    threadId = GetCurrentThreadId(); keep = OnKey;
+                    hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, keep, GetModuleHandle(null), 0);
+                    if (hook == IntPtr.Zero) { InGameMenu.Log("keyboard shortcut: no hook (" + Marshal.GetLastWin32Error() + ")"); return; }
+                    Msg m; while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
+                    UnhookWindowsHookEx(hook); hook = IntPtr.Zero;
+                });
+                thread.IsBackground = true; thread.Start();
+            }
+            public static void Stop()
+            {
+                if (thread == null) return;
+                if (threadId != 0) PostThreadMessage(threadId, 0x0012 /* WM_QUIT */, IntPtr.Zero, IntPtr.Zero);
+                thread = null; threadId = 0;
+            }
+            static IntPtr OnKey(int code, IntPtr w, IntPtr l)
+            {
+                try
+                {
+                    if (code >= 0)
+                    {
+                        var k = (KbInfo)Marshal.PtrToStructure(l, typeof(KbInfo));
+                        if (k.Vk == VkM && (k.Flags & 0x10) == 0 && (GetAsyncKeyState(VkCtrl) & 0x8000) != 0 && (GetAsyncKeyState(VkShift) & 0x8000) != 0)
+                        {
+                            int msg = w.ToInt32();
+                            if (msg == 0x0100 || msg == 0x0104) Pressed = true;   // WM_KEYDOWN / WM_SYSKEYDOWN (its release is swallowed too)
+                            return (IntPtr)1;
+                        }
+                    }
+                }
+                catch { }
+                return CallNextHookEx(hook, code, w, l);
+            }
         }
 
         static void Close(Process proc)

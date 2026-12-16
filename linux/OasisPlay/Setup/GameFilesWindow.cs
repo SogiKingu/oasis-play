@@ -68,7 +68,7 @@ public class GameFilesWindow : Window
         list.Items.Clear();
         if (!File.Exists(GameScan.OutFile)) { stat.Text = Tr("ما انمسحت الألعاب للحين: اضغط \"امسح الألعاب من جديد\".", "The games are not scanned yet: press \"Scan the games again\"."); return; }
         games = GameScan.Load().Where(g => systems.Length == 0 || systems.Contains(g.system)).OrderBy(g => g.systemName).ThenBy(g => g.name).ThenBy(g => g.variant ?? "").ToList();
-        stat.Text = Tr($"{games.Count} لعبة. آخر مسح: {GameScan.Scanned():d/M/yyyy h:mm}", $"{games.Count} games. Last scan: {GameScan.Scanned():d/M/yyyy h:mm}");
+        stat.Text = Tr($"{Lang.Games(games.Count)}. آخر مسح: {GameScan.Scanned():d/M/yyyy h:mm}", $"{Lang.Games(games.Count)}. Last scan: {GameScan.Scanned():d/M/yyyy h:mm}");
         var q = search.Text?.Trim() ?? "";
         foreach (var g in games)
         {

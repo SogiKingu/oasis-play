@@ -42,7 +42,7 @@ public sealed partial class LibraryWindow
     }
 
     void ToggleUpdates() { if (updCard.IsVisible) HideUpdates(); else ShowUpdates(); }
-    void HideUpdates() { updCard.IsVisible = false; v.UpdOpen = false; v.InvalidateVisual(); if (!settingsShown) v.Focus(); }
+    void HideUpdates() { updCard.IsVisible = false; v.UpdOpen = false; v.TipQuiet = LibraryView.TopRefresh; v.InvalidateVisual(); if (!settingsShown) v.Focus(); }
     void ShowUpdates()
     {
         v.EmuWaiting = EmuWaiting(); v.UpdateWaiting = StagedVer() != null;
@@ -195,7 +195,7 @@ public sealed partial class LibraryWindow
             {
                 rescanning = false; Reload();
                 int now = v.Systems.Where(LibData.Real).Sum(s => s.Games.Count), added = now - before;
-                Notify(added > 0 ? Lang.Tr($"لقيت {added} لعبة جديدة", $"Found {added} new games") : Lang.Tr("ما لقيت ألعاب جديدة", "No new games found"), ms: 6000);
+                Notify(added > 0 ? Lang.Tr($"انضافت {Lang.Games(added)}", $"Found {Lang.Games(added)} more") : Lang.Tr("ما لقيت ألعاب جديدة", "No new games found"), ms: 6000);
             });
         });
     }

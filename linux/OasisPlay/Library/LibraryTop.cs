@@ -23,6 +23,7 @@ public sealed partial class LibraryView
     public string? Query;        // the search: null when not searching
     public LibSystem? Found;     // its results (a list of every device, not in Systems)
     public int Hover = -1;       // the round button the mouse is over (its name over it)
+    public int TipQuiet = -1;    // a top button whose tip stays hidden (its card was just put away) until the mouse or a key moves on
     Bitmap? brand; string? brandOf;
     /// the chips' band under the top bar (design px from the top)
     public static double ChipsY => Ds.TopBarH + 16 + OfflineH;   // (no internet: under its line, LibraryStates.cs)
@@ -38,7 +39,7 @@ public sealed partial class LibraryView
     public readonly List<(Rect box, Zone zone, int code, double corner)> Spots = new();
     void Spot(Rect box, Zone zone, int code, double corner) { if (box.Width > 0 && box.Height > 0) Spots.Add((box, zone, code, corner)); }
     /// the top bar's button has the arrows (as if the mouse were over it: its tip shows)
-    bool TopOn(int code) => Hover == 10000 + code || (Area == Zone.Top && AreaCode == code);
+    bool TopOn(int code) => code != TipQuiet && (Hover == 10000 + code || (Area == Zone.Top && AreaCode == code));
     /// the one sand ring (Ring) a little outside what has the arrows, like the chosen game's; it glides from the last one (Ds.MsUi);
     /// the mouse over a spot: the same ring, lighter
     void FocusRing(DrawingContext dc)

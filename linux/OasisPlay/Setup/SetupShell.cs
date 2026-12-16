@@ -44,7 +44,7 @@ public partial class SettingsView
         // Next's words with the arrow the mockups draw after them (whatever sets its words: a page, the found page, the end)
         void Arrow()
         {
-            if (next.Content is not string t || t == "…") return;
+            if (next.Content is not string t || t == "…" || running && !finished) return;   // (busy: its words alone, no arrow)
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
             sp.Children.Add(new TextBlock { Text = t, FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = Ds.AccInk, VerticalAlignment = VerticalAlignment.Center });
             sp.Children.Add(FaIcon(Lang.En ? 0xf061 : 0xf060, 15, Ds.AccInk));
@@ -74,7 +74,7 @@ public partial class SettingsView
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(8, 0, 0, 46) }; DockPanel.SetDock(brand, Dock.Top); sg.Children.Add(brand);
         // our wordmark with the palm beside the app's icon, "Setup" under it (Design.cs: the same brand on every top bar)
         brand.Children.Add(Ds.Brand(Ui.Day, Tr("برنامج التثبيت", "Setup"), ShText2, 58, 26));
-        var verT = new TextBlock { Text = Tr("النسخة ", "Version ") + (WinSetup.Active && WinSetup.Version != "" ? WinSetup.Version : Ver()) + " · " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, FontSize = 14, Foreground = ShText3, Margin = new Thickness(8, 0, 0, 0) };
+        var verT = new TextBlock { Text = Tr("النسخة ", "Version ") + (WinSetup.Active && WinSetup.Version != "" ? WinSetup.Version : SelfUpdate.IsRelease ? SelfUpdate.Version : Ver()) + " · " + (OperatingSystem.IsWindows() ? Tr("ويندوز", "Windows") : Tr("لينكس", "Linux")) + L, FontSize = 14, Foreground = ShText3, Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(verT, Dock.Bottom); sg.Children.Add(verT);
         var steps = new StackPanel(); sg.Children.Add(steps);
         var defs = new[] { (Tr("أهلاً", "Welcome"), Tr("اللغة والشكل", "Language and look")), (Tr("وين تثبّت", "Where"), Tr("البرنامج وألعابك", "The program and your games")),
@@ -199,6 +199,15 @@ public partial class SettingsView
     }
 
     // ---------------- welcome, as the mockup su-welcome: the wordmarks, a line on what comes, the language and the look as cards, "Let's start"
+    /// the welcome's first line: as many steps as the side shows (the real pages: welcome, where, systems, saves, install)
+    string StepsIntro()
+    {
+        int n = pages.Count;
+        string ar = n switch { 3 => "ثلاث", 4 => "أربع", 5 => "خمس", 6 => "ست", 7 => "سبع", 8 => "ثمان", _ => n.ToString() };
+        string en = n switch { 3 => "Three", 4 => "Four", 5 => "Five", 6 => "Six", 7 => "Seven", 8 => "Eight", _ => n.ToString() };
+        return Tr($"{ar} خطوات قصيرة، وهذي أولها. بعدها: وين تثبّت ووين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وآخرها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. ",
+                  $"{en} short steps, and this is the first. Then: where to install and where your games are, the systems you have games for, where your saves go, and last the install. Everything is set for your PC from the start, and you can go back to any step. ");
+    }
     void SuWelcome(DockPanel bar)
     {
         var p1 = (StackPanel)pWelcome; p1.Children.Clear(); p1.Margin = new Thickness(0, 20, 0, 10); p1.MaxWidth = 760; p1.HorizontalAlignment = HorizontalAlignment.Center;
@@ -206,8 +215,7 @@ public partial class SettingsView
         if (SuMark("wordmark-ar.png", 46, ShAcc) is { } w2) { w2.HorizontalAlignment = HorizontalAlignment.Center; w2.Margin = new Thickness(0, 18, 0, 0); p1.Children.Add(w2); }
         p1.Children.Add(new TextBlock { Text = Tr("أهلاً بك", "Welcome"), FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = ShText, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 34, 0, 16) });
         var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, FontSize = 21, LineHeight = 37, Foreground = ShText2, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Center };
-        intro.Inlines!.Add(new Avalonia.Controls.Documents.Run(Tr("أربع خطوات قصيرة: وين تثبّت ووين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. ",
-            "Four short steps: where to install and where your games are, the systems you have games for, where your saves go, then the install. Everything is set for your PC from the start, and you can go back to any step. ")));
+        intro.Inlines!.Add(new Avalonia.Controls.Documents.Run(StepsIntro()));
         intro.Inlines.Add(new Avalonia.Controls.Documents.Run(Tr("تاخذ تقريباً 5 دقايق.", "It takes about 5 minutes.")) { FontWeight = FontWeight.SemiBold, Foreground = ShText });
         p1.Children.Add(intro);
         var opts = new Grid { ColumnDefinitions = new ColumnDefinitions("*,40,*"), Margin = new Thickness(0, 46, 0, 0), Width = 700 }; p1.Children.Add(opts);
@@ -285,7 +293,7 @@ public partial class SettingsView
             if (c is TextBlock t && (t.Text?.StartsWith("١.") == true || t.Text?.StartsWith("٢.") == true || t.Text?.StartsWith("1. ") == true || t.Text?.StartsWith("2. ") == true)) t.IsVisible = false;
         ((Control)rootBox.Parent!).IsVisible = false; ((Control)gamesBox.Parent!).IsVisible = false; spaceText.IsVisible = false; gamesNote.IsVisible = false;
         if (otherRow != null) { otherRow.IsVisible = false; otherRow.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty && otherRow.IsVisible) otherRow.IsVisible = false; }; }
-        foreach (var c in pw.Children.OfType<TextBlock>()) if (c.Text?.StartsWith("٣.") == true || c.Text?.StartsWith("3. ") == true) { c.FontSize = 22; c.Foreground = ShText; c.Margin = new Thickness(0, 18, 0, 8); }
+        foreach (var c in pw.Children.OfType<TextBlock>()) if (c == biosTitle) { c.FontSize = 22; c.Foreground = ShText; c.Margin = new Thickness(0, 18, 0, 8); }
         suWhere = new StackPanel(); pw.Children.Insert(2, suWhere);
         rootBox.TextChanged += (_, _) => Dispatcher.UIThread.Post(SuShowWhere); gamesBox.TextChanged += (_, _) => Dispatcher.UIThread.Post(SuShowWhere);
         SuShowWhere();
@@ -341,7 +349,7 @@ public partial class SettingsView
         int n = 0; try { if (Directory.Exists(g)) n = SuGamesIn(g); } catch { }
         if (dg != null)
         {
-            var c = SuDriveCard(dg, n > 0 ? Tr($"لقينا فيه {n} لعبة", $"{n} games found") : null, true, () => { });
+            var c = SuDriveCard(dg, n > 0 ? Tr($"لقينا فيه {Lang.Games(n)}", $"{Lang.Games(n)} found") : null, true, () => { });
             if (c.Child is DockPanel dp && dp.Children.OfType<StackPanel>().LastOrDefault() is { } tx) tx.Children.Add(new TextBlock { Text = "‎" + g, FontSize = 15, Foreground = ShText3, Margin = new Thickness(0, 6, 0, 0) });
             suWhere.Children.Add(c);
         }
@@ -451,7 +459,7 @@ public partial class SettingsView
         t.tile.Background = on ? P("#B3181B22", "#FFFFFFFF") : P("#40181B22", "#66FFFFFF"); t.tile.BorderBrush = on ? P("#80FFB062", "#80D2711A") : P("#33FFFFFF", "#33000000");
         t.tile.BorderThickness = new Thickness(on ? 2 : 0); t.dash.IsVisible = !on;
         t.mark.IsVisible = on; t.tile.Opacity = on ? 1 : 0.7;
-        t.count.Text = (n > 0 ? Tr($"{n} لعبة", $"{n} games") : Tr("ما فيه ألعاب", "No games")) + (on ? "" : Tr(" · مو مختار", " · not picked"));
+        t.count.Text = (n > 0 ? Lang.Games(n) : Tr("ما فيه ألعاب", "No games")) + (on ? "" : Tr(" · مو مختار", " · not picked"));
     }
 
     // ---------------- saves, as the mockup su-4-saves: where they are kept as cards with a round mark; the radio buttons stay (hidden)
@@ -624,7 +632,7 @@ public partial class SettingsView
             Border Tile(string v, string label) { var sp = new StackPanel(); sp.Children.Add(new TextBlock { Text = v, FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = ShText }); sp.Children.Add(new TextBlock { Text = label, FontSize = 17, Foreground = ShText2 });
                 return new Border { CornerRadius = new CornerRadius(18), Background = SuCard(true), BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(26, 20), Margin = new Thickness(0, 0, 14, 0), Child = sp }; }
             suEndTiles.Children.Add(Tile(games.ToString(), Tr("لعبة", "games"))); suEndTiles.Children.Add(Tile(ids.Count.ToString(), Tr("جهاز", "systems")));
-            if (mins > 0) suEndTiles.Children.Add(Tile(Tr(mins == 1 ? "دقيقة" : mins == 2 ? "دقيقتين" : mins <= 10 ? $"{mins} دقايق" : $"{mins} دقيقة", $"{mins} min"), Tr("أخذ التثبيت", "the install took")));
+            if (mins > 0) suEndTiles.Children.Add(Tile(Lang.Minutes(mins), Tr("أخذ التثبيت", "the install took")));
             if (!instFailed && !settings)
             {
                 // one line on where Oasis Play is (the long notes of the old last page stay in Details)

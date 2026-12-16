@@ -192,7 +192,7 @@ public sealed partial class LibraryView
         var col = E(Math.Max(Ds.Margin, 120), 0, iw, 0);
         var name = cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName;
         var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind)
-            : cur.Tile && cur.Name == "all" ? Lang.Tr($"ألعابك كلها في {Systems.Count(x => LibData.Real(x))} جهاز", $"All your games, on {Systems.Count(x => LibData.Real(x))} systems") : "";
+            : cur.Tile && cur.Name == "all" ? Lang.Tr($"ألعابك كلها في {Lang.Systems(Systems.Count(x => LibData.Real(x)))}", $"All your games, on {Lang.Systems(Systems.Count(x => LibData.Real(x)))}") : "";
         var story = cur.Desc;
         var nt = T(name, Ds.Hero * 1.2 * UT, Th.Text, col.Width, 1, Bold);
         double storyH = story != "" ? T(story, Ds.Body * UT, Th.Text, col.Width, 6, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, Ds.Body * UT * 1.75).Height : 0;

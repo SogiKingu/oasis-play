@@ -292,8 +292,7 @@ public static class LibData
     /// "لعبتين", "5 ألعاب", "120 لعبة" (Arabic counts), "12 games"
     public static string Count(int n)
     {
-        if (Lang.En) return n == 1 ? "1 game" : $"{n} games";
-        return n switch { 0 => "ما فيه ألعاب", 1 => "لعبة وحدة", 2 => "لعبتين", <= 10 => $"{n} ألعاب", _ => $"{n} لعبة" };
+        return n == 0 && !Lang.En ? "ما فيه ألعاب" : Lang.Games(n);   // (Lang.Num: the one count helper)
     }
 
     // ---------------- speed test: a made-up system with many games and covers (library --bench N)

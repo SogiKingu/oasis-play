@@ -393,7 +393,7 @@ public partial class SettingsView
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });
                 int n = GamesIn(sid);
-                tx.Children.Add(KSmall((string)e["name"]! + (n > 0 ? Tr($" · {n} لعبة", $" · {n} games") : ""), 15));
+                tx.Children.Add(KSmall((string)e["name"]! + (n > 0 ? " · " + Lang.Games(n) : ""), 15));
                 if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine });
                 box.Children.Add(row); first = false;
             }

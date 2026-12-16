@@ -276,15 +276,27 @@ public class GameSession
         try { if (Manual.Find(rom) is { } mp) { manual = Manual.Pages(mp); Ui.Log("manual: " + mp); } } catch (Exception x) { Ui.Log("manual: " + x.Message); }   // "Game Manual" in the menu (Manual.cs)
         Run();
         timer.Tick += (_, _) => Tick(); timer.Start();
+        // Ctrl+Shift+M on the keyboard opens the menu too (MenuKeyboard.cs: KDE's global shortcut, or the keyboards themselves)
+        menuKeys = MenuKeyboard.Start(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (menu == null && emu.Running) { Ui.Log("shortcut: menu (" + MenuKeyboard.Keys + ")"); OpenMenu(); } }));
         MenuHint();
     }
 
     /// the first 3 games with each kind of pad (touchpad / Share / L3+R3 / not supported): once the game is up, which button opens our menu
     /// (<config>/menu-hint.json: { "touch": 2, ... }), like Windows Notice.MenuHint
+    MenuKeyboard? menuKeys;
     void MenuHint()
     {
         try
         {
+            if (Pads.List.Count == 0 && menuKeys != null)   // (no controller: the keyboard's shortcut, the first 3 games, like Windows)
+            {
+                string kf = Path.Combine(Paths.Config, "menu-hint.json");
+                var kh = File.Exists(kf) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(kf))!.AsObject() : new System.Text.Json.Nodes.JsonObject();
+                int kn = (int?)kh["keyboard"] ?? 0; if (kn >= 3) return;
+                kh["keyboard"] = kn + 1; Directory.CreateDirectory(Paths.Config); File.WriteAllText(kf, kh.ToJsonString());
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Pickers.Notice($"Press {MenuKeyboard.Keys} for the menu: save, load, settings, close", $"اضغط {MenuKeyboard.Keys} عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج", 9000); }, TimeSpan.FromSeconds(7));
+                return;
+            }
             if (Pads.List.Count == 0) return;
             string mode = Pads.MenuMode(Pads.LeaderPad()), f = Path.Combine(Paths.Config, "menu-hint.json");
             var h = File.Exists(f) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f))!.AsObject() : new System.Text.Json.Nodes.JsonObject();
@@ -320,7 +332,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            Ui.Log("game closed"); timer.Stop(); Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
+            Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
             var since = playStart; var game = Path.GetFileNameWithoutExtension(rom); var en = emuName;
             System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));

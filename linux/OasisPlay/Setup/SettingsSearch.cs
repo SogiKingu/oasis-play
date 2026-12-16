@@ -117,8 +117,27 @@ public partial class SettingsView
             var b = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 10), Background = Brushes.Transparent };
             resultOf[b] = h; b.Tag = (Action)(() => PickResult(b));   // (an Action: the controller's ✕ / A and the keyboard's Enter press it through PadNav)
             var st = new StackPanel();
-            st.Children.Add(new TextBlock { Text = h.title + L, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis });
-            st.Children.Add(new TextBlock { Text = h.sec.Name + L, FontSize = Ds.Caption, Foreground = ShText2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
+            // (an Arabic title ending in English and a bracket, "ملفات النظام (BIOS)": a left-to-right mark after it pulled the ")" into the English
+            // run and drew it on the wrong side; the right-to-left mark on both ends keeps the brackets with the Arabic line, English as it was)
+            string Dir(string t)
+            {
+                // our own cut, at a word, before an unclosed bracket: the control's own "…" cut breaks the bidi order (the "(" jumped to the start)
+                t = t.Trim('\u200E', '\u200F', ' ');
+                if (t.Length > 34)
+                {
+                    t = System.Text.RegularExpressions.Regex.Replace(t, @"\s*\([^()]*\)", "");   // (a bracket in a cut line: its halves land at the wrong ends)
+                }
+                if (t.Length > 34)
+                {
+                    int cut = t.LastIndexOf(' ', 34); if (cut < 16) cut = 34;
+                    t = t[..cut];
+                    int open = t.LastIndexOf('('); if (open > 0 && t.IndexOf(')', open) < 0) t = t[..open];
+                    t = t.TrimEnd(' ', '،', ',', ':', '-', '·') + "…";
+                }
+                return Lang.En ? L + t + L : R + t + R;
+            }
+            st.Children.Add(new TextBlock { Text = Dir(h.title), FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis });
+            st.Children.Add(new TextBlock { Text = Dir(h.sec.Name), FontSize = Ds.Caption, Foreground = ShText2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
             b.Child = st;
             var bb = b; ClickTo(b, () => PickResult(bb));
             b.PointerEntered += (_, _) => bb.Background = ShGlass; b.PointerExited += (_, _) => bb.Background = Brushes.Transparent;

@@ -44,7 +44,7 @@ public sealed partial class LibraryView
         if (Scanning && NoGames) return new StateCard
         {
             Icon = '', Title = Lang.Tr("نجهّز مكتبتك…", "Getting your library ready…"),
-            Sub = ScanCount is { } c ? Lang.Tr($"نلقى ألعابك ونجيب أغلفتها. {c.done} من {c.total} لعبة", $"Finding your games and their covers. {c.done} of {c.total} games") : Lang.Tr("نلقى ألعابك ونجيب أغلفتها. ياخذ دقيقة أو دقيقتين.", "Finding your games and their covers. It takes a minute or two."),
+            Sub = ScanCount is { } c ? Lang.Tr($"نلقى ألعابك ونجيب أغلفتها. {c.done} من {Lang.Games(c.total)}", $"Finding your games and their covers. {c.done} of {Lang.Games(c.total)}") : Lang.Tr("نلقى ألعابك ونجيب أغلفتها. ياخذ دقيقة أو دقيقتين.", "Finding your games and their covers. It takes a minute or two."),
             Progress = ScanCount is { } c2 && c2.total > 0 ? (double)c2.done / c2.total : 2, Note = Lang.Tr("تقدر تلعب الحين، والباقي يكمل وأنت تلعب", "You can play now, the rest goes on while you play"),
             Buttons = { ("✕", Lang.Tr("وريني اللي جاهز", "Show me what's ready"), true) },
         };

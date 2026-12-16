@@ -11,7 +11,7 @@ namespace OasisPlay.Library;
 public sealed partial class LibraryView
 {
     /// the row's cover height (1080 units): the chosen one is grown by up to 65
-    const double RowH = 390, RowGrow = 65, RowGap = 30, RowStart = 70, RowBase = 760;
+    const double RowH = 390, RowGrow = 65, RowGap = 30, RowStart = 96, RowBase = 760;   // (RowStart: room for the ring and its glow at the window's edge)
     readonly Dictionary<string, double> shapes = new();   // a cover's width / height, once its picture was read
 
     double Shape(LibGame g)
@@ -36,7 +36,9 @@ public sealed partial class LibraryView
         double Wd(int i) => (RowH + RowGrow * Grow(i)) * Shape(games[i]);
         double x = RowStart - frac * ((baseI >= 0 && baseI < games.Count ? Wd(baseI) : RowH * 0.75) + RowGap);
         int first = baseI;
-        if (first > 0) { first--; x -= Wd(first) + RowGap; }   // (the one going away, still half seen)
+        // the one going away, only while it goes (fading as it leaves): settled, the row starts with the chosen one and no sliver of the
+        // one before is cut by the window's edge
+        if (first > 0 && frac > 0.001) { first--; x -= Wd(first) + RowGap; }
         Rect chosen = default;
         for (int i = Math.Max(0, first); i < games.Count; i++)
         {
@@ -48,7 +50,7 @@ public sealed partial class LibraryView
             if (sel) chosen = box;
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)((RowH + RowGrow) * U * Px));
             double r = Th.Corner * U;
-            using (dc.PushOpacity(sel ? 1 : 0.62 + 0.38 * grow))
+            using (dc.PushOpacity((sel ? 1 : 0.62 + 0.38 * grow) * (i < baseI ? 1 - frac : 1)))
             {
                 if (bmp != null) using (dc.PushClip(new RoundedRect(box, r))) dc.DrawImage(bmp, new Rect(bmp.Size), box);
                 else

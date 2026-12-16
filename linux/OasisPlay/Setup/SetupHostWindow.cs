@@ -23,7 +23,7 @@ public interface ISettingsHost
 /// the window of the setup and of Settings from the desktop: the view as its whole content
 public sealed class SetupHostWindow : Window, ISettingsHost
 {
-    public SettingsView View { get; }
+    public SettingsView View { get; private set; }
 
     public SetupHostWindow()
     {
@@ -58,5 +58,15 @@ public sealed class SetupHostWindow : Window, ISettingsHost
         if (scr is { } wa) { Width = Math.Min(Width, wa.Width / Screens.Primary!.Scaling * 0.94); Height = Math.Min(Height, wa.Height / Screens.Primary.Scaling * 0.92); }
     }
     public void CloseView(bool forGood) => Close();
-    public void Rebuild(string section) { }   // (a window of its own opens again as a new program: SettingsView.ReLang / ReLook)
+    /// the look changed (SettingsView.ReLook): a new view in place, at once (it opened again as a new program before: a 3 s blink)
+    public void Rebuild(string section)
+    {
+        RequestedThemeVariant = Ui.Day ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Default;
+        View.Drop();
+        SettingsView.Rebuilding = true;
+        try { View = new SettingsView(this); } finally { SettingsView.Rebuilding = false; }
+        Content = View; View.RaiseOpened(); View.TakeCarry();
+        if (section != "") View.GoTo(section);
+        Ui.Log("setup: made again in place (look)");
+    }
 }

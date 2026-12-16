@@ -47,7 +47,7 @@ public class App : Application
             var mode = Args.FirstOrDefault() ?? "menu-demo";
             bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
             if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
-            if (mode is "setup" or "settings") Ui.PickLook(Args);
+            if (mode is "setup" or "settings") Ui.PickLook(Args, fileOnly: true);   // (no choice yet: dark, the one marked «موصى به», never the desktop's light mode)
             // the small windows on their own (who, the controller check, Steam's guide, what's new, the update question): the look picked in
             // the setup or Settings (the file; --look for pictures), else dark, as the games window (never the desktop's own mode here)
             else if (mode is not ("launch" or "library" or "play" or "menu-demo")) Ui.PickLook(Args, fileOnly: true);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)

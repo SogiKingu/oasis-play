@@ -26,6 +26,17 @@ public partial class SettingsView : UserControl
     Window Win => host.Window;
     /// Settings inside the games window (LibraryWindow): set before the view is made there
     public static bool InGames;
+    /// a new view in place of one whose look changed (SetupHostWindow.Rebuild): the test hooks ran in the first one already
+    public static bool Rebuilding;
+    /// the setup's page for the view made again (ReLook), -1: none
+    static int CarryPage = -1;
+    /// SetupHostWindow.Rebuild: the setup's page the old view was on
+    public void TakeCarry()
+    {
+        int p = CarryPage; CarryPage = -1;
+        if (p <= 0 || settings || p >= pages.Count) return;
+        at = p; ShowPage();
+    }
     static readonly Dictionary<Window, SettingsView> live = new();
     /// the Settings shown in this window (a dialog's owner to its Settings), else null
     public static SettingsView? Of(Window? w) => w != null && live.TryGetValue(w, out var v) && v.IsEffectivelyVisible ? v : null;
@@ -257,7 +268,9 @@ public partial class SettingsView : UserControl
     Border addGames = null!; Button agOpen = null!; TextBlock agText = null!;
     TextBlock endTitle = null!, summary = null!, status = null!; TextBox logBox = null!;
     DockPanel barRow = null!; TextBlock barPct = null!; ProgressBar instBar = null!;   // the install's progress bar
-    void SetBar(double v) { instBar.Value = Math.Min(100, Math.Max(instBar.Value, v)); barPct.Text = $"{(int)instBar.Value}%"; }
+    void SetBar(double v) { instBar.Value = Math.Min(100, Math.Max(instBar.Value, v)); barPct.Text = $"{(int)instBar.Value}%"; if (running && !finished) next.Content = Busy((int)instBar.Value); }
+    /// the main button while the install or the save runs: what is happening and how far, never an empty pill (it stays disabled)
+    string Busy(int pct) => (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + $"… {pct}%";
 
     static readonly string[] LookIds = { "nes", "snes", "mastersystem", "genesis", "sega32x", "segacd", "msx" }, Look3dIds = { "n64", "saturn", "dreamcast" };
 
@@ -310,7 +323,7 @@ public partial class SettingsView : UserControl
         if (settings) BuildHub();   // Settings: a home page with 8 sections; the first install stays step by step
         if (hub) BuildShell(dock);   // ... laid out in the redesign's big window: the sections down the side (SettingsShell.cs)
         if (hub) ShowHome(); else ShowPage();
-        if (!InGames) TestHooks();   // (the games window's own arguments are not Settings' tests)
+        if (!InGames && !Rebuilding) TestHooks();   // (the games window's own arguments are not Settings' tests)
     }
 
     // ================= look: buttons, boxes and choices in the Oasis colors (the Fluent theme underneath)
@@ -420,14 +433,12 @@ public partial class SettingsView : UserControl
             if (IconLook() == "auto") IconsAgain();   // (Windows: the desktop's icon follows the look, as Switch-ShLookLive)
             Ui.Day = look == "day"; Recolor(); host.Rebuild(curKey); return;
         }
+        // a window of its own (the setup, Settings from the desktop): kept for next time, then the view made again in place at once
+        // (it opened again as a new program before: the window was gone for about 3 seconds)
         try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
-        if (settings) KeepUnlocked();   // (the same person: no code again)
-        var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
-        var a = App.Args.ToList(); int i = a.IndexOf("--look"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
-        if (!a.Contains("--lang")) a.AddRange(new[] { "--lang", Lang.Code });
-        Again(a);
-        foreach (var x in a.Concat(new[] { "--look", look })) psi.ArgumentList.Add(x);
-        try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("look: " + e.Message); }
+        // the setup: the new view stays on this page (and past "Already here" when the player chose a new copy)
+        if (!settings && pFound == null) CarryPage = at;
+        Ui.Day = look == "day"; Recolor(); host.Rebuild(curKey);
     }
     // Settings open again on the section they were on (its key), not the first one
     void Again(List<string> a)
@@ -632,7 +643,7 @@ public partial class SettingsView : UserControl
                 };
             }
         }
-        else Text(p1, Tr("أربع خطوات قصيرة: وين تثبّت وين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وبعدها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.", "Four short steps: where to install and where your games are, the systems you have games for, where your saves are kept, then the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes."), 15, White, false, "0,10,0,0");
+        else Text(p1, Tr("خمس خطوات قصيرة، وهذي أولها. بعدها: وين تثبّت ووين ألعابك، والأجهزة اللي عندك ألعابها، ومكان ملفات حفظك، وآخرها التثبيت. كل شي مضبوط لجهازك من البداية، وتقدر ترجع لأي خطوة. تاخذ تقريباً 5 دقايق.", "Five short steps, and this is the first. Then: where to install and where your games are, the systems you have games for, where your saves are kept, and last the install. Everything is set for your PC from the start, and you can go back to any step. It takes about 5 minutes."), 15, White, false, "0,10,0,0");   // (the shell's welcome says it from the real pages: StepsIntro)
         langRowCtl = LangRow(); p1.Children.Add(langRowCtl);
 
         // ----- controller, as the mockup L-n1-pad draws it: the controller connected with "Try it" and "Set up the buttons", the button
@@ -685,6 +696,16 @@ public partial class SettingsView : UserControl
                 Tr("اضغطهم لتحت وثبّتهم شوي. الضغطة السريعة تبقى للعبة.", "Press them in and hold a moment. A quick press stays the game's."), menuSticks, steamMode ? Tr("موصى به", "Recommended") : null).Margin = new Thickness(6, 0);
             KChoice(mg, KKeys(padSet, new[] { "select", "options" }, 40), Tr("Select وStart", "Select and Start") + L,
                 Tr("ضغطة سريعة مع بعض.", "A quick press together."), menuSS).Margin = new Thickness(6, 0);
+            // the keyboard's own shortcut for the same menu (Windows: Pads.cs MenuKey, Linux: Launcher.cs MenuKeyboard): Ctrl + Shift + M
+            var kb = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; mbx.Children.Add(kb);
+            var caps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var (k, i) in new[] { "Ctrl", "Shift", "M" }.Select((k, i) => (k, i)))
+            {
+                if (i > 0) caps.Children.Add(new TextBlock { Text = "+", FontSize = 15, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
+                caps.Children.Add(KeyCap(k, 30));
+            }
+            DockPanel.SetDock(caps, Dock.Right); kb.Children.Add(caps);
+            kb.Children.Add(new TextBlock { Text = Tr("من الكيبورد: يفتح القائمة وأنت تلعب، مع أي يد أو بدون يد.", "On the keyboard: opens the menu while you play, with or without a controller."), FontSize = 16, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
         }
         {
             var sbx = KBox(pp, Tr("الاختصارات", "Shortcuts"), Tr("بيد اللاعب الأول، وتشتغل في كل الأيادي.", "On player 1's controller, on every controller."));
@@ -782,7 +803,7 @@ public partial class SettingsView : UserControl
         gameTimer.Tick += (_, _) => { gameTimer.Stop(); ShowGameScan(); };
         gamesBox.TextChanged += (_, _) => { gameTimer.Stop(); gameTimer.Start(); };
         fromLinks = new WrapPanel { Margin = T("0,4,0,0") }; if (!settings) pw.Children.Add(fromLinks);
-        biosTitle = Text(pw, settings ? Tr("مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)", "BIOS, firmware and keys folder (optional)") : Tr("٣. ملفات النظام (BIOS) (اختياري)", "3. BIOS (optional)"), 18, White, true, "0,16,0,4");
+        biosTitle = Text(pw, settings ? Tr("مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)", "BIOS, firmware and keys folder (optional)") : Tr("ملفات النظام (BIOS) (اختياري)", "BIOS (optional)"), 18, White, true, "0,16,0,4");
         fromChecks = new StackPanel { IsVisible = false, Margin = T("0,0,0,4") }; pw.Children.Add(fromChecks);
         biosBox = PathRow(pw, "");
         biosHelp = Text(pw, Tr("اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.", "Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings."), 14, Gray);
@@ -955,7 +976,7 @@ public partial class SettingsView : UserControl
             if (running && cachedAt is { } at)   // the last result shown while the new one comes
             {
                 int ago = (int)(DateTime.Now - at).TotalMinutes;
-                var when = ago < 1 ? Tr("قبل شوي", "just now") : ago < 60 ? Tr($"قبل {ago} دقيقة", $"{ago} min ago") : at.ToString("d/M h:mm", System.Globalization.CultureInfo.InvariantCulture);
+                var when = ago < 1 ? Tr("قبل شوي", "just now") : ago < 60 ? Tr($"قبل {Lang.Minutes(ago)}", $"{Lang.Minutes(ago)} ago") : at.ToString("d/M h:mm", System.Globalization.CultureInfo.InvariantCulture);
                 Text(checkPanel, Tr($"هذي نتيجة آخر فحص ({when})، وأفحص من جديد الحين…", $"This is the last check ({when}); checking again now…"), 13, Gray, false, "0,0,0,6");
             }
             var rows = steps.Select(c => (c, isDoing: false)).ToList();
@@ -976,7 +997,7 @@ public partial class SettingsView : UserControl
                 if (c.Path != null) { var pt = Text(checkPanel, c.Path, 13, Gray, false, "26,0,0,2"); pt.FlowDirection = FlowDirection.LeftToRight; pt.HorizontalAlignment = HorizontalAlignment.Left; }   // a path on its own line, left to right
             }
         }
-        string Ago(DateTime at) { int ago = (int)(DateTime.Now - at).TotalMinutes; return ago < 1 ? Tr("قبل شوي", "just now") : ago < 60 ? Tr($"قبل {ago} دقيقة", $"{ago} min ago") : at.ToString("d/M h:mm", System.Globalization.CultureInfo.InvariantCulture); }
+        string Ago(DateTime at) { int ago = (int)(DateTime.Now - at).TotalMinutes; return ago < 1 ? Tr("قبل شوي", "just now") : ago < 60 ? Tr($"قبل {Lang.Minutes(ago)}", $"{Lang.Minutes(ago)} ago") : at.ToString("d/M h:mm", System.Globalization.CultureInfo.InvariantCulture); }
         ShowSaveChecks = async () =>
         {
             var kind = saveKind; var folder = saveBox.Text?.Trim() ?? ""; int me = ++round;
@@ -1161,8 +1182,8 @@ public partial class SettingsView : UserControl
         int mb = emus.Sum(e => DlMb.TryGetValue(e, out var v) ? v : 60) + (emus.Any(e => e.StartsWith("RA-")) ? 200 : 0);
         string size = mb < 1000 ? Tr($"{mb} ميجا", $"{mb} MB") : Tr($"{Math.Round(mb / 1024.0, 1)} جيجا", $"{Math.Round(mb / 1024.0, 1)} GB");
         int min = Math.Max(1, (int)Math.Ceiling(mb / 8.0 / 60));
-        string nA = n switch { 1 => "جهاز واحد", 2 => "جهازين", <= 10 => $"{n} أجهزة", _ => $"{n} جهاز" };
-        string mA = min switch { 1 => "دقيقة", 2 => "دقيقتين", <= 10 => $"{min} دقايق", _ => $"{min} دقيقة" };
+        string nA = Lang.Systems(n);
+        string mA = Lang.Minutes(min);
         dlText.Text = Tr($"⬇ بننزّل محاكيات {nA}: تقريباً {size}، وتاخذ قرابة {mA}. يتغيّر لما تشيل جهاز أو تضيفه.", $"⬇ We will download the emulators for {n} system{(n == 1 ? "" : "s")}: about {size}, around {min} minute{(min == 1 ? "" : "s")}. It changes as you add or remove a system.") + L;
     }
 
@@ -1339,7 +1360,7 @@ public partial class SettingsView : UserControl
         };
         fromLinks.Children.Add(pick);
         // part 3: its BIOS and its saves, two ticks; nothing used: the BIOS folder box
-        biosTitle.Text = used ? Tr("٣. ملفات النظام (BIOS) وملفات الحفظ", "3. BIOS and saves") : Tr("٣. ملفات النظام (BIOS) (اختياري)", "3. BIOS (optional)");
+        biosTitle.Text = used ? Tr("ملفات النظام (BIOS) وملفات الحفظ", "BIOS and saves") : settings ? Tr("مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)", "BIOS, firmware and keys folder (optional)") : Tr("ملفات النظام (BIOS) (اختياري)", "BIOS (optional)");
         fromChecks.IsVisible = used;
         bool biosFromIt = used && f!.Bios != "" && biosBox.Text?.Trim() == f.Bios;
         if (used)
@@ -1388,18 +1409,18 @@ public partial class SettingsView : UserControl
         {
             var known = r.Loose.Where(l => l.System != null && !l.System.Contains('/')).ToList(); var unk = r.Loose.Except(known).ToList();
             var by = known.GroupBy(l => l.System!).OrderByDescending(g => g.Count()).Select(g => $"{sysList.First(s => (string)s["id"]! == g.Key)["name"]} ({g.Count()})").ToList();
-            Text(gameScanPanel, Tr($"فيه {r.Loose.Count} لعبة برا مجلدات الأجهزة", $"{r.Loose.Count} games are outside the system folders") + (by.Count > 0 ? ": " + string.Join(Tr("، ", ", "), by) : "") + "." + L, 14, Amber, false, "0,10,0,2");
+            Text(gameScanPanel, Tr($"فيه {Lang.Games(r.Loose.Count)} برا مجلدات الأجهزة", $"{Lang.Games(r.Loose.Count)} outside the system folders") + (by.Count > 0 ? ": " + string.Join(Tr("، ", ", "), by) : "") + "." + L, 14, Amber, false, "0,10,0,2");
             if (unk.Count > 0) Text(gameScanPanel, Tr($"ما عرفت جهاز {unk.Count} منها: ", $"Could not tell the system of {unk.Count}: ") + string.Join(Tr("، ", ", "), unk.Take(5).Select(u => u.Name)) + (unk.Count > 5 ? "…" : "") + L, 13, Gray);
             if (known.Count > 0)
             {
-                var sb = Btn(Tr($"رتّب الـ {known.Count} لعبة في مجلد لكل جهاز", $"Sort the {known.Count} games into a folder per system"), pad: "12,5,12,5"); sb.Margin = T("0,6,0,0"); sb.HorizontalAlignment = HorizontalAlignment.Left; gameScanPanel.Children.Add(sb);
+                var sb = Btn(Tr($"رتّب {Lang.Games(known.Count)} في مجلد لكل جهاز", $"Sort {Lang.Games(known.Count)} into a folder per system"), pad: "12,5,12,5"); sb.Margin = T("0,6,0,0"); sb.HorizontalAlignment = HorizontalAlignment.Left; gameScanPanel.Children.Add(sb);
                 sb.Click += async (_, _) =>
                 {
                     if (!await Msg(Tr($"تنتقل الألعاب اللي برا المجلدات لمجلد لكل جهاز داخل نفس مجلد ألعابك ({dir}). ما ينمسح شي، وكل نقل ينكتب في ملف oasis-sorted داخل المجلد عشان تعرف وين راحت.\n\nتكمّل؟", $"The loose games move into a folder per system inside your games folder ({dir}). Nothing is deleted, and every move is written to an oasis-sorted file in the folder so you know where each went.\n\nGo on?"), Tr("ترتيب الألعاب", "Sorting the games"), yesNo: true)) return;
                     var into = sysList.ToDictionary(s => (string)s["id"]!, s => Path.Combine(dir, (string)s["folder"]!));
                     foreach (var (p, sid) in gameSys) if (sid != "") into[sid] = p;   // a folder they already have for it
                     var (moved, log) = await Task.Run(() => GameDetect.Sort(dir, r.Loose, into));
-                    await Msg(Tr($"انتقلت {moved} لعبة. الملف اللي فيه كل نقل:\n{log}", $"{moved} games moved. The file with every move:\n{log}"), Tr("ترتيب الألعاب", "Sorting the games"));
+                    await Msg(Tr($"انتقلت {Lang.Games(moved)}. الملف اللي فيه كل نقل:\n{log}", $"{Lang.Games(moved)} moved. The file with every move:\n{log}"), Tr("ترتيب الألعاب", "Sorting the games"));
                     ShowGameScan();
                 };
             }
@@ -1910,7 +1931,7 @@ public partial class SettingsView : UserControl
         var (sel, emus) = BuildSelection();
         // (Windows: the first install runs the setup folder's own installer\Install-Steps.ps1, WinSetup.cs; a build outside a setup folder can't)
         if (OperatingSystem.IsWindows() && !settings && !WinSetup.Active) { status.Text = Tr("ما لقيت ملفات برنامج التثبيت (مجلد installer). شغّل Setup.exe من المجلد اللي فكّيته.", "Couldn't find the setup's files (the installer folder). Run Setup.exe from the folder you extracted.") + L; return; }
-        running = true; next.IsEnabled = false; back.IsEnabled = false; quit.IsEnabled = false; next.Content = "…"; logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
+        running = true; next.IsEnabled = false; back.IsEnabled = false; quit.IsEnabled = false; next.Content = Busy(0); logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
         // Windows: the same save as the PowerShell Settings (Install.ps1 Start-Save): its selection file, then Install-Steps.ps1 -Modify,
         // hidden, its status file read into the same bar and lines (WinSave)
         // (the first install: Install.ps1's own Start-Save, its full selection and arguments, the setup folder's Install-Steps.ps1)

@@ -246,7 +246,7 @@ public sealed partial class LibraryView : Control
         if (row)
         {
             var real = Systems.Where(LibData.Real).ToList();
-            var ct = T(Lang.Tr($"{real.Sum(s => s.Games.Count)} لعبة في {real.Count} أجهزة", $"{real.Sum(s => s.Games.Count)} games on {real.Count} systems"), fs, Th.Text2, 0, 1, Medium);
+            var ct = T(Lang.Tr($"{Lang.Games(real.Sum(s => s.Games.Count))} في {Lang.Systems(real.Count)}", $"{Lang.Games(real.Sum(s => s.Games.Count))} on {Lang.Systems(real.Count)}"), fs, Th.Text2, 0, 1, Medium);
             dc.DrawText(ct, new Point(Rtl ? x - ct.Width : x, cy - ct.Height / 2)); x += (Rtl ? -1 : 1) * (ct.Width + fs * 0.9);
             if (games) {
             var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.9, Th.Text2, 0, 1, Medium);
@@ -262,7 +262,7 @@ public sealed partial class LibraryView : Control
             var parts = new List<(Bitmap? bmp, FormattedText? txt, bool key)>();
             foreach (var b in button.Split(' '))
             {
-                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], Math.Max(fs * 0.74, 12), Th.Text, face: Medium), true)); continue; }   // (never under 12 px)
+                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], Math.Max(fs * 0.74, Math.Min(12, fs * 0.9)), Th.Text, face: Medium), true)); continue; }   // (the same rule on Windows and Linux: a little under the words, never above them; at least 12 px when the words have room for it)
                 // the controller's picture in the text colour (a copy made from its pixels: Ds.Tint), never the bare symbol: ✕ □ ☰ have
                 // no letters in Segoe UI Variable or Plex
                 var bmp = PromptFile.TryGetValue(b, out var n) && n != "" && Prompts.Get(n) is { } pb ? Ds.Tint(pb, Th.Text) ?? pb : null;
@@ -279,7 +279,7 @@ public sealed partial class LibraryView : Control
                     dc.DrawImage(bm, new Rect(bm.Size), new Rect(left, cy - icon / 2, icon, icon));   // (already in the text colour)
                 else if (key)
                 {
-                    var cap = new Rect(left, cy - icon / 2, w, icon);
+                    double capH = Math.Max(icon, txt!.Height + fs * 0.3); var cap = new Rect(left, cy - capH / 2, w, capH);   // (the key's outline around its name, whatever the font's height)
                     dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.28)), Math.Max(1, U)), cap, icon * 0.26, icon * 0.26);
                     dc.DrawText(txt!, new Point(cap.X + (w - txt!.Width) / 2, cy - txt.Height / 2));
                 }

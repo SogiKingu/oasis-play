@@ -502,6 +502,7 @@ public sealed class WinGame
                 var lines = new List<string>();
                 for (int i = 0; i < 4; i++) lines.Add($"input_player{i + 1}_joypad_index = \"{(i < players.Count && players[i].Sdl2Index >= 0 ? players[i].Sdl2Index : 15)}\"");   // 15 = none (never -1: RetroArch crashes on it)
                 if (Core == "azahar") lines.Add("video_driver = \"glcore\"");
+                else if (RaVideo.Driver(root) is var vd && vd != "vulkan") lines.Add($"video_driver = \"{vd}\"");   // (no Vulkan on this PC, or it failed here: RaVideo.cs)
                 // in-game menu cheats: the game's cheat list loads by itself, the menu turns cheats on/off over the network command port
                 lines.AddRange(new[] { "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "apply_cheats_after_load = \"true\"" });
                 if (homeMenu) lines.Add("input_menu_toggle_btn = \"99\"");   // Home is our menu: RetroArch's own menu stays on F1 only
@@ -994,7 +995,7 @@ public sealed class WinGame
             raCfg = $"{raCfg}|{raResume}|{raPlayerCfg}";   // (the player's saves folders last)
         }
 
-        Process? proc = null; WatchResult w; bool first = true;
+        Process? proc = null; WatchResult w; bool first = true, videoRetried = false;
         do
         {
             var args0 = E.Args(this);
@@ -1021,6 +1022,14 @@ public sealed class WinGame
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
             exeShown = exe; FailedFast = result == 0 && (w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15 || (DateTime.Now - playStart).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
+            // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)
+            if (FailedFast && Emu == "retroarch" && Core != "azahar" && !videoRetried && !DryRun && RaVideo.Driver(root) == "vulkan")
+            {
+                videoRetried = true; RaVideo.KeepD3d11(root);
+                try { File.AppendAllText(Path.Combine(here, @"runtime\retroarch-players.cfg"), "video_driver = \"d3d11\"\r\n"); } catch (Exception e) { Log("video driver: " + e.Message); }
+                Log("RetroArch quit at once on Vulkan: again on d3d11, kept for this PC"); FailedFast = false; result = 3; continue;
+            }
             extra = new();
             if (result == 4) playerState = FreshState();
             if (result == 2)

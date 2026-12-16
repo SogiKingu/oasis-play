@@ -22,8 +22,10 @@ public static class Hardware
     public static string ScoreLevel(int s) => s >= 180 ? "high" : s >= 110 ? "desktop" : s >= 55 ? "mid" : s >= 35 ? "handheld" : "small";
     public static string ScreenLevel(int h) => h <= 900 ? "small" : h <= 1300 ? "handheld" : h <= 1700 ? "mid" : "desktop";
 
+    static bool scanned;
     public static void Scan()
     {
+        if (scanned) return; scanned = true;   // (once per program: a view made again for a new look does not scan again)
         if (OperatingSystem.IsWindows()) ScanWindows();
         else
         {
@@ -51,6 +53,10 @@ public static class Hardware
         Gpu = string.Join(" + ", sep.Count > 0 ? sep : gpus);
         GpuScore = gpus.Count == 0 ? 50 : gpus.Max(Score);
         Auto = GpuScore >= 180 ? "high" : GpuScore >= 110 ? "desktop" : GpuScore >= 55 ? "mid" : "handheld";
+        // no real graphics card known (a virtual machine's display, remote desktop, a driver missing): not a sign of a weak handheld.
+        // A PC like that gets the middle level; "handheld" / "small" only for a real handheld (below) or a card known to be weak
+        // (the same rule as gpu-tiers.ps1 Get-ScannedProfile on Windows)
+        if (gpus.Count == 0) Auto = "mid";
         var dev = OasisPlay.Handheld.Find();
         Handheld = dev != null || (!OperatingSystem.IsWindows() && Read("/sys/class/dmi/id/chassis_type") == "11" && OasisPlay.Handheld.HasBattery());   // (Windows: a known handheld by its firmware's name)
         if (Handheld)

@@ -55,7 +55,7 @@ function Get-GpuInfo {
   $best = $null
   foreach ($c in @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue)) {
     $n = ($c.Name -replace '\((R|TM)\)', '' -replace '\s+', ' ').Trim()
-    if ($n -match 'Basic|Virtual|Parsec|Meta|Remote|Mirage') { continue }
+    if ($n -match 'Basic|Virtual|Parsec|Meta|Remote|Mirage|SVGA|VMware|VirtualBox|Hyper-V|QXL|virgl|llvmpipe') { continue }   # (a virtual machine's or remote desktop's display: no real card)
     $score = $null
     foreach ($row in $script:GpuTable) { if ($n -match $row[0]) { $score = $row[1]; break } }
     if ($null -eq $score) { $score = if ($n -match 'NVIDIA|RTX|GTX') { 100 } elseif ($n -match 'Radeon RX|Arc A|Arc B') { 90 } else { 20 } }   # a card this list does not know yet
@@ -98,7 +98,10 @@ function Get-HandheldInfo {
 }
 function Get-ScannedProfile {
   $hi = Get-HandheldInfo; if ($hi) { return $hi.Profile }   # a handheld: by its screen and its chip
-  $s = (Get-GpuInfo).Score
+  $g = Get-GpuInfo; $s = $g.Score
+  # no real card found (a virtual machine, remote desktop, no driver): the middle level, never "handheld" (that is for a real handheld
+  # above, or a card known to be weak); the same rule as Linux (Setup/Hardware.cs)
+  if (-not $g.Name) { return 'mid' }
   if ($s -ge 180) { 'high' } elseif ($s -ge 110) { 'desktop' } elseif ($s -ge 55) { 'mid' } else { 'handheld' }
 }
 function Get-DeviceProfile {
@@ -124,4 +127,23 @@ function Get-CpuInfo {
   elseif ($n -match 'Core i\d-(\d{4,5})') { $num = $matches[1]; $gen = if ($num.Length -eq 5) { [int]$num.Substring(0, 2) } else { [int]$num.Substring(0, 1) }; if ($gen -lt 8) { $weak = $true; $why = "Intel gen $gen" } }
   elseif ($n -match 'Ryzen \d (\d)\d{3}') { if ([int]$matches[1] -le 2) { $weak = $true; $why = "Ryzen $($matches[1])000" } }
   [pscustomobject]@{ Name = $n; Cores = $cores; Weak = $weak; Why = $why }
+}
+
+# ---- RetroArch's video driver: Vulkan where this PC has it (OpenGL full screen hides the in-game menu on NVIDIA), else Direct3D 11.
+# A PC without Vulkan (a virtual machine, an old card, remote desktop) got a game that quit at once. A PC where Vulkan failed in a game
+# keeps d3d11 for good: the games window writes Tools\retroarch-video.txt (WinLaunch.cs, RaVideo.cs), and the settings guard, update
+# and repair read it here, so they never put Vulkan back on it. (Linux: RetroArch runs on glcore there, Emulators.cs.)
+function Test-Vulkan {
+  if ($env:OASIS_FAKE_NOVULKAN -eq '1') { return $false }   # (a test)
+  if (-not (Test-Path (Join-Path $env:SystemRoot 'System32\vulkan-1.dll'))) { return $false }   # (the loader: comes with every Vulkan driver)
+  # a driver that has Vulkan: registered by the display driver itself, or in the old Khronos list
+  try { foreach ($s in Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue) {   # (its Properties key is closed to users: skipped, not the end)
+    $p = Get-ItemProperty -LiteralPath $s.PSPath -ErrorAction SilentlyContinue; if ($p -and ($p.VulkanDriverName -or $p.VulkanDriverNameWow)) { return $true } } } catch {}
+  try { if (@((Get-Item 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -ErrorAction Stop).Property).Count -gt 0) { return $true } } catch {}
+  $false
+}
+function Get-RaVideoDriver([string]$Root) {
+  $f = Join-Path $Root 'Tools\retroarch-video.txt'
+  if (Test-Path -LiteralPath $f) { $v = ([string](Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue)).Trim(); if ($v -in 'd3d11', 'vulkan', 'glcore', 'gl', 'd3d12') { return $v } }
+  if (Test-Vulkan) { 'vulkan' } else { 'd3d11' }
 }
