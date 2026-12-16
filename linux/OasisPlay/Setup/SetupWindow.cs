@@ -2009,6 +2009,8 @@ public partial class SettingsView : UserControl
         if (what.Contains('+')) { foreach (var part in what.Split('+')) TestPage(part); return; }
         if (what.StartsWith("tab:") && int.TryParse(what[4..], out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); return; }
         if (what.StartsWith("scroll:") && double.TryParse(what[7..], out var sy)) { DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500)); return; }
+        // fix / fix:media: Check and fix (opened with --settings repair) presses "Fix" / «دوّر وحمّل» once its checks show
+        if (what is "fix" or "fix:media") { DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(what == "fix" ? null : "media"), TimeSpan.FromSeconds(1)); return; }
         if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();
         else if (what.StartsWith("emu:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[4..]) is { page: { } pg } ep) OpenSection(titles[pg], new[] { pg }, pEmus);
         // files:<id>: that emulator's "games and their files" over Settings (with --shot f: a picture of it, f-files.png, after 3 s)
@@ -2150,7 +2152,7 @@ public partial class SettingsView : UserControl
         if (pg == "folders" && settings) { ShowEmus(); OpenFolders(); }   // settings --page folders: Systems and emulators > Folders
         if (pg == "storage" && settings) { ShowEmus(); OpenStorage(); }   // settings --page storage: Systems and emulators > Storage   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
         if (pg is "handheld" or "handheld:end" && settings && pHandheld != null) { OpenFor(pHandheld); if (pg == "handheld:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page handheld[:end] (OASIS_FAKE_HANDHELD=device on a PC without a battery)
-        if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix]: Check and fix (--fix: presses "Fix")
+        if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(a.SkipWhile(x => x != "--fix").Skip(1).FirstOrDefault()), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix [media]]: Check and fix (--fix: presses "Fix"; media: «دوّر وحمّل»)
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)
         if (pg == "players" && settings && (tpl != null || a.Contains("--playstats"))) Opened += (_, _) => DispatcherTimer.RunOnce(() => PlayersPage.Test(tpl), TimeSpan.FromMilliseconds(800));
         if (pg?.StartsWith("emu:") == true) { BuildPages(); var ep = pages.FirstOrDefault(x => titles.TryGetValue(x, out var tn) && tn == pg[4..]); if (ep != null) { at = pages.IndexOf(ep); ShowPage(); if (a.Contains("--down")) Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromMilliseconds(700)); } }   // --page emu:Lichii [--down]: an emulator's page by its name (--down: scrolled to its end)

@@ -20,8 +20,8 @@ namespace OasisPlay.Setup;
 
 public static class Repair
 {
-    /// (test: settings --page repair --fix presses "Fix" once the checks show)
-    public static Action? TestFix;
+    /// (test: settings --page repair --fix presses "Fix" once the checks show; --fix media: «دوّر وحمّل»)
+    public static Action<string?>? TestFix;
     /// the games window reads its lists again (new games, new pictures) once Settings close (LibrarySettings.cs)
     public static Action? ListsChanged;
     public record Check(string id, bool ok, string ar, string en, string dAr, string dEn, string? fix);
@@ -311,7 +311,7 @@ public static class Repair
             if (what.Contains("program") && WinWaitsForRestart)   // (Windows: the files in use go in at the next start)
             { msg.Text += Tr(" اقفل Oasis Play وافتحه من جديد عشان تكمل ملفات البرنامج.", " Close Oasis Play and open it again to finish the program's files."); msg.Foreground = SettingsView.ShAcc; }
         }
-        TestFix = async () => { if (!shown) { shown = true; await Show(); } if (todo.Count > 0) Fix1(todo.ToList()); };
+        TestFix = async what => { if (!shown) { shown = true; await Show(); } while (busy) await Task.Delay(200); if (what == "media") Fix1(new() { "media" }); else if (todo.Count > 0) Fix1(todo.ToList()); };
         // checked the first time the page shows (not when Settings opens)
         p.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && p.IsVisible && !shown) { shown = true; _ = Show(); } };
         p.AttachedToVisualTree += (_, _) => { if (p.IsVisible && !shown) { shown = true; _ = Show(); } };
