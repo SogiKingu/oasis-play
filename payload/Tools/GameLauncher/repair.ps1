@@ -7,6 +7,9 @@
     lists     : a game list or the systems list that cannot be read: kept in Backup, made again (build-esde.ps1)
   (the game browser, oasis-play.exe, is one of Oasis Play's files: "program" brings it back. ES-DE is not used since 0.23.)
     shortcuts : the desktop icons (make-shortcuts.ps1)
+    media     : (Settings offers it always, not a fault) the games' folders looked at again (build-esde.ps1: new games in the lists), the game
+                info (get-metadata.ps1), the pictures no game has yet (get-covers.ps1, then get-screenshots.ps1), the lists again with the info in.
+                A picture that is there is never touched. (A wrong cover: the game's page, «الغلاف غلط؟», in oasis-play.exe)
   Saves, game lists that are fine, and every choice made in Settings are not touched. BIOS and free space are only shown: the person adds those.
 #>
 param([string]$Fix, [string]$Status)
@@ -78,6 +81,19 @@ foreach ($f in @($Fix -split ',')) {
         foreach ($x in @(Get-Item (Join-Path $es 'custom_systems\es_systems.xml') -ErrorAction SilentlyContinue) + @(Get-ChildItem (Join-Path $es 'gamelists') -Filter gamelist.xml -Recurse -ErrorAction SilentlyContinue)) {
           try { [void]([xml][IO.File]::ReadAllText($x.FullName, [Text.Encoding]::UTF8)) } catch { $to = Join-Path $bk ($x.FullName.Substring($es.Length + 1)); New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Move-Item -LiteralPath $x.FullName $to -Force }
         }
+        [void](& $ps (Join-Path $here 'build-esde.ps1') @())
+      }
+      'media' {
+        Say '(1 of 4) Looking for new games' '(1 من 4) جاري البحث عن ألعاب جديدة'
+        [void](& $ps (Join-Path $here 'build-esde.ps1') @())
+        Say '(2 of 4) Downloading the game info (the first time a big file, a few minutes)' '(2 من 4) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)'
+        [void](& $ps (Join-Path $here 'get-metadata.ps1') @())
+        Say '(3 of 4) Downloading the missing covers' '(3 من 4) جاري تنزيل الأغلفة الناقصة'
+        # (a line per system as it finishes: "gc  games 8  matched 8  images 0")
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -match '^(\S+)\s+games\s+\d+') { Say "(3 of 4) Downloading the missing covers: $($Matches[1]) done" "(3 من 4) جاري تنزيل الأغلفة الناقصة: خلص $($Matches[1])" } }
+        Say '(3 of 4) Downloading the pictures still missing' '(3 من 4) جاري تنزيل الصور اللي باقي ناقصة'
+        [void](& $ps (Join-Path $here 'get-screenshots.ps1') @())
+        Say '(4 of 4) Updating the game lists' '(4 من 4) جاري تحديث قوائم الألعاب'
         [void](& $ps (Join-Path $here 'build-esde.ps1') @())
       }
       'shortcuts' { Say 'Making the desktop icons' 'جاري تجهيز أيقونات سطح المكتب'; [void](& $ps (Join-Path $root 'Tools\make-shortcuts.ps1') @()) }

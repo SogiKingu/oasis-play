@@ -59,6 +59,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void MakeSettings()
     {
         Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / Ds.TopBarH; Setup.SettingsView.RescanGames = Rescan;
+        Setup.Repair.ListsChanged = () => Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (Check and fix's «دوّر وحمّل»: new games and pictures, read once Settings close)
         Setup.SettingsView.LookChanged = () =>
         {
             // (the view: shown when Settings close; the size: at once, Settings with it)

@@ -5,6 +5,9 @@
 //   lists     : a game list that cannot be read: kept in Backup, made again (GameList.Build)
 // (ES-DE is not used since 0.23: the game browser is this program, so "program" covers it)
 //   shortcuts : the menu and desktop icons
+//   media     : always offered (not a fault): the games' folders looked at again (new games in the lists) and the pictures every game has
+//               not got downloaded (covers, screenshots, title screens, game info). A picture there is never touched (Windows: repair.ps1,
+//               the setup's scripts; Linux: GameList / Media). A wrong one: the game's page, «الغلاف غلط؟» (Setup/CoverFix.cs)
 // BIOS and free space are only shown: the person adds those.
 using System.Text.Json.Nodes;
 using Avalonia;
@@ -19,6 +22,8 @@ public static class Repair
 {
     /// (test: settings --page repair --fix presses "Fix" once the checks show)
     public static Action? TestFix;
+    /// the games window reads its lists again (new games, new pictures) once Settings close (LibrarySettings.cs)
+    public static Action? ListsChanged;
     public record Check(string id, bool ok, string ar, string en, string dAr, string dEn, string? fix);
     static string Tools => Path.Combine(Paths.Root, "Tools");
     static readonly Dictionary<string, string> Flatpaks = new() { ["Dolphin"] = "org.DolphinEmu.dolphin-emu", ["RetroArch"] = "org.libretro.RetroArch" };
@@ -72,7 +77,45 @@ public static class Repair
 
     public static List<Check> Checks(JsonArray catalog)
     {
-        if (OperatingSystem.IsWindows()) return WinChecks();
+        var r = OperatingSystem.IsWindows() ? WinChecks() : LinuxChecks(catalog);
+        r.Add(MediaCheck());
+        return r;
+    }
+    /// how many games there are and how many have no cover (the lists and the picture folders, nothing downloaded): quick
+    public static (int games, int noCover) Pictures()
+    {
+        int n = 0, none = 0;
+        try
+        {
+            var sf = Path.Combine(EsData, "custom_systems", "es_systems.xml"); if (!File.Exists(sf)) return (0, 0);
+            foreach (var s in System.Xml.Linq.XDocument.Load(sf).Root!.Elements("system"))
+            {
+                var name = (string?)s.Element("name") ?? ""; if (name is "" or "players" or "multiplayer" or "settings" or "exit") continue;
+                var gl = Path.Combine(EsData, "gamelists", name, "gamelist.xml"); if (!File.Exists(gl)) continue;
+                var cov = Path.Combine(EsData, "downloaded_media", name, "covers");
+                var have = Directory.Exists(cov) ? Directory.EnumerateFiles(cov, "*", SearchOption.AllDirectories).Select(f => Path.ChangeExtension(Path.GetRelativePath(cov, f), null)!.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>();
+                foreach (var g in System.Xml.Linq.XDocument.Load(gl).Root!.Elements("game"))
+                {
+                    if ((string?)g.Element("hidden") == "true") continue;
+                    var p = ((string?)g.Element("path") ?? "").TrimStart('.', '/'); if (p == "") continue;
+                    n++; if (!have.Contains(Path.ChangeExtension(p, null)!)) none++;
+                }
+            }
+        }
+        catch (Exception e) { Ui.Log("repair: pictures: " + e.Message); }
+        return (n, none);
+    }
+    static Check MediaCheck()
+    {
+        var (n, none) = Pictures();
+        const string howAr = " «دوّر وحمّل» يضيف الألعاب الجديدة ويحمّل الصور الناقصة بس، وصورك تبقى. من دقيقة لكم دقيقة، ويحتاج الإنترنت.";
+        const string howEn = " «Look and download» adds new games and downloads only the missing pictures; yours stay. A minute to a few minutes; it needs the internet.";
+        return new("media", true, "الألعاب وصورها", "Games and their pictures",
+            (none == 0 ? $"كل الألعاب ({n}) لها غلاف." : $"{Lang.Games(none)} من {n} بدون غلاف.") + howAr,
+            (none == 0 ? $"Every game ({n}) has a cover." : $"{none} of {n} games have no cover.") + howEn, "media");
+    }
+    static List<Check> LinuxChecks(JsonArray catalog)
+    {
         var r = new List<Check>(); var inst = Installed();
         // 1. the program
         var bad = new[] { "oasis-play", "libSDL3.so.0" }.Where(f => !File.Exists(Path.Combine(Tools, f))).ToList();
@@ -151,6 +194,22 @@ public static class Repair
                         GameList.Build(Ui.Log, force: true); Players.SyncTile();
                         break;
                     }
+                    case "media":
+                    {
+                        // the lists (new games), the pictures libretro-thumbnails has, the game info and the pictures still missing from
+                        // LaunchBox, the lists again with the info in, and the translated copies' labels: as the setup does them
+                        say("(1 of 4) Looking for new games", "(1 من 4) جاري البحث عن ألعاب جديدة");
+                        GameList.Build(Ui.Log, force: true);
+                        say("(2 of 4) Downloading the missing covers", "(2 من 4) جاري تنزيل الأغلفة الناقصة");
+                        Media.Covers(Ui.Log, step: (sys, i, n) => say($"(2 of 4) Downloading the missing covers: {SysName(sys)} ({i} of {n})", $"(2 من 4) جاري تنزيل الأغلفة الناقصة: {SysName(sys)} ({i} من {n})"));
+                        say("(3 of 4) Downloading the game info (the first time a big file, a few minutes)", "(3 من 4) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)");
+                        try { GameList.Info(Ui.Log); } catch (Exception x) { Ui.Log("repair: game info: " + x.Message); }
+                        say("(4 of 4) Updating the game lists", "(4 من 4) جاري تحديث قوائم الألعاب");
+                        GameList.Build(Ui.Log, force: true); Media.Copies(Ui.Log);
+                        try { GameList.Labels(Ui.Log); } catch (Exception x) { Ui.Log("repair: labels: " + x.Message); }
+                        Players.SyncTile();
+                        break;
+                    }
                     case "shortcuts":
                     {
                         say("Making the icons", "جاري تجهيز الأيقونات");
@@ -168,6 +227,11 @@ public static class Repair
                 }
             }
             catch (Exception x) { Ui.Log($"repair {f}: {x.Message}"); }
+    }
+    /// a system's name as the games screen shows it ("gc" -> "Nintendo GameCube")
+    static string SysName(string sys)
+    {
+        try { return System.Xml.Linq.XDocument.Load(Path.Combine(EsData, "custom_systems", "es_systems.xml")).Root!.Elements("system").FirstOrDefault(s => (string?)s.Element("name") == sys)?.Element("fullname")?.Value ?? sys; } catch { return sys; }
     }
     static void Run(string exe, params string[] a) { try { var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false }; foreach (var x in a) psi.ArgumentList.Add(x); System.Diagnostics.Process.Start(psi)!.WaitForExit(30 * 60000); } catch (Exception e) { Ui.Log($"repair: {exe}: {e.Message}"); } }
 
@@ -207,12 +271,12 @@ public static class Repair
                 if (!first) box.Children.Add(new Border { Height = 1, Background = SettingsView.ShLine }); first = false;
                 var dp = new DockPanel { Margin = new Thickness(0, 14) }; box.Children.Add(dp);
                 var mk = Mark(c.ok); DockPanel.SetDock(mk, Dock.Left); dp.Children.Add(mk);
-                if (!c.ok && c.fix != null) { var one = c.fix; var f = Pill(Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
+                if ((!c.ok || c.id == "media") && c.fix != null) { var one = c.fix; var f = Pill(c.id == "media" ? Tr("دوّر وحمّل", "Look and download") : Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap });
                 tx.Children.Add(SettingsView.KSmall(En ? c.dEn : c.dAr));
             }
-            todo = checks.Where(c => !c.ok && c.fix != null).Select(c => c.fix!).ToList();
+            todo = checks.Where(c => !c.ok && c.fix != null && c.id != "media").Select(c => c.fix!).ToList();   // («دوّر وحمّل» is not a fault: never in "Fix all")
             left = checks.Count(c => !c.ok);
             headline.Text = Tr("آخر فحص: الحين", "Last check: just now");
             msg.Text = after ?? (left == 0 ? Tr("كل شي تمام.", "Everything is fine.") : left == 1 ? Tr("لقينا شي واحد يحتاج تصليح.", "We found one thing that needs fixing.") : left == 2 ? Tr("لقينا شيين يحتاجون تصليح.", "We found two things that need fixing.") : Tr($"لقينا {left} أشياء تحتاج تصليح.", $"We found {left} things that need fixing.")) + (after == null && todo.Count > 0 ? Tr(" بعض الإصلاحات تنزّل من الإنترنت.", " Some fixes download from the internet.") : "");
@@ -224,10 +288,23 @@ public static class Repair
         async void Fix1(List<string> what)
         {
             if (busy) return; busy = true; btns.IsEnabled = box.IsEnabled = false; btns.Opacity = box.Opacity = 0.5;
-            headline.Text = Tr("جاري الإصلاح …", "Fixing …");
-            await Task.Run(() => Fix(what, (en, ar) => Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …")));
+            bool media = what.Contains("media"); var before = media ? await Task.Run(Pictures) : default;
+            headline.Text = media ? Tr("جاري البحث والتنزيل …", "Looking and downloading …") : Tr("جاري الإصلاح …", "Fixing …");
+            if (media) msg.Text = Tr("ياخذ من دقيقة لكم دقيقة حسب عدد الألعاب والإنترنت. تقدر تكمل وهو يشتغل.", "It takes a minute to a few minutes, by the number of games and the internet. You can go on meanwhile.");
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            await Task.Run(() => Fix(what, (en, ar) => Avalonia.Threading.Dispatcher.UIThread.Post(() => msg.Text = (En ? en : ar) + " …" + (media && clock.Elapsed.TotalSeconds >= 60 ? Tr($"  (مرّت {(int)clock.Elapsed.TotalMinutes} دقيقة)", $"  ({(int)clock.Elapsed.TotalMinutes} min so far)") : ""))));
             busy = false; btns.IsEnabled = box.IsEnabled = true; btns.Opacity = box.Opacity = 1;
             await Show();
+            if (media)
+            {
+                // what came: new games, covers; what is still without one (not found on the internet: the game's name shows instead)
+                var (n, none) = await Task.Run(Pictures); int added = Math.Max(0, n - before.games), got = Math.Max(0, before.noCover + added - none);
+                msg.Text = Tr($"خلص: {(added == 0 ? "ما فيه ألعاب جديدة" : $"انضافت {Lang.Games(added)}")}، {(got == 0 ? "وما نزل غلاف جديد" : $"ونزل غلاف {Lang.Games(got)}")}.", $"Done: {(added == 0 ? "no new games" : $"{Lang.Games(added)} added")}, {(got == 0 ? "no new covers" : $"covers for {Lang.Games(got)}")}.")
+                    + (none > 0 ? Tr($" {Lang.Games(none)} ما لقينا لها غلاف على الإنترنت، ويطلع اسمها بداله.", $" {Lang.Games(none)} have no cover on the internet: their names show instead.") : "")
+                    + Tr(" غلاف غلط؟ افتح صفحة اللعبة واختر «الغلاف غلط؟».", " A wrong cover? Open the game's page and choose «Wrong cover?».");
+                msg.Foreground = SettingsView.ShTeal; ListsChanged?.Invoke();
+                return;
+            }
             var still = what.Count(w => todo.Contains(w));
             msg.Text = still > 0 ? Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.") : left > 0 ? Tr("خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب تحت.", "Fixed. What is left is yours to add: see what it says below.") : Tr("خلص الإصلاح، وكل شي تمام.", "Fixed: everything is fine.");
             msg.Foreground = still > 0 ? SettingsView.ShAcc : SettingsView.ShTeal;
