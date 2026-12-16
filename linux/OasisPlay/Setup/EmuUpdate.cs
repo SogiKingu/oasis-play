@@ -24,7 +24,7 @@ public static class EmuUpdate
         ["Flycast"] = ("flyinghead/flycast", false, "^flycast-x86_64-.*\\.AppImage$", false),
         // (ES-DE is not updated any more: since 0.23 the games open in Oasis Play's own game browser)
     };
-    static string Target(string name) => name == "ES-DE" ? Paths.EsDe : Path.Combine(Paths.Root, "Emulators", name + ".AppImage");
+    static string Target(string name) => Path.Combine(Paths.Root, "Emulators", name + ".AppImage");
     static bool EsDeOpen() => OperatingSystem.IsWindows() ? GameList.EsDeOpen() : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
     public static bool Has(string name) => Sources.ContainsKey(name);
     /// another emulator for one game: put in the first time a game is switched to it
@@ -102,7 +102,7 @@ public static class EmuUpdate
         if (changed) File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
-    /// Settings > "Check and fix": a missing emulator or ES-DE comes back now (its newest version)
+    /// Settings > "Check and fix": a missing emulator comes back now (its newest version)
     public static bool Restore(string name)
     {
         try
