@@ -100,17 +100,17 @@ public partial class SettingsView
         b.GotFocus += (_, _) => Sweep(shine);
     }
 
-    /// the shine: a soft band of light across the part, from one end to the other, once (three quarters of a second, slowing at the end)
+    /// the shine: a soft band of light across the part, from one end to the other, once (Ds.MsPage, eased as every motion: Design.cs)
     internal static void Sweep(Border shine)
     {
-        if (!Motion || TopLevel.GetTopLevel(shine) is not { } top) return;
+        if (!Motion || !Ds.MotionNow || TopLevel.GetTopLevel(shine) is not { } top) return;
         var token = new object(); shine.Tag = token; var start = TimeSpan.MinValue;
         var glow = Color.Parse(Ui.Day ? "#8CFFFFFF" : "#59FFFFFF"); var none = Color.FromArgb(0, 255, 255, 255);
         void Frame(TimeSpan t)
         {
             if (shine.Tag != token) return;
             if (start == TimeSpan.MinValue) start = t;
-            double k = Math.Clamp((t - start).TotalMilliseconds / 750, 0, 1), e = 1 - (1 - k) * (1 - k), c = -0.8 + 2.6 * e;
+            double k = Math.Clamp((t - start).TotalMilliseconds / Ds.MsPage, 0, 1), e = Ds.Ease(k), c = -0.8 + 2.6 * e;
             if (k >= 1) { shine.Background = null; shine.Tag = null; return; }
             shine.Background = new LinearGradientBrush
             {
@@ -123,18 +123,18 @@ public partial class SettingsView
     }
 
     static object? pageInToken;
-    /// a page coming in: from the reading side, its first ten parts one after another, in about a third of a second (as the setup's)
+    /// a page coming in: from the reading side, its first ten parts one after another (Ds.MsPage, eased; the parts Ds.MsUi each, 30 ms apart)
     internal static void PageIn(Control? pg)
     {
         if (pg == null) return;
         pageInToken = null;
-        if (!Motion || TopLevel.GetTopLevel(pg) is not { } top) { pg.RenderTransform = null; return; }
+        if (!Motion || !Ds.MotionNow || TopLevel.GetTopLevel(pg) is not { } top) { pg.RenderTransform = null; return; }
         var kids = (pg as Panel)?.Children.Where(c => c.IsVisible).Take(10).Select(c => (c, was: c.Opacity)).ToList() ?? new();
         var token = new object(); pageInToken = token; var start = TimeSpan.MinValue;
         void Set(double ms)
         {
-            double k = Math.Clamp(ms / 320, 0, 1); pg.RenderTransform = k >= 1 ? null : new TranslateTransform(46 * (1 - (1 - (1 - k) * (1 - k))), 0);
-            for (int i = 0; i < kids.Count; i++) { double o = Math.Clamp((ms - 40 * i) / 260, 0, 1); kids[i].c.Opacity = kids[i].was * (1 - (1 - o) * (1 - o)); }
+            double k = Math.Clamp(ms / Ds.MsPage, 0, 1); pg.RenderTransform = k >= 1 ? null : new TranslateTransform(46 * (1 - Ds.Ease(k)), 0);
+            for (int i = 0; i < kids.Count; i++) { double o = Math.Clamp((ms - 30 * i) / Ds.MsUi, 0, 1); kids[i].c.Opacity = kids[i].was * Ds.Ease(o); }
         }
         Set(0);
         void Frame(TimeSpan t)
@@ -142,7 +142,7 @@ public partial class SettingsView
             if (pageInToken != token) { Set(10000); return; }
             if (start == TimeSpan.MinValue) start = t;
             double ms = (t - start).TotalMilliseconds; Set(ms);
-            if (ms < 320 + 40 * kids.Count + 260) top.RequestAnimationFrame(Frame); else { Set(10000); pageInToken = null; }
+            if (ms < Ds.MsPage + 30 * kids.Count + Ds.MsUi) top.RequestAnimationFrame(Frame); else { Set(10000); pageInToken = null; }
         }
         top.RequestAnimationFrame(Frame);
     }

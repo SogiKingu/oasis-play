@@ -29,6 +29,7 @@ public sealed partial class LibraryWindow
             var at = v.HitAt(p);
             v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;
             int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.Top } ht ? 10000 + ht.i : -1;
+            foreach (var (box, pad) in v.StateHits) if (box.Contains(p)) { hov = 20000 + pad; v.Cursor = Hand; }   // (a state's button: LibraryStates.cs)
             if (hov != v.Hover) { v.Hover = hov; v.InvalidateVisual(); }
         };
         v.PointerPressed += (_, e) =>
@@ -44,6 +45,7 @@ public sealed partial class LibraryWindow
                     // a window: the top bar's empty places move it, two clicks there make it big / small again
                     if (v.Windowed && v.HitAt(pt.Position) == null && pt.Position.Y < v.SettingsBarPx)
                     { if (e.ClickCount >= 2) MaxWindow(); else BeginMoveDrag(e); return; }
+                    if (StateClick(pt.Position)) return;   // (a state's button, or beside an alert card: LibraryStates.cs)
                     Click(pt.Position, e.ClickCount >= 2); return;
             }
         };
@@ -125,7 +127,7 @@ public sealed partial class LibraryWindow
             case LibraryView.TopClose: Close(); break;
             case LibraryView.TopUpdate: ShowUpdateAsk(); break;   // (a new Oasis Play: the question, LibraryJobs.cs)
             case LibraryView.TopNote: NoteClick(); break;   // (a notice: what it says, or away)
-            case >= LibraryView.TopLook and < LibraryView.TopLook + 5: SetLook(LibraryView.Looks[code - LibraryView.TopLook]); break;
+            case >= LibraryView.TopLook and < LibraryView.TopLook + 5: if (code - LibraryView.TopLook < LibraryView.Looks.Length) SetLook(LibraryView.Looks[code - LibraryView.TopLook]); break;
             case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
         }
         v.InvalidateVisual();

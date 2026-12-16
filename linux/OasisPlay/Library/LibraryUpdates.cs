@@ -47,7 +47,18 @@ public sealed partial class LibraryWindow
     {
         v.EmuWaiting = EmuWaiting(); v.UpdateWaiting = StagedVer() != null;
         BuildUpdates(); updCard.IsVisible = true; v.UpdOpen = true; PlaceUpdates(); v.InvalidateVisual();
+        Drop(updCard);
         Ui.Log("library: updates card");
+    }
+    /// a card dropping under its button: from a little higher and see-through to its place (Ds.MsUi, eased; nothing with the motion off)
+    static void Drop(Control c)
+    {
+        if (!Ds.MotionNow || TopLevel.GetTopLevel(c) is not { } top) { c.Opacity = 1; c.RenderTransform = null; return; }
+        var start = TimeSpan.MinValue; var token = new object(); c.Tag = token;
+        void Set(double k) { double e = Ds.Ease(k); c.Opacity = e; c.RenderTransform = k >= 1 ? null : new TranslateTransform(0, -14 * (1 - e)); }
+        Set(0);
+        void Frame(TimeSpan t) { if (c.Tag != token) return; if (start == TimeSpan.MinValue) start = t; double k = (t - start).TotalMilliseconds / Ds.MsUi; Set(Math.Min(1, k)); if (k < 1) top.RequestAnimationFrame(Frame); }
+        top.RequestAnimationFrame(Frame);
     }
     /// under the button, kept inside the window
     void PlaceUpdates()

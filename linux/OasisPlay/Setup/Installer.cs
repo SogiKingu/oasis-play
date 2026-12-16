@@ -18,6 +18,7 @@ public class Selection
     public Dictionary<string, string> Content = new();
     public Dictionary<string, string> GameFolders = new();   // the person's own folder for a system (the setup read their games folder): our folder name -> theirs
     public string FromKind = "", FromPath = "", FromName = "";   // the games of a program used before: keep / copy / move, or (Settings) revert-copy / revert-move (GamesFrom.cs)
+    public List<(string path, string name)> FromMore = new();   // the other programs ticked (copy / move only): their games the same way, before the main one
     public List<ImportSaves.Source> Import = new();   // saves from the emulators of before (ticked on the Saves page): copied in at step 6
 }
 
@@ -95,7 +96,14 @@ public class Installer
             // are ("keep"), or (Settings) put back as they were before a copy or a move
             if (s.FromKind is "copy" or "move" && s.FromPath != "" && Directory.Exists(s.FromPath) && games != "")
             {
-                Directory.CreateDirectory(games); Log($"Games: {(s.FromKind == "move" ? "moving" : "copying")} the games of {s.FromName} from {s.FromPath}");
+                Directory.CreateDirectory(games);
+                // the other programs ticked first, the main one last: its record (games-from) is the one Settings can put back (as Install-Steps.ps1)
+                foreach (var (mp, mn) in s.FromMore.Where(m => m.path != "" && Directory.Exists(m.path)))
+                {
+                    Log($"Games: {(s.FromKind == "move" ? "moving" : "copying")} the games of {mn} from {mp}");
+                    try { Log($"   {GamesFrom.Bring(s.FromKind, mp, mn, games, s.Root, catalog, Log)} games"); } catch (Exception x) { Log($"   {mn}: {x.Message}"); }
+                }
+                Log($"Games: {(s.FromKind == "move" ? "moving" : "copying")} the games of {s.FromName} from {s.FromPath}");
                 Log($"   {GamesFrom.Bring(s.FromKind, s.FromPath, s.FromName, games, s.Root, catalog, Log)} games"); gmap.Clear();
             }
             else if (s.FromKind is "revert-copy" or "revert-move" && s.FromPath != "")
@@ -229,6 +237,7 @@ public class Installer
             Do(6, "Setting up this PC", "تجهيز الجهاز");
             // the rest of a program used before (Migrate.cs): favorites, Wii U updates and DLC, Switch mods, kept / copied / moved like its games
             if (s.FromKind is "keep" or "copy" or "move" && s.FromPath != "") try { Migrate.Run(s.FromPath, s.FromKind, m => Log(m)); } catch (Exception x) { Log("   moving over: " + x.Message); }
+            foreach (var (mp, mn) in s.FromMore) try { Migrate.Run(mp, s.FromKind, m => Log(m)); } catch (Exception x) { Log($"   moving over ({mn}): " + x.Message); }   // (the other programs ticked)
             // saves from the emulators the person had before (ticked on the Saves page), for the first player; the old emulators keep theirs
             if (s.Import.Count > 0)
                 try { var (done, kept, _, _) = ImportSaves.Import(s.Import); Log($"   saves from before: {done} copied, {kept} kept aside"); } catch (Exception x) { Log("   saves from before: " + x.Message); }

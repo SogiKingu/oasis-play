@@ -29,12 +29,15 @@ public sealed partial class LibraryView
     };
     bool Day => Th.Id.EndsWith("-light");
 
-    /// the sand ring with a soft glow, a little outside a box (the chosen tile, the chosen cover)
-    void Ring(DrawingContext dc, Rect box, double r)
+    /// THE focus ring (Design.cs: Ds.RingW, RingGap, RingColor): a sand line a little outside a box with a soft glow; every chosen thing
+    /// of the games window has it (a cover, a tile, a row, a chip, a button). strength under 1: lighter (the mouse over it, or the
+    /// chosen cover while the arrows are elsewhere)
+    void Ring(DrawingContext dc, Rect box, double r, double strength = 1)
     {
-        var ring = box.Inflate(4 * U); double rr = r + 4 * U;
-        for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.07 * k)), 6 * U * k), ring, rr, rr);
-        dc.DrawRectangle(null, new Pen(Br(Th.Selected), 3.5 * U), ring, rr, rr);
+        var c = Ds.RingColor(Day); double gap = Ds.RingGap * U;
+        var ring = box.Inflate(gap); double rr = r + gap;
+        for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(c, 0.07 * k * strength)), 6 * U * k), ring, rr, rr);
+        dc.DrawRectangle(null, new Pen(Br(A(c, strength)), Math.Max(1, Ds.RingW * U * (strength < 1 ? 0.7 : 1))), ring, rr, rr);
     }
 
     /// a system's logo (the theme's white one, in the text colour) inside a box, every logo about the same area; no logo: its icon and name

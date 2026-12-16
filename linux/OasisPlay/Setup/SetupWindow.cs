@@ -50,14 +50,16 @@ public partial class SettingsView : UserControl
     // the colours (the 2026 redesign, Mango's: the games screen's): charcoal night, sand for what is chosen or pressed,
     // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen; then cool white and blue-grey text, now the games' warm ones.)
     // (not readonly: Recolor makes them again when the look changes inside the games window)
-    public static IBrush White = Ui.B("#F4F1EC"), Gray = Ui.B("#B9B2A8"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
+    // (the light look: ink on white cards with warm lines, as the light mockups; these were left dark before: a dark box in the light setup)
+    static IBrush NB(string night, string day) => Ui.Day ? new SolidColorBrush(Color.Parse(day)) : Ui.B(night);
+    public static IBrush White = NB("#F4F1EC", "#1A1D25"), Gray = NB("#B9B2A8", "#4A443D"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
         Accent = Ui.B("#FFB062"),
-        Box = Ui.B("#1A1D25"), Dim = Ui.B("#2E323C"), BtnBg = Ui.B("#262A33"), BtnLine = Ui.B("#3A3F4B"), Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"), TileOn = Ui.B("#262A33");
+        Box = NB("#1A1D25", "#FFFFFF"), Dim = NB("#2E323C", "#D6D0C5"), BtnBg = NB("#262A33", "#F7F4EF"), BtnLine = NB("#3A3F4B", "#D6D0C5"), Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"), TileOn = NB("#262A33", "#FBEBDD");
     /// the colours above again, for the look in Ui.Day now (the games window: dark or light picked after they were first made)
     public static void Recolor()
     {
-        White = Ui.B("#F4F1EC"); Gray = Ui.B("#B9B2A8"); Green = Ui.B("#6FE0B0"); Amber = Ui.B("#FF9A6B"); Sand = Ui.B("#5FE0D2"); Accent = Ui.B("#FFB062");
-        Box = Ui.B("#1A1D25"); Dim = Ui.B("#2E323C"); BtnBg = Ui.B("#262A33"); BtnLine = Ui.B("#3A3F4B"); Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"); TileOn = Ui.B("#262A33");
+        White = NB("#F4F1EC", "#1A1D25"); Gray = NB("#B9B2A8", "#4A443D"); Green = Ui.B("#6FE0B0"); Amber = Ui.B("#FF9A6B"); Sand = Ui.B("#5FE0D2"); Accent = Ui.B("#FFB062");
+        Box = NB("#1A1D25", "#FFFFFF"); Dim = NB("#2E323C", "#D6D0C5"); BtnBg = NB("#262A33", "#F7F4EF"); BtnLine = NB("#3A3F4B", "#D6D0C5"); Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"); TileOn = NB("#262A33", "#FBEBDD");
     }
     const string L = "‎", R = "‏";
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -332,7 +334,7 @@ public partial class SettingsView : UserControl
             {
                 var st = new Style(x => { var b = x.OfType<Button>(); b = main ? b.Class("main") : b.Not(y => y.Class("main")).Not(y => y.Class("link")); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
                 st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, main ? Accent : BtnBg));
-                st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, main ? Ui.B("#8AEBE0") : BtnLine));
+                st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, main ? Brushes.Transparent : BtnLine));
                 st.Setters.Add(new Setter(ContentPresenter.ForegroundProperty, main ? Dark : White));
                 w.Styles.Add(st);
             }
@@ -341,7 +343,7 @@ public partial class SettingsView : UserControl
         {
             var st = new Style(x => { var b = x.OfType<Button>().Class("link"); if (state != "") b = b.Class(state); return b.Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"); });
             st.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent));
-            st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, state == ":focus-visible" ? White : Brushes.Transparent));
+            st.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, Brushes.Transparent));   // (the focus: the one sand ring, PadNav / Ds.RingBorder)
             w.Styles.Add(st);
         }
         w.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover")) { Setters = { new Setter(OpacityProperty, 0.85) } });
@@ -1170,10 +1172,14 @@ public partial class SettingsView : UserControl
     // its three choices: keep / copy / move, GamesFrom.cs), several: a button on each; a folder can be picked by hand (another drive)
     async void FindBefore()
     {
+        // test: --from-folders "a;b": made-up programs' folders found as if picked by hand (the many-programs choice, nothing real touched)
+        if (App.Args.SkipWhile(a => a != "--from-folders").Skip(1).FirstOrDefault() is { } ff)
+            foreach (var d in ff.Split(';', StringSplitOptions.RemoveEmptyEntries)) if (Existing.FromFolder(d) is { } fx && !Existing.Picked.Any(q => q.Roms == fx.Roms)) Existing.Picked.Add(fx);
         var list = await Task.Run(() => { try { return Existing.Find(); } catch (Exception x) { Ui.Log("found before: " + x.Message); return new List<Found>(); } });
         before0 ??= (rootBox.Text ?? "", gamesBox.Text ?? "", biosBox.Text ?? "");
         // every program found, the one with the most games first and chosen (the list shows them all, to pick another or none)
         foundList = list.OrderByDescending(x => Existing.SystemsWithGames(x.Roms)).ToList(); if (foundList.Count > 0) UseFound(foundList[0]); else ShowFromPage();
+        if (App.Args.Contains("--from-all")) foreach (var x in foundList.Skip(1).ToList()) SwitchFound(x);   // test: every program found ticked (setup --page 2 --from-all)
         if (App.Args.SkipWhile(a => a != "--from-kind").Skip(1).FirstOrDefault() is { } tk && fromCur != null) SetFromKind(tk);   // test: setup --page 2 --from-kind copy|move
         if (App.Args.Contains("--from-none") && fromCur != null) { DontUse(); if (App.Args.SkipWhile(a => a != "--games").Skip(1).FirstOrDefault() is { } tg) gamesBox.Text = tg; }   // test: nothing used, the --games folder kept
         foundDone = true;
@@ -1204,16 +1210,34 @@ public partial class SettingsView : UserControl
         _ = Task.Run(() => { try { return new DirectoryInfo(f.Roms).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Sum(x => x.Length) / (1L << 30); } catch { return 0L; } })
             .ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (fromCur == f && t.Result > 0) { fromSize = Tr($" تحتاج {t.Result} جيجا زيادة.", $" Needs {t.Result} GB more."); ShowFromPage(); } }));
     }
+    /// more than one program ticked (as Install.ps1's $script:fromMore): the first is the main one (fromCur: its folder, its BIOS), the
+    /// others' games come to our folder the same way (copy or move; "keep" is for one program only)
+    List<Found> fromMore = new();
+    bool FoundOn(Found x) => fromCur?.Roms == x.Roms || fromMore.Any(m => m.Roms == x.Roms);
+    /// a program's card pressed: ticked or unticked (Install.ps1 Switch-Found)
+    void SwitchFound(Found x)
+    {
+        if (fromCur != null && fromCur.Roms == x.Roms)
+        {
+            // the main one unticked: the next ticked one becomes the main one (the same choice), or none is used
+            if (fromMore.Count > 0) { var k = fromKind; var n = fromMore[0]; var rest = fromMore.Skip(1).ToList(); UseFound(n); fromMore = rest; if (k != "keep" || rest.Count > 0) SetFromKind(k == "keep" && rest.Count > 0 ? "copy" : k); }
+            else DontUse();
+        }
+        else if (fromMore.Any(m => m.Roms == x.Roms)) { fromMore = fromMore.Where(m => m.Roms != x.Roms).ToList(); ShowFromPage(); }
+        else if (fromCur == null) UseFound(x);
+        else { fromMore.Add(x); if (fromKind == "keep") SetFromKind("copy"); else ShowFromPage(); }   // ("keep" is for one program only)
+        Ui.Log($"found before: ticked {string.Join(", ", new[] { fromCur }.Concat(fromMore).Where(q => q != null).Select(q => q!.Name))}");
+    }
     void SetFromKind(string k)
     {
-        if (fromCur == null) return; fromKind = k;
+        if (fromCur == null) return; if (k == "keep" && fromMore.Count > 0) return; fromKind = k;
         var r = rootBox.Text?.Trim().TrimEnd('/') ?? "";
         gamesBox.Text = k == "keep" ? fromCur.Roms : Path.Combine(OtherDrive(r)?.path ?? r, "Games");   // (copy / move: on another drive with more room when there is one)
         ShowFromPage(); ShowGameScan();
     }
     void DontUse()
     {
-        fromCur = null; fromKind = ""; fromPath = ""; fromName = "";
+        fromCur = null; fromKind = ""; fromPath = ""; fromName = ""; fromMore = new();
         if (before0 is { } o) { rootBox.Text = o.root; gamesBox.Text = o.games; biosBox.Text = o.bios; }
         ShowFromPage(); Ui.Log("found before: not used");
     }
@@ -1228,11 +1252,12 @@ public partial class SettingsView : UserControl
         foundCard.IsVisible = foundList.Count > 0;
         if (foundList.Count > 0)
         {
-            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختار اللي تبي ألعابه:", $"We searched your PC and found {foundList.Count} games programs. Pick the one whose games you want:")) + L, 16, White, true, "0,0,0,6");
+            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختار اللي تبي ألعابها، واحد أو أكثر:", $"We searched your PC and found {foundList.Count} games programs. Pick the ones whose games you want, one or more:")) + L, 16, White, true, "0,0,0,6");
             string Sys(int n) => n == 1 ? "لجهاز واحد" : n == 2 ? "لجهازين" : n <= 10 ? $"لـ {n} أجهزة" : $"لـ {n} جهاز";
+            // every program a card with a tick (as Install.ps1): more than one can be ticked, and the choice under them is for all of them
             void Line(Found? x)
             {
-                bool on = x == null ? fromCur == null : fromCur != null && fromCur.Roms == x.Roms;
+                bool on = x == null ? fromCur == null : FoundOn(x);
                 var body = new StackPanel();
                 if (x != null)
                 {
@@ -1241,28 +1266,30 @@ public partial class SettingsView : UserControl
                     body.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "‎" + x.Roms + "‎", FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
                 }
                 else body.Children.Add(new TextBlock { Text = Tr("لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد", "Don't use any of them, start with a new games folder") + L, FontSize = 14, Foreground = Gray });
-                var rb = new RadioButton { GroupName = "fromwhich", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
-                var card = new Border { CornerRadius = new CornerRadius(8), Padding = T("10,6,10,6"), Margin = T("0,0,0,4"), Background = on ? TileOn : Brushes.Transparent, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
-                void Pick() { if (x == null) { if (fromCur != null) DontUse(); } else if (fromCur == null || fromCur.Roms != x.Roms) UseFound(x); }
-                rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true) Pick(); };
-                card.PointerPressed += (_, _) => Pick();
+                var tick = new CheckBox { IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
+                var card = new Border { CornerRadius = new CornerRadius(8), Padding = T("10,6,10,6"), Margin = T("0,0,0,4"), Background = on ? TileOn : Brushes.Transparent, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = tick, Cursor = new Cursor(StandardCursorType.Hand) };
+                bool busy = false;
+                void Pick() { if (busy || x == null) return; busy = true; try { SwitchFound(x); } finally { busy = false; } }
+                tick.IsCheckedChanged += (_, _) => { if ((tick.IsChecked == true) != FoundOn(x!)) Pick(); };
+                card.PointerPressed += (_, e) => { if (e.Source is Visual sv && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<CheckBox>(sv, true) == null) { Pick(); tick.IsChecked = FoundOn(x!); } };
                 foundPanel.Children.Add(card);
             }
             foreach (var x in foundList) Line(x);
-            Line(null);
+            Text(foundPanel, (f != null ? Tr("تقدر تختار أكثر من واحد. ما تبي شي منها؟ شيل العلامة عنها، ونبدأ بمجلد ألعاب جديد.", "You can pick more than one. Want none of them? Untick them and we start with a new games folder.") : Tr("ما اخترت شي منها: نبدأ بمجلد ألعاب جديد. اضغط على برنامج تبي ألعابه.", "None picked: we start with a new games folder. Press a program to use its games.")) + L, 14, Gray, false, "4,0,0,6").TextWrapping = TextWrapping.Wrap;
         }
         // what to do with its games: three cards, the chosen one lit
         fromOpts.IsVisible = used;
         if (used)
         {
-            Text(fromOpts, Tr("وش نسوي في ألعابه وملفاته؟", "What should we do with its games and files?"), 15, White, true, "0,4,0,4");
+            Text(fromOpts, fromMore.Count > 0 ? Tr("وش نسوي في ألعابهم وملفاتهم؟", "What should we do with their games and files?") : Tr("وش نسوي في ألعابه وملفاته؟", "What should we do with its games and files?"), 15, White, true, "0,4,0,4");
+            var nm = string.Join(Tr("، ", ", "), new[] { f!.Name }.Concat(fromMore.Select(m => m.Name)));   // (all the programs ticked, as Install.ps1)
             // (the same choice for the games and what goes with them: Wii U updates and DLC, Switch mods; Migrate.cs)
             foreach (var (k, head, sub) in new[] {
-                ("keep", Tr("خلها في مكانها", "Keep them where they are"), Tr($"نستخدمها من مجلدات {f!.Name}{L} نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و{f.Name}{L} يبقى يلقاها.", $"We use them from {f.Name}'s own folders: the games, their updates, DLC and mods. No extra space, and {f.Name} still finds them.")),
-                ("copy", Tr("انسخها لمجلداتنا", "Copy them to our folders"), Tr($"ننسخها لمجلدات Oasis Play بترتيبنا، مجلد لكل جهاز.{fromSize} والأصل يبقى عند {f.Name}{L}.", $"We copy them to Oasis Play's folders, a folder per system.{fromSize} The originals stay with {f.Name}.")),
-                ("move", Tr("انقلها لمجلداتنا (قص)", "Move them to our folders (cut)"), Tr($"ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. {f.Name}{L} ما يلقاها بعدها.", $"We move them to Oasis Play's folders, no extra space on the same drive. {f.Name} won't find them after that.")) })
+                ("keep", Tr("خلها في مكانها", "Keep them where they are"), fromMore.Count > 0 ? Tr("لما تختار أكثر من برنامج، ألعابهم تجي لمجلد واحد عندنا: اختار النسخ أو القص.", "With more than one program, their games come to one folder of ours: choose copy or move.") : Tr($"نستخدمها من مجلدات {nm}{L} نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و{nm}{L} يبقى يلقاها.", $"We use them from {nm}'s own folders: the games, their updates, DLC and mods. No extra space, and {nm} still finds them.")),
+                ("copy", Tr("انسخها لمجلداتنا", "Copy them to our folders"), Tr($"ننسخها لمجلدات Oasis Play بترتيبنا، مجلد لكل جهاز.{fromSize} والأصل يبقى عند {nm}{L}.", $"We copy them to Oasis Play's folders, a folder per system.{fromSize} The originals stay with {nm}.")),
+                ("move", Tr("انقلها لمجلداتنا (قص)", "Move them to our folders (cut)"), Tr($"ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. {nm}{L} ما يلقاها بعدها.", $"We move them to Oasis Play's folders, no extra space on the same drive. {nm} won't find them after that.")) })
             {
-                var on = fromKind == k;
+                var on = fromKind == k; bool offKeep = k == "keep" && fromMore.Count > 0;
                 var head2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 head2.Children.Add(new TextBlock { Text = head + L, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White, VerticalAlignment = VerticalAlignment.Center });
                 if (k == "keep") head2.Children.Add(new Border { Background = TileOn, CornerRadius = new CornerRadius(6), Padding = T("8,1,8,1"), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Tr("المستحسن", "Recommended"), FontSize = 13, Foreground = Sand } });
@@ -1271,11 +1298,12 @@ public partial class SettingsView : UserControl
                 var card = new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,0,0,6"), Background = Box, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
                 var kk = k; rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true && fromKind != kk) SetFromKind(kk); };
                 card.PointerPressed += (_, _) => { if (fromKind != kk) SetFromKind(kk); };
+                if (offKeep) { card.Opacity = 0.5; rb.IsEnabled = false; card.Cursor = null; }   // ("keep" is for one program only)
                 fromOpts.Children.Add(card);
             }
             // what else comes over, and what does not (and why)
             var what = new StackPanel();
-            Text(what, Tr($"ينتقل من {f.Name}{L} بعد:", $"Also coming over from {f.Name}:"), 14, White, true, "0,0,0,2");
+            Text(what, Tr($"ينتقل من {nm}{L} بعد:", $"Also coming over from {nm}:"), 14, White, true, "0,0,0,2");
             foreach (var w in new[] {
                 Tr($"✓ ملفات الحفظ: ننسخها، وتبقى عند {f.Name}{L} بعد (تشوفها في صفحة الحفظ)", $"✓ Saves: copied, and {f.Name} keeps them too (see the Saves page)"),
                 Tr("✓ ملفات النظام (BIOS): ننسخها لمجلدنا", "✓ System files (BIOS): copied to our folder"),
@@ -1942,6 +1970,7 @@ public partial class SettingsView : UserControl
         {
             Root = rootBox.Text!.Trim().TrimEnd('/'), Games = gamesBox.Text?.Trim().TrimEnd('/') ?? "", GameFolders = GameFolders(ids), Systems = ids,
             FromKind = fromPath != "" ? fromKind : "", FromPath = fromPath, FromName = fromName,
+            FromMore = fromPath != "" && fromKind is "copy" or "move" ? fromMore.Select(m => (m.Roms, m.Name)).ToList() : new(),
             Emulators = emus.SelectMany(e => e["updater"]!.AsArray().Select(x => (string)x!)).Distinct().ToList(),
             Cores = emus.SelectMany(e => e["cores"]!.AsArray().Select(x => (string)x!)).Concat(emus.SelectMany(e => e["systems"]!.AsArray()).Where(s => ids.Contains((string)s!["id"]!) && s!["core"] != null).Select(s => (string)s!["core"]!)).Distinct().ToList(),
             Assets = emus.SelectMany(e => e["assets"]?.AsArray().Select(x => (string)x!) ?? Enumerable.Empty<string>()).Distinct().ToList(),
@@ -1998,6 +2027,8 @@ public partial class SettingsView : UserControl
             ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores), ["assets"] = Arr(s.Assets), ["files"] = files,
         };
         if (s.FromPath != "") { o["fromKind"] = s.FromKind; o["fromPath"] = s.FromPath; o["fromName"] = s.FromName; }   // (GamesFrom: Settings' "put the games back")
+        // (the other programs ticked, copied or moved the same way: Install.ps1 Start-Save's $sel.fromMore, Install-Steps.ps1 step 3)
+        if (s.FromPath != "" && s.FromMore.Count > 0) o["fromMore"] = new JsonArray(s.FromMore.Select(m => (JsonNode?)new JsonObject { ["path"] = m.path, ["name"] = m.name }).ToArray());
         if (settings) return o;
         // the first install (Start-Save without -Settings): the person's own folder per system, the handheld step, the in-game menu's look
         // and button, the saves of before (Install-Steps.ps1 writes Tools\handheld.json, menu-look.txt, menu-button.json and copies them)

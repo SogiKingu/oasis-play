@@ -165,11 +165,11 @@ public static class Pickers
                 foot.Margin = new Thickness(48, 0); foot.HorizontalAlignment = HorizontalAlignment.Stretch; foot.VerticalAlignment = VerticalAlignment.Center; bar2.Children.Add(foot);
                 if (hint != null) { hint.HorizontalAlignment = HorizontalAlignment.Center; hint.VerticalAlignment = VerticalAlignment.Center; bar2.Children.Add(hint); }
                 stage.Children.Add(bar2);
-                root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = stage }); w.Content = root; return stage;
+                root.Children.Add(Ds.Fit(stage)); w.Content = root; return stage;
             }
             // the games' own bar (Ds.Bar): the keys at the end side, the hint at the start side
             var keysText = foot is TextBlock { Tag: "keys" } kt ? kt.Text ?? "" : "";
-            stage.Children.Add(Ds.Bar(keysText, Rtl, Setup.Dlg.Text, Setup.Dlg.Text2, Setup.Dlg.BarBg, Setup.Dlg.Line, Ds.StageK(small, small ? 832.5 : 1080), hint));
+            stage.Children.Add(Ds.Bar(keysText, Rtl, NText, NText2, NBar, NLine, Ds.StageBarK(small, small ? 832.5 : 1080), hint));
         }
         else
         {
@@ -185,7 +185,8 @@ public static class Pickers
             stage.Children.Add(new Border { MinWidth = width, MaxWidth = 1300, CornerRadius = new CornerRadius(18), Background = Ui.B("#10121A"), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#46FFFFFF"),
                 Child = stack, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BoxShadow = BoxShadows.Parse("0 10 40 0 #99000000") });
         }
-        root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = stage });
+        // (a PC's desktop: the stage at the desktop's fixed sizes, as Settings; a TV, Steam or a handheld: the stage scaled to the screen)
+        root.Children.Add(Ds.Fit(stage));
         w.Content = root;
         return stage;
     }
@@ -358,15 +359,18 @@ public static class Pickers
             row.Children.Add(new Border { Width = step, Child = sp, FlowDirection = FlowDirection.LeftToRight }); cells.Add((circle, mark, ring, name, tag));
         }
         col.Children.Add(row); stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(PickK, PickK), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });   // (medium leaning small, as the games screen)
-        var bar = new Grid { Background = Ui.B("#E60D0F13"), Height = 76, VerticalAlignment = VerticalAlignment.Bottom }; stage.Children.Add(bar);
-        w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
+        var bar = new Grid { Background = NBar, Height = Ds.HintBarH * Ds.StageBarK(false), VerticalAlignment = VerticalAlignment.Bottom }; stage.Children.Add(bar);
+        w.Content = Ds.Fit(stage);
         void Refresh()
         {
             head.Text = confirm ? Lang.Tr("كذا تمام؟", "All set?") : Lang.Tr("مين يلعب؟", "Who's playing?");
             sub.Text = confirm ? Lang.Tr("هذا ترتيب اللاعبين في اللعبة.", "This is the players' order in the game.") : Lang.Tr("كل لاعب يضغط أي زر في يده، بالدور.", "Each player presses a button on their controller, in turn.");
             bar.Children.Clear();
-            var keys = Prompts.Rich(confirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over") : Lang.Tr("○ تراجع      ▣ من جديد      ☰ العب باللي دخلوا", "○ Back      ▣ Start over      ☰ Play with who's in"), 20, Brushes.White, Rtl);
-            keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; keys.VerticalAlignment = VerticalAlignment.Center; keys.Margin = new Thickness(56, 0); bar.Children.Add(keys);
+            // (the games' own bar, Ds.Keys: the keys at the end side, the same size and colours as every other screen)
+            double bk = Ds.StageBarK(false);
+            var keys = Ds.Keys(confirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over") : Lang.Tr("○ تراجع      ▣ من جديد      ☰ العب باللي دخلوا", "○ Back      ▣ Start over      ☰ Play with who's in"), NText, NText2, Rtl, bk);
+            keys.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right; keys.Margin = new Thickness(40 * bk, 0);
+            bar.Children.Add(new Border { Height = Math.Max(1, bk), Background = NLine, VerticalAlignment = VerticalAlignment.Top }); bar.Children.Add(keys);
             for (int i = 0; i < n; i++)
             {
                 var (circle, mark, ring, name, tag) = cells[i]; var c = Color.Parse(colors[i % 4]);
@@ -486,8 +490,8 @@ public static class Pickers
         // medium leaning small, as "Who's playing?" and the games screen: the whole column at 0.8
         stage.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(PickK, PickK), Child = col, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
         // the menu's bar at the bottom: the buttons at the start side
-        stage.Children.Add(Ds.Bar(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", Rtl, Setup.Dlg.Text, Setup.Dlg.Text2, Setup.Dlg.BarBg, Setup.Dlg.Line, Ds.StageK(MenuWindow.SmallScreen())));   // (the games' own bar)
-        w.Content = new Viewbox { Stretch = Stretch.Uniform, Child = stage };
+        stage.Children.Add(Ds.Bar(Rtl ? "✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع" : "✕ That's me      ◀ ▶ Change      ○ Back", Rtl, NText, NText2, NBar, NLine, Ds.StageBarK(MenuWindow.SmallScreen())));   // (the games' own bar)
+        w.Content = Ds.Fit(stage);
         void Paint()
         {
             for (int i = 0; i < n; i++)
@@ -562,6 +566,13 @@ public static class Pickers
         w.Show(); Shot.Activate(w);
         Test(w, "code");
     }
+
+    // these screens stand on the night desert in both looks: their bars keep the night colours (light text on a dark bar), never dark
+    // words on the night picture
+    static IBrush NText => new SolidColorBrush(Color.Parse("#F4F1EC"));
+    static IBrush NText2 => new SolidColorBrush(Color.Parse("#B9B2A8"));
+    static IBrush NBar => new SolidColorBrush(Color.Parse("#E60D0F13"));
+    static IBrush NLine => new SolidColorBrush(Color.Parse("#1FFFFFFF"));
 
     // OASIS_PICKER_SHOT=<file>: the screen saves a picture of itself (to check the look)
     static void Test(Window w, string what)

@@ -216,14 +216,15 @@ public sealed partial class LibraryWindow
     public static void SaveLook(string k) { try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(LookFile, k); } catch (Exception e) { Ui.Log("library: view: " + e.Message); } }
     public static string SavedLook()
     {
-        if (Arg("--look") is { Length: > 0 } a && LibraryView.Looks.Contains(a)) return a;
+        if (Arg("--look") is { Length: > 0 } a && (LibraryView.Looks.Contains(a) || LibraryView.Hidden.Contains(a))) return a;
+        // (a saved «stage» or «wheel», hidden since 0.27: the row)
         try { var t = File.ReadAllText(LookFile).Trim(); return LibraryView.Looks.Contains(t) ? t : "row"; } catch { return "row"; }
     }
     /// another view: the games' (row, grid) or the systems' first (stage, shelves, wheel); remembered
     public void SetLook(string k, bool save = true)
     {
-        if (!LibraryView.Looks.Contains(k) || v.Systems.Count == 0) return;
-        v.Look = k; v.Area = LibraryView.Zone.Row; v.MenuOpen = false;
+        if (!(LibraryView.Looks.Contains(k) || (LibraryView.Hidden.Contains(k) && Arg("--look") == k)) || v.Systems.Count == 0) return;
+        v.Look = k; v.Area = LibraryView.Zone.Row; v.MenuOpen = false; v.LookAt = DateTime.Now;
         if (save && !Offscreen && !App.Args.Contains("--shot")) try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(LookFile, k); } catch (Exception e) { Ui.Log("library: view: " + e.Message); }
         if (v.Query != null) EndSearch();
         if (v.SystemsLook) { v.InGames = false; v.InPage = false; v.SysZone = 0; }
@@ -235,7 +236,7 @@ public sealed partial class LibraryWindow
         v.SysPos = v.Sys; Ui.Log("library: view " + k);
         SetHelp(); v.InvalidateVisual();
     }
-    void NextLook() { int i = Array.IndexOf(LibraryView.Looks, v.Look); SetLook(LibraryView.Looks[(i + 1) % LibraryView.Looks.Length]); }
+    void NextLook() { int i = Array.IndexOf(LibraryView.Looks, v.Look); SetLook(LibraryView.Looks[(Math.Max(i, -1) + 1) % LibraryView.Looks.Length]); }
 
     /// a button on the shelves or the wheel (the stage: SystemsPress in Systems.cs)
     bool ShelvesPress(int b, Func<int, int> side, Func<int, int> across)

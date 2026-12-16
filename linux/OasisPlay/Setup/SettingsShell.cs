@@ -93,6 +93,8 @@ public partial class SettingsView
             root.Width = w / s; root.Height = h / s;   // (the Viewbox makes it s times its size: the same shape as the window)
         }
         Fit(); PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Fit(); };
+        AddHandler(KeyDownEvent, (_, e) => { if (!e.Handled) SearchKey(e); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);   // (Ctrl+F or /: the search box)
+        if (App.Args.SkipWhile(x => x != "--settings-search").Skip(1).FirstOrDefault() is { } sq) DispatcherTimer.RunOnce(() => { if (searchBox != null) searchBox.Text = sq; }, TimeSpan.FromMilliseconds(400));   // (a test: a picture of a search)
         if (InGames) return;   // (the test hooks below read the program's own arguments: not the games window's)
         var sk = App.Args.SkipWhile(x => x != "--section").Skip(1).FirstOrDefault(); var tk = App.Args.SkipWhile(x => x != "--tab").Skip(1).FirstOrDefault();
         if (int.TryParse(App.Args.SkipWhile(x => x != "--scroll").Skip(1).FirstOrDefault(), out var sy)) Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500));   // (a test: a picture further down)
@@ -161,6 +163,7 @@ public partial class SettingsView
         var side = new Border { Background = InGames ? ShSide : null, BorderBrush = ShLine, BorderThickness = new Thickness(0, 0, 1, 0), Padding = new Thickness(14, 22) };
         sideList = new StackPanel { Spacing = 6 };
         side.Child = new ScrollViewer { Content = sideList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        sideList.Children.Add(SearchField());   // (search inside Settings: SettingsSearch.cs)
         foreach (var s in sections)
         {
             var b = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 12) };

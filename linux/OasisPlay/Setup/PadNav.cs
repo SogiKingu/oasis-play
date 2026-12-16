@@ -173,13 +173,16 @@ public static class PadNav
         if (c == null || c is Window) return;
         // (round as what it is around: a pill's ring is a pill, a box's has the box's corners)
         double r = c is Border cb ? cb.CornerRadius.TopLeft : c is TemplatedControl tc ? tc.CornerRadius.TopLeft : 5;
-        r = Math.Min(Math.Max(r, 5) + 4, Math.Max(c.Bounds.Height, 10) / 2 + 4);
-        ring = new Border { BorderBrush = Ui.B("#FFB062"), BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(r), Margin = new Thickness(-4), IsHitTestVisible = false };
+        r = Math.Min(Math.Max(r, 5), Math.Max(c.Bounds.Height, 10) / 2);
+        // (the one focus ring of every screen: Design.cs Ds.RingBorder, the sand line a little outside with its soft glow)
+        ring = Ds.RingBorder(r, Ui.Day);
         // (not cut to the thing it is around: it sits just outside it, so cut it showed only as a dot in one corner)
         AdornerLayer.SetIsClipEnabled(ring, false);
         try { AdornerLayer.SetAdorner(c, ring); ringOn = c; } catch { ring = null; }
         c.BringIntoView();
     }
+    /// the keyboard's Tab put the focus on c: the same ring as the controller's highlight (App.cs; the theme's own focus line is off)
+    public static void ShowFor(Control c) { try { Show(c); } catch (Exception e) { Log("ERROR " + e.Message); } }
     static void Unmark() { if (ringOn != null) try { AdornerLayer.SetAdorner(ringOn, null); } catch { } ring = null; ringOn = null; }
     static void KeepRing()
     {

@@ -50,19 +50,13 @@ public sealed partial class LibraryView
             double r = Th.Corner * U;
             using (dc.PushOpacity(sel ? 1 : 0.62 + 0.38 * grow))
             {
-                if (sel)
-                {
-                    // the ring and its glow (sand), a little outside the cover
-                    var ring = box.Inflate(6 * U);
-                    for (int k = 4; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.07 * k * RingOn)), 10 * U * k), ring, r + 6 * U, r + 6 * U);
-                }
                 if (bmp != null) using (dc.PushClip(new RoundedRect(box, r))) dc.DrawImage(bmp, new Rect(bmp.Size), box);
                 else
                 {
                     dc.DrawRectangle(Br(Th.Panel), null, box, r, r);
                     Text(dc, T(Named(g), Ds.Label * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
                 }
-                if (sel) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, RingOn)), 5 * U), box.Inflate(6 * U), r + 6 * U, r + 6 * U);
+                if (sel) Ring(dc, box, r, RingOn);   // (the one focus ring: Systems.cs Ring)
                 if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 30 * U : box.Right - 30 * U, box.Bottom - 30 * U), 17 * U);
                 if (Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);
                 if (sel && g.LastPlayed != "") PlayedTag(dc, g, box);
@@ -105,7 +99,8 @@ public sealed partial class LibraryView
         {
             var c = new Rect(bx, cy - bs / 2, bs, bs);
             bool hov = Hover == code || (Area == Zone.Buttons && AreaCode == code);   // (the arrows on it: as the mouse over it)
-            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(hov ? Th.Selected : A(Th.Text, 0.16)), hov ? 1.5 * U : 1), c.Center, bs / 2, bs / 2);
+            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(A(Th.Text, 0.16)), 1), c.Center, bs / 2, bs / 2);
+            if (Hover == code && !(Area == Zone.Buttons && AreaCode == code)) Ring(dc, c, bs / 2, Ds.RingHover);   // (the mouse: the ring, lighter; the arrows: FocusRing)
             IconAt(dc, glyph, Ds.IconL * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center, code == Pads.North && game.Favorite);
             var wt = T(word, Ds.Body * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
             Hit(new Rect(c.X - 8 * U, c.Y, c.Width + 16 * U, c.Height + 40 * U), HitKind.Button, code); Spot(c, Zone.Buttons, code, bs / 2);

@@ -16,8 +16,8 @@ public sealed class Theme
     // (the values here are what a theme.json leaves out: the look of the first browser, the old Oasis theme, no longer shipped)
     public string Id = "default", NameAr = "Oasis Play", NameEn = "Oasis Play", Author = "Oasis Play", Dir = "";
     // colours (the names in theme.json)
-    public Color Background = Color.Parse("#0B1428"), HelpBar = Color.Parse("#081022"), Text = Color.Parse("#F3F7F7"), Text2 = Color.Parse("#5FE0D2"),
-        ListText = Color.Parse("#A9C0D8"), Selected = Color.Parse("#5FE0D2"), Panel = Color.Parse("#12203A"), Label = Color.Parse("#5FE0D2"), Line = Color.Parse("#F3F7F7"),
+    public Color Background = Color.Parse("#0B1428"), HelpBar = Color.Parse("#081022"), Text = Color.Parse("#F3F7F7"), Text2 = Color.Parse("#B9B2A8"),
+        ListText = Color.Parse("#A9C0D8"), Selected = Color.Parse("#FFB062"), Panel = Color.Parse("#12203A"), Label = Color.Parse("#FFB062"), Line = Color.Parse("#F3F7F7"),
         SelectedText = Color.Parse("#1B1208");   // words on a chosen button (its background is "selected")
     public string? SystemsBackground = "oasis-bg.jpg", RamadanBackground = "ramadan.jpg", GamesBackground;
     public double VisibleSystems = 9.2, SelectedScale = 3, BandOpacity = 0.55;
@@ -113,6 +113,20 @@ public sealed class Theme
     /// where the look is kept (Settings in the games window writes it here too)
     public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "setup-look.txt") : Ui.LookFile;
 
+    static double Lum(Color c)
+    {
+        static double L(byte v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        return 0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B);
+    }
+    public static double Contrast(Color a, Color b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
+    /// c, moved toward "to" in small steps until it reaches the contrast "min" on bg
+    public static Color Readable(Color c, Color bg, Color to, double min)
+    {
+        for (int i = 0; i < 20 && Contrast(c, bg) < min; i++)
+            c = Color.FromArgb(c.A, (byte)(c.R + (to.R - c.R) * 0.15), (byte)(c.G + (to.G - c.G) * 0.15), (byte)(c.B + (to.B - c.B) * 0.15));
+        return c;
+    }
+
     public static Theme Parse(string json, string dir)
     {
         var j = JsonNode.Parse(json, documentOptions: new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject();
@@ -146,6 +160,9 @@ public sealed class Theme
         }
         t.Glitter = j["glitter"] is JsonValue gl && gl.TryGetValue<bool>(out var glv) && glv;
         t.Corner = Math.Clamp(D(j["corner"], 0), 0, 40); t.TextScale = Math.Clamp(D(j["textScale"], 1), 0.7, 1.6);
+        // small text must be readable on any theme (WCAG AA 4.5:1 on its background, with a margin for the glass and the pictures under it):
+        // a theme's second and list colours are moved toward its main text colour until they are
+        t.Text2 = Readable(t.Text2, t.Background, t.Text, 5.0); t.ListText = Readable(t.ListText, t.Background, t.Text, 5.0);
         return t;
     }
 }

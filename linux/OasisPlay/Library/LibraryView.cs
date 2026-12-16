@@ -158,7 +158,7 @@ public sealed partial class LibraryView : Control
     sealed class Fade { public string? Cur, Prev; public DateTime At; }
     readonly Dictionary<string, Fade> fades = new();
     public bool FadeOn;   // one is fading now: the window keeps drawing
-    const double FadeMs = 170;
+    const double FadeMs = Ds.MsFast;
     /// which pictures to draw in this place now, and how strong. slow: not read while the choice still moves fast
     List<(string file, double strength)> Shown(string place, string? want, int px, bool slow)
     {
@@ -187,14 +187,18 @@ public sealed partial class LibraryView : Control
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Timing.Once("library: first frame drawn");
-        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear();
+        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
         if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
-        if (Systems.Count == 0) { Text(dc, T(Lang.Tr("ما فيه ألعاب للحين", "No games yet"), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true); return; }
-        if (!InGames) { if (Look == "shelves") SystemsShelves(dc); else if (Look == "wheel") SystemsWheel(dc); else SystemsStage(dc); }   // (the "stage" mockup: Systems.cs; shelves and wheel: LibraryViews.cs)
+        StateHits.Clear(); OfflineH = Offline ? 40 : 0;
+        // no games at all, the first look for them, a list with nothing in it: the state in the middle (LibraryStates.cs)
+        if (Empty() is { } state && (NoGames || (InGames && List.Count == 0)))
+        { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); if (!NoGames) Chips(dc); FocusRing(dc); DrawEmpty(dc, state); }
+        else if (Systems.Count == 0) { }
+        else if (!InGames) { if (Look == "shelves") SystemsShelves(dc); else if (Look == "wheel") SystemsWheel(dc); else SystemsStage(dc); }   // (the "stage" mockup: Systems.cs; shelves and wheel: LibraryViews.cs)
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
@@ -205,9 +209,15 @@ public sealed partial class LibraryView : Control
         else if (InPage) Page(dc);
         else if (Look == "grid") GamesGrid(dc);   // (the views: LibraryViews.cs)
         else GamesRow(dc);
+        // another view picked: it comes in from the background colour (Ds.MsUi, eased; nothing with the motion off)
+        if (Ds.MotionNow && (DateTime.Now - LookAt).TotalMilliseconds is var lm and < Ds.MsUi)
+        { dc.DrawRectangle(Br(A(Th.Background, 1 - Ds.Ease(lm / Ds.MsUi))), null, new Rect(0, (Ds.TopBarH + 70) * U, W, H)); MoreFrames = true; }
+        DrawOffline(dc);   // (no internet: a line under the top bar)
+        if (Alert is { } alert) DrawAlert(dc, alert);   // (a game that did not start: a card over the games)
         if (MenuOpen) MenuPanel(dc);
         HelpBar(dc);
         if (!MenuOpen) NoteBar(dc);   // (a notice from the start's jobs: LibraryTop.cs)
+        DrawToast(dc);   // (the controller dropped)
         if (Busy != null)
         {
             dc.DrawRectangle(Br(A(Th.HelpBar, 0.85)), null, new Rect(0, 0, W, H));
@@ -215,7 +225,10 @@ public sealed partial class LibraryView : Control
             Text(dc, T(Busy, Ds.PageTitle * UT, Th.Text, face: Medium), new Rect(0, H * 0.8, W, H * 0.09), 1, true);
         }
         Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; RenderMsMax = Math.Max(RenderMsMax, LastRenderMs);
+        if (MoreFrames) TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());   // (a ring gliding, a view coming in)
     }
+    /// when the view was changed last (its fade in)
+    public DateTime LookAt;
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
@@ -236,7 +249,7 @@ public sealed partial class LibraryView : Control
             var ct = T(Lang.Tr($"{real.Sum(s => s.Games.Count)} لعبة في {real.Count} أجهزة", $"{real.Sum(s => s.Games.Count)} games on {real.Count} systems"), fs, Th.Text2, 0, 1, Medium);
             dc.DrawText(ct, new Point(Rtl ? x - ct.Width : x, cy - ct.Height / 2)); x += (Rtl ? -1 : 1) * (ct.Width + fs * 0.9);
             if (games) {
-            var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.85, Th.Text2, 0, 1, Medium);
+            var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.9, Th.Text2, 0, 1, Medium);
             var sp = new Rect(Rtl ? x - st.Width - fs * 1.1 : x, cy - fs * 0.75, st.Width + fs * 1.1, fs * 1.5);
             dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
             dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort); }
@@ -249,7 +262,7 @@ public sealed partial class LibraryView : Control
             var parts = new List<(Bitmap? bmp, FormattedText? txt, bool key)>();
             foreach (var b in button.Split(' '))
             {
-                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], fs * 0.74, Th.Text, face: Medium), true)); continue; }
+                if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], Math.Max(fs * 0.74, 12), Th.Text, face: Medium), true)); continue; }   // (never under 12 px)
                 // the controller's picture in the text colour (a copy made from its pixels: Ds.Tint), never the bare symbol: ✕ □ ☰ have
                 // no letters in Segoe UI Variable or Plex
                 var bmp = PromptFile.TryGetValue(b, out var n) && n != "" && Prompts.Get(n) is { } pb ? Ds.Tint(pb, Th.Text) ?? pb : null;

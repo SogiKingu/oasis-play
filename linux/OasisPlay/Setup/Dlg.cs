@@ -29,7 +29,7 @@ public static class Dlg
 
     /// the small windows are drawn at these sizes and shown at K of them: medium leaning small, the size of the games screen (his choice,
     /// 2026-12-15: the first redesign's games screen is the size to keep). A window that holds Small(...) is K times its old width.
-    public static double K => MenuWindow.SmallScreen() ? 1 : 0.78;   // (a handheld's own screen: as drawn, like the menu's SmallScreen)
+    public static double K => MenuWindow.SmallScreen() ? 1 : Ds.DeskStage ? Ds.Desk : 0.78;   // (a PC's desktop: the one desktop unit, Design.cs)   // (a handheld's own screen: as drawn, like the menu's SmallScreen)
     public static Control Small(Control c, bool centre = false) => new LayoutTransformControl { LayoutTransform = new ScaleTransform(K, K), Child = c,
         HorizontalAlignment = centre ? HorizontalAlignment.Center : HorizontalAlignment.Stretch, VerticalAlignment = centre ? VerticalAlignment.Center : VerticalAlignment.Stretch };
 

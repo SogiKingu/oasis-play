@@ -136,6 +136,7 @@ public sealed partial class LibraryWindow : Window
                 if (Arg("--settings-page") is { Length: > 0 } sp) sView?.TestPage(sp);
                 if (Arg("--settings-selection") is { Length: > 0 } sf) sView?.DumpSelection(sf, Arg("--settings-bios") is { Length: > 0 } sb ? sb : null);
             }
+            TestState();   // (--state: a made-up state for pictures, LibraryStates.cs)
             Presses(Arg("--press")); Clicks(Arg("--click"));
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
             InAppWarm();   // (Settings made ahead behind the games: LibrarySettings.cs)
@@ -242,7 +243,8 @@ public sealed partial class LibraryWindow : Window
         if (running == null && v.Busy == null && !NoPads && !padsToSettings)   // (Settings shown, or its code asked: the controller is theirs, PadNav)
         {
             int b = Pads.Poll();   // (reads the controllers once; the checks below use what it read)
-            if (Pads.List.Count != padsSeen) { padsSeen = Pads.List.Count; WinPad.Warm(); }   // (Windows: SDL2's order for the emulators that use it, asked now and not when a game is picked)
+            if (Pads.List.Count != padsSeen) { padsSeen = Pads.List.Count; WinPad.Warm(); }
+            WatchState();   // (a controller dropped, no internet: LibraryStates.cs)   // (Windows: SDL2's order for the emulators that use it, asked now and not when a game is picked)
             if (b >= 0) KeysUsed(false);   // (the controller again: its buttons in the bar, the pointer away)
             if (b >= 0) { Press(b % 100); if (b % 100 is >= Pads.Up and <= Pads.Right or Pads.L1 or Pads.R1) { heldBtn = b % 100; heldSince = heldLast = now; } }
             // the left stick as the arrows (pushed past half)
@@ -352,6 +354,7 @@ public sealed partial class LibraryWindow : Window
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
+        if (!v.MenuOpen && StatePress(b)) { v.InvalidateVisual(); return; }   // (a state: its own buttons, LibraryStates.cs)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
         bool rtl = !Lang.En;
         // left / right as seen on the screen: in Arabic the next one is on the left
@@ -590,6 +593,7 @@ public sealed partial class LibraryWindow : Window
         {
             running = null; v.Busy = null;
             try { after(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); }
+            if (wg.FailedFast && v.CurSystem is { } cs) GameFailed(g.From ?? cs, g, wg.EmuName);   // (the emulator stopped with an error at once: say so, LibraryStates.cs)
             Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual();
         });
         wg.Start();
@@ -655,7 +659,8 @@ public sealed partial class LibraryWindow : Window
     void SetHelp()
     {
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
-        v.Help = v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
+        v.Help = !v.MenuOpen && v.StateHelp() is { } sh ? sh   // (a state: only what works now, LibraryStates.cs)
+            : v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
             : !v.InGames && v.SysZone == 1 ? new() { ("✕", Lang.Tr("افتح", "Open")), ("○", Lang.Tr("رجوع", "Back")) }
             : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) }
             : v.InPage && v.View != PageView.Manual ? PageHelp(fav)

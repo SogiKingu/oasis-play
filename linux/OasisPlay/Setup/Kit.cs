@@ -14,7 +14,7 @@ namespace OasisPlay.Setup;
 
 public partial class SettingsView
 {
-    internal static IBrush ShText3 => P("#9A938A", "#7A736A");
+    internal static IBrush ShText3 => P("#ABA49A", "#625B53");   // (WCAG AA on the glass cards: 4.5:1 or more in both looks)
     internal static IBrush ShTeal => P("#2CC4B3", "#11998A");
 
     /// a page of the new look: shown without a card round it (its boxes are the cards)

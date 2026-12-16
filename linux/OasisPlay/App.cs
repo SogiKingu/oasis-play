@@ -15,7 +15,14 @@ public class App : Application
     /// and the programs we start get them too. Then the start screen and the games open full screen; from the desktop icon, a window.
     /// (--fullscreen: the same by hand, for a test)
     public static bool FromSteam => Args.Contains("--fullscreen") || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId"));
-    public override void Initialize() { Styles.Add(new FluentTheme()); RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark; }
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme()); RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        // one focus ring everywhere (Design.cs Ds.RingBorder): the theme's own black-and-white focus line is off; the keyboard's Tab gets the
+        // same sand ring as the controller's highlight (PadNav)
+        Styles.Add(new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.Is<Control>(x)) { Setters = { new Avalonia.Styling.Setter(Control.FocusAdornerProperty, null) } });
+        InputElement.GotFocusEvent.AddClassHandler<Control>((c, e) => { if (e.NavigationMethod == NavigationMethod.Tab && c is not Window) Setup.PadNav.ShowFor(c); });
+    }
     // every window fits the screen when it opens (Ui.FitScreen): the setup, Settings and every dialog of theirs
     // (this event comes before the window has its size (it was 0 x 0 and its height was never fitted): the fit waits for the window's own Opened)
     static App() { Window.WindowOpenedEvent.AddClassHandler(typeof(Window), (sender, _) => { if (sender is Window w) w.Opened += (_, _) => Ui.FitScreen(w); }); }
@@ -40,7 +47,10 @@ public class App : Application
             var mode = Args.FirstOrDefault() ?? "menu-demo";
             bool tile = mode == "launch" && Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault() == "players";
             if (tile) mode = "who";   // the "Switch player" tile in ES-DE (Players.SyncTile)
-            if (mode is "setup" or "settings") Ui.PickLook(Args);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)
+            if (mode is "setup" or "settings") Ui.PickLook(Args);
+            // the small windows on their own (who, the controller check, Steam's guide, what's new, the update question): the look picked in
+            // the setup or Settings (the file; --look for pictures), else dark, as the games window (never the desktop's own mode here)
+            else if (mode is not ("launch" or "library" or "play" or "menu-demo")) Ui.PickLook(Args, fileOnly: true);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)
             if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
             if (mode == "launch" && OperatingSystem.IsWindows() && WinGame.DryRun)
             {
@@ -205,10 +215,11 @@ public static class Ui
     /// (~/.config/oasis-play/setup-look.txt; Windows: %LOCALAPPDATA%\EmuLauncher\setup-look.txt, the one Install.ps1 and make-shortcuts.ps1 read),
     /// else the desktop's own light or dark mode
     public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Paths.UserState, "setup-look.txt") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "oasis-play", "setup-look.txt");
-    public static void PickLook(string[] args)
+    public static void PickLook(string[] args, bool fileOnly = false)
     {
         var look = args.SkipWhile(a => a != "--look").Skip(1).FirstOrDefault();
         if (look is not ("day" or "night")) { try { look = File.ReadAllText(LookFile).Trim(); } catch { } }
+        if (fileOnly && look is not ("day" or "night")) look = "night";
         if (look is not ("day" or "night"))
             try { look = Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Light ? "day" : "night"; } catch { look = "night"; }
         Day = look == "day"; Log("setup look: " + look);

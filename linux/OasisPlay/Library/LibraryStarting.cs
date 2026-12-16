@@ -235,7 +235,7 @@ public sealed class StartCard : Control
         {
             var nb = new Rect(x0, y, inner, (Math.Min(qNotes.Count, 4) * 34 + 50) * U);
             dc.DrawRectangle(new SolidColorBrush(tx, 0.05), null, nb, 16 * U, 16 * U);
-            dc.DrawText(Para(Lang.Tr("الجديد فيها:", "What's new in it:"), Ds.Small * U, new SolidColorBrush(teal), inner - 40 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, y + 14 * U));
+            dc.DrawText(Para(Lang.Tr("الجديد فيها:", "What's new in it:"), Ds.Small * U, new SolidColorBrush(Ds.RingColor(Light)), inner - 40 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, y + 14 * U));
             double ny = y + 48 * U;
             foreach (var n in qNotes.Take(4)) { dc.DrawText(Para("•  " + n, Ds.Small * U, new SolidColorBrush(tx2), inner - 40 * U, FontWeight.Normal, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 20 * U, ny)); ny += 34 * U; }
             y = nb.Bottom + 20 * U;

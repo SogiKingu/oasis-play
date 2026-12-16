@@ -204,7 +204,7 @@ public sealed partial class LibraryView
         if (tab == PageView.Manual)
         {
             var b = new Rect(area.X, area.Y, area.Width, rh); bool on = focus;
-            if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); dc.DrawRectangle(null, new Pen(Br(Th.Selected), 2 * U), b, r, r); }
+            if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
             Hit(b, HitKind.Option, 0); double isz = Ds.IconM * U;
             IconAt(dc, "\uf02d", isz / 1.2, Th.Text, new Point(Rtl ? b.Right - 24 * U - isz / 2 : b.X + 24 * U + isz / 2, b.Center.Y));
             var ft = T(Lang.Tr("افتح دليل اللعبة", "Open the game manual"), Ds.Label * UT, Th.Text, b.Width - 120 * U, 1, Medium);
@@ -220,7 +220,7 @@ public sealed partial class LibraryView
         for (int i = optFirst; i < Math.Min(n, optFirst + fit); i++, y += rh)
         {
             var row = Row(i); var b = new Rect(area.X, y, area.Width, rh); bool on = focus && i == OptSel; Hit(b, HitKind.Option, i);
-            if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); dc.DrawRectangle(null, new Pen(Br(Th.Selected), 2 * U), b, r, r); }
+            if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
             else if (i > optFirst && !(focus && i - 1 == OptSel)) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(b.X + 12 * U, b.Y, b.Width - 24 * U, Math.Max(1, U)));
             double ip = 24 * U, cy = b.Center.Y;
             var name = T(Lang.Tr(row.ar, row.en), Ds.Label * UT, Th.Text, b.Width * 0.5, 1, on ? Bold : Medium);

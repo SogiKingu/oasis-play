@@ -110,7 +110,7 @@ public partial class SettingsView
         SuSaves();
         SuEnd();
         SuFindCopies();   // Oasis Play already on this PC: "Update and repair" first (SetupFound.cs)
-        var tm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; tm.Tick += (_, _) => { try { SuEndUpdate(); } catch (Exception x) { Ui.Log("setup look: " + x.Message); } }; tm.Start(); Win.Closed += (_, _) => tm.Stop();
+        var tm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; tm.Tick += (_, _) => { try { SuEndUpdate(); Ds.MinText(root); } catch (Exception x) { Ui.Log("setup look: " + x.Message); } }; tm.Start(); Win.Closed += (_, _) => tm.Stop();
     }
 
     /// the setup on a handheld's own screen (--handheld for pictures): full screen, ten-foot sizes
@@ -219,6 +219,9 @@ public partial class SettingsView
         oLook.Children.Add(new TextBlock { Text = Tr("الشكل", "Look"), FontSize = 19, FontWeight = FontWeight.Medium, Foreground = ShText, Margin = new Thickness(4, 0, 4, 12) });
         SuChoice(oLook, Tr("داكن", "Dark"), Tr("مريح للعين في الليل", "Easy on the eyes at night"), !Ui.Day, Tr("موصى به", "Recommended"), Ui.Day ? () => ReLook("night") : null, 104);
         SuChoice(oLook, Tr("فاتح", "Light"), Tr("واضح في الغرفة المنوّرة", "Clear in a bright room"), Ui.Day, null, Ui.Day ? null : () => ReLook("day"), 104);
+        // (the light look: a joke, his own words, word for word; never soften it)
+        if (Ui.Day) p1.Children.Add(new TextBlock { Text = Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode."),
+            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, FontSize = 17, Foreground = ShText2, MaxWidth = 700, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 0) });
         // "Let's start": Next of this page
         var gs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         gs.Children.Add(new TextBlock { Text = Tr("يلا نبدأ", "Let's start"), FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = Ds.AccInk, VerticalAlignment = VerticalAlignment.Center });

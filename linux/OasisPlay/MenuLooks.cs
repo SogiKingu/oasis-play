@@ -405,7 +405,7 @@ public partial class MenuWindow
         var b = new Canvas { Width = SW, Height = SH, ClipToBounds = true };
         LookDesert(b);
         if (!nav.Any(l => l.Contains(sel)) && nav.Count > 0 && nav.Any(l => l.Count > 0)) { sel = nav.First(l => l.Count > 0)[0]; DrawLook(); return; }
-        Content = new Viewbox { Stretch = Stretch.Uniform, Child = b };
+        Content = MenuFit(b);
     }
 
     // The one look (the 2026 redesign, "Desert", as drawn in menus-new-look; the seven old looks were dropped), as on Windows (MenuLooks.cs
@@ -525,6 +525,14 @@ public partial class MenuWindow
     }
     List<int> ring = new();   // (the wheel's: gone with the old looks)
 
+    /// the in-game menu opens over a running game, which is full screen: the board scaled to the screen (ten-foot). A game in a window on
+    /// a PC's desktop (OASIS_GAME_WINDOWED=1 or --windowed-game, set by whoever starts it so): the board at the desktop's fixed unit, in the middle
+    public static bool GameWindowed => Environment.GetEnvironmentVariable("OASIS_GAME_WINDOWED") == "1" || App.Args.Contains("--windowed-game");
+    static Control MenuFit(Canvas b) => Ds.DeskStage && GameWindowed && !Tight
+        ? new Viewbox { StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Child = new LayoutTransformControl { LayoutTransform = new ScaleTransform(Ds.Desk, Ds.Desk), Child = b } }
+        : new Viewbox { Stretch = Stretch.Uniform, Child = b };
+
     // ---------------- a page of the menu (Cheats, Game Settings, the wheel's whole list) ----------------
     /// the card's own style, as on Windows (MenuLooks.cs LookPage): the names at the start side, each one's choice at the end side between two
     /// arrows, the chosen row white, what the chosen row does under them. It was the old list in every look
@@ -562,7 +570,7 @@ public partial class MenuWindow
         var ke = Prompts.Rich(Rtl ? kAr : kEn, Both ? 21 : 24, Both ? Dim : White, Rtl); ke.Margin = new Thickness(56, 0); ke.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; bar.Children.Add(ke);
         if (Both) { var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(56, 0); ka.HorizontalAlignment = HorizontalAlignment.Right; bar.Children.Add(ka); }
         Put(b, bar, 0, Foot, SW, 76);
-        Content = new Viewbox { Stretch = Stretch.Uniform, Child = b };
+        Content = MenuFit(b);
     }
     static Control PageRow(MenuRow r, bool on, double w, double h)
     {

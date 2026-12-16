@@ -112,6 +112,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void SettingsKey(KeyEventArgs e)
     {
         Setup.SettingsView.KeysLast = true;   // (the keyboard used: its keys in Settings' bar)
+        if (sView?.SearchKey(e) == true) return;   // (Ctrl+F or /: Settings' own search, SettingsSearch.cs)
         if (e.Key == Key.Escape && updCard.IsVisible) { e.Handled = true; HideUpdates(); return; }   // (the updates' card first)
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) { e.Handled = true; Setup.PadNav.Feed(this, "b"); return; }
         // Q / E (Page Up / Page Down): the section before / after, as L1 / R1 (not while writing in a box)

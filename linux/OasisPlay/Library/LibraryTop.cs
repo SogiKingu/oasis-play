@@ -25,7 +25,7 @@ public sealed partial class LibraryView
     public int Hover = -1;       // the round button the mouse is over (its name over it)
     Bitmap? brand; string? brandOf;
     /// the chips' band under the top bar (design px from the top)
-    public static double ChipsY => Ds.TopBarH + 16;
+    public static double ChipsY => Ds.TopBarH + 16 + OfflineH;   // (no internet: under its line, LibraryStates.cs)
     static readonly string Version = Setup.SelfUpdate.Version;
 
     // ---------------- where the arrows are on the games screen (LibraryWindow.ZonePress): the row of games, the chips over it, the
@@ -39,18 +39,32 @@ public sealed partial class LibraryView
     void Spot(Rect box, Zone zone, int code, double corner) { if (box.Width > 0 && box.Height > 0) Spots.Add((box, zone, code, corner)); }
     /// the top bar's button has the arrows (as if the mouse were over it: its tip shows)
     bool TopOn(int code) => Hover == 10000 + code || (Area == Zone.Top && AreaCode == code);
-    /// a sand ring with a soft glow a little outside what has the arrows, like the chosen game's
+    /// the one sand ring (Ring) a little outside what has the arrows, like the chosen game's; it glides from the last one (Ds.MsUi);
+    /// the mouse over a spot: the same ring, lighter
     void FocusRing(DrawingContext dc)
     {
-        if (Area == Zone.Row) return;
+        foreach (var (box, zone, code, corner) in Spots)
+            if (Hover == 10000 + code && zone == Zone.Top && !(Area == zone && AreaCode == code)) Ring(dc, box, corner, Ds.RingHover);
+        if (Area == Zone.Row) { ringTo = default; return; }
         foreach (var (box, zone, code, corner) in Spots)
         {
             if (zone != Area || code != (Area == Zone.Chips ? Sys : AreaCode)) continue;
-            var ring = box.Inflate(5 * U); double r = corner + 5 * U;
-            for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.08 * k)), 6 * U * k), ring, r, r);
-            dc.DrawRectangle(null, new Pen(Br(Th.Selected), 3 * U), ring, r, r);
+            Ring(dc, Glide(box), corner);
+            break;
         }
     }
+    Rect ringFrom, ringTo; DateTime ringAt;
+    /// where the ring is drawn now: on its way from the last place to this one (Ds.MsUi, eased), or there
+    Rect Glide(Rect to)
+    {
+        if (to != ringTo) { ringFrom = ringTo == default || !Ds.MotionNow ? to : Lerp(ringFrom, ringTo, RingK()); ringTo = to; ringAt = DateTime.Now; }
+        double k = RingK(); if (k < 1) MoreFrames = true;
+        return Lerp(ringFrom, ringTo, k);
+    }
+    double RingK() => Ds.MotionNow ? Ds.Ease((DateTime.Now - ringAt).TotalMilliseconds / Ds.MsUi) : 1;
+    static Rect Lerp(Rect a, Rect b, double k) => new(a.X + (b.X - a.X) * k, a.Y + (b.Y - a.Y) * k, a.Width + (b.Width - a.Width) * k, a.Height + (b.Height - a.Height) * k);
+    /// a move of the motion is not over: the next frame is asked for (Render)
+    public bool MoreFrames;
 
     FormattedText Icon(string glyph, double size, Color c) => new(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons, size, Br(c));
     void IconAt(DrawingContext dc, string glyph, double size, Color c, Point center, bool fill = false)
@@ -74,8 +88,10 @@ public sealed partial class LibraryView
         return true;
     }
 
-    /// the views of the games screen (R3, the top bar's selector, Settings > Look): two of the games, three of the systems
-    public static readonly string[] Looks = { "row", "grid", "stage", "shelves", "wheel" };
+    /// the views of the games screen (R3, the top bar's selector, Settings > Look): two of the games, one of the systems. The «stage» and
+    /// «wheel» views are hidden from this release (their code stays: Hidden; --look stage|wheel still draws them for pictures)
+    public static readonly string[] Looks = { "row", "grid", "shelves" };
+    public static readonly string[] Hidden = { "stage", "wheel" };
     public static string LookName(string k) => k switch { "grid" => Lang.Tr("شبكة", "Grid"), "stage" => Lang.Tr("منصة", "Stage"), "shelves" => Lang.Tr("رفوف", "Shelves"), "wheel" => Lang.Tr("عجلة", "Wheel"), _ => Lang.Tr("صف", "Row") };
     public const int TopLook = 20;   // (TopLook + the view's place in Looks)
     public string Look = "row";
@@ -309,7 +325,7 @@ public sealed partial class LibraryView
             var logo = Th.Picture("logos/" + s.Name + ".png");
             var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.Button * UT, sel ? Ds.AccInkColor : Th.Text2, 260 * U, 1, sel ? Bold : Medium) : null;   // (the others in the second text colour, as the mockup)
             var glyph = s.Name switch { LibData.All => "\uf11b", LibData.Fav => "\uf005", LibData.Recent => "\uf017", "multiplayer" => "\uf0c0", _ => null };
-            var count = T(s.Games.Count.ToString(), Ds.Caption * UT, sel ? A(Ds.AccInkColor, 0.7) : Th.Text2, 0, 1, Medium);
+            var count = T(s.Games.Count.ToString(), Ds.Caption * UT, sel ? A(Ds.AccInkColor, 0.7) : Day ? Th.Text : Th.Text2, 0, 1, Medium);   // (light: the band over the desert is mid-tone, Text2 was 3.8:1 there)
             var gi = glyph != null && name != null ? Icon(glyph, Ds.IconS * U, sel ? Ds.AccInkColor : Th.Text2) : null;
             if (gi != null) { chipIcons[i] = gi; chipGlyphs[i] = glyph!; } else chipIcons.Remove(i);
             double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U + (gi != null ? gi.Width / U + 10 : 0);

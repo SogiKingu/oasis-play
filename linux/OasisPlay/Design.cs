@@ -48,6 +48,84 @@ public static class Ds
             || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// nothing written under Caption (12 px on a desktop): every text under root that is smaller grows to it (the setup's pages were
+    /// written with 13 and 14 before the one design system; a picture's own small marks, inside a Viewbox that shrinks, are left)
+    public static void MinText(Avalonia.Controls.Control root)
+    {
+        foreach (var t in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<Avalonia.Controls.TextBlock>())
+            if (t.FontSize < Caption - 0.01 && !Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(t).TakeWhile(a => !ReferenceEquals(a, root)).Any(a => a is Avalonia.Controls.Viewbox)) t.FontSize = Caption;
+    }
+
+    // ---------------- the small screens (who's playing, a code, a question, the pad check, the update question...): drawn on a 1920 x 1080
+    // stage. A ten-foot screen (a TV, Steam, a handheld) scales the whole stage to the screen; a PC's desktop shows it at the desktop's
+    // fixed unit (Desk, like Settings and the games), the stage growing to the window's shape so the picture and the bar still fill it
+    /// the small screens at the desktop's sizes now (not a TV, Steam or a handheld's own screen)
+    public static bool DeskStage => !TenFootNow(false) && !MenuWindow.SmallScreen();
+    /// a stage's bar and words: 1 on a desktop stage (the stage is already at Desk), else StageK
+    public static double StageBarK(bool handheld, double stageH = 1080) => DeskStage ? 1 : StageK(handheld, stageH);
+    /// the stage in its window: a desktop stage at the fixed unit (a grid made as big as the window in design pixels), else scaled whole
+    public static Avalonia.Controls.Control Fit(Avalonia.Controls.Control stage)
+    {
+        if (!DeskStage) return new Avalonia.Controls.Viewbox { Stretch = Stretch.Uniform, Child = stage };
+        stage.Width = stage.Height = double.NaN;
+        return new DeskFit { Child = stage };
+    }
+    /// lays its child out at (its size / u) and draws it u times bigger, u = the desktop unit (smaller in a window under 1080 design px high)
+    public sealed class DeskFit : Avalonia.Controls.Decorator
+    {
+        static double U(Avalonia.Size s) => Math.Max(0.2, Math.Min(Desk, Math.Min(s.Height / Short, s.Width / 1280)));
+        protected override Avalonia.Size MeasureOverride(Avalonia.Size a)
+        {
+            var s = new Avalonia.Size(double.IsInfinity(a.Width) ? 1920 * Desk : a.Width, double.IsInfinity(a.Height) ? 1080 * Desk : a.Height);
+            double u = U(s); Child?.Measure(new Avalonia.Size(s.Width / u, s.Height / u)); return s;
+        }
+        protected override Avalonia.Size ArrangeOverride(Avalonia.Size f)
+        {
+            if (Child is { } c)
+            {
+                double u = U(f); c.Arrange(new Avalonia.Rect(0, 0, f.Width / u, f.Height / u));
+                c.RenderTransformOrigin = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Absolute); c.RenderTransform = new ScaleTransform(u, u);
+            }
+            return f;
+        }
+    }
+
+    // ---------------- the focus ring: ONE look for what has the controller's or the keyboard's highlight on every screen (covers, tiles,
+    // rows, pills, switches, tabs, the setup's tiles, a dialog's buttons): a sand line a little outside it with a soft glow; the mouse
+    // over something: the same ring, lighter. Design px (times the screen's unit): 4 on a desktop (3 px), 5 on a ten-foot screen
+    public static double RingW => TenFoot ? 5 : 4;
+    /// how far outside the thing the ring sits (design px)
+    public const double RingGap = 5;
+    /// the ring's colour: the sand on the dark look, a deeper sand on the light one (3:1 or more against the paper)
+    public static Color RingColor(bool day) => day ? Color.Parse("#B85A0C") : Color.Parse("#FFB062");
+    /// the mouse over it: this much of the ring
+    public const double RingHover = 0.45;
+    /// the ring for a control (PadNav's highlight and the keyboard's focus): a border just outside it, the glow as a shadow
+    public static Avalonia.Controls.Border RingBorder(double corner, bool day, double k = 1)
+    {
+        var c = RingColor(day); double w = RingW * k, gap = RingGap * k;
+        return new Avalonia.Controls.Border
+        {
+            BorderBrush = new SolidColorBrush(c), BorderThickness = new Avalonia.Thickness(w), CornerRadius = new Avalonia.CornerRadius(corner + gap),
+            Margin = new Avalonia.Thickness(-gap), IsHitTestVisible = false,
+            BoxShadow = new BoxShadows(new BoxShadow { Blur = 14 * k, Spread = 1 * k, Color = Color.FromArgb(day ? (byte)0x55 : (byte)0x66, c.R, c.G, c.B) }),
+        };
+    }
+
+    // ---------------- motion: one set of times and one easing for every screen (all of it off with Settings > Look «motion», and never on
+    // a window's first frame)
+    /// a small change (a focus ring moving, a switch, a card dropping, a view changing)
+    public const double MsUi = 200;
+    /// a quick one (a picture fading into the next, a hover)
+    public const double MsFast = 160;
+    /// a page coming in, a pill's shine running across it
+    public const double MsPage = 320;
+    /// ease out (fast, then slowing): k from 0 to 1
+    public static double Ease(double k) { k = Math.Clamp(k, 0, 1); return 1 - Math.Pow(1 - k, 3); }
+    static readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
+    /// motion now: the player's switch, and not in the program's first moment (nothing moves on the first frame)
+    public static bool MotionNow => Library.LibraryView.Motion && since.ElapsedMilliseconds > 700 && !App.Args.Contains("--shot");
+
     // ---------------- the accent as the mockups draw a chosen thing (.acc, Play, a dialog's main button): sand, light to dark at 135
     // degrees, dark words on it. Every chosen tab, chip or pill and every main button of every screen uses these (dark and light looks)
     public static readonly Color AccFrom = Color.Parse("#FFC27A"), AccTo = Color.Parse("#F08A3E"), AccInkColor = Color.Parse("#1B1208");
@@ -96,7 +174,7 @@ public static class Ds
     }
 
     // ---------------- type ramp (px at 1920x1080)
-    public const double Caption = 15;     // counts, paths, small tags
+    public const double Caption = 16;     // counts, paths, small tags (12 px on a desktop: nothing is written smaller)
     public const double Small = 17;       // the line under a name, notes, helper text
     public const double Body = 18;        // descriptions and paragraphs
     public const double Hint = 18;        // the words in the bottom bars

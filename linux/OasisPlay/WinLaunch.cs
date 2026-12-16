@@ -127,6 +127,11 @@ public sealed class WinGame
     public DateTime Picked = DateTime.Now;
     /// the emulator started (the games window: the game is on), the game over (back to the games)
     public Action<Process?>? Started; public Action? Ended;
+    /// the emulator stopped by itself with an error in its first seconds (not closed by the player): the games screen says so
+    public bool FailedFast;
+    /// the emulator's name as people know it (the games screen's words)
+    public string EmuName => Path.GetFileNameWithoutExtension(exeShown ?? Emu);
+    string? exeShown;
     /// "Switch player" was picked in the game's menu: the games window takes the new player's lists
     public bool SwitchedPlayer;
 
@@ -356,12 +361,18 @@ public sealed class WinGame
                     var whereTo = miss[0]["dest"] is JsonArray da ? (string?)da[0] ?? "" : (string?)miss[0]["dest"] ?? "";
                     string what = string.Join(" and ", miss.Select(x => (string?)x["label_en"] ?? "")), whatAr = string.Join(" و", miss.Select(x => (string?)x["label"] ?? ""));
                     Log("missing for this game: " + what);
-                    int a = await Ask("missing", 1, done => Pickers.Ask("Missing files", "ملفات ناقصة", what, whatAr, new[] {
-                        ("Back to the games", "رجوع للألعاب",
-                         miss.Count == 1 ? $"Put them in the {whereTo} folder, then start the game again" : "Put them in the BIOS folder: each folder in it says what goes there",
-                         miss.Count == 1 ? $"حطها في مجلد {whereTo} وشغّل اللعبة مرة ثانية" : "حطها في مجلد BIOS: كل مجلد فيه ملف يقول وش ينحط فيه"),
+                    // (the states mockup 6: which file, where it goes, and a button that opens that folder)
+                    string file = ((string?)miss[0]["example"] ?? "").Split('\n')[0].Trim().Split("   ")[0].Trim(), folder = Path.Combine(root, whereTo);
+                    string infoEn = $"This is a file from your own console, we can't give it to you. Put it in the folder and the game starts right away.\nThe file: {file}\nWhere: {folder}";
+                    string infoAr = $"هذا ملف من جهازك الأصلي، وما نقدر نعطيك إياه. حطه في المجلد، وبعدها اللعبة تشتغل على طول.\nالملف المطلوب: \u2066{file}\u2069\nمكانه: \u2066{folder}\u2069";
+                    if (miss.Count > 1) { infoEn = $"These are files from your own console, we can't give them to you: {what}.\nWhere: {Path.Combine(root, "BIOS")} (each folder in it says what goes there)"; infoAr = $"هذي ملفات من جهازك الأصلي، وما نقدر نعطيك إياها: {whatAr}.\nمكانها: \u2066{Path.Combine(root, "BIOS")}\u2069 (كل مجلد فيه يقول وش ينحط فيه)"; folder = Path.Combine(root, "BIOS"); }
+                    var label = (string?)miss[0]["label"] ?? whatAr; var labelEn = (string?)miss[0]["label_en"] ?? what;
+                    int a = await Ask("missing", 2, done => Pickers.Ask(miss.Count == 1 ? $"This game needs the {labelEn}" : "This game needs system files (BIOS)", miss.Count == 1 ? $"اللعبة تحتاج {label}" : "اللعبة تحتاج ملفات النظام (BIOS)", infoEn, infoAr, new[] {
+                        ("Open the folder", "افتح المجلد", "Once the file is there we find it by ourselves: start the game again", "أول ما تحط الملف نلقاه لحالنا: شغّل اللعبة مرة ثانية"),
+                        ("Back to the games", "ارجع للألعاب", "", ""),
                         ("Try to play anyway", "جرّب تشغّلها كذا", "The emulator will most likely stop with its own error", "غالباً المحاكي بيوقف ويطلع خطأ") }, done));
-                    if (a != 1) { Log("missing files: back"); return false; }
+                    if (a == 0) { try { Directory.CreateDirectory(folder); if (!DryRun) Process.Start(new ProcessStartInfo("explorer.exe", Quote(folder)) { UseShellExecute = false }); } catch (Exception e) { Log("open the BIOS folder: " + e.Message); } }
+                    if (a != 2) { Log("missing files: back"); return false; }
                     Log("missing files: played anyway");
                 }
             }
@@ -1009,6 +1020,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
+            exeShown = exe; FailedFast = result == 0 && w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15;   // (the games screen's "didn't start" card)
             extra = new();
             if (result == 4) playerState = FreshState();
             if (result == 2)
