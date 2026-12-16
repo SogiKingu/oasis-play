@@ -56,7 +56,7 @@ public static class Players
         SyncTile();
     }
 
-    /// the "Switch player" tile in ES-DE (like Windows, players.ps1 Sync-PlayersTile): the system "players" with one entry, only while accounts
+    /// the "Switch player" tile in ES-DE (Linux only; Windows has no ES-DE since 0.23): the system "players" with one entry, only while accounts
     /// are on (no folder = ES-DE does not show it); picking it runs "oasis-play launch --emu players" ("Who are you?", then back to the games).
     /// Made again at every save of players.json and when Oasis Play opens; ES-DE shows a change at its next start.
     public static void SyncTile()
@@ -90,7 +90,7 @@ public static class Players
         }
         catch (Exception e) { Ui.Log("players tile: " + e.Message); }
     }
-    /// the "Settings" tile in ES-DE (like Windows, players.ps1 Sync-SettingsTile): the system "settings" with one entry, always; picking it runs
+    /// the "Settings" tile in ES-DE (Linux only): the system "settings" with one entry, always; picking it runs
     /// "oasis-play launch --emu settings": ES-DE closes, Settings open made for the games screen, and the games open again after (SettingsFromGames).
     /// After it the "Exit" tile ("launch --emu exit"): the games screen closes, like ES-DE's own Quit (for a controller, a TV, a handheld, Steam)
     public static void SyncSettingsTile()
@@ -307,7 +307,7 @@ public static class Players
         var psi = new System.Diagnostics.ProcessStartInfo(Paths.EsDe) { UseShellExecute = false }; foreach (var a in argv.Skip(1)) psi.ArgumentList.Add(a);
         Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi);
     }
-    // ---------- the play time report (Settings > Players), like Windows players.ps1
+    // ---------- the play time report (Settings > Players)
     /// the week starts on Sunday when the weekend is Friday and Saturday, else on Monday (Load first)
     public static DateTime WeekStart(DateTime d) { int first = Weekend == "satsun" ? 1 : 0; return d.Date.AddDays(-(((int)d.DayOfWeek - first + 7) % 7)); }
     public static string DayName(DateTime d, bool en) => en ? d.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture) : new[] { "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت" }[(int)d.DayOfWeek];

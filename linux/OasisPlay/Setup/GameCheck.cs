@@ -1,4 +1,4 @@
-// Settings > a system's games > a game > "Check the game copy", like Windows (Tools/GameLauncher/check-game.ps1):
+// Settings > a system's games > a game > "Check the game copy" (Windows and Linux):
 // the game file's SHA-1 against the No-Intro (cartridges) and Redump (discs) lists libretro keeps (github.com/libretro/libretro-database, CC BY-SA 4.0),
 // downloaded the first time a system is checked into Tools/dats (again after 30 days). Nothing is changed in the game.
 //   cartridges: the file, or each file in a .zip; NES / SNES also without the copier header; N64 .v64 / .n64 swapped to .z64

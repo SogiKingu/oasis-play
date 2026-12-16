@@ -117,7 +117,6 @@ function global:Get-SaveItems($root, $fromId, $toId) {
 }
 
 # a game running? (its saves are open)
-function global:Test-EmulatorRunning($root) { [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$(Join-Path $root 'Emulators')\*" }) }
 
 function global:Move-PlayerSaves($root, $fromId, $toId, $items, [switch]$Move, [switch]$Saves, [switch]$States) {
   $o = Get-Players $root; $from = @($o.players | Where-Object { $_.id -eq $fromId })[0]; $to = @($o.players | Where-Object { $_.id -eq $toId })[0]

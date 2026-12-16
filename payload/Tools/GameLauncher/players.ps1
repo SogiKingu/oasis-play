@@ -38,7 +38,6 @@ function global:Get-CodeHash($id, [string[]]$presses) {
   $b = [Text.Encoding]::UTF8.GetBytes("oasis-player|$id|$($presses -join ',')")
   -join ([Security.Cryptography.SHA256]::Create().ComputeHash($b) | ForEach-Object { $_.ToString('x2') })
 }
-function global:New-PlayerId($o) { $n = 2; while ($o.players | Where-Object { $_.id -eq "p$n" }) { $n++ }; "p$n" }
 
 # ---------- accounts: "admin" (the first player always; opens Settings, adds time), "player", "child" (play time limits) ----------
 # a child's "limit": { school = minutes on a school day, weekend = minutes on the weekend (0 = no limit), from = "16:00", to = "21:00" ("" = any time) }
@@ -52,12 +51,6 @@ function global:Get-ActivePlayer($root) {
   $o = Get-Players $root; $id = $(if (Test-AccountsOn $o) { $o.current } else { 'main' })
   @($o.players | Where-Object { $_.id -eq $id })[0]
 }
-function global:Get-PassHash($salt, $pass) {
-  $b = [Text.Encoding]::UTF8.GetBytes("oasis-settings|$salt|$pass")
-  -join ([Security.Cryptography.SHA256]::Create().ComputeHash($b) | ForEach-Object { $_.ToString('x2') })
-}
-function global:New-PassValue($pass) { $salt = -join ((1..8) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) }); "${salt}:$(Get-PassHash $salt $pass)" }
-function global:Test-Pass($value, $pass) { if (-not $value) { return $true }; $s, $h = ([string]$value).Split(':', 2); (Get-PassHash $s $pass) -eq $h }
 
 # ---------- play time: Tools\playtime.json { "days": { "<id>": { "yyyy-MM-dd": seconds } }, "extra": { "<id>": { "grant": "<until>" } },
 #            "games": { "<id>": { "<game file>": { "secs": n, "last": "yyyy-MM-ddTHH:mm:ss", "n": times played } } },
@@ -171,34 +164,6 @@ function global:Switch-EsdeLists($root, [string]$to) {
   $lists[$owner] = $mine; $lists.Remove($to) | Out-Null
   [IO.File]::WriteAllText($f, ([ordered]@{ owner = $to; lists = $lists } | ConvertTo-Json -Depth 6), $enc)
   $true
-}
-
-# ---------- the play time report (Settings > Players): weeks, day names, the games' names as ES-DE shows them ----------
-# the week starts on Sunday when the weekend is Friday and Saturday, else on Monday
-function global:Get-WeekStart($o, [datetime]$day) { $first = $(if ($o.weekend -eq 'satsun') { 1 } else { 0 }); $day.Date.AddDays(-((([int]$day.DayOfWeek) - $first + 7) % 7)) }
-function global:Get-DayName([datetime]$d, $lang) { if ($lang -eq 'en') { $d.ToString('ddd', [Globalization.CultureInfo]::InvariantCulture) } else { @('الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت')[[int]$d.DayOfWeek] } }
-# "29 نوفمبر" / "Nov 29" (the Gregorian months: Arabic culture would give the Hijri calendar)
-function global:Get-ShortDate([datetime]$d, $lang) {
-  if ($lang -eq 'en') { return $d.ToString('MMM d', [Globalization.CultureInfo]::InvariantCulture) }
-  "$($d.Day) $(@('يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر')[$d.Month - 1])"
-}
-# a played game's name as ES-DE shows it, and its system's name: "<root-relative file>" -> @(name, system)
-function global:Get-GameTitle($root, $key) {
-  if (-not $global:OasisTitles) { $global:OasisTitles = @{}; $global:OasisSysNames = @{} }
-  $parts = @($key -split '[\\/]'); $low = @($parts | ForEach-Object { $_.ToLowerInvariant() }); $ix = [array]::IndexOf($low, 'games'); if ($ix -lt 0) { $ix = [array]::IndexOf($low, 'roms') }   # Games\<system>\<file>: ES-DE's ROMDirectory
-  $name = [IO.Path]::GetFileNameWithoutExtension($parts[-1]); $sys = ''
-  if ($ix -ge 0 -and $ix + 2 -lt $parts.Count) {
-    $sys = $parts[$ix + 1]; $rel = './' + (($parts[($ix + 2)..($parts.Count - 1)]) -join '/')
-    $es = Join-Path $root 'ES-DE\ES-DE'
-    if (-not $global:OasisTitles.ContainsKey($sys)) {
-      $m = @{}; try { [xml]$x = Get-Content (Join-Path $es "gamelists\$sys\gamelist.xml") -Raw -Encoding UTF8; foreach ($g in $x.gameList.game) { if ($g.path -and $g.name) { $m[[string]$g.path] = [string]$g.name } } } catch {}
-      $global:OasisTitles[$sys] = $m
-    }
-    if ($global:OasisTitles[$sys][$rel]) { $name = $global:OasisTitles[$sys][$rel] }
-    if (-not $global:OasisSysNames.Count) { try { [xml]$sx = Get-Content (Join-Path $es 'custom_systems\es_systems.xml') -Raw -Encoding UTF8; foreach ($s in $sx.systemList.system) { $global:OasisSysNames[[string]$s.name] = [string]$s.fullname } } catch {} }
-    if ($global:OasisSysNames[$sys]) { $sys = $global:OasisSysNames[$sys] }
-  }
-  @($name, $sys)
 }
 
 # ---------- "Who are you?" on the controller (Oasis Play's start, and "Switch player" in the game menu); Pads must be open ----------
@@ -363,11 +328,6 @@ function global:Use-Rpcs3Online($root, $user) {
   }
   $in
 }
-function global:Test-Rpcs3Online($root, $user) {   # does $user have an RPCN sign-in (in RPCS3 now, or kept)
-  $st = Get-OnlineState $root; $have = $(if ($st.rpcs3) { [string]$st.rpcs3 } else { 'main' })
-  $f = $(if ($have -eq $user) { Join-Path $root 'Emulators\RPCS3\config\rpcn.yml' } else { Join-Path $root "Players\$user\Online\rpcn.yml" })
-  (Test-Path -LiteralPath $f) -and ([IO.File]::ReadAllText($f) -match '(?m)^NPID:[ \t]*"?[^"\s]')
-}
 
 # Lichii: a Switch user's Nextendo file is named by the user's id; the ways an id can be written (as kept in profiles.dat, as Lichii writes it, ...)
 function global:Get-UuidForms($hex) {
@@ -400,18 +360,6 @@ function global:Use-LichiiOnline($root, $p, $user) {
     $st | Add-Member nxCopies @($copies | Where-Object { $_ -ne $p.id }) -Force; Save-OnlineState $root $st
   }
 }
-# Lichii opens on this Switch user next time (its place among the users; 0 = the first, main's)
-function global:Set-LichiiCurrentUser($root, $index) {
-  $f = Join-Path $root 'Emulators\Lichii\user\config\qt-config.ini'; if (-not (Test-Path -LiteralPath $f)) { return }
-  $t = [IO.File]::ReadAllText($f); $n = [regex]::Replace([regex]::Replace($t, '(?m)^current_user\\default=.*$', 'current_user\default=false'), '(?m)^current_user=.*$', "current_user=$index")
-  if ($n -ne $t) { [IO.File]::WriteAllText($f, $n, (New-Object Text.UTF8Encoding $false)) }
-}
-function global:Test-LichiiOnline($root, $p) {
-  $li = Join-Path $root 'Emulators\Lichii\user'
-  $hex = $(if ($p.id -eq 'main') { (@(Get-YuzuUsers $li)[0]).uuid } else { [string]$p.yuzu })
-  [bool](Find-NextendoFile (Join-Path $li 'config\nextendo') $hex)
-}
-
 # Cemu: sharing copies main's sign-in lines (Pretendo) into the player's account.dat; off: a copy of main's is taken out again
 function global:Use-CemuOnline($root, $p, $cid, $user) {
   if (-not $p -or $p.id -eq 'main') { return }

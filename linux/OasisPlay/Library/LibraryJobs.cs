@@ -416,6 +416,8 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         // 0.27.3: ES-DE's "Switch player" / "Settings" / "Exit" tiles' helpers (ES-DE itself is gone since 0.23)
         @"GameLauncher\esde-restart.ps1", @"GameLauncher\settings-from-games.ps1", @"GameLauncher\players-tile\", @"GameLauncher\settings-tile\",
         @"GameLauncher\exit-tile\",
+        // 0.27.3: "Check the game copy" in PowerShell (Setup/GameCheck.cs does it on both systems)
+        @"GameLauncher\check-game.ps1",
     };
     static void DroppedFiles(string root, string gl)
     {
