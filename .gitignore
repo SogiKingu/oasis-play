@@ -6,5 +6,5 @@ built/
 OasisPlay-Windows-*/
 OasisPlay-*.zip
 OasisPlay-*.tar.gz
-# made from data/ when a package is built (installer/src/Copy-Data.ps1): the one copy is in data/descriptions and data/names
+# made from data/ when a package is built (dev/copy-data.ps1): the one copy is in data/descriptions and data/names
 payload/Tools/GameLauncher/descriptions/

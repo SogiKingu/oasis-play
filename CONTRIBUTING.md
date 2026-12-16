@@ -31,7 +31,7 @@ Both need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Wi
   ```powershell
   ./installer/src/Build-Exes.ps1 -Version 0.0.0 -Out built
   ```
-  To run them, copy `StartGames.exe`, `GameLauncher.exe` and `oasis-play.exe` into `payload/Tools/GameLauncher/` and `Setup.exe` to the top of the repository, put the game descriptions in with `./installer/src/Copy-Data.ps1 -Payload payload` (their one copy is in `data/`), then run `Setup.exe`.
+  To run them, copy `StartGames.exe`, `GameLauncher.exe` and `oasis-play.exe` into `payload/Tools/GameLauncher/` and `Setup.exe` to the top of the repository, put the game descriptions in with `./dev/copy-data.ps1 -Payload payload` (their one copy is in `data/`), then run `Setup.exe`.
 - The app on Linux:
   ```bash
   dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out
@@ -74,7 +74,7 @@ Contributions are under the project's license, [GPL-3.0](LICENSE).
 ## البناء
 
 - الاثنين يحتاجون [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)، وويندوز يحتاج بعد ويندوز 10 أو 11 مع Windows PowerShell 5.1 (موجود فيه).
-- أوامر البناء في [القسم الإنجليزي فوق](#building). عشان تشغّل برامج ويندوز: حط `StartGames.exe` و`GameLauncher.exe` و`oasis-play.exe` في `payload/Tools/GameLauncher/` و`Setup.exe` في أعلى المستودع، وحط وصف الألعاب بـ `./installer/src/Copy-Data.ps1 -Payload payload` (نسخته الوحيدة في `data/`)، وشغّل `Setup.exe`.
+- أوامر البناء في [القسم الإنجليزي فوق](#building). عشان تشغّل برامج ويندوز: حط `StartGames.exe` و`GameLauncher.exe` و`oasis-play.exe` في `payload/Tools/GameLauncher/` و`Setup.exe` في أعلى المستودع، وحط وصف الألعاب بـ `./dev/copy-data.ps1 -Payload payload` (نسخته الوحيدة في `data/`)، وشغّل `Setup.exe`.
 - الإصدارات تنبني في GitHub Actions من تاق `vX.Y.Z` ([release.yml](.github/workflows/release.yml)).
 
 ## الرخصة

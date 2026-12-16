@@ -120,7 +120,7 @@ if (Test-Path $thKeep) { if (Test-Path $thOut) { Remove-Item $thOut -Recurse -Fo
 & (Join-Path $PSScriptRoot 'dev\theme-stamp.ps1') -Repo $PSScriptRoot
 # the game descriptions (ours and LaunchBox's translated) and the Arabic names: kept once, in data\ (not in git under payload\);
 # the same copy release.yml makes into the package. (The Arabic fan translations' list, data\patches, is built into oasis-play.exe.)
-& (Join-Path $PSScriptRoot 'installer\src\Copy-Data.ps1') -Payload $out
+& (Join-Path $PSScriptRoot 'dev\copy-data.ps1') -Payload $out
 # what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
 Copy-Item (Join-Path $PSScriptRoot 'CHANGELOG.md') (Join-Path $out 'Tools\GameLauncher\whats-new.md') -Force
 "payload: {0} files, {1:N1} MB" -f (Get-ChildItem $out -Recurse -File).Count, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

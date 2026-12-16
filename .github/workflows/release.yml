@@ -68,7 +68,7 @@ jobs:
           $name = "OasisPlay-Windows-$ver"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item Setup.cmd, README.md, CHANGELOG.md, LICENSE, THIRD-PARTY-NOTICES.md, PRIVACY.md, installer, payload $name -Recurse
-          ./installer/src/Copy-Data.ps1 -Payload "$name\payload"   # the game descriptions and Arabic names (one copy in data\), where the Windows program reads them
+          ./dev/copy-data.ps1 -Payload "$name\payload"   # the game descriptions and Arabic names (one copy in data\), where the Windows program reads them
           # the programs built above (signed, when SignPath is set up) in place of the copies kept in the repository
           Copy-Item built\Setup.exe $name
           Copy-Item built\StartGames.exe, built\GameLauncher.exe, built\oasis-play.exe "$name\payload\Tools\GameLauncher" -Force   # (oasis-play.exe: the game browser the icon opens)
