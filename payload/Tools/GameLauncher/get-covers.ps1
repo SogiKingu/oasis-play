@@ -31,6 +31,22 @@ function Norm([string]$s) {
   $s = $s.ToLowerInvariant() -replace '&|\band\b|_', ' ' -replace '\bthe\b', '' -replace '\bii\b', '2' -replace '\biii\b', '3' -replace '\biv\b', '4'
   return ($s -replace '[^a-z0-9]', '')
 }
+# a game file's name without its type and the types inside it ("Sonic Adventure 2 - Battle (USA).nkit.iso" -> "... (USA)"): looked for by this
+function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
+# close enough (no name the same): a name in the library that starts with ours ("Metal Gear Solid 4" and "... 4: Guns of the Patriots"), never a
+# number made longer ("Fifa 9" / "Fifa 98"); ours longer only by an edition's words ("Gold Edition"): a subtitle is never dropped to fit another
+# game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"). The same as Media.Close in oasis-play.
+$edition = '^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$'
+function Close-Name($keys, $names) {
+  foreach ($k in $keys) {
+    if ($k.Length -lt 6) { continue }
+    $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) } | Sort-Object Length | Select-Object -First 1
+    if ($c) { return $c }
+    $c = $names | Where-Object { $_.Length -ge 6 -and $k.Length -gt $_.Length -and $k.StartsWith($_, [StringComparison]::Ordinal) -and $k.Substring($_.Length) -match $edition } | Sort-Object Length -Descending | Select-Object -First 1
+    if ($c) { return $c }
+  }
+  $null
+}
 function Score([string]$n) {
   $s = 0
   if ($n -match '\(USA') { $s += 50 } elseif ($n -match '\(World') { $s += 45 } elseif ($n -match '\(Europe') { $s += 30 } elseif ($n -match '\(Japan') { $s += 10 }
@@ -91,22 +107,15 @@ foreach ($sys in $repos.Keys) {
     $base = [IO.Path]::Combine([IO.Path]::GetDirectoryName($rel), [IO.Path]::GetFileNameWithoutExtension($rel))
     $cands = @()
     $own = $(if ($Name) { $Name } else { $names["$sys|$([IO.Path]::GetFileName($rel))"] })   # the name the person wrote first
-    $keys = @($(if ($own) { Norm $own }), (Norm $g.name), (Norm ([IO.Path]::GetFileNameWithoutExtension($rel)))) | Where-Object { $_ } | Select-Object -Unique
+    $keys = @($(if ($own) { Norm $own }), (Norm $g.name), (Norm (Base-Name $rel))) | Where-Object { $_ } | Select-Object -Unique
     foreach ($k in $keys) { if ($index.ContainsKey($k)) { $cands += $index[$k]; break } }
-    if (-not $cands) {
-      # تقريبي: اسم يبدأ بنفس الكلام (مثلاً "Maze of Galious - Knightmare II")
-      foreach ($k in $keys) {
-        if ($k.Length -lt 6) { continue }
-        $hit = $index.Keys | Where-Object { $_.StartsWith($k) -or ($k.StartsWith($_) -and $_.Length -ge 8) } | Sort-Object Length | Select-Object -First 1
-        if ($hit) { $cands += $index[$hit]; break }
-      }
-    }
+    if (-not $cands) { $hit = Close-Name $keys @($index.Keys); if ($hit) { $cands += $index[$hit] } }   # تقريبي (Close-Name)
     if (-not $cands) { $missing += $g.name; continue }
     $best = $cands | Sort-Object { - (Score $_[1]) } | Select-Object -First 1
     $matched++
     foreach ($t in $types.Keys) {
       $dest = Join-Path $media "$sys\$($types[$t])\$base.png"
-      if (-not $Force -and (Test-Path -LiteralPath $dest) -and (Is-PictureFile $dest)) { continue }
+      if (-not $Force -and @(Get-ChildItem -LiteralPath (Split-Path $dest) -Filter "$([IO.Path]::GetFileName($base)).*" -ErrorAction SilentlyContinue | Where-Object { [IO.Path]::GetFileNameWithoutExtension($_.Name) -eq [IO.Path]::GetFileName($base) -and (Is-PictureFile $_.FullName) }).Count) { continue }   # (one there, of any type, stays: a .jpg the person put there too)
       $pic = ($best[1] -replace '[&*/:`<>?\\|"]', '_') + '.png'   # (not $file: PowerShell names ignore case, and -File is this script's one-game switch)
       $url = "https://raw.githubusercontent.com/libretro-thumbnails/$($best[0])/master/$t/" + [uri]::EscapeDataString($pic)
       $jobs.Add(@($url, $dest, $types[$t]))

@@ -449,6 +449,8 @@ public static class GameList
         ["gb"] = new[] { "Nintendo Game Boy" }, ["gbc"] = new[] { "Nintendo Game Boy Color" }, ["gba"] = new[] { "Nintendo Game Boy Advance" },
         ["mastersystem"] = new[] { "Sega Master System" }, ["gamegear"] = new[] { "Sega Game Gear" },
     };
+    /// a LaunchBox platform that is this system's own (its pictures may be this system's games')
+    static bool OwnPlatform(string sys, string platform) => Platforms.TryGetValue(sys, out var p) && p.Contains(platform);
     // game names written differently in LaunchBox (the same list as get-metadata.ps1)
     static readonly Dictionary<string, string> Aliases = new()
     {
@@ -477,6 +479,9 @@ public static class GameList
         var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox"); Directory.CreateDirectory(dir);
         var xml = Path.Combine(dir, "Metadata.xml");
         if (File.Exists(xml) && File.GetLastWriteTime(xml) > DateTime.Now.AddDays(-7)) return xml;
+        // Windows: get-metadata.ps1's copy when it is new enough (the same file, not downloaded twice)
+        var win = Path.Combine(Path.GetTempPath(), "launchbox-meta", "Metadata.xml");
+        if (OperatingSystem.IsWindows() && File.Exists(win) && File.GetLastWriteTime(win) > DateTime.Now.AddDays(-7)) return win;
         var zip = Path.Combine(dir, "Metadata.zip");
         log?.Invoke("game info: downloading LaunchBox's game database");
         Net.Download("https://gamesdb.launchbox-app.com/Metadata.zip", zip);
@@ -534,13 +539,13 @@ public static class GameList
             foreach (var e in XDocument.Load(gl).Root!.Elements("game").Where(e => (string?)e.Element("hidden") != "true"))
             {
                 var name = (string?)e.Element("name") ?? ""; var file = Path.GetFileName(((string?)e.Element("path") ?? "").Replace("./", ""));
-                var keys = new[] { Norm(name), Norm(Path.GetFileNameWithoutExtension(file)) }.Where(k => k != "").Distinct().ToList();
+                var keys = new[] { Norm(name), Norm(Media.Base(file)) }.Where(k => k != "").Distinct().ToList();
                 if (Aliases.TryGetValue(name, out var al)) keys.Insert(0, Norm(al));
                 if (own.TryGetValue($"{sys}|{file}", out var on) && Norm(on) != "") keys.Insert(0, Norm(on));   // the name the person wrote (Game files: "Cover and info")
                 LbGame? hit = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
-                // close enough: a name that starts the same ("Metal Gear Solid 4" and "Metal Gear Solid 4: Guns of the Patriots")
-                if (hit == null) foreach (var k in keys.Where(k => k.Length >= 6)) { var c = index.Keys.Where(x => x.StartsWith(k) || (k.StartsWith(x) && x.Length >= 8)).OrderBy(x => x.Length).FirstOrDefault(); if (c != null) { hit = index[c]; break; } }
-                hit ??= keys.Select(k => global.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
+                // close enough: a name that starts the same ("Metal Gear Solid 4" and "Metal Gear Solid 4: Guns of the Patriots"; never a subtitle dropped: Media.Close)
+                if (hit == null && Media.Close(keys, index.Keys) is { } c) hit = index[c];
+                hit ??= keys.Select(k => global.GetValueOrDefault(k)).FirstOrDefault(g => g != null);   // (the info only: its pictures are another system's, Screenshots leaves them)
                 if (hit == null) { missing++; continue; }
                 string? date = hit.ReleaseDate is { Length: >= 10 } rd && Regex.IsMatch(rd, @"^\d{4}-\d{2}-\d{2}") ? rd[..10].Replace("-", "") + "T000000" : !string.IsNullOrEmpty(hit.ReleaseYear) ? hit.ReleaseYear + "0101T000000" : null;
                 string? rating = double.TryParse(hit.Rating, NumberStyles.Float, CultureInfo.InvariantCulture, out var rv) ? Math.Round(rv / 5, 2).ToString(CultureInfo.InvariantCulture) : null;
@@ -561,9 +566,11 @@ public static class GameList
     static void Screenshots(string xml, JsonArray meta, Action<string>? log)
     {
         var media = Path.Combine(EsData, "downloaded_media");
-        static bool Has(string dir, string b) => Directory.Exists(dir) && Directory.EnumerateFiles(dir, b + ".*").Any(Media.IsPictureFile);   // a real picture (not a failed download)
+        static bool Has(string dir, string b) => Media.HasPicture(dir, b);   // a real picture (not a failed download)
         var todo = new List<(string sys, string sub, string b, string key, List<string> need)>();
-        var bySys = meta.GroupBy(m => (string)m!["system"]!).ToDictionary(g => g.Key, g => g.GroupBy(m => (string)m!["file"]!).ToDictionary(x => x.Key, x => Regex.Replace((string)x.First()!["source"]!, @"^(.*) \[([^\]]+)\]$", "$1|$2")));
+        // (a game whose info came from the same name on another system: no pictures from there, a Dreamcast cover on a GameCube game)
+        var bySys = meta.GroupBy(m => (string)m!["system"]!).ToDictionary(g => g.Key, g => g.GroupBy(m => (string)m!["file"]!).ToDictionary(x => x.Key, x => Regex.Replace((string)x.First()!["source"]!, @"^(.*) \[([^\]]+)\]$", "$1|$2"))
+            .Where(x => OwnPlatform(g.Key, x.Value.Split('|').Last())).ToDictionary(x => x.Key, x => x.Value));
         foreach (var (sys, files) in bySys)
         {
             var gl = Path.Combine(EsData, "gamelists", sys, "gamelist.xml"); if (!File.Exists(gl)) continue;
@@ -633,14 +640,15 @@ public static class GameList
             if (kind == "Game") { var g = new LbGame { Id = f.GetValueOrDefault("DatabaseID"), Name = f.GetValueOrDefault("Name"), Platform = f.GetValueOrDefault("Platform"), Overview = f.GetValueOrDefault("Overview"), ReleaseDate = f.GetValueOrDefault("ReleaseDate"), ReleaseYear = f.GetValueOrDefault("ReleaseYear"), Developer = f.GetValueOrDefault("Developer"), Publisher = f.GetValueOrDefault("Publisher"), Genres = f.GetValueOrDefault("Genres"), MaxPlayers = f.GetValueOrDefault("MaxPlayers"), Rating = f.GetValueOrDefault("CommunityRating"), Coop = f.GetValueOrDefault("Cooperative") }; if (g.Platform == null) continue; all.Add(g); if (g.Id != null) byId[g.Id] = g; }
             else if (f.TryGetValue("DatabaseID", out var id) && f.TryGetValue("AlternateName", out var an) && byId.TryGetValue(id, out var g)) g.Alt.Add(an);
         }
-        var keys = new[] { Norm(own), Norm(esName), Norm(b) }.Where(k => k != "").Distinct().ToList();
+        var keys = new[] { Norm(own), Norm(esName), Norm(Media.Base(leaf)) }.Where(k => k != "").Distinct().ToList();
         var pls = Platforms.GetValueOrDefault(sys) ?? Array.Empty<string>();
         var mine = all.Where(g => pls.Contains(g.Platform)).OrderBy(g => Array.IndexOf(pls, g.Platform)).ToList();
         LbGame? hit = keys.Select(k => mine.FirstOrDefault(g => g.Alt.Prepend(g.Name).Any(n => Norm(n) == k))).FirstOrDefault(g => g != null);
-        if (hit == null) foreach (var k in keys.Where(k => k.Length >= 6)) { hit = mine.Where(g => { var n = Norm(g.Name); return n.StartsWith(k) || (k.StartsWith(n) && n.Length >= 8); }).OrderBy(g => Norm(g.Name).Length).FirstOrDefault(); if (hit != null) break; }
+        if (hit == null) { var byName = new Dictionary<string, LbGame>(); foreach (var g in mine) byName.TryAdd(Norm(g.Name), g); if (Media.Close(keys, byName.Keys) is { } c) hit = byName[c]; }   // (never a subtitle dropped)
         hit ??= keys.Select(k => all.FirstOrDefault(g => !string.IsNullOrEmpty(g.Overview) && Norm(g.Name) == k)).FirstOrDefault(g => g != null);   // the same game on another system
         if (hit != null)
         {
+            bool ownPics = pls.Contains(hit.Platform);   // (info from the same name on another system: not its pictures)
             var meta = new JsonArray(); try { meta = JsonNode.Parse(File.ReadAllText(MetaFile))!.AsArray(); } catch { }
             foreach (var old in meta.Where(m => (string?)m?["system"] == sys && (string?)m?["file"] == leaf).ToList()) meta.Remove(old);
             string? date = hit.ReleaseDate is { Length: >= 10 } rd && Regex.IsMatch(rd, @"^\d{4}-\d{2}-\d{2}") ? rd[..10].Replace("-", "") + "T000000" : !string.IsNullOrEmpty(hit.ReleaseYear) ? hit.ReleaseYear + "0101T000000" : null;
@@ -650,7 +658,7 @@ public static class GameList
             if (!string.IsNullOrEmpty(hit.Overview)) got.Add("info");
             say?.Invoke("Downloading the pictures", "جاري تنزيل الصور");
             var imgs = new List<(string file, string type, string region)>();
-            foreach (var (kind, f) in Records(xml, k => k == "GameImage")) if (f.GetValueOrDefault("DatabaseID") == hit.Id) imgs.Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
+            if (ownPics) foreach (var (kind, f) in Records(xml, k => k == "GameImage")) if (f.GetValueOrDefault("DatabaseID") == hit.Id) imgs.Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
             var pref = new Dictionary<string, string[]> { ["covers"] = new[] { "Box - Front", "Box - Front - Reconstructed", "Fanart - Box - Front" }, ["screenshots"] = new[] { "Screenshot - Gameplay", "Screenshot" }, ["titlescreens"] = new[] { "Screenshot - Game Title", "Screenshot - Game Select" } };
             static int Region(string r) => r == "" ? 3 : Regex.IsMatch(r, "North America|United States|World") ? 2 : 1;
             foreach (var (t, types) in pref)
@@ -675,6 +683,48 @@ public static class GameList
         try { if (!EsDeOpen()) Build(null, true); } catch { }
         try { GameScan.Scan(); } catch { }
         return (got, hit == null ? null : $"{hit.Name} [{hit.Platform}]");
+    }
+    /// one game's pictures from LaunchBox, only from its own system (the kinds in need), into a folder of their own (<dir>/<kind><type>),
+    /// looked for by these names. say(en, ar): what it is doing. Returns the kinds it got, what it was found as ("" none), and whether
+    /// the database could not be had (no internet)
+    public static (List<string> got, string found, bool failed) OneGamePictures(string sys, IEnumerable<string> names, IEnumerable<string> need, string dir, Action<string, string>? say = null)
+    {
+        var got = new List<string>(); var pls = Platforms.GetValueOrDefault(sys); if (pls == null) return (got, "", false);
+        string xml;
+        try { xml = LaunchBoxXml(_ => say?.Invoke("Downloading the game database (once a week, a few minutes)", "جاري تنزيل قاعدة معلومات الألعاب (مرة في الأسبوع، كم دقيقة)")); }
+        catch (Exception x) { Ui.Log("pictures: LaunchBox: " + x.Message); return (got, "", true); }
+        say?.Invoke("Looking for the game in the database", "جاري البحث عن اللعبة في قاعدة المعلومات");
+        var mine = new List<LbGame>(); var byId = new Dictionary<string, LbGame>();
+        foreach (var (kind, f) in Records(xml, k => k is "Game" or "GameAlternateName"))
+        {
+            if (kind == "Game") { var pl = f.GetValueOrDefault("Platform"); if (pl == null || !pls.Contains(pl)) continue; var g = new LbGame { Id = f.GetValueOrDefault("DatabaseID"), Name = f.GetValueOrDefault("Name"), Platform = pl }; mine.Add(g); if (g.Id != null) byId[g.Id] = g; }
+            else if (f.TryGetValue("DatabaseID", out var id) && f.TryGetValue("AlternateName", out var an) && byId.TryGetValue(id, out var g)) g.Alt.Add(an);
+        }
+        var index = new Dictionary<string, LbGame>();
+        foreach (var g in mine.OrderBy(g => Array.IndexOf(pls, g.Platform))) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") index.TryAdd(k, g); }
+        var keys = names.Select(Norm).Where(k => k != "").Distinct().ToList();
+        var hit = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
+        if (hit == null && Media.Close(keys, index.Keys) is { } c) hit = index[c];
+        if (hit == null) return (got, "", false);
+        var imgs = new List<(string file, string type, string region)>();
+        foreach (var (_, f) in Records(xml, k => k == "GameImage")) if (f.GetValueOrDefault("DatabaseID") == hit.Id) imgs.Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
+        var pref = new Dictionary<string, string[]> { ["covers"] = new[] { "Box - Front", "Box - Front - Reconstructed", "Fanart - Box - Front" }, ["screenshots"] = new[] { "Screenshot - Gameplay", "Screenshot" }, ["titlescreens"] = new[] { "Screenshot - Game Title", "Screenshot - Game Select" } };
+        static int Region(string r) => r == "" ? 3 : Regex.IsMatch(r, "North America|United States|World") ? 2 : 1;
+        Directory.CreateDirectory(dir); bool failed = false;
+        foreach (var t in need)
+        {
+            if (!pref.TryGetValue(t, out var types)) continue;
+            var pick = types.Select(ty => imgs.Where(i => i.type == ty && i.file != "").OrderByDescending(i => Region(i.region)).FirstOrDefault()).FirstOrDefault(i => i.file != null);
+            if (pick.file == null) continue;
+            var tmp = Path.Combine(dir, t + ".part");
+            try
+            {
+                Net.Download($"https://images.launchbox-app.com/{pick.file}", tmp);
+                if (Media.IsPictureFile(tmp)) { File.Move(tmp, Path.Combine(dir, t + Path.GetExtension(pick.file).ToLowerInvariant()), true); got.Add(t); } else File.Delete(tmp);
+            }
+            catch (Exception x) { failed = true; Ui.Log($"pictures: {pick.file}: {x.Message}"); try { File.Delete(tmp); } catch { } }
+        }
+        return (got, $"{hit.Name} [{hit.Platform}]", failed && got.Count == 0);
     }
     public static bool EsDeOpen() => OperatingSystem.IsWindows() ? System.Diagnostics.Process.GetProcessesByName("ES-DE").Length > 0 : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
 

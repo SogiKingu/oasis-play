@@ -67,6 +67,33 @@ public static class Media
         s = Regex.Replace(Regex.Replace(Regex.Replace(Regex.Replace(Regex.Replace(s, @"&|\band\b|_", " "), @"\bthe\b", ""), @"\bii\b", "2"), @"\biii\b", "3"), @"\biv\b", "4");
         return Regex.Replace(s, "[^a-z0-9]", "");
     }
+    /// a game file's name without its type and the types inside it ("Sonic Adventure 2 - Battle (USA).nkit.iso" -> "Sonic Adventure 2 - Battle (USA)"):
+    /// looked for by this (its pictures keep the file's own name, as ES-DE reads them)
+    public static string Base(string file)
+    {
+        var b = Path.GetFileNameWithoutExtension(file);
+        for (string n; (n = Regex.Replace(b, @"\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$", "", RegexOptions.IgnoreCase)) != b; ) b = n;
+        return b;
+    }
+    // the words of an edition, after the game's name: the same game ("Resident Evil 5 Gold Edition" is "Resident Evil 5")
+    static readonly Regex Edition = new(@"^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$");
+    /// close enough (no name the same): a name in the library that starts with ours (ours is its short form: "Metal Gear Solid 4" and
+    /// "Metal Gear Solid 4: Guns of the Patriots"), but never a number made longer ("Fifa 9" is not "Fifa 98"). Ours longer only by an
+    /// edition's words: a subtitle is never dropped to fit another game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2",
+    /// "Fantasy Zone II" is not "Fantasy Zone"). keys and names: as Norm writes them
+    public static string? Close(IEnumerable<string> keys, ICollection<string> names)
+    {
+        foreach (var k in keys.Where(k => k.Length >= 6))
+        {
+            var c = names.Where(x => x.Length > k.Length && x.StartsWith(k, StringComparison.Ordinal) && !(char.IsDigit(k[^1]) && char.IsDigit(x[k.Length]))).OrderBy(x => x.Length).FirstOrDefault();
+            if (c != null) return c;
+            c = names.Where(x => x.Length >= 6 && k.Length > x.Length && k.StartsWith(x, StringComparison.Ordinal) && Edition.IsMatch(k[x.Length..])).OrderByDescending(x => x.Length).FirstOrDefault();
+            if (c != null) return c;
+        }
+        return null;
+    }
+    /// a real picture of this game in this folder (any type: one the person put there as .jpg counts too)
+    public static bool HasPicture(string dir, string b) { try { return Directory.Exists(dir) && Directory.EnumerateFiles(dir, b + ".*").Any(IsPictureFile); } catch { return false; } }
     static double Score(string n)
     {
         double s = n.Contains("(USA") ? 50 : n.Contains("(World") ? 45 : n.Contains("(Europe") ? 30 : n.Contains("(Japan") ? 10 : 0;
@@ -108,53 +135,31 @@ public static class Media
     }
 
     /// every game's pictures (the ones missing or broken); one game: only (system), file (its file in the system folder), name (to look for), force (replace its pictures).
-    /// Returns the kinds it got ("covers", "screenshots", "titlescreens").
-    public static List<string> Covers(Action<string>? log = null, string? only = null, string? file = null, string? lookFor = null, bool force = false)
+    /// Returns the kinds it got ("covers", "screenshots", "titlescreens"). step(system, n, of): the system it is on now (Settings > Check and fix shows it)
+    public static List<string> Covers(Action<string>? log = null, string? only = null, string? file = null, string? lookFor = null, bool force = false, Action<string, int, int>? step = null)
     {
         var media = Path.Combine(EsData, "downloaded_media"); var gotKinds = new System.Collections.Concurrent.ConcurrentBag<string>(); var own = OwnNames();
-        foreach (var (name, dir, ext) in Systems())
+        var all = Systems().Where(s => (only == null || s.name == only) && Repos.ContainsKey(s.name)).ToList(); int at = 0;
+        foreach (var (name, dir, ext) in all)
         {
-            if (only != null && name != only) continue;
-            if (!Repos.TryGetValue(name, out var repos)) continue;
+            var repos = Repos[name]; step?.Invoke(name, ++at, all.Count);
             var games = file != null ? new List<FileInfo> { new(Path.Combine(dir, file)) }   // (only its name is used: a game that is a folder works too)
                 : Games(dir, ext).Where(f => !Copy.IsMatch(Path.GetFileNameWithoutExtension(f.Name))).ToList();
             if (games.Count == 0) continue;
-            // the pictures this system has (the Named_Boxarts list only: quicker, and complete in the big libraries)
-            var index = new Dictionary<string, List<(string repo, string name)>>();
-            foreach (var repo in repos)
-                try
-                {
-                    var top = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master"))!;
-                    var sha = (string?)top["tree"]!.AsArray().FirstOrDefault(e => (string?)e!["path"] == "Named_Boxarts")?["sha"]; if (sha == null) continue;
-                    var tree = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{sha}"))!;
-                    foreach (var e in tree["tree"]!.AsArray())
-                    {
-                        var p = (string)e!["path"]!; if (!p.EndsWith(".png")) continue;
-                        var nm = Path.GetFileNameWithoutExtension(p); var k = Norm(nm);
-                        if (!index.TryGetValue(k, out var l)) index[k] = l = new(); l.Add((repo, nm));
-                    }
-                }
-                catch (Exception x) { log?.Invoke($"covers {name}: {x.Message}"); }
+            var (index, _) = LibretroIndex(repos, m => log?.Invoke($"covers {name}: {m}"));
             int matched = 0, got = 0; var jobs = new List<(string url, string dest, string kind)>();
             foreach (var g in games)
             {
                 var b = Path.GetFileNameWithoutExtension(g.Name);
                 var mine = lookFor ?? own.GetValueOrDefault($"{name}|{g.Name}");   // the name the person wrote first
-                var keys = new[] { mine == null ? "" : Norm(mine), Norm(b) }.Where(x => x != "").Distinct().ToList();
-                List<(string repo, string name)>? cands = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(x => x != null);
-                foreach (var k in keys.Where(k => k.Length >= 6))   // close enough: a name that starts the same ("Maze of Galious - Knightmare II")
-                {
-                    if (cands != null) break;
-                    var hit = index.Keys.Where(x => x.StartsWith(k) || (k.StartsWith(x) && x.Length >= 8)).OrderBy(x => x.Length).FirstOrDefault();
-                    if (hit != null) cands = index[hit];
-                }
-                if (cands == null) continue;
-                var best = cands.OrderByDescending(x => Score(x.name)).First(); matched++;
+                var keys = new[] { mine == null ? "" : Norm(mine), Norm(Base(g.Name)) }.Where(x => x != "").Distinct().ToList();
+                if (Pick(index, keys) is not { } best) continue;
+                matched++;
                 foreach (var (from, to) in Types)
                 {
-                    var dest = Path.Combine(media, name, to, b + ".png"); if (!force && File.Exists(dest) && IsPictureFile(dest)) continue;   // (a broken one comes again)
-                    var pic = Regex.Replace(best.name, @"[&*/:`<>?\\|""]", "_") + ".png";
-                    jobs.Add(($"https://raw.githubusercontent.com/libretro-thumbnails/{best.repo}/master/{from}/{Uri.EscapeDataString(pic)}", dest, to));
+                    var dest = Path.Combine(media, name, to, b + ".png");
+                    if (!force && HasPicture(Path.GetDirectoryName(dest)!, b)) continue;   // (one there, of any type, stays; a broken one comes again)
+                    jobs.Add((LibretroUrl(best, from), dest, to));
                 }
             }
             Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = 8 }, j =>
@@ -165,5 +170,50 @@ public static class Media
             log?.Invoke($"{name}: {games.Count} games, {matched} matched, {got} pictures");
         }
         return gotKinds.Distinct().ToList();
+    }
+
+    /// the pictures a system has in libretro-thumbnails, by name as Norm writes it (the Named_Boxarts list only: quicker, and complete in
+    /// the big libraries); failed: a list could not be read (no internet, or GitHub said no)
+    public static (Dictionary<string, List<(string repo, string name)>> index, bool failed) LibretroIndex(string[] repos, Action<string>? log = null)
+    {
+        var index = new Dictionary<string, List<(string repo, string name)>>(); bool failed = false;
+        foreach (var repo in repos)
+            try
+            {
+                var top = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master"))!;
+                var sha = (string?)top["tree"]!.AsArray().FirstOrDefault(e => (string?)e!["path"] == "Named_Boxarts")?["sha"]; if (sha == null) continue;
+                var tree = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{sha}"))!;
+                foreach (var e in tree["tree"]!.AsArray())
+                {
+                    var p = (string)e!["path"]!; if (!p.EndsWith(".png")) continue;
+                    var nm = Path.GetFileNameWithoutExtension(p); var k = Norm(nm);
+                    if (!index.TryGetValue(k, out var l)) index[k] = l = new(); l.Add((repo, nm));
+                }
+            }
+            catch (Exception x) { failed = true; log?.Invoke(x.Message); }
+        return (index, failed);
+    }
+    /// the game's picture in that list: the same name first, else one close enough (Close); of its versions the USA / World one
+    static (string repo, string name)? Pick(Dictionary<string, List<(string repo, string name)>> index, List<string> keys)
+    {
+        var cands = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(x => x != null);
+        if (cands == null && Close(keys, index.Keys) is { } c) cands = index[c];
+        return cands == null ? null : cands.OrderByDescending(x => Score(x.name)).First();
+    }
+    static string LibretroUrl((string repo, string name) p, string from) =>
+        $"https://raw.githubusercontent.com/libretro-thumbnails/{p.repo}/master/{from}/{Uri.EscapeDataString(Regex.Replace(p.name, @"[&*/:`<>?\\|""]", "_") + ".png")}";
+
+    /// one game's pictures from libretro-thumbnails into a folder of their own (<dir>/<covers|screenshots|titlescreens>.png), looked for
+    /// by these names (the first that is found wins). Returns the kinds it got, what it was found as ("" none), and whether the list
+    /// could not be read (no internet)
+    public static (List<string> got, string found, bool failed) OneGame(string sys, IEnumerable<string> names, string dir)
+    {
+        if (!Repos.TryGetValue(sys, out var repos)) return (new(), "", false);
+        var (index, failed) = LibretroIndex(repos);
+        var keys = names.Select(Norm).Where(k => k != "").Distinct().ToList();
+        if (Pick(index, keys) is not { } best) return (new(), "", failed);
+        var got = new List<string>(); Directory.CreateDirectory(dir);
+        foreach (var (from, to) in Types) if (GetPicture(LibretroUrl(best, from), Path.Combine(dir, to + ".png"))) got.Add(to);
+        return (got, best.name, failed);
     }
 }

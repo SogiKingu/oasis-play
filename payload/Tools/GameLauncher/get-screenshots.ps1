@@ -12,9 +12,20 @@ if (-not (Test-Path $xmlPath)) { & (Join-Path $here 'get-metadata.ps1') | Out-Nu
 Add-Type -Path (Join-Path $here 'src\LaunchBoxImages.cs') -ReferencedAssemblies System.Xml
 Add-Type -AssemblyName System.Net.Http
 
+# each system's own LaunchBox platforms (the same as get-metadata.ps1): a game whose info came from the same name on another system
+# takes no pictures from there (a Dreamcast cover on a GameCube game)
+$platforms = @{
+  psx = @('Sony Playstation'); ps2 = @('Sony Playstation 2'); ps3 = @('Sony Playstation 3'); psp = @('Sony PSP')
+  switch = @('Nintendo Switch'); switch2 = @('Nintendo Switch 2', 'Nintendo Switch'); wiiu = @('Nintendo Wii U'); wii = @('Nintendo Wii')
+  gc = @('Nintendo GameCube'); n64 = @('Nintendo 64'); n3ds = @('Nintendo 3DS'); nds = @('Nintendo DS')
+  snes = @('Super Nintendo Entertainment System'); nes = @('Nintendo Entertainment System'); dreamcast = @('Sega Dreamcast')
+  saturn = @('Sega Saturn'); genesis = @('Sega Genesis'); segacd = @('Sega CD'); sega32x = @('Sega 32X')
+  msx = @('Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+')
+  gb = @('Nintendo Game Boy'); gbc = @('Nintendo Game Boy Color'); gba = @('Nintendo Game Boy Advance'); mastersystem = @('Sega Master System'); gamegear = @('Sega Game Gear')
+}
 $meta = @{}
 foreach ($m in (ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $here 'metadata-auto.json'), [Text.Encoding]::UTF8)))) {
-  if ($m.source -match '^(.*) \[([^\]]+)\]$') { $meta["$($m.system)|$($m.file)"] = "$($Matches[1])|$($Matches[2])" }
+  if ($m.source -match '^(.*) \[([^\]]+)\]$' -and $Matches[2] -in @($platforms[[string]$m.system])) { $meta["$($m.system)|$($m.file)"] = "$($Matches[1])|$($Matches[2])" }
 }
 function Is-Picture($p) { try { $fs = [IO.File]::OpenRead($p); $h = New-Object byte[] 4; [void]$fs.Read($h, 0, 4); $fs.Close(); ($h[0] -eq 0x89 -and $h[1] -eq 0x50) -or ($h[0] -eq 0xFF -and $h[1] -eq 0xD8) } catch { $false } }
 function Has($dir, $base) { [bool](Get-ChildItem -LiteralPath $dir -Filter "$base.*" -ErrorAction SilentlyContinue | Where-Object { Is-Picture $_.FullName } | Select-Object -First 1) }   # a real picture (not a failed download)

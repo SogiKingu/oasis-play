@@ -49,6 +49,21 @@ $aliases = @{
   'Captain Tsubasa Vol. II: Super Striker' = 'Captain Tsubasa II: Super Striker'; 'Captain Tsubasa Vol. II (Arabic)' = 'Captain Tsubasa II: Super Striker'
   'Nemesis 2' = 'Gradius 2'; "Konami's Boxing" = 'Konami Boxing'; "Konami's Billiards" = 'Konami Billiards'; 'Golvellius' = 'Golvellius: Valley of Doom'; 'T.R.A.G. - Mission of Mercy' = 'T.R.A.G.: Tactical Rescue Assault Group'
 }
+# a game file's name without its type and the types inside it ("... (USA).nkit.iso" -> "... (USA)")
+function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
+# close enough: a name that starts with ours, never a number made longer; ours longer only by an edition's words (never a subtitle
+# dropped: "Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"). The same as get-covers.ps1 and Media.Close in oasis-play.
+$edition = '^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$'
+function Close-Name($keys, $names) {
+  foreach ($k in $keys) {
+    if ($k.Length -lt 6) { continue }
+    $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) } | Sort-Object Length | Select-Object -First 1
+    if ($c) { return $c }
+    $c = $names | Where-Object { $_.Length -ge 6 -and $k.Length -gt $_.Length -and $k.StartsWith($_, [StringComparison]::Ordinal) -and $k.Substring($_.Length) -match $edition } | Sort-Object Length -Descending | Select-Object -First 1
+    if ($c) { return $c }
+  }
+  $null
+}
 # names the person wrote for games not found by their own (Tools\game-names.json: "<system>|<file>": "<name>")
 $names = @{}; try { (Get-Content (Join-Path $root 'Tools\game-names.json') -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $names[$_.Name] = [string]$_.Value } } catch {}
 # فهرس احتياطي: نفس الاسم على أي جهاز ثاني (مثلاً لعبة MSX موجودة في الأركيد أو NES)
@@ -76,19 +91,16 @@ foreach ($sys in $platforms.Keys) {
   }
   foreach ($e in ($x.gameList.game | Where-Object { $_ -and $_.hidden -ne 'true' })) {   # ($_: an empty list gives one $null)
     $file = [IO.Path]::GetFileName(($e.path -replace '^\./', ''))
-    $keys = @((Norm $e.name), (Norm ([IO.Path]::GetFileNameWithoutExtension($file)))) | Where-Object { $_ } | Select-Object -Unique
+    $keys = @((Norm $e.name), (Norm (Base-Name $file))) | Where-Object { $_ } | Select-Object -Unique
     if ($aliases.ContainsKey($e.name)) { $keys = @(Norm $aliases[$e.name]) + $keys }
     if ($names["$sys|$file"]) { $keys = @(Norm $names["$sys|$file"]) + $keys }   # the name the person wrote (Game files: "Cover and info")
     $hit = $null
     foreach ($k in $keys) { if ($index.ContainsKey($k)) { $hit = $index[$k][1]; break } }
     if (-not $hit) {
-      # تقريبي: اسم يبدأ بنفس الكلام (مثلاً "Metal Gear Solid 4" ↔ "Metal Gear Solid 4: Guns of the Patriots")
-      foreach ($k in $keys) {
-        if ($k.Length -lt 6) { continue }
-        $cand = $index.Keys | Where-Object { $_.StartsWith($k) -or ($k.StartsWith($_) -and $_.Length -ge 8) } | Sort-Object Length | Select-Object -First 1
-        if ($cand) { $hit = $index[$cand][1]; break }
-      }
+      # تقريبي: اسم يبدأ بنفس الكلام (مثلاً "Metal Gear Solid 4" ↔ "Metal Gear Solid 4: Guns of the Patriots")، بدون ما يشيل عنوان فرعي
+      $cand = Close-Name $keys @($index.Keys); if ($cand) { $hit = $index[$cand][1] }
     }
+    # (the same name on another system: its info only; get-screenshots.ps1 takes no pictures from there)
     if (-not $hit) { foreach ($k in $keys) { if ($global.ContainsKey($k)) { $hit = $global[$k]; break } } }
     if (-not $hit) { $missing.Add("[$sys] $($e.name)"); continue }
     $date = $null
