@@ -1,5 +1,27 @@
 # What's new · وش الجديد
 
+## 0.27.0
+
+For **Windows** and **Linux**: everything below is on both.
+
+- ✨ A new look: your games and Settings in one window that opens at once, and the setup in the same look
+- ✨ Three ways to see your games (row, grid and shelves), a page for each game with its own settings, and quick switches for dark or light and Arabic or English
+- 🔧 The controller and the keyboard work the same on every screen, and everything is in English when you pick English
+- 🔧 Clear messages when a game doesn't start, a BIOS file is missing or the internet is off
+- 🐛 Games no longer close at once on a PC without Vulkan (Windows only)
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- ✨ شكل جديد: ألعابك والإعدادات في نافذة وحدة تفتح على طول، وبرنامج التثبيت بنفس الشكل
+- ✨ ثلاث طرق تشوف فيها ألعابك صف وشبكة ورفوف، وصفحة لكل لعبة فيها إعداداتها، وزرّين سريعين للفاتح والداكن وللعربي والإنقليزي
+- 🔧 يد التحكم والكيبورد يشتغلون بنفس الطريقة في كل الشاشات، وكل شي يصير إنقليزي لما تختار الإنقليزي
+- 🔧 رسائل واضحة لما اللعبة ما تشتغل أو ملف BIOS ناقص أو الإنترنت مقطوع
+- 🐛 الألعاب ما عادت تقفل على طول في جهاز ما فيه Vulkan، ويندوز بس
+
+</div>
+
 ## 0.26.2
 
 - 🔧 Check for an update works in Settings opened from the games too (Steam's Game Mode has no desktop): the new version downloads and goes in the next time Oasis Play opens
