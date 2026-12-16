@@ -21,6 +21,8 @@ Thanks for helping. Fixes, tests on real devices, translations and ideas are all
 - `installer/`: the Windows setup's steps (PowerShell, run hidden by the setup) and `Setup.exe`'s source
 - `payload/`: what goes on the player's PC: the game launcher, the in-game menu, the systems and the games screen's pictures
 - `linux/OasisPlay/`: Oasis Play itself, Windows and Linux: the games screen, the setup and Settings (C#, .NET 8, Avalonia)
+- `data/`: the game descriptions, the Arabic names and translations' list, and the tools that make them (built into the app on Linux, copied into the package on Windows)
+- `dev/`: helpers for building and testing, not shipped
 - `.github/workflows/`: the release builds
 
 ## Building
@@ -69,6 +71,8 @@ Contributions are under the project's license, [GPL-3.0](LICENSE).
 - `installer/`: خطوات برنامج التثبيت في ويندوز (PowerShell، يشغّلها برنامج التثبيت بالخلفية) وكود `Setup.exe`
 - `payload/`: اللي ينحط في جهاز اللاعب: مشغّل الألعاب، والقائمة داخل اللعبة، والأجهزة وصور واجهة الألعاب
 - `linux/OasisPlay/`: Oasis Play نفسه، ويندوز ولينكس: واجهة الألعاب وبرنامج التثبيت والإعدادات (C# و.NET 8 وAvalonia)
+- `data/`: وصف الألعاب، والأسماء العربية وقائمة الترجمات، والأدوات اللي تسويها (داخل البرنامج في لينكس، وتنحط في الحزمة في ويندوز)
+- `dev/`: أدوات للبناء والتجربة، ما تنحط عند اللاعب
 - `.github/workflows/`: بناء الإصدارات
 
 ## البناء
