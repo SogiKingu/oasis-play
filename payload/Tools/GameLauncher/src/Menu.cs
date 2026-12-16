@@ -732,11 +732,14 @@ namespace GameLauncher
             else frozen = NtSuspendProcess(proc.Handle) == 0;   // also keeps it from reading the controller under the menu
             Log("menu: " + (paused ? "paused" : wasPaused ? "was paused" : "frozen " + frozen));
             Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (SlotAt != Slot) { Thread.Sleep(80); SyncSlot(m); } if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
+            // no controller (opened with Ctrl+Shift+M): the menu takes the focus and reads the keyboard and the mouse (MenuForm.Typed),
+            // or a keyboard player could open it but never move in it or leave it, with the game paused behind it
+            bool keys = Pads.CountConnected() == 0; MenuForm keysFront = null;
             // a key for the game while the menu stays open: a frozen game is let go for it, then frozen again
-            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); SyncSlot(m); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else { SyncSlot(m); Keys2.Tap(k); } };
+            Action<string> tap = k => { GameToFront(proc); if (frozen) { NtResumeProcess(proc.Handle); Thread.Sleep(80); SyncSlot(m); Keys2.Tap(k); Thread.Sleep(250); NtSuspendProcess(proc.Handle); } else { SyncSlot(m); Keys2.Tap(k); } if (keysFront != null) QuestionToFront(keysFront, false); };
             var raFlips = new HashSet<int>();
             int result = Stay;
-            var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries() };
+            var form = new MenuForm { Rows = rows, Sel = 0, Batts = Pads.Batteries(), TakeFocus = keys };
             form.Look = MenuLook.Saved; form.MainRows = rows; form.Ids = ids; form.Spec = m; form.SlotNow = Slot;   // the look the person picked (MenuLooks.cs)
             try
             {
@@ -748,8 +751,8 @@ namespace GameLauncher
             form.Side = Shortcuts(m); form.SideW = (int)Math.Min(h * 0.42, scr.Bounds.Width * 0.96 - w); w += form.SideW;
             if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
-            form.Show(); form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { }   // drop the press that opened the menu
+            form.Show(); if (keys) { keysFront = form; form.Activate(); QuestionToFront(form, false); } form.Refresh();
+            Thread.Sleep(250); while (pollButton() >= 0) { } form.TakeTyped();   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {
@@ -764,6 +767,7 @@ namespace GameLauncher
             {
                 Application.DoEvents();
                 int b = pollButton();
+                if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // a key or a click (Steam's copy of a press: Pads.Busy)
                 if (form.LookStick()) form.Refresh();   // the wheel: the stick points
                 if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
