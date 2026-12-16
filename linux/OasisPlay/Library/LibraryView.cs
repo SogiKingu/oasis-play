@@ -84,8 +84,11 @@ public sealed partial class LibraryView : Control
     public bool KeyMode;
 
     // ---------------- layout numbers the window needs to move around
-    /// the value GamePos goes to: the chosen game (the row draws around it: it moves, the screen follows)
-    public double GameTarget() => Cur == null ? 0 : Game;
+    /// the value GamePos goes to: the chosen game (the row draws around it: it moves, the screen follows). In the grid: the chosen game's
+    /// ROW (GamePos counts rows there): a step to the side in the same row moves nothing. (It was the game, and the grid scrolled by
+    /// GamePos / the row's count: every step to the side moved the rows a third of a row with the biggest covers, the view went up and
+    /// down as the choice went across the row)
+    public double GameTarget() => Cur == null ? 0 : Look == "grid" ? Game / Math.Max(1, GridCols) : Game;
 
     // ---------------- drawing helpers
     readonly Dictionary<Color, IBrush> brushes = new();

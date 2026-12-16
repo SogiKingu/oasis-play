@@ -189,9 +189,16 @@ public static class Pads
         for (int i = 0; i < List.Count && i < prev.Length; i++)
         {
             if (List[i].Handle == IntPtr.Zero) continue;
-            for (int b = 0; b < ButtonCount; b++) { bool d = Sdl.SDL_GetGamepadButton(List[i].Handle, b); if (d && !prev[i][b] && hit < 0) hit = i * 100 + b; prev[i][b] = d; }
+            for (int b = 0; b < ButtonCount; b++)
+            {
+                bool d = Sdl.SDL_GetGamepadButton(List[i].Handle, b);
+                // (the same button on ANOTHER pad a moment after: one controller seen twice (Steam's virtual pad beside the real one, a
+                // frame later) is one press, not two: the grid went two rows at a press)
+                if (d && !prev[i][b] && hit < 0 && !(b == lastHitBtn && i != lastHitPad && (DateTime.UtcNow - lastHitAt).TotalMilliseconds < 90)) hit = i * 100 + b;
+                prev[i][b] = d;
+            }
         }
-        if (hit >= 0) PressedAt = DateTime.UtcNow;
+        if (hit >= 0) { PressedAt = lastHitAt = DateTime.UtcNow; lastHitBtn = hit % 100; lastHitPad = hit / 100; }
         return hit;
     }
     /// A controller is pressed right now, or was a moment ago. Steam's desktop layout (Steam open, Oasis Play opened outside it) also sends
@@ -221,6 +228,7 @@ public static class Pads
     public static int Connected() { if (!Ok) return 0; Pump(); var a = Sdl.SDL_GetGamepads(out int n); if (a != IntPtr.Zero) Sdl.SDL_free(a); return n; }
     public static int Axis(Pad p, int axis) => p.Handle == IntPtr.Zero ? 0 : Sdl.SDL_GetGamepadAxis(p.Handle, axis);   // (one pad's trigger: "Try your controller")
     public static bool Held(Pad p, int button) => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button);
+    static DateTime lastHitAt = DateTime.MinValue; static int lastHitBtn = -1, lastHitPad = -1;
 
     // ---- kinds (same as the Windows launcher)
     public static string Kind(Pad p)

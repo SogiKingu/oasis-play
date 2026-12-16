@@ -15,7 +15,7 @@ public sealed partial class LibraryView
 {
     /// how many covers a row of the grid has, and how many tiles a row of the shelves (as drawn last: the arrows go by them)
     public int GridCols = 5, ShelfCols = 5;
-    double gridScroll, shelfScroll;
+    double gridScroll, shelfScroll, shelfRow, shelfAt; int shelfCols; bool shelfMoving;
 
     // ================= grid: the games as covers in rows
     void GamesGrid(DrawingContext dc)
@@ -105,9 +105,13 @@ public sealed partial class LibraryView
         // the covers' size (CoverSize, a step of CoverWidths). While it changes (Ds.MsUi, eased) the grid zooms about the chosen cover:
         // the old layout grows / shrinks to the new size and fades out, the new one comes from the old size and fades in, the chosen cover
         // gliding from its old place to its new one (covers sliding one by one to new rows crossed over each other). Its row in sight in both
-        var now = GridGeo(CoverSize, areaW, gapX, gapY, bottom - gTop, games.Count); GridCols = now.cols;
+        // (GamePos counts rows in the grid, GameTarget: a new count in a row (the first frame, another size, another window) puts it on
+        // the chosen game's row at once, never a glide from a row of the old count)
+        int colsWas = GridCols; GridCols = GridGeo(CoverSize, areaW, gapX, gapY, bottom - gTop, games.Count, 0).cols;
+        if (GridCols != colsWas) GamePos = GameTarget();
+        var now = GridGeo(CoverSize, areaW, gapX, gapY, bottom - gTop, games.Count, GamePos);
         double mk = Ds.MotionNow ? Ds.Ease((DateTime.Now - coverAt).TotalMilliseconds / Ds.MsUi) : 1;
-        var was = mk < 1 ? GridGeo(coverFrom, areaW, gapX, gapY, bottom - gTop, games.Count) : now;
+        var was = mk < 1 ? GridGeo(coverFrom, areaW, gapX, gapY, bottom - gTop, games.Count, -1) : now;
         if (mk < 1) MoreFrames = true;
         gridScroll = now.scroll;
         Rect At(in GridLayout l, int i) => S(ax + i % l.cols * (l.tw + gapX), gTop + (i / l.cols - l.scroll) * l.pitch, l.tw, l.th);
@@ -139,7 +143,7 @@ public sealed partial class LibraryView
             {
                 var g = games[i]; bool sel = i == Game; var box = At(l, i);
                 dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, box.Translate(new Vector(0, (small ? 5 : 8) * U)).Inflate(2 * U), rc, rc);
-                if ((g.Cover ?? g.Shot) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: l.tw * U, placeholder: A(Th.Text, 0.07));
+                if ((g.Cover ?? g.Shot ?? g.Title) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: l.tw * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), (small ? Ds.Caption : Ds.Button) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
                 if (sel) Ring(dc, box, rc);
                 if (g.Favorite) { double sr = (small ? 10 : 13) * U; Star(dc, new Point(Rtl ? box.X + sr * 1.7 : box.Right - sr * 1.7, box.Bottom - sr * 1.7), sr); }
@@ -194,7 +198,8 @@ public sealed partial class LibraryView
     /// the grid at a size step: how many in a row, a cover's width and height, a row's pitch, the first row drawn (the chosen one's row in
     /// the middle when it can be) and the first / last game on the screen. A cover never taller than the room (a small window, the biggest
     /// step: one row still shows whole)
-    GridLayout GridGeo(int step, double areaW, double gapX, double gapY, double room, int count)
+    /// rowPos: the row in sight (GamePos, gliding); -1: the chosen game's own row in this layout (the size before, while it zooms)
+    GridLayout GridGeo(int step, double areaW, double gapX, double gapY, double room, int count, double rowPos)
     {
         double want = CoverWidths[Math.Clamp(step, 0, CoverWidths.Length - 1)];
         double nameH = want < 170 ? 40 : 50, maxTw = Math.Max(90, (room - nameH - gapY - 8) * 0.75);
@@ -204,7 +209,12 @@ public sealed partial class LibraryView
         if (tw > maxTw && cols < 12) { cols = Math.Clamp((int)Math.Ceiling((areaW + gapX) / (maxTw + gapX)), 2, 12); tw = (areaW - (cols - 1) * gapX) / cols; }
         double th = tw * 4 / 3, pitch = th + (tw < 170 ? 40 : 50) + gapY;
         int rows = (count + cols - 1) / cols; double fit = room / pitch;
-        double scroll = Math.Clamp(GamePos / cols - (fit - 1) / 2, 0, Math.Max(0, rows - fit + 0.15));
+        if (rowPos < 0) rowPos = Math.Clamp(Game, 0, Math.Max(0, count - 1)) / cols;
+        // whole rows above the chosen one (none when fewer than three fit: the chosen row on top), so at rest the first row in sight
+        // always starts whole at the top: no strip of the row above (its covers' bottoms and names over the covers), the part row only
+        // at the bottom. The end: the last row whole, on a whole row too
+        double above = Math.Max(0, Math.Floor((fit - 1) / 2)), end = Math.Max(0, Math.Ceiling(rows - fit + 0.15 - 0.001));
+        double scroll = Math.Clamp(rowPos - above, 0, end);
         int r0 = Math.Max(0, (int)Math.Floor(scroll)), r1 = Math.Min(rows - 1, (int)Math.Ceiling(scroll + fit));
         return new GridLayout(cols, tw, th, pitch, scroll, r0 * cols, Math.Min(count - 1, r1 * cols + cols - 1));
     }
@@ -221,7 +231,14 @@ public sealed partial class LibraryView
         int rows = (n + cols - 1) / cols; double fit = (bottom - top) / pitch;
         // (all of them in the middle when they fit; else the chosen one's row kept in sight)
         double y0 = rows <= fit ? top + (bottom - top - rows * pitch + gap) / 2 * 0.4 : top;
-        shelfScroll = rows <= fit ? 0 : Math.Clamp(SysPos / cols - (fit - 1) / 2, 0, rows - fit + 0.1);
+        // (by the chosen one's ROW, gliding on its own: it went by SysPos / the row's count, so a step to the side moved the rows up or
+        // down a part of a row; whole rows above it, as the grid, GridGeo)
+        double rowTo = Math.Clamp(Sys, 0, Math.Max(0, n - 1)) / cols, nowT = Environment.TickCount64;
+        if (shelfCols != cols || !Ds.MotionNow) shelfRow = rowTo;
+        else if (Math.Abs(shelfRow - rowTo) > 0.002) { shelfRow += (rowTo - shelfRow) * (1 - Math.Exp(-(shelfMoving ? Math.Clamp(nowT - shelfAt, 0, 50) : 16) / 1000 * 16)); MoreFrames = shelfMoving = true; }
+        else { shelfRow = rowTo; shelfMoving = false; }
+        shelfCols = cols; shelfAt = nowT;
+        shelfScroll = rows <= fit ? 0 : Math.Clamp(shelfRow - Math.Max(0, Math.Floor((fit - 1) / 2)), 0, Math.Max(0, Math.Ceiling(rows - fit + 0.1 - 0.001)));
         using (dc.PushClip(new Rect(0, (top - 20) * U, W, (bottom - top + 20) * U)))
             for (int i = 0; i < n; i++)
             {

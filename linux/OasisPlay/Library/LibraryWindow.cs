@@ -40,7 +40,7 @@ public sealed partial class LibraryWindow : Window
     Process? running;
     int padsSeen = -1;
     DateTime last = DateTime.Now;
-    // a held direction repeats (after 0.35 s, faster after 1.5 s); the stick counts as the arrows
+    // a held direction repeats (after 0.45 s, faster after 1.5 s); the stick counts as the arrows
     int heldBtn = -1; DateTime heldSince, heldLast;
     static string Arg(string n) => App.Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
 
@@ -265,7 +265,10 @@ public sealed partial class LibraryWindow : Window
             int l2 = Ax(4, false), r2 = Ax(5, false);
             if (l2 > 20000 && !l2Down) { l2Down = true; KeysUsed(false); Press(PadL2); } else if (l2 < 8000) l2Down = false;
             if (r2 > 20000 && !r2Down) { r2Down = true; KeysUsed(false); Press(PadR2); } else if (r2 < 8000) r2Down = false;
-            int stick = Ax(0, true) < -16000 ? Pads.Left : Ax(0, false) > 16000 ? Pads.Right : Ax(1, true) < -16000 ? Pads.Up : Ax(1, false) > 16000 ? Pads.Down : -1;
+            // (the way it is pushed most: a stick pushed down a little to the side read as Left / Right first, and the grid's choice went
+            // across the row instead of down it)
+            int sx = -Ax(0, true) > Ax(0, false) ? Ax(0, true) : Ax(0, false), sy = -Ax(1, true) > Ax(1, false) ? Ax(1, true) : Ax(1, false);
+            int stick = Math.Max(Math.Abs(sx), Math.Abs(sy)) <= 16000 ? -1 : Math.Abs(sx) >= Math.Abs(sy) ? (sx < 0 ? Pads.Left : Pads.Right) : (sy < 0 ? Pads.Up : Pads.Down);
             // (held by the stick: it lets go only under a third of the way, so a stick resting near the half does not press again and again)
             if (stick < 0 && heldBtn >= 0 && (heldBtn == Pads.Left ? Ax(0, true) < -10000 : heldBtn == Pads.Right ? Ax(0, false) > 10000 : heldBtn == Pads.Up ? Ax(1, true) < -10000 : heldBtn == Pads.Down && Ax(1, false) > 10000)) stick = heldBtn;
             if (stick >= 0 && heldBtn != stick && !Held(stick)) { Press(stick); heldBtn = stick; heldSince = heldLast = now; }
@@ -276,7 +279,8 @@ public sealed partial class LibraryWindow : Window
                 else
                 {
                     double held = (now - heldSince).TotalSeconds, every = held > 1.5 ? 0.035 : 0.08;
-                    if (held > 0.35 && (now - heldLast).TotalSeconds >= every) { Press(heldBtn); heldLast = now; }
+                    // (from 0.45 s on: at 0.35 a press held a little long on a TV moved two rows / menu lines, as if one was skipped)
+                    if (held > 0.45 && (now - heldLast).TotalSeconds >= every) { Press(heldBtn); heldLast = now; }
                 }
             }
         }
