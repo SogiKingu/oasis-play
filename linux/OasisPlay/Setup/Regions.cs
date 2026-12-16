@@ -1,5 +1,5 @@
 // One entry per game across regions, like Windows (Tools/GameLauncher/regions.ps1): "Game (USA)", "Game (Europe)" and "Game (Japan)"
-// are one game in ES-DE. The copy of the preferred region is shown, the others hidden, and the launcher's "Which version?" offers them.
+// are one game in the game lists. The copy of the preferred region is shown, the others hidden, and the launcher's "Which version?" offers them.
 //   Settings > Where things go writes Tools/regions.json: { "one": true, "prefer": "USA" }   (no file: one entry, USA first)
 //   A copy counts only when its name has a region tag in brackets (No-Intro / Redump names); other tags stay part of the game:
 //   "(Disc 1)" and "(Disc 2)" are two entries. Language "(En,Fr)" and revision "(Rev 1)" / "(v1.1)" tags are not part of the game.

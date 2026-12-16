@@ -2,7 +2,7 @@
   The language of Oasis Play on this PC: Tools\language.txt ("en" = English, anything else or no file = Arabic).
   Dot-source it:  . (Join-Path <Tools>\GameLauncher 'language.ps1')
     L '<Arabic>' '<English>'      the text in this PC's language (the Arabic stays exactly as it was)
-    Set-EsdeLanguage <root>      ES-DE in the same language (its menus, the theme's system names, the multiplayer list's name); ES-DE must be closed
+    Set-EsdeLanguage <root>      the multiplayer list's name and picture in the same language (es_systems.xml; and ES-DE's own language setting, left from ES-DE)
 #>
 $global:OasisLangFile = Join-Path (Split-Path $PSScriptRoot -Parent) 'language.txt'
 $global:OasisLang = try { if (([IO.File]::ReadAllText($global:OasisLangFile)).Trim() -eq 'en') { 'en' } else { 'ar' } } catch { 'ar' }

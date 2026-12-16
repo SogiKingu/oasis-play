@@ -1,6 +1,6 @@
 ﻿<#
-  يجهّز ES-DE: الأجهزة (es_systems.xml)، أسماء الألعاب (gamelist.xml)، وإخفاء الملفات الزيادة.
-  شغّله مرة بعد ما تضيف ألعاب جديدة. ES-DE لازم يكون مسكّر.
+  يجهّز قوائم الألعاب اللي تقرأها واجهة الألعاب (في ES-DE\ES-DE، بصيغة ES-DE): الأجهزة (es_systems.xml)، أسماء الألعاب (gamelist.xml)، وإخفاء الملفات الزيادة.
+  يشتغل وقت التثبيت، ومن الإعدادات، وورا الألعاب لما تنضاف ألعاب جديدة (لينكس: Setup/GameList.cs).
   -IfChanged: only when this PC's language or the game descriptions changed since the lists were made (the settings guard, every start)
 #>
 param([switch]$IfChanged)

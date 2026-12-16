@@ -1,6 +1,6 @@
 ﻿<#
   ينزّل قاعدة بيانات LaunchBox (مجانية) ويعبّي معلومات الألعاب: الوصف، تاريخ الإصدار، النوع، المطوّر، الناشر، عدد اللاعبين، التقييم.
-  النتيجة في metadata-auto.json، و build-esde.ps1 يدمجها في قوائم ES-DE (المعلومات اليدوية في metadata.json لها الأولوية).
+  النتيجة في metadata-auto.json، و build-esde.ps1 يدمجها في قوائم الألعاب (المعلومات اليدوية في metadata.json لها الأولوية).
 #>
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot

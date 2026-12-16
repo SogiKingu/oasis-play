@@ -1,4 +1,4 @@
-// Settings > "Backup" (like Windows: Tools/GameLauncher/backup.ps1 + installer/Backup.ps1): everything that is the person's in one zip, and back.
+// Settings > "Backup" (Windows and Linux; Windows' uninstall.ps1 makes its own with Tools/GameLauncher/backup.ps1): everything that is the person's in one zip, and back.
 //   Every player's saves and save states (SaveBackup.Map: the same names as Windows, so a backup moves between Windows and Linux), the players
 //   with their codes and play time, favorites and last played, the choices in Settings and each game's own settings.
 //   Not the games, BIOS, firmware or online sign-ins. Restore keeps this PC's own in <root>/Backups/before-restore-<time>.zip first.

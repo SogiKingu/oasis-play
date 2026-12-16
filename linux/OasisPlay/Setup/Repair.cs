@@ -1,4 +1,4 @@
-// Settings > "Check and fix", like Windows (installer/Repair.ps1 + Tools/GameLauncher/repair.ps1): everything Oasis Play needs on this PC, checked,
+// Settings > "Check and fix", (Windows: the checks and fixes of Tools/GameLauncher/repair.ps1): everything Oasis Play needs on this PC, checked,
 // and what is missing or broken put back with one press, without installing again. Saves and every choice made in Settings stay as they are.
 //   program   : this program again from its own release (SelfUpdate.Repair)
 //   emulators : an emulator (AppImage or Flathub app) or a RetroArch core missing: it comes back

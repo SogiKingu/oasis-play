@@ -1,4 +1,4 @@
-// The first install in the redesign's look (the "Desert" mockups ten-*-su-*, as installer/SetupShell.ps1 on Windows): the five steps down
+// The first install in the redesign's look (the "Desert" mockups ten-*-su-*; Windows and Linux): the five steps down
 // the start side (Arabic: the right) with the one you are on lit, the step's page beside them, Next / Back as round buttons at the bottom
 // with the controller's buttons for them, and the whole window drawn on the design canvas of Design.cs (Ds): the mockups' 1920x1080 at
 // the desktop unit (a 1440x810 window shows it whole), ten-foot on a handheld's own screen, a TV or Steam's Big Picture.

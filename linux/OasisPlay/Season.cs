@@ -1,4 +1,4 @@
-// The season's look, like Windows (Tools/GameLauncher/season.ps1): in Ramadan (the Umm al-Qura calendar's ninth month) the games screen
+// The season's look (Windows and Linux): in Ramadan (the Umm al-Qura calendar's ninth month) the games screen
 // gets a crescent, lanterns and lights over the oasis (made in Gemini), and the start screen two lanterns and
 // "رمضان كريم". It comes and goes by itself; Settings can switch it off (Tools/season.json: { "ramadan": false }).
 // OASIS_SEASON=ramadan / none: try it on any day.

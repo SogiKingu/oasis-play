@@ -1,5 +1,5 @@
 // "Try your controller" (setup, controller page): finds the pad, shows its own buttons, and lights each shortcut while it is held.
-// Same as Show-PadTest in installer/Install.ps1.
+// (It was Show-PadTest in the PowerShell setup, installer/Install.ps1, before 0.27.)
 // Every pad connected is listed too: working or not opened (and why), and the name of each button pressed on it right away, so a pad that is
 // seen but sends nothing shows at once; "the other way to read controllers" (Pads.Compat) and "Save a controller report" for a friend to send.
 using Avalonia;

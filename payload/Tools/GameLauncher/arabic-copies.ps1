@@ -1,9 +1,9 @@
 # Other versions next to a game: "<game> - AR.<ext>" (translated) and "<game> - Mod.<ext>" (modded).
-# They are hidden in ES-DE (the launcher asks which version), and the visible game's cover says so:
+# They are hidden in the game lists (the launcher asks which version), and the visible game's cover says so:
 #   - a label at the bottom: "مترجمة" for "- AR", "معدّلة" for "- Mod" (one word only)
 #   - if the AR copy has its own cover (different picture): that cover, screenshot and title screen are shown, with the label
 # Originals are kept in Backup\arabic-covers (once); the cover is made again when the versions change.
-# Runs before ES-DE opens (Start-Games.ps1); ES-DE must be closed.
+# Runs in the install (Install-Steps.ps1) and behind the games at each start (LibraryJobs.cs); Linux: Setup/Media.cs Copies, GameList.Labels.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $es = Join-Path $root 'ES-DE\ES-DE'

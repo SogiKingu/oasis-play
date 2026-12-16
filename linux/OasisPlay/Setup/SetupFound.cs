@@ -1,4 +1,4 @@
-// "Oasis Play is already on this PC" as the setup's first page (the same as Windows' installer/FoundPage.ps1, the mockup n5-found): the
+// "Oasis Play is already on this PC" as the setup's first page (the mockup n5-found; the PowerShell setup had it in installer/FoundPage.ps1 before 0.27): the
 // version and folder found, two choices as cards (Update and repair, recommended / Install a new copy somewhere else), what stays and
 // how long it takes. "Update and repair" runs in the background and the page shows each step it says, then what is done and
 // "Open Oasis Play"; "a new copy" takes this page away and the setup goes on from its welcome page.

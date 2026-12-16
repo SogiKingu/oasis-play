@@ -1,5 +1,5 @@
-// Settings > Systems and emulators > "Storage", like Windows (installer/Storage.ps1): how much each system's games take, and the emulators,
-// ES-DE's pictures and videos, the BIOS and the backups; how much is left on each disk (the install's, the games' when they are on another one).
+// Settings > Systems and emulators > "Storage", on Windows and Linux: how much each system's games take, and the emulators,
+// the games' pictures and videos (ES-DE/ES-DE/downloaded_media), the BIOS and the backups; how much is left on each disk (the install's, the games' when they are on another one).
 // Only shown: a line opens its folder. Counted in the background the first time the page shows (a big games folder takes a while).
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;

@@ -1,7 +1,7 @@
 // "Report a problem": the person's own email program (to the project's address) or the GitHub "new issue" page, both filled in with what
 // we need (the version, the system, the controllers) and a file with the details saved for them to add. Nothing is sent by itself: the person
 // sees it all and sends it. Emails go to oasisplay.app@gmail.com; with "[Oasis Play]" in the subject they can be turned into GitHub issues.
-// The same on Windows: installer/BugReport.ps1.
+// The same on Windows.
 namespace OasisPlay.Setup;
 
 public static class BugReport

@@ -1,8 +1,8 @@
-// What the game browser shows: the same files ES-DE reads today, so nothing has to be made twice and a player keeps everything
+// What the game browser shows: the files ES-DE read (Oasis Play used ES-DE until 0.23), still made in the same place, so a player keeps everything
 //   systems:  <root>/ES-DE/ES-DE/custom_systems/es_systems.xml (written by the setup: build-esde.ps1 / GameList.cs)
 //   games:    <root>/ES-DE/ES-DE/gamelists/<system>/gamelist.xml (names, Arabic descriptions, favourites, last played...)
 //   pictures: <root>/ES-DE/ES-DE/downloaded_media/<system>/<covers|screenshots|titlescreens>/<game>.png
-//   systems' maker, year and kind: today's ES-DE theme (system/metadata/<theme>.xml)
+//   systems' maker, year and kind: Oasis Play's system pictures and facts (Tools/GameLauncher/esde-theme/system/metadata/<theme>.xml; Theme.SharedDir)
 // The "multiplayer" list is a system too (the setup makes it), and so is "favorites": every game marked △, from every system (made here). The "settings", "exit" and "players" tiles ES-DE had are left out:
 // the browser has them in its menu (☰).
 using System.Diagnostics;

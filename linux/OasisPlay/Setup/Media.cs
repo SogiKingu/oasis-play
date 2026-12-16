@@ -1,4 +1,4 @@
-// ES-DE's game list on Linux, the same as Windows does it:
+// The game lists' extras on Linux, the same as Windows does them:
 //   Copies():  "<game> - AR" / "<game> - Mod" next to the game are hidden (the launcher asks which version), like arabic-copies.ps1
 //   Covers():  covers, screenshots and title screens from libretro-thumbnails (free, no account), matched by name, like get-covers.ps1
 // Both read the games from the folders themselves (ES-DE's systems file: folder + file types).

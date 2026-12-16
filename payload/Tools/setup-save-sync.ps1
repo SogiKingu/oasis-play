@@ -7,7 +7,7 @@
                  (Tools\save-backup.ps1); the saves stay on this PC. At setup, saves already in that folder are copied in.
     None         nothing.
   Use: powershell -ExecutionPolicy Bypass -File setup-save-sync.ps1 [-Provider OneDrive|GoogleDrive|Dropbox|Folder|None] [-Folder <path>]
-  - Runs at setup and each time the games open (-Quiet). Emulators and ES-DE must be closed.
+  - Runs at setup and each time the games open (-Quiet). The emulators must be closed.
   - The old way (before 0.10): save folders were links (junctions) into the OneDrive / Google Drive app's folder. Once this PC is signed in
     through rclone (or another choice is made), each link is taken away (the link only) and its saves are copied back into a real folder;
     the app's folder is left as it is. Not signed in yet: the links stay and keep working.

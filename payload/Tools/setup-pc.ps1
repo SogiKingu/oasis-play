@@ -22,7 +22,7 @@ $gamesName = 'Games'; $oldGamesName = -join [char[]](0x0627, 0x0644, 0x0623, 0x0
 
 Say "=== setup on $env:COMPUTERNAME, drive $letter`:"
 
-# ES-DE و المحاكيات لازم تكون مسكّرة
+# الألعاب والمحاكيات لازم تكون مسكّرة
 $running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($root, 'OrdinalIgnoreCase') }
 if ($running) { Say "close these first: $(($running.Name | Select-Object -Unique) -join ', ')"; exit 1 }
 

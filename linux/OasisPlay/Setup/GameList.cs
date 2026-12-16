@@ -1,4 +1,4 @@
-// ES-DE's game lists on Linux, the same as Windows makes them:
+// The game lists on Linux (ES-DE's file format, in <root>/ES-DE/ES-DE: what the game browser reads), the same as Windows makes them:
 //   Build():       build-esde.ps1: PS3 / Wii U game folders as .game files, every game's clean name (names.ps1), the extra discs and
 //                  translated / modded copies hidden, the game info (metadata-auto.json), couch players, the "ألعاب جماعية" list (MultiplayerList),
 //                  in Arabic our own game descriptions (data/descriptions)

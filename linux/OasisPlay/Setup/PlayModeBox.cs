@@ -1,4 +1,4 @@
-// Settings > Playing > Quality > "While you play", as the PowerShell Settings has it (installer/PlayMode.ps1 New-PlayModeKit; the work is done by
+// Settings > Playing > Quality > "While you play" (as the PowerShell Settings had it, installer/PlayMode.ps1 before 0.27; the work is done by
 // Tools/GameLauncher/play-mode.ps1 on Windows and PlayMode.cs on Linux when a game starts, and put back when it closes):
 //   the notifications quiet while playing (on by default), and on Windows apps the player picks closed while playing, opened again after.
 //   The apps offered: the ones running now that take the most memory (not Windows' own, not Oasis Play's), and the ones picked before.

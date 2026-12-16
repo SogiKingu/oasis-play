@@ -1,4 +1,5 @@
-// The Oasis Play setup on Linux: the same window as Windows (installer/Install.ps1), page by page, same words, colors and pictures.
+// The Oasis Play setup and Settings, Windows and Linux (it replaced the PowerShell setup, installer/Install.ps1, in 0.27: the "as Install.ps1"
+// notes below say what was kept the same as it), page by page, same words, colors and pictures.
 //   welcome, controller, where, your PC, systems, [picture], a page per emulator, saves, extras, install
 // The choices go to Installer (Setup/Installer.cs), which does the Linux work and reports its steps back here.
 using System.Text.Json.Nodes;

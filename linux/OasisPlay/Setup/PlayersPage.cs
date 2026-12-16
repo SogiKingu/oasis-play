@@ -1,4 +1,4 @@
-// Settings > Players, the same as Windows (installer/Players.ps1): who plays on this PC (each with their own saves when it is on) and the people on
+// Settings > Players (Windows and Linux): who plays on this PC (each with their own saves when it is on) and the people on
 // another PC to play with online. Kept at once in Tools/players.json (Players.cs). The code is 4 numbers from 1 to 8, each a controller button
 // (1 ✕ 2 ○ 3 ▢ 4 △ 5 ↑ 6 ↓ 7 ← 8 →): typed here, pressed in "Who are you?" and the game menu. An admin's code also opens Settings (App.cs);
 // with a child's account every grown-up needs a code. "Move saves" copies or moves a player's saves and save states to another player (SaveTransfer.cs).

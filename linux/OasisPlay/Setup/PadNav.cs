@@ -1,4 +1,4 @@
-// The setup and Settings with a controller, next to the mouse and keyboard (same as Windows installer/PadNav.ps1):
+// The setup and Settings with a controller, next to the mouse and keyboard (Windows and Linux):
 //   D-pad or left stick : the highlight (an amber ring) moves to the next button, box or choice that way (held: it keeps going)
 //   ✕ / A (south)       : presses it (a section tile, a button, a tick box; a list opens, then up / down pick a line and ✕ / A keeps it);
 //                         a section in Settings' list opens its page and the highlight stays in the list (the arrow toward the page goes in)

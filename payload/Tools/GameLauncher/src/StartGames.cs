@@ -2,8 +2,8 @@
 // Oasis Play's own game browser (oasis-play.exe library --start, beside this file) is started straight away: no PowerShell in front of
 // it any more. What updater\Start-Games.ps1 did before the games could be played (the newest saves, the emulators' updates and settings
 // guard, Steam's guide button, "Who are you?", a new Oasis Play) now runs behind the games (linux\OasisPlay\Library\LibraryJobs.cs).
-// An install still on ES-DE (no oasis-play.exe): updater\Start-Games.ps1 as before, with no console window.
-// Arguments: full | kid | kiosk (ES-DE's mode, for an install still on ES-DE; the game browser has its own lock: a child's account);
+// No oasis-play.exe (a broken copy): updater\Start-Games.ps1, with no console window, says how to get it back.
+// Arguments: full | kid | kiosk (what older desktop icons pass; not used: the game browser has its own lock, a child's account);
 // -Settings <section>: the games open with Settings shown on that section (the setup's Setup.exe -Settings);
 // --at <system> --game-file <file>: the games open on that system and game (after an update);
 // --no-apply: a downloaded update is not put in first (the apply step's own start of the games).
@@ -94,7 +94,7 @@ static class Program
         return true;
     }
 
-    /// an install still on ES-DE (or OASIS_START_PS=1): updater\Start-Games.ps1, hidden
+    /// no game browser (or OASIS_START_PS=1): updater\Start-Games.ps1, hidden
     static void Ps(string dir, string mode, string settings)
     {
         string script = Path.Combine(dir, "updater", "Start-Games.ps1");

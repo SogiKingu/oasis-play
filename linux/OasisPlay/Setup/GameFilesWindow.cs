@@ -1,4 +1,4 @@
-// Oasis Play - Settings > an emulator's page > "<emulator> games and their files" (GameFiles.ps1 on Windows):
+// Oasis Play - Settings > an emulator's page > "<emulator> games and their files" (Windows and Linux):
 // every game with its number in its emulator and buttons for its files (saves, save states, texture packs / mods, cheats, its settings in the
 // emulator, shader cache, screenshots), its patches and Switch mods on / off, its cheats, play time, size, update / DLC and PS3 status.
 // Data: Tools/game-files.json (GameScan); the cheats are the in-game menu's lists (Cheats).

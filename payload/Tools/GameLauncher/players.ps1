@@ -129,9 +129,9 @@ function global:Format-Minutes($m, $lang) {
   }
 }
 
-# ---------- every player's own favorites and last played in ES-DE: Tools\player-lists.json
-#   { "owner": "<id whose marks are in ES-DE's lists now>", "lists": { "<id>": { "<system>|<path>": { "favorite": "true", "lastplayed": "...", "playcount": "n" } } } }
-#   Only while ES-DE is closed: the marks in the lists go to their owner, and the new player's go in. With accounts off nothing changes.
+# ---------- every player's own favorites and last played in the game lists: Tools\player-lists.json
+#   { "owner": "<id whose marks are in the game lists now>", "lists": { "<id>": { "<system>|<path>": { "favorite": "true", "lastplayed": "...", "playcount": "n" } } } }
+#   Only while the games are closed: the marks in the lists go to their owner, and the new player's go in. With accounts off nothing changes.
 $global:OasisListFields = @('favorite', 'lastplayed', 'playcount')
 function global:Switch-EsdeLists($root, [string]$to) {
   if (-not $to) { return $false }

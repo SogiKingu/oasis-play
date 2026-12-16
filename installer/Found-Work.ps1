@@ -5,7 +5,7 @@
      The package's Tools has no user data (Make-Payload.ps1), so games, saves, players and every choice made in Settings stay as they are.
      Not when this setup is older than the installed Oasis Play: nothing goes back to an older version.
   2. the desktop icons and Windows' Installed apps entry
-  3. the checks of Settings > "Check and fix" (repair.ps1), and what is missing put back (emulators, ES-DE, game lists)
+  3. the checks of Settings > "Check and fix" (repair.ps1), and what is missing put back (emulators, game lists)
   Progress: "English|Arabic" lines in the status file; the last one "FINISHED|<the version now>".
 #>
 param([string]$Root, [string]$Top, [string]$Status)

@@ -1,4 +1,4 @@
-// Settings ("Oasis Play - Settings"): a home page with the sections, like Windows (installer/Install.ps1, "Settings: a home page").
+// Settings ("Oasis Play - Settings"): a home page with the sections (Windows and Linux).
 // Not every page one after another (with the emulators they were 21): each section opens its page(s), "Systems and emulators" lists
 // every emulator in a line with its picture, and "Save the changes" is always at the bottom. The first install stays step by step.
 // The icons: Font Awesome Free (solid; payload/Tools/GameLauncher/fonts/fa-solid-900.ttf inside the program, CC BY 4.0 / OFL).

@@ -4,7 +4,7 @@
   The same file opens on Windows and Linux (Linux: Setup/Backup.cs): the save folders have the same names on both (save-folders.ps1).
     backup.ps1 -Make <file.zip> [-Status <file>]       make it
     backup.ps1 -Read <file.zip>                        what is in it (JSON)
-    backup.ps1 -Restore <file.zip> [-Status <file>]    put it back (ES-DE and the emulators closed); this PC's own first goes to Backups
+    backup.ps1 -Restore <file.zip> [-Status <file>]    put it back (the games and the emulators closed); this PC's own first goes to Backups
   Inside the zip: oasis-backup.json (what, when, from where), saves/<name>/..., settings/<name>/..., tools/<file>, files/<name>,
   rpcs3-users/<id>/<file> (each PS3 user's name), lists.json (favorites, last played, play count, completed, per system and game).
   Status file lines: "work|<text>", then "done|<text>" or "fail|<text>".
@@ -36,7 +36,7 @@ $otherFiles = [ordered]@{ 'Lichii-profiles.dat' = 'Emulators\Lichii\user\nand\sy
 $rpHome = Join-Path $root 'Emulators\RPCS3\dev_hdd0\home'
 $listKeys = 'favorite', 'lastplayed', 'playcount', 'completed'
 
-function Get-Lists {   # {system: {path: {favorite...}}} from ES-DE's lists
+function Get-Lists {   # {system: {path: {favorite...}}} from the game lists
   $o = [ordered]@{}
   foreach ($gl in Get-ChildItem (Join-Path $root 'ES-DE\ES-DE\gamelists') -Filter gamelist.xml -Recurse -ErrorAction SilentlyContinue) {
     try { [xml]$x = [IO.File]::ReadAllText($gl.FullName, [Text.Encoding]::UTF8) } catch { continue }
@@ -90,7 +90,7 @@ function Read-Backup($file) {
 }
 
 function Restore-Backup($file) {
-  # ES-DE and the emulators closed: their files are being put back
+  # the emulators closed: their files are being put back
   $busy = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'ES-DE' -or ($_.Path -and $_.Path -like "$root\Emulators\*") } | ForEach-Object { $_.Name } | Select-Object -Unique)
   if ($busy.Count) { throw "close first: $($busy -join ', ')" }
   $info = Read-Backup $file
@@ -125,7 +125,7 @@ function Restore-Backup($file) {
         if (-not $t) { continue }
         try { New-Item -ItemType Directory -Force (Split-Path $t) | Out-Null; [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $t, $true) } catch { $failed++ } }
     }
-    # favorites, last played...: put on the same games in ES-DE's lists (the lists themselves stay this PC's: they are made from its games)
+    # favorites, last played...: put on the same games in the game lists (the lists themselves stay this PC's: they are made from its games)
     $le = $z.GetEntry('lists.json')
     if ($le) {
       $r = New-Object IO.StreamReader($le.Open(), [Text.Encoding]::UTF8); $lists = $r.ReadToEnd() | ConvertFrom-Json; $r.Close()

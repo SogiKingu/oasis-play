@@ -1,7 +1,7 @@
 // Windows: a game started from the games window, in C# (it was GameLauncher.exe -> powershell Launch.ps1 for every game: ~1-2 s of
 // PowerShell before the emulator). The same steps in the same order as Launch.ps1, the same files written the same way (its INI helpers,
 // Latin-1 reads and writes, its regular expressions); launch-port.md in the build notes lists each part of Launch.ps1 and where it is now.
-//   Launch.ps1 + GameLauncher.exe stay: the fallback (OASIS_LAUNCH_PS=1) and ES-DE's own starts (es_systems.xml).
+//   Launch.ps1 + GameLauncher.exe stay: the fallback (OASIS_LAUNCH_PS=1); the systems' commands in es_systems.xml still name GameLauncher.exe (read here).
 //   The questions before a game ("Which version?", missing BIOS, "Who's playing?", play time, "Continue?", online) are the C# ones of
 //   Pickers.cs (the same as Linux), over the games window.
 //   The in-game menu (GameLauncher\src\Menu.cs, a .NET Framework library) runs beside the game in a hidden PowerShell (Watch.ps1),

@@ -315,7 +315,7 @@ foreach ($g in $games) {
   $g | Add-Member cover $(if ($cov) { [string]@($cov)[0] } else { $null })
 }
 # ---------- translated / modded copies ("<game> - AR", "<game> - Mod" next to the game): the original's name and cover, and a tag
-# (ES-DE shows the original's cover with a "مترجمة" label made by arabic-copies.ps1; its clean cover is kept in Backup\arabic-covers)
+# (the game lists show the original's cover with a "مترجمة" label made by arabic-copies.ps1; its clean cover is kept in Backup\arabic-covers)
 $byBase = @{}; foreach ($g in $games) { $byBase["$($g.system)|$([IO.Path]::GetFileNameWithoutExtension($g.file).ToLowerInvariant())"] = $g }
 function Clean-Cover($sys, $base) {
   foreach ($ext in 'png', 'jpg', 'webp') { foreach ($c in "$R\Backup\arabic-covers\$sys\covers\$base.$ext", "$esde\downloaded_media\$sys\covers\$base.$ext") { if ((Test-Path -LiteralPath $c) -and (Is-Picture $c)) { return $c } } }
@@ -332,7 +332,7 @@ foreach ($g in $games) {
   $g.name = $orig.name
   $g.variant = $(if ($m.Groups[2].Value -eq 'AR') { -join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629) } else { -join [char[]](0x0645, 0x0639, 0x062F, 0x0651, 0x0644, 0x0629) })   # مترجمة / معدّلة
 }
-# a game's other discs (hidden in ES-DE, so no cover of their own): the cover of a disc of the same game that has one
+# a game's other discs (hidden in the game lists, so no cover of their own): the cover of a disc of the same game that has one
 $byName = @{}; foreach ($g in $games) { $k = "$($g.system)|$($g.name)|$($g.variant)"; if ($g.cover -and -not $byName[$k]) { $byName[$k] = $g.cover } }
 foreach ($g in $games) { if (-not $g.cover) { $g.cover = $byName["$($g.system)|$($g.name)|$($g.variant)"] } }
 $o =[ordered]@{ scanned = (Get-Date).ToString('s'); root = $R; games = $games }

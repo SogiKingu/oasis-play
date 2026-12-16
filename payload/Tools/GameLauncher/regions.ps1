@@ -1,5 +1,5 @@
 ﻿<#
-  One entry per game across regions: "Game (USA).sfc", "Game (Europe).sfc" and "Game (Japan).sfc" are one game in ES-DE.
+  One entry per game across regions: "Game (USA).sfc", "Game (Europe).sfc" and "Game (Japan).sfc" are one game in the game lists.
   The copy of the preferred region is shown, the others are hidden, and the launcher's "Which version?" offers them.
   Dot-sourced by build-esde.ps1 (which copies to hide) and Launch.ps1 (the other regions of the game being started).
   Settings > Where things go writes Tools\regions.json:  { "one": true, "prefer": "USA" }   (no file: one entry, USA first)
