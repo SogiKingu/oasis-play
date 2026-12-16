@@ -1,5 +1,27 @@
 # What's new · وش الجديد
 
+## 0.27.1
+
+For **Windows** and **Linux**: everything below is on both.
+
+- ✨ Cover size in the grid: L2 / R2, or Ctrl and the mouse wheel, make the covers bigger or smaller
+- ✨ Who's playing? before a game comes in the new look, and ○ takes you back to your games without starting it
+- 🐛 The games window no longer closes after a game, and you come back to the same game in the same list
+- 🐛 The in-game menu works with the keyboard (Ctrl+Shift+M) when no controller is connected
+- 🐛 What's new after an update shows its points again (Windows only)
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- ✨ حجم الأغلفة في الشبكة: L2 وR2، أو Ctrl مع عجلة الماوس، تكبّر الأغلفة وتصغّرها
+- ✨ «مين يلعب؟» قبل اللعبة صار بالشكل الجديد، و○ يرجّعك لألعابك بدون ما تبدأ اللعبة
+- 🐛 نافذة الألعاب ما عادت تقفل بعد اللعبة، وترجع لنفس اللعبة في نفس القائمة
+- 🐛 قائمة اللعبة صارت تشتغل بالكيبورد من Ctrl+Shift+M لما ما فيه يد تحكم
+- 🐛 «وش الجديد» بعد التحديث صار يطلع بنقاطه، ويندوز بس
+
+</div>
+
 ## 0.27.0
 
 For **Windows** and **Linux**: everything below is on both.
