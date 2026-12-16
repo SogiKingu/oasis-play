@@ -292,8 +292,11 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Ui.Log("CRASH " + e.ExceptionObject);
         Ui.Log("start " + string.Join(' ', args));
         Scale.Pick();   // a 4K TV in Steam's Game Mode: drawn as large as on a 1080p screen (Scale.cs)
-        // the desktop icon (StartGames.exe: library --start): one games window at a time, a second click brings it to the front (LibraryJobs.cs)
-        if (OperatingSystem.IsWindows() && args.FirstOrDefault() == "library" && args.Contains("--start") && !Library.StartOnce.Take()) { Ui.Log("library: open already: brought to the front"); return 0; }
+        // one games window at a time (LibraryJobs.cs StartOnce), a second start brings the open one to the front. Every games window holds
+        // the lock, not only the desktop icon's (library --start): the one an older starter opens after an update (0.26's Start-Games.ps1
+        // starts "library" without --start) held none, so the icon (StartGames.exe), or the update's own start of the games, opened a
+        // second one beside it. Pictures and tests (--offscreen, --shot, --walk) stay out of it: they run beside the real games
+        if (OperatingSystem.IsWindows() && args.FirstOrDefault() == "library" && !args.Contains("--offscreen") && !args.Contains("--shot") && !args.Contains("--walk") && !Library.StartOnce.Take()) { Ui.Log("library: open already: brought to the front"); return 0; }
         if (args.FirstOrDefault() == "play")
         {
             // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)
