@@ -200,16 +200,20 @@ public partial class MenuWindow : Window
         Header("Menu", "القائمة", "✕ Select      ○ Back", "✕ اختيار      ○ رجوع");
         Draw();
 
-        timer.Tick += (_, _) => Tick(); Opened += (_, _) => { Pads.Poll(); timer.Start(); Shot.After(this); };
+        // a player with no controller (Ctrl+Shift+M, MenuKeyboard.cs): the menu must have the keyboard, not the paused game behind it;
+        // asked once more a moment after it shows (a desktop may keep the focus on the game's window at first)
+        timer.Tick += (_, _) => Tick(); Opened += (_, _) => { Pads.Poll(); timer.Start(); Shot.After(this); Activate(); Focus(); DispatcherTimer.RunOnce(() => { if (IsVisible && !IsActive) { Ui.Log("menu: not in front yet, asked again"); Activate(); Focus(); } }, TimeSpan.FromMilliseconds(300)); };
         Closed += (_, _) => { timer.Stop(); Ui.Log("closed, chosen=" + (Chosen ?? "none")); };
-        KeyDown += (_, e) =>
+        // the keys on the way in (Tunnel): a part of the menu (its rows' scroller) never takes the arrows, Enter or Esc first
+        AddHandler(KeyDownEvent, (object? _, Avalonia.Input.KeyEventArgs e) =>
         {
             var k = e.Key;
+            if (k is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down or Avalonia.Input.Key.Left or Avalonia.Input.Key.Right or Avalonia.Input.Key.Enter or Avalonia.Input.Key.Escape) e.Handled = true;
             if (LookOn && k is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down or Avalonia.Input.Key.Left or Avalonia.Input.Key.Right && LookPad(k switch { Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Left => Pads.Left, _ => Pads.Right })) return;
             if (manualView != null) { ManualPress(k switch { Avalonia.Input.Key.Escape => Pads.East, Avalonia.Input.Key.Left => Pads.Left, Avalonia.Input.Key.Right => Pads.Right, Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Enter => Pads.South, _ => -1 }); return; }
             if (k == Avalonia.Input.Key.Escape) Back(); else if (k == Avalonia.Input.Key.Down) Move(1); else if (k == Avalonia.Input.Key.Up) Move(-1);
             else if (k == Avalonia.Input.Key.Left) Press(Pads.Left); else if (k == Avalonia.Input.Key.Right) Press(Pads.Right); else if (k == Avalonia.Input.Key.Enter) Press(Pads.South);
-        };
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Shot.Away(this); // (offscreen hook)
     }
 
