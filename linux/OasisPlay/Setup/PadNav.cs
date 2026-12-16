@@ -60,10 +60,14 @@ public static class PadNav
     /// Settings inside the games window: the games read the controllers while Settings are hidden (one reader at a time)
     public static bool Paused;
 
-    /// the games window: the controllers are open already (the games read them), so they are not opened again here
-    public static void StartShared() { if (timer != null) return; ready = true; Start(); }
+    /// the games window: the controllers are open already (the games read them), so they are not opened again here. home: that window,
+    /// which takes the controller's presses even when the system does not call it the active one (Steam's Game Mode, a dialog just closed)
+    public static void StartShared(Window? home = null) { if (home != null) PadNav.home = home; if (timer != null) return; ready = true; Start(); }
+    static Window? home;
     /// a press from elsewhere (the games window's keys and its tests), as if from the controller
-    public static void Feed(Window w, string press) { try { Act(w, press); Log(press + " -> " + Where(w)); } catch (Exception e) { Log("ERROR " + e.Message); } }
+    public static void Feed(Window w, string press) { try { Act(w, press); LogLater(w, press); } catch (Exception e) { Log("ERROR " + e.Message); } }
+    /// the test log once the press has settled (a new page laid out, the highlight moved by Settle)
+    static void LogLater(Window w, string press) { if (log != "") Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(() => Log(press + " -> " + Where(w)), DispatcherPriority.Background), DispatcherPriority.Background); }
     /// the highlight off (Settings hidden in the games window)
     public static void Clear() { Unmark(); field = null; openCombo = null; }
     /// the way the page reads: Settings' own in the games window (the window itself is left to right there)
@@ -119,6 +123,8 @@ public static class PadNav
             // directions: the D-pad or the left stick, held = again after a moment, then quicker
             string dir = Pads.AnyHeld(Pads.Up) || Pads.AxisMin(1) < -20000 ? "up" : Pads.AnyHeld(Pads.Down) || Pads.AxisMax(1) > 20000 ? "down"
                        : Pads.AnyHeld(Pads.Left) || Pads.AxisMin(0) < -20000 ? "left" : Pads.AnyHeld(Pads.Right) || Pads.AxisMax(0) > 20000 ? "right" : "";
+            // (held with the stick: let go only under a third of the way, so a stick near the line never presses twice)
+            if (dir == "" && held != "" && (held == "up" ? Pads.AxisMin(1) < -12000 : held == "down" ? Pads.AxisMax(1) > 12000 : held == "left" ? Pads.AxisMin(0) < -12000 : Pads.AxisMax(0) > 12000)) dir = held;
             if (dir != held) { held = dir; if (dir != "") repeatAt = now.AddMilliseconds(420); }
             else if (dir != "" && now >= repeatAt) repeatAt = now.AddMilliseconds(110);
             else dir = "";
@@ -126,14 +132,14 @@ public static class PadNav
             if (press != "") SettingsView.KeysLast = false;   // (the controller used: its buttons in Settings' bar again)
         }
         if (press == "") { KeepRing(); return; }
-        var w = Front(); if (w == null) return;
+        var w = Front() ?? (home is { IsVisible: true } hw && SettingsView.Of(hw) != null ? hw : null); if (w == null) return;
         if (w.Tag is CodeKeys ck)
         {
             int n = press switch { "a" => 1, "b" => 2, "x" => 3, "y" => 4, "up" => 5, "down" => 6, "left" => 7, "right" => 8, _ => 0 };
             if (n > 0) ck.Press(n); else if (press == "l1") ck.Delete(); else if (press == "select") w.Close();
         }
         else Act(w, press);
-        Log(press + " -> " + Where(w));
+        LogLater(w, press);
     }
 
     static InputElement? Focused(Window w) => w.FocusManager?.GetFocusedElement() as InputElement is { } f && f != w && f.IsVisible ? f : null;
@@ -149,20 +155,107 @@ public static class PadNav
     }
     /// the first thing on the page as it is seen: the highest one in view (then the one nearer the start of the line), so a page that opens
     /// starts at its top and not at the bar of buttons under it
-    static bool First(Window w)
+    static bool First(Window w, bool page = false)
     {
         Prepare(w);
+        // Settings' big window: the page first (its cards, under its tabs), then the rest of the page area, the sections' list last
+        // (the search box at the top of the sections was always the first before, so a new section's ring sat far from its page)
+        if (SettingsView.Of(w) is { PadPage: { } pg } sv && (page || Focused(w) == null))
+            foreach (var scope in new Visual?[] { pg, sv.PadMain, sv.PadSideSel })
+                if (scope != null && FirstIn(w, scope) is { } fe) return Go(w, fe);
+        if (FirstIn(w, w) is { } best) return Go(w, best);
+        return KeyboardNavigationHandler.GetNext(w, NavigationDirection.Next) is InputElement ie && Go(w, ie);
+    }
+    /// the highest thing that can take the highlight inside scope and in sight (then the one nearer the start of the line)
+    static InputElement? FirstIn(Window w, Visual scope)
+    {
         InputElement? best = null; double by = double.MaxValue, bx = double.MaxValue;
-        foreach (var e in w.GetVisualDescendants().OfType<InputElement>())
+        foreach (var (e, r) in Targets(w, scope))
+        {
+            if (r.Y < -1 || r.Y > w.Bounds.Height) continue;
+            if (e.FindAncestorOfType<ScrollViewer>() is { } sv && e.TranslatePoint(new Point(0, 0), sv) is { } q && (q.Y < -1 || q.Y > sv.Viewport.Height - 4)) continue;
+            double x = Flow(w) == FlowDirection.RightToLeft ? -r.Right : r.X;
+            if (r.Y < by - 4 || (Math.Abs(r.Y - by) <= 4 && x < bx)) { best = e; by = r.Y; bx = x; }
+        }
+        return best;
+    }
+
+    // ---------------- the arrows by what is seen: the nearest thing that way on the screen (left is left in Arabic too). Avalonia's own
+    // directional moves follow the order of the panels, not the screen: in Settings the arrows skipped the sections' list, Right in Arabic
+    // stayed on the same card, Up from a page's top went round to its bottom, and a section's tabs could not be reached at all.
+    /// what can take the highlight under scope, with where it is in the window
+    static IEnumerable<(InputElement e, Rect r)> Targets(Window w, Visual scope)
+    {
+        foreach (var e in scope.GetVisualDescendants().OfType<InputElement>())
         {
             if (!e.Focusable || !e.IsEffectivelyVisible || !e.IsEffectivelyEnabled || e is ScrollViewer || (e as StyledElement)?.TemplatedParent != null || !KeyboardNavigation.GetIsTabStop(e)) continue;
-            if (e.TranslatePoint(new Point(0, 0), w) is not { } p || p.Y < -1 || p.Y > w.Bounds.Height) continue;
-            if (e.FindAncestorOfType<ScrollViewer>() is { } sv && e.TranslatePoint(new Point(0, 0), sv) is { } q && (q.Y < -1 || q.Y > sv.Viewport.Height - 4)) continue;
-            double x = Flow(w) == FlowDirection.RightToLeft ? -(p.X + e.Bounds.Width) : p.X;
-            if (p.Y < by - 4 || (Math.Abs(p.Y - by) <= 4 && x < bx)) { best = e; by = p.Y; bx = x; }
+            if (RectIn(e, w) is not { } r || r.Width < 2 || r.Height < 2) continue;
+            yield return (e, r);
         }
-        if (best != null) return Go(w, best);
-        return KeyboardNavigationHandler.GetNext(w, NavigationDirection.Next) is InputElement ie && Go(w, ie);
+    }
+    static Rect? RectIn(Visual? v, Visual w)
+    {
+        if (v == null) return null;
+        var a = v.TranslatePoint(new Point(0, 0), w); var b = v.TranslatePoint(new Point(v.Bounds.Width, v.Bounds.Height), w);
+        if (a is not { } p || b is not { } q) return null;
+        return new Rect(new Point(Math.Min(p.X, q.X), Math.Min(p.Y, q.Y)), new Point(Math.Max(p.X, q.X), Math.Max(p.Y, q.Y)));
+    }
+    static bool Inside(object? e, Visual? root) => e is Visual v && root != null && (v == root || v.GetVisualAncestors().Contains(root));
+    /// Settings' big window: the part it is in (the sections' list or the page area); null: one part only (the setup, a small window)
+    static Visual? Part(Window w, object? e) => SettingsView.Of(w) is { PadSide: { } side, PadMain: { } main } ? Inside(e, side) ? side : Inside(e, main) ? main : null : null;
+
+    /// the best one from r towards dir among cands; across: also the ones not in line with r (a box beside it but lower)
+    static InputElement? Nearest(Rect r, string dir, IEnumerable<(InputElement e, Rect r)> cands, bool across)
+    {
+        if (dir is "up" or "down")
+        {
+            // up / down: the next line first (never one skipped because its switch sits at the line's far end), then on that line the one
+            // most in line with this one
+            bool dn = dir == "down";
+            var beyond = cands.Where(t => dn ? t.r.Center.Y > r.Center.Y + 2 && t.r.Top > r.Top + 2 : t.r.Center.Y < r.Center.Y - 2 && t.r.Bottom < r.Bottom - 2).ToList();
+            if (beyond.Count == 0) return null;
+            var near = dn ? beyond.MinBy(t => t.r.Center.Y) : beyond.MaxBy(t => t.r.Center.Y);
+            var line = beyond.Where(t => Math.Min(t.r.Bottom, near.r.Bottom) - Math.Max(t.r.Top, near.r.Top) > Math.Min(t.r.Height, near.r.Height) * 0.3).ToList();
+            return line.MinBy(t => Math.Max(0, Math.Max(t.r.Left, r.Left) - Math.Min(t.r.Right, r.Right)) * 3 + Math.Abs(t.r.Center.X - r.Center.X) * 0.2).e;
+        }
+        InputElement? best = null; double bs = double.MaxValue;
+        foreach (var (e, c) in cands)
+        {
+            double main, over, off;
+            switch (dir)
+            {
+                case "down": if (c.Center.Y <= r.Center.Y + 2 || c.Top <= r.Top + 2) continue; main = Math.Max(0, c.Top - r.Bottom); over = Math.Min(r.Right, c.Right) - Math.Max(r.Left, c.Left); off = Math.Abs(c.Center.X - r.Center.X); break;
+                case "up": if (c.Center.Y >= r.Center.Y - 2 || c.Bottom >= r.Bottom - 2) continue; main = Math.Max(0, r.Top - c.Bottom); over = Math.Min(r.Right, c.Right) - Math.Max(r.Left, c.Left); off = Math.Abs(c.Center.X - r.Center.X); break;
+                case "right": if (c.Center.X <= r.Center.X + 2 || c.Left <= r.Left + 2) continue; main = Math.Max(0, c.Left - r.Right); over = Math.Min(r.Bottom, c.Bottom) - Math.Max(r.Top, c.Top); off = Math.Abs(c.Center.Y - r.Center.Y); break;
+                default: if (c.Center.X >= r.Center.X - 2 || c.Right >= r.Right - 2) continue; main = Math.Max(0, r.Left - c.Right); over = Math.Min(r.Bottom, c.Bottom) - Math.Max(r.Top, c.Top); off = Math.Abs(c.Center.Y - r.Center.Y); break;
+            }
+            bool side = dir is "left" or "right";
+            // left / right: only what is on the same line (it overlaps r's height); up / down: the one under / over it first, else the nearest
+            if (side && !across && over <= 0) continue;
+            double s = main + Math.Max(0, -over) * (side ? 4 : 2) + off * (side ? 0.3 : 0.15);
+            if (s < bs) { bs = s; best = e; }
+        }
+        return best;
+    }
+    /// the one the arrow goes to from f, or null (nothing that way: the page scrolls)
+    static InputElement? Move(Window w, InputElement f, string dir)
+    {
+        if (RectIn(f, w) is not { } r) return null;
+        var sv = SettingsView.Of(w); Visual scope = (Visual?)sv ?? w;
+        var all = Targets(w, scope).Where(t => t.e != f && !Inside(t.e, f as Visual)).ToList();
+        var part = Part(w, f);
+        if (part == null) return Nearest(r, dir, all, dir is "up" or "down") ?? (dir is "left" or "right" ? Nearest(r, dir, all, true) : null);
+        // Settings' big window: up and down stay in their part (the sections, or the page); left and right go along the line, then over
+        // to the other part when it is that way: the sections' list on the open section, the page on its first thing in sight
+        var mine = all.Where(t => Inside(t.e, part)).ToList();
+        if (dir is "up" or "down") return Nearest(r, dir, mine, true);
+        if (Nearest(r, dir, mine, false) is { } same) return same;
+        var other = part == sv!.PadSide ? sv.PadMain : sv.PadSide;
+        if (RectIn(other, w) is not { } or || RectIn(part, w) is not { } pr) return null;
+        bool thatWay = dir == "left" ? or.Center.X < pr.Center.X : or.Center.X > pr.Center.X;
+        if (!thatWay) return null;
+        if (other == sv.PadSide) return sv.PadSideSel is InputElement sel && sel.IsEffectivelyVisible ? sel : Nearest(r, dir, all.Where(t => Inside(t.e, other)), true);
+        return (sv.PadPage is { } pg ? FirstIn(w, pg) : null) ?? FirstIn(w, other) ?? Nearest(r, dir, all.Where(t => Inside(t.e, other)), true);
     }
 
     static void Show(Control? c)
@@ -229,15 +322,32 @@ public static class PadNav
     }
 
     /// after a press that may change the page: something on the new page takes the highlight
+    /// top: the new page's first thing (a section opened, the page before); else the highlight stays where it is while that is still there
     static void Settle(Window w, bool top = false) => Dispatcher.UIThread.Post(() =>
     {
         if (SettingsView.InGames && SettingsView.Of(w) == null) return;   // (the games window: Settings went away, the games have their own highlight)
         var f = Focused(w);
-        if (f is TextBox t && IsField(t)) { Park(w, t); return; }   // (a page that put the focus in a box to write in: only the highlight)
+        if (f is TextBox t && IsField(t) && !top) { Park(w, t); return; }   // (a page that put the focus in a box to write in: only the highlight)
+        bool gone = f is Visual fv && (!fv.IsAttachedToVisualTree() || !f.IsEffectivelyVisible);
         if (!top && f == null && Current(w) is Control c) { Show(c); return; }
-        if (top || f == null) First(w);
+        if (top || f == null || gone) { field = null; First(w, true); }   // (the page changed under it: its first thing, never the window's top-left)
         Show(Current(w) as Control);
     }, DispatcherPriority.Background);
+    /// a section changed by L1 / R1 (the controller, Q / E): the highlight on the new section in the list when it was there, else the page's first
+    static void AfterSection(Window w, bool wasInList) => Dispatcher.UIThread.Post(() =>
+    {
+        if (SettingsView.Of(w) is not { } sv) return;
+        if (wasInList && sv.PadSideSel is InputElement sel) { Prepare(w); if (Go(w, sel)) { Show(sel as Control); return; } }
+        field = null; First(w, true); Show(Current(w) as Control);
+    }, DispatcherPriority.Background);
+    /// L1 / R1 in Settings' big window (the keyboard's Q / E too): the section before / after, the highlight with it
+    public static bool Section(Window w, int by)
+    {
+        if (SettingsView.Of(w) is not { } sv) return false;
+        bool inList = Part(w, Current(w)) is { } p && p == sv.PadSide;
+        if (!sv.ShellStep(by)) return false;
+        AfterSection(w, inList); return true;
+    }
 
     static void Act(Window w, string press)
     {
@@ -258,8 +368,8 @@ public static class PadNav
         var f = Current(w);
         if (f == null)
         {
-            if (press == "b") { PressBack(w); return; }
-            First(w); Show(Current(w) as Control); return;
+            if (press == "b") { if (SettingsView.Of(w) is { PadSide: { } } sb0) { sb0.Back(); Settle(w, true); } else PressBack(w); return; }
+            First(w, true); Show(Current(w) as Control); return;
         }
         switch (press)
         {
@@ -271,11 +381,12 @@ public static class PadNav
                     bool more = (press == "right") != (sl.FlowDirection == FlowDirection.RightToLeft);
                     sl.Value = Math.Clamp(sl.Value + (more ? step : -step), sl.Minimum, sl.Maximum); Show(sl); return;
                 }
-                // left / right as seen on the screen, in both languages: Avalonia's own Left / Right already go by where things are drawn
-                // (a right-to-left page included), so they are not turned round for Arabic (that sent the highlight the other way)
-                var d = press == "up" ? NavigationDirection.Up : press == "down" ? NavigationDirection.Down : press == "left" ? NavigationDirection.Left : NavigationDirection.Right;
-                var next = KeyboardNavigationHandler.GetNext(f, d) as InputElement;
-                if (next == null && press is "up" or "down") next = KeyboardNavigationHandler.GetNext(f, press == "down" ? NavigationDirection.Next : NavigationDirection.Previous) as InputElement;
+                // left / right as seen on the screen, in both languages (Move: by where things are drawn, a right-to-left page included)
+                var next = Move(w, f, press);
+                // (from a section in the list that is not the open one, over to the page: that section opens first, the ring on its page;
+                // the page beside the list is always the section the ring came from)
+                if (next != null && SettingsView.Of(w) is { } sv0 && sv0.IsSection((Control)f) && f != sv0.PadSideSel && sv0.PadMain is { } pm && Inside(next, pm)
+                    && f is Border sideB && sideB.Tag is Action open) { open(); Settle(w, true); return; }
                 if (next != null && next != w && next != f && Go(w, next)) Show(Current(w) as Control);
                 else Scroll(f, press == "down" ? 1 : press == "up" ? -1 : 0);
                 return;
@@ -289,12 +400,26 @@ public static class PadNav
                     return;
                 }
                 if (f is TextBox) return;   // (one that only shows words)
-                if (f is Control c) { padClick = DateTime.Now; Click(c); Settle(w); }
+                if (f is Control c)
+                {
+                    // a section in the list opens its page and the highlight goes into it; anything else: it stays, or the page's first
+                    bool section = SettingsView.Of(w) is { } s0 && Part(w, c) == s0.PadSide && s0.IsSection(c);
+                    padClick = DateTime.Now; Click(c); Settle(w, section);
+                }
                 return;
             case "b":
                 if (f is TextBox tx && IsField(tx) && Focused(w) == tx) { Park(w, tx); return; }   // (out of the box written in: the highlight stays on it)
+                // Settings' big window, one level at a time: a page under a section (an emulator's) to its list, the page to the
+                // sections' list (on the open section), the list back to the games (or Settings close)
+                if (SettingsView.Of(w) is { PadSide: { } } sb)
+                {
+                    var part = Part(w, f);
+                    if (part != null && part == sb.PadMain && sb.PadDeeper) { sb.Back(); Settle(w, true); return; }
+                    if (part != null && part == sb.PadMain && sb.PadSideSel is InputElement sel && sel.IsEffectivelyVisible) { Prepare(w); if (Go(w, sel)) Show(sel as Control); return; }
+                    sb.Back(); Settle(w, true); return;
+                }
                 PressBack(w); return;
-            case "l1": case "r1": if (SettingsView.Of(w) is { } sw && sw.ShellStep(press == "r1" ? 1 : -1)) return; Scroll(f, press == "r1" ? 8 : -8); return;   // (Settings' big window: the next / previous section)
+            case "l1": case "r1": if (Section(w, press == "r1" ? 1 : -1)) return; Scroll(f, press == "r1" ? 8 : -8); return;   // (Settings' big window: the next / previous section)
         }
     }
 

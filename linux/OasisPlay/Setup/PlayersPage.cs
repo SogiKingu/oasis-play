@@ -223,8 +223,10 @@ public static class PlayersPage
         var dots = new List<Border>();
         foreach (var c in Colors)
         {
-            var b = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = Ui.B(c), BorderBrush = Brushes.White, BorderThickness = new Thickness(c == color ? 3 : 0), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand), Tag = c };
-            b.PointerPressed += (_, _) => { color = (string)b.Tag!; foreach (var x in dots) x.BorderThickness = new Thickness(x == b ? 3 : 0); };
+            var b = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = Ui.B(c), BorderBrush = Brushes.White, BorderThickness = new Thickness(c == color ? 3 : 0), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand), Focusable = true };
+            // (an Action in Tag: the controller's ✕ / A picks it too, PadNav; only the mouse could before)
+            var cc = c; Action pick = () => { color = cc; foreach (var x in dots) x.BorderThickness = new Thickness(x == b ? 3 : 0); }; b.Tag = pick;
+            b.PointerPressed += (_, _) => pick();
             dots.Add(b); cr.Children.Add(b);
         }
         RadioButton? rOn = null; TextBox? hb = null; var rk = new Dictionary<string, RadioButton>(); ComboBox? cbSchool = null, cbWeekend = null, cbFrom = null, cbTo = null;

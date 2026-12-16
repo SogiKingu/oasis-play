@@ -116,6 +116,8 @@ public sealed partial class LibraryWindow
     {
         // Settings shown: the player and the update button open their sections there (a new version waiting still goes in at once)
         if (settingsShown && code == LibraryView.TopPlayers) { sView?.GoTo("players"); return; }
+        if (code == LibraryView.TopTheme) { SwitchLook(); return; }   // (the quick switches: the same in Games and Settings, LibraryQuick.cs)
+        if (code == LibraryView.TopLang) { SwitchLanguage(); return; }
         if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow or LibraryView.TopRefresh)) return;
         switch (code)
         {

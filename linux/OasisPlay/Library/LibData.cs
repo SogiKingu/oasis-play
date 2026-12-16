@@ -214,9 +214,77 @@ public static class LibData
             if (g.Name == "") g.Name = Path.GetFileNameWithoutExtension(rel);
             var key = Path.ChangeExtension(rel, null)!.Replace('/', Path.DirectorySeparatorChar);
             g.Cover = Pic("covers", key); g.Shot = Pic("screenshots", key); g.Title = Pic("titlescreens", key);
+            // (English: not the Arabic name the Arabic lists add after it, "Captain Tsubasa · الكابتن ماجد")
+            if (Lang.En && g.Name.LastIndexOf(" · ", StringComparison.Ordinal) is > 0 and var dot && HasArabic(g.Name[dot..])) g.Name = g.Name[..dot];
+            g.Desc = DescIn(sys.Name, rel, g.Name, g.Desc);   // (the story in the language shown: the list keeps one language only)
             g.From = sys; sys.Games.Add(g);
         }
         sys.Games.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ---------------- a game's story in the language shown. The lists (gamelist.xml) are written in one language when they are made
+    // (Arabic on an Arabic setup), so English showed the Arabic story. English: our own texts' "en" (data/descriptions, the same story as the
+    // Arabic one), else the game's info (metadata.json, then LaunchBox's in metadata-auto.json, by system and file), else none. Arabic: a list made in English
+    // gets our Arabic texts by name (the same as the lists use). Never the other language.
+    static bool HasArabic(string s) { foreach (var c in s) if (c is >= '\u0600' and <= '\u06FF') return true; return false; }
+    static Dictionary<string, string>? enByFile, enByName; static readonly object enLock = new();
+    /// (the systems are read side by side: read once, behind a lock, and only then shared)
+    static void ReadEnglish()
+    {
+        lock (enLock) { if (enByName == null) ReadEnglishNow(); }
+    }
+    static void ReadEnglishNow()
+    {
+        var enByFile = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); var enByName = new Dictionary<string, string>();
+        // (Windows keeps them beside the scripts, Tools\GameLauncher; Linux in Tools; the person's own metadata.json first)
+        foreach (var dir in new[] { Path.Combine(Paths.Root, "Tools", "GameLauncher"), Path.Combine(Paths.Root, "Tools") })
+            foreach (var f in new[] { "metadata.json", "metadata-auto.json" })
+                try
+                {
+                    var p = Path.Combine(dir, f); if (!System.IO.File.Exists(p)) continue;
+                    if (System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(p)) is not System.Text.Json.Nodes.JsonArray arr) continue;
+                    foreach (var e in arr)
+                    {
+                        var sy = (string?)e?["system"]; var fi = (string?)e?["file"]; var d = (string?)e?["desc"];
+                        if (string.IsNullOrEmpty(sy) || string.IsNullOrEmpty(fi) || string.IsNullOrWhiteSpace(d) || HasArabic(d)) continue;
+                        enByFile.TryAdd(sy + "|" + Path.GetFileName(fi), d.Trim());
+                    }
+                }
+                catch (Exception x) { Ui.Log("library: english info: " + x.Message); }
+        foreach (var text in Setup.GameList.DescTexts())
+            try
+            {
+                var d = System.Text.Json.Nodes.JsonNode.Parse(text)!; var sy = (string?)d["system"];
+                foreach (var g in d["games"]!.AsArray())
+                {
+                    var en = (string?)g?["en"]; if (string.IsNullOrEmpty(en)) continue;
+                    foreach (var n in new[] { (string?)g!["title"] }.Concat(g["also"]?.AsArray().Select(a => (string?)a) ?? Enumerable.Empty<string?>()))
+                        if (!string.IsNullOrEmpty(n)) enByName.TryAdd($"{sy}|{Setup.GameList.Norm(n)}", en);
+                }
+            }
+            catch { }
+        LibData.enByFile = enByFile; LibData.enByName = enByName;
+    }
+    static string DescIn(string sys, string rel, string name, string desc)
+    {
+        try
+        {
+            if (Lang.En)
+            {
+                if (desc != "" && !HasArabic(desc)) return desc;
+                if (enByName == null) ReadEnglish();
+                // (ours first: the same story the Arabic one tells; then the game's info from LaunchBox)
+                foreach (var k in new[] { Setup.GameList.Norm(name), Setup.GameList.Norm(Path.GetFileNameWithoutExtension(rel)) })
+                    if (k != "" && enByName!.TryGetValue(sys + "|" + k, out var d)) return d;
+                return enByFile!.TryGetValue(sys + "|" + Path.GetFileName(rel), out var f) ? f : "";
+            }
+            if (desc == "" || HasArabic(desc)) return desc;
+            var map = Setup.GameList.ArDesc().map;
+            foreach (var k in new[] { Setup.GameList.Norm(name), Setup.GameList.Norm(Path.GetFileNameWithoutExtension(rel)) })
+                if (k != "" && map.TryGetValue(sys + "|" + k, out var a)) return a;
+            return desc;   // (no Arabic text for it: the English story stays, as the lists have it)
+        }
+        catch { return desc; }
     }
 
     /// the system's maker, year and kind (portable / home console), from today's theme (the Arabic kind when it has one)

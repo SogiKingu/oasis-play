@@ -105,7 +105,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void PadsTo(bool settings)
     {
         padsToSettings = settings; Setup.PadNav.Paused = !settings;
-        if (settings && !NoPads && Pads.Ok) Setup.PadNav.StartShared();
+        if (settings && !NoPads && Pads.Ok) Setup.PadNav.StartShared(this);
         if (!settings) { heldBtn = -1; if (!NoPads) Pads.Poll(); }   // (the press that closed Settings is not the games' first one)
     }
     /// a key while Settings show: theirs (Tab, the arrows, Enter, typing); Esc goes back as ○ does, F11 the window as on the games
@@ -122,7 +122,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         { e.Handled = true; Setup.PadNav.Feed(this, e.Key switch { Key.Up => "up", Key.Down => "down", Key.Left => "left", Key.Right => "right", _ => "a" }); return; }
         // Q / E (Page Up / Page Down): the section before / after, as L1 / R1 (not while writing in a box)
         if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Q or Key.E or Key.PageUp or Key.PageDown && FocusManager?.GetFocusedElement() is not TextBox && sView != null)
-        { e.Handled = true; sView.ShellStep(e.Key is Key.E or Key.PageDown ? 1 : -1); return; }
+        { e.Handled = true; if (!Setup.PadNav.Section(this, e.Key is Key.E or Key.PageDown ? 1 : -1)) sView.ShellStep(e.Key is Key.E or Key.PageDown ? 1 : -1); return; }
         if (e.Key == Key.F11 && running == null) { e.Handled = true; ToggleWindow(); }
     }
     /// a test press (--press) while Settings show: as the controller's there
@@ -140,7 +140,8 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void Setup.ISettingsHost.Rebuild(string section)
     {
         bool shown = settingsShown; settingsShown = false;
-        DropSettings(); Lang.Reread(); v.Th = Library.Theme.Load(Arg("--theme") is { Length: > 0 } t ? t : null);
+        if (!quickAgain) lookNow = null;   // (Settings > Look picked one: its file from now on, not the quick button's)
+        DropSettings(); Lang.Reread(); v.Th = Library.Theme.Load(ThemeId());
         if (shown) Reveal(section != "" ? section : null);
         Ui.Log("library: settings made again in place (language or look)");
     }

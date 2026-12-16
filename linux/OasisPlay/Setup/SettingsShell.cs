@@ -77,8 +77,8 @@ public partial class SettingsView
         }
         if (!InGames) root.Children.Add(TopBar());   // (in the games window the games' own top bar stays over it: Games | Settings in the same place)
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") }; Grid.SetRow(body, 1); root.Children.Add(body);
-        body.Children.Add(Sidebar());
-        var main = MainArea(oldDock); Grid.SetColumn(main, 1); body.Children.Add(main);
+        body.Children.Add(padSide = Sidebar());
+        var main = MainArea(oldDock); Grid.SetColumn(main, 1); body.Children.Add(main); padMain = main;
         var bottom = BottomBar(); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
         shell = root;
         // the mockups' canvas: every part is drawn for a 1920x1080 window (1600x900 on a handheld's small one, as the games screen), and the
@@ -146,7 +146,9 @@ public partial class SettingsView
         if (click != null) ClickTo(b, click);
         return b;
     }
-    void ClickTo(Border b, Action a) { b.Cursor = new Cursor(StandardCursorType.Hand); b.PointerPressed += (_, e) => { if (e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) Guard(a); }; }
+    // (Tag: the same action for the controller's ✕ / A and Enter, PadNav: the sections, a section's tabs and the top bar's pills were
+    // only clickable before, so the controller could not reach them)
+    void ClickTo(Border b, Action a) { b.Tag ??= (Action)(() => Guard(a)); b.Cursor = new Cursor(StandardCursorType.Hand); b.PointerPressed += (_, e) => { if (e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) Guard(a); }; }
     /// "Games": back to the games (from the games screen: Settings close and the games come back; from the desktop: the games screen opens)
     void ToGames()
     {
@@ -193,6 +195,15 @@ public partial class SettingsView
             ((TextBlock)tx.Children[0]).Foreground = on ? ShAcc : ShText;
         }
     }
+    // ---------------- the controller's parts of the big window (PadNav): the sections' list, the page area (its title's buttons, its tabs,
+    // its cards), the page itself, the open section in the list, and whether the page is one under a section (an emulator's: ○ goes to its list)
+    Control? padSide, padMain;
+    public Control? PadSide => shell == null ? null : padSide;
+    public Control? PadMain => shell == null ? null : padMain;
+    public Control? PadPage => shell == null ? null : sv;
+    public Control? PadSideSel => shell != null && sideItems.TryGetValue(curKey, out var b) && b.IsEffectivelyEnabled ? b : null;
+    public bool PadDeeper => shell != null && inSection && (secUp == pEmus || (curKey == "emus" && secTitle != titles.GetValueOrDefault(pEmus, secTitle)));
+    public bool IsSection(Control c) => sideItems.ContainsValue(c as Border ?? new Border());
     /// L1 / R1 on a controller: the section above / below (the ones greyed out from the games screen are passed); false: not the big window
     public bool ShellStep(int by)
     {

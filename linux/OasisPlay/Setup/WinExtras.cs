@@ -24,6 +24,8 @@ public partial class SettingsView
         try { File.WriteAllText(IconLookFile, v, new System.Text.UTF8Encoding(false)); } catch (Exception e) { Ui.Log("icon look: " + e.Message); }
         IconsAgain();
     }
+    /// the games window's quick look button: the icons follow the look when they are on "auto" (as Settings > Look does)
+    public static void IconsFollowLook() { if (OperatingSystem.IsWindows() && IconLook() == "auto") IconsAgain(); }
     static void IconsAgain()
     {
         if (!OperatingSystem.IsWindows()) return;

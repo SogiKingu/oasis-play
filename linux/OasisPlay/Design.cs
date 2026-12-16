@@ -180,7 +180,11 @@ public static class Ds
     public const double Hint = 18;        // the words in the bottom bars
     public const double Button = 19;      // the words in pills, chips, page tabs and in-window buttons
     public const double Label = 20;       // a row's, a card's or a side item's name; a fact's value
-    public const double Tab = 22;         // the top bar's Games / Settings and its pills
+    public const double Tab = 22;         // a game's name over its cover, a page's facts line
+    // the top bar and the chips under it, at Mango's own size (1x: on a desktop 14 px tabs, 13 px search and pills, 12 px chips)
+    public const double TopTab = 18.67;   // Games / Settings
+    public const double TopText = 17.33;  // the search box, the views pill, full screen, the player's name
+    public const double ChipText = 16;    // a list chip's name and count
     public const double BoxTitle = 24;    // a box's title, a window's title
     public const double PageTitle = 34;   // a page's title (Settings, a game's settings, a dialog's big line)
     public const double Hero = 52;        // the one big name of a screen (a game's page, the chosen system)
@@ -191,13 +195,13 @@ public static class Ds
     // ---------------- control heights
     public const double ChipH = 42;       // a small pill (a choice in a row, an action chip)
     public const double PillH = 48;       // a button pill (Settings' and the windows' buttons, a page's tabs)
-    public const double TopPillH = 50;    // the top bar's pills and round buttons, the chips band
-    public const double RoundH = 50;      // a round button with an icon (top bar)
+    public const double TopPillH = 44;    // the top bar's pills and round buttons, the chips band
+    public const double RoundH = 44;      // a round button with an icon (top bar)
     public const double ActionH = 64;     // the round buttons under a game (and a list row)
     public const double PlayH = 64;       // Play
     public const double RowH = 64;        // a row of a list (a game setting, a cheat, a menu line)
     public const double SwitchW = 58, SwitchH = 32;
-    public const double TopBarH = 92;     // the top bar
+    public const double TopBarH = 80;     // the top bar
     public const double HintBarH = 64;    // the bottom bar
     public const double KeyCap = 26;      // a controller button's picture or a key in the bottom bar
     public const double KeyCapInline = 22; // the same inside a button

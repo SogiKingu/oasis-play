@@ -2,7 +2,7 @@
 // first from the start side, bigger, in a sand ring with a soft glow and its name over it. Under the row: Play and the game's buttons,
 // every one with its word under it (a controller or a child cannot point at a button to read its tip), then the facts and the story.
 // In a list of every device (favourites, multiplayer) each cover carries its device's logo on a white badge on its bottom edge.
-// Behind everything: soft lights that drift and glitter (Glitter), drawn from the time alone, so every frame is the same few numbers.
+// Behind everything: soft round glints that drift and twinkle (Glitter), drawn from the time alone, so every frame is the same few numbers.
 using Avalonia;
 using Avalonia.Media;
 
@@ -11,7 +11,10 @@ namespace OasisPlay.Library;
 public sealed partial class LibraryView
 {
     /// the row's cover height (1080 units): the chosen one is grown by up to 65
-    const double RowH = 390, RowGrow = 65, RowGap = 30, RowStart = 96, RowBase = 760;   // (RowStart: room for the ring and its glow at the window's edge)
+    const double RowH = 390, RowGrow = 65, RowGap = 30, RowStart = 96;   // (RowStart: room for the ring and its glow at the window's edge)
+    /// over the covers: the chosen one's name (its pill and the gap); under them: Play and the round buttons, their words, the facts and
+    /// two lines of the story (from the covers' bottom line)
+    const double RowOver = 64, RowUnder = 256;
     readonly Dictionary<string, double> shapes = new();   // a cover's width / height, once its picture was read
 
     double Shape(LibGame g)
@@ -30,23 +33,30 @@ public sealed partial class LibraryView
         // the top: the bar and the systems as chips (LibraryTop.cs), then where we are in this list
         TopBar(dc); Chips(dc);
 
+        // the height: the name over the chosen cover, the covers, Play and its buttons, the facts and the story are one stack, in the
+        // middle of the room between the chips and the bottom bar; the covers grow or shrink with the room (a tall 4K window at 150 %
+        // left a big empty band under the chips before: the row stayed at the bottom). The chosen cover: about 42 % of the screen's height.
+        double top = ChipsY + Ds.TopPillH + 30, bottom = Unit - Ds.HintBarH - 20, room = bottom - top;
+        double k = Math.Clamp(Math.Min((room - RowUnder - RowOver) / (RowH + RowGrow), Unit * 0.42 / (RowH + RowGrow)), 0.78, 1.6), rh = RowH * k, rg = RowGrow * k, rgap = RowGap * k;
+        double baseY = top + Math.Max(0, (room - RowUnder - RowOver - (rh + rg)) / 2) + RowOver + rh + rg;   // (the covers' bottom line)
+
         // the covers: from the one before the chosen one (it slides off the start side) to the end of the screen
         int baseI = (int)Math.Floor(GamePos); double frac = GamePos - baseI;
         double Grow(int i) => Math.Max(0, 1 - Math.Abs(i - GamePos));
-        double Wd(int i) => (RowH + RowGrow * Grow(i)) * Shape(games[i]);
-        double x = RowStart - frac * ((baseI >= 0 && baseI < games.Count ? Wd(baseI) : RowH * 0.75) + RowGap);
+        double Wd(int i) => (rh + rg * Grow(i)) * Shape(games[i]);
+        double x = RowStart - frac * ((baseI >= 0 && baseI < games.Count ? Wd(baseI) : rh * 0.75) + rgap);
         int first = baseI;
         // the one going away, only while it goes (fading as it leaves): settled, the row starts with the chosen one and no sliver of the
         // one before is cut by the window's edge
-        if (first > 0 && frac > 0.001) { first--; x -= Wd(first) + RowGap; }
+        if (first > 0 && frac > 0.001) { first--; x -= Wd(first) + rgap; }
         Rect chosen = default;
         for (int i = Math.Max(0, first); i < games.Count; i++)
         {
-            double grow = Grow(i), h = RowH + RowGrow * grow, w = h * Shape(games[i]);
+            double grow = Grow(i), h = rh + rg * grow, w = h * Shape(games[i]);
             if (x * U > W) break;
-            var box = S(x, RowBase + RowDown - h, w, h); var g = games[i]; bool sel = i == Game; Hit(box, HitKind.Game, i);
+            var box = S(x, baseY - h, w, h); var g = games[i]; bool sel = i == Game; Hit(box, HitKind.Game, i);
             // a divided list: a thin line before a device's first cover
-            if (Mixed(s) && Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.4)), null, S(x - RowGap / 2 - 1, RowBase + RowDown - RowH * 0.8, 2, RowH * 0.8));
+            if (Mixed(s) && Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.4)), null, S(x - rgap / 2 - 1, baseY - rh * 0.8, 2, rh * 0.8));
             if (sel) chosen = box;
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)((RowH + RowGrow) * U * Px));
             double r = Th.Corner * U;
@@ -63,7 +73,7 @@ public sealed partial class LibraryView
                 if (Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);
                 if (sel && g.LastPlayed != "") PlayedTag(dc, g, box);
             }
-            x += w + RowGap;
+            x += w + rgap;
         }
 
         // the chosen one's name over it
@@ -84,7 +94,7 @@ public sealed partial class LibraryView
         if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("الغش", "Cheats"), RowCheats));
         if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
         buttons.Add(("\uf129", Lang.Tr("عنها", "About"), Pads.West));
-        double bs = Ds.ActionH * U, gap = 30 * U, cy = (842 + RowDown) * U;
+        double bs = Ds.ActionH * U, gap = 30 * U, cy = (baseY + 82) * U;
         var playT = T(Lang.Tr("العب", "Play"), Ds.PlayText * UT, Ds.AccInkColor, 0, 1, Bold);
         double playW = Math.Max(190 * U, playT.Width + 110 * U), total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
@@ -111,11 +121,11 @@ public sealed partial class LibraryView
 
         // the facts and the story, centred
         var facts = T(GameFacts(game), Ds.Hint * UT, Th.Text2, W * 0.7, 1);
-        dc.DrawText(facts, new Point((W - facts.Width) / 2, (922 + RowDown) * U));
+        dc.DrawText(facts, new Point((W - facts.Width) / 2, (baseY + 162) * U));
         if (game.Desc != "")
         {
             var d = T(game.Desc, Ds.Body * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, Ds.Body * UT * Ds.LineK);
-            dc.DrawText(d, new Point((W - W * 0.56) / 2, (958 + RowDown) * U));
+            dc.DrawText(d, new Point((W - W * 0.56) / 2, (baseY + 198) * U));
         }
         FocusRing(dc);
     }
@@ -184,29 +194,23 @@ public sealed partial class LibraryView
     static readonly Color[] GlitterColours = { Color.Parse("#FFF4DE"), Color.Parse("#FFD6A0"), Color.Parse("#FFBE78"), Color.Parse("#A0ECE2") };
     void Glitter(DrawingContext dc)
     {
-        // glitter, like the PS5's home screen: tiny sharp points that drift up slowly and twinkle (bright for a moment, then
-        // almost gone); a few of them flash with a small four-pointed star. No blurred blobs.
+        // soft glints only (as agreed): a few small round lights that drift up slowly and twinkle gently, each a soft glow with a small
+        // bright middle. No stars, no "+" crosses, no other shapes (the crosses read as a pattern of plus signs over the sky). Motion off:
+        // they stand still, half lit.
         double t = Motion ? (DateTime.Now - glitterStart).TotalSeconds : 4.2;
-        for (int seed = 0; seed < 150; seed++)
+        for (int seed = 0; seed < 56; seed++)
         {
             double Rnd(int k) { uint h = (uint)(seed * 73856093 ^ k * 19349663); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xFFFFFF) / (double)0xFFFFFF; }
-            double rise = 4 + Rnd(3) * 8, ph = Rnd(4) * Math.PI * 2;   // (units a second upward, and where in its twinkle)
-            double px = Rnd(1) * W + Math.Sin(t * 0.15 + ph) * 8 * U;
+            double rise = 3 + Rnd(3) * 6, ph = Rnd(4) * Math.PI * 2;   // (units a second upward, and where in its twinkle)
+            double px = Rnd(1) * W + Math.Sin(t * 0.12 + ph) * 10 * U;
             double py = ((Rnd(2) * 1.1 * H - t * rise * U) % (1.1 * H) + 1.1 * H) % (1.1 * H) - 0.05 * H;
-            // the twinkle: a sharp peak now and then (sin to a high power), a faint glow in between
-            double tw = Math.Pow(0.5 + 0.5 * Math.Sin(t * (0.5 + Rnd(5) * 1.3) + ph * 5), 3);
-            double a = 0.28 + 0.72 * tw, r = (0.9 + Rnd(6) * 1.0) * U;
+            // the twinkle: a slow, soft rise and fall (no sharp flash)
+            double tw = 0.5 + 0.5 * Math.Sin(t * (0.35 + Rnd(5) * 0.6) + ph * 5);
+            double a = 0.18 + 0.6 * tw * tw, r = (1.1 + Rnd(6) * 1.1) * U;
             var col = GlitterColours[(int)(Rnd(7) * (GlitterColours.Length - 0.001))];
             var p = new Point(px, py);
-            using (dc.PushOpacity(a * 0.5)) dc.DrawEllipse(GlowBrush(seed % 64 * 4 + Array.IndexOf(GlitterColours, col), col), null, p, r * 4, r * 4);
-            using (dc.PushOpacity(a)) dc.DrawEllipse(Br(col), null, p, r, r);
-            // one in six: a little star when it is at its brightest
-            if (seed % 5 == 0 && tw > 0.3)
-            {
-                double len = (5 + Rnd(8) * 6) * U * tw; var pen = new Pen(Br(A(col, 0.85 * tw)), Math.Max(1, 0.8 * U));
-                dc.DrawLine(pen, new Point(px - len, py), new Point(px + len, py));
-                dc.DrawLine(pen, new Point(px, py - len), new Point(px, py + len));
-            }
+            using (dc.PushOpacity(a * 0.55)) dc.DrawEllipse(GlowBrush(seed % 64 * 4 + Array.IndexOf(GlitterColours, col), col), null, p, r * 5, r * 5);
+            using (dc.PushOpacity(a * 0.9)) dc.DrawEllipse(Br(col), null, p, r * 0.8, r * 0.8);
         }
     }
 }

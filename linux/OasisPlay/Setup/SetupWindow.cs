@@ -1030,6 +1030,8 @@ public partial class SettingsView : UserControl
         Text(raBox, Tr("إنجازات مثل تروفيز البلايستيشن، بس للألعاب القديمة: تطلع لك وأنت تلعب. تحتاج حساب مجاني من RetroAchievements (اختياري).", "Achievements like PlayStation trophies, but for the old games: they pop up while you play. Needs a free RetroAchievements account (optional)."), 14, Gray);
         var link = new TextBlock { Text = Tr("ما عندك حساب؟ سجّل مجاناً من هنا", "No account? Sign up for free here") + R, Foreground = Accent, TextDecorations = TextDecorations.Underline, Cursor = new Cursor(StandardCursorType.Hand), Margin = T("0,0,0,8") };
         link.PointerPressed += (_, _) => OpenUrl("https://retroachievements.org/createaccount.php"); raBox.Children.Add(link);
+        link.Focusable = true; link.Tag = (Action)(() => OpenUrl("https://retroachievements.org/createaccount.php"));   // (the controller reaches it too: PadNav presses its Tag)
+        link.HorizontalAlignment = HorizontalAlignment.Left;   // (its ring around the words, not the whole line; the start side in both languages)
         // a first install: the sign-in the person had in RetroArch before (EmuDeck's, RetroDECK's: Migrate.RaLogin) is kept, not asked again
         // (Linux shares RetroArch's settings with EmuDeck: an empty box would sign it out there too)
         string raFrom = "";

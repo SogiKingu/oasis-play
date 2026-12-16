@@ -359,7 +359,7 @@ public static class GameList
     /// the game descriptions in Arabic: Oasis Play's own texts (data/descriptions/&lt;system&gt;.json in the repo, built in), else LaunchBox's translated (data/descriptions/launchbox), "system|name" -> text, the names
     /// compared like LaunchBox's (Norm); stamp: what they are, so new ones make the lists again (the same files and the same rule as Windows build-esde.ps1)
     static (Dictionary<string, string> map, string stamp)? arDesc;
-    static (Dictionary<string, string> map, string stamp) ArDesc()
+    internal static (Dictionary<string, string> map, string stamp) ArDesc()
     {
         if (arDesc != null) return arDesc.Value;
         var map = new Dictionary<string, string>(); var all = new System.Text.StringBuilder();
@@ -382,7 +382,7 @@ public static class GameList
 
     /// the description files' texts, ours first, then LaunchBox's: from the folder beside the Windows scripts (Tools\GameLauncher\descriptions, the copy
     /// build-esde.ps1 reads; the Windows program does not carry its own) when it is there, else the ones built in (Linux), in the same order either way
-    static IEnumerable<string> DescTexts()
+    internal static IEnumerable<string> DescTexts()
     {
         var dir = Path.Combine(Tools, "GameLauncher", "descriptions");
         if (Directory.Exists(dir))
@@ -462,7 +462,7 @@ public static class GameList
         ["Captain Tsubasa Vol. II: Super Striker"] = "Captain Tsubasa II: Super Striker", ["Captain Tsubasa Vol. II (Arabic)"] = "Captain Tsubasa II: Super Striker",
         ["Nemesis 2"] = "Gradius 2", ["Konami's Boxing"] = "Konami Boxing", ["Konami's Billiards"] = "Konami Billiards", ["Golvellius"] = "Golvellius: Valley of Doom", ["T.R.A.G. - Mission of Mercy"] = "T.R.A.G.: Tactical Rescue Assault Group",
     };
-    static string Norm(string? s)
+    internal static string Norm(string? s)
     {
         if (string.IsNullOrEmpty(s)) return "";
         s = Regex.Replace(Regex.Replace(s, @"\[[^\]]*\]", ""), @"\([^)]*\)", "").ToLowerInvariant();

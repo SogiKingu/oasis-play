@@ -11,6 +11,7 @@ public static class Lang
         get
         {
             if (en != null) return en.Value;
+            if (live != null) return (en = live == "en").Value;
             var env = Environment.GetEnvironmentVariable("OASIS_LANG");
             var arg = App.Args.SkipWhile(a => a != "--lang").Skip(1).FirstOrDefault();
             if (!string.IsNullOrEmpty(env)) en = env == "en";
@@ -22,6 +23,9 @@ public static class Lang
     }
     /// read the file again next time (Settings changed the language while the games screen stayed open)
     public static void Reread() => en = null;
+    /// switched in the games window (the top bar's quick button, Ctrl+L): over --lang and OASIS_LANG until the program closes
+    static string? live;
+    public static void Live(string code) { live = code; en = code == "en"; }
     public static string FilePath => Path.Combine(Paths.Root, "Tools", "language.txt");
     public static string Code => En ? "en" : "ar";
     public static string Tr(string ar, string en) => En ? en : ar;
@@ -42,6 +46,7 @@ public static class Lang
     /// keeps the choice for this PC (<root>/Tools/language.txt)
     public static void Save(string root, string code)
     {
+        live = null;   // (Settings picked one: the file's choice from now on)
         try { Directory.CreateDirectory(Path.Combine(root, "Tools")); File.WriteAllText(Path.Combine(root, "Tools", "language.txt"), code); } catch (Exception e) { Ui.Log("language: " + e.Message); }
     }
 }

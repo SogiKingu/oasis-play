@@ -367,8 +367,6 @@ public sealed partial class LibraryView : Control
     /// the screen's height in units (Design.cs, the same for every screen): 1160 on a PC or TV screen, 1080 on a small window or a
     /// handheld's own screen. The game's page, the menu, the systems and the bars used 1080 before: 7% bigger than the row and Settings
     double Unit = 1080;
-    /// the row's extra room at the bottom when it is drawn smaller: the row and what is under it move down into it
-    double RowDown => (Unit - 1080) * 0.6;
     /// the unit for text: larger on a handheld's own small screen with "big text" chosen (OasisPlay.Library.Theme.DeviceScale)
     double UT => U * OasisPlay.Library.Theme.DeviceScale;
     /// a box x units from the start side (the right in Arabic)

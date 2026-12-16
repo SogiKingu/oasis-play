@@ -71,9 +71,9 @@ public sealed partial class LibraryWindow : Window
         }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = layers = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
-        UpdatesInit();   // (the update button's card over everything: LibraryUpdates.cs)
+        UpdatesInit(); WhoInit();   // (the update button's card over everything: LibraryUpdates.cs)
 
-        var want = Arg("--theme"); v.Th = Library.Theme.Load(want != "" ? want : null); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
+        v.Th = Library.Theme.Load(ThemeId()); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
         if (int.TryParse(Arg("--bench"), out var n) && n > 0)
         {
@@ -149,6 +149,8 @@ public sealed partial class LibraryWindow : Window
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
             if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
             if (Starting || card.Asking) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
+            if (WhoKey(e)) return;   // («مين يلعب؟» open: its keys, LibraryWho.cs)
+            if (QuickKey(e)) return;   // (Ctrl+T dark / light, Ctrl+L Arabic / English: here and in Settings, LibraryQuick.cs)
             if (settingsShown) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
             bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
@@ -251,6 +253,8 @@ public sealed partial class LibraryWindow : Window
             int Ax(int a, bool min) { int r = 0; foreach (var p in Pads.List) { int x = Pads.Axis(p, a); if (min ? x < r : x > r) r = x; } return r; }
             bool Held(int btn) { foreach (var p in Pads.List) if (Pads.Held(p, btn)) return true; return false; }
             int stick = Ax(0, true) < -16000 ? Pads.Left : Ax(0, false) > 16000 ? Pads.Right : Ax(1, true) < -16000 ? Pads.Up : Ax(1, false) > 16000 ? Pads.Down : -1;
+            // (held by the stick: it lets go only under a third of the way, so a stick resting near the half does not press again and again)
+            if (stick < 0 && heldBtn >= 0 && (heldBtn == Pads.Left ? Ax(0, true) < -10000 : heldBtn == Pads.Right ? Ax(0, false) > 10000 : heldBtn == Pads.Up ? Ax(1, true) < -10000 : heldBtn == Pads.Down && Ax(1, false) > 10000)) stick = heldBtn;
             if (stick >= 0 && heldBtn != stick && !Held(stick)) { Press(stick); heldBtn = stick; heldSince = heldLast = now; }
             if (heldBtn >= 0)
             {
@@ -335,6 +339,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (i >= keys.Length) { t.Stop(); return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
+            if (k is 'T' or 'G') { if (k == 'T') SwitchLook(); else SwitchLanguage(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, _ => -1 };
@@ -354,6 +359,7 @@ public sealed partial class LibraryWindow : Window
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
+        if (WhoPress(b)) return;   // («مين يلعب؟» open: its players and buttons, LibraryWho.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (!v.MenuOpen && StatePress(b)) { v.InvalidateVisual(); return; }   // (a state: its own buttons, LibraryStates.cs)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
@@ -419,7 +425,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window, Rescan, Look }
+    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Theme, Language }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = 0; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -479,6 +485,8 @@ public sealed partial class LibraryWindow : Window
         if (v.InGames) Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]));
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         Add(M.Look, Lang.Tr("طريقة العرض: ", "View: ") + LibraryView.LookName(v.Look));
+        Add(M.Theme, v.Th.Id.EndsWith("-light") ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look"));   // (as the top bar's button, Ctrl+T)
+        Add(M.Language, Lang.Tr("English", "العربية"));   // (in the other language's own words, as the top bar's button, Ctrl+L)
         Add(M.Rescan, Lang.Tr("دوّر على ألعاب جديدة", "Look for new games"));   // (the list reads itself again after the start's jobs; this: at once)
         if (!LibData.KidsOnly) Add(M.Settings, Lang.Tr("الإعدادات", "Settings"));   // (a child's account: no Settings, like ES-DE's kid mode before)
         if (!App.FromSteam) Add(M.Window, v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"));   // (the top bar's button with a controller; F11 on the keyboard)
@@ -486,7 +494,7 @@ public sealed partial class LibraryWindow : Window
         v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
     }
     static string Tr(string arEn) { var p = arEn.Split('|'); return Lang.Tr(p[0], p[1]); }
-    static bool PlayersOn() { try { return !OperatingSystem.IsWindows() && Players.AccountsOn(); } catch { return false; } }
+    static bool PlayersOn() { try { return Players.AccountsOn(); } catch { return false; } }   // (Windows too: the card is in this window now)
     static string PlayerName() { try { return Players.Active().name; } catch { return ""; } }
     void MenuPress(int b)
     {
@@ -508,6 +516,8 @@ public sealed partial class LibraryWindow : Window
                 case M.Window: CloseMenu(); ToggleWindow(); return;
                 case M.Look: NextLook(); v.MenuOpen = true; FillMenu(); SetHelp(); return;
                 case M.Rescan: CloseMenu(); Rescan(); return;
+                case M.Theme: SwitchLook(); FillMenu(); return;
+                case M.Language: SwitchLanguage(); FillMenu(); return;
             }
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)
             v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); v.InPage = false;
@@ -528,7 +538,7 @@ public sealed partial class LibraryWindow : Window
     {
         if (s.Name == "exit") { Close(); return; }
         if (s.Name == "settings") { RowAgain(); OpenSettings(); return; }   // (LibrarySettings.cs)
-        if (s.Name == "players") { Run(Lang.Tr("يفتح اختيار اللاعب...", "Opening players..."), PlayersCommand(), () => { try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); } Reload(); }); return; }
+        if (s.Name == "players") { ShowWho(); return; }   // («مين يلعب؟»: a card in this window, LibraryWho.cs)
         v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; v.SysZone = 0; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
     /// everything read again after Settings or another player: the systems, the games, the theme, the language; the same system stays chosen
@@ -536,14 +546,13 @@ public sealed partial class LibraryWindow : Window
     {
         var name = v.CurSystem?.Name; var keep = v.CurGame?.Rel;
         Lang.Reread();   // (Settings may have changed it)
-        var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; v.Th = Library.Theme.Load(Arg("--theme") is { Length: > 0 } t ? t : null);
+        var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; v.Th = Library.Theme.Load(ThemeId());
         v.Query = null; v.Found = null; v.UpdateWaiting = StagedVer() != null; v.EmuWaiting = EmuWaiting();
         v.Sys = Math.Max(0, list.FindIndex(x => x.Name == name)); v.ListChanged();
         if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) v.InGames = false; }
         v.SysPos = v.Sys; v.GamePos = v.GameTarget(); SetHelp();
         Ui.Log($"library: read again, {list.Count} systems in {ms} ms");
     }
-    static (string, List<string>)? PlayersCommand() => OperatingSystem.IsWindows() ? null : (Environment.ProcessPath!, new() { "who" });
 
     /// a game: its system's command from es_systems.xml, %ROM% and the other names filled in
     void Play(LibSystem s, LibGame g)
@@ -637,7 +646,7 @@ public sealed partial class LibraryWindow : Window
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
     void Run(string say, (string file, List<string> args)? what, Action? after = null)
     {
-        if (what is not { } w) { v.Busy = Lang.Tr("هذا يجي في المرحلة الجاية", "This comes in the next phase"); v.InvalidateVisual(); DispatcherTimer.RunOnce(() => { v.Busy = null; v.InvalidateVisual(); }, TimeSpan.FromSeconds(2)); return; }
+        if (what is not { } w) return;   // (nothing to start: every caller has a command now; the old «coming in the next phase» line is gone)
         try
         {
             var psi = new ProcessStartInfo(w.file) { UseShellExecute = false }; foreach (var a in w.args) psi.ArgumentList.Add(a);
