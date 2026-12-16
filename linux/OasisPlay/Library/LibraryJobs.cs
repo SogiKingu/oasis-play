@@ -277,7 +277,6 @@ public sealed partial class LibraryWindow
                 Cmd("who", $"$root = {Q(root)}; $gl = {Q(gl)}\n" + @"
 try { . (Join-Path $gl 'language.ps1') } catch {}
 . (Join-Path $gl 'players.ps1')
-try { Sync-PlayersTile $root } catch {}
 $po = Get-Players $root
 if (Test-AccountsOn $po) {
   $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
@@ -414,6 +413,9 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         @"GameLauncher\icons\oasis-play-admin.ico", @"GameLauncher\icons\oasis-play-day.png", @"GameLauncher\icons\oasis-play-setup.png",
         // 0.27.3: the Arabic fan translations' list (built into oasis-play.exe, Setup/ArabicPatch.cs; nothing read this copy)
         @"GameLauncher\patches\ar.json",
+        // 0.27.3: ES-DE's "Switch player" / "Settings" / "Exit" tiles' helpers (ES-DE itself is gone since 0.23)
+        @"GameLauncher\esde-restart.ps1", @"GameLauncher\settings-from-games.ps1", @"GameLauncher\players-tile\", @"GameLauncher\settings-tile\",
+        @"GameLauncher\exit-tile\",
     };
     static void DroppedFiles(string root, string gl)
     {

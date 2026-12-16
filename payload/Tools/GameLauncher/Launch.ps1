@@ -115,26 +115,6 @@ if ($Test) {
   [GameLauncher.Pads]::Shutdown(); return
 }
 
-# ---------- the "Switch player" tile in ES-DE (players.ps1 Sync-PlayersTile): who plays from now on, then back to the games ----------
-if ($Emu -eq 'players') {
-  try { . (Join-Path $here 'players.ps1'); $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player (tile): $picked"
-    # another player: ES-DE opens again with their favorites and last played (esde-restart.ps1, after this ends)
-    if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player (tile): $_" }
-  [GameLauncher.Pads]::Shutdown(); return
-}
-
-# ---------- the "Settings" tile in ES-DE (players.ps1 Sync-SettingsTile): ES-DE closes, Settings open, then the games again ----------
-# (settings-from-games.ps1, on its own after this ends: ES-DE gets its window back first, then closes like its Quit)
-if ($Emu -eq 'settings') {
-  try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'settings-from-games.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden; Log 'settings (tile)' } catch { Log "settings (tile): $_" }
-  [GameLauncher.Pads]::Shutdown(); return
-}
-# ---------- the "Exit" tile (players.ps1 Sync-SettingsTile): the games screen closes, like ES-DE's own Quit (settings-from-games.ps1 -Exit) ----------
-if ($Emu -eq 'exit') {
-  try { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'settings-from-games.ps1')`"", '-WaitPid', $PID, '-Exit') -WindowStyle Hidden; Log 'exit (tile)' } catch { Log "exit (tile): $_" }
-  [GameLauncher.Pads]::Shutdown(); return
-}
-
 # ---------- other versions next to the game: "<game> - AR.<ext>" (translated), "<game> - Mod.<ext>" (modded), the same game from other regions -> ask which one (ES-DE shows only the game itself) ----------
 # $arabic = any other version: texture packs are made for the original game
 $gsRom = if ($Listed) { $Listed } else { $Rom }   # the game itself: its settings are for all of its versions
@@ -1126,8 +1106,8 @@ try { if ($active) { Add-PlayTime $root $active.id $(if ($romListed) { $romListe
 # how long the game was up, for the game browser: it marks a game played (last played, times played) only after one that really ran
 try { [IO.File]::WriteAllText((Join-Path $root 'Tools\last-run.txt'), [string][int]((Get-Date) - $playStart).TotalSeconds) } catch { Log "last run: $_" }
 # "Switch player" in the game menu: who plays from now on (the game was closed like "Close Game")
-if ($result -eq 6) { try { $was = [string](Get-Players $root).current; do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
-    if ($picked -and $picked -ne $was) { Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $here 'esde-restart.ps1')`"", '-WaitPid', $PID) -WindowStyle Hidden } } catch { Log "switch player: $_" } }   # (ES-DE again with their lists)
+if ($result -eq 6) { try { do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root))); Log "switch player: $picked"
+  } catch { Log "switch player: $_" } }   # (their favourites and last played: the game browser takes them when the game closes)
 [GameLauncher.Pads]::Shutdown()
 if ($result -ne 4) { Exit-PlayMode }   # (a new controller: the launcher starts again for the same game, still playing)
 # the saves this game changed: up to the cloud or to the backup server, if this PC uses one (Tools\save-sync.json); quiet and in the background

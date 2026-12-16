@@ -46,7 +46,8 @@ Take "$gl\updater" @('*.ps1', '*.exe')
 Take 'Tools' @('make-shortcuts.ps1', 'setup-save-sync.ps1', 'cloud-sync.ps1', 'save-folders.ps1', 'save-backup.ps1', 'save-snapshot.ps1', 'save-conflicts.ps1', 'setup-pc.ps1', 'change-drive-letter.ps1', 'add-to-steam.ps1', 'steam-guide.ps1', 'steam-input.ps1', 'uninstall.ps1')
 # files this PC may still have that Oasis Play no longer ships (0.27: the old start screen's helpers, ES-DE's last scripts, unused icons;
 # an installed PC removes them itself: linux\OasisPlay\Library\LibraryJobs.cs Dropped)
-foreach ($x in 'updater\Update-ESDE.ps1', 'apply-font.ps1', 'season.ps1', 'smart-app-control.ps1', 'fit-screen.ps1', 'get-game-info.ps1', 'icons\oasis-play-admin.ico', 'icons\oasis-play-day.png', 'icons\oasis-play-setup.png') { Remove-Item -LiteralPath (Join-Path $out "$gl\$x") -Force -ErrorAction SilentlyContinue }
+foreach ($x in 'updater\Update-ESDE.ps1', 'apply-font.ps1', 'season.ps1', 'smart-app-control.ps1', 'fit-screen.ps1', 'get-game-info.ps1', 'icons\oasis-play-admin.ico', 'icons\oasis-play-day.png', 'icons\oasis-play-setup.png',
+  'esde-restart.ps1', 'settings-from-games.ps1') { Remove-Item -LiteralPath (Join-Path $out "$gl\$x") -Force -ErrorAction SilentlyContinue }
 foreach ($n in 'LICENSE', 'THIRD-PARTY-NOTICES.md') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination (Join-Path $out "Tools\$n") }   # licenses go with every install
 Get-ChildItem (Join-Path $out "$gl\cheats") -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log' } | Remove-Item
 Remove-Item (Join-Path $out "$gl\cheats\menus") -Recurse -Force -ErrorAction SilentlyContinue   # this PC's lists (its games, its paths): each PC builds its own (cheats\Update-Cheats.ps1)

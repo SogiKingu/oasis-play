@@ -142,8 +142,7 @@ function Restore-Backup($file) {
       }
     }
   } finally { $z.Dispose() }
-  # the "Switch player" tile and ES-DE's language follow the players and the language that came back
-  try { . (Join-Path $here 'players.ps1'); Sync-PlayersTile $root } catch {}
+  # the game lists' language follows the language that came back
   try { . (Join-Path $here 'language.ps1'); Set-EsdeLanguage $root } catch {}
   [pscustomobject]@{ files = $n; failed = $failed; before = $before.file; from = $info.from; made = $info.made }
 }

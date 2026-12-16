@@ -1,5 +1,5 @@
 ﻿<#
-  "Oasis Play" from what still calls this script (Settings' "Install it now": Update-OasisPlay.ps1 -FromLibrary, settings-from-games.ps1,
+  "Oasis Play" from what still calls this script (Settings' "Install it now": Update-OasisPlay.ps1 -FromLibrary,
   an older StartGames.exe or Setup.exe): Oasis Play's own games window (oasis-play.exe library --start). What has to happen before and
   around the games (the newest saves, the emulators' updates and settings guard, a new Oasis Play) runs behind them, in the game browser
   itself (linux\OasisPlay\Library\LibraryJobs.cs). The desktop icon starts it without this script (StartGames.exe).

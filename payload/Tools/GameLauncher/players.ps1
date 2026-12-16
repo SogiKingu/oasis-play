@@ -26,55 +26,6 @@ function global:Get-Players($root) {
 function global:Save-Players($root, $o) {
   $f = Get-PlayersFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
   [IO.File]::WriteAllText($f, ($o | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
-  try { Sync-PlayersTile $root } catch {}
-}
-# ---------- the "Settings" tile in ES-DE: build-esde.ps1 adds the system "settings" (Tools\GameLauncher\settings-tile), always; picking it
-# runs Launch.ps1 -Emu settings: the games close, Settings open (with the admin's code when there is one), and the games open again after.
-# Its folder, its one entry and its line are made here (Sync-PlayersTile calls it: at every save of players.json and each Oasis Play start).
-function global:Sync-SettingsTile($root) {
-  if (-not (Test-Path -LiteralPath (Join-Path $root 'ES-DE\ES-DE.exe'))) { return }
-  $en = ($global:OasisLang -eq 'en'); $es = Join-Path $root 'ES-DE\ES-DE'
-  # the "Settings" tile and, after it, the "Exit" tile (Launch.ps1 -Emu exit: the games screen closes, like ES-DE's own Quit): one entry each.
-  # Our ES-DE starts a tile's one entry straight from the tile, and asks first when its description is a question (ends with ? or ؟)
-  foreach ($t in @(
-      @{ Sys = 'settings'; Name = $(if ($en) { 'Open Settings' } else { 'افتح الإعدادات' }); Desc = $(if ($en) { 'Are you sure you want to go to Settings?' } else { 'متأكد تبغى تروح للإعدادات؟' }) },
-      @{ Sys = 'exit'; Name = $(if ($en) { 'Close the games screen' } else { 'اقفل شاشة الألعاب' }); Desc = $(if ($en) { 'Are you sure you want to close the games screen?' } else { 'متأكد تبغى تقفل شاشة الألعاب؟' }) })) {
-    $name = $t.Name; $ext = ".$($t.Sys)"
-    $dir = Join-Path $root "Tools\GameLauncher\$($t.Sys)-tile"; New-Item -ItemType Directory -Force $dir | Out-Null
-    Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -ne "$name$ext" } | Remove-Item   # (the other language's)
-    $f = Join-Path $dir "$name$ext"; if (-not (Test-Path -LiteralPath $f)) { [IO.File]::WriteAllText($f, '') }
-    $gl = Join-Path $es "gamelists\$($t.Sys)\gamelist.xml"; New-Item -ItemType Directory -Force (Split-Path $gl) | Out-Null
-    $x = "<?xml version=`"1.0`"?>`n<gameList>`n  <game>`n    <path>./$name$ext</path>`n    <name>$name</name>`n    <desc>$($t.Desc)</desc>`n  </game>`n</gameList>`n"
-    [IO.File]::WriteAllText($gl, $x, (New-Object Text.UTF8Encoding $false))
-  }
-  # ES-DE's systems made before these tiles, or in the other language: made again (only with ES-DE closed)
-  $sys = Join-Path $es 'custom_systems\es_systems.xml'; $sfx = $(if ($en) { '-en' } else { '' })
-  if ((Test-Path -LiteralPath $sys) -and -not (Get-Process ES-DE -ErrorAction SilentlyContinue)) {
-    $have = [IO.File]::ReadAllText($sys)
-    if ($have -notmatch "<theme>settings$sfx</theme>" -or $have -notmatch "<theme>exit$sfx</theme>") { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\GameLauncher\build-esde.ps1') | Out-Null } }
-}
-# ---------- the "Switch player" tile in ES-DE: build-esde.ps1 adds the system "players" (Tools\GameLauncher\players-tile); its folder is there
-# only while accounts are on, so ES-DE shows the tile only then. Picking it runs Launch.ps1 -Emu players ("Who are you?", then back to the games).
-# Made again at every save of players.json and at each Oasis Play start (Start-Games.ps1); ES-DE shows a change at its next start.
-function global:Sync-PlayersTile($root) {
-  if (-not (Test-Path -LiteralPath (Join-Path $root 'ES-DE\ES-DE.exe'))) { return }   # (the setup's own files, not an installed PC)
-  try { Sync-SettingsTile $root } catch {}   # (the "Settings" tile: always there, made at the same times)
-  $dir = Join-Path $root 'Tools\GameLauncher\players-tile'
-  if (-not (Test-AccountsOn (Get-Players $root))) { if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }; return }
-  $en = ($global:OasisLang -eq 'en')
-  $name = $(if ($en) { 'Switch Player' } else { 'غيّر اللاعب' })
-  $desc = $(if ($en) { 'Pick who plays now. Their saves and play time go with them.' } else { 'اختار مين يلعب الحين، وملفات حفظه ووقت لعبه يمشون معه.' })
-  New-Item -ItemType Directory -Force $dir | Out-Null
-  Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -ne "$name.player" } | Remove-Item   # (the other language's)
-  $f = Join-Path $dir "$name.player"; if (-not (Test-Path -LiteralPath $f)) { [IO.File]::WriteAllText($f, '') }
-  # its line in ES-DE (not marked "not a game": ES-DE greys those out, and the automatic collections are off; the theme hides its "1 game")
-  $es = Join-Path $root 'ES-DE\ES-DE'; $gl = Join-Path $es 'gamelists\players\gamelist.xml'; New-Item -ItemType Directory -Force (Split-Path $gl) | Out-Null
-  $x = "<?xml version=`"1.0`"?>`n<gameList>`n  <game>`n    <path>./$name.player</path>`n    <name>$name</name>`n    <desc>$desc</desc>`n  </game>`n</gameList>`n"
-  [IO.File]::WriteAllText($gl, $x, (New-Object Text.UTF8Encoding $false))
-  # ES-DE's systems made before this tile, or in the other language: made again (only with ES-DE closed)
-  $sys = Join-Path $es 'custom_systems\es_systems.xml'; $th = $(if ($en) { 'players-en' } else { 'players' })
-  if ((Test-Path -LiteralPath $sys) -and [IO.File]::ReadAllText($sys) -notmatch "<theme>$th</theme>" -and -not (Get-Process ES-DE -ErrorAction SilentlyContinue)) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools\GameLauncher\build-esde.ps1') | Out-Null }
 }
 # the player whose saves this game uses ("main" when "own saves" is off)
 function global:Get-CurrentPlayer($root) {
@@ -221,8 +172,6 @@ function global:Switch-EsdeLists($root, [string]$to) {
   [IO.File]::WriteAllText($f, ([ordered]@{ owner = $to; lists = $lists } | ConvertTo-Json -Depth 6), $enc)
   $true
 }
-# ES-DE open now? (its lists can only change while it is closed)
-function global:Test-EsdeOpen($root) { $exe = Join-Path $root 'ES-DE\ES-DE.exe'; [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) }
 
 # ---------- the play time report (Settings > Players): weeks, day names, the games' names as ES-DE shows them ----------
 # the week starts on Sunday when the weekend is Friday and Saturday, else on Monday

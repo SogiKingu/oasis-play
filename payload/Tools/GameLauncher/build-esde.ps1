@@ -130,7 +130,7 @@ foreach ($s in $systems) {
   [void]$sb.AppendLine("    <theme>$($s[3])</theme>")
   [void]$sb.AppendLine("  </system>")
 }
-# the "Switch player" tile (Settings > Players with accounts on): its folder is made only then (players.ps1 Sync-PlayersTile), so ES-DE shows it only then; last in the list
+# the "Switch player" tile (Settings > Players with accounts on): its folder is made only then (ES-DE made it; the game browser skips these tiles and has its own); last in the list
 . (Join-Path $here 'language.ps1')
 . (Join-Path $here 'regions.ps1')
 # "ألعاب جماعية" (Local Multiplayer): one list of every game for 2 players or more, a title row before each system's games (made below)
@@ -153,8 +153,7 @@ foreach ($s in $systems) {
 [void]$sb.AppendLine("    <platform>ignore</platform>")
 [void]$sb.AppendLine("    <theme>$(L 'players' 'players-en')</theme>")   # its picture has its name on it (theme: system\systemart\players.webp, players-en.webp)
 [void]$sb.AppendLine("  </system>")
-# the "Settings" tile (players.ps1 Sync-SettingsTile makes its folder): Settings from the games screen (with a controller, on a TV, from Steam),
-# and back to the games after (Launch.ps1 -Emu settings, settings-from-games.ps1); last in the list
+# the "Settings" tile (ES-DE's; the game browser skips it and has its own): Settings from the games screen; last in the list
 [void]$sb.AppendLine("  <system>")
 [void]$sb.AppendLine("    <name>settings</name>")
 [void]$sb.AppendLine("    <fullname>$(Esc (L 'الإعدادات' 'Settings'))</fullname>")
@@ -165,8 +164,7 @@ foreach ($s in $systems) {
 [void]$sb.AppendLine("    <platform>ignore</platform>")
 [void]$sb.AppendLine("    <theme>$(L 'settings' 'settings-en')</theme>")   # its picture has its name on it (theme: system\systemart\settings.webp, settings-en.webp)
 [void]$sb.AppendLine("  </system>")
-# the "Exit" tile (its folder: players.ps1 Sync-SettingsTile): the games screen closes, like ES-DE's own Quit (Launch.ps1 -Emu exit,
-# settings-from-games.ps1 -Exit); for a controller, a TV, a handheld or Steam, where ES-DE's menu is far; the very last
+# the "Exit" tile (ES-DE's; the game browser skips it and has its own): the games screen closes; the very last
 [void]$sb.AppendLine("  <system>")
 [void]$sb.AppendLine("    <name>exit</name>")
 [void]$sb.AppendLine("    <fullname>$(Esc (L 'خروج' 'Exit'))</fullname>")
