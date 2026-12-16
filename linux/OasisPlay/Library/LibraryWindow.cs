@@ -430,7 +430,13 @@ public sealed partial class LibraryWindow : Window
             if (b == Pads.South && v.CurGame is { } game) Play(s, game);
             else if (b == Pads.West && v.CurGame != null) OpenPage();
             else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
-            else if (b == Pads.East) { if (v.Query != null) EndSearch(); else { v.InGames = false; SetHelp(); } }
+            else if (b == Pads.East)
+            {
+                if (v.Query != null) EndSearch();
+                // (favourites / multiplayer only: ○ shows all the games again first, the same game chosen; the next ○ leaves them)
+                else if (v.FavOnly || v.MultiOnly) { var keep = v.CurGame; v.FavOnly = v.MultiOnly = false; v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); DropFilterNote(); SetHelp(); }
+                else { v.InGames = false; SetHelp(); }
+            }
         }
         v.InvalidateVisual();
     }
@@ -518,6 +524,9 @@ public sealed partial class LibraryWindow : Window
         v.MenuSel = Math.Clamp(v.MenuSel, 0, v.Menu.Count - 1);
     }
     static string Tr(string arEn) { var p = arEn.Split('|'); return Lang.Tr(p[0], p[1]); }
+    /// the "favourites only" notice goes as soon as all the games show again (it stayed over the systems' strip after ○ ○)
+    string? filterNote;
+    void DropFilterNote() { if (filterNote != null && v.StartNote == filterNote) NextNote(); filterNote = null; v.InvalidateVisual(); }
     static bool PlayersOn() { try { return Players.AccountsOn(); } catch { return false; } }   // (Windows too: the card is in this window now)
     static string PlayerName() { try { return Players.Active().name; } catch { return ""; } }
     void MenuPress(int b)
@@ -527,8 +536,8 @@ public sealed partial class LibraryWindow : Window
         else if (b is Pads.East or Pads.Start) CloseMenu();
         else if (b == Pads.South)
         {
-            var keep = v.CurGame;
-            switch (menuItems[v.MenuSel])
+            var keep = v.CurGame; var item = menuItems[v.MenuSel];
+            switch (item)
             {
                 case M.Favs: v.FavOnly = !v.FavOnly; break;
                 case M.Multi: v.MultiOnly = !v.MultiOnly; break;
@@ -547,6 +556,19 @@ public sealed partial class LibraryWindow : Window
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)
             v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); v.InPage = false;
             FillMenu();
+            // favourites / multiplayer only: the menu closes on the games it leaves, and a notice says what is shown and how back. (It
+            // stayed open over the games: ○ to close it and ○ again, or one press read twice, left the games for the systems' screen,
+            // «الكل» chosen there: "it took me out of my games")
+            if (item is M.Favs or M.Multi)
+            {
+                CloseMenu(); DropFilterNote();
+                if (item == M.Favs ? v.FavOnly : v.MultiOnly)
+                {
+                    filterNote = item == M.Favs ? Lang.Tr($"المفضلة بس: {LibData.Count(l.Count)}. ○ يرجّعك لكل الألعاب", $"Favourites only: {LibData.Count(l.Count)}. ○ shows all the games again")
+                        : Lang.Tr($"الألعاب الجماعية بس: {LibData.Count(l.Count)}. ○ يرجّعك لكل الألعاب", $"Multiplayer only: {LibData.Count(l.Count)}. ○ shows all the games again");
+                    Notify(filterNote, ms: 4000);
+                }
+            }
         }
     }
 

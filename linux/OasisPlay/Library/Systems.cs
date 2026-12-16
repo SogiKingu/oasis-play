@@ -1,5 +1,5 @@
 // The systems screen, as the "stage" mockup (plexmango-mango-ten-*-stage) draws it: the top bar, a strip of glass tiles with each
-// system's white logo (the chosen one bigger, in the sand ring), its name under the strip, then the chosen one's story at the start
+// system's white logo (the chosen one bigger, in the sand ring), then the chosen one's story at the start
 // side (name, year · maker · kind, story, how many games) and its games at the end side (last played first, "All games" after them).
 // Left / right (and L1 / R1) move along the strip as seen on the screen; Down goes into its games, Up or ○ back to the strip; ✕ opens
 // the system, or the system at the game chosen in the box (one press from playing). Every size is on the one scale (Design.cs).
@@ -100,8 +100,9 @@ public sealed partial class LibraryView
                 Hit(box, HitKind.System, i);
             }
         }
-        double nameY = ty + th + 20 + 22;
-        Text(dc, T(cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName, Ds.Label * UT, Th.Text2, 600 * U, 1, Medium), new Rect(0, nameY * U, W, 30 * U), 1);
+        // (no name under the strip any more: the chosen one's name is the big title under it, and «الكل» alone in the middle of the
+        // screen under its tile looked like a stray word)
+        double nameY = ty + th + 20;
 
         // ---- the chosen one: its story at the start side, its games at the end side
         var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 3);
@@ -110,7 +111,9 @@ public sealed partial class LibraryView
         int fit = games.Count == 0 ? 0 : Math.Clamp((int)((boxMax - 2 * padX - moreW + cvG) / (cvW + cvG)), 1, games.Count);
         BoxCount = fit;
         double boxW = fit == 0 ? 0 : 2 * padX + fit * (cvW + cvG) + moreW, boxH = padY + 34 + 18 + cvH + 10 + 26 + 30;
-        double top = Math.Max(nameY + 80, nameY + 60 + (ch - Ds.HintBarH - nameY - 60 - Math.Max(boxH, 330)) * 0.42);   // (the words and the box a little over the middle of the room under the strip: no empty band at the bottom)
+        // (the words and the box in the upper part of the room under the strip: at 0.42 of it a wide window (2000 x 1125) left a big
+        // empty band between the strip and them)
+        double top = Math.Max(nameY + 70, nameY + 60 + (ch - Ds.HintBarH - nameY - 60 - Math.Max(boxH, 330)) * 0.18);
         if (fit == 0) infoW = Math.Min(1000, cw - 2 * Ds.Margin);
 
         var col = S(Ds.Margin + 40, 0, infoW, 0); double y = top * U;

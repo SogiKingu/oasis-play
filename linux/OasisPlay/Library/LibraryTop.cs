@@ -359,7 +359,9 @@ public sealed partial class LibraryView
             var logo = Th.Picture("logos/" + s.Name + ".png");
             var name = logo == null ? T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.ChipText * UT, sel ? Ds.AccInkColor : Th.Text2, 260 * U, 1, sel ? Bold : Medium) : null;   // (the others in the second text colour, as the mockup)
             var glyph = s.Name switch { LibData.All => "\uf11b", LibData.Fav => "\uf005", LibData.Recent => "\uf017", "multiplayer" => "\uf0c0", _ => null };
-            var count = T(s.Games.Count.ToString(), Ds.Caption * UT, sel ? A(Ds.AccInkColor, 0.7) : Day ? Th.Text : Th.Text2, 0, 1, Medium);   // (light: the band over the desert is mid-tone, Text2 was 3.8:1 there)
+            // (the chosen one with favourites / multiplayer only: how many are shown, marked, so the filter is in sight: "★ 2 / 540")
+            bool filt = sel && InGames && (FavOnly || MultiOnly);
+            var count = T(filt ? $"{(FavOnly ? "★ " : "")}{List.Count} / {s.Games.Count}" : s.Games.Count.ToString(), Ds.Caption * UT, sel ? A(Ds.AccInkColor, 0.7) : Day ? Th.Text : Th.Text2, 0, 1, Medium);   // (light: the band over the desert is mid-tone, Text2 was 3.8:1 there)
             var gi = glyph != null && name != null ? Icon(glyph, Ds.IconS * U, sel ? Ds.AccInkColor : Th.Text2) : null;
             if (gi != null) { chipIcons[i] = gi; chipGlyphs[i] = glyph!; } else chipIcons.Remove(i);
             double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U + (gi != null ? gi.Width / U + 10 : 0);
