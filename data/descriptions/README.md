@@ -42,5 +42,5 @@ Used only when Oasis Play is in Arabic. The multiplayer line ("لعب جماعي
 
 ## Where they go
 
-- Windows: `Make-Payload.ps1` copies them to `payload\Tools\GameLauncher\descriptions` (an update brings them; the settings guard makes the lists again when they change).
+- Windows: the package build (`installer/src/Copy-Data.ps1`, run by `release.yml` and `Make-Payload.ps1`) copies them to `Tools\GameLauncher\descriptions` in the package; this folder is their only copy in the repository (an update brings them; the settings guard makes the lists again when they change).
 - Linux: built into the program (`OasisPlay.csproj`); a new version makes the lists again when they change.

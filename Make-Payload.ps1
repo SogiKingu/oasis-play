@@ -10,7 +10,7 @@ $out = Join-Path $PSScriptRoot 'payload'
 if (Test-Path $out) {
   $ahead = foreach ($f in Get-ChildItem $out -Recurse -File -Include *.ps1, *.cs, *.json, *.xml) {
     $rel = $f.FullName.Substring($out.Length + 1)
-    if ($rel -eq 'BIOS\bios-list.json' -or $rel -like 'Tools\GameLauncher\esde-theme\*' -or $rel -like 'Tools\GameLauncher\descriptions\*' -or $rel -like 'Tools\GameLauncher\patches\*') { continue }   # (made by this script)
+    if ($rel -eq 'BIOS\bios-list.json' -or $rel -like 'Tools\GameLauncher\esde-theme\*' -or $rel -like 'Tools\GameLauncher\descriptions\*') { continue }   # (made by this script)
     $live = Join-Path $root $rel
     if (-not (Test-Path -LiteralPath $live)) { $rel + '   (not on this PC)'; continue }
     $a = [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n").TrimEnd(); $b = [IO.File]::ReadAllText($live).Replace("`r`n", "`n").TrimEnd()
@@ -117,18 +117,9 @@ $bios | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'BIOS\bios-list.js
 # the games screen's pictures (Tools\GameLauncher\esde-theme, in the repository): their stamp, the same as release.yml checks
 if (Test-Path $thKeep) { if (Test-Path $thOut) { Remove-Item $thOut -Recurse -Force }; New-Item -ItemType Directory -Force (Split-Path $thOut) | Out-Null; Move-Item $thKeep $thOut }
 & (Join-Path $PSScriptRoot 'dev\theme-stamp.ps1') -Repo $PSScriptRoot
-# the Arabic game descriptions (Oasis Play's own texts, data\descriptions in the repo): build-esde.ps1 puts them in the lists in Arabic
-$dd = Join-Path $out 'Tools\GameLauncher\descriptions'; New-Item -ItemType Directory -Force $dd | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\*.json') $dd -Force
-# and LaunchBox's descriptions translated to Arabic (data\descriptions\launchbox), used when there is no text of ours
-$ddl = Join-Path $dd 'launchbox'; New-Item -ItemType Directory -Force $ddl | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'data\descriptions\launchbox\*.json') $ddl -Force -ErrorAction SilentlyContinue
-# the Arabic names people know games by (data\names): build-esde.ps1 shows them beside the game's name in Arabic
-$ddn = Join-Path $dd 'names'; New-Item -ItemType Directory -Force $ddn | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'data\names\*.json') $ddn -Force -ErrorAction SilentlyContinue
-# the Arabic fan translations (data\patches): Game files > a game > "Arabic translation…" (Setup/ArabicPatch.cs, with rom-patch.cs)
-$dp = Join-Path $out 'Tools\GameLauncher\patches'; New-Item -ItemType Directory -Force $dp | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'data\patches\*.json') $dp -Force -ErrorAction SilentlyContinue
+# the game descriptions (ours and LaunchBox's translated) and the Arabic names: kept once, in data\ (not in git under payload\);
+# the same copy release.yml makes into the package. (The Arabic fan translations' list, data\patches, is built into oasis-play.exe.)
+& (Join-Path $PSScriptRoot 'installer\src\Copy-Data.ps1') -Payload $out
 # what's new after a self-update (Show-WhatsNew.ps1 reads the Arabic part of each version)
 Copy-Item (Join-Path $PSScriptRoot 'CHANGELOG.md') (Join-Path $out 'Tools\GameLauncher\whats-new.md') -Force
 "payload: {0} files, {1:N1} MB" -f (Get-ChildItem $out -Recurse -File).Count, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

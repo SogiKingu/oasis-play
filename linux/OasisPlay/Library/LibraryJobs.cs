@@ -412,6 +412,8 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         @"GameLauncher\updater\Update-ESDE.ps1", @"GameLauncher\apply-font.ps1", @"GameLauncher\esde\", @"GameLauncher\season.ps1",
         @"GameLauncher\smart-app-control.ps1", @"GameLauncher\fit-screen.ps1", @"GameLauncher\get-game-info.ps1",
         @"GameLauncher\icons\oasis-play-admin.ico", @"GameLauncher\icons\oasis-play-day.png", @"GameLauncher\icons\oasis-play-setup.png",
+        // 0.27.3: the Arabic fan translations' list (built into oasis-play.exe, Setup/ArabicPatch.cs; nothing read this copy)
+        @"GameLauncher\patches\ar.json",
     };
     static void DroppedFiles(string root, string gl)
     {

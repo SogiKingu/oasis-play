@@ -1,0 +1,10 @@
+# build outputs (dotnet: linux/OasisPlay/bin, obj; Build-Exes.ps1 -Out) and local packages
+bin/
+obj/
+out/
+built/
+OasisPlay-Windows-*/
+OasisPlay-*.zip
+OasisPlay-*.tar.gz
+# made from data/ when a package is built (installer/src/Copy-Data.ps1): the one copy is in data/descriptions and data/names
+payload/Tools/GameLauncher/descriptions/
