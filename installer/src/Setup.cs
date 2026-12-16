@@ -1,4 +1,6 @@
-// Setup.exe at the top of the release zip: opens the setup window (installer\Install.ps1), like Setup.cmd.
+// Setup.exe at the top of the release zip: opens the setup window. Since 0.27 the first install is Oasis Play's own program, the same
+// setup as Linux and Settings (payload\Tools\GameLauncher\oasis-play.exe setup; the Windows work stays in installer\*.ps1, run hidden by
+// it); the PowerShell window (installer\Install.ps1, like Setup.cmd) when that program is not in the zip, can't start, or OASIS_SETUP_PS=1.
 // Why an exe: Windows' Smart App Control blocks a .cmd that came from the internet ("Dangerous file extension from the web"),
 // so on a PC with it on, Setup.cmd from the zip did not open at all. Setup.cmd stays for older updaters, which look for it.
 // Built by installer\src\Build-Exes.ps1 (release.yml: on GitHub, then signed), which adds the product name and version.
@@ -49,6 +51,20 @@ static class Program
         }
         string extra = "";
         foreach (string a in args) if (a == "-Settings" || a == "-FromGames") extra += " " + a;   // (only the switches it knows)
+        // the first install: Oasis Play's own setup (one look with the games and Settings); its install still runs installer\Install-Steps.ps1
+        // hidden, and that asks Windows' permission through this exe (-RunPs above), so nothing here needs to be administrator
+        string gl0 = Path.Combine(Path.Combine(Path.Combine(here, "payload"), "Tools"), "GameLauncher"), app = Path.Combine(gl0, "oasis-play.exe");
+        if (extra == "" && File.Exists(app) && File.Exists(Path.Combine(Path.Combine(here, "installer"), "Install-Steps.ps1")) && Environment.GetEnvironmentVariable("OASIS_SETUP_PS") != "1")
+        {
+            try
+            {
+                var ap = new ProcessStartInfo(app, "setup") { UseShellExecute = false, WorkingDirectory = gl0 };
+                ap.EnvironmentVariables["OASIS_SETUP_TOP"] = here.TrimEnd('\\');
+                Process.Start(ap);
+                return;
+            }
+            catch { }   // (blocked or broken: the PowerShell window below, as before)
+        }
         if (!File.Exists(ps1))
         {   // opened from inside the zip: Windows runs it alone from a temporary folder
             MessageBox.Show("Extract the zip first (right-click > Extract All), then open Setup.exe from the extracted folder.\n\n" +

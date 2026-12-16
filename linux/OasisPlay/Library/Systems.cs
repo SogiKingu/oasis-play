@@ -38,7 +38,8 @@ public sealed partial class LibraryView
     }
 
     /// a system's logo (the theme's white one, in the text colour) inside a box, every logo about the same area; no logo: its icon and name
-    void SysLogo(DrawingContext dc, LibSystem s, Rect box, double area, bool strong)
+    /// big: the tiles without a logo (All, Favourites, Recent, Multiplayer) drawn bigger (the wheel's chosen one: as big as a logo)
+    void SysLogo(DrawingContext dc, LibSystem s, Rect box, double area, bool strong, double big = 1)
     {
         var ink = strong ? Th.Text : A(Th.Text, 0.82);
         if (Th.Picture("logos/" + s.Name + ".png") is { } lg && Images.Get(lg, (int)(box.Width * Px)) is { } lb)
@@ -49,10 +50,10 @@ public sealed partial class LibraryView
             using (strong ? default(DrawingContext.PushedState?) : dc.PushOpacity(0.82)) dc.DrawImage(tb, new Rect(tb.Size), r);
             return;
         }
-        var name = T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.Button * UT, ink, box.Width, 1, strong ? Bold : Medium);
+        var name = T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.Button * big * UT, ink, box.Width, 1, strong ? Bold : Medium);
         if (SysGlyph(s) is { } g)
         {
-            double isz = Ds.IconL * U, gap = Ds.S2 * U, hh = isz + gap + name.Height, y0 = box.Center.Y - hh / 2;
+            double isz = Ds.IconL * big * U, gap = Ds.S2 * big * U, hh = isz + gap + name.Height, y0 = box.Center.Y - hh / 2;
             IconAt(dc, g, isz / 1.2, strong ? Th.Selected : A(Th.Selected, 0.85), new Point(box.Center.X, y0 + isz / 2));
             dc.DrawText(name, new Point(box.Center.X - name.Width / 2, y0 + isz + gap));
         }

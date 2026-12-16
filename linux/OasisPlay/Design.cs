@@ -134,10 +134,11 @@ public static class Ds
     // ---------------- a white picture (the controller's buttons, the systems' logos) in one colour
     // (made from its pixels once and kept: an opacity mask drew nothing on some graphics cards, the user's NVIDIA among them, so the
     // bottom bars showed only the words with gaps where the buttons should be)
-    static readonly Dictionary<(Bitmap, uint), Bitmap?> tints = new();
-    public static Bitmap? Tint(Bitmap src, Color c)
+    static readonly Dictionary<(Bitmap, uint, bool), Bitmap?> tints = new();
+    /// all: every pixel takes the colour (a wordmark drawn in a colour of its own), else coloured parts stay as they are
+    public static Bitmap? Tint(Bitmap src, Color c, bool all = false)
     {
-        var key = (src, c.ToUInt32()); if (tints.TryGetValue(key, out var b)) return b;
+        var key = (src, c.ToUInt32(), all); if (tints.TryGetValue(key, out var b)) return b;
         try
         {
             var ps = src.PixelSize; int stride = ps.Width * 4; var px = new byte[stride * ps.Height];
@@ -150,7 +151,7 @@ public static class Ds
             for (int i = 0; i < px.Length; i += 4)
             {
                 int a0 = px[i + 3], r = px[i + (rgba ? 0 : 2)], g = px[i + 1], bl = px[i + (rgba ? 2 : 0)];
-                if (a0 > 40 && Math.Max(r, Math.Max(g, bl)) - Math.Min(r, Math.Min(g, bl)) > a0 * 0.35)
+                if (!all && a0 > 40 && Math.Max(r, Math.Max(g, bl)) - Math.Min(r, Math.Min(g, bl)) > a0 * 0.35)
                 { if (rgba) { px[i] = (byte)bl; px[i + 2] = (byte)r; } int ka = c.A; px[i] = (byte)(px[i] * ka / 255); px[i + 1] = (byte)(px[i + 1] * ka / 255); px[i + 2] = (byte)(px[i + 2] * ka / 255); px[i + 3] = (byte)(a0 * ka / 255); continue; }
                 int a = a0 * c.A / 255; px[i] = (byte)(c.B * a / 255); px[i + 1] = (byte)(c.G * a / 255); px[i + 2] = (byte)(c.R * a / 255); px[i + 3] = (byte)a;
             }

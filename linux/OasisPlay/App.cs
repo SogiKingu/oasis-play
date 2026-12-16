@@ -134,14 +134,7 @@ public class App : Application
             }
             else if (mode == "library") Library.LibraryWindow.Start(d);   // Oasis Play's own game browser (phase 0, to try it beside ES-DE: Library/LibraryWindow.cs)
             else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then the game browser (Start.cs)
-            else if (mode == "setup" && !Args.Contains("--walk") && (!Args.Contains("--shot") || Args.Contains("--found")) && Setup.FoundWindow.Find() is { } foundRoot)
-            {
-                // a PC that already has Oasis Play: "Update and repair" first (FoundWindow); "install a new copy somewhere else" opens the setup's pages
-                d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                var fw = new Setup.FoundWindow(foundRoot);
-                fw.Closed += (_, _) => { if (fw.New) { var sw = new Setup.SetupHostWindow(); d.MainWindow = sw; d.ShutdownMode = ShutdownMode.OnMainWindowClose; sw.Show(); } else d.Shutdown(); };
-                fw.Show();
-            }
+            // (a PC that already has Oasis Play: the setup's first page is "Update and repair", Setup/SetupFound.cs; FoundWindow is no longer opened)
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupHostWindow();   // the setup window (same pages as Windows)
             else if (mode == "uninstall") d.MainWindow = Setup.Uninstall.Window();   // Settings' "Remove Oasis Play": the program only, or everything
             else if (mode == "whatsnew")   // after an update (whatsnew --from 0.8 --to 0.9: to check the look)

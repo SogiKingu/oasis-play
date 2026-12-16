@@ -21,6 +21,20 @@ function Log($m) { [IO.File]::AppendAllText($logFile, "$(Get-Date -Format 'HH:mm
 function Fail($m, $ar) { [IO.File]::WriteAllText($StatusFile, "error|$m|$(if ($ar) { $ar } else { $m })", $utf8); Log "FAILED: $m"; exit 1 }
 trap { Fail $_.Exception.Message }
 
+# a test of the setup (OASIS_SETUP_DRYRUN=1, never set for a real install): what this run was given is kept in
+# %TEMP%\oasis-setup-dryrun (args.txt, selection.json), the seven steps are said one after another, and nothing is installed
+if ($env:OASIS_SETUP_DRYRUN -eq '1') {
+  $dr = Join-Path $env:TEMP 'oasis-setup-dryrun'; New-Item -ItemType Directory -Force $dr | Out-Null
+  $argLines = @("Root=$Root", "Payload=$Payload", "StatusFile=$StatusFile", "Selection=$Selection", "Lang=$Lang", "Games=$Games", "Profile=$Profile", "Saves=$Saves", "SaveFolder=$SaveFolder", "Media=$([bool]$Media)", "Modify=$([bool]$Modify)", "NoPcSetup=$([bool]$NoPcSetup)", "Elevated=$(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))")
+  [IO.File]::WriteAllText((Join-Path $dr 'args.txt'), ($argLines -join "`r`n"), $utf8)
+  if ($Selection -and (Test-Path -LiteralPath $Selection)) { Copy-Item -LiteralPath $Selection (Join-Path $dr 'selection.json') -Force }
+  $fake = @(@(1, 'Checking this PC', 'نتأكد من الجهاز'), @(2, 'Copying our settings and tools', 'نسخ الإعدادات والأدوات'), @(3, 'Linking the games folder', 'ربط مجلد الألعاب'), @(4, 'BIOS folders', 'مجلدات ملفات النظام (BIOS)'),
+    @(5, 'Downloading the emulators (this takes a while)', 'تنزيل المحاكيات (ياخذ وقت)'), @(6, 'Setting up this PC', 'تجهيز الجهاز'), @(7, 'Preparing the game list', 'تجهيز قائمة الألعاب'))
+  $pause = 1.2; try { if ($env:OASIS_SETUP_DRYRUN_STEP) { $pause = [double]$env:OASIS_SETUP_DRYRUN_STEP } } catch {}
+  foreach ($f in $fake) { Step $f[0] $f[1] $f[2]; if ($f[0] -eq 5) { Detail '120 MB of 230 MB' '120 ميجا من 230 ميجا' 52 }; Log "   (dry run: nothing done)"; Start-Sleep -Milliseconds ([int]($pause * 1000)) }
+  [IO.File]::WriteAllText($StatusFile, 'done', $utf8); Log '== dry run finished'; exit 0
+}
+
 if (-not (Test-Path -LiteralPath "$Root\")) { New-Item -ItemType Directory -Force $Root | Out-Null }   # (a whole drive like E:\ is already there: New-Item on it says "not of a legal form")
 # device profile picked in the window when it differs from the scan (the settings guard reads it)
 $po = Join-Path $env:LOCALAPPDATA 'EmuLauncher\profile.txt'

@@ -256,13 +256,15 @@ public static class ImportSaves
     // ---- Windows: the emulators' Windows places are known by Tools\GameLauncher\import-saves.ps1 (the setup's Saves page uses it too):
     // run hidden, its list read back into the same Sources, its "work|n|all" / "done|copied|kept|backup|same" status read while it copies
     static string WinScript => Path.Combine(Paths.Root, "Tools", "GameLauncher", "import-saves.ps1");
-    static List<Source> ScanWindows(string? extra)
+    static List<Source> ScanWindows(string? extra, string? root = null)
     {
+        // (the first install: the setup's payload has the script, the folder picked is the install; Install.ps1's ImportSaves.ps1 does the same)
+        var script = root != null && WinSetup.Payload is { } pl ? Path.Combine(pl, "Tools", "GameLauncher", "import-saves.ps1") : WinScript; root ??= Paths.Root;
         var o = Path.Combine(Path.GetTempPath(), $"oasis-import-scan-{Environment.ProcessId}.json"); var l = new List<Source>();
         try
         {
-            var a = new List<string> { "-Action", "Scan", "-Root", Paths.Root.TrimEnd('\\'), "-Out", o }; if (extra != null) { a.Add("-Extra"); a.Add(extra); }
-            WinJobs.PsWait(WinScript, 10 * 60000, a.ToArray());
+            var a = new List<string> { "-Action", "Scan", "-Root", root.TrimEnd('\\'), "-Out", o }; if (extra != null) { a.Add("-Extra"); a.Add(extra); }
+            WinJobs.PsWait(script, 10 * 60000, a.ToArray());
             if (System.Text.Json.Nodes.JsonNode.Parse(WinJobs.Read(o).TrimStart('\uFEFF')) is System.Text.Json.Nodes.JsonArray arr)
                 foreach (var x in arr.OfType<System.Text.Json.Nodes.JsonObject>())
                     l.Add(new Source { emu = (string?)x["emu"] ?? "", name = (string?)x["name"] ?? "", path = (string?)x["path"] ?? "", saves = (int?)x["saves"] ?? 0, states = (int?)x["states"] ?? 0, newest = (string?)x["newest"] ?? "" });
@@ -298,12 +300,13 @@ public static class ImportSaves
     }
 
     /// what is on this PC (and in the folder picked by hand, with its folders three levels down)
-    public static List<Source> Scan(string? extra = null)
+    /// root: the install folder picked in the first install (Windows: its own copies are not counted; the script is the setup's), else this one
+    public static List<Source> Scan(string? extra = null, string? root = null)
     {
         // a test: OASIS_FAKE_IMPORT=<n> finds n made-up emulators (pictures of the Saves page with its list; nothing is read or copied)
         if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_FAKE_IMPORT"), out var fake) && fake > 0)
             return Enumerable.Range(0, fake).Select(i => new Source { emu = "fake", name = new[] { "DuckStation", "PCSX2", "Dolphin", "PPSSPP", "RetroArch" }[i % 5], path = $@"C:\Users\Player\AppData\Roaming\Emulator{i + 1}\saves", saves = 3 + i * 4, states = i, newest = "2026-12-1" + i }).ToList();
-        if (OperatingSystem.IsWindows()) return ScanWindows(extra);
+        if (OperatingSystem.IsWindows()) return ScanWindows(extra, root);
         var list = new List<Source>(); var seen = new HashSet<string>(); var claimed = new HashSet<string>(); var imported = Imported();
         void Consider(string emu, string d, string name)
         {

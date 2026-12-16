@@ -31,7 +31,7 @@ public class FoundWindow : Window
         catch { return null; }
     }
     /// what of Oasis Play is open now (ES-DE, the games, an emulator): a program started from the install folder
-    static List<string> Running(string root)
+    public static List<string> Running(string root)
     {
         var r = new List<string>(); var me = Environment.ProcessId.ToString(); var pre = root.TrimEnd('/') + "/";
         foreach (var d in Directory.GetDirectories("/proc"))
@@ -50,6 +50,23 @@ public class FoundWindow : Window
     }
     static string P(string path) => "‎" + path + "‎";   // (a path in Arabic text: its slashes stay where they are)
     static System.Version? V(string s) { s = s.Trim().TrimStart('v'); if (!s.Contains('.')) s += ".0"; return System.Version.TryParse(s, out var v) ? v : null; }
+
+    /// Linux "Update and repair" (the setup's found page, SetupShell.cs): this setup's program in the same way as an update, then the checks
+    /// of "Check and fix" and what is missing put back; each step said; false when something failed
+    public static bool Work(string root, bool older, string mine, JsonArray catalog, Action<string, string> say)
+    {
+        bool copied = false, failed = false;
+        try
+        {
+            var dir = Path.GetDirectoryName(Environment.ProcessPath!)!;
+            if (!older && mine != "") { say("Copying Oasis Play's files", "جاري نسخ ملفات Oasis Play"); copied = SelfUpdate.InstallFrom(dir); if (!copied) failed = true; }
+            say("Checking everything Oasis Play needs", "جاري فحص كل شي يحتاجه Oasis Play");
+            var fix = Repair.Checks(catalog).Where(c => !c.ok && c.fix != null && !(copied && c.id == "program")).Select(c => c.fix!).Distinct().ToList();
+            if (fix.Count > 0) { Ui.Log("found: fixing " + string.Join(",", fix)); Repair.Fix(fix, (en, ar) => { if (en.Contains("failed")) failed = true; say(en, ar); }); }
+        }
+        catch (Exception x) { Ui.Log("found: " + x.Message); failed = true; }
+        return !failed;
+    }
 
     public bool New;   // "install a new copy somewhere else": the setup's pages come next
     bool busy;

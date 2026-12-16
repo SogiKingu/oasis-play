@@ -33,15 +33,57 @@ public sealed partial class LibraryView
         var shotR = new Rect(inner.X, y, inner.Width, inner.Width * 9 / 16);
         if ((game.Shot ?? game.Title ?? game.Cover) is { } pic) { using (dc.PushClip(new RoundedRect(shotR, Ds.RCard * U))) Faded(dc, "grid " + s.Name, pic, shotR, fill: true); }
         else dc.DrawRectangle(Br(A(Th.Text, 0.06)), null, shotR, Ds.RCard * U, Ds.RCard * U);
+        // (as the mockup: the cover over the picture's bottom corner at the end side, when the picture is another one)
+        if (game.Cover is { } gc && (game.Shot ?? game.Title) != null)
+        {
+            double cvh = shotR.Height * 0.62, cvw = cvh * 0.75;
+            var cvr = new Rect(Rtl ? shotR.Right - 14 * U - cvw : shotR.X + 14 * U, shotR.Bottom - cvh * 0.72, cvw, cvh);
+            dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, cvr.Translate(new Vector(0, 6 * U)).Inflate(3 * U), 10 * U, 10 * U);
+            Picture(dc, gc, cvr, fill: true, corner: 8 * U, at: cvw, placeholder: A(Th.Text, 0.07));
+        }
         y = shotR.Bottom + Ds.S5 * U;
         y += Para(dc, Named(game), Ds.BoxTitle * 1.25 * UT, Th.Text, new Rect(inner.X, y, inner.Width, 0), 2, Bold, Ds.BoxTitle * 1.25 * UT * 1.2) + 2 * U;
         y += Line(dc, (game.Group ?? game.From ?? s).FullName, Ds.Button * UT, Th.Selected, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
-        var facts = GameFacts(game);
-        if (facts != "") y += Para(dc, facts, Ds.Small * UT, Th.Text2, new Rect(inner.X, y, inner.Width, 0), 2, Medium) + Ds.S4 * U;
+        // the facts as small chips (year, kind, players, the maker), as the mockup; they wrap
+        var chips = new[] { game.Year, GenreText(game.Genre), PlayersText(game.Players), game.Developer }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+        if (chips.Count > 0)
+        {
+            double chH = 34 * U, cx = 0, cyy = y, gap = 8 * U;
+            foreach (var c in chips)
+            {
+                var ct = T(c, Ds.Small * UT, Th.Text2, inner.Width * 0.9, 1, Medium); double cwid = ct.Width + 28 * U;
+                if (cx > 0 && cx + cwid > inner.Width) { cx = 0; cyy += chH + gap; }
+                var cr = new Rect(Rtl ? inner.Right - cx - cwid : inner.X + cx, cyy, cwid, chH);
+                dc.DrawRectangle(Br(A(Th.Text, Day ? 0.06 : 0.05)), new Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), cr, chH / 2, chH / 2);
+                Text(dc, ct, cr, 1, true); cx += cwid + gap;
+            }
+            y = cyy + chH + Ds.S5 * U;
+        }
         double playTop = inner.Bottom - Ds.PlayH * U;
+        // last played and how many times, as two small boxes above Play (the mockup's info boxes)
+        {
+            double bh = 84 * U, bw = (inner.Width - 12 * U) / 2, by = playTop - Ds.S5 * U - bh;
+            string last = game.LastPlayed is { Length: >= 8 } lp && DateTime.TryParseExact(lp[..8], "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var ld)
+                ? ((DateTime.Today - ld.Date).TotalDays switch { 0 => Lang.Tr("اليوم", "Today"), 1 => Lang.Tr("أمس", "Yesterday"), 2 => Lang.Tr("قبل يومين", "2 days ago"), var dd and <= 10 => Lang.Tr($"قبل {dd:0} أيام", $"{dd:0} days ago"), var dd and < 30 => Lang.Tr($"قبل {dd:0} يوم", $"{dd:0} days ago"), _ => ld.ToString("d/M/yyyy", System.Globalization.CultureInfo.InvariantCulture) })
+                : Lang.Tr("ما لعبتها", "Not yet");
+            string times = game.PlayCount > 0 ? (game.PlayCount == 1 ? Lang.Tr("مرة وحدة", "Once") : game.PlayCount == 2 ? Lang.Tr("مرتين", "Twice") : Lang.Tr($"{game.PlayCount} مرات", $"{game.PlayCount} times")) : "—";
+            if (by > y + 40 * U)
+            {
+                int k = 0;
+                foreach (var (lab, val) in new[] { (Lang.Tr("آخر مرة", "Last played"), last), (Lang.Tr("مرات اللعب", "Times played"), times) })
+                {
+                    var br = new Rect(Rtl ? inner.Right - (k + 1) * bw - k * 12 * U : inner.X + k * (bw + 12 * U), by, bw, bh); k++;
+                    dc.DrawRectangle(Br(A(Th.Text, Day ? 0.05 : 0.04)), new Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), br, Ds.RCard * U, Ds.RCard * U);
+                    var lt = T(lab, Ds.Caption * UT, Th.Text2, bw - 32 * U, 1, Medium); var vt = T(val, Ds.Button * 1.1 * UT, Th.Text, bw - 32 * U, 1, Bold);
+                    double tx = Rtl ? br.Right - 16 * U : br.X + 16 * U;
+                    dc.DrawText(lt, new Point(Rtl ? tx - lt.Width : tx, br.Y + 14 * U)); dc.DrawText(vt, new Point(Rtl ? tx - vt.Width : tx, br.Y + 14 * U + lt.Height + 6 * U));
+                }
+                playTop = by;   // (the story ends above the boxes)
+            }
+        }
         int lines = (int)((playTop - Ds.S5 * U - y) / (Ds.Body * UT * 1.6));
         if (game.Desc != "" && lines > 0) Para(dc, game.Desc, Ds.Body * UT, A(Th.Text, 0.75), new Rect(inner.X, y, inner.Width, 0), Math.Min(lines, 8), Regular, Ds.Body * UT * 1.6);
-        var play = new Rect(inner.X, playTop, inner.Width, Ds.PlayH * U);
+        var play = new Rect(inner.X, inner.Bottom - Ds.PlayH * U, inner.Width, Ds.PlayH * U);
         PillButton(dc, play, "", Lang.Tr("العب", "Play"), true, Area == Zone.Buttons && AreaCode == Pads.South);
         Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, play.Height / 2);
 
@@ -128,7 +170,9 @@ public sealed partial class LibraryView
         using (dc.PushClip(new Rect(0, top * U, W, (bottom - top) * U)))
             for (int i = 0; i < n; i++)
             {
-                double d = i - SysPos, ad = Math.Abs(d); if (ad > 5.5) continue;
+                // round and round, as a wheel: the last ones above the first (the list ran only downwards from "All")
+                double d = i - SysPos; if (n > 7) d -= n * Math.Round(d / n);
+                double ad = Math.Abs(d); if (ad > 5.5) continue;
                 double grow = Math.Max(0, 1 - ad), h = small + (big - small) * grow;
                 double yc = cy + d * pitch + Math.Sign(d) * Math.Min(ad, 1) * (big - small) / 2;
                 var box = S(lx, yc - h / 2, listW, h); bool sel = i == Sys;
@@ -138,7 +182,7 @@ public sealed partial class LibraryView
                     if (grow > 0.02) dc.DrawRectangle(Br(A(Colors.White, (Day ? 0.6 : 0.08) * grow)), null, box, 28 * U, 28 * U);
                     if (sel && ad < 0.3) Ring(dc, box, 28 * U);
                     var lb = box.Deflate(new Thickness(listW * 0.15 * U, h * 0.18 * U));
-                    SysLogo(dc, Systems[i], lb, 2600 + 4000 * grow, sel);
+                    SysLogo(dc, Systems[i], lb, 2600 + 4000 * grow, sel, 1 + 0.9 * grow);
                 }
                 Hit(box, HitKind.System, i);
             }
@@ -147,7 +191,8 @@ public sealed partial class LibraryView
         double iw = Math.Min(820, cw - lx - listW - 2 * Ds.Margin - 60);
         var col = E(Math.Max(Ds.Margin, 120), 0, iw, 0);
         var name = cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName;
-        var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
+        var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind)
+            : cur.Tile && cur.Name == "all" ? Lang.Tr($"ألعابك كلها في {Systems.Count(x => LibData.Real(x))} جهاز", $"All your games, on {Systems.Count(x => LibData.Real(x))} systems") : "";
         var story = cur.Desc;
         var nt = T(name, Ds.Hero * 1.2 * UT, Th.Text, col.Width, 1, Bold);
         double storyH = story != "" ? T(story, Ds.Body * UT, Th.Text, col.Width, 6, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, Ds.Body * UT * 1.75).Height : 0;

@@ -85,7 +85,8 @@ public static class Existing
     {
         var list = new List<Found>(Picked);
         void Add(Found? f) { if (f != null && !list.Any(o => Paths.Real(o.Roms) == Paths.Real(f.Roms))) list.Add(f); }
-        try { Add(EmuDeck()); } catch (Exception x) { Ui.Log("found before, EmuDeck: " + x.Message); }
+        try { Add(OperatingSystem.IsWindows() ? EmuDeckWin() : EmuDeck()); } catch (Exception x) { Ui.Log("found before, EmuDeck: " + x.Message); }
+        if (OperatingSystem.IsWindows()) try { foreach (var f in WinOthers()) Add(f); } catch (Exception x) { Ui.Log("found before, RetroBat/LaunchBox: " + x.Message); }
         try { Add(RetroDeck()); } catch (Exception x) { Ui.Log("found before, RetroDECK: " + x.Message); }
         try { Add(EsDe()); } catch (Exception x) { Ui.Log("found before, ES-DE: " + x.Message); }
         list.RemoveAll(f => Ours(f.Roms));
@@ -118,6 +119,46 @@ public static class Existing
         // its saves folder (<saves>/<emulator>/saves and /states): looked through like a folder picked by hand (FromFolder), so the saves
         // are found even when the emulator's own settings no longer point there
         return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), Dir(savesDir) ? new() { savesDir } : new());
+    }
+
+    // ---------- Windows (the same rules as installer/GamesFrom.ps1 Find-Existing, which the PowerShell setup used)
+    static IEnumerable<string> WinDrives() => DriveInfo.GetDrives().Where(d => { try { return d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Removable; } catch { return false; } }).Select(d => d.RootDirectory.FullName);
+    /// EmuDeck on Windows: %APPDATA%\EmuDeck\settings.ps1 (older: %USERPROFILE%\EmuDeck\settings.ps1), PowerShell lines like
+    /// $romsPath="D:\Emulation\roms"; no file (copied from another PC): an Emulation folder on any drive as EmuDeck makes it
+    static Found? EmuDeckWin()
+    {
+        var app = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var file = new[] { Path.Combine(app, "EmuDeck", "settings.ps1"), Path.Combine(H, "EmuDeck", "settings.ps1") }.FirstOrDefault(File.Exists);
+        var v = new Dictionary<string, string>();
+        if (file != null)
+            foreach (var line in File.ReadLines(file))
+            {
+                var m = Regex.Match(line, @"^\s*\$(emulationPath|romsPath|biosPath|savesPath|storagePath)\s*=\s*[""']?([^""']+)[""']?");
+                if (m.Success) v[m.Groups[1].Value] = m.Groups[2].Value.Trim().TrimEnd('\\');
+            }
+        else if (WinDrives().Select(d => Path.Combine(d, "Emulation")).FirstOrDefault(e => File.Exists(Path.Combine(e, "roms", "psx", "systeminfo.txt"))) is { } e0) v["emulationPath"] = e0;
+        if (!v.ContainsKey("emulationPath") && !v.ContainsKey("romsPath")) return null;
+        string home = v.GetValueOrDefault("emulationPath") ?? Path.GetDirectoryName(v["romsPath"])!;
+        string roms = v.GetValueOrDefault("romsPath") ?? Path.Combine(home, "roms"), bios = v.GetValueOrDefault("biosPath") ?? Path.Combine(home, "bios");
+        string storage = v.GetValueOrDefault("storagePath") ?? Path.Combine(home, "storage"), savesDir = v.GetValueOrDefault("savesPath") ?? Path.Combine(home, "saves");
+        if (!Dir(roms)) return null;
+        var saves = new List<(string, string)> { ("rpcs3", Path.Combine(storage, "rpcs3")), ("cemu", Path.Combine(roms, "wiiu")) };
+        foreach (var s in new[] { "eden", "yuzu", "citron", "suyu", "sudachi", "torzu" }) saves.Add(("switch", Path.Combine(storage, s)));
+        return new Found("emudeck", "EmuDeck", home, roms, Dir(bios) ? bios : "", saves.Where(s => Dir(s.Item2)).ToList(), Dir(savesDir) ? new() { savesDir } : new());
+    }
+    /// RetroBat (<drive>\RetroBat: roms and bios in it, its own ES-DE) and LaunchBox (its Games folder, a folder per platform name),
+    /// on any drive or in the person's folder
+    static IEnumerable<Found> WinOthers()
+    {
+        foreach (var tp in WinDrives().Append(H))
+        {
+            var rb = Path.Combine(tp, "RetroBat");
+            if (Dir(Path.Combine(rb, "roms")) && (File.Exists(Path.Combine(rb, "retrobat.exe")) || Dir(Path.Combine(rb, "emulationstation"))))
+                yield return new Found("retrobat", "RetroBat", rb, Path.Combine(rb, "roms"), Dir(Path.Combine(rb, "bios")) ? Path.Combine(rb, "bios") : "", new(), Dir(Path.Combine(rb, "saves")) ? new() { Path.Combine(rb, "saves") } : new());
+            var lb = Path.Combine(tp, "LaunchBox");
+            if (File.Exists(Path.Combine(lb, "LaunchBox.exe")) && SystemsWithGames(Path.Combine(lb, "Games")) > 0)
+                yield return new Found("launchbox", "LaunchBox", lb, Path.Combine(lb, "Games"), "", new(), new());
+        }
     }
 
     static Found? RetroDeck()
@@ -164,14 +205,17 @@ public static class Existing
     /// a folder the person picked (EmuDeck's Emulation folder on another drive, RetroDECK's folder, an ES-DE ROMs folder): what it is, from what is inside
     public static Found? FromFolder(string dir)
     {
-        dir = dir.TrimEnd('/'); if (!Dir(dir)) return null;
-        string P(string n) => Path.Combine(dir, n);
+        dir = dir.TrimEnd('/', '\\'); if (!Dir(dir)) return null;
+        string P(string n) => Path.Combine(dir, n.Replace('/', Path.DirectorySeparatorChar));
         if (Dir(P("roms")) && (Dir(P("storage")) || Dir(P("tools")) || File.Exists(Path.Combine(dir, "roms", "psx", "systeminfo.txt"))))
         {
             var saves = new List<(string, string)> { ("rpcs3", P("storage/rpcs3")), ("cemu", P("roms/wiiu")) };
             foreach (var s in new[] { "eden", "yuzu", "citron", "suyu", "sudachi", "torzu" }) saves.Add(("switch", P("storage/" + s)));
             return new Found("emudeck", "EmuDeck", dir, P("roms"), Dir(P("bios")) ? P("bios") : "", saves.Where(s => Dir(s.Item2)).ToList(), Dir(P("saves")) ? new() { P("saves") } : new());
         }
+        if (OperatingSystem.IsWindows() && Dir(P("roms")) && (File.Exists(P("retrobat.exe")) || Dir(P("emulationstation"))))
+            return new Found("retrobat", "RetroBat", dir, P("roms"), Dir(P("bios")) ? P("bios") : "", new(), Dir(P("saves")) ? new() { P("saves") } : new());
+        if (OperatingSystem.IsWindows() && File.Exists(P("LaunchBox.exe")) && Dir(P("Games"))) return new Found("launchbox", "LaunchBox", dir, P("Games"), "", new(), new());
         if (Dir(P("roms")) && Dir(P("states")))
             return new Found("retrodeck", "RetroDECK", dir, P("roms"), Dir(P("bios")) ? P("bios") : "", Dir(P("saves")) ? new() { ("ra-folders", P("saves")) } : new(), new[] { P("saves"), P("storage") }.Where(Dir).ToList());
         if (Dir(P("roms"))) return new Found("folder", Path.GetFileName(dir), dir, P("roms"), Dir(P("bios")) ? P("bios") : "", new(), new() { dir });

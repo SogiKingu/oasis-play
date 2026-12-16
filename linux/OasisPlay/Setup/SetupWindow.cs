@@ -41,7 +41,7 @@ public partial class SettingsView : UserControl
     /// a saved Settings (its last page shown): the host makes a new one next time
     public bool Finished => finished;
     /// the host's way back (○ / B, Esc in the games window): back a page, or to the games
-    public void Back() => Guard(HubBack);
+    public void Back() { if (finished && !settings && !FromGames && !instFailed) { Close(); return; } Guard(HubBack); }   // (the setup's end: "Close")
     /// a section by its key (emus, play, saves, players, look, extras, repair, updates)
     public void GoTo(string key) => Guard(() => GoSection(key));
     /// the section shown (its key)
@@ -66,7 +66,7 @@ public partial class SettingsView : UserControl
     readonly List<Control> pagesAll = new(); List<Control> pages = new(); int at;
     readonly Dictionary<Control, string> titles = new();
     readonly TextBlock stepText; readonly UniformGrid steps; readonly ScrollViewer sv; readonly Button next, back, quit;
-    bool running, finished;
+    bool running, finished, instFailed; string instNotes = "";
 
     // choices
     TextBox rootBox = null!, gamesBox = null!, saveBox = null!, raUser = null!, raPass = null!;
@@ -172,7 +172,8 @@ public partial class SettingsView : UserControl
         async void Scan()
         {
             more.IsEnabled = false; msg.Text = Tr("نشوف إذا فيه ملفات حفظ من محاكيات ثانية في جهازك …", "Looking for saves from other emulators on this PC …"); msg.Foreground = Gray;
-            var found = await Task.Run(() => { try { return ImportSaves.Scan(extra); } catch (Exception x) { Ui.Log("import saves: " + x.Message); return new List<ImportSaves.Source>(); } });
+            var r0 = settings ? null : rootBox?.Text?.Trim();   // (the first install: the folder picked; read here, the scan runs on its own thread)
+            var found = await Task.Run(() => { try { return ImportSaves.Scan(extra, r0); } catch (Exception x) { Ui.Log("import saves: " + x.Message); return new List<ImportSaves.Source>(); } });
             Show(found); more.IsEnabled = true;
         }
         more.Click += async (_, _) => { var d = await PickFolder(); if (d != null) { extra = d; Scan(); } };
@@ -700,7 +701,7 @@ public partial class SettingsView : UserControl
 
         // ----- where
         var pw = settings ? Step(Tr("المجلدات", "Folders"), Tr("مكان البرنامج، ومجلد ألعابك، ومجلد ملفات النظام (BIOS).", "Where the program is, your games folder and your BIOS folder.")) : Step(Tr("وين تثبّت؟", "Where to install?"), Tr("مكان البرنامج ومحاكياته، ومكان ألعابك.", "Where the program and its emulators go, and where your games are.")); pWhere = pw;
-        var defRoot = settings ? Paths.Root : Path.Combine(Home, "Emulation");
+        var defRoot = settings ? Paths.Root : Path.Combine(WinDrive ?? Home, "Emulation");   // (Windows: C:\Emulation, as Install.ps1)
         // the first install: three numbered parts, the way the user picked them (2026-12-07): 1 the program, 2 your games (what was used
         // before, EmuDeck / RetroDECK / ES-DE, is read here: kept where it is, copied or moved, GamesFrom.cs), 3 BIOS and saves
         Text(pw, settings ? Tr("مكان التثبيت", "Install location") : Tr("١. البرنامج والمحاكيات", "1. The program and emulators"), 18, White, true, "0,6,0,4");
@@ -1174,6 +1175,7 @@ public partial class SettingsView : UserControl
         // every program found, the one with the most games first and chosen (the list shows them all, to pick another or none)
         foundList = list.OrderByDescending(x => Existing.SystemsWithGames(x.Roms)).ToList(); if (foundList.Count > 0) UseFound(foundList[0]); else ShowFromPage();
         if (App.Args.SkipWhile(a => a != "--from-kind").Skip(1).FirstOrDefault() is { } tk && fromCur != null) SetFromKind(tk);   // test: setup --page 2 --from-kind copy|move
+        if (App.Args.Contains("--from-none") && fromCur != null) { DontUse(); if (App.Args.SkipWhile(a => a != "--games").Skip(1).FirstOrDefault() is { } tg) gamesBox.Text = tg; }   // test: nothing used, the --games folder kept
         foundDone = true;
     }
     bool foundDone;   // (the test install, --go, waits for it: a program found moves our folder away from its own)
@@ -1182,13 +1184,20 @@ public partial class SettingsView : UserControl
     Found? fromCur; List<Found> foundList = new(); bool fromSaves = true; string fromSize = ""; bool fromMovedRoot;
     Border foundCard = null!; StackPanel foundPanel = null!, fromOpts = null!, fromChecks = null!; WrapPanel fromLinks = null!; Control? otherRow;
     TextBlock destLabel = null!, gamesNote = null!, biosTitle = null!, biosHelp = null!, fromNote = null!;
-    static bool Inside(string a, string b) { a = a.TrimEnd('/'); b = b.TrimEnd('/'); return a != "" && b != "" && (a == b || a.StartsWith(b + "/")); }
+    static bool Inside(string a, string b)
+    {
+        // (Windows: either slash, any case, as Install.ps1's Get-FoundInside)
+        if (OperatingSystem.IsWindows()) { a = a.Replace('\\', '/').ToLowerInvariant(); b = b.Replace('\\', '/').ToLowerInvariant(); }
+        a = a.TrimEnd('/'); b = b.TrimEnd('/'); return a != "" && b != "" && (a == b || a.StartsWith(b + "/"));
+    }
+    /// Windows: the system drive's top (C:\), where the setup suggests its folders; null elsewhere
+    static string? WinDrive => OperatingSystem.IsWindows() ? (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:") + "\\" : null;
 
     void UseFound(Found f)
     {
         var r = rootBox.Text?.Trim() ?? "";
         fromMovedRoot = Inside(r, f.Home) || Inside(f.Home, r) || Inside(f.Roms, r);
-        if (fromMovedRoot) rootBox.Text = Path.Combine(Home, "OasisPlay");   // our folder apart from theirs (their games and settings stay theirs)
+        if (fromMovedRoot) rootBox.Text = Path.Combine(WinDrive ?? Home, "OasisPlay");   // our folder apart from theirs (their games and settings stay theirs)
         fromCur = f; fromPath = f.Roms; fromName = f.Name; fromSaves = true; fromSize = "";
         biosBox.Text = f.Bios; SetFromKind("keep");
         Ui.Log($"found before: using {f.Name} ({f.Roms})");
@@ -1387,7 +1396,7 @@ public partial class SettingsView : UserControl
         foreach (var (p, sid) in gameSys.OrderByDescending(kv => gameScan.Folders.FirstOrDefault(f => f.Path == kv.Key)?.Games ?? 0))
         {
             var sy = AllSystems.FirstOrDefault(s => (string)s["id"]! == sid); if (sy == null || !ids.Contains(sid)) continue;
-            var folder = (string)sy["folder"]!; if (!map.ContainsKey(folder) && p.TrimEnd('/') != Path.Combine(root, folder)) map[folder] = p;
+            var folder = (string)sy["folder"]!; if (!map.ContainsKey(folder) && !string.Equals(p.TrimEnd('/', '\\'), Path.Combine(root, folder).TrimEnd('/', '\\'), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) map[folder] = p;
         }
         return map;
     }
@@ -1415,7 +1424,7 @@ public partial class SettingsView : UserControl
             {
                 long? min = (long?)it["minKB"] * 1024, max = (long?)it["maxKB"] * 1024;
                 var pats = it["match"]!.AsArray().Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape((string)x!).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-                var h = files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max)).Select(f => f.FullName).Distinct().OrderBy(x => x).Take(200).ToList();
+                var h = files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max)).Select(f => f.FullName).Distinct().OrderBy(x => x, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture).Take(200).ToList();   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
                 if (h.Count > 0) res[(string)it["id"]!] = h;
             }
             return (files.Count, res);
@@ -1820,7 +1829,8 @@ public partial class SettingsView : UserControl
 
     async Task Next()
     {
-        if (finished) { Close(); return; }
+        if (await SuFNext()) return;   // (the found page: "Update and repair" or a new copy, SetupFound.cs)
+        if (finished) { if (OperatingSystem.IsWindows() && !settings && !instFailed && !FromGames) WinSetup.OpenGames(rootBox.Text!.Trim()); Close(); return; }
         var pg = pages[at];
         if (!await PageOk(pg)) return;
         if (pg != pEnd) { at++; ShowPage(); return; }
@@ -1870,11 +1880,13 @@ public partial class SettingsView : UserControl
         for (int i = 0; i < 1200 && biosBusy; i++) await Task.Delay(100);
         try { SaveMenuLook(); } catch { }
         var (sel, emus) = BuildSelection();
-        if (OperatingSystem.IsWindows() && !settings) { status.Text = Tr("التثبيت في ويندوز من برنامج التثبيت نفسه.", "On Windows, installing is done by the setup itself.") + L; return; }   // (only Settings here; the Windows install is Install.ps1)
+        // (Windows: the first install runs the setup folder's own installer\Install-Steps.ps1, WinSetup.cs; a build outside a setup folder can't)
+        if (OperatingSystem.IsWindows() && !settings && !WinSetup.Active) { status.Text = Tr("ما لقيت ملفات برنامج التثبيت (مجلد installer). شغّل Setup.exe من المجلد اللي فكّيته.", "Couldn't find the setup's files (the installer folder). Run Setup.exe from the folder you extracted.") + L; return; }
         running = true; next.IsEnabled = false; back.IsEnabled = false; quit.IsEnabled = false; next.Content = "…"; logBox.IsVisible = true; endTitle.Text = (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + L;
         // Windows: the same save as the PowerShell Settings (Install.ps1 Start-Save): its selection file, then Install-Steps.ps1 -Modify,
         // hidden, its status file read into the same bar and lines (WinSave)
-        WinSave? win = OperatingSystem.IsWindows() ? new WinSave(WinSelection(sel, emus), WinSaveArgs(sel)) : null;
+        // (the first install: Install.ps1's own Start-Save, its full selection and arguments, the setup folder's Install-Steps.ps1)
+        WinSave? win = OperatingSystem.IsWindows() ? new WinSave(WinSelection(sel, emus), WinSaveArgs(sel), settings ? null : Path.Combine(WinSetup.Installer!, "Install-Steps.ps1")) : null;
         if (win != null && sel.Games != "") try { Directory.CreateDirectory(sel.Games); } catch { }   // (Start-Save makes the games folder first too)
         var inst = new Installer(sel);
         barRow.IsVisible = true; instBar.Value = 0; instBar.Foreground = Accent; SetBar(0);
@@ -1898,16 +1910,17 @@ public partial class SettingsView : UserControl
             win.Detail += d => Dispatcher.UIThread.Post(() => { if (stepText != "") status.Text = stepText + (d != "" ? "\n" + d : "") + L; });   // (how much came down: Install-Steps' Detail)
         }
         string? err = win != null ? await Task.Run(win.Run) : await Task.Run(inst.Run);
-        if (err == null && !settings && pHandheld != null) try { Handheld.Save(HandheldChoices(), rootBox.Text!.Trim()); } catch (Exception x) { Ui.Log("handheld: " + x.Message); }   // the handheld step's choices (Settings writes its own)
+        if (err == null && !settings && pHandheld != null && win == null) try { Handheld.Save(HandheldChoices(), rootBox.Text!.Trim()); } catch (Exception x) { Ui.Log("handheld: " + x.Message); }   // the handheld step's choices (Settings writes its own)
         barTimer.Stop(); if (err == null) { SetBar(100); instBar.Foreground = Green; }
-        finished = true; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
+        finished = true; instFailed = err != null; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
+        if (err == null && win != null && !settings && !FromGames) next.Content = Tr("افتح Oasis Play", "Open Oasis Play");   // (Windows, as Install.ps1: the games open, then the setup closes)
         // from the games screen: back to the games by itself (Players.SettingsFromGames opens them when this window closes)
         if (FromGames && err == null) { next.Content = Tr("ارجع للعب", "Back to games"); DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(1.5)); }
         if (err == null && !settings && (gamesBox.Text?.Trim() ?? "") is { Length: > 0 } ag) { agText.Text = Tr($"تبي تضيف ألعاب؟ حطها في {ag} في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.", $"Want to add games? Put them in {ag}, in their system's folder, and they show up by themselves when you open the program.") + L; addGames.IsVisible = true; }
         if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب للعب، و \"Oasis Play - Settings\" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop to play, and \"Oasis Play - Settings\" for settings. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }
         else status.Text = (settings ? Tr("صار خطأ: ", "Something went wrong: ") + err + Tr("\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message.") : Tr("التثبيت ما كمل: ", "The install didn't finish: ") + err + Tr("\nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message.")) + L;
         if (FromGames && err == null) status.Text = Tr("جاري الرجوع للعب…", "Going back to the games…") + L;
-        else if (inst.Notes.Count > 0) status.Text += "\n\n" + string.Join("\n", inst.Notes) + L;   // what is still needed on this system (e.g. Flatpak)
+        else if (inst.Notes.Count > 0) { status.Text += "\n\n" + string.Join("\n", inst.Notes) + L; instNotes = string.Join("\n", inst.Notes); }   // what is still needed on this system (e.g. Flatpak)
     }
 
     /// the choices on the pages, for the save (Installer.cs on Linux, Install-Steps.ps1 on Windows)
@@ -1985,13 +1998,29 @@ public partial class SettingsView : UserControl
             ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores), ["assets"] = Arr(s.Assets), ["files"] = files,
         };
         if (s.FromPath != "") { o["fromKind"] = s.FromKind; o["fromPath"] = s.FromPath; o["fromName"] = s.FromName; }   // (GamesFrom: Settings' "put the games back")
+        if (settings) return o;
+        // the first install (Start-Save without -Settings): the person's own folder per system, the handheld step, the in-game menu's look
+        // and button, the saves of before (Install-Steps.ps1 writes Tools\handheld.json, menu-look.txt, menu-button.json and copies them)
+        if (s.GameFolders.Count > 0) o["gameFolders"] = new JsonObject(s.GameFolders.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)JsonValue.Create(kv.Value))));
+        if (pHandheld != null) { var h = HandheldChoices(); o["handheld"] = new JsonObject { ["dock"] = h.Dock, ["dockQuality"] = h.DockQuality, ["bigText"] = h.BigText, ["saveLow"] = h.SaveLow, ["saveSleep"] = h.SaveSleep, ["saver"] = h.Saver }; }
+        o["menuLook"] = "desert";
+        o["menuButton"] = FirstMenuButton();
+        if (s.Import.Count > 0) o["importSaves"] = new JsonArray(s.Import.Select(x => (JsonNode?)new JsonObject { ["emu"] = x.emu, ["name"] = x.name, ["path"] = x.path, ["saves"] = x.saves, ["states"] = x.states, ["newest"] = x.newest }).ToArray());
         return o;
     }
-    /// Install-Steps.ps1's arguments after -File (Start-Save's: the install folder is the payload too in Settings)
+    /// the first install's menu button (Install.ps1 Get-MenuButton: no card there, so the payload's own menu-button.json, else Home)
+    static string FirstMenuButton()
+    {
+        try { if (WinSetup.Payload is { } pl && (string?)JsonNode.Parse(File.ReadAllText(Path.Combine(pl, "Tools", "menu-button.json")))?["button"] is { } b && b is "sticks" or "startselect") return b; } catch { }
+        return "home";
+    }
+    /// Install-Steps.ps1's arguments after -File (Start-Save's: the install folder is the payload too in Settings; the first install: the
+    /// folder picked, the setup's payload, no -Modify)
     List<string> WinSaveArgs(Selection s)
     {
         var root = s.Root.TrimEnd('\\'); if (root.Length == 2 && root[1] == ':') root += "\\";
-        var a = new List<string> { "-Root", root, "-Payload", root, "-StatusFile", WinSave.StatusFile, "-Selection", WinSave.SelFile, "-Lang", Lang.Code, "-Modify" };
+        var a = new List<string> { "-Root", root, "-Payload", settings ? root : WinSetup.Payload ?? root, "-StatusFile", WinSave.StatusFile, "-Selection", WinSave.SelFile, "-Lang", Lang.Code };
+        if (settings) a.Add("-Modify");
         if (s.Games != "") { a.Add("-Games"); a.Add(s.Games); }
         if (s.Profile != "") { a.Add("-Profile"); a.Add(s.Profile); }
         a.Add("-Saves"); a.Add(s.Saves); if (s.Saves == "Folder") { a.Add("-SaveFolder"); a.Add(s.SaveFolder); }
@@ -2131,6 +2160,29 @@ public partial class SettingsView : UserControl
         if (wiz != null && !settings) { Opened += async (_, _) => await WizWalk(wiz); return; }
         // setup --padtest [--shot f --wait s]: "Try your controller" opens by itself (a picture of it after s seconds, then both close)
         if (a.Contains("--padtest")) { Opened += async (_, _) => { var t = new PadTest(Win); if (Shot.File is { } pf) t.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Shot.Save(t, pf); t.Close(); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var pw) ? pw : 2)); await t.ShowDialog(Win); }; return; }
-        if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (a.Contains("--shot-page")) ShotPage(f); else Shot.Save(Win, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
+        // setup --press "next,next,down,a,wait 2,next,..." [--shot f]: pressed one by one as a person does (next / back = the buttons,
+        // the rest go through PadNav as the controller's), each page's picture as f-<n>.png, the last as f. The window needs no focus
+        if (a.SkipWhile(x => x != "--press").Skip(1).FirstOrDefault() is { } presses)
+        {
+            Opened += async (_, _) =>
+            {
+                await Task.Delay(2500); int n = 0;
+                double sc = double.TryParse(a.SkipWhile(x => x != "--shot-scale").Skip(1).FirstOrDefault(), System.Globalization.CultureInfo.InvariantCulture, out var sk0) ? sk0 : 1;
+                for (int i = 0; i < 300 && !settings && !foundDone; i++) await Task.Delay(100);
+                foreach (var raw in presses.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (raw.StartsWith("wait ")) { await Task.Delay(TimeSpan.FromSeconds(double.Parse(raw[5..], System.Globalization.CultureInfo.InvariantCulture))); continue; }
+                    if (raw == "shot") { if (Shot.File is { } sf) await Shot.SnapAsync(Win, Path.ChangeExtension(sf, null) + "-" + (++n) + ".png", sc); continue; }
+                    if (raw == "next") await Task.WhenAny(Next(), Task.Delay(1500)); else if (raw == "back") Back(); else PadNav.Feed(Win, raw);
+                    Ui.Log($"setup press: {raw} -> page {at} '{(at < pages.Count && titles.TryGetValue(pages[at], out var tt) ? tt : "")}'{(finished ? " (finished)" : "")}");
+                    await Task.Delay(700);
+                }
+                if (Shot.File is { } lf) { await Task.Delay(1500); await Shot.SnapAsync(Win, lf, sc); }
+                if (!a.Contains("--stay")) { for (int i = 0; i < 600 && running && !finished; i++) await Task.Delay(500); Close(); }
+            };
+            return;
+        }
+        // (the screen's own renderer first, as the games' pictures: the old way dropped words inside the setup's scaled canvas)
+        if (Shot.File is { } f) Opened += (_, _) => DispatcherTimer.RunOnce(async () => { if (a.Contains("--shot-page")) ShotPage(f); else if (a.Contains("--shot-rtb") || !await Shot.SnapAsync(Win, f, double.TryParse(a.SkipWhile(x => x != "--shot-scale").Skip(1).FirstOrDefault(), System.Globalization.CultureInfo.InvariantCulture, out var sk) ? sk : 1)) Shot.Save(Win, f); Close(); }, TimeSpan.FromSeconds(double.TryParse(a.SkipWhile(x => x != "--wait").Skip(1).FirstOrDefault(), out var ws) ? ws : 1.5));   // --wait <seconds>: checks that take a while (the saves page)
     }
 }

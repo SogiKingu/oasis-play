@@ -39,7 +39,7 @@ public static class WinJobs
     /// reads repair.ps1's Get-RepairChecks): its exit code (-1: did not start or took too long) and what it printed (UTF-8)
     public static (int code, string output) PsCommand(string command, int timeoutMs, string label)
     {
-        var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, WorkingDirectory = Tools };
+        var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, WorkingDirectory = Directory.Exists(Tools) ? Tools : Path.GetTempPath() };   // (the setup: no Tools yet)
         foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes("[Console]::OutputEncoding = [Text.Encoding]::UTF8; " + command)) }) psi.ArgumentList.Add(a);
         return RunWait(psi, timeoutMs, label);
     }
@@ -93,11 +93,12 @@ public class WinSave
     public static string StatusFile => Path.Combine(Path.GetTempPath(), "emu-setup-status.txt");
     public static string SelFile => Path.Combine(Path.GetTempPath(), "emu-setup-selection.json");
     static string LogFile => Path.ChangeExtension(StatusFile, ".log");
-    readonly System.Text.Json.Nodes.JsonObject sel; readonly List<string> args;
+    readonly System.Text.Json.Nodes.JsonObject sel; readonly List<string> args; readonly string? script;
     public event Action<int, string>? Step;   // the step and its text in the window's language
     public event Action<string>? Detail;      // a download's "how much came down", "" when none
     public event Action<string>? Tail;        // the log's last lines
-    public WinSave(System.Text.Json.Nodes.JsonObject selection, List<string> arguments) { sel = selection; args = arguments; }
+    /// script: Install-Steps.ps1 to run (the first install: the setup's own, installer\Install-Steps.ps1), else the installed one
+    public WinSave(System.Text.Json.Nodes.JsonObject selection, List<string> arguments, string? script = null) { sel = selection; args = arguments; this.script = script; }
 
     /// the selection as written (for the test: compared with what Install.ps1 writes)
     public static void Write(System.Text.Json.Nodes.JsonObject sel, string file) =>
@@ -106,7 +107,7 @@ public class WinSave
     /// null when done, else what went wrong (in the window's language)
     public string? Run()
     {
-        var steps = Path.Combine(WinJobs.Tools, "Setup", "Install-Steps.ps1");
+        var steps = script ?? Path.Combine(WinJobs.Tools, "Setup", "Install-Steps.ps1");
         if (!File.Exists(steps)) return Tr("ما لقيت برنامج الحفظ (Install-Steps.ps1) في مجلد Oasis Play. شغّل \"افحص وصلّح\".", "Couldn't find the save program (Install-Steps.ps1) in the Oasis Play folder. Run \"Check and fix\".");
         try { File.Delete(StatusFile); File.Delete(LogFile); } catch { }
         Write(sel, SelFile);
