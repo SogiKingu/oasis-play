@@ -248,7 +248,7 @@ public sealed partial class LibraryView
                 var box = S(m + c * (tw + gap), yy, tw, th); double rc = 24 * U;
                 if (sel) box = box.Inflate(new Thickness(tw * 0.02 * U, th * 0.02 * U));
                 dc.DrawRectangle(Br(Day ? A(Colors.White, sel ? 0.75 : 0.5) : A(Colors.White, sel ? 0.09 : 0.04)), sel ? null : new Pen(Br(A(Th.Text, Day ? 0.10 : 0.07)), Math.Max(1, U)), box, rc, rc);
-                if (sel) Ring(dc, box, rc);
+                if (sel && Area != Zone.Top) Ring(dc, box, rc);   // (the arrows up in the top bar: its ring there, FocusRing)
                 var lb = new Rect(box.X + box.Width * 0.17, box.Y + box.Height * 0.2, box.Width * 0.66, box.Height * 0.42);
                 if (SysGlyph(s) is { } glyph && Th.Picture("logos/" + s.Name + ".png") == null) ListTile(dc, s, glyph, box, sel);
                 else SysLogo(dc, s, lb, 9000, sel);
@@ -258,6 +258,7 @@ public sealed partial class LibraryView
                 dc.DrawText(st, new Point(box.Center.X - st.Width / 2, box.Y + box.Height * 0.72));
                 Hit(box, HitKind.System, i);
             }
+        FocusRing(dc);   // (the top bar's ring when the arrows went up to it)
     }
 
     /// a list tile of the shelves (All, Favourites, Last played, Multiplayer) built like a system's tile: its line icon big in a soft
@@ -405,6 +406,17 @@ public sealed partial class LibraryWindow
     bool ShelvesPress(int b, Func<int, int> side, Func<int, int> across)
     {
         if (v.Look is not ("shelves" or "wheel")) return false;
+        // the top bar (Settings, the view, the search, the player …): its buttons with the arrows here too. Up from the shelves' first row
+        // went nowhere: on the shelves the arrows never left the tiles (the games' screens have it: LibraryZones.cs)
+        if (v.Area == LibraryView.Zone.Top)
+        {
+            if (b is Pads.Left or Pads.Right) Step(LibraryView.Zone.Top, b == Pads.Right ? 1 : -1, LibraryView.TopSettings);
+            else if (b is Pads.Down or Pads.East) To(LibraryView.Zone.Row, 0);
+            else if (b == Pads.South) { int code = v.AreaCode; if (code is LibraryView.TopSettings or LibraryView.TopPlayers or LibraryView.TopSearch) To(LibraryView.Zone.Row, 0); TopAction(code); }
+            SetHelp(); return true;
+        }
+        if (b == Pads.Up && v.Look == "shelves" && v.Sys < v.ShelfCols && Along(LibraryView.Zone.Top) is { Count: > 0 } top)
+        { To(LibraryView.Zone.Top, top.Contains(LibraryView.TopSettings) ? LibraryView.TopSettings : top[Lang.En ? 0 : ^1]); return true; }
         int n = v.Systems.Count, to = v.Sys, step = side(b) != 0 ? side(b) : across(b);
         if (v.Look == "shelves") to += step + (b == Pads.Down ? v.ShelfCols : b == Pads.Up ? -v.ShelfCols : 0);
         else to += (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) + (b is Pads.L1 or Pads.R1 ? (b == Pads.R1 ? 1 : -1) : 0);
