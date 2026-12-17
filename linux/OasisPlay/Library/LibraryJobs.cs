@@ -6,8 +6,8 @@
 //   (steam-guide.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded, checked and unpacked for next time (Setup/SelfUpdate.cs, C#).
 //   The PowerShell ones run hidden (Setup/WinJobs.cs). Beside them: the newest saves (Setup/SaveSync.cs) and the emulators' new versions
 //   (Setup/EmuStage.cs).
-// What they have to say comes as a small notice over the games (Notify): saves changed on two devices, Smart App Control, "What's new",
-// the first start's controller check, emulator updates downloading. A new Oasis Play is one line in the top bar ("Update ready"), which
+// What they have to say comes as a small notice over the games (Notify): saves changed on two devices, Smart App Control,
+// the first start's controller check, emulator updates downloading ("What's new" after an update opens by itself: NewsNotice). A new Oasis Play is one line in the top bar ("Update ready"), which
 // opens the question (the card, LibraryStarting.cs): "Update now" closes the games, puts it in (StartGames.exe apply, seconds) and opens
 // them again where they were (UpdateNow); "Later": Windows puts it in by itself when the games close (ApplyOnClose) or before they open
 // next (StartGames.exe), in seconds, no setup pages. Linux: at its next start, as before.
@@ -39,7 +39,7 @@ public sealed partial class LibraryWindow
     // ---------------- the notices: one at a time, under the systems' chips over the games; one with something to do is a button (a click, or the
     // arrows in the top row and ✕), the rest go by themselves
     readonly Queue<(string text, bool warn, Action? act, int ms)> notes = new();
-    Action? noteAct; DateTime noteUntil;
+    Action? noteAct; DateTime noteUntil, noteShown;
     public void Notify(string text, bool warn = false, Action? act = null, int ms = 0) =>
         Dispatcher.UIThread.Post(() => { notes.Enqueue((text, warn, act, ms)); if (v.StartNote == null) NextNote(); });
     void NextNote()
@@ -47,13 +47,18 @@ public sealed partial class LibraryWindow
         v.StartNote = null; noteAct = null;
         if (notes.TryDequeue(out var n))
         {
-            v.StartNote = n.text; v.StartNoteWarn = n.warn; v.StartNoteAction = n.act != null; noteAct = n.act;
+            v.StartNote = n.text; v.StartNoteWarn = n.warn; v.StartNoteAction = n.act != null; noteAct = n.act; noteShown = DateTime.Now;
             noteUntil = DateTime.Now.AddMilliseconds(n.ms > 0 ? n.ms : n.act != null ? 25000 : 12000);
             Ui.Log("library: notice: " + n.text);
         }
         v.InvalidateVisual();
     }
-    void NoteClick() { var a = noteAct; NextNote(); try { a?.Invoke(); } catch (Exception e) { Ui.Log("library: notice: " + e.Message); } }
+    /// a click (or ✕) on the notice; the first second after a notice came is not taken: it was meant for the one before it
+    void NoteClick()
+    {
+        if ((DateTime.Now - noteShown).TotalMilliseconds < 1000) { Ui.Log("library: notice: a click as it changed, not taken"); return; }
+        var a = noteAct; NextNote(); try { a?.Invoke(); } catch (Exception e) { Ui.Log("library: notice: " + e.Message); }
+    }
 
     // ---------------- what a game waits for (set from the jobs' thread): job -> the words shown while it waits.
     // Every game: "who" (Who are you?) and "emu" (the settings guard, it rewrites every emulator's settings). Only that game: its emulator
@@ -168,11 +173,26 @@ public sealed partial class LibraryWindow
         Notify(Lang.Tr("خاصية Smart App Control شغّالة: ويندوز بيمنع المحاكيات والألعاب ما بتفتح. اضغط هنا وطفّها", "Smart App Control is on: Windows blocks the emulators and the games won't open. Click here to turn it off"),
             warn: true, act: () => { try { Process.Start(new ProcessStartInfo("windowsdefender://smartapp/") { UseShellExecute = true }); } catch { WinJobs.Open("windowsdefender:"); } }, ms: 30000);
     }
-    /// after an update: what is new, from the notice (Windows Show-WhatsNew.ps1 -Window, Linux whatsnew --window); it clears the mark itself
+    /// after an update: what is new, in front by itself (Windows: Show-WhatsNew.ps1 over the whole screen, as the updater showed it before the
+    /// games opened at once; Linux: its start shows it before the games, Start.cs). The games wait under it: the controller is ignored meanwhile
+    /// (Run), "Who are you?" comes after it (the "who" step waits for newsShown). It clears the mark itself. Not started (an offscreen test, no
+    /// script): the notice, as before (Show-WhatsNew.ps1 -Window / whatsnew --window from a click).
+    Process? newsShown;
     void NewsNotice()
     {
         var flag = Setup.SelfUpdate.FlagFile; if (!File.Exists(flag)) return;
         string to = ""; try { var p = File.ReadAllText(flag).Trim().Split('|'); to = p.Length > 1 ? p[1] : ""; } catch { }
+        if (OperatingSystem.IsWindows() && !Offscreen)   // (an offscreen test: nothing over the screen)
+        {
+            var script = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Show-WhatsNew.ps1");
+            Topmost = false; AllowSetForegroundWindow(-1);   // (it takes the front itself: Show-WhatsNew.ps1's Take)
+            if (WinJobs.Ps(script) is { } p)
+            {
+                newsShown = running = p; v.Busy = Lang.Tr("يفتح وش الجديد …", "Opening what's new …"); v.InvalidateVisual();
+                Watch(p, null); DispatcherTimer.RunOnce(() => { if (running == p) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(4));
+                return;
+            }
+        }
         Notify(Lang.Tr($"تحدّث Oasis Play{(to != "" ? " إلى " + to : "")}: اضغط هنا وشوف الجديد", $"Oasis Play is updated{(to != "" ? " to " + to : "")}: click here to see what's new"), act: () =>
         {
             if (OperatingSystem.IsWindows()) { AllowSetForegroundWindow(-1); WinJobs.Ps(Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Show-WhatsNew.ps1"), "-Window"); }
@@ -274,7 +294,7 @@ public sealed partial class LibraryWindow
             if (who) Dispatcher.UIThread.Post(() => { v.Busy = blocking.TryGetValue("who", out var s) ? s : null; v.InvalidateVisual(); });
             try
             {
-                if (who) AllowSetForegroundWindow(-1);
+                if (who) { try { newsShown?.WaitForExit(30 * 60000); } catch { } AllowSetForegroundWindow(-1); }   // (after "What's new": not two windows over the games at once)
                 Cmd("who", $"$root = {Q(root)}; $gl = {Q(gl)}\n" + @"
 try { . (Join-Path $gl 'language.ps1') } catch {}
 . (Join-Path $gl 'players.ps1')

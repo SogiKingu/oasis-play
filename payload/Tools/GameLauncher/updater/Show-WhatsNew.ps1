@@ -150,7 +150,7 @@ if ($Preview) {
   $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp)); $fs = [IO.File]::Create($Preview); $enc.Save($fs); $fs.Close(); $w.Close(); return
 }
 # closes with any key, click, or controller button (pads read in memory: no file of the launcher is held open)
-$w.Add_KeyDown({ param($s, $e) if ($e.Key -ne 'F24') { $w.Close() } }); $w.Add_MouseDown({ $w.Close() })   # (F24: the press that brought it to the front)
+$w.Add_KeyDown({ param($s, $e) if ($e.Key -ne 'F24' -and $script:wait -le 0) { $w.Close() } }); $w.Add_MouseDown({ if ($script:wait -le 0) { $w.Close() } })   # (F24: the press that brought it to the front; nothing in the first moment: a key or click meant for the games)
 $pads = $false
 try { Add-Type -Path (Join-Path $gl 'src\Pads.cs'), (Join-Path $gl 'src\Menu.cs'), (Join-Path $gl 'src\MenuLooks.cs'), (Join-Path $gl 'src\Fps.cs') -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml; $pads = -not [GameLauncher.Pads]::Init($gl) } catch {}
 $tm = New-Object Windows.Threading.DispatcherTimer; $tm.Interval = [TimeSpan]::FromMilliseconds(60); $script:wait = 12   # ignore buttons for the first moment
