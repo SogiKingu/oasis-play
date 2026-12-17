@@ -213,7 +213,8 @@ public static class Guard
         Edit(Path.Combine(Ra, "retroarch.cfg"), ra, t =>
         {
             foreach (var (k, v) in new[] { ("video_fullscreen", "true"), ("pause_nonactive", "false"), ("quit_press_twice", "false"), ("system_directory", $"{R}/BIOS/RetroArch"),
-                ("savestate_auto_save", "true"), ("video_shader_enable", "true"), ("auto_shaders_enable", "true"), ("fps_show", fpsOn ? "true" : "false"), ("video_msg_pos_x", "0.850000"), ("video_msg_pos_y", "0.950000") })
+                ("savestate_auto_save", "true"), ("video_shader_enable", "true"), ("auto_shaders_enable", "true"), ("fps_show", fpsOn ? "true" : "false"), ("video_msg_pos_x", "0.850000"), ("video_msg_pos_y", "0.950000"),
+                ("audio_enable", "true"), ("audio_mute_enable", "false"), ("audio_device", ""), ("audio_volume", "0.000000") })   // (the sound on, the default device, full volume: RetroArch saves on exit, so a mute (F9), a lower volume or a device picked once stayed for every game)
                 t = Cfg(t, k, v);
             if (raSet) foreach (var (k, v) in new[] { ("cheevos_enable", raOn ? "true" : "false"), ("cheevos_username", ru), ("cheevos_token", rt), ("cheevos_password", ""), ("cheevos_hardcore_mode_enable", "false") }) t = Cfg(t, k, v);
             return t;

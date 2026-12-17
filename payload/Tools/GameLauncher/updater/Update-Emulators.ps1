@@ -569,7 +569,10 @@ function Ensure-Settings {
   Edit-Text "$emuRoot\Cemu\settings.xml" { param($t) $t -replace '(?s)(<Overlay>\s*<Position>)\d+(</Position>)', "`${1}$(if ($cemuOn) { '3' } else { '0' })`${2}" -replace '(?s)(<Overlay>.*?<FPS>)(true|false)(</FPS>)', "`${1}$(if ($cemuOn) { 'true' } else { 'false' })`${3}" }
   Edit-Text "$emuRoot\RPCS3\config\config.yml" { param($t) $t -replace '(?m)^(\s+Performance Overlay:\r?\n\s+Enabled:) (true|false)', "`${1} $(if ($on) { 'true' } else { 'false' })" -replace '(?m)^(\s+Detail level:) \w+', '${1} Minimal' -replace '(?m)^(\s+Position:) Top Left', '${1} Top Right' }
   Edit-Text "$emuRoot\RetroArch\retroarch.cfg" { param($t)
-    foreach ($kv in @(@('fps_show', $(if ($on) { '"true"' } else { '"false"' })), @('video_msg_pos_x', '"0.850000"'), @('video_msg_pos_y', '"0.950000"'), @('audio_driver', '"xaudio"'))) {   # xaudio: WASAPI refused some sound devices -> no sound and no speed limit
+    foreach ($kv in @(@('fps_show', $(if ($on) { '"true"' } else { '"false"' })), @('video_msg_pos_x', '"0.850000"'), @('video_msg_pos_y', '"0.950000"'), @('audio_driver', '"xaudio"'),
+      @('audio_enable', '"true"'), @('audio_mute_enable', '"false"'), @('audio_device', '""'), @('audio_volume', '"0.000000"'))) {   # xaudio: WASAPI refused some sound devices -> no sound and no speed limit.
+      # The sound always on, Windows' own device, full volume: RetroArch saves its settings on exit, so F9 (mute), a volume turned down or a
+      # sound device picked once (gone later) stayed for every game after: no sound in any RetroArch game (2026-12-17, the kids' PC)
       if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", "$($kv[0]) = $($kv[1])") } else { $t = $t.TrimEnd() + "`r`n$($kv[0]) = $($kv[1])`r`n" } }
     $t }
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text $q { param($t) Set-QtKey $t 'UI' 'UIGameList\show_perf_overlay' $(if ($on) { 'true' } else { 'false' }) } }
