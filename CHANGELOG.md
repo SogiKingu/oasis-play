@@ -1,5 +1,19 @@
 # What's new · وش الجديد
 
+## 0.27.5
+
+For **Windows** only.
+
+- 🐛 An update that brings a file new to your PC no longer fails again and again (Windows only)
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** بس.
+
+- 🐛 التحديث اللي فيه ملف جديد على جهازك ما عاد يرفض ويعيد كل مرة، ويندوز بس
+
+</div>
+
 ## 0.27.4
 
 For **Windows** and **Linux**: everything below is on both.
