@@ -339,7 +339,9 @@ public partial class SettingsView
         foreach (var d in show)
         {
             bool on = dr != null && d.RootDirectory.FullName == dr.RootDirectory.FullName;
-            var dd = d; suWhere.Children.Add(SuDriveCard(d, d == best && drives.Count > 1 ? Tr("فيه أكثر مساحة", "Most room") : null, on, () => rootBox.Text = Path.Combine(SuBase(dd), "Emulation")));
+            var dd = d; var pc = SuDriveCard(d, d == best && drives.Count > 1 ? Tr("فيه أكثر مساحة", "Most room") : null, on, () => rootBox.Text = Path.Combine(SuBase(dd), "Emulation"));
+            if (on && r != "") SuPathLine(pc, r);   // (the folder picked, as the games' card shows its own)
+            suWhere.Children.Add(pc);
         }
         if (dr == null && r != "") suWhere.Children.Add(new TextBlock { Text = "‎" + r, FontSize = 16, Foreground = ShText2, Margin = new Thickness(0, 0, 0, 10) });
         suWhere.Children.Add(SuLink(Tr("اختار مجلد ثاني للبرنامج", "Choose another folder for the program"), async () => { var f = await PickFolder(rootBox.Text); if (f != null) rootBox.Text = f; }));
@@ -350,12 +352,17 @@ public partial class SettingsView
         if (dg != null)
         {
             var c = SuDriveCard(dg, n > 0 ? Tr($"لقينا فيه {Lang.Games(n)}", $"{Lang.Games(n)} found") : null, true, () => { });
-            if (c.Child is DockPanel dp && dp.Children.OfType<StackPanel>().LastOrDefault() is { } tx) tx.Children.Add(new TextBlock { Text = "‎" + g, FontSize = 15, Foreground = ShText3, Margin = new Thickness(0, 6, 0, 0) });
+            SuPathLine(c, g);
             suWhere.Children.Add(c);
         }
         if (OtherDrive(r) is { } od && (dg == null || !g.StartsWith(od.path)))
             if (drives.FirstOrDefault(d => d.RootDirectory.FullName.TrimEnd('/', '\\') == od.path.TrimEnd('/', '\\')) is { } odd) suWhere.Children.Add(SuDriveCard(odd, Tr("أحسن للألعاب", "Better for games"), false, () => gamesBox.Text = Path.Combine(od.path, "Games")));
         suWhere.Children.Add(SuLink(Tr("اختار مجلد ثاني للألعاب", "Choose another folder for the games"), async () => { var f = await PickFolder(gamesBox.Text); if (f != null) gamesBox.Text = f; }));
+    }
+    /// a drive's card: the folder on it, a small line under its name
+    void SuPathLine(Border c, string path)
+    {
+        if (c.Child is DockPanel dp && dp.Children.OfType<StackPanel>().LastOrDefault() is { } tx) tx.Children.Add(new TextBlock { Text = "‎" + path, FontSize = 15, Foreground = ShText3, Margin = new Thickness(0, 6, 0, 0) });
     }
     /// games in a games folder: the files in each system's folder (not the notes beside them)
     int SuGamesIn(string g)
