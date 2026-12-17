@@ -319,7 +319,7 @@ static class Program
     static string putting = "";
     static bool Put(string src, string dest, string root, string backup, List<string[]> done, ref long bytes, string sameAs)
     {
-        putting = dest; var si = new FileInfo(src); var di = new FileInfo(dest);
+        putting = dest; var si = new FileInfo(src); var di = new FileInfo(dest); long len = si.Length;   // (read before the move: a FileInfo reads lazily, and for a file new on this PC nothing read it before File.Move, so its size was asked of a file gone: every update adding a file failed and was put back)
         if (di.Exists && sameAs != null && sameAs == di.Length + "\t" + di.LastWriteTimeUtc.Ticks) return false;
         if (di.Exists && di.Length == si.Length && SameBytes(src, dest)) return false;
         Directory.CreateDirectory(Path.GetDirectoryName(dest));
@@ -336,7 +336,7 @@ static class Program
         // once; the folder is deleted after anyway (a rollback moves it back there)
         File.Move(src, dest);
         DeleteFileW(dest + ":Zone.Identifier");   // (no "from the internet" mark: Smart App Control and PowerShell ask about marked files; the setup's Unblock-File)
-        bytes += si.Length;
+        bytes += len;
         return true;
     }
     static bool SameBytes(string a, string b)
