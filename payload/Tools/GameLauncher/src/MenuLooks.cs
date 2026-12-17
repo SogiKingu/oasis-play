@@ -748,6 +748,7 @@ namespace GameLauncher
             float k = Math.Min(Width / BW, Height / BH);
             var st = g.Save();
             g.TranslateTransform((Width - BW * k) / 2, (Height - BH * k) / 2); g.ScaleTransform(k, k);
+            rowAt.Clear(); lookK = k; lookOx = (Width - BW * k) / 2; lookOy = (Height - BH * k) / 2;   // (the rows' places for the mouse: LookDesert)
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.SmoothingMode = SmoothingMode.AntiAlias;
             LookDesert(g);
             g.Restore(st);
@@ -757,6 +758,7 @@ namespace GameLauncher
         // The one look (the 2026 redesign, "Desert", as drawn in menus-new-look; the seven old looks were dropped). One language on a
         // screen (the redesign: no English beside the Arabic). The game's cover and name at the top, the list in a panel at the start
         // side (thin line pictures, the chosen row in a sand ring), the save slots and the shortcuts in two panels at the other side.
+        float lookK = 1, lookOx, lookOy;   // the look's scale and place in the window (PaintLook), for the rows' places
         static readonly string[] Group2 = { "Cheats", "Settings", "Manual", "Fast", "Fps", "Mute", "Player", "Restart" };
         void LookDesert(Graphics g)
         {
@@ -784,7 +786,8 @@ namespace GameLauncher
                 if (!seen2 && Group2.Contains(Id(i))) { seen2 = true; cut = true; } else if (Id(i) == "Close") cut = true;
                 if (cut) { Fill(g, R(PX + 32, y + 10, PW - 64, 1.5f), 0, Line); y += 21; }
                 nav.Add(new List<int> { i });
-                DesertRow(g, i, R(PX + 14, y, PW - 28, rowH - 6));
+                var rr = R(PX + 14, y, PW - 28, rowH - 6); DesertRow(g, i, rr);
+                rowAt.Add(new KeyValuePair<int, Rectangle>(i, Rectangle.Round(new RectangleF(lookOx + rr.X * lookK, lookOy + rr.Y * lookK, rr.Width * lookK, rr.Height * lookK))));   // (a click on it: as ✕ / Enter, Menu.cs OnMouseClick)
                 y += rowH;
             }
             // the save slots: each one's picture and when it was saved ("the saved places")
@@ -1005,6 +1008,7 @@ namespace GameLauncher
         void PaintLookNav(Graphics g)
         {
             Board(true); var st = g.Save(); g.SetClip(new Rectangle(0, 0, 0, 0));
+            float k = Math.Min(Width / BW, Height / BH); rowAt.Clear(); lookK = k; lookOx = (Width - BW * k) / 2; lookOy = (Height - BH * k) / 2;   // (as PaintLook)
             LookDesert(g);
             g.Restore(st);
         }

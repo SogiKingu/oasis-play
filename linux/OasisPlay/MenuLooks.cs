@@ -438,7 +438,7 @@ public partial class MenuWindow
             if (!seen2 && Group2.Contains(rows[i].Id)) { seen2 = true; cut = true; } else if (rows[i].Id == "Close") cut = true;
             if (cut) { Put(b, new Border { Background = Line }, PX + 32, y + 10, PW - 64, 1.5); y += 21; }
             nav.Add(new List<int> { i });
-            Put(b, DesertRow(i, PW - 28, rowH - 6), PX + 14, y, PW - 28, rowH - 6);
+            Put(b, Clickable(DesertRow(i, PW - 28, rowH - 6), i), PX + 14, y, PW - 28, rowH - 6);
             y += rowH;
         }
         // the save slots: each one's picture and when it was saved ("the saved places")
@@ -492,6 +492,19 @@ public partial class MenuWindow
     /// a line of text in the middle of its height
     static Border Mid(Control c) { c.VerticalAlignment = VerticalAlignment.Center; c.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; return new Border { Child = c }; }   // (at the start side: Arabic at the right)
     /// one row of the list: the picture at the start side, the name after it; the chosen one in a sand ring, Close in red
+    /// the mouse on a row: a click does what ✕ / Enter does there (Press); a greyed one is only chosen, its hint says why
+    Control Clickable(Control c, int i)
+    {
+        c.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
+        c.PointerPressed += (_, e) =>
+        {
+            e.Handled = true; if (i >= rows.Count) return;
+            sel = i; status = "";
+            if (!onSettings && !onCheats && !rows[i].On) { Draw(); return; }
+            Press(Pads.South);
+        };
+        return c;
+    }
     Control DesertRow(int i, double w, double h)
     {
         var r = rows[i]; bool on = i == sel; var fg = r.Id == "Close" ? Red : White;
@@ -549,7 +562,7 @@ public partial class MenuWindow
         var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : ("Menu", "القائمة");
         Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : T(Rtl ? tAr : tEn, 36, White, true), x0 + 34, top + 20, In, 60);
         bool more = rows.Count > shown; double rw = In - (more ? 22 : 0), y = top + titleH;
-        for (int i = pageFirst; i < pageFirst + shown; i++, y += rowH + gap) Put(b, PageRow(rows[i], i == sel, rw, rowH), x0 + 34, y, rw, rowH);
+        for (int i = pageFirst; i < pageFirst + shown; i++, y += rowH + gap) Put(b, Clickable(PageRow(rows[i], i == sel, rw, rowH), i), x0 + 34, y, rw, rowH);
         if (more)   // where we are in a long list
         {
             double tall = shown * (rowH + gap) - gap, ph = Math.Max(40, tall * shown / rows.Count), py = (tall - ph) * pageFirst / Math.Max(1, rows.Count - shown);
