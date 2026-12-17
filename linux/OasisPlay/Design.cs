@@ -251,24 +251,57 @@ public static class Ds
     /// the stage's scale for design pixels: the window's height over 1160 on a PC or TV screen, over 1080 on a handheld's own screen
     /// stageH: the stage's own height (1080, or the menu's small 832.5)
     public static double StageK(bool handheld, double stageH = 1080) => stageH / (handheld ? Short : Tall);
-    /// one row of "✕ word      ◀ ▶ word      ○ word" (items 3 spaces or more apart; the button marks of Prompts at an item's start)
-    public static Avalonia.Controls.StackPanel Keys(string text, IBrush ink, IBrush ink2, bool rtl, double k)
+    // ---------------- the keyboard or the controller: the hints follow what was used last (the games window's bar: LibraryWindow.SetHelp)
+    /// the keyboard or the mouse was used last (true), or the controller: every line of Keys shows its keys or its buttons. The games window
+    /// sets it (KeysUsed), so do the questions before a game (Pickers.cs); a line on the screen follows at once (KeyModeChanged)
+    public static bool KeyMode { get; private set; }
+    public static event Action? KeyModeChanged;
+    public static void SetKeyMode(bool keys) { if (KeyMode == keys) return; KeyMode = keys; KeyModeChanged?.Invoke(); }
+    /// a line of controller marks as the keyboard's keys, as the games' bar has them: ✕ Enter, ○ Esc, □ Space, △ F and the arrows
+    /// (a mark with no key of its own, L1 R1 ☰ ▣, stays the controller's picture; a line with its own keys passes them to Keys)
+    public static string KeysOf(string text)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in text)
+            sb.Append(c switch { '✕' => "[Enter]", '○' => "[Esc]", '□' => "[Space]", '△' => "[F]", '◀' => "[←]", '▶' => "[→]", '⇧' => "[↑]", '⇩' => "[↓]", _ => c.ToString() });
+        return sb.ToString();
+    }
+    /// one row of "✕ word      ◀ ▶ word      ○ word" (items 3 spaces or more apart; the button marks of Prompts at an item's start, or keys
+    /// "[Enter] word"). With the keyboard used last (KeyMode): keys instead (keys: this line's own, else KeysOf), and it changes with it.
+    public static Avalonia.Controls.StackPanel Keys(string text, IBrush ink, IBrush ink2, bool rtl, double k, string? keys = null)
     {
         var row = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 34 * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
-        foreach (var item in System.Text.RegularExpressions.Regex.Split(text.Trim(), @"\s{3,}"))
+        void Fill()
         {
-            var one = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = Hint * k * 0.3, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-            int at = 0; var tint = ColorOf(ink);
-            while (at < item.Length && (item[at] == ' ' || Prompts.NameOf(item[at]) != null))
+            row.Children.Clear();
+            var line = KeyMode ? keys ?? KeysOf(text) : text;
+            foreach (var item in System.Text.RegularExpressions.Regex.Split(line.Trim(), @"\s{3,}"))
             {
-                if (item[at] != ' ' && Prompts.Get(Prompts.NameOf(item[at])!) is { } bmp) one.Children.Add(new Avalonia.Controls.Image { Source = Tint(bmp, tint) ?? bmp, Width = KeyCap * k, Height = KeyCap * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-                at++;
+                var one = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = Hint * k * 0.3, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                int at = 0; var tint = ColorOf(ink);
+                while (at < item.Length && (item[at] is ' ' or '[' || Prompts.NameOf(item[at]) != null))
+                {
+                    if (item[at] == '[' && item.IndexOf(']', at) is var end and > 0)   // (a key: its name in a key's outline, as the games' bar draws it)
+                    {
+                        one.Children.Add(new Avalonia.Controls.Border { MinWidth = KeyCap * k, Height = KeyCap * k, CornerRadius = new Avalonia.CornerRadius(KeyCap * k * 0.26), Padding = new Avalonia.Thickness(Hint * k * 0.45, 0),
+                            Background = new SolidColorBrush(Color.FromArgb(15, tint.R, tint.G, tint.B)), BorderBrush = new SolidColorBrush(Color.FromArgb(71, tint.R, tint.G, tint.B)), BorderThickness = new Avalonia.Thickness(Math.Max(1, k)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                            Child = new Avalonia.Controls.TextBlock { Text = item[(at + 1)..end], FontSize = Math.Max(Hint * k * 0.74, Math.Min(12, Hint * k * 0.9)), FontWeight = Medium, Foreground = ink, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, FlowDirection = Avalonia.Media.FlowDirection.LeftToRight } });
+                        at = end + 1; continue;
+                    }
+                    if (item[at] == '[') break;
+                    if (item[at] != ' ' && Prompts.Get(Prompts.NameOf(item[at])!) is { } bmp) one.Children.Add(new Avalonia.Controls.Image { Source = Tint(bmp, tint) ?? bmp, Width = KeyCap * k, Height = KeyCap * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+                    at++;
+                }
+                var word = item[at..].Trim();
+                if (word != "") one.Children.Add(new Avalonia.Controls.TextBlock { Text = word, FontSize = Hint * k, FontWeight = Medium, Foreground = ink2, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(Hint * k * 0.2, 0, 0, 0) });
+                if (one.Children.Count > 0) row.Children.Add(one);
             }
-            var word = item[at..].Trim();
-            if (word != "") one.Children.Add(new Avalonia.Controls.TextBlock { Text = word, FontSize = Hint * k, FontWeight = Medium, Foreground = ink2, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(Hint * k * 0.2, 0, 0, 0) });
-            if (one.Children.Count > 0) row.Children.Add(one);
         }
+        Fill();
+        void Changed() => Avalonia.Threading.Dispatcher.UIThread.Post(Fill);
+        row.AttachedToVisualTree += (_, _) => KeyModeChanged += Changed;
+        row.DetachedFromVisualTree += (_, _) => KeyModeChanged -= Changed;
         return row;
     }
     /// the bar: HintBarH high (times k) over the whole width, a hairline on top, the keys at the end side; note: a word at the start side

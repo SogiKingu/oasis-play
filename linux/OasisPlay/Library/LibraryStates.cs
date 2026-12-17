@@ -105,9 +105,10 @@ public sealed partial class LibraryView
     /// the state's buttons in a row around centreX (design px y from the top); returns the row's bottom (design px)
     double StateButtons(DrawingContext dc, StateCard s, double centreX, double y, bool centre, double startX = 0)
     {
-        double h = Ds.PillH, gap = 12, fs = Ds.Button * UT, icon = Ds.KeyCapInline * U;
+        // (the keyboard or the mouse used last: the words only, the bar under them shows the keys)
+        double h = Ds.PillH, gap = 12, fs = Ds.Button * UT, icon = KeyMode ? 0 : Ds.KeyCapInline * U, ig = KeyMode ? 0 : 10 * U;
         var parts = s.Buttons.Select(b => (b, t: T(b.words, fs, b.main ? Ds.AccInkColor : Th.Text, 0, 1, b.main ? Bold : Medium))).ToList();
-        var widths = parts.Select(p => p.t.Width + icon + 10 * U + 52 * U).ToList();
+        var widths = parts.Select(p => p.t.Width + icon + ig + 52 * U).ToList();
         double total = widths.Sum() + gap * U * (parts.Count - 1);
         double x = centre ? centreX - total / 2 : startX;
         // (Arabic: the first, the main one, at the right)
@@ -120,9 +121,9 @@ public sealed partial class LibraryView
             var ink = b.main ? Ds.AccInkColor : Th.Text;
             double cx = r.X + 26 * U, cy = r.Center.Y;
             var name = b.pad switch { "✕" => "cross", "○" => "circle", "□" => "square", "△" => "triangle", _ => "" };
-            var bmp = name != "" ? Prompts.Get(name) : null;
-            if (Rtl) { dc.DrawText(t, new Point(cx, cy - t.Height / 2)); if (bmp != null) dc.DrawImage(Ds.Tint(bmp, ink) ?? bmp, new Rect(bmp.Size), new Rect(cx + t.Width + 10 * U, cy - icon / 2, icon, icon)); }
-            else { if (bmp != null) dc.DrawImage(Ds.Tint(bmp, ink) ?? bmp, new Rect(bmp.Size), new Rect(cx, cy - icon / 2, icon, icon)); dc.DrawText(t, new Point(cx + icon + 10 * U, cy - t.Height / 2)); }
+            var bmp = name != "" && !KeyMode ? Prompts.Get(name) : null;
+            if (Rtl) { dc.DrawText(t, new Point(cx, cy - t.Height / 2)); if (bmp != null) dc.DrawImage(Ds.Tint(bmp, ink) ?? bmp, new Rect(bmp.Size), new Rect(cx + t.Width + ig, cy - icon / 2, icon, icon)); }
+            else { if (bmp != null) dc.DrawImage(Ds.Tint(bmp, ink) ?? bmp, new Rect(bmp.Size), new Rect(cx, cy - icon / 2, icon, icon)); dc.DrawText(t, new Point(cx + icon + ig, cy - t.Height / 2)); }
             int code = b.pad switch { "✕" => Pads.South, "○" => Pads.East, "□" => Pads.West, "△" => Pads.North, _ => -1 };
             if (code >= 0) StateHits.Add((r, code));
             if (Hover == 20000 + code) Ring(dc, r, rr, Ds.RingHover);
@@ -162,8 +163,8 @@ public sealed partial class LibraryView
     }
     double ButtonsWidth(StateCard s)
     {
-        double fs = Ds.Button * UT, icon = Ds.KeyCapInline * U;
-        return s.Buttons.Sum(b => T(b.words, fs, Th.Text, 0, 1, b.main ? Bold : Medium).Width + icon + 10 * U + 52 * U) + 12 * U * (s.Buttons.Count - 1);
+        double fs = Ds.Button * UT, icon = KeyMode ? 0 : Ds.KeyCapInline * U, ig = KeyMode ? 0 : 10 * U;   // (as StateButtons)
+        return s.Buttons.Sum(b => T(b.words, fs, Th.Text, 0, 1, b.main ? Bold : Medium).Width + icon + ig + 52 * U) + 12 * U * (s.Buttons.Count - 1);
     }
 
     /// the controller dropped: a note at the bottom, over the bar, for a few seconds

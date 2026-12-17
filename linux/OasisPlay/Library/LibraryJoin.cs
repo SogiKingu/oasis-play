@@ -69,7 +69,8 @@ public sealed partial class LibraryWindow
         sp.Children.Add(row);
         sp.Children.Add(L.Keys(joinConfirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over")
             : joinOrder.Count == 0 ? Lang.Tr("أي زر يدخّلك      ○ رجوع للألعاب", "Any button joins      ○ Back to the games")
-            : Lang.Tr("☰ العب باللي دخلوا      ○ تراجع      ▣ من جديد", "☰ Play with who's in      ○ Back      ▣ Start over")));
+            : Lang.Tr("☰ العب باللي دخلوا      ○ تراجع      ▣ من جديد", "☰ Play with who's in      ○ Back      ▣ Start over"),
+            Lang.Tr("[Enter] العب      [Esc] رجوع للألعاب", "[Enter] Play      [Esc] Back to the games")));   // (the keyboard: JoinKey)
         Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); b.PointerEntered += (_, _) => { joinKeys = true; joinBtn = joinPills.FindIndex(x => x.b == b); PaintJoin(); }; joinPills.Add((b, act)); return b; }
         sp.Children.Add(L.Pills(Pill(Lang.Tr("العب", "Play"), true, JoinPlay), Pill(Lang.Tr("رجوع", "Back"), false, () => JoinEnd(null))));
         WhoPut(joinLayer, L.Card(sp, 700), L, () => JoinEnd(null));

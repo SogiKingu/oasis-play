@@ -31,11 +31,20 @@ public static class Pickers
         // no pointer in the middle of the screen until the mouse moves (a controller is the usual way here)
         w.Cursor = new Cursor(StandardCursorType.None);
         w.PointerMoved += (_, _) => { if (w.Cursor?.ToString() != "Arrow") w.Cursor = new Cursor(StandardCursorType.Arrow); };
+        // the hints in the keys of what was used last, as the games' bar (Ds.KeyMode; on Windows the games window's own choice to start
+        // with, as these questions are in its program): the keyboard or the mouse moved on purpose, or the controller (PadPoll)
+        if (!Pads.Ok || Pads.List.Count == 0) Ds.SetKeyMode(true);   // (no controller: the keys from the start)
+        Point? was = null;
+        w.PointerMoved += (_, e) => { var p = e.GetPosition(w); if (was is { } o && Math.Abs(p.X - o.X) + Math.Abs(p.Y - o.Y) >= 3) Ds.SetKeyMode(true); was = p; };   // (the first: the window appearing under the pointer)
+        w.AddHandler(InputElement.PointerPressedEvent, (_, _) => Ds.SetKeyMode(true), Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        w.AddHandler(InputElement.KeyDownEvent, (_, _) => Ds.SetKeyMode(true), Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // no see-through window (no compositor), or a picture: the desert of the games and Settings behind the card
         w.Opened += (_, _) => { if ((w.ActualTransparencyLevel == WindowTransparencyLevel.None || Shot.Off) && Art() is { } bg) w.Background = new ImageBrush(bg) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; };
         Shot.Away(w);   // (--offscreen: a picture outside the screen)
         return w;
     }
+    /// the controllers read once (a question's timer): a press shows the controller's buttons again (Ds.KeyMode)
+    static int PadPoll() { int hit = Pads.Poll(); if (hit >= 0) Ds.SetKeyMode(false); return hit; }
     static readonly Dictionary<bool, Bitmap?> art = new();
     static Bitmap? Art()
     {
@@ -132,7 +141,7 @@ public static class Pickers
         Paint();
         t.Tick += (_, _) =>
         {
-            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100;
             if (btn is Pads.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); }
             else if (btn is Pads.Down) { sel = (sel + 1) % rows.Count; Paint(); }
             else if (btn is Pads.South or Pads.Start) Finish(sel);
@@ -166,7 +175,7 @@ public static class Pickers
         Paint();
         t.Tick += (_, _) =>
         {
-            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100;
             if (btn is Pads.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); }
             else if (btn is Pads.Down) { sel = (sel + 1) % rows.Count; Paint(); }
             else if (btn is Pads.South) Finish(sel);
@@ -217,7 +226,8 @@ public static class Pickers
             sp.Children.Add(row);
             sp.Children.Add(L.Keys(confirm ? Lang.Tr("✕ ابدأ اللعب      ○ تراجع      ▣ من جديد", "✕ Play      ○ Back      ▣ Start over")
                 : order.Count == 0 ? Lang.Tr("أي زر يدخّلك      ○ رجوع للألعاب", "Any button joins      ○ Back to the games")
-                : Lang.Tr("☰ العب باللي دخلوا      ○ تراجع      ▣ من جديد", "☰ Play with who's in      ○ Back      ▣ Start over")));
+                : Lang.Tr("☰ العب باللي دخلوا      ○ تراجع      ▣ من جديد", "☰ Play with who's in      ○ Back      ▣ Start over"),
+                Lang.Tr("[Enter] العب      [Esc] رجوع للألعاب", "[Enter] Play      [Esc] Back to the games")));   // (the keyboard: Enter the pill, Esc back)
             pills.Clear();
             Border P(string word, bool main, Action act) { var b = L.Pill(word, main, act); b.PointerEntered += (_, _) => { keys = true; btnSel = pills.IndexOf(b); Paint(); }; pills.Add(b); return b; }
             sp.Children.Add(L.Pills(P(Lang.Tr("العب", "Play"), true, () => Finish(true)), P(Lang.Tr("رجوع", "Back"), false, () => Finish(false))));
@@ -230,7 +240,7 @@ public static class Pickers
         {
             if (doneAt != null && DateTime.Now >= doneAt) { Finish(true); return; }
             if ((DateTime.Now - started).TotalSeconds > 60) { Finish(order.Count > 0); return; }   // nobody pressed for a minute: nothing starts by itself
-            int hit = Pads.Poll(); if (hit < 0 || doneAt != null) return;
+            int hit = PadPoll(); if (hit < 0 || doneAt != null) return;
             int pad = hit / 100, btn = hit % 100; bool joined = order.Contains(pad); started = DateTime.Now; keys = false;
             if (btn == Pads.Back) { order.Clear(); confirm = false; Build(); return; }                                       // Select: start over
             if (btn == Pads.East) { if (order.Count == 0) { Finish(false); return; } order.RemoveAt(order.Count - 1); confirm = false; Build(); return; }   // ○: undo the last one; nobody in: back
@@ -314,7 +324,7 @@ public static class Pickers
         // left / right as they look (Arabic: the first player at the right), up / down too
         t.Tick += (_, _) =>
         {
-            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100;
             if (btn == Pads.Up || btn == (Rtl ? Pads.Right : Pads.Left)) Move(-1);
             else if (btn == Pads.Down || btn == (Rtl ? Pads.Left : Pads.Right)) Move(1);
             else if (btn is Pads.South or Pads.Start) Finish(sel);
@@ -346,7 +356,7 @@ public static class Pickers
         var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Ds.S4, 0, Ds.S2), FlowDirection = FlowDirection.LeftToRight }; sp.Children.Add(dots);
         var info = L.Tx("", Ds.Label, L.Text, Ds.Medium, true); sp.Children.Add(info);
         var keys = L.Tx("✕ 1    ○ 2    □ 3    △ 4    ⇧ 5    ⇩ 6    ◀ 7    ▶ 8", Ds.Small, L.Text2, Ds.Medium, true); keys.FlowDirection = FlowDirection.LeftToRight; sp.Children.Add(keys);
-        sp.Children.Add(L.Keys(Lang.Tr("▣ من جديد      ☰ رجوع", "▣ Start again      ☰ Back")));
+        sp.Children.Add(L.Keys(Lang.Tr("▣ من جديد      ☰ رجوع", "▣ Start again      ☰ Back"), Lang.Tr("[Backspace] من جديد      [Esc] رجوع", "[Backspace] Start again      [Esc] Back")));
         void Paint(bool wrong = false)
         {
             dots.Children.Clear();
@@ -360,7 +370,7 @@ public static class Pickers
         Paint();
         t.Tick += (_, _) =>
         {
-            int hit = Pads.Poll(); if (hit < 0) return; int btn = hit % 100;
+            int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100;
             if (btn == Pads.Start) { Finish(false); return; }
             if (btn == Pads.Back) { got.Clear(); Paint(); return; }
             if (names.TryGetValue(btn, out var n)) Press(n);

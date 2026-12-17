@@ -20,6 +20,8 @@ public sealed partial class LibraryWindow
 
     void Mouse()
     {
+        // (a question before a game, in this program on Windows, answered with the other one: the bar follows it too)
+        Ds.KeyModeChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (v.KeyMode != Ds.KeyMode) KeysUsed(Ds.KeyMode); });
         v.PointerMoved += (_, e) =>
         {
             // (the first one comes from the window appearing under the pointer, not from a hand on the mouse)
@@ -66,6 +68,7 @@ public sealed partial class LibraryWindow
     /// the keyboard or the mouse (true), or the controller (false) was used last: the bar shows its keys or buttons; the pointer hides with the controller
     void KeysUsed(bool keys)
     {
+        Ds.SetKeyMode(keys);   // (the cards over the games and the questions before a game follow it: Ds.Keys)
         if (keys && v.Cursor == NoPointer) v.Cursor = Arrow;
         if (v.KeyMode == keys) return;
         v.KeyMode = keys; if (!keys) v.Cursor = NoPointer;

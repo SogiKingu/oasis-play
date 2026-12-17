@@ -88,7 +88,8 @@ public sealed class WhoLook
     /// the cells in a row (as seen: the first at the start side)
     public WrapPanel Row() => new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Ds.S4, 0, Ds.S2) };
     /// the buttons' pictures and words in one line (✕ ○ □ △ ☰ ▣ drawn as the controller's own)
-    public Control Keys(string text) { var k = Ds.Keys(text, Text, Text2, Rtl, 1); k.HorizontalAlignment = HorizontalAlignment.Center; k.Margin = new Thickness(0, Ds.S3, 0, 0); return k; }
+    /// keys: the keyboard's own line when it is not the marks' keys one for one (Ds.KeysOf); shown while the keyboard was used last (Ds.KeyMode)
+    public Control Keys(string text, string? keys = null) { var k = Ds.Keys(text, Text, Text2, Rtl, 1, keys); k.HorizontalAlignment = HorizontalAlignment.Center; k.Margin = new Thickness(0, Ds.S3, 0, 0); return k; }
     /// the card itself
     public Border Card(Control content, double width = 640) => new()
     {
