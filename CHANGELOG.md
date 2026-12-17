@@ -1,5 +1,25 @@
 # What's new · وش الجديد
 
+## 0.27.4
+
+For **Windows** and **Linux**: everything below is on both.
+
+- 🔧 The windows over your games and the questions before a game show keyboard keys when you use the keyboard
+- 🐛 What's new opens by itself after an update, in front (Windows only)
+- 🐛 A mouse click works in the in-game menu, like «Close the game»
+- 🐛 Setup's «Where to install?» shows the program folder you picked
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- 🔧 النوافذ فوق الألعاب والأسئلة قبل اللعبة تطلّع أزرار الكيبورد لما تستخدم الكيبورد
+- 🐛 «وش الجديد» يفتح لحاله قدّام بعد التحديث، ويندوز بس
+- 🐛 ضغطة الماوس صارت تشتغل في قائمة اللعبة، مثل «اقفل اللعبة»
+- 🐛 «وين تثبّت؟» في برنامج التثبيت يبيّن مجلد البرنامج اللي اخترته
+
+</div>
+
 ## 0.27.3
 
 For **Windows** and **Linux**: everything below is on both.
