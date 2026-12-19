@@ -1,5 +1,31 @@
 # What's new · وش الجديد
 
+## 0.28.0
+
+For **Windows** and **Linux**: everything below is on both.
+
+- ✨ Settings for one game only: continue where you stopped, rewind, less button lag, sharp pixels, challenge mode, the frame counter
+- ✨ Picture settings for more systems: Nintendo 64, Dreamcast, 3DS, Game Boy Advance, Master System and Game Gear
+- ✨ Settings in a clearer order, with new options: «While you play», one widescreen box, a weekly backup, hide a game from children, and whether the touchpad / Share opens the menu
+- 🔧 Lichii: online on from the start, a sharper picture (FSR 1), the PS5 controller's fine vibration, and Home + a button no longer changes its settings mid-game
+- 🔧 With a controller, Up at the top of Settings and of the shelves reaches the bar above; the grid shows each game's system logo
+- 🐛 RetroArch games have sound again after it was muted once
+- 🐛 The desktop icon no longer disappears (Windows only)
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- ✨ إعدادات للعبة وحدة بس: تكمّل من وين وقفت، الترجيع، تقليل تأخير الأزرار، صورة حادة بالبكسل، وضع التحدي، عدّاد الإطارات
+- ✨ إعدادات الصورة لأجهزة أكثر: نينتندو 64، دريم كاست، 3DS، جيم بوي أدفانس، ماستر سيستم وجيم جير
+- ✨ الإعدادات بترتيب أوضح وفيها خيارات جديدة: «وأنت تلعب»، خانة وحدة للشاشة العريضة، نسخة احتياطية كل أسبوع، إخفاء لعبة عن الأطفال، وهل التاتش باد أو Share يفتح القائمة
+- 🔧 Lichii: الأونلاين شغّال من البداية، صورة أوضح (FSR 1)، اهتزاز يد PS5 الدقيق، وHome مع زر ما عاد يغيّر إعداداته وسط اللعبة
+- 🔧 بيد التحكم: فوق من أعلى الإعدادات والرفوف يوصلك للشريط اللي فوق، والشبكة تبيّن شعار جهاز كل لعبة
+- 🐛 رجع الصوت لألعاب RetroArch بعد ما انكتم مرة
+- 🐛 أيقونة سطح المكتب ما عاد تختفي، ويندوز بس
+
+</div>
+
 ## 0.27.5
 
 For **Windows** only.
