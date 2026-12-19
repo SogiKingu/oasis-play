@@ -83,7 +83,7 @@ public sealed partial class LibraryWindow : Window
         if (Arg("--at") is { Length: > 0 } at) { int i = v.Systems.FindIndex(s => s.Name == at); if (i >= 0) v.Sys = i; }
         // the view (LibraryViews.cs): the games at once in the row and the grid, the systems first in the stage, the shelves and the wheel
         // (○ from the games, or --systems for a picture: the systems' own screen)
-        v.Look = SavedLook(); v.CoverSize = SavedCoverSize();   // (the grid's covers' size, LibraryViews.cs)
+        v.Look = SavedLook(); v.CoverSize = SavedCoverSize(); v.SortBy = SavedSort();   // (the grid's covers' size, LibraryViews.cs)
         bool gameArgs = Arg("--game") != "" || App.Args.Contains("--page") || Arg("--search") != "" || Arg("--game-file") != "";
         if (!App.Args.Contains("--systems") && v.Systems.Count > 0 && !(v.SystemsLook && !gameArgs))
         {
@@ -116,6 +116,7 @@ public sealed partial class LibraryWindow : Window
         Opened += (_, _) =>
         {
             Pads.Poll(); timer.Start(); Front(); v.Focus();
+            System.Threading.Tasks.Task.Run(async () => { await System.Threading.Tasks.Task.Delay(60000); Setup.Backup.AutoIfDue(); });   // (the weekly backup, when it is on)
             Timing.Mark("library: window opened");
             RequestAnimationFrame(_ => { Timing.Once("library: first frame shown"); if (!Starting) Timing.Once("library: playable (first frame)"); Dispatcher.UIThread.Post(StartJobs, DispatcherPriority.Background); });   // (the start's jobs behind the games: LibraryJobs.cs)
             // how it is drawn (the log: a slow screen is often a computer drawing without its graphics card)
@@ -457,7 +458,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Covers, Theme, Language }
+    enum M { Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Covers, Theme, Language }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = -1; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -518,6 +519,7 @@ public sealed partial class LibraryWindow : Window
         Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"), v.InGames && v.CurSystem?.Name != LibData.Fav);
         Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"), v.InGames && v.CurSystem?.Name != "multiplayer");
         Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]), v.InGames);
+        if (KidsAround()) Add(M.Kid, v.CurGame is { Kid: false } ? Lang.Tr("اسمح فيها للأطفال", "Let children play it") : Lang.Tr("اخفها عن الأطفال", "Hide it from children"), v.InGames && v.CurGame != null);
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         Add(M.Look, Lang.Tr("طريقة العرض: ", "View: ") + LibraryView.LookName(v.Look));
         Add(M.Covers, Lang.Tr("حجم الأغلفة: ", "Cover size: ") + LibraryView.CoverName(v.CoverSize), v.Look == "grid" && v.InGames);   // (✕: the next size, round; the grid's only)
@@ -540,6 +542,8 @@ public sealed partial class LibraryWindow : Window
     /// the "favourites only" notice goes as soon as all the games show again (it stayed over the systems' strip after ○ ○)
     string? filterNote;
     void DropFilterNote() { if (filterNote != null && v.StartNote == filterNote) NextNote(); filterNote = null; v.InvalidateVisual(); }
+    /// a child's account on this PC, and a grown-up playing now: a game can be hidden from the children (LibData.SetKid)
+    static bool KidsAround() { try { return !LibData.KidsOnly && Players.AccountsOn() && Players.HasChild(Players.Load().list); } catch { return false; } }
     static bool PlayersOn() { try { return Players.AccountsOn(); } catch { return false; } }   // (Windows too: the card is in this window now)
     static string PlayerName() { try { return Players.Active().name; } catch { return ""; } }
     void MenuPress(int b)
@@ -557,6 +561,7 @@ public sealed partial class LibraryWindow : Window
                 case M.Multi: v.MultiOnly = !v.MultiOnly; break;
                 case M.Player: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "players" }); return;
                 case M.Sort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; break;
+                case M.Kid: if (v.CurSystem is { } ks && v.CurGame is { } kg) LibData.SetKid(ks, kg, !kg.Kid); v.MenuOpen = true; FillMenu(); SetHelp(); return;
                 case M.Settings: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "settings" }); return;
                 case M.Close: Close(); return;
                 case M.UpdateNow: UpdateNow(); return;

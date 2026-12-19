@@ -329,6 +329,14 @@ public static class LibData
         });
     }
 
+    /// a game hidden from the children's accounts (Start menu > "Hide from children"), or shown to them again: kidgame in its
+    /// gamelist.xml, "false" kept written so the lists made again leave it off (KidsOnly reads it)
+    public static bool SetKid(LibSystem sys, LibGame g, bool kid)
+    {
+        g.Kid = kid;
+        return Edit(sys, g, "for children", (doc, e) => { var k = e["kidgame"]; if (k == null) { k = doc.CreateElement("kidgame"); e.AppendChild(k); } k.InnerText = kid ? "true" : "false"; });
+    }
+
     /// a game was played: its last time and how many times, in its gamelist.xml like ES-DE wrote them
     /// (the order "Last played" and each player's own lists come from these)
     public static bool Played(LibSystem sys, LibGame g, DateTime when)

@@ -380,6 +380,14 @@ public sealed partial class LibraryWindow
         catch { }
         return LibraryView.CoverDefault;
     }
+    /// the order the games open in (Settings > Look and layout; the top bar's "Order" changes it until the window closes): "sort" in the same file
+    public static int SavedSort()
+    {
+        try { foreach (var line in File.ReadAllLines(CoverFile)) if (line.Split('=') is [var lk, var lv] && lk.Trim() == "sort" && int.TryParse(lv.Trim(), out var s)) return Math.Clamp(s, 0, LibraryView.SortNames.Length - 1); }
+        catch { }
+        return 0;
+    }
+    public static void SaveSort(int s) => SaveCoverSize(s, "sort");
     public static void SaveCoverSize(int step, string look = "grid")
     {
         try

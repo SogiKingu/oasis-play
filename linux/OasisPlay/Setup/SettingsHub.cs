@@ -97,9 +97,9 @@ public partial class SettingsView
         sections = new()
         {
             new("emus", 0xf5fd, Tr("الأجهزة والمحاكيات", "Systems and emulators"), Limited ? Tr("إعدادات المحاكيات وملفاتها وألعابها", "The emulators' settings, files and games") : Tr("أجهزتك وإعدادات محاكياتها، والمجلدات", "Your systems, their emulators' settings, and the folders"), () => new[] { (Control)pEmus }),
-            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة والصورة، ويد التحكم، والجهاز المحمول", "The quality and the picture, your controller, and the handheld") : Tr("الجودة والصورة، والاختصارات، وجرّب يد التحكم", "The quality and the picture, the menu button and shortcuts, and try your controller"),
-                () => { BuildPages(); var l = new List<Control> { pPc }; l.Add(pLook); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
-            new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخة الاحتياطية الكاملة", "Where the saves go, and the full backup"), () => new[] { pSaves, pBackup! }),
+            new("play", 0xf085, Tr("اللعب", "Playing"), pHandheld != null ? Tr("الجودة والصورة، وأنت تلعب، ويد التحكم، والجهاز المحمول", "The quality and the picture, while you play, your controller, the handheld") : Tr("الجودة والصورة، وأنت تلعب، ويد التحكم", "The quality and the picture, while you play, your controller"),
+                () => { BuildPages(); var l = new List<Control> { pPc }; l.Add(pLook); if (pPlay != null) l.Add(pPlay); l.Add(pPad); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
+            new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخ الاحتياطية، والاستيراد", "Where the saves go, backups, and import"), () => { if (importHold.Parent == null && pBackup is Panel bp) bp.Children.Add(importHold); return new[] { pSaves, pBackup! }; }),
             new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
             new("extras", 0xf12e, Tr("إضافات", "Extras"), Tr("الإنجازات، عدّاد الإطارات، Steam، والصور والمعلومات", "Achievements, the frame counter, Steam, pictures and game info"), () => new[] { pExtras }),
             new("repair", 0xf7d9, Tr("افحص وصلّح", "Check and fix"), Tr("يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة", "Makes sure everything is fine, and puts back what is missing with one press"), () => new[] { pRepair! }),
@@ -287,7 +287,7 @@ public partial class SettingsView
         if (pg == pWelcome) { ShowHome(); return; }
         if (pg == pSys) { OpenSys(); return; }
         if (pg == pWhere) { OpenFolders(); return; }
-        if (pg == pPc || pg == pLook || pg == pPad) { OpenHub(sections.First(s => s.Key == "play")); if (shell != null && tabPages != null && Array.IndexOf(tabPages, pg) is var ti and > 0) { tabAt = ti; ShowTab(); } return; }   // (the big window: on that page's tab)
+        if (pg == pPc || pg == pLook || pg == pPad || (pg != null && pg == pPlay)) { OpenHub(sections.First(s => s.Key == "play")); if (shell != null && tabPages != null && Array.IndexOf(tabPages, pg) is var ti and > 0) { tabAt = ti; ShowTab(); } return; }   // (the big window: on that page's tab)
         if (pg == pHandheld) { OpenSection(titles[pHandheld], new Control[] { pHandheld }, null); return; }   // (--page handheld: the page by itself, to check it)
         var sec = sections.FirstOrDefault(s => s.Key is not ("play" or "emus") && s.Pages().Contains(pg));
         if (sec != null) OpenHub(sec); else OpenSection(titles.GetValueOrDefault(pg, ""), new[] { pg }, pEmus);

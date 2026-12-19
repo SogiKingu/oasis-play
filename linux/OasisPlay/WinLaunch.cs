@@ -962,6 +962,7 @@ public sealed class WinGame
             else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(rp.ToString());
         }
         bool resumeNow = false;
+        if (canResume && (!Paths.Play("resume", true, root) || Paths.Play("hardcore", false, root))) { canResume = false; Log("resume: off in Settings"); }   // (Settings > Playing: always from the start; hardcore: no states)
         if (canResume)
         {
             int c = await Ask("resume", 0, done => Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, done, "Continue where you left off?", "تكمّل من وين وقفت؟"));

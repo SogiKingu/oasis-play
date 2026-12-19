@@ -164,6 +164,27 @@ public static class Backup
 
     static string Size(long b) => b >= 1L << 30 ? $"{b / (double)(1L << 30):0.0} GB" : b >= 1L << 20 ? $"{b / (1L << 20)} MB" : $"{Math.Max(1, b / 1024)} KB";
 
+    /// the weekly backup (Settings > Saves > Backup and import): on or off, and when it was last made; the zips in <root>/Backups/Auto, the newest 4 kept
+    static string AutoFile => Path.Combine(Paths.Root, "Tools", "backup-auto.json");
+    static string AutoDir => Path.Combine(Paths.Root, "Backups", "Auto");
+    static JsonObject AutoCfg() { try { return JsonNode.Parse(File.ReadAllText(AutoFile)) as JsonObject ?? new(); } catch { return new(); } }
+    static void SaveAuto(JsonObject j) { try { File.WriteAllText(AutoFile, j.ToJsonString()); } catch (Exception e) { Ui.Log("auto backup: " + e.Message); } }
+    /// the games window, a minute after it opens: a backup when it is on and the last one is a week old or more (not in the offscreen tests)
+    public static void AutoIfDue()
+    {
+        try
+        {
+            if (Environment.GetCommandLineArgs().Contains("--offscreen")) return;
+            var j = AutoCfg(); if ((bool?)j["on"] != true) return;
+            if (DateTime.TryParse((string?)j["last"], null, System.Globalization.DateTimeStyles.RoundtripKind, out var last) && DateTime.Now - last < TimeSpan.FromDays(7)) return;
+            Directory.CreateDirectory(AutoDir);
+            var r = Make(Path.Combine(AutoDir, $"Oasis-Backup-{DateTime.Now:yyyy-MM-dd}.zip"));
+            j["last"] = DateTime.Now.ToString("o"); SaveAuto(j); Ui.Log($"auto backup: {r.file} ({r.size} bytes, {r.skipped} skipped)");
+            foreach (var old in new DirectoryInfo(AutoDir).GetFiles("Oasis-Backup-*.zip").OrderByDescending(f => f.LastWriteTime).Skip(4)) { try { old.Delete(); } catch { } }
+        }
+        catch (Exception e) { Ui.Log("auto backup: " + e.Message); }
+    }
+
     /// the Settings page
     public static StackPanel Page(Window owner, Dictionary<Control, string> titles)
     {
@@ -175,6 +196,16 @@ public static class Backup
         var mk = SettingsView.Btn(Tr("سوّ نسخة احتياطية", "Make a backup")); row.Children.Add(mk);
         var rs = SettingsView.Btn(Tr("رجّع من نسخة احتياطية", "Restore a backup")); row.Children.Add(rs);
         var msg = new TextBlock { FontSize = 14, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = SettingsView.Gray }; p.Children.Add(msg);
+        {
+            var ac = AutoCfg(); var ab = new CheckBox { IsChecked = (bool?)ac["on"] == true };
+            var dp = new DockPanel { Margin = new Thickness(0, 18, 0, 0) }; p.Children.Add(dp);
+            var sw = SettingsView.KSwitch(ab); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);
+            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+            tx.Children.Add(new TextBlock { Text = Tr("نسخة تلقائية كل أسبوع", "A backup every week by itself"), FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap });
+            var when = DateTime.TryParse((string?)ac["last"], null, System.Globalization.DateTimeStyles.RoundtripKind, out var lw) ? Tr($" آخر وحدة: {lw:yyyy/MM/dd}.", $" The last one: {lw:yyyy/MM/dd}.") : "";
+            tx.Children.Add(SettingsView.KSmall(Tr($"تنحفظ في {AutoDir} لما تفتح البرنامج، ويبقى آخر 4 نسخ.", $"Kept in {AutoDir} when you open Oasis Play; the newest 4 stay.") + when));
+            ab.IsCheckedChanged += (_, _) => { var j = AutoCfg(); j["on"] = ab.IsChecked == true; SaveAuto(j); };
+        }
         void Busy(bool b) { mk.IsEnabled = rs.IsEnabled = !b; }
         void Say(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { msg.Text = t + " …"; msg.Foreground = SettingsView.White; });
         async Task<IStorageFolder?> Docs() { try { return await owner.StorageProvider.TryGetFolderFromPathAsync(Directory.Exists(Path.Combine(Paths.Home, "Documents")) ? Path.Combine(Paths.Home, "Documents") : Paths.Home); } catch { return null; } }

@@ -972,6 +972,7 @@ if (-not $ResumeState) {
   elseif ($Emu -eq 'pcsx2') { $canResume = $resumeMap.ContainsKey($pcsx2Key) -and (Test-Path -LiteralPath ([string]$resumeMap[$pcsx2Key])) }   # the spot PCSX2 kept on closing (SaveStateOnShutdown)
 }
 $resumeNow = $false
+try { $pl = (Get-Content (Join-Path $root 'Tools\emu-settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json)._play; if ($pl -and ($pl.resume -eq $false -or $pl.hardcore -eq $true)) { $canResume = $false; Log "resume: off in Settings" } } catch {}   # (Settings > Playing: always from the start)
 if ($canResume) {
   $c = [GameLauncher.InGameMenu]::Pick('Continue where you left off?', 'تكمّل من وين وقفت؟', [string[]]@('Continue', 'Start over'), [string[]]@('كمّل من وين وقفت', 'ابدأ من جديد'), [Func[int]] { [GameLauncher.Pads]::Poll() })
   if ($c -lt 0) { Log 'resume picker: back'; [GameLauncher.Pads]::Shutdown(); return }

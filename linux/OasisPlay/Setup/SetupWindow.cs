@@ -235,6 +235,13 @@ public partial class SettingsView : UserControl
     public static bool Limited => FromGames && !InGames;
     HashSet<string>? curSystems; string curProfile = "", curRaUser = ""; bool curCustom, curFps = true, curVsync = true;
     CheckBox fpsBox = null!, vsyncBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
+    /// emu-settings.json "_play" (Settings > Playing > While you play, Picture, Extras): read by the launch (WinLaunch.cs, Launch.ps1, Emulators.cs)
+    /// and the guard (Update-Emulators.ps1, Guard.cs). resume: ask "continue where you left off?" / back to the spot; rewind: on the light
+    /// systems; runahead: one frame ahead on the light systems; integer: whole-number scale on the 2D systems; hardcore: achievements' hardcore
+    internal readonly Dictionary<string, bool> play = new() { ["resume"] = true, ["rewind"] = true, ["runahead"] = false, ["integer"] = false, ["hardcore"] = false };
+    /// pieces made on one page and shown on another (Settings: SettingsShell.cs)
+    internal readonly StackPanel libHold = new(), importHold = new(), wideHold = new();
+    internal Control? pPlay;
 
     /// the chosen look into <config>/menu-look.txt (Settings: "Save the changes"; the first install: when it starts)
     void SaveMenuLook() { }   // (one look now: nothing to keep)
@@ -572,6 +579,10 @@ public partial class SettingsView : UserControl
         var ra = Row(0xf091, Tr("الإنجازات", "Achievements"), Tr("RetroAchievements: إنجازات للألعاب القديمة تطلع لك وأنت تلعب.", "RetroAchievements: achievements for the old games, as you play.") + (raUserNow != "" ? Tr($" داخل باسم: {raUserNow}", $" Signed in as {raUserNow}.") : "") + R, raOn);
         raPanel.Margin = new Thickness(0, 10, 0, 4); ra.Children.Add(raPanel);
         link.Margin = new Thickness(0, 8, 0, 0); ra.Children.Add(link); link.IsVisible = raUserNow == ""; 
+        {
+            var hc = new CheckBox { IsChecked = play["hardcore"] }; hc.IsCheckedChanged += (_, _) => play["hardcore"] = hc.IsChecked == true;
+            Row(0xf3ed, Tr("وضع التحدي (Hardcore)", "Hardcore mode"), Tr("الإنجازات تنحسب أعلى، بس ما فيه حفظ حالة ولا ترجيع ولا أكواد غش وأنت تلعب.", "Achievements count for more, but no save states, rewind or cheats while you play."), hc);
+        }
         fpsHold.Children.Clear(); mediaHold.Children.Clear();
         Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
         Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox, KBox(mediaHold, pad: new Thickness(26, 8)));
@@ -790,8 +801,8 @@ public partial class SettingsView : UserControl
             }
         }
         if (settings) Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
-        if (settings) RegionBox(pw);   // the same game from more than one region: one entry, which region first (Regions.cs)
-        if (settings) Text(pw, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
+        if (settings) RegionBox(libHold);   // the same game from more than one region: one entry, which region first (Regions.cs); shown in Games and library
+        if (settings) Text(libHold, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
         gameScanPanel = new StackPanel(); gameScanBox = new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,10"), Margin = T("0,6,0,4"), Child = gameScanPanel, IsVisible = false }; pw.Children.Add(gameScanBox);
@@ -861,7 +872,11 @@ public partial class SettingsView : UserControl
                      $"Note: your screen runs at {hz} Hz. Without VRR (Adaptive Sync) on, games can stutter a little, RetroArch the most. To fix it, turn it on in System Settings › Display, or set the screen to 120 Hz there.")) + L;
             hzNote.IsVisible = true;
         }));
-        if (settings) PlayModeKit(pc);   // "While you play": the notifications, and (Windows) the apps closed while playing (PlayModeBox.cs)
+        if (settings)   // "While you play": back to the spot, rewind, less lag; the notifications, and (Windows) the apps closed while playing (PlayModeBox.cs)
+        {
+            var pl = KitPage(); titles[pl] = Tr("وأنت تلعب", "While you play"); pPlay = pl;
+            PlayKit(pl); PlayModeKit(pl);
+        }
 
         // ----- systems
         BuildSystems();
@@ -1026,7 +1041,7 @@ public partial class SettingsView : UserControl
         foreach (var (k, r) in saveRadios) OnCheck(r, on => { if (on) { saveKind = k; ShowSaveChecks(); } });
         saveBox.LostFocus += (_, _) => ShowSaveChecks();
         ShowSaveChecks();
-        BuildImport(ps);
+        BuildImport(settings ? importHold : ps);   // (Settings: on the Backup tab, "Backup and import")
         // (restore an older save, <root>/Backups/Saves: its button is in the status box at the top, s-3-saves)
 
         // ----- extras
@@ -1548,6 +1563,16 @@ public partial class SettingsView : UserControl
         var b3 = KBox(sec3d, Tr("الأجهزة الكلاسيكية 3D", "3D classics"), Tr("نينتندو 64 وسيجا ساترن ودريم كاست", "Nintendo 64, Saturn and Dreamcast"));
         Looks(b3, "shader3d", "shader3d-");
         var w3 = new CheckBox { IsChecked = wide3d };
+        // the 2D systems' picture at a whole-number size (RetroArch video_scale_integer): sharp, the same size every pixel, a border around it
+        if (settings)
+        {
+            var ib = new CheckBox { IsChecked = play["integer"] };
+            KSwitchBox(sec2d, Tr("الصورة بحجم مضبوط (Integer scale)", "Whole-number scale (integer scale)") + L, Tr("كل بكسل بنفس الحجم، فالصورة أحدّ. تصغر شوي ويطلع حولها إطار.", "Every pixel the same size, so a sharper picture. It gets a little smaller, with a border around it."), ib);
+            OnCheck(ib, on => play["integer"] = on);
+            WideBox(p, w3, Custom);
+            OnCheck(w3, on => { wide3d = on; Custom(); });
+            return;
+        }
         KSwitchBox(sec3d, Tr("16:9 لألعاب نينتندو 64 ودريم كاست", "16:9 in Nintendo 64 and Dreamcast games") + L, Tr("الصورة تعبّي الشاشة بدون ما تنمط. بعض الألعاب يطلع فيها شي غريب على الأطراف.", "The picture fills the screen without stretching. Some games show odd things at the edges."), w3);
         OnCheck(w3, on => { wide3d = on; Custom(); });
     }
@@ -1620,7 +1645,7 @@ public partial class SettingsView : UserControl
         var ico = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png";
         if (HasPic(ico)) { var ic = new Image { Width = 64, Height = 64, Margin = T("0,0,14,0"), VerticalAlignment = VerticalAlignment.Center, Source = Pic(ico) }; DockPanel.SetDock(ic, Dock.Left); hd.Children.Add(ic); }
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(hs);
-        Text(hs, name, 26, White, true, "0");
+        Text(hs, id == "PPSSPP" ? "RetroArch (PSP)" : name, 26, White, true, "0");   // (PSP runs in RetroArch's PPSSPP: its buttons open RetroArch)
         Text(hs, Tr("للأجهزة: ", "For: ") + string.Join(Tr("، ", ", "), e["systems"]!.AsArray().Where(s => sysOn.GetValueOrDefault((string)s!["id"]!)).Select(s => (string)s!["name"]!)), 14, Gray, false, "0");
         if (settings && OwnSettings(id) is { } open)
         {
@@ -1640,6 +1665,13 @@ public partial class SettingsView : UserControl
                     var (ok, msg) = await Task.Run(() => EmuUpdate.UpdateNow(un, uname));
                     ub.IsEnabled = true; ut.Text = (ok ? "✓ " : "✗ ") + msg; ut.Foreground = ok ? Green : Amber;
                 };
+            }
+            // MSX: its files (blueMSX's Machines and Databases) come with Oasis Play, nothing to put in by hand; said here, with what to do if they are gone
+            if (id == "RA-MSX")
+            {
+                bool has = Directory.Exists(Path.Combine(Paths.Root, "BIOS", "RetroArch", "Machines"));
+                Text(p, has ? Tr("✓ ملفات MSX موجودة (تجي مع Oasis Play، ما تحتاج تحط شي).", "✓ The MSX files are there (they come with Oasis Play, nothing to put in).")
+                            : Tr("ملفات MSX ناقصة. «افحص وصلّح» في «التحديثات والإصلاح» يرجّعها.", "The MSX files are missing. \"Check and fix\" in \"Updates and repair\" brings them back."), 14, has ? Green : Amber, false, "0,10,0,0");
             }
             // this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (Setup/GameFilesWindow.cs)
             var gsys = e["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray();
@@ -1793,7 +1825,7 @@ public partial class SettingsView : UserControl
             foreach (var (k, t) in new[] { ("auto", Tr($"حسب جهازك: {qn}", $"By your PC: {qn}")), ("handheld", Tr("دقة 1080p (أخف، أداء أعلى)", "1080p (lighter, faster)")), ("desktop", Tr("دقة 1440p", "1440p")), ("high", Tr("دقة 4K (أوضح، يحتاج كرت قوي)", "4K (sharpest, needs a strong card)")) })
             { var rb = Radio(opts, "q-" + id, t, emuSet[id].quality == k); OnCheck(rb, on => { if (on) { emuSet[id] = (k, emuSet[id].wide); ShowRes(cardP, id, k); } }); }
             ShowRes(cardP, id, emuSet[id].quality);
-            if (e["widescreen"] != null)
+            if (e["widescreen"] != null && !settings)   // (Settings: every widescreen switch together in Picture, BuildLook)
             {
                 var wp = HasPic($"wide-{id}-on.png") ? $"wide-{id}" : "wide";
                 var (wbox, wimg) = PicRow(p); ((Control)wbox.Parent!).Margin = T("0,10,0,4"); SetPic(wimg, emuSet[id].wide == true ? wp + "-on" : wp + "-off");
@@ -1982,6 +2014,7 @@ public partial class SettingsView : UserControl
             var o = new JsonObject { ["quality"] = q, ["widescreen"] = w }; if (id == "RPCS3") o["online"] = rpcnOn; if (id == "Lichii") o["online"] = nxOn; set[id] = o;
         }
         set["_vsync"] = new JsonObject { ["on"] = vsyncBox.IsChecked == true };   // (both modes)
+        var pj = new JsonObject(); foreach (var (pk, pv) in play) pj[pk] = pv; set["_play"] = pj;
         set["_look"] = custom ? new JsonObject { ["mode"] = "custom", ["aspect2d"] = look["aspect2d"], ["shader2d"] = look["shader2d"], ["wide3d"] = wide3d, ["shader3d"] = look["shader3d"] }
                               : new JsonObject { ["mode"] = "recommended", ["aspect2d"] = "4:3", ["shader2d"] = "off", ["wide3d"] = false, ["shader3d"] = "off" };
         var prof = profRadios.FirstOrDefault(k => k.Value.IsChecked == true).Key;
@@ -2091,6 +2124,7 @@ public partial class SettingsView : UserControl
             foreach (var (k, v) in es)
             {
                 if (k == "_vsync") { curVsync = (bool?)v!?["on"] != false; continue; }
+                if (k == "_play") { foreach (var pk in play.Keys.ToList()) if (v?[pk] is JsonNode pv) try { play[pk] = (bool)pv; } catch { } continue; }
                 if (k == "_look") { curCustom = (string?)v!["mode"] == "custom"; foreach (var lk in new[] { "aspect2d", "shader2d", "shader3d" }) if (v[lk] != null) look[lk] = (string)v[lk]!; wide3d = (bool?)v["wide3d"] == true; continue; }
                 emuSet[k] = ((string?)v!["quality"] ?? "auto", (bool?)v["widescreen"]);
                 if (k == "RPCS3") rpcnOn = (bool?)v["online"] == true;

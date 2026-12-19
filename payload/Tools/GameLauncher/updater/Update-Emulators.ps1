@@ -493,7 +493,10 @@ function Ensure-Settings {
     if (-not (Test-Path "$emuRoot\RetroArch")) { break }   # RetroArch not on this PC: no folders made for it
     $o = "$emuRoot\RetroArch\config\$c\$c.cfg"; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null
     if (-not (Test-Path $o)) { [IO.File]::WriteAllText($o, "rewind_enable = `"true`"`r`n"); Log "guard: created $o" }
-    else { Edit-Text $o { param($t) if ($t -match '(?m)^rewind_enable\s*=') { $t -replace '(?m)^rewind_enable\s*=[^\r\n]*', 'rewind_enable = "true"' } else { $t.TrimEnd() + "`r`nrewind_enable = `"true`"`r`n" } } } }
+    # Settings > Playing ("_play"): rewind (on unless off), run-ahead and the whole-number scale (off unless on)
+    $pl = $ES['_play']; $kvs = @(@('rewind_enable', $(if ($pl -and $pl.rewind -eq $false) { 'false' } else { 'true' })), @('run_ahead_enabled', $(if ($pl -and $pl.runahead -eq $true) { 'true' } else { 'false' })),
+      @('run_ahead_frames', '1'), @('run_ahead_secondary_instance', 'true'), @('video_scale_integer', $(if ($pl -and $pl.integer -eq $true) { 'true' } else { 'false' })))
+    Edit-Text $o { param($t) foreach ($kv in $kvs) { $line = "$($kv[0]) = `"$($kv[1])`""; if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", $line) } else { $t = $t.TrimEnd() + "`r`n$line`r`n" } }; $t } }
   # the look of the old systems picked in the setup (emu-settings.json "_look"; like EmuDeck, only for systems made for old TVs):
   #   2D classics (NES, SNES, Master System, Mega Drive, 32X, Mega CD, MSX): aspect ratio + scanline / CRT shader
   #   3D classics (N64, Saturn, Dreamcast): widescreen (N64, Dreamcast; set with the core options below) + scanline / CRT shader
@@ -535,10 +538,11 @@ function Ensure-Settings {
   $raFile = Join-Path $root 'Tools\retroachievements.json'; $raOff = Test-Path (Join-Path $root 'Tools\retroachievements-off.txt')
   $ra = $null; if (Test-Path $raFile) { try { $ra = Get-Content $raFile -Raw | ConvertFrom-Json } catch {} }
   if ($ra -or $raOff) {
+    $hc = if ($ES['_play'] -and $ES['_play'].hardcore -eq $true) { 'true' } else { 'false' }   # Settings > Extras > Hardcore
     $on = [bool]($ra -and $ra.user -and $ra.token); $ru = if ($on) { [string]$ra.user } else { '' }; $rt = if ($on) { [string]$ra.token } else { '' }
     $stamp = [string][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     Edit-Text "$emuRoot\RetroArch\retroarch.cfg" { param($t)
-      foreach ($kv in @(@('cheevos_enable', $(if ($on) { 'true' } else { 'false' })), @('cheevos_username', $ru), @('cheevos_token', $rt), @('cheevos_password', ''), @('cheevos_hardcore_mode_enable', 'false'))) {
+      foreach ($kv in @(@('cheevos_enable', $(if ($on) { 'true' } else { 'false' })), @('cheevos_username', $ru), @('cheevos_token', $rt), @('cheevos_password', ''), @('cheevos_hardcore_mode_enable', $hc))) {
         $line = "$($kv[0]) = `"$($kv[1])`""; if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", $line) } else { $t = $t.TrimEnd() + "`r`n$line`r`n" } }
       $t }
     # DuckStation keeps the token encrypted (achievements.cpp EncryptLoginToken): AES-128-CBC, key + IV = SHA-256 of the user name hashed 100 more times,
@@ -550,11 +554,11 @@ function Ensure-Settings {
       $plain = [Text.Encoding]::UTF8.GetBytes($rt); $buf = New-Object byte[] ([Math]::Ceiling($plain.Length / 16) * 16); [Array]::Copy($plain, $buf, $plain.Length)
       $dsTok = [Convert]::ToBase64String($aes.CreateEncryptor().TransformFinalBlock($buf, 0, $buf.Length))
     }
-    Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t) $t = Set-IniKey $t 'Cheevos' 'Enabled' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'Cheevos' 'ChallengeMode' 'false'; $t = Set-IniKey $t 'Cheevos' 'Username' $ru; $t = Set-IniKey $t 'Cheevos' 'Token' $dsTok; if ($on -and $t -notmatch '(?m)^LoginTimestamp = [1-9]') { $t = Set-IniKey $t 'Cheevos' 'LoginTimestamp' $stamp }; $t }
-    Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) $t = Set-IniKey $t 'Achievements' 'Enabled' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'Achievements' 'ChallengeMode' 'false'; $t = Set-IniKey $t 'Achievements' 'Username' $ru; $t = Set-IniKey $t 'Achievements' 'Token' $rt; if ($on -and $t -notmatch '(?m)^LoginTimestamp = [1-9]') { $t = Set-IniKey $t 'Achievements' 'LoginTimestamp' $stamp }; $t }
+    Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t) $t = Set-IniKey $t 'Cheevos' 'Enabled' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'Cheevos' 'ChallengeMode' $hc; $t = Set-IniKey $t 'Cheevos' 'Username' $ru; $t = Set-IniKey $t 'Cheevos' 'Token' $dsTok; if ($on -and $t -notmatch '(?m)^LoginTimestamp = [1-9]') { $t = Set-IniKey $t 'Cheevos' 'LoginTimestamp' $stamp }; $t }
+    Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) $t = Set-IniKey $t 'Achievements' 'Enabled' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'Achievements' 'ChallengeMode' $hc; $t = Set-IniKey $t 'Achievements' 'Username' $ru; $t = Set-IniKey $t 'Achievements' 'Token' $rt; if ($on -and $t -notmatch '(?m)^LoginTimestamp = [1-9]') { $t = Set-IniKey $t 'Achievements' 'LoginTimestamp' $stamp }; $t }
     $dra = "$emuRoot\Dolphin\User\Config\RetroAchievements.ini"
     if ((Test-Path "$emuRoot\Dolphin") -and -not (Test-Path $dra)) { [IO.File]::WriteAllText($dra, "[Achievements]`r`n") }
-    Edit-Text $dra { param($t) $t = Set-IniKey $t 'Achievements' 'Enabled' $(if ($on) { 'True' } else { 'False' }); $t = Set-IniKey $t 'Achievements' 'HardcoreEnabled' 'False'; $t = Set-IniKey $t 'Achievements' 'Username' $ru; Set-IniKey $t 'Achievements' 'ApiToken' $rt }
+    Edit-Text $dra { param($t) $t = Set-IniKey $t 'Achievements' 'Enabled' $(if ($on) { 'True' } else { 'False' }); $t = Set-IniKey $t 'Achievements' 'HardcoreEnabled' $(if ($hc -eq 'true') { 'True' } else { 'False' }); $t = Set-IniKey $t 'Achievements' 'Username' $ru; Set-IniKey $t 'Achievements' 'ApiToken' $rt }
   }
   # FPS: our counter (PresentMon, GameLauncher\src\Fps.cs) shows one look in every emulator once this PC allows it
   # (user in "Performance Log Users", or admin). Then the emulators' own counters are off; until then they stay on.

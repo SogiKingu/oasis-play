@@ -33,6 +33,12 @@ public static class Paths
     }
     /// an emulator's AppImage: <root>/Emulators, else ~/Emulators
     public static string Emu(string file) { var a = Path.Combine(Root, "Emulators", file); return File.Exists(a) ? a : Path.Combine(Home, "Emulators", file); }
+    /// Settings > Playing (emu-settings.json "_play": resume, rewind, runahead, integer, hardcore), the default when it was never set
+    public static bool Play(string key, bool def, string? root = null)
+    {
+        try { return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(root ?? Root, "Tools", "emu-settings.json")))?["_play"]?[key] is { } n ? (bool)n : def; }
+        catch { return def; }
+    }
     public static string Games => Directory.Exists(Path.Combine(Root, "Games")) ? Path.Combine(Root, "Games") : Path.Combine(Home, "ROMs");
     public static string EsDe => Path.Combine(Root, "ES-DE", "ES-DE.AppImage");
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "realpath", SetLastError = true)] static extern IntPtr realpath(string path, IntPtr resolved);

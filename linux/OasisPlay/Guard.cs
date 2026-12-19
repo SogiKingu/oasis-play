@@ -87,6 +87,8 @@ public static class Guard
         // the setup's choices (Tools/emu-settings.json) and this PC's level; they go in when they change (and on a new PC)
         var tools = Path.Combine(R, "Tools"); var esFile = Path.Combine(tools, "emu-settings.json");
         JsonObject ES; try { ES = File.Exists(esFile) ? JsonNode.Parse(File.ReadAllText(esFile))!.AsObject() : new JsonObject(); } catch (Exception e) { Log("ERROR emu-settings.json: " + e.Message); ES = new JsonObject(); }
+        bool Pl(string k, bool d) { try { return ES["_play"]?[k] is JsonNode n ? (bool)n : d; } catch { return d; } }   // Settings > Playing ("_play")
+        bool hc = Pl("hardcore", false);
         var prof = File.Exists(Path.Combine(Paths.Config, "profile.txt")) ? File.ReadAllText(Path.Combine(Paths.Config, "profile.txt")).Trim() : "";
         if (prof is not ("high" or "desktop" or "mid" or "handheld" or "small")) { Setup.Hardware.Scan(); prof = Setup.Hardware.Auto; }
         // a handheld on a screen or TV (Settings > Playing > Handheld device, Handheld.cs): the Switch docked, and "higher" = the mid level there
@@ -122,7 +124,7 @@ public static class Guard
                 ("Hotkeys", "SelectNextSaveStateSlot", "Keyboard/F7"), ("Hotkeys", "SelectPreviousSaveStateSlot", "Keyboard/F6"), ("Main", "FastForwardSpeed", "3"),
                 ("Main", "RewindEnable", "true"), ("Hotkeys", "Rewind", "Keyboard/R"), ("Hotkeys", "Reset", "Keyboard/F9"), ("Hotkeys", "AudioMute", "Keyboard/F8"), ("Main", "SaveStateOnExit", "true"),
                 ("Display", "ShowFPS", fpsOn ? "true" : "false"), ("Main", "NoDesktopFile", "true"));   // no "create a launcher shortcut?" question (Linux AppImage)
-            if (raSet) t = Ini(t, ("Cheevos", "Enabled", raOn ? "true" : "false"), ("Cheevos", "ChallengeMode", "false"));   // (its token is encrypted with this PC's id: signing in stays inside DuckStation on Linux)
+            if (raSet) t = Ini(t, ("Cheevos", "Enabled", raOn ? "true" : "false"), ("Cheevos", "ChallengeMode", hc ? "true" : "false"));   // (its token is encrypted with this PC's id: signing in stays inside DuckStation on Linux)
             if (choose)
             {
                 t = Ini(t, "GPU", "ResolutionScale", SQ("DuckStation") ? "3" : new Dictionary<string, string> { ["high"] = "9", ["desktop"] = "8", ["handheld"] = "4" }[PQ("DuckStation")]);   // (small: 3x = 720p)
@@ -155,7 +157,7 @@ public static class Guard
                 ("Hotkeys", "NextSaveStateSlot", "Keyboard/F7"), ("Hotkeys", "PreviousSaveStateSlot", "Keyboard/F6"), ("Hotkeys", "ToggleFrameLimit", "Keyboard/F12"),
                 ("EmuCore/GS", "Renderer", "14"), ("EmuCore/GS", "ExclusiveFullscreenControl", "0"),
                 ("EmuCore/GS", "OsdShowFPS", fpsOn ? "true" : "false"), ("EmuCore/GS", "OsdShowSpeed", "false"), ("EmuCore/GS", "OsdShowCPU", "false"));
-            if (raSet) { t = Ini(t, ("Achievements", "Enabled", raOn ? "true" : "false"), ("Achievements", "ChallengeMode", "false"), ("Achievements", "Username", ru), ("Achievements", "Token", rt)); if (raOn && !Regex.IsMatch(t, @"(?m)^LoginTimestamp = [1-9]")) t = Ini(t, "Achievements", "LoginTimestamp", stamp); }
+            if (raSet) { t = Ini(t, ("Achievements", "Enabled", raOn ? "true" : "false"), ("Achievements", "ChallengeMode", hc ? "true" : "false"), ("Achievements", "Username", ru), ("Achievements", "Token", rt)); if (raOn && !Regex.IsMatch(t, @"(?m)^LoginTimestamp = [1-9]")) t = Ini(t, "Achievements", "LoginTimestamp", stamp); }
             // the PS2 BIOS: the first one in BIOS/PS2 (about 4 MB) when none is picked yet or the picked one is gone
             var cur = Regex.Match(t, @"(?m)^BIOS\s*=\s*(.*)$").Groups[1].Value.Trim();
             if (cur == "" || !File.Exists(Path.Combine(R, "BIOS/PS2", cur)))
@@ -204,7 +206,7 @@ public static class Guard
         var dh = Path.Combine(DolCfg, "Hotkeys.ini");
         var keys = "[Hotkeys]\nDevice = XInput2/0/Virtual core pointer\nGeneral/Toggle Pause = F10\nGeneral/Reset = HOME\nGeneral/Take Screenshot = F9\nEmulation Speed/Disable Emulation Speed Limit = TAB\nSave State/Save to Selected Slot = F2\nLoad State/Load from Selected Slot = F4\nOther State Hotkeys/Increase Selected State Slot = F7\nOther State Hotkeys/Decrease Selected State Slot = F6\nVolume/Toggle Mute = F8\n";
         if (dol && (!File.Exists(dh) || File.ReadAllText(dh) != keys)) { Directory.CreateDirectory(DolCfg); File.WriteAllText(dh, keys); Log("Dolphin hotkeys"); }
-        if (raSet) Edit(Path.Combine(DolCfg, "RetroAchievements.ini"), dol, t => Ini(t, ("Achievements", "Enabled", raOn ? "True" : "False"), ("Achievements", "HardcoreEnabled", "False"), ("Achievements", "Username", ru), ("Achievements", "ApiToken", rt)), "[Achievements]\n");
+        if (raSet) Edit(Path.Combine(DolCfg, "RetroAchievements.ini"), dol, t => Ini(t, ("Achievements", "Enabled", raOn ? "True" : "False"), ("Achievements", "HardcoreEnabled", hc ? "True" : "False"), ("Achievements", "Username", ru), ("Achievements", "ApiToken", rt)), "[Achievements]\n");
 
         });
         // ---------- RetroArch (the old systems, PSP, DS, 3DS, Dreamcast...)
@@ -216,11 +218,13 @@ public static class Guard
                 ("savestate_auto_save", "true"), ("video_shader_enable", "true"), ("auto_shaders_enable", "true"), ("fps_show", fpsOn ? "true" : "false"), ("video_msg_pos_x", "0.850000"), ("video_msg_pos_y", "0.950000"),
                 ("audio_enable", "true"), ("audio_mute_enable", "false"), ("audio_device", ""), ("audio_volume", "0.000000") })   // (the sound on, the default device, full volume: RetroArch saves on exit, so a mute (F9), a lower volume or a device picked once stayed for every game)
                 t = Cfg(t, k, v);
-            if (raSet) foreach (var (k, v) in new[] { ("cheevos_enable", raOn ? "true" : "false"), ("cheevos_username", ru), ("cheevos_token", rt), ("cheevos_password", ""), ("cheevos_hardcore_mode_enable", "false") }) t = Cfg(t, k, v);
+            if (raSet) foreach (var (k, v) in new[] { ("cheevos_enable", raOn ? "true" : "false"), ("cheevos_username", ru), ("cheevos_token", rt), ("cheevos_password", ""), ("cheevos_hardcore_mode_enable", hc ? "true" : "false") }) t = Cfg(t, k, v);
             return t;
         });
         Edit(Path.Combine(Ra, "config/PPSSPP/PPSSPP.opt"), ra, t => Cfg(t, "ppsspp_cheats", "enabled"));   // PSP: the in-game menu's cheats need the core's cheat option
-        foreach (var c in new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "mGBA", "Gearsystem" }) Edit(Path.Combine(Ra, "config", c, c + ".cfg"), ra, t => Cfg(t, "rewind_enable", "true"));   // rewind only where it is cheap
+        foreach (var c in new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "mGBA", "Gearsystem" }) Edit(Path.Combine(Ra, "config", c, c + ".cfg"), ra, t =>   // rewind and run-ahead only where they are cheap, the whole-number scale on these 2D systems (Settings > Playing)
+            Cfg(Cfg(Cfg(Cfg(Cfg(t, "rewind_enable", Pl("rewind", true) ? "true" : "false"), "run_ahead_enabled", Pl("runahead", false) ? "true" : "false"), "run_ahead_frames", "1"),
+                "run_ahead_secondary_instance", "true"), "video_scale_integer", Pl("integer", false) ? "true" : "false"));
         if (choose && ra)
         {
             // the look of the old systems picked in the setup: 2D aspect ratio + scanline / CRT shader, 3D shader (N64 / Dreamcast 16:9 in the core options)

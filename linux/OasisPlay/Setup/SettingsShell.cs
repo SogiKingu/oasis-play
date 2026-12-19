@@ -61,8 +61,11 @@ public partial class SettingsView
         }
         // 2026-12-19, the sections put in order (the owner's review): what is on the PC (systems, then the games and their pictures), how
         // they play, how Oasis Play looks, the saves, the players, the extras, then the program itself (check and fix, updates, about)
-        pLibrary = LibraryPage(); pAbout = AboutPage();
-        if (fpsHold.Children.Count > 0 && pPc is Panel pcp) { var fb = fpsHold.Children[0]; fpsHold.Children.Clear(); pcp.Children.Add(fb); }   // (the frame counter: with the picture, in Playing)
+        pLibrary = LibraryPage(); pAbout = AboutPage(); EmusUpdateBox();
+        if (pPlayers is Panel ppl) KBox(ppl, Tr("ألعاب مخفية عن الأطفال", "Games hidden from children"), Tr("حساب الطفل يشوف ألعاب الأطفال بس. تبي تخفي لعبة عنه؟ وأنت على اللعبة في قائمة الألعاب، اضغط Start واختار «اخفها عن الأطفال». ونفس المكان يرجّعها.",
+            "A child's account sees the children's games only. To hide one more: on the game in the games list, press Start and pick \"Hide it from children\". The same place brings it back."));
+        if (fpsHold.Children.Count > 0 && (pPlay ?? pPc) is Panel pcp) { var fb = fpsHold.Children[0]; fpsHold.Children.Clear(); pcp.Children.Insert(Math.Min(1, pcp.Children.Count), fb); }   // (the frame counter: in Playing > While you play)
+        if (pBackup != null) titles[pBackup] = Tr("نسخ واستيراد", "Backup and import");
         titles[pRepair!] = Tr("افحص وصلّح", "Check and fix");
         sections.RemoveAll(s => s.Key == "repair");
         sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب، والأغلفة والمعلومات، والألعاب الجديدة", "Where the games are, covers and info, new games"), () => new Control[] { pLibrary }));
@@ -243,7 +246,81 @@ public partial class SettingsView
         if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorageFrom, false);
         if (InGames) Chip(0xf002, Tr("دوّر على ألعاب جديدة", "Look for new games"), () => RescanGames?.Invoke(), false);
         if (mediaHold.Children.Count > 0) { var mb = mediaHold.Children[0]; mediaHold.Children.Clear(); ((Panel)p).Children.Add(mb); }
+        // the same game from more than one region, and the game manuals (made with Folders, SetupWindow.cs)
+        if (libHold.Parent is Panel lp) lp.Children.Remove(libHold);
+        var lb = KBox(p, null, null); lb.Children.Add(libHold);
         return p;
+    }
+    /// Updates > the emulators: every one this PC has, updated together (EmuUpdate.UpdateNow, one after another), what happened beside each
+    void EmusUpdateBox()
+    {
+        if (pUpdates is not Panel up) return;
+        var ids = Chosen();
+        var names = catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!)))
+            .Select(e => ((string?)e["updater"]?.AsArray().FirstOrDefault(), e["updater"]?.AsArray().FirstOrDefault() is { } u && (string)u! == "RetroArch" ? "RetroArch" : (string)e["name"]!))
+            .Where(x => x.Item1 != null).DistinctBy(x => x.Item1).ToList();
+        if (names.Count == 0) return;
+        var bx = KBox(up, Tr("المحاكيات", "Emulators"), Tr("كل محاكي يتحدّث لحاله من صفحته، أو حدّثها كلها مرة وحدة من هنا. اقفل الألعاب قبل.", "Each emulator updates from its own page, or update them all at once here. Close the games first."));
+        var list = new StackPanel { Margin = new Thickness(0, 8, 0, 0) }; bx.Children.Add(list);
+        var lines = new Dictionary<string, TextBlock>();
+        foreach (var (u, shown) in names)
+        {
+            var dp = new DockPanel { Margin = new Thickness(0, 4) }; list.Children.Add(dp);
+            var st = new TextBlock { FontSize = Ds.Small, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Text = "" }; DockPanel.SetDock(st, Dock.Right); dp.Children.Add(st);
+            dp.Children.Add(new TextBlock { Text = shown, FontSize = Ds.Label, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+            lines[u!] = st;
+        }
+        var row = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) }; bx.Children.Add(row);
+        bool busy = false;
+        var chip = KChip(0xf019, Tr("حدّث الكل", "Update them all"), async () =>
+        {
+            if (busy) return; busy = true;
+            foreach (var (u, shown) in names)
+            {
+                var st = lines[u!]; st.Foreground = ShText2; st.Text = Tr("جاري…", "Working…");
+                var (ok, msg) = await Task.Run(() => EmuUpdate.UpdateNow(u!, shown));
+                st.Text = (ok ? "✓ " : "✗ ") + msg; st.Foreground = ok ? Green : Amber;
+            }
+            busy = false;
+        });
+        row.Children.Add(chip);
+    }
+    /// a switch row inside a box: its words, and the switch at the end
+    void SwRow(Panel box, string title, string? sub, CheckBox cb)
+    {
+        if (box.Children.Count > 0) box.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 4) });
+        var dp = new DockPanel { Margin = new Thickness(0, 10) }; box.Children.Add(dp);
+        var sw = KSwitch(cb); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);
+        var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+        tx.Children.Add(new TextBlock { Text = title, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+        if (sub != null) tx.Children.Add(KSmall(sub));
+    }
+    /// Playing > While you play: back to the spot, rewind, less lag (emu-settings.json "_play")
+    void PlayKit(Panel page)
+    {
+        var bx = KBox(page, Tr("وأنت تلعب", "While you play"), null);
+        var rows = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; bx.Children.Add(rows);
+        void One(string key, string t, string s) { var cb = new CheckBox { IsChecked = play[key] }; cb.IsCheckedChanged += (_, _) => play[key] = cb.IsChecked == true; SwRow(rows, t, s, cb); }
+        One("resume", Tr("كمّل من حيث وقفت", "Continue where you left off"), Tr("لما تفتح لعبة لعبتها قبل، يسألك تكمّل من نفس المكان أو تبدأ من جديد. لو تطفيه، تبدأ اللعبة من أولها دايم.", "When you open a game you played before, it asks whether to continue from the same spot or start over. Off: the game always starts from the beginning."));
+        One("rewind", Tr("الترجيع", "Rewind"), Tr("ترجع ثواني لورا من قائمة اللعب. في الأجهزة الخفيفة بس (NES وسوبر نينتندو وسيجا وجيم بوي وMSX).", "Go back a few seconds from the in-game menu. On the light systems only (NES, SNES, Sega, Game Boy, MSX)."));
+        One("runahead", Tr("تقليل التأخير (Run-Ahead)", "Less input lag (Run-Ahead)"), Tr("ضغطة الزر تبان أسرع في الألعاب القديمة نفسها. ياخذ من قوة الجهاز أكثر، فاطفه لو حسّيت اللعبة ثقيلة.", "A press shows sooner in the same old games. It uses more of the PC, so turn it off if a game feels heavy."));
+    }
+    /// Picture > Widescreen: every widescreen switch together (it was on PS1's, PS2's and Dolphin's pages, and N64/Dreamcast here)
+    void WideBox(Panel page, CheckBox n64dc, Action custom)
+    {
+        var bx = KBox(page, Tr("الشاشة العريضة 16:9", "Widescreen 16:9"), Tr("الصورة تعبّي الشاشة بدون ما تنمط. بعض الألعاب يطلع فيها شي غريب على الأطراف، فتقدر تطفيه لجهاز لحاله.", "The picture fills the screen without stretching. Some games show something odd at the edges, so you can turn it off for one system."));
+        var rows = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; bx.Children.Add(rows);
+        var ids = Chosen();
+        foreach (var e in catalog.Select(x => x!).Where(e => e["widescreen"] != null && e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))))
+        {
+            string id = (string)e["id"]!;
+            if (!emuSet.ContainsKey(id)) emuSet[id] = ("auto", (bool?)e["widescreen"]);
+            var cb = new CheckBox { IsChecked = emuSet[id].wide == true };
+            cb.IsCheckedChanged += (_, _) => { emuSet[id] = (emuSet[id].quality, cb.IsChecked == true); custom(); };
+            var names = string.Join(Tr(" و", " and "), e["systems"]!.AsArray().Where(s => ids.Contains((string)s!["id"]!)).Select(s => (string)s!["name"]!));
+            SwRow(rows, names, (string?)e["wideNote"] ?? (string?)e["wideLabel"], cb);
+        }
+        SwRow(rows, Tr("نينتندو 64 ودريم كاست", "Nintendo 64 and Dreamcast"), null, n64dc);
     }
     void OpenFoldersFrom() => OpenSection(Tr("المجلدات", "Folders"), new[] { pWhere }, pLibrary);
     void OpenStorageFrom() { if (pStorage != null) OpenSection(Tr("المساحة", "Storage"), new[] { pStorage }, pLibrary); }
@@ -388,6 +465,9 @@ public partial class SettingsView
             "How big the games' covers are in the grid view. Change it any time: Ctrl with the mouse wheel, Ctrl and + / − on the keyboard, or L2 and R2 on the controller."));
         KPills(cbx, Tr("حجم الأغلفة", "Cover size"), Enumerable.Range(0, Library.LibraryView.CoverWidths.Length).Select(i => (i.ToString(), Library.LibraryView.CoverName(i))).ToArray(),
             Library.LibraryWindow.SavedCoverSize().ToString(), k => { Library.LibraryWindow.SaveCoverSize(int.Parse(k)); LookChanged?.Invoke(); });
+        var obx = KBox(p, Tr("ترتيب الألعاب", "Games order"), Tr("الترتيب اللي تفتح فيه القائمة. «الترتيب» فوق يغيّره لين تقفل البرنامج.", "The order the list opens in. \"Order\" at the top changes it until you close Oasis Play."));
+        KPills(obx, Tr("رتّب حسب", "Sort by"), Library.LibraryView.SortNames.Select((n, i) => (i.ToString(), Lang.En ? n.Split('|')[1] : n.Split('|')[0])).ToArray(),
+            Library.LibraryWindow.SavedSort().ToString(), k => { Library.LibraryWindow.SaveSort(int.Parse(k)); LookChanged?.Invoke(); });
         var zbx = KBox(p, Tr("حجم الواجهة", "Screen size"), Tr("شاشة كمبيوتر: أحجام ثابتة مثل برامج الكمبيوتر، والنافذة الأكبر تعرض أكثر. تلفزيون: كل شي يكبر مع الشاشة عشان ينقرا من الكنبة. تلقائي: تلفزيون بس من Steam (Big Picture) أو على جهاز محمول.",
             "Computer screen: fixed sizes like desktop programs, a bigger window shows more. TV: everything grows with the screen, to read from the sofa. Auto: TV only from Steam (Big Picture) or on a handheld."));
         KPills(zbx, Tr("حجم الواجهة", "Screen size"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });
