@@ -783,7 +783,7 @@ public sealed partial class LibraryWindow : Window
     List<(string button, string what)> PageHelp(string fav)
     {
         var tabs = v.Tabs(); var l = new List<(string, string)>(); string shoulders = Lang.En ? "L1 R1" : "R1 L1";
-        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
+        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
         switch (v.PageFocus)
         {
             case LibraryView.FocusPlay:
@@ -803,6 +803,7 @@ public sealed partial class LibraryWindow : Window
                 l.Add(("▼", tabWord)); break;
             default:
                 if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
+                else if (v.TabNow == PageView.Mods) { if (v.Options > 0) l.Add(("✕", v.Info?.Mods is { } ml && v.OptSel < ml.Count && ml[v.OptSel].Installed ? Lang.Tr("شيله", "Take out") : Lang.Tr("ثبّته", "Install"))); }
                 else
                 {
                     bool sw = v.TabNow == PageView.Cheats && v.Info?.Cheats is { } cl && v.OptSel < cl.items.Count && cl.items[v.OptSel].opts.Count == 2;

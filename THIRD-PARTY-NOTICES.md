@@ -9,6 +9,7 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 | [PresentMon](https://github.com/GameTechDev/PresentMon) (FPS counter) | `Tools/GameLauncher/presentmon/PresentMon.exe` | MIT (text below) |
 | [SDL 2 and SDL 3](https://www.libsdl.org) (controllers) | `Tools/GameLauncher/SDL2.dll`, `SDL3.dll`; Linux: `libSDL3.so.0` (SDL 3.4.20 built from the official source, controllers only) | zlib (text below) |
 | [7-Zip](https://www.7-zip.org) reduced console version | `Tools/GameLauncher/updater/7zr.exe` | GNU LGPL 2.1; source code at [7-zip.org](https://www.7-zip.org) |
+| [SharpCompress](https://github.com/adamhathcock/sharpcompress) 0.38 (unpacks the mods from the Switch mod store: .zip, .rar, .7z) | inside the program (`oasis-play`) | MIT (text below) |
 | [IBM Plex Sans Arabic](https://github.com/IBM/plex) (font) | `Tools/GameLauncher/fonts/` | SIL Open Font License 1.1 (`OFL.txt` next to the font) |
 | [Font Awesome Free](https://fontawesome.com) 7.2 by Fonticons, Inc. (the icons in Settings) | `Tools/GameLauncher/fonts/fa-solid-900.ttf`; Linux: inside the program | icons CC BY 4.0, font SIL Open Font License 1.1 (`Tools/GameLauncher/fonts/FontAwesome-LICENSE.txt`) |
 | System pictures and system information from the Linear ES-DE theme by the [ES-DE project](https://es-de.org), based on Weestuarty's work, with carousel icons by Szymon Kulak (MIT), with our changes (the games screen's pictures) | `Tools/GameLauncher/esde-theme/` (Linux: `Tools/esde-theme/`) | MIT (`LICENSE` and `CREDITS.md` in that folder); its system information files (`system/metadata/`) are CC BY-NC-SA 2.0, as their README says |
@@ -21,7 +22,7 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 ## Downloaded on your PC, not included
 
 The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), covers and game information,
-cheat and patch lists, Cemu graphic packs, and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked), and MAME's chdman ([MAME](https://github.com/mamedev/mame), GPL-2.0-or-later; Windows: taken from MAME's own release into `Tools/chdman/`, Linux: MAME from Flathub, only when a .chd game copy is checked) are downloaded from their own sources during the setup or later.
+cheat and patch lists, Cemu graphic packs, the Switch mods picked from Lichii's mod store (GitHub, GameBanana), and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked), and MAME's chdman ([MAME](https://github.com/mamedev/mame), GPL-2.0-or-later; Windows: taken from MAME's own release into `Tools/chdman/`, Linux: MAME from Flathub, only when a .chd game copy is checked) are downloaded from their own sources during the setup or later.
 Each one comes with its own license.
 
 ## License texts
@@ -70,6 +71,32 @@ freely, subject to the following restrictions:
 2. Altered source versions must be plainly marked as such, and must not be
    misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
+```
+
+### SharpCompress (MIT)
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2014  Adam Hathcock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### 7-Zip (GNU LGPL)

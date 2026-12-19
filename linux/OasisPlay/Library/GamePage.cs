@@ -9,7 +9,7 @@ using Avalonia.Media;
 
 namespace OasisPlay.Library;
 
-public enum PageView { Main, Settings, Cheats, Manual }
+public enum PageView { Main, Settings, Cheats, Manual, Mods }
 
 public sealed partial class LibraryView
 {
@@ -30,7 +30,7 @@ public sealed partial class LibraryView
     public List<PageView> Tabs()
     {
         var l = new List<PageView>(); if (Info == null) return l;
-        if (Info.Settings.Count > 0) l.Add(PageView.Settings); if (Info.Cheats != null) l.Add(PageView.Cheats); if (Info.Manual != null) l.Add(PageView.Manual);
+        if (Info.Settings.Count > 0) l.Add(PageView.Settings); if (Info.Cheats != null) l.Add(PageView.Cheats); if (Info.TitleId != "") l.Add(PageView.Mods); if (Info.Manual != null) l.Add(PageView.Manual);
         return l;
     }
     /// the tab shown: the chosen one when the game has it, else its first
@@ -127,7 +127,7 @@ public sealed partial class LibraryView
         // the tabs and their panel at the bottom, as tall as their rows (or the picture beside them) need; the story takes the room over them
         var tabs = Tabs(); var tab = TabNow; int rows = tab == PageView.Manual ? 1 : Options;
         double lineH = Ds.Body * UT * 1.6, tabsH = (Ds.PillH + 12) * U, listW = Math.Min(800 * U, col.Width * 0.6), gapP = 28 * U, sideW = col.Width - listW - gapP;
-        double rowsH = (Math.Min(Math.Max(rows, 1), 6) * Ds.RowH + 2 * Ds.S4) * U + (tab == PageView.Settings ? 110 * U : tab == PageView.Cheats ? 44 * U : 0);
+        double rowsH = (Math.Min(Math.Max(rows, 1), 6) * Ds.RowH + 2 * Ds.S4) * U + (tab == PageView.Settings ? 110 * U : tab is PageView.Cheats or PageView.Mods ? 44 * U : 0);
         double sideNeed = tab == PageView.Settings && sideW >= 240 * U ? sideW * 9 / 16 + 44 * U : 0;
         double panelH = Math.Max(Math.Max(rowsH, sideNeed), 220 * U), storyMin = game.Desc != "" ? lineH + Ds.S5 * U : 0;
         panelH = Math.Max(200 * U, Math.Min(panelH, bottom * U - y - storyMin - tabsH - Ds.S5 * U));
@@ -151,7 +151,7 @@ public sealed partial class LibraryView
             double pad = 6, x = pad; var parts = new List<(PageView t, string g, string w, double width)>();
             foreach (var t in tabs)
             {
-                var (g, ar, en) = t switch { PageView.Settings => ("\uf1de", "إعدادات اللعبة", "Game settings"), PageView.Cheats => ("\ue2ca", "أكواد الغش", "Cheats"), _ => ("\uf02d", "دليل اللعبة", "Game manual") };
+                var (g, ar, en) = t switch { PageView.Settings => ("\uf1de", "إعدادات اللعبة", "Game settings"), PageView.Cheats => ("\ue2ca", "أكواد الغش", "Cheats"), PageView.Mods => ("\uf12e", "المودات", "Mods"), _ => ("\uf02d", "دليل اللعبة", "Game manual") };
                 var ft = T(Lang.Tr(ar, en), Ds.Button * UT, Th.Text, 0, 1, Bold); parts.Add((t, g, Lang.Tr(ar, en), ft.Width / U + Ds.IconM + Ds.S3 + 2 * 26));
             }
             double gw = parts.Sum(p => p.width) + pad * 2 + (parts.Count - 1) * 4;
@@ -193,11 +193,11 @@ public sealed partial class LibraryView
             // a word about the tab, in a box as tall as the rows' panel
             dc.DrawRectangle(Br(A(Th.Text, Day ? 0.35 : 0.04)), new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), side, Ds.RBox * U, Ds.RBox * U);
             double px = Ds.BoxPadX * U, by = side.Y + Ds.BoxPadY * U; var inner = side.Deflate(new Thickness(px, 0));
-            var title = tab == PageView.Cheats ? Lang.Tr("عن الأكواد", "About cheats") : Lang.Tr("عن الدليل", "About the manual");
+            var title = tab == PageView.Cheats ? Lang.Tr("عن الأكواد", "About cheats") : tab == PageView.Mods ? ModTitle() : Lang.Tr("عن الدليل", "About the manual");
             var tt = T(title, Ds.BoxTitle * UT, Th.Text, inner.Width - 40 * U, 1, Bold); double isz = Ds.IconL * U;
             IconAt(dc, "\uf129", isz / 1.2, Th.Text, new Point(Rtl ? inner.Right - isz / 2 : inner.X + isz / 2, by + tt.Height / 2));
             dc.DrawText(tt, new Point(Rtl ? inner.Right - isz - Ds.S3 * U - tt.Width : inner.X + isz + Ds.S3 * U, by)); by += tt.Height + Ds.S3 * U;
-            var words = tab == PageView.Cheats
+            var words = tab == PageView.Mods ? ModWords() : tab == PageView.Cheats
                 ? Lang.Tr("الكود يشتغل مع اللعبة من أول ما تفتحها، ويبقى لهاللعبة بس. بعض الأكواد تخرّب ملف الحفظ لو تركتها شغّالة، فاطفها قبل ما تحفظ. لو صار شي غريب في اللعبة وقّفه من هنا.",
                           "A cheat works from the moment the game starts, for this game only. Some cheats can break a save if left on, so turn them off before you save. If the game acts strangely, turn it off here.")
                 : Lang.Tr("كتيّب اللعبة الأصلي، صفحة صفحة. الأسهم تقلّب الصفحات، و✕ يكبّر الصفحة.", "The game's own booklet, page by page. The arrows turn the pages and ✕ zooms in.");
@@ -278,7 +278,7 @@ public sealed partial class LibraryView
             Para(dc, note, Ds.Small * UT, A(Th.Text, 0.72), new Rect(area.X + 12 * U, y + 16 * U, area.Width - 24 * U, 0), 2, Regular, Ds.Small * UT * 1.55);
             y += about;
         }
-        string under = Said != "" ? Said : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
+        string under = Said != "" ? Said : tab == PageView.Mods ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
             : Lang.Tr($"تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها. {Info!.CheatVals.Count(v => v > 0)} من {n} شغّالة.", $"Kept for this game only; they work when you start it. {Info!.CheatVals.Count(v => v > 0)} of {n} on.");
         if (n > fit) under = Lang.Tr($"{last + 1} من {n}  ·  ", $"{last + 1} of {n}  ·  ") + under;
         var ut = T(under, Ds.Caption * UT, Said != "" ? Th.Selected : Th.Text2, area.Width - 24 * U, 1, Medium);
@@ -308,11 +308,44 @@ public sealed partial class LibraryView
     (string ar, string en, string[] optAr, string[] optEn, int value) Row(int i)
     {
         if (TabNow == PageView.Settings) { var s = Info!.Settings[i]; return (s.Ar, s.En, s.OptAr, s.OptEn, s.Value); }
+        if (TabNow == PageView.Mods)
+        {
+            // a mod: its name with what kind it is, and a switch (in Lichii or not)
+            var m = Info!.Mods![i]; var (ka, ke) = ModKind(m.Type); string name = Iso(m.Name) + "  ·  ";
+            return (name + ka, name + ke, new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, m.Installed ? 1 : 0);
+        }
         var c = Info!.Cheats!.items[i]; int v = i < Info.CheatVals.Length ? Info.CheatVals[i] : 0;
         return (c.ar, c.en, c.opts.Select(o => o.ar).ToArray(), c.opts.Select(o => o.en).ToArray(), Math.Clamp(v, 0, Math.Max(0, c.opts.Count - 1)));
     }
-    public int Options => Info == null ? 0 : TabNow switch { PageView.Settings => Info.Settings.Count, PageView.Cheats => Info.Cheats?.items.Count ?? 0, PageView.Manual => 1, _ => 0 };
-    public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : (int[])Info!.CheatVals.Clone();
+    public int Options => Info == null ? 0 : TabNow switch { PageView.Settings => Info.Settings.Count, PageView.Cheats => Info.Cheats?.items.Count ?? 0, PageView.Manual => 1, PageView.Mods => Info.Mods?.Count ?? 0, _ => 0 };
+    public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : TabNow == PageView.Mods ? Info!.Mods?.Select(m => m.Installed ? 1 : 0).ToArray() ?? Array.Empty<int>() : (int[])Info!.CheatVals.Clone();
+
+    // ================= the mods (ModStore.cs: Lichii's catalog)
+    static (string ar, string en) ModKind(string t) => t switch
+    {
+        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), _ => ("مود", "Mod"),
+    };
+    StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
+    /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
+    static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
+    string ModTitle() => ModNow is { } m && PageFocus == FocusRows ? Iso(m.Name) : Lang.Tr("عن المودات", "About mods");
+    /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
+    string ModWords()
+    {
+        string about = Lang.Tr("المودات من متجر Lichii نفسه: تغيّر سرعة اللعبة أو صورتها أو طريقة لعبها. تنزل لهاللعبة بس وتشتغل لما تفتحها، وتقدر تشيلها من هنا متى ما بغيت.",
+            "The mods come from Lichii's own store: they change the game's speed, its picture or how it plays. They are for this game only, work when you start it, and come out from here whenever you like.");
+        if (ModNow is not { } m || PageFocus != FocusRows) return about;
+        var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", _ => Lang.Tr("متجر Lichii", "Lichii's store") };
+        var s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + Lang.Tr("من: ", "By: ") + (m.Author != "" ? Iso(m.Author) : "—") + "  ·  " + from;
+        return s + "\n" + Lang.Tr("ما أحد يضمن إنه يشتغل مع نسختك من اللعبة. لو صار شي غريب شيله من هنا.", "Nobody promises it works with your copy of the game. If something looks wrong, take it out here.");
+    }
+    string ModsUnder(int n)
+    {
+        if (Info!.Mods == null) return Info.ModsWhy != "" ? Info.ModsWhy : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
+        if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
+        int on = Info.Mods.Count(m => m.Installed);
+        return Lang.Tr($"✕ يثبّته أو يشيله. {on} من {n} مثبّتة.", $"✕ installs it or takes it out. {on} of {n} installed.");
+    }
 
     void Chevron(DrawingContext dc, double x, double cy, double w, bool left, Color c, double thick = 2.5)
     {

@@ -14,6 +14,9 @@ public sealed class GameInfo
     public string[] Basic = Array.Empty<string>();   // what "Setup" means now for each setting (one of its Values), "" = not known
     public Setup.CheatList? Cheats; public int[] CheatVals = Array.Empty<int>();
     public string? Manual;   // the PDF
+    /// a Switch game in Lichii: its title ID (from the file's name or the NSP itself; "" = none known, no mod store) and the store's
+    /// mods for it (null until the «المودات» tab asks the catalog: ModStore.cs), ModsWhy: why the list is empty ("" = still coming)
+    public string TitleId = ""; public List<StoreMod>? Mods; public string ModsWhy = ""; public string ModBusy = ""; public bool ModsAsked;
 
     static string Opt(string cmd, string name) => Regex.Match(cmd, @"(?i)(?:^|\s)--?" + name + @"\s+(?:""([^""]*)""|(\S+))") is { Success: true } m ? m.Groups[1].Value + m.Groups[2].Value : "";
 
@@ -38,6 +41,8 @@ public sealed class GameInfo
             if (win && i.Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(i.Rom)) i.Rom = Full((File.ReadLines(i.Rom).FirstOrDefault() ?? "").Trim());
             // as Launch.ps1 writes it ($gsKey): the part after Oasis Play's folder, a game outside of it by its whole path. Linux: Launcher.cs GameKey
             i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
+            if (i.Emu == "lichii") i.TitleId = Regex.Match(Path.GetFileName(i.Rom), @"\[([0-9A-Fa-f]{16})\]") is { Success: true } tm ? tm.Groups[1].Value.ToUpperInvariant()
+                : i.Rom.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || i.Rom.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase) ? Setup.GameScan.NspTitleId(i.Rom) ?? "" : "";
             i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Adopt(i.Key, k => GameSetting.IsVersion(k, i.Key)); GameSetting.Load(i.Key, i.Settings); i.Basics();
             return i;
         }
@@ -71,6 +76,8 @@ public sealed class GameInfo
         // the page may be drawing the cheats while this runs: the values go in first, the list after, so the page never sees a list longer than its values
         try { var list = Setup.Cheats.For(Emu, Rom); if (list is { items.Count: > 0 }) { CheatVals = Setup.Cheats.Values(list); Cheats = list; } else Cheats = null; }
         catch (Exception e) { Cheats = null; Ui.Log("library: cheats: " + e.Message); }
+        // (a Switch game whose file does not say its title ID: the one the cheats know it by)
+        if (Emu == "lichii" && TitleId == "" && Cheats?.target.GetValueOrDefault("titleId") is { Length: > 0 } dec && ulong.TryParse(dec, out var tv)) TitleId = tv.ToString("X16");
         try { Manual = OasisPlay.Manual.Find(Rom); } catch (Exception e) { Ui.Log("library: manual: " + e.Message); }
     }
 

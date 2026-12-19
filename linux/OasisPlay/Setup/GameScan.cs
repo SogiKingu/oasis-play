@@ -158,7 +158,7 @@ public static class GameScan
         }
         return o;
     }
-    static string? NspTitleId(string file)
+    internal static string? NspTitleId(string file)
     {
         try
         {

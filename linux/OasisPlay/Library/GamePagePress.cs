@@ -80,6 +80,7 @@ public sealed partial class LibraryWindow
         if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = LibraryView.FocusPlay; }
         else if (b == Pads.Up) { if (v.OptSel > 0) v.OptSel--; else v.PageFocus = LibraryView.FocusTabs; }
         else if (tab == PageView.Manual) { if (b == Pads.South) OpenManual(); }
+        else if (tab == PageView.Mods) { if (b == Pads.South || sd != 0) ToggleMod(); }   // (no □ here: taking every mod out at once is too much for one button)
         else if (b == Pads.West)
         {
             // □: every setting back to Setup / every cheat off, kept at once
@@ -94,6 +95,7 @@ public sealed partial class LibraryWindow
     void ChangeOpt(int by)
     {
         if (v.Info == null || v.OptSel >= v.Options || v.TabNow == PageView.Manual) return;
+        if (v.TabNow == PageView.Mods) { ToggleMod(); return; }
         bool set = v.TabNow == PageView.Settings; int i = v.OptSel;
         int count = set ? v.Info.Settings[i].Values.Length + 1 : v.Info.Cheats!.items[i].opts.Count;
         string Looks(int k) { if (!set) return k.ToString(); var st = v.Info.Settings[i]; return k > 0 ? st.Values[k - 1] : v.Info.Basic[i] is { Length: > 0 } bs ? bs : "setup"; }
@@ -112,6 +114,7 @@ public sealed partial class LibraryWindow
     {
         var info = v.Info; if (info == null) return;
         if (which == PageView.Settings) { foreach (var x in info.Settings) x.Value = 0; GameSetting.Load(info.Key, info.Settings); }
+        else if (which == PageView.Mods) LoadMods(info);
         else if (which == PageView.Cheats) try { info.CheatVals = Setup.Cheats.Values(info.Cheats!); } catch (Exception e) { Ui.Log("library: cheats: " + e.Message); }
         v.Tab = which; v.Said = "";
     }
@@ -131,6 +134,47 @@ public sealed partial class LibraryWindow
             DispatcherTimer.RunOnce(() => { if (v.Said == said) { v.Said = ""; v.InvalidateVisual(); } }, TimeSpan.FromMilliseconds(1600));
         }
         catch (Exception e) { Ui.Log("library: not saved: " + e.Message); v.Said = Lang.Tr("ما انحفظت: ", "Not saved: ") + e.Message; }
+    }
+
+    // ---------------- the mods (ModStore.cs)
+    /// the catalog's mods for this game, asked once a page (off the screen's thread)
+    void LoadMods(GameInfo info)
+    {
+        if (info.Mods != null || info.ModsAsked) return;
+        info.ModsAsked = true; info.ModsWhy = "";
+        _ = Task.Run(() =>
+        {
+            List<StoreMod>? l = null; string why = "";
+            try { l = ModStore.List(info.TitleId); Ui.Log($"mods: {l.Count} in the store for {info.TitleId}"); }
+            catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وارجع للقسم.", "Could not reach Lichii's store. Check the internet and open the tab again."); }
+            Dispatcher.UIThread.Post(() => { info.Mods = l; info.ModsWhy = why; info.ModsAsked = l != null; if (v.Info == info) { v.OptSel = Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); SetHelp(); v.InvalidateVisual(); } });
+        });
+    }
+    /// ✕ on a mod: downloads and installs it, or takes it out. One at a time; a child's account cannot
+    void ToggleMod()
+    {
+        var info = v.Info; if (info?.Mods is not { } l || v.OptSel >= l.Count) return;
+        if (info.ModBusy != "") { v.Said = info.ModBusy; return; }
+        if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يثبّتها الكبار بس", "Only a grown-up can install mods")); return; }
+        var m = l[v.OptSel]; bool take = m.Installed;
+        info.ModBusy = take ? Lang.Tr($"يشيل {m.Name}…", $"Taking out {m.Name}…") : Lang.Tr($"ينزّل {m.Name}…", $"Downloading {m.Name}…"); v.Said = info.ModBusy; v.InvalidateVisual();
+        _ = Task.Run(() =>
+        {
+            string done;
+            try
+            {
+                if (take) ModStore.Remove(info.TitleId, m);
+                else ModStore.Install(info.TitleId, m, p => Dispatcher.UIThread.Post(() => { if (info.ModBusy == "") return; info.ModBusy = Lang.Tr($"ينزّل {m.Name}… {p}", $"Downloading {m.Name}… {p}"); if (v.Info == info) { v.Said = info.ModBusy; v.InvalidateVisual(); } }));
+                done = take ? Lang.Tr("انشال من Lichii", "Taken out of Lichii") : Lang.Tr("انثبّت، ويشتغل لما تفتح اللعبة", "Installed: it works when you start the game");
+            }
+            catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); done = (take ? Lang.Tr("ما انشال: ", "Not taken out: ") : Lang.Tr("ما انثبّت: ", "Not installed: ")) + e.Message; }
+            Dispatcher.UIThread.Post(() => { info.ModBusy = ""; if (v.Info == info) { Say(done, 4000); SetHelp(); v.InvalidateVisual(); } });
+        });
+    }
+    void Say(string what, int ms = 2200)
+    {
+        v.Said = what; v.InvalidateVisual();
+        DispatcherTimer.RunOnce(() => { if (v.Said == what) { v.Said = ""; v.InvalidateVisual(); } }, TimeSpan.FromMilliseconds(ms));
     }
 
     // ---------------- the manual
