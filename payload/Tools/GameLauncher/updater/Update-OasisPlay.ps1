@@ -86,7 +86,7 @@ catch { Log "Oasis Play: no answer from GitHub: $($_.Exception.Message)"; Now 'o
 $ver = $rel.tag_name.TrimStart('v')
 if (-not $Repair) { try { if ([version]$ver -le [version]$have) { Now "newest|$have"; return } } catch { Log "Oasis Play: unreadable version '$ver' / '$have'"; Now "failed|$ver"; return } }
 if (-not $Repair -and (Test-Path (Join-Path $stage 'ready.txt')) -and (Get-Content (Join-Path $stage 'ready.txt') -Raw).Trim() -eq $ver) { Now "ready|$ver"; return }
-$asset = $rel.assets | Where-Object name -match '^OasisPlay-.*\.zip$' | Select-Object -First 1
+$asset = @($rel.assets | Where-Object name -match '^OasisPlay-Windows-.*\.zip$') + @($rel.assets | Where-Object name -match '^OasisPlay-.*\.zip$') | Select-Object -First 1   # (the full package first: OasisPlay-Update-<ver>.zip is for the old updaters, release.yml)
 if (-not $asset) { Log "Oasis Play ${ver}: release has no zip"; Now "failed|$ver"; return }
 Now "downloading|$ver"
 try {

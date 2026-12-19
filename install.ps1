@@ -13,7 +13,7 @@ Write-Host ''
 Write-Host '  Oasis Play' -ForegroundColor Yellow
 Write-Host '  Downloading the newest version...'
 $rel = Invoke-RestMethod 'https://api.github.com/repos/SogiKingu/oasis-play/releases/latest' -Headers @{ 'User-Agent' = 'OasisPlay-installer' }
-$asset = @($rel.assets | Where-Object { $_.name -like 'OasisPlay-*.zip' })[0]
+$asset = @($rel.assets | Where-Object { $_.name -like 'OasisPlay-Windows-*.zip' }) + @($rel.assets | Where-Object { $_.name -like 'OasisPlay-*.zip' }) | Select-Object -First 1   # (the full package, not OasisPlay-Update-<ver>.zip)
 if (-not $asset) { throw 'No OasisPlay zip in the newest release.' }
 $dir = Join-Path $env:TEMP 'OasisPlay-setup'; $zip = Join-Path $env:TEMP $asset.name
 if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }

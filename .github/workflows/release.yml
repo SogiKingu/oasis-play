@@ -81,6 +81,13 @@ jobs:
           $news = if ($m.Success) { "## What's new · وش الجديد`n`n" + $m.Groups[1].Value.Trim() + "`n`n---`n`n" } else { '' }
           Set-Content notes.md ($news + (Get-Content docs/release-notes.md -Raw)) -Encoding utf8
           gh release create $tag "$name.zip" --title "Oasis Play $ver" --notes-file notes.md --prerelease
+          # the update-only package: the same files without Setup.exe. The updater of 0.27.4 and older (StartGames.exe Put) fails on any
+          # file new on the PC, and a PC copied by hand or set up before 2026-12-15 has no Tools\Setup\Setup.exe: every update put back,
+          # for ever. Those updaters take the first "OasisPlay-*.zip" of the release: this one, named before "Windows" and added after it
+          # (GitHub lists by name, newest first). Newer updaters and installers take OasisPlay-Windows-<ver>.zip by name.
+          $upd = "OasisPlay-Update-$ver"; Copy-Item $name $upd -Recurse; Remove-Item "$upd\Setup.exe"
+          Compress-Archive -Path "$upd\*" -DestinationPath "$upd.zip"
+          gh release upload $tag "$upd.zip"
 
   # the Linux program (SteamOS, Bazzite, Mint, CachyOS): one file + our SDL, added to the same release (install.sh downloads it)
   linux:

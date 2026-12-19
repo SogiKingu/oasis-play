@@ -73,7 +73,8 @@ public static class SelfUpdate
             if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return ("failed", ver); }
             if (nv <= hv) return ("newest", have);
             if (Staged() == ver) return ("ready", ver);
-            var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, OperatingSystem.IsWindows() ? @"^OasisPlay-(?!Linux).*\.zip$" : @"^OasisPlay-Linux-.*\.tar\.gz$"));
+            var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, OperatingSystem.IsWindows() ? @"^OasisPlay-Windows-.*\.zip$" : @"^OasisPlay-Linux-.*\.tar\.gz$"))
+                ?? rel["assets"]!.AsArray().FirstOrDefault(a => OperatingSystem.IsWindows() && Regex.IsMatch((string)a!["name"]!, @"^OasisPlay-(?!Linux).*\.zip$"));   // (the full package by name: OasisPlay-Update-<ver>.zip is for the old updaters, release.yml)
             if (asset == null) { Log($"{ver}: the release has no {(OperatingSystem.IsWindows() ? "Windows" : "Linux")} package"); return ("failed", ver); }
             downloading?.Invoke(ver);
             return OperatingSystem.IsWindows() ? StageWindows(ver, asset) : StageLinux(ver, asset);
