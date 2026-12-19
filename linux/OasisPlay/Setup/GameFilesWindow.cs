@@ -505,9 +505,9 @@ public class GameFilesWindow : Window
         return s;
     }
     static string Qk(string k) => Regex.IsMatch(k, @"^[A-Za-z0-9_.()\- ]+$") && k == k.Trim() ? k : "\"" + k.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
-    static void Rpcs3Patch(Toggle p, bool on)
+    internal static void Rpcs3Patch(Toggle p, bool on)
     {
-        var f = Path.Combine(EmuDirs.RpCfg, "patch_config.yml");
+        var f = GameScan.Rpcs3PatchCfg;
         var root = new Node { Lv = -1 }; var stack = new List<Node> { root };
         if (File.Exists(f))
             foreach (var l in File.ReadAllLines(f))

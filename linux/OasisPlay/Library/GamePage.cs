@@ -240,10 +240,11 @@ public sealed partial class LibraryView
                 dc.DrawText(at, new Point(Rtl ? b.Right - ip - isz - Ds.S3 * U - at.Width : b.X + ip + isz + Ds.S3 * U, cy - at.Height / 2));
                 Chevron(dc, Rtl ? b.X + ip : b.Right - ip - 7 * U, cy, 7 * U, Rtl, A(Th.Text, 0.6)); continue;
             }
-            var name = T(Lang.Tr(row.ar, row.en), Ds.Label * UT, Th.Text, b.Width * 0.5, 1, on ? Bold : Medium);
-            dc.DrawText(name, new Point(Rtl ? b.Right - ip - name.Width : b.X + ip, cy - name.Height / 2));
+            bool choice = tab == PageView.Mods && Info!.Mods![i].Source == "choice"; double ind = choice ? 30 * U : 0;   // (a pack's choice: in from its pack, quieter)
+            var name = T(Lang.Tr(row.ar, row.en), (choice ? Ds.Small : Ds.Label) * UT, choice ? Th.Text2 : Th.Text, (tab == PageView.Mods && !choice ? b.Width - 2 * ip - Ds.SwitchW * U - Ds.S5 * U : b.Width * 0.5) - ind, 1, on ? Bold : Medium);   // (a mod's switch is narrow: its name gets the rest)
+            dc.DrawText(name, new Point(Rtl ? b.Right - ip - ind - name.Width : b.X + ip + ind, cy - name.Height / 2));
             double endX = Rtl ? b.X + ip : b.Right - ip;   // (the end side of the row: the value from here inwards)
-            if (!set && row.optAr.Length == 2)
+            if (!set && row.optAr.Length == 2 && !choice)
             {
                 // a cheat with on and off: a switch
                 bool onV = row.value == 1; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U; var t = new Rect(Rtl ? endX : endX - sw, cy - sh / 2, sw, sh);
@@ -321,6 +322,11 @@ public sealed partial class LibraryView
             // a mod: its name with what kind it is, and a switch (in Lichii or not)
             var m = Info!.Mods![i];
             if (m.Source == "add") return ("أضف مود من جهازك…", "Add a mod from this PC…", Array.Empty<string>(), Array.Empty<string>(), 0);
+            if (m.Source == "choice")   // (a choice inside the Wii U pack above it: its presets between two arrows)
+            {
+                string cn = m.Cat == "" ? "" : Iso(m.Cat);
+                return (cn == "" ? "الخيار" : cn, cn == "" ? "Preset" : cn, m.Choices.Select(Iso).ToArray(), m.Choices.ToArray(), m.Pick);
+            }
             var (ka, ke) = ModKind(m.Type); string name = Iso(m.Name) + "  ·  ";
             return (name + ka, name + ke, new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, m.Installed ? 1 : 0);   // (a switch: the words are not shown)
         }
@@ -328,20 +334,26 @@ public sealed partial class LibraryView
         return (c.ar, c.en, c.opts.Select(o => o.ar).ToArray(), c.opts.Select(o => o.en).ToArray(), Math.Clamp(v, 0, Math.Max(0, c.opts.Count - 1)));
     }
     public int Options => Info == null ? 0 : TabNow switch { PageView.Settings => Info.Settings.Count, PageView.Cheats => Info.Cheats?.items.Count ?? 0, PageView.Manual => 1, PageView.Mods => Info.Mods?.Count ?? 0, _ => 0 };
-    public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : TabNow == PageView.Mods ? Info!.Mods?.Select(m => m.Installed ? 1 : 0).ToArray() ?? Array.Empty<int>() : (int[])Info!.CheatVals.Clone();
+    public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : TabNow == PageView.Mods ? Info!.Mods?.Select(m => m.Source == "choice" ? m.Pick : m.Installed ? 1 : 0).ToArray() ?? Array.Empty<int>() : (int[])Info!.CheatVals.Clone();
 
     // ================= the mods (ModStore.cs: Lichii's catalog)
     static (string ar, string en) ModKind(string t) => t switch
     {
-        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), _ => ("مود", "Mod"),
+        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), "patch" => ("باتش", "Patch"), _ => ("مود", "Mod"),
     };
     StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
     static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
-    string ModTitle() => ModNow is { } m && PageFocus == FocusRows ? Iso(m.Name) : Lang.Tr("عن المودات", "About mods");
+    string ModTitle() => ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
     {
+        if (Info!.Emu == "rpcs3" && (ModNow is not { } p3 || PageFocus != FocusRows))
+            return Lang.Tr("باتشات RPCS3 لهاللعبة، من مجتمع RPCS3 (قاعدة باتشاته الرسمية): تفك قفل الإطارات أو تحسّن الصورة أو تصلّح مشاكل. تشغّلها أو تطفّيها لهاللعبة بس، وتشتغل من أول ما تفتحها. هي نفسها اللي في «ملفات اللعبة».",
+                "RPCS3's patches for this game, by the RPCS3 community (its official patch list): they unlock the frame rate, improve the picture or fix problems. Turn them on or off for this game; they work from the next start. They are the same ones as in Game files.");
+        if (ModNow is { Source: "choice" } ch && PageFocus == FocusRows)
+            return (ch.Summary != "" ? Iso(ch.Summary) + "\n\n" : "") + Lang.Tr($"خيار من الحزمة. ◀ ▶ أو ✕ يغيّره ({ch.Pick + 1} من {ch.Choices.Count})، ويشتغل من أول ما تفتح اللعبة. بعض الخيارات تطلّع خيارات ثانية، زي ما يسوي Cemu.",
+                $"A choice of the pack. ◀ ▶ or ✕ changes it ({ch.Pick + 1} of {ch.Choices.Count}); it works from the next start of the game. Some choices bring more choices, as in Cemu.");
         if (Info!.Emu == "cemu" && (ModNow is not { } pm || PageFocus != FocusRows))
             return Lang.Tr("حزم Cemu للصورة والسرعة والتعديلات، من مجتمع Cemu (cemu_graphic_packs). موجودة في جهازك، تشغّلها أو تطفّيها لهاللعبة بس، وتشتغل من أول ما تفتح اللعبة.",
                 "Cemu's packs for the picture, the speed and changes to the game, by the Cemu community (cemu_graphic_packs). They are on your PC already: turn them on or off for this game; they work from the next start.");
@@ -353,18 +365,19 @@ public sealed partial class LibraryView
         if (ModNow is { Source: "own" } om && PageFocus == FocusRows)
             return Lang.Tr("مود حطّيته أنت في مجلد مودات Lichii لهاللعبة. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "A mod you put in Lichii's mods folder for this game. ✕ turns it on or off; its files are never deleted.");
         if (ModNow is not { } m || PageFocus != FocusRows) return about;
-        var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", "cemu" => Lang.Tr("حزم Cemu (cemu_graphic_packs)", "Cemu graphic packs"), _ => Lang.Tr("متجر Lichii", "Lichii's store") };
+        var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", "cemu" => Lang.Tr("حزم Cemu (cemu_graphic_packs)", "Cemu graphic packs"), "rpcs3" => Lang.Tr("باتشات RPCS3", "RPCS3's patches"), _ => Lang.Tr("متجر Lichii", "Lichii's store") };
         var s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + (m.Author != "" ? Lang.Tr("من: ", "By: ") + Iso(m.Author) + "  ·  " : Lang.Tr("من: ", "From: ")) + from
-            + (m.Source != "cemu" ? Lang.Tr("، عن طريق متجر Lichii", ", through Lichii's store") : "");
-        if (m.Source == "cemu") return s + "\n" + Lang.Tr("لو صار شي غريب في اللعبة طفّه من هنا.", "If the game looks wrong, turn it off here.");
+            + (m.Source is not ("cemu" or "rpcs3") ? Lang.Tr("، عن طريق متجر Lichii", ", through Lichii's store") : "");
+        if (m.Source == "cemu" && Info.Mods!.Any(c => c.Parent == m)) return s + "\n" + Lang.Tr("خياراته تحته. لو صار شي غريب في اللعبة طفّه من هنا.", "Its choices are under it. If the game looks wrong, turn it off here.");
+        if (m.Source is "cemu" or "rpcs3") return s + "\n" + Lang.Tr("لو صار شي غريب في اللعبة طفّه من هنا.", "If the game looks wrong, turn it off here.");
         return s + "\n" + Lang.Tr("ما أحد يضمن إنه يشتغل مع نسختك من اللعبة. لو صار شي غريب شيله من هنا.", "Nobody promises it works with your copy of the game. If something looks wrong, take it out here.");
     }
     string ModsUnder(int n)
     {
-        bool cemu = Info!.Emu == "cemu";
-        if (Info.Mods == null) return Info.ModsWhy != "" ? Info.ModsWhy : cemu ? Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…") : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
-        if (n == 0) return cemu ? Lang.Tr("ما فيه حزم Cemu لهاللعبة.", "Cemu has no packs for this game.") : Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
-        int on = Info.Mods.Count(m => m.Installed); n = Info.Mods.Count(m => m.Source != "add");
+        bool cemu = Info!.Emu is "cemu" or "rpcs3", ps3 = Info.Emu == "rpcs3";
+        if (Info.Mods == null) return Info.ModsWhy != "" ? Info.ModsWhy : ps3 ? Lang.Tr("يدوّر على باتشات RPCS3…", "Looking for RPCS3's patches…") : cemu ? Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…") : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
+        if (n == 0) return ps3 ? Lang.Tr("ما فيه باتشات RPCS3 لهاللعبة.", "RPCS3 has no patches for this game.") : cemu ? Lang.Tr("ما فيه حزم Cemu لهاللعبة.", "Cemu has no packs for this game.") : Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
+        int on = Info.Mods.Count(m => m.Installed && m.Source != "choice"); n = Info.Mods.Count(m => m.Source is not ("add" or "choice"));
         if (!cemu && Info.ModsWhy != "") return Info.ModsWhy;
         if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين. تقدر تضيف مودك من فوق.", "Lichii's store has no mods for this game yet. You can add your own above.");
         if (cemu) return Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة.", $"✕ turns it on or off. {on} of {n} on.");

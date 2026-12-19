@@ -80,7 +80,7 @@ public sealed partial class LibraryWindow
         if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = LibraryView.FocusPlay; }
         else if (b == Pads.Up) { if (v.OptSel > 0) v.OptSel--; else v.PageFocus = LibraryView.FocusTabs; }
         else if (tab == PageView.Manual) { if (b == Pads.South) OpenManual(); }
-        else if (tab == PageView.Mods) { if (b == Pads.South || sd != 0) ToggleMod(); }   // (no □ here: taking every mod out at once is too much for one button)
+        else if (tab == PageView.Mods) { if (b == Pads.South || sd != 0) { if (v.Info?.Mods is { } ml && v.OptSel < ml.Count && ml[v.OptSel].Source == "choice") ChangeOpt(sd != 0 ? sd : 1); else ToggleMod(); } }   // (no □ here: taking every mod out at once is too much for one button)
         else if (b == Pads.West)
         {
             // □: every setting back to Setup / every cheat off, kept at once
@@ -95,7 +95,25 @@ public sealed partial class LibraryWindow
     void ChangeOpt(int by)
     {
         if (v.Info == null || v.OptSel >= v.Options || v.TabNow == PageView.Manual) return;
-        if (v.TabNow == PageView.Mods) { ToggleMod(); return; }
+        if (v.TabNow == PageView.Mods)
+        {
+            if (v.Info.Mods is { } ml && ml[v.OptSel] is { Source: "choice" } ch)   // (a Wii U pack's choice: its next / previous preset)
+            {
+                if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يغيّرها الكبار بس", "Only a grown-up can change mods")); return; }
+                int at = v.OptSel, nx = (ch.Pick + by + ch.Choices.Count) % ch.Choices.Count;
+                v.ArrowRow = at; v.ArrowDir = by; v.ArrowAt = DateTime.Now; DispatcherTimer.RunOnce(v.InvalidateVisual, TimeSpan.FromMilliseconds(260));
+                try
+                {
+                    ModStore.CemuPick(ch, nx); var key = ch.Id;
+                    v.Info.Mods = ModStore.CemuRows(ml.Where(x => x.Source == "cemu"));   // (a choice can bring or hide others)
+                    var back = v.Info.Mods.FindIndex(x => x.Id == key); v.OptSel = back >= 0 ? back : Math.Min(at, v.Info.Mods.Count - 1);
+                    Say(Lang.Tr("انحفظ، من أول ما تفتح اللعبة", "Saved: from the next start of the game"));
+                }
+                catch (Exception e) { Ui.Log($"mods: {ch.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
+                return;
+            }
+            ToggleMod(); return;
+        }
         bool set = v.TabNow == PageView.Settings; int i = v.OptSel;
         int count = set ? v.Info.Settings[i].Values.Length + 1 : v.Info.Cheats!.items[i].opts.Count;
         string Looks(int k) { if (!set) return k.ToString(); var st = v.Info.Settings[i]; return k > 0 ? st.Values[k - 1] : v.Info.Basic[i] is { Length: > 0 } bs ? bs : "setup"; }
@@ -145,7 +163,8 @@ public sealed partial class LibraryWindow
         _ = Task.Run(() =>
         {
             List<StoreMod>? l = null; string why = "";
-            if (info.Emu == "cemu") try { l = ModStore.CemuList(info.TitleId, info.Cheats != null); } catch (Exception e) { Ui.Log("mods: Cemu packs: " + e.Message); why = e.Message; }
+            if (info.Emu == "rpcs3") try { l = ModStore.Ps3List(info.Rom); } catch (Exception e) { Ui.Log("mods: RPCS3 patches: " + e.Message); why = e.Message; }
+            else if (info.Emu == "cemu") try { l = ModStore.CemuList(info.TitleId, info.Cheats != null); } catch (Exception e) { Ui.Log("mods: Cemu packs: " + e.Message); why = e.Message; }
             else
             {
                 // Switch: «أضف مود من جهازك», the player's own mods, then the store's (no internet: the first two still come)
@@ -174,7 +193,13 @@ public sealed partial class LibraryWindow
         }
         if (m.Source == "cemu")   // (a Wii U graphic pack: on or off at once, nothing to download)
         {
-            try { ModStore.CemuSet(m, !take); Say(take ? Lang.Tr("انطفى، من أول ما تفتح اللعبة", "Off from the next start of the game") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
+            try { ModStore.CemuSet(m, !take); var at = v.OptSel; info.Mods = ModStore.CemuRows(l.Where(x => x.Source == "cemu")); v.OptSel = at; Say(take ? Lang.Tr("انطفى، من أول ما تفتح اللعبة", "Off from the next start of the game") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
+            catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
+            SetHelp(); return;
+        }
+        if (m.Source == "rpcs3")   // (a PS3 patch: on or off in RPCS3's patch list at once)
+        {
+            try { ModStore.Ps3Set(m, !take); Say(take ? Lang.Tr("انطفى، من أول ما تفتح اللعبة", "Off from the next start of the game") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
             SetHelp(); return;
         }
@@ -185,7 +210,7 @@ public sealed partial class LibraryWindow
             try
             {
                 if (take) ModStore.Remove(info.TitleId, m);
-                else ModStore.Install(info.TitleId, m, p => Dispatcher.UIThread.Post(() => { if (info.ModBusy == "") return; info.ModBusy = Lang.Tr($"ينزّل {m.Name}… {p}", $"Downloading {m.Name}… {p}"); if (v.Info == info) { v.Said = info.ModBusy; v.InvalidateVisual(); } }));
+                else ModStore.Install(info.TitleId, m, pick: Which, say: p => Dispatcher.UIThread.Post(() => { if (info.ModBusy == "") return; info.ModBusy = Lang.Tr($"ينزّل {m.Name}… {p}", $"Downloading {m.Name}… {p}"); if (v.Info == info) { v.Said = info.ModBusy; v.InvalidateVisual(); } }));
                 done = take ? Lang.Tr("انشال من Lichii", "Taken out of Lichii") : Lang.Tr("انثبّت، ويشتغل لما تفتح اللعبة", "Installed: it works when you start the game");
             }
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); done = (take ? Lang.Tr("ما انشال: ", "Not taken out: ") : Lang.Tr("ما انثبّت: ", "Not installed: ")) + e.Message; }
@@ -204,11 +229,19 @@ public sealed partial class LibraryWindow
             });
             if (picked.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) is not { } file) return;
             info.ModBusy = Lang.Tr("يضيف المود…", "Adding the mod…"); v.Said = info.ModBusy; v.InvalidateVisual();
-            var added = await Task.Run(() => ModStore.AddOwn(info.TitleId, file, p => Dispatcher.UIThread.Post(() => { v.Said = p; v.InvalidateVisual(); })));
+            var added = await Task.Run(() => ModStore.AddOwn(info.TitleId, file, p => Dispatcher.UIThread.Post(() => { v.Said = p; v.InvalidateVisual(); }), Which));
             info.ModBusy = ""; info.Mods = null; info.ModsAsked = false; LoadMods(info);
             Say(Lang.Tr($"انضاف: {string.Join("، ", added)}", $"Added: {string.Join(", ", added)}"), 4000);
         }
         catch (Exception e) { info.ModBusy = ""; Ui.Log("mods: add: " + e.Message); Say(Lang.Tr("ما انضاف: ", "Not added: ") + e.Message, 5000); }
+    }
+    /// a file with several versions of a mod in it (30 / 60 FPS…): which one, asked on the screen; the download waits for the answer
+    static int Which(List<string> names)
+    {
+        var done = new TaskCompletionSource<int>();
+        Dispatcher.UIThread.Post(() => Pickers.Ask("Which one?", "أي واحد؟", "The file holds more than one version of the mod. Pick the one you want.", "الملف فيه أكثر من نسخة من المود. اختر اللي تبغاه.",
+            names.Select(n => (n, n, "", "")).ToArray(), r => done.TrySetResult(r)));
+        return done.Task.Result;
     }
     void Say(string what, int ms = 2200)
     {

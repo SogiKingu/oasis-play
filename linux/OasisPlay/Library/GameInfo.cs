@@ -45,6 +45,7 @@ public sealed class GameInfo
                 : i.Rom.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || i.Rom.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase) ? Setup.GameScan.NspTitleId(i.Rom) ?? "" : "";
             if (i.Emu == "cemu")   // (a Wii U game in its folder: meta/meta.xml beside code/, as GameScan reads it; its graphic packs are its mods)
                 try { var gf = Emulator.GameFile(i.Rom); var meta = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(gf)!)!, "meta", "meta.xml"); if (File.Exists(meta) && Regex.Match(File.ReadAllText(meta), "<title_id[^>]*>([0-9A-Fa-f]{16})<") is { Success: true } mm) i.TitleId = mm.Groups[1].Value.ToUpperInvariant(); } catch { }
+            if (i.Emu == "rpcs3") i.TitleId = Setup.GameScan.Ps3Of(i.Rom).id ?? "";   // (a PS3 game: its RPCS3 patches are its mods)
             i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Adopt(i.Key, k => GameSetting.IsVersion(k, i.Key)); GameSetting.Load(i.Key, i.Settings); i.Basics();
             return i;
         }

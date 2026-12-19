@@ -805,8 +805,9 @@ public sealed partial class LibraryWindow : Window
                 if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
                 else if (v.TabNow == PageView.Mods)
                 {
-                    var sm = v.Info?.Mods is { } ml && v.OptSel < ml.Count ? ml[v.OptSel] : null; bool pk = sm?.Source is "cemu" or "own";
-                    if (sm?.Source == "add") l.Add(("✕", Lang.Tr("اختر ملف", "Pick a file")));
+                    var sm = v.Info?.Mods is { } ml && v.OptSel < ml.Count ? ml[v.OptSel] : null; bool pk = sm?.Source is "cemu" or "own" or "rpcs3";
+                    if (sm?.Source == "choice") { l.Add((LeftRight, Lang.Tr("غيّر", "Change"))); l.Add(("✕", Lang.Tr("التالي", "Next"))); }
+                    else if (sm?.Source == "add") l.Add(("✕", Lang.Tr("اختر ملف", "Pick a file")));
                     else if (sm != null) l.Add(("✕", sm.Installed ? (pk ? Lang.Tr("طفّه", "Off") : Lang.Tr("شيله", "Take out")) : (pk ? Lang.Tr("شغّله", "On") : Lang.Tr("ثبّته", "Install"))));
                 }
                 else

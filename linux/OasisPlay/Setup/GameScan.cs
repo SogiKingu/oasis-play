@@ -479,6 +479,46 @@ public static class GameScan
         return Regex.Matches(text, @"(?m)^\[([^\]]+)\]").Select(m => m.Groups[1].Value).Distinct().Select(n => new Toggle { name = n, on = on.Contains(n) }).ToList();
     }
 
+    /// RPCS3's patch_config.yml (a test's copy beside its other files: the real one is never touched by a test)
+    internal static string Rpcs3PatchCfg
+    {
+        get
+        {
+            var real = Path.Combine(EmuDirs.RpCfg, "patch_config.yml"); if (global::OasisPlay.GameSetting.TestStore is not { } t) return real;
+            var f = Path.Combine(t, "rpcs3-patch_config.yml"); if (!File.Exists(f) && File.Exists(real)) File.Copy(real, f); return f;
+        }
+    }
+    /// a patch's author and notes (patch.yml's "Author" / "Notes"), by its name, from the last read
+    public static Dictionary<string, (string? author, string? notes)> PatchAbout = new();
+    /// a PS3 game's serial and version (the game page's «المودات»: its RPCS3 patches), as the scan finds them
+    public static (string? id, string? ver) Ps3Of(string f)
+    {
+        try
+        {
+            var p = f.EndsWith(".game", StringComparison.OrdinalIgnoreCase) ? Emulator.GameFile(f) : f; Dictionary<string, string>? sfo = null;
+            if (p.EndsWith(".iso", StringComparison.OrdinalIgnoreCase) && IsoFile(p, "PS3_GAME", "PARAM.SFO") is { } sb) sfo = SfoBytes(sb);
+            else if (File.Exists(p)) sfo = Sfo(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(p)!)!, "PARAM.SFO"));
+            string? id = sfo?.GetValueOrDefault("TITLE_ID"), ver = sfo?.GetValueOrDefault("APP_VER");
+            id ??= Regex.Match(Path.GetFileName(f), "[A-Z]{4}-?\\d{5}") is { Success: true } m ? m.Value.Replace("-", "") : null;
+            if (id != null && Sfo(Path.Combine(EmuDirs.Rp, "dev_hdd0/game", id, "PARAM.SFO")).GetValueOrDefault("APP_VER") is { } av) ver = av;
+            return (id, ver);
+        }
+        catch { return (null, null); }
+    }
+    /// the game's RPCS3 patches as switches (the same list as Game files)
+    public static List<Toggle> Ps3Patches(string id, string? ver)
+    {
+        var (byGame, on) = Rpcs3Patches(new HashSet<string> { id }); var l = new List<Toggle>();
+        if (byGame.TryGetValue(id, out var byName))
+            foreach (var (pn, ents) in byName)
+            {
+                var list = new List<Rpcs3Patch>();
+                foreach (var e in ents) { var use = e.vers.Contains("All") ? new List<string> { "All" } : ver != null && e.vers.Contains(ver) ? new List<string> { ver } : ver != null ? new List<string>() : e.vers; list.AddRange(use.Select(v => new Rpcs3Patch { hash = e.hash, title = e.title, serial = id, ver = v })); }
+                if (list.Count > 0) l.Add(new Toggle { name = pn, on = list.Any(x => on.Contains($"{x.hash}|{pn}|{x.serial}|{x.ver}")), rpcs3 = list });
+            }
+        return l;
+    }
+
     // RPCS3 patches (patches/patch.yml: hash > patch name > Games > title > serial: [ versions ]) for the PS3 games here, and which are on (patch_config.yml)
     static string Unq(string s) { s = s.Trim(); if (s.Length >= 2 && ((s[0] == '"' && s[^1] == '"') || (s[0] == '\'' && s[^1] == '\''))) s = s[1..^1].Replace("\\\"", "\""); return s; }
     record PatchEnt(string hash, string title, List<string> vers);
@@ -515,12 +555,17 @@ public static class GameScan
             if ((h = Regex.Match(l, @"^  (\S.*?):\s*$")).Success) { desc = Unq(h.Groups[1].Value); inGames = false; continue; }
             if ((h = Regex.Match(l, @"^    Games:\s*\*(\S+)")).Success) { foreach (var x in ancGames.GetValueOrDefault(h.Groups[1].Value) ?? new()) Add(x.ser, x.title, x.vers); inGames = false; continue; }
             if (Regex.IsMatch(l, @"^    Games:\s*$")) { inGames = true; continue; }
+            if ((h = Regex.Match(l, @"^    (Author|Notes):\s*(.*?)\s*$")).Success && desc != null)
+            {
+                var a = PatchAbout.GetValueOrDefault(desc); var val = Unq(h.Groups[2].Value); if (val is "|" or ">" or "|-" or ">-") val = "";
+                PatchAbout[desc] = h.Groups[1].Value == "Author" ? (val, a.notes) : (a.author, val); inGames = false; continue;
+            }
             if (Regex.IsMatch(l, @"^    \S")) { inGames = false; continue; }
             if (!inGames) continue;
             if ((h = Regex.Match(l, @"^      (\S.*?):\s*$")).Success) { title = Unq(h.Groups[1].Value); continue; }
             if ((h = Regex.Match(l, @"^        (\S+?):\s*\[(.*)\]")).Success) Add(Unq(h.Groups[1].Value), title ?? "", Vers(h.Groups[2].Value));
         }
-        var pc = Path.Combine(EmuDirs.RpCfg, "patch_config.yml");
+        var pc = Rpcs3PatchCfg;
         if (File.Exists(pc))
         {
             var k = new string[5];

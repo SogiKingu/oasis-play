@@ -8,6 +8,8 @@
 // Everything is staged in a folder beside the mod and moved in at the end; a folder of the same name that the store did not put
 // there is never touched. Windows and Linux alike (RAR and 7z: SharpCompress).
 using System.Diagnostics;
+using System.Globalization;
+using System.Net;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -21,6 +23,10 @@ public sealed class StoreMod
     public string Id = "", Name = "", Summary = "", Author = "", Type = "", Source = "";
     public string Pack = "";   // a Wii U graphic pack: its rules.txt as Cemu's settings.xml names it ("graphicPacks/downloadedGraphicPacks/.../rules.txt")
     public bool Installed;
+    /// a choice inside a Wii U pack (one category of its presets, "" for a pack with no categories): Parent the pack, Choices its presets
+    /// that can be picked now (their conditions hold, as in Cemu), Pick the one in use
+    public StoreMod? Parent; public string Cat = ""; public List<string> Choices = new(); public int Pick;
+    public object? Tag;   // a PS3 patch: its Setup.Toggle
 }
 
 public static class ModStore
@@ -93,8 +99,127 @@ public static class ModStore
             l.Add(new StoreMod { Id = pack, Pack = pack, Name = Clean(name), Summary = Clean(Key("description").Replace("|", "\n")), Author = "", Type = type, Source = "cemu", Installed = on.Success && !on.Groups[1].Value.Contains("disabled=\"true\"") });
         }
         int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, "gameplay" => 2, "cheats" => 4, _ => 5 };
-        return l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return CemuRows(l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase));
     }
+    /// the packs, each one that is on followed by its choices
+    public static List<StoreMod> CemuRows(IEnumerable<StoreMod> packs)
+    {
+        var xml = CemuText(); var l = new List<StoreMod>();
+        foreach (var p in packs.ToList()) { l.Add(p); if (p.Installed) try { l.AddRange(Choices(p, xml)); } catch (Exception e) { Ui.Log($"mods: {p.Pack} choices: {e.Message}"); } }
+        return l;
+    }
+    // ---- a Wii U pack's choices: its [Preset]s by category, each shown only while its condition holds (they follow the other choices,
+    // as Cemu shows them: FPS++ "Advanced Settings" brings more). What is picked stays in settings.xml (<Preset><category/><preset/>)
+    sealed record Preset(string Name, string Cat, string Cond, bool Default, List<(string var, string val)> Vars);
+    static (List<(string var, string val)> defs, List<Preset> presets) Presets(string file)
+    {
+        var defs = new List<(string, string)>(); var l = new List<Preset>(); string sec = "", name = "", cat = "", cond = ""; bool def = false; var vars = new List<(string, string)>();
+        void Flush() { if (sec == "preset" && name != "") l.Add(new Preset(name, cat, cond, def, vars)); }
+        foreach (var raw in File.ReadLines(file))
+        {
+            var s = raw.Trim(); if (s == "" || s.StartsWith('#')) continue;
+            if (s.StartsWith('[')) { Flush(); sec = s.StartsWith("[Preset]", StringComparison.OrdinalIgnoreCase) ? "preset" : s.StartsWith("[Default]", StringComparison.OrdinalIgnoreCase) ? "default" : "other"; name = cat = cond = ""; def = false; vars = new(); continue; }
+            var m = Regex.Match(s, @"^\$(\w+)(?::\w+)?\s*=\s*(.*?)\s*(#.*)?$");
+            if (m.Success) { if (sec == "default") defs.Add((m.Groups[1].Value, m.Groups[2].Value)); else if (sec == "preset") vars.Add((m.Groups[1].Value, m.Groups[2].Value)); continue; }
+            if (sec != "preset" || Regex.Match(s, @"^(\w+)\s*=\s*(.*)$") is not { Success: true } kv) continue;
+            var v = kv.Groups[2].Value.Trim().Trim('"');
+            switch (kv.Groups[1].Value.ToLowerInvariant()) { case "name": name = v; break; case "category": cat = v; break; case "condition": cond = v; break; case "default": def = v is "1" or "true"; break; }
+        }
+        Flush(); return (defs, l);
+    }
+    /// Cemu's conditions: numbers, $names, + - * / %, ( ), == != < > <= >=, && || !
+    static double Eval(string e, Func<string, double> var)
+    {
+        int p = 0;
+        void Sp() { while (p < e.Length && char.IsWhiteSpace(e[p])) p++; }
+        bool Eat(string t) { Sp(); if (p + t.Length <= e.Length && string.CompareOrdinal(e, p, t, 0, t.Length) == 0) { p += t.Length; return true; } return false; }
+        double B(bool b) => b ? 1 : 0;
+        double Or() { var a = And(); while (Eat("||")) { var b = And(); a = B(a != 0 || b != 0); } return a; }
+        double And() { var a = Cmp(); while (Eat("&&")) { var b = Cmp(); a = B(a != 0 && b != 0); } return a; }
+        double Cmp()
+        {
+            var a = Add();
+            while (true)
+                if (Eat("==")) a = B(a == Add()); else if (Eat("!=")) a = B(a != Add()); else if (Eat("<=")) a = B(a <= Add()); else if (Eat(">=")) a = B(a >= Add());
+                else if (Eat("<")) a = B(a < Add()); else if (Eat(">")) a = B(a > Add()); else return a;
+        }
+        double Add() { var a = Mul(); while (true) if (Eat("+")) a += Mul(); else if (Eat("-")) a -= Mul(); else return a; }
+        double Mul() { var a = Un(); while (true) if (Eat("*")) a *= Un(); else if (Eat("/")) { var b = Un(); a = b == 0 ? 0 : a / b; } else if (Eat("%")) { var b = Un(); a = b == 0 ? 0 : a % b; } else return a; }
+        double Un()
+        {
+            if (Eat("-")) return -Un(); if (Eat("!")) return B(Un() == 0); if (Eat("(")) { var a = Or(); if (!Eat(")")) throw new FormatException(e); return a; }
+            Sp(); int s = p;
+            if (p < e.Length && e[p] == '$') { p++; s = p; while (p < e.Length && (char.IsLetterOrDigit(e[p]) || e[p] == '_')) p++; return var(e[s..p]); }
+            if (p + 1 < e.Length && e[p] == '0' && (e[p + 1] | 32) == 'x') { p += 2; s = p; while (p < e.Length && Uri.IsHexDigit(e[p])) p++; return Convert.ToInt64(e[s..p], 16); }
+            while (p < e.Length && (char.IsDigit(e[p]) || e[p] == '.')) p++;
+            if (s == p) throw new FormatException(e); return double.Parse(e[s..p], CultureInfo.InvariantCulture);
+        }
+        var r = Or(); Sp(); if (p != e.Length) throw new FormatException(e); return r;
+    }
+    static Dictionary<string, string> Saved(string xml, string pack)
+    {
+        var d = new Dictionary<string, string>(); var e = Regex.Match(xml, EntryRx(pack)); if (!e.Success) return d;
+        foreach (Match p in Regex.Matches(e.Groups[2].Value, @"(?s)<Preset>\s*(?:<category>(.*?)</category>\s*)?<preset>(.*?)</preset>\s*</Preset>"))
+            d[WebUtility.HtmlDecode(p.Groups[1].Value)] = WebUtility.HtmlDecode(p.Groups[2].Value);
+        return d;
+    }
+    static List<StoreMod> Choices(StoreMod pack, string xml)
+    {
+        var file = Path.Combine(Setup.EmuDirs.CemuData, pack.Pack); var rows = new List<StoreMod>(); if (!File.Exists(file)) return rows;
+        var (defs, ps) = Presets(file); if (ps.Count < 2) return rows;
+        var saved = Saved(xml, pack.Pack); var cats = ps.Select(x => x.Cat).Distinct().ToList(); var pick = new Dictionary<string, Preset?>();
+        var vars = new Dictionary<string, double>();
+        double V(string n) => vars.TryGetValue(n, out var d) ? d : 0;
+        double Num(string s) { if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d; try { return Eval(s, V); } catch { return 0; } }
+        bool Shown(Preset x) { if (x.Cond == "") return true; try { return Eval(x.Cond, V) != 0; } catch { return true; } }
+        for (int pass = 0; pass < 3; pass++)   // (a choice can show or hide another's presets: worked out again until it settles)
+        {
+            vars.Clear(); foreach (var (k, s) in defs) vars[k] = Num(s);
+            foreach (var q in pick.Values) if (q != null) foreach (var (k, s) in q.Vars) vars[k] = Num(s);
+            foreach (var c in cats)
+            {
+                var vis = ps.Where(x => x.Cat == c && Shown(x)).ToList();
+                var q = vis.FirstOrDefault(x => saved.TryGetValue(c, out var sn) && x.Name == sn) ?? vis.FirstOrDefault(x => x.Default) ?? vis.FirstOrDefault();
+                pick[c] = q; if (q != null) foreach (var (k, s) in q.Vars) vars[k] = Num(s);
+            }
+        }
+        foreach (var c in cats)
+        {
+            var vis = ps.Where(x => x.Cat == c && Shown(x)).Select(x => x.Name).Distinct().ToList();
+            if (vis.Count < 2 || pick.GetValueOrDefault(c) is not { } q) continue;
+            rows.Add(new StoreMod { Id = pack.Pack + "|" + c, Name = c, Summary = pack.Summary, Type = pack.Type, Source = "choice", Parent = pack, Cat = c, Choices = vis, Pick = Math.Max(0, vis.IndexOf(q.Name)) });
+        }
+        return rows;
+    }
+    /// a pack's choice kept in Cemu's settings.xml (its other choices as they were)
+    public static void CemuPick(StoreMod c, int to)
+    {
+        var x = CemuText(); var pack = c.Parent!; var e = Regex.Match(x, EntryRx(pack.Pack)); if (!e.Success) throw new Exception("the pack is not in Cemu's settings");
+        var saved = Saved(x, pack.Pack); saved[c.Cat] = c.Choices[to];
+        var sb = new StringBuilder(">\n");
+        foreach (var (cat, pr) in saved)
+        {
+            sb.Append("            <Preset>\n"); if (cat != "") sb.Append($"                <category>{System.Security.SecurityElement.Escape(cat)}</category>\n");
+            sb.Append($"                <preset>{System.Security.SecurityElement.Escape(pr)}</preset>\n            </Preset>\n");
+        }
+        sb.Append("        </Entry>");
+        x = x[..e.Index] + $"<Entry filename=\"{pack.Pack}\"{e.Groups[1].Value.TrimEnd()}" + sb + x[(e.Index + e.Length)..];
+        File.WriteAllText(CemuSettings, x); c.Pick = to; Ui.Log($"mods: Cemu pack {pack.Pack}: {(c.Cat == "" ? "" : c.Cat + " = ")}{c.Choices[to]}");
+    }
+
+    // ================= a PS3 game's RPCS3 patches (the same list as Game files): on / off in RPCS3's patch_config.yml
+    public static List<StoreMod> Ps3List(string rom)
+    {
+        var (id, ver) = Setup.GameScan.Ps3Of(rom); if (id == null) return new();
+        string Kind(string n) => Regex.IsMatch(n, @"(?i)fps|frame ?rate|vsync") ? "fps" : Regex.IsMatch(n, @"(?i)resolution|blur|bloom|depth of field|\bdof\b|\baa\b|anti-?alias|shadow|fog|filter|aspect|widescreen|ultrawide|16:9|21:9|\bhud\b|letterbox|black bars|sharpen") ? "graphics" : "patch";
+        int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, _ => 2 };
+        return Setup.GameScan.Ps3Patches(id, ver).Select(t =>
+        {
+            var (au, no) = Setup.GameScan.PatchAbout.GetValueOrDefault(t.name);
+            return new StoreMod { Id = t.name, Name = t.name, Author = au ?? "", Summary = no ?? "", Type = Kind(t.name), Source = "rpcs3", Installed = t.on, Tag = t };
+        }).OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    public static void Ps3Set(StoreMod m, bool on) { var t = (Setup.Toggle)m.Tag!; Setup.GameFilesWindow.Rpcs3Patch(t, on); t.on = on; m.Installed = on; Ui.Log($"mods: RPCS3 patch {(on ? "on" : "off")}: {m.Name}"); }
     /// a graphic pack on or off in Cemu's settings.xml (its chosen presets kept)
     public static void CemuSet(StoreMod m, bool on)
     {
@@ -165,13 +290,18 @@ public static class ModStore
     }
     /// a mod from a file on the PC (.zip / .rar / .7z): every folder in it with exefs / romfs / cheats becomes one of the game's mods,
     /// named as in the file (the file's name when the mod is at its top). Returns the names added
-    public static List<string> AddOwn(string tid, string file, Action<string> say)
+    public static List<string> AddOwn(string tid, string file, Action<string> say, Func<List<string>, int>? pick = null)
     {
         var load = LoadDir(tid); Directory.CreateDirectory(load); var tmp = Path.Combine(load, ".oasis-add-" + Guid.NewGuid().ToString("N")[..8]); var added = new List<string>();
         try
         {
             say(Lang.Tr("يفك الملف…", "Unpacking…")); Unpack(file, tmp);
             var roots = Roots(tmp); if (roots.Count == 0) throw new Exception(Lang.Tr("الملف ما فيه مود للسويتش (مجلد exefs أو romfs)", "The file holds no Switch mod (an exefs or romfs folder)"));
+            if (roots.Count > 1 && pick != null)   // (several in one file: all of them, each its own switch, or the one picked)
+            {
+                var k = pick(new List<string> { Lang.Tr("كلها، كل واحد بزر", "All of them, each with its own switch") }.Concat(roots.Select(r => Path.GetRelativePath(tmp, r).Replace('\\', '/'))).ToList());
+                if (k < 0 || k > roots.Count) throw new Exception(Lang.Tr("ما اخترت شي", "Nothing picked")); if (k > 0) roots = new() { roots[k - 1] };
+            }
             foreach (var r in roots)
             {
                 var name = Regex.Replace(r == tmp ? Path.GetFileNameWithoutExtension(file) : Path.GetFileName(r), @"[<>:""/\\|?*\p{Cc}]", "").Trim().TrimStart('.'); if (name == "") name = "Mod";
@@ -195,7 +325,7 @@ public static class ModStore
     }
 
     /// downloads the mod and puts it in Lichii. say: what is happening, for the page ("45%")
-    public static void Install(string tid, StoreMod m, Action<string> say)
+    public static void Install(string tid, StoreMod m, Action<string> say, Func<List<string>, int>? pick = null)
     {
         var load = LoadDir(tid); Directory.CreateDirectory(load);
         var dest = Path.Combine(load, m.Id);
@@ -251,8 +381,13 @@ public static class ModStore
                 var x = Path.Combine(tmp, "x"); Unpack(arc, x);
                 var roots = Roots(x);
                 if (roots.Count == 0) throw new Exception(Lang.Tr("الملف ما فيه مود للسويتش (exefs أو romfs)", "The file holds no Switch mod (exefs or romfs)"));
-                if (roots.Count > 1) throw new Exception(Lang.Tr("الملف فيه أكثر من مود، ثبّته من متجر Lichii نفسه عشان تختار", "The file holds more than one mod: install it from Lichii's own store to pick one"));
-                foreach (var sub in Directory.GetDirectories(roots[0]))
+                int k = 0;
+                if (roots.Count > 1)   // (versions of the mod side by side, 30 / 60 FPS and the like: the player picks one, as in Lichii's own store)
+                {
+                    k = pick?.Invoke(roots.Select(r => Path.GetRelativePath(x, r).Replace('\\', '/')).ToList()) ?? -1;
+                    if (k < 0 || k >= roots.Count) throw new Exception(Lang.Tr("ما اخترت نسخة", "No version picked"));
+                }
+                foreach (var sub in Directory.GetDirectories(roots[k]))
                     if (Regex.IsMatch(Path.GetFileName(sub), "^(?i)(exefs|romfs|cheats|romfs_ext|romfslite)$")) Directory.Move(sub, Path.Combine(into, Path.GetFileName(sub).ToLowerInvariant()));
             }
             else if (d["versions"] is JsonArray vs && vs.FirstOrDefault(v => string.Equals((string?)v?["title_id"], tid, StringComparison.OrdinalIgnoreCase)) is { } v)
