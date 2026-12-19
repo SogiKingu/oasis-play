@@ -147,10 +147,15 @@ public sealed partial class LibraryView
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), (small ? Ds.Caption : Ds.Button) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
                 if (sel) Ring(dc, box, rc);
                 if (g.Favorite) { double sr = (small ? 10 : 13) * U; Star(dc, new Point(Rtl ? box.X + sr * 1.7 : box.Right - sr * 1.7, box.Bottom - sr * 1.7), sr); }
+                // a list of many devices (Favorites, All, Recent …): the device's logo badge on the cover's bottom edge, as on the row (the
+                // name pushed below it); small covers keep the device's name in words under the game's
+                var dev = Badged(s) ? g.Group ?? g.From : null; bool badge = dev != null && !small;
+                if (badge) Badge(dc, dev!, box, sel);
+                double ny = box.Bottom + (badge ? 26 : small ? 7 : 10) * U;
                 var nm = T(Named(g), nameSize, sel ? Th.Selected : Th.Text, box.Width, 1, Bold);
-                Text(dc, nm, new Rect(box.X, box.Bottom + (small ? 7 : 10) * U, box.Width, nm.Height));
-                var sub = (Badged(s) && (g.Group ?? g.From) is { } dev ? dev.FullName : g.Year);
-                if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, box.Width, 1, Medium), new Rect(box.X, box.Bottom + (small ? 7 : 10) * U + nm.Height + 2 * U, box.Width, 20 * U));
+                Text(dc, nm, new Rect(box.X, ny, box.Width, nm.Height));
+                var sub = badge ? g.Year : dev != null ? dev.FullName : g.Year;
+                if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, box.Width, 1, Medium), new Rect(box.X, ny + nm.Height + 2 * U, box.Width, 20 * U));
             }
         }
         FocusRing(dc);
