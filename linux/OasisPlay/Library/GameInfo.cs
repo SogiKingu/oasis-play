@@ -100,8 +100,10 @@ public sealed class GameInfo
         Basic = Settings.Select(_ => "").ToArray(); if (Settings.Count == 0) return;
         JsonNode? es = null; try { es = JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "emu-settings.json"))); } catch { }
         string level = ""; try { level = File.ReadAllText(Path.Combine(Paths.Root, "Tools", "choices-applied.txt")).Split('|')[0].Trim(); } catch { }
-        var id = Emu switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "dolphin" => "Dolphin", "ppsspp" => "PPSSPP", "rpcs3" => "RPCS3", "lichii" or "fritchii" => "Lichii", _ => "" };
-        var mine = id != "" ? es?[id] : null; var look = es?["_look"]; bool flat = Core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx";
+        var id = Emu switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "dolphin" => "Dolphin", "ppsspp" => "PPSSPP", "rpcs3" => "RPCS3", "lichii" or "fritchii" => "Lichii", _ => Core switch { "flycast" => "RA-Sega", "azahar" => "RA-Nintendo", _ => "" } };
+        var mine = id != "" ? es?[id] : null; var look = es?["_look"]; bool flat = GameSetting.Flat.Contains(Core);
+        // Settings > Playing (the same defaults as there); the frame counter: Windows' choice, always on on Linux
+        string Play(string k, bool def) => (es?["_play"]?[k] is JsonValue pv && pv.TryGetValue<bool>(out var b) ? b : def) ? "on" : "off";
         for (int k = 0; k < Settings.Count; k++)
         {
             string v = "";
@@ -109,11 +111,18 @@ public sealed class GameInfo
             {
                 case "res":
                     v = (string?)mine?["quality"] ?? "auto";
-                    if (v is not ("handheld" or "desktop" or "high")) v = level == "" ? "" : Setup.Hardware.Resolve(level, id); if (v == "small") v = "handheld";
+                    if (v is not ("handheld" or "desktop" or "high")) v = level == "" || id == "" ? "" : Setup.Hardware.Resolve(level, id); if (v == "small") v = "handheld";
+                    if (Core == "mupen64plus_next") v = "2x";   // (N64: the same for every PC)
                     break;
-                case "wide": v = es == null ? "" : mine?["widescreen"] is JsonValue w && w.TryGetValue<bool>(out var on) && on ? "on" : "off"; break;
+                case "wide": v = es == null ? "" : Emu == "retroarch" ? ((bool?)look?["wide3d"] == true ? "on" : "off") : mine?["widescreen"] is JsonValue w && w.TryGetValue<bool>(out var on) && on ? "on" : "off"; break;
                 case "shader": v = Emu != "retroarch" ? "off" : es == null ? "" : (string?)look?[flat ? "shader2d" : "shader3d"] ?? "off"; break;
                 case "aspect": v = es == null ? "" : (string?)look?["aspect2d"] ?? "4:3"; break;
+                case "resume": v = Play("resume", true); break;
+                case "rewind": v = Play("rewind", true); break;
+                case "runahead": v = Play("runahead", false); break;
+                case "integer": v = Play("integer", false); break;
+                case "hardcore": v = Play("hardcore", false); break;
+                case "fps": v = OperatingSystem.IsWindows() && File.Exists(Path.Combine(Paths.UserState, "fps-off.txt")) ? "off" : "on"; break;
             }
             Basic[k] = Settings[k].Values.Contains(v) ? v : "";
         }

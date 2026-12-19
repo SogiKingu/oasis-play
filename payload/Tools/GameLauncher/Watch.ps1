@@ -158,9 +158,12 @@ if ($cheatMenu) {
 $gsMine = @{}; foreach ($p in @($plan.settings.PSObject.Properties)) { $gsMine[$p.Name] = [string]$p.Value }
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
+if ($plan.settingDefs) {   # the games window's list (GameSetting.For): the same rows as the game's page
+  foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1)) }
+}
 $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('1080p', '1440p', '4K'), @('1080p', '1440p', '4K'))
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
-switch ($Emu) {
+if (-not $plan.settingDefs) { switch ($Emu) {
   { $_ -in 'duckstation', 'pcsx2', 'dolphin' } { $gsDefs['res'] = $resDef; $gsDefs['wide'] = $wideDef }
   # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
   'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
@@ -170,7 +173,7 @@ switch ($Emu) {
     if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
     if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   }
-}
+} }
 foreach ($id in $gsDefs.Keys) {
   $d = $gsDefs[$id]; $c = New-Object GameLauncher.CheatItem; $c.En = $d[0]; $c.Ar = $d[1]
   $c.OptEn = [string[]](@('Setup') + $d[3]); $c.OptAr = [string[]](@('الأساسي') + $d[4])
@@ -202,6 +205,7 @@ if ($E.Borderless) {
     [GameLauncher.FpsOverlay]::KeepBorderless = $hw   # Cemu puts its menu bar back: the overlay timer takes it away again
   }
 }
+if ($gsMine['fps']) { [GameLauncher.FpsOverlay]::Force = $(if ($gsMine['fps'] -eq 'on') { 1 } else { -1 }) }   # this game's own choice
 $fpsErr = [GameLauncher.FpsOverlay]::Start($proc, (Join-Path $here 'presentmon\PresentMon.exe'))
 if ($fpsErr) { Log "fps counter: $fpsErr" } else { $spec.Fps = '@overlay'; $spec.Hints.Remove('Fps') | Out-Null }
 # player 1 only: the menu (touchpad / Share / L3+R3 / Select tap) and Select combos; player 2+ are plain controllers

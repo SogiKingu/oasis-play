@@ -42,11 +42,86 @@ public class GameSetting
         else if (emu is "ppsspp" or "rpcs3" or "lichii" or "fritchii") l.Add(res);
         else if (emu == "retroarch")
         {
-            if (core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx") l.Add(Make("aspect", "Aspect ratio", "نسبة العرض", new[] { "4:3", "pixel", "16:9" }, new[] { "4:3", "Square pixel", "16:9" }, new[] { "4:3", "بكسل مربع", "16:9" }));
-            if (core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "bluemsx" or "mupen64plus_next" or "mednafen_saturn" or "flycast")
+            // N64, Dreamcast, 3DS: their core's own options, in a file for this game (RaOpt)
+            if (core == "mupen64plus_next") l.Add(Make("res", "Resolution", "الدقة", new[] { "2x", "4x", "8x" }, new[] { "2x", "4x", "8x" }, new[] { "2x", "4x", "8x" }));
+            if (core is "flycast" or "azahar") l.Add(res);
+            if (core is "mupen64plus_next" or "flycast") l.Add(wide);
+            if (Flat.Contains(core)) l.Add(Make("aspect", "Aspect ratio", "نسبة العرض", new[] { "4:3", "pixel", "16:9" }, new[] { "4:3", "Square pixel", "16:9" }, new[] { "4:3", "بكسل مربع", "16:9" }));
+            if (Flat.Contains(core) || core is "mupen64plus_next" or "mednafen_saturn" or "flycast")
                 l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
+            if (core == "mgba") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "lcd" }, new[] { "Off", "LCD screen" }, new[] { "بدون", "شاشة LCD" }));
         }
+        // while you play (Settings > Playing has them for every game; here one game goes its own way)
+        bool win = OperatingSystem.IsWindows();
+        if (emu == "retroarch" || win && emu is "duckstation" or "pcsx2") l.Add(OnOff("resume", "Continue where you left off", "تكمّل من وين وقفت"));
+        if (emu == "retroarch" && Light.Contains(core)) { l.Add(OnOff("rewind", "Rewind", "الترجيع")); l.Add(OnOff("runahead", "Less input delay", "تقليل تأخير الأزرار")); }
+        if (emu == "retroarch" && (Flat.Contains(core) || core == "mgba")) l.Add(OnOff("integer", "Sharp pixels", "صورة حادة بالبكسل"));
+        if (emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin" && RaSignedIn()) l.Add(OnOff("hardcore", "Hardcore mode", "وضع التحدي (Hardcore)"));
+        // the frame counter: ours on Windows (any emulator), the emulators' own on Linux
+        if (win || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الإطارات"));
         return l;
+    }
+    static GameSetting OnOff(string id, string en, string ar) => Make(id, en, ar, new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
+    /// RetroArch's 2D systems (aspect ratio, sharp pixels) and the light ones (rewind and less input delay are cheap there)
+    public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };
+    /// signed in to RetroAchievements in Settings (hardcore means nothing without it)
+    public static bool RaSignedIn()
+    {
+        try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "retroachievements.json"))); return !string.IsNullOrEmpty((string?)j?["user"]) && !string.IsNullOrEmpty((string?)j?["token"]); }
+        catch { return false; }
+    }
+
+    // ---- RetroArch: this game's own files in config/<core>/ (Windows and Linux), ours start with RaMark
+    public const string RaMark = "# Oasis Play: this game's own settings (Game settings)";
+    /// config/<core>/<game>.cfg: the settings RetroArch takes for this game over everything else
+    public static string RaCfg(Dictionary<string, string> v, bool linux, string nl)
+    {
+        static string B(string x) => x == "on" ? "true" : "false";
+        var l = new List<string>(); string? x;
+        if (v.TryGetValue("aspect", out x)) { l.Add($"aspect_ratio_index = \"{x switch { "pixel" => "21", "16:9" => "1", _ => "0" }}\""); l.Add("video_aspect_ratio_auto = \"false\""); }
+        if (v.TryGetValue("rewind", out x)) l.Add($"rewind_enable = \"{B(x)}\"");
+        if (v.TryGetValue("runahead", out x)) { l.Add($"run_ahead_enabled = \"{B(x)}\""); if (x == "on") { l.Add("run_ahead_frames = \"1\""); l.Add("run_ahead_secondary_instance = \"true\""); } }
+        if (v.TryGetValue("integer", out x)) l.Add($"video_scale_integer = \"{B(x)}\"");
+        if (v.TryGetValue("hardcore", out x)) l.Add($"cheevos_hardcore_mode_enable = \"{B(x)}\"");
+        if (linux && v.TryGetValue("fps", out x)) l.Add($"fps_show = \"{B(x)}\"");   // (Windows: our counter)
+        return l.Count == 0 ? "" : RaMark + nl + string.Join(nl, l) + nl;
+    }
+    /// ours: with our mark, or the aspect ratio alone as it was written until 0.27
+    public static bool RaOurs(string text) => text.StartsWith("# Oasis Play:") || System.Text.RegularExpressions.Regex.IsMatch(text, "^aspect_ratio_index = \"\\d+\"\\r?\\nvideo_aspect_ratio_auto = \"false\"\\r?\\n$");
+    /// the shader file for this game's screen look
+    public static string RaShader(string look) => look switch { "scanlines" => "scanlines/scanline.slangp", "crt" => "crt/crt-lottes-fast.slangp", "lcd" => "handheld/lcd-grid-v2.slangp", _ => "stock.slangp" };
+    /// the core's own options this game changes (N64, Dreamcast, 3DS)
+    public static Dictionary<string, string> RaOpt(string core, Dictionary<string, string> v)
+    {
+        var o = new Dictionary<string, string>(); v.TryGetValue("res", out var res); v.TryGetValue("wide", out var wide);
+        switch (core)
+        {
+            case "mupen64plus_next":
+                if (res != null) o["mupen64plus-parallel-rdp-upscaling"] = res;
+                if (wide != null) o["mupen64plus-aspect"] = wide == "on" ? "16:9 adjusted" : "4:3";
+                break;
+            case "flycast":
+                if (res != null) o["reicast_internal_resolution"] = res switch { "handheld" => "1440x1080", "desktop" => "1920x1440", _ => "2880x2160" };
+                if (wide != null) o["reicast_widescreen_hack"] = wide == "on" ? "enabled" : "disabled";
+                break;
+            case "azahar":
+                if (res != null) o["citra_resolution_factor"] = res switch { "handheld" => "4", "desktop" => "6", _ => "9" };
+                break;
+        }
+        return o;
+    }
+    /// config/<core>/<game>.opt: RetroArch reads it instead of the core's own <core>.opt, so it is that file with this game's changes
+    public static void WriteRaOpt(string coreDir, string game, Dictionary<string, string> keys, string nl)
+    {
+        var f = Path.Combine(coreDir, game + ".opt");
+        if (keys.Count == 0) { if (File.Exists(f) && File.ReadAllText(f).StartsWith("# Oasis Play:")) File.Delete(f); return; }
+        var core = Path.Combine(coreDir, Path.GetFileName(coreDir) + ".opt"); var t = File.Exists(core) ? File.ReadAllText(core) : "";
+        foreach (var (k, val) in keys)
+        {
+            var line = $"{k} = \"{val}\""; var rx = $"(?m)^{System.Text.RegularExpressions.Regex.Escape(k)} = \"[^\"\\r\\n]*\"";
+            t = System.Text.RegularExpressions.Regex.IsMatch(t, rx) ? System.Text.RegularExpressions.Regex.Replace(t, rx, line.Replace("$", "$$")) : t.TrimEnd() + nl + line + nl;
+        }
+        Directory.CreateDirectory(coreDir); File.WriteAllText(f, RaMark + nl + t.TrimStart());
     }
 
     // ~/.config/oasis-play/game-settings.json: { "<game>": { "res": "high", "wide": "on" } }; on Windows Tools\game-settings.json
@@ -146,7 +221,7 @@ public partial class MenuWindow : Window
         new() { Id = "Fast", En = "Frame Unlock on/off", Ar = "فك الفريمات (تسريع)", Hint = "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف" },
         new() { Id = "Shot", En = "Screenshot", Ar = "صورة الشاشة" },
         new() { Id = "Cheats", En = "Cheats (0)", Ar = "أكواد الغش (0)", On = false, Hint = NotHere },
-        new() { Id = "Settings", En = "Game Settings", Ar = "إعدادات اللعبة", On = settingsOn, Hint = settingsOn ? "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)" : settingsHint != "" ? settingsHint : NotHere },
+        new() { Id = "Settings", En = "Game Settings", Ar = "إعدادات اللعبة", On = settingsOn, Hint = settingsOn ? "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الإطارات...)" : settingsHint != "" ? settingsHint : NotHere },
         new() { Id = "Fps", En = "Show FPS on/off", Ar = "إظهار الفريمات" },
         new() { Id = "Mute", En = "Mute on/off", Ar = "كتم الصوت" },
         new() { Id = "Restart", En = "Restart Game", Ar = "إعادة اللعبة", Hint = "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)" },

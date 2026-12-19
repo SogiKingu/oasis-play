@@ -332,11 +332,12 @@ namespace GameLauncher
                         {
                             // value badge in the middle: English | Arabic
                             bool off = it.ValEn == "Off" || it.ValEn == "Setup";   // "Setup" = the setup's choice: grey like off
-                            var vb = new RectangleF(r.X + r.Width * 0.5f - 95 * s, r.Y + r.Height * 0.16f, 190 * s, r.Height * 0.68f);
-                            using (var bb = new SolidBrush(off ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(255, 46, 160, 67))) using (var gp = Round(Rectangle.Round(vb), (int)(10 * s))) g.FillPath(bb, gp);
                             string vt = UiLang.En ? it.ValEn : it.ValEn.Replace("x", "×") == it.ValAr ? it.ValAr : it.ValEn + " | " + it.ValAr;
+                            float vw = Math.Max(190 * s, g.MeasureString(vt, fva).Width + 28 * s);   // (a long one, "Square pixel | بكسل مربع", on one line)
+                            var vb = new RectangleF(r.X + r.Width * 0.5f - vw / 2, r.Y + r.Height * 0.16f, vw, r.Height * 0.68f);
+                            using (var bb = new SolidBrush(off ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(255, 46, 160, 67))) using (var gp = Round(Rectangle.Round(vb), (int)(10 * s))) g.FillPath(bb, gp);
                             g.DrawString(vt, fva, Brushes.White, vb, mid);
-                            half = r.Width * 0.5f - 105 * s - pad / 2f;
+                            half = r.Width * 0.5f - vw / 2 - 10 * s - pad / 2f;
                         }
                         bool dots = it.En.Trim('●', '○', ' ') == "";   // a code's dots: drawn as dots, not the ○ button
                         if (Rich.Has(it.En) && !dots) Rich.Draw(g, it.En, fe, br, new RectangleF(r.X + pad / 2, r.Y, half, r.Height), false); else
@@ -705,7 +706,7 @@ namespace GameLauncher
                              : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
             add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
-            add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Picture settings for this game only (resolution, 16:9...)|إعدادات الصورة لهاللعبة بس (الدقة، 16:9...)");
+            add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الإطارات...)");
             if (m.Manual != "") add("Manual", "Game Manual", "دليل اللعبة", true, "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة");
             add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");

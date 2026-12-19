@@ -87,10 +87,13 @@ public partial class MenuWindow
         try   // this game's picture settings, in short ("4K · CRT"), on the Game Settings item
         {
             var l = GameSetting.For(Emu, Core); GameSetting.Load(Game, l);
-            var on = l.Where(s => s.Value > 0).Select(s => Rtl ? s.OptAr[s.Value] : s.OptEn[s.Value]).ToList();
-            gSettings = l.Count == 0 ? "" : on.Count > 0 ? string.Join(" · ", on) : Rtl ? "الأساسي" : "Setup";
-            var onEn = l.Where(s => s.Value > 0).Select(s => s.OptEn[s.Value]).ToList();
-            gSettingsEn = l.Count == 0 ? "" : onEn.Count > 0 ? string.Join(" · ", onEn) : "Setup"; gChanged = onEn.Count;
+            // an on / off one with its name ("Rewind: Off"); more than two: the first two and how many more
+            static string One(GameSetting s, bool ar) { var v = ar ? s.OptAr[s.Value] : s.OptEn[s.Value]; return s.Values is ["on", "off"] ? (ar ? s.Ar : s.En) + ": " + v : v; }
+            static string Few(List<string> x) => x.Count > 2 ? string.Join(" · ", x.Take(2)) + " +" + (x.Count - 2) : string.Join(" · ", x);
+            var on = l.Where(s => s.Value > 0).Select(s => One(s, Rtl)).ToList();
+            gSettings = l.Count == 0 ? "" : on.Count > 0 ? Few(on) : Rtl ? "الأساسي" : "Setup";
+            var onEn = l.Where(s => s.Value > 0).Select(s => One(s, false)).ToList();
+            gSettingsEn = l.Count == 0 ? "" : onEn.Count > 0 ? Few(onEn) : "Setup"; gChanged = onEn.Count;
         }
         catch { }
     }

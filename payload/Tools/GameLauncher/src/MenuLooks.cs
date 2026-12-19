@@ -307,10 +307,13 @@ namespace GameLauncher
             catch (Exception e) { InGameMenu.Log("menu look: " + e.Message); }
             if (Spec != null && Spec.Settings.Count > 0)   // this game's picture settings, in short ("4K · CRT"), on the Game Settings item
             {
-                var on = Spec.Settings.Where(s => s.Value > 0).Select(s => Rtl ? s.OptAr[s.Value] : s.OptEn[s.Value]).ToList();
-                gSettings = on.Count > 0 ? string.Join(" · ", on) : Rtl ? "الأساسي" : "Setup";
-                var onEn = Spec.Settings.Where(s => s.Value > 0).Select(s => s.OptEn[s.Value]).ToList();
-                gSettingsEn = onEn.Count > 0 ? string.Join(" · ", onEn) : "Setup"; gChanged = onEn.Count;
+                // an on / off one with its name ("Rewind: Off"); more than two: the first two and how many more
+                Func<CheatItem, bool, string> one = (s, ar) => { var v = ar ? s.OptAr[s.Value] : s.OptEn[s.Value]; return s.OptEn.Length == 3 && s.OptEn[1] == "On" ? (ar ? s.Ar : s.En) + ": " + v : v; };
+                Func<List<string>, string> few = l => l.Count > 2 ? string.Join(" · ", l.Take(2)) + " +" + (l.Count - 2) : string.Join(" · ", l);
+                var on = Spec.Settings.Where(s => s.Value > 0).Select(s => one(s, Rtl)).ToList();
+                gSettings = on.Count > 0 ? few(on) : Rtl ? "الأساسي" : "Setup";
+                var onEn = Spec.Settings.Where(s => s.Value > 0).Select(s => one(s, false)).ToList();
+                gSettingsEn = onEn.Count > 0 ? few(onEn) : "Setup"; gChanged = onEn.Count;
             }
             if (Backdrop == null && gShot != null) Backdrop = MenuLook.Small(gShot);
         }

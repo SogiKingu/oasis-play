@@ -745,7 +745,7 @@ public sealed class WinGame
     // Tools\game-settings.json: { "<game path from the root>": { "res": "high", "wide": "on", "aspect": "4:3", "shader": "crt" } }
     string gsFile = "", gsKey = ""; JsonObject gsAll = new(); readonly Dictionary<string, string> gsMine = new();
     readonly Dictionary<string, string> gsRestore = new(); readonly Dictionary<string, List<string>> gsPatchBack = new();
-    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast" };
+    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar" };
     string GsKey(string file, string orElse) { try { var f = Path.GetFullPath(file); var r0 = Path.GetFullPath(root).TrimEnd('\\') + "\\"; return f.StartsWith(r0, StringComparison.OrdinalIgnoreCase) ? f[r0.Length..] : f; } catch { return orElse; } }
     void LoadGameSettings()
     {
@@ -798,7 +798,7 @@ public sealed class WinGame
     void ApplyGameSettings(Dictionary<string, string> v)
     {
         var er = Path.Combine(root, "Emulators");
-        string? res = v.GetValueOrDefault("res"), wide = v.GetValueOrDefault("wide"), shader = v.GetValueOrDefault("shader"), aspect = v.GetValueOrDefault("aspect");
+        string? res = v.GetValueOrDefault("res"), wide = v.GetValueOrDefault("wide"), shader = v.GetValueOrDefault("shader"), aspect = v.GetValueOrDefault("aspect"), hc = v.GetValueOrDefault("hardcore");
         static string Of(string? k, params (string k, string v)[] m) => m.FirstOrDefault(x => x.k == k).v ?? "";
         switch (Emu)
         {
@@ -808,6 +808,7 @@ public sealed class WinGame
                     if (!string.IsNullOrEmpty(res)) t = SetKey(t, "GPU", "ResolutionScale", Of(res, ("handheld", "4"), ("desktop", "8"), ("high", "9")));
                     if (!string.IsNullOrEmpty(wide)) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
                     if (!string.IsNullOrEmpty(shader)) { bool on = shader == "crt"; t = SetKey(t, "PostProcessing", "Enabled", on ? "true" : "false"); if (on) { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }
+                    if (!string.IsNullOrEmpty(hc)) t = SetKey(t, "Cheevos", "ChallengeMode", hc == "on" ? "true" : "false");
                     return t;
                 });
                 break;
@@ -818,6 +819,7 @@ public sealed class WinGame
                     // 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
                     if (!string.IsNullOrEmpty(wide)) { t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false"); t = SetKey(t, "EmuCore/GS", "AspectRatio", wide == "on" ? "16:9" : "Auto 4:3/3:2"); }
                     if (!string.IsNullOrEmpty(shader)) t = SetKey(t, "EmuCore/GS", "TVShader", Of(shader, ("off", "0"), ("scanlines", "1"), ("crt", "5")));   // (5 = Lottes CRT)
+                    if (!string.IsNullOrEmpty(hc)) t = SetKey(t, "Achievements", "ChallengeMode", hc == "on" ? "true" : "false");
                     return t;
                 });
                 // the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
@@ -841,6 +843,7 @@ public sealed class WinGame
                     if (!string.IsNullOrEmpty(wide)) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
                     return t;
                 });
+                if (!string.IsNullOrEmpty(hc)) EditGameFile(er + @"\Dolphin\User\Config\RetroAchievements.ini", t => SetKey(t, "Achievements", "HardcoreEnabled", hc == "on" ? "True" : "False"));
                 break;
             case "rpcs3":
                 if (!string.IsNullOrEmpty(res)) EditGameFile(er + @"\RPCS3\config\config.yml", t => Regex.Replace(t, @"(?m)^(\s+Resolution Scale:) \d+", "${1} " + Of(res, ("handheld", "100"), ("desktop", "200"), ("high", "300")), I));
@@ -856,9 +859,12 @@ public sealed class WinGame
                 if (!RaCoreDir.TryGetValue(Core, out var cdName)) return;
                 var cd = Path.Combine(er, "RetroArch", "config", cdName); var b = Path.GetFileNameWithoutExtension(Rom);
                 string gcfg = Path.Combine(cd, b + ".cfg"), gsp = Path.Combine(cd, b + ".slangp");
-                if (!string.IsNullOrEmpty(aspect)) { Directory.CreateDirectory(cd); File.WriteAllText(gcfg, $"aspect_ratio_index = \"{Of(aspect, ("4:3", "0"), ("pixel", "21"), ("16:9", "1"))}\"\r\nvideo_aspect_ratio_auto = \"false\"\r\n"); }
-                else if (File.Exists(gcfg) && Regex.IsMatch(ReadRaw(gcfg), "^aspect_ratio_index = \"\\d+\"\\r?\\nvideo_aspect_ratio_auto = \"false\"\\r?\\n$", I)) File.Delete(gcfg);   // only ours
-                if (!string.IsNullOrEmpty(shader)) { Directory.CreateDirectory(cd); File.WriteAllText(gsp, $"#reference \"../../shaders/shaders_slang/{Of(shader, ("off", "stock.slangp"), ("scanlines", "scanlines/scanline.slangp"), ("crt", "crt/crt-lottes-fast.slangp"))}\"\r\n"); }
+                // this game's own settings over everything else (aspect ratio, rewind, less input delay, sharp pixels, hardcore)
+                var cfgText = GameSetting.RaCfg(v.Where(kv => kv.Value != "").ToDictionary(kv => kv.Key, kv => kv.Value), false, "\r\n");
+                if (cfgText != "") { Directory.CreateDirectory(cd); File.WriteAllText(gcfg, cfgText); }
+                else if (File.Exists(gcfg) && GameSetting.RaOurs(ReadRaw(gcfg))) File.Delete(gcfg);   // only ours
+                GameSetting.WriteRaOpt(cd, b, GameSetting.RaOpt(Core, v.Where(kv => kv.Value != "").ToDictionary(kv => kv.Key, kv => kv.Value)), "\r\n");   // N64, Dreamcast, 3DS: resolution, 16:9
+                if (!string.IsNullOrEmpty(shader)) { Directory.CreateDirectory(cd); File.WriteAllText(gsp, $"#reference \"../../shaders/shaders_slang/{GameSetting.RaShader(shader)}\"\r\n"); }
                 else if (File.Exists(gsp) && Regex.IsMatch(ReadRaw(gsp), "^#reference \"\\.\\./\\.\\./shaders/shaders_slang/[^\"]+\"\\r?\\n$", I)) File.Delete(gsp);   // only ours
                 break;
             }
@@ -962,7 +968,8 @@ public sealed class WinGame
             else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(rp.ToString());
         }
         bool resumeNow = false;
-        if (canResume && (!Paths.Play("resume", true, root) || Paths.Play("hardcore", false, root))) { canResume = false; Log("resume: off in Settings"); }   // (Settings > Playing: always from the start; hardcore: no states)
+        bool PlayOn(string id, bool def) => gsMine.TryGetValue(id, out var gv) && gv != "" ? gv == "on" : Paths.Play(id, def, root);   // this game's own choice, else Settings > Playing
+        if (canResume && (!PlayOn("resume", true) || PlayOn("hardcore", false))) { canResume = false; Log("resume: off in Settings"); }   // (Settings > Playing: always from the start; hardcore: no states)
         if (canResume)
         {
             int c = await Ask("resume", 0, done => Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, done, "Continue where you left off?", "تكمّل من وين وقفت؟"));
@@ -1215,6 +1222,9 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             ["deadline"] = until?.Ticks ?? 0, ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
+            // the Game Settings page's rows (the same list as the game's page in the games window)
+            ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar,
+                ["values"] = new JsonArray(s.Values.Select(x => (JsonNode)x).ToArray()), ["optEn"] = new JsonArray(s.OptEn.Select(x => (JsonNode)x).ToArray()), ["optAr"] = new JsonArray(s.OptAr.Select(x => (JsonNode)x).ToArray()) }).ToArray()),
         };
         File.WriteAllText(planFile, plan.ToJsonString(), new UTF8Encoding(false));
         var script = Path.Combine(here, "Watch.ps1"); var r = new WatchResult();

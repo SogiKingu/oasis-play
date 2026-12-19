@@ -115,7 +115,10 @@ public class RetroArch : Emulator
 {
     static readonly string[] LightCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };   // rewind is cheap only on these
     // RetroArch's folder for one core's own files (config/<name>/<game>.cfg), same names as on Windows
-    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast" };
+    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar" };
+    /// this game's own settings (ApplySettings comes first), else Settings > Playing
+    Dictionary<string, string> gs = new();
+    bool On(string id, bool def) => gs.TryGetValue(id, out var v) ? v == "on" : Paths.Play(id, def);
     static string RaDir => Paths.RetroArchDir;
     public override bool Live => true;
     /// this player's saves folders (Players.Apply), and online with another PC: -H (open the game for them) or -C <their PC> (join theirs)
@@ -130,8 +133,8 @@ public class RetroArch : Emulator
         File.WriteAllText(cfg, string.Join("\n",
             "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "video_fullscreen = \"true\"",
             "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
-            "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (Paths.Play("resume", true) && !Paths.Play("hardcore", false) ? "true" : "false") + "\"",   // (Settings > Playing: back to the spot, or from the start)
-            "rewind_enable = \"" + (LightCores.Contains(Core) && Paths.Play("rewind", true) ? "true" : "false") + "\"",
+            "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (On("resume", true) && !On("hardcore", false) ? "true" : "false") + "\"",   // (Settings > Playing or this game's own: back to the spot, or from the start)
+            "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
             "pause_nonactive = \"false\"", "video_driver = \"glcore\"", "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
         var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
@@ -158,15 +161,19 @@ public class RetroArch : Emulator
     // picture settings of this game: RetroArch's own per-game files, like Launch.ps1 Apply-GameSettings
     public override void ApplySettings(Dictionary<string, string> mine)
     {
+        gs = mine;
         if (!CoreDir.TryGetValue(Core, out var dirName)) return;
         var cd = Path.Combine(RaDir, "config", dirName); var name = Path.GetFileNameWithoutExtension(Rom);
         var gcfg = Path.Combine(cd, name + ".cfg"); var gsp = Path.Combine(cd, name + ".slangp");
         mine.TryGetValue("aspect", out var aspect); mine.TryGetValue("shader", out var shader);
-        if (aspect != null) { Directory.CreateDirectory(cd); File.WriteAllText(gcfg, $"aspect_ratio_index = \"{new Dictionary<string, string> { ["4:3"] = "0", ["pixel"] = "21", ["16:9"] = "1" }[aspect]}\"\nvideo_aspect_ratio_auto = \"false\"\n"); }
-        else if (File.Exists(gcfg) && Regex.IsMatch(File.ReadAllText(gcfg), "^aspect_ratio_index = \"\\d+\"\\r?\\nvideo_aspect_ratio_auto = \"false\"\\r?\\n$")) File.Delete(gcfg);   // only ours
-        if (shader != null) { Directory.CreateDirectory(cd); var r = new Dictionary<string, string> { ["off"] = "stock.slangp", ["scanlines"] = "scanlines/scanline.slangp", ["crt"] = "crt/crt-lottes-fast.slangp" }[shader]; File.WriteAllText(gsp, $"#reference \"/app/share/libretro/shaders/shaders_slang/{r}\"\n"); }
+        // this game's own settings over everything else (aspect ratio, rewind, less input delay, sharp pixels, hardcore, frame counter)
+        var cfgText = GameSetting.RaCfg(mine, true, "\n");
+        if (cfgText != "") { Directory.CreateDirectory(cd); File.WriteAllText(gcfg, cfgText); }
+        else if (File.Exists(gcfg) && GameSetting.RaOurs(File.ReadAllText(gcfg))) File.Delete(gcfg);   // only ours
+        GameSetting.WriteRaOpt(cd, name, GameSetting.RaOpt(Core, mine), "\n");   // N64, Dreamcast, 3DS: resolution, 16:9
+        if (shader != null) { Directory.CreateDirectory(cd); File.WriteAllText(gsp, $"#reference \"/app/share/libretro/shaders/shaders_slang/{GameSetting.RaShader(shader)}\"\n"); }
         else if (File.Exists(gsp) && File.ReadAllText(gsp).StartsWith("#reference \"/app/share/libretro/shaders/shaders_slang/")) File.Delete(gsp);   // only ours
-        Ui.Log($"game settings: aspect={aspect ?? "setup"} shader={shader ?? "setup"}");
+        Ui.Log("game settings: " + (mine.Count == 0 ? "setup" : string.Join(", ", mine.Select(kv => kv.Key + "=" + kv.Value))));
     }
 
     public static void Command(string cmd) { Send(cmd); Thread.Sleep(120); }
@@ -232,14 +239,15 @@ public abstract class KeysEmulator : Emulator
     }
 
     // ---- the emulator's settings.ini: a game's own settings for this run, put back when it closes (like Launch.ps1 Edit-GameFile / Undo-GameSettings)
-    protected string Ini = ""; string? iniBefore;
-    protected void EditIni(Func<string, string> fn)
+    protected string Ini = ""; readonly Dictionary<string, string> before = new();
+    protected void EditIni(Func<string, string> fn) => EditFile(Ini, fn);
+    protected void EditFile(string f, Func<string, string> fn)
     {
-        if (!File.Exists(Ini)) return;
-        iniBefore ??= File.ReadAllText(Ini);
-        File.WriteAllText(Ini, fn(File.ReadAllText(Ini)));
+        if (!File.Exists(f)) return;
+        if (!before.ContainsKey(f)) before[f] = File.ReadAllText(f);
+        File.WriteAllText(f, fn(File.ReadAllText(f)));
     }
-    public override void Finish() { LetGoFast(); if (iniBefore != null) { Thread.Sleep(500); File.WriteAllText(Ini, iniBefore); Ui.Log("game settings: put back"); iniBefore = null; } }
+    public override void Finish() { LetGoFast(); if (before.Count > 0) { Thread.Sleep(500); foreach (var (f, t) in before) File.WriteAllText(f, t); Ui.Log("game settings: put back"); before.Clear(); } }
     protected static string SetKey(string t, string section, string key, string val)
     {
         var m = Regex.Match(t, $@"(?ms)^\[{Regex.Escape(section)}\]\s*\n(.*?)(?=^\[|\z)");
@@ -263,16 +271,18 @@ public class DuckStation : KeysEmulator
     public override void Start(int slot, bool resume = false) { if (resume) Launch(Exe, "-batch", "-fullscreen", "-resume", "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom); }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader);
-        if (res == null && wide == null && shader == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader); mine.TryGetValue("hardcore", out var hc); mine.TryGetValue("fps", out var fps);
+        if (mine.Count == 0) return;
         EditIni(t =>
         {
+            if (hc != null) t = SetKey(t, "Cheevos", "ChallengeMode", hc == "on" ? "true" : "false");
+            if (fps != null) t = SetKey(t, "Display", "ShowFPS", fps == "on" ? "true" : "false");
             if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
             if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
             if (shader != null) { t = SetKey(t, "PostProcessing", "Enabled", shader == "crt" ? "true" : "false"); if (shader == "crt") { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }   // the old TV look: DuckStation's own CRT shader
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"} shader={shader ?? "setup"}");
+        Ui.Log("game settings: " + string.Join(", ", mine.Select(kv => kv.Key + "=" + kv.Value)));
     }
 }
 
@@ -295,17 +305,19 @@ public class Pcsx2 : KeysEmulator
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader);
-        if (res == null && wide == null && shader == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("shader", out var shader); mine.TryGetValue("hardcore", out var hc); mine.TryGetValue("fps", out var fps);
+        if (mine.Count == 0) return;
         EditIni(t =>
         {
+            if (hc != null) t = SetKey(t, "Achievements", "ChallengeMode", hc == "on" ? "true" : "false");
+            if (fps != null) t = SetKey(t, "EmuCore/GS", "OsdShowFPS", fps == "on" ? "true" : "false");
             if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
             // 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
             if (wide != null) { t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false"); t = SetKey(t, "EmuCore/GS", "AspectRatio", wide == "on" ? "16:9" : "Auto 4:3/3:2"); }
             if (shader != null) t = SetKey(t, "EmuCore/GS", "TVShader", new Dictionary<string, string> { ["off"] = "0", ["scanlines"] = "1", ["crt"] = "5" }[shader]);   // PCSX2's TV shaders (5 = Lottes CRT)
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"} shader={shader ?? "setup"}");
+        Ui.Log("game settings: " + string.Join(", ", mine.Select(kv => kv.Key + "=" + kv.Value)));
     }
 }
 public class Dolphin : KeysEmulator
@@ -333,15 +345,17 @@ public class Dolphin : KeysEmulator
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide);
-        if (res == null && wide == null) return;
+        mine.TryGetValue("res", out var res); mine.TryGetValue("wide", out var wide); mine.TryGetValue("hardcore", out var hc); mine.TryGetValue("fps", out var fps);
+        if (mine.Count == 0) return;
         EditIni(t =>
         {
             if (res != null) t = SetKey(t, "Settings", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "4", ["high"] = "6" }[res]);
             if (wide != null) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
+            if (fps != null) t = SetKey(t, "Settings", "ShowFPS", fps == "on" ? "True" : "False");
             return t;
         });
-        Ui.Log($"game settings: res={res ?? "setup"} wide={wide ?? "setup"}");
+        if (hc != null) EditFile(Path.Combine(Home, ".var/app", App, "config/dolphin-emu/RetroAchievements.ini"), t => SetKey(t, "Achievements", "HardcoreEnabled", hc == "on" ? "True" : "False"));
+        Ui.Log("game settings: " + string.Join(", ", mine.Select(kv => kv.Key + "=" + kv.Value)));
     }
 }
 public class Rpcs3 : KeysEmulator

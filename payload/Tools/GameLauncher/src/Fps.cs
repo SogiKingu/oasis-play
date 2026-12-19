@@ -65,7 +65,9 @@ namespace GameLauncher
         static string offFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "fps-off.txt");
 
         public static bool Running { get { return pm != null && !pm.HasExited; } }
-        public static bool Shown { get { return !File.Exists(offFile); } }
+        /// this game's own choice (its Game Settings): 1 shown, -1 hidden, 0 = the one for every game
+        public static int Force;
+        public static bool Shown { get { return Force != 0 ? Force > 0 : !File.Exists(offFile); } }
 
         /// <summary>Starts measuring the given process. Returns null when it runs, or the reason it cannot (e.g. no permission).</summary>
         public static string Start(Process target, string presentMonExe)
@@ -118,6 +120,7 @@ namespace GameLauncher
         {
             try
             {
+                if (Force != 0) { Force = -Force; return; }   // (a game with its own choice: only for now; its Game Settings keep the choice)
                 if (Shown) { Directory.CreateDirectory(Path.GetDirectoryName(offFile)); File.WriteAllText(offFile, "off"); }
                 else File.Delete(offFile);
             }
