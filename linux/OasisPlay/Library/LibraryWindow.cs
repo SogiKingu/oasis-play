@@ -648,7 +648,7 @@ public sealed partial class LibraryWindow : Window
         };
         // Windows: the game started here, in C# (WinLaunch.cs), not through GameLauncher.exe and Launch.ps1 (OASIS_LAUNCH_PS=1: the old way)
         if (fakeSec == 0 && WinGame.For(parts[0], args) is { } wg) { PlayHere(g, r, wg, after); return; }
-        Run(Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), after);
+        Run(Lang.Tr($"جاري تشغيل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), after);
         if (running == null) GameDone(r);   // (it did not start)
         else Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick)");
     }
@@ -675,7 +675,7 @@ public sealed partial class LibraryWindow : Window
         wg.Picked = r.Picked; wg.AskPlayersHere = ShowJoin;   // («مين يلعب؟» in this window: LibraryJoin.cs)
         Topmost = false;   // (the questions and the game must come over the browser)
         if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);
-        running = Process.GetCurrentProcess(); v.Busy = Lang.Tr($"يشغّل {g.Name}...", $"Starting {g.Name}..."); v.InvalidateVisual();
+        running = Process.GetCurrentProcess(); v.Busy = Lang.Tr($"جاري تشغيل {g.Name}...", $"Starting {g.Name}..."); v.InvalidateVisual();
         Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick, in the games window)");
         wg.Started = p =>
         {
