@@ -285,7 +285,7 @@ function Ensure-Settings {
     $t }
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") {
     Edit-Text $q { param($t)
-      foreach ($kv in @(@('UI', 'check_for_updates', 'false'), @('UI', 'confirmStop', '2'), @('UI', 'fullscreen', 'true'), @('Miscellaneous', 'first_launch', 'false'))) { $t = Set-QtKey $t $kv[0] $kv[1] $kv[2] }
+      foreach ($kv in @(@('UI', 'check_for_updates', 'false'), @('UI', 'confirmStop', '2'), @('UI', 'fullscreen', 'true'), @('UI', 'show_fullscreen_hint', 'false'), @('Miscellaneous', 'first_launch', 'false'))) { $t = Set-QtKey $t $kv[0] $kv[1] $kv[2] }
       $t }
   }
   # Lichii: never above 2x (3x to 8x is too heavy for any PC with the Switch's games), also in a game's own settings

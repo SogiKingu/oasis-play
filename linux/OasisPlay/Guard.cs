@@ -327,7 +327,7 @@ public static class Guard
             foreach (var f in Directory.GetFiles(liCustom, "*.ini")) { var g = File.ReadAllText(f); var n = Regex.Replace(g, @"(?m)^resolution_setup=([7-9]|1[0-2])\b", "resolution_setup=6"); if (n != g) File.WriteAllText(f, n); }
         Edit(LiCfg, li, t =>
         {
-            foreach (var (s, k, v) in new[] { ("UI", "check_for_updates", "false"), ("UI", "confirmStop", "2"), ("UI", "fullscreen", "true"), ("Miscellaneous", "first_launch", "false"), ("UI", "UIGameList\\show_perf_overlay", fpsOn ? "true" : "false"),
+            foreach (var (s, k, v) in new[] { ("UI", "check_for_updates", "false"), ("UI", "confirmStop", "2"), ("UI", "fullscreen", "true"), ("UI", "show_fullscreen_hint", "false"), ("Miscellaneous", "first_launch", "false"), ("UI", "UIGameList\\show_perf_overlay", fpsOn ? "true" : "false"),
                 ("System", "use_docked_mode", dock) })
                 t = Qt(t, s, k, v);
             // Switch updates and DLC: Lichii reads them from Games/Switch Updates & DLC (its "external content" folders)
