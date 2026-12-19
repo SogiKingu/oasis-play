@@ -13,11 +13,13 @@ $wsh = New-Object -ComObject WScript.Shell
 $desk = [Environment]::GetFolderPath('Desktop')
 
 function New-Icon($name, $key, $target, $arguments, $workdir, $icon, $desc) {
-  $tmp = Join-Path $desk "icon-tmp-$key.lnk"   # ASCII temp name, then rename (WScript cannot save some names directly)
+  $tmp = Join-Path $desk "icon-tmp-$key-$PID.lnk"   # ASCII temp name, then rename (WScript cannot save some names directly); this run's own
   $l = $wsh.CreateShortcut($tmp); $l.TargetPath = $target; $l.Arguments = $arguments; $l.WorkingDirectory = $workdir
   $l.IconLocation = $icon; $l.Description = $desc; $l.WindowStyle = 7; $l.Save()   # 7 = minimized: no console flash
-  $final = Join-Path $desk "$name.lnk"; if (Test-Path -LiteralPath $final) { Remove-Item -LiteralPath $final -Force }
-  Move-Item -LiteralPath $tmp $final
+  # replaced in one step, never deleted first: two runs at once (an update put in, then the next one seconds later: StartGames.exe starts
+  # this without waiting) shared one temp name, and the second deleted the icon the first had just made, then had nothing to move: no icon
+  $final = Join-Path $desk "$name.lnk"
+  try { Move-Item -LiteralPath $tmp $final -Force -ErrorAction Stop } catch { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
 }
 $icons = Join-Path $tools 'GameLauncher\icons'
 $setup = Join-Path $tools 'Setup\Install.ps1'; $setupExe = Join-Path $tools 'Setup\Setup.exe'   # (Install.ps1: only to find old shortcuts that pointed to it)
