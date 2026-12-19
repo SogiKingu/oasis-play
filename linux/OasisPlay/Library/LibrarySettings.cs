@@ -52,7 +52,8 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         sLayer!.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sLayer.IsVisible = true;
         Setup.SettingsView.KeysLast = v.KeyMode;   // (the keyboard or the mouse used last on the games: its keys in Settings' bar too)
         v.SettingsOn = true; v.MenuOpen = false; v.Focusable = false; settingsShown = true;   // (not focusable: the controller's highlight never lands on the games' picture)
-        PadsTo(true); FocusManager?.ClearFocus(); v.InvalidateVisual();
+        PadsTo(true); FocusManager?.ClearFocus(); v.Area = LibraryView.Zone.Row; settingsTop = false; Setup.PadNav.Away = false; v.InvalidateVisual();
+        Setup.PadNav.UpOut = w => w == this && settingsShown && SettingsTopIn();
         sView!.RaiseOpened();
         Ui.Log($"library: settings shown in the games window ({(made ? "made now" : "kept from before")}, {sw.ElapsedMilliseconds} ms)");
     }
@@ -95,7 +96,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void HideSettings(bool forGood)
     {
         if (!settingsShown) return;
-        settingsShown = false; Setup.PadNav.Clear(); PadsTo(false);
+        settingsShown = false; settingsTop = false; Setup.PadNav.Away = false; v.Area = LibraryView.Zone.Row; Setup.PadNav.Clear(); PadsTo(false);
         sLayer!.IsVisible = false; v.SettingsOn = false; v.Focusable = true;
         Ui.Log("library: settings hidden" + (forGood ? " with Close: the games close too" : ""));
         if (forGood) { Close(); return; }
@@ -111,9 +112,27 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         if (!settings) { heldBtn = -1; if (!NoPads) Pads.Poll(); }   // (the press that closed Settings is not the games' first one)
     }
     /// a key while Settings show: theirs (Tab, the arrows, Enter, typing); Esc goes back as ○ does, F11 the window as on the games
+    // ---------- up from Settings' top: the window's bar (Games, the player, the look, the language, the window's buttons); it had no way
+    // there with the controller or the arrows (only the mouse). Left / right along it, ✕ / Enter presses, down / ○ / Esc back to Settings
+    bool settingsTop;
+    bool SettingsTopIn()
+    {
+        var l = Along(LibraryView.Zone.Top); if (l.Count == 0) return false;
+        settingsTop = true; PadsTo(false); v.Area = LibraryView.Zone.Top; v.AreaCode = l.Contains(LibraryView.TopGames) ? LibraryView.TopGames : l[Lang.En ? 0 : ^1];
+        v.InvalidateVisual(); return true;
+    }
+    void SettingsTopOut() { settingsTop = false; v.Area = LibraryView.Zone.Row; PadsTo(true); Setup.PadNav.Return(this); v.InvalidateVisual(); }
+    void SettingsTopPress(int b)
+    {
+        if (b is Pads.Left or Pads.Right) { Step(LibraryView.Zone.Top, b == Pads.Right ? 1 : -1, LibraryView.TopGames); v.InvalidateVisual(); }
+        else if (b is Pads.Down or Pads.East) SettingsTopOut();
+        else if (b == Pads.South) { int code = v.AreaCode; if (code != LibraryView.TopGames && code is not (LibraryView.TopTheme or LibraryView.TopLang)) SettingsTopOut(); TopAction(code); }
+    }
     void SettingsKey(KeyEventArgs e)
     {
         Setup.SettingsView.KeysLast = true;   // (the keyboard used: its keys in Settings' bar)
+        if (settingsTop && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Enter or Key.Escape)
+        { e.Handled = true; SettingsTopPress(e.Key switch { Key.Up => Pads.Up, Key.Down => Pads.Down, Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Enter => Pads.South, _ => Pads.East }); return; }
         if (sView?.SearchKey(e) == true) return;   // (Ctrl+F or /: Settings' own search, SettingsSearch.cs)
         if (e.Key == Key.Escape && updCard.IsVisible) { e.Handled = true; HideUpdates(); return; }   // (the updates' card first)
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) { e.Handled = true; Setup.PadNav.Feed(this, "b"); return; }
@@ -132,6 +151,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     {
         if (k == 'Z') { ((Setup.ISettingsHost)this).Rebuild(sView?.SectionKey ?? ""); return; }   // (Z: made again in place, as a language or look change does; nothing written)
         var p = k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", 'S' => "select", '[' => "l1", ']' => "r1", _ => "" };
+        if (settingsTop && p is "up" or "down" or "left" or "right" or "a" or "b") { SettingsTopPress(p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, _ => Pads.East }); return; }
         if (p != "") Setup.PadNav.Feed(this, p);
     }
     // the view's host (Setup/SetupHostWindow.cs ISettingsHost)

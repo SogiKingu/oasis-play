@@ -380,6 +380,7 @@ public sealed partial class LibraryWindow : Window
     {
         lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
+        if (settingsTop && settingsShown) { SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         if (WhoPress(b)) return;   // («مين يلعب؟» open: its players and buttons, LibraryWho.cs)

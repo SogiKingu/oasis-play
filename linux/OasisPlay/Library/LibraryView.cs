@@ -195,7 +195,7 @@ public sealed partial class LibraryView : Control
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
-        if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
+        if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); FocusRing(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
         StateHits.Clear(); OfflineH = Offline ? 40 : 0;
         // no games at all, the first look for them, a list with nothing in it: the state in the middle (LibraryStates.cs)
         if (Empty() is { } state && (NoGames || (InGames && List.Count == 0)))

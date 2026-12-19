@@ -137,7 +137,7 @@ public sealed partial class LibraryView
             dc.DrawRectangle(Ds.AccGrad, null, SettingsOn ? sets : games, ih / 2 * U, ih / 2 * U);   // (Settings shown: Settings lit, Games takes you back)
             Labelled(dc, "\uf11b", Lang.Tr("الألعاب", "Games"), games, SettingsOn ? Th.Text2 : Ds.AccInkColor, SettingsOn ? Medium : Bold);
             Labelled(dc, "\uf013", Lang.Tr("الإعدادات", "Settings"), sets, SettingsOn ? Ds.AccInkColor : Th.Text2, SettingsOn ? Bold : Medium);
-            if (SettingsOn) Hit(games, HitKind.Top, TopGames);
+            if (SettingsOn) { Hit(games, HitKind.Top, TopGames); Spot(games, Zone.Top, TopGames, ih / 2 * U); }   // (the arrows reach it from Settings too: up at their top, LibrarySettings.cs)
             else { Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, ih / 2 * U); }
             startEnd += gw + sw2 + 12 + 24;
         }

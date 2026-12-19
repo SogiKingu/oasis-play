@@ -278,8 +278,15 @@ public static class PadNav
     /// the keyboard's Tab put the focus on c: the same ring as the controller's highlight (App.cs; the theme's own focus line is off)
     public static void ShowFor(Control c) { try { Show(c); } catch (Exception e) { Log("ERROR " + e.Message); } }
     static void Unmark() { if (ringOn != null) try { AdornerLayer.SetAdorner(ringOn, null); } catch { } ring = null; ringOn = null; }
+    /// up with nothing above (the page at its top): the host's own row above Settings (the games window's top bar), true when it took
+    /// the arrows. Away: the highlight is there now, not on Settings (Return brings it here again)
+    public static Func<Window, bool>? UpOut;
+    public static bool Away;
+    public static void Return(Window w) { Away = false; if (Current(w) is Control c) Show(c); }
+    static bool AtTop(InputElement f) => (f as Visual)?.FindAncestorOfType<ScrollViewer>() is not { } s || s.Offset.Y < 1;
     static void KeepRing()
     {
+        if (Away) { Unmark(); return; }
         if (ringOn == null && (DateTime.Now - lastUse).TotalSeconds > 60) return;
         var w = Front(); if (w == null) return;
         var f = Current(w) as Control;
@@ -389,6 +396,7 @@ public static class PadNav
                 if (next != null && SettingsView.Of(w) is { } sv0 && sv0.IsSection((Control)f) && f != sv0.PadSideSel && sv0.PadMain is { } pm && Inside(next, pm)
                     && f is Border sideB && sideB.Tag is Action open) { open(); Settle(w, true); return; }
                 if (next != null && next != w && next != f && Go(w, next)) Show(Current(w) as Control);
+                else if (press == "up" && AtTop(f) && UpOut?.Invoke(w) == true) { Away = true; Unmark(); }   // (the top: the window's bar above, LibrarySettings.cs)
                 else Scroll(f, press == "down" ? 1 : press == "up" ? -1 : 0);
                 return;
             }
