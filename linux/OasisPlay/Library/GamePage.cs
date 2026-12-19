@@ -353,7 +353,7 @@ public sealed partial class LibraryView
     public StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
     static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
-    string ModTitle() => ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
+    string ModTitle() => ModNow is { Source: "add" } && PageFocus == FocusRows ? Lang.Tr("مودك من جهازك", "Your own mod") : ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
     {

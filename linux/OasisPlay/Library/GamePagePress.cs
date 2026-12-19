@@ -214,16 +214,22 @@ public sealed partial class LibraryWindow
     {
         try
         {
-            var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            // (a test: OASIS_TEST_ADDFILE with OASIS_TEST_STORE is the file picked, no picker on the screen)
+            string? file = GameSetting.TestStore != null ? Environment.GetEnvironmentVariable("OASIS_TEST_ADDFILE") : null;
+            if (file == null)
             {
-                Title = Lang.Tr("اختر ملف المود (zip أو rar أو 7z)", "Pick the mod's file (zip, rar or 7z)"), AllowMultiple = false,
-                FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(Lang.Tr("ملف مود", "Mod file")) { Patterns = new[] { "*.zip", "*.rar", "*.7z" } } },
-            });
-            if (picked.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) is not { } file) return;
+                var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = Lang.Tr("اختر ملف المود (zip أو rar أو 7z)", "Pick the mod's file (zip, rar or 7z)"), AllowMultiple = false,
+                    FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(Lang.Tr("ملف مود", "Mod file")) { Patterns = new[] { "*.zip", "*.rar", "*.7z" } } },
+                });
+                if (picked.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) is not { } f) return;
+                file = f;
+            }
             info.ModBusy = Lang.Tr("يضيف المود…", "Adding the mod…"); v.Said = info.ModBusy; v.InvalidateVisual();
             var added = await Task.Run(() => ModStore.AddOwn(info.TitleId, file, p => Dispatcher.UIThread.Post(() => { v.Said = p; v.InvalidateVisual(); }), Which));
             info.ModBusy = ""; info.Mods = null; info.ModsAsked = false; LoadMods(info);
-            Say(Lang.Tr($"انضاف: {string.Join("، ", added)}", $"Added: {string.Join(", ", added)}"), 4000);
+            Say(Lang.Tr($"انضاف وصار شغّال: {string.Join("، ", added.Select(a => "\u200E" + a + "\u200E"))}", $"Added and on: {string.Join(", ", added)}"), 4000);
         }
         catch (Exception e) { info.ModBusy = ""; Ui.Log("mods: add: " + e.Message); Say(Lang.Tr("ما انضاف: ", "Not added: ") + e.Message, 5000); }
     }
