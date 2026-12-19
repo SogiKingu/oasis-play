@@ -277,6 +277,10 @@ namespace GameLauncher
         /// Select+Start held 1 second closes the game (on unless the player turned it off in the controller check: Tools\close-game-off.txt)
         public static bool CloseCombo = true;
         public const int CloseHoldMs = 1000;
+        /// the touchpad / Share open the menu too (on unless the player turned it off in Settings: Tools\menu-extra-off.txt): off, only the
+        /// button picked, when this pad has it (a pad without it keeps its own way)
+        public static bool ExtraWays = true;
+        static bool OnlyChosen(PadInfo p) { if (ExtraWays || p == null) return false; string m = MenuMode(p); return m == "home" || m == "startselect" || (MenuButton == "sticks" && p.HasStickClicks); }
         static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide || p.BuiltIn); }
         /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's)
         public const int SticksHoldMs = 400;
@@ -542,11 +546,11 @@ namespace GameLauncher
                     else if (!sticksSw[i].IsRunning) sticksSw[i].Restart();
                     else if (!sticksDone[i] && sticksSw[i].ElapsedMilliseconds >= SticksHoldMs) { sticksDone[i] = true; open = true; }
                     bool t = Sdl3.SDL_GetGamepadButton(p.Handle, Touchpad);
-                    if (lead && mode == "touch" && !spec.TriggerSelectTap && t && !touchPrev[i]) open = true;
+                    if (lead && mode == "touch" && !spec.TriggerSelectTap && t && !touchPrev[i] && !OnlyChosen(p)) open = true;
                     touchPrev[i] = t;
                     // Xbox Series: Share opens the menu
                     bool ms = Sdl3.SDL_GetGamepadButton(p.Handle, Misc1);
-                    if (lead && mode == "share" && ms && !miscPrev[i]) open = true;
+                    if (lead && mode == "share" && ms && !miscPrev[i] && !OnlyChosen(p)) open = true;
                     miscPrev[i] = ms;
                     // Select+Start held a second: the game closes (a quick press of both stays the game's: many reset with it).
                     // Picked for the menu (startselect): pressed together and let go before that, the menu (at the press when closing is off)

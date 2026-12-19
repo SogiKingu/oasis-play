@@ -22,6 +22,8 @@ function Get-MenuButton {
   'home'
 }
 # Select+Start held a second closes the game: on unless the player turned it off in the controller check (close-game-off.txt)
+# the touchpad / Share open the menu too: on unless turned off in Settings (menu-extra-off.txt)
+function Get-MenuExtra { -not (Test-Path -LiteralPath (Join-Path $script:pmTools 'menu-extra-off.txt')) }
 function Get-CloseCombo { -not (Test-Path -LiteralPath (Join-Path $script:pmTools 'close-game-off.txt')) }
 # Select+Start are Oasis Play's alone (the controller check, on unless turned off: startselect-shared.txt), while they do something of ours:
 # RetroArch neither closes the game nor opens its own menu with them (EmuDeck's and RetroBat's settings do)

@@ -37,7 +37,7 @@ if (-not (Test-Path $dll) -or ((Get-ChildItem (Join-Path $here 'src') -Filter *.
 Add-Type -Path $dll
 [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
 $err = [GameLauncher.Pads]::Init($here)
-. (Join-Path $here 'play-mode.ps1'); [GameLauncher.Pads]::MenuButton = Get-MenuButton; [GameLauncher.Pads]::CloseCombo = Get-CloseCombo
+. (Join-Path $here 'play-mode.ps1'); [GameLauncher.Pads]::MenuButton = Get-MenuButton; [GameLauncher.Pads]::CloseCombo = Get-CloseCombo; [GameLauncher.Pads]::ExtraWays = Get-MenuExtra
 if ($err) { Log "SDL init failed: $err" }
 $pads = @([GameLauncher.Pads]::List)
 # the players the games window picked, in their order: the same controller by its GUID (and which one of that kind it is)

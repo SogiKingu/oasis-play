@@ -250,8 +250,10 @@ public partial class SettingsView : UserControl
     static string MenuButtonSaved() { try { var b = (string?)JsonNode.Parse(File.ReadAllText(MenuButtonFile))?["button"]; return b is "sticks" or "startselect" ? b : "home"; } catch { return "home"; } }
     /// a button picked in the controller check that has no card here (Select+Start): its name, else null
     RadioButton? menuHome, menuSS;
+    CheckBox? menuExtra;   // the touchpad / Share open the menu too (off: Tools/menu-extra-off.txt, only the button picked above)
     void SaveMenuButton()
     {
+        if (menuExtra != null) { Directory.CreateDirectory(Path.GetDirectoryName(Pads.ExtraOffFile)!); if (menuExtra.IsChecked == true) File.Delete(Pads.ExtraOffFile); else File.WriteAllText(Pads.ExtraOffFile, "only the menu button picked in Settings\n"); }
         if (menuSticks == null || Pads.SteamGameMode) return;   // (Game Mode shows L3+R3 without asking: what the person picked for the desktop stays)
         if (menuSticks.IsChecked != true && menuHome?.IsChecked != true && menuSS?.IsChecked != true) return;   // (neither card: the controller check's pick stays)
         Directory.CreateDirectory(Path.GetDirectoryName(MenuButtonFile)!);
@@ -703,6 +705,13 @@ public partial class SettingsView : UserControl
                 Tr("اضغطهم لتحت وثبّتهم شوي. الضغطة السريعة تبقى للعبة.", "Press them in and hold a moment. A quick press stays the game's."), menuSticks, steamMode ? Tr("موصى به", "Recommended") : null).Margin = new Thickness(6, 0);
             KChoice(mg, KKeys(padSet, new[] { "select", "options" }, 40), Tr("Select وStart", "Select and Start") + L,
                 Tr("ضغطة سريعة مع بعض.", "A quick press together."), menuSS).Margin = new Thickness(6, 0);
+            // the touchpad (PlayStation) and Share (Xbox Series) open the menu as well, a second way when Steam or another program takes
+            // the Home button; off: only the button picked above (some games use the touchpad). A pad without that button keeps its own way.
+            var exBox = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; mbx.Children.Add(exBox);
+            menuExtra = new CheckBox { IsChecked = !File.Exists(Pads.ExtraOffFile) };
+            SwRow(exBox, Tr("التاتش باد وزر Share يفتحون القائمة بعد", "The touchpad and Share open the menu too"),
+                Tr("مع الزر اللي اخترته، عشان لو Steam أو برنامج ثاني أخذ زر الهوم يظل عندك طريقة. اطفيه إذا تبي اللمس للعبة بس.",
+                   "As well as the button you picked, so you still have a way if Steam or another program takes the Home button. Turn it off to keep the touchpad for the game."), menuExtra);
             // the keyboard's own shortcut for the same menu (Windows: Pads.cs MenuKey, Linux: Launcher.cs MenuKeyboard): Ctrl + Shift + M
             var kb = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; mbx.Children.Add(kb);
             var caps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center };

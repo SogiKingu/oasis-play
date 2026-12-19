@@ -263,6 +263,12 @@ public static class Pads
     /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
     /// or sticks (L3+R3 held). In Steam's Game Mode the Home (Steam) button is Steam's own, so it is L3+R3 there. A pad with no Home: L3+R3.
     public static string MenuButton => menuButton ??= ReadMenuButton();
+    /// the touchpad / Share open the menu too (Settings > Playing > the controller, on by default); off (this file): only the button the
+    /// player picked, when this pad has it (a pad without it keeps its own way). The same file on Windows (play-mode.ps1 Get-MenuExtra).
+    public static string ExtraOffFile => Path.Combine(Paths.Root, "Tools", "menu-extra-off.txt");
+    static bool? extraWays;
+    public static bool ExtraWays => extraWays ??= !File.Exists(ExtraOffFile);
+    public static bool OnlyChosen(Pad? p) => !ExtraWays && p != null && (MenuMode(p) is "home" or "startselect" || (MenuButton == "sticks" && p.HasStickClicks));
     /// Select+Start held a second closes the game: on unless the player turned it off in the controller check (Tools/close-game-off.txt;
     /// its own file: Settings writes menu-button.json over)
     public static bool CloseCombo => closeCombo ??= ReadClose();

@@ -366,8 +366,8 @@ public class GameSession
             if (sel && btn == Pads.R1) { emu.Do("Save"); Ui.Log("shortcut: save"); }
             else if (sel && btn == Pads.L1) { emu.Do("Load"); Ui.Log("shortcut: load"); }
             else if (mode == "home" && btn == Pads.Guide) { Ui.Log("shortcut: menu (Home)"); OpenMenu(); }
-            else if (Pads.OwnMode(pad) == "touch" && btn == Pads.Touchpad) OpenMenu();
-            else if (Pads.OwnMode(pad) == "share" && btn == Pads.Misc1) OpenMenu();
+            else if (Pads.OwnMode(pad) == "touch" && btn == Pads.Touchpad && !Pads.OnlyChosen(pad)) OpenMenu();
+            else if (Pads.OwnMode(pad) == "share" && btn == Pads.Misc1 && !Pads.OnlyChosen(pad)) OpenMenu();
         }
         // L3 + R3 held a moment: the menu (the player's choice, or a pad with no Home button; once per hold)
         if (pad != null && Pads.SticksOpen(pad) && Pads.AnyHeld(Pads.L3) && Pads.AnyHeld(Pads.R3))
