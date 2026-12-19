@@ -363,6 +363,20 @@ public static class Guard
             Edit(LiCfg, li, t => { foreach (var (sec, all) in rec) foreach (var p in all.Split(' ')) { var kv = p.Split('=', 2); t = Qt(t, sec, kv[0], kv[1]); } return t; });
             Directory.CreateDirectory(tools); File.WriteAllText(lr, DateTime.Now.ToString("s")); Log("Lichii recommended settings");
         }
+        // Lichii, once on each PC (2026-12-19): the picture filter "FSR 1 Soft" (ScalingFilter Fsr3 = 15) and a DualSense's accurate vibration
+        var lt = Path.Combine(tools, "lichii-tweaks.txt");
+        if (li && File.Exists(LiCfg) && !File.Exists(lt))
+        {
+            Edit(LiCfg, li, t => Qt(Qt(t, "Renderer", "scaling_filter", "15"), "Controls", "enable_accurate_vibrations", "true"));
+            Directory.CreateDirectory(tools); File.WriteAllText(lt, DateTime.Now.ToString("s")); Log("Lichii FSR 1 Soft, accurate vibration");
+        }
+        // Lichii's Home + button shortcuts on the controller emptied every time: Home opens our menu, and Home + a button changed Lichii's
+        // settings in the middle of a game (fullscreen, docked, mute, exit...)
+        if (li && File.Exists(LiCfg)) Edit(LiCfg, li, t =>
+        {
+            t = Regex.Replace(t, @"(?m)^(Shortcuts\\[^\r\n=]*\\Controller_KeySeq)\\default=true(\r?\n\1=Home\+)", "$1\\default=false$2");
+            return Regex.Replace(t, @"(?m)^(Shortcuts\\[^\r\n=]*\\Controller_KeySeq)=Home\+[^\r\n]*", "$1=");
+        });
         var sk = Path.Combine(R, "BIOS/Switch/Keys");   // the Switch keys picked in the setup: where Lichii reads them on Linux
         if (li && Directory.Exists(sk))
             foreach (var k in Directory.GetFiles(sk, "*.keys"))

@@ -302,6 +302,18 @@ function Ensure-Settings {
     Edit-Text "$emuRoot\Lichii\user\config\qt-config.ini" { param($t) foreach ($sec in $rec.Keys) { foreach ($p in $rec[$sec] -split ' ') { $k, $v = $p -split '=', 2; $t = Set-QtKey $t $sec $k $v } }; $t }
     Set-Content $lr (Get-Date -Format s); Log 'guard: Lichii recommended settings'
   }
+  # Lichii, once on each PC (2026-12-19): the picture filter "FSR 1 Soft" (ScalingFilter Fsr3 = 15) and a DualSense's accurate vibration;
+  # after that the person's changes stay
+  $lt = Join-Path $root 'Tools\lichii-tweaks.txt'
+  if ((Test-Path "$emuRoot\Lichii\user\config\qt-config.ini") -and -not (Test-Path $lt)) {
+    Edit-Text "$emuRoot\Lichii\user\config\qt-config.ini" { param($t) $t = Set-QtKey $t 'Renderer' 'scaling_filter' '15'; Set-QtKey $t 'Controls' 'enable_accurate_vibrations' 'true' }
+    Set-Content $lt (Get-Date -Format s); Log 'guard: Lichii FSR 1 Soft, accurate vibration'
+  }
+  # Lichii's Home + button shortcuts on the controller (fullscreen, docked, mute, exit...) emptied every time: Home opens our menu, and
+  # Home + a button changed Lichii's settings in the middle of a game
+  if (Test-Path "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text "$emuRoot\Lichii\user\config\qt-config.ini" { param($t)
+    $t = [regex]::Replace($t, '(?m)^(Shortcuts\\[^\r\n=]*\\Controller_KeySeq)\\default=true(\r?\n\1=Home\+)', '$1\default=false$2')
+    [regex]::Replace($t, '(?m)^(Shortcuts\\[^\r\n=]*\\Controller_KeySeq)=Home\+[^\r\n]*', '$1=') } }
   # update prompts off + exit confirmations off + our paths
   Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t) $t = Set-IniKey $t 'AutoUpdater' 'CheckAtStartup' 'false'; $t = Set-IniKey $t 'Main' 'ConfirmPowerOff' 'false'; $t = Set-IniKey $t 'BIOS' 'SearchDirectory' "$R\BIOS\PS1"; $t = Set-IniKey $t 'BIOS' 'PatchFastBoot' 'true'; $t = Set-IniKey $t 'TextureReplacements' 'EnableTextureReplacements' 'true'; $t }
   Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) $t = Set-IniKey $t 'AutoUpdater' 'CheckAtStartup' 'false'; $t = Set-IniKey $t 'UI' 'ConfirmShutdown' 'false'; $t = Set-IniKey $t 'Folders' 'Bios' "$R\BIOS\PS2"; $t = Set-IniKey $t 'EmuCore' 'EnableFastBoot' 'true'; $t = Set-IniKey $t 'EmuCore' 'EnableWideScreenPatches' 'true'; $t = Set-IniKey $t 'EmuCore/GS' 'LoadTextureReplacements' 'true'; $t }
