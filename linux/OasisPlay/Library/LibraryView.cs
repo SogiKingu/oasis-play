@@ -76,7 +76,7 @@ public sealed partial class LibraryView : Control
     public bool MenuOpen; public int MenuSel; public List<string> Menu = new(); public List<bool> MenuOff = new();   // (MenuOff: a line that does nothing here, greyed, so the menu keeps its lines in every view)
 
     // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
-    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab, OptArrow }
+    public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab, OptArrow, ModOpt, ModOptArrow }
     public readonly List<(Rect box, HitKind kind, int i)> Hits = new();
     void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); }
     public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }

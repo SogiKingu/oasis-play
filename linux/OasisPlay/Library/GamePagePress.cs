@@ -36,6 +36,8 @@ public sealed partial class LibraryWindow
             SetHelp(); return;
         }
         if (b == Pads.North) { Favorite(s, game); SetHelp(); return; }
+        if (v.ModSide && (v.TabNow != PageView.Mods || v.PageFocus != LibraryView.FocusRows || v.ModNow is not { Opts.Count: > 0 })) v.ModSide = false;
+        if (v.ModSide) { ModSidePress(b, side(b)); SetHelp(); return; }
         if (b == Pads.East) { LeavePage(); return; }   // (○: back to the games, wherever the arrows are)
         int sd = side(b);   // (1: towards the end side, where the tabs and rows are; -1: towards the cover)
         switch (v.PageFocus)
@@ -80,7 +82,12 @@ public sealed partial class LibraryWindow
         if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = LibraryView.FocusPlay; }
         else if (b == Pads.Up) { if (v.OptSel > 0) v.OptSel--; else v.PageFocus = LibraryView.FocusTabs; }
         else if (tab == PageView.Manual) { if (b == Pads.South) OpenManual(); }
-        else if (tab == PageView.Mods) { if (b == Pads.South || sd != 0) { if (v.Info?.Mods is { } ml && v.OptSel < ml.Count && ml[v.OptSel].Source == "choice") ChangeOpt(sd != 0 ? sd : 1); else ToggleMod(); } }   // (no □ here: taking every mod out at once is too much for one button)
+        else if (tab == PageView.Mods)
+        {
+            // ✕ on / off; towards the box beside (◀ in Arabic): into the mod's choices, when it has some
+            if (sd == 1 && v.ModNow is { Opts.Count: > 0 } om) { if (om.Installed) { v.ModSide = true; v.ModSideSel = 0; } else Say(Lang.Tr("شغّله أول عشان تغيّر خياراته", "Turn it on first to change its choices")); }
+            else if (b == Pads.South) ToggleMod();   // (◀ ▶ never switch a mod: only ✕ does, so an arrow pressed by mistake installs nothing)
+        }   // (no □ here: taking every mod out at once is too much for one button)
         else if (b == Pads.West)
         {
             // □: every setting back to Setup / every cheat off, kept at once
@@ -97,21 +104,6 @@ public sealed partial class LibraryWindow
         if (v.Info == null || v.OptSel >= v.Options || v.TabNow == PageView.Manual) return;
         if (v.TabNow == PageView.Mods)
         {
-            if (v.Info.Mods is { } ml && ml[v.OptSel] is { Source: "choice" } ch)   // (a Wii U pack's choice: its next / previous preset)
-            {
-                if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يغيّرها الكبار بس", "Only a grown-up can change mods")); return; }
-                int at = v.OptSel, nx = (ch.Pick + by + ch.Choices.Count) % ch.Choices.Count;
-                v.ArrowRow = at; v.ArrowDir = by; v.ArrowAt = DateTime.Now; DispatcherTimer.RunOnce(v.InvalidateVisual, TimeSpan.FromMilliseconds(260));
-                try
-                {
-                    ModStore.CemuPick(ch, nx); var key = ch.Id;
-                    v.Info.Mods = ModStore.CemuRows(ml.Where(x => x.Source == "cemu"));   // (a choice can bring or hide others)
-                    var back = v.Info.Mods.FindIndex(x => x.Id == key); v.OptSel = back >= 0 ? back : Math.Min(at, v.Info.Mods.Count - 1);
-                    Say(Lang.Tr("انحفظ، من أول ما تفتح اللعبة", "Saved: from the next start of the game"));
-                }
-                catch (Exception e) { Ui.Log($"mods: {ch.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
-                return;
-            }
             ToggleMod(); return;
         }
         bool set = v.TabNow == PageView.Settings; int i = v.OptSel;
@@ -193,7 +185,7 @@ public sealed partial class LibraryWindow
         }
         if (m.Source == "cemu")   // (a Wii U graphic pack: on or off at once, nothing to download)
         {
-            try { ModStore.CemuSet(m, !take); var at = v.OptSel; info.Mods = ModStore.CemuRows(l.Where(x => x.Source == "cemu")); v.OptSel = at; Say(take ? Lang.Tr("انطفى، من أول ما تفتح اللعبة", "Off from the next start of the game") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
+            try { ModStore.CemuSet(m, !take); Say(take ? Lang.Tr("انطفى، من أول ما تفتح اللعبة", "Off from the next start of the game") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
             SetHelp(); return;
         }
@@ -242,6 +234,31 @@ public sealed partial class LibraryWindow
         Dispatcher.UIThread.Post(() => Pickers.Ask("Which one?", "أي واحد؟", "The file holds more than one version of the mod. Pick the one you want.", "الملف فيه أكثر من نسخة من المود. اختر اللي تبغاه.",
             names.Select(n => (n, n, "", "")).ToArray(), r => done.TrySetResult(r)));
         return done.Task.Result;
+    }
+    /// in the box beside the list: ▲ ▼ the mod's choices, ◀ ▶ / ✕ the value, ○ back to the list
+    void ModSidePress(int b, int sd)
+    {
+        int n = v.ModNow!.Opts.Count;
+        if (b == Pads.East) v.ModSide = false;
+        else if (b == Pads.Up) v.ModSideSel = Math.Max(0, v.ModSideSel - 1);
+        else if (b == Pads.Down) v.ModSideSel = Math.Min(n - 1, v.ModSideSel + 1);
+        else if (b == Pads.South) ModPick(1);
+        else if (sd != 0) ModPick(sd);
+    }
+    /// the chosen choice's next (1) or previous (-1) value, kept at once (a Wii U pack's settings.xml, a PS3 patch's size)
+    void ModPick(int by)
+    {
+        if (v.ModNow is not { Opts.Count: > 0 } m) return; int i = Math.Clamp(v.ModSideSel, 0, m.Opts.Count - 1); var c = m.Opts[i];
+        if (!m.Installed) { Say(Lang.Tr("شغّله أول عشان تغيّر خياراته", "Turn it on first to change its choices")); return; }
+        if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يغيّرها الكبار بس", "Only a grown-up can change mods")); return; }
+        if (c.Choices.Count < 2) return;
+        try
+        {
+            ModStore.Pick(c, (c.Pick + by + c.Choices.Count) % c.Choices.Count);
+            var back = m.Opts.FindIndex(x => x.Id == c.Id); v.ModSideSel = back >= 0 ? back : Math.Min(i, m.Opts.Count - 1);   // (a choice can bring or hide others)
+            Say(Lang.Tr("انحفظ، من أول ما تفتح اللعبة", "Saved: from the next start of the game"));
+        }
+        catch (Exception e) { Ui.Log($"mods: {c.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
     }
     void Say(string what, int ms = 2200)
     {

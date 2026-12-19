@@ -25,8 +25,10 @@ public sealed class StoreMod
     public bool Installed;
     /// a choice inside a Wii U pack (one category of its presets, "" for a pack with no categories): Parent the pack, Choices its presets
     /// that can be picked now (their conditions hold, as in Cemu), Pick the one in use
-    public StoreMod? Parent; public string Cat = ""; public List<string> Choices = new(); public int Pick;
-    public object? Tag;   // a PS3 patch: its Setup.Toggle
+    public StoreMod? Parent; public string Cat = "", CatAr = ""; public List<string> Choices = new(); public int Pick;
+    /// a mod's choices (shown in the box beside the list, not in it)
+    public List<StoreMod> Opts = new();
+    public object? Tag;   // a PS3 patch: its Setup.Toggle; a group of them (the same patch at other sizes): their List<Setup.Toggle>
 }
 
 public static class ModStore
@@ -101,13 +103,15 @@ public static class ModStore
         int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, "gameplay" => 2, "cheats" => 4, _ => 5 };
         return CemuRows(l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase));
     }
-    /// the packs, each one that is on followed by its choices
+    /// the packs, each with its choices (shown beside the list)
     public static List<StoreMod> CemuRows(IEnumerable<StoreMod> packs)
     {
-        var xml = CemuText(); var l = new List<StoreMod>();
-        foreach (var p in packs.ToList()) { l.Add(p); if (p.Installed) try { l.AddRange(Choices(p, xml)); } catch (Exception e) { Ui.Log($"mods: {p.Pack} choices: {e.Message}"); } }
+        var xml = CemuText(); var l = packs.ToList();
+        foreach (var p in l) try { p.Opts = Choices(p, xml); } catch (Exception e) { p.Opts = new(); Ui.Log($"mods: {p.Pack} choices: {e.Message}"); }
         return l;
     }
+    /// a pack's choices worked out again (one of them changed: it can bring or hide others)
+    public static void CemuOpts(StoreMod p) { try { p.Opts = Choices(p, CemuText()); } catch (Exception e) { Ui.Log($"mods: {p.Pack} choices: {e.Message}"); } }
     // ---- a Wii U pack's choices: its [Preset]s by category, each shown only while its condition holds (they follow the other choices,
     // as Cemu shows them: FPS++ "Advanced Settings" brings more). What is picked stays in settings.xml (<Preset><category/><preset/>)
     sealed record Preset(string Name, string Cat, string Cond, bool Default, List<(string var, string val)> Vars);
@@ -213,13 +217,38 @@ public static class ModStore
         var (id, ver) = Setup.GameScan.Ps3Of(rom); if (id == null) return new();
         string Kind(string n) => Regex.IsMatch(n, @"(?i)fps|frame ?rate|vsync") ? "fps" : Regex.IsMatch(n, @"(?i)resolution|blur|bloom|depth of field|\bdof\b|\baa\b|anti-?alias|shadow|fog|filter|aspect|widescreen|ultrawide|16:9|21:9|\bhud\b|letterbox|black bars|sharpen") ? "graphics" : "patch";
         int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, _ => 2 };
-        return Setup.GameScan.Ps3Patches(id, ver).Select(t =>
+        // the same patch at other sizes ("… 21:9 (2560x1080)", "(3440x1440)"; "1080p", "4K"): one row, its size a choice beside the list
+        static (string head, string size) Split(string n) => Regex.Match(n, @"^(.*?\S)\s*\(?\s*(\d{3,4}\s*[x×]\s*\d{3,4}|\d{3,4}p|[2458]K)\s*\)?$", RegexOptions.IgnoreCase) is { Success: true } m ? (m.Groups[1].Value.TrimEnd(' ', '-', ':'), m.Groups[2].Value) : (n, "");
+        var all = Setup.GameScan.Ps3Patches(id, ver); var l = new List<StoreMod>();
+        foreach (var g in all.GroupBy(t => Split(t.name) is { size.Length: > 0 } s ? s.head : "\0" + t.name))
         {
-            var (au, no) = Setup.GameScan.PatchAbout.GetValueOrDefault(t.name);
-            return new StoreMod { Id = t.name, Name = t.name, Author = au ?? "", Summary = no ?? "", Type = Kind(t.name), Source = "rpcs3", Installed = t.on, Tag = t };
-        }).OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            var ts = g.ToList(); var first = ts[0]; var (au, no) = Setup.GameScan.PatchAbout.GetValueOrDefault(first.name);
+            if (ts.Count == 1) { l.Add(new StoreMod { Id = first.name, Name = first.name, Author = au ?? "", Summary = no ?? "", Type = Kind(first.name), Source = "rpcs3", Installed = first.on, Tag = first }); continue; }
+            var grp = new StoreMod { Id = g.Key, Name = g.Key, Author = au ?? "", Summary = no ?? "", Type = Kind(g.Key + " resolution"), Source = "rpcs3", Installed = ts.Any(t => t.on), Tag = ts };
+            grp.Opts.Add(new StoreMod { Id = g.Key + "|size", Source = "choice", Parent = grp, Cat = "Size", CatAr = "المقاس", Choices = ts.Select(t => Split(t.name).size).ToList(), Pick = Math.Max(0, ts.FindIndex(t => t.on)) });
+            l.Add(grp);
+        }
+        return l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
-    public static void Ps3Set(StoreMod m, bool on) { var t = (Setup.Toggle)m.Tag!; Setup.GameFilesWindow.Rpcs3Patch(t, on); t.on = on; m.Installed = on; Ui.Log($"mods: RPCS3 patch {(on ? "on" : "off")}: {m.Name}"); }
+    /// a patch on / off; a group: the size picked on, the others off
+    public static void Ps3Set(StoreMod m, bool on)
+    {
+        if (m.Tag is List<Setup.Toggle> ts)
+        {
+            int k = m.Opts.Count > 0 ? m.Opts[0].Pick : 0;
+            for (int i = 0; i < ts.Count; i++) { bool want = on && i == k; if (ts[i].on != want) { Setup.GameFilesWindow.Rpcs3Patch(ts[i], want); ts[i].on = want; } }
+        }
+        else { var t = (Setup.Toggle)m.Tag!; Setup.GameFilesWindow.Rpcs3Patch(t, on); t.on = on; }
+        m.Installed = on; Ui.Log($"mods: RPCS3 patch {(on ? "on" : "off")}: {m.Name}");
+    }
+    /// a group's size: kept, and when the group is on the patch of that size is the one on
+    public static void Ps3Pick(StoreMod c, int to) { c.Pick = to; if (c.Parent is { Installed: true } g) Ps3Set(g, true); Ui.Log($"mods: RPCS3 {c.Parent?.Name}: {c.Choices[to]}"); }
+    /// a mod's choice changed (Cemu's settings or RPCS3's patches)
+    public static void Pick(StoreMod c, int to)
+    {
+        if (c.Parent?.Source == "rpcs3") Ps3Pick(c, to);
+        else { CemuPick(c, to); CemuOpts(c.Parent!); }
+    }
     /// a graphic pack on or off in Cemu's settings.xml (its chosen presets kept)
     public static void CemuSet(StoreMod m, bool on)
     {

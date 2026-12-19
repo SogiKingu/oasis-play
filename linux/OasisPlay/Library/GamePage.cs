@@ -22,6 +22,7 @@ public sealed partial class LibraryView
     /// the arrow last pressed on a row (lit for a moment): its row, -1 the one before / 1 the next one, when
     public int ArrowRow = -1, ArrowDir; public DateTime ArrowAt;
     public int OptSel;                     // the chosen row of the tab
+    public bool ModSide; public int ModSideSel; int modFirst;   // the Mods tab: in the box beside the list, on the chosen mod's choices
     public string Said = "";               // "saved" for a moment under the rows
     public List<string> Pages = new(); public int PageNo; public bool Zoomed; public double ZoomY; public string PagesWhy = "";   // the manual
     int optFirst;
@@ -197,6 +198,7 @@ public sealed partial class LibraryView
             var tt = T(title, Ds.BoxTitle * UT, Th.Text, inner.Width - 40 * U, 1, Bold); double isz = Ds.IconL * U;
             IconAt(dc, "\uf129", isz / 1.2, Th.Text, new Point(Rtl ? inner.Right - isz / 2 : inner.X + isz / 2, by + tt.Height / 2));
             dc.DrawText(tt, new Point(Rtl ? inner.Right - isz - Ds.S3 * U - tt.Width : inner.X + isz + Ds.S3 * U, by)); by += tt.Height + Ds.S3 * U;
+            if (tab == PageView.Mods && PageFocus == FocusRows && ModNow is { Opts.Count: > 0 } om) { ModOpts(dc, inner, by, side, om); return; }
             var words = tab == PageView.Mods ? ModWords() : tab == PageView.Cheats
                 ? Lang.Tr("الكود يشتغل مع اللعبة من أول ما تفتحها، ويبقى لهاللعبة بس. بعض الأكواد تخرّب ملف الحفظ لو تركتها شغّالة، فاطفها قبل ما تحفظ. لو صار شي غريب في اللعبة وقّفه من هنا.",
                           "A cheat works from the moment the game starts, for this game only. Some cheats can break a save if left on, so turn them off before you save. If the game acts strangely, turn it off here.")
@@ -241,7 +243,7 @@ public sealed partial class LibraryView
                 Chevron(dc, Rtl ? b.X + ip : b.Right - ip - 7 * U, cy, 7 * U, Rtl, A(Th.Text, 0.6)); continue;
             }
             bool choice = tab == PageView.Mods && Info!.Mods![i].Source == "choice"; double ind = choice ? 30 * U : 0;   // (a pack's choice: in from its pack, quieter)
-            var name = T(Lang.Tr(row.ar, row.en), (choice ? Ds.Small : Ds.Label) * UT, choice ? Th.Text2 : Th.Text, (tab == PageView.Mods && !choice ? b.Width - 2 * ip - Ds.SwitchW * U - Ds.S5 * U : b.Width * 0.5) - ind, 1, on ? Bold : Medium);   // (a mod's switch is narrow: its name gets the rest)
+            var name = T(Lang.Tr(row.ar, row.en), (choice ? Ds.Small : Ds.Label) * UT, choice ? Th.Text2 : Th.Text, (tab == PageView.Mods && !choice ? b.Width - 2 * ip - Ds.SwitchW * U - Ds.S5 * U - (Info!.Mods![i].Opts.Count > 0 ? 100 * U : 0) : b.Width * 0.5) - ind, 1, on ? Bold : Medium);   // (a mod's switch is narrow: its name gets the rest)
             dc.DrawText(name, new Point(Rtl ? b.Right - ip - ind - name.Width : b.X + ip + ind, cy - name.Height / 2));
             double endX = Rtl ? b.X + ip : b.Right - ip;   // (the end side of the row: the value from here inwards)
             if (!set && row.optAr.Length == 2 && !choice)
@@ -251,6 +253,13 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(onV ? Ds.AccGrad : Br(A(Th.Text, 0.18)), null, t, sh / 2, sh / 2);
                 double kr = sh / 2 - 4 * U, kx = (onV != Rtl) ? t.Right - sh / 2 : t.X + sh / 2;
                 dc.DrawEllipse(Br(onV ? Ds.AccInkColor : Th.Text), null, new Point(kx, cy), kr, kr);
+                if (tab == PageView.Mods && Info!.Mods![i].Opts is { Count: > 0 } ol && (ol.Count > 1 ? ol.Count : ol[0].Choices.Count) is var oc)   // (its choices are in the box beside: how many, and the way there)
+                {
+                    var ot = T(OptsWord(oc), Ds.Caption * UT, Th.Text2, 0, 1, Medium); double cw = 6 * U, g = Ds.S3 * U;
+                    double ox = Rtl ? t.Right + Ds.S4 * U + cw + g : t.X - Ds.S4 * U - cw - g - ot.Width;
+                    dc.DrawText(ot, new Point(ox, cy - ot.Height / 2));
+                    Chevron(dc, Rtl ? t.Right + Ds.S4 * U : t.X - Ds.S4 * U - cw, cy, cw * 0.7, Rtl, A(Th.Text, 0.45), 2);
+                }
                 continue;
             }
             // the value between two arrows; for a setting left on "Setup": what Setup is, with a small "Setup" beside it
@@ -341,7 +350,7 @@ public sealed partial class LibraryView
     {
         "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), "patch" => ("باتش", "Patch"), _ => ("مود", "Mod"),
     };
-    StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
+    public StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
     static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
     string ModTitle() => ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
@@ -383,6 +392,41 @@ public sealed partial class LibraryView
         if (cemu) return Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة.", $"✕ turns it on or off. {on} of {n} on.");
         return Lang.Tr($"✕ يثبّته أو يشيله. {on} من {n} مثبّتة.", $"✕ installs it or takes it out. {on} of {n} installed.");
     }
+
+    /// the box beside the list for a mod with choices: two lines about it, then its choices, each between two arrows (◀ to come in)
+    void ModOpts(DrawingContext dc, Rect inner, double by, Rect side, StoreMod m)
+    {
+        if (m.Summary != "") by += Para(dc, Iso(m.Summary), Ds.Small * UT, A(Th.Text, 0.72), new Rect(inner.X, by, inner.Width, 0), 2, Regular, Ds.Small * UT * 1.6) + Ds.S4 * U;
+        bool live = m.Installed; double rh = 46 * U, r = Ds.RCard * U, end = side.Bottom - Ds.BoxPadY * U - (live ? 0 : 34 * U);
+        int n = m.Opts.Count, sel = Math.Clamp(ModSideSel, 0, n - 1), fit = Math.Max(1, (int)((end - by) / rh));
+        modFirst = n <= fit ? 0 : Math.Clamp(modFirst, Math.Max(0, sel - fit + 1), Math.Min(n - fit, sel));
+        double a = live ? 1 : 0.4;
+        for (int i = modFirst; i < Math.Min(n, modFirst + fit); i++, by += rh)
+        {
+            var c = m.Opts[i]; var b = new Rect(side.X + Ds.S3 * U, by, side.Width - 2 * Ds.S3 * U, rh); bool on = ModSide && i == sel, lit = on && live; Hit(b, HitKind.ModOpt, i);
+            if (lit) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
+            else if (i > modFirst && !(ModSide && i - 1 == sel)) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(b.X + 12 * U, b.Y, b.Width - 24 * U, Math.Max(1, U)));
+            double ip = Ds.S4 * U, cy = b.Center.Y;
+            string cat = c.Cat == "" ? Lang.Tr("الخيار", "Preset") : Lang.En ? c.Cat : c.CatAr != "" ? c.CatAr : Iso(c.Cat);
+            var lt = T(cat, Ds.Small * UT, A(Th.Text2, a), b.Width * 0.42, 1, Medium);
+            dc.DrawText(lt, new Point(Rtl ? b.Right - ip - lt.Width : b.X + ip, cy - lt.Height / 2));
+            var vt = T(Iso(c.Choices[Math.Clamp(c.Pick, 0, c.Choices.Count - 1)]), Ds.Small * UT, A(Th.Text, a), b.Width * 0.58 - ip - 50 * U, 1, Bold); double aw = 5 * U, ag = 10 * U;
+            double endX = Rtl ? b.X + ip : b.Right - ip, vx = Rtl ? endX + aw + ag : endX - aw - ag - vt.Width; dc.DrawText(vt, new Point(vx, cy - vt.Height / 2));
+            void Arrow(double x, bool left)
+            {
+                int to = left == Rtl ? 1 : -1; bool hover = Hover == 40000 + i * 2 + (to > 0 ? 1 : 0);
+                Chevron(dc, x, cy, aw, left, hover ? Th.Selected : A(Th.Text, (on ? 0.8 : 0.45) * a), 2.3);
+                Hit(new Rect(x + aw / 2 - 18 * U, b.Y, 36 * U, rh), HitKind.ModOptArrow, i * 2 + (to > 0 ? 1 : 0));
+            }
+            Arrow(vx - ag - aw, true); Arrow(vx + vt.Width + ag, false);
+        }
+        if (!live)
+        {
+            var nt = T(Lang.Tr("شغّله أول عشان تغيّر خياراته.", "Turn it on first to change its choices."), Ds.Small * UT, Th.Text2, inner.Width, 1, Medium);
+            Text(dc, nt, new Rect(inner.X, side.Bottom - Ds.BoxPadY * U - nt.Height, inner.Width, nt.Height));
+        }
+    }
+    static string OptsWord(int n) => Lang.En ? (n == 1 ? "1 choice" : $"{n} choices") : n == 1 ? "خيار" : n == 2 ? "خيارين" : n <= 10 ? $"{n} خيارات" : $"{n} خيار";
 
     void Chevron(DrawingContext dc, double x, double cy, double w, bool left, Color c, double thick = 2.5)
     {

@@ -30,7 +30,7 @@ public sealed partial class LibraryWindow
             KeysUsed(true);   // (a hand on the mouse: the bar shows the keys and Exit before the first click)
             var at = v.HitAt(p);
             v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;
-            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.Top } ht ? 10000 + ht.i : at is { kind: Hit.OptArrow } ha ? 30000 + ha.i : -1;
+            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.Top } ht ? 10000 + ht.i : at is { kind: Hit.OptArrow } ha ? 30000 + ha.i : at is { kind: Hit.ModOptArrow } hm ? 40000 + hm.i : -1;
             foreach (var (box, pad) in v.StateHits) if (box.Contains(p)) { hov = 20000 + pad; v.Cursor = Hand; }   // (a state's button: LibraryStates.cs)
             if (hov != v.Hover) { v.Hover = hov; v.TipQuiet = -1; v.InvalidateVisual(); }
         };
@@ -106,8 +106,12 @@ public sealed partial class LibraryWindow
             case Hit.PageTab: ShowTab((PageView)h.i); v.OptSel = 0; SetHelp(); break;
             case Hit.Option:
                 // a setting or a cheat: the first click chooses its row, the next ones change it (the manual's row opens it)
-                if (v.TabNow == PageView.Manual) OpenManual(); else if (v.PageFocus == 1 && v.OptSel == h.i) ChangeOpt(1); else { v.PageFocus = 1; v.OptSel = h.i; SetHelp(); }
+                v.ModSide = false; if (v.TabNow == PageView.Manual) OpenManual(); else if (v.PageFocus == 1 && v.OptSel == h.i) ChangeOpt(1); else { v.PageFocus = 1; v.OptSel = h.i; SetHelp(); }
                 break;
+            case Hit.ModOpt:   // (a mod's choice in the box beside the list: the first click chooses it, the next ones change it)
+                v.PageFocus = LibraryView.FocusRows; if (v.ModSide && v.ModSideSel == h.i) ModPick(1); else { v.ModSide = true; v.ModSideSel = h.i; } SetHelp(); break;
+            case Hit.ModOptArrow:
+                v.PageFocus = LibraryView.FocusRows; v.ModSide = true; v.ModSideSel = h.i / 2; ModPick(h.i % 2 == 1 ? 1 : -1); SetHelp(); break;
             case Hit.OptArrow:   // (an arrow of a setting's value: that row, the value before or the next one)
                 v.PageFocus = LibraryView.FocusRows; v.OptSel = h.i / 2; ChangeOpt(h.i % 2 == 1 ? 1 : -1); SetHelp();
                 break;
