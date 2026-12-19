@@ -145,9 +145,17 @@ public sealed partial class LibraryWindow
         _ = Task.Run(() =>
         {
             List<StoreMod>? l = null; string why = "";
-            try { l = ModStore.List(info.TitleId); Ui.Log($"mods: {l.Count} in the store for {info.TitleId}"); }
-            catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وارجع للقسم.", "Could not reach Lichii's store. Check the internet and open the tab again."); }
-            Dispatcher.UIThread.Post(() => { info.Mods = l; info.ModsWhy = why; info.ModsAsked = l != null; if (v.Info == info) { v.OptSel = Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); SetHelp(); v.InvalidateVisual(); } });
+            if (info.Emu == "cemu") try { l = ModStore.CemuList(info.TitleId, info.Cheats != null); } catch (Exception e) { Ui.Log("mods: Cemu packs: " + e.Message); why = e.Message; }
+            else
+            {
+                // Switch: «أضف مود من جهازك», the player's own mods, then the store's (no internet: the first two still come)
+                l = new() { new StoreMod { Id = "+add", Source = "add" } };
+                try { l.AddRange(ModStore.Own(info.TitleId, info.Cheats != null)); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
+                try { l.AddRange(ModStore.List(info.TitleId)); }
+                catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وارجع للقسم.", "Could not reach Lichii's store. Check the internet and open the tab again."); }
+            }
+            if (l != null) Ui.Log($"mods: {l.Count} for {info.TitleId} ({info.Emu})");
+            Dispatcher.UIThread.Post(() => { info.Mods = l; info.ModsWhy = why; info.ModsAsked = l != null && why == ""; if (v.Info == info) { v.OptSel = Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); SetHelp(); v.InvalidateVisual(); } });
         });
     }
     /// ✕ on a mod: downloads and installs it, or takes it out. One at a time; a child's account cannot
@@ -157,6 +165,19 @@ public sealed partial class LibraryWindow
         if (info.ModBusy != "") { v.Said = info.ModBusy; return; }
         if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يثبّتها الكبار بس", "Only a grown-up can install mods")); return; }
         var m = l[v.OptSel]; bool take = m.Installed;
+        if (m.Source == "add") { AddOwnMod(info); return; }
+        if (m.Source == "own")   // (the player's own mod: Lichii's on / off, its files stay)
+        {
+            try { ModStore.OwnSet(info.TitleId, m, !take); Say(take ? Lang.Tr("انطفى، وملفاته باقية", "Off: its files stay") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
+            catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
+            SetHelp(); return;
+        }
+        if (m.Source == "cemu")   // (a Wii U graphic pack: on or off at once, nothing to download)
+        {
+            try { ModStore.CemuSet(m, !take); Say(take ? Lang.Tr("انطفى، من أول ما تفتح اللعبة", "Off from the next start of the game") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
+            catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
+            SetHelp(); return;
+        }
         info.ModBusy = take ? Lang.Tr($"يشيل {m.Name}…", $"Taking out {m.Name}…") : Lang.Tr($"ينزّل {m.Name}…", $"Downloading {m.Name}…"); v.Said = info.ModBusy; v.InvalidateVisual();
         _ = Task.Run(() =>
         {
@@ -170,6 +191,24 @@ public sealed partial class LibraryWindow
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); done = (take ? Lang.Tr("ما انشال: ", "Not taken out: ") : Lang.Tr("ما انثبّت: ", "Not installed: ")) + e.Message; }
             Dispatcher.UIThread.Post(() => { info.ModBusy = ""; if (v.Info == info) { Say(done, 4000); SetHelp(); v.InvalidateVisual(); } });
         });
+    }
+    /// «أضف مود من جهازك»: a .zip / .rar / .7z picked on the PC becomes the game's own mod (or mods), on at once
+    async void AddOwnMod(GameInfo info)
+    {
+        try
+        {
+            var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            {
+                Title = Lang.Tr("اختر ملف المود (zip أو rar أو 7z)", "Pick the mod's file (zip, rar or 7z)"), AllowMultiple = false,
+                FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(Lang.Tr("ملف مود", "Mod file")) { Patterns = new[] { "*.zip", "*.rar", "*.7z" } } },
+            });
+            if (picked.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) is not { } file) return;
+            info.ModBusy = Lang.Tr("يضيف المود…", "Adding the mod…"); v.Said = info.ModBusy; v.InvalidateVisual();
+            var added = await Task.Run(() => ModStore.AddOwn(info.TitleId, file, p => Dispatcher.UIThread.Post(() => { v.Said = p; v.InvalidateVisual(); })));
+            info.ModBusy = ""; info.Mods = null; info.ModsAsked = false; LoadMods(info);
+            Say(Lang.Tr($"انضاف: {string.Join("، ", added)}", $"Added: {string.Join(", ", added)}"), 4000);
+        }
+        catch (Exception e) { info.ModBusy = ""; Ui.Log("mods: add: " + e.Message); Say(Lang.Tr("ما انضاف: ", "Not added: ") + e.Message, 5000); }
     }
     void Say(string what, int ms = 2200)
     {

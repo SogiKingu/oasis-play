@@ -232,6 +232,14 @@ public sealed partial class LibraryView
             if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
             else if (i > optFirst && !(focus && i - 1 == OptSel)) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(b.X + 12 * U, b.Y, b.Width - 24 * U, Math.Max(1, U)));
             double ip = 24 * U, cy = b.Center.Y;
+            if (tab == PageView.Mods && Info!.Mods![i].Source == "add")
+            {
+                // «أضف مود من جهازك…»: a plus, the words and a chevron, like the manual's row
+                double isz = Ds.IconM * U; IconAt(dc, "\u002b", isz / 1.2, Th.Selected, new Point(Rtl ? b.Right - ip - isz / 2 : b.X + ip + isz / 2, cy));
+                var at = T(Lang.Tr(row.ar, row.en), Ds.Label * UT, Th.Text, b.Width - 140 * U, 1, on ? Bold : Medium);
+                dc.DrawText(at, new Point(Rtl ? b.Right - ip - isz - Ds.S3 * U - at.Width : b.X + ip + isz + Ds.S3 * U, cy - at.Height / 2));
+                Chevron(dc, Rtl ? b.X + ip : b.Right - ip - 7 * U, cy, 7 * U, Rtl, A(Th.Text, 0.6)); continue;
+            }
             var name = T(Lang.Tr(row.ar, row.en), Ds.Label * UT, Th.Text, b.Width * 0.5, 1, on ? Bold : Medium);
             dc.DrawText(name, new Point(Rtl ? b.Right - ip - name.Width : b.X + ip, cy - name.Height / 2));
             double endX = Rtl ? b.X + ip : b.Right - ip;   // (the end side of the row: the value from here inwards)
@@ -311,8 +319,10 @@ public sealed partial class LibraryView
         if (TabNow == PageView.Mods)
         {
             // a mod: its name with what kind it is, and a switch (in Lichii or not)
-            var m = Info!.Mods![i]; var (ka, ke) = ModKind(m.Type); string name = Iso(m.Name) + "  ·  ";
-            return (name + ka, name + ke, new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, m.Installed ? 1 : 0);
+            var m = Info!.Mods![i];
+            if (m.Source == "add") return ("أضف مود من جهازك…", "Add a mod from this PC…", Array.Empty<string>(), Array.Empty<string>(), 0);
+            var (ka, ke) = ModKind(m.Type); string name = Iso(m.Name) + "  ·  ";
+            return (name + ka, name + ke, new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, m.Installed ? 1 : 0);   // (a switch: the words are not shown)
         }
         var c = Info!.Cheats!.items[i]; int v = i < Info.CheatVals.Length ? Info.CheatVals[i] : 0;
         return (c.ar, c.en, c.opts.Select(o => o.ar).ToArray(), c.opts.Select(o => o.en).ToArray(), Math.Clamp(v, 0, Math.Max(0, c.opts.Count - 1)));
@@ -323,7 +333,7 @@ public sealed partial class LibraryView
     // ================= the mods (ModStore.cs: Lichii's catalog)
     static (string ar, string en) ModKind(string t) => t switch
     {
-        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), _ => ("مود", "Mod"),
+        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), _ => ("مود", "Mod"),
     };
     StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
@@ -332,18 +342,32 @@ public sealed partial class LibraryView
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
     {
-        string about = Lang.Tr("المودات من متجر Lichii نفسه: تغيّر سرعة اللعبة أو صورتها أو طريقة لعبها. تنزل لهاللعبة بس وتشتغل لما تفتحها، وتقدر تشيلها من هنا متى ما بغيت.",
-            "The mods come from Lichii's own store: they change the game's speed, its picture or how it plays. They are for this game only, work when you start it, and come out from here whenever you like.");
+        if (Info!.Emu == "cemu" && (ModNow is not { } pm || PageFocus != FocusRows))
+            return Lang.Tr("حزم Cemu للصورة والسرعة والتعديلات، من مجتمع Cemu (cemu_graphic_packs). موجودة في جهازك، تشغّلها أو تطفّيها لهاللعبة بس، وتشتغل من أول ما تفتح اللعبة.",
+                "Cemu's packs for the picture, the speed and changes to the game, by the Cemu community (cemu_graphic_packs). They are on your PC already: turn them on or off for this game; they work from the next start.");
+        string about = Lang.Tr("المودات من متجر Lichii نفسه، شكراً لـ zortos293 وفريق Lichii: تغيّر سرعة اللعبة أو صورتها أو طريقة لعبها. تنزل لهاللعبة بس وتشتغل لما تفتحها، وتقدر تشيلها من هنا متى ما بغيت.",
+            "The mods come from Lichii's own store (thanks to zortos293 and the Lichii team): they change the game's speed, its picture or how it plays. They are for this game only, work when you start it, and come out from here whenever you like.");
+        if (ModNow is { Source: "add" } && PageFocus == FocusRows)
+            return Lang.Tr("عندك مود في ملف (zip أو rar أو 7z)؟ اختره من جهازك ويصير مع مودات هاللعبة. لازم يكون فيه مجلد exefs أو romfs. وتقدر تطفّيه بعدين من هنا وملفاته تبقى.",
+                "Have a mod in a file (zip, rar or 7z)? Pick it on this PC and it joins this game's mods. It needs an exefs or romfs folder inside. You can turn it off here later and its files stay.");
+        if (ModNow is { Source: "own" } om && PageFocus == FocusRows)
+            return Lang.Tr("مود حطّيته أنت في مجلد مودات Lichii لهاللعبة. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "A mod you put in Lichii's mods folder for this game. ✕ turns it on or off; its files are never deleted.");
         if (ModNow is not { } m || PageFocus != FocusRows) return about;
-        var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", _ => Lang.Tr("متجر Lichii", "Lichii's store") };
-        var s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + Lang.Tr("من: ", "By: ") + (m.Author != "" ? Iso(m.Author) : "—") + "  ·  " + from;
+        var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", "cemu" => Lang.Tr("حزم Cemu (cemu_graphic_packs)", "Cemu graphic packs"), _ => Lang.Tr("متجر Lichii", "Lichii's store") };
+        var s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + (m.Author != "" ? Lang.Tr("من: ", "By: ") + Iso(m.Author) + "  ·  " : Lang.Tr("من: ", "From: ")) + from
+            + (m.Source != "cemu" ? Lang.Tr("، عن طريق متجر Lichii", ", through Lichii's store") : "");
+        if (m.Source == "cemu") return s + "\n" + Lang.Tr("لو صار شي غريب في اللعبة طفّه من هنا.", "If the game looks wrong, turn it off here.");
         return s + "\n" + Lang.Tr("ما أحد يضمن إنه يشتغل مع نسختك من اللعبة. لو صار شي غريب شيله من هنا.", "Nobody promises it works with your copy of the game. If something looks wrong, take it out here.");
     }
     string ModsUnder(int n)
     {
-        if (Info!.Mods == null) return Info.ModsWhy != "" ? Info.ModsWhy : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
-        if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
-        int on = Info.Mods.Count(m => m.Installed);
+        bool cemu = Info!.Emu == "cemu";
+        if (Info.Mods == null) return Info.ModsWhy != "" ? Info.ModsWhy : cemu ? Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…") : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
+        if (n == 0) return cemu ? Lang.Tr("ما فيه حزم Cemu لهاللعبة.", "Cemu has no packs for this game.") : Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
+        int on = Info.Mods.Count(m => m.Installed); n = Info.Mods.Count(m => m.Source != "add");
+        if (!cemu && Info.ModsWhy != "") return Info.ModsWhy;
+        if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين. تقدر تضيف مودك من فوق.", "Lichii's store has no mods for this game yet. You can add your own above.");
+        if (cemu) return Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة.", $"✕ turns it on or off. {on} of {n} on.");
         return Lang.Tr($"✕ يثبّته أو يشيله. {on} من {n} مثبّتة.", $"✕ installs it or takes it out. {on} of {n} installed.");
     }
 

@@ -43,6 +43,8 @@ public sealed class GameInfo
             i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
             if (i.Emu == "lichii") i.TitleId = Regex.Match(Path.GetFileName(i.Rom), @"\[([0-9A-Fa-f]{16})\]") is { Success: true } tm ? tm.Groups[1].Value.ToUpperInvariant()
                 : i.Rom.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || i.Rom.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase) ? Setup.GameScan.NspTitleId(i.Rom) ?? "" : "";
+            if (i.Emu == "cemu")   // (a Wii U game in its folder: meta/meta.xml beside code/, as GameScan reads it; its graphic packs are its mods)
+                try { var gf = Emulator.GameFile(i.Rom); var meta = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(gf)!)!, "meta", "meta.xml"); if (File.Exists(meta) && Regex.Match(File.ReadAllText(meta), "<title_id[^>]*>([0-9A-Fa-f]{16})<") is { Success: true } mm) i.TitleId = mm.Groups[1].Value.ToUpperInvariant(); } catch { }
             i.Settings = GameSetting.For(i.Emu, i.Core); GameSetting.Adopt(i.Key, k => GameSetting.IsVersion(k, i.Key)); GameSetting.Load(i.Key, i.Settings); i.Basics();
             return i;
         }

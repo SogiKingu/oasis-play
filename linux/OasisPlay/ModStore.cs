@@ -19,6 +19,7 @@ namespace OasisPlay;
 public sealed class StoreMod
 {
     public string Id = "", Name = "", Summary = "", Author = "", Type = "", Source = "";
+    public string Pack = "";   // a Wii U graphic pack: its rules.txt as Cemu's settings.xml names it ("graphicPacks/downloadedGraphicPacks/.../rules.txt")
     public bool Installed;
 }
 
@@ -66,6 +67,52 @@ public static class ModStore
         var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); if (p.ExitCode != 0) throw new Exception("curl " + p.ExitCode + " " + url); return o;
     }
 
+    // ================= Wii U: Cemu's graphic packs (cemu-project/cemu_graphic_packs, already on the PC: Cemu and our updater fetch
+    // them) as the same switches. A pack is on when settings.xml has its <Entry> without disabled="true"; on with its default preset,
+    // as Cemu's own Graphic packs window does. The workarounds (only "if you have issues") and the ones for the other renderer are left out.
+    static string CemuSettings => GameSetting.TestStore is { } t ? Path.Combine(t, "cemu-settings.xml") : Path.Combine(Setup.EmuDirs.CemuCfg, "settings.xml");
+    static string CemuText() { var f = CemuSettings; if (!File.Exists(f) && GameSetting.TestStore != null) { var real = Path.Combine(Setup.EmuDirs.CemuCfg, "settings.xml"); if (File.Exists(real)) File.Copy(real, f); } return File.Exists(f) ? File.ReadAllText(f) : ""; }
+    static string EntryRx(string pack) => "(?s)<Entry filename=\"" + Regex.Escape(pack) + "\"([^>]*?)(/>|>.*?</Entry>)";
+    /// the game's graphic packs (skip: the cheats' own packs, already switched in «أكواد الغش»)
+    public static List<StoreMod> CemuList(string tid, bool skipCheats)
+    {
+        var top = Path.Combine(Setup.EmuDirs.CemuData, "graphicPacks", "downloadedGraphicPacks"); var l = new List<StoreMod>(); if (!Directory.Exists(top)) return l;
+        var xml = CemuText(); bool vulkan = !Regex.IsMatch(xml, "<api>0</api>");
+        foreach (var f in Directory.EnumerateFiles(top, "rules.txt", SearchOption.AllDirectories))
+        {
+            string x; try { if (new FileInfo(f).Length > 512 * 1024) continue; x = File.ReadAllText(f); } catch { continue; }
+            var def = Regex.Match(x, @"(?s)\[Definition\](.*?)(?=^\s*\[|\z)", RegexOptions.Multiline).Groups[1].Value;
+            string Key(string k) => Regex.Match(def, @"(?im)^\s*" + k + @"\s*=\s*""?(.*?)""?\s*$").Groups[1].Value.Trim();
+            if (!Key("titleIds").Split(',').Any(t => t.Trim().Equals(tid, StringComparison.OrdinalIgnoreCase))) continue;
+            var rf = Key("rendererFilter").ToLowerInvariant(); if (rf != "" && rf != (vulkan ? "vulkan" : "opengl")) continue;
+            var path = Key("path"); var seg = path.Split('/'); var cat = seg.Length > 2 ? seg[1] : "";
+            if (cat is "Workarounds" or "!Override" || skipCheats && cat == "Cheats") continue;
+            var pack = "graphicPacks/downloadedGraphicPacks/" + Path.GetRelativePath(top, f).Replace('\\', '/');
+            string type = cat == "Cheats" ? "cheats" : Regex.IsMatch(path, @"(?i)fps|frame ?rate") ? "fps" : cat is "Mods" ? "gameplay" : "graphics";
+            var on = Regex.Match(xml, EntryRx(pack)); var name = Key("name"); if (name == "") name = seg[^1];
+            l.Add(new StoreMod { Id = pack, Pack = pack, Name = Clean(name), Summary = Clean(Key("description").Replace("|", "\n")), Author = "", Type = type, Source = "cemu", Installed = on.Success && !on.Groups[1].Value.Contains("disabled=\"true\"") });
+        }
+        int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, "gameplay" => 2, "cheats" => 4, _ => 5 };
+        return l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    /// a graphic pack on or off in Cemu's settings.xml (its chosen presets kept)
+    public static void CemuSet(StoreMod m, bool on)
+    {
+        var x = CemuText(); if (x == "") throw new Exception(Lang.Tr("إعدادات Cemu مو موجودة، شغّل أي لعبة وي يو مرة", "Cemu's settings are not there: start any Wii U game once"));
+        var rx = EntryRx(m.Pack); var e = Regex.Match(x, rx);
+        if (e.Success)
+        {
+            var attrs = Regex.Replace(e.Groups[1].Value, @"\s*disabled=""true""", "") + (on ? "" : " disabled=\"true\"");
+            x = x[..e.Index] + $"<Entry filename=\"{m.Pack}\"{attrs}{e.Groups[2].Value}" + x[(e.Index + e.Length)..];
+        }
+        else if (on)
+        {
+            var n = $"<Entry filename=\"{m.Pack}\"/>";
+            x = x.Contains("<GraphicPack/>") ? x.Replace("<GraphicPack/>", $"<GraphicPack>\n        {n}\n    </GraphicPack>") : x.Contains("</GraphicPack>") ? x.Replace("</GraphicPack>", $"    {n}\n    </GraphicPack>") : throw new Exception("no <GraphicPack> in Cemu's settings");
+        }
+        File.WriteAllText(CemuSettings, x); m.Installed = on; Ui.Log($"mods: Cemu pack {(on ? "on" : "off")}: {m.Pack}");
+    }
+
     /// the mods the catalog has for this game (only the ones that can be installed from here), the ones already in Lichii marked
     public static List<StoreMod> List(string tid)
     {
@@ -97,6 +144,45 @@ public static class ModStore
             var j = JsonNode.Parse(File.ReadAllText(f)); return (int?)j?["schema"] == 1 && string.Equals((string?)j?["title_id"], tid, StringComparison.OrdinalIgnoreCase) ? j : null;
         }
         catch { return null; }
+    }
+
+    // ================= the player's own Switch mods: any folder in the game's load folder the store did not put there (copied by hand,
+    // from another program, or added from a file here). Never deleted from here: their switch is Lichii's own on / off ([DisabledAddOns]).
+    static string LiQt => GameSetting.TestStore is { } t ? Path.Combine(t, "qt-config.ini") : Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini");
+    static string Dec(string tid) => Convert.ToUInt64(tid, 16).ToString();
+    /// skip: folders the game's cheat list already switches («أكواد الغش»: its "[Cheat] …" and "[Mod] …" add-ons)
+    public static List<StoreMod> Own(string tid, bool skipCheats)
+    {
+        var dir = LoadDir(tid); if (!Directory.Exists(dir)) return new();
+        var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid));
+        return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null && !(skipCheats && (n.StartsWith("[Cheat]") || n.StartsWith("[Mod]"))))
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new StoreMod { Id = n, Name = n, Type = "own", Source = "own", Installed = !off.Contains(n) }).ToList();
+    }
+    public static void OwnSet(string tid, StoreMod m, bool on)
+    {
+        var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid)); off.Remove(m.Id); if (!on) off.Add(m.Id);
+        Setup.Cheats.SetLichiiDisabled(LiQt, Dec(tid), off); m.Installed = on; Ui.Log($"mods: own mod {(on ? "on" : "off")}: {tid}/{m.Id}");
+    }
+    /// a mod from a file on the PC (.zip / .rar / .7z): every folder in it with exefs / romfs / cheats becomes one of the game's mods,
+    /// named as in the file (the file's name when the mod is at its top). Returns the names added
+    public static List<string> AddOwn(string tid, string file, Action<string> say)
+    {
+        var load = LoadDir(tid); Directory.CreateDirectory(load); var tmp = Path.Combine(load, ".oasis-add-" + Guid.NewGuid().ToString("N")[..8]); var added = new List<string>();
+        try
+        {
+            say(Lang.Tr("يفك الملف…", "Unpacking…")); Unpack(file, tmp);
+            var roots = Roots(tmp); if (roots.Count == 0) throw new Exception(Lang.Tr("الملف ما فيه مود للسويتش (مجلد exefs أو romfs)", "The file holds no Switch mod (an exefs or romfs folder)"));
+            foreach (var r in roots)
+            {
+                var name = Regex.Replace(r == tmp ? Path.GetFileNameWithoutExtension(file) : Path.GetFileName(r), @"[<>:""/\\|?*\p{Cc}]", "").Trim().TrimStart('.'); if (name == "") name = "Mod";
+                var to = Path.Combine(load, name); for (int k = 2; Directory.Exists(to); k++) to = Path.Combine(load, $"{name} ({k})");
+                if (r == tmp) { Directory.CreateDirectory(to); foreach (var s in Directory.GetDirectories(r)) Directory.Move(s, Path.Combine(to, Path.GetFileName(s))); foreach (var s in Directory.GetFiles(r)) File.Move(s, Path.Combine(to, Path.GetFileName(s))); }
+                else Directory.Move(r, to);
+                added.Add(Path.GetFileName(to));
+            }
+            Ui.Log($"mods: added from {file}: {string.Join(", ", added)}"); return added;
+        }
+        finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
     }
 
     /// takes the mod out of Lichii (only one the store put there)
