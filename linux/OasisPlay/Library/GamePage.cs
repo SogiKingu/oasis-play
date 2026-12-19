@@ -31,7 +31,7 @@ public sealed partial class LibraryView
     public List<PageView> Tabs()
     {
         var l = new List<PageView>(); if (Info == null) return l;
-        if (Info.Settings.Count > 0) l.Add(PageView.Settings); if (Info.Cheats != null) l.Add(PageView.Cheats); if (Info.TitleId != "") l.Add(PageView.Mods); if (Info.Manual != null) l.Add(PageView.Manual);
+        if (Info.Settings.Count > 0) l.Add(PageView.Settings); if (Info.Cheats != null) l.Add(PageView.Cheats); if (Info.TitleId != "" && !(Info.Emu is "cemu" or "rpcs3" && Info.Mods is { Count: 0 })) l.Add(PageView.Mods); if (Info.Manual != null) l.Add(PageView.Manual);
         return l;
     }
     /// the tab shown: the chosen one when the game has it, else its first

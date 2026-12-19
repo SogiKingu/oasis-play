@@ -10,7 +10,7 @@ public sealed partial class LibraryWindow
         if (v.CurSystem is not { } s || v.CurGame is not { } g || g.Name.StartsWith("━━")) return;   // (a title row of the multiplayer list has no page)
         v.InPage = true; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = "";
         var info = v.Info = s.Name == "bench" ? null : GameInfo.For(s, g); SetHelp(); if (info == null) return;
-        _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { SetHelp(); v.InvalidateVisual(); } }); });
+        _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { if (info.Emu is "cemu" or "rpcs3" && info.TitleId != "") LoadMods(info); SetHelp(); v.InvalidateVisual(); } }); });   // (Wii U / PS3: on the PC, looked at once, so a game with none has no Mods tab)
     }
     void LeavePage() { v.InPage = false; v.View = PageView.Main; v.Info = null; SetHelp(); }
 
@@ -150,7 +150,7 @@ public sealed partial class LibraryWindow
     /// the catalog's mods for this game, asked once a page (off the screen's thread)
     void LoadMods(GameInfo info)
     {
-        if (info.Mods != null || info.ModsAsked) return;
+        if (info.Mods != null && info.ModsWhy == "" || info.ModsAsked) return;   // (the store not reached: asked again when the tab opens again)
         info.ModsAsked = true; info.ModsWhy = "";
         _ = Task.Run(() =>
         {
