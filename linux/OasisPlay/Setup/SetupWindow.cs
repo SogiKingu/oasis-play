@@ -1750,7 +1750,7 @@ public partial class SettingsView : UserControl
         if (id == "Lichii")
         {
             string NxUser() { try { var f = new DirectoryInfo(Path.Combine(EmuDirs.LiCfg, "nextendo")).GetFiles("*.json").OrderByDescending(x => x.LastWriteTime).FirstOrDefault(); if (f == null) return ""; var u = (string?)JsonNode.Parse(File.ReadAllText(f.FullName))?["username"]; return string.IsNullOrEmpty(u) ? "?" : u; } catch { return ""; } }
-            var nxu = NxUser(); if (settings && !nxPicked) nxOn = nxu != "";   // never picked: on if this PC is already signed in
+            var nxu = NxUser(); if (!nxPicked) nxOn = true;   // never picked: on (the owner, 2026-12-19); with no account signed in Lichii only stays offline
             p = Sec(Tr("اللعب أونلاين: Nextendo", "Online play: Nextendo"));
             Text(p, Tr("Nextendo شبكة مجانية للعب أونلاين في ألعاب سويتش (بدل شبكة نينتندو)، مثل ماريو كارت 8 وسبلاتون وسماش. تحتاج حساب Nextendo مجاني مربوط بـ Discord، واللعبة لازم تكون على آخر تحديث.", "Nextendo is a free network for online play in Switch games (instead of Nintendo's), like Mario Kart 8, Splatoon and Smash. Needs a free Nextendo account linked to Discord, and the game needs its newest update."), 14, Gray);
             var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (Nextendo)", "Turn on online play (Nextendo)"), Margin = T("0,6,0,4"), IsChecked = nxOn }; OnlineSwitch(p, on); OnCheck(on, v => nxOn = v);
