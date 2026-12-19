@@ -59,8 +59,16 @@ public partial class SettingsView
             if (c is UniformGrid || pHome.Children.IndexOf(c) < 2) continue;
             Detach(c); if (c != langRowCtl) pUpdates.Children.Add(c);   // (the old language row: the Look section has its own)
         }
-        sections.Insert(2, new("look", 0xf53f, Tr("الشكل", "Look"), Tr("فاتح أو داكن، واللغة", "Light or dark, and the language"), () => new Control[] { pLookSec }));
-        sections.Add(new("updates", 0xf2f1, Tr("التحديثات", "Updates"), Tr($"نسختك {Ver()}", $"Your version {Ver()}"), () => new Control[] { pUpdates }));
+        // 2026-12-19, the sections put in order (the owner's review): what is on the PC (systems, then the games and their pictures), how
+        // they play, how Oasis Play looks, the saves, the players, the extras, then the program itself (check and fix, updates, about)
+        pLibrary = LibraryPage(); pAbout = AboutPage();
+        if (fpsHold.Children.Count > 0 && pPc is Panel pcp) { var fb = fpsHold.Children[0]; fpsHold.Children.Clear(); pcp.Children.Add(fb); }   // (the frame counter: with the picture, in Playing)
+        titles[pRepair!] = Tr("افحص وصلّح", "Check and fix");
+        sections.RemoveAll(s => s.Key == "repair");
+        sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب، والأغلفة والمعلومات، والألعاب الجديدة", "Where the games are, covers and info, new games"), () => new Control[] { pLibrary }));
+        sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("فاتح أو داكن، طريقة العرض والأحجام، واللغة", "Light or dark, the view and the sizes, the language"), () => new Control[] { pLookSec }));
+        int ex = sections.FindIndex(s => s.Key == "extras"); if (ex >= 0) sections[ex] = sections[ex] with { Sub = Tr("الإنجازات، وSteam", "Achievements, and Steam") };
+        sections.Add(new("repair", 0xf7d9, Tr("التحديثات والإصلاح", "Updates and repair"), Tr($"افحص وصلّح، التحديثات، وعن البرنامج · نسختك {Ver()}", $"Check and fix, updates, about · your version {Ver()}"), () => new Control[] { pRepair!, pUpdates, pAbout }));
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), ClipToBounds = true };
         if (InGames)
@@ -216,7 +224,45 @@ public partial class SettingsView
         }
         return true;
     }
-    void GoSection(string key) { if (sections.FirstOrDefault(s => s.Key == key) is { } s) OpenHub(s); }
+    void GoSection(string key)
+    {
+        // (Updates: a tab of "Updates and repair" now; the games' update card and the bar's button still ask for "updates")
+        if (key == "updates" && sections.FirstOrDefault(s => s.Key == "repair") is { } r) { OpenHub(r); if (tabPages != null && Array.IndexOf(tabPages, pUpdates) is var ti and > 0) { tabAt = ti; ShowTab(); } return; }
+        if (sections.FirstOrDefault(s => s.Key == key) is { } s) OpenHub(s);
+    }
+    Control pLibrary = null!, pAbout = null!;
+    /// "Games and library": where the games are, the storage, new games looked for, and the covers and game info (moved here from Systems
+    /// and from Extras)
+    Control LibraryPage()
+    {
+        var p = KitPage(); titles[p] = Tr("الألعاب والمكتبة", "Games and library");
+        var bx = KBox(p, Tr("ألعابك", "Your games"), Tr("وين ملفات الألعاب، وكم تاخذ من القرص.", "Where the games' files are, and how much of the disk they take."));
+        var top = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) }; bx.Children.Add(top);
+        void Chip(int icon, string text, Action a, bool lockIt) { var c = KChip(icon, text, a); c.Margin = new Thickness(0, 0, 10, 10); if (lockIt) Lock(c); top.Children.Add(c); }
+        Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFoldersFrom, Limited);
+        if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorageFrom, false);
+        if (InGames) Chip(0xf002, Tr("دوّر على ألعاب جديدة", "Look for new games"), () => RescanGames?.Invoke(), false);
+        if (mediaHold.Children.Count > 0) { var mb = mediaHold.Children[0]; mediaHold.Children.Clear(); ((Panel)p).Children.Add(mb); }
+        return p;
+    }
+    void OpenFoldersFrom() => OpenSection(Tr("المجلدات", "Folders"), new[] { pWhere }, pLibrary);
+    void OpenStorageFrom() { if (pStorage != null) OpenSection(Tr("المساحة", "Storage"), new[] { pStorage }, pLibrary); }
+    /// "About": the version, the licence and the source, a problem reported, and Oasis Play removed (moved here from Updates, at the end)
+    Control AboutPage()
+    {
+        var p = KitPage(); titles[p] = Tr("عن البرنامج", "About");
+        var bx = KBox(p, "Oasis Play", Tr($"نسختك {Ver()}. برنامج مجاني مفتوح المصدر (GPL-3.0).", $"Your version {Ver()}. Free and open source (GPL-3.0)."));
+        var row = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) }; bx.Children.Add(row);
+        var src = KChip(0xf0c1, Tr("صفحته على GitHub", "Its page on GitHub"), () => OpenUrl("https://github.com/SogiKingu/oasis-play")); src.Margin = new Thickness(0, 0, 10, 10); row.Children.Add(src);
+        var rb = KBox(p, Tr("بلّغ عن مشكلة", "Report a problem"), Tr("يجهّز تقرير فيه نسختك وجهازك (بدون ملفاتك)، وترسله بالإيميل أو على GitHub.", "Makes a report with your version and your PC (none of your files), to send by email or on GitHub."));
+        var rr = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) }; rb.Children.Add(rr);
+        string sum() => BugReport.Summary("Settings: report a problem");
+        var em = KChip(0xf1d8, Tr("بالإيميل", "By email"), () => BugReport.ByEmail(Tr("مشكلة في Oasis Play", "Oasis Play problem"), sum(), null)); em.Margin = new Thickness(0, 0, 10, 10); rr.Children.Add(em);
+        var gh = KChip(0xf0c1, Tr("على GitHub", "On GitHub"), () => BugReport.OnGitHub(Tr("مشكلة في Oasis Play", "Oasis Play problem"), sum(), null)); gh.Margin = new Thickness(0, 0, 10, 10); rr.Children.Add(gh);
+        // "Remove Oasis Play" last, by itself (it was in Updates, under "What's new")
+        if (unBtn?.Parent is Control ub && ub.FindLogicalAncestorOfType<Border>() is { } outer && outer.Parent is Panel up) { up.Children.Remove(outer); ((Panel)p).Children.Add(outer); }
+        return p;
+    }
 
     // ---------------- the page: where you are, the title, its tabs, the page in cards
     Control MainArea(DockPanel oldDock)
@@ -377,17 +423,24 @@ public partial class SettingsView
         var top = new WrapPanel(); p.Children.Add(top);
         void Chip(int icon, string text, Action a, bool lockIt) { var c = KChip(icon, text, a); c.Margin = new Thickness(0, 0, 10, 14); if (lockIt) Lock(c); top.Children.Add(c); }
         Chip(0xf067, Tr($"أضف أو شيل أجهزة ({ids.Count})", $"Add or remove systems ({ids.Count})"), OpenSys, Limited);
-        Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFolders, Limited);
-        if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorage, false);
-        if (InGames && RescanGames != null) Chip(0xf002, Tr("دوّر على ألعاب جديدة", "Look for new games"), () => RescanGames(), false);   // (the games window reads the folders again: LibraryUpdates.cs)
+        // (the folders, the storage and "look for new games": in Games and library now)
         var box = KBox(p, null, null, new Thickness(20, 8));
         bool first = true;
-        foreach (var (e, pg) in emuPages)
+        // by maker (Sony, Nintendo, Sega, the others), a small title over each; the catalog's order inside
+        var all = emuPages.SelectMany(ep => ep.e["systems"]!.AsArray().Where(s => ids.Contains((string)s!["id"]!)).Select(s => (ep.e, pg: ep.page, s: s!))).ToList();
+        string lastMaker = "";
+        foreach (var (e, pg, s) in all.OrderBy(x => Maker((string)x.s["id"]!).order))
         {
-            string id = (string)e["id"]!; var page = pg;
-            var files = e["files"]!.AsArray().Select(f => f!).ToList();
-            foreach (var s in e["systems"]!.AsArray().Where(s => ids.Contains((string)s!["id"]!)))
             {
+                string id = (string)e["id"]!; var page = pg;
+                var files = e["files"]!.AsArray().Select(f => f!).ToList();
+                var mk = Maker((string)s["id"]!);
+                if (mk.name != lastMaker)
+                {
+                    lastMaker = mk.name;
+                    var h = new TextBlock { Text = mk.name, FontSize = Ds.Small, FontWeight = FontWeight.Bold, Foreground = ShAcc, Margin = new Thickness(0, first ? 6 : 18, 0, 2) };
+                    if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine }); box.Children.Add(h); first = true;
+                }
                 string sid = (string)s!["id"]!;
                 var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || (string)f["system"]! == sid) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
                 var row = new DockPanel { Margin = new Thickness(0, 12) };
@@ -409,7 +462,7 @@ public partial class SettingsView
                 DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });
-                int n = GamesIn(sid);
+                int n = GamesIn(sid, (string?)s["folder"]);
                 tx.Children.Add(KSmall(EmuIcons.RunnerName(e, (string)e["name"]!) + (n > 0 ? " · " + Lang.Games(n) : ""), 15));
                 if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine });
                 box.Children.Add(row); first = false;
@@ -418,11 +471,19 @@ public partial class SettingsView
         if (first) box.Children.Add(KSmall(Tr("ما اخترت أي جهاز. اضغط \"أضف أو شيل أجهزة\" فوق.", "No system is chosen. Press \"Add or remove systems\" above.")));
     }
     // how many games a system has in its folder (files and game folders, not the notes)
-    static int GamesIn(string sid)
+    static (int order, string name) Maker(string sid) => sid switch
+    {
+        "psx" or "ps2" or "ps3" or "psp" => (0, Tr("سوني", "Sony")),
+        "switch" or "switch2" or "wiiu" or "gc" or "wii" or "nes" or "snes" or "n64" or "nds" or "n3ds" or "gb" or "gbc" or "gba" => (1, Tr("نينتندو", "Nintendo")),
+        "genesis" or "sega32x" or "segacd" or "saturn" or "dreamcast" or "mastersystem" or "gamegear" => (2, Tr("سيجا", "Sega")),
+        _ => (3, Tr("أجهزة ثانية", "Others")),
+    };
+    // (the system's own folder name first: "PS1" for psx, "Switch 2" for switch2; by its id the count was missing, on Linux for most)
+    static int GamesIn(string sid, string? folder = null)
     {
         try
         {
-            var d = Path.Combine(Paths.Games, sid); if (!Directory.Exists(d)) return 0;
+            var d = Path.Combine(Paths.Games, folder ?? sid); if (!Directory.Exists(d)) d = Path.Combine(Paths.Games, sid); if (!Directory.Exists(d)) return 0;
             return Directory.EnumerateFileSystemEntries(d).Count(f => { var x = Path.GetExtension(f).ToLowerInvariant(); var nm = Path.GetFileName(f); return !nm.StartsWith('.') && x != ".txt" && x != ".xml" && x != ".json" && x != ".md"; });
         }
         catch { return 0; }

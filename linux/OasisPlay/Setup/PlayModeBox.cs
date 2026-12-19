@@ -48,6 +48,7 @@ public partial class SettingsView
         var wait = KSmall(Tr("جاري قراية البرامج الشغّالة…", "Reading the apps running now…"), 15); list.Children.Add(wait);
         void Add(string path, string name, long mem)
         {
+            if (string.IsNullOrWhiteSpace(name)) name = Path.GetFileNameWithoutExtension(path);   // (a program with no name of its own showed an empty line)
             var cb = new CheckBox { IsChecked = close.Any(c => string.Equals(c.path, path, StringComparison.OrdinalIgnoreCase)) };
             var dp = new DockPanel();
             var sw = KSwitch(cb); sw.Margin = new Thickness(16, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);

@@ -27,7 +27,7 @@ public static class BugReport
     /// the email program with a new message (the file is shown in its folder, to add it)
     public static void ByEmail(string title, string summary, string? file)
     {
-        var body = Tr("اكتب هنا وش صار، وأرفق الملف اللي انفتح مجلده:", "Write here what happened, and attach the file whose folder just opened:") + "\n\n\n---\n" + summary;
+        var body = (file != null ? Tr("اكتب هنا وش صار، وأرفق الملف اللي انفتح مجلده:", "Write here what happened, and attach the file whose folder just opened:") : Tr("اكتب هنا وش صار:", "Write here what happened:")) + "\n\n\n---\n" + summary;
         Open($"mailto:{Email}?subject={E("[Oasis Play] " + title)}&body={E(body)}");
         if (file != null) Open(Path.GetDirectoryName(file)!);
     }

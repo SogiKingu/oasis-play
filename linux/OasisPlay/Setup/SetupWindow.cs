@@ -544,15 +544,21 @@ public partial class SettingsView : UserControl
     // ================= the pages before the systems: welcome, controller, where, your PC, saves, extras
     /// Settings > Extras as the mockup s-5-extras draws it: one box of rows (an icon tile, the name and a line, the switch at the end), the
     /// achievements' sign-in under their row when on; then Steam as a card with Oasis Play's wide picture and an "Add" button (added on Save)
+    /// the frame counter's and the covers' boxes: made with Extras, shown in Playing and in Games and library (SettingsShell.cs)
+    internal readonly StackPanel fpsHold = new(), mediaHold = new();
     void ExtrasKit(StackPanel old, StackPanel raBox, Control raPanel, Control link, string raUserNow)
     {
         var kx = KitPage(); titles[kx] = titles[old]; pExtras = kx;
         old.Children.Clear(); raBox.Children.Clear();
         var bx = KBox(kx, pad: new Thickness(26, 8));
-        bool first = true;
-        StackPanel Row(int icon, string title, string sub, CheckBox state)
+        StackPanel Row(int icon, string title, string sub, CheckBox state, StackPanel? into = null)
         {
-            if (!first) bx.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 2) }); first = false;
+            var bx0 = bx; if (into != null) bx = into;
+            if (bx.Children.Count > 0) bx.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 2) });
+            try { return RowIn(icon, title, sub, state); } finally { bx = bx0; }
+        }
+        StackPanel RowIn(int icon, string title, string sub, CheckBox state)
+        {
             var dp = new DockPanel { Margin = new Thickness(0, 14) }; bx.Children.Add(dp);
             var tile = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(icon, 18, ShText2) };
             ((Control)tile.Child!).HorizontalAlignment = HorizontalAlignment.Center; ((Control)tile.Child).VerticalAlignment = VerticalAlignment.Center;
@@ -566,8 +572,9 @@ public partial class SettingsView : UserControl
         var ra = Row(0xf091, Tr("الإنجازات", "Achievements"), Tr("RetroAchievements: إنجازات للألعاب القديمة تطلع لك وأنت تلعب.", "RetroAchievements: achievements for the old games, as you play.") + (raUserNow != "" ? Tr($" داخل باسم: {raUserNow}", $" Signed in as {raUserNow}.") : "") + R, raOn);
         raPanel.Margin = new Thickness(0, 10, 0, 4); ra.Children.Add(raPanel);
         link.Margin = new Thickness(0, 8, 0, 0); ra.Children.Add(link); link.IsVisible = raUserNow == ""; 
-        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu."), fpsBox);
-        Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox);
+        fpsHold.Children.Clear(); mediaHold.Children.Clear();
+        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
+        Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox, KBox(mediaHold, pad: new Thickness(26, 8)));
         // Steam: only when it is here (OASIS_FAKE_STEAM=1 shows it, for pictures of the page)
         if (!steamHere && Environment.GetEnvironmentVariable("OASIS_FAKE_STEAM") != "1") return;
         var sb = KBox(kx, pad: new Thickness(20));
