@@ -339,6 +339,8 @@ public static class ModStore
                 else Directory.Move(r, to);
                 added.Add(Path.GetFileName(to));
             }
+            // (on at once: a name left switched off in Lichii by an older mod of the same name is taken off its list)
+            var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid)); if (off.RemoveAll(added.Contains) > 0) Setup.Cheats.SetLichiiDisabled(LiQt, Dec(tid), off);
             Ui.Log($"mods: added from {file}: {string.Join(", ", added)}"); return added;
         }
         finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
