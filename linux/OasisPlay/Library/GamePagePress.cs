@@ -36,7 +36,7 @@ public sealed partial class LibraryWindow
             SetHelp(); return;
         }
         if (b == Pads.North) { Favorite(s, game); SetHelp(); return; }
-        if (v.ModSide && (v.TabNow != PageView.Mods || v.PageFocus != LibraryView.FocusRows || v.ModNow is not { Opts.Count: > 0 })) v.ModSide = false;
+        if (v.ModSide && (!LibraryView.IsMods(v.TabNow) || v.PageFocus != LibraryView.FocusRows || v.ModNow is not { Opts.Count: > 0 })) v.ModSide = false;
         if (v.ModSide) { ModSidePress(b, side(b)); SetHelp(); return; }
         if (b == Pads.East) { LeavePage(); return; }   // (○: back to the games, wherever the arrows are)
         int sd = side(b);   // (1: towards the end side, where the tabs and rows are; -1: towards the cover)
@@ -82,7 +82,7 @@ public sealed partial class LibraryWindow
         if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = LibraryView.FocusPlay; }
         else if (b == Pads.Up) { if (v.OptSel > 0) v.OptSel--; else v.PageFocus = LibraryView.FocusTabs; }
         else if (tab == PageView.Manual) { if (b == Pads.South) OpenManual(); }
-        else if (tab == PageView.Mods)
+        else if (LibraryView.IsMods(tab))
         {
             // ✕ on / off; towards the box beside (◀ in Arabic): into the mod's choices, when it has some
             if (sd == 1 && v.ModNow is { Opts.Count: > 0 } om) { if (om.Installed) { v.ModSide = true; v.ModSideSel = 0; } else Say(Lang.Tr("شغّله أول عشان تغيّر خياراته", "Turn it on first to change its choices")); }
@@ -102,7 +102,7 @@ public sealed partial class LibraryWindow
     void ChangeOpt(int by)
     {
         if (v.Info == null || v.OptSel >= v.Options || v.TabNow == PageView.Manual) return;
-        if (v.TabNow == PageView.Mods)
+        if (LibraryView.IsMods(v.TabNow))
         {
             ToggleMod(); return;
         }
@@ -124,7 +124,7 @@ public sealed partial class LibraryWindow
     {
         var info = v.Info; if (info == null) return;
         if (which == PageView.Settings) { foreach (var x in info.Settings) x.Value = 0; GameSetting.Load(info.Key, info.Settings); }
-        else if (which == PageView.Mods) LoadMods(info);
+        else if (LibraryView.IsMods(which)) LoadMods(info);
         else if (which == PageView.Cheats) try { info.CheatVals = Setup.Cheats.Values(info.Cheats!); } catch (Exception e) { Ui.Log("library: cheats: " + e.Message); }
         v.Tab = which; v.Said = "";
     }
@@ -172,7 +172,7 @@ public sealed partial class LibraryWindow
     /// ✕ on a mod: downloads and installs it, or takes it out. One at a time; a child's account cannot
     void ToggleMod()
     {
-        var info = v.Info; if (info?.Mods is not { } l || v.OptSel >= l.Count) return;
+        var info = v.Info; if (info == null || v.ModList is not { } l || v.OptSel >= l.Count) return;
         if (info.ModBusy != "") { v.Said = info.ModBusy; return; }
         if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يثبّتها الكبار بس", "Only a grown-up can install mods")); return; }
         var m = l[v.OptSel]; bool take = m.Installed;

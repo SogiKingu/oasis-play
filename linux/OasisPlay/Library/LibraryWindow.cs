@@ -783,7 +783,7 @@ public sealed partial class LibraryWindow : Window
     List<(string button, string what)> PageHelp(string fav)
     {
         var tabs = v.Tabs(); var l = new List<(string, string)>(); string shoulders = Lang.En ? "L1 R1" : "R1 L1";
-        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
+        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.MyMods => Lang.Tr("مودك", "Your mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
         switch (v.PageFocus)
         {
             case LibraryView.FocusPlay:
@@ -803,9 +803,9 @@ public sealed partial class LibraryWindow : Window
                 l.Add(("▼", tabWord)); break;
             default:
                 if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
-                else if (v.TabNow == PageView.Mods)
+                else if (LibraryView.IsMods(v.TabNow))
                 {
-                    var sm = v.Info?.Mods is { } ml && v.OptSel < ml.Count ? ml[v.OptSel] : null; bool pk = sm?.Source is "cemu" or "own" or "rpcs3";
+                    var sm = v.ModList is { } ml && v.OptSel < ml.Count ? ml[v.OptSel] : null; bool pk = sm?.Source is "cemu" or "own" or "rpcs3";
                     if (v.ModSide) { l.Add((LeftRight, Lang.Tr("غيّر", "Change"))); l.Add(("✕", Lang.Tr("التالي", "Next"))); }
                     else if (sm?.Source == "add") l.Add(("✕", Lang.Tr("اختر ملف", "Pick a file")));
                     else if (sm != null)

@@ -9,7 +9,7 @@ using Avalonia.Media;
 
 namespace OasisPlay.Library;
 
-public enum PageView { Main, Settings, Cheats, Manual, Mods }
+public enum PageView { Main, Settings, Cheats, Manual, Mods, MyMods }
 
 public sealed partial class LibraryView
 {
@@ -31,7 +31,14 @@ public sealed partial class LibraryView
     public List<PageView> Tabs()
     {
         var l = new List<PageView>(); if (Info == null) return l;
-        if (Info.Settings.Count > 0) l.Add(PageView.Settings); if (Info.Cheats != null) l.Add(PageView.Cheats); if (Info.TitleId != "" && !(Info.Emu is "cemu" or "rpcs3" && Info.Mods is { Count: 0 })) l.Add(PageView.Mods); if (Info.Manual != null) l.Add(PageView.Manual);
+        if (Info.Settings.Count > 0) l.Add(PageView.Settings); if (Info.Cheats != null) l.Add(PageView.Cheats); if (Info.TitleId != "")
+        {
+            // «المودات»: the store's / Cemu's community packs / RPCS3's patches; «مودك»: the ones the player put there himself (on a Switch
+            // game always: «أضف مود من جهازك» is in it; on a Wii U game when there are some)
+            bool cp = Info.Emu is "cemu" or "rpcs3";
+            if (!(cp && Info.Mods is { } all && !all.Any(m => !Mine(m)))) l.Add(PageView.Mods);
+            if (Info.Emu == "lichii" || Info.Emu == "cemu" && Info.Mods is { } own && own.Any(Mine)) l.Add(PageView.MyMods);
+        } if (Info.Manual != null) l.Add(PageView.Manual);
         return l;
     }
     /// the tab shown: the chosen one when the game has it, else its first
@@ -128,7 +135,7 @@ public sealed partial class LibraryView
         // the tabs and their panel at the bottom, as tall as their rows (or the picture beside them) need; the story takes the room over them
         var tabs = Tabs(); var tab = TabNow; int rows = tab == PageView.Manual ? 1 : Options;
         double lineH = Ds.Body * UT * 1.6, tabsH = (Ds.PillH + 12) * U, listW = Math.Min(800 * U, col.Width * 0.6), gapP = 28 * U, sideW = col.Width - listW - gapP;
-        double rowsH = (Math.Min(Math.Max(rows, 1), 6) * Ds.RowH + 2 * Ds.S4) * U + (tab == PageView.Settings ? 110 * U : tab is PageView.Cheats or PageView.Mods ? 44 * U : 0);
+        double rowsH = (Math.Min(Math.Max(rows, 1), 6) * Ds.RowH + 2 * Ds.S4) * U + (tab == PageView.Settings ? 110 * U : tab is PageView.Cheats or PageView.Mods or PageView.MyMods ? 44 * U : 0);
         double sideNeed = tab == PageView.Settings && sideW >= 240 * U ? sideW * 9 / 16 + 44 * U : 0;
         double panelH = Math.Max(Math.Max(rowsH, sideNeed), 220 * U), storyMin = game.Desc != "" ? lineH + Ds.S5 * U : 0;
         panelH = Math.Max(200 * U, Math.Min(panelH, bottom * U - y - storyMin - tabsH - Ds.S5 * U));
@@ -152,7 +159,7 @@ public sealed partial class LibraryView
             double pad = 6, x = pad; var parts = new List<(PageView t, string g, string w, double width)>();
             foreach (var t in tabs)
             {
-                var (g, ar, en) = t switch { PageView.Settings => ("\uf1de", "إعدادات اللعبة", "Game settings"), PageView.Cheats => ("\ue2ca", "أكواد الغش", "Cheats"), PageView.Mods => ("\uf12e", "المودات", "Mods"), _ => ("\uf02d", "دليل اللعبة", "Game manual") };
+                var (g, ar, en) = t switch { PageView.Settings => ("\uf1de", "إعدادات اللعبة", "Game settings"), PageView.Cheats => ("\ue2ca", "أكواد الغش", "Cheats"), PageView.Mods => ("\uf12e", "المودات", "Mods"), PageView.MyMods => ("\uf007", "مودك", "Your mods"), _ => ("\uf02d", "دليل اللعبة", "Game manual") };
                 var ft = T(Lang.Tr(ar, en), Ds.Button * UT, Th.Text, 0, 1, Bold); parts.Add((t, g, Lang.Tr(ar, en), ft.Width / U + Ds.IconM + Ds.S3 + 2 * 26));
             }
             double gw = parts.Sum(p => p.width) + pad * 2 + (parts.Count - 1) * 4;
@@ -194,12 +201,12 @@ public sealed partial class LibraryView
             // a word about the tab, in a box as tall as the rows' panel
             dc.DrawRectangle(Br(A(Th.Text, Day ? 0.35 : 0.04)), new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), side, Ds.RBox * U, Ds.RBox * U);
             double px = Ds.BoxPadX * U, by = side.Y + Ds.BoxPadY * U; var inner = side.Deflate(new Thickness(px, 0));
-            var title = tab == PageView.Cheats ? Lang.Tr("عن الأكواد", "About cheats") : tab == PageView.Mods ? ModTitle() : Lang.Tr("عن الدليل", "About the manual");
+            var title = tab == PageView.Cheats ? Lang.Tr("عن الأكواد", "About cheats") : IsMods(tab) ? ModTitle() : Lang.Tr("عن الدليل", "About the manual");
             var tt = T(title, Ds.BoxTitle * UT, Th.Text, inner.Width - 40 * U, 1, Bold); double isz = Ds.IconL * U;
             IconAt(dc, "\uf129", isz / 1.2, Th.Text, new Point(Rtl ? inner.Right - isz / 2 : inner.X + isz / 2, by + tt.Height / 2));
             dc.DrawText(tt, new Point(Rtl ? inner.Right - isz - Ds.S3 * U - tt.Width : inner.X + isz + Ds.S3 * U, by)); by += tt.Height + Ds.S3 * U;
-            if (tab == PageView.Mods && PageFocus == FocusRows && ModNow is { Opts.Count: > 0 } om) { ModOpts(dc, inner, by, side, om); return; }
-            var words = tab == PageView.Mods ? ModWords() : tab == PageView.Cheats
+            if (IsMods(tab) && PageFocus == FocusRows && ModNow is { Opts.Count: > 0 } om) { ModOpts(dc, inner, by, side, om); return; }
+            var words = IsMods(tab) ? ModWords() : tab == PageView.Cheats
                 ? Lang.Tr("الكود يشتغل مع اللعبة من أول ما تفتحها، ويبقى لهاللعبة بس. بعض الأكواد تخرّب ملف الحفظ لو تركتها شغّالة، فاطفها قبل ما تحفظ. لو صار شي غريب في اللعبة وقّفه من هنا.",
                           "A cheat works from the moment the game starts, for this game only. Some cheats can break a save if left on, so turn them off before you save. If the game acts strangely, turn it off here.")
                 : Lang.Tr("كتيّب اللعبة الأصلي، صفحة صفحة. الأسهم تقلّب الصفحات، و✕ يكبّر الصفحة.", "The game's own booklet, page by page. The arrows turn the pages and ✕ zooms in.");
@@ -234,7 +241,7 @@ public sealed partial class LibraryView
             if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
             else if (i > optFirst && !(focus && i - 1 == OptSel)) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(b.X + 12 * U, b.Y, b.Width - 24 * U, Math.Max(1, U)));
             double ip = 24 * U, cy = b.Center.Y;
-            if (tab == PageView.Mods && Info!.Mods![i].Source == "add")
+            if (IsMods(tab) && ModList![i].Source == "add")
             {
                 // «أضف مود من جهازك…»: a plus, the words and a chevron, like the manual's row
                 double isz = Ds.IconM * U; IconAt(dc, "\u002b", isz / 1.2, Th.Selected, new Point(Rtl ? b.Right - ip - isz / 2 : b.X + ip + isz / 2, cy));
@@ -242,8 +249,8 @@ public sealed partial class LibraryView
                 dc.DrawText(at, new Point(Rtl ? b.Right - ip - isz - Ds.S3 * U - at.Width : b.X + ip + isz + Ds.S3 * U, cy - at.Height / 2));
                 Chevron(dc, Rtl ? b.X + ip : b.Right - ip - 7 * U, cy, 7 * U, Rtl, A(Th.Text, 0.6)); continue;
             }
-            bool choice = tab == PageView.Mods && Info!.Mods![i].Source == "choice"; double ind = choice ? 30 * U : 0;   // (a pack's choice: in from its pack, quieter)
-            var name = T(Lang.Tr(row.ar, row.en), (choice ? Ds.Small : Ds.Label) * UT, choice ? Th.Text2 : Th.Text, (tab == PageView.Mods && !choice ? b.Width - 2 * ip - Ds.SwitchW * U - Ds.S5 * U - (Info!.Mods![i].Opts.Count > 0 ? 100 * U : 0) : b.Width * 0.5) - ind, 1, on ? Bold : Medium);   // (a mod's switch is narrow: its name gets the rest)
+            bool choice = IsMods(tab) && ModList![i].Source == "choice"; double ind = choice ? 30 * U : 0;   // (a pack's choice: in from its pack, quieter)
+            var name = T(Lang.Tr(row.ar, row.en), (choice ? Ds.Small : Ds.Label) * UT, choice ? Th.Text2 : Th.Text, (IsMods(tab) && !choice ? b.Width - 2 * ip - Ds.SwitchW * U - Ds.S5 * U - (ModList![i].Opts.Count > 0 ? 100 * U : 0) : b.Width * 0.5) - ind, 1, on ? Bold : Medium);   // (a mod's switch is narrow: its name gets the rest)
             dc.DrawText(name, new Point(Rtl ? b.Right - ip - ind - name.Width : b.X + ip + ind, cy - name.Height / 2));
             double endX = Rtl ? b.X + ip : b.Right - ip;   // (the end side of the row: the value from here inwards)
             if (!set && row.optAr.Length == 2 && !choice)
@@ -253,7 +260,7 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(onV ? Ds.AccGrad : Br(A(Th.Text, 0.18)), null, t, sh / 2, sh / 2);
                 double kr = sh / 2 - 4 * U, kx = (onV != Rtl) ? t.Right - sh / 2 : t.X + sh / 2;
                 dc.DrawEllipse(Br(onV ? Ds.AccInkColor : Th.Text), null, new Point(kx, cy), kr, kr);
-                if (tab == PageView.Mods && Info!.Mods![i].Opts is { Count: > 0 } ol && (ol.Count > 1 ? ol.Count : ol[0].Choices.Count) is var oc)   // (its choices are in the box beside: how many, and the way there)
+                if (IsMods(tab) && ModList![i].Opts is { Count: > 0 } ol && (ol.Count > 1 ? ol.Count : ol[0].Choices.Count) is var oc)   // (its choices are in the box beside: how many, and the way there)
                 {
                     var ot = T(OptsWord(oc), Ds.Caption * UT, Th.Text2, 0, 1, Medium); double cw = 6 * U, g = Ds.S3 * U;
                     double ox = Rtl ? t.Right + Ds.S4 * U + cw + g : t.X - Ds.S4 * U - cw - g - ot.Width;
@@ -296,7 +303,7 @@ public sealed partial class LibraryView
             Para(dc, note, Ds.Small * UT, A(Th.Text, 0.72), new Rect(area.X + 12 * U, y + 16 * U, area.Width - 24 * U, 0), 2, Regular, Ds.Small * UT * 1.55);
             y += about;
         }
-        string under = Said != "" ? Said : tab == PageView.Mods ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
+        string under = Said != "" ? Said : IsMods(tab) ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
             : Lang.Tr($"تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها. {Info!.CheatVals.Count(v => v > 0)} من {n} شغّالة.", $"Kept for this game only; they work when you start it. {Info!.CheatVals.Count(v => v > 0)} of {n} on.");
         if (n > fit) under = Lang.Tr($"{last + 1} من {n}  ·  ", $"{last + 1} of {n}  ·  ") + under;
         var ut = T(under, Ds.Caption * UT, Said != "" ? Th.Selected : Th.Text2, area.Width - 24 * U, 1, Medium);
@@ -326,37 +333,55 @@ public sealed partial class LibraryView
     (string ar, string en, string[] optAr, string[] optEn, int value) Row(int i)
     {
         if (TabNow == PageView.Settings) { var s = Info!.Settings[i]; return (s.Ar, s.En, s.OptAr, s.OptEn, s.Value); }
-        if (TabNow == PageView.Mods)
+        if (IsMods(TabNow))
         {
             // a mod: its name with what kind it is, and a switch (in Lichii or not)
-            var m = Info!.Mods![i];
+            var m = ModList![i];
             if (m.Source == "add") return ("أضف مود من جهازك…", "Add a mod from this PC…", Array.Empty<string>(), Array.Empty<string>(), 0);
             if (m.Source == "choice")   // (a choice inside the Wii U pack above it: its presets between two arrows)
             {
                 string cn = m.Cat == "" ? "" : Iso(m.Cat);
                 return (cn == "" ? "الخيار" : cn, cn == "" ? "Preset" : cn, m.Choices.Select(Iso).ToArray(), m.Choices.ToArray(), m.Pick);
             }
+            if (TabNow == PageView.MyMods) return (Iso(m.Name), m.Name, new[] { "مطفّي", "شغّال" }, new[] { "Off", "On" }, m.Installed ? 1 : 0);   // (all of them his: no kind word)
             var (ka, ke) = ModKind(m.Type); string name = Iso(m.Name) + "  ·  ";
             return (name + ka, name + ke, new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, m.Installed ? 1 : 0);   // (a switch: the words are not shown)
         }
         var c = Info!.Cheats!.items[i]; int v = i < Info.CheatVals.Length ? Info.CheatVals[i] : 0;
         return (c.ar, c.en, c.opts.Select(o => o.ar).ToArray(), c.opts.Select(o => o.en).ToArray(), Math.Clamp(v, 0, Math.Max(0, c.opts.Count - 1)));
     }
-    public int Options => Info == null ? 0 : TabNow switch { PageView.Settings => Info.Settings.Count, PageView.Cheats => Info.Cheats?.items.Count ?? 0, PageView.Manual => 1, PageView.Mods => Info.Mods?.Count ?? 0, _ => 0 };
-    public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : TabNow == PageView.Mods ? Info!.Mods?.Select(m => m.Source == "choice" ? m.Pick : m.Installed ? 1 : 0).ToArray() ?? Array.Empty<int>() : (int[])Info!.CheatVals.Clone();
+    public int Options => Info == null ? 0 : TabNow switch { PageView.Settings => Info.Settings.Count, PageView.Cheats => Info.Cheats?.items.Count ?? 0, PageView.Manual => 1, PageView.Mods or PageView.MyMods => ModList?.Count ?? 0, _ => 0 };
+    public int[] OptNow() => TabNow == PageView.Settings ? Info!.Settings.Select(s => s.Value).ToArray() : IsMods(TabNow) ? ModList?.Select(m => m.Source == "choice" ? m.Pick : m.Installed ? 1 : 0).ToArray() ?? Array.Empty<int>() : (int[])Info!.CheatVals.Clone();
 
     // ================= the mods (ModStore.cs: Lichii's catalog)
     static (string ar, string en) ModKind(string t) => t switch
     {
         "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), "patch" => ("باتش", "Patch"), _ => ("مود", "Mod"),
     };
-    public StoreMod? ModNow => Info?.Mods is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
+    public static bool IsMods(PageView t) => t is PageView.Mods or PageView.MyMods;
+    /// the player's own: a Switch mod folder or a Wii U pack he put there, the «أضف مود من جهازك» row, a choice of one of his packs
+    public static bool Mine(StoreMod m) => m.Source is "own" or "add" || m is { Source: "cemu", Type: "own" } || m.Parent is { } p && Mine(p);
+    List<StoreMod>? modAll, modTab; bool modMine; int modN;
+    /// the shown tab's rows: «مودك» his own, «المودات» the rest (one list loaded, the same mods in both: a switch changes it everywhere)
+    public List<StoreMod>? ModList
+    {
+        get
+        {
+            var all = Info?.Mods; bool mine = TabNow == PageView.MyMods; if (all == null) return null;
+            if (!ReferenceEquals(all, modAll) || mine != modMine || all.Count != modN) { modAll = all; modMine = mine; modN = all.Count; modTab = all.Where(m => Mine(m) == mine).ToList(); }
+            return modTab;
+        }
+    }
+    public StoreMod? ModNow => ModList is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
     static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
-    string ModTitle() => ModNow is { Source: "add" } && PageFocus == FocusRows ? Lang.Tr("مودك من جهازك", "Your own mod") : ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
+    string ModTitle() => ModNow is { Source: "add" } && PageFocus == FocusRows ? Lang.Tr("مودك من جهازك", "Your own mod") : ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : TabNow == PageView.MyMods ? Lang.Tr("عن مودك", "About your mods") : Lang.Tr("عن المودات", "About mods");
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
     {
+        if (TabNow == PageView.MyMods && (ModNow is null || PageFocus != FocusRows))
+            return Info.Emu == "cemu" ? Lang.Tr("الحزم اللي حطّيتها أنت في مجلد graphicPacks حق Cemu لهاللعبة. ✕ يشغّلها أو يطفّيها، وملفاتها ما تنمسح.", "The packs you put in Cemu's graphicPacks folder for this game. ✕ turns one on or off; its files are never deleted.")
+                : Lang.Tr("المودات اللي حطّيتها أنت لهاللعبة في مجلد مودات Lichii، أو أضفتها من جهازك. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "The mods you put in Lichii's mods folder for this game, or added from this PC. ✕ turns one on or off; its files are never deleted.");
         if (Info!.Emu == "rpcs3" && (ModNow is not { } p3 || PageFocus != FocusRows))
             return Lang.Tr("باتشات RPCS3 لهاللعبة، من مجتمع RPCS3 (قاعدة باتشاته الرسمية): تفك قفل الإطارات أو تحسّن الصورة أو تصلّح مشاكل. تشغّلها أو تطفّيها لهاللعبة بس، وتشتغل من أول ما تفتحها. هي نفسها اللي في «ملفات اللعبة».",
                 "RPCS3's patches for this game, by the RPCS3 community (its official patch list): they unlock the frame rate, improve the picture or fix problems. Turn them on or off for this game; they work from the next start. They are the same ones as in Game files.");
@@ -379,21 +404,22 @@ public sealed partial class LibraryView
             + (m.Source is not ("cemu" or "rpcs3") ? Lang.Tr("، عن طريق متجر Lichii", ", through Lichii's store") : "");
         if (m is { Source: "cemu", Type: "own" })
             s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + Lang.Tr("حزمة حطّيتها أنت في مجلد graphicPacks حق Cemu. ✕ يشغّلها أو يطفّيها، وملفاتها ما تنمسح.", "A pack you put in Cemu's graphicPacks folder. ✕ turns it on or off; its files are never deleted.");
-        if (m.Source == "cemu" && Info.Mods!.Any(c => c.Parent == m)) return s + "\n" + Lang.Tr("خياراته تحته. لو صار شي غريب في اللعبة طفّه من هنا.", "Its choices are under it. If the game looks wrong, turn it off here.");
+        if (m.Source == "cemu" && ModList!.Any(c => c.Parent == m)) return s + "\n" + Lang.Tr("خياراته تحته. لو صار شي غريب في اللعبة طفّه من هنا.", "Its choices are under it. If the game looks wrong, turn it off here.");
         if (m.Source is "cemu" or "rpcs3") return s + "\n" + Lang.Tr("لو صار شي غريب في اللعبة طفّه من هنا.", "If the game looks wrong, turn it off here.");
         return s + "\n" + Lang.Tr("ما أحد يضمن إنه يشتغل مع نسختك من اللعبة. لو صار شي غريب شيله من هنا.", "Nobody promises it works with your copy of the game. If something looks wrong, take it out here.");
     }
     string ModsUnder(int n)
     {
         bool cemu = Info!.Emu is "cemu" or "rpcs3", ps3 = Info.Emu == "rpcs3";
-        if (Info.Mods == null) return Info.ModsWhy != "" ? Info.ModsWhy : ps3 ? Lang.Tr("يدوّر على باتشات RPCS3…", "Looking for RPCS3's patches…") : cemu ? Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…") : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
+        if (ModList == null) return Info.ModsWhy != "" ? Info.ModsWhy : ps3 ? Lang.Tr("يدوّر على باتشات RPCS3…", "Looking for RPCS3's patches…") : cemu ? Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…") : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
         if (n == 0) return ps3 ? Lang.Tr("ما فيه باتشات RPCS3 لهاللعبة.", "RPCS3 has no patches for this game.") : cemu ? Lang.Tr("ما فيه حزم Cemu لهاللعبة.", "Cemu has no packs for this game.") : Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
-        int on = Info.Mods.Count(m => m.Installed && m.Source != "choice"); n = Info.Mods.Count(m => m.Source is not ("add" or "choice"));
+        int on = ModList.Count(m => m.Installed && m.Source != "choice"); n = ModList.Count(m => m.Source is not ("add" or "choice"));
+        if (TabNow == PageView.MyMods)
+            return n == 0 ? Lang.Tr("ما عندك مودات لهاللعبة للحين. اختر «أضف مود من جهازك» فوق.", "No mods of yours for this game yet. Pick «Add a mod from this PC» above.")
+                : Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة، وملفاتها ما تنمسح.", $"✕ turns it on or off. {on} of {n} on; their files are never deleted.");
         if (!cemu && Info.ModsWhy != "") return Info.ModsWhy;
-        if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين. تقدر تضيف مودك من فوق.", "Lichii's store has no mods for this game yet. You can add your own above.");
+        if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين. تقدر تضيف مودك من قسم «مودك».", "Lichii's store has no mods for this game yet. You can add your own in «Your mods».");
         if (cemu) return Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة.", $"✕ turns it on or off. {on} of {n} on.");
-        int own = Info.Mods.Count(m => m.Source == "own"), ownOn = Info.Mods.Count(m => m.Source == "own" && m.Installed), st = n - own, stOn = on - ownOn;
-        if (own > 0) return Lang.Tr($"مودك: {ownOn} من {own} شغّالة  ·  المتجر: {stOn} من {st} مثبّتة", $"Yours: {ownOn} of {own} on  ·  Store: {stOn} of {st} installed");
         return Lang.Tr($"✕ يثبّته أو يشيله. {on} من {n} مثبّتة.", $"✕ installs it or takes it out. {on} of {n} installed.");
     }
 
