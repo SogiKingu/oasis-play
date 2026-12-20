@@ -59,7 +59,7 @@ public class Pad
     public int SdlType;   // what SDL says the pad is: licensed pads from other makers (Nacon, Hori...) are known by it
     public string OpenError = "", Mapping = "";   // why SDL could not open it (Handle 0); its SDL mapping (the pad report, PadTest)
     // how each emulator knows this pad (same as the Windows launcher's PadInfo)
-    public int PlayerIndex = -1, SdlSlot, TouchpadButton = -1;   // SdlSlot: "SDL-n" in DuckStation / PCSX2; TouchpadButton: raw button (Lichii)
+    public int PlayerIndex = -1, SdlSlot, TouchpadButton = -1, BackButton = -1;   // SdlSlot: "SDL-n" in DuckStation / PCSX2; TouchpadButton, BackButton (Select / Create): raw buttons (Lichii)
     public string Guid = "", GuidNoCrc = "";                     // SDL GUID (Cemu), and with the CRC bytes zeroed (Lichii)
 }
 
@@ -146,7 +146,7 @@ public static class Pads
                 int slot = p.PlayerIndex; if (slot < 0 || List.Any(q => q.SdlSlot == slot)) { slot = 0; while (List.Any(q => q.SdlSlot == slot)) slot++; }
                 p.SdlSlot = slot;
                 var mp = Sdl.SDL_GetGamepadMappingForID(id);
-                if (mp != IntPtr.Zero) { p.Mapping = Marshal.PtrToStringUTF8(mp) ?? ""; var m = System.Text.RegularExpressions.Regex.Match(p.Mapping, @"(?:^|,)touchpad:b(\d+)"); if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value); Sdl.SDL_free(mp); }
+                if (mp != IntPtr.Zero) { p.Mapping = Marshal.PtrToStringUTF8(mp) ?? ""; var m = System.Text.RegularExpressions.Regex.Match(p.Mapping, @"(?:^|,)touchpad:b(\d+)"); if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value); m = System.Text.RegularExpressions.Regex.Match(p.Mapping, @"(?:^|,)back:b(\d+)"); if (m.Success) p.BackButton = int.Parse(m.Groups[1].Value); Sdl.SDL_free(mp); }
             }
             catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
             if (p.Handle == IntPtr.Zero) { p.OpenError = Sdl.Error(); Ui.Log($"pad not opened: {p.Name} {p.Vendor:X4}:{p.Product:X4} type {p.SdlType}: {p.OpenError}"); }

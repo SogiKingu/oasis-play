@@ -59,8 +59,22 @@ public class GameSetting
         if (emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin" && RaSignedIn()) l.Add(OnOff("hardcore", "Hardcore mode", "وضع التحدي (Hardcore)"));
         // the frame counter: ours on Windows (any emulator), the emulators' own on Linux
         if (win || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الإطارات"));
+        if (TouchSelHas(emu, core)) l.Add(OnOff("touchsel", "Select on the touchpad", "Select على لوحة اللمس"));
         return l;
     }
+    // ---- «Select على لوحة اللمس» (a PlayStation pad's touchpad): the game's Select / "−" on the big touchpad, and Oasis Play's menu on a
+    // quick press of the small Select (Create / Share) instead. The emulators that can take the touchpad as a button: Lichii, Cemu,
+    // DuckStation, PCSX2, and RetroArch's systems with a Select on Windows (its Linux driver does not see the touchpad's click).
+    // RPCS3 has no touchpad button to bind; GameCube, N64 and the Sega systems have no Select.
+    static readonly string[] TouchSelCores = { "mesen", "snes9x", "mgba", "azahar", "melondsds" };
+    public static bool TouchSelHas(string emu, string core) => emu is "lichii" or "fritchii" or "cemu" or "duckstation" or "pcsx2" || emu == "retroarch" && OperatingSystem.IsWindows() && TouchSelCores.Contains(core);
+    /// on by itself (Setup): games whose PlayStation button mods show the touchpad for "−" (TOTK, Super Mario Odyssey) or whose map is
+    /// "−" (Breath of the Wild on Wii U)
+    public static bool TouchSelDefault(string emu, string rom) =>
+        emu is "lichii" or "fritchii" && System.Text.RegularExpressions.Regex.IsMatch(rom, "Tears of the Kingdom|Super Mario Odyssey", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        || emu == "cemu" && System.Text.RegularExpressions.Regex.IsMatch(rom, "Breath of the Wild|U-King", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    /// this game's choice (its own "on" / "off", else the default)
+    public static bool TouchSel(string emu, string core, string rom, string? own) => TouchSelHas(emu, core) && (own is "on" ? true : own is "off" ? false : TouchSelDefault(emu, rom));
     static GameSetting OnOff(string id, string en, string ar) => Make(id, en, ar, new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
     /// RetroArch's 2D systems (aspect ratio, sharp pixels) and the light ones (rewind and less input delay are cheap there)
     public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };
@@ -556,11 +570,12 @@ public partial class MenuWindow : Window
     }
 
     // the controller shortcuts for player 1's pad: how it opens this menu, then Select combos
+    public static bool SelectMenu;   // this game has Select on the touchpad: a quick press of Select is the menu (Launcher)
     static List<(string icons, string en, string ar)> ShortcutList(Pad? pad)
     {
-        string mode = Pads.MenuMode(pad);
+        string mode = Pads.MenuMode(pad); if (mode == "touch" && SelectMenu && pad is { HasTouchpad: true }) mode = "select";
         return new List<(string icons, string en, string ar)> {
-            mode == "home" ? ("home", "Menu", "القائمة") : mode == "startselect" ? ("select+options", "Menu", "القائمة") : mode == "share" ? ("share", "Menu", "القائمة") : mode == "sticks" ? ("l3+r3", "Menu", "القائمة") : ("touchpad", "Menu", "القائمة"),
+            mode == "home" ? ("home", "Menu", "القائمة") : mode == "startselect" ? ("select+options", "Menu", "القائمة") : mode == "share" ? ("share", "Menu", "القائمة") : mode == "sticks" ? ("l3+r3", "Menu", "القائمة") : mode == "select" ? ("select", "Menu (quick press)", "القائمة (ضغطة سريعة)") : ("touchpad", "Menu", "القائمة"),
             ("select+r1", "Save", "احفظ مكانك"), ("select+l1", "Load", "رجّع مكان محفوظ"), ("select+r2", "Unlock (hold)", "فك الفريمات") }
             .Concat(Pads.CloseCombo ? new[] { ("select+options", "Close (hold)", "اقفل اللعبة (اضغط مطوّل)") } : Array.Empty<(string, string, string)>()).ToList();
     }

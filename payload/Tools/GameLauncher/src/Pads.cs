@@ -22,7 +22,7 @@ namespace GameLauncher
         public string Guid;       // SDL GUID as hex, CRC included (Cemu)
         public string GuidNoCrc;  // SDL GUID with CRC bytes zeroed (yuzu-based: Lichii, Fritchii, Citra)
         public bool HasTouchpad;         // PlayStation / Nacon: the touchpad opens our menu. Xbox and others have none: no menu, plain play
-        public int TouchpadButton = -1;  // raw joystick button of the touchpad (from the SDL mapping, e.g. "touchpad:b11"), -1 if none
+        public int TouchpadButton = -1, BackButton = -1;   // (BackButton: Select / Create the same way, "back:b4")  // raw joystick button of the touchpad (from the SDL mapping, e.g. "touchpad:b11"), -1 if none
         public bool HasShare;            // a Share / Capture button that reaches us (SDL Misc1): it opens our menu when there is no touchpad
         public bool HasStickClicks;      // both sticks click (L3 / R3): holding the two together opens our menu on any pad
         public bool HasGuide;            // a Home button (Xbox logo, PS button, Home): opens our menu when the player chose it (Pads.MenuButton)
@@ -164,6 +164,8 @@ namespace GameLauncher
                     var mapping = U8(mp); Sdl3.SDL_free(mp);
                     var m = System.Text.RegularExpressions.Regex.Match(mapping, @"(?:^|,)touchpad:b(\d+)");
                     if (m.Success) p.TouchpadButton = int.Parse(m.Groups[1].Value);
+                    m = System.Text.RegularExpressions.Regex.Match(mapping, @"(?:^|,)back:b(\d+)");
+                    if (m.Success) p.BackButton = int.Parse(m.Groups[1].Value);
                 }
                 p.Handle = Sdl3.SDL_OpenGamepad(id);
                 if (p.Handle != IntPtr.Zero) p.HasTouchpad = Sdl3.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl3.SDL_GetNumGamepadTouchpads(p.Handle) > 0;

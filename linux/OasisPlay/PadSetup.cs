@@ -42,7 +42,8 @@ public static class PadSetup
         return all.Take(max).ToList();
     }
 
-    public static void Apply(string emu, string core, string rom)
+    /// touchSel: «Select على لوحة اللمس» for this game (Game settings): the game's Select / "−" on the touchpad of the pads that have one
+    public static void Apply(string emu, string core, string rom, bool touchSel = false)
     {
         var players = Players(emu == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" ? 1 : 4);
         if (players.Count == 0) { Ui.Log("pads: none, emulator settings left as they are"); return; }
@@ -51,11 +52,11 @@ public static class PadSetup
         {
             switch (emu)
             {
-                case "duckstation": SdlSlots(Path.Combine(H, ".local/share/duckstation/settings.ini"), "duckstation-pad.txt", players, "ControllerPorts", "MultitapMode", "Port1Only", "Disabled"); break;
-                case "pcsx2": SdlSlots(Path.Combine(H, ".config/PCSX2/inis/PCSX2.ini"), "pcsx2-pad.txt", players, "Pad", "MultitapPort1", "true", "false"); break;
+                case "duckstation": SdlSlots(Path.Combine(H, ".local/share/duckstation/settings.ini"), "duckstation-pad.txt", players, "ControllerPorts", "MultitapMode", "Port1Only", "Disabled", touchSel); break;
+                case "pcsx2": SdlSlots(Path.Combine(H, ".config/PCSX2/inis/PCSX2.ini"), "pcsx2-pad.txt", players, "Pad", "MultitapPort1", "true", "false", touchSel); break;
                 case "dolphin": Dolphin(players, rom); break;
-                case "lichii": Lichii(players, rom); break;
-                case "cemu": Cemu(players); break;
+                case "lichii": Lichii(players, touchSel); break;
+                case "cemu": Cemu(players, touchSel); break;
                 case "rpcs3": Rpcs3(players); break;
             }
         }
@@ -72,14 +73,16 @@ public static class PadSetup
     }
 
     // 2 players or fewer: no multitap (player 1 = Pad1, player 2 = Pad2); 3 or 4: multitap on port 1, players on 1A 1B 1C 1D = Pad1 Pad3 Pad4 Pad5
-    static void SdlSlots(string ini, string template, List<Pad> players, string mtSec, string mtKey, string on, string off)
+    static void SdlSlots(string ini, string template, List<Pad> players, string mtSec, string mtKey, string on, string off, bool touchSel)
     {
         var t = Read(ini); var tpl = Tpl(template); bool multi = players.Count > 2; var padFor = multi ? new[] { 1, 3, 4, 5 } : new[] { 1, 2 };
         t = SetKey(t, mtSec, mtKey, multi ? on : off);
         for (int pad = 1; pad <= 5; pad++)
         {
             int pi = Array.IndexOf(padFor, pad);
-            t = SetSection(t, "Pad" + pad, pi >= 0 && pi < players.Count ? Regex.Replace(tpl, @"SDL-\d+/", $"SDL-{players[pi].SdlSlot}/") : "Type = None");
+            var body = pi >= 0 && pi < players.Count ? Regex.Replace(tpl, @"SDL-\d+/", $"SDL-{players[pi].SdlSlot}/") : "Type = None";
+            if (pi >= 0 && pi < players.Count && touchSel && players[pi].HasTouchpad) body = Regex.Replace(body, @"(?m)^(Select = SDL-\d+/)Back\b", "${1}Touchpad");   // (Select on the touchpad)
+            t = SetSection(t, "Pad" + pad, body);
         }
         var hk = Section(t, "Hotkeys"); if (hk != null) t = SetSection(t, "Hotkeys", Regex.Replace(hk, @"SDL-\d+/", $"SDL-{players[0].SdlSlot}/"));
         Write(ini, t);
@@ -107,7 +110,7 @@ public static class PadSetup
     }
 
     // Lichii: our layout for every player, each on their own pad (its full SDL GUID: on Linux Lichii keeps the CRC bytes, unlike Windows; and which of the same pads it is)
-    static void Lichii(List<Pad> players, string rom)
+    static void Lichii(List<Pad> players, bool touchSel)
     {
         var ini = Path.Combine(H, ".config/lichii/qt-config.ini"); var t = Read(ini);
         // handheld mode (weak PCs, Guard): player 1 is the Switch's own "handheld" controller (type 4, slot 8), or the games ignore it
@@ -126,8 +129,9 @@ public static class PadSetup
             {
                 var nl = Regex.Replace(l, "^player_0_", $"player_{i}_");
                 if (nl.Contains("engine:sdl")) nl = Regex.Replace(Regex.Replace(nl, "guid:[0-9a-f]+", "guid:" + p.Guid), @"port:\d+", "port:" + port);
-                // TOTK / Super Mario Odyssey: their PlayStation button mods show the touchpad for "−", so "−" goes on the touchpad
-                if (Regex.IsMatch(rom, "Tears of the Kingdom|Super Mario Odyssey") && Regex.IsMatch(nl, @"^player_\d+_button_minus=") && nl.Contains("engine:sdl") && p.TouchpadButton >= 0) nl = Regex.Replace(nl, @"button:\d+", "button:" + p.TouchpadButton);
+                // Select on the touchpad (on by itself in TOTK / Super Mario Odyssey: their PlayStation button mods show the touchpad for "−")
+                // ("−" in the template is the touchpad of a DualSense: off, it goes on Select / Create)
+                if (Regex.IsMatch(nl, @"^player_\d+_button_minus=") && nl.Contains("engine:sdl") && (touchSel ? p.TouchpadButton : p.BackButton) is >= 0 and var mb) nl = Regex.Replace(nl, @"button:\d+", "button:" + mb);
                 o.Add(nl); if (i == 0) p0.Add(nl);
             }
         }
@@ -136,8 +140,8 @@ public static class PadSetup
         Write(ini, SetSection(t, "Controls", string.Join("\n", o)));
     }
 
-    // Wii U: a profile per player as a Pro Controller; "−" on the touchpad, or on Select for a pad without one
-    static void Cemu(List<Pad> players)
+    // Wii U: a profile per player as a Pro Controller; "−" on the touchpad (Select on the touchpad), else on Select
+    static void Cemu(List<Pad> players, bool touchSel)
     {
         var dir = Path.Combine(H, ".config/Cemu/controllerProfiles"); var blk = Tpl("cemu-controller-block.xml"); Directory.CreateDirectory(dir);
         for (int i = 0; i < 8; i++)
@@ -146,7 +150,7 @@ public static class PadSetup
             if (i >= players.Count) { if (File.Exists(f)) File.Delete(f); continue; }
             var p = players[i]; int k = Pads.List.Where(q => q.Guid == p.Guid).ToList().IndexOf(p);
             var b = blk.Replace("{UUID}", $"{k}_{p.Guid}").Replace("{NAME}", System.Security.SecurityElement.Escape(p.Name));
-            if (!p.HasTouchpad) b = Regex.Replace(b, @"(<mapping>10</mapping>\s*<button>)20(</button>)", "${1}4${2}");
+            if (!p.HasTouchpad || !touchSel) b = Regex.Replace(b, @"(<mapping>10</mapping>\s*<button>)20(</button>)", "${1}4${2}");   // "−" on the touchpad (Select on the touchpad), else on Select
             File.WriteAllText(f, $"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<emulated_controller>\n\t<type>Wii U Pro Controller</type>\n{b}\n</emulated_controller>\n");
         }
     }

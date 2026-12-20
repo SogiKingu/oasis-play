@@ -431,6 +431,23 @@ try {
   }
 } catch { Log "player saves: $_" }
 
+# «Select على لوحة اللمس» (Game settings, as GameSetting.TouchSel in the games window): the game's Select / "−" on the touchpad and the
+# menu on a quick press of Select. This game's own choice, else on for TOTK / Super Mario Odyssey / Breath of the Wild only
+$touchSel = $false
+if ($Emu -in 'lichii', 'fritchii', 'cemu', 'duckstation', 'pcsx2' -or ($Emu -eq 'retroarch' -and $Core -in 'mesen', 'snes9x', 'mgba', 'azahar', 'melondsds')) {
+  $tsOwn = ''
+  try {
+    $tsFile = Join-Path $root 'Tools\game-settings.json'
+    if (Test-Path -LiteralPath $tsFile) {
+      $tsAll = Get-Content -LiteralPath $tsFile -Raw -Encoding UTF8 | ConvertFrom-Json; $r0 = [IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
+      $tsF = [IO.Path]::GetFullPath($gsRom); $tsKey = if ($tsF.StartsWith($r0, [StringComparison]::OrdinalIgnoreCase)) { $tsF.Substring($r0.Length) } else { $tsF }
+      $tsP = @($tsAll.PSObject.Properties | Where-Object { $_.Name -eq $tsKey }) | Select-Object -First 1
+      if ($tsP -and $tsP.Value.touchsel) { $tsOwn = [string]$tsP.Value.touchsel }
+    }
+  } catch { Log "Select on the touchpad: $_" }
+  $touchSel = if ($tsOwn -eq 'on') { $true } elseif ($tsOwn -eq 'off') { $false } else { ($Emu -in 'lichii', 'fritchii' -and "$Rom $gsRom" -match 'Tears of the Kingdom|Super Mario Odyssey') -or ($Emu -eq 'cemu' -and "$Rom $gsRom" -match 'Breath of the Wild|U-King') }
+  if ($touchSel) { Log 'Select on the touchpad: on (the menu: a quick press of Select)' }
+}
 if ($players.Count -eq 0) { Log 'No controllers found: emulator settings left as they are' }
 elseif ($E.Adapter) { switch ($E.Adapter) {
   'retroarch' {
@@ -438,6 +455,7 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     for ($i = 0; $i -lt 4; $i++) {
       $idx = if ($i -lt $players.Count -and $players[$i].Sdl2Index -ge 0) { $players[$i].Sdl2Index } else { 15 }   # 15 = لا يوجد (never -1: RetroArch crashes on it)
       $lines += "input_player$($i + 1)_joypad_index = `"$idx`""
+      if ($touchSel -and $i -lt $players.Count -and $players[$i].HasTouchpad) { $lines += "input_player$($i + 1)_select_btn = `"20`"" }   # (Select on the touchpad: SDL2's touchpad button)
     }
     if ($Core -and $CoreExtra.ContainsKey($Core)) { $lines += $CoreExtra[$Core] }
     # no Vulkan on this PC (or it failed here before): Direct3D 11 for this game too, whatever retroarch.cfg says (updater\gpu-tiers.ps1)
@@ -464,7 +482,7 @@ elseif ($E.Adapter) { switch ($E.Adapter) {
     $t = Set-Key $t $mt.Section $mt.Key $(if ($multi) { $mt.On } else { $mt.Off })
     for ($pad = 1; $pad -le 5; $pad++) {
       $pi = [array]::IndexOf($padFor, $pad)
-      if ($pi -ge 0 -and $pi -lt $players.Count) { $body = $tpl -replace 'SDL-\d+/', "SDL-$($players[$pi].SdlSlot)/" }
+      if ($pi -ge 0 -and $pi -lt $players.Count) { $body = $tpl -replace 'SDL-\d+/', "SDL-$($players[$pi].SdlSlot)/"; if ($touchSel -and $players[$pi].HasTouchpad) { $body = $body -replace '(?m)^(Select = SDL-\d+/)Back\b', '${1}Touchpad' } }
       else { $body = 'Type = None' }
       $t = Set-Section $t "Pad$pad" $body
     }
@@ -592,8 +610,9 @@ Buttons/Home = Guide
           # Eden is built on SDL2: its GUID can differ from SDL3 (bus byte), CRC zeroed like the others
           $gid = if ($E.Sdl2Guid -and $p.Guid2) { $p.Guid2.Substring(0, 4) + '0000' + $p.Guid2.Substring(8) } else { $p.GuidNoCrc }
           if ($nl -match 'engine:sdl') { $nl = $nl -replace 'guid:[0-9a-f]+', "guid:$gid" -replace 'port:\d+', "port:$port" }
-          # TOTK / Super Mario Odyssey: their PS button mods show the touchpad for "−", so "−" goes on the touchpad (raw SDL joystick button 11 on DualSense/Edge, see Lichii log "touchpad:b11")
-          if ($Rom -match 'Tears of the Kingdom|Super Mario Odyssey' -and $nl -match '^player_\d+_button_minus=' -and $nl -match 'engine:sdl') { $tb = if ($p.TouchpadButton -ge 0) { $p.TouchpadButton } else { -1 }; if ($tb -ge 0) { $nl = $nl -replace 'button:\d+', "button:$tb" } }
+          # Select on the touchpad (on by itself in TOTK / Super Mario Odyssey: their PS button mods show the touchpad for "−"; raw SDL joystick button 11 on DualSense/Edge, see Lichii log "touchpad:b11")
+          # ("−" in the template is the touchpad of a DualSense: off, it goes on Select / Create)
+          if ($nl -match '^player_\d+_button_minus=' -and $nl -match 'engine:sdl') { $tb = if ($touchSel) { $p.TouchpadButton } else { $p.BackButton }; if ($tb -ge 0) { $nl = $nl -replace 'button:\d+', "button:$tb" } }
           if ($homeMenu -and $nl -match '^player_\d+_button_home=') { $nl = $nl -replace '=.*$', '="engine:keyboard,code:0,toggle:0"' }   # (Home is our menu)
           $out.Add($nl); if ($i -eq 0) { $p0.Add($nl) }
         }
@@ -615,8 +634,8 @@ Buttons/Home = Guide
         $cg = if ($p.Guid2) { $p.Guid2 } else { $p.Guid }
         $same = @($pads | Where-Object { $(if ($_.Guid2) { $_.Guid2 } else { $_.Guid }) -eq $cg }); $k = [array]::IndexOf($same, $p)
         $b = $blk.Replace('{UUID}', "${k}_$cg").Replace('{NAME}', [Security.SecurityElement]::Escape($p.RawName))
-        # "−" is on the touchpad; a pad without one (Xbox...) gets it on Select (SDL button 4)
-        if (-not $p.HasTouchpad) { $b = [regex]::Replace($b, '(<mapping>10</mapping>\s*<button>)20(</button>)', '${1}4${2}') }
+        # "−" on the touchpad with Select on the touchpad; else, or a pad without one (Xbox...), on Select (SDL button 4)
+        if (-not $p.HasTouchpad -or -not $touchSel) { $b = [regex]::Replace($b, '(<mapping>10</mapping>\s*<button>)20(</button>)', '${1}4${2}') }
         $xml = "<?xml version=`"1.0`" encoding=`"UTF-8`"?>`n<emulated_controller>`n`t<type>Wii U Pro Controller</type>`n$b`n</emulated_controller>`n"
         [IO.File]::WriteAllText($f, $xml, (New-Object Text.UTF8Encoding $false))
       } elseif (Test-Path $f) { Remove-Item $f }
@@ -738,13 +757,11 @@ switch ($Emu) {
   }
   { $_ -in 'lichii', 'fritchii' } {
     $spec.Pause = 'f4'; $spec.FastForward = 'ctrl+u'; $spec.Screenshot = 'ctrl+p'; $spec.Restart = 'f6'; $spec.Fps = 'ctrl+v'; $spec.Mute = 'ctrl+m'
-    $spec.TriggerSelectTap = ($Rom -match 'Tears of the Kingdom|Super Mario Odyssey')
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
     $spec.Hints['Cheats'] = 'On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش أكواد الغش تجي على شكل مودات (إضافات)، وما فيه أكواد غش مركّبة لهاللعبة'
   }
   'cemu' {
     $spec.Screenshot = 'f12'
-    $spec.TriggerSelectTap = ($Rom -match 'Breath of the Wild|U-King')   # BOTW: touchpad = map (Wii U minus), a lone Select tap opens the menu
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
     $spec.Hints['Fast'] = 'Cemu has no fast forward|Cemu ما فيه تسريع'; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; $spec.Hints['Restart'] = $hNoRestart
     $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu'
@@ -757,6 +774,7 @@ if ($Emu -eq 'retroarch') {
     { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
   }
 }
+$spec.TriggerSelectTap = $touchSel   # (Select on the touchpad: the touchpad is the game's, a lone Select tap opens the menu)
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)

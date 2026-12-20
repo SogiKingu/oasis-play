@@ -38,6 +38,7 @@ public sealed class WinPad
     public int SdlSlot { get; set; }
     public int Sdl2Index { get; set; } = -1;
     public int TouchpadButton { get; set; } = -1;
+    public int BackButton { get; set; } = -1;   // (Select / Create, raw: Lichii)
     public bool HasTouchpad { get; set; }
 
     /// SDL2's list of controllers, in its order (vendor, product, GUID): asked in a process of its own (oasis-play sdl2-probe), as
@@ -276,7 +277,7 @@ public sealed class WinGame
         return Pads.List.Select(p => new WinPad
         {
             Id = p.Id, Name = Known.GetValueOrDefault($"{p.Vendor}:{p.Product}") ?? p.Name, RawName = p.Name, Vendor = p.Vendor, Product = p.Product, PlayerIndex = p.PlayerIndex, SdlSlot = p.SdlSlot, Guid = p.Guid, GuidNoCrc = p.GuidNoCrc,
-            TouchpadButton = p.TouchpadButton, HasTouchpad = p.HasTouchpad
+            TouchpadButton = p.TouchpadButton, BackButton = p.BackButton, HasTouchpad = p.HasTouchpad
         }).ToList();
     }
     /// RetroArch's order (SDL2), asked when the game was picked and needed only now (the emulator's settings): each pad the first unused
@@ -501,6 +502,16 @@ public sealed class WinGame
     }
 
     // ---------------- each player's buttons on their own controller, as each emulator wants it
+    /// «Select على لوحة اللمس» for this game (Game settings; Setup: on for TOTK, Super Mario Odyssey and Breath of the Wild only)
+    bool? touchSel;
+    bool TouchSel()
+    {
+        if (touchSel is { } b) return b;
+        if (gsKey == "") LoadGameSettings();
+        touchSel = GameSetting.TouchSel(Emu, Core, Rom + " " + gsRom, gsMine.GetValueOrDefault("touchsel"));
+        if (touchSel == true) Log("Select on the touchpad: on (the menu: a quick press of Select)");
+        return touchSel.Value;
+    }
     void Adapter(bool homeMenu)
     {
         if (E.Adapter == "") return;
@@ -515,6 +526,8 @@ public sealed class WinGame
                 // in-game menu cheats: the game's cheat list loads by itself, the menu turns cheats on/off over the network command port
                 lines.AddRange(new[] { "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "apply_cheats_after_load = \"true\"" });
                 if (homeMenu) lines.Add("input_menu_toggle_btn = \"99\"");   // Home is our menu: RetroArch's own menu stays on F1 only
+                // Select on the touchpad (SDL2's touchpad button, 20) for each player whose pad has one
+                if (TouchSel()) for (int i = 0; i < Math.Min(4, players.Count); i++) if (players[i].HasTouchpad) lines.Add($"input_player{i + 1}_select_btn = \"20\"");
                 if (StartSelectOurs()) lines.AddRange(new[] { "input_exit_emulator_btn = \"nul\"", "input_menu_toggle_gamepad_combo = \"0\"", "input_quit_gamepad_combo = \"0\"" });
                 File.WriteAllLines(raCfg, lines, new UTF8Encoding(false));
                 break;
@@ -531,6 +544,7 @@ public sealed class WinGame
                 {
                     int pi = Array.IndexOf(padFor, pad);
                     var body = pi >= 0 && pi < players.Count ? Regex.Replace(tpl, @"SDL-\d+/", $"SDL-{players[pi].SdlSlot}/", I) : "Type = None";
+                    if (pi >= 0 && pi < players.Count && players[pi].HasTouchpad && TouchSel()) body = Regex.Replace(body, @"(?m)^(Select = SDL-\d+/)Back\b", "${1}Touchpad", I);   // (Select on the touchpad)
                     t = SetSection(t, "Pad" + pad, body);
                 }
                 if (players.Count >= 1) { var hk = GetSection(t, "Hotkeys"); if (!string.IsNullOrEmpty(hk)) t = SetSection(t, "Hotkeys", Regex.Replace(hk, @"SDL-\d+/", $"SDL-{players[0].SdlSlot}/", I)); }
@@ -619,9 +633,10 @@ public sealed class WinGame
                             var nl = Regex.Replace(l, "^player_0_", $"player_{i}_", I);
                             var gid = p.GuidNoCrc;   // (Launch.ps1's SDL2 GUID way is for an emulator marked Sdl2Guid: none is)
                             if (Regex.IsMatch(nl, "engine:sdl", I)) nl = Regex.Replace(Regex.Replace(nl, "guid:[0-9a-f]+", "guid:" + gid, I), @"port:\d+", "port:" + port, I);
-                            // TOTK / Super Mario Odyssey: their PS button mods show the touchpad for "−", so "−" goes on the touchpad
-                            if (Regex.IsMatch(Rom, "Tears of the Kingdom|Super Mario Odyssey", I) && Regex.IsMatch(nl, @"^player_\d+_button_minus=", I) && Regex.IsMatch(nl, "engine:sdl", I) && p.TouchpadButton >= 0)
-                                nl = Regex.Replace(nl, @"button:\d+", "button:" + p.TouchpadButton, I);
+                            // Select on the touchpad (on by itself in TOTK / Super Mario Odyssey: their PS button mods show the touchpad for "−")
+                            // ("−" in the template is the touchpad of a DualSense: off, it goes on Select / Create)
+                            if (Regex.IsMatch(nl, @"^player_\d+_button_minus=", I) && Regex.IsMatch(nl, "engine:sdl", I) && (TouchSel() ? p.TouchpadButton : p.BackButton) is >= 0 and var mb)
+                                nl = Regex.Replace(nl, @"button:\d+", "button:" + mb, I);
                             if (homeMenu && Regex.IsMatch(nl, @"^player_\d+_button_home=", I)) nl = Regex.Replace(nl, "=.*$", "=\"engine:keyboard,code:0,toggle:0\"", I);   // (Home is our menu)
                             output.Add(nl); if (i == 0) p0.Add(nl);
                         }
@@ -647,7 +662,7 @@ public sealed class WinGame
                         var cg = p.Guid2 != "" ? p.Guid2 : p.Guid;   // Cemu 2.x uses SDL2: that GUID (its bus byte can differ from SDL3)
                         var same = pads.Where(x => (x.Guid2 != "" ? x.Guid2 : x.Guid).Equals(cg, StringComparison.OrdinalIgnoreCase)).ToList(); int k = same.IndexOf(p);
                         var b = blk.Replace("{UUID}", $"{k}_{cg}").Replace("{NAME}", System.Security.SecurityElement.Escape(p.RawName));
-                        if (!p.HasTouchpad) b = Regex.Replace(b, @"(<mapping>10</mapping>\s*<button>)20(</button>)", "${1}4${2}");   // "−" on the touchpad; no touchpad: on Select
+                        if (!p.HasTouchpad || !TouchSel()) b = Regex.Replace(b, @"(<mapping>10</mapping>\s*<button>)20(</button>)", "${1}4${2}");   // "−" on the touchpad (Select on the touchpad), else on Select
                         var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<emulated_controller>\n\t<type>Wii U Pro Controller</type>\n" + b + "\n</emulated_controller>\n";
                         File.WriteAllText(f, xml, new UTF8Encoding(false));
                     }
@@ -1059,7 +1074,9 @@ public sealed class WinGame
             {
                 await Task.Run(() => { try { proc!.WaitForExit(15000); } catch { } Thread.Sleep(500); });   // the emulator writes its settings when it closes
                 UndoGameSettings(); try { ApplyGameSettings(SaveGameSettings(w.Settings)); } catch (Exception e) { Log("game settings: " + e.Message); }
+                bool tsChanged = w.Settings.GetValueOrDefault("touchsel", "") != gsMine.GetValueOrDefault("touchsel", "");
                 gsMine.Clear(); foreach (var (k, x) in w.Settings) gsMine[k] = x;   // (the menu's next start shows them)
+                if (tsChanged && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad changed: the buttons again)
                 w.SettingsChanged = false;
                 if (result == 2 && Emu == "retroarch") File.WriteAllText(raResume, "savestate_auto_load = \"true\"\r\n");   // back to the spot RetroArch kept when it closed
             }
@@ -1222,6 +1239,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             ["deadline"] = until?.Ticks ?? 0, ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
+            ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)
             // the Game Settings page's rows (the same list as the game's page in the games window)
             ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar,
                 ["values"] = new JsonArray(s.Values.Select(x => (JsonNode)x).ToArray()), ["optEn"] = new JsonArray(s.OptEn.Select(x => (JsonNode)x).ToArray()), ["optAr"] = new JsonArray(s.OptAr.Select(x => (JsonNode)x).ToArray()) }).ToArray()),

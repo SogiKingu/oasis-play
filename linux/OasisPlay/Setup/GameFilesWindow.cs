@@ -91,6 +91,18 @@ public class GameFilesWindow : Window
         return new Border { Width = w, Height = h, Background = Dim, CornerRadius = new CornerRadius(4) };
     }
     static string Time(long? s) => s == null ? Tr("ما يتسجّل في هالمحاكي", "Not counted in this emulator") : s < 60 ? Tr("أقل من دقيقة", "Under a minute") : s / 3600 > 0 ? Tr($"{s / 3600} ساعة و {s % 3600 / 60} دقيقة", $"{s / 3600} h {s % 3600 / 60} min") : Tr($"{s / 60} دقيقة", $"{s / 60} min");
+    /// «Select على لوحة اللمس» on for this game: its own choice in Game settings, else on by itself for TOTK, Super Mario Odyssey, Breath of the Wild
+    static bool TouchSelOn(string emu, string file, string names)
+    {
+        try
+        {
+            bool win = OperatingSystem.IsWindows(); var full = Path.IsPathRooted(file) ? file : Path.Combine(Paths.Root, file);
+            var key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, full); if (win && (key == ".." || key.StartsWith("..\\"))) key = full;   // (as GameInfo names it)
+            var list = GameSetting.For(emu, ""); GameSetting.Load(key, list); var s = list.FirstOrDefault(x => x.Id == "touchsel");
+            return GameSetting.TouchSel(emu, "", names, s is { Value: > 0 } ? s.Saved : null);
+        }
+        catch { return GameSetting.TouchSelDefault(emu, names); }
+    }
     static string Size(long b) => b >= 1L << 30 ? Tr($"{b / (double)(1L << 30):0.0} جيجا", $"{b / (double)(1L << 30):0.0} GB") : b >= 1 << 20 ? Tr($"{b / (1 << 20)} ميجا", $"{b / (1 << 20)} MB") : b > 0 ? Tr("أقل من ميجا", "Under 1 MB") : Tr("ما فيه ملفات للحين", "No files yet");
 
     // ---------- one game's details
@@ -116,10 +128,9 @@ public class GameFilesWindow : Window
         if (g.compat != null) T(Tr("حالة التشغيل في RPCS3: ", "Status in RPCS3: ") + (g.compat switch { "Playable" => Tr("تشتغل كامل", "Plays fully"), "Ingame" => Tr("تشتغل بس فيها مشاكل", "Plays, with problems"), "Intro" => Tr("توقف عند البداية", "Stops at the start"), "Loadable" => Tr("تفتح بس ما تشتغل", "Opens but doesn't play"), "Nothing" => Tr("ما تشتغل", "Doesn't work"), _ => g.compat }));
         if (g.update != null) T(Tr("التحديثات والإضافات: ", "Updates and add-ons: ") + Pick(g.update));
         if (g.note != null) T(Pick(g.note), 13, Gray);
-        // games where the touchpad is the game's own map button ("−"): our menu is a quick press of Create there (Launcher: TriggerSelectTap)
-        var nf = $"{g.name} {g.file}";
-        if ((g.emu == "lichii" && Regex.IsMatch(nf, "Tears of the Kingdom|Super Mario Odyssey")) || (g.emu == "cemu" && Regex.IsMatch(nf, "Breath of the Wild|U-King")))
-            T(Tr("زر القائمة في هاللعبة: التاتش باد يصير زر الخريطة (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Create (أو Share في بلايستيشن 4). هذا بس في الأيادي اللي فيها تاتش باد.", "The menu button in this game: the touchpad becomes the game's map button (−), and the Oasis Play menu opens with a quick press of Create (or Share on PlayStation 4). Only on controllers with a touchpad."), 13, Amber, false, "0,6,0,4");
+        // games with «Select على لوحة اللمس» on (Game settings; on by itself in TOTK, Super Mario Odyssey, Breath of the Wild): our menu is a quick press of Create there
+        if (g.emu is "lichii" or "fritchii" or "cemu" or "duckstation" or "pcsx2" && TouchSelOn(g.emu, g.file, $"{g.name} {g.file}"))
+            T(Tr("زر القائمة في هاللعبة: لوحة اللمس صارت زر Select (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Create (أو Share في بلايستيشن 4). هذا بس في الأيادي اللي فيها لوحة لمس، وتقدر تغيّره من «إعدادات اللعبة».", "The menu button in this game: the touchpad is the game's Select (−), and the Oasis Play menu opens with a quick press of Create (or Share on PlayStation 4). Only on controllers with a touchpad; you can change it in Game settings."), 13, Amber, false, "0,6,0,4");
         into = det;
         EmuChoice(g);
 

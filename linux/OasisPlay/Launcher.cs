@@ -19,6 +19,8 @@ public class GameSession
     readonly IClassicDesktopStyleApplicationLifetime life;
     DateTime sticksAt = DateTime.MaxValue, closeAt = DateTime.MaxValue; bool closeDone, ssWait;
     bool sticksDone;   // L3+R3 opened the menu: let go of them before they open it again
+    // «Select على لوحة اللمس» (Game settings): the touchpad is the game's Select, a quick lone press of Select opens the menu
+    bool touchSel, selPrev, selDirty; DateTime selAt;
     bool relaunching, resumeAfter = true;
     public static int Slot = 1;
     // cheats: this game's list, each item's option, written into the emulator's files when it has closed (cheatsDue)
@@ -300,6 +302,7 @@ public class GameSession
             }
             if (Pads.List.Count == 0) return;
             string mode = Pads.MenuMode(Pads.LeaderPad()), f = Path.Combine(Paths.Config, "menu-hint.json");
+            if (mode == "touch" && touchSel && Pads.LeaderPad() is { HasTouchpad: true }) mode = "select";
             var h = File.Exists(f) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f))!.AsObject() : new System.Text.Json.Nodes.JsonObject();
             int n = (int?)h[mode] ?? 0; if (n >= 3) return;
             h[mode] = n + 1; Directory.CreateDirectory(Paths.Config); File.WriteAllText(f, h.ToJsonString());
@@ -310,6 +313,7 @@ public class GameSession
                 "share" => ("Press ⎙ (Share) for the menu: save, load, settings, close", "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "sticks" => ("Press both sticks in (◐ + ◑) for the menu: save, load, settings, close", "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "none" => ("This controller can't open the menu: it needs sticks that press in (◐ + ◑)", "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"),
+                "select" => ("In this game the touchpad is the game's Select. Press ▣ (Select) quickly for the menu", "في هاللعبة لوحة اللمس هي Select حق اللعبة. اضغط ▣ (Select) ضغطة سريعة عشان تفتح القائمة"),
                 _ => ("Press ⊡ (the touchpad) for the menu: save, load, settings, close", "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج")
             };
             Ui.Log($"menu hint ({mode}, {n + 1} of 3)");
@@ -320,8 +324,11 @@ public class GameSession
 
     void Run(bool resume = false)
     {
-        PadSetup.Apply(emu.Name, emu.Core, rom);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         var list = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, list);
+        var ts = list.FirstOrDefault(s => s.Id == "touchsel");
+        touchSel = GameSetting.TouchSel(emu.Name, emu.Core, rom + " " + listed, ts is { Value: > 0 } ? ts.Saved : null); MenuWindow.SelectMenu = touchSel;
+        if (touchSel) Ui.Log("Select on the touchpad: on (the menu: a quick press of Select)");
+        PadSetup.Apply(emu.Name, emu.Core, rom, touchSel);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         emu.ApplySettings(list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved));
         Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
         emu.Start(Slot, resume);
@@ -366,8 +373,18 @@ public class GameSession
             if (sel && btn == Pads.R1) { emu.Do("Save"); Ui.Log("shortcut: save"); }
             else if (sel && btn == Pads.L1) { emu.Do("Load"); Ui.Log("shortcut: load"); }
             else if (mode == "home" && btn == Pads.Guide) { Ui.Log("shortcut: menu (Home)"); OpenMenu(); }
-            else if (Pads.OwnMode(pad) == "touch" && btn == Pads.Touchpad && !Pads.OnlyChosen(pad)) OpenMenu();
+            else if (Pads.OwnMode(pad) == "touch" && btn == Pads.Touchpad && !Pads.OnlyChosen(pad) && !touchSel) OpenMenu();
             else if (Pads.OwnMode(pad) == "share" && btn == Pads.Misc1 && !Pads.OnlyChosen(pad)) OpenMenu();
+        }
+        // Select on the touchpad: a quick press of Select alone opens the menu (pads with a touchpad: on the others Select stays the game's)
+        if (touchSel && pad != null && pad.HasTouchpad && mode == "touch")
+        {
+            bool s = Pads.Held(pad, Pads.Back);
+            if (s && !selPrev) { selDirty = false; selAt = DateTime.Now; }
+            if (s) { for (int k = 0; k < 26; k++) if (k != Pads.Back && Pads.Held(pad, k)) selDirty = true; if (Pads.Axis(pad, 4) > 20000 || Pads.Axis(pad, 5) > 20000) selDirty = true; }
+            bool tap = !s && selPrev && !selDirty && (DateTime.Now - selAt).TotalMilliseconds < 600;
+            selPrev = s;
+            if (tap) { Ui.Log("shortcut: menu (a quick press of Select)"); OpenMenu(); return; }
         }
         // L3 + R3 held a moment: the menu (the player's choice, or a pad with no Home button; once per hold)
         if (pad != null && Pads.SticksOpen(pad) && Pads.AnyHeld(Pads.L3) && Pads.AnyHeld(Pads.R3))
@@ -405,7 +422,7 @@ public class GameSession
         menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual);
         menu.Closed += (_, _) =>
         {
-            var m = menu!; var c = m.Chosen; menu = null;
+            var m = menu!; var c = m.Chosen; menu = null; selPrev = selDirty = true;   // (a Select that closed the menu: its release does not open it again)
             if (m.CheatsChanged) { cheatVals = m.CheatVals; cheatsDue = true; }   // written once the emulator has closed (RetroArch: now, below)
             if (m.RaFlips.Count > 0) raFlips = m.RaFlips;
             AfterMenu(c, wasPaused);

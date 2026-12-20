@@ -125,6 +125,8 @@ if ($Emu -eq 'retroarch') {
     { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
   }
 }
+# «Select على لوحة اللمس» (Game settings; the games window worked it out): the touchpad is the game's, a quick press of Select opens the menu
+if ($null -ne $plan.touchSelect) { $spec.TriggerSelectTap = [bool]$plan.touchSelect }
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
