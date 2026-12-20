@@ -392,6 +392,8 @@ public sealed partial class LibraryView
         if (!cemu && Info.ModsWhy != "") return Info.ModsWhy;
         if (n == 0) return Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين. تقدر تضيف مودك من فوق.", "Lichii's store has no mods for this game yet. You can add your own above.");
         if (cemu) return Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة.", $"✕ turns it on or off. {on} of {n} on.");
+        int own = Info.Mods.Count(m => m.Source == "own"), ownOn = Info.Mods.Count(m => m.Source == "own" && m.Installed), st = n - own, stOn = on - ownOn;
+        if (own > 0) return Lang.Tr($"مودك: {ownOn} من {own} شغّالة  ·  المتجر: {stOn} من {st} مثبّتة", $"Yours: {ownOn} of {own} on  ·  Store: {stOn} of {st} installed");
         return Lang.Tr($"✕ يثبّته أو يشيله. {on} من {n} مثبّتة.", $"✕ installs it or takes it out. {on} of {n} installed.");
     }
 

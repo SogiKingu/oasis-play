@@ -335,7 +335,7 @@ public static class ModStore
         Tidy(dir, tid);
         var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid));
         return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null && !(skipCheats && (n.StartsWith("[Cheat]") || n.StartsWith("[Mod]"))))
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new StoreMod { Id = n, Name = n, Type = "own", Source = "own", Installed = !off.Contains(n) }).ToList();
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new StoreMod { Id = n, Name = n.Replace('_', ' ').Trim(), Type = "own", Source = "own", Installed = !off.Contains(n) }).ToList();
     }
     public static void OwnSet(string tid, StoreMod m, bool on)
     {
