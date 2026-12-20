@@ -84,23 +84,26 @@ public static class ModStore
     /// the game's graphic packs (skip: the cheats' own packs, already switched in «أكواد الغش»)
     public static List<StoreMod> CemuList(string tid, bool skipCheats)
     {
-        var top = Path.Combine(Setup.EmuDirs.CemuData, "graphicPacks", "downloadedGraphicPacks"); var l = new List<StoreMod>(); if (!Directory.Exists(top)) return l;
+        // (Cemu's community packs are in downloadedGraphicPacks; any other folder in graphicPacks is one the player put there: «مودك»)
+        var gp = Path.Combine(Setup.EmuDirs.CemuData, "graphicPacks"); var top = Path.Combine(gp, "downloadedGraphicPacks"); var l = new List<StoreMod>(); if (!Directory.Exists(gp)) return l;
         var xml = CemuText(); bool vulkan = !Regex.IsMatch(xml, "<api>0</api>");
-        foreach (var f in Directory.EnumerateFiles(top, "rules.txt", SearchOption.AllDirectories))
+        foreach (var f in Directory.EnumerateFiles(gp, "rules.txt", SearchOption.AllDirectories))
         {
+            bool own = !Path.GetFullPath(f).StartsWith(Path.GetFullPath(top) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
             string x; try { if (new FileInfo(f).Length > 512 * 1024) continue; x = File.ReadAllText(f); } catch { continue; }
             var def = Regex.Match(x, @"(?s)\[Definition\](.*?)(?=^\s*\[|\z)", RegexOptions.Multiline).Groups[1].Value;
             string Key(string k) => Regex.Match(def, @"(?im)^\s*" + k + @"\s*=\s*""?(.*?)""?\s*$").Groups[1].Value.Trim();
             if (!Key("titleIds").Split(',').Any(t => t.Trim().Equals(tid, StringComparison.OrdinalIgnoreCase))) continue;
             var rf = Key("rendererFilter").ToLowerInvariant(); if (rf != "" && rf != (vulkan ? "vulkan" : "opengl")) continue;
+            if (int.TryParse(Key("version"), out var ver) && ver < 3) continue;   // (Cemu itself skips these: "Outdated graphic pack")
             var path = Key("path"); var seg = path.Split('/'); var cat = seg.Length > 2 ? seg[1] : "";
             if (cat is "Workarounds" or "!Override" || skipCheats && cat == "Cheats") continue;
-            var pack = "graphicPacks/downloadedGraphicPacks/" + Path.GetRelativePath(top, f).Replace('\\', '/');
-            string type = cat == "Cheats" ? "cheats" : Regex.IsMatch(path, @"(?i)fps|frame ?rate") ? "fps" : cat is "Mods" ? "gameplay" : "graphics";
+            var pack = "graphicPacks/" + Path.GetRelativePath(gp, f).Replace('\\', '/');
+            string type = own ? "own" : cat == "Cheats" ? "cheats" : Regex.IsMatch(path, @"(?i)fps|frame ?rate") ? "fps" : cat is "Mods" ? "gameplay" : "graphics";
             var on = Regex.Match(xml, EntryRx(pack)); var name = Key("name"); if (name == "") name = seg[^1];
             l.Add(new StoreMod { Id = pack, Pack = pack, Name = Clean(name), Summary = Clean(Key("description").Replace("|", "\n")), Author = "", Type = type, Source = "cemu", Installed = on.Success && !on.Groups[1].Value.Contains("disabled=\"true\"") });
         }
-        int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, "gameplay" => 2, "cheats" => 4, _ => 5 };
+        int Rank(string t) => t switch { "own" => -1, "fps" => 0, "graphics" => 1, "gameplay" => 2, "cheats" => 4, _ => 5 };
         return CemuRows(l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase));
     }
     /// the packs, each with its choices (shown beside the list)

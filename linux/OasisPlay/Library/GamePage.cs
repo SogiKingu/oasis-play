@@ -377,6 +377,8 @@ public sealed partial class LibraryView
         var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", "cemu" => Lang.Tr("حزم Cemu (cemu_graphic_packs)", "Cemu graphic packs"), "rpcs3" => Lang.Tr("باتشات RPCS3", "RPCS3's patches"), _ => Lang.Tr("متجر Lichii", "Lichii's store") };
         var s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + (m.Author != "" ? Lang.Tr("من: ", "By: ") + Iso(m.Author) + "  ·  " : Lang.Tr("من: ", "From: ")) + from
             + (m.Source is not ("cemu" or "rpcs3") ? Lang.Tr("، عن طريق متجر Lichii", ", through Lichii's store") : "");
+        if (m is { Source: "cemu", Type: "own" })
+            s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + Lang.Tr("حزمة حطّيتها أنت في مجلد graphicPacks حق Cemu. ✕ يشغّلها أو يطفّيها، وملفاتها ما تنمسح.", "A pack you put in Cemu's graphicPacks folder. ✕ turns it on or off; its files are never deleted.");
         if (m.Source == "cemu" && Info.Mods!.Any(c => c.Parent == m)) return s + "\n" + Lang.Tr("خياراته تحته. لو صار شي غريب في اللعبة طفّه من هنا.", "Its choices are under it. If the game looks wrong, turn it off here.");
         if (m.Source is "cemu" or "rpcs3") return s + "\n" + Lang.Tr("لو صار شي غريب في اللعبة طفّه من هنا.", "If the game looks wrong, turn it off here.");
         return s + "\n" + Lang.Tr("ما أحد يضمن إنه يشتغل مع نسختك من اللعبة. لو صار شي غريب شيله من هنا.", "Nobody promises it works with your copy of the game. If something looks wrong, take it out here.");
