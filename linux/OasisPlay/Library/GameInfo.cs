@@ -132,6 +132,8 @@ public sealed class GameInfo
                 case "runahead": v = Play("runahead", false); break;
                 case "integer": v = Play("integer", false); break;
                 case "hardcore": v = Play("hardcore", false); break;
+                case "screens": v = "large"; break;   // (the setup's: hybrid-top / large_screen)
+                case "mainscreen": v = "top"; break;
                 case "touchsel": v = GameSetting.TouchSelDefault(Emu, Rom) ? "on" : "off"; break;
                 case "fps": v = OperatingSystem.IsWindows() && File.Exists(Path.Combine(Paths.UserState, "fps-off.txt")) ? "off" : "on"; break;
             }

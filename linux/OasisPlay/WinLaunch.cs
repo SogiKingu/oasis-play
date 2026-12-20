@@ -760,7 +760,7 @@ public sealed class WinGame
     // Tools\game-settings.json: { "<game path from the root>": { "res": "high", "wide": "on", "aspect": "4:3", "shader": "crt" } }
     string gsFile = "", gsKey = ""; JsonObject gsAll = new(); readonly Dictionary<string, string> gsMine = new();
     readonly Dictionary<string, string> gsRestore = new(); readonly Dictionary<string, List<string>> gsPatchBack = new();
-    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar" };
+    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS" };
     string GsKey(string file, string orElse) { try { var f = Path.GetFullPath(file); var r0 = Path.GetFullPath(root).TrimEnd('\\') + "\\"; return f.StartsWith(r0, StringComparison.OrdinalIgnoreCase) ? f[r0.Length..] : f; } catch { return orElse; } }
     void LoadGameSettings()
     {

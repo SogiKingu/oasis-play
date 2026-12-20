@@ -50,6 +50,12 @@ public class GameSetting
             if (Flat.Contains(core) || core is "mupen64plus_next" or "mednafen_saturn" or "flycast")
                 l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
             if (core == "mgba") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "lcd" }, new[] { "Off", "LCD screen" }, new[] { "بدون", "شاشة LCD" }));
+            // DS, 3DS: how the two screens sit on the TV, and which one is the main (big / first) one (RaOpt)
+            if (core is "melondsds" or "azahar")
+            {
+                l.Add(Make("screens", "Two screens", "شكل الشاشتين", new[] { "large", "stack", "side", "single" }, new[] { "Big + small", "Top and bottom", "Side by side", "One screen" }, new[] { "كبيرة وصغيرة", "فوق وتحت", "جنب بعض", "شاشة وحدة" }));
+                l.Add(Make("mainscreen", "Main screen", "الشاشة الرئيسية", new[] { "top", "bottom" }, new[] { "The top one", "The bottom one" }, new[] { "اللي فوق", "اللي تحت" }));
+            }
         }
         // while you play (Settings > Playing has them for every game; here one game goes its own way)
         bool win = OperatingSystem.IsWindows();
@@ -108,8 +114,18 @@ public class GameSetting
     public static Dictionary<string, string> RaOpt(string core, Dictionary<string, string> v)
     {
         var o = new Dictionary<string, string>(); v.TryGetValue("res", out var res); v.TryGetValue("wide", out var wide);
+        v.TryGetValue("screens", out var sc); v.TryGetValue("mainscreen", out var ms);   // (DS, 3DS; "Setup" = big + small, the top one)
         switch (core)
         {
+            case "melondsds":
+                if (sc != null || ms != null)
+                {
+                    bool bot = ms == "bottom";
+                    string L(string s) => s switch { "stack" => bot ? "bottom-top" : "top-bottom", "side" => bot ? "right-left" : "left-right", "single" => bot ? "bottom" : "top", _ => bot ? "hybrid-bottom" : "hybrid-top" };
+                    // the core's Next Layout button goes between this one and one screen (one screen: and big + small)
+                    o["melonds_screen_layout1"] = L(sc ?? "large"); o["melonds_screen_layout2"] = L(sc == "single" ? "large" : "single"); o["melonds_number_of_screen_layouts"] = "2";
+                }
+                break;
             case "mupen64plus_next":
                 if (res != null) o["mupen64plus-parallel-rdp-upscaling"] = res;
                 if (wide != null) o["mupen64plus-aspect"] = wide == "on" ? "16:9 adjusted" : "4:3";
@@ -120,6 +136,8 @@ public class GameSetting
                 break;
             case "azahar":
                 if (res != null) o["citra_resolution_factor"] = res switch { "handheld" => "4", "desktop" => "6", _ => "9" };
+                if (sc != null) o["citra_layout_option"] = sc switch { "stack" => "default", "side" => "side_by_side", "single" => "single_screen", _ => "large_screen" };
+                if (ms != null) o["citra_swap_screen"] = ms == "bottom" ? "Bottom" : "Top";   // ("Prominent 3DS Screen")
                 break;
         }
         return o;
