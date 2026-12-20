@@ -195,14 +195,14 @@ public sealed partial class LibraryWindow
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
             SetHelp(); return;
         }
-        info.ModBusy = take ? Lang.Tr($"يشيل {m.Name}…", $"Taking out {m.Name}…") : Lang.Tr($"ينزّل {m.Name}…", $"Downloading {m.Name}…"); v.Said = info.ModBusy; v.InvalidateVisual();
+        info.ModBusy = take ? Lang.Tr($"يشيل \u200E{m.Name}\u200E…", $"Taking out {m.Name}…") : Lang.Tr($"ينزّل \u200E{m.Name}\u200E…", $"Downloading {m.Name}…"); v.Said = info.ModBusy; v.InvalidateVisual();
         _ = Task.Run(() =>
         {
             string done;
             try
             {
                 if (take) ModStore.Remove(info.TitleId, m);
-                else ModStore.Install(info.TitleId, m, pick: Which, say: p => Dispatcher.UIThread.Post(() => { if (info.ModBusy == "") return; info.ModBusy = Lang.Tr($"ينزّل {m.Name}… {p}", $"Downloading {m.Name}… {p}"); if (v.Info == info) { v.Said = info.ModBusy; v.InvalidateVisual(); } }));
+                else ModStore.Install(info.TitleId, m, pick: Which, say: p => Dispatcher.UIThread.Post(() => { if (info.ModBusy == "") return; info.ModBusy = Lang.Tr($"ينزّل \u200E{m.Name}\u200E… {p}", $"Downloading {m.Name}… {p}"); if (v.Info == info) { v.Said = info.ModBusy; v.InvalidateVisual(); } }));
                 done = take ? Lang.Tr("انشال من Lichii", "Taken out of Lichii") : Lang.Tr("انثبّت، ويشتغل لما تفتح اللعبة", "Installed: it works when you start the game");
             }
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); done = (take ? Lang.Tr("ما انشال: ", "Not taken out: ") : Lang.Tr("ما انثبّت: ", "Not installed: ")) + e.Message; }

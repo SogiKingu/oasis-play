@@ -289,6 +289,27 @@ public static class ModStore
     }
     static string Clean(string? s) => Regex.Replace(s ?? "", @"[\p{Cc}\p{Cf}]+", " ").Trim();
 
+    /// a download or unpack cut off (the app closed half-way) leaves its work folder in the game's load folder: taken away on the next
+    /// look, never while one runs here. A store mod set aside for its new version goes back in when the new one never got there.
+    static int working;
+    static void Tidy(string load, string tid)
+    {
+        if (Volatile.Read(ref working) > 0 || !Directory.Exists(load)) return;
+        foreach (var d in Directory.GetDirectories(load))
+        {
+            var n = Path.GetFileName(d);
+            if (!n.StartsWith(".lichii-mod-store-oasis-") && !n.StartsWith(".oasis-add-")) continue;
+            try
+            {
+                var prev = Path.Combine(d, "previous");
+                if (Directory.Exists(prev) && Owned(prev, tid) is { } j && (string?)j["id"] is { Length: > 0 } id && Regex.IsMatch(id, @"^[A-Za-z0-9_.-]+$") && !id.StartsWith('.') && !Directory.Exists(Path.Combine(load, id)))
+                    Directory.Move(prev, Path.Combine(load, id));
+                Directory.Delete(d, true); Ui.Log($"mods: left from a cut-off install, taken away: {n}");
+            }
+            catch (Exception e) { Ui.Log($"mods: {n} left as it is: {e.Message}"); }
+        }
+    }
+
     /// the mod's store file in its folder (null: not the store's: never replaced or deleted from here)
     static JsonNode? Owned(string dir, string tid)
     {
@@ -308,6 +329,7 @@ public static class ModStore
     public static List<StoreMod> Own(string tid, bool skipCheats)
     {
         var dir = LoadDir(tid); if (!Directory.Exists(dir)) return new();
+        Tidy(dir, tid);
         var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid));
         return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null && !(skipCheats && (n.StartsWith("[Cheat]") || n.StartsWith("[Mod]"))))
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new StoreMod { Id = n, Name = n, Type = "own", Source = "own", Installed = !off.Contains(n) }).ToList();
@@ -321,7 +343,8 @@ public static class ModStore
     /// named as in the file (the file's name when the mod is at its top). Returns the names added
     public static List<string> AddOwn(string tid, string file, Action<string> say, Func<List<string>, int>? pick = null)
     {
-        var load = LoadDir(tid); Directory.CreateDirectory(load); var tmp = Path.Combine(load, ".oasis-add-" + Guid.NewGuid().ToString("N")[..8]); var added = new List<string>();
+        var load = LoadDir(tid); Directory.CreateDirectory(load); Tidy(load, tid); var tmp = Path.Combine(load, ".oasis-add-" + Guid.NewGuid().ToString("N")[..8]); var added = new List<string>();
+        Interlocked.Increment(ref working);
         try
         {
             say(Lang.Tr("يفك الملف…", "Unpacking…")); Unpack(file, tmp);
@@ -343,7 +366,7 @@ public static class ModStore
             var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid)); if (off.RemoveAll(added.Contains) > 0) Setup.Cheats.SetLichiiDisabled(LiQt, Dec(tid), off);
             Ui.Log($"mods: added from {file}: {string.Join(", ", added)}"); return added;
         }
-        finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
+        finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } Interlocked.Decrement(ref working); }
     }
 
     /// takes the mod out of Lichii (only one the store put there)
@@ -358,13 +381,14 @@ public static class ModStore
     /// downloads the mod and puts it in Lichii. say: what is happening, for the page ("45%")
     public static void Install(string tid, StoreMod m, Action<string> say, Func<List<string>, int>? pick = null)
     {
-        var load = LoadDir(tid); Directory.CreateDirectory(load);
+        var load = LoadDir(tid); Directory.CreateDirectory(load); Tidy(load, tid);
         var dest = Path.Combine(load, m.Id);
         if (Directory.Exists(dest) && Owned(dest, tid) == null) throw new Exception(Lang.Tr("فيه مجلد بنفس الاسم ما ثبّته المتجر", "A folder of that name is there and the store did not put it there"));
         var d = JsonNode.Parse(GetText($"{Api}/api/v1/mods/{m.Id}?installable=1"))!;
         var stage = Path.Combine(load, ".lichii-mod-store-oasis-" + Guid.NewGuid().ToString("N")[..8]); var tmp = stage + ".download";
         Directory.CreateDirectory(Path.Combine(stage, "new"));
         string version = "", sha = "";
+        Interlocked.Increment(ref working);
         try
         {
             var into = Path.Combine(stage, "new");
@@ -448,6 +472,8 @@ public static class ModStore
         finally
         {
             try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch { }
+            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
+            Interlocked.Decrement(ref working);
             try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
         }
     }
