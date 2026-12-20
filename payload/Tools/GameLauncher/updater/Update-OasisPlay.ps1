@@ -10,7 +10,8 @@
   - -InstallNow -After <pid> (Settings > "Install it now"): once Settings (that pid) is closed, the downloaded version goes in,
     "What's new" shows, and the games open again (Start-Games.ps1, as the desktop icon) with Settings shown on Updates.
     -FromLibrary: Settings were a page of the games window (oasis-play.exe, that pid).
-  A PC without Tools\oasis-version.txt (not installed from a release, e.g. the PC Oasis Play is made on) is never updated.
+  A PC without Tools\oasis-version.txt (not installed from a release, e.g. the PC Oasis Play is made on) is never updated, and neither
+  is a developer's copy (Tools\oasis-dev.txt: fed new builds by hand; GitHub is never asked).
 #>
 param([switch]$Install, [switch]$Force, [switch]$Repair, [switch]$NoNews, [switch]$Now, [switch]$InstallNow, [int]$After, [switch]$FromGames, [switch]$FromLibrary)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
@@ -27,6 +28,7 @@ $nowFile = Join-Path $here 'oasis-now.txt'
 function Now($s) { if ($Now) { try { [IO.File]::WriteAllText($nowFile, $s) } catch {} } }
 if (-not (Test-Path $verFile)) { Now 'failed|'; return }
 $have = (Get-Content $verFile -Raw).Trim()
+if (Test-Path (Join-Path $tools 'oasis-dev.txt')) { Now "newest|$have"; return }
 if ($Now) { $Force = [switch]$true }
 
 # ---------- Settings > "Install it now": Settings closed first (its files are replaced), then "What's new", then Settings again ----------

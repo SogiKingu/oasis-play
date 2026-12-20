@@ -34,7 +34,7 @@ public class UpdateAsk : Window
             string? cl = null; try { cl = Directory.GetFiles(SelfUpdate.StagedDir() ?? Path.Combine(Paths.Root, "Updates", "oasis-staged"), "CHANGELOG.md", SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault(); } catch { }
             return (st, true, Notes(cl != null ? ReadOr(cl) : ""));
         }
-        var have = SelfUpdate.Have; if (have == "") return null;
+        var have = SelfUpdate.Have; if (have == "" || SelfUpdate.DevCopy) return null;   // (a developer's copy: never asked)
         try
         {
             var t = Task.Run(SelfUpdate.Release); if (!t.Wait(TimeSpan.FromSeconds(4))) { Ui.Log("update ask: GitHub did not answer in 4 s"); return null; }

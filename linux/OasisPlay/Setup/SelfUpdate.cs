@@ -7,7 +7,8 @@
 //   Install (when Oasis Play opens, before anything else): the new program goes in (a running program can be replaced on Linux by
 //          renaming over it), then it starts itself again; saves, settings and this PC's choices are not touched
 //   WhatsNew: what is new, once, from the package's CHANGELOG (the Arabic part of each newer version); any button closes it
-// A program built by hand (version 0.0.0, no Tools/oasis-version.txt) is never updated.
+// A program built by hand (version 0.0.0, no Tools/oasis-version.txt) is never updated, and neither is a developer's copy
+// (Tools/oasis-dev.txt: the PC Oasis Play is made on, fed new builds by hand; it never asks GitHub for a newer Oasis Play).
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -38,6 +39,8 @@ public static class SelfUpdate
     /// this program's version (the release build sets it; a build by hand is 0.0.0)
     public static string Version => Regex.Replace(Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0", @"\+.*$", "");
     public static bool IsRelease => Version != "0.0.0";
+    /// a developer's copy (Tools/oasis-dev.txt): no update is looked for, downloaded or put in, whatever oasis-version.txt says
+    public static bool DevCopy => File.Exists(Path.Combine(Tools, "oasis-dev.txt"));
     static Version? V(string s) { s = s.Trim().TrimStart('v'); if (!s.Contains('.')) s += ".0"; return System.Version.TryParse(s, out var v) ? v : null; }
 
     /// this PC's version (Tools/oasis-version.txt; "" on a PC not installed from a release)
@@ -47,7 +50,7 @@ public static class SelfUpdate
     {
         try
         {
-            var r = Path.Combine(Stage, "ready.txt"); if (!File.Exists(r)) return null; var v = File.ReadAllText(r).Trim();
+            var r = Path.Combine(Stage, "ready.txt"); if (DevCopy || !File.Exists(r)) return null; var v = File.ReadAllText(r).Trim();
             if (OperatingSystem.IsWindows() && StagedDir() == null) return null;   // (Windows: the pointer's package folder must be there)
             return V(v) is { } nv && V(Have) is { } hv && nv > hv ? v : null;
         }
@@ -62,6 +65,7 @@ public static class SelfUpdate
     {
         if (!File.Exists(VerFile)) return ("failed", "");
         var have = File.ReadAllText(VerFile).Trim();
+        if (DevCopy) { Ui.Log("update: a developer's copy (Tools/oasis-dev.txt): no update looked for"); return ("newest", have); }
         lock (checking)   // (the background check and a press in Settings or on the card: one download at a time)
         {
             // (Windows keeps its stamp where Update-OasisPlay.ps1 kept it: one daily check for both)
