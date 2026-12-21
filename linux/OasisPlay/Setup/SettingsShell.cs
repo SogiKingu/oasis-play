@@ -344,7 +344,7 @@ public partial class SettingsView
         {
             if (!(core == "azahar" ? tds : ds)) continue;
             var col = new StackPanel { Margin = new Thickness(0, 18, 28, 0) }; if (ds && tds) col.Children.Add(new TextBlock { Text = name, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, Margin = new Thickness(0, 0, 0, 8) });
-            var v = new ScreensView { Core = core, Width = 640, Height = 206, TextPx = 15, Words = ShText2, Clean = true, Shot = GameShots.Two(core) is { } two ? GameShots.Whole(two) : null };   // (a picture of one of the player's own games on them)
+            var v = new ScreensView { Core = core, Width = 640, Height = 206, TextPx = 15, Words = ShText2, Clean = true, Shot = GameShots.Two(core) is { } two ? GameShots.Whole(two) : null };   // (two of the player's own games on them)
             views.Add(v); col.Children.Add(v); pics.Children.Add(col);
         }
         bx.Children.Add(pics); Paint();

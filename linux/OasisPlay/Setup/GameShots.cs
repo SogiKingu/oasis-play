@@ -14,33 +14,53 @@ public static class GameShots
     /// a picture's pixels (BGRA in an int)
     public sealed record Px(int W, int H, int[] C, string From);
 
-    static readonly string[] Old = { "snes", "sfc", "genesis", "megadrive", "nes", "famicom", "mastersystem", "sega32x", "segacd", "msx" }, Poly = { "n64", "dreamcast", "saturn" };
-    // (games anyone may look at, children too)
-    static readonly string[] Known2D = { "^Donkey Kong Country(?! [23])", "^Super Mario World", "Yoshi's Island", "^Sonic", "^Aladdin", "^Donkey Kong Country", "^Super Mario", "^Kirby", "^Mega Man", "Zelda" },
-        Known3D = { "^Mario Kart", "^Super Mario", "^Sonic", "^Banjo", "^Yoshi", "Zelda", "^NiGHTS", "^Diddy", "^Toy Commander" }, KnownTwo = { "Zelda", "^Mario", "^New Super Mario", "^Super Mario", "^Kirby", "^Animal Crossing", "^Yoshi", "^Pokemon" };
+    // never a Nintendo game, in anyone's library (the user, 2026-12-21): none of its consoles, and none of its names on another one (Donkey Kong is on MSX)
+    static readonly string[] Old = { "genesis", "megadrive", "mastersystem", "sega32x", "segacd", "msx" }, Poly = { "dreamcast", "saturn", "psx" };
+    static readonly Regex Nintendo = new("Mario|Zelda|Donkey Kong|Kirby|Metroid|Pok.mon|Yoshi|Wario|Nintendo", RegexOptions.IgnoreCase);
+    // (games anyone may look at, children too; the clearest picture first: a character in the middle, little around it)
+    static readonly string[] Known2D = { "^Aladdin", "^Sonic", "^Beyond Oasis", "^Ristar", "^Alex Kidd", "Knuckles", "^Dynamite Headdy", "^QuackShot", "Illusion", "^Rocket Knight", "^Mega Man" },
+        Known3D = { "^NiGHTS", "^Sonic", "^Toy Commander", "^Crash", "^Spyro" };
 
-    static Px? flat, poly, ds, tds; static bool flatRead, polyRead, dsRead, tdsRead; static readonly object gate = new();
-    public static Px? Flat() { lock (gate) { if (!flatRead) { flatRead = true; flat = Find(Old, Known2D, (w, h) => w is >= 240 and <= 340 && h is >= 190 and <= 250); } return flat; } }
+    static bool Flat2D(int w, int h) => w is >= 240 and <= 340 && h is >= 190 and <= 250;
+    static Px? flat, poly, low; static bool flatRead, polyRead, lowRead; static readonly object gate = new(); static readonly Dictionary<string, Px?> two = new();
+    public static Px? Flat() { lock (gate) { if (!flatRead) { flatRead = true; flat = Find(Old, Known2D, Flat2D); } return flat; } }
     public static Px? Poly3D() { lock (gate) { if (!polyRead) { polyRead = true; poly = Find(Poly, Known3D, (w, h) => w is >= 300 and <= 1300 && Math.Abs(w * 3.0 / h - 4) < 0.35); } return poly; } }
-    /// both screens in one picture, one over the other
+    /// for the DS and 3DS layouts: two games' pictures, one over the other, where a DS or 3DS has its two screens (told apart at a glance)
     public static Px? Two(string core)
     {
         lock (gate)
         {
-            if (core == "azahar") { if (!tdsRead) { tdsRead = true; tds = Find(new[] { "n3ds", "3ds" }, KnownTwo, (w, h) => Math.Abs((double)h / w - 1.2) < 0.03); } return tds; }
-            if (!dsRead) { dsRead = true; ds = Find(new[] { "nds", "ds" }, KnownTwo, (w, h) => Math.Abs((double)h / w - 1.5) < 0.03); } return ds;
+            if (two.TryGetValue(core, out var had)) return had; two[core] = null;
+            if (Flat() is not { } a) return null;
+            if (!lowRead) { lowRead = true; low = Find(Old, Known2D, Flat2D, a.From[..Math.Min(5, a.From.Length)]); }   // (another game, not its second part)
+            if (low is not { } b) return null;
+            const int Z = 2; int w = core == "azahar" ? 400 : 256, bw = core == "azahar" ? 320 : 256, h = core == "azahar" ? 240 : 192; var o = new int[w * Z * h * 2 * Z]; Array.Fill(o, unchecked((int)0xFF000000));
+            void Put(Px p, int x0, int y0, int tw, int th)   // (fills its screen, cut at the edges, smooth)
+            {
+                double k = Math.Min((double)p.W / tw, (double)p.H / th), sx = (p.W - tw * k) / 2, sy = (p.H - th * k) / 2;
+                for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++)
+                {
+                    double u = Math.Max(0, sx + (x + 0.5) * k - 0.5), v = Math.Max(0, sy + (y + 0.5) * k - 0.5); int xi = (int)u, yi = (int)v; double fx = u - xi, fy = v - yi; int c = 0;
+                    int P(int i, int j) => p.C[Math.Min(j, p.H - 1) * p.W + Math.Min(i, p.W - 1)];
+                    int p1 = P(xi, yi), p2 = P(xi + 1, yi), p3 = P(xi, yi + 1), p4 = P(xi + 1, yi + 1);
+                    for (int s = 0; s < 24; s += 8) c |= (int)(((p1 >> s & 255) * (1 - fx) + (p2 >> s & 255) * fx) * (1 - fy) + ((p3 >> s & 255) * (1 - fx) + (p4 >> s & 255) * fx) * fy) << s;
+                    o[(y0 + y) * w * Z + x0 + x] = c | unchecked((int)0xFF000000);
+                }
+            }
+            Put(a, 0, 0, w * Z, h * Z); Put(b, (w - bw) * Z / 2, h * Z, bw * Z, h * Z);
+            return two[core] = new Px(w * Z, h * 2 * Z, o, a.From + " + " + b.From);
         }
     }
 
-    static Px? Find(string[] systems, string[] known, Func<int, int, bool> fits)
+    static Px? Find(string[] systems, string[] known, Func<int, int, bool> fits, string? not = null)
     {
         try
         {
             var media = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "downloaded_media");
-            var all = systems.Select(s => Path.Combine(media, s, "screenshots")).Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*.*", SearchOption.TopDirectoryOnly).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".png" or ".jpg").OrderBy(f => f)).ToList();
-            Px? best = null; double top = 0; int left = 16; bool inOrder = known != Known2D;   // (3D and two screens: the first one known; the colours say less there)
-            foreach (var f in known.SelectMany(k => all.Where(f => Regex.IsMatch(Path.GetFileName(f), k, RegexOptions.IgnoreCase)).Take(4)).Distinct().Take(16)) if (Read(f, fits) is { } p && (!inOrder || best == null) && Colour(p) is var c && c > top) { top = c; best = p; }
-            if (best != null || Library.LibData.KidsOnly) return best;   // (a child's account: only the ones known to be for everyone)
+            var all = systems.Select(s => Path.Combine(media, s, "screenshots")).Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*.*", SearchOption.TopDirectoryOnly).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".png" or ".jpg" && !Nintendo.IsMatch(Path.GetFileName(f)) && (not == null || !Path.GetFileName(f).StartsWith(not, StringComparison.OrdinalIgnoreCase))).OrderBy(f => f)).ToList();
+            foreach (var f in known.SelectMany(k => all.Where(f => Regex.IsMatch(Path.GetFileName(f), k, RegexOptions.IgnoreCase)).Take(3)).Distinct()) if (Read(f, fits) is { } p) return p;
+            if (Library.LibData.KidsOnly) return null;   // (a child's account: only the ones known to be for everyone)
+            Px? best = null; double top = 0; int left = 16;
             foreach (var f in all) { if (left == 0) break; if (Read(f, fits) is not { } p) continue; left--; if (Colour(p) is var c && c > top) { top = c; best = p; } }
             return best;
         }
@@ -91,9 +111,9 @@ public static class GameShots
     /// lines, the colour stripes of an old tube and its soft edges). 3D games are smooth between their pixels, 2D ones are squares
     public static WriteableBitmap Look(Px p, string look, bool smooth)
     {
-        const int K = 6, W = 208, H = 112;   // (the game's own pixels shown, and how many of ours each one gets)
+        const int K = 6, W = 208, H = 84;   // (the shape of the choice's picture, so nothing is cut again there; the game's own pixels shown, and how many of ours each one gets)
         double k = p.H / (p.H > 260 ? 240.0 : p.H);   // (a picture taken at twice the size: counted in the game's own lines)
-        var (bx, by) = smooth ? ((int)(p.W - W * k) / 2, (int)((p.H - H * k) * 0.62)) : Best(p, (int)(W * k), (int)(H * k), 0.4);   // (3D: the player is in the middle, a bit low)
+        var (bx, by) = smooth ? ((int)(p.W - W * k) / 2, (int)((p.H - H * k) / 2)) : Best(p, (int)(W * k), (int)(H * k), 0.4);   // (3D: the player is in the middle)
         double x0 = Math.Round(bx / k), y0 = Math.Round(by / k); var o = new int[W * K * H * K];
         (double r, double g, double b) At(double x, double y)
         {
