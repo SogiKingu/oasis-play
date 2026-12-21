@@ -91,9 +91,26 @@ public sealed partial class LibraryView
         // (the story whole when it fits; else cut at a word with "…" and drawn uncut: the text's own cut dropped a middle line of an
         // Arabic story, its first line ending in "…" and the last one after it)
         if (game.Desc != "" && lines > 0) Para(dc, Fit(game.Desc, Ds.Body * UT, inner.Width, Math.Min(lines, 8), Ds.Body * UT * 1.6), Ds.Body * UT, A(Th.Text, 0.75), new Rect(inner.X, y, inner.Width, 0), 0, Regular, Ds.Body * UT * 1.6);
-        var play = new Rect(inner.X, inner.Bottom - Ds.PlayH * U, inner.Width, Ds.PlayH * U);
-        PillButton(dc, play, "", Lang.Tr("العب", "Play"), true, Area == Zone.Buttons && AreaCode == Pads.South);
-        Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, play.Height / 2);
+        // Play, Settings (the game's page) and the favourite star, as the row's buttons: with only Play here, a mouse had no way to the
+        // game's settings (a click on the chosen cover plays it). Settings always there, so Play keeps its size from game to game
+        double bh2 = Ds.PlayH * U, bg = 10 * U, setW = Math.Min(inner.Width * 0.36, T(Lang.Tr("إعدادات", "Settings"), Ds.Button * UT, Th.Text, 0, 1, Medium).Width + (Ds.IconM + Ds.S3) * U + 40 * U);
+        double playW = inner.Width - setW - bh2 - 2 * bg, bTop = inner.Bottom - bh2;
+        Rect Btn(double from, double w) => new(Rtl ? inner.Right - from - w : inner.X + from, bTop, w, bh2);
+        void GridBtn(Rect r, string glyph, string word, int code, bool main = false)
+        {
+            bool on = Area == Zone.Buttons && AreaCode == code;
+            if (word != "") PillButton(dc, r, glyph, word, main, on);
+            else
+            {
+                dc.DrawEllipse(Br(A(Th.Text, on || Hover == code ? 0.12 : 0.06)), new Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), r.Center, r.Width / 2, r.Height / 2);
+                IconAt(dc, glyph, Ds.IconM * U, game.Favorite ? Color.Parse("#FFD166") : Th.Text, r.Center, game.Favorite);
+            }
+            if (Hover == code && !on) Ring(dc, r, r.Height / 2, Ds.RingHover);
+            Hit(r, HitKind.Button, code); Spot(r, Zone.Buttons, code, r.Height / 2);
+        }
+        GridBtn(Btn(0, playW), "\uf04b", Lang.Tr("العب", "Play"), Pads.South, true);
+        GridBtn(Btn(playW + bg, setW), "\uf1de", Lang.Tr("إعدادات", "Settings"), RowSettings);
+        GridBtn(Btn(playW + setW + 2 * bg, bh2), "\uf005", "", Pads.North);
 
         // ---- the covers: as many in a row as fit at about 190 wide, the chosen one's row kept in sight
         double areaW = cw - 2 * m - detW - 32, ax = m;
