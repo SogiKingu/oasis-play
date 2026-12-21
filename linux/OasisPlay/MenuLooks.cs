@@ -557,11 +557,22 @@ public partial class MenuWindow
     {
         ReadGame(); Board(true);
         var b = new Canvas { Width = SW, Height = SH, ClipToBounds = true }; Backdrop(b, "#B30D0F13", "#CC0D0F13");
-        const double W = 1100, In = W - 68, rowH = 64, gap = 10, titleH = 96, hintH = 84; double x0 = (SW - W) / 2;
+        // DS, 3DS: a picture of the two screens beside the list, changing with "Two screens" and "Main screen" (ScreensPic.cs)
+        var two = onSettings ? settings.FirstOrDefault(s => s.Id == "screens") : null;
+        const double rowH = 64, gap = 10, titleH = 96, hintH = 84, picGap = 28; double W = two != null && Tight ? 900 : 1100, In = W - 68, picW = two == null ? 0 : Tight ? 460 : 620, x0 = (SW - W - (two == null ? 0 : picGap + picW)) / 2;
         int shown = Math.Min(rows.Count, Math.Max(3, (int)((Foot - 32 - titleH - hintH - 20 + gap) / (rowH + gap))));
         if (sel < pageFirst) pageFirst = sel; if (sel >= pageFirst + shown) pageFirst = sel - shown + 1; pageFirst = Math.Max(0, Math.Min(pageFirst, rows.Count - shown));
         double h = titleH + shown * (rowH + gap) - gap + 20 + hintH, top = Math.Max(12, (Foot - h) / 2);
         Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, x0, top, W, h);
+        if (two != null)
+        {
+            string Now(string id, string setup) => settings.First(s => s.Id == id).Saved is { Length: > 0 } v ? v : setup;   // ("Setup": big + small, the top one)
+            double pad = 20, vw = picW - 2 * pad, vh = vw * 9 / 16, capH = 52, bh = vh + 2 * pad + capH;
+            var pic = new Canvas(); var view = new ScreensView { Core = Core, Layout = Now("screens", "large"), BottomMain = Now("mainscreen", "top") == "bottom", Shot = ShotPic(), TextPx = 20, Width = vw, Height = vh };
+            Canvas.SetLeft(view, pad); Canvas.SetTop(view, pad); pic.Children.Add(view);
+            var cap = T(Rtl ? "كذا بتطلع الشاشتين" : "How the two screens will look", 20, Dim); cap.Width = vw; cap.TextAlignment = TextAlignment.Center; Canvas.SetLeft(cap, pad); Canvas.SetTop(cap, pad + vh + 14); pic.Children.Add(cap);
+            Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = pic }, x0 + W + picGap, top, picW, bh);
+        }
         var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : ("Menu", "القائمة");
         Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : T(Rtl ? tAr : tEn, 36, White, true), x0 + 34, top + 20, In, 60);
         bool more = rows.Count > shown; double rw = In - (more ? 22 : 0), y = top + titleH;

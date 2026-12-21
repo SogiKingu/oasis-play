@@ -201,7 +201,7 @@ public sealed partial class LibraryView
         if (side.Width < 240 * U) return;
         if (tab == PageView.Settings)
         {
-            bool shows = (game.Shot ?? game.Title ?? game.Cover) != null; double by = side.Y;
+            bool shows = (game.Shot ?? game.Title ?? game.Cover) != null || Info!.Settings.Any(s => s.Id == "screens"); double by = side.Y;
             if (shows)
             {
                 var box = new Rect(side.X, side.Y, side.Width, Math.Min(side.Width * 9 / 16, panelH - 44 * U)); Preview(dc, game, box, Ds.RBox * U); by = box.Bottom + Ds.S3 * U;
@@ -530,6 +530,11 @@ public sealed partial class LibraryView
     {
         dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, box.Translate(new Vector(0, 10 * U)).Inflate(5 * U), cr, cr);
         using var clip = dc.PushClip(new RoundedRect(box, cr)); dc.DrawRectangle(Brushes.Black, null, box);
+        // DS, 3DS: the two screens where the game will have them
+        if (Info!.Settings.Any(s => s.Id == "screens"))
+        {
+            ScreensPic.Draw(dc, box, Info.Core, Info.Now("screens"), Info.Now("mainscreen") == "bottom", Images.Get(game.Shot ?? game.Title, (int)(box.Width * Px)), Ds.Small * UT); return;
+        }
         bool old = Info!.Settings.Any(s => s.Id == "aspect"); double ratio = 16 / 9.0;
         if (old) ratio = Info.Now("aspect") switch { "16:9" => 16 / 9.0, "pixel" => Info.Core switch { "genesis_plus_gx" or "picodrive" => 320 / 224.0, "snes9x" => 256 / 224.0, "mesen" => 256 / 240.0, _ => 4 / 3.0 }, _ => 4 / 3.0 };
         else if (Info.Settings.Any(s => s.Id == "wide")) ratio = Info.Now("wide") == "on" ? 16 / 9.0 : 4 / 3.0;

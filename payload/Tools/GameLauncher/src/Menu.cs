@@ -17,7 +17,7 @@ namespace GameLauncher
 {
     public class CheatItem
     {
-        public string En = "", Ar = "";
+        public string En = "", Ar = "", Id = "";   // Id: a game setting's name in the list ("screens"...)
         public string[] OptEn, OptAr;      // option 0 is always Off
         public string[][] Codes;           // codes of each option (RetroArch: cheat index numbers)
         public int Value;                  // chosen option
@@ -51,6 +51,7 @@ namespace GameLauncher
         public bool Device, SaveOnLow, SaveOnSleep, BatterySaver;
         // results for Launch.ps1
         public bool CheatsChanged, SettingsChanged;
+        public string Core = "";   // RetroArch's core: the picture of the two screens (MenuLooks.cs TwoScreens)
         public string Emu = "";   // retroarch, duckstation, pcsx2, dolphin...: where its save states are (SlotPics, MenuLooks.cs)
         public string Rom = "", Root = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
     }

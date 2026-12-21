@@ -284,6 +284,14 @@ namespace GameLauncher
             try
             {
                 var es = Path.Combine(root, "ES-DE", "ES-DE");
+                // the lists and pictures go by the system's name ("nds"), the games by their own folder ("Games\DS"): its name from the systems list
+                var sysFile = Path.Combine(es, "custom_systems", "es_systems.xml");
+                if (sys != "" && !Directory.Exists(Path.Combine(es, "downloaded_media", sys)) && File.Exists(sysFile))
+                {
+                    var sd = new XmlDocument(); sd.Load(sysFile);
+                    foreach (XmlElement s in sd.SelectNodes("/systemList/system"))
+                        if (s["name"] != null && s["path"] != null && string.Equals(Path.GetFileName(s["path"].InnerText.Trim().TrimEnd('\\', '/')), sys, StringComparison.OrdinalIgnoreCase)) { sys = s["name"].InnerText; break; }
+                }
                 var gl = Path.Combine(es, "gamelists", sys, "gamelist.xml");
                 if (File.Exists(gl))
                 {
@@ -889,13 +897,23 @@ namespace GameLauncher
             var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.SmoothingMode = SmoothingMode.AntiAlias;
             Shade(g, 0xB3, 0xCC);
-            const float W = 1100, rowH = 64, gap = 10, titleH = 96, hintH = 84; float In = W - 68, x0 = (BW - W) / 2;
+            // DS, 3DS: a picture of the two screens beside the list, changing with "Two screens" and "Main screen"
+            var two = !ReferenceEquals(Rows, MainRows) && TitleEn == "Game Settings" && Spec != null ? Spec.Settings.FirstOrDefault(s => s.Id == "screens") : null;
+            const float rowH = 64, gap = 10, titleH = 96, hintH = 84, picGap = 28; float W = two != null && Tight ? 900 : 1100, In = W - 68, picW = two == null ? 0 : Tight ? 460 : 620, x0 = (BW - W - (two == null ? 0 : picGap + picW)) / 2;
             int fit = (int)((Foot - 32 - titleH - hintH - 20 + gap) / (rowH + gap)), shown = Math.Min(Rows.Count, Math.Max(3, fit));
             if (Sel < FirstRow) FirstRow = Sel; if (Sel >= FirstRow + shown) FirstRow = Sel - shown + 1;
             FirstRow = Math.Max(0, Math.Min(FirstRow, Rows.Count - shown));
             float h = titleH + shown * (rowH + gap) - gap + 20 + hintH, top = Math.Max(12, (Foot - h) / 2);
             Fill(g, R(x0, top + 24, W, h), 30, Color.FromArgb(0x66, 0, 0, 0));
             Fill(g, R(x0, top, W, h), 30, Panel);
+            if (two != null)
+            {
+                float pad = 20, vw = picW - 2 * pad, vh = vw * 9 / 16, bh = vh + 2 * pad + 52, px0 = x0 + W + picGap;
+                Fill(g, R(px0, top + 24, picW, bh), 30, Color.FromArgb(0x66, 0, 0, 0)); Fill(g, R(px0, top, picW, bh), 30, Panel);
+                var main = Spec.Settings.FirstOrDefault(s => s.Id == "mainscreen"); string lay = two.Value > 0 ? two.Codes[two.Value][0] : "large";   // ("Setup": big + small, the top one)
+                TwoScreens(g, R(px0 + pad, top + pad, vw, vh), Spec.Core, lay, main != null && main.Value > 0 && main.Codes[main.Value][0] == "bottom");
+                Txt(g, Rtl ? "كذا بتطلع الشاشتين" : "How the two screens will look", 20, false, Dim, R(px0 + pad, top + pad + vh + 8, vw, 44), 1);
+            }
             bool whole = Rows == MainRows;   // (the wheel's whole list: the game's name is the title)
             TxtTwo(g, whole ? "القائمة" : TitleAr, whole ? "Menu" : TitleEn, 36, 26, true, White, Dim, R(x0 + 34, top + 20, In, 60));
             bool more = Rows.Count > shown; float rw = In - (more ? 22 : 0), y = top + titleH;
@@ -965,6 +983,40 @@ namespace GameLauncher
             }
             Bar(g, whole ? "✕ اختر      ○ كمّل اللعب" : "✕ غيّر أو اختر      ○ رجوع", whole ? "✕ Select      ○ Resume" : "✕ Change or select      ○ Back", "", Dim);
             g.Restore(st);
+        }
+
+        /// how the two screens of a DS or 3DS game sit on the TV: the emulators' own places with the setup's options, as on Linux and in the
+        /// games window (ScreensPic.cs, where the numbers are explained); the game's picture on them when it shows both, one over the other
+        void TwoScreens(Graphics g, RectangleF tv, string core, string layout, bool bottomMain)
+        {
+            g.FillRectangle(Brushes.Black, tv); bool ds = core == "melondsds";
+            SizeF ts = ds ? new SizeF(256, 192) : new SizeF(400, 240), bs = ds ? new SizeF(256, 192) : new SizeF(320, 240), a = bottomMain ? bs : ts, b = bottomMain ? ts : bs;
+            var ra = new RectangleF(0, 0, a.Width, a.Height); var rb = ra;
+            if (layout == "side") rb = new RectangleF(a.Width, 0, b.Width, b.Height);
+            else if (layout == "stack") { float w = Math.Max(a.Width, b.Width); ra.X = (w - a.Width) / 2; rb = new RectangleF((w - b.Width) / 2, a.Height, b.Width, b.Height); }
+            else if (layout != "single") { float q = ds ? 3 : 4, sh = b.Height / q; rb = new RectangleF(a.Width, ds && bottomMain ? 0 : a.Height - sh, b.Width / q, sh); }
+            var all = RectangleF.Union(ra, rb); float z = Math.Min(tv.Width / all.Width, tv.Height / all.Height), ox = tv.X + (tv.Width - all.Width * z) / 2, oy = tv.Y + (tv.Height - all.Height * z) / 2;
+            bool real = gShot != null && Math.Abs(gShot.Height / (float)gShot.Width - (ds ? 1.5f : 1.2f)) < 0.03f;
+            Action<RectangleF, bool> one = (s, isTop) =>
+            {
+                var r = new RectangleF(ox + s.X * z, oy + s.Y * z, s.Width * z, s.Height * z); var c = isTop ? Color.FromArgb(0x6F, 0xC3, 0xFF) : Color.FromArgb(0xFF, 0xB0, 0x62);
+                if (real)
+                {
+                    float sw = gShot.Width, sh = gShot.Height, cut = isTop || ds ? 0 : sw * 0.1f; var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    using (var ia = new System.Drawing.Imaging.ImageAttributes())
+                    {
+                        ia.SetWrapMode(WrapMode.TileFlipXY);   // (no soft dark edge)
+                        g.DrawImage(gShot, new[] { r.Location, new PointF(r.Right, r.Y), new PointF(r.X, r.Bottom) }, new RectangleF(cut, isTop ? 0 : sh / 2, sw - 2 * cut, sh / 2), GraphicsUnit.Pixel, ia);
+                    }
+                    g.InterpolationMode = im;
+                }
+                else using (var f = new SolidBrush(Color.FromArgb(0x52, c))) g.FillRectangle(f, r);
+                using (var pen = new Pen(c, 2)) g.DrawRectangle(pen, r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
+                string n = isTop ? (Rtl ? "اللي فوق" : "Top") : Rtl ? "اللي تحت" : "Bottom"; float px = 20; while (px > 10 && TextWr(g, n, px, true) + px * 1.2f > r.Width - 8) px -= 1;
+                float pw = TextWr(g, n, px, true) + px * 1.2f, ph = px * 1.6f; var pill = new RectangleF(r.X + (r.Width - pw) / 2, r.Bottom - ph - Math.Max(4, r.Height * 0.04f), pw, ph);
+                Fill(g, pill, ph / 2, c); Txt(g, n, px, true, Color.FromArgb(0x10, 0x13, 0x1A), new RectangleF(pill.X - 10, pill.Y, pill.Width + 20, pill.Height), 1);
+            };
+            one(ra, !bottomMain); if (layout != "single") one(rb, bottomMain);
         }
 
         // ---------------- the pad in a look ----------------

@@ -51,7 +51,7 @@ $result = 0
 # ---------- Launch.ps1's in-game menu part, as it is there
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
-$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.Emu = [string]$Emu   # the game's name and pictures in the menu's looks (MenuLooks.cs)
+$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if ($plan.manual) { $spec.Manual = [string]$plan.manual }   # (its pages are made by the games window when the game starts)
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these
@@ -177,7 +177,7 @@ if (-not $plan.settingDefs) { switch ($Emu) {
   }
 } }
 foreach ($id in $gsDefs.Keys) {
-  $d = $gsDefs[$id]; $c = New-Object GameLauncher.CheatItem; $c.En = $d[0]; $c.Ar = $d[1]
+  $d = $gsDefs[$id]; $c = New-Object GameLauncher.CheatItem; $c.Id = $id; $c.En = $d[0]; $c.Ar = $d[1]
   $c.OptEn = [string[]](@('Setup') + $d[3]); $c.OptAr = [string[]](@('الأساسي') + $d[4])
   $codes = New-Object 'string[][]' ($d[2].Count + 1); $codes[0] = [string[]]@(''); for ($j = 0; $j -lt $d[2].Count; $j++) { $codes[$j + 1] = [string[]]@($d[2][$j]) }
   $c.Codes = $codes; $c.Value = [math]::Max(0, [array]::IndexOf($d[2], $gsMine[$id]) + 1); $spec.Settings.Add($c)
