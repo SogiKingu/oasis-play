@@ -1561,7 +1561,7 @@ public partial class SettingsView : UserControl
             {
                 var r = new RadioButton { IsChecked = look[key] == k }; rs.Add(r);
                 // (Settings: a picture from inside one of the player's own games, as this look draws it; the setup, with no games yet, has its own)
-                if (settings) KPicChoice(g, null, t, s, r, (picPrefix == "shader-" ? GameShots.Flat() : GameShots.Poly3D()) is { } gp ? new Image { Source = GameShots.Look(gp, k), Stretch = Stretch.UniformToFill } : null);
+                if (settings) KPicChoice(g, null, t, s, r, (picPrefix == "shader-" ? GameShots.Flat() : GameShots.Poly3D()) is { } gp ? new Image { Source = GameShots.Look(gp, k, picPrefix != "shader-"), Stretch = Stretch.UniformToFill } : null);
                 else KPicChoice(g, picPrefix + k, t, s, r);
                 r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true && look[key] != k) { look[key] = k; Custom(); } };
             }
@@ -1579,13 +1579,16 @@ public partial class SettingsView : UserControl
         // the 2D systems' picture at a whole-number size (RetroArch video_scale_integer): sharp, the same size every pixel, a border around it
         if (settings)
         {
-            var ib = new CheckBox { IsChecked = play["integer"] };
-            // (one name for it everywhere: the game's settings and the in-game menu say «صورة حادة بالبكسل» too; "integer scale" said nothing to a player)
-            var ibx = KSwitchBox(sec2d, Tr("صورة حادة بالبكسل", "Sharp pixels") + L, Tr("للألعاب القديمة: كل مربعات الصورة تصير قد بعض، بس الصورة تصغر شوي ويطلع حولها إطار أسود. الفرق بسيط وما يبان إلا من قريب، وكبّرناه هنا عشان يوضح. خلها مطفية لو تبغى الصورة تعبّي طول الشاشة.",
-                "For the old games: every square of the picture has the same size, but the picture is a little smaller, with a black border around it. The difference is small and only shows from close up; it is made bigger here to be seen. Leave it off to fill the screen's height."), ib);
-            PixelsView? pv = null;
-            if (GameShots.Flat() is { } gp2) { pv = new PixelsView(gp2) { On = play["integer"], Width = 900, Height = 212, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 4), Words = ShText2, Dim = ShLine, Acc = ShAcc }; ((Panel)((Control)ibx.Parent!).Parent!).Children.Add(pv); }   // (under the line and its switch)
-            OnCheck(ib, on => { play["integer"] = on; if (pv != null) { pv.On = on; pv.InvalidateVisual(); } });
+            // (one name for it everywhere: the game's settings and the in-game menu say «صورة حادة بالبكسل» too; "integer scale" said nothing to a
+            // player). Two pictures like the looks above, each the TV as the player sees it: the size is the difference one sees while playing
+            // (close-ups of its squares explained nothing: the user, 2026-12-21)
+            var bi = KBox(sec2d, Tr("صورة حادة بالبكسل", "Sharp pixels"), Tr("للألعاب القديمة: كل بكسل يطلع بنفس الحجم، فالصورة أنظف وأثبت لما تتحرك اللعبة. المقابل إنها أصغر شوي وحولها إطار أسود.",
+                "For the old games: every pixel has the same size, so the picture is cleaner and steadier when the game moves. In return it is a little smaller, with a black border around it."));
+            var gi = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 12, -6, 0) }; bi.Children.Add(gi); var shot = GameShots.Flat() is { } gp2 ? GameShots.Whole(gp2) : null;
+            RadioButton iOff = new() { IsChecked = !play["integer"] }, iOn = new() { IsChecked = play["integer"] };
+            KPicChoice(gi, null, Tr("مطفية", "Off"), Tr("الصورة تعبّي طول الشاشة (موصى به)", "The picture fills the screen's height (recommended)"), iOff, shot == null ? null : GameShots.Tv(shot, 1));
+            KPicChoice(gi, null, Tr("شغّالة", "On"), Tr("أصغر شوي وأنظف، وحولها إطار أسود", "A little smaller and cleaner, with a black border"), iOn, shot == null ? null : GameShots.Tv(shot, 896 / 1080.0));
+            KGroup(iOff, iOn); iOn.IsCheckedChanged += (_, _) => play["integer"] = iOn.IsChecked == true;
             ScreensBox(p); WideBox(p, w3, Custom);
             OnCheck(w3, on => { wide3d = on; Custom(); });
             return;
@@ -2068,8 +2071,8 @@ public partial class SettingsView : UserControl
         if (what.Contains('+')) { foreach (var part in what.Split('+')) TestPage(part); return; }
         if (what.StartsWith("tab:") && int.TryParse(what[4..], out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); return; }
         if (what.StartsWith("scroll:") && double.TryParse(what[7..], out var sy)) { DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500)); return; }
-        // press:<words>:<n>: the n-th choice (a pill) with these words on the page, pressed
-        if (what.StartsWith("press:") && what.Split(':') is { Length: 3 } pw && int.TryParse(pw[2], out var pn)) { ((sv.Content as Control)?.GetLogicalDescendants().OfType<Border>().Where(b => b.Tag is Action && b.Child is TextBlock t && t.Text == pw[1]).ElementAtOrDefault(pn)?.Tag as Action)?.Invoke(); return; }
+        // press:<words>:<n>: the n-th choice (a pill, or a card with its picture) with these words on the page, pressed
+        if (what.StartsWith("press:") && what.Split(':') is { Length: 3 } pw && int.TryParse(pw[2], out var pn)) { ((sv.Content as Control)?.GetLogicalDescendants().OfType<Border>().Where(b => b.Tag is Action && (b.Child is TextBlock t ? t.Text == pw[1] : b.Child is Panel c && c.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault()?.Text == pw[1])).ElementAtOrDefault(pn)?.Tag as Action)?.Invoke(); return; }
         // save: "Save" pressed, 2.5 s later
         if (what == "save") { DispatcherTimer.RunOnce(() => _ = SaveFromHub(), TimeSpan.FromMilliseconds(2500)); return; }
         // fix / fix:media: Check and fix (opened with --settings repair) presses "Fix" / «دوّر وحمّل» once its checks show

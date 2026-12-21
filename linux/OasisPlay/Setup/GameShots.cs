@@ -4,6 +4,9 @@
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
@@ -19,12 +22,16 @@ public static class GameShots
     static readonly Regex Nintendo = new("Mario|Zelda|Donkey Kong|Kirby|Metroid|Pok.mon|Yoshi|Wario|Nintendo", RegexOptions.IgnoreCase);
     // (games anyone may look at, children too; the clearest picture first: a character in the middle, little around it)
     static readonly string[] Known2D = { "^Aladdin", "^Sonic", "^Beyond Oasis", "^Ristar", "^Alex Kidd", "Knuckles", "^Dynamite Headdy", "^QuackShot", "Illusion", "^Rocket Knight", "^Mega Man" },
-        Known3D = { "^NiGHTS", "^Sonic", "^Toy Commander", "^Crash", "^Spyro" };
+        Known3D = { "^Crash Bandicoot \\(", "^Spyro the Dragon", "^Toy Commander", "^Crash", "^Spyro", "^Sonic", "^NiGHTS" };
 
     static bool Flat2D(int w, int h) => w is >= 240 and <= 340 && h is >= 190 and <= 250;
     static Px? flat, poly, low; static bool flatRead, polyRead, lowRead; static readonly object gate = new(); static readonly Dictionary<string, Px?> two = new();
     public static Px? Flat() { lock (gate) { if (!flatRead) { flatRead = true; flat = Find(Old, Known2D, Flat2D); } return flat; } }
-    public static Px? Poly3D() { lock (gate) { if (!polyRead) { polyRead = true; poly = Find(Poly, Known3D, (w, h) => w is >= 300 and <= 1300 && Math.Abs(w * 3.0 / h - 4) < 0.35); } return poly; } }
+    public static Px? Poly3D() { lock (gate) { if (!polyRead) { polyRead = true; poly = Own3D() ?? Find(Poly, Known3D, (w, h) => w is >= 300 and <= 1300 && Math.Abs(w * 3.0 / h - 4) < 0.45); } return poly; } }
+    /// the player's own picture for the 3D looks, when there is one: exactly the part shown (84 x 34 of the game's lines, any size), taken from a
+    /// game running at a high resolution. It stays on that computer; none ships with Oasis Play
+    static Px? Own3D() { try { var f = Path.Combine(Paths.Root, "Tools", "pictures", "look-3d.png"); return File.Exists(f) && Read(f, (_, _) => true) is { } p ? p with { From = Own } : null; } catch { return null; } }
+    const string Own = "(own)"; const int SmoothW = 84, SmoothH = 34;
     /// for the DS and 3DS layouts: two games' pictures, one over the other, where a DS or 3DS has its two screens (told apart at a glance)
     public static Px? Two(string core)
     {
@@ -86,7 +93,7 @@ public static class GameShots
     }
 
     // where to look closely in the well-known ones, in the game's own pixels (a character's face, as in the picture the lists get for it)
-    static readonly (string name, int x, int y)[] Faces = { ("^Aladdin", 143, 113), ("^NiGHTS", 152, 108) };
+    static readonly (string name, int x, int y)[] Faces = { ("^Aladdin", 143, 113), ("^NiGHTS", 152, 108), ("^Crash Bandicoot \\(", 150, 165), ("^Spyro the Dragon", 155, 95) };
     /// the corner of the part of the picture shown big: the face in a well-known one, else around its middle, where the colours and the edges are
     static (int x, int y) Best(Px p, int w, int h, double k)
     {
@@ -113,19 +120,32 @@ public static class GameShots
     /// a close look at the picture, as RetroArch draws it with each look, so that what each one does is seen at a glance (a whole picture this
     /// small shows no difference: the user, 2026-12-21). The sums are the shaders' own, with the settings Oasis Play leaves them at: off (the
     /// game's squares), scanlines/scanline.slang (light lines), crt/crt-lottes-fast.slang (soft, darker lines, the tube's colour stripes)
-    public static WriteableBitmap Look(Px p, string look)
+    /// (smooth: the 3D ones, whose games run smooth: a wider part, no squares; the old tube still softens it to the game's own lines)
+    public static WriteableBitmap Look(Px p, string look, bool smooth)
     {
-        const int W = 57, H = 23, K = 16;   // (the shape of the choice's picture, so nothing is cut again there; the game's own pixels shown, and how many of ours each one gets)
-        double k = p.H / (p.H > 260 ? 240.0 : p.H); int w = W * K, h = H * K;   // (a picture taken at twice the size: counted in the game's own lines)
-        var (bx, by) = Best(p, (int)(W * k), (int)(H * k), k); var o = new int[w * h];
-        int At(int x, int y) => p.C[Math.Clamp((int)(by + (y + 0.5) * k), 0, p.H - 1) * p.W + Math.Clamp((int)(bx + (x + 0.5) * k), 0, p.W - 1)];
+        int W = smooth ? SmoothW : 57, H = smooth ? SmoothH : 23, K = smooth ? 12 : 16;   // (the shape of the choice's picture, so nothing is cut again there; the game's own pixels shown, and how many of ours each one gets)
+        bool own = p.From == Own; double k = own ? (double)p.H / H : p.H / (p.H > 260 ? 240.0 : p.H); int w = W * K, h = H * K;   // (a picture taken at twice the size: counted in the game's own lines)
+        var (bx, by) = own ? (0, 0) : Best(p, (int)(W * k), (int)(H * k), k); var o = new int[w * h];
+        // (between the picture's own pixels: the mix of the four around)
+        int Mix(double x, double y)
+        {
+            x = Math.Clamp(x - 0.5, 0, p.W - 1.001); y = Math.Clamp(y - 0.5, 0, p.H - 1.001); int xi = (int)x, yi = (int)y, c = 0; double fx = x - xi, fy = y - yi; int a = p.C[yi * p.W + xi], b = p.C[yi * p.W + xi + 1], d = p.C[(yi + 1) * p.W + xi], e = p.C[(yi + 1) * p.W + xi + 1];
+            for (int s = 0; s < 24; s += 8) c |= (int)(((a >> s & 255) * (1 - fx) + (b >> s & 255) * fx) * (1 - fy) + ((d >> s & 255) * (1 - fx) + (e >> s & 255) * fx) * fy + 0.5) << s; return c;
+        }
+        // (one of the game's own pixels: from a bigger picture, the mean of the part it covers)
+        int Mean(int x, int y)
+        {
+            int r = 0, g = 0, b = 0, n = 0; for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { int v = Mix(bx + (x + (i + 0.5) / 4) * k, by + (y + (j + 0.5) / 4) * k); r += v >> 16 & 255; g += v >> 8 & 255; b += v & 255; n++; }
+            return r / n << 16 | g / n << 8 | b / n;
+        }
+        int At(int x, int y) => smooth ? Mean(x, y) : p.C[Math.Clamp((int)(by + (y + 0.5) * k), 0, p.H - 1) * p.W + Math.Clamp((int)(bx + (x + 0.5) * k), 0, p.W - 1)];
         static int C(double v) => (int)Math.Clamp(v, 0, 255); static int Rgb(double r, double g, double b) => unchecked((int)0xFF000000) | C(r) << 16 | C(g) << 8 | C(b);
         if (look != "crt")
         {
             for (int y = 0; y < h; y++)
             {
                 double d = look == "scanlines" ? 0.925 + 0.15 * Math.Sin(2 * Math.PI * (y + 0.5) / K) : 1;
-                for (int x = 0; x < w; x++) { int v = p.C[Math.Clamp((int)(by + (y + 0.5) / K * k), 0, p.H - 1) * p.W + Math.Clamp((int)(bx + (x + 0.5) / K * k), 0, p.W - 1)]; o[y * w + x] = Rgb((v >> 16 & 255) * d, (v >> 8 & 255) * d, (v & 255) * d); }
+                for (int x = 0; x < w; x++) { int v = smooth ? Mix(bx + (x + 0.5) / K * k, by + (y + 0.5) / K * k) : p.C[Math.Clamp((int)(by + (y + 0.5) / K * k), 0, p.H - 1) * p.W + Math.Clamp((int)(bx + (x + 0.5) / K * k), 0, p.W - 1)]; o[y * w + x] = Rgb((v >> 16 & 255) * d, (v >> 8 & 255) * d, (v & 255) * d); }
             }
             return Bmp(w, h, o);
         }
@@ -152,20 +172,14 @@ public static class GameShots
         }
         return Bmp(w, h, o);
     }
-    /// a few of the game's squares, each one apart from the next: every one the same size, or one in two wider and taller (more than on a real
-    /// screen, to be seen). From a bright part with more than one colour: on a dark one the squares do not show
-    public static WriteableBitmap Close(Px p, bool even)
+    /// a TV with the game on it at 4:3, as tall as the screen or a part of it (0.83: a 224-line game four times its size on a 1080p TV), black around it
+    public static Viewbox Tv(Bitmap whole, double part)
     {
-        const int N = 7, S = 420, Gap = 5; double k = p.H / (p.H > 260 ? 240.0 : p.H); int At(int x, int y) => p.C[Math.Min(p.H - 1, (int)((y + 0.5) * k)) * p.W + Math.Min(p.W - 1, (int)((x + 0.5) * k))];
-        int gw = (int)(p.W / k), gh = (int)(p.H / k), x0 = 0, y0 = 0; double top = double.MinValue; var seen = new HashSet<int>();
-        for (int y = gh / 5; y + N < gh * 4 / 5; y++) for (int x = gw / 5; x + N < gw * 4 / 5; x++)
-        {
-            double s = 0; seen.Clear(); for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int v = At(x + i, y + j), hi = Math.Max(v >> 16 & 255, Math.Max(v >> 8 & 255, v & 255)); s += hi < 90 ? -300 : Math.Min(hi, 200); seen.Add(v >> 5 & 0x070707); }
-            s += 700 * Math.Min(6, seen.Count); if (s > top) { top = s; (x0, y0) = (x, y); }
-        }
-        var e = new double[N + 1]; for (int i = 0; i < N; i++) e[i + 1] = e[i] + (even || i % 2 == 0 ? 1 : 2.2); var o = new int[S * S]; Array.Fill(o, unchecked((int)0xFF0C0C10));
-        int E(int i) => (int)Math.Round(e[i] * S / e[N]);
-        for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int c = At(x0 + i, y0 + j) | unchecked((int)0xFF000000); for (int y = E(j) + Gap; y < E(j + 1) - Gap; y++) for (int x = E(i) + Gap; x < E(i + 1) - Gap; x++) o[y * S + x] = c; }
-        return Bmp(S, S, o);
+        const double H = 540, W = 960; var im = new Image { Source = whole, Width = H * part * 4 / 3, Height = H * part, Stretch = Stretch.Fill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        RenderOptions.SetBitmapInterpolationMode(im, BitmapInterpolationMode.HighQuality);
+        var tv = new Border { Width = W + 28, Height = H + 28, Background = Brushes.Black, BorderBrush = new SolidColorBrush(Color.Parse("#5B6170")), BorderThickness = new Thickness(14), CornerRadius = new CornerRadius(26), Child = im };
+        var all = new StackPanel { Margin = new Thickness(0, 24, 0, 20) }; all.Children.Add(tv);
+        all.Children.Add(new Border { Width = 260, Height = 18, Background = tv.BorderBrush, CornerRadius = new CornerRadius(0, 0, 12, 12), HorizontalAlignment = HorizontalAlignment.Center });   // (its stand)
+        return new Viewbox { Child = all, Stretch = Stretch.Uniform };
     }
 }
