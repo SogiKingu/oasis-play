@@ -32,21 +32,51 @@ public static class GameShots
     /// game running at a high resolution. It stays on that computer; none ships with Oasis Play
     static Px? Own3D() { try { var f = Path.Combine(Paths.Root, "Tools", "pictures", "look-3d.png"); return File.Exists(f) && Read(f, (_, _) => true) is { } p ? p with { From = Own } : null; } catch { return null; } }
     const string Own = "(own)"; const int SmoothW = 84, SmoothH = 34;
-    /// for the DS and 3DS layouts: two games' pictures, one over the other, where a DS or 3DS has its two screens (told apart at a glance)
+    // DS and 3DS games whose publisher is not Nintendo, by name (the user, 2026-12-21: real DS or 3DS games there, never one Nintendo published, and
+    // it published some of other companies' too, in some countries: Professor Layton, Dragon Quest, some of Capcom's and Square Enix's): only these are ever shown
+    static readonly Regex Others = new("^(Castlevania|Contra 4|Sonic|Shantae|Puyo Puyo|Rayman)", RegexOptions.IgnoreCase);
+    /// a DS or 3DS game's own picture with its two screens, one over the other (a 3DS without one of its own: another DS game's)
+    static (Px top, Px bottom)? Dual(string core)
+    {
+        if (Library.LibData.KidsOnly) return null;
+        List<Px> All(string system, double tall)
+        {
+            var l = new List<Px>(); var d = Path.Combine(Paths.Root, "ES-DE", "ES-DE", "downloaded_media", system, "screenshots"); if (!Directory.Exists(d)) return l;
+            foreach (var f in Directory.EnumerateFiles(d).Where(f => Others.IsMatch(Path.GetFileName(f)) && !Nintendo.IsMatch(Path.GetFileName(f))).OrderByDescending(f => Path.GetFileName(f).StartsWith("Castlevania", StringComparison.OrdinalIgnoreCase)).ThenBy(f => f))
+            { if (l.Count == 2) break; if (Read(f, (w, h) => Math.Abs((double)h / w - tall) < 0.03) is { } p) l.Add(p); }
+            return l;
+        }
+        try
+        {
+            var own = core == "azahar" ? All("n3ds", 1.2) : new(); bool ds = own.Count == 0; var g = ds ? All("nds", 1.5) : own; if (g.Count == 0) return null;
+            var p = g[ds && core == "azahar" ? g.Count - 1 : 0]; int h = p.H / 2, cut = ds ? 0 : p.W / 10; var a = Part(p, 0, 0, p.W, h); var b = Part(p, cut, h, p.W - 2 * cut, h);
+            // (Castlevania plays on the lower screen, its map on the upper one: turned around, so that the big screen shows the game, as in most games)
+            return p.From.StartsWith("Castlevania", StringComparison.OrdinalIgnoreCase) ? (b, a) : (a, b);
+        }
+        catch (Exception e) { Ui.Log("two-screen pictures: " + e.Message); return null; }
+    }
+    static Px Part(Px p, int x0, int y0, int w, int h) { var c = new int[w * h]; for (int y = 0; y < h; y++) Array.Copy(p.C, (y0 + y) * p.W + x0, c, y * w, w); return new Px(w, h, c, p.From); }
+
+    /// for the DS and 3DS layouts: a DS or 3DS game's two screens, else two games' pictures, one over the other (told apart at a glance)
     public static Px? Two(string core)
     {
         lock (gate)
         {
             if (two.TryGetValue(core, out var had)) return had; two[core] = null;
-            if (Flat() is not { } a) return null;
-            if (!lowRead) { lowRead = true; low = Find(Old, Known2D, Flat2D, a.From[..Math.Min(5, a.From.Length)]); }   // (another game, not its second part)
-            if (low is not { } b) return null;
-            const int Z = 2; int w = core == "azahar" ? 400 : 256, bw = core == "azahar" ? 320 : 256, h = core == "azahar" ? 240 : 192; var o = new int[w * Z * h * 2 * Z]; Array.Fill(o, unchecked((int)0xFF000000));
+            Px a, b; if (Dual(core) is { } du) (a, b) = du;
+            else
+            {
+                if (Flat() is not { } fa) return null; a = fa;
+                if (!lowRead) { lowRead = true; low = Find(Old, Known2D, Flat2D, a.From[..Math.Min(5, a.From.Length)]); }   // (another game, not its second part)
+                if (low is not { } lb) return null; b = lb;
+            }
+            const int Z = 3; int w = core == "azahar" ? 400 : 256, bw = core == "azahar" ? 320 : 256, h = core == "azahar" ? 240 : 192; var o = new int[w * Z * h * 2 * Z]; Array.Fill(o, unchecked((int)0xFF000000));
             void Put(Px p, int x0, int y0, int tw, int th)   // (fills its screen, cut at the edges, smooth)
             {
                 double k = Math.Min((double)p.W / tw, (double)p.H / th), sx = (p.W - tw * k) / 2, sy = (p.H - th * k) / 2;
                 for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++)
                 {
+                    if (Math.Abs(1 / k - Math.Round(1 / k)) < 0.001) { o[(y0 + y) * w * Z + x0 + x] = p.C[Math.Min(p.H - 1, (int)(sy + (y + 0.5) * k)) * p.W + Math.Min(p.W - 1, (int)(sx + (x + 0.5) * k))] | unchecked((int)0xFF000000); continue; }   // (a whole number of times its size: its own squares, sharp)
                     double u = Math.Max(0, sx + (x + 0.5) * k - 0.5), v = Math.Max(0, sy + (y + 0.5) * k - 0.5); int xi = (int)u, yi = (int)v; double fx = u - xi, fy = v - yi; int c = 0;
                     int P(int i, int j) => p.C[Math.Min(j, p.H - 1) * p.W + Math.Min(i, p.W - 1)];
                     int p1 = P(xi, yi), p2 = P(xi + 1, yi), p3 = P(xi, yi + 1), p4 = P(xi + 1, yi + 1);
