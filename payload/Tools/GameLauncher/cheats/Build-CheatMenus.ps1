@@ -317,7 +317,7 @@ if (Want 'lichii') { try {
   if (Test-Path $ol) { $db['the legend of zelda ocarina of time [0400486024dec000][v131072]'] = $oot }
   # (the same two lists for a file of any other name: by the game's number, else its name)
   foreach ($x in $scan | Where-Object { $_.system -in 'switch', 'switch2' }) {
-    if (($x.id -eq '0100F2C0115B6000' -or -not $x.id -and $x.name -like '*Tears of the Kingdom*') -and (Test-Path $tl)) { $db[(Key $x.file)] = $totk }
+    if (($x.id -eq '0100F2C0115B6000' -or (-not $x.id -and $x.name -like '*Tears of the Kingdom*')) -and (Test-Path $tl)) { $db[(Key $x.file)] = $totk }
     elseif ($x.id -eq '0400486024DEC000' -and (Test-Path $ol)) { $db[(Key $x.file)] = $oot }
   }
   foreach ($x in $scan | Where-Object { $_.system -in 'switch', 'switch2' -and $_.id -match '^[0-9A-Fa-f]{16}$' }) {
