@@ -206,12 +206,16 @@ public static class Cheats
     }
 
     // ---- Lichii qt-config.ini [DisabledAddOns] (title IDs in decimal)
+    // (Lichii writes a name with % , ' and such in it between quotes: "[Community] 25-100% DRS"; without taking them off, a mod that is off
+    // was shown as on. Written the same way back)
+    static string Bare(string n) => n.Length > 1 && n[0] == '"' && n[^1] == '"' ? n[1..^1] : n;
+    static string Quoted(string n) => n.IndexOfAny("!#$%^&*|;',<>?`~=".ToCharArray()) >= 0 ? "\"" + n + "\"" : n;
     public static List<string> LichiiDisabled(string cfg, string titleId)
     {
         if (!File.Exists(cfg)) return new();
         var x = Read(cfg); var m = Regex.Match(x, $@"(?m)^(\d+)\\title_id={titleId}\s*$"); if (!m.Success) return new();
         var i = m.Groups[1].Value; int.TryParse(Regex.Match(x, $@"(?m)^{i}\\disabled\\size=(\d+)").Groups[1].Value, out var size);
-        return Regex.Matches(x, $@"(?m)^{i}\\disabled\\(\d+)\\d=(.*?)\s*$").Where(d => int.Parse(d.Groups[1].Value) <= size).Select(d => d.Groups[2].Value).ToList();
+        return Regex.Matches(x, $@"(?m)^{i}\\disabled\\(\d+)\\d=(.*?)\s*$").Where(d => int.Parse(d.Groups[1].Value) <= size).Select(d => Bare(d.Groups[2].Value)).ToList();
     }
     public static void SetLichiiDisabled(string cfg, string titleId, List<string> names)
     {
@@ -228,7 +232,7 @@ public static class Cheats
         }
         var lines = body.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l != "" && !l.StartsWith(i + "\\disabled\\")).ToList();
         lines.Add($"{i}\\disabled\\size={names.Count}");
-        for (int k = 0; k < names.Count; k++) { lines.Add($"{i}\\disabled\\{k + 1}\\d\\default=false"); lines.Add($"{i}\\disabled\\{k + 1}\\d={names[k]}"); }
+        for (int k = 0; k < names.Count; k++) { lines.Add($"{i}\\disabled\\{k + 1}\\d\\default=false"); lines.Add($"{i}\\disabled\\{k + 1}\\d={Quoted(names[k])}"); }
         x = x[..sec.Groups[1].Index] + string.Join("\n", lines) + "\n\n" + x[(sec.Groups[1].Index + sec.Groups[1].Length)..];
         Write(cfg, x);
     }
@@ -242,7 +246,7 @@ public static class Cheats
             Match m;
             if ((m = Regex.Match(l, @"^\[(.+)\]")).Success) sec = m.Groups[1].Value == "DisabledAddOns";
             else if (sec && (m = Regex.Match(l, @"^(\d+)\\title_id=(\d+)")).Success) cur[m.Groups[1].Value] = ulong.Parse(m.Groups[2].Value).ToString("X16");
-            else if (sec && (m = Regex.Match(l, @"^(\d+)\\disabled\\\d+\\d=(.+)$")).Success && cur.TryGetValue(m.Groups[1].Value, out var tid)) { if (!o.TryGetValue(tid, out var l2)) o[tid] = l2 = new(); l2.Add(m.Groups[2].Value); }
+            else if (sec && (m = Regex.Match(l, @"^(\d+)\\disabled\\\d+\\d=(.+)$")).Success && cur.TryGetValue(m.Groups[1].Value, out var tid)) { if (!o.TryGetValue(tid, out var l2)) o[tid] = l2 = new(); l2.Add(Bare(m.Groups[2].Value.Trim())); }
         }
         return o;
     }

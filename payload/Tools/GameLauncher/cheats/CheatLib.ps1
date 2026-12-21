@@ -182,7 +182,7 @@ function Get-LichiiDisabled([string]$cfg, [string]$titleId) {
   $i = $m.Groups[1].Value
   $size = [regex]::Match($x, "(?m)^$i\\disabled\\size=(\d+)").Groups[1].Value
   $out = @()
-  foreach ($d in [regex]::Matches($x, "(?m)^$i\\disabled\\(\d+)\\d=(.*?)\s*$")) { if ([int]$d.Groups[1].Value -le [int]$size) { $out += $d.Groups[2].Value } }
+  foreach ($d in [regex]::Matches($x, "(?m)^$i\\disabled\\(\d+)\\d=(.*?)\s*$")) { if ([int]$d.Groups[1].Value -le [int]$size) { $out += ($d.Groups[2].Value -replace '^"(.*)"$', '$1') } }   # (Lichii writes a name with % , ' in it between quotes)
   return $out
 }
 function Set-LichiiDisabled([string]$cfg, [string]$titleId, [string[]]$names) {
@@ -198,7 +198,7 @@ function Set-LichiiDisabled([string]$cfg, [string]$titleId, [string[]]$names) {
   }
   $lines = @($body -split "`r?`n" | Where-Object { $_ -and $_ -notmatch "^$i\\disabled\\" })
   $lines += "$i\disabled\size=$($names.Count)"
-  for ($k = 0; $k -lt $names.Count; $k++) { $lines += "$i\disabled\$($k + 1)\d\default=false"; $lines += "$i\disabled\$($k + 1)\d=$($names[$k])" }
+  for ($k = 0; $k -lt $names.Count; $k++) { $lines += "$i\disabled\$($k + 1)\d\default=false"; $lines += "$i\disabled\$($k + 1)\d=$(if ($names[$k] -match '[!#$%^&*|;'',<>?`~=]') { '"' + $names[$k] + '"' } else { $names[$k] })" }
   $x = $x.Substring(0, $sec.Groups[1].Index) + (($lines -join "`r`n") + "`r`n`r`n") + $x.Substring($sec.Groups[1].Index + $sec.Groups[1].Length)
   Write-Utf8 $cfg $x
 }
