@@ -1,5 +1,31 @@
 # What's new · وش الجديد
 
+## 0.29.0
+
+For **Windows** and **Linux**: everything below is on both.
+
+- ✨ More than one screen? Games open on the main one, or on the one you pick in Settings
+- ✨ DS and 3DS games: choose how the two screens sit on your TV, for all games or for one, and change it with a stick press while playing
+- ✨ Picture settings now show the difference on your own games
+- ✨ Select on the touchpad, for each game that you want it in
+- 🔧 Settings save at once, with no waiting page
+- 🔧 The mods you added yourself all show, and the store's mods have pictures
+- 🐛 With a mouse, a game's settings can be opened from the grid, and its page has a Back button
+
+<div dir="rtl" align="right">
+
+لـ**ويندوز** و**لينكس**: كل اللي تحت موجود في الاثنين.
+
+- ✨ عندك أكثر من شاشة؟ الألعاب تفتح على الشاشة الرئيسية، أو على اللي تختارها من الإعدادات
+- ✨ ألعاب DS و3DS: اختر شكل الشاشتين على تلفزيونك، لكل الألعاب أو للعبة وحدة، وبدّله بضغطة العصا وأنت تلعب
+- ✨ إعدادات الصورة صارت توريك الفرق على ألعابك أنت
+- ✨ زر سيلكت على التاتش باد، لكل لعبة تبغاه فيها
+- 🔧 الإعدادات تنحفظ على طول بدون شاشة انتظار
+- 🔧 المودات اللي تضيفها بنفسك تطلع كلها، ومودات المتجر صار لها صور
+- 🐛 بالماوس تقدر تفتح إعدادات اللعبة من الشبكة، وصفحة اللعبة فيها زر رجوع
+
+</div>
+
 ## 0.28.0
 
 For **Windows** and **Linux**: everything below is on both.
