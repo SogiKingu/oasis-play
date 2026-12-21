@@ -67,8 +67,6 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 Full license texts for the included parts: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 The icons, the header image and the setup background were made with Google Gemini.
 
-Code signing: see the [Code signing policy](../README.md#code-signing-policy).
-
 <div dir="rtl" align="right">
 
 ## بالعربي

@@ -65,13 +65,6 @@ On Windows 11, Smart App Control can block the setup and the games: [how to turn
 
 [GPL-3.0](LICENSE) · [Credits and legal notes](docs/credits.md)
 
-### Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (being set up, not active yet).
-Only Oasis Play's own programs (`Setup.exe`, `StartGames.exe`, `GameLauncher.exe`, `oasis-play.exe`) are signed, built from this repository by GitHub Actions, and every signing is approved by hand.
-Committers, reviewers and approvers: [SogiKingu](https://github.com/SogiKingu).
-Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it (see [PRIVACY.md](PRIVACY.md)).
-
 ---
 
 <div dir="rtl" align="right">
@@ -141,6 +134,6 @@ curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.s
 
 ## الرخصة والحقوق
 
-[GPL-3.0](LICENSE) · [الحقوق والملاحظات القانونية](docs/credits.md#بالعربي) · [سياسة توقيع البرامج](#code-signing-policy)
+[GPL-3.0](LICENSE) · [الحقوق والملاحظات القانونية](docs/credits.md#بالعربي)
 
 </div>
