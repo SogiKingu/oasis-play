@@ -83,15 +83,15 @@ public sealed partial class LibraryWindow
             card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
                 Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
                 up.notes,
-                new[] { (Lang.Tr("حدّث الحين", "Update now"), up.ready ? Lang.Tr("تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان. ألعابك وملفات الحفظ ما تتأثر.", "The games close for a few seconds and open again where you were. Your games and saves stay.")
-                                                                       : Lang.Tr("يتحمّل أول، وبعدها تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان.", "It downloads first, then the games close for a few seconds and open again where you were.")),
+                new[] { (Lang.Tr("حدّث الحين", "Update now"), up.ready ? Lang.Tr("تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان. ألعابك وملفات الحفظ ما تتأثر.", "Closes for a few seconds, then opens where you were. Your saves stay.")
+                                                                       : Lang.Tr("يتحمّل أول، وبعدها تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان.", "Downloads first, then closes for a few seconds and opens again.")),
                         (Lang.Tr("بعدين", "Later"), Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تقفل أو تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you close or open Oasis Play.")) });
             return;
         }
         card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
             Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
             up.notes,
-            new[] { (Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute: it downloads, goes in and opens again. Your games and saves stay.")),
+            new[] { (Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute, then it opens again. Your games and saves stay.")),
                     (Lang.Tr("كمّل بدون تحديث", "Go on without it"), line ? Lang.Tr("تقدر تحدّث بعدين من «تحديث جاهز» فوق.", "You can update later from \"Update ready\" at the top.") : Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play.")) });
     }
     void Answer(string a)
@@ -191,8 +191,18 @@ public sealed class StartCard : Control
 
     static Typeface Face(FontWeight w) => new(Ui.Font, FontStyle.Normal, w);
     static FlowDirection Dir => Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-    static FormattedText Para(string s, double size, IBrush b, double maxW, FontWeight w, TextAlignment al, int lines = 2) =>
-        new(Lang.En ? s : s + "\u200F", CultureInfo.CurrentUICulture, Dir, Face(w), size, b) { MaxTextWidth = maxW, TextAlignment = al, MaxLineCount = lines, Trimming = TextTrimming.CharacterEllipsis };
+    static FormattedText Para(string s, double size, IBrush b, double maxW, FontWeight w, TextAlignment al, int lines = 2)
+    {
+        FormattedText F(string x) => new(Lang.En ? x : x + "\u200F", CultureInfo.CurrentUICulture, Dir, Face(w), size, b);
+        // one line that is too long: whole words, then "…" (Avalonia's own cut left an Arabic line with English in it as "…" alone)
+        if (lines == 1 && F(s).Width > maxW)
+        {
+            var words = s.Split(' '); int n = words.Length - 1;
+            while (n > 1 && F(string.Join(' ', words.Take(n)) + " …").Width > maxW) n--;
+            s = string.Join(' ', words.Take(n)) + " …";
+        }
+        var t = F(s); t.MaxTextWidth = maxW; t.TextAlignment = al; t.MaxLineCount = lines; t.Trimming = TextTrimming.CharacterEllipsis; return t;
+    }
 
     public override void Render(DrawingContext dc)
     {
