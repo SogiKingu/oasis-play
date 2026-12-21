@@ -890,7 +890,7 @@ public sealed class WinGame
                 var cfgText = GameSetting.RaCfg(v.Where(kv => kv.Value != "").ToDictionary(kv => kv.Key, kv => kv.Value), false, "\r\n");
                 if (cfgText != "") { Directory.CreateDirectory(cd); File.WriteAllText(gcfg, cfgText); }
                 else if (File.Exists(gcfg) && GameSetting.RaOurs(ReadRaw(gcfg))) File.Delete(gcfg);   // only ours
-                GameSetting.WriteRaOpt(cd, b, GameSetting.RaOpt(Core, v.Where(kv => kv.Value != "").ToDictionary(kv => kv.Key, kv => kv.Value)), "\r\n");   // N64, Dreamcast, 3DS: resolution, 16:9
+                GameSetting.WriteRaOpt(cd, b, GameSetting.RaOpt(Core, v.Where(kv => kv.Value != "").ToDictionary(kv => kv.Key, kv => kv.Value), root), "\r\n");   // N64, Dreamcast, 3DS: resolution, 16:9
                 if (!string.IsNullOrEmpty(shader)) { Directory.CreateDirectory(cd); File.WriteAllText(gsp, $"#reference \"../../shaders/shaders_slang/{GameSetting.RaShader(shader)}\"\r\n"); }
                 else if (File.Exists(gsp) && Regex.IsMatch(ReadRaw(gsp), "^#reference \"\\.\\./\\.\\./shaders/shaders_slang/[^\"]+\"\\r?\\n$", I)) File.Delete(gsp);   // only ours
                 break;
@@ -1246,6 +1246,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
     {
         var dir = Path.Combine(here, "runtime"); var stamp = $"{Environment.ProcessId}-{Environment.TickCount64}";
         string planFile = Path.Combine(dir, $"watch-{stamp}.json"), resultFile = Path.Combine(dir, $"watch-{stamp}-result.json");
+        var forAll = TwoScreens.ForAll(root);   // (Settings' two-screen choice for every game: the menu draws what "Setup" is)
         var plan = new JsonObject
         {
             ["pid"] = proc.Id, ["emu"] = Emu, ["core"] = Core, ["rom"] = Rom, ["root"] = root, ["result"] = resultFile,
@@ -1255,7 +1256,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)
             // the Game Settings page's rows (the same list as the game's page in the games window)
-            ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar,
+            ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar, ["basic"] = forAll.GetValueOrDefault(s.Id, ""),
                 ["values"] = new JsonArray(s.Values.Select(x => (JsonNode)x).ToArray()), ["optEn"] = new JsonArray(s.OptEn.Select(x => (JsonNode)x).ToArray()), ["optAr"] = new JsonArray(s.OptAr.Select(x => (JsonNode)x).ToArray()) }).ToArray()),
         };
         File.WriteAllText(planFile, plan.ToJsonString(), new UTF8Encoding(false));

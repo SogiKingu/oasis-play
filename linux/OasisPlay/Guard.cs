@@ -249,6 +249,12 @@ public static class Guard
                 ["Azahar"] = new() { ["citra_resolution_factor"] = PQ("RA-Nintendo") == "handheld" ? "2" : "4", ["citra_layout_option"] = "large_screen", ["citra_custom_textures"] = "enabled", ["citra_graphics_api"] = "Vulkan" },
                 ["dolphin-emu"] = new() { ["dolphin_efb_scale"] = PQ("Dolphin") == "handheld" ? "2" : "3", ["dolphin_cheats_enabled"] = "enabled", ["dolphin_load_custom_textures"] = "enabled", ["dolphin_widescreen"] = "enabled", ["dolphin_widescreen_hack"] = "disabled", ["dolphin_skip_gc_bios"] = "enabled" },
             };
+            // DS, 3DS: the two-screen layouts picked in Settings > Picture ("_screens", there only once picked)
+            if (TwoScreens.Read(ES["_screens"]) is { Count: > 0 } scr)
+            {
+                var n = TwoScreens.Now("melondsds", _ => "", scr); var mo = opts["melonDS DS"]; mo["melonds_screen_layout1"] = TwoScreens.Melon(n.l1, n.b1); mo["melonds_screen_layout2"] = TwoScreens.Melon(n.l2, n.b2);
+                opts["Azahar"]["citra_layout_option"] = TwoScreens.Azahar(n.l1); opts["Azahar"]["citra_swap_screen"] = n.b1 ? "Bottom" : "Top";
+            }
             foreach (var (core, o) in opts) Edit(Path.Combine(Ra, "config", core, core + ".opt"), ra, t => { foreach (var (k, v) in o) t = Cfg(t, k, v); return t; });
         }
 

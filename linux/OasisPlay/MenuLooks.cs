@@ -566,12 +566,10 @@ public partial class MenuWindow
         Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000") }, x0, top, W, h);
         if (two != null)
         {
-            string Now(string id, string setup) => settings.First(s => s.Id == id).Saved is { Length: > 0 } v ? v : setup;   // ("Setup": big + small, the top one)
-            double pad = 20, vw = picW - 2 * pad, vh = vw * 9 / 16, capH = 52, bh = vh + 2 * pad + capH;
-            var pic = new Canvas(); var view = new ScreensView { Core = Core, Layout = Now("screens", "large"), BottomMain = Now("mainscreen", "top") == "bottom", Shot = ShotPic(), TextPx = 20, Width = vw, Height = vh };
+            double pad = 20, vw = picW - 2 * pad, vh = (vw * 9 / 16 + 40) * 2 + 24, bh = vh + 2 * pad;   // (both layouts, one over the other)
+            var pic = new Canvas(); var view = new ScreensView { Core = Core, Now = TwoScreens.Now(Core, id => settings.FirstOrDefault(s => s.Id == id)?.Saved, TwoScreens.ForAll()), Shot = ShotPic(), TextPx = 20, Words = Dim, Width = vw, Height = vh };
             Canvas.SetLeft(view, pad); Canvas.SetTop(view, pad); pic.Children.Add(view);
-            var cap = T(Rtl ? "كذا بتطلع الشاشتين" : "How the two screens will look", 20, Dim); cap.Width = vw; cap.TextAlignment = TextAlignment.Center; Canvas.SetLeft(cap, pad); Canvas.SetTop(cap, pad + vh + 14); pic.Children.Add(cap);
-            Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = pic }, x0 + W + picGap, top, picW, bh);
+            Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = pic }, x0 + W + picGap, Math.Max(12, Math.Min(top, Foot - bh - 12)), picW, bh);
         }
         var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : ("Menu", "القائمة");
         Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : T(Rtl ? tAr : tEn, 36, White, true), x0 + 34, top + 20, In, 60);

@@ -610,6 +610,19 @@ function Ensure-Settings {
     'Azahar'           = @{ citra_resolution_factor = $(if ((PQ 'RA-Nintendo') -eq 'handheld') { '2' } else { '4' }); citra_layout_option = 'large_screen'; citra_custom_textures = 'enabled'; citra_graphics_api = 'Vulkan' }
     'dolphin-emu'      = @{ dolphin_efb_scale = $(if ((PQ 'Dolphin') -eq 'handheld') { '2' } else { '3' }); dolphin_cheats_enabled = 'enabled'; dolphin_load_custom_textures = 'enabled'; dolphin_widescreen = 'enabled'; dolphin_widescreen_hack = 'disabled'; dolphin_skip_gc_bios = 'enabled' }
   }
+  # DS, 3DS: the two-screen layouts picked in Settings > Picture ("_screens", there only once picked), as TwoScreens (ScreensPic.cs) has them:
+  # R3 goes between the two on DS; Azahar has one layout, and L3 swaps the main screen
+  $scr = $ES['_screens']
+  if ($scr -and ($scr.screens -or $scr.mainscreen -or $scr.screens2 -or $scr.mainscreen2)) {
+    $s1 = if ($scr.screens) { "$($scr.screens)" } else { 'large' }; $m1 = if ("$($scr.mainscreen)" -eq 'bottom') { 'bottom' } else { 'top' }
+    $so = if ($s1 -eq 'single') { 'large' } else { 'single' }; $s2 = if ($scr.screens2) { "$($scr.screens2)" } else { $so }; $m2 = if ($scr.mainscreen2) { "$($scr.mainscreen2)" } else { $m1 }
+    if ($s2 -eq $s1 -and $m2 -eq $m1) { $s2 = $so }
+    $melon = @{ 'large top' = 'hybrid-top'; 'large bottom' = 'hybrid-bottom'; 'stack top' = 'top-bottom'; 'stack bottom' = 'bottom-top'; 'side top' = 'left-right'; 'side bottom' = 'right-left'; 'single top' = 'top'; 'single bottom' = 'bottom' }
+    if ($melon["$s1 $m1"] -and $melon["$s2 $m2"]) {
+      $opts['melonDS DS'].melonds_screen_layout1 = $melon["$s1 $m1"]; $opts['melonDS DS'].melonds_screen_layout2 = $melon["$s2 $m2"]
+      $opts['Azahar'].citra_layout_option = @{ large = 'large_screen'; stack = 'default'; side = 'side_by_side'; single = 'single_screen' }[$s1]; $opts['Azahar'].citra_swap_screen = $(if ($m1 -eq 'bottom') { 'Bottom' } else { 'Top' })
+    }
+  }
   foreach ($core in $opts.Keys) {
     Edit-Text "$emuRoot\RetroArch\config\$core\$core.opt" { param($t)
       foreach ($k in $opts[$core].Keys) {

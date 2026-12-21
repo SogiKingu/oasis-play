@@ -908,11 +908,20 @@ namespace GameLauncher
             Fill(g, R(x0, top, W, h), 30, Panel);
             if (two != null)
             {
-                float pad = 20, vw = picW - 2 * pad, vh = vw * 9 / 16, bh = vh + 2 * pad + 52, px0 = x0 + W + picGap;
-                Fill(g, R(px0, top + 24, picW, bh), 30, Color.FromArgb(0x66, 0, 0, 0)); Fill(g, R(px0, top, picW, bh), 30, Panel);
-                var main = Spec.Settings.FirstOrDefault(s => s.Id == "mainscreen"); string lay = two.Value > 0 ? two.Codes[two.Value][0] : "large";   // ("Setup": big + small, the top one)
-                TwoScreens(g, R(px0 + pad, top + pad, vw, vh), Spec.Core, lay, main != null && main.Value > 0 && main.Codes[main.Value][0] == "bottom");
-                Txt(g, Rtl ? "كذا بتطلع الشاشتين" : "How the two screens will look", 20, false, Dim, R(px0 + pad, top + pad + vh + 8, vw, 44), 1);
+                // the first layout, and what the button changes it to: the rules of TwoScreens.Now (ScreensPic.cs), "Setup" = Settings' choice for every game
+                Func<string, string> own = id => { var s = Spec.Settings.FirstOrDefault(x => x.Id == id); return s != null && s.Value > 0 ? s.Codes[s.Value][0] : ""; };
+                Func<string, string> now = id => { var o = own(id); if (o != "") return o; var s = Spec.Settings.FirstOrDefault(x => x.Id == id); return s != null ? s.Basic ?? "" : ""; };
+                bool ds = Spec.Core == "melondsds"; string l1 = now("screens"); if (l1 == "") l1 = "large"; bool b1 = now("mainscreen") == "bottom", b2 = !b1; string l2 = l1;
+                if (ds)
+                {
+                    string other = l1 == "single" ? "large" : "single", m2 = now("mainscreen2"); l2 = now("screens2"); if (l2 == "") l2 = other; b2 = m2 == "" ? b1 : m2 == "bottom";
+                    if (l2 == l1 && b2 == b1 && own("screens2") == "" && own("mainscreen2") == "") l2 = other;
+                }
+                float pad = 20, vw = picW - 2 * pad, vh = vw * 9 / 16, bh = (vh + 44) * 2 + 2 * pad + 16, px0 = x0 + W + picGap, py = Math.Max(12, Math.Min(top, Foot - bh - 12));
+                Fill(g, R(px0, py + 24, picW, bh), 30, Color.FromArgb(0x66, 0, 0, 0)); Fill(g, R(px0, py, picW, bh), 30, Panel);
+                string c1 = Rtl ? "الشكل الأول" : "First layout", c2 = ds ? (Rtl ? "الشكل الثاني، بضغطة العصا اليمين (R3)" : "Second layout, press the right stick (R3)") : Rtl ? "بعد ضغطة العصا اليسار (L3)" : "After pressing the left stick (L3)";
+                TwoScreens(g, R(px0 + pad, py + pad, vw, vh), Spec.Core, l1, b1); Txt(g, c1, Shrink(g, c1, 20, vw, !Rtl), false, Dim, R(px0 + pad, py + pad + vh + 2, vw, 40), 1);
+                float y2 = py + pad + vh + 44 + 16; TwoScreens(g, R(px0 + pad, y2, vw, vh), Spec.Core, l2, b2); Txt(g, c2, Shrink(g, c2, 20, vw, !Rtl), false, Dim, R(px0 + pad, y2 + vh + 2, vw, 40), 1);
             }
             bool whole = Rows == MainRows;   // (the wheel's whole list: the game's name is the title)
             TxtTwo(g, whole ? "القائمة" : TitleAr, whole ? "Menu" : TitleEn, 36, 26, true, White, Dim, R(x0 + 34, top + 20, In, 60));

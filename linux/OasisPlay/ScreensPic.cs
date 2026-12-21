@@ -11,6 +11,46 @@ using Avalonia.Media.Imaging;
 
 namespace OasisPlay;
 
+/// the two-screen choices: a first layout and, on DS, a second one the player goes to and back with a button while playing.
+///   DS  (melonDS DS)  R3 = the next of its layouts: these two
+///   3DS (Azahar)      no list of layouts; L3 swaps which screen is the main one, in the same layout
+/// A game's own choice, else Settings > Picture's for every game (emu-settings.json "_screens": there once the player picked something), else
+/// the setup's: big + small with the top one, then the top one alone.
+public static class TwoScreens
+{
+    public static readonly string[] Keys = { "screens", "mainscreen", "screens2", "mainscreen2" }, Layouts = { "large", "stack", "side", "single" };
+    public static readonly string[] LayoutsEn = { "Big + small", "Top and bottom", "Side by side", "One screen" }, LayoutsAr = { "كبيرة وصغيرة", "فوق وتحت", "جنب بعض", "شاشة وحدة" };
+    public static readonly string[] MainEn = { "The top one", "The bottom one" }, MainAr = { "اللي فوق", "اللي تحت" };
+    public static bool Has(string core) => core is "melondsds" or "azahar";
+    /// Settings' choice for every game; empty = never picked
+    public static Dictionary<string, string> ForAll(string? root = null)
+    {
+        try { return Read(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(root ?? Paths.Root, "Tools", "emu-settings.json")))?["_screens"]); } catch { return new(); }
+    }
+    public static Dictionary<string, string> Read(System.Text.Json.Nodes.JsonNode? n)
+    {
+        var d = new Dictionary<string, string>();
+        foreach (var k in Keys) if (n?[k] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var s) && (k.StartsWith("screens") ? Layouts.Contains(s) : s is "top" or "bottom")) d[k] = s;
+        return d;
+    }
+    /// what the game will have: the first layout, and what the button goes to (the same rules in Menu.cs / Update-Emulators.ps1)
+    public static (string l1, bool b1, string l2, bool b2) Now(string core, Func<string, string?> own, IReadOnlyDictionary<string, string> all)
+    {
+        string? Of(string k) => own(k) is { Length: > 0 } o ? o : all.GetValueOrDefault(k);
+        string l1 = Of("screens") ?? "large"; bool b1 = Of("mainscreen") == "bottom";
+        if (core == "azahar") return (l1, b1, l1, !b1);
+        string other = l1 == "single" ? "large" : "single", l2 = Of("screens2") ?? other; bool b2 = Of("mainscreen2") is { } m ? m == "bottom" : b1;
+        // (this game's first layout is the same as the second one for every game: the button would do nothing)
+        if (l2 == l1 && b2 == b1 && string.IsNullOrEmpty(own("screens2")) && string.IsNullOrEmpty(own("mainscreen2"))) l2 = other;
+        return (l1, b1, l2, b2);
+    }
+    /// melonDS DS's name of a layout
+    public static string Melon(string l, bool bottom) => l switch { "stack" => bottom ? "bottom-top" : "top-bottom", "side" => bottom ? "right-left" : "left-right", "single" => bottom ? "bottom" : "top", _ => bottom ? "hybrid-bottom" : "hybrid-top" };
+    public static string Azahar(string l) => l switch { "stack" => "default", "side" => "side_by_side", "single" => "single_screen", _ => "large_screen" };
+    /// the words under the two pictures
+    public static string Caption(string core, bool second) => !second ? Lang.Tr("الشكل الأول", "First layout") : core == "azahar" ? Lang.Tr("بعد ضغطة العصا اليسار (L3)", "After pressing the left stick (L3)") : Lang.Tr("الشكل الثاني، بضغطة العصا اليمين (R3)", "Second layout, press the right stick (R3)");
+}
+
 public static class ScreensPic
 {
     static readonly Color TopC = Color.Parse("#6FC3FF"), BottomC = Color.Parse("#FFB062"), Ink = Color.Parse("#10131A");
@@ -33,6 +73,23 @@ public static class ScreensPic
         Rect On(Rect r) => new(x + r.X * z, y + r.Y * z, r.Width * z, r.Height * z);
         Rect? pa = On(ra), pb = one ? null : On(rb);
         return bottomMain ? (pb, pa) : (pa, pb);
+    }
+
+    /// both layouts with their words, one over the other or side by side, whichever is bigger in this box; returns where they end
+    public static double Both(DrawingContext dc, Rect box, string core, (string l1, bool b1, string l2, bool b2) n, Bitmap? shot, double textPx, IBrush words, double corner)
+    {
+        double gap = textPx * 1.2, capH = textPx * 2; int gone = 0;
+        double wa = Math.Min(box.Width, ((box.Height - gap) / 2 - capH) * 16 / 9), wb = Math.Min((box.Width - gap) / 2, (box.Height - capH) * 16 / 9); bool over = wa >= wb; double w = Math.Max(40, over ? wa : wb), h = w * 9 / 16, end = 0;
+        void One(string layout, bool bottom, bool second)
+        {
+            // over: in the middle of the box; beside: the first one at the start side (Arabic: the right)
+            var tv = over ? new Rect(box.Center.X - w / 2, box.Y + gone * (h + capH + gap), w, h) : new Rect(gone == (Lang.En ? 0 : 1) ? box.Center.X - gap / 2 - w : box.Center.X + gap / 2, box.Y, w, h); gone++;
+            using (dc.PushClip(new RoundedRect(tv, corner))) Draw(dc, tv, core, layout, bottom, shot, textPx);
+            FormattedText Cap(double px) => new(TwoScreens.Caption(core, second), CultureInfo.CurrentUICulture, Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, new Typeface(Ui.Font, FontStyle.Normal, FontWeight.Medium), px, words);
+            var ft = Cap(textPx); double room = over ? box.Width : w; if (ft.Width > room) ft = Cap(textPx * room / ft.Width);
+            dc.DrawText(ft, new Point(tv.Center.X - ft.Width / 2, tv.Bottom + textPx * 0.35)); end = tv.Bottom + capH;
+        }
+        One(n.l1, n.b1, false); One(n.l2, n.b2, true); return end;
     }
 
     /// the picture: a black 16:9 TV in the middle of the box, the screens on it, each with its name
@@ -65,10 +122,10 @@ public static class ScreensPic
     }
 }
 
-/// the same picture as a control (the in-game menu)
+/// both pictures as a control (the in-game menu, Settings > Picture)
 public sealed class ScreensView : Control
 {
-    public string Core = "", Layout = "large"; public bool BottomMain; public Bitmap? Shot; public double TextPx = 20;
+    public string Core = ""; public (string l1, bool b1, string l2, bool b2) Now = ("large", false, "single", false); public Bitmap? Shot; public double TextPx = 20; public IBrush Words = Brushes.White;
     public ScreensView() { FlowDirection = FlowDirection.LeftToRight; RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality); }
-    public override void Render(DrawingContext dc) => ScreensPic.Draw(dc, new Rect(Bounds.Size), Core, Layout, BottomMain, Shot, TextPx);
+    public override void Render(DrawingContext dc) => ScreensPic.Both(dc, new Rect(Bounds.Size), Core, Now, Shot, TextPx, Words, 10);
 }

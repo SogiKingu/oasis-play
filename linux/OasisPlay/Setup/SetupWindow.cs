@@ -238,6 +238,8 @@ public partial class SettingsView : UserControl
     /// emu-settings.json "_play" (Settings > Playing > While you play, Picture, Extras): read by the launch (WinLaunch.cs, Launch.ps1, Emulators.cs)
     /// and the guard (Update-Emulators.ps1, Guard.cs). resume: ask "continue where you left off?" / back to the spot; rewind: on the light
     /// systems; runahead: one frame ahead on the light systems; integer: whole-number scale on the 2D systems; hardcore: achievements' hardcore
+    /// emu-settings.json "_screens" (Settings > Picture > two-screen games): empty until something is picked there, then all four (ScreensPic.cs)
+    internal readonly Dictionary<string, string> screens = new();
     internal readonly Dictionary<string, bool> play = new() { ["resume"] = true, ["rewind"] = true, ["runahead"] = false, ["integer"] = false, ["hardcore"] = false };
     /// pieces made on one page and shown on another (Settings: SettingsShell.cs)
     internal readonly StackPanel libHold = new(), importHold = new(), wideHold = new();
@@ -1578,7 +1580,7 @@ public partial class SettingsView : UserControl
             var ib = new CheckBox { IsChecked = play["integer"] };
             KSwitchBox(sec2d, Tr("الصورة بحجم مضبوط (Integer scale)", "Whole-number scale (integer scale)") + L, Tr("كل بكسل بنفس الحجم، فالصورة أحدّ. تصغر شوي ويطلع حولها إطار.", "Every pixel the same size, so a sharper picture. It gets a little smaller, with a border around it."), ib);
             OnCheck(ib, on => play["integer"] = on);
-            WideBox(p, w3, Custom);
+            ScreensBox(p); WideBox(p, w3, Custom);
             OnCheck(w3, on => { wide3d = on; Custom(); });
             return;
         }
@@ -2024,6 +2026,7 @@ public partial class SettingsView : UserControl
         }
         set["_vsync"] = new JsonObject { ["on"] = vsyncBox.IsChecked == true };   // (both modes)
         var pj = new JsonObject(); foreach (var (pk, pv) in play) pj[pk] = pv; set["_play"] = pj;
+        if (screens.Count > 0) { var sj = new JsonObject(); foreach (var (sk, sval) in screens) sj[sk] = sval; set["_screens"] = sj; }   // (never picked: not written, the emulators keep the setup's)
         set["_look"] = custom ? new JsonObject { ["mode"] = "custom", ["aspect2d"] = look["aspect2d"], ["shader2d"] = look["shader2d"], ["wide3d"] = wide3d, ["shader3d"] = look["shader3d"] }
                               : new JsonObject { ["mode"] = "recommended", ["aspect2d"] = "4:3", ["shader2d"] = "off", ["wide3d"] = false, ["shader3d"] = "off" };
         var prof = profRadios.FirstOrDefault(k => k.Value.IsChecked == true).Key;
@@ -2059,6 +2062,8 @@ public partial class SettingsView : UserControl
         if (what.Contains('+')) { foreach (var part in what.Split('+')) TestPage(part); return; }
         if (what.StartsWith("tab:") && int.TryParse(what[4..], out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); return; }
         if (what.StartsWith("scroll:") && double.TryParse(what[7..], out var sy)) { DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500)); return; }
+        // press:<words>:<n>: the n-th choice (a pill) with these words on the page, pressed
+        if (what.StartsWith("press:") && what.Split(':') is { Length: 3 } pw && int.TryParse(pw[2], out var pn)) { ((sv.Content as Control)?.GetLogicalDescendants().OfType<Border>().Where(b => b.Tag is Action && b.Child is TextBlock t && t.Text == pw[1]).ElementAtOrDefault(pn)?.Tag as Action)?.Invoke(); return; }
         // fix / fix:media: Check and fix (opened with --settings repair) presses "Fix" / «دوّر وحمّل» once its checks show
         if (what is "fix" or "fix:media") { DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(what == "fix" ? null : "media"), TimeSpan.FromSeconds(1)); return; }
         if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();
@@ -2134,6 +2139,7 @@ public partial class SettingsView : UserControl
             {
                 if (k == "_vsync") { curVsync = (bool?)v!?["on"] != false; continue; }
                 if (k == "_play") { foreach (var pk in play.Keys.ToList()) if (v?[pk] is JsonNode pv) try { play[pk] = (bool)pv; } catch { } continue; }
+                if (k == "_screens") { screens.Clear(); foreach (var (sk, sval) in TwoScreens.Read(v)) screens[sk] = sval; continue; }
                 if (k == "_look") { curCustom = (string?)v!["mode"] == "custom"; foreach (var lk in new[] { "aspect2d", "shader2d", "shader3d" }) if (v[lk] != null) look[lk] = (string)v[lk]!; wide3d = (bool?)v["wide3d"] == true; continue; }
                 emuSet[k] = ((string?)v!["quality"] ?? "auto", (bool?)v["widescreen"]);
                 if (k == "RPCS3") rpcnOn = (bool?)v["online"] == true;

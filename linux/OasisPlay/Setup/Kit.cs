@@ -179,7 +179,7 @@ public partial class SettingsView
     }
 
     /// a line of small choices (the mockups' aspect ratio): its label, then round pills; the one picked in teal
-    internal static void KPills(Panel host, string label, (string key, string text)[] items, string now, Action<string> pick)
+    internal static Action<string> KPills(Panel host, string label, (string key, string text)[] items, string now, Action<string> pick)
     {
         var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; host.Children.Add(row);
         row.Children.Add(new TextBlock { Text = label, FontSize = Ds.Body, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Ds.S4, 0) });
@@ -191,6 +191,6 @@ public partial class SettingsView
             var b = new Border { Height = Ds.ChipH, CornerRadius = new CornerRadius(Ds.ChipH / 2), BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Margin = new Thickness(0, 4, 10, 4), Child = t };
             KPress(b, () => { pick(k); Paint(k); }); pills.Add((k, b, t)); row.Children.Add(b);
         }
-        Paint(now);
+        Paint(now); return Paint;   // (to show another one picked from outside)
     }
 }

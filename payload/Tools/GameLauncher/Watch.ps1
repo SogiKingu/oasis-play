@@ -161,7 +161,7 @@ $gsMine = @{}; foreach ($p in @($plan.settings.PSObject.Properties)) { $gsMine[$
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
 if ($plan.settingDefs) {   # the games window's list (GameSetting.For): the same rows as the game's page
-  foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1)) }
+  foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1), [string]$d.basic) }
 }
 $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('1080p', '1440p', '4K'), @('1080p', '1440p', '4K'))
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
@@ -177,7 +177,7 @@ if (-not $plan.settingDefs) { switch ($Emu) {
   }
 } }
 foreach ($id in $gsDefs.Keys) {
-  $d = $gsDefs[$id]; $c = New-Object GameLauncher.CheatItem; $c.Id = $id; $c.En = $d[0]; $c.Ar = $d[1]
+  $d = $gsDefs[$id]; $c = New-Object GameLauncher.CheatItem; $c.Id = $id; if ($d.Count -gt 5) { $c.Basic = $d[5] }; $c.En = $d[0]; $c.Ar = $d[1]
   $c.OptEn = [string[]](@('Setup') + $d[3]); $c.OptAr = [string[]](@('الأساسي') + $d[4])
   $codes = New-Object 'string[][]' ($d[2].Count + 1); $codes[0] = [string[]]@(''); for ($j = 0; $j -lt $d[2].Count; $j++) { $codes[$j + 1] = [string[]]@($d[2][$j]) }
   $c.Codes = $codes; $c.Value = [math]::Max(0, [array]::IndexOf($d[2], $gsMine[$id]) + 1); $spec.Settings.Add($c)

@@ -17,7 +17,7 @@ namespace GameLauncher
 {
     public class CheatItem
     {
-        public string En = "", Ar = "", Id = "";   // Id: a game setting's name in the list ("screens"...)
+        public string En = "", Ar = "", Id = "", Basic = "";   // a game setting: its name in the list ("screens"...), and Settings' choice for every game (the two screens)
         public string[] OptEn, OptAr;      // option 0 is always Off
         public string[][] Codes;           // codes of each option (RetroArch: cheat index numbers)
         public int Value;                  // chosen option

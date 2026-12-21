@@ -134,14 +134,28 @@ public sealed class GameInfo
                 case "runahead": v = Play("runahead", false); break;
                 case "integer": v = Play("integer", false); break;
                 case "hardcore": v = Play("hardcore", false); break;
-                case "screens": v = "large"; break;   // (the setup's: hybrid-top / large_screen)
-                case "mainscreen": v = "top"; break;
                 case "touchsel": v = GameSetting.TouchSelDefault(Emu, Rom) ? "on" : "off"; break;
                 case "fps": v = OperatingSystem.IsWindows() && File.Exists(Path.Combine(Paths.UserState, "fps-off.txt")) ? "off" : "on"; break;
             }
             Basic[k] = Settings[k].Values.Contains(v) ? v : "";
         }
+        forAll = TwoScreens.Has(Core) && Emu == "retroarch" ? TwoScreens.ForAll() : null; ScreensBasic();
     }
+    Dictionary<string, string>? forAll;
+    string Own(string id) => Settings.FirstOrDefault(s => s.Id == id)?.Saved ?? "";
+    /// DS, 3DS: what "Setup" is for the two-screen rows (Settings' choice for every game). The second layout's follows the first one, so it is
+    /// asked for again after every change
+    public void ScreensBasic()
+    {
+        if (forAll == null) return;
+        foreach (var id in TwoScreens.Keys)
+        {
+            int k = Settings.FindIndex(s => s.Id == id); if (k < 0) continue; var n = TwoScreens.Now(Core, o => o == id ? "" : Own(o), forAll);
+            Basic[k] = id switch { "screens" => n.l1, "screens2" => n.l2, "mainscreen" => n.b1 ? "bottom" : "top", _ => n.b2 ? "bottom" : "top" };
+        }
+    }
+    /// the two layouts the game has now
+    public (string l1, bool b1, string l2, bool b2) Screens => TwoScreens.Now(Core, Own, forAll ?? new());
     /// the value a setting has in the game now: its own, or the setup's
     public string Now(string id) { int k = Settings.FindIndex(s => s.Id == id); return k < 0 ? "" : Settings[k].Value > 0 ? Settings[k].Saved : Basic[k]; }
 }

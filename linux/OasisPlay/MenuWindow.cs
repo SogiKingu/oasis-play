@@ -53,8 +53,14 @@ public class GameSetting
             // DS, 3DS: how the two screens sit on the TV, and which one is the main (big / first) one (RaOpt)
             if (core is "melondsds" or "azahar")
             {
-                l.Add(Make("screens", "Two screens", "شكل الشاشتين", new[] { "large", "stack", "side", "single" }, new[] { "Big + small", "Top and bottom", "Side by side", "One screen" }, new[] { "كبيرة وصغيرة", "فوق وتحت", "جنب بعض", "شاشة وحدة" }));
-                l.Add(Make("mainscreen", "Main screen", "الشاشة الرئيسية", new[] { "top", "bottom" }, new[] { "The top one", "The bottom one" }, new[] { "اللي فوق", "اللي تحت" }));
+                l.Add(Make("screens", "Two screens", "شكل الشاشتين", TwoScreens.Layouts, TwoScreens.LayoutsEn, TwoScreens.LayoutsAr));
+                l.Add(Make("mainscreen", "Main screen", "الشاشة الرئيسية", new[] { "top", "bottom" }, TwoScreens.MainEn, TwoScreens.MainAr));
+                // DS: a second layout, R3 goes between the two while playing (Azahar has no such list: L3 swaps the main screen)
+                if (core == "melondsds")
+                {
+                    l.Add(Make("screens2", "Second layout (R3)", "الشكل الثاني (R3)", TwoScreens.Layouts, TwoScreens.LayoutsEn, TwoScreens.LayoutsAr));
+                    l.Add(Make("mainscreen2", "Its main screen", "الرئيسية في الشكل الثاني", new[] { "top", "bottom" }, TwoScreens.MainEn, TwoScreens.MainAr));
+                }
             }
         }
         // while you play (Settings > Playing has them for every game; here one game goes its own way)
@@ -111,7 +117,7 @@ public class GameSetting
     /// the shader file for this game's screen look
     public static string RaShader(string look) => look switch { "scanlines" => "scanlines/scanline.slangp", "crt" => "crt/crt-lottes-fast.slangp", "lcd" => "handheld/lcd-grid-v2.slangp", _ => "stock.slangp" };
     /// the core's own options this game changes (N64, Dreamcast, 3DS)
-    public static Dictionary<string, string> RaOpt(string core, Dictionary<string, string> v)
+    public static Dictionary<string, string> RaOpt(string core, Dictionary<string, string> v, string? root = null)
     {
         var o = new Dictionary<string, string>(); v.TryGetValue("res", out var res); v.TryGetValue("wide", out var wide);
         bool noTex = v.TryGetValue(TexPacks.Key, out var tex) && tex == "off";   // (this game's texture packs off: TexPacks.cs)
@@ -119,12 +125,11 @@ public class GameSetting
         switch (core)
         {
             case "melondsds":
-                if (sc != null || ms != null)
+                if (TwoScreens.Keys.Any(v.ContainsKey))
                 {
-                    bool bot = ms == "bottom";
-                    string L(string s) => s switch { "stack" => bot ? "bottom-top" : "top-bottom", "side" => bot ? "right-left" : "left-right", "single" => bot ? "bottom" : "top", _ => bot ? "hybrid-bottom" : "hybrid-top" };
-                    // the core's Next Layout button goes between this one and one screen (one screen: and big + small)
-                    o["melonds_screen_layout1"] = L(sc ?? "large"); o["melonds_screen_layout2"] = L(sc == "single" ? "large" : "single"); o["melonds_number_of_screen_layouts"] = "2";
+                    // the core's Next Layout button (R3) goes between the two
+                    var n = TwoScreens.Now(core, k => v.GetValueOrDefault(k), TwoScreens.ForAll(root));
+                    o["melonds_screen_layout1"] = TwoScreens.Melon(n.l1, n.b1); o["melonds_screen_layout2"] = TwoScreens.Melon(n.l2, n.b2); o["melonds_number_of_screen_layouts"] = "2";
                 }
                 break;
             case "mupen64plus_next":
@@ -141,7 +146,7 @@ public class GameSetting
             case "azahar":
                 if (noTex) o["citra_custom_textures"] = "disabled";
                 if (res != null) o["citra_resolution_factor"] = res switch { "handheld" => "4", "desktop" => "6", _ => "9" };
-                if (sc != null) o["citra_layout_option"] = sc switch { "stack" => "default", "side" => "side_by_side", "single" => "single_screen", _ => "large_screen" };
+                if (sc != null) o["citra_layout_option"] = TwoScreens.Azahar(sc);
                 if (ms != null) o["citra_swap_screen"] = ms == "bottom" ? "Bottom" : "Top";   // ("Prominent 3DS Screen")
                 break;
         }

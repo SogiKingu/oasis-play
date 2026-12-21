@@ -305,6 +305,49 @@ public partial class SettingsView
         One("rewind", Tr("الترجيع", "Rewind"), Tr("ترجع ثواني لورا من قائمة اللعب. في الأجهزة الخفيفة بس (NES وسوبر نينتندو وسيجا وجيم بوي وMSX).", "Go back a few seconds from the in-game menu. On the light systems only (NES, SNES, Sega, Game Boy, MSX)."));
         One("runahead", Tr("تقليل التأخير (Run-Ahead)", "Less input lag (Run-Ahead)"), Tr("ضغطة الزر تبان أسرع في الألعاب القديمة نفسها. ياخذ من قوة الجهاز أكثر، فاطفه لو حسّيت اللعبة ثقيلة.", "A press shows sooner in the same old games. It uses more of the PC, so turn it off if a game feels heavy."));
     }
+    /// Picture > two-screen games (DS, 3DS): the first layout for every game, the second one R3 goes to on DS, and both drawn as they will look
+    void ScreensBox(Panel page)
+    {
+        var ids = Chosen(); bool ds = ids.Contains("nds"), tds = ids.Contains("n3ds"); if (!ds && !tds) return;
+        string only = ds && tds ? Tr("DS و3DS", "DS and 3DS") : ds ? "DS" : "3DS";
+        var bx = KBox(page, Tr($"ألعاب الشاشتين ({only})", $"Two-screen games ({only})"), Tr("لكل الألعاب، وتقدر تغيّره للعبة وحدة من إعداداتها.", "For every game; one game can go its own way in its settings.")
+            + (ds ? Tr(" في DS، ضغطة العصا اليمين (R3) وأنت تلعب تنتقل بين الشكلين.", " On DS, pressing the right stick (R3) while you play goes between the two.") : "")
+            + (tds ? Tr(" في 3DS ما فيه شكل ثاني، بس ضغطة العصا اليسار (L3) تبدّل الشاشة الرئيسية.", " 3DS has no second layout, but pressing the left stick (L3) swaps the main screen.") : ""));
+        (string l1, bool b1, string l2, bool b2) Now(string core = "melondsds") => TwoScreens.Now(core, _ => "", screens);
+        var show = new Dictionary<string, Action<string>>(); var pics = new WrapPanel(); var views = new List<ScreensView>();
+        void Paint() { foreach (var v in views) { v.Now = Now(v.Core); v.InvalidateVisual(); } }
+        void Set(string key, string val)
+        {
+            // (the first pick writes all four down, as they show here)
+            if (screens.Count < 4) { var n = Now(); foreach (var (k, x) in new[] { ("screens", n.l1), ("mainscreen", n.b1 ? "bottom" : "top"), ("screens2", n.l2), ("mainscreen2", n.b2 ? "bottom" : "top") }) screens[k] = x; }
+            var was = new Dictionary<string, string>(screens); screens[key] = val;
+            // both layouts the same (the button would do nothing): the other one takes what this one was
+            if (ds && screens["screens"] == screens["screens2"] && screens["mainscreen"] == screens["mainscreen2"]) { var o = key.EndsWith('2') ? key[..^1] : key + "2"; screens[o] = was[key]; show[o](was[key]); }
+            Paint();
+        }
+        var lay = TwoScreens.Layouts.Select((k, i) => (k, Tr(TwoScreens.LayoutsAr[i], TwoScreens.LayoutsEn[i]))).ToArray();
+        var mains = new[] { ("top", Tr(TwoScreens.MainAr[0], TwoScreens.MainEn[0])), ("bottom", Tr(TwoScreens.MainAr[1], TwoScreens.MainEn[1])) };
+        var now = Now();
+        // a layout and its main screen on one line (when they fit): the pictures stay in sight while they are picked
+        Panel Line() { var w = new WrapPanel(); bx.Children.Add(w); return w; }
+        void Pick(Panel w, string label, (string, string)[] items, string on, string key) { var sp = new StackPanel { Margin = new Thickness(0, 0, 36, 0) }; w.Children.Add(sp); show[key] = KPills(sp, label, items, on, k => Set(key, k)); }
+        var r1 = Line();
+        Pick(r1, ds ? Tr("الشكل الأول", "First layout") : Tr("شكل الشاشتين", "Two screens"), lay, now.l1, "screens");
+        Pick(r1, Tr("الشاشة الرئيسية", "Main screen"), mains, now.b1 ? "bottom" : "top", "mainscreen");
+        if (ds)
+        {
+            var r2 = Line();
+            Pick(r2, Tr("الشكل الثاني (R3)", "Second layout (R3)"), lay, now.l2, "screens2");
+            Pick(r2, Tr("الشاشة الرئيسية", "Main screen"), mains, now.b2 ? "bottom" : "top", "mainscreen2");
+        }
+        foreach (var (core, name) in new[] { ("melondsds", "DS"), ("azahar", "3DS") })
+        {
+            if (!(core == "azahar" ? tds : ds)) continue;
+            var col = new StackPanel { Margin = new Thickness(0, 18, 28, 0) }; if (ds && tds) col.Children.Add(new TextBlock { Text = name, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, Margin = new Thickness(0, 0, 0, 8) });
+            var v = new ScreensView { Core = core, Width = 640, Height = 206, TextPx = 15, Words = ShText2 }; views.Add(v); col.Children.Add(v); pics.Children.Add(col);
+        }
+        bx.Children.Add(pics); Paint();
+    }
     /// Picture > Widescreen: every widescreen switch together (it was on PS1's, PS2's and Dolphin's pages, and N64/Dreamcast here)
     void WideBox(Panel page, CheckBox n64dc, Action custom)
     {

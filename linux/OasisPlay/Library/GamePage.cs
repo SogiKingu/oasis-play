@@ -201,7 +201,12 @@ public sealed partial class LibraryView
         if (side.Width < 240 * U) return;
         if (tab == PageView.Settings)
         {
-            bool shows = (game.Shot ?? game.Title ?? game.Cover) != null || Info!.Settings.Any(s => s.Id == "screens"); double by = side.Y;
+            // DS, 3DS: the two screens where the game will have them, and what the button changes them to
+            if (Info!.Settings.Any(s => s.Id == "screens"))
+            {
+                ScreensPic.Both(dc, new Rect(side.X, side.Y, side.Width, Math.Min(panelH, (side.Width * 9 / 16 + 60 * U) * 2)), Info.Core, Info.Screens, Images.Get(game.Shot ?? game.Title, (int)(side.Width * Px)), Ds.Small * UT, Br(Th.Text2), Ds.RCard * U); return;
+            }
+            bool shows = (game.Shot ?? game.Title ?? game.Cover) != null; double by = side.Y;
             if (shows)
             {
                 var box = new Rect(side.X, side.Y, side.Width, Math.Min(side.Width * 9 / 16, panelH - 44 * U)); Preview(dc, game, box, Ds.RBox * U); by = box.Bottom + Ds.S3 * U;
@@ -517,7 +522,10 @@ public sealed partial class LibraryView
             "integer" => Lang.Tr("صورة حادة بالبكسل: تكبّر الصورة أضعاف كاملة فكل البكسلات بنفس الحجم. تطلع حادة، بس يبقى حولها إطار أسود.", "Sharp pixels: the picture grows by whole steps, so every pixel is the same size. Sharp, with a black border around it."),
             "hardcore" => Lang.Tr("وضع التحدي: الإنجازات تنحسب أعلى، بس ما فيه حفظ حالة ولا ترجيع ولا أكواد غش في هاللعبة.", "Hardcore mode: achievements count for more, but no save states, rewind or cheats in this game."),
             "screens" => Lang.Tr("شكل الشاشتين: «كبيرة وصغيرة» شاشة كبيرة وجنبها الثانية صغيرة، «فوق وتحت» مثل الجهاز، «جنب بعض» الثنتين بنفس الحجم، و«شاشة وحدة» تبيّن الرئيسية بس.", "Two screens: Big + small puts the other one small beside it, Top and bottom is like the console, Side by side makes them the same size, One screen shows only the main one."),
+            "mainscreen" when Info.Core == "azahar" => Lang.Tr("الشاشة الرئيسية: أي شاشة تصير الكبيرة (أو الأولى). وأنت تلعب، ضغطة العصا اليسار (L3) تبدّل بين الشاشتين.", "Main screen: which screen is the big (or first) one. While you play, pressing the left stick (L3) swaps the two."),
             "mainscreen" => Lang.Tr("الشاشة الرئيسية: أي شاشة تصير الكبيرة (أو الأولى). «اللي تحت» تنفع للألعاب اللي أغلبها باللمس.", "Main screen: which screen is the big (or first) one. The bottom one suits games played mostly by touch."),
+            "screens2" => Lang.Tr("الشكل الثاني: اضغط العصا اليمين (R3) وأنت تلعب وتنتقل له، واضغطها مرة ثانية وترجع للأول.", "Second layout: press the right stick (R3) while you play to go to it, and again to go back to the first."),
+            "mainscreen2" => Lang.Tr("الرئيسية في الشكل الثاني: أي شاشة تصير الكبيرة (أو الأولى) لما تنتقل له بضغطة R3.", "Its main screen: which screen is the big (or first) one in the second layout, the one R3 goes to."),
             "touchsel" => Lang.Tr("Select على لوحة اللمس: لوحة اللمس الكبيرة تصير زر Select (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Select (Create). بس في الأيادي اللي فيها لوحة لمس.", "Select on the touchpad: the big touchpad becomes the game's Select (−), and the Oasis Play menu opens with a quick press of Select (Create). Only on controllers with a touchpad."),
             "fps" => Lang.Tr("عدّاد الإطارات: رقم صغير في زاوية الشاشة يبيّن سرعة اللعبة وأنت تلعب.", "Frame counter: a small number in a corner showing how fast the game runs while you play."),
             _ when s.Values.Contains("lcd") => Lang.Tr("شكل الشاشة: «شاشة LCD» ترسم شبكة شاشة الجهاز المحمول الأصلية، و«بدون» يطلع الصورة صافية.", "Screen look: LCD draws the grid of the handheld's own screen, Off keeps the picture clean."),
@@ -530,11 +538,6 @@ public sealed partial class LibraryView
     {
         dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, box.Translate(new Vector(0, 10 * U)).Inflate(5 * U), cr, cr);
         using var clip = dc.PushClip(new RoundedRect(box, cr)); dc.DrawRectangle(Brushes.Black, null, box);
-        // DS, 3DS: the two screens where the game will have them
-        if (Info!.Settings.Any(s => s.Id == "screens"))
-        {
-            ScreensPic.Draw(dc, box, Info.Core, Info.Now("screens"), Info.Now("mainscreen") == "bottom", Images.Get(game.Shot ?? game.Title, (int)(box.Width * Px)), Ds.Small * UT); return;
-        }
         bool old = Info!.Settings.Any(s => s.Id == "aspect"); double ratio = 16 / 9.0;
         if (old) ratio = Info.Now("aspect") switch { "16:9" => 16 / 9.0, "pixel" => Info.Core switch { "genesis_plus_gx" or "picodrive" => 320 / 224.0, "snes9x" => 256 / 224.0, "mesen" => 256 / 240.0, _ => 4 / 3.0 }, _ => 4 / 3.0 };
         else if (Info.Settings.Any(s => s.Id == "wide")) ratio = Info.Now("wide") == "on" ? 16 / 9.0 : 4 / 3.0;
