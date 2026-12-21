@@ -869,13 +869,14 @@ function Undo-GameSettings {
 }
 function Apply-GameSettings($v) {
   $er = Join-Path $root 'Emulators'
-  $res = $v['res']; $wide = $v['wide']
+  $res = $v['res']; $wide = $v['wide']; $noTex = $v['textures'] -eq 'off'   # (its texture packs off on its page, TexPacks.cs)
   switch ($Emu) {
     'duckstation' {
       Edit-GameFile "$er\DuckStation\settings.ini" { param($t)
         if ($res) { $t = Set-Key $t 'GPU' 'ResolutionScale' (@{ handheld = '4'; desktop = '8'; high = '9' }[$res]) }
         if ($wide) { $t = Set-Key $t 'GPU' 'WidescreenHack' $(if ($wide -eq 'on') { 'true' } else { 'false' }); $t = Set-Key $t 'Display' 'AspectRatio' $(if ($wide -eq 'on') { '16:9' } else { 'Auto (Game Native)' }) }
         if ($v['shader']) { $on = $v['shader'] -eq 'crt'; $t = Set-Key $t 'PostProcessing' 'Enabled' $(if ($on) { 'true' } else { 'false' }); if ($on) { $t = Set-Key $t 'PostProcessing' 'StageCount' '1'; $t = Set-Key $t 'PostProcessing' 'Stage1' 'crt-lottes' } }
+        if ($noTex) { $t = Set-Key $t 'TextureReplacements' 'EnableTextureReplacements' 'false' }
         $t }
     }
     'pcsx2' {
@@ -884,6 +885,7 @@ function Apply-GameSettings($v) {
         # 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
         if ($wide) { $t = Set-Key $t 'EmuCore' 'EnableWideScreenPatches' $(if ($wide -eq 'on') { 'true' } else { 'false' }); $t = Set-Key $t 'EmuCore/GS' 'AspectRatio' $(if ($wide -eq 'on') { '16:9' } else { 'Auto 4:3/3:2' }) }
         if ($v['shader']) { $t = Set-Key $t 'EmuCore/GS' 'TVShader' (@{ off = '0'; scanlines = '1'; crt = '5' }[$v['shader']]) }   # (5 = Lottes CRT)
+        if ($noTex) { $t = Set-Key $t 'EmuCore/GS' 'LoadTextureReplacements' 'false' }
         $t }
       # the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
       # (only those lines come back after the game: cheats turned on in the menu meanwhile are in the same file and stay)
@@ -896,6 +898,7 @@ function Apply-GameSettings($v) {
       Edit-GameFile "$er\Dolphin\User\Config\GFX.ini" { param($t)
         if ($res) { $t = Set-Key $t 'Settings' 'InternalResolution' (@{ handheld = '2'; desktop = '4'; high = '6' }[$res]) }
         if ($wide) { $t = Set-Key $t 'Settings' 'wideScreenHack' $(if ($wide -eq 'on') { 'True' } else { 'False' }) }
+        if ($noTex) { $t = Set-Key $t 'Settings' 'HiresTextures' 'False' }
         $t }
     }
     'rpcs3' { if ($res) { Edit-GameFile "$er\RPCS3\config\config.yml" { param($t) $t -replace '(?m)^(\s+Resolution Scale:) \d+', "`${1} $(@{ handheld = '100'; desktop = '200'; high = '300' }[$res])" } } }
@@ -915,6 +918,7 @@ function Apply-GameSettings($v) {
 if ($gsMine.Count -or $Emu -eq 'retroarch') { try { Apply-GameSettings $gsMine; if ($gsMine.Count) { Log "game settings: $(($gsMine.Keys | ForEach-Object { "$_=$($gsMine[$_])" }) -join ', ')" } } catch { Log "game settings not applied: $_" } }
 function Save-GameSettings {
   $v = @{}; for ($i = 0; $i -lt $gsIds.Count; $i++) { $c = $spec.Settings[$i]; if ($c.Value -gt 0) { $v[$gsIds[$i]] = $c.Codes[$c.Value][0] } }
+  if ($gsMine['textures']) { $v['textures'] = $gsMine['textures'] }   # (the menu knows only its own rows: this one is the game's page's)
   if ($v.Count) { $gsAll[$gsKey] = $v } else { $gsAll.Remove($gsKey) }
   [IO.File]::WriteAllText($gsFile, ($gsAll | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false)); Log "game settings saved: $(($v.Keys | ForEach-Object { "$_=$($v[$_])" }) -join ', ')"
   $v

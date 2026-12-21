@@ -138,7 +138,7 @@ public sealed partial class LibraryView
             Labelled(dc, "\uf11b", Lang.Tr("الألعاب", "Games"), games, SettingsOn ? Th.Text2 : Ds.AccInkColor, SettingsOn ? Medium : Bold);
             Labelled(dc, "\uf013", Lang.Tr("الإعدادات", "Settings"), sets, SettingsOn ? Ds.AccInkColor : Th.Text2, SettingsOn ? Bold : Medium);
             if (SettingsOn) { Hit(games, HitKind.Top, TopGames); Spot(games, Zone.Top, TopGames, ih / 2 * U); }   // (the arrows reach it from Settings too: up at their top, LibrarySettings.cs)
-            else { Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, ih / 2 * U); }
+            else { Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, ih / 2 * U); if (InPage) Hit(games, HitKind.Top, TopGames); }   // (a game's page: a click on Games goes back to them)
             startEnd += gw + sw2 + 12 + 24;
         }
 

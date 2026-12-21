@@ -204,6 +204,30 @@ public static class GameScan
         }
         catch { return null; }
     }
+    /// a 3DS game's title ID, from its own header (.3ds / .cci: NCSD, .cxi / .app: NCCH); null for the other kinds
+    internal static string? Id3ds(string file)
+    {
+        try
+        {
+            var h = new byte[0x200]; using (var fs = File.OpenRead(file)) if (fs.Read(h, 0, h.Length) < h.Length) return null;
+            int at = Encoding.ASCII.GetString(h, 0x100, 4) switch { "NCSD" => 0x108, "NCCH" => 0x118, _ => -1 };
+            return at < 0 ? null : BitConverter.ToUInt64(h, at).ToString("X16");
+        }
+        catch { return null; }
+    }
+    /// one game's number, as the scan knows it (PS1, PS2, PSP: its serial; GameCube, Wii: its ID), else from the last time it was played or
+    /// from the file itself
+    internal static string? IdOf(string emu, string core, string rom)
+    {
+        static string Full(string p) { try { return Path.GetFullPath(Path.IsPathRooted(p) ? p : Path.Combine(R, OperatingSystem.IsWindows() ? p : p.Replace('\\', '/'))); } catch { return p; } }
+        var how = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal; var f = Full(rom);
+        if (Load().FirstOrDefault(g => g.emu == emu && g.id != null && g.file != null && Full(g.file).Equals(f, how)) is { } hit && !(emu == "retroarch" && hit.id == Path.GetFileNameWithoutExtension(rom))) return hit.id;
+        try { if (File.Exists(PlayedFile)) foreach (var (k, x) in JsonNode.Parse(File.ReadAllText(PlayedFile))!.AsObject()) if ((string?)x?["emu"] == emu && (string?)x["id"] is { Length: > 0 } id && Full(k).Equals(f, how)) return id; } catch { }
+        if (emu == "dolphin") return DiscId(rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) ? FirstOfM3u(rom) ?? rom : rom);
+        if (emu == "ppsspp" || emu == "retroarch" && core == "ppsspp")
+            return IsoFile(rom, "UMD_DATA.BIN") is { } u && Regex.Match(Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)), @"^([A-Z]{4}-\d{5})") is { Success: true } m ? m.Groups[1].Value : null;
+        return null;
+    }
     static string? DiscId(string file)
     {
         try { var h = new byte[256]; using (var fs = File.OpenRead(file)) fs.Read(h, 0, 256); var m = Regex.Match(Latin.GetString(h), @"(?<![A-Za-z0-9])([GRSDHW][A-Z0-9]{3}[A-Z0-9]{2})(?=[\x00\x01])"); return m.Success ? m.Groups[1].Value : null; }
@@ -380,7 +404,7 @@ public static class GameScan
                     g.cheats = Path.Combine(d, "cheats", c, b + ".cht"); g.settings = Path.Combine(d, "config", c, b + ".opt");
                 }
                 var bios = Path.Combine(R, "BIOS/RetroArch");
-                g.textures = g.core switch { "mupen64plus_next" => Path.Combine(bios, "Mupen64plus/hires_texture"), "ppsspp" => Path.Combine(bios, "PPSSPP/TEXTURES"), "azahar" => Path.Combine(bios, "azahar/load/textures"), "flycast" => Path.Combine(bios, "dc/textures"), "dolphin" => Path.Combine(bios, "dolphin-emu/Load/Textures"), _ => null };
+                g.textures = g.core switch { "mupen64plus_next" => Path.Combine(bios, "Mupen64plus/hires_texture"), "ppsspp" or "azahar" => TexPacks.RaDir(g.core), "flycast" => Path.Combine(bios, "dc/textures"), "dolphin" => Path.Combine(bios, "dolphin-emu/Load/Textures"), _ => null };
                 break;
             }
         }

@@ -21,6 +21,7 @@ namespace OasisPlay;
 public sealed class StoreMod
 {
     public string Id = "", Name = "", Summary = "", Author = "", Type = "", Source = "";
+    public string Pic = "";    // a store mod's picture on the internet ("" = it has none)
     public string Pack = "";   // a Wii U graphic pack: its rules.txt as Cemu's settings.xml names it ("graphicPacks/downloadedGraphicPacks/.../rules.txt")
     public bool Installed;
     /// a choice inside a Wii U pack (one category of its presets, "" for a pack with no categories): Parent the pack, Choices its presets
@@ -86,6 +87,7 @@ public static class ModStore
     {
         // (Cemu's community packs are in downloadedGraphicPacks; any other folder in graphicPacks is one the player put there: «مودك»)
         var gp = Path.Combine(Setup.EmuDirs.CemuData, "graphicPacks"); var top = Path.Combine(gp, "downloadedGraphicPacks"); var l = new List<StoreMod>(); if (!Directory.Exists(gp)) return l;
+        if (!ulong.TryParse(tid, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var want)) return l;
         var xml = CemuText(); bool vulkan = !Regex.IsMatch(xml, "<api>0</api>");
         foreach (var f in Directory.EnumerateFiles(gp, "rules.txt", SearchOption.AllDirectories))
         {
@@ -93,11 +95,12 @@ public static class ModStore
             string x; try { if (new FileInfo(f).Length > 512 * 1024) continue; x = File.ReadAllText(f); } catch { continue; }
             var def = Regex.Match(x, @"(?s)\[Definition\](.*?)(?=^\s*\[|\z)", RegexOptions.Multiline).Groups[1].Value;
             string Key(string k) => Regex.Match(def, @"(?im)^\s*" + k + @"\s*=\s*""?(.*?)""?\s*$").Groups[1].Value.Trim();
-            if (!Key("titleIds").Split(',').Any(t => t.Trim().Equals(tid, StringComparison.OrdinalIgnoreCase))) continue;
+            // (compared as numbers, as Cemu does: some packs write "5000010143500" for 0005000010143500)
+            if (!Key("titleIds").Split(',').Any(t => ulong.TryParse(t.Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var tn) && tn == want)) continue;
             var rf = Key("rendererFilter").ToLowerInvariant(); if (rf != "" && rf != (vulkan ? "vulkan" : "opengl")) continue;
             if (int.TryParse(Key("version"), out var ver) && ver < 3) continue;   // (Cemu itself skips these: "Outdated graphic pack")
             var path = Key("path"); var seg = path.Split('/'); var cat = seg.Length > 2 ? seg[1] : "";
-            if (cat is "Workarounds" or "!Override" || skipCheats && cat == "Cheats") continue;
+            if (!own && (cat is "Workarounds" or "!Override" || skipCheats && cat == "Cheats")) continue;   // (the player's own packs: every one)
             var pack = "graphicPacks/" + Path.GetRelativePath(gp, f).Replace('\\', '/');
             string type = own ? "own" : cat == "Cheats" ? "cheats" : Regex.IsMatch(path, @"(?i)fps|frame ?rate") ? "fps" : cat is "Mods" ? "gameplay" : "graphics";
             var on = Regex.Match(xml, EntryRx(pack)); var name = Key("name"); if (name == "") name = seg[^1];
@@ -280,7 +283,8 @@ public static class ModStore
             foreach (var m in j["mods"]!.AsArray())
             {
                 if ((bool?)m!["demo"] == true) continue;
-                l.Add(new StoreMod { Id = (string?)m["id"] ?? "", Name = Clean((string?)m["name"]), Summary = Clean((string?)m["summary"]), Author = Clean((string?)m["author"]), Type = (string?)m["type"] ?? "", Source = (string?)m["source"] ?? "" });
+                l.Add(new StoreMod { Id = (string?)m["id"] ?? "", Name = Clean((string?)m["name"]), Summary = Clean((string?)m["summary"]), Author = Clean((string?)m["author"]), Type = (string?)m["type"] ?? "", Source = (string?)m["source"] ?? "",
+                    Pic = (string?)m["preview_url"] is { } pu && Uri.TryCreate(pu, UriKind.Absolute, out var pui) && pui.Scheme == "https" ? pu : "" });
             }
             off = (int?)j["next_offset"];
         }
@@ -289,6 +293,68 @@ public static class ModStore
         // the frame-rate mods first (what most people come for), then the picture, the game itself, translations, cheats
         int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, "gameplay" => 2, "translation" => 3, "cheats" => 4, _ => 5 };
         return l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    /// a Switch game's title ID by its name, for a file that does not say it (an .nsp without a ticket): the store's own list of games, kept in
+    /// Tools/cache/mods for a month. Only the very same name counts; a name with several (regions): the one the player has mods for, else none
+    public static string? IdByName(string rom)
+    {
+        static string N(string s) => Regex.Replace(Regex.Replace(Regex.Replace(s.ToLowerInvariant().Replace("&", "and"), @"[\(\[].*?[\)\]]", ""), "[^a-z0-9]", ""), "^the", "");
+        var file = Path.Combine(Paths.Root, "Tools", "cache", "mods", "games.json"); Dictionary<string, List<string>>? all = null;
+        try { if (File.Exists(file)) all = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<string>>>(File.ReadAllText(file)); } catch { }
+        if (all == null || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromDays(30))
+            try
+            {
+                var fresh = new Dictionary<string, List<string>>(); int? off = 0;
+                for (int page = 0; off != null && page < 40; page++)
+                {
+                    var j = JsonNode.Parse(GetText($"{Api}/api/v1/games?limit=100&offset={off}"))!;
+                    foreach (var g in j["games"]!.AsArray())
+                        if (((string?)g!["title_id"] ?? "").ToUpperInvariant() is var t && Regex.IsMatch(t, "^[0-9A-F]{16}$") && N((string?)g["name"] ?? "") is { Length: > 0 } n)
+                        { if (!fresh.TryGetValue(n, out var ids)) fresh[n] = ids = new(); if (!ids.Contains(t)) ids.Add(t); }
+                    off = (int?)j["next_offset"];
+                }
+                all = fresh; Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(all));
+            }
+            catch (Exception e) { Ui.Log("mods: the store's games: " + e.Message); }
+        if (all == null || !all.TryGetValue(N(Path.GetFileNameWithoutExtension(rom)), out var hit)) return null;
+        return hit.Count == 1 ? hit[0] : hit.Where(t => Directory.Exists(LoadDir(t))).ToList() is { Count: 1 } one ? one[0] : null;
+    }
+    // ---- a store mod's picture (preview_url: GameBanana's mods have one, the GitHub patches do not): fetched when the mod is first shown, then
+    // kept in Tools/cache/mods. Not an image, too large or no internet: the mod is shown without it.
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> pics = new();   // (the address -> its file; "" = on its way, "-" = none)
+    /// the picture's file when it is here; else null, and ready is called once it came
+    public static string? Picture(StoreMod m, Action ready)
+    {
+        if (m.Pic == "") return null;
+        if (pics.TryGetValue(m.Pic, out var f)) return f is "" or "-" ? null : f;
+        var dir = Path.Combine(Paths.Root, "Tools", "cache", "mods"); var file = Path.Combine(dir, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(m.Pic)))[..24].ToLowerInvariant() + ".img");
+        if (File.Exists(file)) { pics[m.Pic] = file; return file; }
+        if (!pics.TryAdd(m.Pic, "")) return null;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                Directory.CreateDirectory(dir); var tmp = file + ".tmp"; File.WriteAllBytes(tmp, PicBytes(m.Pic));
+                using (var c = SkiaSharp.SKCodec.Create(tmp)) if (c == null || c.Info.Width is < 8 or > 8192 || c.Info.Height is < 8 or > 8192) throw new Exception("not a picture");
+                File.Move(tmp, file, true); pics[m.Pic] = file;
+            }
+            catch (Exception e) { pics[m.Pic] = "-"; Ui.Log($"mods: picture of {m.Id}: {e.Message}"); try { File.Delete(file + ".tmp"); } catch { } }
+            ready();
+        });
+        return null;
+    }
+    /// its picture is still coming (its place is kept free)
+    public static bool PictureComing(StoreMod m) => m.Pic != "" && pics.TryGetValue(m.Pic, out var f) && f == "";
+    static byte[] PicBytes(string url)
+    {
+        const int Max = 8 << 20; if (Net.Offline) throw new Exception("offline (test)");
+        if (http.Value is not { } c) { var tmp = Path.GetTempFileName(); try { Net.Download(url, tmp); if (new FileInfo(tmp).Length > Max) throw new Exception("too large"); return File.ReadAllBytes(tmp); } finally { File.Delete(tmp); } }
+        using var t = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var r = c.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, t.Token).GetAwaiter().GetResult();
+        if (!r.IsSuccessStatusCode) throw new HttpRequestException($"{(int)r.StatusCode} {url}");
+        using var s = r.Content.ReadAsStream(t.Token); using var ms = new MemoryStream(); var buf = new byte[81920]; int k;
+        while ((k = s.Read(buf)) > 0) { ms.Write(buf, 0, k); if (ms.Length > Max) throw new Exception("too large"); }
+        return ms.ToArray();
     }
     static string Clean(string? s) => Regex.Replace(s ?? "", @"[\p{Cc}\p{Cf}]+", " ").Trim();
 
@@ -329,12 +395,12 @@ public static class ModStore
     static string LiQt => GameSetting.TestStore is { } t ? Path.Combine(t, "qt-config.ini") : Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini");
     static string Dec(string tid) => Convert.ToUInt64(tid, 16).ToString();
     /// skip: folders the game's cheat list already switches («أكواد الغش»: its "[Cheat] …" and "[Mod] …" add-ons)
-    public static List<StoreMod> Own(string tid, bool skipCheats)
+    public static List<StoreMod> Own(string tid, ICollection<string> inCheats)   // (inCheats: the folders «أكواد الغش» already has a switch for)
     {
         var dir = LoadDir(tid); if (!Directory.Exists(dir)) return new();
         Tidy(dir, tid);
         var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid));
-        return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null && !(skipCheats && (n.StartsWith("[Cheat]") || n.StartsWith("[Mod]"))))
+        return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null && !inCheats.Contains(n))
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new StoreMod { Id = n, Name = n.Replace('_', ' ').Trim(), Type = "own", Source = "own", Installed = !off.Contains(n) }).ToList();
     }
     public static void OwnSet(string tid, StoreMod m, bool on)

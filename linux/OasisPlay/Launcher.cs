@@ -329,7 +329,9 @@ public class GameSession
         touchSel = GameSetting.TouchSel(emu.Name, emu.Core, rom + " " + listed, ts is { Value: > 0 } ? ts.Saved : null); MenuWindow.SelectMenu = touchSel;
         if (touchSel) Ui.Log("Select on the touchpad: on (the menu: a quick press of Select)");
         PadSetup.Apply(emu.Name, emu.Core, rom, touchSel);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
-        emu.ApplySettings(list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved));
+        var own = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
+        if (TexPacks.Has(emu.Name, emu.Core) && GameSetting.TexturesOff(GameKey)) own[TexPacks.Key] = "off";   // (its texture packs off on its page)
+        emu.ApplySettings(own);
         Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
         emu.Start(Slot, resume);
     }

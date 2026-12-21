@@ -81,6 +81,8 @@ public sealed class GameInfo
         catch (Exception e) { Cheats = null; Ui.Log("library: cheats: " + e.Message); }
         // (a Switch game whose file does not say its title ID: the one the cheats know it by)
         if (Emu == "lichii" && TitleId == "" && Cheats?.target.GetValueOrDefault("titleId") is { Length: > 0 } dec && ulong.TryParse(dec, out var tv)) TitleId = tv.ToString("X16");
+        // PS1, PS2, GameCube, Wii, 3DS, PSP: the texture packs the player put in are his mods («مودك», TexPacks.cs)
+        try { if (TexPacks.List(Emu, Core, Rom, Key) is { Count: > 0 } tex) Mods = tex; } catch (Exception e) { Ui.Log("library: texture packs: " + e.Message); }
         try { Manual = OasisPlay.Manual.Find(Rom); } catch (Exception e) { Ui.Log("library: manual: " + e.Message); }
     }
 

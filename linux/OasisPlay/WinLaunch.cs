@@ -760,7 +760,7 @@ public sealed class WinGame
     // Tools\game-settings.json: { "<game path from the root>": { "res": "high", "wide": "on", "aspect": "4:3", "shader": "crt" } }
     string gsFile = "", gsKey = ""; JsonObject gsAll = new(); readonly Dictionary<string, string> gsMine = new();
     readonly Dictionary<string, string> gsRestore = new(); readonly Dictionary<string, List<string>> gsPatchBack = new();
-    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS" };
+    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
     string GsKey(string file, string orElse) { try { var f = Path.GetFullPath(file); var r0 = Path.GetFullPath(root).TrimEnd('\\') + "\\"; return f.StartsWith(r0, StringComparison.OrdinalIgnoreCase) ? f[r0.Length..] : f; } catch { return orElse; } }
     void LoadGameSettings()
     {
@@ -814,6 +814,7 @@ public sealed class WinGame
     {
         var er = Path.Combine(root, "Emulators");
         string? res = v.GetValueOrDefault("res"), wide = v.GetValueOrDefault("wide"), shader = v.GetValueOrDefault("shader"), aspect = v.GetValueOrDefault("aspect"), hc = v.GetValueOrDefault("hardcore");
+        bool noTex = v.GetValueOrDefault(TexPacks.Key) == "off";   // (its texture packs off on its page, «مودك»: for this game only)
         static string Of(string? k, params (string k, string v)[] m) => m.FirstOrDefault(x => x.k == k).v ?? "";
         switch (Emu)
         {
@@ -824,6 +825,7 @@ public sealed class WinGame
                     if (!string.IsNullOrEmpty(wide)) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
                     if (!string.IsNullOrEmpty(shader)) { bool on = shader == "crt"; t = SetKey(t, "PostProcessing", "Enabled", on ? "true" : "false"); if (on) { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }
                     if (!string.IsNullOrEmpty(hc)) t = SetKey(t, "Cheevos", "ChallengeMode", hc == "on" ? "true" : "false");
+                    if (noTex) t = SetKey(t, "TextureReplacements", "EnableTextureReplacements", "false");
                     return t;
                 });
                 break;
@@ -835,6 +837,7 @@ public sealed class WinGame
                     if (!string.IsNullOrEmpty(wide)) { t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false"); t = SetKey(t, "EmuCore/GS", "AspectRatio", wide == "on" ? "16:9" : "Auto 4:3/3:2"); }
                     if (!string.IsNullOrEmpty(shader)) t = SetKey(t, "EmuCore/GS", "TVShader", Of(shader, ("off", "0"), ("scanlines", "1"), ("crt", "5")));   // (5 = Lottes CRT)
                     if (!string.IsNullOrEmpty(hc)) t = SetKey(t, "Achievements", "ChallengeMode", hc == "on" ? "true" : "false");
+                    if (noTex) t = SetKey(t, "EmuCore/GS", "LoadTextureReplacements", "false");
                     return t;
                 });
                 // the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
@@ -856,6 +859,7 @@ public sealed class WinGame
                 {
                     if (!string.IsNullOrEmpty(res)) t = SetKey(t, "Settings", "InternalResolution", Of(res, ("handheld", "2"), ("desktop", "4"), ("high", "6")));
                     if (!string.IsNullOrEmpty(wide)) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
+                    if (noTex) t = SetKey(t, "Settings", "HiresTextures", "False");
                     return t;
                 });
                 if (!string.IsNullOrEmpty(hc)) EditGameFile(er + @"\Dolphin\User\Config\RetroAchievements.ini", t => SetKey(t, "Achievements", "HardcoreEnabled", hc == "on" ? "True" : "False"));
@@ -864,7 +868,15 @@ public sealed class WinGame
                 if (!string.IsNullOrEmpty(res)) EditGameFile(er + @"\RPCS3\config\config.yml", t => Regex.Replace(t, @"(?m)^(\s+Resolution Scale:) \d+", "${1} " + Of(res, ("handheld", "100"), ("desktop", "200"), ("high", "300")), I));
                 break;
             case "ppsspp":
-                if (!string.IsNullOrEmpty(res)) { var ms = PpssppMemstick(er + @"\PPSSPP\memstick"); EditGameFile(ms + @"\PSP\SYSTEM\ppsspp.ini", t => SetKey(t, "Graphics", "InternalResolution", Of(res, ("handheld", "3"), ("desktop", "6"), ("high", "8")))); }
+                if (!string.IsNullOrEmpty(res) || noTex)
+                {
+                    var ms = PpssppMemstick(er + @"\PPSSPP\memstick");
+                    EditGameFile(ms + @"\PSP\SYSTEM\ppsspp.ini", t =>
+                    {
+                        if (!string.IsNullOrEmpty(res)) t = SetKey(t, "Graphics", "InternalResolution", Of(res, ("handheld", "3"), ("desktop", "6"), ("high", "8")));
+                        return noTex ? SetKey(t, "Graphics", "ReplaceTextures", "False") : t;
+                    });
+                }
                 break;
             case "lichii" or "fritchii":
                 if (!string.IsNullOrEmpty(res)) EditGameFile(Path.Combine(root, E.Ini), t => Regex.Replace(Regex.Replace(t, @"(?m)^resolution_setup\\default=[^\r\n]*", @"resolution_setup\default=false", I), @"(?m)^resolution_setup=[^\r\n]*", "resolution_setup=" + Of(res, ("handheld", "3"), ("desktop", "5"), ("high", "6")), I));
@@ -888,6 +900,8 @@ public sealed class WinGame
     static string PpssppMemstick(string orElse) { try { return File.ReadAllText(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(orElse)!)!, "PPSSPP", "installed.txt")).Trim(); } catch { return orElse; } }
     Dictionary<string, string> SaveGameSettings(Dictionary<string, string> v)
     {
+        // (the in-game menu knows only its own rows: the texture packs' switch of the game's page stays)
+        if (gsMine.TryGetValue(TexPacks.Key, out var tex) && tex != "") v[TexPacks.Key] = tex;
         if (RealKey(gsAll, gsKey) is { } old) gsAll.Remove(old);
         if (v.Count > 0) { var o = new JsonObject(); foreach (var (k, x) in v) o[k] = x; gsAll[gsKey] = o; }
         File.WriteAllText(gsFile, gsAll.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), new UTF8Encoding(false));

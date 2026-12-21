@@ -114,6 +114,7 @@ public class GameSetting
     public static Dictionary<string, string> RaOpt(string core, Dictionary<string, string> v)
     {
         var o = new Dictionary<string, string>(); v.TryGetValue("res", out var res); v.TryGetValue("wide", out var wide);
+        bool noTex = v.TryGetValue(TexPacks.Key, out var tex) && tex == "off";   // (this game's texture packs off: TexPacks.cs)
         v.TryGetValue("screens", out var sc); v.TryGetValue("mainscreen", out var ms);   // (DS, 3DS; "Setup" = big + small, the top one)
         switch (core)
         {
@@ -134,7 +135,11 @@ public class GameSetting
                 if (res != null) o["reicast_internal_resolution"] = res switch { "handheld" => "1440x1080", "desktop" => "1920x1440", _ => "2880x2160" };
                 if (wide != null) o["reicast_widescreen_hack"] = wide == "on" ? "enabled" : "disabled";
                 break;
+            case "ppsspp":
+                if (noTex) o["ppsspp_texture_replacement"] = "disabled";
+                break;
             case "azahar":
+                if (noTex) o["citra_custom_textures"] = "disabled";
                 if (res != null) o["citra_resolution_factor"] = res switch { "handheld" => "4", "desktop" => "6", _ => "9" };
                 if (sc != null) o["citra_layout_option"] = sc switch { "stack" => "default", "side" => "side_by_side", "single" => "single_screen", _ => "large_screen" };
                 if (ms != null) o["citra_swap_screen"] = ms == "bottom" ? "Bottom" : "Top";   // ("Prominent 3DS Screen")
@@ -200,9 +205,25 @@ public class GameSetting
         static string Bare(string p) { p = Norm(p); return p[..^Path.GetExtension(p).Length]; }
         var s = Bare(saved); var g = Bare(game); return s.Equals(g + " - AR", StringComparison.OrdinalIgnoreCase) || s.Equals(g + " - Mod", StringComparison.OrdinalIgnoreCase);
     }
+    /// the game's texture packs switched off on its page («مودك», TexPacks.cs): kept beside its settings, not one of their rows
+    public static bool TexturesOff(string game)
+    {
+        var all = ReadAll(); var key = Norm(game); if (!all.TryGetValue(game, out var mine)) mine = all.FirstOrDefault(e => Norm(e.Key) == key).Value;
+        return mine != null && mine.TryGetValue(TexPacks.Key, out var v) && v == "off";
+    }
+    public static void SetTextures(string game, bool on)
+    {
+        var all = ReadAll(); var key = Norm(game); var k = all.Keys.FirstOrDefault(x => Norm(x) == key) ?? game;
+        if (!all.TryGetValue(k, out var mine)) all[k] = mine = new();
+        if (on) mine.Remove(TexPacks.Key); else mine[TexPacks.Key] = "off";
+        if (mine.Count == 0) all.Remove(k);
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!); File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
+        Ui.Log($"game settings: texture packs of {game}: {(on ? "on" : "off")}");
+    }
     public static void Save(string game, List<GameSetting> list)
     {
-        var all = ReadAll(); var mine = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
+        bool noTex = TexturesOff(game);
+        var all = ReadAll(); var mine = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved); if (noTex) mine[TexPacks.Key] = "off";
         var key = Norm(game); foreach (var k in all.Keys.Where(k => Norm(k) == key).ToList()) all.Remove(k);   // (an old way to write the same path goes too)
         if (mine.Count > 0) all[game] = mine;   // all on "Setup" = nothing of its own
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

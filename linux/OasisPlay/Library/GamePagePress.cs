@@ -10,7 +10,10 @@ public sealed partial class LibraryWindow
         if (v.CurSystem is not { } s || v.CurGame is not { } g || g.Name.StartsWith("━━")) return;   // (a title row of the multiplayer list has no page)
         v.InPage = true; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = "";
         var info = v.Info = s.Name == "bench" ? null : GameInfo.For(s, g); SetHelp(); if (info == null) return;
-        _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { if (info.Emu is "cemu" or "rpcs3" && info.TitleId != "") LoadMods(info); SetHelp(); v.InvalidateVisual(); } }); });   // (Wii U / PS3: on the PC, looked at once, so a game with none has no Mods tab)
+        _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { if (info.Emu is "cemu" or "rpcs3" || LibraryView.IsMods(v.TabNow)) LoadMods(info); SetHelp(); v.InvalidateVisual(); } });
+            // a Switch game whose file does not say its number: by its name in the store's list (the internet: after the rest of the page)
+            if (info.Emu == "lichii" && info.TitleId == "" && ModStore.IdByName(info.Rom) is { } byName) Dispatcher.UIThread.Post(() => { info.TitleId = byName; if (v.Info == info) { if (LibraryView.IsMods(v.TabNow)) LoadMods(info); SetHelp(); v.InvalidateVisual(); } });
+        });   // (Wii U / PS3: on the PC, looked at once, so a game with none has no Mods tab)
     }
     void LeavePage() { v.InPage = false; v.View = PageView.Main; v.Info = null; SetHelp(); }
 
@@ -150,7 +153,7 @@ public sealed partial class LibraryWindow
     /// the catalog's mods for this game, asked once a page (off the screen's thread)
     void LoadMods(GameInfo info)
     {
-        if (info.Mods != null && info.ModsWhy == "" || info.ModsAsked) return;   // (the store not reached: asked again when the tab opens again)
+        if (info.TitleId == "" || info.Mods != null && info.ModsWhy == "" || info.ModsAsked) return;   // (the store not reached: asked again when the tab opens again)
         info.ModsAsked = true; info.ModsWhy = "";
         _ = Task.Run(() =>
         {
@@ -161,7 +164,7 @@ public sealed partial class LibraryWindow
             {
                 // Switch: «أضف مود من جهازك», the player's own mods, then the store's (no internet: the first two still come)
                 l = new() { new StoreMod { Id = "+add", Source = "add" } };
-                try { l.AddRange(ModStore.Own(info.TitleId, info.Cheats != null)); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
+                try { l.AddRange(ModStore.Own(info.TitleId, (info.Cheats?.items ?? new()).SelectMany(c => c.opts).SelectMany(o => o.codes).ToHashSet())); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
                 try { l.AddRange(ModStore.List(info.TitleId)); }
                 catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وارجع للقسم.", "Could not reach Lichii's store. Check the internet and open the tab again."); }
             }
@@ -181,6 +184,12 @@ public sealed partial class LibraryWindow
         {
             try { ModStore.OwnSet(info.TitleId, m, !take); Say(take ? Lang.Tr("انطفى، وملفاته باقية", "Off: its files stay") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
+            SetHelp(); return;
+        }
+        if (m.Source == "tex")   // (the game's texture packs: kept with its settings, the launcher does the rest)
+        {
+            try { GameSetting.SetTextures(info.Key, !take); m.Installed = !take; Say(take ? Lang.Tr("انطفت، وملفاتها باقية", "Off: the files stay") : Lang.Tr("اشتغلت، من أول ما تفتح اللعبة", "On from the next start of the game")); }
+            catch (Exception e) { Ui.Log($"mods: textures: {e.Message}"); Say(Lang.Tr("ما انحفظ: ", "Not saved: ") + e.Message, 4000); }
             SetHelp(); return;
         }
         if (m.Source == "cemu")   // (a Wii U graphic pack: on or off at once, nothing to download)

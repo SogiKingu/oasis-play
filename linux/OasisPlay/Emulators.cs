@@ -115,7 +115,7 @@ public class RetroArch : Emulator
 {
     static readonly string[] LightCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };   // rewind is cheap only on these
     // RetroArch's folder for one core's own files (config/<name>/<game>.cfg), same names as on Windows
-    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS" };
+    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
     /// this game's own settings (ApplySettings comes first), else Settings > Playing
     Dictionary<string, string> gs = new();
     bool On(string id, bool def) => gs.TryGetValue(id, out var v) ? v == "on" : Paths.Play(id, def);
@@ -276,6 +276,7 @@ public class DuckStation : KeysEmulator
         EditIni(t =>
         {
             if (hc != null) t = SetKey(t, "Cheevos", "ChallengeMode", hc == "on" ? "true" : "false");
+            if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "TextureReplacements", "EnableTextureReplacements", "false");
             if (fps != null) t = SetKey(t, "Display", "ShowFPS", fps == "on" ? "true" : "false");
             if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
             if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
@@ -310,6 +311,7 @@ public class Pcsx2 : KeysEmulator
         EditIni(t =>
         {
             if (hc != null) t = SetKey(t, "Achievements", "ChallengeMode", hc == "on" ? "true" : "false");
+            if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "EmuCore/GS", "LoadTextureReplacements", "false");
             if (fps != null) t = SetKey(t, "EmuCore/GS", "OsdShowFPS", fps == "on" ? "true" : "false");
             if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
             // 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
@@ -352,6 +354,7 @@ public class Dolphin : KeysEmulator
             if (res != null) t = SetKey(t, "Settings", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "4", ["high"] = "6" }[res]);
             if (wide != null) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
             if (fps != null) t = SetKey(t, "Settings", "ShowFPS", fps == "on" ? "True" : "False");
+            if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "Settings", "HiresTextures", "False");
             return t;
         });
         if (hc != null) EditFile(Path.Combine(Home, ".var/app", App, "config/dolphin-emu/RetroAchievements.ini"), t => SetKey(t, "Achievements", "HardcoreEnabled", hc == "on" ? "True" : "False"));
@@ -417,9 +420,13 @@ public class Ppsspp : KeysEmulator
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
-        if (!mine.TryGetValue("res", out var res)) return;
-        EditIni(t => SetKey(t, "Graphics", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "3", ["desktop"] = "6", ["high"] = "8" }[res]));
-        Ui.Log($"game settings: res={res}");
+        mine.TryGetValue("res", out var res); bool noTex = mine.ContainsKey(TexPacks.Key); if (res == null && !noTex) return;
+        EditIni(t =>
+        {
+            if (res != null) t = SetKey(t, "Graphics", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "3", ["desktop"] = "6", ["high"] = "8" }[res]);
+            return noTex ? SetKey(t, "Graphics", "ReplaceTextures", "False") : t;
+        });
+        Ui.Log($"game settings: res={res}{(noTex ? ", textures=off" : "")}");
     }
 }
 /// DS: the melonDS program (picked for a game in Game files); save / load state are its own Shift+F1 / F1, the rest set in melonDS.toml by Guard

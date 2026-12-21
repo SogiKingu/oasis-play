@@ -38,7 +38,9 @@ public sealed partial class LibraryView
             bool cp = Info.Emu is "cemu" or "rpcs3";
             if (!(cp && Info.Mods is { } all && !all.Any(m => !Mine(m)))) l.Add(PageView.Mods);
             if (Info.Emu == "lichii" || Info.Emu == "cemu" && Info.Mods is { } own && own.Any(Mine)) l.Add(PageView.MyMods);
-        } if (Info.Manual != null) l.Add(PageView.Manual);
+        }
+        else if (Info.Mods is { } tex && tex.Any(m => m.Source == "tex")) l.Add(PageView.MyMods);   // (his texture packs: PS1, PS2, GameCube, Wii, 3DS, PSP)
+        if (Info.Manual != null) l.Add(PageView.Manual);
         return l;
     }
     /// the tab shown: the chosen one when the game has it, else its first
@@ -52,6 +54,16 @@ public sealed partial class LibraryView
         if ((game.Shot ?? game.Title) is { } bg) { Picture(dc, bg, new Rect(0, 0, W, H), fill: true, peek: !Settled); dc.DrawRectangle(Br(A(Th.Background, dim)), null, new Rect(0, 0, W, H)); }
         else Backdrop(dc, Th.GamesBackground, Math.Max(Th.GamesDim, 0.5));
     }
+
+    /// «رجوع» at the end side of the page's top, as Settings have theirs (for the mouse: before, only Esc, ○ or the bar's small key left the page)
+    double BackPill(DrawingContext dc, double top)
+    {
+        var word = Lang.Tr("رجوع", "Back"); double w = T(word, Ds.Button * UT, Th.Text, 0, 1, Medium).Width / U + Ds.IconM + Ds.S3 + 2 * 26;
+        var b = S(W / U - Ds.Margin - w, top, w, Ds.PillH); bool hov = Hover == HoverBack;
+        PillButton(dc, b, Rtl ? "\uf061" : "\uf060", word, false, false); if (hov) dc.DrawRectangle(Br(A(Th.Text, 0.10)), null, b, b.Height / 2, b.Height / 2);
+        Hit(b, HitKind.PageButton, 3); return w;
+    }
+    public const int HoverBack = 50003;
 
     /// a pill button: Play (the sand gradient) or an outlined one; on: the arrows are on it (a ring)
     void PillButton(DrawingContext dc, Rect b, string glyph, string word, bool play, bool on, Color? iconColor = null, bool fillIcon = false)
@@ -110,8 +122,9 @@ public sealed partial class LibraryView
 
         // ---- the words: after the cover, as wide as the screen allows
         double ix = Ds.Margin + coverW + 60, iw = cw - ix - Ds.Margin; var col = S(ix, 0, iw, 0); double y = top * U;
+        double back = (BackPill(dc, top) + Ds.S5) * U;   // (the title keeps clear of it)
         y += Line(dc, (game.From ?? s).FullName, Ds.Label * UT, Th.Selected, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
-        y += Para(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(col.X, y, col.Width, 0), 2, Bold, Ds.Hero * UT * 1.15) + 10 * U;
+        y += Para(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(Rtl ? col.X + back : col.X, y, col.Width - back, 0), 2, Bold, Ds.Hero * UT * 1.15) + 10 * U;
         if (game.Rating >= 0) { StarsFrom(dc, new Rect(col.X, y, col.Width, 20 * U), 9 * U, game.Rating); y += 32 * U; }
         // the facts: a small label over each value, side by side, only the ones the game has
         var facts = new List<(string label, string value)>();
@@ -206,6 +219,15 @@ public sealed partial class LibraryView
             IconAt(dc, "\uf129", isz / 1.2, Th.Text, new Point(Rtl ? inner.Right - isz / 2 : inner.X + isz / 2, by + tt.Height / 2));
             dc.DrawText(tt, new Point(Rtl ? inner.Right - isz - Ds.S3 * U - tt.Width : inner.X + isz + Ds.S3 * U, by)); by += tt.Height + Ds.S3 * U;
             if (IsMods(tab) && PageFocus == FocusRows && ModNow is { Opts.Count: > 0 } om) { ModOpts(dc, inner, by, side, om); return; }
+            // a store mod's own picture over its words, when it has one
+            if (IsMods(tab) && PageFocus == FocusRows && ModNow is { Pic: not "" } pm)
+            {
+                var pf = OasisPlay.ModStore.Picture(pm, () => Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual));
+                double ph = Math.Min(inner.Width * 9 / 16, side.Height * 0.46), pw = Math.Min(inner.Width, ph * 16 / 9); var pb = new Rect(Rtl ? inner.Right - pw : inner.X, by, pw, ph);
+                if (pf != null) Picture(dc, pf, pb, fill: true, corner: Ds.RCard * U);
+                else if (OasisPlay.ModStore.PictureComing(pm)) dc.DrawRectangle(Br(A(Th.Text, 0.06)), null, pb, Ds.RCard * U, Ds.RCard * U);
+                if (pf != null || OasisPlay.ModStore.PictureComing(pm)) by = pb.Bottom + Ds.S4 * U;
+            }
             var words = IsMods(tab) ? ModWords() : tab == PageView.Cheats
                 ? Lang.Tr("الكود يشتغل مع اللعبة من أول ما تفتحها، ويبقى لهاللعبة بس. بعض الأكواد تخرّب ملف الحفظ لو تركتها شغّالة، فاطفها قبل ما تحفظ. لو صار شي غريب في اللعبة وقّفه من هنا.",
                           "A cheat works from the moment the game starts, for this game only. Some cheats can break a save if left on, so turn them off before you save. If the game acts strangely, turn it off here.")
@@ -360,7 +382,7 @@ public sealed partial class LibraryView
     };
     public static bool IsMods(PageView t) => t is PageView.Mods or PageView.MyMods;
     /// the player's own: a Switch mod folder or a Wii U pack he put there, the «أضف مود من جهازك» row, a choice of one of his packs
-    public static bool Mine(StoreMod m) => m.Source is "own" or "add" || m is { Source: "cemu", Type: "own" } || m.Parent is { } p && Mine(p);
+    public static bool Mine(StoreMod m) => m.Source is "own" or "add" or "tex" || m is { Source: "cemu", Type: "own" } || m.Parent is { } p && Mine(p);
     List<StoreMod>? modAll, modTab; bool modMine; int modN;
     /// the shown tab's rows: «مودك» his own, «المودات» the rest (one list loaded, the same mods in both: a switch changes it everywhere)
     public List<StoreMod>? ModList
@@ -379,6 +401,9 @@ public sealed partial class LibraryView
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
     {
+        if (TabNow == PageView.MyMods && Info!.Mods?.FirstOrDefault(m => m.Source == "tex") is { } tx)
+            return tx.Summary + "\n\n" + (tx.Pack == "pads" ? Lang.Tr("صور أزرار يدك بدال أزرار نينتندو داخل اللعبة.", "Your controller's buttons in the game, in place of Nintendo's.") : Lang.Tr("صور بديلة حطّيتها أنت لهاللعبة في مجلد المحاكي.", "Pictures you put in the emulator's folder for this game."))
+                + " " + Lang.Tr("✕ يشغّلها أو يطفّيها لهاللعبة بس، من أول ما تفتحها، وملفاتها ما تنمسح.", "✕ turns them on or off for this game only, from its next start; the files are never deleted.");
         if (TabNow == PageView.MyMods && (ModNow is null || PageFocus != FocusRows))
             return Info.Emu == "cemu" ? Lang.Tr("الحزم اللي حطّيتها أنت في مجلد graphicPacks حق Cemu لهاللعبة. ✕ يشغّلها أو يطفّيها، وملفاتها ما تنمسح.", "The packs you put in Cemu's graphicPacks folder for this game. ✕ turns one on or off; its files are never deleted.")
                 : Lang.Tr("المودات اللي حطّيتها أنت لهاللعبة في مجلد مودات Lichii، أو أضفتها من جهازك. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "The mods you put in Lichii's mods folder for this game, or added from this PC. ✕ turns one on or off; its files are never deleted.");
@@ -512,6 +537,10 @@ public sealed partial class LibraryView
 
     // ================= the manual's pages
     void ManualPage(DrawingContext dc)
+    {
+        ManualSheet(dc); if (KeyMode) BackPill(dc, Ds.S5);   // (for the mouse; with a controller nothing lies over the page)
+    }
+    void ManualSheet(DrawingContext dc)
     {
         dc.DrawRectangle(Br(Color.Parse("#121216")), null, new Rect(0, 0, W, H)); double room = H * 0.94;
         if (Pages.Count == 0) { Text(dc, T(Lang.Pick(PagesWhy), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, room), 1, true); return; }
