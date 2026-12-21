@@ -39,7 +39,7 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | iex
 ```
 
-**Linux (SteamOS, Bazzite, Mint, CachyOS):** paste this in a terminal (on a Steam Deck: **Desktop Mode** › **Konsole**):
+**Linux (SteamOS, Bazzite, CachyOS):** paste this in a terminal (on a Steam Deck: **Desktop Mode** › **Konsole**):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.sh | bash
@@ -113,7 +113,7 @@ irm https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.ps1 | ie
 
 <div dir="rtl" align="right">
 
-**لينكس (SteamOS وBazzite وMint وCachyOS):** الصق هذا في التيرمنال (في Steam Deck: **وضع سطح المكتب** › **Konsole**):
+**لينكس (SteamOS وBazzite وCachyOS):** الصق هذا في التيرمنال (في Steam Deck: **وضع سطح المكتب** › **Konsole**):
 
 </div>
 

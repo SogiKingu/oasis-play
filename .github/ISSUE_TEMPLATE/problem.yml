@@ -25,7 +25,6 @@ body:
         - Windows
         - "SteamOS (Steam Deck, Legion Go S)"
         - Bazzite
-        - Linux Mint
         - CachyOS
         - "Other Linux · لينكس ثاني"
     validations:

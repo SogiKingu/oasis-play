@@ -9,7 +9,7 @@
 - **Or the zip:** download **OasisPlay-Windows-x.y.zip** below (older versions: OasisPlay-x.y.zip), extract it, and run **Setup.exe** (if Windows warns: More info › Run anyway).
 - **Smart App Control has to be off for now** (Windows 11): with it on, Windows blocks many files of the emulators, and the games do not open. We are looking for a solution; until then, the setup tells you if it is on and opens its settings.
 
-**Linux** (SteamOS, Bazzite, Mint, CachyOS)
+**Linux** (SteamOS, Bazzite, CachyOS)
 
 - Open a terminal (on Steam Deck: Desktop Mode, Konsole) and paste
   `curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.sh | bash`
@@ -34,7 +34,7 @@ No games, BIOS, firmware or keys are included.
 - **أو الملف المضغوط:** نزّل **OasisPlay-Windows-x.y.zip** من تحت (النسخ القديمة: OasisPlay-x.y.zip)، وفك الضغط، وشغّل **Setup.exe** (لو ويندوز حذّرك: More info ثم Run anyway).
 - **لازم Smart App Control يكون طافي للحين** (ويندوز 11، واسمه بالعربي "التحكم الذكي في التطبيقات"): لو شغّال، ويندوز يمنع كثير من ملفات المحاكيات، والألعاب ما تفتح. ندوّر على حل لهالمشكلة، ولين نلقاه برنامج التثبيت يقول لك إذا كان شغّال ويفتح لك إعداداته.
 
-**لينكس** (SteamOS وBazzite وMint وCachyOS)
+**لينكس** (SteamOS وBazzite وCachyOS)
 
 - افتح التيرمنال (في Steam Deck: وضع سطح المكتب، ثم Konsole) والصق
   `curl -fsSL https://raw.githubusercontent.com/SogiKingu/oasis-play/main/install.sh | bash`
