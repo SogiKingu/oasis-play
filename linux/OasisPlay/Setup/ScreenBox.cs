@@ -28,7 +28,7 @@ public partial class SettingsView
             if (l.Count > 1) bx.Children.Add(ScreenMap(l, on, s => Choose(s)));
             KPills(bx, Tr("تفتح على", "Opens on"), items.ToArray(), there?.Id ?? picked?.id ?? "", k => { if (k == "") Choose(null); else if (l.FirstOrDefault(s => s.Id == k) is { } s) Choose(s); });
             // (Linux: only KWin moves another program's window for us, Emulators.cs KeepScreen)
-            if (OperatingSystem.IsLinux()) bx.Children.Add(KSmall(Tr("هذا الخيار يشتغل على واجهة KDE، وممكن ما يشتغل على نسخ لينكس اللي واجهتها غيرها.", "This may not work on Linux desktops other than KDE.")));
+            if (OperatingSystem.IsLinux()) bx.Children.Add(KSmall(Tr("هذا الخيار مجرّب على واجهة KDE بس. على واجهات لينكس الثانية غير مجرّب، وممكن ما يشتغل.", "Tested on KDE only. On other Linux desktops it is not tested and may not work.")));
             if (gone) bx.Children.Add(KSmall(Tr($"شاشة {picked!.Value.name} اللي اخترتها مو موصولة أو مطفية الحين، فنفتح على الرئيسية. أول ما ترجع نرجع لها لحالنا.",
                 $"The screen you picked ({picked.Value.name}) is off or not connected now, so the main one is used. Once it is back, it is used again.")));
         }
