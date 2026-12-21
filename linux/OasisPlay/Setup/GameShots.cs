@@ -85,16 +85,19 @@ public static class GameShots
         return n == 0 ? 0 : sum / n;
     }
 
-    /// where in the picture a part this big shows the most: colours, and edges between them (never a plain sky or a dark corner)
-    static (int x, int y) Best(Px p, int w, int h, double edges)
+    // where to look closely in the well-known ones, in the game's own pixels (a character's face, as in the picture the lists get for it)
+    static readonly (string name, int x, int y)[] Faces = { ("^Aladdin", 143, 113), ("^NiGHTS", 152, 108) };
+    /// the corner of the part of the picture shown big: the face in a well-known one, else around its middle, where the colours and the edges are
+    static (int x, int y) Best(Px p, int w, int h, double k)
     {
+        foreach (var (n, fx, fy) in Faces) if (Regex.IsMatch(p.From, n, RegexOptions.IgnoreCase)) return (Math.Clamp((int)(fx * k) - w / 2, 0, p.W - w), Math.Clamp((int)(fy * k) - h / 2, 0, p.H - h));
         (int, int) at = ((p.W - w) / 2, (p.H - h) / 2); double top = -1; int st = Math.Max(2, h / 12);
-        for (int y0 = p.H / 12; y0 + h <= p.H * 11 / 12; y0 += st) for (int x0 = p.W / 16; x0 + w <= p.W * 15 / 16; x0 += st)
+        for (int y0 = p.H * 3 / 10; y0 + h <= p.H * 7 / 10; y0 += st) for (int x0 = p.W / 4; x0 + w <= p.W * 3 / 4; x0 += st)
         {
             double s = 0; for (int y = y0; y < y0 + h - 1; y += Math.Max(1, h / 20)) for (int x = x0; x < x0 + w - 1; x += Math.Max(1, w / 20))
             {
                 int v = p.C[y * p.W + x], u = p.C[y * p.W + x + 1], r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255; int hi = Math.Max(r, Math.Max(g, b));
-                s += hi * 0.6 + hi - Math.Min(r, Math.Min(g, b)) + edges * (Math.Abs(r - (u >> 16 & 255)) + Math.Abs(g - (u >> 8 & 255)) + Math.Abs(b - (u & 255)));
+                s += hi * 0.6 + hi - Math.Min(r, Math.Min(g, b)) + 2 * (Math.Abs(r - (u >> 16 & 255)) + Math.Abs(g - (u >> 8 & 255)) + Math.Abs(b - (u & 255)));
             }
             if (s > top) { top = s; at = (x0, y0); }
         }
@@ -107,37 +110,62 @@ public static class GameShots
     }
     public static WriteableBitmap Whole(Px p) => Bmp(p.W, p.H, p.C);
 
-    /// the middle of the picture, big, as each look draws it: off (clean), scanlines (a dark line under each of the game's lines), crt (the
-    /// lines, the colour stripes of an old tube and its soft edges). 3D games are smooth between their pixels, 2D ones are squares
-    public static WriteableBitmap Look(Px p, string look, bool smooth)
+    /// a close look at the picture, as RetroArch draws it with each look, so that what each one does is seen at a glance (a whole picture this
+    /// small shows no difference: the user, 2026-12-21). The sums are the shaders' own, with the settings Oasis Play leaves them at: off (the
+    /// game's squares), scanlines/scanline.slang (light lines), crt/crt-lottes-fast.slang (soft, darker lines, the tube's colour stripes)
+    public static WriteableBitmap Look(Px p, string look)
     {
-        const int K = 6, W = 208, H = 84;   // (the shape of the choice's picture, so nothing is cut again there; the game's own pixels shown, and how many of ours each one gets)
-        double k = p.H / (p.H > 260 ? 240.0 : p.H);   // (a picture taken at twice the size: counted in the game's own lines)
-        var (bx, by) = smooth ? ((int)(p.W - W * k) / 2, (int)((p.H - H * k) / 2)) : Best(p, (int)(W * k), (int)(H * k), 0.4);   // (3D: the player is in the middle)
-        double x0 = Math.Round(bx / k), y0 = Math.Round(by / k); var o = new int[W * K * H * K];
-        (double r, double g, double b) At(double x, double y)
+        const int W = 57, H = 23, K = 16;   // (the shape of the choice's picture, so nothing is cut again there; the game's own pixels shown, and how many of ours each one gets)
+        double k = p.H / (p.H > 260 ? 240.0 : p.H); int w = W * K, h = H * K;   // (a picture taken at twice the size: counted in the game's own lines)
+        var (bx, by) = Best(p, (int)(W * k), (int)(H * k), k); var o = new int[w * h];
+        int At(int x, int y) => p.C[Math.Clamp((int)(by + (y + 0.5) * k), 0, p.H - 1) * p.W + Math.Clamp((int)(bx + (x + 0.5) * k), 0, p.W - 1)];
+        static int C(double v) => (int)Math.Clamp(v, 0, 255); static int Rgb(double r, double g, double b) => unchecked((int)0xFF000000) | C(r) << 16 | C(g) << 8 | C(b);
+        if (look != "crt")
         {
-            (double, double, double) P(int a, int c) { int v = p.C[Math.Clamp(c, 0, p.H - 1) * p.W + Math.Clamp(a, 0, p.W - 1)]; return (v >> 16 & 255, v >> 8 & 255, v & 255); }
-            x *= k; y *= k; if (!smooth && look != "crt") return P((int)Math.Floor(x), (int)Math.Floor(y));
-            x -= 0.5; if (smooth) y -= 0.5; int xi = (int)Math.Floor(x), yi = (int)Math.Floor(y); double fx = x - xi, fy = smooth ? y - yi : 0;
-            var (a1, a2, a3) = P(xi, yi); var (b1, b2, b3) = P(xi + 1, yi); var (c1, c2, c3) = P(xi, yi + 1); var (d1, d2, d3) = P(xi + 1, yi + 1);
-            double M(double a, double b, double c, double d) => (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-            return (M(a1, b1, c1, d1), M(a2, b2, c2, d2), M(a3, b3, c3, d3));
+            for (int y = 0; y < h; y++)
+            {
+                double d = look == "scanlines" ? 0.925 + 0.15 * Math.Sin(2 * Math.PI * (y + 0.5) / K) : 1;
+                for (int x = 0; x < w; x++) { int v = p.C[Math.Clamp((int)(by + (y + 0.5) / K * k), 0, p.H - 1) * p.W + Math.Clamp((int)(bx + (x + 0.5) / K * k), 0, p.W - 1)]; o[y * w + x] = Rgb((v >> 16 & 255) * d, (v >> 8 & 255) * d, (v & 255) * d); }
+            }
+            return Bmp(w, h, o);
         }
-        for (int y = 0; y < H * K; y++) for (int x = 0; x < W * K; x++)
+        var lin = new double[256]; for (int i = 0; i < 256; i++) { double c = i / 255.0; lin[i] = c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        // each of the game's lines, softened across (one more above and below: a line's light reaches the next one)
+        var ln = new double[H + 2, w, 3];
+        for (int x = 0; x < w; x++)
         {
-            var (r, g, b) = At(x0 + (x + 0.5) / K, y0 + (y + 0.5) / K); int sy = y % K, sx = x / K % 3;   // (a stripe as wide as a pixel: thinner ones make a pattern of their own at this size)
-            if (look == "scanlines") { double d = sy >= 4 ? 0.5 : 1.04; r *= d; g *= d; b *= d; }
-            else if (look == "crt") { double d = sy >= 4 ? 0.5 : sy is 0 or 3 ? 1.1 : 1.28; r *= d * (sx == 0 ? 1.06 : 0.9); g *= d * (sx == 1 ? 1.06 : 0.9); b *= d * (sx == 2 ? 1.06 : 0.9); }
-            static int C(double v) => (int)Math.Clamp(v, 0, 255); o[y * W * K + x] = unchecked((int)0xFF000000) | C(r) << 16 | C(g) << 8 | C(b);
+            double u = (x + 0.5) / K, x0 = Math.Floor(u - 1.5) + 0.5; var q = new double[4]; double t = 0; for (int i = 0; i < 4; i++) { double d = u - x0 - i; t += q[i] = Math.Pow(2, -2.5 * d * d); }
+            for (int y = -1; y <= H; y++) for (int i = 0; i < 4; i++) { int v = At((int)Math.Floor(x0) + i, y); double m = q[i] / t; ln[y + 1, x, 0] += lin[v >> 16 & 255] * m; ln[y + 1, x, 1] += lin[v >> 8 & 255] * m; ln[y + 1, x, 2] += lin[v & 255] * m; }
         }
-        return Bmp(W * K, H * K, o);
+        const double Thin = 0.75, Dark = 0.5, Mid = 0.18; double midOut = Mid / ((1.5 - Thin) * (0.5 * (0.5 + Dark * 0.5) + 0.5)), ty = (midOut - Mid) / ((1 - Mid) * midOut), tz = (Mid - Mid * midOut) / (midOut - Mid * midOut);
+        for (int y = 0; y < h; y++)
+        {
+            double v = (y + 0.5) / K, y0 = Math.Floor(v - 0.5) + 0.5, off = v - y0; int l = (int)Math.Floor(y0) + 1;
+            double a = Math.Cos(Math.Min(0.5, off * Thin) * 2 * Math.PI) / 2 + 0.5, b = Math.Cos(Math.Min(0.5, (1 - off) * Thin) * 2 * Math.PI) / 2 + 0.5;
+            for (int x = 0; x < w; x++)
+            {
+                int dim = (int)((x + 0.5) / K * 4.5) % 3;   // (the stripes are as wide as a pixel of the TV: 4.5 of them to one of the game's, on a 1080p one)
+                double R = (ln[l, x, 0] * a + ln[l + 1, x, 0] * b) * (dim == 0 ? Dark : 1), G = (ln[l, x, 1] * a + ln[l + 1, x, 1] * b) * (dim == 1 ? Dark : 1), B = (ln[l, x, 2] * a + ln[l + 1, x, 2] * b) * (dim == 2 ? Dark : 1);
+                double pk = Math.Max(1e-7, Math.Max(R, Math.Max(G, B))), f = 1 / (pk * ty + tz);
+                static double S(double c) => 255 * (c < 0.0031308 ? c * 12.92 : 1.055 * Math.Pow(c, 0.41666) - 0.055); o[y * w + x] = Rgb(S(R * f), S(G * f), S(B * f));
+            }
+        }
+        return Bmp(w, h, o);
     }
-    /// a few of the game's squares from its middle: every one the same size, or one in two wider and taller (more than on a real screen, to be seen)
+    /// a few of the game's squares, each one apart from the next: every one the same size, or one in two wider and taller (more than on a real
+    /// screen, to be seen). From a bright part with more than one colour: on a dark one the squares do not show
     public static WriteableBitmap Close(Px p, bool even)
     {
-        const int N = 20, S = 360; var (x0, y0) = Best(p, N, N, 2); var at = new int[S]; double sum = 0; for (int i = 0; i < N; i++) sum += even || i % 2 == 0 ? 1 : 1.7;
-        double e = 0; for (int i = 0; i < N; i++) { double to = e + S * (even || i % 2 == 0 ? 1 : 1.7) / sum; for (int q = (int)Math.Round(e); q < Math.Min(S, (int)Math.Round(to)); q++) at[q] = i; e = to; }
-        var o = new int[S * S]; for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) o[y * S + x] = p.C[(y0 + at[y]) * p.W + x0 + at[x]]; return Bmp(S, S, o);
+        const int N = 7, S = 420, Gap = 5; double k = p.H / (p.H > 260 ? 240.0 : p.H); int At(int x, int y) => p.C[Math.Min(p.H - 1, (int)((y + 0.5) * k)) * p.W + Math.Min(p.W - 1, (int)((x + 0.5) * k))];
+        int gw = (int)(p.W / k), gh = (int)(p.H / k), x0 = 0, y0 = 0; double top = double.MinValue; var seen = new HashSet<int>();
+        for (int y = gh / 5; y + N < gh * 4 / 5; y++) for (int x = gw / 5; x + N < gw * 4 / 5; x++)
+        {
+            double s = 0; seen.Clear(); for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int v = At(x + i, y + j), hi = Math.Max(v >> 16 & 255, Math.Max(v >> 8 & 255, v & 255)); s += hi < 90 ? -300 : Math.Min(hi, 200); seen.Add(v >> 5 & 0x070707); }
+            s += 700 * Math.Min(6, seen.Count); if (s > top) { top = s; (x0, y0) = (x, y); }
+        }
+        var e = new double[N + 1]; for (int i = 0; i < N; i++) e[i + 1] = e[i] + (even || i % 2 == 0 ? 1 : 2.2); var o = new int[S * S]; Array.Fill(o, unchecked((int)0xFF0C0C10));
+        int E(int i) => (int)Math.Round(e[i] * S / e[N]);
+        for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int c = At(x0 + i, y0 + j) | unchecked((int)0xFF000000); for (int y = E(j) + Gap; y < E(j + 1) - Gap; y++) for (int x = E(i) + Gap; x < E(i + 1) - Gap; x++) o[y * S + x] = c; }
+        return Bmp(S, S, o);
     }
 }

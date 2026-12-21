@@ -40,7 +40,7 @@ public sealed class PixelsView : Control
                 var f = F(px); if (f.Width > one) f = F(px * one / f.Width); dc.DrawText(f, new Point(col.Center.X - f.Width / 2, h + y));
             }
             Say(on ? Lang.Tr("شغّال", "On") : Lang.Tr("مطفي", "Off"), TextPx * 1.1, FontWeight.Medium, now ? Acc : Words, TextPx * 0.35);
-            Say(on ? Lang.Tr("أحدّ، وحولها إطار أسود", "Sharper, with a black border") : Lang.Tr("أكبر، والمربعات مو متساوية", "Bigger, uneven squares"), TextPx, FontWeight.Normal, Words, TextPx * 1.85);
+            Say(on ? Lang.Tr("أصغر، ومربعاتها كلها قد بعض", "Smaller, every square the same") : Lang.Tr("أكبر، ومربعاتها عريضة ونحيفة", "Bigger, some squares wide, some thin"), TextPx, FontWeight.Normal, Words, TextPx * 1.85);
         }
     }
 }

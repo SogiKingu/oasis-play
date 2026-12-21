@@ -1552,7 +1552,7 @@ public partial class SettingsView : UserControl
     {
         var p = KitPage(); titles[p] = Tr("شكل الصورة", "Picture"); pLook = p;
         void Custom() { if (modeCus != null) modeCus.IsChecked = true; }   // (a picture picked: these choices are kept)
-        var sOpts = new[] { ("off", Tr("نظيفة", "Clean"), Tr("صورة حادّة (موصى به)", "A sharp picture (recommended)")), ("scanlines", Tr("سكان لاين", "Scanlines"), Tr("خطوط خفيفة زي التلفزيون القديم", "Light lines like an old TV")), ("crt", Tr("شاشة CRT", "CRT screen"), Tr("شكل التلفزيون القديم وألوانه", "The look and colours of an old TV")) };
+        var sOpts = new[] { ("off", Tr("نظيفة", "Clean"), Tr("صورة حادّة (موصى به)", "A sharp picture (recommended)")), ("scanlines", Tr("سكان لاين", "Scanlines"), Tr("خطوط خفيفة فوق الصورة", "Light lines over the picture")), ("crt", Tr("شاشة CRT", "CRT screen"), Tr("أنعم، بخطوط وحبيبات التلفزيون القديم", "Softer, with an old TV's lines and dots")) };
         void Looks(StackPanel box, string key, string picPrefix)
         {
             var g = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 12, -6, 0) }; box.Children.Add(g);
@@ -1561,7 +1561,7 @@ public partial class SettingsView : UserControl
             {
                 var r = new RadioButton { IsChecked = look[key] == k }; rs.Add(r);
                 // (Settings: a picture from inside one of the player's own games, as this look draws it; the setup, with no games yet, has its own)
-                if (settings) KPicChoice(g, null, t, s, r, (picPrefix == "shader-" ? GameShots.Flat() : GameShots.Poly3D()) is { } gp ? new Image { Source = GameShots.Look(gp, k, picPrefix != "shader-"), Stretch = Stretch.UniformToFill } : null);
+                if (settings) KPicChoice(g, null, t, s, r, (picPrefix == "shader-" ? GameShots.Flat() : GameShots.Poly3D()) is { } gp ? new Image { Source = GameShots.Look(gp, k), Stretch = Stretch.UniformToFill } : null);
                 else KPicChoice(g, picPrefix + k, t, s, r);
                 r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true && look[key] != k) { look[key] = k; Custom(); } };
             }
@@ -1581,8 +1581,8 @@ public partial class SettingsView : UserControl
         {
             var ib = new CheckBox { IsChecked = play["integer"] };
             // (one name for it everywhere: the game's settings and the in-game menu say «صورة حادة بالبكسل» too; "integer scale" said nothing to a player)
-            var ibx = KSwitchBox(sec2d, Tr("صورة حادة بالبكسل", "Sharp pixels") + L, Tr("للألعاب القديمة: كل مربعات الصورة تطلع بنفس الحجم فتصير أحدّ، بس الصورة تصغر شوي ويطلع حولها إطار أسود. خلها مطفية لو تبغى الصورة تعبّي طول الشاشة.",
-                "For the old games: every square of the picture has the same size, so it is sharper, but a little smaller with a black border around it. Leave it off to fill the screen's height."), ib);
+            var ibx = KSwitchBox(sec2d, Tr("صورة حادة بالبكسل", "Sharp pixels") + L, Tr("للألعاب القديمة: كل مربعات الصورة تصير قد بعض، بس الصورة تصغر شوي ويطلع حولها إطار أسود. الفرق بسيط وما يبان إلا من قريب، وكبّرناه هنا عشان يوضح. خلها مطفية لو تبغى الصورة تعبّي طول الشاشة.",
+                "For the old games: every square of the picture has the same size, but the picture is a little smaller, with a black border around it. The difference is small and only shows from close up; it is made bigger here to be seen. Leave it off to fill the screen's height."), ib);
             PixelsView? pv = null;
             if (GameShots.Flat() is { } gp2) { pv = new PixelsView(gp2) { On = play["integer"], Width = 900, Height = 212, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 4), Words = ShText2, Dim = ShLine, Acc = ShAcc }; ((Panel)((Control)ibx.Parent!).Parent!).Children.Add(pv); }   // (under the line and its switch)
             OnCheck(ib, on => { play["integer"] = on; if (pv != null) { pv.On = on; pv.InvalidateVisual(); } });
