@@ -95,6 +95,7 @@ namespace GameLauncher
             targetPid = (uint)target.Id; UiFont.Get(12, true).Dispose();   // load the font once, before two threads need it
             ui = new Thread(() =>
             {
+                Notice.RealPixels();   // (over the game on any screen, whatever its scaling)
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException, true);
                 Application.ThreadException += (o, e) => InGameMenu.Log("overlay: " + e.Exception.Message);
                 var f = new OverlayForm(false); var t = new OverlayForm(true); f.FormClosed += (o, e) => t.Close();

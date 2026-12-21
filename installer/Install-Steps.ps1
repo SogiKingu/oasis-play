@@ -216,10 +216,11 @@ foreach ($f in @(if ($sel) { $sel.files })) {
 }
 
 # 5. emulators from their official sources (+ RetroArch cores and cheat database)
-Step 5 'Downloading the emulators (this takes a while)' 'تنزيل المحاكيات (ياخذ وقت)'
+if ($Modify) { Step 5 'Checking what is missing' 'نشوف إذا فيه شي ناقص' } else { Step 5 'Downloading the emulators (this takes a while)' 'تنزيل المحاكيات (ياخذ وقت)' }
 # (its own line, "Updating RetroArch … 30 of 120 MB downloaded", shows under the step while it works)
 $upd = Join-Path $tools 'GameLauncher\updater'; $us = Join-Path $upd 'status.txt'; Remove-Item $us -ErrorAction SilentlyContinue
-$up = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $upd 'Update-Emulators.ps1')`"", '-Force' -WindowStyle Hidden -PassThru
+$upArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $upd 'Update-Emulators.ps1')`"", '-Force'); if ($Modify) { $upArgs += '-NewOnly' }   # (Settings: only an emulator or core that is not here yet; new versions come by themselves)
+$up = Start-Process powershell -ArgumentList $upArgs -WindowStyle Hidden -PassThru
 while (-not $up.HasExited) { Start-Sleep -Milliseconds 700; try { $u = [IO.File]::ReadAllText($us).Trim(); if ($u -and $u -notin 'جاهز', 'Ready') { Detail $u $u } } catch {} }
 [IO.File]::WriteAllText($StatusFile, $script:stepNow, $utf8)   # (its line goes)
 Get-Content (Join-Path $tools 'GameLauncher\updater\update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Log "   $_" }

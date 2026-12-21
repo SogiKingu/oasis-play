@@ -106,6 +106,7 @@ public sealed partial class LibraryWindow
         // (after "Who are you?": the player's own folder is one of them)
         if (r.Emu != "" && !r.SavesAsked) { r.SavesAsked = true; r.Saves = Setup.SaveSync.ForGame(r.Emu, r.Core); r.Folders = r.Saves?.Names ?? Setup.SaveSync.Specs(r.Emu, r.Core).Select(x => x.name).Distinct().ToList(); }
         if (blocking.TryGetValue("emu", out var guard)) return guard;
+        if (Setup.SaveJob.Holds is { } sv) return sv;   // (Settings just saved: its choices are going into the emulators)
         if (r.Upd != "" && Setup.EmuStage.Busy(r.Upd) is { } u) return u;
         if (r.Saves is { } f)
         {
@@ -347,6 +348,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         var status = Path.Combine(upd, "status.txt");
         try { File.WriteAllText(status, ""); } catch { }
         blocking["emu"] = Guard;   // (its first step, before the script has written a word)
+        lock (Setup.SaveJob.Gate)   // (one at a time with a save from Settings)
         try
         {
             var p = WinJobs.Ps(Path.Combine(upd, "Update-Emulators.ps1"), "-GuardOnly"); if (p == null) return;

@@ -76,7 +76,7 @@ public static class ScreensPic
     }
 
     /// both layouts with their words, one over the other or side by side, whichever is bigger in this box; returns where they end
-    public static double Both(DrawingContext dc, Rect box, string core, (string l1, bool b1, string l2, bool b2) n, Bitmap? shot, double textPx, IBrush words, double corner)
+    public static double Both(DrawingContext dc, Rect box, string core, (string l1, bool b1, string l2, bool b2) n, Bitmap? shot, double textPx, IBrush words, double corner, bool clean = false)
     {
         double gap = textPx * 1.2, capH = textPx * 2; int gone = 0;
         double wa = Math.Min(box.Width, ((box.Height - gap) / 2 - capH) * 16 / 9), wb = Math.Min((box.Width - gap) / 2, (box.Height - capH) * 16 / 9); bool over = wa >= wb; double w = Math.Max(40, over ? wa : wb), h = w * 9 / 16, end = 0;
@@ -84,7 +84,7 @@ public static class ScreensPic
         {
             // over: in the middle of the box; beside: the first one at the start side (Arabic: the right)
             var tv = over ? new Rect(box.Center.X - w / 2, box.Y + gone * (h + capH + gap), w, h) : new Rect(gone == (Lang.En ? 0 : 1) ? box.Center.X - gap / 2 - w : box.Center.X + gap / 2, box.Y, w, h); gone++;
-            using (dc.PushClip(new RoundedRect(tv, corner))) Draw(dc, tv, core, layout, bottom, shot, textPx);
+            using (dc.PushClip(new RoundedRect(tv, corner))) Draw(dc, tv, core, layout, bottom, shot, textPx, clean);
             FormattedText Cap(double px) => new(TwoScreens.Caption(core, second), CultureInfo.CurrentUICulture, Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, new Typeface(Ui.Font, FontStyle.Normal, FontWeight.Medium), px, words);
             var ft = Cap(textPx); double room = over ? box.Width : w; if (ft.Width > room) ft = Cap(textPx * room / ft.Width);
             dc.DrawText(ft, new Point(tv.Center.X - ft.Width / 2, tv.Bottom + textPx * 0.35)); end = tv.Bottom + capH;
@@ -93,7 +93,7 @@ public static class ScreensPic
     }
 
     /// the picture: a black 16:9 TV in the middle of the box, the screens on it, each with its name
-    public static void Draw(DrawingContext dc, Rect box, string core, string layout, bool bottomMain, Bitmap? shot, double textPx)
+    public static void Draw(DrawingContext dc, Rect box, string core, string layout, bool bottomMain, Bitmap? shot, double textPx, bool clean = false)
     {
         double w = Math.Min(box.Width, box.Height * 16 / 9); var tv = new Rect(box.Center.X - w / 2, box.Center.Y - w * 9 / 32, w, w * 9 / 16);
         dc.DrawRectangle(Brushes.Black, null, tv);
@@ -110,6 +110,7 @@ public static class ScreensPic
                 dc.DrawImage(shot, new Rect(cut, isTop ? 0 : sh / 2, sw - 2 * cut, sh / 2), r);
             }
             else dc.DrawRectangle(new SolidColorBrush(c, 0.32), null, r);
+            if (real && clean) return;   // (Settings: the game as it will look, nothing drawn on it)
             dc.DrawRectangle(null, new Pen(new SolidColorBrush(c), line), inner);
             // its name, in a pill of its colour at the middle of its lower edge; smaller on a small screen
             FormattedText Name(double px) => new(isTop ? Lang.Tr("اللي فوق", "Top") : Lang.Tr("اللي تحت", "Bottom"), CultureInfo.CurrentUICulture, Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
@@ -125,7 +126,7 @@ public static class ScreensPic
 /// both pictures as a control (the in-game menu, Settings > Picture)
 public sealed class ScreensView : Control
 {
-    public string Core = ""; public (string l1, bool b1, string l2, bool b2) Now = ("large", false, "single", false); public Bitmap? Shot; public double TextPx = 20; public IBrush Words = Brushes.White;
+    public string Core = ""; public (string l1, bool b1, string l2, bool b2) Now = ("large", false, "single", false); public Bitmap? Shot; public bool Clean; public double TextPx = 20; public IBrush Words = Brushes.White;
     public ScreensView() { FlowDirection = FlowDirection.LeftToRight; RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality); }
-    public override void Render(DrawingContext dc) => ScreensPic.Both(dc, new Rect(Bounds.Size), Core, Now, Shot, TextPx, Words, 10);
+    public override void Render(DrawingContext dc) => ScreensPic.Both(dc, new Rect(Bounds.Size), Core, Now, Shot, TextPx, Words, 10, Clean);
 }

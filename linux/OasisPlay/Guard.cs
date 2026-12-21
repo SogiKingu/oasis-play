@@ -70,15 +70,19 @@ public static class Guard
         return rx.IsMatch(t) ? rx.Replace(t, line.Replace("$", "$$")) : t.TrimEnd() + (t.Trim() == "" ? "" : "\n") + line + "\n";
     }
 
-    public static void Run(Action<string>? logTo = null)
+    /// one at a time (Settings can be a program of its own beside the games): the second waits, a minute at most; false: something failed
+    public static bool Run(Action<string>? logTo = null)
     {
-        log = logTo ?? (_ => { }); R = Paths.Root; H = Paths.Home;
-        try { Ensure(); } catch (Exception e) { Log("ERROR " + e.Message); }
+        log = logTo ?? (_ => { }); R = Paths.Root; H = Paths.Home; errors = 0; FileStream? one = null;
+        for (int i = 0; i < 600; i++) try { Directory.CreateDirectory(Paths.Config); one = new FileStream(Setup.SaveJob.LockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); break; } catch (IOException) { Thread.Sleep(100); } catch { break; }
+        try { Ensure(); } catch (Exception e) { errors++; Log("ERROR " + e.Message); } finally { one?.Dispose(); }
+        return errors == 0;
     }
+    static int errors;
 
     /// one emulator's settings: a failure there is logged and the next emulator still gets its own (before, one error stopped all
     /// of them: no full screen and no FPS counter anywhere, a friend's Bazzite PC, 2026-12-12)
-    static void Step(string what, Action a) { try { a(); } catch (Exception e) { Log($"ERROR {what}: {e.Message}"); } }
+    static void Step(string what, Action a) { try { a(); } catch (Exception e) { errors++; Log($"ERROR {what}: {e.Message}"); } }
 
     static void Ensure()
     {
@@ -223,8 +227,8 @@ public static class Guard
         });
         Edit(Path.Combine(Ra, "config/PPSSPP/PPSSPP.opt"), ra, t => Cfg(t, "ppsspp_cheats", "enabled"));   // PSP: the in-game menu's cheats need the core's cheat option
         foreach (var c in new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "mGBA", "Gearsystem" }) Edit(Path.Combine(Ra, "config", c, c + ".cfg"), ra, t =>   // rewind and run-ahead only where they are cheap, the whole-number scale on these 2D systems (Settings > Playing)
-            Cfg(Cfg(Cfg(Cfg(Cfg(t, "rewind_enable", Pl("rewind", true) ? "true" : "false"), "run_ahead_enabled", Pl("runahead", false) ? "true" : "false"), "run_ahead_frames", "1"),
-                "run_ahead_secondary_instance", "true"), "video_scale_integer", Pl("integer", false) ? "true" : "false"));
+            Cfg(Cfg(Cfg(Cfg(Cfg(Cfg(t, "rewind_enable", Pl("rewind", true) ? "true" : "false"), "run_ahead_enabled", Pl("runahead", false) ? "true" : "false"), "run_ahead_frames", "1"),
+                "run_ahead_secondary_instance", "true"), "video_scale_integer", Pl("integer", false) ? "true" : "false"), "video_scale_integer_axis", "1"));   // (1: across too, not only its height; the squares were still uneven from side to side at 4:3)
         if (choose && ra)
         {
             // the look of the old systems picked in the setup: 2D aspect ratio + scanline / CRT shader, 3D shader (N64 / Dreamcast 16:9 in the core options)

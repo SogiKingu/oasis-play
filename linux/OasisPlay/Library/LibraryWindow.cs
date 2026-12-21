@@ -55,7 +55,7 @@ public sealed partial class LibraryWindow : Window
 
     LibraryWindow()
     {
-        Title = "Oasis Play"; FontFamily = Ui.Font; Background = Brushes.Black;
+        Title = "Oasis Play"; FontFamily = Ui.Font; Background = Brushes.Black; if (!Offscreen) { Displays.Home(this); Displays.Aim(this); }   // (more than one screen: the main one, or the one picked in Settings)
         SystemDecorations = SystemDecorations.None; CanResize = false;
         var size = System.Text.RegularExpressions.Regex.Match(Arg("--size"), @"^(\d+)x(\d+)$");
         if (size.Success) { Width = int.Parse(size.Groups[1].Value); Height = int.Parse(size.Groups[2].Value); WindowStartupLocation = WindowStartupLocation.CenterScreen; }
@@ -66,7 +66,7 @@ public sealed partial class LibraryWindow : Window
             // from the desktop: a normal window, 80% of the screen in its middle (as F11 makes it); full screen from Steam, or when it
             // was chosen last (the top bar's button, F11, the menu, Settings > Look: window.txt)
             Framed(); WindowState = WindowState.Normal; v.Windowed = true; v.Maximized = false;
-            if ((Screens.Primary ?? Screens.All.FirstOrDefault()) is { } sc) { var a = sc.WorkingArea; Width = a.Width / sc.Scaling * 0.8; Height = a.Height / sc.Scaling * 0.8; }
+            if (Displays.Target(this) is { } sc) { Width = sc.Work.Width / sc.Scale * 0.8; Height = sc.Work.Height / sc.Scale * 0.8; }
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
@@ -504,7 +504,7 @@ public sealed partial class LibraryWindow : Window
     /// desktop icon's games (--start), not a test's picture; nothing while "Update now" already started it
     void ApplyOnClose()
     {
-        if (!OperatingSystem.IsWindows() || !StartMode || Setup.SelfUpdate.ApplyStarted || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"))) return;
+        if (!OperatingSystem.IsWindows() || !StartMode || Setup.SelfUpdate.ApplyStarted || Setup.SaveJob.FullRunning || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"))) return;
         try { if (Setup.SelfUpdate.Staged() is { } nv) { Ui.Log($"library: closing: {nv} goes in now"); Timing.Mark("update: games closed, apply"); Setup.SelfUpdate.StartApply(false); } }
         catch (Exception e) { Ui.Log("library: apply on close: " + e.Message); }
     }
@@ -733,6 +733,7 @@ public sealed partial class LibraryWindow : Window
         try
         {
             var psi = new ProcessStartInfo(w.file) { UseShellExecute = false }; foreach (var a in w.args) psi.ArgumentList.Add(a);
+            if (Displays.Of(this) is { } dsp) psi.Environment["OASIS_SCREEN"] = dsp.Id;   // (its questions and the game's menu on this screen too)
             Ui.Log($"library: start {w.file} {string.Join(' ', w.args)}");
             Topmost = false;   // (what starts must come over the browser)
             if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);   // (the browser is in front: it lets the launcher's windows, "Which version?" and the game, come to the front and get the keys)

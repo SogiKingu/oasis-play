@@ -344,7 +344,8 @@ public partial class SettingsView
         {
             if (!(core == "azahar" ? tds : ds)) continue;
             var col = new StackPanel { Margin = new Thickness(0, 18, 28, 0) }; if (ds && tds) col.Children.Add(new TextBlock { Text = name, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, Margin = new Thickness(0, 0, 0, 8) });
-            var v = new ScreensView { Core = core, Width = 640, Height = 206, TextPx = 15, Words = ShText2 }; views.Add(v); col.Children.Add(v); pics.Children.Add(col);
+            var v = new ScreensView { Core = core, Width = 640, Height = 206, TextPx = 15, Words = ShText2, Clean = true, Shot = GameShots.Two(core) is { } two ? GameShots.Whole(two) : null };   // (a picture of one of the player's own games on them)
+            views.Add(v); col.Children.Add(v); pics.Children.Add(col);
         }
         bx.Children.Add(pics); Paint();
     }
@@ -514,6 +515,7 @@ public partial class SettingsView
         var zbx = KBox(p, Tr("حجم الواجهة", "Screen size"), Tr("شاشة كمبيوتر: أحجام ثابتة مثل برامج الكمبيوتر، والنافذة الأكبر تعرض أكثر. تلفزيون: كل شي يكبر مع الشاشة عشان ينقرا من الكنبة. تلقائي: تلفزيون بس من Steam (Big Picture) أو على جهاز محمول.",
             "Computer screen: fixed sizes like desktop programs, a bigger window shows more. TV: everything grows with the screen, to read from the sofa. Auto: TV only from Steam (Big Picture) or on a handheld."));
         KPills(zbx, Tr("حجم الواجهة", "Screen size"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });
+        ScreenBox(p);   // (more than one screen: which one; ScreenBox.cs)
         // full screen or a window when Oasis Play opens from the desktop (the games' top-bar button, F11 and the menu change it too and
         // it is kept: LibraryWindow.SaveFull); from Steam it is always the whole screen
         var wbx = KBox(p, Tr("الشاشة الكاملة أو نافذة", "Full screen or a window"), Tr("كيف يفتح Oasis Play من سطح المكتب. زر الشاشة الكاملة فوق أو F11 يبدّل بينهم في أي وقت.", "How Oasis Play opens from the desktop. The full screen button on top or F11 switches any time."));

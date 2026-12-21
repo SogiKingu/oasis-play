@@ -237,7 +237,7 @@ public partial class SettingsView : UserControl
     CheckBox fpsBox = null!, vsyncBox = null!, mediaBox = null!, raOn = null!, steamBox = null!; bool steamHere;
     /// emu-settings.json "_play" (Settings > Playing > While you play, Picture, Extras): read by the launch (WinLaunch.cs, Launch.ps1, Emulators.cs)
     /// and the guard (Update-Emulators.ps1, Guard.cs). resume: ask "continue where you left off?" / back to the spot; rewind: on the light
-    /// systems; runahead: one frame ahead on the light systems; integer: whole-number scale on the 2D systems; hardcore: achievements' hardcore
+    /// systems; runahead: one frame ahead on the light systems; integer: sharp pixels (a whole-number size) on the 2D systems; hardcore: achievements' hardcore
     /// emu-settings.json "_screens" (Settings > Picture > two-screen games): empty until something is picked there, then all four (ScreensPic.cs)
     internal readonly Dictionary<string, string> screens = new();
     internal readonly Dictionary<string, bool> play = new() { ["resume"] = true, ["rewind"] = true, ["runahead"] = false, ["integer"] = false, ["hardcore"] = false };
@@ -1560,7 +1560,9 @@ public partial class SettingsView : UserControl
             foreach (var (k, t, s) in sOpts)
             {
                 var r = new RadioButton { IsChecked = look[key] == k }; rs.Add(r);
-                KPicChoice(g, picPrefix + k, t, s, r);
+                // (Settings: a picture from inside one of the player's own games, as this look draws it; the setup, with no games yet, has its own)
+                if (settings) KPicChoice(g, null, t, s, r, (picPrefix == "shader-" ? GameShots.Flat() : GameShots.Poly3D()) is { } gp ? new Image { Source = GameShots.Look(gp, k, picPrefix != "shader-"), Stretch = Stretch.UniformToFill } : null);
+                else KPicChoice(g, picPrefix + k, t, s, r);
                 r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true && look[key] != k) { look[key] = k; Custom(); } };
             }
             KGroup(rs.ToArray());
@@ -1578,8 +1580,12 @@ public partial class SettingsView : UserControl
         if (settings)
         {
             var ib = new CheckBox { IsChecked = play["integer"] };
-            KSwitchBox(sec2d, Tr("الصورة بحجم مضبوط (Integer scale)", "Whole-number scale (integer scale)") + L, Tr("كل بكسل بنفس الحجم، فالصورة أحدّ. تصغر شوي ويطلع حولها إطار.", "Every pixel the same size, so a sharper picture. It gets a little smaller, with a border around it."), ib);
-            OnCheck(ib, on => play["integer"] = on);
+            // (one name for it everywhere: the game's settings and the in-game menu say «صورة حادة بالبكسل» too; "integer scale" said nothing to a player)
+            var ibx = KSwitchBox(sec2d, Tr("صورة حادة بالبكسل", "Sharp pixels") + L, Tr("للألعاب القديمة: كل مربعات الصورة تطلع بنفس الحجم فتصير أحدّ، بس الصورة تصغر شوي ويطلع حولها إطار أسود. خلها مطفية لو تبغى الصورة تعبّي طول الشاشة.",
+                "For the old games: every square of the picture has the same size, so it is sharper, but a little smaller with a black border around it. Leave it off to fill the screen's height."), ib);
+            PixelsView? pv = null;
+            if (GameShots.Flat() is { } gp2) { pv = new PixelsView(gp2) { On = play["integer"], Width = 900, Height = 212, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 4), Words = ShText2, Dim = ShLine, Acc = ShAcc }; ((Panel)((Control)ibx.Parent!).Parent!).Children.Add(pv); }   // (under the line and its switch)
+            OnCheck(ib, on => { play["integer"] = on; if (pv != null) { pv.On = on; pv.InvalidateVisual(); } });
             ScreensBox(p); WideBox(p, w3, Custom);
             OnCheck(w3, on => { wide3d = on; Custom(); });
             return;
@@ -2064,6 +2070,8 @@ public partial class SettingsView : UserControl
         if (what.StartsWith("scroll:") && double.TryParse(what[7..], out var sy)) { DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500)); return; }
         // press:<words>:<n>: the n-th choice (a pill) with these words on the page, pressed
         if (what.StartsWith("press:") && what.Split(':') is { Length: 3 } pw && int.TryParse(pw[2], out var pn)) { ((sv.Content as Control)?.GetLogicalDescendants().OfType<Border>().Where(b => b.Tag is Action && b.Child is TextBlock t && t.Text == pw[1]).ElementAtOrDefault(pn)?.Tag as Action)?.Invoke(); return; }
+        // save: "Save" pressed, 2.5 s later
+        if (what == "save") { DispatcherTimer.RunOnce(() => _ = SaveFromHub(), TimeSpan.FromMilliseconds(2500)); return; }
         // fix / fix:media: Check and fix (opened with --settings repair) presses "Fix" / «دوّر وحمّل» once its checks show
         if (what is "fix" or "fix:media") { DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(what == "fix" ? null : "media"), TimeSpan.FromSeconds(1)); return; }
         if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();

@@ -27,6 +27,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void ShowSettings(string? section = null, bool unlocked = false)
     {
         if (settingsShown || settingsGate) return;
+        if (Setup.SaveJob.FullRunning) { Notify(Lang.Tr("لسا نجهّز اللي غيّرته. الإعدادات تفتح لك أول ما يخلص", "Still setting up what you changed. Settings open again once it is done"), ms: 6000); return; }
         if (!InAppSettings) { Ui.Log("library: settings off (OASIS_INAPP_SETTINGS=0)"); return; }
         var admins = unlocked ? new() : SettingsAdmins();
         if (admins.Count > 0)
@@ -61,6 +62,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     {
         Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / Ds.TopBarH; Setup.SettingsView.RescanGames = Rescan;
         Setup.Repair.ListsChanged = () => Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (Check and fix's «دوّر وحمّل»: new games and pictures, read once Settings close)
+        Setup.SaveJob.Say = (text, bad) => Notify(text, bad, ms: bad ? 0 : 6000); Setup.SaveJob.Ended = Setup.Repair.ListsChanged;   // (a save goes on behind the games)
         Setup.SettingsView.LookChanged = () =>
         {
             // (the view: shown when Settings close; the size: at once, Settings with it)
@@ -87,7 +89,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         warmTimer.Tick += (_, _) =>
         {
             if (sView != null || !IsVisible) { warmTimer?.Stop(); warmTimer = null; return; }
-            if ((DateTime.Now - from).TotalSeconds < 4 || Starting || running != null || settingsGate || animating || (DateTime.Now - lastPress).TotalSeconds < 2) return;
+            if ((DateTime.Now - from).TotalSeconds < 4 || Starting || running != null || Setup.SaveJob.FullRunning || settingsGate || animating || (DateTime.Now - lastPress).TotalSeconds < 2) return;
             warmTimer?.Stop(); warmTimer = null;
             var sw = Stopwatch.StartNew(); MakeSettings(); Ui.Log($"library: settings made ahead, hidden ({sw.ElapsedMilliseconds} ms)");
         };

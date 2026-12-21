@@ -84,7 +84,8 @@ public partial class SettingsView
     void BuildHub()
     {
         hub = true; BuildPages();
-        TakeOpenPrint();   // (what a save would hand the install steps, to see later whether anything for them changed)
+        TakeOpenPrint();   // (what a save would hand the install steps, to see later what changed)
+        if (!InGames) SaveJob.Say = (text, bad) => { if (bad) Dispatcher.UIThread.Post(() => { if (!dropped) _ = Msg(text, Tr("انتبه", "Note")); }); };   // (the games window has its own notices: LibrarySettings.cs)
         // something going wrong in a click must not close Settings: it says so and stays open (in the games window only while Settings
         // show: the games' own errors are not Settings'; the handler goes with the view, Drop)
         onError = (_, e) => { if (dropped || InGames && !IsEffectivelyVisible) return; e.Handled = true; HubError(e.Exception); };
@@ -372,57 +373,121 @@ public partial class SettingsView
         try { SaveHandheld(); } catch (Exception x) { HubError(x); }   // the handheld page (Settings > Playing): its choices straight into Tools/handheld.json
         try { SaveMenuLook(); } catch (Exception x) { HubError(x); }   // the in-game menu's look (the controller page)
         try { SaveMenuButton(); } catch (Exception x) { HubError(x); }   // the button that opens it (Tools/menu-button.json)
-        if (!await NeedsInstall()) { SavedAtOnce(); return; }   // (only the look, the size, the handheld page, the menu button...: saved already)
+        next.IsEnabled = false;   // (not pressed twice while it looks at what changed)
+        var need = Need.Full; try { need = await WhatChanged(); } finally { next.IsEnabled = true; }
+        if (need != Need.Full)
+        {
+            try { if (WriteChoices()) SaveJob.Emulators(); }
+            catch (Exception x)
+            {
+                Ui.Log("settings: save: " + x); await Msg(Tr("ما قدرت أحفظ اختياراتك: ", "Couldn't save your choices: ") + x.Message + Tr("\nتأكد إن القرص فيه مساحة وجرّب مرة ثانية.", "\nMake sure the drive has room and try again."), Tr("ما انحفظت", "Not saved")); return;
+            }
+            SavedAtOnce(); return;
+        }
+        if (FromGames && !LongSave()) { await SaveBehind(); return; }
         BuildPages(); at = pages.IndexOf(pEnd); ShowPage();   // the last page: what is saved, then its progress
         inSection = true; secUp = null; secTitle = titles[pEnd]; UpdateHubBar(); back.IsEnabled = false;
         await Install();
     }
 
-    // ================= the save without the install steps: «احفظ وارجع للعب» after a change of the look (or anything else the pages write
-    // themselves) ran Install-Steps.ps1 in full on Windows (28 s, "downloading the emulators") and Installer.cs on Linux. What the install
-    // steps are given (the selection, the arguments, the games folders) is kept when Settings open; the same at the save: nothing to run.
-    string? openPrint;
-    string? Print()
+    // ================= a save with no loading page. What the install steps are given (the selection, the arguments, the games folders) is
+    // kept when Settings open, in parts; at the save only what changed is done:
+    //   nothing (the look, the size, the handheld page ...: written by their pages): back at once
+    //   choices (the picture, the quality, while you play, the frame counter, the achievements' sign-in, this PC's level): written here, back
+    //     at once, and the settings guard puts them into the emulators behind the games (SaveJob.Emulators, about 2 s). Every one of them
+    //     ran all the install steps before, a look for new versions of every emulator included (20 s on his PC, 2026-12-21)
+    //   the rest (a system, a folder, covers, Steam, files): the install steps, behind the games too (SaveBehind); only what is long or asks
+    //     something of the person keeps the progress page (LongSave)
+    enum Need { Nothing, Choices, Full }
+    string? openRest; Dictionary<string, string>? openChoices; string openBios = ""; (string saves, string folder, string content) openLong;
+    /// the small choices, each as its file has it
+    static Dictionary<string, string> ChoicesOf(Selection s) => new()
     {
-        try
-        {
-            var (sel, emus) = BuildSelection();
-            return WinSelection(sel, emus).ToJsonString() + "\n" + string.Join("\n", WinSaveArgs(sel)) + "\n" + string.Join("\n", sel.GameFolders.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value))
-                   + "\n" + string.Join("\n", sel.FromMore.Select(m => m.path)) + "\n" + sel.Import.Count;
-        }
-        catch (Exception x) { Ui.Log("settings: print: " + x.Message); return null; }
+        ["settings"] = s.Settings.ToJsonString(), ["fps"] = s.ShowFps ? "on" : "off", ["profile"] = s.Profile, ["ra"] = s.RaToken != "" ? s.RaUser + "\n" + s.RaToken : "off",
+    };
+    /// everything else the install steps are given; not the BIOS files (they need a look through their folder: FilesChanged)
+    string RestOf(Selection s, List<JsonNode> emus)
+    {
+        var o = WinSelection(s, emus); foreach (var k in new[] { "settings", "showFps", "ra", "files" }) o.Remove(k);
+        var args = WinSaveArgs(s); int p = args.IndexOf("-Profile"); if (p >= 0) args.RemoveRange(p, 2);
+        return o.ToJsonString() + "\n" + string.Join("\n", args) + "\n" + string.Join("\n", s.GameFolders.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value))
+               + "\n" + string.Join("\n", s.FromMore.Select(m => m.path)) + "\n" + s.Import.Count;
     }
-    /// when Settings open: the print once the BIOS folder was looked through (its files are part of the selection)
+    static (string, string, string) LongOf(Selection s) => (s.Saves, s.SaveFolder, string.Join("\n", s.Content.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value)));
     void TakeOpenPrint()
     {
-        int tries = 0;
-        DispatcherTimer.Run(() =>
-        {
-            if (dropped || running) return false;
-            if ((biosBusy || biosTimer.IsEnabled) && ++tries < 120) return true;
-            openPrint = Print(); Ui.Log("settings: what the install steps would get, kept" + (openPrint == null ? " (not: every save runs them)" : ""));
-            return false;
-        }, TimeSpan.FromMilliseconds(500));
+        try { var (s, emus) = BuildSelection(); openChoices = ChoicesOf(s); openRest = RestOf(s, emus); openLong = LongOf(s); openBios = (biosBox.Text ?? "").Trim(); }
+        catch (Exception x) { openRest = null; openChoices = null; Ui.Log("settings: what is saved now: " + x.Message + " (the next save runs every step)"); }
     }
-    async Task<bool> NeedsInstall()
+    /// files picked on an emulator's page, or another BIOS folder with something in it (the folder's own look-through, when Settings open,
+    /// only finds what is there already: it holds no save up)
+    async Task<bool> FilesChanged()
     {
+        if (found.Any(k => k.Value.Count > 0 && !biosAuto.Contains(k.Key))) return true;
+        if ((biosBox.Text ?? "").Trim() == openBios) return false;
         if (biosTimer.IsEnabled) { biosTimer.Stop(); ScanBios(); }
         for (int i = 0; i < 1200 && biosBusy; i++) await Task.Delay(100);
-        if (openPrint == null) return true;   // (not taken yet, or it failed: the full save, as before)
-        var now = Print(); bool need = now == null || now != openPrint;
-        Ui.Log(need ? "settings: something for the install steps changed: the full save" : "settings: nothing for the install steps changed: saved at once");
-        return need;
+        return found.Any(k => k.Value.Count > 0);
     }
-    /// the save with nothing to install: from the games straight back to them; from the desktop the end page says it is saved
+    async Task<Need> WhatChanged()
+    {
+        bool files = await FilesChanged();
+        try
+        {
+            if (openRest == null || openChoices == null) return Need.Full;
+            var (s, emus) = BuildSelection(); var rest = RestOf(s, emus); var now = ChoicesOf(s);
+            var changed = now.Where(k => openChoices.GetValueOrDefault(k.Key) != k.Value).Select(k => k.Key).ToList();
+            var need = files || rest != openRest ? Need.Full : changed.Count > 0 ? Need.Choices : Need.Nothing;
+            Ui.Log($"settings: save: {need}" + (changed.Count > 0 ? " (" + string.Join(", ", changed) + ")" : "") + (files ? " (files)" : ""));
+            return need;
+        }
+        catch (Exception x) { Ui.Log("settings: what changed: " + x.Message); return Need.Full; }
+    }
+    /// each changed choice into its own file, the same words Install-Steps.ps1 and Installer.cs write; true: something for the emulators
+    bool WriteChoices()
+    {
+        var (s, _) = BuildSelection(); var now = ChoicesOf(s); bool any = false;
+        string tools = GameSetting.TestStore ?? Path.Combine(Paths.Root, "Tools"), pc = GameSetting.TestStore ?? Paths.UserState;
+        foreach (var (k, val) in now)
+        {
+            if (openChoices!.GetValueOrDefault(k) == val) continue;
+            string F(string dir, string name) => Path.Combine(dir, name);
+            if (k == "settings") SaveJob.Write(F(tools, "emu-settings.json"), s.Settings.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            else if (k == "fps") { if (s.ShowFps) File.Delete(F(pc, "fps-off.txt")); else SaveJob.Write(F(pc, "fps-off.txt"), "off"); }
+            else if (k == "profile") { if (s.Profile != "") SaveJob.Write(F(pc, "profile.txt"), s.Profile); else File.Delete(F(pc, "profile.txt")); }
+            else if (s.RaToken != "") { SaveJob.Write(F(tools, "retroachievements.json"), new JsonObject { ["user"] = s.RaUser, ["token"] = s.RaToken }.ToJsonString()); File.Delete(F(tools, "retroachievements-off.txt")); }
+            else { SaveJob.Write(F(tools, "retroachievements-off.txt"), ""); File.Delete(F(tools, "retroachievements.json")); }
+            openChoices[k] = val; any = true;
+        }
+        return any;
+    }
+    /// games to copy or move, updates and DLC, a PS3 or Switch system file (RPCS3's own window), another place for the saves: their progress stays in sight
+    bool LongSave()
+    {
+        var (s, _) = BuildSelection();
+        return s.FromPath != "" || LongOf(s) != openLong || s.Files.Any(f => !string.IsNullOrEmpty(f.Post) && !biosAuto.Contains(f.Id));
+    }
+    /// the install steps behind the games (SaveJob.Full), and back to them
+    async Task SaveBehind()
+    {
+        try { SaveMenuLook(); } catch { }
+        var (sel, emus) = BuildSelection();
+        Func<Action<string>, string?> run; Func<List<string>> notes = () => new();
+        if (OperatingSystem.IsWindows())
+        {
+            var win = new WinSave(WinSelection(sel, emus), WinSaveArgs(sel));
+            if (sel.Games != "") try { Directory.CreateDirectory(sel.Games); } catch { }
+            run = say => { win.Step += (_, w) => say(w); return win.Run(); };
+        }
+        else { var inst = new Installer(sel); run = say => { inst.Step += (_, w) => say(w); return inst.Run(); }; notes = () => inst.Notes.ToList(); }
+        SaveJob.Full(run, notes); finished = true; Close(); await Task.CompletedTask;
+    }
+    /// saved: from the games straight back to them; from the desktop the same page stays, and the button says so for a moment
     void SavedAtOnce()
     {
         if (FromGames) { finished = true; Close(); return; }
-        BuildPages(); at = pages.IndexOf(pEnd); ShowPage();
-        inSection = true; secUp = null; secTitle = titles[pEnd]; UpdateHubBar();
-        finished = true; barRow.IsVisible = false; logBox.IsVisible = false; summary.Text = "";
-        endTitle.Text = Tr("انحفظت الإعدادات", "Settings saved") + L;
-        status.Text = Tr("انحفظ كل شي على طول، وما يحتاج شي ثاني.", "Everything is saved already; nothing else to do.") + L;
-        next.IsEnabled = true; next.Content = Tr("إغلاق", "Close"); back.IsEnabled = false;
+        next.Content = Tr("✓ انحفظت", "✓ Saved");
+        DispatcherTimer.RunOnce(() => { if (!dropped && !running && !finished) UpdateHubBar(); }, TimeSpan.FromSeconds(2.5));
     }
 
     // ================= the language switch: the window opens again in the other language, for the same person (no code again) and in the same place

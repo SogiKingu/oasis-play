@@ -79,7 +79,7 @@ public class PadCheck : Window
     {
         Title = Tr("جرّب يد التحكم", "Try your controller"); Background = SettingsView.Dark; FontFamily = Ui.Font;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
-        SettingsView.OasisTheme(this); Tag = "oasis-padcheck";
+        Displays.Aim(this); SettingsView.OasisTheme(this); Tag = "oasis-padcheck";
         if (Shot.File == null) WindowState = WindowState.FullScreen; else { Width = 1280; Height = 1000; }
         Shot.Away(this);   // (--offscreen: a picture outside the screen)
         // the column at any screen size, drawn sharp (text scales as vectors, the button pictures are 256 px)

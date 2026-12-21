@@ -1035,9 +1035,11 @@ public sealed class WinGame
         if (Emu == "pcsx2") { var f = Path.Combine(root, E.Ini); var t = ReadRaw(f); var t2 = SetKey(t, "EmuCore", "SaveStateOnShutdown", "true"); if (t2 != t) WriteRaw(f, t2); }   // its spot kept when the game is closed
         if (Emu == "rpcs3" && ruser != null) extra.AddRange(new[] { "--user-id", ruser });   // this player's PS3 user (main: 00000001)
         string raResume = Path.Combine(here, @"runtime\retroarch-resume.cfg"), raPlayerCfg = Path.Combine(here, @"runtime\retroarch-player.cfg");
+        var (scr, scrNo) = Displays.GameScreen();   // (more than one screen: the one Oasis Play is on; RetroArch is told its number, the others' windows are moved)
+        void RaStart(bool load) => File.WriteAllText(raResume, $"savestate_auto_load = \"{(load ? "true" : "false")}\"\r\nvideo_monitor_index = \"{scrNo}\"\r\n");
         if (Emu == "retroarch")   // RetroArch loads <game>.state.auto only when asked to
         {
-            File.WriteAllText(raResume, $"savestate_auto_load = \"{(resumeNow ? "true" : "false")}\"\r\n");
+            RaStart(resumeNow);
             raCfg = $"{raCfg}|{raResume}|{raPlayerCfg}";   // (the player's saves folders last)
         }
 
@@ -1062,6 +1064,7 @@ public sealed class WinGame
                 break;
             }
             proc = DryRun ? DryStart(psi) : Process.Start(psi);
+            if (!DryRun && proc != null) Displays.KeepGame(proc, scr);
             Timing.Mark($"game: emulator started ({(DateTime.Now - Picked).TotalMilliseconds:0} ms after the pick){(DryRun ? " (dry run)" : "")}");
             if (first) { Started?.Invoke(proc); first = false; }
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
@@ -1092,7 +1095,7 @@ public sealed class WinGame
                 gsMine.Clear(); foreach (var (k, x) in w.Settings) gsMine[k] = x;   // (the menu's next start shows them)
                 if (tsChanged && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad changed: the buttons again)
                 w.SettingsChanged = false;
-                if (result == 2 && Emu == "retroarch") File.WriteAllText(raResume, "savestate_auto_load = \"true\"\r\n");   // back to the spot RetroArch kept when it closed
+                if (result == 2 && Emu == "retroarch") RaStart(true);   // back to the spot RetroArch kept when it closed
             }
             if (result is 2 or 3) continue;
             // this game's settings back to the setup's (standalone emulators); "save for next time" is written now

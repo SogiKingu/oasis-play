@@ -107,7 +107,7 @@ public class GameSetting
         if (v.TryGetValue("aspect", out x)) { l.Add($"aspect_ratio_index = \"{x switch { "pixel" => "21", "16:9" => "1", _ => "0" }}\""); l.Add("video_aspect_ratio_auto = \"false\""); }
         if (v.TryGetValue("rewind", out x)) l.Add($"rewind_enable = \"{B(x)}\"");
         if (v.TryGetValue("runahead", out x)) { l.Add($"run_ahead_enabled = \"{B(x)}\""); if (x == "on") { l.Add("run_ahead_frames = \"1\""); l.Add("run_ahead_secondary_instance = \"true\""); } }
-        if (v.TryGetValue("integer", out x)) l.Add($"video_scale_integer = \"{B(x)}\"");
+        if (v.TryGetValue("integer", out x)) { l.Add($"video_scale_integer = \"{B(x)}\""); l.Add("video_scale_integer_axis = \"1\""); }
         if (v.TryGetValue("hardcore", out x)) l.Add($"cheevos_hardcore_mode_enable = \"{B(x)}\"");
         if (linux && v.TryGetValue("fps", out x)) l.Add($"fps_show = \"{B(x)}\"");   // (Windows: our counter)
         return l.Count == 0 ? "" : RaMark + nl + string.Join(nl, l) + nl;
@@ -312,7 +312,7 @@ public partial class MenuWindow : Window
 
     public MenuWindow(List<MenuRow> rows)
     {
-        this.rows = menuRows = rows;
+        this.rows = menuRows = rows; Displays.Aim(this);   // (more than one screen: over the game)
         Title = "Oasis Play"; Background = Bg; FontFamily = Ui.Font; SystemDecorations = SystemDecorations.None;
         WindowState = WindowState.FullScreen; Topmost = true; CanResize = false;
         var pad = Pads.LeaderPad(); Prompts.Set = Pads.PromptSet(pad);

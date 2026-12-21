@@ -71,7 +71,7 @@ public class UpdateAsk : Window
     public UpdateAsk((string ver, bool ready, List<string> notes) up)
     {
         ver = up.ver; ready = up.ready;
-        Title = "Oasis Play"; FontFamily = Ui.Font; Topmost = true;
+        Title = "Oasis Play"; FontFamily = Ui.Font; Topmost = true; Displays.Aim(this);
         if (Shot.File == null) { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; } else { Width = 1280; Height = 720; }
         Shot.Away(this);   // (--offscreen: a picture outside the screen)
         Background = Ui.B("#0D0F13");

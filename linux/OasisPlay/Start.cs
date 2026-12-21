@@ -187,7 +187,7 @@ public class StartWindow : Window
     int tick;
     public StartWindow()
     {
-        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; FontFamily = Ui.Font;
+        Title = "Oasis Play"; SystemDecorations = SystemDecorations.None; FontFamily = Ui.Font; Displays.Aim(this);
         if (App.FromSteam) { WindowState = WindowState.FullScreen; Topmost = true; }   // from Steam: the whole screen; from the desktop: a window in the middle
         else { Width = 1100; Height = 720; WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         if (App.FromSteam) Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);   // (no mouse pointer on the TV; on the desktop it stays)

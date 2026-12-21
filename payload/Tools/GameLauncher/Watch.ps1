@@ -36,6 +36,7 @@ if (-not (Test-Path $dll) -or ((Get-ChildItem (Join-Path $here 'src') -Filter *.
 }
 Add-Type -Path $dll
 [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
+if ($proc) { [GameLauncher.Notice]::Game = $proc.Id }   # (the notices on the game's screen)
 $err = [GameLauncher.Pads]::Init($here)
 . (Join-Path $here 'play-mode.ps1'); [GameLauncher.Pads]::MenuButton = Get-MenuButton; [GameLauncher.Pads]::CloseCombo = Get-CloseCombo; [GameLauncher.Pads]::ExtraWays = Get-MenuExtra
 if ($err) { Log "SDL init failed: $err" }

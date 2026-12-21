@@ -494,13 +494,38 @@ namespace GameLauncher
     public static class Notice
     {
         public static void Show(string en, string ar, int ms) { Show(en, ar, ms, null); }
+        // More than one screen: the one the game's window is on (Game: its process, set by Watch.ps1 and Launch.ps1), else the window in
+        // front's; it was always the main one. RealPixels, for a thread with a window of its own: screens with different scaling (a 4K TV at
+        // 200% beside a monitor at 100%) put a notice outside every screen, as Windows counted its place in the main screen's scale
+        public static int Game;
+        delegate bool EnumWin(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumWin f, IntPtr l);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+        struct RC { public int L, T, R, B; }
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+        public static void RealPixels() { try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch { } }   // -4: per monitor (v2). (Windows 10 1703 and newer)
+        static Screen GameScreen()
+        {
+            IntPtr best = IntPtr.Zero; long big = 0; uint p; IntPtr f = GetForegroundWindow();
+            if (Game != 0)
+            {
+                GetWindowThreadProcessId(f, out p); if (f != IntPtr.Zero && p == Game) return Screen.FromHandle(f);
+                EnumWindows((h, l) => { uint q; RC r; GetWindowThreadProcessId(h, out q); if (q == Game && IsWindowVisible(h) && !IsIconic(h) && GetWindowRect(h, out r)) { long a = (long)(r.R - r.L) * (r.B - r.T); if (a > big) { big = a; best = h; } } return true; }, IntPtr.Zero);
+            }
+            if (best == IntPtr.Zero) best = f;
+            return best != IntPtr.Zero ? Screen.FromHandle(best) : Screen.PrimaryScreen;
+        }
         public static void Show(string en, string ar, int ms, Pads.BattInfo batt)
         {
             var t = new Thread(() =>
             {
                 try
                 {
-                    var sc = Screen.PrimaryScreen.Bounds; int h = (int)(sc.Height * 0.075), w = (int)(sc.Width * 0.42);
+                    RealPixels(); var sc = GameScreen().Bounds; int h = (int)(sc.Height * 0.075), w = (int)(sc.Width * 0.42);
                     var f = new NoticeForm(batt) { En = en, Ar = ar }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.04), w, h);
                     var tm = new System.Windows.Forms.Timer { Interval = ms }; tm.Tick += (s, e) => { tm.Stop(); f.Close(); }; tm.Start();
                     Application.Run(f);
@@ -520,7 +545,7 @@ namespace GameLauncher
                 try
                 {
                     Thread.Sleep(delayMs);
-                    var f = HintForm(en, ar, Screen.PrimaryScreen.Bounds);
+                    RealPixels(); var f = HintForm(en, ar, GameScreen().Bounds);
                     var tm = new System.Windows.Forms.Timer { Interval = ms }; tm.Tick += (s, e) => { tm.Stop(); f.Close(); }; tm.Start();
                     Application.Run(f);
                 }

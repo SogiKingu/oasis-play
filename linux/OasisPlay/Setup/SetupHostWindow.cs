@@ -32,6 +32,7 @@ public sealed class SetupHostWindow : Window, ISettingsHost
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Brushes.Black;
         try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { }
         if (Ui.Day) RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;   // (the light look: the boxes' words and the lists in ink)
+        Displays.Aim(this);   // (more than one screen: Displays.cs)
         View = new SettingsView(this); Content = View;
         // --offscreen: outside the screen, never in front (pictures on a PC in use, as the games window's); no frame, so FitScreen leaves it there
         if (App.Args.Contains("--offscreen")) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); ShowActivated = false; ShowInTaskbar = false; SystemDecorations = SystemDecorations.None; }
@@ -54,8 +55,8 @@ public sealed class SetupHostWindow : Window, ISettingsHost
     {
         if (fixedW > 0) { Width = fixedW; Height = fixedH; MinWidth = Math.Min(minWidth, fixedW); MinHeight = Math.Min(minHeight, fixedH); return; }
         Width = width; Height = height; MinWidth = minWidth; MinHeight = minHeight;
-        var scr = App.Args.Contains("--offscreen") ? null : Screens.Primary?.WorkingArea;   // (a picture: the size asked, whatever this screen is)
-        if (scr is { } wa) { Width = Math.Min(Width, wa.Width / Screens.Primary!.Scaling * 0.94); Height = Math.Min(Height, wa.Height / Screens.Primary.Scaling * 0.92); }
+        var on = App.Args.Contains("--offscreen") ? null : Displays.Target(this); var scr = on?.Work;   // (a picture: the size asked, whatever this screen is)
+        if (scr is { } wa) { Width = Math.Min(Width, wa.Width / on!.Scale * 0.94); Height = Math.Min(Height, wa.Height / on.Scale * 0.92); }
     }
     public void CloseView(bool forGood) => Close();
     /// the look changed (SettingsView.ReLook): a new view in place, at once (it opened again as a new program before: a 3 s blink)

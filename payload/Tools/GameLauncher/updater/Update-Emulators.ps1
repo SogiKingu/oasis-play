@@ -10,7 +10,7 @@
 #     put in now that the emulator is closed: the same steps as an update here (Install, Ensure-Settings, the start check, the old version
 #     back if it fails). Exit 0 in, 1 failed (rolled back), 2 not an emulator of this PC, 3 running (later).
 #     (OASIS_EMU_FAKE set: a test; the settings guard and the start check are skipped, 8 seconds of waiting instead)
-param([switch]$GuardOnly, [switch]$Force, [string]$Only, [string]$Apply, [string]$From, [string]$Id)
+param([switch]$GuardOnly, [switch]$NewOnly, [switch]$Force, [string]$Only, [string]$Apply, [string]$From, [string]$Id)
 if ($Only) { $Force = $true }
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -180,6 +180,7 @@ function Update-RACores {
   if (Test-Path (Join-Path $emuRoot 'RetroArch\retroarch.exe')) { foreach ($d in 'cores', 'saves', 'states', 'system') { New-Item -ItemType Directory -Force (Join-Path $emuRoot "RetroArch\$d") | Out-Null } }
   if (Running (Join-Path $emuRoot 'RetroArch')) { return }
   foreach ($c in $RACores) {
+    if ($NewOnly -and (Test-Path -LiteralPath (Join-Path $dir "${c}_libretro.dll"))) { continue }
     $url = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/${c}_libretro.dll.zip"
     $h = Invoke-WebRequest $url -Method Head -UseBasicParsing -Headers $ua -TimeoutSec 20
     $id = "size:$($h.Headers['Content-Length'])"; $key = "core:$c"
@@ -250,7 +251,13 @@ function Sync-SwitchProfile($nand, $backupRoot) {
   [Array]::Copy($u, 0, $b, 0x10, 16); [Array]::Copy($u, 0, $b, 0x20, 16)
   [IO.File]::WriteAllBytes($pf, $b); Log "guard: Switch profile $($pick.Name) (the one the saves are under$(if ($ids.Count) { "; was $($ids[0])" }))"
 }
+# one at a time: Settings' save, the games' start and an update going in can meet (the second waits, a minute at most)
 function Ensure-Settings {
+  $one = New-Object Threading.Mutex($false, 'Local\OasisPlayGuard'); $mine = $false
+  try { try { $mine = $one.WaitOne(60000) } catch [Threading.AbandonedMutexException] { $mine = $true }; Set-AllSettings }
+  finally { if ($mine) { $one.ReleaseMutex() }; $one.Dispose() }
+}
+function Set-AllSettings {
   $R = $root.TrimEnd('\')
   # emulators started from their own defaults: what Oasis Play needs from each (no first-run windows, full screen, our keys, our folders)
   # (DuckStation and PCSX2 reset a settings file without their SettingsVersion, so a new file gets it)
@@ -507,7 +514,7 @@ function Ensure-Settings {
     if (-not (Test-Path $o)) { [IO.File]::WriteAllText($o, "rewind_enable = `"true`"`r`n"); Log "guard: created $o" }
     # Settings > Playing ("_play"): rewind (on unless off), run-ahead and the whole-number scale (off unless on)
     $pl = $ES['_play']; $kvs = @(@('rewind_enable', $(if ($pl -and $pl.rewind -eq $false) { 'false' } else { 'true' })), @('run_ahead_enabled', $(if ($pl -and $pl.runahead -eq $true) { 'true' } else { 'false' })),
-      @('run_ahead_frames', '1'), @('run_ahead_secondary_instance', 'true'), @('video_scale_integer', $(if ($pl -and $pl.integer -eq $true) { 'true' } else { 'false' })))
+      @('run_ahead_frames', '1'), @('run_ahead_secondary_instance', 'true'), @('video_scale_integer', $(if ($pl -and $pl.integer -eq $true) { 'true' } else { 'false' })), @('video_scale_integer_axis', '1'))   # (axis 1: across too, not only its height; the squares were still uneven from side to side at 4:3)
     Edit-Text $o { param($t) foreach ($kv in $kvs) { $line = "$($kv[0]) = `"$($kv[1])`""; if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", $line) } else { $t = $t.TrimEnd() + "`r`n$line`r`n" } }; $t } }
   # the look of the old systems picked in the setup (emu-settings.json "_look"; like EmuDeck, only for systems made for old TVs):
   #   2D classics (NES, SNES, Master System, Mega Drive, 32X, Mega CD, MSX): aspect ratio + scanline / CRT shader
@@ -813,7 +820,8 @@ try {
     $uc = Join-Path $root 'Tools\GameLauncher\cheats\Update-Cheats.ps1'
     if (Test-Path $uc) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$uc`"", '-Auto', '-Root', "`"$($root.TrimEnd('\'))`"" -WindowStyle Hidden }
   }
-  if ($GuardOnly) { Status (L 'جاهز' 'Ready'); return }
+  else { $later = $true }   # (an emulator is open: its settings are left alone)
+  if ($GuardOnly) { Status (L 'جاهز' 'Ready'); if ($later) { exit 3 }; return }   # (Settings' save looks at the exit code: SaveJob.cs)
 
   $last = if ($state['lastCheck']) { [datetime]$state['lastCheck'] } else { [datetime]::MinValue }
   if (-not $Force -and ((Get-Date) - $last).TotalMinutes -lt 20) { Log 'skip: checked less than 20 min ago'; Status (L 'جاهز' 'Ready'); return }
@@ -823,11 +831,13 @@ try {
   catch { Log 'no internet: skipping updates'; Status (L 'جاهز' 'Ready'); return }
 
   foreach ($n in $E.Keys) {
+    if ($NewOnly -and $E[$n].Exe -and (Test-Path -LiteralPath (Join-Path $emuRoot "$($E[$n].Dir)\$($E[$n].Exe)"))) { continue }   # (a save in Settings: only what is not here yet)
     if ($Only -and $n -ne $Only) { continue }
     if ($E[$n].Optional -and -not $Only -and -not (Test-Path (Join-Path $emuRoot "$($E[$n].Dir)\$($E[$n].Exe)"))) { continue }   # another emulator for one game: only once a game uses it
     try { Update-One $n } catch { Log "$n ERROR: $($_.Exception.Message)" }
   }
   if (-not $Only -or $Only -eq 'RetroArch') { try { Update-RACores } catch { Log "cores ERROR: $($_.Exception.Message)" } }
-  if (-not $Only) { $state['lastCheck'] = (Get-Date).ToString('o'); Save-State }
-} catch { Log "FATAL: $($_.Exception.Message)" }
+  if (-not $Only -and -not $NewOnly) { $state['lastCheck'] = (Get-Date).ToString('o'); Save-State }
+} catch { Log "FATAL: $($_.Exception.Message)"; $failed = $true }
 finally { Status (L 'جاهز' 'Ready') }
+if ($failed -and $GuardOnly) { exit 1 }

@@ -1055,7 +1055,7 @@ do {
   $psi.Arguments = ($args0 | ForEach-Object { Quote $_ }) -join ' '
   $psi.UseShellExecute = $false
   Log "Run: $exe $($psi.Arguments)"
-  $proc = [System.Diagnostics.Process]::Start($psi)
+  $proc = [System.Diagnostics.Process]::Start($psi); [GameLauncher.Notice]::Game = $proc.Id
   [GameLauncher.InGameMenu]::RaPtr = 0
   [GameLauncher.InGameMenu]::Slot = 1; [GameLauncher.InGameMenu]::SlotAt = 1
   # our FPS counter (PresentMon) for this game; if it cannot run (no permission yet) the emulator's own FPS shortcut stays

@@ -555,6 +555,24 @@ function put(w) {
         }
         catch (Exception e) { Ui.Log("screen: " + e.Message); }
     }
+    /// our own full-screen windows (a question before a game, the in-game menu) to that screen, by its connector ("HDMI-A-1"): KWin puts a
+    /// full-screen window where it likes, whatever place it asked for. KDE only, as above
+    public static void OursTo(string screen)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        try
+        {
+            var js = Path.Combine(Path.GetTempPath(), $"oasis-ours-{Environment.ProcessId}.js"); var name = "oasis-ours-" + Environment.ProcessId;
+            File.WriteAllText(js, $$"""
+                const ws = workspace; const out = (ws.screens || []).find(s => s.name === {{System.Text.Json.JsonSerializer.Serialize(screen)}});
+                if (out) for (const w of ws.windowList()) if (w.pid === {{Environment.ProcessId}} && w.fullScreen && w.output !== out) { w.fullScreen = false; ws.sendClientToScreen(w, out); w.fullScreen = true; }
+                """);
+            Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", name);
+            var id = Regex.Match(Gdbus("/Scripting", "org.kde.kwin.Scripting.loadScript", js, name), @"-?\d+").Value; if (id == "" || id.StartsWith("-")) return;
+            Gdbus("/Scripting/Script" + id, "org.kde.kwin.Script.run"); Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", name); File.Delete(js);
+        }
+        catch (Exception e) { Ui.Log("screen: " + e.Message); }
+    }
     public static void StopScreen() { if (OperatingSystem.IsLinux()) try { Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", "oasis-screen"); } catch { } }
     static string Gdbus(string path, string method, params string[] a)
     {

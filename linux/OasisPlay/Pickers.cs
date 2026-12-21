@@ -40,7 +40,7 @@ public static class Pickers
         w.AddHandler(InputElement.KeyDownEvent, (_, _) => Ds.SetKeyMode(true), Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // no see-through window (no compositor), or a picture: the desert of the games and Settings behind the card
         w.Opened += (_, _) => { if ((w.ActualTransparencyLevel == WindowTransparencyLevel.None || Shot.Off) && Art() is { } bg) w.Background = new ImageBrush(bg) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; };
-        Shot.Away(w);   // (--offscreen: a picture outside the screen)
+        Displays.Aim(w); Shot.Away(w);   // (--offscreen: a picture outside the screen)
         return w;
     }
     /// the controllers read once (a question's timer): a press shows the controller's buttons again (Ds.KeyMode)
@@ -97,7 +97,7 @@ public static class Pickers
         var look = new WhoLook(DayNow());
         var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
             SizeToContent = SizeToContent.Manual, WindowStartupLocation = WindowStartupLocation.Manual };
-        var s = w.Screens.Primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080); double sc = w.Screens.Primary?.Scaling ?? 1, k = s.Height / sc / 1080;   // (the same part of every screen)
+        var on = Displays.Screen(w); var s = on?.Area ?? new PixelRect(0, 0, 1920, 1080); double sc = on?.Scale ?? 1, k = s.Height / sc / 1080;   // (the same part of every screen)
         w.Width = Math.Min(806 * k, s.Width / sc); w.Height = 81 * k;
         var t = new TextBlock { Text = Rtl ? ar : en, FontSize = 25 * k, FontWeight = Ds.Medium, Foreground = look.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
         Control inner = t;

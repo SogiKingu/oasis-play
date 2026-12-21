@@ -162,8 +162,8 @@ public partial class SettingsView
         var sp = new StackPanel();
         var im = new Border { Height = 150, CornerRadius = new CornerRadius(12), ClipToBounds = true, Background = ShGlass, Margin = new Thickness(0, 0, 0, 10) };
         if (pic != null && HasPic(pic + ".png")) im.Child = new Image { Source = Pic(pic + ".png"), Stretch = Stretch.UniformToFill };
-        if (art != null) im.Child = art;
-        sp.Children.Add(im);
+        if (art != null) im.Child = art; if (art is Image) im.Height = 210;   // (a picture from a game: as much of it as fits)
+        if (im.Child != null) sp.Children.Add(im);   // (no picture for it: its words only)
         var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var ring = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Child = dot };
         var row = new DockPanel(); DockPanel.SetDock(ring, Dock.Right); row.Children.Add(ring);
