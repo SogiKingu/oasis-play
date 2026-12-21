@@ -327,7 +327,8 @@ public sealed partial class LibraryView
         }
         string under = Said != "" ? Said : IsMods(tab) ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
             : Lang.Tr($"تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها. {Info!.CheatVals.Count(v => v > 0)} من {n} شغّالة.", $"Kept for this game only; they work when you start it. {Info!.CheatVals.Count(v => v > 0)} of {n} on.");
-        if (n > fit) under = Lang.Tr($"{last + 1} من {n}  ·  ", $"{last + 1} of {n}  ·  ") + under;
+        int add = IsMods(tab) && ModList is { Count: > 0 } ml && ml[0].Source == "add" ? 1 : 0;   // («أضف مود…» is not one of them)
+        if (n > fit && last >= add) under = Lang.Tr($"{last + 1 - add} من {n - add}  ·  ", $"{last + 1 - add} of {n - add}  ·  ") + under;
         var ut = T(under, Ds.Caption * UT, Said != "" ? Th.Selected : Th.Text2, area.Width - 24 * U, 1, Medium);
         dc.DrawText(ut, new Point(Rtl ? area.Right - 12 * U - ut.Width : area.X + 12 * U, area.Bottom - noteH + (noteH - ut.Height) / 2));
     }
@@ -365,6 +366,8 @@ public sealed partial class LibraryView
                 string cn = m.Cat == "" ? "" : Iso(m.Cat);
                 return (cn == "" ? "الخيار" : cn, cn == "" ? "Preset" : cn, m.Choices.Select(Iso).ToArray(), m.Choices.ToArray(), m.Pick);
             }
+            if (TabNow == PageView.MyMods && m is { Source: "own", Type: "cheats" })   // (a cheat's folder: its name says so in the list too)
+                return (Iso(CheatName(m)) + "  ·  كود غش", CheatName(m) + "  ·  cheat", new[] { "مطفّي", "شغّال" }, new[] { "Off", "On" }, m.Installed ? 1 : 0);
             if (TabNow == PageView.MyMods) return (Iso(m.Name), m.Name, new[] { "مطفّي", "شغّال" }, new[] { "Off", "On" }, m.Installed ? 1 : 0);   // (all of them his: no kind word)
             var (ka, ke) = ModKind(m.Type); string name = Iso(m.Name) + "  ·  ";
             return (name + ka, name + ke, new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, m.Installed ? 1 : 0);   // (a switch: the words are not shown)
@@ -397,7 +400,9 @@ public sealed partial class LibraryView
     public StoreMod? ModNow => ModList is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
     static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
+    static string CheatName(StoreMod m) => m.Name.StartsWith("[Cheat] ", StringComparison.OrdinalIgnoreCase) ? m.Name[8..] : m.Name;
     string ModTitle() => ModNow is { Source: "add" } && PageFocus == FocusRows ? Lang.Tr("مودك من جهازك", "Your own mod") : ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? m.Name) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : TabNow == PageView.MyMods ? Lang.Tr("عن مودك", "About your mods") : Lang.Tr("عن المودات", "About mods");
+    static string EmptyMod => Lang.Tr("⚠ ما فيه مجلد romfs أو exefs أو cheats، فـ Lichii ما يقرا منه شي. غالباً المود داخل مجلد زيادة.", "⚠ It has no romfs, exefs or cheats folder, so Lichii reads nothing from it. Most often the mod is one folder too deep.");
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
     {
@@ -421,8 +426,13 @@ public sealed partial class LibraryView
         if (ModNow is { Source: "add" } && PageFocus == FocusRows)
             return Lang.Tr("عندك مود في ملف (zip أو rar أو 7z)؟ اختره من جهازك ويصير مع مودات هاللعبة. لازم يكون فيه مجلد exefs أو romfs. وتقدر تطفّيه بعدين من هنا وملفاته تبقى.",
                 "Have a mod in a file (zip, rar or 7z)? Pick it on this PC and it joins this game's mods. It needs an exefs or romfs folder inside. You can turn it off here later and its files stay.");
+        if (ModNow is { Source: "own", Type: "cheats" } oc && PageFocus == FocusRows)
+            return Lang.Tr("كود غش في مجلد مودات Lichii لهاللعبة. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "A cheat in Lichii's mods folder for this game. ✕ turns it on or off; its files are never deleted.")
+                + (oc.CatAr != "" ? "\n\n" + Lang.Tr($"هو نفسه اللي في «أكواد الغش» باسم «{oc.CatAr}»، وأي تغيير هنا يبان هناك.", $"The same one as “{oc.Cat}” in Cheats: a change here shows there too.") : "")
+                + (oc.Choices.Count == 0 ? "\n\n" + EmptyMod : "");
         if (ModNow is { Source: "own" } om && PageFocus == FocusRows)
-            return Lang.Tr("مود حطّيته أنت في مجلد مودات Lichii لهاللعبة. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "A mod you put in Lichii's mods folder for this game. ✕ turns it on or off; its files are never deleted.");
+            return (om.Id.Equals("TKMM", StringComparison.OrdinalIgnoreCase) ? Lang.Tr("هذا اللي يطلّعه برنامج TKMM: كل المودات اللي ركّبتها فيه مدموجة في مجلد واحد. تضيف أو تشيل واحد منها من TKMM نفسه.", "What the TKMM program makes: every mod you put in it, merged into one folder. Add or take one out in TKMM itself.") + "\n\n" : "")
+                + (om.Choices.Count == 0 ? EmptyMod + "\n\n" : "") + Lang.Tr("مود حطّيته أنت في مجلد مودات Lichii لهاللعبة. ✕ يشغّله أو يطفّيه، وملفاته ما تنمسح.", "A mod you put in Lichii's mods folder for this game. ✕ turns it on or off; its files are never deleted.");
         if (ModNow is not { } m || PageFocus != FocusRows) return about;
         var from = m.Source switch { "github" => "GitHub", "gamebanana" => "GameBanana", "cemu" => Lang.Tr("حزم Cemu (cemu_graphic_packs)", "Cemu graphic packs"), "rpcs3" => Lang.Tr("باتشات RPCS3", "RPCS3's patches"), _ => Lang.Tr("متجر Lichii", "Lichii's store") };
         var s = (m.Summary != "" ? Iso(m.Summary) + "\n\n" : "") + (m.Author != "" ? Lang.Tr("من: ", "By: ") + Iso(m.Author) + "  ·  " : Lang.Tr("من: ", "From: ")) + from
@@ -439,6 +449,8 @@ public sealed partial class LibraryView
         if (ModList == null) return Info.ModsWhy != "" ? Info.ModsWhy : ps3 ? Lang.Tr("يدوّر على باتشات RPCS3…", "Looking for RPCS3's patches…") : cemu ? Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…") : Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…");
         if (n == 0) return ps3 ? Lang.Tr("ما فيه باتشات RPCS3 لهاللعبة.", "RPCS3 has no patches for this game.") : cemu ? Lang.Tr("ما فيه حزم Cemu لهاللعبة.", "Cemu has no packs for this game.") : Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.");
         int on = ModList.Count(m => m.Installed && m.Source != "choice"); n = ModList.Count(m => m.Source is not ("add" or "choice"));
+        if (TabNow == PageView.MyMods && n > 0 && ModList.Count(m => m is { Source: "own", Type: "cheats" }) is > 0 and var ck)
+            return Lang.Tr($"كل اللي في مجلد اللعبة: {n} (المودات {n - ck}، وأكواد الغش {ck}). الشغّال منها {on}.", $"Everything in the game's folder: {n} (mods {n - ck}, cheats {ck}). {on} on.");
         if (TabNow == PageView.MyMods)
             return n == 0 ? Lang.Tr("ما عندك مودات لهاللعبة للحين. اختر «أضف مود من جهازك» فوق.", "No mods of yours for this game yet. Pick «Add a mod from this PC» above.")
                 : Lang.Tr($"✕ يشغّله أو يطفّيه. {on} من {n} شغّالة، وملفاتها ما تنمسح.", $"✕ turns it on or off. {on} of {n} on; their files are never deleted.");

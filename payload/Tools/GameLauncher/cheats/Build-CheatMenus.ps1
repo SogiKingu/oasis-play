@@ -255,6 +255,11 @@ if (Want 'cemu') { try {
       (OnOff 'Infinite Amiibo' 'أميبو بلا حد' (P 'InfiniteAmiibo')),
       (OnOff '9999 Map Stamps' '9999 علامة بالخريطة' (P '9999StampsLimit'))) }
   $db = [ordered]@{ 'the legend of zelda breath of the wild' = $botw }
+  # (whatever the player named it, any region: the .game file's name and the game's own folder, which is what the launcher and the game's page know it by)
+  foreach ($x in $scan | Where-Object { $_.system -eq 'wiiu' -and ($_.id -in '00050000101C9300', '00050000101C9400', '00050000101C9500' -or $_.name -like '*Breath of the Wild*') }) {
+    $db[(Key $x.file)] = $botw; $gf = Join-Path $R $x.file
+    if ($gf -like '*.game' -and (Test-Path -LiteralPath $gf)) { $to = "$(@(Get-Content -LiteralPath $gf -Encoding UTF8)[0])".Trim(); if ($to -match '([^\\/]+)[\\/]code[\\/][^\\/]+$') { $db[$Matches[1].ToLower()] = $botw } }
+  }
   Save-Menu 'cemu' $db
 } catch { "cemu: $($_.Exception.Message)" } }
 
@@ -310,6 +315,11 @@ if (Want 'lichii') { try {
   $db = [ordered]@{}
   if (Test-Path $tl) { $db['the legend of zelda tears of the kingdom'] = $totk }
   if (Test-Path $ol) { $db['the legend of zelda ocarina of time [0400486024dec000][v131072]'] = $oot }
+  # (the same two lists for a file of any other name: by the game's number, else its name)
+  foreach ($x in $scan | Where-Object { $_.system -in 'switch', 'switch2' }) {
+    if (($x.id -eq '0100F2C0115B6000' -or -not $x.id -and $x.name -like '*Tears of the Kingdom*') -and (Test-Path $tl)) { $db[(Key $x.file)] = $totk }
+    elseif ($x.id -eq '0400486024DEC000' -and (Test-Path $ol)) { $db[(Key $x.file)] = $oot }
+  }
   foreach ($x in $scan | Where-Object { $_.system -in 'switch', 'switch2' -and $_.id -match '^[0-9A-Fa-f]{16}$' }) {
     $k = Key $x.file; if ($db.Contains($k)) { continue }
     $ld = "$EM\Lichii\user\load\$($x.id.ToUpper())"; if (-not (Test-Path $ld)) { continue }

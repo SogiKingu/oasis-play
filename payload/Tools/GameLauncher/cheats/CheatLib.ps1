@@ -209,6 +209,7 @@ function Get-CheatMenu([string]$emu, [string]$rom) {
   if (-not (Test-Path $f)) { return $null }
   $db = (Read-Utf8 $f) | ConvertFrom-Json
   $keys = @([IO.Path]::GetFileNameWithoutExtension($rom).ToLower(), [IO.Path]::GetFileName($rom).ToLower())
+  if ($rom -match '([^\\/]+)[\\/]code[\\/][^\\/]+$') { $keys += $Matches[1].ToLower() }   # a Wii U game in its folder (<game>\code\U-King.rpx): by the folder's name
   foreach ($k in $keys) { $e = $db.$k; if ($e) { return $e } }
   return $null
 }

@@ -240,14 +240,17 @@ public static class Cheats
     public static Dictionary<string, List<string>> LichiiDisabledAll()
     {
         var o = new Dictionary<string, List<string>>(); var q = Path.Combine(EmuDirs.LiCfg, "qt-config.ini"); if (!File.Exists(q)) return o;
-        bool sec = false; var cur = new Dictionary<string, string>();
+        bool sec = false; var cur = new Dictionary<string, string>(); var sizes = new Dictionary<string, int>(); var got = new List<(string i, int n, string name)>();
         foreach (var l in File.ReadLines(q))
         {
             Match m;
             if ((m = Regex.Match(l, @"^\[(.+)\]")).Success) sec = m.Groups[1].Value == "DisabledAddOns";
             else if (sec && (m = Regex.Match(l, @"^(\d+)\\title_id=(\d+)")).Success) cur[m.Groups[1].Value] = ulong.Parse(m.Groups[2].Value).ToString("X16");
-            else if (sec && (m = Regex.Match(l, @"^(\d+)\\disabled\\\d+\\d=(.+)$")).Success && cur.TryGetValue(m.Groups[1].Value, out var tid)) { if (!o.TryGetValue(tid, out var l2)) o[tid] = l2 = new(); l2.Add(Bare(m.Groups[2].Value.Trim())); }
+            else if (sec && (m = Regex.Match(l, @"^(\d+)\\disabled\\size=(\d+)")).Success) sizes[m.Groups[1].Value] = int.Parse(m.Groups[2].Value);
+            else if (sec && (m = Regex.Match(l, @"^(\d+)\\disabled\\(\d+)\\d=(.+)$")).Success) got.Add((m.Groups[1].Value, int.Parse(m.Groups[2].Value), Bare(m.Groups[3].Value.Trim())));
         }
+        // (only up to the list's size: Lichii leaves old names behind it when the list gets shorter)
+        foreach (var (i, n, name) in got) if (cur.TryGetValue(i, out var tid) && n <= sizes.GetValueOrDefault(i, int.MaxValue)) { if (!o.TryGetValue(tid, out var l2)) o[tid] = l2 = new(); l2.Add(name); }
         return o;
     }
 
@@ -258,7 +261,9 @@ public static class Cheats
         try
         {
             var db = JsonSerializer.Deserialize<Dictionary<string, CheatList>>(Read(f), Json); if (db == null) return null;
-            foreach (var k in new[] { Path.GetFileNameWithoutExtension(rom).ToLowerInvariant(), Path.GetFileName(rom).ToLowerInvariant() }) if (db.TryGetValue(k, out var e)) return e;
+            var keys = new List<string> { Path.GetFileNameWithoutExtension(rom).ToLowerInvariant(), Path.GetFileName(rom).ToLowerInvariant() };
+            if (Regex.Match(rom, @"([^\\/]+)[\\/]code[\\/][^\\/]+$") is { Success: true } wu) keys.Add(wu.Groups[1].Value.ToLowerInvariant());   // (a Wii U game in its folder, <game>\code\U-King.rpx: by the folder's name)
+            foreach (var k in keys) if (db.TryGetValue(k, out var e)) return e;
         }
         catch (Exception x) { Ui.Log("cheat list: " + x.Message); }
         return null;

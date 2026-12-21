@@ -127,7 +127,7 @@ public sealed partial class LibraryWindow
     {
         var info = v.Info; if (info == null) return;
         if (which == PageView.Settings) { foreach (var x in info.Settings) x.Value = 0; GameSetting.Load(info.Key, info.Settings); }
-        else if (LibraryView.IsMods(which)) LoadMods(info);
+        else if (LibraryView.IsMods(which)) { if (info.Emu == "lichii" && info.Mods is { } have) try { ModStore.OwnAgain(info.TitleId, have); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); } LoadMods(info); }
         else if (which == PageView.Cheats) try { info.CheatVals = Setup.Cheats.Values(info.Cheats!); } catch (Exception e) { Ui.Log("library: cheats: " + e.Message); }
         v.Tab = which; v.Said = "";
     }
@@ -159,18 +159,25 @@ public sealed partial class LibraryWindow
         {
             List<StoreMod>? l = null; string why = "";
             if (info.Emu == "rpcs3") try { l = ModStore.Ps3List(info.Rom); } catch (Exception e) { Ui.Log("mods: RPCS3 patches: " + e.Message); why = e.Message; }
-            else if (info.Emu == "cemu") try { l = ModStore.CemuList(info.TitleId, info.Cheats != null); } catch (Exception e) { Ui.Log("mods: Cemu packs: " + e.Message); why = e.Message; }
+            else if (info.Emu == "cemu") try { l = ModStore.CemuList(info.TitleId, (info.Cheats?.items ?? new()).SelectMany(c => c.opts).SelectMany(o => o.codes).Select(c => c.Split('|')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase)); } catch (Exception e) { Ui.Log("mods: Cemu packs: " + e.Message); why = e.Message; }
             else
             {
                 // Switch: «أضف مود من جهازك», the player's own mods, then the store's (no internet: the first two still come)
                 l = new() { new StoreMod { Id = "+add", Source = "add" } };
-                try { l.AddRange(ModStore.Own(info.TitleId, (info.Cheats?.items ?? new()).SelectMany(c => c.opts).SelectMany(o => o.codes).ToHashSet())); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
+                try { l.AddRange(ModStore.Own(info.TitleId, InCheats(info.Cheats))); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
                 try { l.AddRange(ModStore.List(info.TitleId)); }
                 catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وارجع للقسم.", "Could not reach Lichii's store. Check the internet and open the tab again."); }
             }
             if (l != null) Ui.Log($"mods: {l.Count} for {info.TitleId} ({info.Emu})");
             Dispatcher.UIThread.Post(() => { info.Mods = l; info.ModsWhy = why; info.ModsAsked = l != null && why == ""; if (v.Info == info) { v.OptSel = Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); SetHelp(); v.InvalidateVisual(); } });
         });
+    }
+    /// the folders the cheats tab switches, each with the name it has there ("Damage: x2")
+    static Dictionary<string, (string ar, string en)> InCheats(Setup.CheatList? cheats)
+    {
+        var d = new Dictionary<string, (string, string)>();
+        foreach (var c in cheats?.items ?? new()) foreach (var o in c.opts) foreach (var f in o.codes) if (f != "") d.TryAdd(f, c.opts.Count > 2 ? ($"{c.ar}: {o.ar}", $"{c.en}: {o.en}") : (c.ar, c.en));
+        return d;
     }
     /// ✕ on a mod: downloads and installs it, or takes it out. One at a time; a child's account cannot
     void ToggleMod()

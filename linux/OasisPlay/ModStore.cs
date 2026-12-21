@@ -82,8 +82,9 @@ public static class ModStore
     static string CemuSettings => GameSetting.TestStore is { } t ? Path.Combine(t, "cemu-settings.xml") : Path.Combine(Setup.EmuDirs.CemuCfg, "settings.xml");
     static string CemuText() { var f = CemuSettings; if (!File.Exists(f) && GameSetting.TestStore != null) { var real = Path.Combine(Setup.EmuDirs.CemuCfg, "settings.xml"); if (File.Exists(real)) File.Copy(real, f); } return File.Exists(f) ? File.ReadAllText(f) : ""; }
     static string EntryRx(string pack) => "(?s)<Entry filename=\"" + Regex.Escape(pack) + "\"([^>]*?)(/>|>.*?</Entry>)";
-    /// the game's graphic packs (skip: the cheats' own packs, already switched in «أكواد الغش»)
-    public static List<StoreMod> CemuList(string tid, bool skipCheats)
+    /// the game's graphic packs (inCheats: the packs «أكواد الغش» already has a switch for; a cheat pack not in that list is shown here,
+    /// so no pack of the game is in neither tab)
+    public static List<StoreMod> CemuList(string tid, ICollection<string> inCheats)
     {
         // (Cemu's community packs are in downloadedGraphicPacks; any other folder in graphicPacks is one the player put there: «مودك»)
         var gp = Path.Combine(Setup.EmuDirs.CemuData, "graphicPacks"); var top = Path.Combine(gp, "downloadedGraphicPacks"); var l = new List<StoreMod>(); if (!Directory.Exists(gp)) return l;
@@ -100,8 +101,8 @@ public static class ModStore
             var rf = Key("rendererFilter").ToLowerInvariant(); if (rf != "" && rf != (vulkan ? "vulkan" : "opengl")) continue;
             if (int.TryParse(Key("version"), out var ver) && ver < 3) continue;   // (Cemu itself skips these: "Outdated graphic pack")
             var path = Key("path"); var seg = path.Split('/'); var cat = seg.Length > 2 ? seg[1] : "";
-            if (!own && (cat is "Workarounds" or "!Override" || skipCheats && cat == "Cheats")) continue;   // (the player's own packs: every one)
             var pack = "graphicPacks/" + Path.GetRelativePath(gp, f).Replace('\\', '/');
+            if (!own && (cat is "Workarounds" or "!Override" || inCheats.Contains(pack))) continue;   // (the player's own packs: every one)
             string type = own ? "own" : cat == "Cheats" ? "cheats" : Regex.IsMatch(path, @"(?i)fps|frame ?rate") ? "fps" : cat is "Mods" ? "gameplay" : "graphics";
             var on = Regex.Match(xml, EntryRx(pack)); var name = Key("name"); if (name == "") name = seg[^1];
             l.Add(new StoreMod { Id = pack, Pack = pack, Name = Clean(name), Summary = Clean(Key("description").Replace("|", "\n")), Author = "", Type = type, Source = "cemu", Installed = on.Success && !on.Groups[1].Value.Contains("disabled=\"true\"") });
@@ -394,14 +395,34 @@ public static class ModStore
     // from another program, or added from a file here). Never deleted from here: their switch is Lichii's own on / off ([DisabledAddOns]).
     static string LiQt => GameSetting.TestStore is { } t ? Path.Combine(t, "qt-config.ini") : Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini");
     static string Dec(string tid) => Convert.ToUInt64(tid, 16).ToString();
-    /// skip: folders the game's cheat list already switches («أكواد الغش»: its "[Cheat] …" and "[Mod] …" add-ons)
-    public static List<StoreMod> Own(string tid, ICollection<string> inCheats)   // (inCheats: the folders «أكواد الغش» already has a switch for)
+    /// every folder of the game's mods folder, by its own name, so the list and the folder always match (only the store's are in the other
+    /// tab): the mods first, then the cheats. «أكواد الغش» shows many of the cheats under simple names, several folders in one switch;
+    /// inCheats says which (folder -> that name), and both tabs switch the same thing in Lichii
+    public static List<StoreMod> Own(string tid, IReadOnlyDictionary<string, (string ar, string en)> inCheats)
     {
         var dir = LoadDir(tid); if (!Directory.Exists(dir)) return new();
         Tidy(dir, tid);
         var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid));
-        return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null && !inCheats.Contains(n))
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new StoreMod { Id = n, Name = n.Replace('_', ' ').Trim(), Type = "own", Source = "own", Installed = !off.Contains(n) }).ToList();
+        return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('.') && Owned(Path.Combine(dir, n), tid) == null)
+            .Select(n =>
+            {
+                var has = Parts(Path.Combine(dir, n)); var c = inCheats.TryGetValue(n, out var at) ? at : ("", "");
+                bool cheat = c.Item1 != "" || n.StartsWith("[Cheat]", StringComparison.OrdinalIgnoreCase) || has.Count == 1 && has.Contains("cheats");
+                return new StoreMod { Id = n, Name = n.Replace('_', ' ').Trim(), Type = cheat ? "cheats" : "own", Source = "own", Installed = !off.Contains(n), CatAr = c.Item1, Cat = c.Item2, Choices = has };
+            })
+            .OrderBy(m => m.Type == "cheats").ThenBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    /// what a mod's folder holds that Lichii reads (none: the mod does nothing, most often one folder too deep)
+    static List<string> Parts(string dir)
+    {
+        try { return Directory.GetDirectories(dir).Select(d => Path.GetFileName(d).ToLowerInvariant()).Where(n => n is "exefs" or "romfs" or "cheats" or "romfs_ext" or "romfslite").OrderBy(n => n, StringComparer.Ordinal).ToList(); }
+        catch { return new(); }
+    }
+    /// the tab opened again: the switches as Lichii has them now (one of its folders may have been switched in «أكواد الغش»)
+    public static void OwnAgain(string tid, List<StoreMod> l)
+    {
+        if (!l.Any(m => m.Source == "own")) return;
+        var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid)); foreach (var m in l) if (m.Source == "own") m.Installed = !off.Contains(m.Id);
     }
     public static void OwnSet(string tid, StoreMod m, bool on)
     {
