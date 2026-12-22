@@ -492,7 +492,7 @@ public class WhatsNewWindow : Window
         {
             var card = new Border { Width = 980, CornerRadius = new CornerRadius(30), Background = Dlg.CardBg, BorderBrush = Dlg.Line, BorderThickness = new Thickness(1.5), Padding = new Thickness(50, 40, 50, 44),
                 BoxShadow = BoxShadows.Parse("0 30 80 0 #99000000"), ClipToBounds = true, Child = sp };
-            Content = Dlg.Stage(card, Tr("✕ تمام", "✕ OK"));
+            Content = Dlg.Stage(card, Tr("✕ تمام", "✕ OK"), small: false);   // (on a TV at its drawn size, not 0.78: read from the couch, it was too small)
         }
         KeyDown += (_, _) => Close(); if (!window) PointerPressed += (_, _) => Close();
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };

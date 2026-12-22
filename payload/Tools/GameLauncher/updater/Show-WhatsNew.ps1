@@ -136,7 +136,7 @@ else {
   $card.HorizontalAlignment = 'Center'; $card.VerticalAlignment = 'Center'; $card.ClipToBounds = $true
   $ds = New-Object Windows.Media.Effects.DropShadowEffect; $ds.BlurRadius = 80; $ds.ShadowDepth = 30; $ds.Direction = 270; $ds.Opacity = 0.6; $ds.Color = 'Black'; $card.Effect = $ds
   $mid = New-Object Windows.Controls.Grid; $mid.Width = 1920; $mid.Height = 1004
-  $cvb = New-Object Windows.Controls.Viewbox; $cvb.StretchDirection = 'DownOnly'; $cvb.Margin = '40,30,40,30'; $card.LayoutTransform = (New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK); $cvb.Child = $card; [void]$mid.Children.Add($cvb)
+  $cvb = New-Object Windows.Controls.Viewbox; $cvb.StretchDirection = 'DownOnly'; $cvb.Margin = '40,30,40,30'; $cvb.Child = $card; [void]$mid.Children.Add($cvb)   # (the card at its drawn size here, not 0.78: read on a TV from the couch, it was too small); [void]$mid.Children.Add($cvb)
   $vb = New-Object Windows.Controls.Viewbox; $vb.Stretch = 'Uniform'; $vb.Child = $mid; [void]$root.Children.Add($vb)
   # the bar: the controller's ✕ (A) closes it, as any button does
   $bar = New-Object Windows.Controls.Grid; $bar.Width = 1920; $bar.Height = 76
