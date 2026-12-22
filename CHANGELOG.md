@@ -1,5 +1,59 @@
 # What's new · وش الجديد
 
+## 0.30.0
+
+<div dir="rtl" align="right">
+
+### العربية
+
+لـ**ويندوز** و**لينكس**، إلا النقطة اللي تقول غير كذا.
+
+**✨ الجديد**
+- اختر زر القائمة لكل لعبة من إعداداتها
+- الجهاز المحمول على التلفزيون يطلب منك توصّل يد التحكم
+- الأجهزة المحمولة: تقدر تخلي العصاتين ما تفتح القائمة
+- عدّاد الإطارات صار بشكل واحد في كل المحاكيات
+- ملفات الحفظ تنحفظ على نفس قرص الألعاب، فما تضيع لو رجّعت النظام من جديد (لينكس بس)
+- البرنامج على بطاقة الذاكرة يرجع يشتغل بعد ما ترجّع النظام من جديد (لينكس بس)
+
+**🔧 تحسينات**
+- شاشة «وش الجديد» بعد التحديث صارت أكبر وأوضح
+- ألعاب بلايستيشن 2 اللي على أكثر من قرص صارت تطلع في القائمة
+
+**🐛 إصلاحات**
+- التاتش باد يرجع يفتح القائمة إذا فصلت يد التحكم ورجعت وسط اللعبة
+- ملفات حفظ بلايستيشن 2 اللي ما كانت تنزل من السحابة في بعض الأجهزة صارت تنزل
+- برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
+- رجع الصوت لألعاب RetroArch في ويندوز الجديد (ويندوز بس)
+- فك الفريمات وإعادة اللعبة صاروا يشتغلون في ألعاب جيم كيوب و Wii (لينكس بس)
+- بعض ألعاب PSP وألعاب الأقراص ما كانت تفتح، والحين تفتح (لينكس بس)
+
+</div>
+
+### English
+
+For **Windows** and **Linux**, unless a point says one.
+
+**✨ New**
+- Pick the menu button for each game in its settings
+- A handheld on a TV asks you to connect a controller
+- Handhelds: you can stop the two sticks from opening the menu
+- One look for the frame counter in every emulator
+- Saves are kept on the same drive as your games, so resetting the system doesn't lose them (Linux only)
+- Oasis Play on an SD card works again after the system is reset (Linux only)
+
+**🔧 Improvements**
+- What's new after an update is bigger and easier to read
+- PS2 games on more than one disc now show in the list
+
+**🐛 Fixes**
+- The touchpad opens the menu again after a controller drops and comes back during a game
+- PS2 saves that didn't come down from the cloud on some devices now do
+- The setup takes the whole Switch firmware, and the newest copy of each file
+- RetroArch games have sound on a new Windows (Windows only)
+- Frame Unlock and Restart now work in GameCube and Wii games (Linux only)
+- Some PSP and disc games that didn't open now do (Linux only)
+
 ## 0.29.0
 
 <div dir="rtl" align="right">
