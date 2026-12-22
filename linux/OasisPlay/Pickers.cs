@@ -7,6 +7,7 @@
 // dimmed (a window that cannot see through: the desert of the games and Settings behind it, not the old moon picture). ○ / Esc / the
 // «رجوع» pill / a click outside the card go back on every one of them (the code: ☰, as ○ is one of its buttons).
 // Laid out on a 1920 x 1080 stage (Ds.Fit): a PC's desktop at the desktop's fixed sizes, a TV, Steam or a handheld scaled to the screen.
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -98,8 +99,8 @@ public static class Pickers
         var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
             SizeToContent = SizeToContent.Manual, WindowStartupLocation = WindowStartupLocation.Manual };
         var on = Displays.Screen(w); var s = on?.Area ?? new PixelRect(0, 0, 1920, 1080); double sc = on?.Scale ?? 1, k = s.Height / sc / 1080;   // (the same part of every screen)
-        w.Width = Math.Min(806 * k, s.Width / sc); w.Height = 81 * k;
-        var t = new TextBlock { Text = Rtl ? ar : en, FontSize = 25 * k, FontWeight = Ds.Medium, Foreground = look.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        w.Height = 81 * k;
+        var t = new TextBlock { FontFamily = Ui.Font, Text = Rtl ? ar : en, FontSize = 25 * k, FontWeight = Ds.Medium, Foreground = look.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Start, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
         Control inner = t;
         if (batt != null)
         {
@@ -107,9 +108,33 @@ public static class Pickers
             Grid.SetColumn(badge, Rtl ? 1 : 0); Grid.SetColumn(t, Rtl ? 0 : 1); t.Margin = new Thickness(Rtl ? 0 : 28 * k, 0, Rtl ? 28 * k : 0, 0); g.Children.Add(badge); g.Children.Add(t); inner = g;
         }
         else t.HorizontalAlignment = HorizontalAlignment.Center;
+        // as wide as its words need (a long Arabic line that did not fit showed nothing but "…"); wider than the screen: smaller words
+        double most = s.Width / sc * 0.94, pad = 58 * k;
+        double Need() { inner.InvalidateMeasure(); inner.Measure(Size.Infinity); return Math.Ceiling(inner.DesiredSize.Width) + pad + 2; }
+        double need = Need(); if (need > most) { t.FontSize *= (most - pad) / (need - pad) * 0.98; need = Need(); }
+        w.Width = Math.Min(Math.Max(806 * k, need), most);
         w.Content = new Border { Background = look.CardBg, BorderBrush = look.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Ds.RBox * k * 1.2), Padding = new Thickness(28 * k, 0), Child = inner };
         w.Position = new PixelPoint(s.X + (int)((s.Width - w.Width * sc) / 2), s.Y + (int)(s.Height * 0.04));
+        if (Pads.SteamGameMode) OverGame(w);
         w.Show(); DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms)); Test(w, "notice");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct XAttrs { public nuint BackPixmap, BackPixel, BorderPixmap, BorderPixel; public int BitGravity, WinGravity, BackingStore; public nuint BackingPlanes, BackingPixel; public int SaveUnder; public nint EventMask, DoNotPropagate; public int OverrideRedirect; public nuint Colormap, Cursor; }
+    [DllImport("libX11.so.6")] static extern IntPtr XOpenDisplay(IntPtr name);
+    [DllImport("libX11.so.6")] static extern int XCloseDisplay(IntPtr d);
+    [DllImport("libX11.so.6")] static extern int XChangeWindowAttributes(IntPtr d, nuint w, nuint mask, ref XAttrs a);
+    /// Steam's Game Mode (gamescope) shows one window, blown up to the whole screen: the notice took the game's place, only a piece of it to be
+    /// seen. As a pop-up (override-redirect, set before it shows) it is drawn over the game, in its own size and place (Steam Deck, 2026-12-22)
+    static void OverGame(Window w)
+    {
+        try
+        {
+            if (w.TryGetPlatformHandle() is not { Handle: not 0 } h) return;
+            var d = XOpenDisplay(IntPtr.Zero); if (d == IntPtr.Zero) return;
+            var a = new XAttrs { OverrideRedirect = 1 }; XChangeWindowAttributes(d, (nuint)h.Handle, 1 << 9 /* CWOverrideRedirect */, ref a); XCloseDisplay(d);
+        }
+        catch (Exception x) { Ui.Log("notice over the game: " + x.Message); }
     }
 
     // ---------------- which version
