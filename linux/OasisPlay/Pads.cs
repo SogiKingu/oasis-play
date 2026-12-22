@@ -345,7 +345,10 @@ public static class Pads
     /// "too" way when Select+Start is picked: off with the touchpad / Share switch (or a game's own pick), so only Select+Start opens it.
     /// the handheld's own controller (a TV plugged in: Handheld.OnTv asks for another): the ROG Ally's (Windows shows it as an Xbox 360
     /// pad, BuiltIn), the Steam Deck's own (28DE:1205) or Steam's virtual one on a Deck (28DE:11FF, Game Mode: the Deck's pad goes through it)
-    public static bool DevicePad(Pad p) => p.BuiltIn || p.Vendor == 0x0B05 || p.Vendor == 0x28DE && (p.Product == 0x1205 || p.Product == 0x11FF && SteamDeck);
+    public static bool DevicePad(Pad p) => p.BuiltIn || p.Vendor == 0x0B05 || p.Vendor == 0x28DE && (p.Product == 0x1205 || p.Product == 0x11FF && SteamDeck) || XboxLike(p) && !SteamDeck && Handheld.Find() != null;
+    /// a Windows handheld's own pad by its ids, whether it has a Home button (ROG Xbox Ally: BuiltIn is only for those without) or not: shown
+    /// as an Xbox 360 pad, or Lenovo's (Legion Go) or MSI's (Claw)
+    static bool XboxLike(Pad p) => p.Vendor == 0x045E && p.Product == 0x028E || p.Vendor is 0x17EF or 0x0DB0;
     public static bool SticksOpen(Pad p) => p.HasStickClicks && (MenuButton == "sticks" || (!p.HasGuide || p.BuiltIn) && !(MenuButton == "startselect" && !ExtraWays));
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;
