@@ -22,6 +22,9 @@ $here = $PSScriptRoot
 $root = Split-Path (Split-Path $here -Parent) -Parent      # القرص اللي فيه Emulators و Games
 foreach ($d in 'bin', 'logs', 'runtime') { New-Item -ItemType Directory -Force (Join-Path $here $d) | Out-Null }   # a fresh install has none of them
 $logFile = Join-Path $here 'logs\launcher.log'
+# a PS2 game of several discs as an .m3u (EmuDeck keeps them so, the discs in .hidden): PCSX2 opens no playlist, so its first disc
+# (the list shows the .m3u; the other discs from PCSX2's own menu, Change Disc)
+function First-Disc($rom) { if ($rom -notmatch '\.m3u$') { return $rom }; $d = try { @([IO.File]::ReadAllLines($rom) | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0] } catch { $null }; if ($d) { Join-Path (Split-Path $rom -Parent) $d } else { $rom } }
 function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Out-File $logFile -Append -Encoding utf8 }
 # a row of ES-DE's "ألعاب جماعية" list (build-esde.ps1): a game's .mp file says its emulator, core and file (then it starts as from its own
 # system); a title row (a system's name) starts nothing
@@ -36,7 +39,7 @@ $Emulators = @{
   retroarch   = @{ Exe = 'Emulators\RetroArch\retroarch.exe';                        Args = { @('-L', "cores\$($Core)_libretro.dll", "--appendconfig=$raCfg", $Rom) }; Adapter = 'retroarch' }
   duckstation = @{ Exe = 'Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe'; Args = { @('-batch', '-fullscreen', '--', $Rom) }; Adapter = 'sdlslots'; Ini = 'Emulators\DuckStation\settings.ini'; Template = 'duckstation-pad.txt'
                   Multitap = @{ Section = 'ControllerPorts'; Key = 'MultitapMode'; On = 'Port1Only'; Off = 'Disabled' } }
-  pcsx2       = @{ Exe = 'Emulators\PCSX2\pcsx2-qt.exe';                             Args = { @('-batch', '-fullscreen', '--', $Rom) }; Adapter = 'sdlslots'; Ini = 'Emulators\PCSX2\inis\PCSX2.ini'; Template = 'pcsx2-pad.txt'
+  pcsx2       = @{ Exe = 'Emulators\PCSX2\pcsx2-qt.exe';                             Args = { @('-batch', '-fullscreen', '--', (First-Disc $Rom)) }; Adapter = 'sdlslots'; Ini = 'Emulators\PCSX2\inis\PCSX2.ini'; Template = 'pcsx2-pad.txt'
                   Multitap = @{ Section = 'Pad'; Key = 'MultitapPort1'; On = 'true'; Off = 'false' } }
   rpcs3       = @{ Exe = 'Emulators\RPCS3\rpcs3.exe';                                Args = { @('--no-gui', $Rom) }; Adapter = 'rpcs3' }
   dolphin     = @{ Exe = 'Emulators\Dolphin\Dolphin.exe';                            Args = { @('-b', '-e', $Rom) }; Adapter = 'dolphin' }

@@ -15,7 +15,7 @@
     <name>ps2</name>
     <fullname>Sony PlayStation 2</fullname>
     <path>%ROMPATH%\PS2</path>
-    <extension>.iso .ISO .chd .CHD .cso .CSO .gz .GZ</extension>
+    <extension>.iso .ISO .chd .CHD .cso .CSO .gz .GZ .m3u .M3U</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu pcsx2 -Rom %ROM%</command>
     <command label="RetroArch">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core pcsx2 -Rom %ROM%</command>
     <platform>ps2</platform>
@@ -117,7 +117,7 @@
     <name>snes</name>
     <fullname>Super Nintendo</fullname>
     <path>%ROMPATH%\SNES</path>
-    <extension>.smc .SMC .sfc .SFC</extension>
+    <extension>.smc .SMC .sfc .SFC .fig .FIG .swc .SWC</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core snes9x -Rom %ROM%</command>
     <platform>snes</platform>
     <theme>snes</theme>

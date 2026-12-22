@@ -302,7 +302,10 @@ public class Pcsx2 : KeysEmulator
     public override void Start(int slot, bool resume = false)
     {
         this.slot = slot;
-        if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom);
+        // a game of several discs as an .m3u (EmuDeck keeps them so, the discs in .hidden): PCSX2 opens no playlist, so its first disc
+        // (the list shows the .m3u; the same as Windows: Launch.ps1 First-Disc)
+        var rom = Rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) && Setup.GameScan.FirstOfM3u(Rom) is { } d1 && File.Exists(d1) ? d1 : Rom;
+        if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", rom); else Launch(Exe, "-batch", "-fullscreen", "--", rom);
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
