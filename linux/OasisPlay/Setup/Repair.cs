@@ -164,8 +164,8 @@ public static class Repair
         if (((bool?)inst["steam"] ?? SteamShortcut.SteamOs) && SteamShortcut.SteamDir() != null)
         {
             bool st = SteamShortcut.Has(mineExe);
-            r.Add(new("steam", st, "Oasis Play في Steam", "Oasis Play in Steam", st ? "موجود في مكتبة Steam." : "مو موجود في مكتبة Steam: يرجع له، وSteam يتقفل ويفتح لحاله.",
-                st ? "In the Steam library." : "Not in the Steam library: it goes back in; Steam closes and opens again by itself.", st ? null : "steam"));
+            r.Add(new("steam", st, "Oasis Play في Steam", "Oasis Play in Steam", st ? "موجود في مكتبة Steam." : Pads.SteamGameMode ? "مو موجود في مكتبة Steam. افتح هالصفحة من سطح المكتب عشان ترجّعه: وضع الألعاب يتقفل لو تقفل Steam." : "مو موجود في مكتبة Steam: يرجع له، وSteam يتقفل ويفتح لحاله.",
+                st ? "In the Steam library." : Pads.SteamGameMode ? "Not in the Steam library. Open this page from the desktop to put it back: closing Steam closes Game Mode." : "Not in the Steam library: it goes back in; Steam closes and opens again by itself.", st || Pads.SteamGameMode ? null : "steam"));
         }
         // 5. the menu icons
         var ic = Icons.Where(i => !File.Exists(Path.Combine(Apps, i.file))).Select(i => i.name).ToList();

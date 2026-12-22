@@ -34,6 +34,12 @@ function Get-SaveName($rel) {
   if ($rel -match 'savedata\\([^\\]+)\\') { return $matches[1] }   # RPCS3: the game's save folder (e.g. BLUS30443-SAVE)
   $n
 }
+# a line for the games' start screen, said once ($whose 'moved': a folder here where the cloud has a file, or the other way round: Clear-Clash)
+function Add-ConflictLine($name, $whose) {
+  $cf = Join-Path $root 'Tools\save-conflicts.json'; $l = @(); try { if (Test-Path -LiteralPath $cf) { foreach ($x in (Get-Content -LiteralPath $cf -Raw -Encoding UTF8 | ConvertFrom-Json)) { $l += $x } } } catch {}   # (one by one: Windows PowerShell gives a JSON list as one object)
+  $l += [pscustomobject]@{ time = (Get-Date).ToString('s'); name = $name; whose = $whose; seen = $false }
+  [IO.File]::WriteAllText($cf, (ConvertTo-Json @($l | Select-Object -Last 50) -Depth 3), (New-Object Text.UTF8Encoding $false))
+}
 # keeps the copy about to be replaced: $from = the file to keep (this PC's file, or the other device's copy downloaded to a temp file)
 # $whose = 'here' (this PC's) or 'there' (the other device's)
 function Save-ConflictCopy($rel, $from, $whose) {
@@ -43,9 +49,7 @@ function Save-ConflictCopy($rel, $from, $whose) {
     $to = Join-Path $dest $rel; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item -LiteralPath $from $to -Force -ErrorAction Stop
     $name = Get-SaveName $rel
     [IO.File]::WriteAllText((Join-Path $dest 'info.json'), ([pscustomobject]@{ game = $name; emu = ''; time = (Get-Date).ToString('s'); kind = "conflict-$whose"; files = @($rel) } | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false))
-    $cf = Join-Path $root 'Tools\save-conflicts.json'; $l = @(); try { if (Test-Path -LiteralPath $cf) { foreach ($x in (Get-Content -LiteralPath $cf -Raw -Encoding UTF8 | ConvertFrom-Json)) { $l += $x } } } catch {}   # (one by one: Windows PowerShell gives a JSON list as one object)
-    $l += [pscustomobject]@{ time = (Get-Date).ToString('s'); name = $name; whose = $whose; seen = $false }
-    [IO.File]::WriteAllText($cf, (ConvertTo-Json @($l | Select-Object -Last 50) -Depth 3), (New-Object Text.UTF8Encoding $false))
+    Add-ConflictLine $name $whose
     try { Add-Content -LiteralPath (Join-Path $root 'Tools\save-sync-log.txt') "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  conflict: $rel changed here and on another device; $(if ($whose -eq 'here') { "this PC's" } else { "the other device's" }) copy kept in $dest" -Encoding UTF8 } catch {}
   } catch {}
 }

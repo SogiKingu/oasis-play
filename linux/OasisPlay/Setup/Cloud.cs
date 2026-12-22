@@ -222,8 +222,8 @@ public static class Cloud
         int down = 0, kept = 0, up = 0; var bk = Path.Combine(Base ?? Paths.Root, "Backups", "Saves", $"before-cloud-{DateTime.Now:yyyy-MM-dd-HHmm}");
         void Aside(string p, string name, string sub)
         {
-            var to = Path.Combine(bk, name, sub); Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to, true); kept++;
+            if (Directory.Exists(p) && !Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Any()) { Directory.Delete(p, true); return; }   // (the folder card the settings guard made)
+            SaveDrive.Move(p, Path.Combine(bk, name, sub)); kept++;   // (a save folder can be on the games' drive: another one than Backups)
         }
         foreach (var (dir, name) in map0)
         {
@@ -319,8 +319,7 @@ public static class Cloud
             {
                 if (Directory.Exists(p) && !Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Any()) { Directory.Delete(p, true); Log($"{name}/{top}: an empty folder here where the cloud has a file: removed"); continue; }
                 var to = Path.Combine(Base ?? Paths.Root, "Backups", "Saves", $"before-cloud-{DateTime.Now:yyyy-MM-dd-HHmm}", name, top);
-                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-                if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to, true);
+                SaveDrive.Move(p, to); SaveConflicts.Tell(SaveConflicts.SaveName(name + "/" + top), "moved");
                 Log($"{name}/{top}: a {(cloudFile ? "folder" : "file")} here where the cloud has a {(cloudFile ? "file" : "folder")}: kept in {to}");
             }
             catch (Exception e) { Log($"{name}/{top}: could not move it aside: {e.Message}"); }

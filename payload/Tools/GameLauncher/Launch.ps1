@@ -24,7 +24,7 @@ foreach ($d in 'bin', 'logs', 'runtime') { New-Item -ItemType Directory -Force (
 $logFile = Join-Path $here 'logs\launcher.log'
 # a PS2 game of several discs as an .m3u (EmuDeck keeps them so, the discs in .hidden): PCSX2 opens no playlist, so its first disc
 # (the list shows the .m3u; the other discs from PCSX2's own menu, Change Disc)
-function First-Disc($rom) { if ($rom -notmatch '\.m3u$') { return $rom }; $d = try { @([IO.File]::ReadAllLines($rom) | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0] } catch { $null }; if ($d) { Join-Path (Split-Path $rom -Parent) $d } else { $rom } }
+function First-Disc($rom) { if ($rom -notmatch '\.m3u$') { return $rom }; $d = try { @([IO.File]::ReadAllLines($rom) | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })[0] } catch { $null }; if ($d) { [IO.Path]::Combine((Split-Path $rom -Parent), $d) } else { $rom } }
 function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Out-File $logFile -Append -Encoding utf8 }
 # a row of ES-DE's "ألعاب جماعية" list (build-esde.ps1): a game's .mp file says its emulator, core and file (then it starts as from its own
 # system); a title row (a system's name) starts nothing

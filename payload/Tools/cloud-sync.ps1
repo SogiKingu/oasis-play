@@ -183,6 +183,7 @@ function Clear-Clash($cl, $rel, $name, $keys) {
       if ($cloudFile -and -not (Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction Stop; Log "$name/${top}: an empty folder here where the cloud has a file: removed"; continue }
       $to = Join-Path $root "Backups\Saves\before-cloud-$(Get-Date -Format 'yyyy-MM-dd-HHmm')\$rel\$top"; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
       Move-Item -LiteralPath $p $to -Force -ErrorAction Stop; Log "$name/${top}: a $(if ($cloudFile) { 'folder' } else { 'file' }) here where the cloud has a $(if ($cloudFile) { 'file' } else { 'folder' }): kept in $to"
+      try { Add-ConflictLine (Get-SaveName "$rel\$top") 'moved' } catch {}
     } catch { Log "$name/${top}: could not move it aside: $($_.Exception.Message)" }
   }
 }

@@ -50,7 +50,7 @@ public static class SaveConflicts
     public static bool Noted(Dictionary<string, long> h, string path) => h.ContainsKey(Key(path));
 
     /// a readable name for the save: the game's file name for most emulators; the PS1 / PS2 memory card; a PS3 save folder
-    static string SaveName(string key)
+    public static string SaveName(string key)
     {
         var n = Path.GetFileNameWithoutExtension(key);
         if (key.Contains("-memcards/")) return (key.StartsWith("PCSX2") ? "PS2" : "PS1") + " memory card " + n;
@@ -78,6 +78,34 @@ public static class SaveConflicts
             try { File.AppendAllText(Path.Combine(R, "Tools", "save-sync-log.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  conflict: {key} changed here and on another device; {(whose == "here" ? "this PC's" : "the other device's")} copy kept in {dest}\n"); } catch { }
         }
         catch (Exception x) { Ui.Log("save conflict: " + x.Message); }
+    }
+
+    /// a line for the start screen, said once. whose: "here" / "there" (Keep), "moved" (a folder here where the cloud has a file, or the
+    /// other way round: Cloud.Clash), "away" (the drive the saves are on is not connected: SaveDrive)
+    public static void Tell(string name, string whose)
+    {
+        lock (gate)
+            try
+            {
+                var l = new JsonArray(); try { if (File.Exists(ListFile)) l = JsonNode.Parse(File.ReadAllText(ListFile))!.AsArray(); } catch { }
+                if (whose == "away" && l.Any(x => (string?)x?["whose"] == "away" && x?["seen"]?.GetValue<bool>() != true)) return;
+                l.Add(new JsonObject { ["time"] = DateTime.Now.ToString("s"), ["name"] = name, ["whose"] = whose, ["seen"] = false });
+                while (l.Count > 50) l.RemoveAt(0);
+                File.WriteAllText(ListFile, l.ToJsonString(Pretty));
+            }
+            catch { }
+    }
+    /// copies already in dir/<folder name>/... (SaveDrive): listed in "Restore a save". folder: the save folder's name; keys: "<folder>/<path>"
+    public static void Kept(string dir, string folder, List<string> keys)
+    {
+        try
+        {
+            var f = Path.Combine(dir, "info.json"); var files = new JsonArray();
+            if (File.Exists(f)) foreach (var x in JsonNode.Parse(File.ReadAllText(f))!["files"]!.AsArray()) files.Add((JsonNode?)(string)x!);
+            foreach (var k in keys) files.Add((JsonNode?)k);
+            File.WriteAllText(f, new JsonObject { ["game"] = Lang.Tr("ملفات حفظ أقدم لقيناها لما انتقلت لقرص الألعاب", "Older saves found when they moved to the games' drive"), ["emu"] = "", ["time"] = DateTime.Now.ToString("s"), ["kind"] = "moved", ["files"] = files }.ToJsonString(Pretty));
+        }
+        catch (Exception x) { Ui.Log($"saves kept ({folder}): {x.Message}"); }
     }
 
     /// the backup folder (Folder): the newer files one way, with the same check. there: the save folder's copy in <folder>/EmuSaves/<name>;
@@ -120,7 +148,18 @@ public static class SaveConflicts
             {
                 if (!File.Exists(ListFile)) return null;
                 var l = JsonNode.Parse(File.ReadAllText(ListFile))!.AsArray();
-                var names = l.Where(x => x?["seen"]?.GetValue<bool>() != true).Select(x => (string?)x!["name"] ?? "").Distinct().ToList(); if (names.Count == 0) return null;
+                bool New(JsonNode? x) => x?["seen"]?.GetValue<bool>() != true;
+                if (l.Any(x => New(x) && (string?)x?["whose"] == "away"))
+                {
+                    foreach (var x in l) if ((string?)x?["whose"] == "away") x!["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty));
+                    return Lang.Tr("ملفات حفظك على قرص مو موصّل الحين. وصّله وافتح Oasis Play من جديد، وترجع لحالها", "Your saves are on a drive that isn't connected. Connect it and open Oasis Play again, and they come back by themselves");
+                }
+                if (l.FirstOrDefault(x => New(x) && (string?)x?["whose"] == "moved") is { } mv)
+                {
+                    mv["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty)); var nm = (string?)mv["name"] ?? "";
+                    return Lang.Tr($"{nm}: استخدمنا اللي في السحابة، واللي كان في هالجهاز محفوظ في مجلد Backups", $"{nm}: the cloud's one is used now, and the one this device had is kept in the Backups folder");
+                }
+                var names = l.Where(New).Select(x => (string?)x!["name"] ?? "").Distinct().ToList(); if (names.Count == 0) return null;
                 foreach (var x in l) x!["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty));
                 return names.Count == 1
                     ? Lang.Tr($"ملف حفظ {names[0]} تغيّر في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ", $"{names[0]}'s save changed here and on another device: the newer one is used, the other is kept in Settings > Saves > Restore a save")

@@ -64,6 +64,7 @@ public static class Uninstall
             if (!File.Exists(zip)) throw new Exception(Tr("ما قدرت أسوي النسخة الاحتياطية لملفات الحفظ، فما حذفت شي.", "The backup of the saves could not be made, so nothing was removed."));
             kept = zip; Note("backup: " + zip);
         }
+        var savesOnDrive = SaveDrive.Base();   // (the saves beside the games on another drive; asked now, while Tools says what is installed)
         // Steam: the library entry (only when there is one: removing it closes Steam for a moment)
         var steam = SteamShortcut.SteamDir();
         if (steam != null && Directory.GetDirectories(Path.Combine(steam, "userdata")).Any(u => { try { var f = Path.Combine(u, "config", "shortcuts.vdf"); return File.Exists(f) && File.ReadAllText(f).Contains(Exe); } catch { return false; } }))
@@ -95,11 +96,12 @@ public static class Uninstall
         }
         if (how == "all")
         {
-            foreach (var d in new[] { "Games", "BIOS", "Players", "Updates", "Backup", "Backups" })
+            foreach (var d in new[] { "Games", "BIOS", "Players", "Updates", "Backup", "Backups", "Saves" })
             {
                 var p = Path.Combine(Root, d); if (!Exists(p)) continue;
                 say(Tr($"أودّي {d} لسلة المحذوفات…", $"Moving {d} to the trash…")); Trash(p);
             }
+            if (savesOnDrive != null && Exists(savesOnDrive)) Trash(savesOnDrive);
             foreach (var z in Directory.GetFiles(Root, "Oasis Play - saves *.zip")) Trash(z);
             // the emulators' own saves and settings in the home folder
             say(Tr("أودّي ملفات حفظ المحاكيات وإعداداتها لسلة المحذوفات…", "Moving the emulators' saves and settings to the trash…"));

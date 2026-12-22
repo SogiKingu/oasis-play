@@ -169,24 +169,28 @@ public static class Pads
     // the players' pads by GUID, to find them again after the pads were opened again (their SDL ids change)
     static uint[]? orderFor; static string?[]? orderGuids; static uint leaderFor; static string? leaderGuid;
     /// opens the pads again (one came, went or came back) and finds the players' pads by GUID:
-    /// player 1 keeps the menu, the batteries keep P1, P2... Two identical pads (same GUID) keep their order.
+    /// player 1 keeps the menu, the batteries keep P1, P2... A pad still connected keeps its id, so only the players whose pad went look
+    /// for theirs, among the pads no player has (two identical pads have one GUID). Player 1's pad away: the place waits for it.
     public static void Reopen()
     {
         if (!Ok) return;
         if (Order is { Length: > 0 } && !ReferenceEquals(orderFor, Order)) { orderFor = Order; orderGuids = Order.Select(id => List.FirstOrDefault(p => p.Id == id)?.Guid).ToArray(); }
         if (Leader != 0 && leaderFor != Leader) { leaderFor = Leader; leaderGuid = List.FirstOrDefault(p => p.Id == Leader)?.Guid; }
+        int lead = Order == null ? -1 : Array.IndexOf(Order, Leader);
         foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle);
         Open();
         if (Order != null && ReferenceEquals(orderFor, Order) && orderGuids != null)
         {
-            var used = new HashSet<uint>();
+            var used = Order.Where(id => List.Any(p => p.Id == id)).ToHashSet();
             for (int k = 0; k < Order.Length; k++)
             {
+                if (List.Any(p => p.Id == Order[k])) continue;
                 var q = orderGuids[k] == null ? null : List.FirstOrDefault(p => p.Guid == orderGuids[k] && !used.Contains(p.Id));
                 if (q != null) { Order[k] = q.Id; used.Add(q.Id); }
             }
         }
-        if (Leader != 0 && leaderGuid != null && List.FirstOrDefault(p => p.Guid == leaderGuid) is { } l) { Leader = l.Id; leaderFor = l.Id; }
+        if (lead >= 0) Leader = leaderFor = Order![lead];
+        else if (Leader != 0 && leaderGuid != null && !List.Any(p => p.Id == Leader) && List.FirstOrDefault(p => p.Guid == leaderGuid) is { } l) { Leader = l.Id; leaderFor = l.Id; }
     }
     static void Pump() { Sdl.SDL_PumpEvents(); Sdl.SDL_UpdateGamepads(); }
     static DateTime checkAt;
@@ -291,7 +295,7 @@ public static class Pads
     public static string OwnMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
     /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
     /// or sticks (L3+R3 held). In Steam's Game Mode the Home (Steam) button is Steam's own, so it is L3+R3 there. A pad with no Home: L3+R3.
-    public static string MenuButton => GameMenu ?? (menuButton ??= ReadMenuButton());
+    public static string MenuButton => GameMenu is { } g ? (g == "home" && SteamGameMode ? "sticks" : g) : menuButton ??= ReadMenuButton();   // (Game Mode: Home is Steam's, also when a game picks it)
     /// this game's own pick (Game settings «زر القائمة», GameSetting "menubtn"): only that way opens the menu in this game, the touchpad /
     /// Share and a handheld's sticks too (Launcher.Run sets it; each game is its own process). null: Settings' pick for every game.
     public static string? GameMenu;

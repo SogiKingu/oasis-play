@@ -11,6 +11,7 @@ namespace GameLauncher
     public class PadInfo
     {
         public uint Id;
+        public string Path;       // where Windows has it: tells two identical pads apart (their GUID is the same)
         public string Name;
         public ushort Vendor;
         public ushort Product;
@@ -47,6 +48,7 @@ namespace GameLauncher
         [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepads(out int count);
         [DllImport(D, CallingConvention = C)] public static extern void SDL_free(IntPtr p);
         [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepadNameForID(uint id);
+        [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepadPathForID(uint id);
         [DllImport(D, CallingConvention = C)] public static extern ushort SDL_GetGamepadVendorForID(uint id);
         [DllImport(D, CallingConvention = C)] public static extern int SDL_GetGamepadTypeForID(uint id);   // 2 Xbox 360, 3 Xbox One, 4 PS3, 5 PS4, 6 PS5, 7+ Nintendo
         [DllImport(D, CallingConvention = C)] public static extern ushort SDL_GetGamepadProductForID(uint id);
@@ -134,6 +136,7 @@ namespace GameLauncher
                 var p = new PadInfo();
                 p.Id = id;
                 p.Name = U8(Sdl3.SDL_GetGamepadNameForID(id));
+                try { p.Path = U8(Sdl3.SDL_GetGamepadPathForID(id)); } catch { }
                 p.Vendor = Sdl3.SDL_GetGamepadVendorForID(id);
                 p.Product = Sdl3.SDL_GetGamepadProductForID(id);
                 p.PlayerIndex = Sdl3.SDL_GetGamepadPlayerIndexForID(id);
@@ -401,9 +404,7 @@ namespace GameLauncher
             foreach (var q in List) if (q.Id == Leader) present = true;
             if (!present)
             {
-                // pads were opened again (a controller came or went): find player 1 by its GUID
-                foreach (var q in List) if (leaderGuid != null && q.Guid == leaderGuid) { Leader = q.Id; present = true; break; }
-                if (!present) return true;   // player 1 is gone: any pad may open the menu
+                return true;   // player 1's pad is gone: any pad may open the menu until it is back (Reopen finds it)
             }
             return p.Id == Leader;
         }
@@ -580,7 +581,7 @@ namespace GameLauncher
                     if (sel) for (int b = 0; b < ButtonCount; b++) if (b != Back && Sdl3.SDL_GetGamepadButton(p.Handle, b)) selDirty[i] = true;
                     if (sel && (r2 || Sdl3.SDL_GetGamepadAxis(p.Handle, 4) > 20000)) selDirty[i] = true;
                     // (only pads with a touchpad: on the others Select stays the game's own "-" button)
-                    if (!sel && selPrev[i] && !selDirty[i] && spec.TriggerSelectTap && p.HasTouchpad && selSw.ElapsedMilliseconds < 600) open = true;
+                    if (!sel && selPrev[i] && !selDirty[i] && spec.TriggerSelectTap && p.HasTouchpad && !OnlyChosen(p) && selSw.ElapsedMilliseconds < 600) open = true;
                     selPrev[i] = sel;
                     r1Prev[i] = r1; l1Prev[i] = l1; r2Prev[i] = r2;
                 }
@@ -716,27 +717,33 @@ namespace GameLauncher
         }
 
         // the players' pads by GUID, to find them again after the pads were opened again (their SDL ids change)
-        static uint[] orderFor; static string[] orderGuids;
+        static uint[] orderFor; static string[] orderGuids, orderPaths;
         /// opens the pads again (one came, went or came back) and finds the players' pads by GUID: player 1 keeps the menu,
-        /// the batteries keep P1, P2... Two identical pads (same GUID) keep their order.
+        /// the batteries keep P1, P2... Every id is new after Init, so a player's pad is the same GUID in the same place (Path) first, then the
+        /// same GUID among the pads no player has. A player whose pad is away keeps the place until it is back.
         public static void Reopen()
         {
             if (Order != null && Order.Length > 0 && orderFor != Order)
             {
-                orderFor = Order; orderGuids = new string[Order.Length];
-                for (int k = 0; k < Order.Length; k++) foreach (var p in List) if (p.Id == Order[k]) orderGuids[k] = p.Guid;
+                orderFor = Order; orderGuids = new string[Order.Length]; orderPaths = new string[Order.Length];
+                for (int k = 0; k < Order.Length; k++) foreach (var p in List) if (p.Id == Order[k]) { orderGuids[k] = p.Guid; orderPaths[k] = p.Path; }
             }
+            int lead = Order == null ? -1 : Array.IndexOf(Order, Leader);
             Shutdown(); Init(initDir);
             if (Order != null && orderFor == Order && orderGuids != null)
             {
                 var used = new HashSet<uint>();
-                for (int k = 0; k < Order.Length; k++)
-                {
-                    if (orderGuids[k] == null) continue;
-                    foreach (var p in List) if (p.Guid == orderGuids[k] && !used.Contains(p.Id)) { Order[k] = p.Id; used.Add(p.Id); break; }
-                }
+                var found = new bool[Order.Length];
+                for (int pass = 0; pass < 2; pass++)
+                    for (int k = 0; k < Order.Length; k++)
+                    {
+                        if (found[k] || orderGuids[k] == null || (pass == 0 && string.IsNullOrEmpty(orderPaths[k]))) continue;
+                        foreach (var p in List)
+                            if (p.Guid == orderGuids[k] && !used.Contains(p.Id) && (pass == 1 || p.Path == orderPaths[k])) { Order[k] = p.Id; orderPaths[k] = p.Path; used.Add(p.Id); found[k] = true; break; }
+                    }
             }
-            if (Leader != 0 && leaderGuid != null) foreach (var p in List) if (p.Guid == leaderGuid) { Leader = p.Id; break; }
+            if (lead >= 0) Leader = Order[lead];
+            else if (Leader != 0 && leaderGuid != null) foreach (var p in List) if (p.Guid == leaderGuid) { Leader = p.Id; break; }
         }
     }
 

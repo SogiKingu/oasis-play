@@ -233,7 +233,7 @@ public static class GameScan
         try { var h = new byte[256]; using (var fs = File.OpenRead(file)) fs.Read(h, 0, 256); var m = Regex.Match(Latin.GetString(h), @"(?<![A-Za-z0-9])([GRSDHW][A-Z0-9]{3}[A-Z0-9]{2})(?=[\x00\x01])"); return m.Success ? m.Groups[1].Value : null; }
         catch { return null; }
     }
-    internal static string? FirstOfM3u(string m3u) { try { var l = File.ReadLines(m3u).Select(x => x.Trim()).FirstOrDefault(x => x != ""); return l == null ? null : Path.Combine(Path.GetDirectoryName(m3u)!, OperatingSystem.IsWindows() ? l : l.Replace('\\', '/')); } catch { return null; } }
+    internal static string? FirstOfM3u(string m3u) { try { var l = File.ReadLines(m3u).Select(x => x.Trim()).FirstOrDefault(x => x != "" && x[0] != '#'); return l == null ? null : Path.Combine(Path.GetDirectoryName(m3u)!, OperatingSystem.IsWindows() ? l : l.Replace('\\', '/')); } catch { return null; } }
     static IEnumerable<string> Files(string dir, string pattern = "*") => Directory.Exists(dir) ? Directory.EnumerateFiles(dir, pattern) : Enumerable.Empty<string>();
     static IEnumerable<string> Dirs(string dir, string pattern = "*") => Directory.Exists(dir) ? Directory.EnumerateDirectories(dir, pattern) : Enumerable.Empty<string>();
 

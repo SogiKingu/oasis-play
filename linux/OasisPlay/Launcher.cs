@@ -395,7 +395,7 @@ public class GameSession
             else if (Pads.OwnMode(pad) == "share" && btn == Pads.Misc1 && !Pads.OnlyChosen(pad)) OpenMenu();
         }
         // Select on the touchpad: a quick press of Select alone opens the menu (pads with a touchpad: on the others Select stays the game's)
-        if (touchSel && pad != null && pad.HasTouchpad && mode == "touch")
+        if (touchSel && pad != null && pad.HasTouchpad && !Pads.OnlyChosen(pad))
         {
             bool s = Pads.Held(pad, Pads.Back);
             if (s && !selPrev) { selDirty = false; selAt = DateTime.Now; }

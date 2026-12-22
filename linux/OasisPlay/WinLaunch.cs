@@ -139,6 +139,9 @@ public sealed class WinGame
 
     WinGame(string emu, string core, string rom) { Emu = emu; Core = core; Rom = rom; coreAsked = core; }
 
+    /// PCSX2 opens no playlist: an .m3u's first disc (Launch.ps1 First-Disc, Emulators.cs on Linux)
+    string FirstDisc => Rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) && Setup.GameScan.FirstOfM3u(Rom) is { } d && File.Exists(d) ? d : Rom;
+
     // ---------------- the log: Tools\GameLauncher\logs\launcher.log, as Launch.ps1 writes it (and Oasis Play's own)
     string LogFile => Path.Combine(here, "logs", "launcher.log");
     void Log(string m)
@@ -154,7 +157,7 @@ public sealed class WinGame
     {
         ["retroarch"] = new(@"Emulators\RetroArch\retroarch.exe", g => new() { "-L", $@"cores\{g.Core}_libretro.dll", "--appendconfig=" + g.raCfg, g.Rom }, "retroarch"),
         ["duckstation"] = new(@"Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe", g => new() { "-batch", "-fullscreen", "--", g.Rom }, "sdlslots", @"Emulators\DuckStation\settings.ini", "duckstation-pad.txt", ("ControllerPorts", "MultitapMode", "Port1Only", "Disabled")),
-        ["pcsx2"] = new(@"Emulators\PCSX2\pcsx2-qt.exe", g => new() { "-batch", "-fullscreen", "--", g.Rom }, "sdlslots", @"Emulators\PCSX2\inis\PCSX2.ini", "pcsx2-pad.txt", ("Pad", "MultitapPort1", "true", "false")),
+        ["pcsx2"] = new(@"Emulators\PCSX2\pcsx2-qt.exe", g => new() { "-batch", "-fullscreen", "--", g.FirstDisc }, "sdlslots", @"Emulators\PCSX2\inis\PCSX2.ini", "pcsx2-pad.txt", ("Pad", "MultitapPort1", "true", "false")),
         ["rpcs3"] = new(@"Emulators\RPCS3\rpcs3.exe", g => new() { "--no-gui", g.Rom }, "rpcs3"),
         ["dolphin"] = new(@"Emulators\Dolphin\Dolphin.exe", g => new() { "-b", "-e", g.Rom }, "dolphin"),
         // no -f: Cemu's own fullscreen hides our menu and FPS counter; its window is made to cover the screen instead (Watch.ps1)
@@ -1118,7 +1121,8 @@ public sealed class WinGame
                 UndoGameSettings(); try { ApplyGameSettings(SaveGameSettings(w.Settings)); } catch (Exception e) { Log("game settings: " + e.Message); }
                 bool tsChanged = w.Settings.GetValueOrDefault("touchsel", "") != gsMine.GetValueOrDefault("touchsel", "");
                 gsMine.Clear(); foreach (var (k, x) in w.Settings) gsMine[k] = x;   // (the menu's next start shows them)
-                if (tsChanged && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad changed: the buttons again)
+                bool hm = MenuButton() == "home", mbChanged = hm != homeMenu; homeMenu = hm;   // (this game's own menu button changed: the emulator's own Home follows it)
+                if ((tsChanged || mbChanged) && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad changed: the buttons again)
                 w.SettingsChanged = false;
                 if (result == 2 && Emu == "retroarch") RaStart(true);   // back to the spot RetroArch kept when it closed
             }
