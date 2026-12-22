@@ -21,15 +21,21 @@ function V($s) { try { [version]($s.Trim() + $(if ($s.Trim() -notmatch '\.\d+\.'
 $vFrom = V $From; $vTo = V $To
 
 # the Arabic lines (English: the lines before the Arabic part) of each version newer than the old one (newest first, as in the file)
-$sections = @(); $cur = $null; $inAr = $false; $inEn = $false
+# (each version: "### العربية" in a right-to-left part, then "### English"; the points sit under "**✨ الجديد**" / "**🔧 تحسينات**" /
+# "**🐛 إصلاحات**" and each gets its group's mark here. The older layout: English first, a mark at the start of each point)
+$sections = @(); $cur = $null; $inAr = $false; $inEn = $false; $mark = ''
 foreach ($l in (Get-Content $md -Encoding UTF8)) {
-  if ($l -match '^##\s+(\S+)') { $cur = [pscustomobject]@{ Ver = $matches[1]; Lines = New-Object Collections.Generic.List[string] }; $sections += $cur; $inAr = $false; $inEn = $true; continue }
+  if ($l -match '^##\s+(\S+)') { $cur = [pscustomobject]@{ Ver = $matches[1]; Lines = New-Object Collections.Generic.List[string] }; $sections += $cur; $inAr = $false; $inEn = $true; $mark = ''; continue }
   if (-not $cur) { continue }
   if ($l -match '^For \*\*Linux\*\* only|^لـ\*\*لينكس\*\* بس') { $cur.Lines.Clear(); $cur = $null; continue }   # a Linux-only version (0.17.1): nothing in it for this PC
-  if ($l -match '<div dir="rtl"') { $inAr = $true; $inEn = $false; continue }
+  if ($l -match '<div dir="rtl"' -or $l.StartsWith('### العربية')) { $inAr = $true; $inEn = $false; $mark = ''; continue }
+  if ($l.StartsWith('### English')) { $inEn = $true; $inAr = $false; $mark = ''; continue }
   if ($l -match '</div>') { $inAr = $false; continue }
+  if ($l -match '^\*\*(✨|🔧|🐛)') { $mark = $matches[1]; continue }
   # the changes only (not the "For Windows and Linux" line), and not the ones marked for Linux only
-  if ($(if ($global:OasisLang -eq 'en') { $inEn } else { $inAr }) -and $l -match '^\s*[-*]\s' -and $l -notmatch '\((Linux only|لينكس بس|Linux|لينكس)\)') { $cur.Lines.Add($l) }
+  if ($(if ($global:OasisLang -eq 'en') { $inEn } else { $inAr }) -and $l -match '^\s*[-*]\s' -and $l -notmatch '\((Linux only|لينكس بس|Linux|لينكس)\)') {
+    if ($mark -and $l -notmatch '^\s*[-*]\s*(✨|🔧|🐛)') { $l = $l -replace '^(\s*[-*]\s+)', "`${1}$mark " }
+    $cur.Lines.Add($l) }
 }
 $show = @($sections | Where-Object { $v = V $_.Ver; $v -and (-not $vFrom -or $v -gt $vFrom) -and (-not $vTo -or $v -le $vTo) -and $_.Lines.Count })
 if (-not $show.Count) { return }
@@ -55,7 +61,7 @@ function Pill($text, $bg, $fg, $line) {
 }
 
 # the changes, each in its group by the mark at its start; 8 at most (a PC that missed updates still gets a card that reads well)
-$groups = @([pscustomobject]@{ Mark = '✨'; Head = (L 'جديد' 'New'); Lines = New-Object Collections.Generic.List[string] },
+$groups = @([pscustomobject]@{ Mark = '✨'; Head = (L 'الجديد' 'New'); Lines = New-Object Collections.Generic.List[string] },
             [pscustomobject]@{ Mark = '🔧'; Head = (L 'تحسينات' 'Improvements'); Lines = New-Object Collections.Generic.List[string] },
             [pscustomobject]@{ Mark = '🐛'; Head = (L 'إصلاحات' 'Fixes'); Lines = New-Object Collections.Generic.List[string] })
 # (several versions missed: the new things first, then the improvements, then the fixes, each newest first; a PC on 0.26 gets 0.27's

@@ -388,18 +388,26 @@ public static class SelfUpdate
     public static List<(string ver, List<string> lines)> News(string from, string to)
     {
         var md = NewsFile; var o = new List<(string, List<string>)>(); if (!File.Exists(md)) return o;
-        (string ver, List<string> lines)? cur = null; bool ar = false, en = false;   // English: the lines before the Arabic part
+        // each version: "### العربية" (in a right-to-left part) then "### English"; the points sit under "**✨ الجديد**" / "**🔧 تحسينات**" /
+        // "**🐛 إصلاحات**" and each gets its group's mark here (the older layout: English first, a mark at the start of each point)
+        (string ver, List<string> lines)? cur = null; bool ar = false, en = false; var mark = "";
         foreach (var l in File.ReadLines(md))
         {
-            var m = Regex.Match(l, @"^##\s+(\S+)"); if (m.Success) { cur = (m.Groups[1].Value, new List<string>()); o.Add(cur.Value); ar = false; en = true; continue; }
+            var m = Regex.Match(l, @"^##\s+(\S+)"); if (m.Success) { cur = (m.Groups[1].Value, new List<string>()); o.Add(cur.Value); ar = false; en = true; mark = ""; continue; }
             if (cur == null) continue;
             if (Regex.IsMatch(l, OtherOs ? @"^For \*\*Linux\*\* only|^لـ\*\*لينكس\*\* بس" : @"^For \*\*Windows\*\* only|^لـ\*\*ويندوز\*\* بس")) { cur.Value.lines.Clear(); cur = null; continue; }   // a version for the other system only: nothing in it for this PC
-            if (l.Contains("<div dir=\"rtl\"")) { ar = true; en = false; continue; }
+            if (l.Contains("<div dir=\"rtl\"") || l.StartsWith("### العربية")) { ar = true; en = false; mark = ""; continue; }
+            if (l.StartsWith("### English")) { en = true; ar = false; mark = ""; continue; }
             if (l.Contains("</div>")) { ar = false; continue; }
+            if (Regex.Match(l, @"^\*\*(✨|🔧|🐛)") is { Success: true } g) { mark = g.Groups[1].Value; continue; }
             // the changes only (not the "For Windows and Linux" line), and not the ones marked for Windows only;
             // the bold name stays marked ("**name**: the rest"): the window shows the names apart; a line under another starts with two spaces
             if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, OtherOs ? @"\((Linux only|لينكس بس|Linux|لينكس)\)" : @"\((Windows only|ويندوز بس|Windows|ويندوز)\)"))
-                cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", ""));
+            {
+                var t = Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", "");
+                if (mark != "" && !Regex.IsMatch(t, @"^(✨|🔧|🐛)")) t = mark + " " + t;
+                cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + t);
+            }
         }
         var vf = V(from); var vt = V(to);
         return o.Where(s => V(s.Item1) is { } v && (vf == null || v > vf) && (vt == null || v <= vt) && s.Item2.Count > 0).ToList();
@@ -421,7 +429,7 @@ public class WhatsNewWindow : Window
         else { SystemDecorations = SystemDecorations.None; WindowState = WindowState.FullScreen; Topmost = true; Background = Ui.B("#0D0F13"); }
 
         // each line as the reader sees it: "**name**: the rest" becomes "name: the rest"; the mark at its start says its group
-        var groups = new List<(string mark, string head, List<string> lines)> { ("✨", Tr("جديد", "New"), new()), ("🔧", Tr("تحسينات", "Improvements"), new()), ("🐛", Tr("إصلاحات", "Fixes"), new()) };
+        var groups = new List<(string mark, string head, List<string> lines)> { ("✨", Tr("الجديد", "New"), new()), ("🔧", Tr("تحسينات", "Improvements"), new()), ("🐛", Tr("إصلاحات", "Fixes"), new()) };
         // (several versions missed: the new things first, then the improvements, then the fixes, each newest first; a PC on 0.26 gets
         // 0.27's new look on the card, not only the fixes of the versions after it)
         int all = 0; var cand = new List<(int g, string text)>();

@@ -53,8 +53,8 @@ public class UpdateAsk : Window
         foreach (var l in md.Split('\n'))
         {
             if (Regex.IsMatch(l, @"^##\s")) { if (seen) break; seen = true; continue; }   // (a CHANGELOG: only its first version)
-            if (l.Contains("<div dir=\"rtl\"")) { ar = true; continue; }
-            if (l.Contains("</div>")) { ar = false; continue; }
+            if (l.Contains("<div dir=\"rtl\"") || l.StartsWith("### العربية")) { ar = true; continue; }
+            if (l.Contains("</div>") || l.StartsWith("### English")) { ar = false; continue; }
             if (ar != !Lang.En || !Regex.IsMatch(l, @"^\s*[-*]\s")) continue;
             var t = Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("**", "").Replace("`", "");
             t = Regex.Replace(t, @"^(✨|🔧|🐛|🙏)\s*", "");
