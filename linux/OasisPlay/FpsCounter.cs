@@ -61,6 +61,10 @@ public static class FpsCounter
     static void Write()
     {
         int f = Math.Max(20, height / 30);   // (a 30th of the screen's height, on every screen; Fps.cs the same)
+        // MangoHud puts the number's right end 1.9 font sizes after its column's start: in the 2nd of 3 columns it ends just inside a pill
+        // as wide as Windows' (of 2 columns: cut off, even "60"); with the "»" there is room only in the 2nd of 2, in a pill of 40/9.
+        // The padding makes the pill as high as Windows' (10/9; its own is 45 of 40 at 1080). Measured on the Steam Deck, 20 to 48 px
+        var pad = (0.025 - 9.0 / f).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
         var c = $"""
             font_file={Path.Combine(Dir, Font)}
             font_size={f}
@@ -71,8 +75,9 @@ public static class FpsCounter
             engine_color=5FE0D2
             text_outline=0
             round_corners={f * 2 / 3}
-            width={(fast ? f * 4 : f * 10 / 3)}
-            table_columns=2
+            width={(fast ? f * 40 / 9 : f * 10 / 3)}
+            table_columns={(fast ? 2 : 3)}
+            cellpadding_y={pad}
             legacy_layout=0
             gpu_stats=0
             cpu_stats=0
