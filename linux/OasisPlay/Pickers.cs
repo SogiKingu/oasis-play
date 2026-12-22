@@ -115,7 +115,7 @@ public static class Pickers
         w.Width = Math.Min(Math.Max(806 * k, need), most);
         w.Content = new Border { Background = look.CardBg, BorderBrush = look.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Ds.RBox * k * 1.2), Padding = new Thickness(28 * k, 0), Child = inner };
         w.Position = new PixelPoint(s.X + (int)((s.Width - w.Width * sc) / 2), s.Y + (int)(s.Height * 0.04));
-        if (Pads.SteamGameMode) OverGame(w);
+        if (OperatingSystem.IsLinux()) OverGame(w);
         w.Show(); DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms)); Test(w, "notice");
     }
 
@@ -125,7 +125,8 @@ public static class Pickers
     [DllImport("libX11.so.6")] static extern int XCloseDisplay(IntPtr d);
     [DllImport("libX11.so.6")] static extern int XChangeWindowAttributes(IntPtr d, nuint w, nuint mask, ref XAttrs a);
     /// Steam's Game Mode (gamescope) shows one window, blown up to the whole screen: the notice took the game's place, only a piece of it to be
-    /// seen. As a pop-up (override-redirect, set before it shows) it is drawn over the game, in its own size and place (Steam Deck, 2026-12-22)
+    /// seen. As a pop-up (override-redirect, set before it shows) it is drawn over the game, in its own size and place (Steam Deck, 2026-12-22).
+    /// On a desktop (KDE) it took the front from the game, and the taskbar came up over it until the notice went: a pop-up never does
     static void OverGame(Window w)
     {
         try
