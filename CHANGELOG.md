@@ -26,6 +26,7 @@
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
 - رجع الصوت لألعاب RetroArch في ويندوز الجديد (ويندوز بس)
 - تنبيهات اللعب تطلع كاملة، وما عادت تغطي اللعبة في وضع الألعاب على Steam Deck (لينكس بس)
+- شريط المهام ما عاد يطلع فوق اللعبة مع التنبيهات (لينكس بس)
 - فك الفريمات وإعادة اللعبة صاروا يشتغلون في ألعاب جيم كيوب و Wii (لينكس بس)
 - بعض ألعاب PSP وألعاب الأقراص ما كانت تفتح، والحين تفتح (لينكس بس)
 
@@ -53,6 +54,7 @@ For **Windows** and **Linux**, unless a point says one.
 - The setup takes the whole Switch firmware, and the newest copy of each file
 - RetroArch games have sound on a new Windows (Windows only)
 - Notices during a game show their whole text, and no longer cover the game in the Steam Deck's Game Mode (Linux only)
+- The taskbar no longer comes up over the game with a notice (Linux only)
 - Frame Unlock and Restart now work in GameCube and Wii games (Linux only)
 - Some PSP and disc games that didn't open now do (Linux only)
 
