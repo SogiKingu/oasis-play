@@ -29,7 +29,19 @@ public static class Paths
     public static string? RootOverride;
     public static string Root
     {
-        get { if (RootOverride != null) return RootOverride; try { var r = File.ReadAllText(Path.Combine(Config, "root.txt")).Trim(); if (Directory.Exists(r)) return r; } catch { } return Home; }
+        get { if (RootOverride != null) return RootOverride; try { var r = File.ReadAllText(Path.Combine(Config, "root.txt")).Trim(); if (Directory.Exists(r)) return r; } catch { } return Own ?? Home; }
+    }
+    /// Linux: the Oasis Play folder this program is in (<root>/Tools/oasis-play, installed.json beside it), or null. A system with no
+    /// root.txt (reset or new, the SD card or drive with Oasis Play kept) still finds its folder when the program is run from there.
+    /// (Windows keeps everything in its folder, and its setup looks for <drive>\Emulation itself: Found.ps1)
+    public static string? Own
+    {
+        get
+        {
+            if (!OperatingSystem.IsLinux()) return null;
+            try { var d = Path.GetDirectoryName(Environment.ProcessPath); if (d != null && Path.GetFileName(d) == "Tools" && File.Exists(Path.Combine(d, "installed.json"))) return Path.GetDirectoryName(d); } catch { }
+            return null;
+        }
     }
     /// an emulator's AppImage: <root>/Emulators, else ~/Emulators
     public static string Emu(string file) { var a = Path.Combine(Root, "Emulators", file); return File.Exists(a) ? a : Path.Combine(Home, "Emulators", file); }

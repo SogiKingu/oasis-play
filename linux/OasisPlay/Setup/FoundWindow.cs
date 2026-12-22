@@ -2,7 +2,8 @@
 // and offers "Update and repair": this setup's program goes in the same way as an update (SelfUpdate.InstallFrom), then the checks of
 // Settings > "Check and fix" run and what is missing comes back (Repair.Fix). Games, saves, players and every choice made in Settings
 // stay as they are. "Or install a new copy somewhere else": the setup's pages, as before.
-//   Find(): the installed folder (~/.config/oasis-play/root.txt with Tools/oasis-play in it), or null; null too when this setup IS that program
+//   Find(): the installed folder (~/.config/oasis-play/root.txt with Tools/oasis-play in it), or null; null too when this setup IS that program.
+//   With no root.txt (a reset or new system), the copy this program is in and the ones on the drives plugged in (FindAll)
 //   setup --found [running|work|done] --shot <file.png>: a picture of the window in that state (tests)
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -19,16 +20,41 @@ namespace OasisPlay.Setup;
 
 public class FoundWindow : Window
 {
-    public static string? Find()
+    public static string? Find() => FindAll().FirstOrDefault();
+    /// every copy on this PC: root.txt's, then, when this system does not know one (a reset or new system: the SD card or drive with
+    /// Oasis Play kept, like Windows' Found.ps1 looks at <drive>\Emulation), the one this program is in and the ones on the drives
+    /// plugged in (/run/media/<user>/<drive>, /media, /mnt and the home folder: the drive itself, its Emulation or OasisPlay folder)
+    public static List<string> FindAll()
     {
+        var r = new List<string>(); var seen = new HashSet<string>();
+        static bool Ok(string d) => File.Exists(Path.Combine(d, "Tools", "oasis-play")) && File.Exists(Path.Combine(d, "Tools", "installed.json"));
+        void Add(string d) { try { d = d.TrimEnd('/'); if (d == "" || !Ok(d)) return; if (seen.Add(Paths.Real(d))) r.Add(d); } catch { } }
+        string? known = null;
         try
         {
-            var f = Path.Combine(Paths.Config, "root.txt"); if (!File.Exists(f)) return null;
-            var r = File.ReadAllText(f).Trim().TrimEnd('/'); if (r == "") return null;
-            var prog = Path.Combine(r, "Tools", "oasis-play"); if (!File.Exists(prog)) return null;
-            return Paths.Real(prog) == Paths.Real(Environment.ProcessPath!) ? null : r;   // (the installed program itself: Settings and the rest)
+            var f = Path.Combine(Paths.Config, "root.txt");
+            if (File.Exists(f)) { var k = File.ReadAllText(f).Trim().TrimEnd('/'); if (k != "" && File.Exists(Path.Combine(k, "Tools", "oasis-play"))) known = k; }
         }
-        catch { return null; }
+        catch { }
+        var me = Paths.Real(Environment.ProcessPath!);
+        if (known != null) { if (Paths.Real(Path.Combine(known, "Tools", "oasis-play")) != me) Add(known); return r; }   // (the installed program itself: Settings and the rest)
+        if (Paths.Own is { } own) Add(own);
+        var user = Environment.UserName;
+        var drives = new List<string>();
+        foreach (var b in new[] { Path.Combine("/run/media", user), Path.Combine("/media", user), "/run/media", "/media", "/mnt" })
+            try { if (Directory.Exists(b)) drives.AddRange(Directory.GetDirectories(b)); } catch { }
+        drives.Add(Paths.Home);
+        foreach (var d in drives) { Add(d); Add(Path.Combine(d, "Emulation")); Add(Path.Combine(d, "OasisPlay")); }
+        return r;
+    }
+    /// the version of the copy in a folder (Tools/oasis-version.txt), "" when not from a release
+    public static string Version(string root) { try { var f = Path.Combine(root, "Tools", "oasis-version.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } }
+    /// how many games a copy has (its game lists: quick), to tell copies apart, as Found.ps1 does
+    public static int Games(string root)
+    {
+        int n = 0;
+        try { var gl = Path.Combine(root, "ES-DE", "ES-DE", "gamelists"); if (Directory.Exists(gl)) foreach (var f in Directory.GetFiles(gl, "gamelist.xml", SearchOption.AllDirectories)) n += System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "<game[ >]").Count; } catch { }
+        return n;
     }
     /// what of Oasis Play is open now (ES-DE, the games, an emulator): a program started from the install folder
     public static List<string> Running(string root)
@@ -58,8 +84,14 @@ public class FoundWindow : Window
         bool copied = false, failed = false;
         try
         {
+            // this system's Oasis Play from now on (root.txt): on a reset or new system it was lost with the home folder, and the copy on the
+            // SD card or drive came back only through this; everything below (the checks, the fixes) works on Paths.Root
+            var cfg = Path.Combine(Paths.Config, "root.txt");
+            string was = ""; try { was = File.Exists(cfg) ? File.ReadAllText(cfg).Trim() : ""; } catch { }
+            if (was.TrimEnd('/') != root.TrimEnd('/')) { Directory.CreateDirectory(Paths.Config); File.WriteAllText(cfg, root); Ui.Log($"found: root.txt {root} (was {(was == "" ? "none" : was)})"); }
             var dir = Path.GetDirectoryName(Environment.ProcessPath!)!;
-            if (!older && mine != "") { say("Copying Oasis Play's files", "جاري نسخ ملفات Oasis Play"); copied = SelfUpdate.InstallFrom(dir); if (!copied) failed = true; }
+            bool self = Paths.Real(dir) == Paths.Real(Path.Combine(root, "Tools"));   // (the copy's own program, run from its folder: nothing to copy)
+            if (!older && mine != "" && !self) { say("Copying Oasis Play's files", "جاري نسخ ملفات Oasis Play"); copied = SelfUpdate.InstallFrom(dir); if (!copied) failed = true; }
             say("Checking everything Oasis Play needs", "جاري فحص كل شي يحتاجه Oasis Play");
             var fix = Repair.Checks(catalog).Where(c => !c.ok && c.fix != null && !(copied && c.id == "program")).Select(c => c.fix!).Distinct().ToList();
             if (fix.Count > 0) { Ui.Log("found: fixing " + string.Join(",", fix)); Repair.Fix(fix, (en, ar) => { if (en.Contains("failed")) failed = true; say(en, ar); }); }

@@ -283,6 +283,14 @@ public static class Program
     {
         // oasis-play sdl2-probe <file> (Windows, hidden, from WinLaunch.cs): SDL2's controller order for RetroArch, Flycast, melonDS and Cemu
         if (args.FirstOrDefault() == "sdl2-probe") return WinPad.Probe(args.Skip(1).FirstOrDefault());
+        // Linux: the program opened in its own folder with nothing after it (<root>/Tools/oasis-play, double-clicked on the SD card or drive):
+        // the games; on a reset or new system that does not know this copy (no root.txt for it), the setup's "Oasis Play is already here",
+        // whose "Check and fix" puts back what was in the home folder (FoundWindow.Work). Before, it opened a test window (menu-demo)
+        if (args.Length == 0 && Paths.Own is { } own)
+        {
+            string known = ""; try { known = File.ReadAllText(Path.Combine(Paths.Config, "root.txt")).Trim().TrimEnd('/'); } catch { }
+            args = new[] { known == own.TrimEnd('/') ? "play" : "setup" };
+        }
         App.Args = args;
         Timing.Mark("main: " + string.Join(' ', args.Take(1)));
         // the Oasis Play folder given (Windows: Start-Games passes --root to the browser, the controller check, the update question; a

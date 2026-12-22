@@ -29,7 +29,7 @@ public partial class SettingsView
         static List<WinSetup.Copy> Look()
         {
             if (OperatingSystem.IsWindows()) return WinSetup.Active ? WinSetup.Find() : new();
-            return FoundWindow.Find() is { } r ? new() { new(r, SelfUpdate.Have, 0) } : new();
+            return FoundWindow.FindAll().Select(r => new WinSetup.Copy(r, FoundWindow.Version(r), FoundWindow.Games(r))).ToList();   // (each copy's own version: on a reset system root.txt is not there)
         }
         if (a.Contains("--found")) { SuFound(Look()); return; }   // (a picture of it: there before the window opens)
         Task.Run(Look).ContinueWith(t => Dispatcher.UIThread.Post(() => { if (t.Result.Count > 0 && !running && !finished) SuFound(t.Result); }));

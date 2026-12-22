@@ -149,6 +149,24 @@ public static class Repair
         nb = nb.Distinct().ToList();
         r.Add(new("bios", nb.Count == 0, "ملفات النظام (BIOS) ونظام الجهاز", "BIOS and firmware", nb.Count == 0 ? "كل اللي تحتاجه الأجهزة اللي اخترتها موجود." : "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): " + string.Join("، ", nb),
             nb.Count == 0 ? "Everything the systems you chose need is here." : "Missing (put it in the BIOS folder; each folder has a file that says what it needs): " + string.Join(", ", nb), null));
+        // 4b. the PS3 system in RPCS3 (in the home folder: a reset or new system with the SD card or drive kept has none), from the
+        //     PS3UPDAT.PUP the setup put in the BIOS folder
+        var p3 = Path.Combine(Paths.Root, "BIOS", "PS3");
+        var pup = sys.Contains("ps3") && emus.Contains("RPCS3") && Directory.Exists(p3) ? Directory.GetFiles(p3).FirstOrDefault(f => f.EndsWith(".pup", StringComparison.OrdinalIgnoreCase)) : null;
+        if (pup != null)
+        {
+            bool fw = File.Exists(Path.Combine(EmuDirs.Rp, "dev_flash", "vsh", "etc", "version.txt"));
+            r.Add(new("ps3fw", fw, "نظام PS3 في RPCS3", "The PS3 system in RPCS3", fw ? "مثبّت." : "مو مثبّت: يتثبّت من ملفه في مجلد BIOS، ونافذة RPCS3 تفتح دقيقة وتتقفل لحالها.",
+                fw ? "Installed." : "Not installed: it goes in from its file in the BIOS folder; RPCS3's window opens for a minute and closes by itself.", fw ? null : "ps3fw"));
+        }
+        // 4c. Oasis Play in Steam (chosen in the setup; on SteamOS always): a reset system's new Steam has none
+        var mineExe = Path.Combine(Tools, "oasis-play");
+        if (((bool?)inst["steam"] ?? SteamShortcut.SteamOs) && SteamShortcut.SteamDir() != null)
+        {
+            bool st = SteamShortcut.Has(mineExe);
+            r.Add(new("steam", st, "Oasis Play في Steam", "Oasis Play in Steam", st ? "موجود في مكتبة Steam." : "مو موجود في مكتبة Steam: يرجع له، وSteam يتقفل ويفتح لحاله.",
+                st ? "In the Steam library." : "Not in the Steam library: it goes back in; Steam closes and opens again by itself.", st ? null : "steam"));
+        }
         // 5. the menu icons
         var ic = Icons.Where(i => !File.Exists(Path.Combine(Apps, i.file))).Select(i => i.name).ToList();
         r.Add(new("shortcuts", ic.Count == 0, "أيقونات القائمة وسطح المكتب", "The menu and desktop icons", ic.Count == 0 ? "موجودة." : "ناقص: " + string.Join("، ", ic), ic.Count == 0 ? "There." : "Missing: " + string.Join(", ", ic), ic.Count > 0 ? "shortcuts" : null));
@@ -193,6 +211,21 @@ public static class Repair
                         foreach (var l in Lists().Where(x => !Readable(x) && Path.GetFileName(x) == "gamelist.xml"))
                         { var to = Path.Combine(bk, Path.GetRelativePath(EsData, l)); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Move(l, to, true); }
                         GameList.Build(Ui.Log, force: true); Players.SyncTile();
+                        break;
+                    }
+                    case "ps3fw":
+                    {
+                        say("Installing the PS3 system: RPCS3's window opens and closes by itself", "جاري تثبيت نظام PS3: نافذة RPCS3 تفتح وتتقفل لحالها");
+                        var p3 = Path.Combine(Paths.Root, "BIOS", "PS3");
+                        var pup = Directory.Exists(p3) ? Directory.GetFiles(p3).FirstOrDefault(x => x.EndsWith(".pup", StringComparison.OrdinalIgnoreCase)) : null;
+                        if (pup != null) Installer.Ps3Firmware(pup, Ui.Log);
+                        break;
+                    }
+                    case "steam":
+                    {
+                        say("Putting Oasis Play in Steam", "جاري إضافة Oasis Play لـ Steam");
+                        var icons = Path.Combine(Tools, "icons");
+                        Ui.Log("repair: " + SteamShortcut.Add(Path.Combine(Tools, "oasis-play"), Path.Combine(icons, "oasis-play.png"), Path.Combine(icons, "steam")));
                         break;
                     }
                     case "media":

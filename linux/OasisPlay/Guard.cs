@@ -392,6 +392,12 @@ public static class Guard
         if (li && Directory.Exists(sk))
             foreach (var k in Directory.GetFiles(sk, "*.keys"))
             { var to = Path.Combine(LiData, "keys", Path.GetFileName(k)); if (!SameFile(k, to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(k, to, true); Log("Switch " + Path.GetFileName(k)); } }
+        // the Switch firmware picked in the setup (<root>/BIOS/Switch/Firmware) when Lichii has none: a reset or new system with the SD card
+        // or drive kept (Lichii's nand is in the home folder; without it no Switch game starts)
+        var sf = Path.Combine(R, "BIOS/Switch/Firmware"); var reg = Path.Combine(LiData, "nand/system/Contents/registered");
+        if (li && Directory.Exists(sf) && !(Directory.Exists(reg) && Directory.EnumerateFiles(reg, "*.nca").Any()))
+            try { var fw = Directory.GetFiles(sf).Where(f => f.EndsWith(".nca", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)).ToList(); if (fw.Count > 0) Setup.Installer.SwitchFirmware(fw, m => Log(m)); }
+            catch (Exception e) { Log("Switch firmware: " + e.Message); }
         try { SwitchProfile(Path.Combine(LiData, "nand")); } catch (Exception e) { Log("Switch profile: " + e.Message); }   // Switch saves from another PC: under the same profile here
 
         });
