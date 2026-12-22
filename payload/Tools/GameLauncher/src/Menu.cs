@@ -44,6 +44,7 @@ namespace GameLauncher
         // play time (Settings > Players, a child's account): the game closes at Deadline (DateTime ticks, 0 = no end);
         // TimeKeepsSpot: the emulator keeps the spot when it closes (RetroArch, DuckStation, PCSX2), else the player gets 3 minutes to save
         public long Deadline; public bool TimeKeepsSpot;
+        public bool AskClose;                // the next start does not go on from here: "Close Game" and "Switch Player" ask first (ClosePage)
         public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
         public string Manual = "";          // the game's manual (manual.ps1): the folder of its pages (001.jpg...; pages.txt once all are made), "" = none
         // a handheld or laptop (Settings > Playing > Handheld device, Tools\handheld.json): its battery in the menu and notices (Device),
@@ -848,8 +849,15 @@ namespace GameLauncher
                     case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
                     case "Mute": tap(m.Mute); done = true; break;
                     case "Restart": form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; break;
-                    case "Player": result = SwitchPlayer; done = true; break;
-                    case "Close": result = CloseGame; done = true; break;
+                    case "Player":
+                    case "Close":
+                        {
+                            string id = ids[form.Sel]; int r = m.AskClose ? ClosePage(form, m, id, pollButton) : 1;
+                            if (r == 1) { result = id == "Player" ? SwitchPlayer : CloseGame; done = true; }
+                            else if (r == 0) done = true;   // keep playing
+                            else { form.TitleEn = "Menu"; form.TitleAr = "القائمة"; form.FootEn = "✕ Select      ○ Back"; form.FootAr = "✕ اختيار     ○ رجوع"; form.Rows = rows; form.Sel = ids.IndexOf(id); form.FirstRow = 0; form.Fix(); form.Status = ""; form.Refresh(); }
+                            break;
+                        }
                 }
             }
             }
@@ -1225,7 +1233,7 @@ namespace GameLauncher
                 if (asked < sel) { asked++; return 12; }
                 using (var bmp = new Bitmap(w, h)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, w, h)); bmp.Save(png); } return 1;
             };
-            if (page == "cheats") CheatPage(f, m, poll, new HashSet<int>()); else if (page == "settings") SettingsPage(f, m, poll); else { f.Rows = main; f.LookOff = true; f.Sel = sel; asked = sel; poll(); }
+            if (page == "cheats") CheatPage(f, m, poll, new HashSet<int>()); else if (page == "settings") SettingsPage(f, m, poll); else if (page == "close") ClosePage(f, m, "Close", poll); else { f.Rows = main; f.LookOff = true; f.Sel = sel; asked = sel; poll(); }
             f.Dispose();
         }
         /// moves in a preview: the look's own presses (d-pad 11-14, L1 9, R1 10)
@@ -1252,6 +1260,26 @@ namespace GameLauncher
         }
 
         // ---------------- cheat page ----------------
+        /// closing (or another player) where the spot is not kept: asked first, "Keep playing" chosen. 0 = keep playing, 1 = close, -1 = back to the menu
+        static int ClosePage(MenuForm form, MenuSpec m, string id, Func<int> poll)
+        {
+            string why = m.Save != "" ? "What you haven't saved is lost. ○ goes back to the menu to save first|اللي ما حفظته يروح. ارجع بزر ○ للقائمة واحفظ أول"
+                                      : "What you haven't saved is lost. Save inside the game first|اللي ما حفظته يروح. احفظ من داخل اللعبة أول";
+            var rows = new List<Row> { new Row { En = "Keep playing", Ar = "كمّل اللعب", Hint = why },
+                id == "Player" ? new Row { En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new Row { En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
+            form.TitleEn = "Did you save?"; form.TitleAr = "حفظت لعبتك؟"; form.FootEn = "✕ Select      ○ Back"; form.FootAr = "✕ اختيار     ○ رجوع";
+            form.Rows = rows; form.Sel = 0; form.FirstRow = 0; form.Status = ""; form.Refresh();
+            while (true)
+            {
+                Application.DoEvents();
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }
+                if (b < 0) { Thread.Sleep(30); continue; }
+                int btn = b % 100;
+                if (btn == 11 || btn == 12) { form.Sel = 1 - form.Sel; form.Fix(); form.Refresh(); continue; }
+                if (btn == 1 || btn == 20 || btn == 4 || btn == 15 || btn == 5) return -1;
+                if (btn == 0) return form.Sel;
+            }
+        }
         static int CheatPage(MenuForm form, MenuSpec m, Func<int> poll, HashSet<int> raFlips)
         {
             var old = new int[m.Cheats.Count]; for (int i = 0; i < old.Length; i++) old[i] = m.Cheats[i].Value;
@@ -1289,7 +1317,8 @@ namespace GameLauncher
             while (true)
             {
                 Application.DoEvents();
-                int b = poll(); if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (a key or a click)
+                if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + rows.Count - 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
@@ -1381,7 +1410,8 @@ namespace GameLauncher
             while (true)
             {
                 Application.DoEvents();
-                int b = poll(); if (b < 0) { Thread.Sleep(30); continue; }
+                int b = poll(); if (b < 0) { b = form.TakeTyped(); if (b >= 0 && Pads.Busy()) b = -1; }   // (a key or a click)
+                if (b < 0) { Thread.Sleep(30); continue; }
                 int btn = b % 100;
                 if (btn == 11) { form.Sel = (form.Sel + rows.Count - 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }
                 if (btn == 12) { form.Sel = (form.Sel + 1) % rows.Count; form.Status = ""; form.Fix(); form.Refresh(); continue; }

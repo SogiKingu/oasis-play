@@ -103,6 +103,7 @@ public sealed partial class LibraryWindow
     /// the update question on the card: 0 = update now, 1 = go on without it
     void AskChoose(int i)
     {
+        if (driveAsk > 0) { DriveChoose(i); return; }
         if (update is not { } up || card.Busy) return;
         // (asked by the starter, --ask-update: the answer is the starter's to act on; asked from the top bar's line: here, UpdateNow
         // closes the games, puts it in and opens them again)
@@ -126,7 +127,22 @@ public sealed partial class LibraryWindow
             });
         });
     }
-    /// a button or key while getting ready: only the update question takes them
+    /// the saves' drive is not connected (Start.cs AskDrive): 0 = connected now, look again, 1 = go on without it
+    int driveAsk;
+    void DriveCard(int n)
+    {
+        if (n == driveAsk) return; driveAsk = n;
+        card.Ask(Lang.Tr("قرص ملفات الحفظ مو موصّل", "Your saves' drive isn't connected"), Lang.Tr("وصّله ونكمل لحالنا.", "Connect it and we go on by ourselves."), new(),
+            new[] { (Lang.Tr("وصّلته، شيّك", "It's connected, check"), Lang.Tr("تلقى ملفات حفظك مثل ما هي.", "Your saves are there as you left them.")),
+                    (Lang.Tr("كمّل بدونه", "Go on without it"), Lang.Tr("تبدأ بدون حفظك القديم، ويرجع لما توصّل القرص.", "You start without your old saves. They come back once it's connected.")) });
+        if (n > 1) card.Note(Lang.Tr("ما لقيناه للحين. تأكد إنه موصّل ومفتوح.", "Still not found. Check it's plugged in and opened."), true);
+        Ui.Log("library: the saves' drive is asked about (" + n + ")");
+    }
+    void DriveChoose(int i)
+    {
+        try { File.WriteAllText(OasisPlay.Start.DriveFile, i == 0 ? "retry" : "without"); } catch (Exception e) { Ui.Log("library: drive answer: " + e.Message); }
+    }
+    /// a button or key while getting ready: only a question takes them
     void StartingPress(int b)
     {
         if (!card.Asking || card.Busy) return;
@@ -144,6 +160,8 @@ public sealed partial class LibraryWindow
         string s = ""; try { if (File.Exists(startFile)) s = File.ReadAllText(startFile!).Trim(); } catch { }
         bool gone = false;
         if (startWorker > 0) try { gone = Process.GetProcessById(startWorker).HasExited; } catch { gone = true; }
+        if (s.StartsWith("@drive") && !gone && int.TryParse(s[6..], out var dn)) { startAt = DateTime.Now; DriveCard(dn); }   // (waits as long as it takes)
+        else if (driveAsk > 0) { driveAsk = 0; card.EndAsk(); }
         if (s == "@done" || gone || DateTime.Now - startAt > TimeSpan.FromMinutes(25)) { if (card.Asking) Answer("later"); StartingEnd(gone && s != "@done" ? "starter gone" : "done"); return; }
         if (s != "" && !s.StartsWith('@') && !card.Asking) card.Say(s);
         if (snapTick++ % 5 == 0) Snap();

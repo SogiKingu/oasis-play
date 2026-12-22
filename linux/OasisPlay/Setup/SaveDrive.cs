@@ -146,6 +146,8 @@ public static class SaveDrive
     }
 
     static string AwayFile => Path.Combine(Paths.Root, "Tools", "saves-away.txt");
+    /// saves still on a drive that is not connected
+    public static bool StillAway() { try { return File.Exists(AwayFile) && File.ReadAllLines(AwayFile).Any(l => l.Split('\t') is { Length: 2 } p && !Directory.Exists(p[1])); } catch { return false; } }
     /// a save folder whose drive is not connected: noted (its place here, tab, its place there), and the player is told once
     static void Away(string dir, string there, Action<string> log)
     {

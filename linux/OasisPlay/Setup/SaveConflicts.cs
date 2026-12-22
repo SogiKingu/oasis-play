@@ -140,6 +140,20 @@ public static class SaveConflicts
         Save(st); return n;
     }
 
+    /// the drive the saves are on is not connected, not told yet (Start.cs asks about it, once): true, and told from now on
+    public static bool TakeAway()
+    {
+        lock (gate)
+            try
+            {
+                if (!File.Exists(ListFile)) return false;
+                var l = JsonNode.Parse(File.ReadAllText(ListFile))!.AsArray();
+                var away = l.Where(x => (string?)x?["whose"] == "away" && x?["seen"]?.GetValue<bool>() != true).ToList(); if (away.Count == 0) return false;
+                foreach (var x in away) x!["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty)); return true;
+            }
+            catch { return false; }
+    }
+
     /// the start screen's line, once: the saves that changed here and on another device since it last said it (null: none)
     public static string? TakeNotice()
     {
@@ -148,12 +162,7 @@ public static class SaveConflicts
             {
                 if (!File.Exists(ListFile)) return null;
                 var l = JsonNode.Parse(File.ReadAllText(ListFile))!.AsArray();
-                bool New(JsonNode? x) => x?["seen"]?.GetValue<bool>() != true;
-                if (l.Any(x => New(x) && (string?)x?["whose"] == "away"))
-                {
-                    foreach (var x in l) if ((string?)x?["whose"] == "away") x!["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty));
-                    return Lang.Tr("ملفات حفظك على قرص مو موصّل الحين. وصّله وافتح Oasis Play من جديد، وترجع لحالها", "Your saves are on a drive that isn't connected. Connect it and open Oasis Play again, and they come back by themselves");
-                }
+                bool New(JsonNode? x) => x?["seen"]?.GetValue<bool>() != true && (string?)x?["whose"] != "away";   // (away: a question, TakeAway)
                 if (l.FirstOrDefault(x => New(x) && (string?)x?["whose"] == "moved") is { } mv)
                 {
                     mv["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty)); var nm = (string?)mv["name"] ?? "";

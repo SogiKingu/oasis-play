@@ -38,7 +38,7 @@ public partial class MenuWindow
     string look = "list"; bool lookOff;   // lookOff: the whole list for this time (the wheel's Start)
     Control? classicRoot;
     readonly List<List<int>> nav = new();   // the look's places, row by row (indexes into rows), for the pad's arrows
-    bool LookOn => look != "list" && !lookOff && !onSettings && !onCheats && manualView == null;
+    bool LookOn => look != "list" && !lookOff && !onSettings && !onCheats && !onClose && manualView == null;
     static bool Rtl => !Lang.En;
     /// the Arabic screens carry the English too (beside it, like the list); the English ones English only (the owner's choice)
     static bool Both => false;   // one language on a screen since the 2026 redesign (was: the English beside the Arabic)
@@ -573,7 +573,7 @@ public partial class MenuWindow
             Canvas.SetLeft(view, pad); Canvas.SetTop(view, pad); pic.Children.Add(view);
             Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = pic }, x0 + W + picGap, Math.Max(12, Math.Min(top, Foot - bh - 12)), picW, bh);
         }
-        var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : ("Menu", "القائمة");
+        var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : onClose ? (CloseEn, CloseAr) : ("Menu", "القائمة");
         Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : Mid(T(Rtl ? tAr : tEn, 36, White, true)), x0 + 34, top + 20, In, 60);
         bool more = rows.Count > shown; double rw = In - (more ? 22 : 0), y = top + titleH;
         for (int i = pageFirst; i < pageFirst + shown; i++, y += rowH + gap) Put(b, Clickable(PageRow(rows[i], i == sel, rw, rowH), i), x0 + 34, y, rw, rowH);
@@ -591,8 +591,8 @@ public partial class MenuWindow
             var e = Prompts.Rich(Rtl && p.Length > 1 ? p[1] : p[0], Both ? 17 : 22, Both ? Fade(hc, 190) : hc, Rtl); e.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(e);
             Put(b, new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = sp }, x0 + 34, y - gap + 8, In, hintH - 6);
         }
-        bool whole = !onSettings && !onCheats;
-        string kAr = whole ? "✕ اختر      ○ ارجع للعبة" : "✕ غيّر أو اختر      ○ رجوع", kEn = whole ? "✕ Select      ○ Resume" : "✕ Change or select      ○ Back";
+        bool whole = !onSettings && !onCheats && !onClose;
+        string kAr = whole ? "✕ اختر      ○ ارجع للعبة" : onClose ? "✕ اختر      ○ رجوع" : "✕ غيّر أو اختر      ○ رجوع", kEn = whole ? "✕ Select      ○ Resume" : onClose ? "✕ Select      ○ Back" : "✕ Change or select      ○ Back";
         var bar = new Grid { Background = Ui.B("#E60D0F13"), FlowDirection = FlowDirection.LeftToRight };
         var ke = Prompts.Rich(Rtl ? kAr : kEn, Both ? 21 : 24, Both ? Dim : White, Rtl); ke.Margin = new Thickness(56, 0); ke.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; bar.Children.Add(ke);
         if (Both) { var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(56, 0); ka.HorizontalAlignment = HorizontalAlignment.Right; bar.Children.Add(ka); }

@@ -252,7 +252,7 @@ public partial class MenuWindow : Window
     // Game Settings: this game's settings, what they were when the page opened, and the extra rows' actions
     public string Game = "", Emu = "", Core = ""; public bool HasStates = true;
     List<GameSetting> settings = new(); int[] old = Array.Empty<int>(); readonly List<string> acts = new();
-    bool onSettings, onCheats; string status = "";
+    bool onSettings, onCheats, onClose; string status = "";
     // Cheats: this game's list (Setup/Cheats.cs), each item's option now, what they were when the page opened; Changed = to be written
     public Setup.CheatList? CheatList; public int[] CheatVals = Array.Empty<int>(); int[] cheatOld = Array.Empty<int>();
     public bool CheatsChanged; public HashSet<int> RaFlips = new();
@@ -310,7 +310,7 @@ public partial class MenuWindow : Window
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
-        return new MenuWindow(rows) { Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual };
+        return new MenuWindow(rows) { Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
     }
     public Action<string>? Act; int slot = 1;
 
@@ -384,7 +384,7 @@ public partial class MenuWindow : Window
             var s = steps[i++]; Ui.Log($"press {s}");
             if (s.StartsWith("shot:")) { Shot.Save(this, s[5..]); return; }
             int b = names[s]; if (manualView != null) ManualPress(b); else if (LookOn && LookPad(b)) { } else if (b == Pads.Up) Move(-1); else if (b == Pads.Down) Move(1); else if (b == Pads.East) Back(); else Press(b);
-            Ui.Log($"  page={(manualView != null ? $"manual {pageAt + 1}/{pages.Count}{(zoomed ? " zoomed" : "")}" : onSettings ? "settings" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
+            Ui.Log($"  page={(manualView != null ? $"manual {pageAt + 1}/{pages.Count}{(zoomed ? " zoomed" : "")}" : onSettings ? "settings" : onClose ? "close" : "menu")} row={rows[sel].En} {rows[sel].ValEn} status={status}");
         };
         t.Start();
     }
@@ -398,6 +398,7 @@ public partial class MenuWindow : Window
             else Array.Copy(cheatOld, CheatVals, CheatVals.Length);
             ShowMenu();
         }
+        else if (onClose) ShowMenu();
         else Close();
     }
 
@@ -406,6 +407,7 @@ public partial class MenuWindow : Window
     {
         bool left = btn == Pads.Left, right = btn == Pads.Right;
         if (onCheats) { CheatPress(btn); return; }
+        if (onClose) { if (btn == Pads.South) { Chosen = rows[sel].Id; Close(); } return; }
         if (!onSettings)
         {
             if (btn != Pads.South || !rows[sel].On) return;
@@ -423,6 +425,7 @@ public partial class MenuWindow : Window
                 Act?.Invoke("Save"); status = $"Saved to slot {slot}|انحفظت في الخانة {slot}"; Draw();
                 Chosen = "Save"; DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(700)); return;
             }
+            if (rows[sel].Id is "Close" or "Player" && !KeepsSpot()) { OpenClose(rows[sel].Id); return; }
             Chosen = rows[sel].Id; Close(); return;
         }
         if (btn != Pads.South && !left && !right) return;
@@ -445,12 +448,35 @@ public partial class MenuWindow : Window
         Chosen = "Settings:" + acts[sel - first]; Close();   // apply / restart: the launcher restarts the game with them
     }
 
+    // ---------- "Close the game?" ----------
+    /// the next start goes on from here by itself: RetroArch only (not with "Continue where you left off" off, or hardcore). DuckStation's
+    /// spot is not taken up again on Linux; the others keep none
+    bool KeepsSpot()
+    {
+        if (Emu != "retroarch") return false;
+        var l = GameSetting.For(Emu, Core); GameSetting.Load(Game, l);
+        bool On(string id, bool def) => l.FirstOrDefault(s => s.Id == id)?.Saved is { Length: > 0 } v ? v == "on" : Paths.Play(id, def);
+        return On("resume", true) && !On("hardcore", false);
+    }
+    /// closing (or another player) where the spot is not kept: asked first, "Keep playing" chosen (same rows and words as the Windows menu's)
+    void OpenClose(string id)
+    {
+        menuSel = sel; onClose = true; status = ""; bool states = menuRows.Any(r => r.Id == "Save" && r.On);
+        var why = states ? "What you haven't saved is lost. ○ goes back to the menu to save first|اللي ما حفظته يروح. ارجع بزر ○ للقائمة واحفظ أول"
+                         : "What you haven't saved is lost. Save inside the game first|اللي ما حفظته يروح. احفظ من داخل اللعبة أول";
+        rows = new() { new() { Id = "Resume", En = "Keep playing", Ar = "كمّل اللعب", Hint = why },
+                       id == "Player" ? new() { Id = id, En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new() { Id = id, En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
+        sel = 0; Header(CloseEn, CloseAr, "✕ Select      ○ Back", "✕ اختيار      ○ رجوع"); Draw();
+    }
+    const string CloseEn = "Did you save?", CloseAr = "حفظت لعبتك؟";
+
     // ---------- Game Settings page ----------
     public void OpenSettings()
     {
         settings = GameSetting.For(Emu, Core); GameSetting.Load(Game, settings); old = settings.Select(s => s.Value).ToArray();
         if (settings.Count == 0) { status = "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز"; Draw(); return; }
-        menuSel = Math.Max(0, menuRows.FindIndex(r => r.Id == "Settings")); onSettings = true;   // back from it = the "Game Settings" row, like Windows acts.Clear();
+        menuSel = Math.Max(0, menuRows.FindIndex(r => r.Id == "Settings")); onSettings = true;   // back from it = the "Game Settings" row, like Windows
+        acts.Clear();
         var r = settings.Select(s => new MenuRow { Id = s.Id, En = s.En, Ar = s.Ar, Hint = "✕ changes it: " + string.Join(" / ", s.OptEn) + "|✕ يغيّره: " + string.Join(" / ", s.OptAr) }).ToList();
         r.Add(new MenuRow { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في برنامج التثبيت" }); acts.Add("setup");
         if (HasStates) { r.Add(new MenuRow { En = "Save for this game & apply", Ar = "احفظ لهاللعبة وطبّق", Hint = "The game restarts with them and puts you back at the same spot|اللعبة تعيد التشغيل فيها وترجعك لنفس مكانك" }); acts.Add("apply"); }
@@ -570,7 +596,7 @@ public partial class MenuWindow : Window
 
     void ShowMenu()
     {
-        onSettings = false; onCheats = false; rows = menuRows; sel = menuSel; status = "";
+        onSettings = false; onCheats = false; onClose = false; rows = menuRows; sel = menuSel; status = "";
         Header("Menu", "القائمة", "✕ Select      ○ Back", "✕ اختيار      ○ رجوع");
         Draw();
     }

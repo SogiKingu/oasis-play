@@ -72,6 +72,8 @@ public static class Start
         Desktop.StopScreen();   // (and its "the game on Oasis Play's screen" in KWin)
         say(Tr("جاري جلب أحدث ملفات الحفظ …", "Getting the newest saves …"));
         try { Task.Run(Setup.SaveBackup.Start).Wait(TimeSpan.FromSeconds(60)); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+        // the drive the saves are on is not connected: asked, before the settings guard and the games make new saves
+        try { AskDrive(say); } catch (Exception e) { Ui.Log("saves drive: " + e.Message); }
         // a save changed here and on another device before they synced (Setup/SaveConflicts.cs): said once, for 7 seconds
         if (Setup.SaveConflicts.TakeNotice() is { } cn) { say(cn); Thread.Sleep(7000); }
         // after an update: what is new, once (any button closes it)
@@ -95,6 +97,31 @@ public static class Start
         if (!File.Exists(Setup.PadCheck.DoneFile)) { show(false); try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck" } })!.WaitForExit(); } catch (Exception e) { Ui.Log("pad check: " + e.Message); } show(true); }
         say(Tr("جاري فتح الألعاب …", "Opening the games …"));
         Browser();
+    }
+    /// "your saves are on a drive that isn't connected" on the starting card (LibraryStarting.cs DriveChoose): it waits for the player, or for
+    /// the drive itself. The card is told by "@drive" + a number (over 1: looked for it, still not there) and answers in a file
+    public static string DriveFile => Path.Combine(Paths.Config, "drive-answer.txt");
+    static Process? card;
+    static void AskDrive(Action<string> say)
+    {
+        Setup.SaveDrive.Run(Ui.Log);
+        if (!Setup.SaveConflicts.TakeAway() || !Setup.SaveDrive.StillAway()) return;
+        Ui.Log("saves drive: not connected, asked");
+        for (int n = 1; ; n++)
+        {
+            File.Delete(DriveFile); say("@drive" + n); string a = "";
+            while (a == "" && Setup.SaveDrive.StillAway())
+            {
+                if (card is not { HasExited: false }) return;   // (no card to answer on)
+                Thread.Sleep(300); try { if (File.Exists(DriveFile)) a = File.ReadAllText(DriveFile).Trim(); } catch { }
+            }
+            bool still = Setup.SaveDrive.StillAway(); Ui.Log($"saves drive: {(a == "" ? "connected by itself" : a)}, {(still ? "not there" : "there")}");
+            if (still && a == "retry") continue;
+            say(still ? Tr("جاري التجهيز …", "Getting ready …") : Tr("جاري إرجاع ملفات الحفظ …", "Bringing your saves back …"));
+            if (!still) Setup.SaveDrive.Run(Ui.Log);
+            break;
+        }
+        File.Delete(DriveFile);
     }
     /// ES-DE's look (0.23.1): its theme folder is not used any more, the game browser has its pictures in Tools/esde-theme. Ours
     /// (linear-plus-es-de) is removed, a theme the person added goes to Backup/ES-DE themes; the rest of ES-DE/ES-DE stays.
@@ -147,7 +174,7 @@ public static class Start
         {
             var si = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "library", "--starting", status, "--worker", Environment.ProcessId.ToString() } };
             if (!args.Contains("--update")) { si.ArgumentList.Add("--ask-update"); si.ArgumentList.Add(ask); }
-            lib = Process.Start(si); libOpen = lib != null;
+            card = lib = Process.Start(si); libOpen = lib != null;
         }
         catch (Exception e) { Ui.Log("browser: " + e.Message); }
         void Say(string s) { try { File.WriteAllText(status, s); } catch { } }

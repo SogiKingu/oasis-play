@@ -19,6 +19,8 @@
 **🔧 تحسينات**
 - شاشة «وش الجديد» بعد التحديث صارت أكبر وأوضح
 - ألعاب بلايستيشن 2 اللي على أكثر من قرص صارت تطلع في القائمة
+- قبل ما تقفل لعبة ما تحفظ مكانك لحالها، نسألك إذا حفظت
+- إذا ملفات حفظك على قرص مو موصّل، ننتظرك توصّله قبل ما تفتح الألعاب (لينكس بس)
 - إذا ما اشتغلت اللعبة يطلع لك وش صار، وإذا ناقصها ملف نظام نفتح لك مجلده (لينكس بس)
 
 **🐛 إصلاحات**
@@ -26,6 +28,8 @@
 - ملفات حفظ بلايستيشن 2 اللي ما كانت تنزل من السحابة في بعض الأجهزة صارت تنزل
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
 - رجع الصوت لألعاب RetroArch في ويندوز الجديد (ويندوز بس)
+- الكيبورد صار يتحرك داخل إعدادات اللعبة وأكواد الغش في قائمة اللعب (ويندوز بس)
+- تغيير إعدادات لعبة ما فيها حفظ حالة ما عاد يضيّع تقدمك بدون تنبيه (لينكس بس)
 - تنبيهات اللعب تطلع كاملة، وما عادت تغطي اللعبة في وضع الألعاب على Steam Deck (لينكس بس)
 - شريط المهام ما عاد يطلع فوق اللعبة مع التنبيهات (لينكس بس)
 - فك الفريمات وإعادة اللعبة صاروا يشتغلون في ألعاب جيم كيوب و Wii (لينكس بس)
@@ -48,6 +52,8 @@ For **Windows** and **Linux**, unless a point says one.
 **🔧 Improvements**
 - What's new after an update is bigger and easier to read
 - PS2 games on more than one disc now show in the list
+- Before you close a game that doesn't keep your spot by itself, we ask if you saved
+- If your saves are on a drive that isn't connected, we wait for you to connect it before the games open (Linux only)
 - When a game doesn't start you see what happened, and if it needs a system file we open its folder for you (Linux only)
 
 **🐛 Fixes**
@@ -55,6 +61,8 @@ For **Windows** and **Linux**, unless a point says one.
 - PS2 saves that didn't come down from the cloud on some devices now do
 - The setup takes the whole Switch firmware, and the newest copy of each file
 - RetroArch games have sound on a new Windows (Windows only)
+- The keyboard now moves in Game Settings and Cheats inside the in-game menu (Windows only)
+- Changing the settings of a game without save states no longer loses your progress without a warning (Linux only)
 - Notices during a game show their whole text, and no longer cover the game in the Steam Deck's Game Mode (Linux only)
 - The taskbar no longer comes up over the game with a notice (Linux only)
 - Frame Unlock and Restart now work in GameCube and Wii games (Linux only)

@@ -134,6 +134,7 @@ if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ([long]$plan.deadline -gt 0) { $spec.Deadline = [long]$plan.deadline; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
+if ($null -ne $plan.askClose) { $spec.AskClose = [bool]$plan.askClose }   # (the spot is not kept: "Close Game" asks first)
 try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 # a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
 try {

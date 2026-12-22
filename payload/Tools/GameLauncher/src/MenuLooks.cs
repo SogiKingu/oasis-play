@@ -990,7 +990,7 @@ namespace GameLauncher
                     TxtEn(g, p[0], pe, false, Fade(hc, 190), R(x0 + 34, hy + 42, hw, 26), StringAlignment.Center);
                 }
             }
-            Bar(g, whole ? "✕ اختر      ○ كمّل اللعب" : "✕ غيّر أو اختر      ○ رجوع", whole ? "✕ Select      ○ Resume" : "✕ Change or select      ○ Back", "", Dim);
+            Bar(g, whole ? "✕ اختر      ○ كمّل اللعب" : TitleEn == "Did you save?" ? "✕ اختر      ○ رجوع" : "✕ غيّر أو اختر      ○ رجوع", whole ? "✕ Select      ○ Resume" : TitleEn == "Did you save?" ? "✕ Select      ○ Back" : "✕ Change or select      ○ Back", "", Dim);
             g.Restore(st);
         }
 

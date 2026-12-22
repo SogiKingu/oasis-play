@@ -782,6 +782,9 @@ if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ($allow.until) { $spec.Deadline = $allow.until.Ticks; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
+# the spot is not kept for the next start (this emulator does not, "continue" is off, or hardcore): "Close Game" asks first
+$own = { param($id, $def) if ($gsMine[$id]) { $gsMine[$id] -eq 'on' } else { try { $v = (Get-Content (Join-Path $root 'Tools\emu-settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json)._play.$id; if ($null -eq $v) { $def } else { [bool]$v } } catch { $def } } }
+$spec.AskClose = -not ($Emu -in 'retroarch', 'duckstation', 'pcsx2' -and (& $own 'resume' $true) -and -not (& $own 'hardcore' $false))
 try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 # a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
 try {

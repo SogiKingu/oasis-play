@@ -1279,11 +1279,12 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         var dir = Path.Combine(here, "runtime"); var stamp = $"{Environment.ProcessId}-{Environment.TickCount64}";
         string planFile = Path.Combine(dir, $"watch-{stamp}.json"), resultFile = Path.Combine(dir, $"watch-{stamp}-result.json");
         var forAll = TwoScreens.ForAll(root);   // (Settings' two-screen choice for every game: the menu draws what "Setup" is)
+        bool Own(string id, bool def) => gsMine.TryGetValue(id, out var gv) && gv != "" ? gv == "on" : Paths.Play(id, def, root);   // (askClose: the next start does not go on from here)
         var plan = new JsonObject
         {
             ["pid"] = proc.Id, ["emu"] = Emu, ["core"] = Core, ["rom"] = Rom, ["root"] = root, ["result"] = resultFile,
             ["players"] = new JsonArray(players.Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p), ["name"] = p.Name }).ToArray()),
-            ["deadline"] = until?.Ticks ?? 0, ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
+            ["deadline"] = until?.Ticks ?? 0, ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)
