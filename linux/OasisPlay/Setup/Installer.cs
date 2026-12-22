@@ -63,8 +63,16 @@ public class Installer
             if (SelfUpdate.IsRelease) Write(Path.Combine(tools, "oasis-version.txt"), SelfUpdate.Version);   // the self-updater compares it with new releases
             Write(Path.Combine(tools, "emu-settings.json"), s.Settings.ToJsonString(Pretty));
             // (steam: Oasis Play put in Steam; a reset system gets it back from "Check and fix", Repair.cs. Settings keep it once it was chosen)
-            bool steamWas = false; try { steamWas = s.Modify && (bool?)JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "installed.json")))?["steam"] == true; } catch { }
-            Write(Path.Combine(tools, "installed.json"), new JsonObject { ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores), ["steam"] = s.Steam || steamWas }.ToJsonString(Pretty));
+            // (Settings has no such choice: what was there stays; an install from before this key: in Steam now = true, else the key stays out)
+            bool? steam = s.Steam;
+            if (s.Modify && !s.Steam)
+            {
+                steam = null; try { steam = (bool?)JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "installed.json")))?["steam"]; } catch { }
+                try { if (SteamShortcut.Has(mine)) steam = true; } catch { }
+            }
+            var inst = new JsonObject { ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores) };
+            if (steam != null) inst["steam"] = steam;
+            Write(Path.Combine(tools, "installed.json"), inst.ToJsonString(Pretty));
             var ra = Path.Combine(tools, "retroachievements.json");
             var raOff = Path.Combine(tools, "retroachievements-off.txt");   // off: the settings guard signs every emulator out
             if (s.RaToken != "") { Write(ra, new JsonObject { ["user"] = s.RaUser, ["token"] = s.RaToken }.ToJsonString(Pretty)); File.Delete(raOff); } else { File.Delete(ra); Write(raOff, "off"); }

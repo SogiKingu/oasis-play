@@ -333,6 +333,7 @@ public class GameSession
         if (TexPacks.Has(emu.Name, emu.Core) && GameSetting.TexturesOff(GameKey)) own[TexPacks.Key] = "off";   // (its texture packs off on its page)
         emu.ApplySettings(own);
         Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
+        DiscNames.Fix(rom);   // (a .cue from Windows that names its .bin in other letters: DiscNames.cs)
         emu.Start(Slot, resume);
     }
 
@@ -343,9 +344,10 @@ public class GameSession
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
             Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
+            // (first: a save folder this game made in the home folder, RetroArch's for a core played the first time, goes to the games' drive: SaveDrive.cs)
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
             var since = playStart; var game = Path.GetFileNameWithoutExtension(rom); var en = emuName;
-            System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));
+            System.Threading.Tasks.Task.Run(() => { Thread.Sleep(1500); try { Setup.SaveDrive.Run(m => Ui.Log(m)); } catch (Exception x) { Ui.Log("saves drive: " + x.Message); } Setup.SaveBackup.Snapshot(since, game, en); }).Wait(TimeSpan.FromSeconds(60));
             // the changed saves to the backup folder or the cloud: in its own process, so the game list comes back at once
             try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "saves", "--upload", since.ToString("o") } }); } catch (Exception x) { Ui.Log("saves upload: " + x.Message); }
             // play time: this player's time today and in this game (Settings > Players)

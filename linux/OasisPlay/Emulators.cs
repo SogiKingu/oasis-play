@@ -135,7 +135,7 @@ public class RetroArch : Emulator
             "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
             "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (On("resume", true) && !On("hardcore", false) ? "true" : "false") + "\"",   // (Settings > Playing or this game's own: back to the spot, or from the start)
             "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
-            "pause_nonactive = \"false\"", "video_driver = \"glcore\"", "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
+            "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
         var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
         args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
