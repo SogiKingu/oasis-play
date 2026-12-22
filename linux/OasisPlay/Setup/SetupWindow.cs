@@ -588,7 +588,7 @@ public partial class SettingsView : UserControl
             Row(0xf3ed, Tr("وضع التحدي (Hardcore)", "Hardcore mode"), Tr("الإنجازات تنحسب أعلى، بس ما فيه حفظ حالة ولا ترجيع ولا أكواد غش وأنت تلعب.", "Achievements count for more, but no save states, rewind or cheats while you play."), hc);
         }
         fpsHold.Children.Clear(); mediaHold.Children.Clear();
-        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
+        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), OperatingSystem.IsWindows() ? Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu.") : Tr("يطلع في زاوية الشاشة وأنت تلعب، لكل المحاكيات.", "Shows in a corner while you play, in every emulator."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
         Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox, KBox(mediaHold, pad: new Thickness(26, 8)));
         // Steam: only when it is here (OASIS_FAKE_STEAM=1 shows it, for pictures of the page)
         if (!steamHere && Environment.GetEnvironmentVariable("OASIS_FAKE_STEAM") != "1") return;

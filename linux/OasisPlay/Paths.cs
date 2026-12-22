@@ -13,6 +13,8 @@ public static class Paths
     /// this user's own choices that the PowerShell side keeps outside the install (profile.txt, fps-off.txt, setup-look.txt, steam-look.txt):
     /// Windows %LOCALAPPDATA%\EmuLauncher (Install-Steps.ps1, Install.ps1, make-shortcuts.ps1), Linux the config folder
     public static string UserState => OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher") : Config;
+    /// Settings > "Frame counter": on unless fps-off.txt is there
+    public static bool FpsOn => !File.Exists(Path.Combine(UserState, "fps-off.txt"));
     /// an emulator's program on Windows (Install.ps1 $global:OasisEmuExe): RetroArch for its cores' pages and PPSSPP; null when there is none
     public static string? EmuExe(string id)
     {

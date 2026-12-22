@@ -113,7 +113,7 @@ public static class Guard
         JsonNode? raj = null; try { raj = File.Exists(raFile) ? JsonNode.Parse(File.ReadAllText(raFile)) : null; } catch (Exception e) { Log("ERROR retroachievements.json: " + e.Message); }
         bool raSet = raj != null || raOff; string ru = (string?)raj?["user"] ?? "", rt = (string?)raj?["token"] ?? ""; bool raOn = ru != "" && rt != "";
         var stamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
-        const bool fpsOn = true;   // Linux: the emulators' own counters (Windows uses our PresentMon counter)
+        bool fpsOn = Paths.FpsOn;   // Linux: the emulators' own counters, by Settings > "Frame counter" (Windows uses our PresentMon counter)
 
         // ---------- DuckStation (PS1)
         Step("DuckStation", () =>

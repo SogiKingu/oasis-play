@@ -15,7 +15,7 @@ public abstract class Emulator
     protected static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     protected static string OurDir => Paths.Config;
     protected static bool NoAudio => Environment.GetEnvironmentVariable("OASIS_NOAUDIO") == "1";   // test switch (a VM whose sound card stops the emulator)
-    protected const string FpsOn = "FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين";
+    protected static string FpsOn => Paths.FpsOn ? "The frame counter is on: turn it off in Settings|عدّاد الإطارات شغّال، تطفيه من الإعدادات" : "The frame counter is off: turn it on in Settings|عدّاد الإطارات مطفي، تشغّله من الإعدادات";
     protected const string NoRewind = "This emulator has no rewind|المحاكي هذا ما فيه ترجيع";
     protected const string NoMute = "No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون";
     protected const string NoRestart = "Not here: use Close Game, then start it again|مو متوفر هنا: اقفل اللعبة وشغّلها من جديد";
