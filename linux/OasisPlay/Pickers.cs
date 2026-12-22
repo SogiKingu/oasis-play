@@ -192,7 +192,8 @@ public static class Pickers
     // more controller is there it closes by itself (done(1): ask who's playing now). done(0): play with the device's buttons, done(-1): back.
     public static void WaitForPad(Action<int> done)
     {
-        var w = Screen(); bool closed = false; int start = Pads.List.Count;
+        var w = Screen(); bool closed = false; int start = Pads.List.Count; bool other = Pads.List.Any(p => !Pads.DevicePad(p));
+        if (start > 0) Prompts.Set = Pads.PromptSet(Pads.List[0]);
         var sp = new StackPanel { Spacing = Ds.S3 };
         L.Head(sp, Lang.Tr("وصّل يد التحكم", "Connect your controller"), "");
         var it = L.Tx(Lang.Tr("الجهاز على شاشة كبيرة. شغّل يدك أو وصّلها، وأول ما تتصل نكمّل.", "The device is on a big screen. Turn your controller on or plug it in: we carry on as soon as it connects."), Ds.Small, L.Text2, Ds.Medium);
@@ -206,7 +207,10 @@ public static class Pickers
         t.Tick += (_, _) =>
         {
             int hit = PadPoll();
-            if (Pads.List.Count > start) { Finish(1); return; }   // (Poll reopens the list within a second of a controller coming)
+            // (Poll reopens the list within a second of a controller coming; Steam may put it in the device's own one's place: one that is not
+            // the device's counts too)
+            var come = other ? null : Pads.List.FirstOrDefault(p => !Pads.DevicePad(p));
+            if (Pads.List.Count > start || come != null) { if (come != null) Prompts.Set = Pads.PromptSet(come); Finish(1); return; }
             if (hit < 0) return; int btn = hit % 100;
             if (btn is Pads.South) Finish(0); else if (btn is Pads.East) Finish(-1);
         };
