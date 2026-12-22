@@ -206,9 +206,10 @@ public static class Guard
                 return m.Success ? new Regex($@"(?m)^\[{sec}\]\r?\n").Replace(t, $"[{sec}]\n${code}\n".Replace("$", "$$"), 1) : t.TrimEnd() + $"\n\n[{sec}]\n${code}\n";
             });
         foreach (var id in new[] { "GP5E01", "GP7E01", "GGSEA4", "GSNE8P" }) Edit(Path.Combine(DolData, "GameSettings", id + ".ini"), dol, t => Ini(t, "Video_Settings", "AspectRatio", "1"));
-        // our keys (the launcher presses them on its virtual keyboard)
+        // our keys (the launcher presses them on its virtual keyboard). Their X11 names (XInput2 compares them as written): "Tab" and
+        // "Home", not Windows' "TAB" / "HOME", which matched no key, so Frame Unlock and Restart did nothing in Dolphin on Linux
         var dh = Path.Combine(DolCfg, "Hotkeys.ini");
-        var keys = "[Hotkeys]\nDevice = XInput2/0/Virtual core pointer\nGeneral/Toggle Pause = F10\nGeneral/Reset = HOME\nGeneral/Take Screenshot = F9\nEmulation Speed/Disable Emulation Speed Limit = TAB\nSave State/Save to Selected Slot = F2\nLoad State/Load from Selected Slot = F4\nOther State Hotkeys/Increase Selected State Slot = F7\nOther State Hotkeys/Decrease Selected State Slot = F6\nVolume/Toggle Mute = F8\n";
+        var keys = "[Hotkeys]\nDevice = XInput2/0/Virtual core pointer\nGeneral/Toggle Pause = F10\nGeneral/Reset = Home\nGeneral/Take Screenshot = F9\nEmulation Speed/Disable Emulation Speed Limit = Tab\nSave State/Save to Selected Slot = F2\nLoad State/Load from Selected Slot = F4\nOther State Hotkeys/Increase Selected State Slot = F7\nOther State Hotkeys/Decrease Selected State Slot = F6\nVolume/Toggle Mute = F8\n";
         if (dol && (!File.Exists(dh) || File.ReadAllText(dh) != keys)) { Directory.CreateDirectory(DolCfg); File.WriteAllText(dh, keys); Log("Dolphin hotkeys"); }
         if (raSet) Edit(Path.Combine(DolCfg, "RetroAchievements.ini"), dol, t => Ini(t, ("Achievements", "Enabled", raOn ? "True" : "False"), ("Achievements", "HardcoreEnabled", hc ? "True" : "False"), ("Achievements", "Username", ru), ("Achievements", "ApiToken", rt)), "[Achievements]\n");
 
