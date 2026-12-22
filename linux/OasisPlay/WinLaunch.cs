@@ -205,12 +205,21 @@ public sealed class WinGame
     string Tools => Path.Combine(root, "Tools");
     string MenuButton()
     {
+        if (GameMenu() is { } g) return g;   // (this game's own «زر القائمة»)
         string? b = null; try { b = (string?)JsonNode.Parse(File.ReadAllText(Path.Combine(Tools, "menu-button.json")))?["button"]; } catch { }
         if (b is "sticks" or "startselect") return b;
         if (!File.Exists(Path.Combine(Tools, "pad-check.txt")) && Process.GetProcessesByName("steam").Length > 0) return "sticks";
         return "home";
     }
     bool CloseCombo() => !File.Exists(Path.Combine(Tools, "close-game-off.txt"));
+    /// «زر القائمة» of this game (Game settings, GameSetting "menubtn"): only that way opens the menu in it (Watch.ps1: Pads.MenuButton, no
+    /// touchpad / Share / handheld sticks too); null before the game is known (gsRom) or when it follows Settings
+    string? GameMenu()
+    {
+        if (gsRom == "") return null;
+        if (gsKey == "") LoadGameSettings();
+        return gsMine.GetValueOrDefault("menubtn") is { } g && GameSetting.MenuWays.Contains(g) ? g : null;
+    }
     bool StartSelectOurs() => !File.Exists(Path.Combine(Tools, "startselect-shared.txt")) && (MenuButton() == "startselect" || CloseCombo());
 
     // ---------------- the questions: the C# pickers over the games window; in a dry run they answer themselves (nothing on the screen)
@@ -424,6 +433,8 @@ public sealed class WinGame
         // ---------- the emulator's settings for these players (fast: files of a few KB)
         string? ruser = null;
         await Sdl2Order();
+        homeMenu = MenuButton() == "home";   // (again: the game is known now, and it may have its own menu button)
+        if (GameMenu() is { } gm) Log($"menu button for this game: {gm} only");
         await Task.Run(() =>
         {
             ruser = PlayerSaves(who, pBase);
@@ -1258,6 +1269,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)
+            ["menuOnly"] = GameMenu() ?? "",   // (this game's own menu button: that way only)
             // the Game Settings page's rows (the same list as the game's page in the games window)
             ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar, ["basic"] = forAll.GetValueOrDefault(s.Id, ""),
                 ["values"] = new JsonArray(s.Values.Select(x => (JsonNode)x).ToArray()), ["optEn"] = new JsonArray(s.OptEn.Select(x => (JsonNode)x).ToArray()), ["optAr"] = new JsonArray(s.OptAr.Select(x => (JsonNode)x).ToArray()) }).ToArray()),
