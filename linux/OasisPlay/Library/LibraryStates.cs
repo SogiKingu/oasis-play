@@ -266,7 +266,15 @@ public sealed partial class LibraryWindow
                     {
                         "good" => Lang.Tr($"الملف سليم ومطابق للأصلية ({r.detail}). جرّب «افحص وصلّح» من الإعدادات: يمكن المحاكي يحتاج شي.", $"The file is good, it matches the original ({r.detail}). Try \"Check and fix\" in Settings: the emulator may need something."),
                         "unknown" => Lang.Tr("الملف مو مطابق لأي نسخة معروفة: غالباً ناقص أو معدّل. انسخه مرة ثانية من مصدره.", "The file matches no known copy: it is likely incomplete or changed. Copy it again from where you got it."),
-                        _ => Lang.Tr("ما قدرنا نفحص الملف الحين: ", "We couldn't check the file now: ") + r.detail,
+                        _ => r.kind switch
+                        {
+                            "nochdman" => OperatingSystem.IsWindows() ? Lang.Tr("ما نقدر نفحص الألعاب المضغوطة بصيغة CHD على ويندوز.", "Games compressed as CHD can't be checked on Windows.")
+                                : Lang.Tr("ما قدرنا ننزّل الأداة اللي تفك اللعبة. تأكد من الإنترنت وجرّب مرة ثانية.", "We couldn't get the tool that unpacks the game. Check the internet connection and try again."),
+                            "nolist" => Lang.Tr("ما قدرنا نجيب القائمة الرسمية. تأكد من الإنترنت وجرّب مرة ثانية.", "We couldn't get the official list. Check the internet connection and try again."),
+                            "format" => Lang.Tr("ما نقدر نفحص هالنوع من الملفات.", "This type of file can't be checked."),
+                            "space" => Lang.Tr($"نحتاج {r.detail} جيجا فاضية عشان نفحص اللعبة.", $"We need {r.detail} GB free to check the game."),
+                            _ => Lang.Tr("ما قدرنا نفحص الملف الحين.", "We couldn't check the file now.") + (r.detail == "" ? "" : "\n" + r.detail),
+                        },
                     };
                     v.InvalidateVisual();
                 });

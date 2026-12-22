@@ -414,6 +414,14 @@ public partial class SettingsView
                + "\n" + string.Join("\n", s.FromMore.Select(m => m.path)) + "\n" + s.Import.Count;
     }
     static (string, string, string) LongOf(Selection s) => (s.Saves, s.SaveFolder, string.Join("\n", s.Content.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value)));
+    /// Settings kept from before a game: the in-game menu's "Show FPS" may have changed the counter since they were made. The switch showed
+    /// the old state, and a save compared with it
+    internal void FpsAgain()
+    {
+        if (openChoices == null) return;
+        var now = Paths.FpsOn ? "on" : "off"; if (openChoices.GetValueOrDefault("fps") == now) return;
+        openChoices["fps"] = now; curFps = now == "on"; fpsBox.IsChecked = curFps;
+    }
     void TakeOpenPrint()
     {
         try { var (s, emus) = BuildSelection(); openChoices = ChoicesOf(s); openRest = RestOf(s, emus); openLong = LongOf(s); openBios = (biosBox.Text ?? "").Trim(); }

@@ -48,7 +48,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void Reveal(string? section)
     {
         var sw = Stopwatch.StartNew(); bool made = sView == null;
-        if (sView == null) MakeSettings();
+        if (sView == null) MakeSettings(); else sView.FpsAgain();
         if (section != null) sView!.GoTo(section);
         sLayer!.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sLayer.IsVisible = true;
         Setup.SettingsView.KeysLast = v.KeyMode;   // (the keyboard or the mouse used last on the games: its keys in Settings' bar too)

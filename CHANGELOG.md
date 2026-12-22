@@ -27,6 +27,7 @@
 - التاتش باد يرجع يفتح القائمة إذا فصلت يد التحكم ورجعت وسط اللعبة
 - ملفات حفظ بلايستيشن 2 اللي ما كانت تنزل من السحابة في بعض الأجهزة صارت تنزل
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
+- زر عدّاد الإطارات في الإعدادات صار يوافق اللي اخترته من قائمة اللعب
 - رجع الصوت لألعاب RetroArch في ويندوز الجديد (ويندوز بس)
 - الكيبورد صار يتحرك داخل إعدادات اللعبة وأكواد الغش في قائمة اللعب (ويندوز بس)
 - تغيير إعدادات لعبة ما فيها حفظ حالة ما عاد يضيّع تقدمك بدون تنبيه (لينكس بس)
@@ -60,6 +61,7 @@ For **Windows** and **Linux**, unless a point says one.
 - The touchpad opens the menu again after a controller drops and comes back during a game
 - PS2 saves that didn't come down from the cloud on some devices now do
 - The setup takes the whole Switch firmware, and the newest copy of each file
+- The frame counter switch in Settings now matches what you picked in the in-game menu
 - RetroArch games have sound on a new Windows (Windows only)
 - The keyboard now moves in Game Settings and Cheats inside the in-game menu (Windows only)
 - Changing the settings of a game without save states no longer loses your progress without a warning (Linux only)
