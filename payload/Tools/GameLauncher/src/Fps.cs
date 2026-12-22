@@ -200,7 +200,7 @@ namespace GameLauncher
                 text = toast ? toastEn : f.ToString(); ar = toast ? toastAr : "";
                 if (!toast)
                 {
-                    // the same sizes as Linux: everything from a 30th of the screen's height
+                    // the same sizes as Linux: everything from a 36th of the screen's height
                     int u = Unit(area.Height), pw = u * 9 / 2, ph = u * 27 / 20;
                     var pill = new Rectangle(area.Right - pw - 10, area.Top + 10, pw, ph);
                     if (Bounds != pill) { Bounds = pill; Region = RoundRegion(pw, ph, Math.Min(u * 2 / 3, ph / 2)); }
@@ -218,7 +218,7 @@ namespace GameLauncher
                 Ready();
             }
             int unit = 20;
-            static int Unit(int screenHeight) { return Math.Max(20, screenHeight / 30); }
+            static int Unit(int screenHeight) { return Math.Max(20, screenHeight / 36); }
             void Ready()
             {
                 if (!Visible) Show();
@@ -232,9 +232,9 @@ namespace GameLauncher
                 using (var left = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center })
                 using (var right = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Far })
                 {
-                    float up = u * 0.07f;
+                    float up = -u * 0.02f;   // (the capitals and digits in the middle of the pill)
                     g.DrawString(fast ? "FPS »" : "FPS", fnt, name, new RectangleF(u * 0.35f, -up, w, h), left);
-                    g.DrawString(number, fnt, white, new RectangleF(0, -up, w - u * 0.31f, h), right);
+                    g.DrawString(number, fnt, white, new RectangleF(0, -up, w - u * 0.42f, h), right);
                 }
             }
             static Region RoundRegion(int w, int h, int r)

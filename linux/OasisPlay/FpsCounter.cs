@@ -60,7 +60,7 @@ public static class FpsCounter
 
     static void Write()
     {
-        int f = Math.Max(20, height / 30);   // (a 30th of the screen's height, on every screen)
+        int f = Math.Max(20, height / 36);   // (a 36th of the screen's height, on every screen; Fps.cs the same)
         var c = $"""
             font_file={Path.Combine(Dir, Font)}
             font_size={f}
