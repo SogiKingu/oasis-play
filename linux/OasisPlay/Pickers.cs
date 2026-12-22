@@ -87,13 +87,14 @@ public static class Pickers
     }
 
     // ---------------- a short notice at the top of the screen over the game, not taking the focus (e.g. play time almost over)
-    public static void Notice(string en, string ar, int ms, Battery? batt = null)
+    /// (the window, to close it before its time: IdlePads)
+    public static Window? Notice(string en, string ar, int ms, Battery? batt = null)
     {
-        try { Panel(en, ar, ms, batt); }
-        catch (Exception x) { Ui.Log("notice: " + x.Message); }
+        try { return Panel(en, ar, ms, batt); }
+        catch (Exception x) { Ui.Log("notice: " + x.Message); return null; }
     }
     /// the card's look as a rounded panel at the top (a low battery: the badge at the start side)
-    static void Panel(string en, string ar, int ms, Battery? batt)
+    static Window Panel(string en, string ar, int ms, Battery? batt)
     {
         var look = new WhoLook(DayNow());
         var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
@@ -116,7 +117,7 @@ public static class Pickers
         w.Content = new Border { Background = look.CardBg, BorderBrush = look.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Ds.RBox * k * 1.2), Padding = new Thickness(28 * k, 0), Child = inner };
         w.Position = new PixelPoint(s.X + (int)((s.Width - w.Width * sc) / 2), s.Y + (int)(s.Height * 0.04));
         if (OperatingSystem.IsLinux()) OverGame(w);
-        w.Show(); DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms)); Test(w, "notice");
+        w.Show(); DispatcherTimer.RunOnce(() => w.Close(), TimeSpan.FromMilliseconds(ms)); Test(w, "notice"); return w;
     }
 
     [StructLayout(LayoutKind.Sequential)]

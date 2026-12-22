@@ -60,6 +60,7 @@ namespace GameLauncher
         [DllImport(D, CallingConvention = C)] public static extern IntPtr SDL_GetGamepadMappingForID(uint id);
         [DllImport(D, CallingConvention = C)] public static extern void SDL_CloseGamepad(IntPtr g);
         [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_GetGamepadButton(IntPtr g, int button);
+        [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_GetGamepadTouchpadFinger(IntPtr g, int touchpad, int finger, [MarshalAs(UnmanagedType.I1)] out bool down, out float x, out float y, out float pressure);
         [DllImport(D, CallingConvention = C)] public static extern short SDL_GetGamepadAxis(IntPtr g, int axis);
         [DllImport(D, CallingConvention = C)] public static extern int SDL_GetGamepadPowerInfo(IntPtr g, out int percent);   // -1 error, 0 unknown, 1 on battery, 2 wired, 3 charging, 4 full
     }
@@ -200,7 +201,7 @@ namespace GameLauncher
         /// <summary>Returns pad*100+button for the first new button press, or -1.</summary>
         public static int Poll()
         {
-            Pump();
+            Pump(); IdlePads.Tick();
             int hit = -1;
             for (int i = 0; i < List.Count; i++)
             {
@@ -331,7 +332,7 @@ namespace GameLauncher
         /// the players' pads in player order (the launcher sets it after "who's playing"); null = the pads in the order Windows lists them
         public static uint[] Order;
         /// a pad's player number: its place in Order (0 = not playing), or its place in the list when there is no order
-        static int PlayerNo(PadInfo p, int listNo)
+        public static int PlayerNo(PadInfo p, int listNo)
         {
             if (Order == null || Order.Length == 0) return listNo;
             int i = Array.IndexOf(Order, p.Id); return i >= 0 ? i + 1 : 0;
@@ -536,7 +537,7 @@ namespace GameLauncher
                     }
                     lastSeen = now;
                 }
-                Pump(); CheckBatteries(); Device.Check(spec, saveKey);
+                Pump(); CheckBatteries(); IdlePads.Tick(); Device.Check(spec, saveKey);
                 bool open = false;
                 for (int i = 0; i < List.Count; i++)
                 {
@@ -745,6 +746,104 @@ namespace GameLauncher
             if (lead >= 0) Leader = Order[lead];
             else if (Leader != 0 && leaderGuid != null) foreach (var p in List) if (p.Guid == leaderGuid) { Leader = p.Id; break; }
         }
+    }
+
+    /// <summary>
+    /// A Bluetooth controller nobody used for a while turns off by itself (its battery): Tools\pad-idle.txt (minutes, 0 = never, no file = 10),
+    /// with a notice half a minute before. The same rules as linux/OasisPlay/IdlePads.cs (the games window and Linux), which says why.
+    /// </summary>
+    public static class IdlePads
+    {
+        const int WarnSecs = 30;
+        class Seen { public DateTime Used, Last, Off = DateTime.MinValue; public uint Id; public bool Warned, Leave; public int Back; public bool[] Btn = new bool[26]; public int[] Ax = new int[6]; public bool Finger; public float X, Y; }
+        static Dictionary<string, Seen> seen = new Dictionary<string, Seen>();     // by address: a pad opened again has a new SDL id
+        static Dictionary<uint, string> addrOf = new Dictionary<uint, string>();   // SDL id -> address, "" = not a pad we can turn off
+        static DateTime tickAt; static double limit = -1; static string noteFor = "";
+        static int test;   // OASIS_IDLE_TEST=<seconds>: that long, every pad counts as Bluetooth, nothing is turned off (the log says so)
+
+        static double Limit()
+        {
+            if (limit >= 0) return limit;   // (Settings are not open while a game runs)
+            int m = 10; int.TryParse(Environment.GetEnvironmentVariable("OASIS_IDLE_TEST"), out test);
+            try { int v; var f = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Pads.Dir.TrimEnd('\\')), "pad-idle.txt"); if (System.IO.File.Exists(f) && int.TryParse(System.IO.File.ReadAllText(f).Trim(), out v) && v >= 0) m = v; } catch { }
+            return limit = test > 0 ? test : m * 60;
+        }
+        public static void Tick()
+        {
+            var now = DateTime.UtcNow; bool slept = (now - tickAt).TotalSeconds > 5; tickAt = now;   // (nobody read the pads for a while: the PC slept)
+            double lim = Limit(); if (lim <= 0) return;
+            double warn = Math.Min(WarnSecs, lim / 2); int n = 0;
+            foreach (var p in Pads.List)
+            {
+                n++; if (p.Handle == IntPtr.Zero) continue;
+                string a; if (!addrOf.TryGetValue(p.Id, out a)) { try { a = (test > 0 ? "test" + p.Id : Address(p.Path)) ?? ""; } catch (Exception x) { a = ""; InGameMenu.Log("idle pad: " + x.Message); } addrOf[p.Id] = a; InGameMenu.Log("idle pad: " + p.Name + ": " + (a != "" ? "Bluetooth, turns off when not used" : "not over Bluetooth, left on")); }
+                if (a == "") continue;
+                Seen s; bool isNew = !seen.TryGetValue(a, out s); if (isNew) seen[a] = s = new Seen { Used = now, Id = p.Id };
+                if (s.Id != p.Id)
+                {
+                    s.Id = p.Id;
+                    // (every pad gets a new id when they are opened again: only one that was away came back)
+                    if (s.Off != DateTime.MinValue && (now - s.Off).TotalSeconds < 8 && ++s.Back >= 2) { s.Leave = true; InGameMenu.Log("idle pad: " + p.Name + " connects again by itself: left on"); }
+                }
+                bool used = Moved(p, s) || isNew || slept || (now - s.Last).TotalSeconds > 3;   // (away for a while: turned on again)
+                s.Last = now;
+                if (used) { s.Used = now; if (s.Warned) { s.Warned = false; if (noteFor == a) Unnote(); InGameMenu.Log("idle pad: " + p.Name + " used, stays on"); } continue; }
+                if (s.Leave) continue;
+                double idle = (now - s.Used).TotalSeconds; if (idle < lim - warn) continue;
+                if (!s.Warned)
+                {
+                    int pct, st = Sdl3.SDL_GetGamepadPowerInfo(p.Handle, out pct); if (test == 0 && st >= 2) { s.Used = now; continue; }   // (on its charger)
+                    s.Warned = true; int no = Pads.PlayerNo(p, n); InGameMenu.Log("idle pad: " + p.Name + " (P" + no + ") not used for " + (int)idle + " s: notice");
+                    string en, ar; Words(no, Pads.List.Count, (int)warn, out en, out ar); Unnote(); noteFor = a; Notice.ShowIdle(en, ar, 10000);
+                }
+                else if (idle >= lim)
+                {
+                    s.Used = s.Off = now; s.Warned = false; if (noteFor == a) Unnote(); string name = p.Name, addr = a; var me = s; InGameMenu.Log("idle pad: turning off " + name);
+                    if (test == 0) ThreadPool.QueueUserWorkItem(o => { bool ok = false; try { ok = Disconnect(addr); } catch (Exception x) { InGameMenu.Log("idle pad: " + x.Message); } InGameMenu.Log("idle pad: " + name + ": " + (ok ? "off" : "could not be turned off, left on")); if (!ok) me.Leave = true; });
+                }
+            }
+        }
+        static void Unnote() { noteFor = ""; Notice.DropIdle(); }
+        static void Words(int no, int pads, int secs, out string en, out string ar)
+        {
+            if (pads < 2) { en = "The controller turns off in " + secs + " seconds. Press any button to keep it on"; ar = "يد التحكم بتنطفي بعد " + secs + " ثانية. اضغط أي زر وتبقى شغّالة"; }
+            else if (no > 0) { en = "Controller " + no + " turns off in " + secs + " seconds. Press any button on it"; ar = "يد التحكم " + no + " بتنطفي بعد " + secs + " ثانية. اضغط أي زر فيها وتبقى شغّالة"; }
+            else { en = "The controller nobody plays with turns off in " + secs + " seconds"; ar = "يد التحكم اللي ما أحد يلعب فيها بتنطفي بعد " + secs + " ثانية"; }
+        }
+        /// what changes counts, not what is held: a stick resting off its middle or a stuck button is not somebody playing
+        static bool Moved(PadInfo p, Seen s)
+        {
+            bool m = false;
+            for (int b = 0; b < s.Btn.Length; b++) { bool d = Sdl3.SDL_GetGamepadButton(p.Handle, b); if (d != s.Btn[b]) { s.Btn[b] = d; m = true; } }
+            for (int x = 0; x < s.Ax.Length; x++) { int v = Sdl3.SDL_GetGamepadAxis(p.Handle, x); if (Math.Abs(v - s.Ax[x]) > 6000) { s.Ax[x] = v; m = true; } }
+            bool f; float fx, fy, fp;
+            if (p.HasTouchpad && Sdl3.SDL_GetGamepadTouchpadFinger(p.Handle, 0, 0, out f, out fx, out fy, out fp) && (f != s.Finger || f && Math.Abs(fx - s.X) + Math.Abs(fy - s.Y) > 0.05f)) { s.Finger = f; s.X = fx; s.Y = fy; m = true; }
+            return m;
+        }
+        /// \\?\HID#{00001124-...}_VID&...#b&1f...&0000#{...}: the device above it is BTHENUM\{00001124-...}_VID&...\a&...&0&<address>_C00000000
+        static string Address(string path)
+        {
+            if (path == null || path.IndexOf("{00001124-", StringComparison.OrdinalIgnoreCase) < 0) return null;
+            var parts = path.Replace(@"\\?\", "").Split('#'); if (parts.Length < 3) return null;
+            uint dev, up; if (CM_Locate_DevNodeW(out dev, parts[0] + "\\" + parts[1] + "\\" + parts[2], 0) != 0 || CM_Get_Parent(out up, dev, 0) != 0) return null;
+            var sb = new StringBuilder(400); if (CM_Get_Device_IDW(up, sb, 400, 0) != 0) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(sb.ToString(), "&([0-9A-Fa-f]{12})_C"); return m.Success ? m.Groups[1].Value.ToUpperInvariant() : null;
+        }
+        static bool Disconnect(string a)
+        {
+            bool ok = false; int size = 4; IntPtr radio; IntPtr find = BluetoothFindFirstRadio(ref size, out radio); if (find == IntPtr.Zero) return false;
+            do { long addr = Convert.ToInt64(a, 16); int got; ok |= DeviceIoControl(radio, 0x41000C /* IOCTL_BTH_DISCONNECT_DEVICE */, ref addr, 8, IntPtr.Zero, 0, out got, IntPtr.Zero); CloseHandle(radio); }
+            while (!ok && BluetoothFindNextRadio(find, out radio));
+            BluetoothFindRadioClose(find); return ok;
+        }
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint dev, string id, int flags);
+        [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint parent, uint dev, int flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_IDW(uint dev, StringBuilder buffer, int length, int flags);
+        [DllImport("bthprops.cpl")] static extern IntPtr BluetoothFindFirstRadio(ref int size, out IntPtr radio);   // (the parameter is one int: its own size)
+        [DllImport("bthprops.cpl")] static extern bool BluetoothFindNextRadio(IntPtr find, out IntPtr radio);
+        [DllImport("bthprops.cpl")] static extern bool BluetoothFindRadioClose(IntPtr find);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(IntPtr h, uint code, ref long input, int inSize, IntPtr output, int outSize, out int got, IntPtr overlapped);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
     }
 
     /// <summary>

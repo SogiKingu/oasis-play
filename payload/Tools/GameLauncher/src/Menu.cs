@@ -520,7 +520,12 @@ namespace GameLauncher
             if (best == IntPtr.Zero) best = f;
             return best != IntPtr.Zero ? Screen.FromHandle(best) : Screen.PrimaryScreen;
         }
-        public static void Show(string en, string ar, int ms, Pads.BattInfo batt)
+        /// a controller about to turn off (IdlePads): the same notice, gone at once when the controller is used
+        public static void ShowIdle(string en, string ar, int ms) { int k = ++idleNo; Show(en, ar, ms, null, k); }
+        public static void DropIdle() { idleNo++; var f = idleForm; idleForm = null; try { if (f != null && f.IsHandleCreated) f.BeginInvoke((Action)f.Close); } catch { } }
+        static volatile int idleNo; static volatile NoticeForm idleForm;
+        public static void Show(string en, string ar, int ms, Pads.BattInfo batt) { Show(en, ar, ms, batt, 0); }
+        static void Show(string en, string ar, int ms, Pads.BattInfo batt, int idle)
         {
             var t = new Thread(() =>
             {
@@ -528,6 +533,7 @@ namespace GameLauncher
                 {
                     RealPixels(); var sc = GameScreen().Bounds; int h = (int)(sc.Height * 0.075), w = (int)(sc.Width * 0.42);
                     var f = new NoticeForm(batt) { En = en, Ar = ar }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.04), w, h);
+                    if (idle != 0) { f.Shown += (s, e) => { if (idle != idleNo) f.Close(); }; idleForm = f; }   // (used before it came up)
                     var tm = new System.Windows.Forms.Timer { Interval = ms }; tm.Tick += (s, e) => { tm.Stop(); f.Close(); }; tm.Start();
                     Application.Run(f);
                 }

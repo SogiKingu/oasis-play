@@ -253,8 +253,10 @@ public partial class SettingsView : UserControl
     /// a button picked in the controller check that has no card here (Select+Start): its name, else null
     RadioButton? menuHome, menuSS;
     CheckBox? menuExtra;   // the touchpad / Share open the menu too (off: Tools/menu-extra-off.txt, only the button picked above)
+    int? padIdle;   // minutes until a Bluetooth controller nobody uses turns off (IdlePads.cs), null: not on this page
     void SaveMenuButton()
     {
+        if (padIdle is { } pi && pi != IdlePads.Saved) IdlePads.Save(pi);
         if (menuExtra != null) { Directory.CreateDirectory(Path.GetDirectoryName(Pads.ExtraOffFile)!); if (menuExtra.IsChecked == true) File.Delete(Pads.ExtraOffFile); else File.WriteAllText(Pads.ExtraOffFile, "only the menu button picked in Settings\n"); }
         if (menuSticks == null || Pads.SteamGameMode) return;   // (Game Mode shows L3+R3 without asking: what the person picked for the desktop stays)
         if (menuSticks.IsChecked != true && menuHome?.IsChecked != true && menuSS?.IsChecked != true) return;   // (neither card: the controller check's pick stays)
@@ -741,6 +743,17 @@ public partial class SettingsView : UserControl
                 var cell = new Border { BorderBrush = ShLine, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 11), Child = row };
                 Grid.SetRow(cell, i / 2); Grid.SetColumn(cell, i % 2 == 0 ? 0 : 2); sg.Children.Add(cell);
             }
+        }
+        // a wireless controller nobody uses turns off by itself (IdlePads.cs); in Game Mode and on a Steam Deck Steam does it
+        if (settings && !IdlePads.SteamsOwn)
+        {
+            var ibx = KBox(pp, Tr("إطفاء يد التحكم إذا ما استخدمتها", "Turn off a controller nobody uses"), Tr("يوفّر بطاريتها. يطلع لك تنبيه قبلها بنص دقيقة، وأي زر يخليها شغّالة.", "Saves its battery. A notice comes half a minute before, and any button keeps it on."));
+            padIdle = IdlePads.Saved;
+            KPills(ibx, Tr("تنطفي بعد", "Turns off after"), IdlePads.Choices.Select(m => (m.ToString(), m == 0 ? Tr("أبداً", "Never") : m == 10 ? Tr("10 دقايق", "10 minutes") : Tr($"{m} دقيقة", $"{m} minutes"))).ToArray(), padIdle.Value.ToString(), k => padIdle = int.Parse(k));
+            var small = KSmall(OperatingSystem.IsWindows()
+                ? Tr("لليد الموصّلة بالبلوتوث، والبرنامج مفتوح أو وأنت تلعب. اللي على سلك أو قطعة USB تبقى شغّالة، ويد Xbox تنطفي من نفسها.", "For a controller on Bluetooth, while Oasis Play or a game is open. One on a cable or a USB receiver stays on, and an Xbox controller turns off by itself.")
+                : Tr("لليد الموصّلة بالبلوتوث، والبرنامج مفتوح أو وأنت تلعب. اللي على سلك أو قطعة USB تبقى شغّالة.", "For a controller on Bluetooth, while Oasis Play or a game is open. One on a cable or a USB receiver stays on."));
+            small.Margin = new Thickness(0, 10, 0, 0); ibx.Children.Add(small);
         }
         // (the in-game menu has one look since the 2026 redesign: its picker was dropped)
 

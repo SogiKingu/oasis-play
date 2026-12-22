@@ -10,6 +10,7 @@
 
 **✨ الجديد**
 - اختر زر القائمة لكل لعبة من إعداداتها
+- يد التحكم على البلوتوث تنطفي لحالها بعد 10 دقايق بدون استخدام، ويجيك تنبيه قبلها، وتقدر تغيّر الوقت أو تلغيه
 - الجهاز المحمول على التلفزيون يطلب منك توصّل يد التحكم
 - الأجهزة المحمولة: تقدر تخلي العصاتين ما تفتح القائمة
 - عدّاد الإطارات صار بشكل واحد في كل المحاكيات
@@ -44,6 +45,7 @@ For **Windows** and **Linux**, unless a point says one.
 
 **✨ New**
 - Pick the menu button for each game in its settings
+- A Bluetooth controller turns itself off after 10 minutes without use, with a notice first; Settings has other times, or never
 - A handheld on a TV asks you to connect a controller
 - Handhelds: you can stop the two sticks from opening the menu
 - One look for the frame counter in every emulator

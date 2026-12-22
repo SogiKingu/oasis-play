@@ -44,6 +44,8 @@ static class Sdl
     [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_GamepadHasButton(IntPtr g, int button);
     [DllImport(D)] public static extern int SDL_GetNumGamepadTouchpads(IntPtr g);
     [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_GetGamepadButton(IntPtr g, int button);
+    [DllImport(D)] public static extern IntPtr SDL_GetGamepadPathForID(uint id);
+    [DllImport(D)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool SDL_GetGamepadTouchpadFinger(IntPtr g, int touchpad, int finger, [MarshalAs(UnmanagedType.U1)] out bool down, out float x, out float y, out float pressure);
     [DllImport(D)] public static extern short SDL_GetGamepadAxis(IntPtr g, int axis);
     [DllImport(D)] public static extern int SDL_GetGamepadPowerInfo(IntPtr g, out int percent);   // 1 battery, 2 wired, 3 charging, 4 full
     [DllImport(D)] public static extern int SDL_GetGamepadPlayerIndexForID(uint id);
@@ -219,7 +221,7 @@ public static class Pads
     {
         if (Fake is { } f) { if (FakeStep >= f.Length || DateTime.UtcNow < fakeNext) return -1; fakeNext = DateTime.UtcNow.AddSeconds(1.6); return f[FakeStep++]; }
         if (!Ok) return -1;
-        Pump(); Recheck(); int hit = -1;
+        Pump(); Recheck(); IdlePads.Tick(); int hit = -1;
         for (int i = 0; i < List.Count && i < prev.Length; i++)
         {
             if (List[i].Handle == IntPtr.Zero) continue;
