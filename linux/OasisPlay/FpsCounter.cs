@@ -60,7 +60,7 @@ public static class FpsCounter
 
     static void Write()
     {
-        int f = Math.Max(20, height / 36);   // (a 36th of the screen's height, on every screen; Fps.cs the same)
+        int f = Math.Max(20, height / 30);   // (a 30th of the screen's height, on every screen; Fps.cs the same)
         var c = $"""
             font_file={Path.Combine(Dir, Font)}
             font_size={f}
@@ -71,7 +71,7 @@ public static class FpsCounter
             engine_color=5FE0D2
             text_outline=0
             round_corners={f * 2 / 3}
-            width={f * 9 / 2}
+            width={(fast ? f * 4 : f * 10 / 3)}
             table_columns=2
             legacy_layout=0
             gpu_stats=0

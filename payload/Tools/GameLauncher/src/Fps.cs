@@ -200,8 +200,8 @@ namespace GameLauncher
                 text = toast ? toastEn : f.ToString(); ar = toast ? toastAr : "";
                 if (!toast)
                 {
-                    // the same sizes as Linux: everything from a 36th of the screen's height
-                    int u = Unit(area.Height), pw = u * 9 / 2, ph = u * 27 / 20;
+                    // the same sizes as Linux: everything from a 30th of the screen's height (120 x 40 at 1080, as the counter before 0.30; wider for the "»")
+                    int u = Unit(area.Height), pw = FastOn ? u * 4 : u * 10 / 3, ph = u * 10 / 9;
                     var pill = new Rectangle(area.Right - pw - 10, area.Top + 10, pw, ph);
                     if (Bounds != pill) { Bounds = pill; Region = RoundRegion(pw, ph, Math.Min(u * 2 / 3, ph / 2)); }
                     unit = u; Ready(); return;
@@ -218,7 +218,7 @@ namespace GameLauncher
                 Ready();
             }
             int unit = 20;
-            static int Unit(int screenHeight) { return Math.Max(20, screenHeight / 36); }
+            static int Unit(int screenHeight) { return Math.Max(20, screenHeight / 30); }
             void Ready()
             {
                 if (!Visible) Show();
