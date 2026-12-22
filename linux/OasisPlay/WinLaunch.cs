@@ -40,6 +40,7 @@ public sealed class WinPad
     public int TouchpadButton { get; set; } = -1;
     public int BackButton { get; set; } = -1;   // (Select / Create, raw: Lichii)
     public bool HasTouchpad { get; set; }
+    public bool Device { get; set; }   // the handheld's own controller (Pads.DevicePad): on a TV a game asks for another
 
     /// SDL2's list of controllers, in its order (vendor, product, GUID): asked in a process of its own (oasis-play sdl2-probe), as
     /// Pads.cs asked it before SDL3 started (SDL2 and SDL3 in one program would take Windows' raw input from each other)
@@ -286,7 +287,7 @@ public sealed class WinGame
         return Pads.List.Select(p => new WinPad
         {
             Id = p.Id, Name = Known.GetValueOrDefault($"{p.Vendor}:{p.Product}") ?? p.Name, RawName = p.Name, Vendor = p.Vendor, Product = p.Product, PlayerIndex = p.PlayerIndex, SdlSlot = p.SdlSlot, Guid = p.Guid, GuidNoCrc = p.GuidNoCrc,
-            TouchpadButton = p.TouchpadButton, BackButton = p.BackButton, HasTouchpad = p.HasTouchpad
+            TouchpadButton = p.TouchpadButton, BackButton = p.BackButton, HasTouchpad = p.HasTouchpad, Device = Pads.DevicePad(p)
         }).ToList();
     }
     /// RetroArch's order (SDL2), asked when the game was picked and needed only now (the emulator's settings): each pad the first unused
@@ -397,6 +398,19 @@ public sealed class WinGame
             }
             catch (Exception e) { Log("missing files check: " + e.Message); }
 
+        // ---------- a handheld on a TV (Handheld.OnTv): its own buttons are mostly not the ones played with there. Only them: «وصّل يد
+        // التحكم» waits for a controller (it closes by itself when one connects); with others, «مين يلعب؟» below as always
+        if (pads.Count == 1 && pads[0].Device && Handheld.OnTv())
+        {
+            Log("handheld on a TV with only its own controller: asking for another");
+            int a = await Ask("connectpad", 0, done => Pickers.WaitForPad(done));
+            if (a < 0) { Log("connect a controller: back to the games (nothing started)"); return false; }
+            if (a == 1)
+            {
+                pads = ReadPads(); if (Emu is "retroarch" or "flycast" or "melonds" or "cemu" && !fakePads) sdl2 = WinPad.Sdl2Order();   // (RetroArch's order with the new one)
+                Log($"controllers now: {string.Join("; ", pads.Select(p => p.Name))}");
+            }
+        }
         // ---------- who's playing (2 or more controllers): each player presses a button in turn
         List<int> order = pads.Count >= 2 ? await AskPlayers(maxPlayers, pads.Count) : new() { 0 };
         if (order.Count == 0) { Log("who's playing: back to the games (nothing started)"); return false; }   // (○ / Esc / «رجوع»: no emulator, no watcher, the games again)

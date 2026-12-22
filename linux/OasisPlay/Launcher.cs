@@ -221,10 +221,21 @@ public class GameSession
         }
         return miss;
     }
+    bool tvAsked;   // (a handheld on a TV: «وصّل يد التحكم» once)
     void Players()
     {
         int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" ? 1 : 4;   // handhelds: one player
-        if (Pads.List.Count >= 2 && max > 1) Pickers.PickPlayers(max, order =>
+        // a handheld on a TV: its own buttons are mostly not the ones played with there. Only them: wait for a controller; with others:
+        // «مين يلعب؟» even for a one-player game, so the controller in the player's hands is player 1 (its own screen: as before)
+        bool tv = Handheld.OnTv();
+        if (tv) Ui.Log($"handheld on a TV: {Pads.List.Count} controllers");
+        if (tv && !tvAsked && Pads.List.Count == 1 && Pads.DevicePad(Pads.List[0]))
+        {
+            tvAsked = true;
+            Pickers.WaitForPad(a => { if (a < 0) { Ui.Log("connect a controller: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); } else Players(); });
+            return;
+        }
+        if (Pads.List.Count >= 2 && (max > 1 || tv)) Pickers.PickPlayers(max, order =>
         {
             if (order.Count == 0) { Ui.Log("who's playing: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); return; }   // (○ / Esc / «رجوع»)
             Pads.Order = order.Select(i => Pads.List[i].Id).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked

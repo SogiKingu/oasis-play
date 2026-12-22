@@ -79,7 +79,7 @@ public class App : Application
                 if (title) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());   // (once the app runs: a shutdown before that throws)
                 else new GameSession(d, emu, core, rom).Start();
             }
-            else if (mode == "picker-demo")   // oasis-play picker-demo version|ask|players|code|battery (with OASIS_PICKER_SHOT=<file>: a picture of it): to check the look
+            else if (mode == "picker-demo")   // oasis-play picker-demo version|ask|players|connectpad|code|battery (with OASIS_PICKER_SHOT=<file>: a picture of it): to check the look
             {
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown; Pads.Init();
                 void End(object? _) { Pads.Shutdown(); d.Shutdown(); }
@@ -87,6 +87,7 @@ public class App : Application
                 {
                     case "ask": Pickers.Ask("Online", "أونلاين", "Play with friends over the internet", "العب مع أصحابك عبر الإنترنت", new[] { ("Host a game", "افتح لعبة", "Your friends join you", "أصحابك يدخلون عندك"), ("Join a friend", "ادخل عند صاحبك", "Type the code your friend sends", "اكتب الرمز اللي يرسله صاحبك"), ("Back", "رجوع", "", "") }, i => End(i)); break;
                     case "players": Pickers.PickPlayers(4, l => End(l), 3); break;
+                    case "connectpad": Pickers.WaitForPad(r => End(r)); break;   // (a handheld on a TV with only its own buttons)
                     case "who": Pickers.Who(new() { new() { Name = Lang.Tr("فيصل", "Faisal"), Ar = "مسؤول", En = "Admin", Color = "#FFB062", Locked = true }, new() { Name = Lang.Tr("سارة", "Sara"), Ar = "باقي ساعة و10 دقائق", En = "1 hour 10 min left", Color = "#FF6B93" },
                         new() { Name = Lang.Tr("عمر", "Omar"), Ar = "خلص وقته", En = "No time left today", Color = "#2F7A6E", Faded = true }, new() { Name = Lang.Tr("ضيف", "Guest"), Ar = "ملفات حفظه لحاله", En = "Own saves", Color = "#8A93AA" } }, 1, i => End(i)); break;
                     case "code": Pickers.EnterCode("Sogi's code", "رمز Sogi", _ => false, ok => End(ok)); break;

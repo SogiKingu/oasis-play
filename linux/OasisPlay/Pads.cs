@@ -310,6 +310,9 @@ public static class Pads
         || Environment.GetEnvironmentVariable("OASIS_FAKE_GAMEMODE") == "1";   // (the test hook: the page as Game Mode shows it)
     /// L3+R3 held: picked, or the only way on a pad with no Home button / a handheld's own controller (ROG Ally...). There they are the
     /// "too" way when Select+Start is picked: off with the touchpad / Share switch (or a game's own pick), so only Select+Start opens it.
+    /// the handheld's own controller (a TV plugged in: Handheld.OnTv asks for another): the ROG Ally's (Windows shows it as an Xbox 360
+    /// pad, BuiltIn), the Steam Deck's own (28DE:1205) or Steam's virtual one on a Deck (28DE:11FF, Game Mode: the Deck's pad goes through it)
+    public static bool DevicePad(Pad p) => p.BuiltIn || p.Vendor == 0x0B05 || p.Vendor == 0x28DE && (p.Product == 0x1205 || p.Product == 0x11FF && SteamDeck);
     public static bool SticksOpen(Pad p) => p.HasStickClicks && (MenuButton == "sticks" || (!p.HasGuide || p.BuiltIn) && !(MenuButton == "startselect" && !ExtraWays));
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;

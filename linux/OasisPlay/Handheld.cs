@@ -185,7 +185,32 @@ public static class Handheld
         }
     }
     /// a screen or TV plugged in (HDMI, DisplayPort, USB-C, a dock): a connected screen that is not the device's own panel
-    public static bool ExternalScreen() => Fake == "dock" || (Fake != "device" && Screens().Any(s => s.connected && !s.own));
+    public static bool ExternalScreen() => Fake == "dock" || (Fake != "device" && (OperatingSystem.IsWindows() ? WinExternal() : Screens().Any(s => s.connected && !s.own)));
+    /// Windows: a screen the picture is on that is not the device's own panel (handheld.ps1 Test-ExternalScreen asks WMI the same:
+    /// internal 0x80000000, LVDS 6, embedded DisplayPort 11, embedded UDI 13 are the panel; a virtual one, 17, is no TV). Without WMI:
+    /// QueryDisplayConfig, the active paths (a TV plugged in but showing nothing is not counted: the game is not on it)
+    static bool WinExternal()
+    {
+        try
+        {
+            const uint Active = 2; const int PathSize = 72, ModeSize = 64, TechAt = 36;
+            if (GetDisplayConfigBufferSizes(Active, out uint np, out uint nm) != 0 || np == 0) return false;
+            var paths = new byte[np * PathSize]; var modes = new byte[nm * ModeSize];
+            if (QueryDisplayConfig(Active, ref np, paths, ref nm, modes, IntPtr.Zero) != 0) return false;
+            for (int i = 0; i < np; i++)
+            {
+                uint t = BitConverter.ToUInt32(paths, i * PathSize + TechAt);
+                if (t is not (0x80000000 or 6 or 11 or 13 or 17)) return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags, ref uint paths, byte[] pathInfo, ref uint modes, byte[] modeInfo, IntPtr topology);
+    /// a handheld whose picture is on a TV or screen now (a battery, a known handheld or a portable case, and an external screen showing it):
+    /// its own buttons are mostly not the ones played with there, so a game asks for the controller (Pickers.WaitForPad, «مين يلعب؟»)
+    public static bool OnTv() { try { return Find() != null && HasBattery() && ExternalScreen(); } catch { return false; } }
 
     public static Now State()
     {
