@@ -154,6 +154,22 @@ public static class SteamShortcut
     /// Game Mode buttons too). OASIS_FAKE_HANDHELD makes a test PC one
     static bool InputAllowed(string? testSteam) => Environment.GetEnvironmentVariable("OASIS_STEAM_INPUT_TEST") == "1" || Handheld.Find() == null;
 
+    /// Oasis Play in Steam for this program (every Steam user here has its entry, pointing to exe): false after a reset system's new
+    /// Steam, or when the entry is for a program somewhere else (Repair.cs "steam")
+    public static bool Has(string exe)
+    {
+        var steam = SteamDir(); if (steam == null) return false;
+        uint appid = Crc32(Encoding.UTF8.GetBytes($"\"{exe}\"" + Name)) | 0x80000000; int users = 0;
+        foreach (var u in Directory.GetDirectories(Path.Combine(steam, "userdata")))
+        {
+            if (Path.GetFileName(u) == "0") continue; users++;
+            if (OasisAppId(Path.Combine(u, "config", "shortcuts.vdf")) != appid) return false;
+        }
+        return users > 0;
+    }
+    /// SteamOS (the Steam Deck): Oasis Play goes in Steam there, its Game Mode is where the games are played
+    public static bool SteamOs { get { try { return File.ReadAllLines("/etc/os-release").Any(l => l.Trim() == "ID=steamos"); } catch { return false; } } }
+
     /// Oasis Play's appid in a user's shortcuts.vdf (the entry named "Oasis Play"), or null
     static uint? OasisAppId(string shortcuts)
     {

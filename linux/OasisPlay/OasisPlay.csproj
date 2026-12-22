@@ -57,6 +57,8 @@
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
          the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->
     <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- Linux: the frame counter (FpsCounter.cs): MangoHud 0.8.4, the official release build without its debug names -->
+    <EmbeddedResource Include="fps\*.so" LogicalName="fps/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- player 1's button layout for each emulator: the Windows launcher's templates (one copy) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\templates\*" Link="templates\%(Filename)%(Extension)" />
     <!-- the game lists (Setup/GameList.cs), also when no window is open: Windows' clean names and couch players, and the font for the cover labels -->

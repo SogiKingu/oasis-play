@@ -34,7 +34,7 @@ public static class GameDetect
     // extensions that belong to one system only
     static readonly Dictionary<string, string> Ext = new()
     {
-        [".nes"] = "nes", [".fds"] = "nes", [".sfc"] = "snes", [".smc"] = "snes", [".n64"] = "n64", [".z64"] = "n64", [".v64"] = "n64", [".gb"] = "gb", [".gbc"] = "gbc", [".gba"] = "gba", [".nds"] = "nds",
+        [".nes"] = "nes", [".fds"] = "nes", [".sfc"] = "snes", [".smc"] = "snes", [".fig"] = "snes", [".swc"] = "snes", [".n64"] = "n64", [".z64"] = "n64", [".v64"] = "n64", [".gb"] = "gb", [".gbc"] = "gbc", [".gba"] = "gba", [".nds"] = "nds",
         [".3ds"] = "n3ds", [".cci"] = "n3ds", [".cia"] = "n3ds", [".md"] = "genesis", [".gen"] = "genesis", [".smd"] = "genesis", [".32x"] = "sega32x", [".sms"] = "mastersystem", [".gg"] = "gamegear",
         [".gdi"] = "dreamcast", [".cdi"] = "dreamcast", [".rvz"] = "gc", [".gcz"] = "gc", [".wbfs"] = "wii", [".nsp"] = "switch", [".xci"] = "switch", [".nsz"] = "switch", [".xcz"] = "switch",
         [".wua"] = "wiiu", [".wux"] = "wiiu", [".cso"] = "psp", [".pbp"] = "psx", [".mx1"] = "msx", [".mx2"] = "msx",

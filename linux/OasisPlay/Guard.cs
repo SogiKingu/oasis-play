@@ -87,6 +87,7 @@ public static class Guard
     static void Ensure()
     {
         bool ds = Have("DuckStation"), ps2 = Have("PCSX2"), dol = Have("Dolphin"), ra = Have("RetroArch"), rp = Have("RPCS3"), cemu = Have("Cemu"), li = Have("Lichii");
+        Step("saves on the games' drive", () => Setup.SaveDrive.Run(s => Log(s)));   // (first: before an emulator's folder or a new memory card is made here; Setup/SaveDrive.cs)
         if (rp) Step("RPCS3 hard drive", () => Setup.Existing.LinkRpcs3Hdd(s => Log(s)));   // (a PC installed before this: RPCS3's hard drive in EmuDeck's storage folder)
         // the setup's choices (Tools/emu-settings.json) and this PC's level; they go in when they change (and on a new PC)
         var tools = Path.Combine(R, "Tools"); var esFile = Path.Combine(tools, "emu-settings.json");
@@ -112,7 +113,7 @@ public static class Guard
         JsonNode? raj = null; try { raj = File.Exists(raFile) ? JsonNode.Parse(File.ReadAllText(raFile)) : null; } catch (Exception e) { Log("ERROR retroachievements.json: " + e.Message); }
         bool raSet = raj != null || raOff; string ru = (string?)raj?["user"] ?? "", rt = (string?)raj?["token"] ?? ""; bool raOn = ru != "" && rt != "";
         var stamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
-        const bool fpsOn = true;   // Linux: the emulators' own counters (Windows uses our PresentMon counter)
+        bool fpsOn = Paths.FpsOn && !FpsCounter.Ready;   // the emulators' own counters: only where ours does not run (FpsCounter.cs; Windows uses PresentMon)
 
         // ---------- DuckStation (PS1)
         Step("DuckStation", () =>
@@ -127,7 +128,7 @@ public static class Guard
                 ("Hotkeys", "SaveSelectedSaveState", "Keyboard/F2"), ("Hotkeys", "LoadSelectedSaveState", "Keyboard/F4"), ("Hotkeys", "ToggleFastForward", "Keyboard/F12"),
                 ("Hotkeys", "SelectNextSaveStateSlot", "Keyboard/F7"), ("Hotkeys", "SelectPreviousSaveStateSlot", "Keyboard/F6"), ("Main", "FastForwardSpeed", "3"),
                 ("Main", "RewindEnable", "true"), ("Hotkeys", "Rewind", "Keyboard/R"), ("Hotkeys", "Reset", "Keyboard/F9"), ("Hotkeys", "AudioMute", "Keyboard/F8"), ("Main", "SaveStateOnExit", "true"),
-                ("Display", "ShowFPS", fpsOn ? "true" : "false"), ("Main", "NoDesktopFile", "true"));   // no "create a launcher shortcut?" question (Linux AppImage)
+                ("Display", "ShowFPS", fpsOn ? "true" : "false"), ("Display", "ShowStatusIndicators", FpsCounter.Ready ? "false" : "true") /* (its fast forward arrow sat under our counter, which has its own ») */, ("Main", "NoDesktopFile", "true"));   // no "create a launcher shortcut?" question (Linux AppImage)
             if (raSet) t = Ini(t, ("Cheevos", "Enabled", raOn ? "true" : "false"), ("Cheevos", "ChallengeMode", hc ? "true" : "false"));   // (its token is encrypted with this PC's id: signing in stays inside DuckStation on Linux)
             if (choose)
             {
@@ -160,7 +161,7 @@ public static class Guard
                 ("Hotkeys", "SaveStateToSlot", "Keyboard/F2"), ("Hotkeys", "LoadStateFromSlot", "Keyboard/F4"), ("Hotkeys", "ToggleTurbo", "Keyboard/Tab"),
                 ("Hotkeys", "NextSaveStateSlot", "Keyboard/F7"), ("Hotkeys", "PreviousSaveStateSlot", "Keyboard/F6"), ("Hotkeys", "ToggleFrameLimit", "Keyboard/F12"),
                 ("EmuCore/GS", "Renderer", "14"), ("EmuCore/GS", "ExclusiveFullscreenControl", "0"),
-                ("EmuCore/GS", "OsdShowFPS", fpsOn ? "true" : "false"), ("EmuCore/GS", "OsdShowSpeed", "false"), ("EmuCore/GS", "OsdShowCPU", "false"));
+                ("EmuCore/GS", "OsdShowFPS", fpsOn ? "true" : "false"), ("EmuCore/GS", "OsdShowIndicators", FpsCounter.Ready ? "false" : "true"), ("EmuCore/GS", "OsdShowSpeed", "false"), ("EmuCore/GS", "OsdShowCPU", "false"));
             if (raSet) { t = Ini(t, ("Achievements", "Enabled", raOn ? "true" : "false"), ("Achievements", "ChallengeMode", hc ? "true" : "false"), ("Achievements", "Username", ru), ("Achievements", "Token", rt)); if (raOn && !Regex.IsMatch(t, @"(?m)^LoginTimestamp = [1-9]")) t = Ini(t, "Achievements", "LoginTimestamp", stamp); }
             // the PS2 BIOS: the first one in BIOS/PS2 (about 4 MB) when none is picked yet or the picked one is gone
             var cur = Regex.Match(t, @"(?m)^BIOS\s*=\s*(.*)$").Groups[1].Value.Trim();
@@ -206,9 +207,10 @@ public static class Guard
                 return m.Success ? new Regex($@"(?m)^\[{sec}\]\r?\n").Replace(t, $"[{sec}]\n${code}\n".Replace("$", "$$"), 1) : t.TrimEnd() + $"\n\n[{sec}]\n${code}\n";
             });
         foreach (var id in new[] { "GP5E01", "GP7E01", "GGSEA4", "GSNE8P" }) Edit(Path.Combine(DolData, "GameSettings", id + ".ini"), dol, t => Ini(t, "Video_Settings", "AspectRatio", "1"));
-        // our keys (the launcher presses them on its virtual keyboard)
+        // our keys (the launcher presses them on its virtual keyboard). Their X11 names (XInput2 compares them as written): "Tab" and
+        // "Home", not Windows' "TAB" / "HOME", which matched no key, so Frame Unlock and Restart did nothing in Dolphin on Linux
         var dh = Path.Combine(DolCfg, "Hotkeys.ini");
-        var keys = "[Hotkeys]\nDevice = XInput2/0/Virtual core pointer\nGeneral/Toggle Pause = F10\nGeneral/Reset = HOME\nGeneral/Take Screenshot = F9\nEmulation Speed/Disable Emulation Speed Limit = TAB\nSave State/Save to Selected Slot = F2\nLoad State/Load from Selected Slot = F4\nOther State Hotkeys/Increase Selected State Slot = F7\nOther State Hotkeys/Decrease Selected State Slot = F6\nVolume/Toggle Mute = F8\n";
+        var keys = "[Hotkeys]\nDevice = XInput2/0/Virtual core pointer\nGeneral/Toggle Pause = F10\nGeneral/Reset = Home\nGeneral/Take Screenshot = F9\nEmulation Speed/Disable Emulation Speed Limit = Tab\nSave State/Save to Selected Slot = F2\nLoad State/Load from Selected Slot = F4\nOther State Hotkeys/Increase Selected State Slot = F7\nOther State Hotkeys/Decrease Selected State Slot = F6\nVolume/Toggle Mute = F8\n";
         if (dol && (!File.Exists(dh) || File.ReadAllText(dh) != keys)) { Directory.CreateDirectory(DolCfg); File.WriteAllText(dh, keys); Log("Dolphin hotkeys"); }
         if (raSet) Edit(Path.Combine(DolCfg, "RetroAchievements.ini"), dol, t => Ini(t, ("Achievements", "Enabled", raOn ? "True" : "False"), ("Achievements", "HardcoreEnabled", hc ? "True" : "False"), ("Achievements", "Username", ru), ("Achievements", "ApiToken", rt)), "[Achievements]\n");
 
@@ -391,6 +393,12 @@ public static class Guard
         if (li && Directory.Exists(sk))
             foreach (var k in Directory.GetFiles(sk, "*.keys"))
             { var to = Path.Combine(LiData, "keys", Path.GetFileName(k)); if (!SameFile(k, to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(k, to, true); Log("Switch " + Path.GetFileName(k)); } }
+        // the Switch firmware picked in the setup (<root>/BIOS/Switch/Firmware) when Lichii has none: a reset or new system with the SD card
+        // or drive kept (Lichii's nand is in the home folder; without it no Switch game starts)
+        var sf = Path.Combine(R, "BIOS/Switch/Firmware"); var reg = Path.Combine(LiData, "nand/system/Contents/registered");
+        if (li && Directory.Exists(sf) && !(Directory.Exists(reg) && Directory.EnumerateFiles(reg, "*.nca").Any()))
+            try { var fw = Directory.GetFiles(sf).Where(f => f.EndsWith(".nca", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)).ToList(); if (fw.Count > 0) Setup.Installer.SwitchFirmware(fw, m => Log(m)); }
+            catch (Exception e) { Log("Switch firmware: " + e.Message); }
         try { SwitchProfile(Path.Combine(LiData, "nand")); } catch (Exception e) { Log("Switch profile: " + e.Message); }   // Switch saves from another PC: under the same profile here
 
         });

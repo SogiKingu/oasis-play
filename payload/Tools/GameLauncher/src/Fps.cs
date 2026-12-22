@@ -1,5 +1,6 @@
 // One FPS counter for every emulator: PresentMon (Intel, ETW) measures the game's frames,
-// a small click-through window shows the number at the top right of the game's screen, in our font.
+// a small click-through window shows it at the top right of the game's screen, in our font: "FPS" in turquoise, the number in white,
+// on a dark pill that keeps its size. Linux draws the same one (linux/OasisPlay/FpsCounter.cs, with MangoHud): change both together.
 // PresentMon needs admin rights or the "Performance Log Users" group (set once per PC).
 using System;
 using System.Collections.Generic;
@@ -196,19 +197,45 @@ namespace GameLauncher
                 if (!want) { if (Visible) Hide(); return; }
                 GetClientRect(fg, out c);
                 var area = new Rectangle(o.X, o.Y, c.R, c.B);
-                text = toast ? toastEn : f + " FPS" + (FastOn ? "  »" : ""); ar = toast ? toastAr : "";
-                int fontPx = toast ? Math.Max(16, area.Height / 30) : Math.Max(13, area.Height / 45);
+                text = toast ? toastEn : f.ToString(); ar = toast ? toastAr : "";
+                if (!toast)
+                {
+                    // the same sizes as Linux: everything from a 30th of the screen's height
+                    int u = Unit(area.Height), pw = u * 9 / 2, ph = u * 27 / 20;
+                    var pill = new Rectangle(area.Right - pw - 10, area.Top + 10, pw, ph);
+                    if (Bounds != pill) { Bounds = pill; Region = RoundRegion(pw, ph, Math.Min(u * 2 / 3, ph / 2)); }
+                    unit = u; Ready(); return;
+                }
+                int fontPx = Math.Max(16, area.Height / 30);
                 using (var fnt = UiFont.Get(fontPx, true))
                 {
                     var sz = TextRenderer.MeasureText(text, fnt);
-                    if (toast) sz.Width = Math.Max(sz.Width, TextRenderer.MeasureText(ar, fnt).Width);
-                    int w = sz.Width + fontPx * (toast ? 2 : 1), h = (int)(fontPx * (toast ? 3.2f : 1.7f)), m = fontPx;
-                    var r = toast ? new Rectangle(area.X + (area.Width - w) / 2, area.Top + area.Height / 12, w, h) : new Rectangle(area.Right - w - m, area.Top + m, w, h);
-                    if (Bounds != r) { Bounds = r; Region = RoundRegion(w, h, toast ? fontPx / 2 : h / 2); }
+                    sz.Width = Math.Max(sz.Width, TextRenderer.MeasureText(ar, fnt).Width);
+                    int w = sz.Width + fontPx * 2, h = (int)(fontPx * 3.2f);
+                    var r = new Rectangle(area.X + (area.Width - w) / 2, area.Top + area.Height / 12, w, h);
+                    if (Bounds != r) { Bounds = r; Region = RoundRegion(w, h, fontPx / 2); }
                 }
+                Ready();
+            }
+            int unit = 20;
+            static int Unit(int screenHeight) { return Math.Max(20, screenHeight / 30); }
+            void Ready()
+            {
                 if (!Visible) Show();
                 SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // stay above the game
                 Invalidate();
+            }
+            /// "FPS" at the left, the number at the right ("»" after FPS while the frames are unlocked)
+            internal static void DrawPill(Graphics g, int w, int h, int u, string number, bool fast)
+            {
+                using (var fnt = UiFont.Get(u * 0.66f, true)) using (var name = new SolidBrush(Color.FromArgb(95, 224, 210))) using (var white = new SolidBrush(Color.White))
+                using (var left = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center })
+                using (var right = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Far })
+                {
+                    float up = u * 0.07f;
+                    g.DrawString(fast ? "FPS »" : "FPS", fnt, name, new RectangleF(u * 0.35f, -up, w, h), left);
+                    g.DrawString(number, fnt, white, new RectangleF(0, -up, w - u * 0.31f, h), right);
+                }
             }
             static Region RoundRegion(int w, int h, int r)
             {
@@ -230,9 +257,7 @@ namespace GameLauncher
                     }
                     return;
                 }
-                int fontPx = Math.Max(13, Height * 10 / 17);
-                using (var fnt = UiFont.Get(fontPx, true)) using (var b = new SolidBrush(Color.White))
-                    g.DrawString(text, fnt, b, new RectangleF(0, 0, Width, Height), mid);
+                DrawPill(g, Width, Height, unit, text, FastOn);
             }
         }
     }

@@ -135,7 +135,7 @@ public sealed class GameInfo
                 case "integer": v = Play("integer", false); break;
                 case "hardcore": v = Play("hardcore", false); break;
                 case "touchsel": v = GameSetting.TouchSelDefault(Emu, Rom) ? "on" : "off"; break;
-                case "fps": v = OperatingSystem.IsWindows() && File.Exists(Path.Combine(Paths.UserState, "fps-off.txt")) ? "off" : "on"; break;
+                case "fps": v = Paths.FpsOn ? "on" : "off"; break;
             }
             Basic[k] = Settings[k].Values.Contains(v) ? v : "";
         }

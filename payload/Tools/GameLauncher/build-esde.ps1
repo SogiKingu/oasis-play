@@ -32,7 +32,7 @@ $launcher = '"%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe"'
 # name, fullname, folder, theme/platform, extensions, emu, core
 $systems = @(
   @('psx', 'Sony PlayStation', 'PS1', 'psx', '.m3u .chd .cue .pbp', 'duckstation', ''),
-  @('ps2', 'Sony PlayStation 2', 'PS2', 'ps2', '.iso .chd .cso .gz', 'pcsx2', ''),
+  @('ps2', 'Sony PlayStation 2', 'PS2', 'ps2', '.iso .chd .cso .gz .m3u', 'pcsx2', ''),
   @('ps3', 'Sony PlayStation 3', 'PS3', 'ps3', '.game .iso', 'rpcs3', ''),
   @('psp', 'Sony PlayStation Portable', 'PSP', 'psp', '.iso .cso .chd .pbp', 'retroarch', 'ppsspp'),
   @('switch', 'Nintendo Switch', 'Switch', 'switch', '.nsp .xci .nsz', 'lichii', ''),
@@ -43,7 +43,7 @@ $systems = @(
   @('n64', 'Nintendo 64', 'N64', 'n64', '.z64 .n64 .v64', 'retroarch', 'mupen64plus_next'),
   @('n3ds', 'Nintendo 3DS', '3DS', 'n3ds', '.3ds .cci .cxi .3dsx .zcci .zcxi .z3dsx', 'retroarch', 'azahar'),
   @('nds', 'Nintendo DS', 'DS', 'nds', '.nds', 'retroarch', 'melondsds'),
-  @('snes', 'Super Nintendo', 'SNES', 'snes', '.smc .sfc', 'retroarch', 'snes9x'),
+  @('snes', 'Super Nintendo', 'SNES', 'snes', '.smc .sfc .fig .swc', 'retroarch', 'snes9x'),
   @('nes', 'Nintendo Entertainment System', 'NES', 'nes', '.nes .fds', 'retroarch', 'mesen'),
   @('dreamcast', 'Sega Dreamcast', 'Dreamcast', 'dreamcast', '.cdi .gdi .chd', 'retroarch', 'flycast'),
   @('saturn', 'Sega Saturn', 'Saturn', 'saturn', '.chd .cue', 'retroarch', 'mednafen_saturn'),

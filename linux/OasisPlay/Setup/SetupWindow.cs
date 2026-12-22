@@ -588,7 +588,7 @@ public partial class SettingsView : UserControl
             Row(0xf3ed, Tr("وضع التحدي (Hardcore)", "Hardcore mode"), Tr("الإنجازات تنحسب أعلى، بس ما فيه حفظ حالة ولا ترجيع ولا أكواد غش وأنت تلعب.", "Achievements count for more, but no save states, rewind or cheats while you play."), hc);
         }
         fpsHold.Children.Clear(); mediaHold.Children.Clear();
-        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
+        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), OperatingSystem.IsWindows() || FpsCounter.Ready ? Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu.") : Tr("يطلع في زاوية الشاشة وأنت تلعب، لكل المحاكيات.", "Shows in a corner while you play, in every emulator."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
         Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox, KBox(mediaHold, pad: new Thickness(26, 8)));
         // Steam: only when it is here (OASIS_FAKE_STEAM=1 shows it, for pictures of the page)
         if (!steamHere && Environment.GetEnvironmentVariable("OASIS_FAKE_STEAM") != "1") return;
@@ -1501,7 +1501,7 @@ public partial class SettingsView : UserControl
             {
                 long? min = (long?)it["minKB"] * 1024, max = (long?)it["maxKB"] * 1024;
                 var pats = it["match"]!.AsArray().Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape((string)x!).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-                var h = files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max)).Select(f => f.FullName).Distinct().OrderBy(x => x, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture).Take(200).ToList();   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
+                var h = PickFiles((string)it["id"]!, files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max)), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture);   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
                 if (h.Count > 0) res[(string)it["id"]!] = h;
             }
             return (files.Count, res);
@@ -1639,7 +1639,23 @@ public partial class SettingsView : UserControl
         long? min = (long?)item["minKB"] * 1024, max = (long?)item["maxKB"] * 1024;
         foreach (var pat in item["match"]!.AsArray())
             try { foreach (var f in Directory.EnumerateFiles(folder, (string)pat!, opt)) { var n = new FileInfo(f).Length; if ((min == null || n >= min) && (max == null || n <= max)) hits.Add(f); } } catch { }
-        return hits.Distinct().OrderBy(x => x).Take(200).ToList();
+        return PickFiles((string)item["id"]!, hits.Select(f => new FileInfo(f)), StringComparer.CurrentCulture);
+    }
+    /// the files to use of those found: one of each name, the newest (an old prod.keys in another folder is not copied over a new one), in
+    /// the order given; the Switch firmware whole and from one place: the newest Firmware .zip, or the folder with the most .nca files
+    /// (a firmware is 200 to 300 of them and needs all; two folders are two firmware versions, not one). Before: the first 200 by name, so
+    /// EmuDeck's firmware folder (229 .nca) was installed without some, and of several prod.keys the last by name was the one copied.
+    internal static List<string> PickFiles(string id, IEnumerable<FileInfo> hits, IComparer<string> order)
+    {
+        var l = hits.GroupBy(f => f.FullName).Select(g => g.First()).ToList();
+        if (id == "swfw")
+        {
+            var zip = l.Where(f => f.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)).OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
+            var dir = l.Where(f => f.Name.EndsWith(".nca", StringComparison.OrdinalIgnoreCase)).GroupBy(f => f.DirectoryName).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(f => f.LastWriteTimeUtc)).FirstOrDefault();
+            if (dir != null && (zip == null || dir.Max(f => f.LastWriteTimeUtc) > zip.LastWriteTimeUtc)) return dir.Select(f => f.FullName).OrderBy(x => x, order).ToList();
+            return zip != null ? new List<string> { zip.FullName } : new List<string>();
+        }
+        return l.GroupBy(f => f.Name.ToLowerInvariant()).Select(g => g.OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Length).First().FullName).OrderBy(x => x, order).Take(200).ToList();
     }
 
     /// a button of the old look shown as the new look's round button (the button stays off the page: its Click still does the work)

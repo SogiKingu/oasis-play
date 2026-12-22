@@ -7,6 +7,7 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 | Part | Where | License |
 |---|---|---|
 | [PresentMon](https://github.com/GameTechDev/PresentMon) (FPS counter) | `Tools/GameLauncher/presentmon/PresentMon.exe` | MIT (text below) |
+| [MangoHud](https://github.com/flightlessmango/MangoHud) 0.8.4 (the frame counter on Linux) | Linux: inside the program, source in `linux/OasisPlay/fps/` (the libraries of the official release build, without their debug names); it contains [Dear ImGui](https://github.com/ocornut/imgui) (MIT) | MIT (text below) |
 | [SDL 2 and SDL 3](https://www.libsdl.org) (controllers) | `Tools/GameLauncher/SDL2.dll`, `SDL3.dll`; Linux: `libSDL3.so.0` (SDL 3.4.20 built from the official source, controllers only) | zlib (text below) |
 | [7-Zip](https://www.7-zip.org) reduced console version | `Tools/GameLauncher/updater/7zr.exe` | GNU LGPL 2.1; source code at [7-zip.org](https://www.7-zip.org) |
 | [SharpCompress](https://github.com/adamhathcock/sharpcompress) 0.38 (unpacks the mods from the Switch mod store: .zip, .rar, .7z) | inside the program (`oasis-play`) | MIT (text below) |
@@ -49,6 +50,32 @@ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
 OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### MangoHud (MIT)
+
+```
+MIT License
+
+Copyright (c) 2020 flightlessmango
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### SDL (zlib)

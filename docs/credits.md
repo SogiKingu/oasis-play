@@ -47,6 +47,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 
 - [Linear ES-DE theme](https://es-de.org) · MIT (its pictures, with our changes, in the games screen)
 - [PresentMon](https://github.com/GameTechDev/PresentMon) · MIT (FPS counter, included)
+- [MangoHud](https://github.com/flightlessmango/MangoHud) · MIT (FPS counter on Linux, included)
 - [SDL](https://www.libsdl.org) · zlib (controllers, included)
 - [7-Zip](https://www.7-zip.org) · LGPL-2.1 with unRAR restriction (included)
 - [rclone](https://rclone.org) · MIT (cloud saves, downloaded)

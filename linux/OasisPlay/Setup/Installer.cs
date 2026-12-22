@@ -62,7 +62,17 @@ public class Installer
             }
             if (SelfUpdate.IsRelease) Write(Path.Combine(tools, "oasis-version.txt"), SelfUpdate.Version);   // the self-updater compares it with new releases
             Write(Path.Combine(tools, "emu-settings.json"), s.Settings.ToJsonString(Pretty));
-            Write(Path.Combine(tools, "installed.json"), new JsonObject { ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores) }.ToJsonString(Pretty));
+            // (steam: Oasis Play put in Steam; a reset system gets it back from "Check and fix", Repair.cs. Settings keep it once it was chosen)
+            // (Settings has no such choice: what was there stays; an install from before this key: in Steam now = true, else the key stays out)
+            bool? steam = s.Steam;
+            if (s.Modify && !s.Steam)
+            {
+                steam = null; try { steam = (bool?)JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "installed.json")))?["steam"]; } catch { }
+                try { if (SteamShortcut.Has(mine)) steam = true; } catch { }
+            }
+            var inst = new JsonObject { ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores) };
+            if (steam != null) inst["steam"] = steam;
+            Write(Path.Combine(tools, "installed.json"), inst.ToJsonString(Pretty));
             var ra = Path.Combine(tools, "retroachievements.json");
             var raOff = Path.Combine(tools, "retroachievements-off.txt");   // off: the settings guard signs every emulator out
             if (s.RaToken != "") { Write(ra, new JsonObject { ["user"] = s.RaUser, ["token"] = s.RaToken }.ToJsonString(Pretty)); File.Delete(raOff); } else { File.Delete(ra); Write(raOff, "off"); }
@@ -371,6 +381,12 @@ public class Installer
     {
         var rp = Paths.Emu("RPCS3.AppImage"); if (!File.Exists(rp)) return;
         Do(5, "Installing the PS3 system: the RPCS3 window (the PS3 emulator) opens and installs it. This is normal. If it asks, press Yes, and do not close it: it closes by itself in about a minute", "تركيب نظام بلايستيشن 3: بتطلع نافذة RPCS3 (محاكي بلايستيشن 3) وتركّبه. هذا طبيعي. لو سألك اضغط Yes، ولا تقفلها، بتنقفل لحالها بعد دقيقة تقريباً");
+        Ps3Firmware(pup, Log);
+    }
+    /// the PS3 system from a PS3UPDAT.PUP, through RPCS3's own window (also Settings > "Check and fix" on a reset system: Repair.cs)
+    internal static void Ps3Firmware(string pup, Action<string> Log)
+    {
+        var rp = Paths.Emu("RPCS3.AppImage"); if (!File.Exists(rp)) return;
         var ver = Path.Combine(Paths.Home, ".config/rpcs3/dev_flash/vsh/etc/version.txt"); var t0 = DateTime.Now;
         var log = Path.Combine(Paths.Home, ".cache/rpcs3/RPCS3.log");
         static string ReadShared(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); return new StreamReader(s).ReadToEnd(); } catch { return ""; } }
@@ -406,7 +422,10 @@ public class Installer
         return all;
     }
     // Switch: the firmware's .nca files where Lichii reads them
-    void InstallSwitchFirmware(List<string> sources)
+    void InstallSwitchFirmware(List<string> sources) => SwitchFirmware(sources, Log);
+    /// the Switch firmware into Lichii (.nca files, or a .zip of them); also the settings guard's, when Lichii has none (a reset system:
+    /// the copy in <root>/BIOS/Switch/Firmware put back)
+    internal static void SwitchFirmware(IEnumerable<string> sources, Action<string> Log)
     {
         var reg = Path.Combine(Paths.Home, ".local/share/lichii/nand/system/Contents/registered"); Directory.CreateDirectory(reg);
         foreach (var src in sources)

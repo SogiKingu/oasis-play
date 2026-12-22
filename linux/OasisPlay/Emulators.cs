@@ -15,7 +15,7 @@ public abstract class Emulator
     protected static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     protected static string OurDir => Paths.Config;
     protected static bool NoAudio => Environment.GetEnvironmentVariable("OASIS_NOAUDIO") == "1";   // test switch (a VM whose sound card stops the emulator)
-    protected const string FpsOn = "FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين";
+    protected static string FpsOn => Paths.FpsOn ? "The frame counter is on: turn it off in Settings|عدّاد الإطارات شغّال، تطفيه من الإعدادات" : "The frame counter is off: turn it on in Settings|عدّاد الإطارات مطفي، تشغّله من الإعدادات";
     protected const string NoRewind = "This emulator has no rewind|المحاكي هذا ما فيه ترجيع";
     protected const string NoMute = "No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون";
     protected const string NoRestart = "Not here: use Close Game, then start it again|مو متوفر هنا: اقفل اللعبة وشغّلها من جديد";
@@ -81,7 +81,7 @@ public abstract class Emulator
         foreach (var e in Env) psi.Environment[e.Key] = e.Value;
         if (Pads.SteamBypassed) foreach (var v in Pads.SteamPadVars) psi.Environment.Remove(v);   // (the real controllers, as Oasis Play set them up; not Steam's virtual one)
         Paths.AppImageEnv(psi);
-        foreach (var a in args) psi.ArgumentList.Add(a);
+        var all = args.ToList(); FpsCounter.Start(psi, all); foreach (var a in all) psi.ArgumentList.Add(a);
         Desktop.KeepScreen();   // (two screens: the game where Oasis Play is)
         closing.Clear(); Proc = Process.Start(psi); Ui.Log($"{Name} started {Proc?.Id}");
     }
@@ -135,7 +135,7 @@ public class RetroArch : Emulator
             "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
             "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (On("resume", true) && !On("hardcore", false) ? "true" : "false") + "\"",   // (Settings > Playing or this game's own: back to the spot, or from the start)
             "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
-            "pause_nonactive = \"false\"", "video_driver = \"glcore\"", "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
+            "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
         var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
         args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
@@ -234,6 +234,7 @@ public abstract class KeysEmulator : Emulator
     protected readonly Dictionary<string, string> Hints = new();
     public override string? NotHere(string id)
     {
+        if (id == "Fps" && FpsCounter.Ready) return null;   // our own counter, in every emulator
         string key = id switch { "Save" => SaveKey, "Load" => LoadKey, "Slot" => SlotNextKey, "Rewind" => RewindKey, "Fast" => FastKey, "Shot" => ShotKey, "Fps" => FpsKey, "Mute" => MuteKey, "Restart" => RestartKey, _ => "x" };
         return key != "" ? null : Hints.TryGetValue(id, out var h) ? h : NotAvailable;
     }
@@ -277,7 +278,7 @@ public class DuckStation : KeysEmulator
         {
             if (hc != null) t = SetKey(t, "Cheevos", "ChallengeMode", hc == "on" ? "true" : "false");
             if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "TextureReplacements", "EnableTextureReplacements", "false");
-            if (fps != null) t = SetKey(t, "Display", "ShowFPS", fps == "on" ? "true" : "false");
+            if (fps != null) t = SetKey(t, "Display", "ShowFPS", fps == "on" && !FpsCounter.Ready ? "true" : "false");
             if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
             if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
             if (shader != null) { t = SetKey(t, "PostProcessing", "Enabled", shader == "crt" ? "true" : "false"); if (shader == "crt") { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }   // the old TV look: DuckStation's own CRT shader
@@ -302,7 +303,10 @@ public class Pcsx2 : KeysEmulator
     public override void Start(int slot, bool resume = false)
     {
         this.slot = slot;
-        if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom);
+        // a game of several discs as an .m3u (EmuDeck keeps them so, the discs in .hidden): PCSX2 opens no playlist, so its first disc
+        // (the list shows the .m3u; the same as Windows: Launch.ps1 First-Disc)
+        var rom = Rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) && Setup.GameScan.FirstOfM3u(Rom) is { } d1 && File.Exists(d1) ? d1 : Rom;
+        if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", rom); else Launch(Exe, "-batch", "-fullscreen", "--", rom);
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {
@@ -312,7 +316,7 @@ public class Pcsx2 : KeysEmulator
         {
             if (hc != null) t = SetKey(t, "Achievements", "ChallengeMode", hc == "on" ? "true" : "false");
             if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "EmuCore/GS", "LoadTextureReplacements", "false");
-            if (fps != null) t = SetKey(t, "EmuCore/GS", "OsdShowFPS", fps == "on" ? "true" : "false");
+            if (fps != null) t = SetKey(t, "EmuCore/GS", "OsdShowFPS", fps == "on" && !FpsCounter.Ready ? "true" : "false");
             if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
             // 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
             if (wide != null) { t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false"); t = SetKey(t, "EmuCore/GS", "AspectRatio", wide == "on" ? "16:9" : "Auto 4:3/3:2"); }
@@ -353,7 +357,7 @@ public class Dolphin : KeysEmulator
         {
             if (res != null) t = SetKey(t, "Settings", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "4", ["high"] = "6" }[res]);
             if (wide != null) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
-            if (fps != null) t = SetKey(t, "Settings", "ShowFPS", fps == "on" ? "True" : "False");
+            if (fps != null) t = SetKey(t, "Settings", "ShowFPS", fps == "on" && !FpsCounter.Ready ? "True" : "False");
             if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "Settings", "HiresTextures", "False");
             return t;
         });
