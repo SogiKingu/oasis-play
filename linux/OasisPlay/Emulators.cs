@@ -12,6 +12,8 @@ public abstract class Emulator
 {
     public string Name = "", Core = "", Rom = "";
     protected Process? Proc;
+    public DateTime Began = DateTime.Now;   // when it was started (a failed start: Launcher.NoteFail)
+    public int ExitCode { get { try { return Proc is { HasExited: true } p ? p.ExitCode : 0; } catch { return 0; } } }
     protected static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     protected static string OurDir => Paths.Config;
     protected static bool NoAudio => Environment.GetEnvironmentVariable("OASIS_NOAUDIO") == "1";   // test switch (a VM whose sound card stops the emulator)
@@ -83,7 +85,7 @@ public abstract class Emulator
         Paths.AppImageEnv(psi);
         var all = args.ToList(); FpsCounter.Start(psi, all); foreach (var a in all) psi.ArgumentList.Add(a);
         Desktop.KeepScreen();   // (two screens: the game where Oasis Play is)
-        closing.Clear(); Proc = Process.Start(psi); Ui.Log($"{Name} started {Proc?.Id}");
+        closing.Clear(); Began = DateTime.Now; Proc = Process.Start(psi); Ui.Log($"{Name} started {Proc?.Id}");
     }
 
     // ---- a polite close: SIGTERM to the program and everything it started (an AppImage runs the emulator as its child)

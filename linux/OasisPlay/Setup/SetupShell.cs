@@ -130,9 +130,9 @@ public partial class SettingsView
             one.Children.Add(new TextBlock { Text = t, FontSize = Ds.Hint, FontWeight = Ds.Medium, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
             suHints.Children.Add(one);
         }
-        if (suGoKey != null) { suGoKey.Child = set != null ? KKey(set, "cross", Ds.KeyCap) : KeyCap("Enter", Ds.KeyCap); }
+        if (suGoKey != null) { suGoLine!.IsVisible = set != null; suGoKey.Child = set != null ? KKey(set, "cross", Ds.KeyCap) : KeyCap("Enter", Ds.KeyCap); }
     }
-    Border? suGoKey;
+    Border? suGoKey; StackPanel? suGoLine;   // («your controller works already»: only with a controller connected)
     static Border SuKey(string k) => new()
     {
         Width = 30, Height = 30, CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(2), BorderBrush = ShText2, VerticalAlignment = VerticalAlignment.Center,
@@ -237,7 +237,7 @@ public partial class SettingsView
         var go = new Border { Height = 66, MinWidth = 210, CornerRadius = new CornerRadius(33), Background = Ds.AccGrad, Padding = new Thickness(40, 0), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 50, 0, 0), Child = new Panel { Children = { gs } } };
         gs.HorizontalAlignment = HorizontalAlignment.Center; gs.VerticalAlignment = VerticalAlignment.Center;
         KPress(go, () => next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent))); p1.Children.Add(go);
-        var pl = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 30, 0, 0), Spacing = 10 }; p1.Children.Add(pl);
+        var pl = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 30, 0, 0), Spacing = 10 }; p1.Children.Add(pl); suGoLine = pl;
         pl.Children.Add(FaIcon(0xf11b, 17, ShText2));
         pl.Children.Add(new TextBlock { Text = Tr("يد التحكم تشتغل من الحين: تمشي بالأسهم وتختار بزر", "Your controller works already: move with the arrows and pick with"), FontSize = 17, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
         suGoKey = new Border { VerticalAlignment = VerticalAlignment.Center }; pl.Children.Add(suGoKey); suHintSet = "-"; SuHintKeys();

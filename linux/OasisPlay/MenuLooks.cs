@@ -152,8 +152,10 @@ public partial class MenuWindow
     List<int> Ids(params string[] ids) => ids.Select(Idx).Where(i => i >= 0).ToList();
 
     // ---------------- building blocks ----------------
-    static readonly IBrush White = Ui.B("#F4F1EC"), Ink = Ui.B("#1B1208"), Dim = Ui.B("#B9B2A8"), Sand = Ui.B("#FFB062"), Red = Ui.B("#FF8A5C"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF"),
-        SandFill = Ui.B("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
+    // (the sand as it is: Ui.B takes #FFB062 for the old look's orange and gave the coral of «اقفل اللعبة»)
+    static IBrush Own(string hex) => new SolidColorBrush(Color.Parse(hex));
+    static readonly IBrush White = Ui.B("#F4F1EC"), Ink = Ui.B("#1B1208"), Dim = Ui.B("#B9B2A8"), Sand = Own("#FFB062"), Red = Ui.B("#FF8A5C"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF"),
+        SandFill = Own("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
     static TextBlock T(string s, double size, IBrush fg, bool bold = false) => new()
     {
         Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -477,7 +479,7 @@ public partial class MenuWindow
         var sc = ShortcutList(Pads.LeaderPad());
         if (sc.Count > 0)
         {
-            double line = 60, kw = 210; Put(b, Panel2(), sx, y2, sw, 22 + 44 + 10 + sc.Count * line + 14);
+            double line = Math.Min(60, Math.Max(40, (Foot - 30 - y2 - 90) / sc.Count)), kw = 210; Put(b, Panel2(), sx, y2, sw, 22 + 44 + 10 + sc.Count * line + 14);
             Put(b, Mid(T(Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", 25, White, true)), sx + 32, y2 + 22, sw - 64, 44);
             double yy = y2 + 76;
             for (int j = 0; j < sc.Count; j++)
@@ -572,7 +574,7 @@ public partial class MenuWindow
             Put(b, new Border { Background = Ui.B("#EE15171D"), CornerRadius = new CornerRadius(30), BoxShadow = BoxShadows.Parse("0 30 80 0 #CC000000"), Child = pic }, x0 + W + picGap, Math.Max(12, Math.Min(top, Foot - bh - 12)), picW, bh);
         }
         var (tEn, tAr) = onSettings ? ("Game Settings", "إعدادات اللعبة") : onCheats ? ("Cheats", "أكواد الغش") : ("Menu", "القائمة");
-        Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : T(Rtl ? tAr : tEn, 36, White, true), x0 + 34, top + 20, In, 60);
+        Put(b, Both ? Two(tAr, tEn, 36, 26, true, White, Dim) : Mid(T(Rtl ? tAr : tEn, 36, White, true)), x0 + 34, top + 20, In, 60);
         bool more = rows.Count > shown; double rw = In - (more ? 22 : 0), y = top + titleH;
         for (int i = pageFirst; i < pageFirst + shown; i++, y += rowH + gap) Put(b, Clickable(PageRow(rows[i], i == sel, rw, rowH), i), x0 + 34, y, rw, rowH);
         if (more)   // where we are in a long list
@@ -633,7 +635,7 @@ public partial class MenuWindow
                 v = sp;
             }
             var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = v, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(fit, 1); cell.Children.Add(fit);
-            var vb = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(Rtl ? 12 : 0, 8, Rtl ? 0 : 12, 8), Background = Ui.B(on ? "#161B1208" : off ? "#10FFFFFF" : "#2EFFB062"), Child = cell };
+            var vb = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(Rtl ? 12 : 0, 8, Rtl ? 0 : 12, 8), Background = Own(on ? "#161B1208" : off ? "#10FFFFFF" : "#2EFFB062"), Child = cell };
             if (!Rtl) Grid.SetColumn(vb, 1); g.Children.Add(vb);
         }
         return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(16), Background = on ? SandFill : val ? Glass : Ui.B("#1AFFFFFF"), BorderBrush = on ? Sand : null, BorderThickness = new Thickness(on ? 2.5 : 0), Opacity = r.On ? 1 : 0.45, Child = g, BoxShadow = on ? BoxShadows.Parse("0 10 26 0 #88000000") : default };

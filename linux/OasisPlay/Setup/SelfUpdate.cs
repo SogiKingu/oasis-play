@@ -405,6 +405,7 @@ public static class SelfUpdate
             if ((Lang.En ? en : ar) && Regex.IsMatch(l, @"^\s*[-*]\s") && !Regex.IsMatch(l, OtherOs ? @"\((Linux only|لينكس بس|Linux|لينكس)\)" : @"\((Windows only|ويندوز بس|Windows|ويندوز)\)"))
             {
                 var t = Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", "");
+                t = Regex.Replace(t, OtherOs ? @"\s*\((Windows only|ويندوز بس)\)$" : @"\s*\((Linux only|لينكس بس)\)$", "");   // (this PC's own system: nothing to say)
                 if (mark != "" && !Regex.IsMatch(t, @"^(✨|🔧|🐛)")) t = mark + " " + t;
                 cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + t);
             }
@@ -456,7 +457,7 @@ public class WhatsNewWindow : Window
         try { var img = new Image { Width = 64, Height = 64, Margin = new Thickness(0, 0, 16, 0), Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))) }; DockPanel.SetDock(img, Dock.Left); who.Children.Add(img); } catch { }
         var ws = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; who.Children.Add(ws);
         ws.Children.Add(new TextBlock { Text = Tr($"تحدّث Oasis Play للنسخة {newest}‏", $"Oasis Play is now {newest}"), FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
-        ws.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr($"{news.Count} نسخ جديدة من آخر مرة فتحته", $"{news.Count} new versions since you last opened it") : Tr("انتحدّث البرنامج من نفسه", "It updated itself"), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 4, 0, 0) });
+        ws.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr($"{news.Count} نسخ جديدة من آخر مرة فتحته", $"{news.Count} new versions since you last opened it") : Tr("تحدّث البرنامج من نفسه", "It updated itself"), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 4, 0, 0) });
         sp.Children.Add(who);
         foreach (var (mark, head, lines) in groups)
         {

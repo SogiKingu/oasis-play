@@ -112,6 +112,7 @@ public sealed partial class LibraryView : Control
         FormattedText Make() => new(!Ui.Segoe ? s : s.Replace("⁨", "").Replace("⁩", ""), CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
         ft = Make();
+        if (nameEnd <= 0 && rtl) nameEnd = s.Length;   // (an Arabic line of its own: cut the same way; the text's own cutting left only the "…" of a game's story)
         if (lines == 1 && maxW > 0 && ft.Width > maxW && nameEnd > 0)
         {
             // an English name on an Arabic screen: cut at its own end ("Blood Omen 2 The Leg..."); the text's own cutting took its beginning away

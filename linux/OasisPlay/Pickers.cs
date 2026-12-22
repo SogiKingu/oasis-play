@@ -222,8 +222,8 @@ public static class Pickers
         if (start > 0) Prompts.Set = Pads.PromptSet(Pads.List[0]);
         var sp = new StackPanel { Spacing = Ds.S3 };
         L.Head(sp, Lang.Tr("وصّل يد التحكم", "Connect your controller"), "");
-        var it = L.Tx(Lang.Tr("الجهاز على شاشة كبيرة. شغّل يدك أو وصّلها، وأول ما تتصل نكمّل.", "The device is on a big screen. Turn your controller on or plug it in: we carry on as soon as it connects."), Ds.Small, L.Text2, Ds.Medium);
-        it.Margin = new Thickness(0, 0, 0, Ds.S2); sp.Children.Add(it);
+        var it = L.Tx(Lang.Tr("الجهاز على شاشة كبيرة. شغّل يد التحكم أو وصّلها، وأول ما تتصل نكمّل.", "The device is on a big screen. Turn your controller on or plug it in: we carry on as soon as it connects."), Ds.Small, L.Text2, Ds.Medium);
+        it.TextAlignment = TextAlignment.Center; it.HorizontalAlignment = HorizontalAlignment.Center; it.Margin = new Thickness(0, 0, 0, Ds.S2); sp.Children.Add(it);
         var row = Row("Play with the device's buttons", "العب بأزرار الجهاز"); Mark(row, true); sp.Children.Add(row);
         sp.Children.Add(L.Keys(Lang.Tr("✕ العب بأزرار الجهاز      ○ رجوع", "✕ Play with the device's buttons      ○ Back")));
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };

@@ -619,10 +619,10 @@ public partial class SettingsView : UserControl
         KPress(add, () => steamBox.IsChecked = steamBox.IsChecked != true); steamBox.IsCheckedChanged += (_, _) => Paint(); Paint();
         DockPanel.SetDock(add, Dock.Right); dp.Children.Add(add);
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-        tx.Children.Add(new TextBlock { Text = Tr("أضف Oasis Play لستيم", "Add Oasis Play to Steam"), FontSize = 22, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
+        tx.Children.Add(new TextBlock { Text = Tr("أضف Oasis Play إلى Steam", "Add Oasis Play to Steam"), FontSize = 22, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
         tx.Children.Add(KSmall(OperatingSystem.IsWindows()   // (Windows: no Game Mode; Armoury Crate on the ROG Ally, as Install.ps1 says)
-            ? Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Steam أو Big Picture أو Armoury Crate. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Steam, Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added.")
-            : Tr("يطلع في مكتبة ستيم بصوره، وتفتحه من Big Picture أو وضع اللعب على طول. وقت الإضافة يتقفل ستيم ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Big Picture or Game Mode. Steam closes and opens again by itself while it is added.")));
+            ? Tr("يطلع في مكتبة Steam بصوره، وتفتحه من Steam أو Big Picture أو Armoury Crate. وقت الإضافة ينقفل Steam ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Steam, Big Picture or Armoury Crate. Steam closes and opens again by itself while it is added.")
+            : Tr("يطلع في مكتبة Steam بصوره، وتفتحه من Big Picture أو وضع اللعب على طول. وقت الإضافة ينقفل Steam ويرجع يفتح لحاله.", "It shows in the Steam library with its pictures, and opens from Big Picture or Game Mode. Steam closes and opens again by itself while it is added.")));
     }
 
     StackPanel Step(string title, string? sub)
@@ -862,7 +862,7 @@ public partial class SettingsView : UserControl
                 ("small", Tr("محمول بشاشة صغيرة", "Small-screen handheld"), Tr("720p إلى 900p. Steam Deck وأمثاله", "720p to 900p. Steam Deck and the like")) })
             {
                 var r = new RadioButton { IsChecked = k == (curProfile != "" ? curProfile : auto) }; profRadios[k] = r;
-                KOption(qg, l1, l2 + L, r, k == auto ? Tr("المناسب لجهازك", "Right for your PC") : null);
+                KOption(qg, l1, l2 + L, r, k == auto ? Tr("المناسب لجهازك", "Best for you") : null);
                 r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true && profPick) modeCus.IsChecked = true; };   // (a level picked: the custom mode, its own level)
             }
             KGroup(profRadios.Values.ToArray());
@@ -1085,7 +1085,7 @@ public partial class SettingsView : UserControl
         // Steam: add "Oasis Play" to the library with its pictures (only when Steam is here)
         steamHere = OperatingSystem.IsWindows() ? WinSteamPath() != ""   // (Windows: Steam's own key, as Install.ps1; add-to-steam.ps1 adds it on Save, and Steam closes and opens again)
             : new[] { ".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam" }.Any(d => Directory.Exists(Path.Combine(Home, d)));
-        steamBox = new CheckBox { Content = new TextBlock { Text = Tr("أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو وضع اللعب (Game Mode). وقت الإضافة يتقفل Steam ويرجع يفتح لحاله، وينطفي Steam Input لـ Oasis Play بس عشان يدك تشتغل مثل ما هي (ما عدا الأجهزة المحمولة).", "Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Game Mode. Steam closes and opens again by itself while it is added, and Steam Input is turned off for Oasis Play only, so your controller works as it is (not on handhelds).") + L, TextWrapping = TextWrapping.Wrap }, Margin = T("0,14,0,0") };
+        steamBox = new CheckBox { Content = new TextBlock { Text = Tr("أضف Oasis Play لمكتبة Steam بصوره، عشان تشغّله من Steam أو Big Picture أو وضع اللعب (Game Mode). وقت الإضافة ينقفل Steam ويرجع يفتح لحاله، وينطفي Steam Input لـ Oasis Play بس عشان يدك تشتغل مثل ما هي (ما عدا الأجهزة المحمولة).", "Add Oasis Play to the Steam library with its pictures, to start it from Steam, Big Picture or Game Mode. Steam closes and opens again by itself while it is added, and Steam Input is turned off for Oasis Play only, so your controller works as it is (not on handhelds).") + L, TextWrapping = TextWrapping.Wrap }, Margin = T("0,14,0,0") };
         if (steamHere) pe.Children.Add(steamBox);
         if (settings) ExtrasKit(pe, raBox, raPanel, link, curRaUser);
 

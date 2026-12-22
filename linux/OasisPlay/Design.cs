@@ -60,7 +60,10 @@ public static class Ds
     // stage. A ten-foot screen (a TV, Steam, a handheld) scales the whole stage to the screen; a PC's desktop shows it at the desktop's
     // fixed unit (Desk, like Settings and the games), the stage growing to the window's shape so the picture and the bar still fill it
     /// the small screens at the desktop's sizes now (not a TV, Steam or a handheld's own screen)
-    public static bool DeskStage => !TenFootNow(false) && !MenuWindow.SmallScreen();
+    public static bool DeskStage => !TenFootNow(false) && !MenuWindow.SmallScreen() && !(SizeChoice == "auto" && OnTv);
+    /// a handheld on a TV (Handheld.OnTv), asked again every 10 seconds: its questions are read from the sofa
+    static bool OnTv { get { if (DateTime.UtcNow > tvAt) { onTv = Handheld.OnTv(); tvAt = DateTime.UtcNow.AddSeconds(10); } return onTv; } }
+    static bool onTv; static DateTime tvAt;
     /// a stage's bar and words: 1 on a desktop stage (the stage is already at Desk), else StageK
     public static double StageBarK(bool handheld, double stageH = 1080) => DeskStage ? 1 : StageK(handheld, stageH);
     /// the stage in its window: a desktop stage at the fixed unit (a grid made as big as the window in design pixels), else scaled whole

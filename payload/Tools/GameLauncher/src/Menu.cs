@@ -536,7 +536,7 @@ namespace GameLauncher
         }
 
         /// The first games on this PC: once the game is up (after delayMs), which button of player 1's pad opens our menu, for ms.
-        /// Two lines (English, then Arabic under it), the buttons as pictures, a bit lower and bigger than a plain notice.
+        /// One line in the language in use, the buttons as pictures, a bit lower and bigger than a plain notice.
         public static void MenuHint(MenuSpec m, int delayMs, int ms)
         {
             string en, ar; MenuHintText(m, out en, out ar);
@@ -568,41 +568,44 @@ namespace GameLauncher
         }
         static NoticeForm HintForm(string en, string ar, Rectangle sc)
         {
-            int h = (int)(sc.Height * (UiLang.En ? 0.08 : 0.13)), w = (int)(sc.Width * 0.56);
+            int h = (int)(sc.Height * 0.08), w = (int)(sc.Width * 0.56);
             var f = new NoticeForm(null) { En = en, Ar = ar, TwoLines = true }; f.SetBounds(sc.X + (sc.Width - w) / 2, sc.Y + (int)(sc.Height * 0.06), w, h);
             return f;
         }
         /// For checking the look: the low battery notice into a PNG (screen of w x h)
         public static void PreviewBatt(string en, string ar, Pads.BattInfo b, string png, int w, int h)
         {
-            using (var f = new NoticeForm(b) { En = en, Ar = ar }) { f.SetBounds(-5000, -5000, (int)(w * 0.42), (int)(h * 0.075)); using (var bmp = f.BattPicture()) bmp.Save(png); }
+            using (var f = new NoticeForm(b) { En = en, Ar = ar }) { f.SetBounds(-5000, -5000, (int)(w * 0.42), (int)(h * 0.075)); using (var bmp = f.Picture()) bmp.Save(png); }
         }
         /// For checking the look: the menu hint into a PNG (screen of w × h)
         public static void PreviewMenuHint(MenuSpec m, string png, int w, int h)
         {
             string en, ar; MenuHintText(m, out en, out ar);
             var f = HintForm(en, ar, new Rectangle(-5000, -5000, w, h));
-            using (var bmp = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(png); }
+            using (var bmp = f.Picture()) bmp.Save(png);
             f.Dispose();
         }
     }
     class NoticeForm : Form
     {
-        public string En = "", Ar = ""; readonly Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: English, then Arabic under it (with button pictures)
+        public string En = "", Ar = ""; readonly Pads.BattInfo Batt; public bool TwoLines;   // TwoLines: the menu hint, with button pictures
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080 | (Batt != null ? 0x00080000 /*LAYERED*/ : 0); return cp; } }
-        public NoticeForm(Pads.BattInfo batt) { Batt = batt; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(18, 32, 58); if (Batt == null) Opacity = 0.96; }
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080 | 0x00080000 /*LAYERED*/; return cp; } }
+        public NoticeForm(Pads.BattInfo batt) { Batt = batt; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; }
 
-        /// a low battery: a rounded panel in the menu's colours, the badge at the start side and the words beside it. Drawn into a picture with
+        /// a rounded panel in the menu's colours, one language (as on Linux); a low battery: the badge at the start side, the words beside it. Drawn into a picture with
         /// its own transparency (a window's own region cuts the round corners into steps).
-        public Bitmap BattPicture()
+        public Bitmap Picture()
         {
             var bmp = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb); bool ar = !UiLang.En; float s = Height / 80f, pad = 28 * s, r = 44 * s;
             using (var g = Graphics.FromImage(bmp)) using (var p = new GraphicsPath()) using (var f = UiFont.Get(22 * s, true))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 p.AddArc(0, 0, r, r, 180, 90); p.AddArc(Width - 1 - r, 0, r, r, 270, 90); p.AddArc(Width - 1 - r, Height - 1 - r, r, r, 0, 90); p.AddArc(0, Height - 1 - r, r, r, 90, 90); p.CloseFigure();
-                using (var br = new SolidBrush(Color.FromArgb(16, 28, 33))) g.FillPath(br, p);
+                using (var br = new SolidBrush(Color.FromArgb(21, 23, 29))) g.FillPath(br, p);
+                using (var ln = new Pen(Color.FromArgb(0x30, 255, 255, 255), Math.Max(1, 1.5f * s))) g.DrawPath(ln, p);
+                if (TwoLines) { using (var fh = UiFont.Get(27 * Width / 1075f, true)) Rich.Draw(g, ar ? Ar : En, fh, Brushes.White, new RectangleF(pad, 0, Width - 2 * pad, Height), ar); return bmp; }   // (sizes from the width: 1075 px on a 1920 screen)
+                if (Batt == null) { using (var sc = new StringFormat(ar ? StringFormatFlags.DirectionRightToLeft : 0) { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Center }) g.DrawString(ar ? Ar : En, f, Brushes.White, new RectangleF(pad, 0, Width - 2 * pad, Height), sc); return bmp; }
                 float bh = Height * 0.5f, bw = BattBadge.Draw(g, Batt, -9999, 0, bh); BattBadge.Draw(g, Batt, ar ? Width - pad - bw : pad, Height / 2f, bh);
                 using (var sf = new StringFormat(ar ? StringFormatFlags.DirectionRightToLeft : 0) { LineAlignment = StringAlignment.Center })
                     g.DrawString(ar ? Ar : En, f, Brushes.White, new RectangleF(ar ? pad : 2 * pad + bw, 0, Width - 3 * pad - bw, Height), sf);
@@ -620,41 +623,18 @@ namespace GameLauncher
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
         protected override void OnShown(EventArgs e)
         {
-            base.OnShown(e); if (Batt == null) return;
+            base.OnShown(e);
             IntPtr scr = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(scr), h = IntPtr.Zero, old = IntPtr.Zero;
             try
             {
-                using (var bmp = BattPicture()) h = bmp.GetHbitmap(Color.FromArgb(0)); old = SelectObject(dc, h);
+                using (var bmp = Picture()) h = bmp.GetHbitmap(Color.FromArgb(0)); old = SelectObject(dc, h);
                 var pos = new PT { X = Left, Y = Top }; var size = new PT { X = Width, Y = Height }; var from = new PT(); var bl = new BLEND { Alpha = 248, Format = 1 };
-                if (!UpdateLayeredWindow(Handle, scr, ref pos, ref size, dc, ref from, 0, ref bl, 2)) InGameMenu.Log("battery notice: not drawn");
+                if (!UpdateLayeredWindow(Handle, scr, ref pos, ref size, dc, ref from, 0, ref bl, 2)) InGameMenu.Log("notice: not drawn");
             }
             finally { if (old != IntPtr.Zero) SelectObject(dc, old); if (h != IntPtr.Zero) DeleteObject(h); DeleteDC(dc); ReleaseDC(IntPtr.Zero, scr); }
         }
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            if (Batt != null) return;   // (BattPicture)
-            var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            if (TwoLines)
-            {
-                float u = Width / 1075f; int p2 = (int)(26 * u);   // (sizes from the width: 1075 px on a 1920 screen)
-                using (var edge = new Pen(Color.FromArgb(255, 176, 98), 4 * u)) g.DrawRectangle(edge, 2 * u, 2 * u, Width - 4 * u, Height - 4 * u);
-                using (var fe = UiFont.Get(27 * u, true)) using (var fa = UiFont.Get(27 * u, true))
-                {
-                    float lh = UiLang.En ? Height : (Height - 2 * p2 * 0.6f) / 2f, top = UiLang.En ? 0 : p2 * 0.6f;
-                    Rich.Draw(g, En, fe, Brushes.White, new RectangleF(p2, top, Width - 2 * p2, lh), false);
-                    if (!UiLang.En) Rich.Draw(g, Ar, fa, Brushes.White, new RectangleF(p2, top + lh, Width - 2 * p2, lh), true);
-                }
-                return;
-            }
-            float s = Height / 80f; int pad = (int)(18 * s);
-            using (var fe = UiFont.Get(22 * s, true)) using (var fa = UiFont.Get(22 * s, true))
-            {
-                using (var edge = new Pen(Color.FromArgb(243, 201, 139), 4 * s)) g.DrawRectangle(edge, 2 * s, 2 * s, Width - 4 * s, Height - 4 * s);
-                var r = new RectangleF(pad, 0, Width - 2 * pad, Height);
-                g.DrawString(En, fe, Brushes.White, r, new StringFormat { LineAlignment = StringAlignment.Center });
-                if (!UiLang.En) g.DrawString(Ar, fa, Brushes.White, r, new StringFormat(StringFormatFlags.DirectionRightToLeft) { LineAlignment = StringAlignment.Center });
-            }
-        }
+        protected override void OnPaintBackground(PaintEventArgs e) { }   // (Picture)
+        protected override void OnPaint(PaintEventArgs e) { }
     }
 
     public static class InGameMenu

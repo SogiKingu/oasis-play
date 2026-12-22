@@ -19,6 +19,7 @@
 **🔧 تحسينات**
 - شاشة «وش الجديد» بعد التحديث صارت أكبر وأوضح
 - ألعاب بلايستيشن 2 اللي على أكثر من قرص صارت تطلع في القائمة
+- إذا ما اشتغلت اللعبة يطلع لك وش صار، وإذا ناقصها ملف نظام نفتح لك مجلده (لينكس بس)
 
 **🐛 إصلاحات**
 - التاتش باد يرجع يفتح القائمة إذا فصلت يد التحكم ورجعت وسط اللعبة
@@ -47,6 +48,7 @@ For **Windows** and **Linux**, unless a point says one.
 **🔧 Improvements**
 - What's new after an update is bigger and easier to read
 - PS2 games on more than one disc now show in the list
+- When a game doesn't start you see what happened, and if it needs a system file we open its folder for you (Linux only)
 
 **🐛 Fixes**
 - The touchpad opens the menu again after a controller drops and comes back during a game

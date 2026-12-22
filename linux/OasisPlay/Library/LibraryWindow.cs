@@ -644,6 +644,7 @@ public sealed partial class LibraryWindow : Window
                 LibData.Played(s, g, started); LibData.Recents(v.Systems); BackTo(home, g);
             }
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
+            if (Failed(started) is { } em && v.CurSystem is { } fs) GameFailed(g.From ?? fs, g, em);
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
         };
         // Windows: the game started here, in C# (WinLaunch.cs), not through GameLauncher.exe and Launch.ps1 (OASIS_LAUNCH_PS=1: the old way)
@@ -698,6 +699,12 @@ public sealed partial class LibraryWindow : Window
         var f = Path.Combine(Paths.Root, "Tools", "last-run.txt");
         try { return System.IO.File.Exists(f) && System.IO.File.GetLastWriteTime(f) >= started && int.TryParse(System.IO.File.ReadAllText(f).Trim(), out var s) && s >= 10; }
         catch { return false; }
+    }
+    /// Linux: the emulator that closed by itself as soon as this game started (Launcher.NoteFail), else null. Windows: WinGame.FailedFast
+    static string? Failed(DateTime started)
+    {
+        var f = Path.Combine(Paths.Root, "Tools", "last-fail.txt");
+        try { return OperatingSystem.IsLinux() && System.IO.File.Exists(f) && System.IO.File.GetLastWriteTime(f) >= started ? System.IO.File.ReadAllText(f).Trim() : null; } catch { return null; }
     }
     /// a command line into its parts ("quoted parts" kept whole)
     static List<string> Split(string s)

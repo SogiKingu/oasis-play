@@ -99,7 +99,7 @@ public class GameSession
         }
         deadline = null; Ui.Log("play time over: closing the game");
         Pickers.Notice("Play time is over", "خلص وقت اللعب", 6000);
-        DispatcherTimer.RunOnce(() => emu.Do("Close"), TimeSpan.FromSeconds(3));
+        DispatcherTimer.RunOnce(() => Shut(), TimeSpan.FromSeconds(3));
     }
 
     // ---------- a handheld or laptop (Settings > Playing > Handheld device, Handheld.cs), like Windows (Pads.cs Device): a notice at 15% and 10%,
@@ -186,13 +186,25 @@ public class GameSession
         var where = (((string?)(miss[0]["dest"] is System.Text.Json.Nodes.JsonArray da ? da[0] : miss[0]["dest"])) ?? "BIOS").Replace('\\', '/');
         string what = string.Join(" and ", miss.Select(m => L(m, "label_en"))), whatAr = string.Join(" و", miss.Select(m => L(m, "label")));
         Ui.Log("missing for this game: " + what);
-        Pickers.Ask("Missing files", "ملفات ناقصة", what, whatAr, new[] {
-            ("Back to the games", "رجوع للألعاب",
-             miss.Count == 1 ? $"Put them in the {where} folder, then start the game again" : "Put them in the BIOS folder: each folder in it says what goes there",
-             miss.Count == 1 ? $"حطها في مجلد {where} وشغّل اللعبة مرة ثانية" : "حطها في مجلد BIOS: كل مجلد فيه ملف يقول وش ينحط فيه"),
-            ("Try to play anyway", "جرّب تشغّلها كذا", "The emulator will most likely stop with its own error", "غالباً المحاكي بيوقف ويطلع خطأ") }, i =>
+        // (the same words as Windows, WinLaunch.cs: which file, where it goes, and a button that opens that folder)
+        string file = ((string?)miss[0]["example"] ?? "").Split('\n')[0].Trim().Split("   ")[0].Trim(), folder = Path.Combine(Paths.Root, where);
+        string infoEn = $"This is a file from your own console, we can't give it to you. Put it in the folder and the game starts right away.\nThe file: {file}\nWhere: {folder}";
+        string infoAr = $"هذا ملف من جهازك الأصلي، وما نقدر نعطيك إياه. حطه في المجلد، وبعدها اللعبة تشتغل على طول.\nالملف المطلوب: \u2066{file}\u2069\nمكانه: \u2066\u200E{folder}\u2069";
+        if (miss.Count > 1)
         {
-            if (i != 1) { Pads.Shutdown(); life.Shutdown(); return; }
+            folder = Path.Combine(Paths.Root, "BIOS");
+            infoEn = $"These are files from your own console, we can't give them to you: {what}.\nWhere: {folder} (each folder in it says what goes there)";
+            infoAr = $"هذي ملفات من جهازك الأصلي، وما نقدر نعطيك إياها: {whatAr}.\nمكانها: \u2066\u200E{folder}\u2069 (كل مجلد فيه يقول وش ينحط فيه)";
+        }
+        var rows = new List<(string, string, string, string)>();
+        bool open = !Pads.SteamGameMode;   // (Game Mode shows no file manager)
+        if (open) rows.Add(("Open the folder", "افتح المجلد", "Once the file is there we find it by ourselves: start the game again", "أول ما تحط الملف نلقاه لحالنا: شغّل اللعبة مرة ثانية"));
+        rows.Add(("Back to the games", "ارجع للألعاب", "", ""));
+        rows.Add(("Try to play anyway", "جرّب تشغّلها كذا", "The emulator will most likely stop with its own error", "غالباً المحاكي بيوقف ويطلع خطأ"));
+        Pickers.Ask(miss.Count == 1 ? $"This game needs the {L(miss[0], "label_en")}" : "This game needs system files (BIOS)", miss.Count == 1 ? $"اللعبة تحتاج {L(miss[0], "label")}" : "اللعبة تحتاج ملفات النظام (BIOS)", infoEn, infoAr, rows.ToArray(), i =>
+        {
+            if (open && i == 0) try { Directory.CreateDirectory(folder); Process.Start(new ProcessStartInfo("xdg-open") { UseShellExecute = false, ArgumentList = { folder } }); } catch (Exception x) { Ui.Log("open the BIOS folder: " + x.Message); }
+            if (i != rows.Count - 1) { Pads.Shutdown(); life.Shutdown(); return; }
             Ui.Log("missing files: played anyway"); go();
         });
     }
@@ -333,8 +345,24 @@ public class GameSession
         catch (Exception x) { Ui.Log("menu hint: " + x.Message); }
     }
 
+    bool weClosed;   // closed from here (the menu, Select + Start, play time over), not by itself
+    void Shut() { weClosed = true; emu.Do("Close"); }
+    /// the emulator stopped by itself as soon as it started (an error in the first 15 seconds, or gone in under 3): the games window says so
+    /// (LibraryWindow.Failed, the same card as on Windows)
+    static string FailFile => Path.Combine(Paths.Root, "Tools", "last-fail.txt");
+    void NoteFail()
+    {
+        try
+        {
+            double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
+            if (weClosed || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
+            File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", var n => char.ToUpperInvariant(n[0]) + n[1..] }); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
+        }
+        catch (Exception x) { Ui.Log("last fail: " + x.Message); }
+    }
     void Run(bool resume = false)
     {
+        weClosed = false;
         var list = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, list);
         var ts = list.FirstOrDefault(s => s.Id == "touchsel");
         touchSel = GameSetting.TouchSel(emu.Name, emu.Core, rom + " " + listed, ts is { Value: > 0 } ? ts.Saved : null); MenuWindow.SelectMenu = touchSel;
@@ -357,6 +385,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
+            NoteFail();
             Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // (first: a save folder this game made in the home folder, RetroArch's for a core played the first time, goes to the games' drive: SaveDrive.cs)
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
@@ -426,7 +455,7 @@ public class GameSession
             closeAt = DateTime.Now;
             if (ssMenu && !Pads.CloseCombo) { ssWait = true; Ui.Log("shortcut: menu (Select+Start)"); OpenMenu(); return; }
         }
-        else if (Pads.CloseCombo && !closeDone && (DateTime.Now - closeAt).TotalMilliseconds >= Pads.CloseHoldMs) { closeDone = true; Ui.Log("shortcut: Select+Start held, closing the game"); emu.Do("Close"); return; }
+        else if (Pads.CloseCombo && !closeDone && (DateTime.Now - closeAt).TotalMilliseconds >= Pads.CloseHoldMs) { closeDone = true; Ui.Log("shortcut: Select+Start held, closing the game"); Shut(); return; }
     }
 
     // keys only reach the window in front: whatever the game must do while our menu is open waits until the menu has closed
@@ -480,14 +509,14 @@ public class GameSession
             case "Fps": if (FpsCounter.Ready) FpsCounter.Toggle(); else emu.Do("Fps"); Resume(); break;
             case "Mute": emu.Do("Mute"); Resume(); break;
             case "Restart": Resume(); emu.Do("Restart"); break;
-            case "Close": Resume(); emu.Do("Close"); break;
-            case "Player": switchAfter = true; Resume(); emu.Do("Close"); break;   // closed like "Close Game", then "Who are you?"
+            case "Close": Resume(); Shut(); break;
+            case "Player": switchAfter = true; Resume(); Shut(); break;   // closed like "Close Game", then "Who are you?"
             case "Settings:apply" or "Cheats:apply":   // the game restarts with them, at the same spot (like Windows: save, then start again from that save)
                 relaunching = true; Resume(); Thread.Sleep(200);
                 if (!emu.Live) { emu.Do("Save"); Thread.Sleep(2500); }
-                emu.Do("Close"); break;
+                Shut(); break;
             case "Settings:restart" or "Cheats:restart":   // no save states here: started again from the beginning (the person saved inside the game)
-                relaunching = true; resumeAfter = false; Resume(); emu.Do("Close"); break;
+                relaunching = true; resumeAfter = false; Resume(); Shut(); break;
             case "Cheats:live":   // RetroArch: the cheats flip while the game runs, and are written for next time
                 Resume(); SendRaCheats(); WriteCheats(); break;
             default: Resume(); break;

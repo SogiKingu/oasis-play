@@ -66,6 +66,7 @@ public static class Regions
     /// the launcher: the game's other regions next to it (file, English, Arabic), the game itself first; empty when none or "one entry" is off
     public static List<(string file, string en, string ar)> Copies(string rom, IEnumerable<string> exts)
     {
+        if (!Directory.Exists(Path.GetDirectoryName(rom))) return new();   // (its folder is gone: the drive taken out. The emulator says it could not open it, and the games window tells)
         var rows = new List<(string, string, string)>(); var (one, prefer) = Settings(); if (!one) return rows;
         var me = Of(Path.GetFileNameWithoutExtension(rom)); if (me == null) return rows;
         var dir = Path.GetDirectoryName(rom)!; var ex = exts.Select(e => e.ToLowerInvariant()).ToHashSet();

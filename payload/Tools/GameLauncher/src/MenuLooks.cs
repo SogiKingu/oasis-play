@@ -825,7 +825,7 @@ namespace GameLauncher
             // the shortcuts while playing: the name at the start side, the buttons in a column of their own at the end side, centred in it
             if (Side != null && Side.Count > 0)
             {
-                float line = 60, SH = 22 + 44 + 10 + Side.Count * line + 14, kw = 210; Panel2(g, R(sx, y2, sw, SH));
+                float line = Math.Min(60, Math.Max(40, (Foot - 30 - y2 - 90) / Side.Count)), SH = 22 + 44 + 10 + Side.Count * line + 14, kw = 210; Panel2(g, R(sx, y2, sw, SH));
                 Txt(g, Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", 25, true, White, R(sx + 32, y2 + 22, sw - 64, 44), 0);
                 float yy = y2 + 22 + 44 + 10;
                 for (int j = 0; j < Side.Count; j++)

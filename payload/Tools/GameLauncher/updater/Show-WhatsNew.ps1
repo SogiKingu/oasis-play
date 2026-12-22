@@ -35,7 +35,7 @@ foreach ($l in (Get-Content $md -Encoding UTF8)) {
   # the changes only (not the "For Windows and Linux" line), and not the ones marked for Linux only
   if ($(if ($global:OasisLang -eq 'en') { $inEn } else { $inAr }) -and $l -match '^\s*[-*]\s' -and $l -notmatch '\((Linux only|لينكس بس|Linux|لينكس)\)') {
     if ($mark -and $l -notmatch '^\s*[-*]\s*(✨|🔧|🐛)') { $l = $l -replace '^(\s*[-*]\s+)', "`${1}$mark " }
-    $cur.Lines.Add($l) }
+    $cur.Lines.Add(($l -replace '\s*\((Windows only|ويندوز بس)\)\s*$', '')) }   # (this PC's own system: nothing to say)
 }
 $show = @($sections | Where-Object { $v = V $_.Ver; $v -and (-not $vFrom -or $v -gt $vFrom) -and (-not $vTo -or $v -le $vTo) -and $_.Lines.Count })
 if (-not $show.Count) { return }
@@ -91,7 +91,7 @@ $who = New-Object Windows.Controls.DockPanel; $who.Margin = '0,6,0,18'; [void]$s
 try { $img = New-Object Windows.Controls.Image; $img.Width = 64; $img.Height = 64; $img.Margin = '0,0,16,0'; $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.png')); [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$who.Children.Add($img) } catch {}
 $ws = New-Object Windows.Controls.StackPanel; $ws.VerticalAlignment = 'Center'; [void]$who.Children.Add($ws)
 [void](T (L "تحدّث Oasis Play للنسخة $To$rlm" "Oasis Play is now $To") 26 $cText 'SemiBold' $null $ws)
-[void](T $(if ($show.Count -gt 1) { (L "$($show.Count) نسخ جديدة من آخر مرة فتحته" "$($show.Count) new versions since you last opened it") } else { (L 'انتحدّث البرنامج من نفسه' 'It updated itself') }) 18 $cText2 $null '0,4,0,0' $ws)
+[void](T $(if ($show.Count -gt 1) { (L "$($show.Count) نسخ جديدة من آخر مرة فتحته" "$($show.Count) new versions since you last opened it") } else { (L 'تحدّث البرنامج من نفسه' 'It updated itself') }) 18 $cText2 $null '0,4,0,0' $ws)
 foreach ($g in $groups) {
   if (-not $g.Lines.Count) { continue }
   [void](T "$($g.Mark) $($g.Head)" 22 $cText 'SemiBold' '0,10,0,6' $sp)

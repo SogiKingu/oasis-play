@@ -156,7 +156,7 @@ public static class Repair
         if (pup != null)
         {
             bool fw = File.Exists(Path.Combine(EmuDirs.Rp, "dev_flash", "vsh", "etc", "version.txt"));
-            r.Add(new("ps3fw", fw, "نظام PS3 في RPCS3", "The PS3 system in RPCS3", fw ? "مثبّت." : "مو مثبّت: يتثبّت من ملفه في مجلد BIOS، ونافذة RPCS3 تفتح دقيقة وتتقفل لحالها.",
+            r.Add(new("ps3fw", fw, "نظام PS3 في RPCS3", "The PS3 system in RPCS3", fw ? "مثبّت." : "مو مثبّت: يتثبّت من ملفه في مجلد BIOS، ونافذة RPCS3 تفتح دقيقة وتنقفل لحالها.",
                 fw ? "Installed." : "Not installed: it goes in from its file in the BIOS folder; RPCS3's window opens for a minute and closes by itself.", fw ? null : "ps3fw"));
         }
         // 4c. Oasis Play in Steam (chosen in the setup; on SteamOS always): a reset system's new Steam has none
@@ -164,7 +164,7 @@ public static class Repair
         if (((bool?)inst["steam"] ?? SteamShortcut.SteamOs) && SteamShortcut.SteamDir() != null)
         {
             bool st = SteamShortcut.Has(mineExe);
-            r.Add(new("steam", st, "Oasis Play في Steam", "Oasis Play in Steam", st ? "موجود في مكتبة Steam." : Pads.SteamGameMode ? "مو موجود في مكتبة Steam. افتح هالصفحة من سطح المكتب عشان ترجّعه: وضع الألعاب يتقفل لو تقفل Steam." : "مو موجود في مكتبة Steam: يرجع له، وSteam يتقفل ويفتح لحاله.",
+            r.Add(new("steam", st, "Oasis Play في Steam", "Oasis Play in Steam", st ? "موجود في مكتبة Steam." : Pads.SteamGameMode ? "مو موجود في مكتبة Steam. افتح هالصفحة من سطح المكتب عشان ترجّعه: وضع الألعاب ينقفل لو تقفل Steam." : "مو موجود في مكتبة Steam: يرجع له، وSteam ينقفل ويفتح لحاله.",
                 st ? "In the Steam library." : Pads.SteamGameMode ? "Not in the Steam library. Open this page from the desktop to put it back: closing Steam closes Game Mode." : "Not in the Steam library: it goes back in; Steam closes and opens again by itself.", st || Pads.SteamGameMode ? null : "steam"));
         }
         // 5. the menu icons
@@ -215,7 +215,7 @@ public static class Repair
                     }
                     case "ps3fw":
                     {
-                        say("Installing the PS3 system: RPCS3's window opens and closes by itself", "جاري تثبيت نظام PS3: نافذة RPCS3 تفتح وتتقفل لحالها");
+                        say("Installing the PS3 system: RPCS3's window opens and closes by itself", "جاري تثبيت نظام PS3: نافذة RPCS3 تفتح وتنقفل لحالها");
                         var p3 = Path.Combine(Paths.Root, "BIOS", "PS3");
                         var pup = Directory.Exists(p3) ? Directory.GetFiles(p3).FirstOrDefault(x => x.EndsWith(".pup", StringComparison.OrdinalIgnoreCase)) : null;
                         if (pup != null) Installer.Ps3Firmware(pup, Ui.Log);
