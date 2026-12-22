@@ -72,6 +72,8 @@ public class GameSetting
         // the frame counter: ours on Windows (any emulator), the emulators' own on Linux
         if (win || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الإطارات"));
         if (TouchSelHas(emu, core)) l.Add(OnOff("touchsel", "Select on the touchpad", "Select على لوحة اللمس"));
+        // the way the menu opens in this game alone, when the one picked in Settings is a press the game needs (Pads.GameMenu)
+        l.Add(Make("menubtn", "Menu button", "زر القائمة", MenuWays, new[] { "Home button only", "Both sticks only", "Select + Start only" }, new[] { "زر الهوم بس", "العصاتين بس", "Select وStart بس" }));
         return l;
     }
     // ---- «Select على لوحة اللمس» (a PlayStation pad's touchpad): the game's Select / "−" on the big touchpad, and Oasis Play's menu on a
@@ -87,6 +89,8 @@ public class GameSetting
         || emu == "cemu" && System.Text.RegularExpressions.Regex.IsMatch(rom, "Breath of the Wild|U-King", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     /// this game's choice (its own "on" / "off", else the default)
     public static bool TouchSel(string emu, string core, string rom, string? own) => TouchSelHas(emu, core) && (own is "on" ? true : own is "off" ? false : TouchSelDefault(emu, rom));
+    /// «زر القائمة» of one game: home (falls back to L3+R3 on a pad without one), sticks (L3+R3 held), startselect (Select+Start)
+    public static readonly string[] MenuWays = { "home", "sticks", "startselect" };
     static GameSetting OnOff(string id, string en, string ar) => Make(id, en, ar, new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
     /// RetroArch's 2D systems (aspect ratio, sharp pixels) and the light ones (rewind and less input delay are cheap there)
     public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };

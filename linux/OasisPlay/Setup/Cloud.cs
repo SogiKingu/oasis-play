@@ -305,6 +305,28 @@ public static class Cloud
         return bad == 0 ? n : -1;
     }
 
+    /// a folder of this PC where the cloud has a file of the same name, or the other way round: the copy down can never put the cloud's
+    /// there (rclone: "Access is denied" at every sync). The PS2 card: the settings guard makes an empty folder card on a new PC, a PC
+    /// that synced before the first sync existed (0.21) kept it, and the main PC's card file never came down. An empty folder: removed;
+    /// one with files, or a file: kept in Backups/Saves/before-cloud-<time> (as the first sync does). keys: the cloud's files of this folder.
+    static void Clash(string dir, string name, IEnumerable<string> keys, Func<string, bool> cloudHas)
+    {
+        foreach (var top in keys.Select(k => k[(name.Length + 1)..].Split('/')[0]).Distinct())
+        {
+            var p = Path.Combine(dir, top); bool cloudFile = cloudHas(name + "/" + top);
+            if (!(cloudFile && Directory.Exists(p)) && !(!cloudFile && File.Exists(p))) continue;
+            try
+            {
+                if (Directory.Exists(p) && !Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Any()) { Directory.Delete(p, true); Log($"{name}/{top}: an empty folder here where the cloud has a file: removed"); continue; }
+                var to = Path.Combine(Base ?? Paths.Root, "Backups", "Saves", $"before-cloud-{DateTime.Now:yyyy-MM-dd-HHmm}", name, top);
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to, true);
+                Log($"{name}/{top}: a {(cloudFile ? "folder" : "file")} here where the cloud has a {(cloudFile ? "file" : "folder")}: kept in {to}");
+            }
+            catch (Exception e) { Log($"{name}/{top}: could not move it aside: {e.Message}"); }
+        }
+    }
+
     /// newer saves from the cloud come down (another PC played): only the folders that have some.
     /// skip: asked just before a folder would come down: true leaves it (a game is playing on it, or it was just fetched for one: SaveSync.cs);
     /// done: each folder that is up to date now (nothing newer there, or it came down)
@@ -333,6 +355,7 @@ public static class Cloud
             if (skip?.Invoke(name) == true) { left++; continue; }
             // this PC changed one too since the last sync (played offline): its copy is kept before the newer one comes over it
             foreach (var c in newer) { var p = Path.Combine(dir, c.Key[(name.Length + 1)..]); if (SaveConflicts.ChangedHere(st, p)) SaveConflicts.Keep(c.Key, p, "here"); }
+            Clash(dir, name, newer.Select(c => c.Key), cloud.ContainsKey);
             var before = moved; var r = Run(1800000, b => Say(kind, before + b, total), "copy", $"{Root(kind)}/{name}", dir, "--update");
             if (r.code == 0) { n += newer.Count; foreach (var c in newer) SaveConflicts.Synced(st, Path.Combine(dir, c.Key[(name.Length + 1)..])); } else Log($"{kind} download {name}: {Short(r.error)}");
             done?.Invoke(name);   // (a folder shared by two places: told once per place, harmless)
@@ -373,6 +396,7 @@ public static class Cloud
                 }
                 if (newer.Count == 0) continue;
                 foreach (var k in newer) { var p = Path.Combine(dir, k[(name.Length + 1)..]); if (SaveConflicts.ChangedHere(st, p)) SaveConflicts.Keep(k, p, "here"); }
+                Clash(dir, name, newer, cloud.ContainsKey);
                 // only those files, without listing the folder again
                 var list = Path.Combine(Path.GetTempPath(), $"oasis-files-{Guid.NewGuid():N}.txt");
                 File.WriteAllLines(list, newer.Select(k => k[(name.Length + 1)..]));

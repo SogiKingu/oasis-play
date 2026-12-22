@@ -171,6 +171,21 @@ function Upload($k, $sinceTime) {
   Save-SyncState $st
   Log "cloud upload ($($names[$k])): $n files$(if ($bad) { ", $bad folders failed" })"
 }
+# a folder of this PC where the cloud has a file of the same name, or the other way round: the copy down can never put the cloud's there
+# (rclone: "Access is denied" at every sync). The PS2 card: the settings guard makes an empty folder card on a new PC, a PC that synced
+# before the first sync existed (0.21) kept it, and the main PC's card file never came down. An empty folder: removed; one with files,
+# or a file: kept in Backups\Saves\before-cloud-<time> (as the first sync does). Cloud.cs Clash does the same (the games' own sync).
+function Clear-Clash($cl, $rel, $name, $keys) {
+  foreach ($top in @($keys | ForEach-Object { ($_.Substring($name.Length + 1) -split '/')[0] } | Select-Object -Unique)) {
+    $p = Join-Path (Join-Path $root $rel) $top; $cloudFile = $cl.ContainsKey("$name/$top")
+    if (-not (($cloudFile -and (Test-Path -LiteralPath $p -PathType Container)) -or (-not $cloudFile -and (Test-Path -LiteralPath $p -PathType Leaf)))) { continue }
+    try {
+      if ($cloudFile -and -not (Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction Stop; Log "$name/${top}: an empty folder here where the cloud has a file: removed"; continue }
+      $to = Join-Path $root "Backups\Saves\before-cloud-$(Get-Date -Format 'yyyy-MM-dd-HHmm')\$rel\$top"; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+      Move-Item -LiteralPath $p $to -Force -ErrorAction Stop; Log "$name/${top}: a $(if ($cloudFile) { 'folder' } else { 'file' }) here where the cloud has a $(if ($cloudFile) { 'file' } else { 'folder' }): kept in $to"
+    } catch { Log "$name/${top}: could not move it aside: $($_.Exception.Message)" }
+  }
+}
 function BringIn($k) {
   $cl = Cloud-List $k; if ($null -eq $cl) { return }
   $n = 0; $m = Map-With @($cl.Keys | ForEach-Object { ($_ -split '/')[0] }); $st = Get-SyncState
@@ -187,6 +202,7 @@ function BringIn($k) {
     $name = $m[$rel]; $dir = Join-Path $root $rel; $newer = $todo[$rel]; $sz = [long]0; foreach ($c in $newer) { $sz += $cl[$c].Size }
     # this PC changed one too since the last sync (played offline): its copy is kept before the newer one comes over it
     foreach ($c in $newer) { $frel = Join-Path $rel ($c.Substring($name.Length + 1) -replace '/', '\'); if (Test-ChangedHere $st $frel) { Save-ConflictCopy $frel (Join-Path $root $frel) 'here' } }
+    Clear-Clash $cl $rel $name $newer
     $r = Invoke-Rclone 1800 @('copy', "$(CloudRoot $k)/$name", $dir, '--update') { param($b) Say-Progress $k ($doneB + $b) $totalB }
     if ($r.Code -eq 0) { $n += $newer.Count; foreach ($c in $newer) { Set-Synced $st (Join-Path $rel ($c.Substring($name.Length + 1) -replace '/', '\')) } } else { Log "$k download ${name}: $(Short $r.Err)" }
     $doneB += $sz; Say-Progress $k $doneB $totalB

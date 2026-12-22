@@ -283,7 +283,9 @@ namespace GameLauncher
         /// button picked, when this pad has it (a pad without it keeps its own way)
         public static bool ExtraWays = true;
         static bool OnlyChosen(PadInfo p) { if (ExtraWays || p == null) return false; string m = MenuMode(p); return m == "home" || m == "startselect" || (MenuButton == "sticks" && p.HasStickClicks); }
-        static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide || p.BuiltIn); }
+        /// L3+R3 held: picked, or the only way on a pad with no Home button / a handheld's own controller (ROG Ally...). There they are the
+        /// "too" way when Select+Start is picked: off with the touchpad / Share switch (or a game's own pick, Watch.ps1), so only Select+Start opens it.
+        static bool SticksOpen(PadInfo p) { return p.HasStickClicks && (MenuButton == "sticks" || (!p.HasGuide || p.BuiltIn) && !(MenuButton == "startselect" && !ExtraWays)); }
         /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's)
         public const int SticksHoldMs = 400;
         /// player 1's pad (the first pad when one plays)

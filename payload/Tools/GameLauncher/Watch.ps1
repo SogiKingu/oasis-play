@@ -126,6 +126,8 @@ if ($Emu -eq 'retroarch') {
     { $_ -in 'mednafen_psx_hw', 'pcsx2', 'dolphin' } { $spec.Hints['Cheats'] = 'Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه' }
   }
 }
+# «زر القائمة» of this game (Game settings): only that way opens the menu in it, not the touchpad / Share / a handheld's sticks too
+if ("$($plan.menuOnly)" -in 'home', 'sticks', 'startselect') { [GameLauncher.Pads]::MenuButton = [string]$plan.menuOnly; [GameLauncher.Pads]::ExtraWays = $false; Log "menu button for this game: $($plan.menuOnly) only" }
 # «Select على لوحة اللمس» (Game settings; the games window worked it out): the touchpad is the game's, a quick press of Select opens the menu
 if ($null -ne $plan.touchSelect) { $spec.TriggerSelectTap = [bool]$plan.touchSelect }
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }

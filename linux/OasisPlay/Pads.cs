@@ -262,12 +262,15 @@ public static class Pads
     public static string OwnMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
     /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
     /// or sticks (L3+R3 held). In Steam's Game Mode the Home (Steam) button is Steam's own, so it is L3+R3 there. A pad with no Home: L3+R3.
-    public static string MenuButton => menuButton ??= ReadMenuButton();
+    public static string MenuButton => GameMenu ?? (menuButton ??= ReadMenuButton());
+    /// this game's own pick (Game settings «زر القائمة», GameSetting "menubtn"): only that way opens the menu in this game, the touchpad /
+    /// Share and a handheld's sticks too (Launcher.Run sets it; each game is its own process). null: Settings' pick for every game.
+    public static string? GameMenu;
     /// the touchpad / Share open the menu too (Settings > Playing > the controller, on by default); off (this file): only the button the
     /// player picked, when this pad has it (a pad without it keeps its own way). The same file on Windows (play-mode.ps1 Get-MenuExtra).
     public static string ExtraOffFile => Path.Combine(Paths.Root, "Tools", "menu-extra-off.txt");
     static bool? extraWays;
-    public static bool ExtraWays => extraWays ??= !File.Exists(ExtraOffFile);
+    public static bool ExtraWays => GameMenu == null && (extraWays ??= !File.Exists(ExtraOffFile));
     public static bool OnlyChosen(Pad? p) => !ExtraWays && p != null && (MenuMode(p) is "home" or "startselect" || (MenuButton == "sticks" && p.HasStickClicks));
     /// Select+Start held a second closes the game: on unless the player turned it off in the controller check (Tools/close-game-off.txt;
     /// its own file: Settings writes menu-button.json over)
@@ -305,7 +308,12 @@ public static class Pads
     /// Steam's Game Mode (gamescope): its Home (Steam) button is Steam's own
     public static bool SteamGameMode => Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY") != null || (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("gamescope", StringComparison.OrdinalIgnoreCase)
         || Environment.GetEnvironmentVariable("OASIS_FAKE_GAMEMODE") == "1";   // (the test hook: the page as Game Mode shows it)
-    public static bool SticksOpen(Pad p) => p.HasStickClicks && (MenuButton == "sticks" || !p.HasGuide || p.BuiltIn);
+    /// L3+R3 held: picked, or the only way on a pad with no Home button / a handheld's own controller (ROG Ally...). There they are the
+    /// "too" way when Select+Start is picked: off with the touchpad / Share switch (or a game's own pick), so only Select+Start opens it.
+    /// the handheld's own controller (a TV plugged in: Handheld.OnTv asks for another): the ROG Ally's (Windows shows it as an Xbox 360
+    /// pad, BuiltIn), the Steam Deck's own (28DE:1205) or Steam's virtual one on a Deck (28DE:11FF, Game Mode: the Deck's pad goes through it)
+    public static bool DevicePad(Pad p) => p.BuiltIn || p.Vendor == 0x0B05 || p.Vendor == 0x28DE && (p.Product == 0x1205 || p.Product == 0x11FF && SteamDeck);
+    public static bool SticksOpen(Pad p) => p.HasStickClicks && (MenuButton == "sticks" || (!p.HasGuide || p.BuiltIn) && !(MenuButton == "startselect" && !ExtraWays));
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;
     public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }

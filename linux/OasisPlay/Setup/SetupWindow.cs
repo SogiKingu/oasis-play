@@ -711,9 +711,13 @@ public partial class SettingsView : UserControl
             // the Home button; off: only the button picked above (some games use the touchpad). A pad without that button keeps its own way.
             var exBox = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; mbx.Children.Add(exBox);
             menuExtra = new CheckBox { IsChecked = !File.Exists(Pads.ExtraOffFile) };
-            SwRow(exBox, Tr("التاتش باد وزر Share يفتحون القائمة بعد", "The touchpad and Share open the menu too"),
-                Tr("مع الزر اللي اخترته، عشان لو Steam أو برنامج ثاني أخذ زر الهوم يظل عندك طريقة. اطفيه إذا تبي اللمس للعبة بس.",
-                   "As well as the button you picked, so you still have a way if Steam or another program takes the Home button. Turn it off to keep the touchpad for the game."), menuExtra);
+            // (a handheld's own controller, ROG Ally and the like: its sticks are that second way when Select and Start are picked)
+            bool handheldPad = Pads.LeaderPad() is { BuiltIn: true };
+            SwRow(exBox, handheldPad ? Tr("العصاتين يفتحون القائمة بعد", "Both sticks open the menu too") : Tr("التاتش باد وزر Share يفتحون القائمة بعد", "The touchpad and Share open the menu too"),
+                handheldPad ? Tr("مع Select وStart لو اخترتهم. اطفيه إذا لعبة تحتاج العصاتين مع بعض، وتظل القائمة على Select وStart بس. ولكل لعبة تقدر تختار زرها من «إعدادات اللعبة».",
+                                 "As well as Select and Start when you pick them. Turn it off if a game needs both sticks together: the menu stays on Select and Start only. Each game can have its own in its Game settings.")
+                : Tr("مع الزر اللي اخترته، عشان لو Steam أو برنامج ثاني أخذ زر الهوم يظل عندك طريقة. اطفيه إذا تبي اللمس للعبة بس. ولكل لعبة تقدر تختار زرها من «إعدادات اللعبة».",
+                   "As well as the button you picked, so you still have a way if Steam or another program takes the Home button. Turn it off to keep the touchpad for the game. Each game can have its own in its Game settings."), menuExtra);
             // the keyboard's own shortcut for the same menu (Windows: Pads.cs MenuKey, Linux: Launcher.cs MenuKeyboard): Ctrl + Shift + M
             var kb = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; mbx.Children.Add(kb);
             var caps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center };

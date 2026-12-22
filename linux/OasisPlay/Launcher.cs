@@ -221,10 +221,21 @@ public class GameSession
         }
         return miss;
     }
+    bool tvAsked;   // (a handheld on a TV: «وصّل يد التحكم» once)
     void Players()
     {
         int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" ? 1 : 4;   // handhelds: one player
-        if (Pads.List.Count >= 2 && max > 1) Pickers.PickPlayers(max, order =>
+        // a handheld on a TV: its own buttons are mostly not the ones played with there. Only them: wait for a controller; with others:
+        // «مين يلعب؟» even for a one-player game, so the controller in the player's hands is player 1 (its own screen: as before)
+        bool tv = Handheld.OnTv();
+        if (tv) Ui.Log($"handheld on a TV: {Pads.List.Count} controllers");
+        if (tv && !tvAsked && Pads.List.Count == 1 && Pads.DevicePad(Pads.List[0]))
+        {
+            tvAsked = true;
+            Pickers.WaitForPad(a => { if (a < 0) { Ui.Log("connect a controller: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); } else Players(); });
+            return;
+        }
+        if (Pads.List.Count >= 2 && (max > 1 || tv)) Pickers.PickPlayers(max, order =>
         {
             if (order.Count == 0) { Ui.Log("who's playing: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); return; }   // (○ / Esc / «رجوع»)
             Pads.Order = order.Select(i => Pads.List[i].Id).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked
@@ -328,6 +339,9 @@ public class GameSession
         var ts = list.FirstOrDefault(s => s.Id == "touchsel");
         touchSel = GameSetting.TouchSel(emu.Name, emu.Core, rom + " " + listed, ts is { Value: > 0 } ? ts.Saved : null); MenuWindow.SelectMenu = touchSel;
         if (touchSel) Ui.Log("Select on the touchpad: on (the menu: a quick press of Select)");
+        // «زر القائمة» of this game (before PadSetup: RetroArch's and RPCS3's Home follow it): only that way opens the menu here
+        var mb = list.FirstOrDefault(s => s.Id == "menubtn"); Pads.GameMenu = mb is { Value: > 0 } && GameSetting.MenuWays.Contains(mb.Saved) ? mb.Saved : null;
+        if (Pads.GameMenu != null) Ui.Log($"menu button for this game: {Pads.GameMenu} only");
         PadSetup.Apply(emu.Name, emu.Core, rom, touchSel);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         var own = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
         if (TexPacks.Has(emu.Name, emu.Core) && GameSetting.TexturesOff(GameKey)) own[TexPacks.Key] = "off";   // (its texture packs off on its page)

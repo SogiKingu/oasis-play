@@ -188,6 +188,39 @@ public static class Pickers
         Test(w, "ask");
     }
 
+    // ---------------- a handheld on a TV with only its own buttons (Handheld.OnTv): connect a controller. The card waits; the moment one
+    // more controller is there it closes by itself (done(1): ask who's playing now). done(0): play with the device's buttons, done(-1): back.
+    public static void WaitForPad(Action<int> done)
+    {
+        var w = Screen(); bool closed = false; int start = Pads.List.Count; bool other = Pads.List.Any(p => !Pads.DevicePad(p));
+        if (start > 0) Prompts.Set = Pads.PromptSet(Pads.List[0]);
+        var sp = new StackPanel { Spacing = Ds.S3 };
+        L.Head(sp, Lang.Tr("وصّل يد التحكم", "Connect your controller"), "");
+        var it = L.Tx(Lang.Tr("الجهاز على شاشة كبيرة. شغّل يدك أو وصّلها، وأول ما تتصل نكمّل.", "The device is on a big screen. Turn your controller on or plug it in: we carry on as soon as it connects."), Ds.Small, L.Text2, Ds.Medium);
+        it.Margin = new Thickness(0, 0, 0, Ds.S2); sp.Children.Add(it);
+        var row = Row("Play with the device's buttons", "العب بأزرار الجهاز"); Mark(row, true); sp.Children.Add(row);
+        sp.Children.Add(L.Keys(Lang.Tr("✕ العب بأزرار الجهاز      ○ رجوع", "✕ Play with the device's buttons      ○ Back")));
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        void Finish(int r) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log("connect a controller: " + (r == 1 ? $"one more connected ({Pads.List.Count})" : r == 0 ? "the device's buttons" : "back")); done(r); }
+        sp.Children.Add(L.Pills(L.Pill(Lang.Tr("رجوع", "Back"), false, () => Finish(-1))));
+        Put(w, L.Card(sp, 760), () => Finish(-1));
+        t.Tick += (_, _) =>
+        {
+            int hit = PadPoll();
+            // (Poll reopens the list within a second of a controller coming; Steam may put it in the device's own one's place: one that is not
+            // the device's counts too)
+            var come = other ? null : Pads.List.FirstOrDefault(p => !Pads.DevicePad(p));
+            if (Pads.List.Count > start || come != null) { if (come != null) Prompts.Set = Pads.PromptSet(come); Finish(1); return; }
+            if (hit < 0) return; int btn = hit % 100;
+            if (btn is Pads.South) Finish(0); else if (btn is Pads.East) Finish(-1);
+        };
+        w.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) Finish(0); else if (e.Key == Key.Escape) Finish(-1); };
+        row.PointerPressed += (_, _) => Finish(0);
+        w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
+        w.Show(); Shot.Activate(w);
+        Test(w, "connect-pad");
+    }
+
     // ---------------- who's playing (the controllers' order; the games window has the same card in itself: Library/LibraryJoin.cs)
     /// done gets the order (the pads' numbers), or an empty list: ○ with nobody in, Esc, «رجوع», a click outside: back, nothing starts
     public static void PickPlayers(int max, Action<List<int>> done, int demo = 0)   // demo: places to show with no controllers (picker-demo)
