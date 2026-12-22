@@ -476,7 +476,7 @@ namespace GameLauncher
             var sticksSw = new Stopwatch[List.Count]; for (int k = 0; k < sticksSw.Length; k++) sticksSw[k] = new Stopwatch(); var sticksDone = new bool[List.Count];
             var homePrev = new bool[List.Count];
             var closeSw = new Stopwatch[List.Count]; for (int k = 0; k < closeSw.Length; k++) closeSw[k] = new Stopwatch(); var ssWait = new bool[List.Count];
-            var padCheck = Stopwatch.StartNew(); int most = List.Count, lastSeen = List.Count;
+            var padCheck = Stopwatch.StartNew(); int most = List.Count; uint[] lastSeen = ListIds();
             int warned = 0; bool grace = false;
             while (!proc.HasExited)
             {
@@ -508,18 +508,22 @@ namespace GameLauncher
                         }
                     }
                 }
-                // a controller was connected or lost (same count twice in a row): open the pads again
+                // a controller was connected, lost, or went and came back (same pads twice in a row): open the pads again.
+                // A pad that comes back gets a new SDL id, so the ids are compared, not the count: Steam taking the pad
+                // (the PS button), a pad that slept or a wireless drop leave the count the same, and the old handle reads nothing.
                 if (padCheck.ElapsedMilliseconds > 1500)
                 {
-                    padCheck.Restart(); int now = CountConnected();
-                    if (now != List.Count && now == lastSeen && now > 0)
+                    padCheck.Restart(); uint[] now = ConnectedIds();
+                    if (!SameIds(now, ListIds()) && SameIds(now, lastSeen) && now.Length > 0)
                     {
                         for (int i = 0; i < ffHeld.Length; i++) if (ffHeld[i]) FastSwitch(spec, ffKey);
-                        Shutdown(); Init(initDir); int c = List.Count;
+                        Reopen(); int c = List.Count; now = ListIds();
                         touchPrev = new bool[c]; selPrev = new bool[c]; selDirty = new bool[c]; r1Prev = new bool[c]; l1Prev = new bool[c]; r2Prev = new bool[c]; ffHeld = new bool[c]; miscPrev = new bool[c];
                         sticksSw = new Stopwatch[c]; for (int k = 0; k < c; k++) sticksSw[k] = new Stopwatch(); sticksDone = new bool[c]; homePrev = new bool[c];
                         closeSw = new Stopwatch[c]; for (int k = 0; k < c; k++) closeSw[k] = new Stopwatch(); ssWait = new bool[c];
-                        InGameMenu.Log("controllers now: " + c);
+                        // buttons already down now (the touchpad still held) do not count as a press
+                        for (int i = 0; i < c; i++) if (List[i].Handle != IntPtr.Zero) { touchPrev[i] = Sdl3.SDL_GetGamepadButton(List[i].Handle, Touchpad); miscPrev[i] = Sdl3.SDL_GetGamepadButton(List[i].Handle, Misc1); }
+                        InGameMenu.Log("controllers now: " + c + " (" + Describe() + ")");
                         // one more than ever in this game (a pad that slept and came back does not ask again)
                         if (c > most)
                         {
@@ -680,11 +684,59 @@ namespace GameLauncher
         }
 
         /// <summary>How many controllers are connected right now (to notice a pad plugged in later).</summary>
-        public static int CountConnected()
+        public static int CountConnected() { return ConnectedIds().Length; }
+
+        /// the SDL ids of the controllers connected now, sorted. A pad that went and came back has a new id.
+        public static uint[] ConnectedIds()
         {
             Pump(); int n; IntPtr a = Sdl3.SDL_GetGamepads(out n);
+            var r = new uint[Math.Max(n, 0)];
+            for (int i = 0; i < r.Length; i++) r[i] = (uint)Marshal.ReadInt32(a, i * 4);
             if (a != IntPtr.Zero) Sdl3.SDL_free(a);
-            return n;
+            Array.Sort(r); return r;
+        }
+        /// the SDL ids of the pads we have open, sorted
+        static uint[] ListIds()
+        {
+            var r = new uint[List.Count]; for (int i = 0; i < r.Length; i++) r[i] = List[i].Id;
+            Array.Sort(r); return r;
+        }
+        static bool SameIds(uint[] a, uint[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+        /// the open pads for the log: "Nacon Revolution 5 Pro touch #1; Xbox Controller combo #2" (#n = player, # = not playing)
+        public static string Describe()
+        {
+            var s = new List<string>(); int n = 0;
+            foreach (var p in List) { n++; s.Add(p.Name + " " + MenuMode(p) + " #" + (PlayerNo(p, n) > 0 ? PlayerNo(p, n).ToString() : "") + (Leader != 0 && p.Id == Leader ? " lead" : "")); }
+            return string.Join("; ", s.ToArray());
+        }
+
+        // the players' pads by GUID, to find them again after the pads were opened again (their SDL ids change)
+        static uint[] orderFor; static string[] orderGuids;
+        /// opens the pads again (one came, went or came back) and finds the players' pads by GUID: player 1 keeps the menu,
+        /// the batteries keep P1, P2... Two identical pads (same GUID) keep their order.
+        public static void Reopen()
+        {
+            if (Order != null && Order.Length > 0 && orderFor != Order)
+            {
+                orderFor = Order; orderGuids = new string[Order.Length];
+                for (int k = 0; k < Order.Length; k++) foreach (var p in List) if (p.Id == Order[k]) orderGuids[k] = p.Guid;
+            }
+            Shutdown(); Init(initDir);
+            if (Order != null && orderFor == Order && orderGuids != null)
+            {
+                var used = new HashSet<uint>();
+                for (int k = 0; k < Order.Length; k++)
+                {
+                    if (orderGuids[k] == null) continue;
+                    foreach (var p in List) if (p.Guid == orderGuids[k] && !used.Contains(p.Id)) { Order[k] = p.Id; used.Add(p.Id); break; }
+                }
+            }
+            if (Leader != 0 && leaderGuid != null) foreach (var p in List) if (p.Guid == leaderGuid) { Leader = p.Id; break; }
         }
     }
 

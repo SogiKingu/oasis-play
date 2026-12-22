@@ -158,12 +158,42 @@ public static class Pads
         Poll();
     }
     public static void Shutdown() { if (!Ok) return; foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle); List.Clear(); Sdl.SDL_Quit(); }
+
+    /// the open pads for the log: "Nacon Revolution 5 Pro touch #1 lead; Xbox Controller combo #2"
+    public static string Describe() => string.Join("; ", List.Select((p, i) =>
+    {
+        int no = Order is { Length: > 0 } ? Array.IndexOf(Order, p.Id) + 1 : i + 1;
+        return $"{p.Name} {MenuMode(p)} #{(no > 0 ? no.ToString() : "")}{(Leader != 0 && p.Id == Leader ? " lead" : "")}";
+    }));
+
+    // the players' pads by GUID, to find them again after the pads were opened again (their SDL ids change)
+    static uint[]? orderFor; static string?[]? orderGuids; static uint leaderFor; static string? leaderGuid;
+    /// opens the pads again (one came, went or came back) and finds the players' pads by GUID:
+    /// player 1 keeps the menu, the batteries keep P1, P2... Two identical pads (same GUID) keep their order.
+    public static void Reopen()
+    {
+        if (!Ok) return;
+        if (Order is { Length: > 0 } && !ReferenceEquals(orderFor, Order)) { orderFor = Order; orderGuids = Order.Select(id => List.FirstOrDefault(p => p.Id == id)?.Guid).ToArray(); }
+        if (Leader != 0 && leaderFor != Leader) { leaderFor = Leader; leaderGuid = List.FirstOrDefault(p => p.Id == Leader)?.Guid; }
+        foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle);
+        Open();
+        if (Order != null && ReferenceEquals(orderFor, Order) && orderGuids != null)
+        {
+            var used = new HashSet<uint>();
+            for (int k = 0; k < Order.Length; k++)
+            {
+                var q = orderGuids[k] == null ? null : List.FirstOrDefault(p => p.Guid == orderGuids[k] && !used.Contains(p.Id));
+                if (q != null) { Order[k] = q.Id; used.Add(q.Id); }
+            }
+        }
+        if (Leader != 0 && leaderGuid != null && List.FirstOrDefault(p => p.Guid == leaderGuid) is { } l) { Leader = l.Id; leaderFor = l.Id; }
+    }
     static void Pump() { Sdl.SDL_PumpEvents(); Sdl.SDL_UpdateGamepads(); }
     static DateTime checkAt;
     /// A controller that turned itself off and on again comes back with a new id, and one plugged in later is not in the list yet:
     /// about once a second the list is compared with the connected ones and opened again when it differs (every screen polls through
     /// here: the game browser, the controller check, the update question, the Steam help). Before this the old handle stayed and no
-    /// press counted until Oasis Play was opened again.
+    /// press counted until Oasis Play was opened again. In a game too (Launcher.PadTick polls here): player 1 keeps the menu (Reopen).
     static void Recheck()
     {
         var now = DateTime.UtcNow; if (now < checkAt) return; checkAt = now.AddSeconds(1);
@@ -172,8 +202,7 @@ public static class Pads
         if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
         if (ids.SetEquals(List.Select(p => p.Id))) return;
         Ui.Log($"pads: {List.Count} -> {n} connected (turned off/on or plugged in), opened again");
-        foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle);
-        Open();
+        Reopen(); Ui.Log("pads: " + Describe());
     }
 
     // tests without a controller: OASIS_FAKE_PRESSES=0,100,101,... (pad*100+button), one every 1.6 s after 2 s, no real pad read
