@@ -69,8 +69,8 @@ public class GameSetting
         if (emu == "retroarch" && Light.Contains(core)) { l.Add(OnOff("rewind", "Rewind", "الترجيع")); l.Add(OnOff("runahead", "Less input delay", "تقليل تأخير الأزرار")); }
         if (emu == "retroarch" && (Flat.Contains(core) || core == "mgba")) l.Add(OnOff("integer", "Sharp pixels", "صورة حادة بالبكسل"));
         if (emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin" && RaSignedIn()) l.Add(OnOff("hardcore", "Hardcore mode", "وضع التحدي (Hardcore)"));
-        // the frame counter: ours on Windows (any emulator), the emulators' own on Linux
-        if (win || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الإطارات"));
+        // the frame counter: ours (any emulator); an old Linux has the emulators' own
+        if (win || FpsCounter.Ready || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الإطارات"));
         if (TouchSelHas(emu, core)) l.Add(OnOff("touchsel", "Select on the touchpad", "Select على لوحة اللمس"));
         return l;
     }
@@ -109,7 +109,7 @@ public class GameSetting
         if (v.TryGetValue("runahead", out x)) { l.Add($"run_ahead_enabled = \"{B(x)}\""); if (x == "on") { l.Add("run_ahead_frames = \"1\""); l.Add("run_ahead_secondary_instance = \"true\""); } }
         if (v.TryGetValue("integer", out x)) { l.Add($"video_scale_integer = \"{B(x)}\""); l.Add("video_scale_integer_axis = \"1\""); }
         if (v.TryGetValue("hardcore", out x)) l.Add($"cheevos_hardcore_mode_enable = \"{B(x)}\"");
-        if (linux && v.TryGetValue("fps", out x)) l.Add($"fps_show = \"{B(x)}\"");   // (Windows: our counter)
+        if (linux && !FpsCounter.Ready && v.TryGetValue("fps", out x)) l.Add($"fps_show = \"{B(x)}\"");   // (else our counter)
         return l.Count == 0 ? "" : RaMark + nl + string.Join(nl, l) + nl;
     }
     /// ours: with our mark, or the aspect ratio alone as it was written until 0.27

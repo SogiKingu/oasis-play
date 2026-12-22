@@ -113,7 +113,7 @@ public static class Guard
         JsonNode? raj = null; try { raj = File.Exists(raFile) ? JsonNode.Parse(File.ReadAllText(raFile)) : null; } catch (Exception e) { Log("ERROR retroachievements.json: " + e.Message); }
         bool raSet = raj != null || raOff; string ru = (string?)raj?["user"] ?? "", rt = (string?)raj?["token"] ?? ""; bool raOn = ru != "" && rt != "";
         var stamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
-        bool fpsOn = Paths.FpsOn;   // Linux: the emulators' own counters, by Settings > "Frame counter" (Windows uses our PresentMon counter)
+        bool fpsOn = Paths.FpsOn && !FpsCounter.Ready;   // the emulators' own counters: only where ours does not run (FpsCounter.cs; Windows uses PresentMon)
 
         // ---------- DuckStation (PS1)
         Step("DuckStation", () =>
@@ -128,7 +128,7 @@ public static class Guard
                 ("Hotkeys", "SaveSelectedSaveState", "Keyboard/F2"), ("Hotkeys", "LoadSelectedSaveState", "Keyboard/F4"), ("Hotkeys", "ToggleFastForward", "Keyboard/F12"),
                 ("Hotkeys", "SelectNextSaveStateSlot", "Keyboard/F7"), ("Hotkeys", "SelectPreviousSaveStateSlot", "Keyboard/F6"), ("Main", "FastForwardSpeed", "3"),
                 ("Main", "RewindEnable", "true"), ("Hotkeys", "Rewind", "Keyboard/R"), ("Hotkeys", "Reset", "Keyboard/F9"), ("Hotkeys", "AudioMute", "Keyboard/F8"), ("Main", "SaveStateOnExit", "true"),
-                ("Display", "ShowFPS", fpsOn ? "true" : "false"), ("Main", "NoDesktopFile", "true"));   // no "create a launcher shortcut?" question (Linux AppImage)
+                ("Display", "ShowFPS", fpsOn ? "true" : "false"), ("Display", "ShowStatusIndicators", FpsCounter.Ready ? "false" : "true") /* (its fast forward arrow sat under our counter, which has its own ») */, ("Main", "NoDesktopFile", "true"));   // no "create a launcher shortcut?" question (Linux AppImage)
             if (raSet) t = Ini(t, ("Cheevos", "Enabled", raOn ? "true" : "false"), ("Cheevos", "ChallengeMode", hc ? "true" : "false"));   // (its token is encrypted with this PC's id: signing in stays inside DuckStation on Linux)
             if (choose)
             {
@@ -161,7 +161,7 @@ public static class Guard
                 ("Hotkeys", "SaveStateToSlot", "Keyboard/F2"), ("Hotkeys", "LoadStateFromSlot", "Keyboard/F4"), ("Hotkeys", "ToggleTurbo", "Keyboard/Tab"),
                 ("Hotkeys", "NextSaveStateSlot", "Keyboard/F7"), ("Hotkeys", "PreviousSaveStateSlot", "Keyboard/F6"), ("Hotkeys", "ToggleFrameLimit", "Keyboard/F12"),
                 ("EmuCore/GS", "Renderer", "14"), ("EmuCore/GS", "ExclusiveFullscreenControl", "0"),
-                ("EmuCore/GS", "OsdShowFPS", fpsOn ? "true" : "false"), ("EmuCore/GS", "OsdShowSpeed", "false"), ("EmuCore/GS", "OsdShowCPU", "false"));
+                ("EmuCore/GS", "OsdShowFPS", fpsOn ? "true" : "false"), ("EmuCore/GS", "OsdShowIndicators", FpsCounter.Ready ? "false" : "true"), ("EmuCore/GS", "OsdShowSpeed", "false"), ("EmuCore/GS", "OsdShowCPU", "false"));
             if (raSet) { t = Ini(t, ("Achievements", "Enabled", raOn ? "true" : "false"), ("Achievements", "ChallengeMode", hc ? "true" : "false"), ("Achievements", "Username", ru), ("Achievements", "Token", rt)); if (raOn && !Regex.IsMatch(t, @"(?m)^LoginTimestamp = [1-9]")) t = Ini(t, "Achievements", "LoginTimestamp", stamp); }
             // the PS2 BIOS: the first one in BIOS/PS2 (about 4 MB) when none is picked yet or the picked one is gone
             var cur = Regex.Match(t, @"(?m)^BIOS\s*=\s*(.*)$").Groups[1].Value.Trim();

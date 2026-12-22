@@ -81,7 +81,7 @@ public abstract class Emulator
         foreach (var e in Env) psi.Environment[e.Key] = e.Value;
         if (Pads.SteamBypassed) foreach (var v in Pads.SteamPadVars) psi.Environment.Remove(v);   // (the real controllers, as Oasis Play set them up; not Steam's virtual one)
         Paths.AppImageEnv(psi);
-        foreach (var a in args) psi.ArgumentList.Add(a);
+        var all = args.ToList(); FpsCounter.Start(psi, all); foreach (var a in all) psi.ArgumentList.Add(a);
         Desktop.KeepScreen();   // (two screens: the game where Oasis Play is)
         closing.Clear(); Proc = Process.Start(psi); Ui.Log($"{Name} started {Proc?.Id}");
     }
@@ -234,6 +234,7 @@ public abstract class KeysEmulator : Emulator
     protected readonly Dictionary<string, string> Hints = new();
     public override string? NotHere(string id)
     {
+        if (id == "Fps" && FpsCounter.Ready) return null;   // our own counter, in every emulator
         string key = id switch { "Save" => SaveKey, "Load" => LoadKey, "Slot" => SlotNextKey, "Rewind" => RewindKey, "Fast" => FastKey, "Shot" => ShotKey, "Fps" => FpsKey, "Mute" => MuteKey, "Restart" => RestartKey, _ => "x" };
         return key != "" ? null : Hints.TryGetValue(id, out var h) ? h : NotAvailable;
     }
@@ -277,7 +278,7 @@ public class DuckStation : KeysEmulator
         {
             if (hc != null) t = SetKey(t, "Cheevos", "ChallengeMode", hc == "on" ? "true" : "false");
             if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "TextureReplacements", "EnableTextureReplacements", "false");
-            if (fps != null) t = SetKey(t, "Display", "ShowFPS", fps == "on" ? "true" : "false");
+            if (fps != null) t = SetKey(t, "Display", "ShowFPS", fps == "on" && !FpsCounter.Ready ? "true" : "false");
             if (res != null) t = SetKey(t, "GPU", "ResolutionScale", new Dictionary<string, string> { ["handheld"] = "4", ["desktop"] = "8", ["high"] = "9" }[res]);
             if (wide != null) { t = SetKey(t, "GPU", "WidescreenHack", wide == "on" ? "true" : "false"); t = SetKey(t, "Display", "AspectRatio", wide == "on" ? "16:9" : "Auto (Game Native)"); }
             if (shader != null) { t = SetKey(t, "PostProcessing", "Enabled", shader == "crt" ? "true" : "false"); if (shader == "crt") { t = SetKey(t, "PostProcessing", "StageCount", "1"); t = SetKey(t, "PostProcessing", "Stage1", "crt-lottes"); } }   // the old TV look: DuckStation's own CRT shader
@@ -315,7 +316,7 @@ public class Pcsx2 : KeysEmulator
         {
             if (hc != null) t = SetKey(t, "Achievements", "ChallengeMode", hc == "on" ? "true" : "false");
             if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "EmuCore/GS", "LoadTextureReplacements", "false");
-            if (fps != null) t = SetKey(t, "EmuCore/GS", "OsdShowFPS", fps == "on" ? "true" : "false");
+            if (fps != null) t = SetKey(t, "EmuCore/GS", "OsdShowFPS", fps == "on" && !FpsCounter.Ready ? "true" : "false");
             if (res != null) t = SetKey(t, "EmuCore/GS", "upscale_multiplier", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "5", ["high"] = "6" }[res]);
             // 16:9 also sets the picture shape: a game with its own 16:9 choice (I-Ninja) has no patch, and PCSX2 kept showing it at 4:3
             if (wide != null) { t = SetKey(t, "EmuCore", "EnableWideScreenPatches", wide == "on" ? "true" : "false"); t = SetKey(t, "EmuCore/GS", "AspectRatio", wide == "on" ? "16:9" : "Auto 4:3/3:2"); }
@@ -356,7 +357,7 @@ public class Dolphin : KeysEmulator
         {
             if (res != null) t = SetKey(t, "Settings", "InternalResolution", new Dictionary<string, string> { ["handheld"] = "2", ["desktop"] = "4", ["high"] = "6" }[res]);
             if (wide != null) t = SetKey(t, "Settings", "wideScreenHack", wide == "on" ? "True" : "False");
-            if (fps != null) t = SetKey(t, "Settings", "ShowFPS", fps == "on" ? "True" : "False");
+            if (fps != null) t = SetKey(t, "Settings", "ShowFPS", fps == "on" && !FpsCounter.Ready ? "True" : "False");
             if (mine.ContainsKey(TexPacks.Key)) t = SetKey(t, "Settings", "HiresTextures", "False");
             return t;
         });

@@ -584,8 +584,8 @@ function Set-AllSettings {
   $ourFps = (Test-Path (Join-Path (Split-Path $PSScriptRoot -Parent) 'presentmon\PresentMon.exe')) -and
             (@([Security.Principal.WindowsIdentity]::GetCurrent().Groups | ForEach-Object { $_.Value }) -contains 'S-1-5-32-559')
   $on = -not $ourFps
-  Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t) Set-IniKey $t 'Display' 'ShowFPS' $(if ($on) { 'true' } else { 'false' }) }
-  Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) $t = Set-IniKey $t 'EmuCore/GS' 'OsdShowFPS' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'EmuCore/GS' 'OsdShowSpeed' 'false'; Set-IniKey $t 'EmuCore/GS' 'OsdShowCPU' 'false' }
+  Edit-Text "$emuRoot\DuckStation\settings.ini" { param($t) $t = Set-IniKey $t 'Display' 'ShowFPS' $(if ($on) { 'true' } else { 'false' }); Set-IniKey $t 'Display' 'ShowStatusIndicators' $(if ($on) { 'true' } else { 'false' }) }   # (its fast forward arrow sat under our counter, which has its own »)
+  Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) $t = Set-IniKey $t 'EmuCore/GS' 'OsdShowFPS' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'EmuCore/GS' 'OsdShowIndicators' $(if ($on) { 'true' } else { 'false' }); $t = Set-IniKey $t 'EmuCore/GS' 'OsdShowSpeed' 'false'; Set-IniKey $t 'EmuCore/GS' 'OsdShowCPU' 'false' }
   Edit-Text "$emuRoot\Dolphin\User\Config\GFX.ini" { param($t) Set-IniKey $t 'Settings' 'ShowFPS' $(if ($on) { 'True' } else { 'False' }) }
   # Cemu like the others; its fullscreen shows our windows only with NVIDIA's present method "Prefer layered on DXGI Swapchain" for cemu.exe (set 2026-11-28, per PC)
   $cemuOn = $on

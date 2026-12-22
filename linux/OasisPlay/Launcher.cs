@@ -331,7 +331,7 @@ public class GameSession
         PadSetup.Apply(emu.Name, emu.Core, rom, touchSel);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         var own = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
         if (TexPacks.Has(emu.Name, emu.Core) && GameSetting.TexturesOff(GameKey)) own[TexPacks.Key] = "off";   // (its texture packs off on its page)
-        emu.ApplySettings(own);
+        FpsCounter.Set(own.GetValueOrDefault("fps")); emu.ApplySettings(own);
         Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
         DiscNames.Fix(rom);   // (a .cue from Windows that names its .bin in other letters: DiscNames.cs)
         emu.Start(Slot, resume);
@@ -461,9 +461,9 @@ public class GameSession
         {
             case "Load": emu.Do("Load"); Resume(); break;
             case "Rewind": Resume(); Rewind(); break;
-            case "Fast": Resume(); emu.Do("Fast"); break;
+            case "Fast": Resume(); emu.Do("Fast"); FpsCounter.FastToggled(); break;
             case "Shot": emu.Do("Shot"); Resume(); break;
-            case "Fps": emu.Do("Fps"); Resume(); break;
+            case "Fps": if (FpsCounter.Ready) FpsCounter.Toggle(); else emu.Do("Fps"); Resume(); break;
             case "Mute": emu.Do("Mute"); Resume(); break;
             case "Restart": Resume(); emu.Do("Restart"); break;
             case "Close": Resume(); emu.Do("Close"); break;
