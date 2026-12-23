@@ -602,6 +602,40 @@ function Set-AllSettings {
       if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", "$($kv[0]) = $($kv[1])") } else { $t = $t.TrimEnd() + "`r`n$($kv[0]) = $($kv[1])`r`n" } }
     $t }
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text $q { param($t) Set-QtKey $t 'UI' 'UIGameList\show_perf_overlay' $(if ($on) { 'true' } else { 'false' }) } }
+  # the games whose own file turns their 16:9 patch on (gamesettings\*.ini, [Patches] Enable = Widescreen 16:9; PS2 and PS1): "Widescreen 16:9" off in
+  # Settings takes those lines out, so every game is 4:3 as on Linux; on puts back the ones taken out (Tools\wide-patches.json). Only when the choice
+  # changes: a patch turned on for one game in its files page afterwards stays. PS1: only the games we turn it on for
+  try {
+    $wpFile = Join-Path $root 'Tools\wide-patches.json'; $wp = @{}; $wpNew = $false
+    if (Test-Path -LiteralPath $wpFile) { (Get-Content -LiteralPath $wpFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $wp[$_.Name] = $_.Value } }
+    $dsOurs = 'SCUS-94425', 'SCUS-94426', 'SCUS-94455', 'SCUS-94488', 'SLUS-00594', 'SLUS-00603', 'SLUS-00684', 'SLUS-00708', 'SLUS-00776', 'SLUS-00957', 'SLUS-01019', 'SLUS-01040', 'SLUS-01066', 'SLUS-01324'
+    foreach ($id in 'PCSX2', 'DuckStation') {
+      $gd = Join-Path $emuRoot "$id\gamesettings"; if (-not $ES[$id] -or $null -eq $ES[$id].widescreen -or -not (Test-Path -LiteralPath $gd)) { continue }
+      $wpOn = [bool]$ES[$id].widescreen
+      if (-not $wpOn -and -not $wp.ContainsKey($id)) {
+        $out = @{}
+        foreach ($f in Get-ChildItem -LiteralPath $gd -Filter *.ini -File) {
+          if ($id -eq 'DuckStation' -and $f.BaseName -notin $dsOurs) { continue }
+          $t = $latin.GetString([IO.File]::ReadAllBytes($f.FullName)); $wpM = [regex]::Match($t, '(?ms)^\[Patches\]\r?\n(.*?)(?=^\[|\z)'); if (-not $wpM.Success) { continue }
+          $gone = @($wpM.Groups[1].Value -split '\r?\n' | Where-Object { $_ -match '^\s*Enable\s*=.*(Widescreen|16:9|16x9)' }); if (-not $gone.Count) { continue }
+          $keep = (($wpM.Groups[1].Value -split '(?<=\n)') | Where-Object { $_ -notmatch '^\s*Enable\s*=.*(Widescreen|16:9|16x9)' }) -join ''
+          [IO.File]::WriteAllBytes($f.FullName, $latin.GetBytes($t.Substring(0, $wpM.Groups[1].Index) + $keep + $t.Substring($wpM.Groups[1].Index + $wpM.Groups[1].Length)))
+          $out[$f.Name] = @($gone | ForEach-Object { $_.Trim() })
+        }
+        $wp[$id] = $out; $wpNew = $true; Log "guard: 16:9 off, $($out.Count) $id game patches off"
+      } elseif ($wpOn -and $wp.ContainsKey($id)) {
+        $n = 0
+        foreach ($wpE in @(if ($wp[$id]) { $wp[$id].PSObject.Properties | Where-Object { $_.MemberType -eq 'NoteProperty' } })) {
+          $f = Join-Path $gd $wpE.Name; $t = if (Test-Path -LiteralPath $f) { $latin.GetString([IO.File]::ReadAllBytes($f)) } else { '' }
+          $add = @($wpE.Value | Where-Object { $t -notmatch "(?m)^\s*$([regex]::Escape($_))\s*$" }) -join "`r`n"; if (-not $add) { continue }
+          $t = if ($t -match '(?m)^\[Patches\]\r?\n') { (New-Object regex '(?m)^\[Patches\]\r?\n').Replace($t, "[Patches]`r`n$add`r`n", 1) } else { "[Patches]`r`n$add`r`n" + $t }
+          [IO.File]::WriteAllBytes($f, $latin.GetBytes($t)); $n++
+        }
+        $wp.Remove($id); $wpNew = $true; Log "guard: 16:9 on, $n $id game patches back on"
+      }
+    }
+    if ($wpNew) { [IO.File]::WriteAllText($wpFile, ($wp | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false)) }
+  } catch { Log "guard: 16:9 patches: $_" }
   if ($choose) {
   Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) Set-IniKey $t 'EmuCore/GS' 'upscale_multiplier' $res.pcsx2 }
   if ($ES['PCSX2'] -and $null -ne $ES['PCSX2'].widescreen) { Edit-Text "$emuRoot\PCSX2\inis\PCSX2.ini" { param($t) Set-IniKey $t 'EmuCore' 'EnableWideScreenPatches' $(if ($ES['PCSX2'].widescreen) { 'true' } else { 'false' }) } }

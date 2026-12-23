@@ -864,7 +864,20 @@ function Ps2-GameIni {
   if ($id -and $crc) { $f = Join-Path $root "Emulators\PCSX2\gamesettings\${id}_$crc.ini"; if (Test-Path -LiteralPath $f) { return $f } }
   $null
 }
-$gsPatchBack = @{}   # PCSX2 game file -> the 16:9 patch lines taken out for this game (put back into [Patches] afterwards)
+# this PS1 game's own DuckStation files (gamesettings\<serial>.ini), every disc's, from the game files scan
+function Ds-GameInis {
+  $files = @($romListed); if ($romListed -match '\.m3u$' -and (Test-Path -LiteralPath $romListed)) { $files += @(Get-Content -LiteralPath $romListed -Encoding UTF8 | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' } | ForEach-Object { if ([IO.Path]::IsPathRooted($_.Trim())) { $_.Trim() } else { Join-Path (Split-Path $romListed) $_.Trim() } }) }
+  $r0 = $root.TrimEnd('\').Length + 1; $rels = @($files | ForEach-Object { try { [IO.Path]::GetFullPath($_).Substring($r0) } catch {} })
+  try { @((Get-Content (Join-Path $root 'Tools\game-files.json') -Raw -Encoding UTF8 | ConvertFrom-Json).games | Where-Object { $_.file -in $rels -and $_.id } | ForEach-Object { Join-Path $root "Emulators\DuckStation\gamesettings\$($_.id).ini" } | Select-Object -Unique | Where-Object { Test-Path -LiteralPath $_ }) } catch { @() }
+}
+# the 16:9 patch lines of a game's own file, out for this game
+function Remove-WidePatch($gi) {
+  if (-not $gi -or $gsPatchBack.ContainsKey($gi)) { return }
+  $t = Read-Raw $gi; $ps = [regex]::Match($t, '(?ms)^\[Patches\]\r?\n(.*?)(?=^\[|\z)')
+  $gone = @(if ($ps.Success) { $ps.Groups[1].Value -split '\r?\n' | Where-Object { $_ -match '^\s*Enable\s*=.*(Widescreen|16:9|16x9)' } })
+  if ($gone.Count) { $gsPatchBack[$gi] = $gone; Write-Raw $gi ($t.Substring(0, $ps.Groups[1].Index) + ((($ps.Groups[1].Value -split '(?<=\n)') | Where-Object { $_ -notmatch '^\s*Enable\s*=.*(Widescreen|16:9|16x9)' }) -join '') + $t.Substring($ps.Groups[1].Index + $ps.Groups[1].Length)) }
+}
+$gsPatchBack = @{}   # PCSX2 / DuckStation game file -> the 16:9 patch lines taken out for this game (put back into [Patches] afterwards)
 function Undo-GameSettings {
   foreach ($f in @($gsRestore.Keys)) { Write-Raw $f $gsRestore[$f] }; if ($gsRestore.Count) { Log 'game settings: put back' }; $gsRestore.Clear()
   foreach ($f in @($gsPatchBack.Keys)) {
@@ -884,6 +897,7 @@ function Apply-GameSettings($v) {
         if ($v['shader']) { $on = $v['shader'] -eq 'crt'; $t = Set-Key $t 'PostProcessing' 'Enabled' $(if ($on) { 'true' } else { 'false' }); if ($on) { $t = Set-Key $t 'PostProcessing' 'StageCount' '1'; $t = Set-Key $t 'PostProcessing' 'Stage1' 'crt-lottes' } }
         if ($noTex) { $t = Set-Key $t 'TextureReplacements' 'EnableTextureReplacements' 'false' }
         $t }
+      if ($wide -eq 'off') { foreach ($gi in @(Ds-GameInis)) { Remove-WidePatch $gi } }
     }
     'pcsx2' {
       Edit-GameFile "$er\PCSX2\inis\PCSX2.ini" { param($t)
@@ -895,10 +909,7 @@ function Apply-GameSettings($v) {
         $t }
       # the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
       # (only those lines come back after the game: cheats turned on in the menu meanwhile are in the same file and stay)
-      if ($wide -eq 'off') { $gi = Ps2-GameIni; if ($gi -and -not $gsPatchBack.ContainsKey($gi)) {
-          $t = Read-Raw $gi; $ps = [regex]::Match($t, '(?ms)^\[Patches\]\r?\n(.*?)(?=^\[|\z)')
-          $gone = @(if ($ps.Success) { $ps.Groups[1].Value -split '\r?\n' | Where-Object { $_ -match '^\s*Enable\s*=.*(Widescreen|16:9|16x9)' } })
-          if ($gone.Count) { $gsPatchBack[$gi] = $gone; Write-Raw $gi ($t.Substring(0, $ps.Groups[1].Index) + ((($ps.Groups[1].Value -split '(?<=\n)') | Where-Object { $_ -notmatch '^\s*Enable\s*=.*(Widescreen|16:9|16x9)' }) -join '') + $t.Substring($ps.Groups[1].Index + $ps.Groups[1].Length)) } } }
+      if ($wide -eq 'off') { Remove-WidePatch (Ps2-GameIni) }
     }
     'dolphin' {
       Edit-GameFile "$er\Dolphin\User\Config\GFX.ini" { param($t)

@@ -41,6 +41,7 @@
 - الخانة اللي تحفظ فيها مكانك ما عادت تطلع «فاضية» أول مرة تلعب اللعبة، ولا بعد ما تبدّل القرص، ولا مع حفظ كل لاعب لحاله
 - تبديل القرص من قائمة اللعب صار يشتغل في ألعاب RetroArch (ويندوز بس)
 - صفحة ملفات اللعبة صارت تطلع كاملة بأكواد الغش والمودات في كل الألعاب (ويندوز بس)
+- إذا طفّيت الشاشة العريضة 16:9 ترجع كل ألعاب بلايستيشن 1 و2 لشكلها الأصلي 4:3 (ويندوز بس)
 - خانات ألعاب بلايستيشن 1 صارت تطلع فيها صورة مكانك (لينكس بس)
 - خلفية الصحراء وشعارات الأجهزة صارت تطلع في لينكس مثل ويندوز (لينكس بس)
 - غلاف اللعبة وصورتها صاروا يطلعون في قائمة اللعب (لينكس بس)
@@ -94,6 +95,7 @@ For **Windows** and **Linux**, unless a point says one.
 - The slot you save in no longer shows "Empty" the first time you play a game, after changing the disc, or when each player has their own saves
 - Changing the disc from the in-game menu now works in RetroArch games (Windows only)
 - A game's files page now shows all of it, cheats and mods included, for every game (Windows only)
+- With Widescreen 16:9 off, every PlayStation 1 and 2 game goes back to its original 4:3 (Windows only)
 - PlayStation 1 save slots now show a picture of your spot (Linux only)
 - The desert background and the console logos now show on Linux as on Windows (Linux only)
 - The game's cover and picture now show in the in-game menu (Linux only)

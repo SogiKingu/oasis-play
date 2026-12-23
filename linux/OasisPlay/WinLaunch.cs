@@ -828,6 +828,31 @@ public sealed class WinGame
     /// a property of a JSON object by name, any case (PowerShell's $obj.$name)
     static JsonNode? Prop(JsonObject? o, string name) => o == null ? null : o.FirstOrDefault(kv => kv.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
     static string? RealKey(JsonObject o, string name) => o.Select(kv => kv.Key).FirstOrDefault(k => k.Equals(name, StringComparison.OrdinalIgnoreCase));
+    /// this PS1 game's own DuckStation files (gamesettings\<serial>.ini), every disc's, from the game files scan
+    List<string> DsGameInis()
+    {
+        var files = new List<string> { romListed }; int r0 = root.TrimEnd('\\').Length + 1;
+        try
+        {
+            if (romListed.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase)) files.AddRange(File.ReadAllLines(romListed).Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith('#')).Select(l => Path.Combine(Path.GetDirectoryName(romListed)!, l)));
+            var rels = files.Select(f => Path.GetFullPath(f)).Where(f => f.Length > r0).Select(f => f[r0..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return (JsonNode.Parse(File.ReadAllText(Path.Combine(root, @"Tools\game-files.json"), Encoding.UTF8))?["games"]?.AsArray() ?? new()).Where(g => rels.Contains((string?)g?["file"] ?? "") && !string.IsNullOrEmpty((string?)g!["id"]))
+                .Select(g => Path.Combine(root, $@"Emulators\DuckStation\gamesettings\{(string)g!["id"]!}.ini")).Distinct().Where(File.Exists).ToList();
+        }
+        catch { return new(); }
+    }
+    /// the 16:9 patch lines of a game's own file, out for this game (UndoGameSettings puts them back)
+    void NoWidePatch(string? gi)
+    {
+        if (gi == null || gsPatchBack.ContainsKey(gi)) return;
+        var t = ReadRaw(gi); var ps = Regex.Match(t, @"(?ms)^\[Patches\]\r?\n(.*?)(?=^\[|\z)");
+        const string W = @"^\s*Enable\s*=.*(Widescreen|16:9|16x9)";
+        var gone = ps.Success ? Regex.Split(ps.Groups[1].Value, @"\r?\n").Where(l => Regex.IsMatch(l, W, I)).ToList() : new();
+        if (gone.Count == 0) return;
+        gsPatchBack[gi] = gone;
+        var kept = string.Concat(Regex.Split(ps.Groups[1].Value, @"(?<=\n)").Where(l => !Regex.IsMatch(l, W, I)));
+        WriteRaw(gi, t[..ps.Groups[1].Index] + kept + t[(ps.Groups[1].Index + ps.Groups[1].Length)..]);
+    }
     void UndoGameSettings()
     {
         foreach (var (f, t) in gsRestore) WriteRaw(f, t); if (gsRestore.Count > 0) Log("game settings: put back"); gsRestore.Clear();
@@ -856,6 +881,7 @@ public sealed class WinGame
                     if (noTex) t = SetKey(t, "TextureReplacements", "EnableTextureReplacements", "false");
                     return t;
                 });
+                if (wide == "off") foreach (var gi in DsGameInis()) NoWidePatch(gi);
                 break;
             case "pcsx2":
                 EditGameFile(er + @"\PCSX2\inis\PCSX2.ini", t =>
@@ -869,18 +895,7 @@ public sealed class WinGame
                     return t;
                 });
                 // the game's own file turns its 16:9 patch on ([Patches] Enable = Widescreen 16:9): off means that line goes too, for this game
-                if (wide == "off" && Ps2GameIni() is { } gi && !gsPatchBack.ContainsKey(gi))
-                {
-                    var t = ReadRaw(gi); var ps = Regex.Match(t, @"(?ms)^\[Patches\]\r?\n(.*?)(?=^\[|\z)");
-                    const string W = @"^\s*Enable\s*=.*(Widescreen|16:9|16x9)";
-                    var gone = ps.Success ? Regex.Split(ps.Groups[1].Value, @"\r?\n").Where(l => Regex.IsMatch(l, W, I)).ToList() : new();
-                    if (gone.Count > 0)
-                    {
-                        gsPatchBack[gi] = gone;
-                        var kept = string.Concat(Regex.Split(ps.Groups[1].Value, @"(?<=\n)").Where(l => !Regex.IsMatch(l, W, I)));
-                        WriteRaw(gi, t[..ps.Groups[1].Index] + kept + t[(ps.Groups[1].Index + ps.Groups[1].Length)..]);
-                    }
-                }
+                if (wide == "off") NoWidePatch(Ps2GameIni());
                 break;
             case "dolphin":
                 EditGameFile(er + @"\Dolphin\User\Config\GFX.ini", t =>
