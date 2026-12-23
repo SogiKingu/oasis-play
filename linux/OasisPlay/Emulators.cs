@@ -60,7 +60,9 @@ public abstract class Emulator
     /// commands reach it while our menu covers it (RetroArch); keys do not, so they wait until the menu has closed
     public virtual bool Live => false;
     public virtual void Prepare() { }
-    /// resume: back to where it was closed (after Game Settings: Save & apply)
+    /// the spot kept at the last close, when the player chose "Continue" (Launcher.cs Continue): PCSX2 opens this file; used once
+    public string? Spot;
+    /// resume: back to where it was closed ("Continue", and after Game Settings: Save & apply)
     public abstract void Start(int slot, bool resume = false);
     public virtual void Finish() { }
     public virtual void ApplySettings(Dictionary<string, string> mine) { }
@@ -126,7 +128,7 @@ public class RetroArch : Emulator
     /// this player's saves folders (Players.Apply), and online with another PC: -H (open the game for them) or -C <their PC> (join theirs)
     public static List<string> PlayerLines = new(), NetArgs = new();
 
-    public override void Start(int slot, bool resume = false)   // RetroArch comes back to the spot by itself (savestate_auto_load)
+    public override void Start(int slot, bool resume = false)   // RetroArch goes back to its spot itself (savestate_auto_load)
     {
         if (Core == "melondsds") Setup.EmuDirs.SyncDsSave(Rom, standalone: false);   // a DS game played in melonDS too: its newest save
         Directory.CreateDirectory(OurDir);
@@ -135,7 +137,7 @@ public class RetroArch : Emulator
         File.WriteAllText(cfg, string.Join("\n",
             "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "video_fullscreen = \"true\"",
             "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
-            "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + ((resume || On("resume", true)) && !On("hardcore", false) ? "true" : "false") + "\"",   // (Settings > Playing or this game's own: back to the spot, or from the start)
+            "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (resume && !On("hardcore", false) ? "true" : "false") + "\"",   // (back to the spot, or from the start: "Continue where you left off?")
             "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
             "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
@@ -250,6 +252,12 @@ public abstract class KeysEmulator : Emulator
         if (!before.ContainsKey(f)) before[f] = File.ReadAllText(f);
         File.WriteAllText(f, fn(File.ReadAllText(f)));
     }
+    /// a setting that stays (not put back when the game closes; the kept copy gets it too)
+    protected void EditFileKept(string f, Func<string, string> fn)
+    {
+        if (!File.Exists(f)) return; var t = File.ReadAllText(f); var n = fn(t); if (n != t) File.WriteAllText(f, n);
+        if (before.TryGetValue(f, out var b)) before[f] = fn(b);
+    }
     public override void Finish() { LetGoFast(); if (before.Count > 0) { Thread.Sleep(500); foreach (var (f, t) in before) File.WriteAllText(f, t); Ui.Log("game settings: put back"); before.Clear(); } }
     protected static string SetKey(string t, string section, string key, string val)
     {
@@ -308,7 +316,9 @@ public class Pcsx2 : KeysEmulator
         // a game of several discs as an .m3u (EmuDeck keeps them so, the discs in .hidden): PCSX2 opens no playlist, so its first disc
         // (the list shows the .m3u; the same as Windows: Launch.ps1 First-Disc)
         var rom = Rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) && Setup.GameScan.FirstOfM3u(Rom) is { } d1 && File.Exists(d1) ? d1 : Rom;
-        if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", rom); else Launch(Exe, "-batch", "-fullscreen", "--", rom);
+        EditFileKept(Ini, t => SetKey(t, "EmuCore", "SaveStateOnShutdown", "true"));   // its spot kept when the game is closed (like Windows)
+        if (resume && Spot is { } sp) { Spot = null; Launch(Exe, "-batch", "-fullscreen", "-statefile", sp, "--", rom); }
+        else if (resume) Launch(Exe, "-batch", "-fullscreen", "-state", slot.ToString(), "--", rom); else Launch(Exe, "-batch", "-fullscreen", "--", rom);
     }
     public override void ApplySettings(Dictionary<string, string> mine)
     {

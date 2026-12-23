@@ -65,7 +65,7 @@ public class GameSetting
         }
         // while you play (Settings > Playing has them for every game; here one game goes its own way)
         bool win = OperatingSystem.IsWindows();
-        if (emu == "retroarch" || win && emu is "duckstation" or "pcsx2") l.Add(OnOff("resume", "Continue where you left off", "تكمّل من وين وقفت"));
+        if (emu is "retroarch" or "duckstation" or "pcsx2") l.Add(OnOff("resume", "Continue where you left off", "تكمّل من وين وقفت"));
         if (emu == "retroarch" && Light.Contains(core)) { l.Add(OnOff("rewind", "Rewind", "الترجيع")); l.Add(OnOff("runahead", "Less input delay", "تقليل تأخير الأزرار")); }
         if (emu == "retroarch" && (Flat.Contains(core) || core == "mgba")) l.Add(OnOff("integer", "Sharp pixels", "صورة حادة بالبكسل"));
         if (emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin" && RaSignedIn()) l.Add(OnOff("hardcore", "Hardcore mode", "وضع التحدي (Hardcore)"));
@@ -453,7 +453,7 @@ public partial class MenuWindow : Window
     /// spot is not taken up again on Linux; the others keep none
     bool KeepsSpot()
     {
-        if (Emu != "retroarch") return false;
+        if (Emu is not ("retroarch" or "duckstation" or "pcsx2")) return false;   // (the same three as Windows)
         var l = GameSetting.For(Emu, Core); GameSetting.Load(Game, l);
         bool On(string id, bool def) => l.FirstOrDefault(s => s.Id == id)?.Saved is { Length: > 0 } v ? v == "on" : Paths.Play(id, def);
         return On("resume", true) && !On("hardcore", false);

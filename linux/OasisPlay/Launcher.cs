@@ -79,7 +79,7 @@ public class GameSession
             });
         }, a.why == "hours" ? $"Play time is {lim.from} to {lim.to}" : "No play time left today", a.why == "hours" ? $"وقت اللعب من {lim.from} إلى {lim.to}" : "خلص وقت لعبك اليوم");
     }
-    /// while the game runs: a notice 10 and 2 minutes before, then the game closes (its spot kept by RetroArch / DuckStation; the others first give 3 minutes to save)
+    /// while the game runs: a notice 10 and 2 minutes before, then the game closes (its spot kept by RetroArch / DuckStation / PCSX2; the others first give 3 minutes to save)
     void TimeTick()
     {
         double left = (deadline!.Value - DateTime.Now).TotalMinutes;
@@ -237,8 +237,8 @@ public class GameSession
     void Players()
     {
         int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" ? 1 : 4;   // handhelds: one player
-        // a handheld on a TV: its own buttons are mostly not the ones played with there. Only them: wait for a controller; with others:
-        // «مين يلعب؟» even for a one-player game, so the controller in the player's hands is player 1 (its own screen: as before)
+        // a handheld on a TV: its own buttons are mostly not the ones played with there. Only them: wait for a controller.
+        // 2 or more controllers: «مين يلعب؟» even for a one-player game, so the one in the player's hands is player 1 (like Windows)
         bool tv = Handheld.OnTv();
         if (tv) Ui.Log($"handheld on a TV: {Pads.List.Count} controllers");
         if (tv && !tvAsked && Pads.List.Count == 1 && Pads.DevicePad(Pads.List[0]))
@@ -247,14 +247,59 @@ public class GameSession
             Pickers.WaitForPad(a => { if (a < 0) { Ui.Log("connect a controller: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); } else Players(); });
             return;
         }
-        if (Pads.List.Count >= 2 && (max > 1 || tv)) Pickers.PickPlayers(max, order =>
+        if (Pads.List.Count >= 2) Pickers.PickPlayers(max, order =>
         {
             if (order.Count == 0) { Ui.Log("who's playing: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); return; }   // (○ / Esc / «رجوع»)
             Pads.Order = order.Select(i => Pads.List[i].Id).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked
             Prompts.Set = Pads.PromptSet(Pads.List[order[0]]);
-            Online();
+            Continue();
         });
-        else Online();
+        else Continue();
+    }
+
+    // ---------- "Continue where you left off?" (like Windows, WinLaunch.cs): RetroArch, DuckStation and PCSX2 keep the spot when the game is
+    // closed. RetroArch: <game>.state.auto in this player's states; the other two: <config>/resume.json, the spot file by player and game
+    bool resumeNow;
+    static string ResumeFile => Path.Combine(Paths.Config, "resume.json");
+    static System.Text.Json.Nodes.JsonObject ResumeMap() { try { return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ResumeFile)) as System.Text.Json.Nodes.JsonObject ?? new(); } catch { return new(); } }
+    string ResumeKey { get { var p = OasisPlay.Players.Current(); return $"{emuName}|{(OasisPlay.Players.Base(p) != null ? p.id + "|" : "")}{rom}"; } }
+    /// where this emulator keeps this player's save states
+    string StatesDir(string own) => OasisPlay.Players.Base(OasisPlay.Players.Current()) is { } b
+        ? Path.Combine(b, emuName switch { "retroarch" => "RetroArch/states", "duckstation" => "DuckStation/savestates", _ => "PCSX2/sstates" }) : own;
+    static readonly EnumerationOptions Deep = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
+    /// the spot kept for this game, or null (off in Settings or for this game, hardcore: none)
+    string? Spot()
+    {
+        if (emuName is not ("retroarch" or "duckstation" or "pcsx2")) return null;
+        var l = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, l);
+        bool On(string id, bool def) => l.FirstOrDefault(s => s.Id == id)?.Saved is { Length: > 0 } v ? v == "on" : Paths.Play(id, def);
+        if (!On("resume", true) || On("hardcore", false)) return null;
+        if (emuName != "retroarch") return (string?)ResumeMap()[ResumeKey] is { } f && File.Exists(f) ? f : null;
+        var d = StatesDir(Path.Combine(Setup.EmuDirs.Ra, "states")); var name = Path.GetFileNameWithoutExtension(rom) + ".state.auto";
+        return Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.state.auto", Deep).FirstOrDefault(x => Path.GetFileName(x) == name) : null;   // (compared, not searched for: a name can have [ ] or *)
+    }
+    void Continue()
+    {
+        string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
+        if (spot == null) { Online(); return; }
+        Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, i =>
+        {
+            if (i < 0) { Ui.Log("resume picker: back"); Pads.Shutdown(); life.Shutdown(); return; }
+            resumeNow = i == 0; Ui.Log("resume: " + resumeNow); if (resumeNow) emu.Spot = spot;
+            Online();
+        }, "Continue where you left off?", "تكمّل من وين وقفت؟");
+    }
+    /// the game closed: the spot DuckStation (SaveStateOnExit) and PCSX2 (SaveStateOnShutdown) wrote on the way out, for the next start
+    void KeepSpot()
+    {
+        if (emuName is not ("duckstation" or "pcsx2")) return;
+        try
+        {
+            bool ds = emuName == "duckstation"; var d = StatesDir(ds ? Path.Combine(Setup.EmuDirs.Ds, "savestates") : Path.Combine(Setup.EmuDirs.Ps2, "sstates")); if (!Directory.Exists(d)) return;
+            var f = new DirectoryInfo(d).GetFiles(ds ? "*_resume.sav" : "*.resume.p2s").Where(x => x.LastWriteTime > playStart).OrderByDescending(x => x.LastWriteTime).FirstOrDefault(); if (f == null) return;
+            var m = ResumeMap(); m[ResumeKey] = f.FullName; Directory.CreateDirectory(Paths.Config); File.WriteAllText(ResumeFile, m.ToJsonString()); Ui.Log("resume spot: " + f.Name);
+        }
+        catch (Exception x) { Ui.Log("resume spot: " + x.Message); }
     }
     // play online with someone on another PC (Settings > Players, "another PC"): RetroArch's netplay, for the systems it plays in step (like Windows)
     static readonly string[] NetCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "gearsystem" };
@@ -272,6 +317,7 @@ public class GameSession
             {
                 var f = friends[(i - 1) / 2]; var nick = OasisPlay.Players.Current().name;
                 RetroArch.NetArgs = (i - 1) % 2 == 0 ? new() { "-H", "--nick", nick } : new() { "-C", f.host, "--nick", nick };
+                resumeNow = false;   // (the host's game is the one both play)
                 Ui.Log($"online: {((i - 1) % 2 == 0 ? "hosting for" : "joining")} {f.name} ({f.host})");
             }
             Go();
@@ -296,11 +342,11 @@ public class GameSession
         // the player (Settings > Players): their own saves in each emulator when "every player has their own saves" is on (like Windows)
         OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
-        keepsSpot = emuName is "retroarch" or "duckstation";   // these keep the spot when the game is closed (play time over)
+        keepsSpot = emuName is "retroarch" or "duckstation" or "pcsx2";   // these keep the spot when the game is closed (play time over)
         DeviceStart();
         PlayMode.Enter();   // the desktop's notifications quiet while playing (PlayMode.cs; the same Tools/play-mode.json as Windows)
         try { if (Manual.Find(rom) is { } mp) { manual = Manual.Pages(mp); Ui.Log("manual: " + mp); } } catch (Exception x) { Ui.Log("manual: " + x.Message); }   // "Game Manual" in the menu (Manual.cs)
-        Run();
+        Run(resumeNow);
         timer.Tick += (_, _) => Tick(); timer.Start();
         // Ctrl+Shift+M on the keyboard opens the menu too (MenuKeyboard.cs: KDE's global shortcut, or the keyboards themselves)
         menuKeys = MenuKeyboard.Start(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (menu == null && emu.Running) { Ui.Log("shortcut: menu (" + MenuKeyboard.Keys + ")"); OpenMenu(); } }));
@@ -385,7 +431,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            NoteFail();
+            NoteFail(); KeepSpot();
             Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // (first: a save folder this game made in the home folder, RetroArch's for a core played the first time, goes to the games' drive: SaveDrive.cs)
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one

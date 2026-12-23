@@ -59,6 +59,7 @@ public class Installer
             {
                 File.Copy(me, mine, true); Exec(mine);
                 var sdl = Path.Combine(Path.GetDirectoryName(me)!, "libSDL3.so.0"); if (File.Exists(sdl)) File.Copy(sdl, Path.Combine(tools, "libSDL3.so.0"), true);   // our SDL goes with it
+                var news = Path.Combine(Path.GetDirectoryName(me)!, "CHANGELOG.md"); if (File.Exists(news)) File.Copy(news, Path.Combine(tools, "whats-new.md"), true);   // Settings > "What's new" on a new install too (as Windows)
             }
             if (SelfUpdate.IsRelease) Write(Path.Combine(tools, "oasis-version.txt"), SelfUpdate.Version);   // the self-updater compares it with new releases
             Write(Path.Combine(tools, "emu-settings.json"), s.Settings.ToJsonString(Pretty));
@@ -259,6 +260,7 @@ public class Installer
                 var desk = DesktopDir();
                 if (desk != null) { var d = Path.Combine(desk, file); Write(d, text); Exec(d); Hardware.Run("gio", $"set \"{d}\" metadata::trusted true"); }
             }
+            ThemeFiles.Refresh(s.Root);
             AppIcons.Refresh(s.Root, force: true);   // (the pictures themselves, Steam's too: built into this program)
             Log("   menu and desktop icons");
             // Steam: Oasis Play in the library with its pictures (the setup's choice)

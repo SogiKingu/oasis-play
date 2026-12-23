@@ -77,6 +77,7 @@ jobs:
           Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)
           # only what a PC uses: the sources of the programs built above stay in the repository (Menu.cs and the rest of src are read on the PC: they stay)
           Remove-Item "$name\installer\src" -Recurse; Remove-Item "$name\payload\Tools\GameLauncher\src\GameLauncher.cs", "$name\payload\Tools\GameLauncher\src\StartGames.cs"
+          ./dev/check-packages.ps1 -Windows $name   # every file the program needs is in it, or the release stops here
           # 7-Zip's strongest plain zip: smaller, and every updater and Windows itself open it as before
           function Zip($dir) { Push-Location $dir; 7z a -tzip -mm=Deflate -mx=9 -bso0 -bsp0 "..\$dir.zip" *; $e = $LASTEXITCODE; Pop-Location; if ($e) { throw "7z: $e" } }
           Zip $name
@@ -104,9 +105,11 @@ jobs:
           cp CHANGELOG.md out/   # its "What's new" screen after an update
           # with the games screen's look of this version (esde-theme): a Linux PC that updated itself takes it once (SelfUpdate.Theme)
           # and the shared files the Linux setup uses (Installer.Payload: ES-DE's systems and settings), so it does not download the Windows zip
-          # (the icons and Steam's pictures are inside the program). 7-Zip's strongest gzip where there is one: smaller, any tar opens it
+          # (the desert's pictures, the consoles' logos, the icons and Steam's pictures are inside the program). 7-Zip's strongest gzip where there is one: smaller, any tar opens it
           tar -cf op.tar -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme -C "$GITHUB_WORKSPACE" payload/ES-DE/ES-DE
           f="OasisPlay-Linux-$ver.tar.gz"
           if command -v 7z >/dev/null; then 7z a -tgzip -mx=9 -bso0 -bsp0 "$f" op.tar; else gzip -9 -c op.tar > "$f"; fi
           gzip -t "$f"
+          # the finished file unpacked again: every file the program needs is in it, or it does not go out (and publish.yml refuses a release without it)
+          mkdir chk && tar -xzf "$f" -C chk && pwsh -NoProfile -File dev/check-packages.ps1 -Linux chk
           gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz"

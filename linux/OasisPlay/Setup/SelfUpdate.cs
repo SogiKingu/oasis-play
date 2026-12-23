@@ -282,7 +282,7 @@ public static class SelfUpdate
         }
         catch (Exception x) { Log($"{Version}: the setup's update failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return false; }
         var ok = Install(news: have != "" && have != Version);   // ("What's new" once, only for a newer version)
-        if (ok) { if (ThemeOld()) Theme(); else DropStagedTheme(); Log($"Oasis Play {Version} put in place by the setup (was {have})"); }
+        if (ok) { ThemeFiles.Refresh(Paths.Root); if (ThemeOld()) Theme(); else DropStagedTheme(); Log($"Oasis Play {Version} put in place by the setup (was {have})"); }
         return ok;
     }
 

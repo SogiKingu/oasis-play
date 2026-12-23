@@ -12,7 +12,12 @@ $xmlPath = Join-Path $tmp 'Metadata.xml'
 if (-not (Test-Path $xmlPath) -or (Get-Item $xmlPath).LastWriteTime -lt (Get-Date).AddDays(-7)) {
   $ProgressPreference = 'SilentlyContinue'
   Invoke-WebRequest 'https://gamesdb.launchbox-app.com/Metadata.zip' -OutFile "$tmp\Metadata.zip" -UseBasicParsing
-  & 7z x "$tmp\Metadata.zip" -o"$tmp" -y Metadata.xml | Out-Null
+  # Windows' own unzip: 7-Zip is not on every PC (without it a new install got no year, genre, maker or LaunchBox pictures)
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [IO.Compression.ZipFile]::OpenRead("$tmp\Metadata.zip")
+  try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('Metadata.xml'), $xmlPath, $true) } finally { $zip.Dispose() }
+  Remove-Item "$tmp\Metadata.zip" -ErrorAction SilentlyContinue
+  (Get-Item $xmlPath).LastWriteTime = Get-Date   # (the date inside the zip is the database's: a week from today)
 }
 
 $platforms = @{

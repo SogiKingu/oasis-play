@@ -69,6 +69,7 @@
     <!-- the app's icon, and Steam's pictures (Setup/AppIcons.cs). Linux puts them in place from here (the app menu, the desktop, Steam), at the
          setup and after an update; Windows has them beside its scripts and shows only the two wide ones (the Steam card in Settings) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" LogicalName="icons/oasis-play.png" />
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play-day.ico" LogicalName="icons/oasis-play-day.ico" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\wide.jpg" LogicalName="icons/steam/wide.jpg" />
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.jpg" LogicalName="icons/steam/day/wide.jpg" />
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\*.*" Exclude="..\..\payload\Tools\GameLauncher\icons\steam\wide.jpg" LogicalName="icons/steam/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
@@ -79,6 +80,8 @@
     <!-- the game browser's themes that come with Oasis Play (Library/Theme.cs; a player's own go in <root>/Themes) -->
     <EmbeddedResource Include="..\..\payload\Tools\Themes\desert\theme.json" LogicalName="themes/desert.json" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\desert-light\theme.json" LogicalName="themes/desert-light.json" />
+    <!-- Linux: their pictures and the consoles' logos too (Setup/ThemeFiles.cs puts them in place, with the two above); Windows has them as files in its package -->
+    <EmbeddedResource Include="..\..\payload\Tools\Themes\**\*.*" Exclude="..\..\payload\Tools\Themes\*\theme.json" LogicalName="theme-files/%(RecursiveDir)%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
   </ItemGroup>
 
   <!-- What the program never uses stays out of the package. Found by following every type its own parts name (2026-12-23), so whole parts of

@@ -532,14 +532,18 @@ public partial class MenuWindow
         }
         return new Border { Child = sp };
     }
-    /// the bottom: the games' own bar (Ds.Bar): the buttons at the end side, the chosen row's hint (or what just happened) at the start side
+    /// the bottom, as on Windows (GameLauncher\src\MenuLooks.cs DesertBar) and the menu's own pages: the buttons at the start side, the
+    /// chosen row's hint (or what just happened) at the end side, over a soft dark fade
     void DesertBar(Canvas b)
     {
-        bool small = SW < 1900; double k = Ds.StageK(small, SH);
+        Put(b, new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.Parse("#000D0F13"), 0), new GradientStop(Color.Parse("#E60D0F13"), 1) } } }, 0, Foot - 39, SW, 115);
         var text = status != "" ? status : rows[sel].Hint; var p = text.Split('|'); var hint = Rtl ? (p.Length > 1 ? p[1] : "") : p[0];
-        var t = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = SW - 192 - 760, Child = Prompts.Rich(hint, Ds.Hint * k, status != "" ? Sand : Dim, Rtl) };
-        var bar = Ds.Bar(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", Rtl, White, Dim, Setup.Dlg.BarBg, Setup.Dlg.Line, k, t);
-        Put(b, bar, 0, SH - Ds.HintBarH * k, SW, Ds.HintBarH * k);
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions(Rtl ? "*,Auto" : "Auto,*"), FlowDirection = FlowDirection.LeftToRight };
+        var k = Rich(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", 23, White); k.VerticalAlignment = VerticalAlignment.Center; k.Margin = Rtl ? new Thickness(60, 0, 96, 0) : new Thickness(96, 0, 60, 0);
+        var t = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = Rich(hint, 21, status != "" ? Sand : Dim), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right, Margin = Rtl ? new Thickness(96, 0, 0, 0) : new Thickness(0, 0, 96, 0) };
+        Grid.SetColumn(k, Rtl ? 1 : 0); Grid.SetColumn(t, Rtl ? 0 : 1); g.Children.Add(k); g.Children.Add(t);
+        Put(b, g, 0, Foot, SW, 76);
     }
     List<int> ring = new();   // (the wheel's: gone with the old looks)
 
@@ -592,7 +596,7 @@ public partial class MenuWindow
             Put(b, new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = sp }, x0 + 34, y - gap + 8, In, hintH - 6);
         }
         bool whole = !onSettings && !onCheats && !onClose;
-        string kAr = whole ? "✕ اختر      ○ ارجع للعبة" : onClose ? "✕ اختر      ○ رجوع" : "✕ غيّر أو اختر      ○ رجوع", kEn = whole ? "✕ Select      ○ Resume" : onClose ? "✕ Select      ○ Back" : "✕ Change or select      ○ Back";
+        string kAr = whole ? "✕ اختر      ○ كمّل اللعب" : onClose ? "✕ اختر      ○ رجوع" : "✕ غيّر أو اختر      ○ رجوع", kEn = whole ? "✕ Select      ○ Resume" : onClose ? "✕ Select      ○ Back" : "✕ Change or select      ○ Back";
         var bar = new Grid { Background = Ui.B("#E60D0F13"), FlowDirection = FlowDirection.LeftToRight };
         var ke = Prompts.Rich(Rtl ? kAr : kEn, Both ? 21 : 24, Both ? Dim : White, Rtl); ke.Margin = new Thickness(56, 0); ke.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; bar.Children.Add(ke);
         if (Both) { var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(56, 0); ka.HorizontalAlignment = HorizontalAlignment.Right; bar.Children.Add(ka); }

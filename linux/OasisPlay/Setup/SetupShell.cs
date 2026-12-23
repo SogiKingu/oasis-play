@@ -379,12 +379,12 @@ public partial class SettingsView
     // ---------------- systems, as the mockup su-systems: a tile per system with its logo and how many games, the picked ones marked
     readonly Dictionary<string, (Border tile, Panel dash, Border mark, TextBlock count)> suTiles = new();
     StackPanel suSys = null!;
-    static string? SuLogo(string id)
+    static Avalonia.Media.Imaging.Bitmap? SuLogo(string id)
     {
         var look = Ui.Day ? "desert-light" : "desert";
         foreach (var b in new[] { Environment.GetEnvironmentVariable("OASIS_PAYLOAD") ?? "", WinSetup.Payload ?? "", Path.Combine(AppContext.BaseDirectory, "payload"), Path.Combine(AppContext.BaseDirectory, "..", "payload"), Paths.Root })
-            if (b != "") { var f = Path.Combine(b, "Tools", "Themes", look, "logos", id + ".png"); if (File.Exists(f)) return f; }
-        return null;
+            if (b != "") { var f = Path.Combine(b, "Tools", "Themes", look, "logos", id + ".png"); if (File.Exists(f)) return new(f); }
+        using var s = ThemeFiles.Open($"{look}/logos/{id}.png"); return s == null ? null : new(s);   // (Linux: inside this program)
     }
     void SuSystems()
     {
@@ -444,7 +444,7 @@ public partial class SettingsView
             var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             Control logo;
             double lh = big ? 30 : 22, lw = big ? (bigGrid.Columns == 4 ? 230 : 180) : 140;
-            if (SuLogo(id) is { } lf) { var bmp = new Avalonia.Media.Imaging.Bitmap(lf); logo = new Image { FlowDirection = FlowDirection.LeftToRight, Height = lh, Width = Math.Min(lw, lh * bmp.Size.Width / bmp.Size.Height), Source = Ds.Tint(bmp, Ds.ColorOf(ShText)) ?? bmp, Stretch = Stretch.Uniform }; RenderOptions.SetBitmapInterpolationMode(logo, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality); }
+            if (SuLogo(id) is { } bmp) { logo = new Image { FlowDirection = FlowDirection.LeftToRight, Height = lh, Width = Math.Min(lw, lh * bmp.Size.Width / bmp.Size.Height), Source = Ds.Tint(bmp, Ds.ColorOf(ShText)) ?? bmp, Stretch = Stretch.Uniform }; RenderOptions.SetBitmapInterpolationMode(logo, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality); }
             else logo = new TextBlock { Text = (string)s["name"]! + L, FontSize = big ? 20 : 17, FontWeight = FontWeight.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis };
             logo.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(logo);
             var cnt = new TextBlock { FontSize = big ? 18 : 15, Foreground = ShText2, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, big ? 18 : 8, 0, 0) }; sp.Children.Add(cnt);

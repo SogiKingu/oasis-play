@@ -25,18 +25,19 @@ public partial class SettingsView
         IconsAgain();
     }
     /// the games window's quick look button: the icons follow the look when they are on "auto" (as Settings > Look does)
-    public static void IconsFollowLook() { if (OperatingSystem.IsWindows() && IconLook() == "auto") IconsAgain(); }
+    public static void IconsFollowLook() { if (IconLook() == "auto") IconsAgain(); }
+    /// the day oasis is the icon now
+    internal static bool IconDay => IconLook() switch { "day" => true, "night" => false, _ => Library.Theme.DayLook() };
     static void IconsAgain()
     {
-        if (!OperatingSystem.IsWindows()) return;
         if (App.Args.Contains("--offscreen") || App.Args.Contains("--shot")) { Ui.Log("icon look: a test, the icons are not changed"); return; }
+        if (!OperatingSystem.IsWindows()) { AppIcons.Refresh(Paths.Root); return; }   // (the same pictures in the apps menu and on the desktop)
         WinJobs.Ps(Path.Combine(Paths.Root, "Tools", "make-shortcuts.ps1"), "-IconsOnly");
     }
-    /// Look > "The program's icon" (Windows)
+    /// Look > "The program's icon"
     static void IconLookBox(Panel page)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        var b = KBox(page, Tr("أيقونة البرنامج", "The program's icon"), Tr("اللي على سطح المكتب وقائمة ابدأ: الواحة بالليل أو بالنهار.", "On the desktop and in the Start menu: the oasis at night or by day."));
+        var b = KBox(page, Tr("أيقونة البرنامج", "The program's icon"), !OperatingSystem.IsWindows() ? Tr("اللي على سطح المكتب وقائمة البرامج: الواحة بالليل أو بالنهار.", "On the desktop and in the apps menu: the oasis at night or by day.") : Tr("اللي على سطح المكتب وقائمة ابدأ: الواحة بالليل أو بالنهار.", "On the desktop and in the Start menu: the oasis at night or by day."));
         KPills(b, Tr("الأيقونة", "Icon"), new[] { ("auto", Tr("مع الشكل", "With the look")), ("night", Tr("الليل", "Night")), ("day", Tr("النهار", "Day")) }, IconLook(), k => { if (k != IconLook()) SetIconLook(k); });
     }
 }

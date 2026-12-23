@@ -301,7 +301,7 @@ public partial class SettingsView
         var bx = KBox(page, Tr("وأنت تلعب", "While you play"), null);
         var rows = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; bx.Children.Add(rows);
         void One(string key, string t, string s) { var cb = new CheckBox { IsChecked = play[key] }; cb.IsCheckedChanged += (_, _) => play[key] = cb.IsChecked == true; SwRow(rows, t, s, cb); }
-        One("resume", Tr("كمّل من حيث وقفت", "Continue where you left off"), OperatingSystem.IsLinux() ? Tr("في ألعاب الأجهزة القديمة: لما تفتح لعبة لعبتها قبل، ترجعك لآخر مكان وقفت فيه لحالها. لو تطفيه، تبدأ اللعبة من أولها دايم.", "On the older systems: a game you played before goes back to your last spot by itself. Off: the game always starts from the beginning.") : Tr("لما تفتح لعبة لعبتها قبل، يسألك تكمّل من نفس المكان أو تبدأ من جديد. لو تطفيه، تبدأ اللعبة من أولها دايم.", "When you open a game you played before, it asks whether to continue from the same spot or start over. Off: the game always starts from the beginning."));
+        One("resume", Tr("كمّل من حيث وقفت", "Continue where you left off"), Tr("لما تفتح لعبة لعبتها قبل، يسألك تكمّل من نفس المكان أو تبدأ من جديد. لو تطفيه، تبدأ اللعبة من أولها دايم.", "When you open a game you played before, it asks whether to continue from the same spot or start over. Off: the game always starts from the beginning."));
         One("rewind", Tr("الترجيع", "Rewind"), Tr("ترجع ثواني لورا من قائمة اللعب. في الأجهزة الخفيفة بس (NES وسوبر نينتندو وسيجا وجيم بوي وMSX).", "Go back a few seconds from the in-game menu. On the light systems only (NES, SNES, Sega, Game Boy, MSX)."));
         One("runahead", Tr("تقليل التأخير (Run-Ahead)", "Less input lag (Run-Ahead)"), Tr("ضغطة الزر تبان أسرع في الألعاب القديمة نفسها. ياخذ من قوة الجهاز أكثر، فاطفه لو حسّيت اللعبة ثقيلة.", "A press shows sooner in the same old games. It uses more of the PC, so turn it off if a game feels heavy."));
     }
@@ -570,8 +570,7 @@ public partial class SettingsView
                 var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || (string)f["system"]! == sid) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
                 var row = new DockPanel { Margin = new Thickness(0, 12) };
                 var lg = new Border { Width = 150, Height = 48, Margin = new Thickness(0, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
-                var lf = Path.Combine(Paths.Root, "Tools", "Themes", Ui.Day ? "desert-light" : "desert", "logos", sid + ".png");
-                try { if (File.Exists(lf)) lg.Child = new Image { Source = new Avalonia.Media.Imaging.Bitmap(lf), Stretch = Stretch.Uniform }; } catch { }
+                try { if (SuLogo(sid) is { } lb) lg.Child = new Image { Source = lb, Stretch = Stretch.Uniform }; } catch { }
                 if (lg.Child == null) { var ep = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.webp"; if (HasPic(ep)) lg.Child = new Image { Source = Pic(ep), Stretch = Stretch.Uniform, Width = 44, Height = 44 }; }
                 DockPanel.SetDock(lg, Dock.Left); row.Children.Add(lg);
                 // the emulator's own icon beside the system's logo: taken from the program installed on this PC (EmuIcons.cs), a plain mark when there is none

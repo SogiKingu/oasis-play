@@ -11,6 +11,17 @@ public static class AppIcons
     static byte[]? Res(string n) { using var s = Open(n); if (s == null) return null; var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
     /// a picture built into this program: oasis-play.png, steam/capsule.jpg, steam/day/logo.png ...
     public static Stream? Open(string n) => Assembly.GetExecutingAssembly().GetManifestResourceStream("icons/" + n);
+    /// the program's icon: the night oasis, or the day one (Settings > Look > "The program's icon"; its .ico's biggest picture, a png)
+    static byte[]? Play()
+    {
+        if (SettingsView.IconDay && Res("oasis-play-day.ico") is { } ico)
+        {
+            int best = -1, size = 0;
+            for (int i = 0; i < BitConverter.ToUInt16(ico, 4); i++) { int e = 6 + 16 * i, n = BitConverter.ToInt32(ico, e + 8); if (n > size) { size = n; best = BitConverter.ToInt32(ico, e + 12); } }
+            if (best >= 0) return ico[best..(best + size)];
+        }
+        return Res("oasis-play.png");
+    }
     static string Hash(byte[] b) => Convert.ToHexString(MD5.HashData(b))[..8].ToLowerInvariant();
 
     /// at a start, quickly: nothing to do when this program's pictures are in place (icons/shown/stamp.txt)
@@ -20,7 +31,7 @@ public static class AppIcons
         try
         {
             var exe = Path.Combine(root, "Tools", "oasis-play"); var icons = Path.Combine(root, "Tools", "icons"); var shown = Path.Combine(icons, "shown");
-            if (!File.Exists(exe) || Res("oasis-play.png") is not { } play) return;
+            if (!File.Exists(exe) || Play() is not { } play) return;
             var art = SteamShortcut.ArtFiles.SelectMany(n => new[] { n, "day/" + n }).Select(n => (n, b: Res("steam/" + n))).Where(x => x.b != null).ToList();
             var want = string.Join(" ", new[] { play }.Concat(art.Select(a => a.b!)).Select(Hash)); var stamp = Path.Combine(shown, "stamp.txt");
             if (!force && File.Exists(stamp) && File.ReadAllText(stamp) == want) return;
