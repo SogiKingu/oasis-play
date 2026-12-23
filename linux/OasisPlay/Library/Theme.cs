@@ -19,7 +19,7 @@ public sealed class Theme
     public Color Background = Color.Parse("#0B1428"), HelpBar = Color.Parse("#081022"), Text = Color.Parse("#F3F7F7"), Text2 = Color.Parse("#B9B2A8"),
         ListText = Color.Parse("#A9C0D8"), Selected = Color.Parse("#FFB062"), Panel = Color.Parse("#12203A"), Label = Color.Parse("#FFB062"), Line = Color.Parse("#F3F7F7"),
         SelectedText = Color.Parse("#1B1208");   // words on a chosen button (its background is "selected")
-    public string? SystemsBackground = "oasis-bg.jpg", RamadanBackground = "ramadan.jpg", GamesBackground;
+    public string? SystemsBackground, RamadanBackground = "ramadan.jpg", GamesBackground;
     public double VisibleSystems = 9.2, SelectedScale = 3, BandOpacity = 0.55;
     public double SystemsDim, GamesDim;   // how much darker the background picture is drawn (0..0.95), so the words on it read
     public bool Band = true;   // the two lines and the darker band behind the systems
@@ -59,17 +59,8 @@ public sealed class Theme
         if (string.IsNullOrEmpty(file)) return null;
         return Kept(file, () => new[] { Dir, Path.Combine(SharedDir, "assets", "images") }.Where(d => d != "").Select(d => Path.Combine(d, file)).FirstOrDefault(File.Exists));
     }
-    /// a system's picture in the systems screen: the theme's own systems/<theme>.*, else the shared one (English one first in English)
-    public string? SystemArt(string theme) => Kept((Lang.En ? "en|" : "ar|") + theme, () => FindArt(theme));
-    string? FindArt(string theme)
-    {
-        if (theme.EndsWith("-en")) theme = theme[..^3];   // (ES-DE's list file names the English picture after an English setup; the language here decides)
-        var names = Lang.En ? new[] { theme + "-en", theme } : new[] { theme };
-        foreach (var d in new[] { Dir == "" ? "" : Path.Combine(Dir, "systems"), Path.Combine(SharedDir, "system", "systemart") })
-            if (d != "") foreach (var n in names) foreach (var e in new[] { ".webp", ".png", ".jpg" })
-                    if (File.Exists(Path.Combine(d, n + e))) return Path.Combine(d, n + e);
-        return null;
-    }
+    /// a device's dark logo, for the white badge under its covers: the theme's own badges/, else the light look's logos
+    public string? Badge(string sys) => Picture("badges/" + sys + ".png") ?? Kept("dark|" + sys, () => { var f = Path.Combine(Folders().First(), Default + "-light", "logos", sys + ".png"); return File.Exists(f) ? f : null; });
     public static string MetadataDir => Path.Combine(SharedDir, "system", "metadata");
 
     // ---------------- loading

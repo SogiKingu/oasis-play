@@ -23,9 +23,22 @@ public static class SteamShortcut
     }
     public static void SetDayArt(bool day) { try { Directory.CreateDirectory(Path.GetDirectoryName(LookFile)!); File.WriteAllText(LookFile, day ? "day" : "night"); } catch (Exception e) { Ui.Log("steam look: " + e.Message); } }
     /// the folder of the picked look: art (night) or art/day
-    static string Art(string art) => DayArt() && File.Exists(Path.Combine(art, "day", "wide.png")) ? Path.Combine(art, "day") : art;
+    static string Art(string art) => DayArt() && File.Exists(Path.Combine(art, "day", "wide.jpg")) ? Path.Combine(art, "day") : art;
 
-    /// what happened (English, for the log); exe: our program, art: the folder with capsule/wide/hero/logo.png (and day/ the same, light)
+    /// the pictures, as they come (Tools/icons/steam, built into the program too): Steam gets them all as png (Put)
+    public static readonly string[] ArtFiles = { "capsule.jpg", "wide.jpg", "hero.jpg", "logo.png" };
+    static (string from, string to)[] ArtNames(uint appid) => new[] { (ArtFiles[0], $"{appid}p.png"), (ArtFiles[1], $"{appid}.png"), (ArtFiles[2], $"{appid}_hero.png"), (ArtFiles[3], $"{appid}_logo.png") };
+    /// a picture built into the program (the Steam card in Settings): "wide.jpg", "day/wide.jpg"
+    public static Stream? ArtStream(string name) => AppIcons.Open("steam/" + name);
+    /// one picture into Steam's grid folder: png there whatever it is here, so it goes over the one an older version put (Steam would keep both)
+    static void Put(string src, string dst)
+    {
+        if (src.EndsWith(".png")) { File.Copy(src, dst, true); return; }
+        using var b = SkiaSharp.SKBitmap.Decode(src) ?? throw new Exception("not a picture: " + src);
+        using var im = SkiaSharp.SKImage.FromBitmap(b); using var d = im.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100); using var f = File.Create(dst); d.SaveTo(f);
+    }
+
+    /// what happened (English, for the log); exe: our program, art: the folder with capsule/wide/hero.jpg and logo.png (and day/ the same, light)
     public static string Add(string exe, string icon, string art, bool remove = false, string? testSteam = null)
     {
         art = Art(art);
@@ -68,10 +81,10 @@ public static class SteamShortcut
                 catch (Exception e) { Ui.Log("steam input " + Path.GetFileName(u) + ": " + e.Message); }
             // pictures: <appid>p.png cover, <appid>.png wide cover, <appid>_hero.png, <appid>_logo.png
             var grid = Path.Combine(cfg, "grid"); Directory.CreateDirectory(grid);
-            foreach (var (from, to) in new[] { ("capsule.png", $"{appid}p.png"), ("wide.png", $"{appid}.png"), ("hero.png", $"{appid}_hero.png"), ("logo.png", $"{appid}_logo.png") })
+            foreach (var (from, to) in ArtNames(appid))
             {
                 var dst = Path.Combine(grid, to);
-                if (remove) File.Delete(dst); else if (File.Exists(Path.Combine(art, from))) File.Copy(Path.Combine(art, from), dst, true);
+                if (remove) File.Delete(dst); else if (File.Exists(Path.Combine(art, from))) Put(Path.Combine(art, from), dst);
             }
             done++;
         }
@@ -86,8 +99,8 @@ public static class SteamShortcut
         var steam = SteamDir(); if (steam == null) return 0; int n = 0;
         uint appid = Crc32(Encoding.UTF8.GetBytes($"\"{exe}\"" + Name)) | 0x80000000;
         foreach (var u in Directory.GetDirectories(Path.Combine(steam, "userdata")))
-            foreach (var (from, to) in new[] { ("capsule.png", $"{appid}p.png"), ("wide.png", $"{appid}.png"), ("hero.png", $"{appid}_hero.png"), ("logo.png", $"{appid}_logo.png") })
-            { var dst = Path.Combine(u, "config", "grid", to); var src = Path.Combine(art, from); if (File.Exists(dst) && File.Exists(src)) { File.Copy(src, dst, true); n++; } }
+            foreach (var (from, to) in ArtNames(appid))
+            { var dst = Path.Combine(u, "config", "grid", to); var src = Path.Combine(art, from); if (File.Exists(dst) && File.Exists(src)) { Put(src, dst); n++; } }
         return n;
     }
     /// Steam's "Guide button focuses Steam" off, once for each Steam user here: the PlayStation / Xbox button no longer opens Steam over a game

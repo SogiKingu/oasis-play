@@ -141,7 +141,7 @@ foreach ($s in $systems) {
 [void]$sb.AppendLine("    <extension>.mp</extension>")
 [void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu mp -Rom %ROM%")</command>")
 [void]$sb.AppendLine("    <platform>ignore</platform>")
-[void]$sb.AppendLine("    <theme>$(L 'multiplayer' 'multiplayer-en')</theme>")   # its picture has its name on it (theme: system\systemart\multiplayer.webp, multiplayer-en.webp)
+[void]$sb.AppendLine("    <theme>$(L 'multiplayer' 'multiplayer-en')</theme>")
 [void]$sb.AppendLine("  </system>")
 [void]$sb.AppendLine("  <system>")
 [void]$sb.AppendLine("    <name>players</name>")
@@ -151,7 +151,7 @@ foreach ($s in $systems) {
 [void]$sb.AppendLine("    <extension>.player</extension>")
 [void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu players -Rom %ROM%")</command>")
 [void]$sb.AppendLine("    <platform>ignore</platform>")
-[void]$sb.AppendLine("    <theme>$(L 'players' 'players-en')</theme>")   # its picture has its name on it (theme: system\systemart\players.webp, players-en.webp)
+[void]$sb.AppendLine("    <theme>$(L 'players' 'players-en')</theme>")
 [void]$sb.AppendLine("  </system>")
 # the "Settings" tile (ES-DE's; the game browser skips it and has its own): Settings from the games screen; last in the list
 [void]$sb.AppendLine("  <system>")
@@ -162,7 +162,7 @@ foreach ($s in $systems) {
 [void]$sb.AppendLine("    <extension>.settings</extension>")
 [void]$sb.AppendLine("    <command label=`"Default`">$(Esc "$launcher -Emu settings -Rom %ROM%")</command>")
 [void]$sb.AppendLine("    <platform>ignore</platform>")
-[void]$sb.AppendLine("    <theme>$(L 'settings' 'settings-en')</theme>")   # its picture has its name on it (theme: system\systemart\settings.webp, settings-en.webp)
+[void]$sb.AppendLine("    <theme>$(L 'settings' 'settings-en')</theme>")
 [void]$sb.AppendLine("  </system>")
 # the "Exit" tile (ES-DE's; the game browser skips it and has its own): the games screen closes; the very last
 [void]$sb.AppendLine("  <system>")
@@ -337,7 +337,6 @@ function Link-Media($src, $dst) {
   New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
   if (-not [Oasis.HardLink]::CreateHardLink($dst, $src, [IntPtr]::Zero)) { Copy-Item -LiteralPath $src $dst -Force }   # (another drive or not NTFS: a copy)
 }
-$artDir = Join-Path $PSScriptRoot 'esde-theme\system\systemart'   # (the games screen's pictures; ES-DE's theme folder is gone since 0.23.1)
 $rows = New-Object Text.StringBuilder; [void]$rows.AppendLine('<?xml version="1.0"?>'); [void]$rows.AppendLine('<gameList>')
 $mpCount = 0; $order = 10
 foreach ($s in $systems) {
@@ -352,7 +351,6 @@ foreach ($s in $systems) {
       $k = ($m.FullName.Substring($t.FullName.Length + 1) -replace '\.[^.\\]+$', '').ToLower(); if (-not $pics[$k]) { $pics[$k] = @() }; $pics[$k] += , @($t.Name, $m) } }
   # the title row: the system's name, its picture (as the big picture only: no small cover under it)
   $tf = "$($s[0]).mp"; [IO.File]::WriteAllText((Join-Path $mpDir $tf), 'title', $utf8)
-  $art = Join-Path $artDir "$($s[3]).webp"; if (Test-Path -LiteralPath $art) { Link-Media $art (Join-Path $mpMedia "screenshots\$($s[0]).webp") }
   # under its picture: how many games (all Arabic with the number first: an English word or a colon in the line comes out jumbled in ES-DE)
   $n = $games.Count
   $cnt = L $(if ($n -eq 1) { 'لعبة جماعية وحدة' } elseif ($n -eq 2) { 'لعبتين جماعيتين' } elseif ($n -le 10) { "$n ألعاب جماعية" } else { "$n لعبة جماعية" }) $(if ($n -eq 1) { '1 local multiplayer game' } else { "$n local multiplayer games" })

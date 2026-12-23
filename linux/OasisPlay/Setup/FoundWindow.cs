@@ -107,7 +107,7 @@ public class FoundWindow : Window
     {
         Title = "Oasis Play"; Width = 620; SizeToContent = SizeToContent.Height; CanResize = false; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Ui.B("#1A1D25");
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { }
+        try { Icon = new WindowIcon(AppIcons.Open("oasis-play.png")!); } catch { }
         SettingsView.OasisTheme(this);
         string have = SelfUpdate.Have, mine = SelfUpdate.IsRelease ? SelfUpdate.Version : "";
         bool older = V(have) is { } hv && V(mine) is { } mv && mv < hv, same = mine != "" && mine == have;

@@ -30,7 +30,7 @@ public sealed class SetupHostWindow : Window, ISettingsHost
         Title = App.Args.FirstOrDefault() == "settings" ? "Oasis Play - Settings" : "Oasis Play - Setup";
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; FontSize = 16; Background = Brushes.Black;
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))); } catch { }
+        try { Icon = new WindowIcon(AppIcons.Open("oasis-play.png")!); } catch { }
         if (Ui.Day) RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;   // (the light look: the boxes' words and the lists in ink)
         Displays.Aim(this);   // (more than one screen: Displays.cs)
         View = new SettingsView(this); Content = View;

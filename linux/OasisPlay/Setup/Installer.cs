@@ -188,7 +188,7 @@ public class Installer
                 Log($"   {f.Id}: {f.Sources.Count} file(s) -> {string.Join(", ", f.Dest)}");
             }
 
-            // our shared files (ES-DE systems, settings and theme, icons): the release's payload, the same one Windows installs
+            // our shared files (ES-DE systems and settings): the release's payload, the same one Windows installs
             var payload = Payload();
 
             // 5. emulators from their official sources: AppImages in <root>/Emulators, Dolphin and RetroArch from Flathub, RetroArch cores from libretro
@@ -252,8 +252,6 @@ public class Installer
             if (s.Import.Count > 0)
                 try { var (done, kept, _, _) = ImportSaves.Import(s.Import); Log($"   saves from before: {done} copied, {kept} kept aside"); } catch (Exception x) { Log("   saves from before: " + x.Message); }
             var icons =Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
-            foreach (var n in new[] { "oasis-play.png", "oasis-play-admin.png" })
-            { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", n); if (File.Exists(f)) File.Copy(f, Path.Combine(icons, n), true); }
             foreach (var (file, name, arg, icon) in new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") })
             {
                 var text = $"[Desktop Entry]\nType=Application\nName={name}\nExec=\"{mine}\" {arg}\nIcon={Path.Combine(icons, icon)}\nTerminal=false\nCategories=Game;\n";
@@ -261,14 +259,10 @@ public class Installer
                 var desk = DesktopDir();
                 if (desk != null) { var d = Path.Combine(desk, file); Write(d, text); Exec(d); Hardware.Run("gio", $"set \"{d}\" metadata::trusted true"); }
             }
-            AppIcons.Refresh(s.Root, force: true);
+            AppIcons.Refresh(s.Root, force: true);   // (the pictures themselves, Steam's too: built into this program)
             Log("   menu and desktop icons");
             // Steam: Oasis Play in the library with its pictures (the setup's choice)
-            var steamArt = Path.Combine(icons, "steam"); Directory.CreateDirectory(steamArt);
-            foreach (var n in new[] { "capsule.png", "wide.png", "hero.png", "logo.png" }) { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", "steam", n); if (File.Exists(f)) File.Copy(f, Path.Combine(steamArt, n), true); }
-            var dayArt = Path.Combine(steamArt, "day"); Directory.CreateDirectory(dayArt);   // (the light look's pictures, picked on the Steam card)
-            foreach (var n in new[] { "capsule.png", "wide.png", "hero.png", "logo.png" }) { var f = Path.Combine(payload, "Tools", "GameLauncher", "icons", "steam", "day", n); if (File.Exists(f)) File.Copy(f, Path.Combine(dayArt, n), true); }
-            if (s.Steam) Log("   " + SteamShortcut.Add(mine, Path.Combine(icons, "oasis-play.png"), steamArt));
+            if (s.Steam) Log("   " + SteamShortcut.Add(mine, Path.Combine(icons, "oasis-play.png"), Path.Combine(icons, "steam")));
 
             // 7. ES-DE: our systems (each game starts through this program), settings and theme, the games folder
             Do(7, "Preparing the game list", "تجهيز قائمة الألعاب");
@@ -304,8 +298,8 @@ public class Installer
         catch (Exception e) { Log("FAILED: " + e); return e.InnerException?.Message ?? e.Message; }
     }
 
-    // ---- the release's shared files: the payload folder in the Linux package, next to this program (ES-DE's systems and settings, the
-    // icons: only what Linux uses), else (a build by hand, run from elsewhere) the newest Oasis Play zip from GitHub
+    // ---- the release's shared files: the payload folder in the Linux package, next to this program (ES-DE's systems and
+    // settings: only what Linux uses), else (a build by hand, run from elsewhere) the newest Oasis Play zip from GitHub
     string Payload()
     {
         var here = AppContext.BaseDirectory;

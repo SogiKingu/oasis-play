@@ -537,7 +537,7 @@ public partial class SettingsView : UserControl
         DockPanel.SetDock(img, Dock.Right); row.Children.Add(img);
         var opts = new StackPanel(); row.Children.Add(opts); return (opts, img);
     }
-    static void SetPic(Image img, string name) { if (HasPic(name + ".png")) img.Source = Pic(name + ".png"); }
+    static void SetPic(Image img, string name) { if (HasPic(name + ".webp")) img.Source = Pic(name + ".webp"); }
     /// the same look in another window (its buttons, boxes and colors)
     public static void Look(Window from, Window to) => OasisTheme(to);
     public async Task<bool> Msg(string text, string title = "Setup", bool yesNo = false)
@@ -596,18 +596,18 @@ public partial class SettingsView : UserControl
         if (!steamHere && Environment.GetEnvironmentVariable("OASIS_FAKE_STEAM") != "1") return;
         var sb = KBox(kx, pad: new Thickness(20));
         var dp = new DockPanel(); sb.Children.Add(dp);
-        if (HasPic("steam-wide.png"))
+        if (SteamShortcut.ArtStream("wide.jpg") != null)
         {
             // the pictures' look in Steam: dark (night) or light (day), the picked one in a sand ring; saved at once (SteamShortcut.DayArt)
             var looks = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 0), FlowDirection = FlowDirection.LeftToRight };
             var tiles = new List<(Border ring, TextBlock word, bool day)>();
-            var lks = new[] { ("steam-wide.png", false, Tr("غامق", "Dark")), ("steam-wide-day.png", true, Tr("فاتح", "Light")) }; if (!Lang.En) Array.Reverse(lks);   // (Arabic: dark first, on the right)
+            var lks = new[] { ("wide.jpg", false, Tr("غامق", "Dark")), ("day/wide.jpg", true, Tr("فاتح", "Light")) }; if (!Lang.En) Array.Reverse(lks);   // (Arabic: dark first, on the right)
             foreach (var (file, day, word) in lks)
             {
-                if (!HasPic(file)) continue;
+                using var art = SteamShortcut.ArtStream(file); if (art == null) continue;
                 var col = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
                 var ring = new Border { Width = 176, Height = 82, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(3), Padding = new Thickness(2), Cursor = new Cursor(StandardCursorType.Hand),
-                    Child = new Border { CornerRadius = new CornerRadius(9), ClipToBounds = true, Child = new Image { Source = Pic(file), Stretch = Stretch.UniformToFill } } };
+                    Child = new Border { CornerRadius = new CornerRadius(9), ClipToBounds = true, Child = new Image { Source = new Bitmap(art), Stretch = Stretch.UniformToFill } } };
                 var w = new TextBlock { Text = word, FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
                 col.Children.Add(ring); col.Children.Add(w); looks.Children.Add(col); tiles.Add((ring, w, day));
             }
@@ -1695,7 +1695,7 @@ public partial class SettingsView : UserControl
         if (settings) p = KBox(page);
         // the emulator's own icon next to its name (RetroArch pages share its icon)
         var hd = new DockPanel { Margin = T("0,0,0,8") }; p.Children.Add(hd);
-        var ico = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png";
+        var ico = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.webp";
         if (HasPic(ico)) { var ic = new Image { Width = 64, Height = 64, Margin = T("0,0,14,0"), VerticalAlignment = VerticalAlignment.Center, Source = Pic(ico) }; DockPanel.SetDock(ic, Dock.Left); hd.Children.Add(ic); }
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(hs);
         Text(hs, id == "PPSSPP" ? "RetroArch (PSP)" : name, 26, White, true, "0");   // (PSP runs in RetroArch's PPSSPP: its buttons open RetroArch)
@@ -1880,7 +1880,7 @@ public partial class SettingsView : UserControl
             ShowRes(cardP, id, emuSet[id].quality);
             if (e["widescreen"] != null && !settings)   // (Settings: every widescreen switch together in Picture, BuildLook)
             {
-                var wp = HasPic($"wide-{id}-on.png") ? $"wide-{id}" : "wide";
+                var wp = HasPic($"wide-{id}-on.webp") ? $"wide-{id}" : "wide";
                 var (wbox, wimg) = PicRow(p); ((Control)wbox.Parent!).Margin = T("0,10,0,4"); SetPic(wimg, emuSet[id].wide == true ? wp + "-on" : wp + "-off");
                 var ws = new CheckBox { Content = ((string?)e["wideLabel"] ?? Tr("شاشة عريضة 16:9", "Widescreen 16:9")) + L, Margin = T("0,8,0,0"), IsChecked = emuSet[id].wide == true }; wbox.Children.Add(ws);
                 OnCheck(ws, on => { emuSet[id] = (emuSet[id].quality, on); SetPic(wimg, on ? wp + "-on" : wp + "-off"); });

@@ -454,7 +454,7 @@ public class WhatsNewWindow : Window
         sp.Children.Add(Dlg.Head("sparkle", Tr("وش الجديد", "What's new")));
         // the program's picture, the new version, and how many came since the last time
         var who = new DockPanel { Margin = new Thickness(0, 6, 0, 18) };
-        try { var img = new Image { Width = 64, Height = 64, Margin = new Thickness(0, 0, 16, 0), Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/oasis-play.png"))) }; DockPanel.SetDock(img, Dock.Left); who.Children.Add(img); } catch { }
+        try { var img = new Image { Width = 64, Height = 64, Margin = new Thickness(0, 0, 16, 0), Source = new Avalonia.Media.Imaging.Bitmap(AppIcons.Open("oasis-play.png")!) }; DockPanel.SetDock(img, Dock.Left); who.Children.Add(img); } catch { }
         var ws = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; who.Children.Add(ws);
         ws.Children.Add(new TextBlock { Text = Tr($"تحدّث Oasis Play للنسخة {newest}‏", $"Oasis Play is now {newest}"), FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
         ws.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr($"{news.Count} نسخ جديدة من آخر مرة فتحته", $"{news.Count} new versions since you last opened it") : Tr("تحدّث البرنامج من نفسه", "It updated itself"), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 4, 0, 0) });

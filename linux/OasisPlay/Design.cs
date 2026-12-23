@@ -145,7 +145,7 @@ public static class Ds
     public static Bitmap? Wordmark(bool day)
     {
         if (marks.TryGetValue(day, out var b)) return b;
-        try { b = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{(day ? "wordmark-en-ink.png" : "wordmark-en.png")}"))); } catch (Exception e) { Ui.Log("wordmark: " + e.Message); b = null; }
+        try { b = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{(day ? "wordmark-en-ink.webp" : "pics/wordmark-en.webp")}"))); } catch (Exception e) { Ui.Log("wordmark: " + e.Message); b = null; }
         return marks[day] = b;
     }
     /// the wordmark as a control this high (its own width), for the top bars made of controls (Settings' own window, the setup)
@@ -163,7 +163,7 @@ public static class Ds
         var sp = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         try
         {
-            var ic = new Avalonia.Controls.Image { Source = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(day ? "avares://oasis-play/Setup/brand-day.png" : "avares://oasis-play/Setup/brand-night.png"))), Width = iconH, Height = iconH };
+            var ic = new Avalonia.Controls.Image { Source = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(day ? "avares://oasis-play/Setup/brand-day.webp" : "avares://oasis-play/Setup/brand-night.webp"))), Width = iconH, Height = iconH };
             RenderOptions.SetBitmapInterpolationMode(ic, BitmapInterpolationMode.HighQuality);
             sp.Children.Add(new Avalonia.Controls.Border { CornerRadius = new Avalonia.CornerRadius(iconH * 0.23), ClipToBounds = true, Child = ic, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
         }

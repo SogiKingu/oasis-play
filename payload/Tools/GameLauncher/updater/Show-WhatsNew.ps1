@@ -142,7 +142,7 @@ else {
   $bar = New-Object Windows.Controls.Grid; $bar.Width = 1920; $bar.Height = 76
   $keys = New-Object Windows.Controls.StackPanel; $keys.Orientation = 'Horizontal'; $keys.VerticalAlignment = 'Center'; $keys.HorizontalAlignment = 'Left'; $keys.Margin = '56,0,56,0'
   $kc = New-Object Windows.Controls.Border; $kc.Width = 30; $kc.Height = 30; $kc.CornerRadius = 15; $kc.Background = Brush 'F4F1EC'; $kc.Margin = '0,0,12,0'
-  $kx = New-Object Windows.Controls.TextBlock; $kx.Text = '✕'; $kx.FontSize = 17; $kx.FontWeight = 'Bold'; $kx.Foreground = Brush '0D0F13'; $kx.HorizontalAlignment = 'Center'; $kx.VerticalAlignment = 'Center'; $kc.Child = $kx; [void]$keys.Children.Add($kc)
+  $kx = New-Object Windows.Controls.TextBlock; $kx.Text = '✕'; $kx.FontSize = 17; $kx.FontWeight = 'SemiBold'; $kx.Foreground = Brush '0D0F13'; $kx.HorizontalAlignment = 'Center'; $kx.VerticalAlignment = 'Center'; $kc.Child = $kx; [void]$keys.Children.Add($kc)
   $kt = T (L 'تمام' 'OK') 22 (Brush 'F4F1EC') $null $null $keys; $kt.VerticalAlignment = 'Center'
   [void]$bar.Children.Add($keys)
   $barBox = New-Object Windows.Controls.Border; $barBox.Background = Brush 'E60D0F13'; $bvb = New-Object Windows.Controls.Viewbox; $bvb.Stretch = 'Uniform'; $bvb.Child = $bar; $barBox.Child = $bvb

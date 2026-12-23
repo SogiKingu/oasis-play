@@ -161,7 +161,7 @@ public partial class SettingsView
     {
         var sp = new StackPanel();
         var im = new Border { Height = 150, CornerRadius = new CornerRadius(12), ClipToBounds = true, Background = ShGlass, Margin = new Thickness(0, 0, 0, 10) };
-        if (pic != null && HasPic(pic + ".png")) im.Child = new Image { Source = Pic(pic + ".png"), Stretch = Stretch.UniformToFill };
+        if (pic != null && HasPic(pic + ".webp")) im.Child = new Image { Source = Pic(pic + ".webp"), Stretch = Stretch.UniformToFill };
         if (art != null) im.Child = art; if (art is Image or Viewbox) im.Height = 210;   // (a picture from a game: as much of it as fits)
         if (im.Child != null) sp.Children.Add(im);   // (no picture for it: its words only)
         var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

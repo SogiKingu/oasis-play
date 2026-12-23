@@ -572,7 +572,7 @@ public partial class SettingsView
                 var lg = new Border { Width = 150, Height = 48, Margin = new Thickness(0, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
                 var lf = Path.Combine(Paths.Root, "Tools", "Themes", Ui.Day ? "desert-light" : "desert", "logos", sid + ".png");
                 try { if (File.Exists(lf)) lg.Child = new Image { Source = new Avalonia.Media.Imaging.Bitmap(lf), Stretch = Stretch.Uniform }; } catch { }
-                if (lg.Child == null) { var ep = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png"; if (HasPic(ep)) lg.Child = new Image { Source = Pic(ep), Stretch = Stretch.Uniform, Width = 44, Height = 44 }; }
+                if (lg.Child == null) { var ep = $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.webp"; if (HasPic(ep)) lg.Child = new Image { Source = Pic(ep), Stretch = Stretch.Uniform, Width = 44, Height = 44 }; }
                 DockPanel.SetDock(lg, Dock.Left); row.Children.Add(lg);
                 // the emulator's own icon beside the system's logo: taken from the program installed on this PC (EmuIcons.cs), a plain mark when there is none
                 var eb = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(Ds.RSmall), Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };

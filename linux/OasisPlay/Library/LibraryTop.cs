@@ -113,7 +113,7 @@ public sealed partial class LibraryView
         // the brand: the app's icon (a night sky on the dark look, a day sky on the light one), our wordmark beside it (light letters on
         // the dark look, ink on the light one: Ds.Wordmark, drawn from its big bitmap with high quality: sharp on 4K), the version under it
         var bf = Day ? "brand-day" : "brand-night";
-        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.png"))); } catch { brand = null; } }
+        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.webp"))); } catch { brand = null; } }
         double icS = 52, icY = (bh - icS) / 2; var ic = S(30, icY, icS, icS);
         if (brand != null) using (dc.PushClip(new RoundedRect(ic, 12 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
         double mx = 30 + icS + 14, mh = 24, brandEnd = mx + 150;

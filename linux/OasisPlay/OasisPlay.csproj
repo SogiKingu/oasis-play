@@ -36,24 +36,18 @@
     <!-- button and controller pictures (Kenney Input Prompts, CC0) inside the program: one file to copy, nothing next to it -->
     <AvaloniaResource Include="Assets\prompts\**\*.png;Assets\pads\*.png" />
     <AvaloniaResource Include="Assets\steam-help\*.png" />
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\steam\wide.png" Link="Setup\pics\steam-wide.png" />
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.png" Link="Setup\pics\steam-wide-day.png" />
     <!-- the setup's pictures (inside the program only: Windows and Linux), its list of emulators and graphics card levels (one copy of each, in the repo) -->
-    <AvaloniaResource Include="Assets\setup-pics\**\*.png;Assets\setup-pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets\setup-pics\**\*.webp;Assets\setup-pics\*.jpg" Link="Setup\pics\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\installer\catalog.json" Link="Setup\catalog.json" />
     <!-- the icons in Settings: Font Awesome Free, solid (CC BY 4.0, font OFL 1.1; the same file as Windows) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\fonts\fa-solid-900.ttf" Link="Assets\fa\fa-solid-900.ttf" />
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\updater\gpu-tiers.ps1" Link="Setup\gpu-tiers.ps1" />
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" Link="Setup\oasis-play.png" />
     <!-- the mark in the screens' top bars (the redesign's logo, Gemini 16): a night sky on the dark look, a day sky on the light one -->
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\brand-night.png" Link="Setup\brand-night.png" />
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\brand-day.png" Link="Setup\brand-day.png" />
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\wordmark-en.png" Link="Setup\wordmark-en.png" />
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\wordmark-en-ink.png" Link="Setup\wordmark-en-ink.png" />
-    <!-- the start screen's night oasis (Start.cs; the same picture as Windows' start screen) -->
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\splash-bg.jpg" Link="Setup\splash-bg.jpg" />
+    <AvaloniaResource Include="Assets\brand\brand-night.webp" Link="Setup\brand-night.webp" />
+    <AvaloniaResource Include="Assets\brand\brand-day.webp" Link="Setup\brand-day.webp" />
+    <AvaloniaResource Include="Assets\brand\wordmark-en-ink.webp" Link="Setup\wordmark-en-ink.webp" />
     <!-- Ramadan's lantern on the start screen (Season.cs) -->
-    <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\icons\ramadan-lantern.png" Link="Setup\ramadan-lantern.png" />
+    <AvaloniaResource Include="Assets\brand\ramadan-lantern.webp" Link="Setup\ramadan-lantern.webp" />
     <!-- SDL 3.4.20 (the Windows launcher's version, built from the official source on Ubuntu 22.04 for controllers only):
          the emulators (RPCS3, Dolphin) name pads with the same SDL, the system's own may be older and name them differently -->
     <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
@@ -72,8 +66,13 @@
     <EmbeddedResource Include="..\..\data\patches\*.json" LogicalName="patches/%(Filename).json" />
     <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
-    <!-- Linux: the icons in the app menu, on the desktop and in Steam, put in again after an update (Setup/AppIcons.cs) -->
-    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png;..\..\payload\Tools\GameLauncher\icons\oasis-play-admin.png;..\..\payload\Tools\GameLauncher\icons\steam\*.png" LogicalName="icons/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
+    <!-- the app's icon, and Steam's pictures (Setup/AppIcons.cs). Linux puts them in place from here (the app menu, the desktop, Steam), at the
+         setup and after an update; Windows has them beside its scripts and shows only the two wide ones (the Steam card in Settings) -->
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\oasis-play.png" LogicalName="icons/oasis-play.png" />
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\wide.jpg" LogicalName="icons/steam/wide.jpg" />
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.jpg" LogicalName="icons/steam/day/wide.jpg" />
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\*.*" Exclude="..\..\payload\Tools\GameLauncher\icons\steam\wide.jpg" LogicalName="icons/steam/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
+    <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\*.*" Exclude="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.jpg" LogicalName="icons/steam/day/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- the ES-DE theme's stamp of this version: a PC with another theme gets this version's theme from the release (SelfUpdate.Theme) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
@@ -81,6 +80,20 @@
     <EmbeddedResource Include="..\..\payload\Tools\Themes\desert\theme.json" LogicalName="themes/desert.json" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\desert-light\theme.json" LogicalName="themes/desert-light.json" />
   </ItemGroup>
+
+  <!-- What the program never uses stays out of the package. Found by following every type its own parts name (2026-12-23), so whole parts of
+       .NET only, the rest untouched (trimming would rewrite the parts and make the start slower): databases, mail, dynamic, web sockets, tar...
+       New code that needs one of them fails with "could not load file or assembly" as soon as it runs: take its line out here. -->
+  <PropertyGroup>
+    <OasisOut>;Avalonia.DesignerSupport.dll;Microsoft.CSharp.dll;System.Data.Common.dll;System.Diagnostics.TextWriterTraceListener.dll;System.Formats.Tar.dll;System.IO.FileSystem.Watcher.dll;System.IO.IsolatedStorage.dll;System.Linq.Parallel.dll;System.Linq.Queryable.dll;System.Net.Http.Json.dll;System.Net.HttpListener.dll;System.Net.Mail.dll;System.Net.Ping.dll;System.Net.Requests.dll;System.Net.WebClient.dll;System.Net.WebHeaderCollection.dll;System.Net.WebSockets.dll;System.Net.WebSockets.Client.dll;System.Private.DataContractSerialization.dll;System.Reflection.DispatchProxy.dll;System.Threading.Tasks.Dataflow.dll;System.Transactions.Local.dll;System.Web.HttpUtility.dll;</OasisOut>
+  </PropertyGroup>
+  <Target Name="OasisLeaveOut" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <OasisGone Include="@(ResolvedFileToPublish)" Condition="$(OasisOut.Contains(';%(Filename)%(Extension);'))" />
+      <ResolvedFileToPublish Remove="@(OasisGone)" />
+    </ItemGroup>
+    <Message Importance="high" Text="left out of the program: @(OasisGone->Count()) files" />
+  </Target>
 
   <ItemGroup>
     <!-- Tr("عربي", "English") everywhere: the text in this PC's language (Lang.cs) -->

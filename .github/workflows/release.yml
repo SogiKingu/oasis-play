@@ -75,7 +75,11 @@ jobs:
           Get-ChildItem built\*.exe | ForEach-Object { "$($_.Name): $((Get-AuthenticodeSignature $_.FullName).Status)" }
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases
           Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)
-          Compress-Archive -Path "$name\*" -DestinationPath "$name.zip"
+          # only what a PC uses: the sources of the programs built above stay in the repository (Menu.cs and the rest of src are read on the PC: they stay)
+          Remove-Item "$name\installer\src" -Recurse; Remove-Item "$name\payload\Tools\GameLauncher\src\GameLauncher.cs", "$name\payload\Tools\GameLauncher\src\StartGames.cs"
+          # 7-Zip's strongest plain zip: smaller, and every updater and Windows itself open it as before
+          function Zip($dir) { Push-Location $dir; 7z a -tzip -mm=Deflate -mx=9 -bso0 -bsp0 "..\$dir.zip" *; $e = $LASTEXITCODE; Pop-Location; if ($e) { throw "7z: $e" } }
+          Zip $name
           $log = Get-Content CHANGELOG.md -Raw
           $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($ver))\s*\r?\n(.*?)(?=^## |\z)")
           $news = if ($m.Success) { "## What's new · وش الجديد`n`n" + $m.Groups[1].Value.Trim() + "`n`n---`n`n" } else { '' }
@@ -86,7 +90,7 @@ jobs:
           # for ever. Those updaters take the first "OasisPlay-*.zip" of the release: this one, named before "Windows" and added after it
           # (GitHub lists by name, newest first). Newer updaters and installers take OasisPlay-Windows-<ver>.zip by name.
           $upd = "OasisPlay-Update-$ver"; Copy-Item $name $upd -Recurse; Remove-Item "$upd\Setup.exe"
-          Compress-Archive -Path "$upd\*" -DestinationPath "$upd.zip"
+          Zip $upd
           gh release upload $tag "$upd.zip"
 
   # the Linux program (SteamOS, Bazzite, Mint, CachyOS): one file + our SDL, added to the same release (install.sh downloads it)
@@ -106,6 +110,10 @@ jobs:
           dotnet publish linux/OasisPlay -c Release -r linux-x64 -o out -p:Version=$ver   # the version: the program updates itself from newer releases
           cp CHANGELOG.md out/   # its "What's new" screen after an update
           # with the games screen's look of this version (esde-theme): a Linux PC that updated itself takes it once (SelfUpdate.Theme)
-          # and the shared files the Linux setup uses (Installer.Payload: ES-DE's systems and settings, the icons), so it does not download the Windows zip
-          tar -czf "OasisPlay-Linux-$ver.tar.gz" -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme             -C "$GITHUB_WORKSPACE" payload/ES-DE/ES-DE payload/Tools/GameLauncher/icons/oasis-play.png payload/Tools/GameLauncher/icons/oasis-play-admin.png payload/Tools/GameLauncher/icons/steam
+          # and the shared files the Linux setup uses (Installer.Payload: ES-DE's systems and settings), so it does not download the Windows zip
+          # (the icons and Steam's pictures are inside the program). 7-Zip's strongest gzip where there is one: smaller, any tar opens it
+          tar -cf op.tar -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme -C "$GITHUB_WORKSPACE" payload/ES-DE/ES-DE
+          f="OasisPlay-Linux-$ver.tar.gz"
+          if command -v 7z >/dev/null; then 7z a -tgzip -mx=9 -bso0 -bsp0 "$f" op.tar; else gzip -9 -c op.tar > "$f"; fi
+          gzip -t "$f"
           gh release upload "$tag" "OasisPlay-Linux-$ver.tar.gz"

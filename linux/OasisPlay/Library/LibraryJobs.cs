@@ -443,6 +443,14 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         @"GameLauncher\check-game.ps1",
         // 0.27.3: the Arabic translations' patching code (inside oasis-play.exe since 0.27, Setup/RomPatch.cs; nothing read this copy)
         @"GameLauncher\rom-patch.cs",
+        // 0.30: pictures only oasis-play.exe uses (inside it now), fonts no screen asks for, the sources of the programs that come ready,
+        // Steam's pictures as png (jpg now), the badges (the same pictures as the light look's logos: Theme.Badge)
+        @"GameLauncher\icons\brand-day.png", @"GameLauncher\icons\brand-night.png", @"GameLauncher\icons\wordmark-en.png", @"GameLauncher\icons\wordmark-en-ink.png",
+        @"GameLauncher\icons\ramadan-lantern.png", @"GameLauncher\icons\splash-bg.jpg", @"GameLauncher\icons\oasis-play-admin.png", @"GameLauncher\icons\oasis-play-setup.ico",
+        @"GameLauncher\icons\pads\device.svg", @"GameLauncher\fonts\IBMPlexSansArabic-Bold.ttf", @"GameLauncher\fonts\IBMPlexSansArabic-Light.ttf",
+        @"GameLauncher\icons\steam\capsule.png", @"GameLauncher\icons\steam\wide.png", @"GameLauncher\icons\steam\hero.png",
+        @"GameLauncher\icons\steam\day\capsule.png", @"GameLauncher\icons\steam\day\wide.png", @"GameLauncher\icons\steam\day\hero.png",
+        @"GameLauncher\src\StartGames.cs", @"GameLauncher\src\GameLauncher.cs", @"Setup\src\", @"Themes\desert\badges\", @"Themes\desert-light\badges\",
     };
     static void DroppedFiles(string root, string gl)
     {

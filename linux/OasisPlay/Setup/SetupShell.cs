@@ -211,8 +211,8 @@ public partial class SettingsView
     void SuWelcome(DockPanel bar)
     {
         var p1 = (StackPanel)pWelcome; p1.Children.Clear(); p1.Margin = new Thickness(0, 20, 0, 10); p1.MaxWidth = 760; p1.HorizontalAlignment = HorizontalAlignment.Center;
-        if (SuMark("wordmark-en.png", 96, ShText) is { } w1) { w1.HorizontalAlignment = HorizontalAlignment.Center; p1.Children.Add(w1); }
-        if (SuMark("wordmark-ar.png", 46, ShAcc) is { } w2) { w2.HorizontalAlignment = HorizontalAlignment.Center; w2.Margin = new Thickness(0, 18, 0, 0); p1.Children.Add(w2); }
+        if (SuMark("wordmark-en.webp", 96, ShText) is { } w1) { w1.HorizontalAlignment = HorizontalAlignment.Center; p1.Children.Add(w1); }
+        if (SuMark("wordmark-ar.webp", 46, ShAcc) is { } w2) { w2.HorizontalAlignment = HorizontalAlignment.Center; w2.Margin = new Thickness(0, 18, 0, 0); p1.Children.Add(w2); }
         p1.Children.Add(new TextBlock { Text = Tr("أهلاً بك", "Welcome"), FontSize = 40, FontWeight = FontWeight.SemiBold, Foreground = ShText, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 34, 0, 16) });
         var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, FontSize = 21, LineHeight = 37, Foreground = ShText2, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Center };
         intro.Inlines!.Add(new Avalonia.Controls.Documents.Run(StepsIntro()));

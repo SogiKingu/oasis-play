@@ -237,7 +237,7 @@ public sealed class StartCard : Control
         var box = new Rect(W / 2 - bw / 2 * U, H / 2 - bh / 2 * U, bw * U, bh * U);
         dc.DrawRectangle(new SolidColorBrush(bg, 0.9), new Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), box, Ds.RBox * U, Ds.RBox * U);
         var bf = Light ? "brand-day" : "brand-night";
-        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.png"))); } catch { brand = null; } }
+        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.webp"))); } catch { brand = null; } }
         var ic = new Rect(W / 2 - 48 * U, box.Y + 40 * U, 96 * U, 96 * U);
         if (brand != null) using (dc.PushClip(new RoundedRect(ic, 22 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
         double inner = box.Width - 80 * U, x0 = box.X + 40 * U;

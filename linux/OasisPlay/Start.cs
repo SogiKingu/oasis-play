@@ -224,9 +224,9 @@ public class StartWindow : Window
         if (Pic(Ui.Day ? "pics/background-day.jpg" : "pics/background-desert.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
         grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 13, 15, 19)) });
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        // the redesign's n4 picture: the icon, the name as drawn (brand-night.png), the Arabic name in teal, a bar that runs and the step under it
-        if ((Pic("brand-night.png") ?? Pic("oasis-play.png")) is { } logo) sp.Children.Add(new Border { Width = 220, Height = 220, CornerRadius = new CornerRadius(48), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 34), HorizontalAlignment = HorizontalAlignment.Center, Child = new Image { Source = logo, Stretch = Stretch.UniformToFill } });
-        if (Pic("pics/wordmark-en.png") is { } brand) sp.Children.Add(new Image { Source = brand, Height = 88, HorizontalAlignment = HorizontalAlignment.Center });
+        // the redesign's n4 picture: the icon, the name as drawn (brand-night.webp), the Arabic name in teal, a bar that runs and the step under it
+        if (Pic("brand-night.webp") is { } logo) sp.Children.Add(new Border { Width = 220, Height = 220, CornerRadius = new CornerRadius(48), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 34), HorizontalAlignment = HorizontalAlignment.Center, Child = new Image { Source = logo, Stretch = Stretch.UniformToFill } });
+        if (Pic("pics/wordmark-en.webp") is { } brand) sp.Children.Add(new Image { Source = brand, Height = 88, HorizontalAlignment = HorizontalAlignment.Center });
         else sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
         sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.Medium, Foreground = new SolidColorBrush(Color.Parse(Ui.Day ? "#B85A0C" : "#FFB062")), HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, 14, 0, 0) });
         run = new Border { Width = 260, Height = 10, CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left,
@@ -238,7 +238,7 @@ public class StartWindow : Window
         bool ramadan = Season.Ramadan();
         if (ramadan) sp.Children.Insert(2, new TextBlock { Text = Tr("رمضان كريم", "Ramadan Kareem"), FontSize = 34, FontWeight = FontWeight.Medium, Foreground = Ui.B("#FFD678"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft });
         // the same look on a 1080p or a 4K screen, and on a handheld's small one
-        if (ramadan && Pic("ramadan-lantern.png") is { } lan)
+        if (ramadan && Pic("ramadan-lantern.webp") is { } lan)
             foreach (var side in new[] { HorizontalAlignment.Left, HorizontalAlignment.Right })
                 grid.Children.Add(new Image { Source = lan, Height = 520, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = side, Margin = side == HorizontalAlignment.Left ? new Thickness(120, 0, 0, 0) : new Thickness(0, 0, 120, 0) });
         grid.Children.Add(new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, MaxHeight = 640, Margin = new Thickness(60), Child = sp });

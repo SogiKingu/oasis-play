@@ -8,8 +8,9 @@ namespace OasisPlay.Setup;
 /// to is named after what is in it (icons/shown/oasis-play-1a2b3c4d.png), as on Windows (make-shortcuts.ps1). The pictures are in the program.
 public static class AppIcons
 {
-    static readonly string[] Steam = { "capsule.png", "wide.png", "hero.png", "logo.png" };
-    static byte[]? Res(string n) { using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icons/" + n); if (s == null) return null; var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
+    static byte[]? Res(string n) { using var s = Open(n); if (s == null) return null; var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
+    /// a picture built into this program: oasis-play.png, steam/capsule.jpg, steam/day/logo.png ...
+    public static Stream? Open(string n) => Assembly.GetExecutingAssembly().GetManifestResourceStream("icons/" + n);
     static string Hash(byte[] b) => Convert.ToHexString(MD5.HashData(b))[..8].ToLowerInvariant();
 
     /// at a start, quickly: nothing to do when this program's pictures are in place (icons/shown/stamp.txt)
@@ -19,14 +20,16 @@ public static class AppIcons
         try
         {
             var exe = Path.Combine(root, "Tools", "oasis-play"); var icons = Path.Combine(root, "Tools", "icons"); var shown = Path.Combine(icons, "shown");
-            if (!File.Exists(exe) || Res("oasis-play.png") is not { } play || Res("oasis-play-admin.png") is not { } admin) return;
-            var art = Steam.Select(n => (n, b: Res(n))).Where(x => x.b != null).ToList();
-            var want = string.Join(" ", new[] { play, admin }.Concat(art.Select(a => a.b!)).Select(Hash)); var stamp = Path.Combine(shown, "stamp.txt");
+            if (!File.Exists(exe) || Res("oasis-play.png") is not { } play) return;
+            var art = SteamShortcut.ArtFiles.SelectMany(n => new[] { n, "day/" + n }).Select(n => (n, b: Res("steam/" + n))).Where(x => x.b != null).ToList();
+            var want = string.Join(" ", new[] { play }.Concat(art.Select(a => a.b!)).Select(Hash)); var stamp = Path.Combine(shown, "stamp.txt");
             if (!force && File.Exists(stamp) && File.ReadAllText(stamp) == want) return;
-            Directory.CreateDirectory(shown); Directory.CreateDirectory(Path.Combine(icons, "steam"));
+            Directory.CreateDirectory(shown); Directory.CreateDirectory(Path.Combine(icons, "steam", "day"));
             string Put(string name, byte[] b) { File.WriteAllBytes(Path.Combine(icons, name + ".png"), b); var f = Path.Combine(shown, $"{name}-{Hash(b)}.png"); File.WriteAllBytes(f, b); return f; }
-            var p = Put("oasis-play", play); var a = Put("oasis-play-admin", admin);
+            var p = Put("oasis-play", play); var a = Put("oasis-play-admin", play);
             foreach (var (n, b) in art) File.WriteAllBytes(Path.Combine(icons, "steam", n), b!);
+            // (0.30: jpg; the png copies older versions put there go)
+            foreach (var n in new[] { "capsule", "wide", "hero" }) foreach (var d in new[] { "", "day" }) File.Delete(Path.Combine(icons, "steam", d, n + ".png"));
             // the icons that start this folder's program
             var desk = Hardware.Run("xdg-user-dir", "DESKTOP").Trim(); if (desk == "" || desk == Paths.Home) desk = Path.Combine(Paths.Home, "Desktop");
             foreach (var dir in new[] { Path.Combine(Paths.DataHome, "applications"), desk })

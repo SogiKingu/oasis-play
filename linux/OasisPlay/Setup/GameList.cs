@@ -294,7 +294,6 @@ public static class GameList
             Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
             try { File.CreateSymbolicLink(dst, src); } catch { File.Copy(src, dst, true); }
         }
-        var art = Path.Combine(Library.Theme.SharedDir, "system", "systemart");   // (the game browser's pictures; ES-DE's theme folder is gone since 0.23.1)
         var list = new XElement("gameList"); int order = 10, count = 0;
         foreach (var (s, games) in systems)
         {
@@ -309,9 +308,8 @@ public static class GameList
                         var k = Regex.Replace(Path.GetRelativePath(t, f), @"\.[^./]+$", "").ToLowerInvariant();
                         if (!pics.TryGetValue(k, out var pl)) pics[k] = pl = new(); pl.Add((Path.GetFileName(t), f));
                     }
-            // the title row: the system's name, its picture (as the big picture only: no small cover under it)
+            // the title row: the system's name
             File.WriteAllText(Path.Combine(dir, s.Name + ".mp"), "title");
-            var a = Path.Combine(art, s.Theme + ".webp"); if (File.Exists(a)) Link(a, Path.Combine(mm, "screenshots", s.Name + ".webp"));
             // under its picture: how many games (all Arabic with the number first: an English word or a colon in the line comes out jumbled in ES-DE)
             int n = games.Count;
             var cnt = Tr(n == 1 ? "لعبة جماعية وحدة" : n == 2 ? "لعبتين جماعيتين" : n <= 10 ? $"{n} ألعاب جماعية" : $"{n} لعبة جماعية", n == 1 ? "1 local multiplayer game" : $"{n} local multiplayer games");

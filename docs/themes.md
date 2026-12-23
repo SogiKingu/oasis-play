@@ -57,7 +57,7 @@
 ### الصور
 
 - **الخلفية:** حط الصورة في مجلد الثيم واكتب اسمها في `background`. خلها 3840×2160 عشان تطلع حادة على تلفزيونات 4K. لو ما لقيناها في مجلدك نستخدم صور Oasis Play.
-- **صور الأجهزة وشعاراتها:** في مجلدات `badges` و`logos` داخل مجلد الثيم، باسم الجهاز (مثل `snes.png`)، زي ما هي في `Tools/Themes/desert`. خلّها في ثيمك: ما تندوّر في مكان ثاني.
+- **صور الأجهزة وشعاراتها:** في مجلدات `badges` و`logos` داخل مجلد الثيم، باسم الجهاز (مثل `snes.png`)، مثل `logos` في `Tools/Themes/desert`. `badges` للشعارات الغامقة فوق البطاقة البيضاء، ولو ما حطيتها تطلع شعارات الشكل الفاتح. خلّها في ثيمك: ما تندوّر في مكان ثاني.
 
 ### لو فيه غلط
 
@@ -91,7 +91,7 @@ Anything left out takes the program's own value, so a theme can be only colours.
 
 **Pictures:**
 - **Background:** looked up in the theme folder first, then in Oasis Play's own pictures. Use 3840×2160 so it stays sharp on 4K TVs.
-- **System badges and logos:** in `badges` and `logos` inside the theme folder, named after the system (like `snes.png`), as in `Tools/Themes/desert`. Keep them in your theme: they are not looked for anywhere else.
+- **System badges and logos:** in `badges` and `logos` inside the theme folder, named after the system (like `snes.png`), like `logos` in `Tools/Themes/desert`. `badges` holds the dark logos shown on the white badge; without it, the light look's logos are used. Keep yours in your theme: they are not looked for anywhere else.
 
 **Errors:** a theme with an error in its file is left out and never stops the browser: the original look shows. The reason is written to `oasis-log.txt` next to the program. Comments (`//`) and a trailing comma are fine.
 

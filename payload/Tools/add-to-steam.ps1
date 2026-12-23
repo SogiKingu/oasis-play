@@ -13,7 +13,7 @@ $icon = Join-Path $tools 'GameLauncher\icons\oasis-play.ico'
 $art = Join-Path $tools 'GameLauncher\icons\steam'
 # the pictures' look picked on the Steam card (steam-look.txt: day / night); nothing picked = the app's own look (setup-look.txt)
 $stLook = ''; foreach ($lf in 'steam-look.txt', 'setup-look.txt') { if (-not $stLook) { try { $v = (Get-Content (Join-Path $env:LOCALAPPDATA "EmuLauncher\$lf") -Raw -ErrorAction Stop).Trim(); if ($v -in 'day', 'night') { $stLook = $v } } catch {} } }
-if ($stLook -eq 'day' -and (Test-Path -LiteralPath (Join-Path $art 'day\wide.png'))) { $art = Join-Path $art 'day' }
+if ($stLook -eq 'day' -and (Test-Path -LiteralPath (Join-Path $art 'day\wide.jpg'))) { $art = Join-Path $art 'day' }
 $name = 'Oasis Play'
 . (Join-Path $tools 'steam-input.ps1')   # Steam Input off for Oasis Play only
 $steam = if ($TestSteamPath) { $TestSteamPath } else { (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath }
@@ -62,11 +62,17 @@ $appid = [uint32]((Crc32 ([Text.Encoding]::UTF8.GetBytes($exeQ + $name))) -bor [
 $appidSigned = [BitConverter]::ToInt32([BitConverter]::GetBytes($appid), 0)
 
 # ---------- after an update: the new pictures over the old ones (make-shortcuts.ps1) ----------
-$pics = @(@('capsule.png', "${appid}p.png"), @('wide.png', "$appid.png"), @('hero.png', "${appid}_hero.png"), @('logo.png', "${appid}_logo.png"))
+# (png in Steam's folder whatever they are here, so they go over the ones an older version put: Steam would keep both)
+function Put-Picture($src, $dst) {
+  if ($src -like '*.png') { Copy-Item -LiteralPath $src $dst -Force; return }
+  Add-Type -AssemblyName System.Drawing
+  $im = [Drawing.Image]::FromFile($src); try { $im.Save($dst, [Drawing.Imaging.ImageFormat]::Png) } finally { $im.Dispose() }
+}
+$pics = @(@('capsule.jpg', "${appid}p.png"), @('wide.jpg', "$appid.png"), @('hero.jpg', "${appid}_hero.png"), @('logo.png', "${appid}_logo.png"))
 if ($Pictures) {
   $n = 0
   foreach ($g in @(Get-Item (Join-Path $steam 'userdata\*\config\grid') -ErrorAction SilentlyContinue)) {
-    foreach ($pair in $pics) { $dst = Join-Path $g.FullName $pair[1]; $new = Join-Path $art $pair[0]; if ((Test-Path $dst) -and (Test-Path $new)) { Copy-Item $new $dst -Force; $n++ } }
+    foreach ($pair in $pics) { $dst = Join-Path $g.FullName $pair[1]; $new = Join-Path $art $pair[0]; if ((Test-Path $dst) -and (Test-Path $new)) { Put-Picture $new $dst; $n++ } }
   }
   "Steam pictures: $n"; exit 0
 }
@@ -106,7 +112,7 @@ foreach ($u in Get-ChildItem (Join-Path $steam 'userdata') -Directory -ErrorActi
   $grid = Join-Path $cfg 'grid'; New-Item -ItemType Directory -Force $grid | Out-Null
   foreach ($pair in $pics) {
     $dst = Join-Path $grid $pair[1]
-    if ($Remove) { Remove-Item $dst -ErrorAction SilentlyContinue } elseif (Test-Path (Join-Path $art $pair[0])) { Copy-Item (Join-Path $art $pair[0]) $dst -Force }
+    if ($Remove) { Remove-Item $dst -ErrorAction SilentlyContinue } elseif (Test-Path (Join-Path $art $pair[0])) { Put-Picture (Join-Path $art $pair[0]) $dst }
   }
   $done++
 }

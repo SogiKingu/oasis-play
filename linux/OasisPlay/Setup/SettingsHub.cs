@@ -337,7 +337,7 @@ public partial class SettingsView
             var files = e["files"]!.AsArray().Select(f => f!).ToList();
             var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
             var state = miss.Count > 0 ? Tr("! ناقص: ", "! Missing: ") + string.Join(Tr("، ", ", "), miss) : files.Count > 0 ? Tr("✓ ملفاته موجودة", "✓ Its files are here") : "";
-            var page = pg; EmuLine((string)e["name"]!, sys, state, miss.Count > 0, $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.png", () => OpenSection(titles[page], new[] { page }, pEmus));
+            var page = pg; EmuLine((string)e["name"]!, sys, state, miss.Count > 0, $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.webp", () => OpenSection(titles[page], new[] { page }, pEmus));
         }
         if (shell != null) { curKey = "emus"; tabPages = null; for (int i = 0; i < 2 && i < pEmus.Children.Count; i++) pEmus.Children[i].IsVisible = false; pEmus.Margin = new Thickness(0, 4, 0, 0); }   // (the big window has its own title)
         Detach(pEmus); sv.Content = pEmus; sv.Offset = default; inSection = true; secUp = null; secTitle = titles[pEmus]; UpdateHubBar();

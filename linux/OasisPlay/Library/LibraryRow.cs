@@ -156,7 +156,7 @@ public sealed partial class LibraryView
     /// a device's logo on a white badge, centred on the cover's bottom edge: every logo the same area, so wide ones are not tiny
     void Badge(DrawingContext dc, LibSystem dev, Rect cover, bool sel)
     {
-        var file = Th.Picture("badges/" + dev.Name + ".png");
+        var file = Th.Badge(dev.Name);
         double ph = 40 * U;
         if (file != null && Images.Get(file, (int)(60 * U * Px)) is { } logo)
         {

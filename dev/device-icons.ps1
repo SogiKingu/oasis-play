@@ -2,7 +2,7 @@
 # the handheld's picture for the battery badge (icons\pads\device.png on Windows, linux/OasisPlay/Assets/pads/device.png on Linux):
 # an SVG (one white path, holes by fill-rule evenodd, viewBox 0 0 256 256: the outline traced from the maker's front picture, then dev/smooth-icon.py) turned into the 256x256 PNG
 # the launchers read. -Preview <png>: the same on the badge colour, to look at.
-#   dev\device-icons.ps1 -Svg payload\Tools\GameLauncher\icons\pads\device.svg -Png payload\Tools\GameLauncher\icons\pads\device.png
+#   dev\device-icons.ps1 -Svg linux\OasisPlay\Assets\pads\device.svg -Png payload\Tools\GameLauncher\icons\pads\device.png
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $x = [IO.File]::ReadAllText((Resolve-Path $Svg))
 $d = [regex]::Match($x, '\sd="([^"]+)"').Groups[1].Value; if (-not $d) { throw "no path in $Svg" }
