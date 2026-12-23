@@ -184,6 +184,8 @@ public static class GameList
             .Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.Ordinal).ToList();
 
     /// the lists again when the games changed (force: always, like the setup does); ES-DE must be closed
+    /// the lists' files, one writer at a time: the start's jobs make them again while the games are open (a favourite marked meanwhile)
+    public static readonly object Gate = new();
     public static void Build(Action<string>? log = null, bool force = false)
     {
         var systems = Systems(); if (systems.Count == 0) return;

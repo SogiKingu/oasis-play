@@ -24,6 +24,8 @@
 - إذا فتحت لعبة لعبتها قبل، نسألك تكمّل من وين وقفت أو تبدأ من جديد، وصارت تشمل ألعاب بلايستيشن 1 و2 (لينكس بس)
 - إذا عندك أكثر من يد تحكم، نسألك مين يلعب حتى في ألعاب اللاعب الواحد (لينكس بس)
 - أيقونة البرنامج تتغيّر مع الشكل، بالليل أو بالنهار (لينكس بس)
+- الألعاب تطلع لك أول ما تفتح البرنامج، بدون انتظار (لينكس بس)
+- تقدر تبدّل القرص من قائمة اللعب في الألعاب اللي على أكثر من قرص (لينكس بس)
 - إذا ملفات حفظك على قرص مو موصّل، ننتظرك توصّله قبل ما تفتح الألعاب (لينكس بس)
 - إذا ما اشتغلت اللعبة يطلع لك وش صار، وإذا ناقصها ملف نظام نفتح لك مجلده (لينكس بس)
 
@@ -33,6 +35,8 @@
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
 - زر عدّاد الإطارات في الإعدادات صار يوافق اللي اخترته من قائمة اللعب
 - خلفية الصحراء وشعارات الأجهزة صارت تطلع في لينكس مثل ويندوز (لينكس بس)
+- غلاف اللعبة وصورتها صاروا يطلعون في قائمة اللعب (لينكس بس)
+- صور المحاكيات صارت تطلع في الإعدادات (لينكس بس)
 - أكواد غش جاهزة لألعاب بلايستيشن 2 كانت ناقصة في لينكس (لينكس بس)
 - التثبيت الجديد يجيب سنة اللعبة ونوعها ومطوّرها على كل جهاز (ويندوز بس)
 - رجع الصوت لألعاب RetroArch في ويندوز الجديد (ويندوز بس)
@@ -65,6 +69,8 @@ For **Windows** and **Linux**, unless a point says one.
 - When you open a game you played before, we ask whether to continue or start over, now for PS1 and PS2 games too (Linux only)
 - With more than one controller, we ask who is playing in one-player games too (Linux only)
 - The program's icon follows the look, night or day (Linux only)
+- Your games show as soon as you open the program, with no wait (Linux only)
+- You can swap the disc from the in-game menu in games on more than one disc (Linux only)
 - If your saves are on a drive that isn't connected, we wait for you to connect it before the games open (Linux only)
 - When a game doesn't start you see what happened, and if it needs a system file we open its folder for you (Linux only)
 
@@ -74,6 +80,8 @@ For **Windows** and **Linux**, unless a point says one.
 - The setup takes the whole Switch firmware, and the newest copy of each file
 - The frame counter switch in Settings now matches what you picked in the in-game menu
 - The desert background and the console logos now show on Linux as on Windows (Linux only)
+- The game's cover and picture now show in the in-game menu (Linux only)
+- The emulators' pictures now show in Settings (Linux only)
 - Ready-made cheats for PlayStation 2 games were missing on Linux (Linux only)
 - A new install gets the year, genre and maker of your games on every PC (Windows only)
 - RetroArch games have sound on a new Windows (Windows only)

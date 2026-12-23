@@ -473,13 +473,13 @@ public sealed partial class LibraryWindow : Window
         bool fake = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"));
         try
         {
+            var more = new List<string>();
+            if (v.CurSystem is { Tile: false } cs && cs != v.Found) more.AddRange(new[] { "--at", cs.Name });
+            if (v.InGames && v.CurGame is { } cg && cg.File != "") more.AddRange(new[] { "--game-file", cg.File });
             if (OperatingSystem.IsWindows())
             {
                 // StartGames.exe apply (SelfUpdate.StartApply): waits for this window to close, puts the new files in (seconds), and opens the
                 // games again on the same system and game
-                var more = new List<string>();
-                if (v.CurSystem is { Tile: false } cs && cs != v.Found) more.AddRange(new[] { "--at", cs.Name });
-                if (v.InGames && v.CurGame is { } cg && cg.File != "") more.AddRange(new[] { "--game-file", cg.File });
                 Ui.Log($"library: update now: StartGames.exe apply --reopen {string.Join(' ', more)}{(fake ? " (test: not started)" : "")}");
                 if (!fake)
                 {
@@ -491,7 +491,7 @@ public sealed partial class LibraryWindow : Window
             {
                 // a small helper waits for the games to close, then starts them again: the new version goes in first
                 var psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
-                foreach (var a in new[] { "-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec \"$2\" play --update", "sh", Environment.ProcessId.ToString(), Path.Combine(Paths.Root, "Tools", "oasis-play") }) psi.ArgumentList.Add(a);
+                foreach (var a in new[] { "-c", "p=$1; o=$2; shift 2; while kill -0 \"$p\" 2>/dev/null; do sleep 0.2; done; exec \"$o\" play --update \"$@\"", "sh", Environment.ProcessId.ToString(), Path.Combine(Paths.Root, "Tools", "oasis-play") }.Concat(more)) psi.ArgumentList.Add(a);
                 Ui.Log($"library: update now: {psi.FileName} {string.Join(' ', psi.ArgumentList)}{(fake ? " (test: not started)" : "")}");
                 if (!fake) Process.Start(psi);
             }

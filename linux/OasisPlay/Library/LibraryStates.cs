@@ -192,8 +192,10 @@ public sealed partial class LibraryView
         var r = new Rect(0, Ds.TopBarH * U, W, 40 * U);
         dc.DrawRectangle(Br(A(StateBad, Day ? 0.10 : 0.16)), null, r);
         dc.DrawRectangle(Br(A(StateBad, 0.35)), null, new Rect(0, r.Bottom - Math.Max(1, U), W, Math.Max(1, U)));
-        var t = T("  " + Lang.Tr("ما فيه إنترنت. الألعاب تشتغل عادي، والتحديث والحفظ في السحابة يرجعون لحالهم أول ما يرجع النت.", "No internet. The games work as usual; updates and cloud saves come back by themselves when it's back."), Ds.Small * UT, Th.Text, W - 80 * U, 1, Medium);
+        var t = T(Lang.Tr("ما فيه إنترنت. الألعاب تشتغل عادي، والتحديث والحفظ في السحابة يرجعون لحالهم أول ما يرجع النت.", "No internet. The games work as usual; updates and cloud saves come back by themselves when it's back."), Ds.Small * UT, Th.Text, W - 80 * U, 1, Medium);
         Text(dc, t, r, 1, true);
+        // the mark beside it, at the start of the words, in the icons' own font (in the line itself it was an empty box on a PC without that font)
+        IconAt(dc, "\uf1eb", Ds.Small * UT, Th.Text, new Point(Lang.En ? r.Center.X - t.Width / 2 - 22 * U : r.Center.X + t.Width / 2 + 22 * U, r.Center.Y));
     }
 
     /// what the bar says in a state (only what works now)

@@ -26,7 +26,7 @@ public class GameFilesWindow : Window
     public GameFilesWindow(string[] systems, string title)
     {
         this.systems = systems;
-        Title = Tr($"ألعاب {title} وملفاتها", $"{title} games and their files"); Width = 1000; Height = 720; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Title = Tr($"\u202Bألعاب {title} وملفاتها\u202C", $"{title} games and their files"); Width = 1000; Height = 720; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft; FontFamily = Ui.Font; Background = SettingsView.ShPanel;
         var dock = new DockPanel { Margin = new Thickness(20, 16, 20, 16) }; Content = dock;
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(top, Dock.Top); dock.Children.Add(top);
@@ -151,7 +151,7 @@ public class GameFilesWindow : Window
         B(Tr("امسح الكاش", "Delete the cache"), async () => { if (await Busy()) return; if (!await Msg(Tr($"تمسح كاش الرسوميات حق {g.name}؟ يتسوى من جديد أول ما تلعب (أول دقايق ممكن تقطّع شوي).", $"Delete {g.name}'s graphics cache? It is made again as soon as you play (the first minutes may stutter a little)."), yesNo: true)) return; foreach (var c in g.cache) Trash(c); await Msg(Tr("انمسح الكاش (في سلة المحذوفات).", "The cache is deleted (in the Recycle Bin).")); }, g.cache.Count > 0);
         B(Tr("استرجاع ملف حفظ", "Restore a save"), () => SaveBackup.ShowRestore(this, Path.GetFileNameWithoutExtension(g.file)));
         B(Tr("الصور", "Screenshots"), () => { Open(g.screenshots!); return Task.CompletedTask; }, g.screenshots != null);
-        B(Tr("الغلاف والمعلومات…", "Cover and info…"), () => CoverInfo(g), g.file.Split('/', 3).Length == 3);
+        B(Tr("الغلاف والمعلومات…", "Cover and info…"), () => CoverInfo(g), g.file.Split(new[] { '/', '\\' }, 3).Length == 3);
         // an Arabic fan translation of this game (ArabicPatch): its page, and the downloaded patch put on the game as "<game> - AR"
         var ap = ArabicPatch.For(g); if (ap.Count > 0) B(Tr("ترجمة عربية…", "Arabic translation…"), () => ArabicPatch.Show(this, g, ap));
         if (GameCheck.Can(g.system) && g.file != "") B(Tr("افحص نسخة اللعبة…", "Check the game copy…"), () => CheckCopy(g));

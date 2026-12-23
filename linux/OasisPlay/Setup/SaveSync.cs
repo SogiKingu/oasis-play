@@ -12,7 +12,7 @@
 // Kept in PowerShell (hidden, on this thread, never the screen's): the old linked folders (before 0.10) and an install that never
 // chose (no save-sync.json): setup-save-sync.ps1 -Quiet as before. Then, and on the first sync of this PC with its cloud (the cloud's
 // saves win: Cloud.FirstSync), a game waits for the whole sync.
-// Linux: Start.cs syncs before the games open (SaveBackup.Start); the per-game part is not used there yet.
+// Linux: the same (since 0.30); no old way there: no save-sync.json is nothing to sync, and a linked folder is the games' drive (SaveDrive.cs).
 using System.Collections.Concurrent;
 
 namespace OasisPlay.Setup;
@@ -34,8 +34,8 @@ public static class SaveSync
     {
         if (fake) { On = false; return; }
         (provider, folder) = SaveBackup.Config();
-        bool links = SaveBackup.Map().Any(m => IsLink(m.dir)), legacy = links || !File.Exists(SaveBackup.ConfigFile);
-        bool oldOneDrive = !File.Exists(SaveBackup.ConfigFile) && Environment.GetEnvironmentVariable("OneDrive") is { Length: > 0 } od && Directory.Exists(Path.Combine(od, "EmuSaves"));   // (setup-save-sync.ps1 takes that as OneDrive)
+        bool win = OperatingSystem.IsWindows(), links = win && SaveBackup.Map().Any(m => IsLink(m.dir)), legacy = links || !File.Exists(SaveBackup.ConfigFile);
+        bool oldOneDrive = win && !File.Exists(SaveBackup.ConfigFile) && Environment.GetEnvironmentVariable("OneDrive") is { Length: > 0 } od && Directory.Exists(Path.Combine(od, "EmuSaves"));   // (setup-save-sync.ps1 takes that as OneDrive)
         bool cloud = Cloud.IsCloud(provider) && Cloud.SignedIn(provider) && File.Exists(Cloud.Exe);
         On = !legacy && (cloud || (provider == "Folder" && folder != ""));
         WaitAll = links || oldOneDrive || (!legacy && cloud && !Cloud.FirstSyncDone(provider));
@@ -51,7 +51,8 @@ public static class SaveSync
         {
             if (fake) { Thread.Sleep(7000); return; }   // (the test: the time it took on the real PC)
             if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_SAVES_FULL_DELAY"), out var delay)) Thread.Sleep(delay);   // (a test: a slow cloud, a game picked before the whole sync gets there)
-            bool legacy = !File.Exists(SaveBackup.ConfigFile) || SaveBackup.Map().Any(m => IsLink(m.dir));
+            if (!OperatingSystem.IsWindows() && !File.Exists(SaveBackup.ConfigFile)) return;
+            bool legacy = OperatingSystem.IsWindows() && (!File.Exists(SaveBackup.ConfigFile) || SaveBackup.Map().Any(m => IsLink(m.dir)));
             if (legacy)
             {
                 var tools = Path.Combine(Paths.Root, "Tools");

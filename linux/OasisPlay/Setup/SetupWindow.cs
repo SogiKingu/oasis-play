@@ -1741,11 +1741,11 @@ public partial class SettingsView : UserControl
             Text(p, (string)it["label"]! + (req ? Tr("  (مطلوب)", "  (required)") : Tr("  (اختياري)", "  (optional)")), 18, White, true, "0,14,0,4");
             if (it["note"] != null) Text(p, (string)it["note"]!, 14, Gray);
             if (!settings) Text(p, Tr("شكل الملفات (مثال):", "What the files look like (example):"), 14, Gray, false, "0,4,0,2");
-            if (!settings) p.Children.Add(new TextBox { Text = ((string)it["example"]!).Replace("\\n", "\n"), IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontFamily = new FontFamily("monospace"), Padding = T("8,6,8,6"), BorderThickness = new Thickness(0), AcceptsReturn = true });
+            if (!settings) p.Children.Add(new TextBox { Text = ((string)it["example"]!).Replace("\\n", "\n"), IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, Padding = T("8,6,8,6"), BorderThickness = new Thickness(0), AcceptsReturn = true });
             var row = new DockPanel { Margin = T("0,8,0,0") }; p.Children.Add(row);
             var b = Btn(Tr("وين ملفاتك؟ اختار المجلد…", "Where are your files? Choose the folder…"), pad: "10,4,10,4"); DockPanel.SetDock(b, Dock.Left);
             var st = new TextBlock { Margin = T("12,4,0,0"), TextWrapping = TextWrapping.Wrap };
-            Border? mk = null;
+            Border? mk = null; Control? no = null;   // (no: the ✕ before "Not chosen yet", the program's own icon: the letter was tiny on Linux)
             if (settings)
             {
                 // Settings, as the mockup n1-emu: a round mark (teal tick: here; amber "!": needed and missing), the name, what was found, the folder button at the end
@@ -1757,12 +1757,13 @@ public partial class SettingsView : UserControl
                 if (it["note"] != null) tx.Children.Add(KSmall((string)it["note"]!));
                 st.Margin = T("0,2,0,0"); st.FontSize = 15; tx.Children.Add(st);
             }
-            else { row.Children.Add(b); row.Children.Add(st); }
+            else { row.Children.Add(b); no = Ico(0xf00d, 18, Amber); no.Margin = T("12,4,0,0"); no.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(no, Dock.Left); row.Children.Add(no); row.Children.Add(st); }
             void Show()
             {
                 if (found.TryGetValue(iid, out var f) && f.Count > 0) { st.Text = Tr("✓ لقيت: ", "✓ Found: ") + string.Join(Tr("، ", ", "), f.Take(6).Select(Path.GetFileName)) + (f.Count > 6 ? Tr($" … ({f.Count} ملف)", $" … ({f.Count} files)") : ""); st.Foreground = Green; }
                 else if (Have().TryGetValue(iid, out var hv)) { st.Text = Tr("✓ موجودة عندك: ", "✓ Already here: ") + string.Join(Tr("، ", ", "), hv.Take(6)) + (hv.Count > 6 ? Tr($" … ({hv.Count} ملف)", $" … ({hv.Count} files)") : ""); st.Foreground = Green; }
-                else { st.Text = req ? Tr("✗ لسا ما حددتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "✗ Not chosen yet. You can go on and put them in the BIOS folder later.") : Tr("ما حددتها (اختياري).", "Not chosen (optional)."); st.Foreground = Amber; }
+                else { st.Text = req ? Tr("لسا ما حددتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Not chosen yet. You can go on and put them in the BIOS folder later.") : Tr("ما حددتها (اختياري).", "Not chosen (optional)."); st.Foreground = Amber; }
+                if (no != null) no.IsVisible = req && !(found.TryGetValue(iid, out var f3) && f3.Count > 0) && !Have().ContainsKey(iid);
             }
             void Mark()
             {

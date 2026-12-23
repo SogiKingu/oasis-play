@@ -1,12 +1,12 @@
 // Oasis Play opening: the games screen comes up at once, blurred, with a card in its middle saying what is being done (the newest
-// saves, updates, the settings guard...). The steps run in the starter (Windows: updater/Start-Games.ps1; Linux: Start.cs), which
+// saves, updates, the settings guard...). The steps run in the starter (Windows: updater/Start-Games.ps1 until 0.26), which
 // writes each one into a small file (--starting <file>); "@done" (or the starter gone) and the games are there to play.
 // No start screen of its own any more: one program from the first moment.
 // --ask-update <file>: "A new Oasis Play" is asked on this card first (it was its own window, Setup/UpdateAsk.cs): the answer goes
 // into that file for the starter: "now" (downloaded by then; this window closes, the starter puts it in and opens Oasis Play again),
 // "later" or "none" (nothing newer, offline).
 // The desktop icon does not open the games this way any more (LibraryJobs.cs: sharp and playable at once, the jobs behind them, a new
-// version as a line in the top bar that opens this card's question). --starting stays for Linux's start (Start.cs) and an older starter;
+// version as a line in the top bar that opens this card's question). --starting stays for an older Windows starter;
 // the card is kept for what really has to hold the games.
 using System.Diagnostics;
 using System.Globalization;
@@ -77,15 +77,17 @@ public sealed partial class LibraryWindow
     void AskCard((string ver, bool ready, List<string> notes) up)
     {
         var have = Setup.SelfUpdate.Have; bool line = askFile == null;
-        // Windows, from the top bar's line: it goes in within seconds (StartGames.exe apply), now or by itself at the next close or start
-        if (line && OperatingSystem.IsWindows())
+        // from the top bar's line: it goes in within seconds, now or by itself (Windows: StartGames.exe apply, at the next close or start;
+        // Linux: at the next start, App.cs "play")
+        if (line)
         {
             card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
                 Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
                 up.notes,
                 new[] { (Lang.Tr("حدّث الحين", "Update now"), up.ready ? Lang.Tr("تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان. ألعابك وملفات الحفظ ما تتأثر.", "Closes for a few seconds, then opens where you were. Your saves stay.")
                                                                        : Lang.Tr("يتحمّل أول، وبعدها تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان.", "Downloads first, then closes for a few seconds and opens again.")),
-                        (Lang.Tr("بعدين", "Later"), Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تقفل أو تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you close or open Oasis Play.")) });
+                        (Lang.Tr("بعدين", "Later"), OperatingSystem.IsWindows() ? Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تقفل أو تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you close or open Oasis Play.")
+                                                          : Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you open Oasis Play.")) });
             return;
         }
         card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
@@ -127,8 +129,17 @@ public sealed partial class LibraryWindow
             });
         });
     }
-    /// the saves' drive is not connected (Start.cs AskDrive): 0 = connected now, look again, 1 = go on without it
-    int driveAsk;
+    /// the saves' drive is not connected (Start.cs AskDrive): 0 = connected now, look again, 1 = go on without it. The card is over the games
+    /// until it is answered (n = 0: put away)
+    int driveAsk; volatile string? driveAnswer;
+    void DriveAsk(int n) => Dispatcher.UIThread.Post(() =>
+    {
+        driveAnswer = null;
+        if (n == 0) { driveAsk = 0; EndAskLine(); return; }
+        if (GameHeld) HoldPress(Pads.East);   // (a game waiting: let go, the question first)
+        card.Light = v.Th.Id.EndsWith("-light"); card.Chose = AskChoose; card.Hovered = i => { card.Sel = i; card.InvalidateVisual(); };
+        Snap(); card.IsVisible = true; DriveCard(n);
+    });
     void DriveCard(int n)
     {
         if (n == driveAsk) return; driveAsk = n;
@@ -140,7 +151,7 @@ public sealed partial class LibraryWindow
     }
     void DriveChoose(int i)
     {
-        try { File.WriteAllText(OasisPlay.Start.DriveFile, i == 0 ? "retry" : "without"); } catch (Exception e) { Ui.Log("library: drive answer: " + e.Message); }
+        driveAnswer = i == 0 ? "retry" : "without";
     }
     /// a button or key while getting ready: only a question takes them
     void StartingPress(int b)
@@ -160,8 +171,6 @@ public sealed partial class LibraryWindow
         string s = ""; try { if (File.Exists(startFile)) s = File.ReadAllText(startFile!).Trim(); } catch { }
         bool gone = false;
         if (startWorker > 0) try { gone = Process.GetProcessById(startWorker).HasExited; } catch { gone = true; }
-        if (s.StartsWith("@drive") && !gone && int.TryParse(s[6..], out var dn)) { startAt = DateTime.Now; DriveCard(dn); }   // (waits as long as it takes)
-        else if (driveAsk > 0) { driveAsk = 0; card.EndAsk(); }
         if (s == "@done" || gone || DateTime.Now - startAt > TimeSpan.FromMinutes(25)) { if (card.Asking) Answer("later"); StartingEnd(gone && s != "@done" ? "starter gone" : "done"); return; }
         if (s != "" && !s.StartsWith('@') && !card.Asking) card.Say(s);
         if (snapTick++ % 5 == 0) Snap();

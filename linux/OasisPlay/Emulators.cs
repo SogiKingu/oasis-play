@@ -157,6 +157,7 @@ public class RetroArch : Emulator
     {
         var cmd = what switch { "Save" => "SAVE_STATE", "Load" => "LOAD_STATE", "Fast" => "FAST_FORWARD", "Shot" => "SCREENSHOT", "Fps" => "FPS_TOGGLE", "Mute" => "MUTE", "Restart" => "RESET", "Close" => "QUIT", _ => "" };
         if (cmd != "") Send(cmd);
+        if (what == "Disc") foreach (var c in new[] { "DISK_EJECT_TOGGLE", "DISK_NEXT", "DISK_EJECT_TOGGLE" }) { Send(c); Thread.Sleep(400); }   // (eject, the next disc, close the tray)
     }
     public override void Slot(int from, int to) { Send(to < from ? "STATE_SLOT_MINUS" : "STATE_SLOT_PLUS", Math.Abs(to - from)); Thread.Sleep(80); }
     public override void Rewind(bool on) { }
@@ -192,7 +193,7 @@ public class RetroArch : Emulator
 // ---------------- emulators driven by their keyboard shortcuts ----------------
 public abstract class KeysEmulator : Emulator
 {
-    protected string PauseKey = "", SaveKey = "", LoadKey = "", SlotNextKey = "", SlotPrevKey = "", RewindKey = "", FastKey = "", ShotKey = "", RestartKey = "", MuteKey = "", FpsKey = "";
+    protected string PauseKey = "", SaveKey = "", LoadKey = "", SlotNextKey = "", SlotPrevKey = "", RewindKey = "", FastKey = "", ShotKey = "", RestartKey = "", MuteKey = "", FpsKey = "", DiscKey = "";
     public override void Prepare() => Keyboard.Open();
     /// keys go to the window in front: after our menu, the game window gets the keyboard back first
     public override void Refocus() { if (Proc != null) { Desktop.Focus(Tree()); Thread.Sleep(300); } }
@@ -216,6 +217,7 @@ public abstract class KeysEmulator : Emulator
             case "Load": Keyboard.Tap(LoadKey); break;
             case "Fast": if (FastHold) { fastDown = !fastDown; Keyboard.Key(FastKey, fastDown); } else Keyboard.Tap(FastKey); break;   // (Dolphin: held until turned off)
             case "Shot": Keyboard.Tap(ShotKey); break;
+            case "Disc": Keyboard.Tap(DiscKey); break;
             case "Fps": Keyboard.Tap(FpsKey); break;
             case "Mute": Keyboard.Tap(MuteKey); break;
             case "Restart": Keyboard.Tap(RestartKey); break;
@@ -239,7 +241,7 @@ public abstract class KeysEmulator : Emulator
     public override string? NotHere(string id)
     {
         if (id == "Fps" && FpsCounter.Ready) return null;   // our own counter, in every emulator
-        string key = id switch { "Save" => SaveKey, "Load" => LoadKey, "Slot" => SlotNextKey, "Rewind" => RewindKey, "Fast" => FastKey, "Shot" => ShotKey, "Fps" => FpsKey, "Mute" => MuteKey, "Restart" => RestartKey, _ => "x" };
+        string key = id switch { "Save" => SaveKey, "Load" => LoadKey, "Slot" => SlotNextKey, "Rewind" => RewindKey, "Fast" => FastKey, "Shot" => ShotKey, "Fps" => FpsKey, "Mute" => MuteKey, "Restart" => RestartKey, "Disc" => DiscKey, _ => "x" };
         return key != "" ? null : Hints.TryGetValue(id, out var h) ? h : NotAvailable;
     }
 
@@ -276,7 +278,7 @@ public class DuckStation : KeysEmulator
     {
         // the keys of DuckStation's [Hotkeys] (same settings as Windows)
         PauseKey = "space"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; RewindKey = "r";
-        FastKey = "f12"; ShotKey = "f10"; RestartKey = "f9"; MuteKey = "f8"; Hints["Fps"] = FpsOn;
+        FastKey = "f12"; ShotKey = "f10"; RestartKey = "f9"; MuteKey = "f8"; DiscKey = "escape"; Hints["Fps"] = FpsOn;
         Ini = Path.Combine(Home, ".local/share/duckstation/settings.ini");
     }
     public override void Start(int slot, bool resume = false) { if (resume) Launch(Exe, "-batch", "-fullscreen", "-resume", "--", Rom); else Launch(Exe, "-batch", "-fullscreen", "--", Rom); }
@@ -305,7 +307,7 @@ public class Pcsx2 : KeysEmulator
     public Pcsx2()
     {
         // the keys of PCSX2's [Hotkeys] (same settings as Windows); no rewind, mute or restart key there
-        PauseKey = "space"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f8";
+        PauseKey = "space"; SaveKey = "f2"; LoadKey = "f4"; SlotNextKey = "f7"; SlotPrevKey = "f6"; FastKey = "tab"; ShotKey = "f8"; DiscKey = "escape";
         Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute; Hints["Restart"] = NoRestart;
         Ini = Path.Combine(Home, ".config/PCSX2/inis/PCSX2.ini");
     }

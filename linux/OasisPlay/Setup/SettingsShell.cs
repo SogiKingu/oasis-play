@@ -577,6 +577,8 @@ public partial class SettingsView
                 var eb = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(Ds.RSmall), Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
                 // (what runs the system: RetroArch's icon for a system played through its core, PSP included: EmuIcons.Runner)
                 if (EmuIcons.For(e) is { } ei) { var im = new Image { Source = ei, Stretch = Stretch.Uniform, Width = 40, Height = 40 }; RenderOptions.SetBitmapInterpolationMode(im, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality); eb.Child = im; }
+                // (Linux: an AppImage's own picture is inside it, which is never opened for it: the one the emulator's own page shows)
+                else if (HasPic($"emus/{EmuIcons.Runner(e)}.webp")) eb.Child = new Image { Source = Pic($"emus/{EmuIcons.Runner(e)}.webp"), Stretch = Stretch.Uniform, Width = 40, Height = 40 };
                 else { eb.Background = ShGlass; eb.BorderBrush = ShLine; eb.BorderThickness = new Thickness(1); eb.Child = Ico(0xf11b, Ds.IconM, ShText2); }
                 ToolTip.SetTip(eb, EmuIcons.Runner(e)); DockPanel.SetDock(eb, Dock.Left); row.Children.Add(eb);
                 var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);

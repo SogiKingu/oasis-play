@@ -144,7 +144,7 @@ public class App : Application
                 pw.Show();
             }
             else if (mode == "library") Library.LibraryWindow.Start(d);   // Oasis Play's own game browser (phase 0, to try it beside ES-DE: Library/LibraryWindow.cs)
-            else if (mode == "play") Start.Run(d, Args);   // the "Oasis Play" icon: the start screen, the steps behind it, then the game browser (Start.cs)
+            else if (mode == "play") d.MainWindow = new StartWindow();   // (oasis-play play --shot <png>: the old start screen's look; else the games opened already, Main)
             // (a PC that already has Oasis Play: the setup's first page is "Update and repair", Setup/SetupFound.cs; FoundWindow is no longer opened)
             else if (mode is "setup" or "settings") d.MainWindow = new Setup.SetupHostWindow();   // the setup window (same pages as Windows)
             else if (mode == "uninstall") d.MainWindow = Setup.Uninstall.Window();   // Settings' "Remove Oasis Play": the program only, or everything
@@ -309,23 +309,25 @@ public static class Program
         if (args.FirstOrDefault() == "play")
         {
             // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)
-            // a new Oasis Play: asked first, before anything else ("Update now" / "Go on without it", Setup/UpdateAsk.cs; in its own process,
-            // the program's file is replaced after). --update: chosen already (the games screen's menu). Then it goes in and starts again as itself.
-            bool update = args.Contains("--update");
-            // (the question itself is on the games' own card now, as they open blurred: Start.Run --ask-update, Library/LibraryStarting.cs)
-            if (update && Setup.SelfUpdate.Install())
+            // already open, or a second click while the first one is still getting ready: only one goes on (Start.cs)
+            if (!args.Contains("--shot") && (Start.EsDeOpen() || !Start.TakeLock())) { Ui.Log("play: already starting or open"); return 0; }
+            // a new Oasis Play downloaded behind the games: it goes in now, in seconds, and starts as itself ("What's new" over the games).
+            // --update: "Update now" in the games (LibraryWindow.UpdateNow), the same way
+            if (!args.Contains("--shot") && Setup.SelfUpdate.Staged() != null && Setup.SelfUpdate.Install())
             {
+                Start.DropLock();
                 var again = new System.Diagnostics.ProcessStartInfo(Path.Combine(Paths.Root, "Tools", "oasis-play")) { UseShellExecute = false };
                 foreach (var a in args) if (a != "--update") again.ArgumentList.Add(a);
                 System.Diagnostics.Process.Start(again); return 0;
             }
-            // already open, or a second click while the first one is still getting ready: only one goes on (Start.cs)
-            if (!args.Contains("--shot") && (Start.EsDeOpen() || !Start.TakeLock())) { Ui.Log("play: already starting or open"); return 0; }
             // ES-DE's program, from before Oasis Play had its own game browser (0.23): removed (it is closed now). Its data stays in
             // ES-DE/ES-DE: game lists, favourites, last played, settings, downloaded_media (the browser reads them)
             try { if (File.Exists(Paths.EsDe)) { File.Delete(Paths.EsDe); Ui.Log("play: ES-DE's program removed (its data stays)"); } } catch (Exception e) { Ui.Log("play: ES-DE: " + e.Message); }
             Handheld.BeforeGames();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and the games); the games' text larger on the device's own screen (Settings > Playing)
-            // the rest behind the start screen (Start.Steps): the saves, the settings guard, the game lists, "Who are you?", then the game browser
+            // the games screen's look of this version, when the update's package had it (pictures of new tiles): a copy, before the games read it
+            if (Setup.SelfUpdate.ThemeHere) try { Setup.SelfUpdate.Theme(); } catch (Exception e) { Ui.Log("theme: " + e.Message); }
+            // the rest behind the games (Start.Steps): the saves, the settings guard, the game lists, "Who are you?"
+            if (!args.Contains("--shot")) { Start.Browser(args); return 0; }
         }
         // the "Settings" tile in ES-DE (Players.SyncSettingsTile): the helper on its own (ES-DE closes, Settings, then the games again), this ends now
         // the "Exit" tile: the same helper, which only closes ES-DE (like its Quit)
@@ -357,7 +359,7 @@ public static class Program
             if (args.Contains("--auto"))   // when Oasis Play opens, in the background: cheat lists for new games (weekly: newest lists), saves to the backup folder
             {
                 try { Setup.CheatUpdate.Run(false, true); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
-                try { Setup.SaveBackup.Backup(); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+                if (!args.Contains("--no-saves")) try { Setup.SaveBackup.Backup(); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
                 try { Setup.SelfUpdate.Check(); } catch (Exception e) { Ui.Log("update: " + e.Message); }   // a new Oasis Play: downloaded now, in next time
                 try { Setup.EmuUpdate.Check(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions: the same
                 return 0;

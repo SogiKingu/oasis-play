@@ -328,6 +328,8 @@ public static class SelfUpdate
     static string ThemeWanted { get { try { using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("theme-stamp.txt"); return s == null ? "" : new StreamReader(s).ReadToEnd().Trim(); } catch { return ""; } } }
     static string ThemeHave { get { try { var f = Path.Combine(ThemeDir, "oasis-stamp.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } } }
     /// this version's pictures are not in Tools/esde-theme yet (a release build; the first start on 0.23.1 too: they were in ES-DE's theme folder)
+    /// it came with the update's package and only has to be copied (no download)
+    public static bool ThemeHere { get { try { var f = Path.Combine(ThemeStaged, "oasis-stamp.txt"); if (!File.Exists(f)) return false; if (ThemeOld() && File.ReadAllText(f).Trim() == ThemeWanted) return true; DropStagedTheme(); return false; } catch { return false; } } }
     public static bool ThemeOld() => IsRelease && ThemeWanted != "" && ThemeHave != ThemeWanted;
     public static void Theme()
     {

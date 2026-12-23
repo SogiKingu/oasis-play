@@ -254,12 +254,19 @@ public partial class SettingsView
         if (!OperatingSystem.IsWindows()) all = all.Where(d => d.RootDirectory.FullName is "/" or "/home" || System.Text.RegularExpressions.Regex.IsMatch(d.RootDirectory.FullName, "^/(run/media|media|mnt|var/run/media)/"));
         return all.ToList();
     }
-    static string SuBase(DriveInfo d) { var r = d.RootDirectory.FullName; return r == "/" || Home.StartsWith(r.TrimEnd('/', '\\') + Path.DirectorySeparatorChar) ? Home : r; }
+    static string SuBase(DriveInfo d) { var r = d.RootDirectory.FullName; r = r.TrimEnd('/', '\\') + Path.DirectorySeparatorChar; return r == "/" || Home.StartsWith(r) || RealHome.StartsWith(r) ? Home : d.RootDirectory.FullName; }
+    /// the home folder where it really is: Bazzite and other Fedora Atomic systems have /home as a link to /var/home, and the drive is listed as /var/home
+    static readonly string RealHome = Real();
+    static string Real()
+    {
+        try { if (!OperatingSystem.IsWindows() && Home.StartsWith("/home/") && Directory.ResolveLinkTarget("/home", true) is { } t) return t.FullName.TrimEnd('/') + Home[5..]; } catch { }
+        return Home;
+    }
     Border SuDriveCard(DriveInfo d, string? badge, bool on, Action press)
     {
         var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc, IsVisible = on, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var ring = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(3), BorderBrush = on ? ShAcc : ShText3, Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center, Child = dot };
-        var root = d.RootDirectory.FullName; bool sys = root is "/" || OperatingSystem.IsWindows() && root.StartsWith(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:");
+        var root = d.RootDirectory.FullName; bool sys = !OperatingSystem.IsWindows() && SuBase(d) == Home || OperatingSystem.IsWindows() && root.StartsWith(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:");
         string name = sys ? Tr("قرص الجهاز", "System drive") : (d.VolumeLabel is { Length: > 0 } vl && vl != root ? vl : Path.GetFileName(root.TrimEnd('/', '\\')) is { Length: > 0 } fn ? fn : Tr("القرص", "Drive"));
         long free = 0, total = 1; try { free = d.AvailableFreeSpace; total = Math.Max(1, d.TotalSize); } catch { }
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };

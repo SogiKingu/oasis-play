@@ -75,7 +75,7 @@ public sealed class WhoLook
     {
         var cs = new StackPanel { Spacing = 4, Width = 132 };
         cs.Children.Add(ringed);
-        if (locked) cs.Children.Add(Tx("🔒", Ds.Caption, Text2, default, true));
+        if (locked) { var lk = Setup.SettingsView.Ico(0xf023, Ds.IconS, Text2); lk.HorizontalAlignment = HorizontalAlignment.Center; cs.Children.Add(lk); }   // (the players page's lock; the emoji was yellow on Windows)
         cs.Children.Add(Tx(name, Ds.Label, faded ? Text2 : Text, Ds.Medium, true));
         if (tag != "") cs.Children.Add(Tx(tag, Ds.Caption, tagInk ?? (faded ? Warn : Text2), Ds.Medium, true));
         return new Border { Padding = new Thickness(6, 8), CornerRadius = new CornerRadius(Ds.RCard), Background = Brushes.Transparent, Child = cs, Cursor = new Cursor(StandardCursorType.Hand), Tag = ringed };

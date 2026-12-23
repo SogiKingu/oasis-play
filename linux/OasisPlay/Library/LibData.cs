@@ -356,6 +356,8 @@ public static class LibData
         var gl = Path.Combine(EsData, "gamelists", sys.Name, "gamelist.xml");
         try
         {
+            lock (Setup.GameList.Gate)   // (the start's jobs may be making the lists again)
+            {
             var doc = new XmlDocument { PreserveWhitespace = true }; doc.Load(gl);
             foreach (XmlElement e in doc.SelectNodes("/gameList/game")!)
             {
@@ -363,6 +365,7 @@ public static class LibData
                 change(doc, e);
                 var tmp = gl + ".tmp"; doc.Save(tmp); System.IO.File.Move(tmp, gl, true);
                 return true;
+            }
             }
             Ui.Log($"library: {g.Rel} not in {gl}");
         }

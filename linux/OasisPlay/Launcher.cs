@@ -551,6 +551,7 @@ public class GameSession
             case "Load": emu.Do("Load"); Resume(); break;
             case "Rewind": Resume(); Rewind(); break;
             case "Fast": Resume(); emu.Do("Fast"); FpsCounter.FastToggled(); break;
+            case "Disc": Resume(); emu.Do("Disc"); break;   // (the next disc in RetroArch; DuckStation and PCSX2: their own menu, Change Disc)
             case "Shot": emu.Do("Shot"); Resume(); break;
             case "Fps": if (FpsCounter.Ready) FpsCounter.Toggle(); else emu.Do("Fps"); Resume(); break;
             case "Mute": emu.Do("Mute"); Resume(); break;

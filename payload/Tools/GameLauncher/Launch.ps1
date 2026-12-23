@@ -750,7 +750,7 @@ switch ($Emu) {
     $spec.Pause = 'p'; $spec.Save = 'shift+f1'; $spec.Load = 'f1'; $spec.FastForward = 'tab'; $spec.Restart = 'h'
     $spec.Hints['Slot'] = 'melonDS here keeps one save state per game|melonDS هنا يحفظ حالة وحدة لكل لعبة'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Mute'] = $hNoMute
-    $spec.Hints['Fps'] = 'melonDS has no FPS counter|melonDS ما فيه عداد فريمات'; $spec.Hints['Screenshot'] = 'melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة'
+    $spec.Hints['Fps'] = 'melonDS has no FPS counter|melonDS ما فيه عداد فريمات'; $spec.Hints['Shot'] = 'melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة'
     $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
   }
   'flycast' {   # keys set in its mappings\SDL_Keyboard.cfg by the settings guard

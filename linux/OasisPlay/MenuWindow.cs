@@ -300,6 +300,9 @@ public partial class MenuWindow : Window
         if (deadline != null) { int m = (int)Math.Max(0, Math.Ceiling((deadline.Value - DateTime.Now).TotalMinutes)); rows[0].Hint = $"{Players.Minutes(m, true)} of play time left|باقي لك {Players.Minutes(m, false)} من وقت اللعب"; }
         // the game's manual (Manual.cs): "Game Manual" after Game Settings, only when there is one (like Windows)
         if (manual != "") rows.Insert(rows.FindIndex(r => r.Id == "Settings") + 1, new() { Id = "Manual", En = "Game Manual", Ar = "دليل اللعبة", Hint = "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة" });
+        // a game of several discs (as Watch.ps1 / Launch.ps1 tell them)
+        if (System.Text.RegularExpressions.Regex.IsMatch(game, @"\.m3u$|\(Disc \d", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            rows.Insert(rows.FindIndex(r => r.Id == "Fast") + 1, new() { Id = "Disc", En = "Swap Disc", Ar = "تبديل القرص", Hint = "Use when the game asks for the next disc|استخدمه لما اللعبة تطلب القرص الثاني" });
         var cr = rows.First(r => r.Id == "Cheats");
         if (cheats != null && cheats.items.Count > 0)
         {
@@ -690,6 +693,7 @@ public static class Prompts
         var u = new Uri($"avares://oasis-play/Assets/prompts/{Set}/{name}.png");
         b = Avalonia.Platform.AssetLoader.Exists(u) ? new Bitmap(Avalonia.Platform.AssetLoader.Open(u)) : null; cache[key] = b; return b;
     }
+    /// (the buttons 1.8 times the words, as Windows' Rich in Menu.cs: 1.2 of the font's line, which is 1.5 of its size)
     public static StackPanel Rich(string text, double size, IBrush fg, bool rtl)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center };
@@ -699,7 +703,7 @@ public static class Prompts
         {
             if (!Map.TryGetValue(text[i], out var n)) continue;
             Txt(text.Substring(st, i - st)); st = i + 1;
-            var img = Get(n); if (img != null) sp.Children.Add(new Image { Source = Ds.Tint(img, Ds.ColorOf(fg)) ?? img, Width = size * 1.2, Height = size * 1.2, Margin = new Thickness(size * 0.15, 0) }); else Txt(text[i].ToString());
+            var img = Get(n); if (img != null) sp.Children.Add(new Image { Source = Ds.Tint(img, Ds.ColorOf(fg)) ?? img, Width = size * 1.8, Height = size * 1.8, Margin = new Thickness(size * 0.18, 0) }); else Txt(text[i].ToString());
         }
         Txt(text.Substring(st));
         return sp;

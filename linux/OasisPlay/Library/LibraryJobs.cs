@@ -10,14 +10,13 @@
 // the first start's controller check, emulator updates downloading ("What's new" after an update opens by itself: NewsNotice). A new Oasis Play is one line in the top bar ("Update ready"), which
 // opens the question (the card, LibraryStarting.cs): "Update now" closes the games, puts it in (StartGames.exe apply, seconds) and opens
 // them again where they were (UpdateNow); "Later": Windows puts it in by itself when the games close (ApplyOnClose) or before they open
-// next (StartGames.exe), in seconds, no setup pages. Linux: at its next start, as before.
+// next (StartGames.exe), in seconds, no setup pages. Linux: at its next start (App.cs "play").
 // A game picked waits only for what it needs (WaitToPlay: the words over the games say what for, then it starts by itself, ○ lets it
 // go): "Who are you?" and the settings guard (every game); its own emulator while a new version of it goes in (the other systems play);
 // its own saves, fetched first (seconds; offline it starts with this PC's and the card says so).
 // The game lists read again when a job changed them (a new language, the Arabic copies, another player's favourites), once nothing
 // is open over the games.
-// Linux: its start (Start.cs, oasis-play play) still opens the games blurred with the card while its steps run (all C#, they make the
-// game lists before the games read them); the notices, the update line and the play hook are here for it too.
+// Linux: the same since 0.30 (LinuxJobsRun: Start.cs Steps, all C#; until then the games came up blurred and waited for them).
 // Tests: OASIS_START_FAKE=1 runs no script, each job waits as long as it took on the real PC instead (or only the jobs listed:
 // OASIS_START_FAKE=saves,who,steam,emulators,update); OASIS_TIMING=1 writes the marks (Timing.cs: "game: picked" .. "game: launcher
 // started" is the time from a pick to the game); OASIS_FAKE_SAC=on, OASIS_FAKE_UPDATE=<version> show their notice and line;
@@ -101,6 +100,7 @@ public sealed partial class LibraryWindow
     /// what holds this game now (null: it starts, and from now its emulator and save folders are its own until it ends)
     string? Holds(GameRun r)
     {
+        if (blocking.TryGetValue("drive", out var drive)) return drive;   // (Linux: the saves' folders are being put on their drive, or it is asked about: nothing comes into them yet)
         if (blocking.TryGetValue("who", out var who)) return who;
         // its saves first (Windows' start: the rest of them come behind the games), asked at once: they come while the rest is waited for
         // (after "Who are you?": the player's own folder is one of them)
@@ -147,19 +147,51 @@ public sealed partial class LibraryWindow
         if (OperatingSystem.IsWindows())
         {
             // the saves: the whole sync on a thread of its own (a game fetches its own first meanwhile: Setup/SaveSync.cs)
-            bool fakeSaves = FakeJob("saves");
-            try { Setup.SaveSync.Begin(fakeSaves); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
-            new Thread(() =>
-            {
-                Timing.Mark("job: saves (whole sync, behind the games)"); var sw = Stopwatch.StartNew();
-                Setup.SaveSync.Full(fakeSaves);
-                Ui.Log($"start: saves {sw.ElapsedMilliseconds} ms"); Timing.Mark($"job: saves done ({sw.ElapsedMilliseconds} ms)");
-                if (Setup.SaveConflicts.TakeNotice() is { } cn) Notify(cn, ms: 15000);
-                if (ListsStamp() != listsAtStart) Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (another player's lists came down)
-            }) { IsBackground = true, Name = "saves" }.Start();
+            try { Setup.SaveSync.Begin(FakeJob("saves")); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+            WholeSync();
             new Thread(() => { try { WinJobsRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = true, Name = "start jobs" }.Start();
         }
-        else blocking.Clear();   // (Linux: its steps ran in Start.cs before these games)
+        else
+        {
+            blocking["drive"] = blocking["emu"] = Lang.Tr("جاري التجهيز …", "Getting ready …");
+            try { Setup.SaveSync.Begin(FakeJob("saves")); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+            // (not cut in the middle when the window goes: it writes the emulators' settings; a second or two)
+            new Thread(() => { try { LinuxJobsRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = false, Name = "start jobs" }.Start();
+        }
+    }
+    void WholeSync() => new Thread(() =>
+    {
+        Timing.Mark("job: saves (whole sync, behind the games)"); var sw = Stopwatch.StartNew();
+        Setup.SaveSync.Full(FakeJob("saves"));
+        Ui.Log($"start: saves {sw.ElapsedMilliseconds} ms"); Timing.Mark($"job: saves done ({sw.ElapsedMilliseconds} ms)");
+        if (Setup.SaveConflicts.TakeNotice() is { } cn) Notify(cn, ms: 15000);
+        if (ListsStamp() != listsAtStart) Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (another player's lists came down)
+    }) { IsBackground = true, Name = "saves" }.Start();
+    /// Linux: what Start.cs did before the games opened, in the order it had, but the saves beside it as on Windows
+    void LinuxJobsRun(bool who)
+    {
+        var sw = Stopwatch.StartNew(); var lists = ListsStamp(); bool synced = false; bool closed = false;
+        Dispatcher.UIThread.Post(() => Closed += (_, _) => closed = true);
+        void Read() { if (ListsStamp() == lists) return; lists = ListsStamp(); Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }
+        try
+        {
+            OasisPlay.Start.Steps(s => { if (blocking.ContainsKey("drive")) blocking["drive"] = s; blocking["emu"] = s; }, DriveAsk,
+                () => closed ? "without" : driveAnswer, () => { synced = true; blocking.TryRemove("drive", out _); WholeSync(); }, () => blocking.TryRemove("emu", out _));
+        }
+        finally { blocking.TryRemove("drive", out _); blocking.TryRemove("emu", out _); if (!synced) WholeSync(); Thread.CurrentThread.IsBackground = true; }
+        Ui.Log($"start: settings and lists {sw.ElapsedMilliseconds} ms"); Read();
+        // who plays (accounts on): "Who are you?" in its own window over the games (after "What's new"), their favourites and last played after it
+        if (who)
+        {
+            try { newsShown?.WaitForExit(30 * 60000); } catch { }
+            while (running != null && !closed) Thread.Sleep(200);   // (the controller check from its notice: one window at a time)
+            var done = new ManualResetEventSlim();
+            Dispatcher.UIThread.Post(() => { Run(Lang.Tr("اختار مين يلعب …", "Pick who is playing …"), (Environment.ProcessPath!, new List<string> { "who" }), done.Set); if (running == null) done.Set(); });
+            done.Wait();
+        }
+        try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
+        blocking.TryRemove("who", out _); Read();
+        OasisPlay.Start.After(); Timing.Mark("jobs: all done");
     }
     static bool FakeJob(string job) { var f = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? ""; return f == "1" || f.Split(',').Contains(job); }
     static readonly long listsAtStart = ListsStamp();
@@ -175,7 +207,7 @@ public sealed partial class LibraryWindow
             warn: true, act: () => { try { Process.Start(new ProcessStartInfo("windowsdefender://smartapp/") { UseShellExecute = true }); } catch { WinJobs.Open("windowsdefender:"); } }, ms: 30000);
     }
     /// after an update: what is new, in front by itself (Windows: Show-WhatsNew.ps1 over the whole screen, as the updater showed it before the
-    /// games opened at once; Linux: its start shows it before the games, Start.cs). The games wait under it: the controller is ignored meanwhile
+    /// games opened at once; Linux: oasis-play whatsnew, the same way). The games wait under it: the controller is ignored meanwhile
     /// (Run), "Who are you?" comes after it (the "who" step waits for newsShown). It clears the mark itself. Not started (an offscreen test, no
     /// script): the notice, as before (Show-WhatsNew.ps1 -Window / whatsnew --window from a click).
     Process? newsShown;
@@ -193,6 +225,11 @@ public sealed partial class LibraryWindow
                 Watch(p, null); DispatcherTimer.RunOnce(() => { if (running == p) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(4));
                 return;
             }
+        }
+        if (OperatingSystem.IsLinux() && !Offscreen)
+        {
+            Run(Lang.Tr("يفتح وش الجديد …", "Opening what's new …"), (Environment.ProcessPath!, new List<string> { "whatsnew" })); newsShown = running;
+            if (newsShown != null) return;
         }
         Notify(Lang.Tr($"تحدّث Oasis Play{(to != "" ? " إلى " + to : "")}: اضغط هنا وشوف الجديد", $"Oasis Play is updated{(to != "" ? " to " + to : "")}: click here to see what's new"), act: () =>
         {

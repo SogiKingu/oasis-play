@@ -482,7 +482,12 @@ namespace GameLauncher
         static void Txt(Graphics g, string s, float px, bool bold, Color c, RectangleF r, int align)
         {
             if (string.IsNullOrEmpty(s)) return;
-            if (Rich.Has(s) && align == 0) { using (var f = UiFont.Get(px, bold)) using (var b = new SolidBrush(c)) Rich.Draw(g, s, f, b, r, Rtl); return; }
+            if (Rich.Has(s))   // (in the middle or at the end too: the hint line under a page's rows had the bare signs)
+                using (var f = UiFont.Get(px, bold)) using (var b = new SolidBrush(c))
+                {
+                    float w = align == 0 ? 0 : Math.Max(0, r.Width - Rich.Width(g, s, f)) / (align == 1 ? 2 : 1);
+                    Rich.Draw(g, s, f, b, new RectangleF(Rtl ? r.X : r.X + w, r.Y, r.Width - w, r.Height), Rtl); return;
+                }
             var fmt = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
             if (Rtl) fmt.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
             fmt.Alignment = align == 0 ? StringAlignment.Near : align == 1 ? StringAlignment.Center : StringAlignment.Far;

@@ -67,6 +67,13 @@ public partial class MenuWindow
         try
         {
             var es = System.IO.Path.Combine(Paths.Root, "ES-DE", "ES-DE");
+            var cs = System.IO.Path.Combine(es, "custom_systems", "es_systems.xml");
+            XmlDocument? list = null; if (File.Exists(cs)) { list = new XmlDocument(); list.Load(cs); }
+            // the lists and pictures go by the system's name ("psx"), the games by their own folder ("Games/PS1"): its name from the systems
+            // list, as on Windows (without it: no cover, no picture behind the menu and the folder's name for the system's)
+            if (list != null && sys != "" && !Directory.Exists(System.IO.Path.Combine(es, "downloaded_media", sys)))
+                foreach (XmlElement s in list.SelectNodes("/systemList/system")!)
+                    if (s["name"] != null && s["path"] != null && string.Equals(System.IO.Path.GetFileName(s["path"]!.InnerText.Trim().TrimEnd('/', '\\')), sys, StringComparison.OrdinalIgnoreCase)) { sys = s["name"]!.InnerText; break; }
             var gl = System.IO.Path.Combine(es, "gamelists", sys, "gamelist.xml");
             if (File.Exists(gl))
             {
@@ -74,11 +81,9 @@ public partial class MenuWindow
                 foreach (XmlElement g in doc.SelectNodes("/gameList/game")!)
                     if ((g["path"]?.InnerText ?? "").Replace('\\', '/').EndsWith("/" + file)) { var n = g["name"]?.InnerText; if (!string.IsNullOrWhiteSpace(n)) gName = n.Trim(); break; }
             }
-            var cs = System.IO.Path.Combine(es, "custom_systems", "es_systems.xml");
-            if (File.Exists(cs))
+            if (list != null)
             {
-                var doc = new XmlDocument(); doc.Load(cs);
-                foreach (XmlElement s in doc.SelectNodes("/systemList/system")!) if (s["name"]?.InnerText == sys) { gSys = s["fullname"]?.InnerText ?? sys; break; }
+                foreach (XmlElement s in list.SelectNodes("/systemList/system")!) if (s["name"]?.InnerText == sys) { gSys = s["fullname"]?.InnerText ?? sys; break; }
             }
             string? Find(string kind) { foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = System.IO.Path.Combine(es, "downloaded_media", sys, kind, stem + e); if (File.Exists(p)) return p; } return null; }
             gCover = Find("covers"); gShot = Find("screenshots") ?? Find("titlescreens") ?? Find("fanart"); gShotBmp = null;
@@ -103,7 +108,7 @@ public partial class MenuWindow
     {
         ["Resume"] = ("Back to game", "ارجع للعبة", "play"), ["Save"] = ("Save your spot", "احفظ مكانك", "save"), ["Load"] = ("Load a saved spot", "رجّع مكان محفوظ", "load"),
         ["Slot"] = ("Save Slot", "خانة الحفظ", "slot"), ["Rewind"] = ("Rewind", "ترجيع", "rewind"), ["Fast"] = ("Frame Unlock", "فك الفريمات", "fast"),
-        ["Shot"] = ("Screenshot", "لقطة شاشة", "camera"), ["Cheats"] = ("Cheats", "أكواد الغش", "cheat"), ["Settings"] = ("Game Settings", "إعدادات اللعبة", "gear"),
+        ["Disc"] = ("Swap disc", "بدّل القرص", "disc"), ["Shot"] = ("Screenshot", "لقطة شاشة", "camera"), ["Cheats"] = ("Cheats", "أكواد الغش", "cheat"), ["Settings"] = ("Game Settings", "إعدادات اللعبة", "gear"),
         ["Manual"] = ("Game Manual", "دليل اللعبة", "book"), ["Fps"] = ("Show FPS", "اعرض الفريمات", "fps"), ["Mute"] = ("Mute", "اكتم الصوت", "mute"),
         ["Restart"] = ("Restart the game", "ابدأ اللعبة من جديد", "restart"), ["Player"] = ("Switch player", "بدّل اللاعب", "player"), ["Close"] = ("Close the game", "اقفل اللعبة", "power"),
     };
@@ -116,6 +121,7 @@ public partial class MenuWindow
         ["slot"] = "M5 4 L19 4 L19 20 L5 20 Z M8 4 L8 9 L16 9 L16 4 M8 14 L16 14",
         ["rewind"] = "M11 6 L4 12 L11 18 Z M20 6 L13 12 L20 18 Z",
         ["fast"] = "M4 6 L11 12 L4 18 Z M13 6 L20 12 L13 18 Z",
+        ["disc"] = "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M14.5 12 A2.5 2.5 0 1 1 9.5 12 A2.5 2.5 0 1 1 14.5 12 Z",
         ["camera"] = "M5 7 L19 7 A2 2 0 0 1 21 9 L21 18 A2 2 0 0 1 19 20 L5 20 A2 2 0 0 1 3 18 L3 9 A2 2 0 0 1 5 7 Z M8 7 L10 4 L14 4 L16 7 M15.5 13.5 A3.5 3.5 0 1 1 8.5 13.5 A3.5 3.5 0 1 1 15.5 13.5 Z",
         ["cheat"] = "M8 6 L3 12 L8 18 M16 6 L21 12 L16 18 M14 4 L10 20",
         ["gear"] = "M15.2 12 A3.2 3.2 0 1 1 8.8 12 A3.2 3.2 0 1 1 15.2 12 Z M12 2 L12 5 M12 19 L12 22 M2 12 L5 12 M19 12 L22 12 M4.9 4.9 L7 7 M17 17 L19.1 19.1 M4.9 19.1 L7 17 M17 7 L19.1 4.9",
@@ -156,9 +162,11 @@ public partial class MenuWindow
     static IBrush Own(string hex) => new SolidColorBrush(Color.Parse(hex));
     static readonly IBrush White = Ui.B("#F4F1EC"), Ink = Ui.B("#1B1208"), Dim = Ui.B("#B9B2A8"), Sand = Own("#FFB062"), Red = Ui.B("#FF8A5C"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF"),
         SandFill = Own("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
+    // (Plex's own SemiBold for the strong words, as Windows' menu draws them: UiFont in Menu.cs; Ui.Font stops at Medium)
+    static readonly FontFamily Strong = new("avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic");
     static TextBlock T(string s, double size, IBrush fg, bool bold = false) => new()
     {
-        Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+        Text = s, FontSize = size, Foreground = fg, FontFamily = bold ? Strong : Ui.Font, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
         FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, TextAlignment = TextAlignment.Left, VerticalAlignment = VerticalAlignment.Center
     };
     static Control Rich(string s, double size, IBrush fg) => Prompts.Rich(s, size, fg, Rtl);
@@ -166,7 +174,7 @@ public partial class MenuWindow
     static Control Word(string s, double size, IBrush fg, bool bold, bool rtl)
     {
         if (s.IndexOfAny("✕○□△Ⓛ Ⓡ⇧⇩☰".Replace(" ", "").ToCharArray()) >= 0) { var r = Prompts.Rich(s, size * 0.9, fg, rtl); r.HorizontalAlignment = HorizontalAlignment.Left; return r; }
-        return new TextBlock { Text = s, FontSize = size, Foreground = fg, FontWeight = bold ? FontWeight.Medium : FontWeight.Normal, TextTrimming = rtl ? TextTrimming.CharacterEllipsis : TextTrimming.None,   // (the English is never cut: it is short)
+        return new TextBlock { Text = s, FontSize = size, Foreground = fg, FontFamily = bold ? Strong : Ui.Font, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = rtl ? TextTrimming.CharacterEllipsis : TextTrimming.None,   // (the English is never cut: it is short)
             FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, TextAlignment = TextAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     }
     /// the same brush, fainter
@@ -610,7 +618,7 @@ public partial class MenuWindow
         // the name: both languages side by side when they fit, else the Arabic over the English
         Control name;
         double room = w - 48 - (val ? 330 : 0);
-        if (!Both) name = new TextBlock { Text = Rtl ? r.Ar : r.En, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, FontSize = (Rtl ? r.Ar : r.En).Length > 46 ? 19 : 26, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeight.Medium, Foreground = fg, VerticalAlignment = VerticalAlignment.Center };
+        if (!Both) name = new TextBlock { Text = Rtl ? r.Ar : r.En, FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, FontSize = (Rtl ? r.Ar : r.En).Length > 46 ? 19 : 26, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontFamily = Strong, FontWeight = FontWeight.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center };
         else
         {
             var a = Word(r.Ar, 26, fg, true, true); var e = Word(r.En, 20, en, false, false); a.Measure(Size.Infinity); e.Measure(Size.Infinity);
