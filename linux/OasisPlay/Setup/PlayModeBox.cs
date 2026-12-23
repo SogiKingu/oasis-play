@@ -1,6 +1,6 @@
 // Settings > Playing > Quality > "While you play" (as the PowerShell Settings had it, installer/PlayMode.ps1 before 0.27; the work is done by
 // Tools/GameLauncher/play-mode.ps1 on Windows and PlayMode.cs on Linux when a game starts, and put back when it closes):
-//   the notifications quiet while playing (on by default), and on Windows apps the player picks closed while playing, opened again after.
+//   the notifications quiet while playing (on by default), and the apps the player picks closed while playing, opened again after.
 //   The apps offered: the ones running now that take the most memory (not Windows' own, not Oasis Play's), and the ones picked before.
 //   Every change is written at once to Tools/play-mode.json ({ "quiet": true, "close": [ { "name", "path" } ] }, the same file on both).
 using System.Diagnostics;
@@ -41,9 +41,10 @@ public partial class SettingsView
         KSwitchBox(page, OperatingSystem.IsWindows() ? Tr("سكّت إشعارات ويندوز وأنت تلعب", "Quiet Windows' notifications while you play") : Tr("سكّت الإشعارات وأنت تلعب", "Quiet the notifications while you play"),
             Tr("ترجع أول ما تقفل اللعبة.", "They come back as soon as the game closes."), qb);
         qb.IsCheckedChanged += (_, _) => { quiet = qb.IsChecked == true; Save(); };
-        if (!OperatingSystem.IsWindows()) return;   // (closing apps while playing is Windows' play-mode.ps1 only)
 
         var box = KBox(page, Tr("برامج تنقفل وأنت تلعب", "Apps closed while you play"), Tr("تنقفل مثل زر X وترجع بعد اللعبة. لو برنامج يبي يحفظ شي يبقى مفتوح، فما يضيع شي.", "Closed as with X, opened again after the game. An app that wants to save something stays open, so nothing is lost."));
+        bool can = OperatingSystem.IsWindows() || DesktopApps.IsKde;   // (elsewhere on Linux nothing can close an app as its X does: DesktopApps.cs)
+        if (OperatingSystem.IsLinux()) box.Children.Add(KSmall(Tr("هذا الخيار يشتغل على سطح مكتب KDE بس. على واجهات لينكس الثانية تبقى البرامج مفتوحة.", "Works on the KDE desktop only. On other Linux desktops the apps stay open.")));
         var list = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; box.Children.Add(list);
         var wait = KSmall(Tr("جاري قراية البرامج الشغّالة…", "Reading the apps running now…"), 15); list.Children.Add(wait);
         void Add(string path, string name, long mem)
@@ -67,13 +68,14 @@ public partial class SettingsView
             var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (name, path) in close.ToList()) { var r = running.FirstOrDefault(x => string.Equals(x.path, path, StringComparison.OrdinalIgnoreCase)); Add(path, name, r.path != null ? r.mem : 0); shown.Add(path); }
             foreach (var r in running) if (shown.Add(r.path)) Add(r.path, r.name, r.mem);
-            if (list.Children.Count == 0) list.Children.Add(KSmall(Tr("ما فيه برامج كبيرة شغّالة الحين.", "No big apps are running now."), 15));
+            if (list.Children.Count == 0 && can) list.Children.Add(KSmall(Tr("ما فيه برامج كبيرة شغّالة الحين.", "No big apps are running now."), 15));
         }));
     }
 
     /// the apps running now, biggest first (one line per program file, as PlayMode.ps1: Get-Process grouped by its Path), at most 8
     static List<(string path, string name, long mem)> RunningApps()
     {
+        if (OperatingSystem.IsLinux()) return DesktopApps.IsKde ? DesktopApps.Running().Take(8).Select(a => (a.Path, a.Name, a.Mem)).ToList() : new();
         var root = Paths.Root.TrimEnd('\\') + "\\"; var win = (Environment.GetEnvironmentVariable("windir") ?? @"C:\Windows").TrimEnd('\\') + "\\";
         var by = new Dictionary<string, (string name, long mem)>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())

@@ -592,7 +592,7 @@ function put(w) {
         catch (Exception e) { Ui.Log("screen: " + e.Message); }
     }
     public static void StopScreen() { if (OperatingSystem.IsLinux()) try { Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", "oasis-screen"); } catch { } }
-    static string Gdbus(string path, string method, params string[] a)
+    internal static string Gdbus(string path, string method, params string[] a)
     {
         var psi = new ProcessStartInfo("gdbus") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var x in new[] { "call", "--session", "--dest", "org.kde.KWin", "--object-path", path, "--method", method }.Concat(a)) psi.ArgumentList.Add(x);

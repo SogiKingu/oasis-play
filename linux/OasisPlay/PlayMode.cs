@@ -3,7 +3,7 @@
 //   KDE Plasma (Bazzite, SteamOS's desktop): its "Do not disturb" through org.freedesktop.Notifications.Inhibit, which holds only while the
 //   program that asked keeps its D-Bus connection open: the launcher runs as long as the game, so it keeps the connection (Kde) until Exit,
 //   and if it is stopped the pop-ups come back by themselves. Steam's Game Mode shows no desktop pop-ups anyway.
-//   Windows also closes apps the player picked: not on Linux yet.
+//   The apps the player picked are closed and opened again after, as on Windows (DesktopApps.cs; KDE only).
 //   What was changed is in <config>/play-mode-state.json until it is put back (Start.cs puts it back if a launcher was stopped halfway).
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -25,7 +25,7 @@ public static class PlayMode
         catch { return (-1, ""); }
     }
     static Connection? kde; static uint kdeCookie;
-    static bool IsKde => (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("KDE", StringComparison.OrdinalIgnoreCase) || Environment.GetEnvironmentVariable("KDE_FULL_SESSION") == "true";
+    static bool IsKde => DesktopApps.IsKde;
     static bool KdeQuiet()
     {
         try
@@ -42,17 +42,25 @@ public static class PlayMode
         }
         catch (Exception x) { Ui.Log("play mode: KDE: " + (x.InnerException ?? x).Message); return false; }
     }
+    /// the apps the player picked to close ({ "close": [ { "name", "path" } ] }; on Linux the path is the app's .desktop file)
+    static List<string> Picked() { try { return (JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "play-mode.json")))?["close"] as JsonArray ?? new()).Select(a => (string?)a?["path"] ?? "").Where(p => p.EndsWith(".desktop")).ToList(); } catch { return new(); } }
+    static readonly object gate = new(); static Task? closing;
+    static JsonObject State() { try { return JsonNode.Parse(File.ReadAllText(StateFile)) as JsonObject ?? new(); } catch { return new(); } }
+    static void Note(string key, JsonNode v) { lock (gate) { var o = State(); o[key] = v; Directory.CreateDirectory(Paths.Config); File.WriteAllText(StateFile, o.ToJsonString()); } }
     public static void Enter()
     {
         try
         {
-            if (!Quiet() || kde != null) return;
-            if (IsKde) { if (KdeQuiet()) Ui.Log("play mode: notifications quiet (KDE)"); return; }
-            if (File.Exists(StateFile)) return;
-            var (code, was) = Gs("get", "org.gnome.desktop.notifications", "show-banners"); if (code != 0 || was != "true") return;   // (not GNOME, or already off by the player)
-            if (Gs("set", "org.gnome.desktop.notifications", "show-banners", "false").code != 0) return;
-            Directory.CreateDirectory(Paths.Config); File.WriteAllText(StateFile, new JsonObject { ["banners"] = true }.ToJsonString());
-            Ui.Log("play mode: notifications quiet");
+            bool fresh = !File.Exists(StateFile);
+            if (Quiet() && kde == null)
+            {
+                if (IsKde) { if (KdeQuiet()) Ui.Log("play mode: notifications quiet (KDE)"); }
+                else if (fresh && Gs("get", "org.gnome.desktop.notifications", "show-banners") is (0, "true") && Gs("set", "org.gnome.desktop.notifications", "show-banners", "false").code == 0)   // (else not GNOME, or already off by the player)
+                { Note("banners", true); Ui.Log("play mode: notifications quiet"); }
+            }
+            // while the game starts (an app gets up to 5 seconds)
+            if (fresh && closing == null && Picked() is { Count: > 0 } l)
+                closing = Task.Run(() => { try { var gone = DesktopApps.Close(l); if (gone.Count > 0) Note("reopen", new JsonArray(gone.Select(g => (JsonNode?)g).ToArray())); } catch (Exception x) { Ui.Log("play mode: " + x.Message); } });
         }
         catch (Exception x) { Ui.Log("play mode: " + x.Message); }
     }
@@ -71,9 +79,12 @@ public static class PlayMode
         }
         try
         {
+            closing?.Wait(8000); closing = null;   // (a game closed at once: the apps first finish closing)
             if (!File.Exists(StateFile)) return;
-            if ((bool?)JsonNode.Parse(File.ReadAllText(StateFile))?["banners"] == true) { Gs("set", "org.gnome.desktop.notifications", "show-banners", "true"); Ui.Log("play mode: notifications back"); }
+            var st = State();
+            if ((bool?)st["banners"] == true) { Gs("set", "org.gnome.desktop.notifications", "show-banners", "true"); Ui.Log("play mode: notifications back"); }
             File.Delete(StateFile);
+            if (st["reopen"] is JsonArray ra) DesktopApps.Reopen(ra.Select(x => (string)x!));
         }
         catch (Exception x) { Ui.Log("play mode: " + x.Message); }
     }

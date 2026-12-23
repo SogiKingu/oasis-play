@@ -900,7 +900,7 @@ public partial class SettingsView : UserControl
                      $"Note: your screen runs at {hz} Hz. Without VRR (Adaptive Sync) on, games can stutter a little, RetroArch the most. To fix it, turn it on in System Settings › Display, or set the screen to 120 Hz there.")) + L;
             hzNote.IsVisible = true;
         }));
-        if (settings)   // "While you play": back to the spot, rewind, less lag; the notifications, and (Windows) the apps closed while playing (PlayModeBox.cs)
+        if (settings)   // "While you play": back to the spot, rewind, less lag; the notifications, and the apps closed while playing (PlayModeBox.cs)
         {
             var pl = KitPage(); titles[pl] = Tr("وأنت تلعب", "While you play"); pPlay = pl;
             PlayKit(pl); PlayModeKit(pl);
@@ -2255,6 +2255,7 @@ public partial class SettingsView : UserControl
         if (pg == "emus" && settings) ShowEmus();
         if (pg == "folders" && settings) { ShowEmus(); OpenFolders(); }   // settings --page folders: Systems and emulators > Folders
         if (pg == "storage" && settings) { ShowEmus(); OpenStorage(); }   // settings --page storage: Systems and emulators > Storage   // settings --page emus: "Systems and emulators" (SettingsHub.cs)
+        if (pg is "play" or "play:end" && settings && pPlay != null) { OpenFor(pPlay); if (pg == "play:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(1500)); }   // settings --page play: "While you play"
         if (pg is "handheld" or "handheld:end" && settings && pHandheld != null) { OpenFor(pHandheld); if (pg == "handheld:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page handheld[:end] (OASIS_FAKE_HANDHELD=device on a PC without a battery)
         if (pg == "repair" && settings) { BuildPages(); at = pages.IndexOf(pRepair!); ShowPage(); if (a.Contains("--fix")) Opened += (_, _) => DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(a.SkipWhile(x => x != "--fix").Skip(1).FirstOrDefault()), TimeSpan.FromSeconds(2)); }   // settings --page repair [--fix [media]]: Check and fix (--fix: presses "Fix"; media: «دوّر وحمّل»)
         var tpl = a.SkipWhile(x => x != "--player").Skip(1).FirstOrDefault();   // settings --page players --player <id | new> / --playstats: that window opens (to check the look)

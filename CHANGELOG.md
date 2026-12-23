@@ -31,6 +31,7 @@
 - إذا ملفات حفظك على قرص مو موصّل، ننتظرك توصّله قبل ما تفتح الألعاب (لينكس بس)
 - إذا ما اشتغلت اللعبة يطلع لك وش صار، وإذا ناقصها ملف نظام نفتح لك مجلده (لينكس بس)
 - إذا خلص التثبيت تفتح الألعاب بضغطة من نفس الصفحة (لينكس بس)
+- تقدر تختار برامج تنقفل وأنت تلعب وترجع بعد اللعبة، على سطح مكتب KDE (لينكس بس)
 
 **🐛 إصلاحات**
 - التاتش باد يرجع يفتح القائمة إذا فصلت يد التحكم ورجعت وسط اللعبة
@@ -85,6 +86,7 @@ For **Windows** and **Linux**, unless a point says one.
 - If your saves are on a drive that isn't connected, we wait for you to connect it before the games open (Linux only)
 - When a game doesn't start you see what happened, and if it needs a system file we open its folder for you (Linux only)
 - When the setup is done, one press on the same page opens your games (Linux only)
+- You can pick apps that close while you play and open again after the game, on the KDE desktop (Linux only)
 
 **🐛 Fixes**
 - The touchpad opens the menu again after a controller drops and comes back during a game
