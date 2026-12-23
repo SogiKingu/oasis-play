@@ -410,7 +410,7 @@ public static class Program
         {
             void Say(string m) { Console.WriteLine(m); Ui.Log(m); }
             Setup.GameList.Build(Say, force: true);
-            if (args.Contains("--info")) { Setup.GameList.Info(Say); Setup.GameList.Build(Say, force: true); Setup.Media.Covers(Say); }
+            if (args.Contains("--info")) { Setup.Media.Covers(Say); Setup.GameList.Info(Say); Setup.GameList.Build(Say, force: true); }
             Setup.Media.Copies(Say); Setup.GameList.Labels(Say); return 0;
         }
         if (args.FirstOrDefault() == "update-emu" && args.Length > 1)   // oasis-play update-emu <DuckStation|PCSX2|RPCS3|Cemu|Lichii|Dolphin|RetroArch>: the Settings "update" button

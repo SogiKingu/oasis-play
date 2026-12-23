@@ -78,6 +78,8 @@
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
     <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
     <!-- the game browser's themes that come with Oasis Play (Library/Theme.cs; a player's own go in <root>/Themes) -->
+    <EmbeddedResource Include="..\..\payload\Emulators\PCSX2\cheats\*.pnach" LogicalName="ready-codes/pcsx2/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
+    <EmbeddedResource Include="..\..\payload\Emulators\Dolphin\User\GameSettings\*.ini" LogicalName="ready-codes/dolphin/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\desert\theme.json" LogicalName="themes/desert.json" />
     <EmbeddedResource Include="..\..\payload\Tools\Themes\desert-light\theme.json" LogicalName="themes/desert-light.json" />
     <!-- Linux: their pictures and the consoles' logos too (Setup/ThemeFiles.cs puts them in place, with the two above); Windows has them as files in its package -->

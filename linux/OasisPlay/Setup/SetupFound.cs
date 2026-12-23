@@ -80,6 +80,7 @@ public partial class SettingsView
         else if (st == "done") SuFDone(true, new() { Tr("• ملفات النظام (BIOS) للبلايستيشن 2: ناقصة. حطها في مجلد BIOS\\PS2.", "• PlayStation 2 BIOS: missing. Put it in the BIOS\\PS2 folder.") });
         else if (st == "running") { fMsg.Text = Tr("Oasis Play مفتوح الحين (oasis-play). اقفله أول، وبعدين اضغط مرة ثانية.", "Oasis Play is open now (oasis-play). Close it first, then press again.") + (Lang.En ? "" : R); fMsg.Foreground = ShAcc; fMsg.IsVisible = true; }
         else if (st == "new") { fPick = "new"; SuFCards(); _ = SuFNext(); }
+        else if (a.Contains("--found-press")) _ = SuFNext();   // (a test: "Update and repair" pressed; the real work runs)
     }
     void SuFCopies()
     {

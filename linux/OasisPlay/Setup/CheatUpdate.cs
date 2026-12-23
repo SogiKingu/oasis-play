@@ -33,13 +33,13 @@ public static class CheatUpdate
         void Say(string en, string ar) { try { File.WriteAllText(StatusFile, en + "|" + ar); } catch { } say?.Invoke(en, ar); Ui.Log("cheats: " + en); }
         Directory.CreateDirectory(TL);
         var onlineStamp = Path.Combine(TL, "cheats-online.txt"); var gamesStamp = Path.Combine(TL, "cheats-games.txt");
-        var now = GamesNow();
+        var now = GamesNow(); bool put = ReadyCodes.Put();   // (Linux: the cheat files Windows has in its package; new ones: the lists again)
         if (auto)
         {
             var last = DateTime.TryParse(File.Exists(onlineStamp) ? File.ReadAllText(onlineStamp).Trim() : "", out var t) ? t : DateTime.MinValue;
             online = (DateTime.Now - last).TotalDays >= 7;
             var before = File.Exists(gamesStamp) ? File.ReadAllText(gamesStamp).Trim() : "";
-            if (!online && now == before) return;
+            if (!online && now == before && !put) return;
         }
         var lockFile = Path.Combine(TL, "cheats-update.lock");
         FileStream lk; try { lk = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); } catch { Ui.Log("cheats: already running"); return; }

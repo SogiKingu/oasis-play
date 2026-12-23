@@ -33,6 +33,7 @@
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
 - زر عدّاد الإطارات في الإعدادات صار يوافق اللي اخترته من قائمة اللعب
 - خلفية الصحراء وشعارات الأجهزة صارت تطلع في لينكس مثل ويندوز (لينكس بس)
+- أكواد غش جاهزة لألعاب بلايستيشن 2 كانت ناقصة في لينكس (لينكس بس)
 - التثبيت الجديد يجيب سنة اللعبة ونوعها ومطوّرها على كل جهاز (ويندوز بس)
 - رجع الصوت لألعاب RetroArch في ويندوز الجديد (ويندوز بس)
 - الكيبورد صار يتحرك داخل إعدادات اللعبة وأكواد الغش في قائمة اللعب (ويندوز بس)
@@ -73,6 +74,7 @@ For **Windows** and **Linux**, unless a point says one.
 - The setup takes the whole Switch firmware, and the newest copy of each file
 - The frame counter switch in Settings now matches what you picked in the in-game menu
 - The desert background and the console logos now show on Linux as on Windows (Linux only)
+- Ready-made cheats for PlayStation 2 games were missing on Linux (Linux only)
 - A new install gets the year, genre and maker of your games on every PC (Windows only)
 - RetroArch games have sound on a new Windows (Windows only)
 - The keyboard now moves in Game Settings and Cheats inside the in-game menu (Windows only)

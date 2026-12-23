@@ -284,8 +284,10 @@ public class Installer
             GameList.Build(m => Log("   " + m), force: true);
             if (s.Media)
             {
+                // (libretro's pictures first, LaunchBox only for what it has not: the order of Windows and of "Check and fix"; the other way the
+                //  games had other covers, and screenshots in a size Settings > Picture cannot show its 2D looks with)
+                Log("   covers and pictures (libretro-thumbnails)"); try { Media.Covers(m => Log("   " + m)); } catch (Exception x) { Log("   covers: " + x.Message); }
                 try { GameList.Info(m => Log("   " + m)); GameList.Build(m => Log("   " + m), force: true); } catch (Exception x) { Log("   game info: " + x.Message); }
-                Log("   covers and pictures (libretro-thumbnails)"); Media.Covers(m => Log("   " + m));
             }
             Media.Copies(m => Log("   " + m));                                   // translated / modded copies: one game in the list
             try { GameList.Labels(m => Log("   " + m)); } catch (Exception x) { Log("   labels: " + x.Message); }   // and its cover says so
