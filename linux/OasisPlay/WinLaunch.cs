@@ -1284,7 +1284,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         {
             ["pid"] = proc.Id, ["emu"] = Emu, ["core"] = Core, ["rom"] = Rom, ["root"] = root, ["result"] = resultFile,
             ["players"] = new JsonArray(players.Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p), ["name"] = p.Name }).ToArray()),
-            ["deadline"] = until?.Ticks ?? 0, ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
+            ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)

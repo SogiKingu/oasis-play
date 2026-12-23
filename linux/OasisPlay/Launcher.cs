@@ -338,7 +338,7 @@ public class GameSession
             "retroarch" when core is "mednafen_psx_hw" or "pcsx2" or "dolphin" => "Cheats are set up in the main emulator: start the game with it|أكواد الغش مضبوطة في المحاكي الأساسي: شغّل اللعبة فيه",
             _ => "No cheats found for this game|ما لقيت أكواد غش لهاللعبة"
         };
-        playStart = DateTime.Now;
+        playStart = DateTime.Now; SlotPics.Session = playStart;
         // the player (Settings > Players): their own saves in each emulator when "every player has their own saves" is on (like Windows)
         OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key

@@ -705,7 +705,7 @@ $exe = Join-Path $root $E.Exe
 # ---------- in-game menu (touchpad; in TOTK / Odyssey a lone Select tap): keyboard shortcuts of each emulator ----------
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
-$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.Emu = [string]$Emu   # the game's name and pictures in the menu's looks (MenuLooks.cs)
+$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.PlayerBase = [string]$pBase; $spec.Emu = [string]$Emu   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if (-not $NoLaunch) { try { . (Join-Path $here 'manual.ps1'); $mp = Find-Manual $Rom $root; if ($mp) { $spec.Manual = Start-ManualPages $mp $here; Log "manual: $mp" } } catch { Log "manual: $_" } }
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these
@@ -779,12 +779,9 @@ if ($Emu -eq 'retroarch') {
 }
 $spec.TriggerSelectTap = $touchSel   # (Select on the touchpad: the touchpad is the game's, a lone Select tap opens the menu)
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
-$spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
+$spec.MultiDisc = ($Rom -match '\.m3u$' -or ($Emu -ne 'retroarch' -and $Rom -match '\(Disc \d'))   # (RetroArch has a next disc only in a .m3u)
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ($allow.until) { $spec.Deadline = $allow.until.Ticks; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
-# the spot is not kept for the next start (this emulator does not, "continue" is off, or hardcore): "Close Game" asks first
-$own = { param($id, $def) if ($gsMine[$id]) { $gsMine[$id] -eq 'on' } else { try { $v = (Get-Content (Join-Path $root 'Tools\emu-settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json)._play.$id; if ($null -eq $v) { $def } else { [bool]$v } } catch { $def } } }
-$spec.AskClose = -not ($Emu -in 'retroarch', 'duckstation', 'pcsx2' -and (& $own 'resume' $true) -and -not (& $own 'hardcore' $false))
 try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 # a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
 try {
@@ -826,6 +823,9 @@ if ($gsKey -and $gsOld -ne $gsKey -and $gsAll[$gsOld]) { if (-not $gsAll[$gsKey]
 $gsVer = if ($Rom -and $Rom -ne $gsRom) { Get-GsKey $Rom '' } else { '' }
 if ($gsVer -and $gsVer -ne $gsKey -and $gsAll[$gsVer]) { if (-not $gsAll[$gsKey]) { $gsAll[$gsKey] = $gsAll[$gsVer] }; $gsAll.Remove($gsVer) }
 $gsMine = @{}; if ($gsKey -and $gsAll[$gsKey]) { $gsAll[$gsKey].PSObject.Properties | ForEach-Object { $gsMine[$_.Name] = [string]$_.Value } }
+# the spot is not kept for the next start (this emulator does not, "continue" is off, or hardcore): "Close Game" asks first
+$own = { param($id, $def) if ($gsMine[$id]) { $gsMine[$id] -eq 'on' } else { try { $v = (Get-Content (Join-Path $root 'Tools\emu-settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json)._play.$id; if ($null -eq $v) { $def } else { [bool]$v } } catch { $def } } }
+$spec.AskClose = -not ($Emu -in 'retroarch', 'duckstation', 'pcsx2' -and (& $own 'resume' $true) -and -not (& $own 'hardcore' $false))
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
 $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('1080p', '1440p', '4K'), @('1080p', '1440p', '4K'))

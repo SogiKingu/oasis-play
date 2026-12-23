@@ -53,6 +53,9 @@ public static class SaveBackup
     }
     static string? ToLocal(string key)   // "DuckStation-memcards/x.mcd" -> its file on this PC
     {
+        // Windows' own copies (save-snapshot.ps1, save-conflicts.ps1) name a file by its place in the install folder: "Emulators\PCSX2\memcards\Mcd001.ps2"
+        if (System.Text.RegularExpressions.Regex.IsMatch(key, @"^(Emulators|BIOS|Players)[\\/]") && !key.Contains(".."))
+            return OperatingSystem.IsWindows() ? Path.Combine(R, key.Replace('/', '\\')) : null;
         var i = key.IndexOf('/'); if (i < 0) return null; var name = key[..i];
         var dir = Map().FirstOrDefault(m => m.name == name).dir; return dir == null ? null : Path.Combine(dir, key[(i + 1)..]);
     }
@@ -258,7 +261,7 @@ public static class SaveBackup
             Snapshot(DateTime.Now, s.game, s.emu, s.files, "before-restore");   // the current save first: a copy to come back to
             int bad = 0;
             foreach (var k in s.files) try { var to = ToLocal(k)!; Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(Path.Combine(s.dir, k), to, true); File.SetLastWriteTimeUtc(to, DateTime.UtcNow); } catch { bad++; }   // (now: newer than the cloud's copy, so it goes up and is not replaced by it)
-            await new GameFilesWindowMsg(bad > 0 ? Tr($"رجعت النسخة، بس {bad} ملف ما قدرت أرجعه.", $"The copy is back, but {bad} file(s) could not be restored.") : Tr($"رجع ملف حفظ {s.game}. شغّل اللعبة وتأكد.", $"{s.game}'s save is back. Start the game and check.")).ShowDialog(w);
+            await new GameFilesWindowMsg(bad > 0 && bad == s.files.Count ? Tr("ما قدرت أرجع النسخة، وملف حفظك باقي مثل ما هو.", "The copy could not be restored. Your save is still as it was.") : bad > 0 ? Tr($"رجعت النسخة، بس {bad} ملف ما قدرت أرجعه.", $"The copy is back, but {bad} file(s) could not be restored.") : Tr($"رجع ملف حفظ {s.game}. شغّل اللعبة وتأكد.", $"{s.game}'s save is back. Start the game and check.")).ShowDialog(w);
             w.Close();
         };
         Look(owner, w);

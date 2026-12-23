@@ -25,15 +25,23 @@
 - إذا عندك أكثر من يد تحكم، نسألك مين يلعب حتى في ألعاب اللاعب الواحد (لينكس بس)
 - أيقونة البرنامج تتغيّر مع الشكل، بالليل أو بالنهار (لينكس بس)
 - الألعاب تطلع لك أول ما تفتح البرنامج، بدون انتظار (لينكس بس)
+- فحص نسخة اللعبة صار يشتغل على ألعاب CHD (ويندوز بس)
+- فحص ألعاب CHD صار بدون تنزيل أداة (لينكس بس)
 - تقدر تبدّل القرص من قائمة اللعب في الألعاب اللي على أكثر من قرص (لينكس بس)
 - إذا ملفات حفظك على قرص مو موصّل، ننتظرك توصّله قبل ما تفتح الألعاب (لينكس بس)
 - إذا ما اشتغلت اللعبة يطلع لك وش صار، وإذا ناقصها ملف نظام نفتح لك مجلده (لينكس بس)
+- إذا خلص التثبيت تفتح الألعاب بضغطة من نفس الصفحة (لينكس بس)
 
 **🐛 إصلاحات**
 - التاتش باد يرجع يفتح القائمة إذا فصلت يد التحكم ورجعت وسط اللعبة
 - ملفات حفظ بلايستيشن 2 اللي ما كانت تنزل من السحابة في بعض الأجهزة صارت تنزل
+- «رجّع ملف حفظ قديم» صار يرجّع الملف فعلاً (ويندوز بس)
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
 - زر عدّاد الإطارات في الإعدادات صار يوافق اللي اخترته من قائمة اللعب
+- الخانة اللي تحفظ فيها مكانك ما عادت تطلع «فاضية» أول مرة تلعب اللعبة، ولا بعد ما تبدّل القرص، ولا مع حفظ كل لاعب لحاله
+- تبديل القرص من قائمة اللعب صار يشتغل في ألعاب RetroArch (ويندوز بس)
+- صفحة ملفات اللعبة صارت تطلع كاملة بأكواد الغش والمودات في كل الألعاب (ويندوز بس)
+- خانات ألعاب بلايستيشن 1 صارت تطلع فيها صورة مكانك (لينكس بس)
 - خلفية الصحراء وشعارات الأجهزة صارت تطلع في لينكس مثل ويندوز (لينكس بس)
 - غلاف اللعبة وصورتها صاروا يطلعون في قائمة اللعب (لينكس بس)
 - صور المحاكيات صارت تطلع في الإعدادات (لينكس بس)
@@ -70,15 +78,23 @@ For **Windows** and **Linux**, unless a point says one.
 - With more than one controller, we ask who is playing in one-player games too (Linux only)
 - The program's icon follows the look, night or day (Linux only)
 - Your games show as soon as you open the program, with no wait (Linux only)
+- Checking a game copy now works on CHD games (Windows only)
+- Checking CHD games no longer downloads a tool first (Linux only)
 - You can swap the disc from the in-game menu in games on more than one disc (Linux only)
 - If your saves are on a drive that isn't connected, we wait for you to connect it before the games open (Linux only)
 - When a game doesn't start you see what happened, and if it needs a system file we open its folder for you (Linux only)
+- When the setup is done, one press on the same page opens your games (Linux only)
 
 **🐛 Fixes**
 - The touchpad opens the menu again after a controller drops and comes back during a game
 - PS2 saves that didn't come down from the cloud on some devices now do
+- "Restore an old save" now really brings the save back (Windows only)
 - The setup takes the whole Switch firmware, and the newest copy of each file
 - The frame counter switch in Settings now matches what you picked in the in-game menu
+- The slot you save in no longer shows "Empty" the first time you play a game, after changing the disc, or when each player has their own saves
+- Changing the disc from the in-game menu now works in RetroArch games (Windows only)
+- A game's files page now shows all of it, cheats and mods included, for every game (Windows only)
+- PlayStation 1 save slots now show a picture of your spot (Linux only)
 - The desert background and the console logos now show on Linux as on Windows (Linux only)
 - The game's cover and picture now show in the in-game menu (Linux only)
 - The emulators' pictures now show in Settings (Linux only)

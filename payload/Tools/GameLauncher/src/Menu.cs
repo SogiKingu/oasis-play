@@ -54,7 +54,7 @@ namespace GameLauncher
         public bool CheatsChanged, SettingsChanged;
         public string Core = "";   // RetroArch's core: the picture of the two screens (MenuLooks.cs TwoScreens)
         public string Emu = "";   // retroarch, duckstation, pcsx2, dolphin...: where its save states are (SlotPics, MenuLooks.cs)
-        public string Rom = "", Root = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
+        public string Rom = "", Root = "", PlayerBase = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
     }
 
     /// <summary>The language of this PC (Tools\language.txt: "en" = English only, else the menus as they were: English and Arabic side by side)</summary>
@@ -712,7 +712,10 @@ namespace GameLauncher
             add("Slot", "Save Slot: " + Slot, "خانة الحفظ: " + Slot, m.SlotNext != "", "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل");
             add("Rewind", "Rewind: hold ✕", "ترجيع: اضغط مطوّل ✕", m.Rewind != "", "Hold ✕ to go back in time, let go to play|اضغط ✕ مطوّل ترجع اللعبة لورا، وفكّه تكمل");
             add("Fast", "Frame Unlock on/off", "فك الفريمات (تسريع)", m.FastForward != "", "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف");
-            if (m.MultiDisc) add("Disc", "Swap Disc", "تبديل القرص", m.Disc != "" || m.DiscSequence != null, "Use when the game asks for the next disc|استخدمه لما اللعبة تطلب القرص الثاني");
+            if (m.MultiDisc) add("Disc", "Swap Disc", "تبديل القرص", m.Disc != "" || m.DiscSequence != null,
+                m.Emu == "duckstation" ? "The emulator's menu opens: pick Change Disc, then the next disc|تطلع لك قائمة المحاكي: اختر Change Disc ثم القرص الثاني"
+                : m.Emu == "pcsx2" ? "The emulator's menu opens: pick Emulation, Change Disc, then the next disc|تطلع لك قائمة المحاكي: اختر Emulation ثم Change Disc ثم القرص الثاني"
+                : "Goes to the next disc: use it when the game asks for it|ينقلك للقرص اللي بعده: استخدمه لما اللعبة تطلبه");
             add("Shot", "Screenshot", "صورة الشاشة", m.Screenshot != "", "");
             string cheatHint = m.CheatMode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ أكواد الغش، تشتغل على طول"
                              : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختار أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
@@ -738,6 +741,7 @@ namespace GameLauncher
             // pause the game. A pause key only flips pause on and off: when the game was paused already, or the key went to
             // another window (Steam comes to the front with the PlayStation button), the menu turned it the wrong way for good.
             // So the game window comes to the front, RetroArch is asked whether it plays, and every other emulator is frozen.
+            try { SlotPics.Session = proc.StartTime; } catch { }
             GameToFront(proc);
             bool paused = false, frozen = false, wasPaused = false;
             string st = m.RetroArch && m.Pause != "" ? RaStatus(m.RaPort) : "";
@@ -813,8 +817,9 @@ namespace GameLauncher
                         Keys2.Up(m.Rewind); done = true; break;
                     case "Fast": form.Hide(); resume(); Pads.FastSwitch(m, 0); done = true; break;
                     case "Disc":
-                        form.Hide(); resume();
-                        if (m.DiscSequence != null) { foreach (var k in m.DiscSequence) { Keys2.Tap(k); Thread.Sleep(400); } }
+                        form.Hide(); resume(); Thread.Sleep(500);   // (the game window takes the keys again: a key sent at once was lost, and the drive stayed open)
+                        if (m.RetroArch && RaStatus(m.RaPort) != "") RaSend(m.RaPort, 400, "DISK_EJECT_TOGGLE", "DISK_NEXT", "DISK_EJECT_TOGGLE");   // (eject, the next disc, close the tray: as on Linux)
+                        else if (m.DiscSequence != null) { foreach (var k in m.DiscSequence) { Keys2.Tap(k); Thread.Sleep(400); } }
                         else Keys2.Tap(m.Disc);
                         done = true; break;
                     case "Shot": form.Hide(); if (frozen) resume(); Thread.Sleep(150); tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
@@ -1453,6 +1458,11 @@ namespace GameLauncher
             }
         }
 
+        // network commands, one after the other
+        static void RaSend(int port, int gapMs, params string[] cmds)
+        {
+            using (var u = new UdpClient()) foreach (var c in cmds) { var d = Encoding.ASCII.GetBytes(c); u.Send(d, d.Length, "127.0.0.1", port); Thread.Sleep(gapMs); }
+        }
         // network commands (network_cmd_enable): move to the cheat, then toggle it
         static void SendRetroArch(MenuSpec m, HashSet<int> flips)
         {

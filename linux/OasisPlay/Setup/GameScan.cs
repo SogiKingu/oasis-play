@@ -116,7 +116,17 @@ public static class GameScan
 
     public static List<GameInfo> Load()
     {
-        try { var j = JsonNode.Parse(File.ReadAllText(OutFile))!; return j["games"]!.Deserialize<List<GameInfo>>(Json) ?? new(); } catch { return new(); }
+        try
+        {
+            var games = JsonNode.Parse(File.ReadAllText(OutFile))!["games"]!.AsArray();
+            // Windows' scan (game-files.ps1) writes an empty list as null and a list of one as the one alone: a game's page stopped
+            // halfway there (no cheats, no patches)
+            foreach (var g in games.OfType<JsonObject>())
+                foreach (var k in new[] { "saves", "states", "cache", "patches", "mods" })
+                    if (g[k] is not JsonArray) { var one = g[k]; g[k] = null; g[k] = one == null ? new JsonArray() : new JsonArray(one); }
+            return games.Deserialize<List<GameInfo>>(Json) ?? new();
+        }
+        catch (Exception x) { Ui.Log("game files: " + x.Message); return new(); }
     }
     public static DateTime? Scanned() { try { return DateTime.Parse((string)JsonNode.Parse(File.ReadAllText(OutFile))!["scanned"]!); } catch { return null; } }
 

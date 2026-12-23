@@ -52,7 +52,7 @@ $result = 0
 # ---------- Launch.ps1's in-game menu part, as it is there
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
-$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
+$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.PlayerBase = [string]$plan.playerBase; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if ($plan.manual) { $spec.Manual = [string]$plan.manual }   # (its pages are made by the games window when the game starts)
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these
@@ -131,7 +131,7 @@ if ("$($plan.menuOnly)" -in 'home', 'sticks', 'startselect') { [GameLauncher.Pad
 # «Select على لوحة اللمس» (Game settings; the games window worked it out): the touchpad is the game's, a quick press of Select opens the menu
 if ($null -ne $plan.touchSelect) { $spec.TriggerSelectTap = [bool]$plan.touchSelect }
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
-$spec.MultiDisc = ($Rom -match '\.m3u$' -or $Rom -match '\(Disc \d')
+$spec.MultiDisc = ($Rom -match '\.m3u$' -or ($Emu -ne 'retroarch' -and $Rom -match '\(Disc \d'))   # (RetroArch has a next disc only in a .m3u)
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ([long]$plan.deadline -gt 0) { $spec.Deadline = [long]$plan.deadline; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
 if ($null -ne $plan.askClose) { $spec.AskClose = [bool]$plan.askClose }   # (the spot is not kept: "Close Game" asks first)

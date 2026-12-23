@@ -1963,7 +1963,7 @@ public partial class SettingsView : UserControl
     async Task Next()
     {
         if (await SuFNext()) return;   // (the found page: "Update and repair" or a new copy, SetupFound.cs)
-        if (finished) { if (OperatingSystem.IsWindows() && !settings && !instFailed && !FromGames) WinSetup.OpenGames(rootBox.Text!.Trim()); Close(); return; }
+        if (finished) { if (!settings && !instFailed && !FromGames) OpenGames(rootBox.Text!.Trim()); Close(); return; }
         var pg = pages[at];
         if (!await PageOk(pg)) return;
         if (pg != pEnd) { at++; ShowPage(); return; }
@@ -2046,7 +2046,7 @@ public partial class SettingsView : UserControl
         if (err == null && !settings && pHandheld != null && win == null) try { Handheld.Save(HandheldChoices(), rootBox.Text!.Trim()); } catch (Exception x) { Ui.Log("handheld: " + x.Message); }   // the handheld step's choices (Settings writes its own)
         barTimer.Stop(); if (err == null) { SetBar(100); instBar.Foreground = Green; }
         finished = true; instFailed = err != null; next.IsEnabled = true; next.Content = Tr("إغلاق", "Close");
-        if (err == null && win != null && !settings && !FromGames) next.Content = Tr("افتح Oasis Play", "Open Oasis Play");   // (Windows, as Install.ps1: the games open, then the setup closes)
+        if (err == null && !settings && !FromGames) next.Content = Tr("افتح Oasis Play", "Open Oasis Play");   // (the games open, then the setup closes)
         // from the games screen: back to the games by itself (Players.SettingsFromGames opens them when this window closes)
         if (FromGames && err == null) { next.Content = Tr("ارجع للعب", "Back to games"); DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(1.5)); }
         if (err == null && !settings && (gamesBox.Text?.Trim() ?? "") is { Length: > 0 } ag) { agText.Text = Tr($"تبي تضيف ألعاب؟ حطها في {ag} في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.", $"Want to add games? Put them in {ag}, in their system's folder, and they show up by themselves when you open the program.") + L; addGames.IsVisible = true; }

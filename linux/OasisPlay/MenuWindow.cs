@@ -301,8 +301,14 @@ public partial class MenuWindow : Window
         // the game's manual (Manual.cs): "Game Manual" after Game Settings, only when there is one (like Windows)
         if (manual != "") rows.Insert(rows.FindIndex(r => r.Id == "Settings") + 1, new() { Id = "Manual", En = "Game Manual", Ar = "دليل اللعبة", Hint = "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة" });
         // a game of several discs (as Watch.ps1 / Launch.ps1 tell them)
-        if (System.Text.RegularExpressions.Regex.IsMatch(game, @"\.m3u$|\(Disc \d", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-            rows.Insert(rows.FindIndex(r => r.Id == "Fast") + 1, new() { Id = "Disc", En = "Swap Disc", Ar = "تبديل القرص", Hint = "Use when the game asks for the next disc|استخدمه لما اللعبة تطلب القرص الثاني" });
+        // RetroArch only has a next disc in a .m3u playlist: one disc's own file would make the row do nothing
+        if (System.Text.RegularExpressions.Regex.IsMatch(game, emu == "retroarch" ? @"\.m3u$" : @"\.m3u$|\(Disc \d", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            rows.Insert(rows.FindIndex(r => r.Id == "Fast") + 1, new() { Id = "Disc", En = "Swap Disc", Ar = "تبديل القرص", Hint = emu switch
+            {
+                "duckstation" => "The emulator's menu opens: pick Change Disc, then the next disc|تطلع لك قائمة المحاكي: اختر Change Disc ثم القرص الثاني",
+                "pcsx2" => "The emulator's menu opens: pick Emulation, Change Disc, then the next disc|تطلع لك قائمة المحاكي: اختر Emulation ثم Change Disc ثم القرص الثاني",
+                _ => "Goes to the next disc: use it when the game asks for it|ينقلك للقرص اللي بعده: استخدمه لما اللعبة تطلبه",
+            } });
         var cr = rows.First(r => r.Id == "Cheats");
         if (cheats != null && cheats.items.Count > 0)
         {

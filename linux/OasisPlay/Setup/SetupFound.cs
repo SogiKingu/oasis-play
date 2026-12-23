@@ -108,14 +108,19 @@ public partial class SettingsView
         next.Content = fState == "done" ? Tr("افتح Oasis Play", "Open Oasis Play") : fPick == "fix" && !fChosen ? Tr("اختار النسخة أول", "Pick a copy first") : fPick == "fix" ? (fOlder ? Tr("افحص وصلّح", "Check and fix") : Tr("حدّث وصلّح", "Update and repair")) : Tr("التالي", "Next");
         next.IsEnabled = fState != "work" && (fChosen || fPick != "fix"); back.IsEnabled = false;
     }
+    /// the games open (the setup's end, and after "Update and repair"), on both systems
+    static void OpenGames(string root)
+    {
+        if (OperatingSystem.IsWindows()) WinSetup.OpenGames(root);
+        else try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(root, "Tools", "oasis-play")) { UseShellExecute = false, ArgumentList = { "play" }, WorkingDirectory = Path.Combine(root, "Tools") }); } catch (Exception x) { Ui.Log("found: open " + x.Message); }
+    }
     /// Next pressed on this page; false: it is not this page
     async Task<bool> SuFNext()
     {
         if (pFound == null || pages[at] != pFound) return false;
         if (fState == "done")
         {
-            if (OperatingSystem.IsWindows()) WinSetup.OpenGames(fCur.root);
-            else try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(fCur.root, "Tools", "oasis-play")) { UseShellExecute = false, ArgumentList = { "play" }, WorkingDirectory = Path.Combine(fCur.root, "Tools") }); } catch (Exception x) { Ui.Log("found: open " + x.Message); }
+            OpenGames(fCur.root);
             Close(); return true;
         }
         if (fState == "work") return true;

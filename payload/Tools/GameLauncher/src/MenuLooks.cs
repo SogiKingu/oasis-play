@@ -155,31 +155,54 @@ namespace GameLauncher
             catch (Exception e) { InGameMenu.Log("slot ids: " + e.Message); }
             return ids;
         }
+        /// when this game was started: a state written since is this game's, also before its number is known (the first time it is
+        /// played) and after the disc was changed (disc 2's states go by disc 2's number)
+        public static DateTime Session = DateTime.MaxValue;
+        /// the emulator's states folder: the player's own (Settings > Players), or the shared one
+        static string Dir(MenuSpec m)
+        {
+            string b = m.PlayerBase, e = Path.Combine(m.Root ?? "", "Emulators"); bool own = !string.IsNullOrEmpty(b);
+            switch (m.Emu)
+            {
+                case "retroarch": return Path.Combine(own ? b : e, "RetroArch", "states");
+                case "pcsx2": return Path.Combine(own ? b : e, "PCSX2", "sstates");
+                case "dolphin": return Path.Combine(e, "Dolphin", "User", "StateSaves");
+            }
+            var d = Path.Combine(own ? b : e, "DuckStation", "savestates"); var old = Path.Combine(e, "DuckStation", "appdata", "savestates");
+            return !own && !Directory.Exists(d) && Directory.Exists(old) ? old : d;
+        }
+        static string Fresh(MenuSpec m, int n)
+        {
+            string d = Dir(m), nn = n.ToString("00"); if (Session == DateTime.MaxValue || !Directory.Exists(d)) return null;
+            string like = m.Emu == "duckstation" ? "*_" + n + ".sav" : m.Emu == "pcsx2" ? "*." + nn + ".p2s" : "*.s" + nn;
+            var f = new DirectoryInfo(d).GetFiles(like).Where(x => x.LastWriteTime >= Session).OrderByDescending(x => x.LastWriteTime).FirstOrDefault();
+            return f == null ? null : f.FullName;
+        }
         /// the emulator's state file of menu slot n (1..4), or null
         static string State(MenuSpec m, int n)
         {
             try
             {
-                string e = Path.Combine(m.Root ?? "", "Emulators"), stem = Path.GetFileNameWithoutExtension(m.Rom ?? ""); var id = Ids(m);
+                if (m.Emu == "duckstation" || m.Emu == "pcsx2" || m.Emu == "dolphin") { var now = Fresh(m, n); if (now != null) return now; }
+                string dir = Dir(m), stem = Path.GetFileNameWithoutExtension(m.Rom ?? ""); var id = Ids(m);
                 switch (m.Emu)
                 {
                     case "retroarch":
-                        var st = Path.Combine(e, "RetroArch", "states"); if (!Directory.Exists(st)) return null;
+                        var st = dir; if (!Directory.Exists(st)) return null;
                         string name = stem + ".state" + (n > 1 ? (n - 1).ToString() : "");
                         if (File.Exists(Path.Combine(st, name))) return Path.Combine(st, name);
                         foreach (var d in Directory.GetDirectories(st)) if (File.Exists(Path.Combine(d, name))) return Path.Combine(d, name);
                         return null;
                     case "duckstation":
                         if (id[0] == "") return null;
-                        foreach (var d in new[] { Path.Combine(e, "DuckStation", "savestates"), Path.Combine(e, "DuckStation", "appdata", "savestates") }) { var p = Path.Combine(d, id[0] + "_" + n + ".sav"); if (File.Exists(p)) return p; }
-                        return null;
+                        var p1 = Path.Combine(dir, id[0] + "_" + n + ".sav"); return File.Exists(p1) ? p1 : null;
                     case "pcsx2":
                         if (id[1] == "") return null;
-                        var p2 = Path.Combine(e, "PCSX2", "sstates", (id[0] != "" ? id[0] : id[1].ToLowerInvariant()) + " (" + id[1].ToUpperInvariant() + ")." + n.ToString("00") + ".p2s");
+                        var p2 = Path.Combine(dir, (id[0] != "" ? id[0] : id[1].ToLowerInvariant()) + " (" + id[1].ToUpperInvariant() + ")." + n.ToString("00") + ".p2s");
                         return File.Exists(p2) ? p2 : null;
                     case "dolphin":
                         if (id[0] == "") return null;
-                        var pd = Path.Combine(e, "Dolphin", "User", "StateSaves", id[0] + ".s" + n.ToString("00"));
+                        var pd = Path.Combine(dir, id[0] + ".s" + n.ToString("00"));
                         return File.Exists(pd) ? pd : null;
                 }
             }
@@ -306,7 +329,7 @@ namespace GameLauncher
                 if (File.Exists(cs))
                 {
                     var doc = new XmlDocument(); doc.Load(cs);
-                    foreach (XmlElement s in doc.SelectNodes("/systemList/system")) if (s["name"] != null && s["name"].InnerText == sys) { gSys = s["fullname"] != null ? s["fullname"].InnerText : sys; break; }
+                    foreach (XmlElement s in doc.SelectNodes("/systemList/system")) if (s["name"] != null && string.Equals(s["name"].InnerText, sys, StringComparison.OrdinalIgnoreCase)) { gSys = s["fullname"] != null ? s["fullname"].InnerText : sys; break; }
                 }
                 Func<string, string> find = kind => { foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = Path.Combine(es, "downloaded_media", sys, kind, stem + e); if (File.Exists(p)) return p; } return null; };
                 var c = find("covers"); if (c != null) gCover = LoadPic(c);
