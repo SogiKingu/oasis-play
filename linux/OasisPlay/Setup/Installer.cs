@@ -307,7 +307,7 @@ public class Installer
             if (p != "" && Directory.Exists(Path.Combine(p, "ES-DE"))) { Log("payload: " + Path.GetFullPath(p)); return p; }
         var rel = JsonNode.Parse(Net.GetString("https://api.github.com/repos/SogiKingu/oasis-play/releases/latest"))!;
         var zips = rel["assets"]!.AsArray().Where(a => ((string)a!["name"]!).StartsWith("OasisPlay-") && ((string)a["name"]!).EndsWith(".zip")).ToList();
-        var zip = zips.FirstOrDefault(a => ((string)a!["name"]!).StartsWith("OasisPlay-Windows-")) ?? zips.First()!;   // (the full package, not OasisPlay-Update-<ver>.zip: release.yml)
+        var zip = zips.FirstOrDefault(a => ((string)a!["name"]!).StartsWith("OasisPlay-Windows-")) ?? zips.First()!;   // (the full package by name: 0.28.0 and 0.29.0 also carry OasisPlay-Update-<ver>.zip, without Setup.exe)
         var tmp = Path.Combine(Path.GetTempPath(), "oasis-play-release"); if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
         Unzip((string)zip["browser_download_url"]!, tmp);
         var found = Directory.GetDirectories(tmp, "payload", SearchOption.AllDirectories).First();
