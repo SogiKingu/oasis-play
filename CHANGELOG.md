@@ -19,6 +19,7 @@
 
 **🔧 تحسينات**
 - شاشة «وش الجديد» بعد التحديث صارت أكبر وأوضح
+- المودات صارت كلها في مكان واحد: موداتك فوق، ومودات المتجر تحتها
 - ألعاب بلايستيشن 2 اللي على أكثر من قرص صارت تطلع في القائمة
 - قبل ما تقفل لعبة ما تحفظ مكانك لحالها، نسألك إذا حفظت
 - إذا فتحت لعبة لعبتها قبل، نسألك تكمّل من وين وقفت أو تبدأ من جديد، وصارت تشمل ألعاب بلايستيشن 1 و2 (لينكس بس)
@@ -36,6 +37,7 @@
 **🐛 إصلاحات**
 - التاتش باد يرجع يفتح القائمة إذا فصلت يد التحكم ورجعت وسط اللعبة
 - ملفات حفظ بلايستيشن 2 اللي ما كانت تنزل من السحابة في بعض الأجهزة صارت تنزل
+- غلاف اللعبة ما عاد يختفي إذا تغيّرت الحروف الكبيرة والصغيرة في اسم ملفها
 - «رجّع ملف حفظ قديم» صار يرجّع الملف فعلاً (ويندوز بس)
 - برنامج التثبيت ياخذ ملفات نظام السويتش كاملة، وأحدث نسخة من كل ملف
 - زر عدّاد الإطارات في الإعدادات صار يوافق اللي اخترته من قائمة اللعب
@@ -74,6 +76,7 @@ For **Windows** and **Linux**, unless a point says one.
 
 **🔧 Improvements**
 - What's new after an update is bigger and easier to read
+- All mods are in one place: yours at the top, the store's below
 - PS2 games on more than one disc now show in the list
 - Before you close a game that doesn't keep your spot by itself, we ask if you saved
 - When you open a game you played before, we ask whether to continue or start over, now for PS1 and PS2 games too (Linux only)
@@ -91,6 +94,7 @@ For **Windows** and **Linux**, unless a point says one.
 **🐛 Fixes**
 - The touchpad opens the menu again after a controller drops and comes back during a game
 - PS2 saves that didn't come down from the cloud on some devices now do
+- A game's cover no longer disappears when the capital letters in its file name change
 - "Restore an old save" now really brings the save back (Windows only)
 - The setup takes the whole Switch firmware, and the newest copy of each file
 - The frame counter switch in Settings now matches what you picked in the in-game menu

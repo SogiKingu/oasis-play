@@ -85,7 +85,7 @@ public partial class MenuWindow
             {
                 foreach (XmlElement s in list.SelectNodes("/systemList/system")!) if (s["name"]?.InnerText == sys) { gSys = s["fullname"]?.InnerText ?? sys; break; }
             }
-            string? Find(string kind) { foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = System.IO.Path.Combine(es, "downloaded_media", sys, kind, stem + e); if (File.Exists(p)) return p; } return null; }
+            string? Find(string kind) { var p = System.IO.Path.Combine(es, "downloaded_media", sys, kind, stem); return Pics.Find(System.IO.Path.GetDirectoryName(p)!, System.IO.Path.GetFileName(p)); }
             gCover = Find("covers"); gShot = Find("screenshots") ?? Find("titlescreens") ?? Find("fanart"); gShotBmp = null;
         }
         catch (Exception e) { Ui.Log("menu look: " + e.Message); }

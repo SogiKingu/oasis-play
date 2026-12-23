@@ -214,7 +214,7 @@ public class GameSetting
         static string Bare(string p) { p = Norm(p); return p[..^Path.GetExtension(p).Length]; }
         var s = Bare(saved); var g = Bare(game); return s.Equals(g + " - AR", StringComparison.OrdinalIgnoreCase) || s.Equals(g + " - Mod", StringComparison.OrdinalIgnoreCase);
     }
-    /// the game's texture packs switched off on its page («مودك», TexPacks.cs): kept beside its settings, not one of their rows
+    /// the game's texture packs switched off on its page («المودات», TexPacks.cs): kept beside its settings, not one of their rows
     public static bool TexturesOff(string game)
     {
         var all = ReadAll(); var key = Norm(game); if (!all.TryGetValue(game, out var mine)) mine = all.FirstOrDefault(e => Norm(e.Key) == key).Value;

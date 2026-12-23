@@ -423,7 +423,8 @@ public sealed partial class LibraryView : Control
             s = string.Join('\n', rows);
         }
         var ft = T(s, size, c, box.Width, lines, face ?? Regular, (s.Length > 90 ? !English(s) : Rtl) ? TextAlignment.Right : TextAlignment.Left, lineH);
-        dc.DrawText(ft, new Point(box.X, box.Y)); return ft.Height;
+        // (one line has its own width, not the box's: at the right edge by hand, or a short Arabic story went to the left)
+        dc.DrawText(ft, new Point(lines == 1 && Rtl && !English(s) ? box.Right - ft.Width : box.X, box.Y)); return ft.Height;
     }
     /// a text with no Arabic in it (a story still only in English): on an Arabic screen it keeps its own direction, so it is cut at its end and not over the cover
     static bool English(string s) => !s.Any(c => c is >= '؀' and <= 'ۿ');

@@ -792,7 +792,7 @@ public sealed partial class LibraryWindow : Window
     List<(string button, string what)> PageHelp(string fav)
     {
         var tabs = v.Tabs(); var l = new List<(string, string)>(); string shoulders = Lang.En ? "L1 R1" : "R1 L1";
-        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.MyMods => Lang.Tr("مودك", "Your mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
+        string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("الإعدادات", "Settings") };
         switch (v.PageFocus)
         {
             case LibraryView.FocusPlay:

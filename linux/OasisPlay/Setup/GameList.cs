@@ -125,7 +125,7 @@ public static class GameList
                 {
                     var t = Sfo(Find(Path.GetDirectoryName(Path.GetDirectoryName(eb)!)!, "PARAM.SFO")).GetValueOrDefault("TITLE", "");
                     t = Regex.Replace(Regex.Replace(Regex.Replace(t, @"[\r\n]+", " "), @":\s*", " - "), @"\s{2,}", " ").Trim();
-                    name = t != "" ? t : fallback;
+                    name = Pics.NameOfCover(Path.Combine(EsData, "downloaded_media", "ps3", "covers"), Regex.Replace(t != "" ? t : fallback, @"[\\/:*?""<>|]", ""));   // (a game that was away and came back: the name its pictures have)
                 }
                 Pointer(ps3, name, eb);
             }
@@ -665,14 +665,14 @@ public static class GameList
             {
                 if (got.Contains(t)) continue;   // libretro's is there
                 var dir = Path.Combine(EsData, "downloaded_media", sys, t, sub);
-                if (own == null && Directory.Exists(dir) && Directory.EnumerateFiles(dir, b + ".*").Any(Media.IsPictureFile)) continue;   // (a name the person wrote: theirs is replaced)
+                if (own == null && Directory.Exists(dir) && Media.HasPicture(dir, b)) continue;   // (a name the person wrote: theirs is replaced)
                 var pick = types.Select(ty => imgs.Where(i => i.type == ty && i.file != "").OrderByDescending(i => Region(i.region)).FirstOrDefault()).FirstOrDefault(i => i.file != null);
                 if (pick.file == null) continue;
                 try
                 {
                     Directory.CreateDirectory(dir); var tmp = Path.Combine(dir, b + ".part"); Net.Download($"https://images.launchbox-app.com/{pick.file}", tmp);
                     if (!Media.IsPictureFile(tmp)) { File.Delete(tmp); continue; }
-                    foreach (var old in Directory.EnumerateFiles(dir, b + ".*").Where(x => x != tmp).ToList()) File.Delete(old);   // the old one (another type, or a failed download)
+                    foreach (var old in Pics.Files(dir, b).Where(x => !x.EndsWith(".part"))) File.Delete(old);   // the old one (another type, or a failed download)
                     File.Move(tmp, Path.Combine(dir, b + Path.GetExtension(pick.file)), true); got.Add(t);
                 }
                 catch { }

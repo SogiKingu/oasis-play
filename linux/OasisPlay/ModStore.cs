@@ -86,7 +86,7 @@ public static class ModStore
     /// so no pack of the game is in neither tab)
     public static List<StoreMod> CemuList(string tid, ICollection<string> inCheats)
     {
-        // (Cemu's community packs are in downloadedGraphicPacks; any other folder in graphicPacks is one the player put there: «مودك»)
+        // (Cemu's community packs are in downloadedGraphicPacks; any other folder in graphicPacks is one the player put there: «موداتك»)
         var gp = Path.Combine(Setup.EmuDirs.CemuData, "graphicPacks"); var top = Path.Combine(gp, "downloadedGraphicPacks"); var l = new List<StoreMod>(); if (!Directory.Exists(gp)) return l;
         if (!ulong.TryParse(tid, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var want)) return l;
         var xml = CemuText(); bool vulkan = !Regex.IsMatch(xml, "<api>0</api>");

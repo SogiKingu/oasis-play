@@ -81,7 +81,10 @@ function Read-Sfo($p) { $o = @{}; try { $b = [IO.File]::ReadAllBytes($p); $k = [
       $key = [Text.Encoding]::ASCII.GetString($b, $k + $ko, $z - $k - $ko); if ($key -in 'TITLE_ID', 'TITLE', 'CATEGORY') { $o[$key] = [Text.Encoding]::UTF8.GetString($b, $d + $off, $len).TrimEnd([char]0) } } } catch {}; $o }
 function Ps3-Pointer($eb, $fallback) {
   $rel = $eb.Substring($root.Length).TrimStart('\'); $name = $oldName[$rel.ToLower()]
-  if (-not $name) { $sfo = Read-Sfo (Join-Path (Split-Path (Split-Path $eb)) 'PARAM.SFO'); $t = ($sfo.TITLE -replace '[\r\n]+', ' ' -replace ':\s*', ' - ' -replace '\s{2,}', ' ').Trim(); $name = if ($t) { $t } else { $fallback } }
+  if (-not $name) { $sfo = Read-Sfo (Join-Path (Split-Path (Split-Path $eb)) 'PARAM.SFO'); $t = ($sfo.TITLE -replace '[\r\n]+', ' ' -replace ':\s*', ' - ' -replace '\s{2,}', ' ').Trim(); $name = $(if ($t) { $t } else { $fallback }) -replace '[\\/:*?"<>|]', ''
+    # a game that was away and came back: the name its pictures have, when it is the same one written another way (Pics.cs, NameOfCover)
+    $k = $name -replace '[^\p{L}\p{Nd}]', ''; $c = Get-ChildItem -LiteralPath (Join-Path $root 'ES-DE\ES-DE\downloaded_media\ps3\covers') -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.png', '.jpg', '.webp' -and ($_.BaseName -replace '[^\p{L}\p{Nd}]', '') -eq $k } | Select-Object -First 1
+    if ($k -and $c) { $name = $c.BaseName } }
   Write-Pointer $ps3 $name $eb
 }
 # game folders: a disc (<folder>\PS3_GAME\USRDIR\EBOOT.BIN) or a PSN game copied as a folder (<folder>\USRDIR\EBOOT.BIN next to PARAM.SFO),

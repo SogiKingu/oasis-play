@@ -86,9 +86,9 @@ public static class CoverFix
         foreach (var k in kinds)
         {
             var dir = Path.Combine(MediaDir, sys, k, sub);
-            if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir, b + ".*").Where(f => Path.GetFileNameWithoutExtension(f) == b)) Keep(f, Path.Combine(sys, k, sub));
+            foreach (var f in Pics.Files(dir, b)) Keep(f, Path.Combine(sys, k, sub));
             var mm = Path.Combine(MediaDir, "multiplayer", k);
-            if (Directory.Exists(mm)) foreach (var f in Directory.GetFiles(mm, mp + ".*").Where(f => Path.GetFileNameWithoutExtension(f) == mp)) { try { File.Delete(f); } catch { } }   // (a link to the system's: made again below)
+            foreach (var f in Pics.Files(mm, mp)) { try { File.Delete(f); } catch { } }   // (a link to the system's: made again below)
             var orig = Path.Combine(arabic, k, b + ".png"); bool labelled = sub == "" && File.Exists(orig);
             if (labelled) Keep(orig, Path.Combine("arabic-covers", sys, k));
             var nw = from == null ? null : Directory.GetFiles(from, k + ".*").FirstOrDefault(f => !f.EndsWith(".part") && Media.IsPictureFile(f));

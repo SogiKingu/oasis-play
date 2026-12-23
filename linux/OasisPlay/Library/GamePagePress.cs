@@ -162,15 +162,32 @@ public sealed partial class LibraryWindow
             else if (info.Emu == "cemu") try { l = ModStore.CemuList(info.TitleId, (info.Cheats?.items ?? new()).SelectMany(c => c.opts).SelectMany(o => o.codes).Select(c => c.Split('|')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase)); } catch (Exception e) { Ui.Log("mods: Cemu packs: " + e.Message); why = e.Message; }
             else
             {
-                // Switch: «أضف مود من جهازك», the player's own mods, then the store's (no internet: the first two still come)
-                l = new() { new StoreMod { Id = "+add", Source = "add" } };
-                try { l.AddRange(ModStore.Own(info.TitleId, InCheats(info.Cheats))); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
-                try { l.AddRange(ModStore.List(info.TitleId)); }
-                catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وارجع للقسم.", "Could not reach Lichii's store. Check the internet and open the tab again."); }
+                // Switch: «أضف مود من جهازك» and the player's own mods at once, then the store's under them (no internet: his own still work)
+                if (info.Mods == null) { var own = OwnMods(info); Dispatcher.UIThread.Post(() => { info.ModsComing = true; SetMods(info, own); }); }
+                else Dispatcher.UIThread.Post(() => { info.ModsComing = true; v.InvalidateVisual(); });
+                List<StoreMod> store = new();
+                try { store = ModStore.List(info.TitleId); }
+                catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وافتح «المودات» من جديد.", "Could not reach Lichii's store. Check the internet and open Mods again."); }
+                Ui.Log($"mods: {store.Count} in the store for {info.TitleId}");
+                Dispatcher.UIThread.Post(() => { info.ModsComing = false; info.ModsWhy = why; info.ModsAsked = why == ""; SetMods(info, (info.Mods ?? new()).Where(LibraryView.Mine).Concat(store).ToList()); });
+                return;
             }
             if (l != null) Ui.Log($"mods: {l.Count} for {info.TitleId} ({info.Emu})");
-            Dispatcher.UIThread.Post(() => { info.Mods = l; info.ModsWhy = why; info.ModsAsked = l != null && why == ""; if (v.Info == info) { v.OptSel = Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); SetHelp(); v.InvalidateVisual(); } });
+            Dispatcher.UIThread.Post(() => { info.ModsWhy = why; info.ModsAsked = l != null && why == ""; SetMods(info, l?.OrderBy(m => !LibraryView.Mine(m)).ToList()); });
         });
+    }
+    /// the tab's list changed: his own first, the store's under them; the chosen row stays on the same mod
+    void SetMods(GameInfo info, List<StoreMod>? l)
+    {
+        bool here = v.Info == info && LibraryView.IsMods(v.TabNow); var was = here ? v.ModNow : null; info.Mods = l; if (v.Info != info) return;
+        if (LibraryView.IsMods(v.TabNow)) { int at = was == null || l == null ? -1 : l.FindIndex(m => m.Id == was.Id && m.Source == was.Source); v.OptSel = at >= 0 ? at : Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); }
+        SetHelp(); v.InvalidateVisual();
+    }
+    static List<StoreMod> OwnMods(GameInfo info)
+    {
+        var l = new List<StoreMod> { new() { Id = "+add", Source = "add" } };
+        try { l.AddRange(ModStore.Own(info.TitleId, InCheats(info.Cheats))); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); }
+        return l;
     }
     /// the folders the cheats tab switches, each with the name it has there ("Damage: x2")
     static Dictionary<string, (string ar, string en)> InCheats(Setup.CheatList? cheats)
@@ -244,7 +261,7 @@ public sealed partial class LibraryWindow
             }
             info.ModBusy = Lang.Tr("يضيف المود…", "Adding the mod…"); v.Said = info.ModBusy; v.InvalidateVisual();
             var added = await Task.Run(() => ModStore.AddOwn(info.TitleId, file, p => Dispatcher.UIThread.Post(() => { v.Said = p; v.InvalidateVisual(); }), Which));
-            info.ModBusy = ""; info.Mods = null; info.ModsAsked = false; LoadMods(info);
+            var own = await Task.Run(() => OwnMods(info)); info.ModBusy = ""; SetMods(info, own.Concat((info.Mods ?? new()).Where(m => !LibraryView.Mine(m))).ToList());
             Say(Lang.Tr($"انضاف وصار شغّال: {string.Join("، ", added.Select(a => "\u200E" + a + "\u200E"))}", $"Added and on: {string.Join(", ", added)}"), 4000);
         }
         catch (Exception e) { info.ModBusy = ""; Ui.Log("mods: add: " + e.Message); Say(Lang.Tr("ما انضاف: ", "Not added: ") + e.Message, 5000); }

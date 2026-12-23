@@ -867,7 +867,7 @@ public sealed class WinGame
     {
         var er = Path.Combine(root, "Emulators");
         string? res = v.GetValueOrDefault("res"), wide = v.GetValueOrDefault("wide"), shader = v.GetValueOrDefault("shader"), aspect = v.GetValueOrDefault("aspect"), hc = v.GetValueOrDefault("hardcore");
-        bool noTex = v.GetValueOrDefault(TexPacks.Key) == "off";   // (its texture packs off on its page, «مودك»: for this game only)
+        bool noTex = v.GetValueOrDefault(TexPacks.Key) == "off";   // (its texture packs off on its page, «المودات»: for this game only)
         static string Of(string? k, params (string k, string v)[] m) => m.FirstOrDefault(x => x.k == k).v ?? "";
         switch (Emu)
         {

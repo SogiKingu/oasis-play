@@ -1,5 +1,5 @@
 // The texture packs the player put in an emulator's folder for one game (sharper pictures, PlayStation button pictures): PS1, PS2,
-// GameCube / Wii, 3DS and PSP. The game's page shows them in «مودك» as one switch, the way a Switch game's own mods are shown.
+// GameCube / Wii, 3DS and PSP. The game's page shows them in «المودات» as one switch, the way a Switch game's own mods are shown.
 // The emulators load a game's packs all together or not at all, so there is one switch a game, not one a pack. It is kept with the game's
 // own settings (game-settings.json: "textures": "off"), and the launcher turns the emulator's texture packs off for that game only
 // (WinLaunch.cs, Emulators.cs, Launch.ps1). The packs' files are never moved or deleted. Windows and Linux alike.
@@ -56,7 +56,7 @@ public static class TexPacks
         return l;
     }
 
-    /// the game's packs as one row of «مودك» (nothing: the game has none)
+    /// the game's packs as one row of «موداتك» (nothing: the game has none)
     public static List<StoreMod> List(string emu, string core, string rom, string key)
     {
         var l = Has(emu, core) ? Folders(emu, core, rom) : new(); if (l.Count == 0) return new();

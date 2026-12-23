@@ -622,9 +622,8 @@ public static class GameScan
             try { foreach (var e in XDocument.Load(gl).Root!.Elements("game")) { var p = (string?)e.Element("path"); var n = (string?)e.Element("name"); if (p != null && n != null) names[$"{Path.GetFileName(Path.GetDirectoryName(gl))}|{p.TrimStart('.', '/').ToLowerInvariant()}"] = n; } } catch { }
         string? Cover(string sys, string b, bool clean)
         {
-            foreach (var ext in new[] { "png", "jpg", "webp" })
-                foreach (var c in clean ? new[] { Path.Combine(R, "Backup/arabic-covers", sys, "covers", $"{b}.{ext}"), Path.Combine(es, "downloaded_media", sys, "covers", $"{b}.{ext}") } : new[] { Path.Combine(es, "downloaded_media", sys, "covers", $"{b}.{ext}") })
-                    if (File.Exists(c) && IsPicture(c)) return c;
+            foreach (var top in clean ? new[] { Path.Combine(R, "Backup/arabic-covers"), Path.Combine(es, "downloaded_media") } : new[] { Path.Combine(es, "downloaded_media") })
+                if (Pics.Find(Path.Combine(top, sys, "covers"), b) is { } c && IsPicture(c)) return c;
             return null;
         }
         foreach (var g in games)

@@ -93,7 +93,7 @@ public static class Media
         return null;
     }
     /// a real picture of this game in this folder (any type: one the person put there as .jpg counts too)
-    public static bool HasPicture(string dir, string b) { try { return Directory.Exists(dir) && Directory.EnumerateFiles(dir, b + ".*").Any(IsPictureFile); } catch { return false; } }
+    public static bool HasPicture(string dir, string b) { try { return Pics.Files(dir, b).Any(IsPictureFile); } catch { return false; } }
     static double Score(string n)
     {
         double s = n.Contains("(USA") ? 50 : n.Contains("(World") ? 45 : n.Contains("(Europe") ? 30 : n.Contains("(Japan") ? 10 : 0;

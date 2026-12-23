@@ -168,7 +168,7 @@ public static class LibData
     {
         var media = Path.Combine(EsData, "downloaded_media", sys.Name); var rel = g.Rel.StartsWith("./") ? g.Rel[2..] : g.Rel;
         var key = Path.ChangeExtension(rel, null)!.Replace('/', Path.DirectorySeparatorChar);
-        string? Pic(string kind) { foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = Path.Combine(media, kind, key + e); if (System.IO.File.Exists(p)) return p; } return null; }
+        string? Pic(string kind) { var p = Path.Combine(media, kind, key); return Pics.Find(Path.GetDirectoryName(p)!, Path.GetFileName(p)); }
         g.Cover = Pic("covers"); g.Shot = Pic("screenshots"); g.Title = Pic("titlescreens");
     }
     /// the system's games from its gamelist.xml (hidden ones left out), sorted by name like ES-DE, with their pictures
@@ -177,16 +177,19 @@ public static class LibData
         var gl = Path.Combine(EsData, "gamelists", sys.Name, "gamelist.xml");
         if (!System.IO.File.Exists(gl)) return;
         var media = Path.Combine(EsData, "downloaded_media", sys.Name);
-        var pics = new Dictionary<string, HashSet<string>>();   // kind -> the files there (one folder read, not a check per game)
+        // kind -> the files there (one folder read, not a check per game): by the very same name, and by it in other letters (Pics.cs)
+        var pics = new Dictionary<string, (HashSet<string> same, Dictionary<string, string> any)>();
         foreach (var k in new[] { "covers", "screenshots", "titlescreens" })
         {
-            var set = new HashSet<string>(StringComparer.Ordinal); pics[k] = set;
+            var set = new HashSet<string>(StringComparer.Ordinal); var any = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); pics[k] = (set, any);
             var d = Path.Combine(media, k);
-            if (Directory.Exists(d)) foreach (var p in Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)) set.Add(p);
+            if (Directory.Exists(d)) foreach (var p in Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)) { set.Add(p); any.TryAdd(p, p); }
         }
         string? Pic(string kind, string rel)
         {
-            foreach (var e in new[] { ".png", ".jpg", ".webp" }) { var p = Path.Combine(media, kind, rel + e); if (pics[kind].Contains(p)) return p; }
+            var (same, any) = pics[kind]; var at = Path.Combine(media, kind, rel);
+            foreach (var e in Pics.Types) if (same.Contains(at + e)) return at + e;
+            foreach (var e in Pics.Types) if (any.TryGetValue(at + e, out var p)) return p;
             return null;
         }
         using var r = XmlReader.Create(gl, new XmlReaderSettings { IgnoreComments = true, IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });

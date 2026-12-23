@@ -16,7 +16,7 @@ public sealed class GameInfo
     public string? Manual;   // the PDF
     /// a Switch game in Lichii: its title ID (from the file's name or the NSP itself; "" = none known, no mod store) and the store's
     /// mods for it (null until the «المودات» tab asks the catalog: ModStore.cs), ModsWhy: why the list is empty ("" = still coming)
-    public string TitleId = ""; public List<StoreMod>? Mods; public string ModsWhy = ""; public string ModBusy = ""; public bool ModsAsked;
+    public string TitleId = ""; public List<StoreMod>? Mods; public string ModsWhy = ""; public string ModBusy = ""; public bool ModsAsked, ModsComing;   // (ModsComing: his own mods are in the list, the store has not answered yet)
 
     static string Opt(string cmd, string name) => Regex.Match(cmd, @"(?i)(?:^|\s)--?" + name + @"\s+(?:""([^""]*)""|(\S+))") is { Success: true } m ? m.Groups[1].Value + m.Groups[2].Value : "";
 
@@ -81,7 +81,7 @@ public sealed class GameInfo
         catch (Exception e) { Cheats = null; Ui.Log("library: cheats: " + e.Message); }
         // (a Switch game whose file does not say its title ID: the one the cheats know it by)
         if (Emu == "lichii" && TitleId == "" && Cheats?.target.GetValueOrDefault("titleId") is { Length: > 0 } dec && ulong.TryParse(dec, out var tv)) TitleId = tv.ToString("X16");
-        // PS1, PS2, GameCube, Wii, 3DS, PSP: the texture packs the player put in are his mods («مودك», TexPacks.cs)
+        // PS1, PS2, GameCube, Wii, 3DS, PSP: the texture packs the player put in are his mods (TexPacks.cs)
         try { if (TexPacks.List(Emu, Core, Rom, Key) is { Count: > 0 } tex) Mods = tex; } catch (Exception e) { Ui.Log("library: texture packs: " + e.Message); }
         try { Manual = OasisPlay.Manual.Find(Rom); } catch (Exception e) { Ui.Log("library: manual: " + e.Message); }
     }
