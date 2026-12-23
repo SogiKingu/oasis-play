@@ -510,3 +510,13 @@ ps2 450402 # Raging Bless: duplicate of Raging Blades (entry says so)
 ps2 438348 # Jikkyou World Soccer 2002: duplicate of International Superstar Soccer 3 (entry says so)
 ps2 461132 # Futebol: not a PS2 game (entry says so)
 nds 467485 # Tele 7 Jeux Inedits - Echecs: duplicate entry (LaunchBox says so itself)
+gba 217744  # Hajimete no Orusuban: pornographic
+gba 479767  # Harvest Moon: Friends of Mineral Town True Love Edition: homosexuality (same-sex marriage hack)
+gb 448003  # Saeko-sensei no Oiroke Burakkujakku GB: pornographic
+gb 446362  # The Adventures in CARNAL HELL Pocket Edition: pornographic
+gb 467192  # Fishin' for Average Caucasian Boyfriends: built on homosexuality
+gb 453848  # LesbiAnts: Our New Morphology: built on homosexuality
+gbc 466751  # Date with Falco: built on homosexuality
+gbc 470930  # Masturbrowse SX: pornographic
+gbc 444311  # Yurivania 0: Soul Night Prelude: built on homosexuality
+gamegear 477599  # Saeko-sensei no Oiroke Black Jack GG: pornographic
