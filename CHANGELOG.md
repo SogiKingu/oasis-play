@@ -1,5 +1,31 @@
 # What's new · وش الجديد
 
+## 0.31.0
+
+<div dir="rtl" align="right">
+
+### العربية
+
+لـ**ويندوز** و**لينكس**.
+
+**✨ الجديد**
+- «اختر لي لعبة»: زر فوق في شاشة الألعاب يختار لك لعبة من القائمة اللي أنت فيها، وتقدر تلعبها أو تطلب غيرها
+
+**🐛 إصلاحات**
+- اسم الزر اللي يطلع تحت أزرار الشريط الفوقي ما عاد يتغطى بشريط الأجهزة
+
+</div>
+
+### English
+
+For **Windows** and **Linux**.
+
+**✨ New**
+- "Pick a game for me": a button at the top of the games screen picks a game from the list you are in, and you can play it or ask for another one
+
+**🐛 Fixes**
+- The label under a top bar button is no longer covered by the systems' band
+
 ## 0.30.0
 
 <div dir="rtl" align="right">

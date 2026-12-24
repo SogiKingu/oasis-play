@@ -217,6 +217,16 @@ public sealed partial class LibraryView
                 : Lang.Tr("English", "العربية") + (KeyMode ? "  (Ctrl+L)" : ""), qb, false);
         }
 
+        // «اختر لي لعبة»: a dice, round as the others (L3, R on the keyboard, the ☰ menu's first row; LibraryPick.cs)
+        if (!SettingsOn && Systems.Count > 0 && !NoGames)
+        {
+            var db = E(x + 4, py, ph, ph); x += ph + 14; bool on = TopOn(TopPick);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), db.Center, rr, rr);
+            IconAt(dc, "\uf522", Ds.IconM * U, Th.Text, db.Center);
+            Hit(db, HitKind.Top, TopPick); Spot(db, Zone.Top, TopPick, rr);
+            if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + "  ·  " + (KeyMode ? "R" : "L3"), db, false);
+        }
+
         if (PlayerName != "" && Compact)
         {
             // just the player's picture, round
@@ -336,8 +346,12 @@ public sealed partial class LibraryView
         Mark(dc, glyph, i, Ds.IconM * U, c, new Point(ix, box.Center.Y - i.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
     }
 
-    /// a small dark label over (or under) a button: what it does
-    void Tip(DrawingContext dc, string text, Rect over, bool above = true)
+    /// a small dark label over (or under) a button: what it does. Drawn last (Tips, from Render), over everything: a top button's
+    /// label under it was covered by the chips' band, drawn after the bar (the chosen chip in sand over its words)
+    void Tip(DrawingContext dc, string text, Rect over, bool above = true) => tips.Add((text, over, above));
+    readonly List<(string text, Rect over, bool above)> tips = new();
+    void Tips(DrawingContext dc) { foreach (var (text, over, above) in tips) DrawTip(dc, text, over, above); tips.Clear(); }
+    void DrawTip(DrawingContext dc, string text, Rect over, bool above)
     {
         var t = T(text, Ds.Small * UT, Colors.White, 0, 1, Medium); double pw = t.Width + 28 * U, ph = 36 * U;
         double px = Math.Clamp(over.Center.X - pw / 2, 8 * U, W - pw - 8 * U);

@@ -9,6 +9,7 @@
 //     [--window]                                   a window with its title bar (with --size), as F11 makes it
 //     [--search <words>]                          start in the search, with these words (a picture of it)
 //     [--page [settings|cheats|manual]] [--menu]    start on the game's page (or what opens from it), or with the menu open (for pictures of them)
+//     [--pick]                                    start with «اختر لي لعبة» open (LibraryPick.cs)
 //     [--settings [<section>]]                    start with Settings shown (Settings in this window: LibrarySettings.cs), on that section
 //     [--settings-page <page>] [--settings-selection <file>]   with --settings: a page under it (folders, systems, storage, emu:<id>); the
 //                                                 selection Save would write on Windows, to that file (nothing saved)
@@ -109,6 +110,7 @@ public sealed partial class LibraryWindow : Window
             if (int.TryParse(Arg("--opt"), out var opt)) v.OptSel = opt;
         }
         if (App.Args.Contains("--menu")) OpenMenu();
+        if (App.Args.Contains("--pick")) PickGame();   // (a picture of «اختر لي لعبة»: LibraryPick.cs)
         v.SysPos = v.Sys; v.GamePos = v.GameTarget();
         SetHelp();
 
@@ -156,7 +158,7 @@ public sealed partial class LibraryWindow : Window
             if (CoverKey(e)) return;   // («الغلاف غلط؟» open: its keys, LibraryCover.cs)
             if (QuickKey(e)) return;   // (Ctrl+T dark / light, Ctrl+L Arabic / English: here and in Settings, LibraryQuick.cs)
             if (settingsShown) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
-            bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage;
+            bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage && v.Pick == null;
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
             if (v.Query != null && free)
             {
@@ -177,13 +179,13 @@ public sealed partial class LibraryWindow : Window
             {
                 Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up => Pads.Up, Key.Down => Pads.Down,
                 Key.Enter => Pads.South, Key.Escape or Key.Back => Pads.East, Key.Tab or Key.Space => Pads.West,
-                Key.PageUp or Key.Q => Pads.L1, Key.PageDown or Key.E => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, Key.V => Pads.R3, _ => -1
+                Key.PageUp or Key.Q => Pads.L1, Key.PageDown or Key.E => Pads.R1, Key.F1 or Key.M => Pads.Start, Key.F2 or Key.F => Pads.North, Key.V => Pads.R3, Key.R => Pads.L3, _ => -1
             };
             if (b >= 0) { if (running == null && v.Busy == null) { KeysUsed(true); Press(b); } e.Handled = true; }   // (a game starting or running: its question windows, not the browser behind them)
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, (object? _, TextInputEventArgs e) =>
         {
-            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown) return;
+            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown || v.Pick != null) return;
             if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
             else if (e.Text == "/") { KeysUsed(true); StartSearch(); e.Handled = true; }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -352,7 +354,7 @@ public sealed partial class LibraryWindow : Window
             Ui.Log($"library: move {motionFrames} frames in {motionMs:0} ms (every {motionMs / Math.Max(1, motionFrames - 1):0.0} ms, longest {motionWorst:0.0} ms, {motionSlow} over 25 ms), drawing at most {motionDrawWorst:0.0} ms");
         }
     }
-    /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, "." waits; K: as from the keyboard,
+    /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, P L3, "." waits; K: as from the keyboard,
     /// W / V: the mouse wheel down / up, 3: R3, { }: L2 / R2, + -: Ctrl + / Ctrl -, Z z: Ctrl + the wheel up / down)
     void Presses(string keys)
     {
@@ -366,7 +368,7 @@ public sealed partial class LibraryWindow : Window
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             if (k is '+' or '-' or 'Z' or 'z') { if (running == null && v.Busy == null) { KeysUsed(true); if (k is 'Z' or 'z') CtrlWheel(k == 'Z' ? 1 : -1); else CoverStep(k == '+' ? 1 : -1); } return; }   // (a test: Ctrl + / -, Ctrl + the wheel up / down)
-            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, '{' => PadL2, '}' => PadR2, _ => -1 };
+            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, 'P' => Pads.L3, '{' => PadL2, '}' => PadR2, _ => -1 };
             if (b >= 0 && JoinOpen) JoinPad(0, b);   // (as the first controller: LibraryJoin.cs)
             else if (b >= 0 && running == null && v.Busy == null) Press(b);
         };
@@ -387,6 +389,7 @@ public sealed partial class LibraryWindow : Window
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         if (WhoPress(b)) return;   // («مين يلعب؟» open: its players and buttons, LibraryWho.cs)
         if (CoverPress(b)) return;   // («الغلاف غلط؟» open: its buttons, LibraryCover.cs)
+        if (PickPress(b)) { v.InvalidateVisual(); return; }   // («اختر لي لعبة» open: its buttons, LibraryPick.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (!v.MenuOpen && StatePress(b)) { v.InvalidateVisual(); return; }   // (a state: its own buttons, LibraryStates.cs)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
@@ -400,6 +403,7 @@ public sealed partial class LibraryWindow : Window
         if (UpdatesPress(b)) return;   // (the updates' card is down: its buttons, LibraryUpdates.cs)
         if (v.MenuOpen) { MenuPress(b); v.InvalidateVisual(); return; }
         if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
+        if (b == Pads.L3 && !v.InPage) { PickGame(); return; }   // («اختر لي لعبة»: LibraryPick.cs)
         if (b == Pads.R3 && !v.InPage) { NextLook(); return; }   // (the next view: LibraryViews.cs)
         if (b is PadL2 or PadR2) { if (v.InGames && !v.InPage && v.Query == null) CoverStep(b == PadR2 ? 1 : -1); return; }   // (the grid's covers' size; nothing elsewhere)
         if (!v.InGames) { if (!ShelvesPress(b, Side, Across)) SystemsPress(b, Side, Across); }   // (the strip and its games: Systems.cs; the shelves and the wheel: LibraryViews.cs)
@@ -459,7 +463,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Covers, Theme, Language }
+    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Covers, Theme, Language }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = -1; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -517,6 +521,7 @@ public sealed partial class LibraryWindow : Window
         menuItems.Clear(); v.Menu.Clear(); v.MenuOff.Clear();
         void Add(M m, string text, bool on = true) { menuItems.Add(m); v.Menu.Add(text); v.MenuOff.Add(!on); }
         if (StagedVer() is { } nv) Add(M.UpdateNow, Lang.Tr($"⬆  حدّث Oasis Play إلى {nv}", $"⬆  Update Oasis Play to {nv}"));   // (downloaded while playing, or "Go on without it" when it opened)
+        Add(M.Pick, Lang.Tr("اختر لي لعبة", "Pick a game for me"), !v.NoGames);   // (one game from the open list, or from every game: LibraryPick.cs)
         Add(M.Favs, v.FavOnly ? Lang.Tr("★  كل الألعاب", "★  All games") : Lang.Tr("★  المفضلة بس", "★  Favourites only"), v.InGames && v.CurSystem?.Name != LibData.Fav);
         Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"), v.InGames && v.CurSystem?.Name != "multiplayer");
         Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]), v.InGames);
@@ -558,6 +563,7 @@ public sealed partial class LibraryWindow : Window
             var keep = v.CurGame; var item = menuItems[v.MenuSel];
             switch (item)
             {
+                case M.Pick: CloseMenu(); PickGame(); return;
                 case M.Favs: v.FavOnly = !v.FavOnly; break;
                 case M.Multi: v.MultiOnly = !v.MultiOnly; break;
                 case M.Player: v.MenuOpen = false; SetHelp(); Open(new LibSystem { Name = "players" }); return;

@@ -196,7 +196,7 @@ public sealed partial class LibraryView : Control
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
         // Settings in this window (LibrarySettings.cs): only the top bar shows, Settings' page covers the rest under it
-        if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); FocusRing(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
+        if (SettingsOn) { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); FocusRing(dc); Tips(dc); Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; return; }
         StateHits.Clear(); OfflineH = Offline ? 40 : 0;
         // no games at all, the first look for them, a list with nothing in it: the state in the middle (LibraryStates.cs)
         if (Empty() is { } state && (NoGames || (InGames && List.Count == 0)))
@@ -217,7 +217,9 @@ public sealed partial class LibraryView : Control
         if (Ds.MotionNow && (DateTime.Now - LookAt).TotalMilliseconds is var lm and < Ds.MsUi)
         { dc.DrawRectangle(Br(A(Th.Background, 1 - Ds.Ease(lm / Ds.MsUi))), null, new Rect(0, (Ds.TopBarH + 70) * U, W, H)); MoreFrames = true; }
         DrawOffline(dc);   // (no internet: a line under the top bar)
+        if (Pick == null && Alert == null) Tips(dc); else tips.Clear();   // (the labels of the buttons the mouse or the arrows are on, over the chips)
         if (Alert is { } alert) DrawAlert(dc, alert);   // (a game that did not start: a card over the games)
+        else if (Pick is { } pick) DrawPick(dc, pick);   // («اختر لي لعبة»: LibraryPick.cs)
         if (MenuOpen) MenuPanel(dc);
         HelpBar(dc);
         if (!MenuOpen) NoteBar(dc);   // (a notice from the start's jobs: LibraryTop.cs)

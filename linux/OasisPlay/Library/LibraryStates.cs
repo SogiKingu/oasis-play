@@ -202,6 +202,7 @@ public sealed partial class LibraryView
     public List<(string, string)>? StateHelp()
     {
         if (Alert is { } a) return a.Buttons.Select(b => (b.pad, b.words)).ToList();
+        if (Pick != null) return PickCard().Buttons.Select(b => (b.pad, b.words)).ToList();   // («اختر لي لعبة»: LibraryPick.cs)
         if (Empty() is { } e) { var l = e.Buttons.Select(b => (b.pad, b.words)).ToList(); if (!NoGames) l.Add(("○", Lang.Tr("رجوع", "Back"))); else l.Add(("☰", Lang.Tr("القائمة", "Menu"))); return l; }
         return null;
     }
@@ -236,6 +237,8 @@ public sealed partial class LibraryWindow
     bool StateClick(Point p)
     {
         foreach (var (box, pad) in v.StateHits) if (box.Contains(p)) { Press(pad); return true; }
+        // («اختر لي لعبة»: a click beside its card puts it away; the bar's buttons under it still work)
+        if (v.Pick != null) { if (v.HitAt(p) is { kind: LibraryView.HitKind.Button }) return false; if (!v.PickBox.Contains(p)) ClosePick(); return true; }
         return v.Alert != null;   // (a click beside the card: nothing under it)
     }
 

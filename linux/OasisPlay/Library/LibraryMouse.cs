@@ -143,6 +143,7 @@ public sealed partial class LibraryWindow
             case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
             case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
             case LibraryView.TopSearch: StartSearch(); break;
+            case LibraryView.TopPick: PickGame(); break;   // («اختر لي لعبة»: LibraryPick.cs)
             case LibraryView.TopRefresh: ToggleUpdates(); break;   // (the updates' card, the same in Games and Settings: LibraryUpdates.cs)
             case LibraryView.TopWindow: ToggleWindow(); break;
             case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
@@ -174,6 +175,7 @@ public sealed partial class LibraryWindow
             var a = c.Split(':'); if (a.Length < 2) return;
             var p = new Point(double.Parse(a[0], System.Globalization.CultureInfo.InvariantCulture) * v.Bounds.Width, double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture) * v.Bounds.Height);
             Ui.Log($"library: test click {c} on {v.HitAt(p)?.ToString() ?? "nothing"}");
+            if (StateClick(p)) return;   // (as a real click: a state's button, or a card over the games, first)
             Click(p, a.Length > 2 && a[2] == "2");
         };
         DispatcherTimer.RunOnce(t.Start, TimeSpan.FromMilliseconds(Arg("--press").Length * 250 + 600));
