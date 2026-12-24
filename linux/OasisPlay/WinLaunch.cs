@@ -1116,7 +1116,7 @@ public sealed class WinGame
             }
             catch (Exception e) { Log("save slot: " + e.Message); }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
-            Log($"Run: {exe} {psi.Arguments}");
+            Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\|)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
             if (!DryRun && !File.Exists(exe))
             {
                 Log("emulator not found: " + exe);

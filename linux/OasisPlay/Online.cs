@@ -355,6 +355,8 @@ public static class FriendPlay
                 return;
             }
             Tell(l);
+            // (a test of the two sides on one PC: the code in a file, as the friend would get it in a message. The log never has it)
+            if (Environment.GetEnvironmentVariable("OASIS_FRIEND_CODE_FILE") is { Length: > 0 } cf) try { File.WriteAllText(cf, l.Code); } catch { }
             Pickers.FriendCodeShow(l.Code, go =>
             {
                 if (!go) { l.Dispose(); done(null); return; }

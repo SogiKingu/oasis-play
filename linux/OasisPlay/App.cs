@@ -52,7 +52,7 @@ public class App : Application
             // the setup or Settings (the file; --look for pictures), else dark, as the games window (never the desktop's own mode here)
             else if (mode is not ("launch" or "library" or "play" or "menu-demo")) Ui.PickLook(Args, fileOnly: true);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)
             if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
-            if (mode == "launch" && OperatingSystem.IsWindows() && WinGame.DryRun)
+            if (mode == "launch" && OperatingSystem.IsWindows() && (WinGame.DryRun || Environment.GetEnvironmentVariable("OASIS_LAUNCH_WIN") == "1"))   // (OASIS_LAUNCH_WIN=1: the real start from a command, for a test with no games window)
             {
                 // a test of WinLaunch.cs without the games window (systems it does not list here): oasis-play launch --emu --core --rom
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
