@@ -52,7 +52,7 @@ public class App : Application
             // the setup or Settings (the file; --look for pictures), else dark, as the games window (never the desktop's own mode here)
             else if (mode is not ("launch" or "library" or "play" or "menu-demo")) Ui.PickLook(Args, fileOnly: true);   // (Settings too: the redesign's light look is for every window)   // (before any colour of the setup is made)
             if (mode is "setup" or "settings" && !Args.Contains("--walk")) Setup.PadNav.Start();   // the setup and Settings with a controller too (the admin's code included)
-            if (mode == "launch" && OperatingSystem.IsWindows() && WinGame.DryRun)
+            if (mode == "launch" && OperatingSystem.IsWindows() && (WinGame.DryRun || Environment.GetEnvironmentVariable("OASIS_LAUNCH_WIN") == "1"))   // (OASIS_LAUNCH_WIN=1: the real start from a command, for a test with no games window)
             {
                 // a test of WinLaunch.cs without the games window (systems it does not list here): oasis-play launch --emu --core --rom
                 string Arg(string n) => Args.SkipWhile(a => a != n).Skip(1).FirstOrDefault() ?? "";
@@ -90,6 +90,8 @@ public class App : Application
                     case "connectpad": Pickers.WaitForPad(r => End(r)); break;   // (a handheld on a TV with only its own buttons)
                     case "who": Pickers.Who(new() { new() { Name = Lang.Tr("فيصل", "Faisal"), Ar = "مسؤول", En = "Admin", Color = "#FFB062", Locked = true }, new() { Name = Lang.Tr("سارة", "Sara"), Ar = "باقي ساعة و10 دقائق", En = "1 hour 10 min left", Color = "#FF6B93" },
                         new() { Name = Lang.Tr("عمر", "Omar"), Ar = "خلص وقته", En = "No time left today", Color = "#2F7A6E", Faded = true }, new() { Name = Lang.Tr("ضيف", "Guest"), Ar = "ملفات حفظه لحاله", En = "Own saves", Color = "#8A93AA" } }, 1, i => End(i)); break;
+                    case "friendcode": Pickers.FriendCodeShow(FriendCode.Make(1, Enumerable.Range(1, 12).Select(i => (byte)(i * 53)).ToArray()), _ => End(null)); break;
+                    case "friendenter": Pickers.FriendCodeEnter(Args.Contains("wrong") ? "nogame" : null, _ => End(null)); break;
                     case "code": Pickers.EnterCode("Sogi's code", "رمز Sogi", _ => false, ok => End(ok)); break;
                     case "battery": foreach (var b in BattBadge.All().Take(1)) Pickers.Notice($"Battery {b.Pct}%: save your game and plug in the charger", $"البطارية {b.Pct}٪: احفظ لعبتك واشبك الشاحن", 6000, b); Avalonia.Threading.DispatcherTimer.RunOnce(() => End(null), TimeSpan.FromSeconds(7)); break;
                     default: Pickers.PickVersion(new() { ("", "Original", "الأصلية"), ("", "Translated", "مترجمة"), ("", "Modded", "معدّلة") }, i => End(i)); break;
@@ -284,6 +286,8 @@ public static class Program
     {
         // oasis-play sdl2-probe <file> (Windows, hidden, from WinLaunch.cs): SDL2's controller order for RetroArch, Flycast, melonDS and Cemu
         if (args.FirstOrDefault() == "sdl2-probe") return WinPad.Probe(args.Skip(1).FirstOrDefault());
+        // oasis-play friend-test [differ]: a game with a friend over the real relay, both sides made up in this program (Online.cs)
+        if (args.FirstOrDefault() == "friend-test") return FriendTest.Run(args);
         // Linux: the program opened in its own folder with nothing after it (<root>/Tools/oasis-play, double-clicked on the SD card or drive):
         // the games; on a reset or new system that does not know this copy (no root.txt for it), the setup's "Oasis Play is already here",
         // whose "Check and fix" puts back what was in the home folder (FoundWindow.Work). Before, it opened a test window (menu-demo)

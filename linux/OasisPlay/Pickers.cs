@@ -447,6 +447,103 @@ public static class Pickers
         Test(w, "code");
     }
 
+    // ---------------- a game with a friend outside the home (Online.cs): the code to send, and the friend's code typed in
+    static TextBlock CodeLine(string shown) { var t = L.Tx(shown, 44, L.Text, Ds.Strong, true); t.FlowDirection = FlowDirection.LeftToRight; t.Margin = new Thickness(0, Ds.S4, 0, Ds.S3); t.TextWrapping = TextWrapping.NoWrap; return t; }
+    /// the host's code, to send to the friend. done(true): start the game; false: back
+    public static void FriendCodeShow(string code, Action<bool> done)
+    {
+        var w = Screen(); bool closed = false; var shown = FriendCode.Show(code);
+        var sp = new StackPanel { Spacing = Ds.S3 }; L.Head(sp, Lang.Tr("أرسل هالرمز لصاحبك", "Send this code to your friend"), "");
+        sp.Children.Add(CodeLine(shown));
+        var info = L.Tx(Lang.Tr("صاحبك يفتح نفس اللعبة عنده، يختار «ادخل رمز صاحبك» ويكتب الرمز. الرمز لهاللعبة بس، ويشتغل لين تقفلها.", "Your friend opens the same game, picks \"Enter a friend's code\" and types it. The code is for this game only, and works until you close it."), Ds.Small, L.Text2, Ds.Medium, true);
+        sp.Children.Add(info);
+        sp.Children.Add(L.Keys(Lang.Tr("✕ ابدأ اللعبة      ○ رجوع", "✕ Start the game      ○ Back"), Lang.Tr("[Enter] ابدأ اللعبة      [C] انسخ الرمز      [Esc] رجوع", "[Enter] Start the game      [C] Copy the code      [Esc] Back")));
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        void Finish(bool go) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log("friend code shown: " + (go ? "start" : "back")); done(go); }
+        async void Copy()
+        {
+            try { if (w.Clipboard is { } cb) { await cb.SetTextAsync(shown); info.Text = Lang.Tr("انسخ الرمز. الصقه في رسالة لصاحبك.", "The code is copied. Paste it in a message to your friend."); } }
+            catch (Exception e) { Ui.Log("friend code copy: " + e.Message); }
+        }
+        sp.Children.Add(L.Pills(L.Pill(Lang.Tr("ابدأ اللعبة", "Start the game"), true, () => Finish(true)), L.Pill(Lang.Tr("انسخ الرمز", "Copy the code"), false, Copy), L.Pill(Lang.Tr("رجوع", "Back"), false, () => Finish(false))));
+        Put(w, L.Card(sp, 860), () => { });   // (a click outside does nothing here: the code would be lost)
+        t.Tick += (_, _) => { int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100; if (btn is Pads.South or Pads.Start) Finish(true); else if (btn is Pads.East) Finish(false); };
+        w.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) Finish(true); else if (e.Key == Key.C) Copy(); else if (e.Key is Key.Escape or Key.Back) Finish(false); };
+        w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
+        w.Show(); Shot.Activate(w);
+        Test(w, "friendcode");
+    }
+    /// the friend's code: its 32 letters and numbers on the screen for the controller and the mouse (✕ adds, ▢ takes one back),
+    /// typed or pasted with a keyboard. A whole right code goes on by itself. wrong: why the last one found no game ("nogame", "net").
+    /// done(null): back
+    public static void FriendCodeEnter(string? wrong, Action<string?> done)
+    {
+        var w = Screen(); bool closed = false; string got = ""; int sel = 0; const int cols = 8;
+        var sp = new StackPanel { Spacing = Ds.S3 }; L.Head(sp, Lang.Tr("ادخل رمز صاحبك", "Enter your friend's code"), "");
+        var line = CodeLine(""); sp.Children.Add(line);
+        var info = L.Tx("", Ds.Small, L.Text2, Ds.Medium, true); info.MinHeight = 44; sp.Children.Add(info);
+        var grid = new Avalonia.Controls.Primitives.UniformGrid { Columns = cols, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Ds.S2, 0, 0) };
+        var keys = new List<Border>();
+        foreach (var ch in FriendCode.Letters)
+        {
+            var b = new Border { Width = 76, Height = 62, Margin = new Thickness(5), CornerRadius = new CornerRadius(Ds.RCard), Cursor = new Cursor(StandardCursorType.Hand),
+                Child = new TextBlock { Text = ch.ToString(), FontSize = Ds.Label, FontWeight = Ds.Strong, Foreground = L.Text, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+            keys.Add(b); grid.Children.Add(b);
+        }
+        sp.Children.Add(grid);
+        sp.Children.Add(L.Keys(Lang.Tr("✕ اكتب      ▢ امسح      ○ رجوع", "✕ Type      ▢ Delete      ○ Back"), Lang.Tr("[Ctrl+V] الصق الرمز      [Backspace] امسح      [Esc] رجوع", "[Ctrl+V] Paste the code      [Backspace] Delete      [Esc] Back")));
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        void Finish(string? code) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log("friend code entered: " + (code == null ? "back" : "a whole code")); done(code); }
+        void Paint(string? warn = null)
+        {
+            line.Text = FriendCode.Show(got.PadRight(FriendCode.Length, '•'));
+            for (int i = 0; i < keys.Count; i++) Mark(keys[i], i == sel);
+            info.Text = warn ?? Lang.Tr("الرمز 20 خانة، صاحبك يشوفه لما يفتح اللعبة لك.", "The code is 20 letters and numbers. Your friend sees it when they open the game for you.");
+            info.Foreground = warn != null ? L.Warn : L.Text2;
+        }
+        void Set(string s)
+        {
+            got = FriendCode.Clean(s); if (got.Length > FriendCode.Length) got = got[..FriendCode.Length];
+            if (got.Length < FriendCode.Length) { Paint(); return; }
+            if (FriendCode.TryParse(got, out _, out _)) { Paint(); Finish(got); }
+            else Paint(Lang.Tr("الرمز مو صحيح. راجعه مع صاحبك، حرف حرف.", "The code is not right. Check it with your friend, letter by letter."));
+        }
+        async void Paste() { try { if (w.Clipboard is { } cb && await cb.GetTextAsync() is { Length: > 0 } s) Set(s); } catch (Exception e) { Ui.Log("friend code paste: " + e.Message); } }
+        sp.Children.Add(L.Pills(L.Pill(Lang.Tr("الصق", "Paste"), false, Paste), L.Pill(Lang.Tr("امسح", "Delete"), false, () => { if (got.Length > 0) Set(got[..^1]); }), L.Pill(Lang.Tr("رجوع", "Back"), false, () => Finish(null))));
+        Put(w, L.Card(sp, 860), () => { });
+        Paint(wrong == "net" ? Lang.Tr("ما قدرت أوصل لسيرفر اللعب. تأكد من الإنترنت على هالجهاز وجرّب مرة ثانية.", "Couldn't reach the play server. Check the internet on this PC, then try again.")
+            : wrong != null ? Lang.Tr("ما لقيت لعبة بهالرمز. يمكن صاحبك قفلها أو الرمز قديم: اطلب منه رمز جديد.", "No game found with this code. Your friend may have closed it, or the code is old: ask them for a new one.") : null);
+        t.Tick += (_, _) =>
+        {
+            int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100, n = keys.Count;
+            if (btn is Pads.Left) sel = sel % cols == 0 ? sel + cols - 1 : sel - 1;
+            else if (btn is Pads.Right) sel = sel % cols == cols - 1 ? sel - cols + 1 : sel + 1;
+            else if (btn is Pads.Up) sel = (sel + n - cols) % n;
+            else if (btn is Pads.Down) sel = (sel + cols) % n;
+            else if (btn is Pads.South) { Set(got + FriendCode.Letters[sel]); return; }
+            else if (btn is Pads.West) { if (got.Length > 0) Set(got[..^1]); return; }
+            else if (btn is Pads.East) { Finish(null); return; }
+            else return;
+            Paint();
+        };
+        w.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) Finish(null);
+            else if (e.Key == Key.Back) { if (got.Length > 0) Set(got[..^1]); }
+            else if (e.Key == Key.V && e.KeyModifiers.HasFlag(KeyModifiers.Control)) Paste();
+            else if (e.Key == Key.Left) { sel = sel % cols == 0 ? sel + cols - 1 : sel - 1; Paint(); }
+            else if (e.Key == Key.Right) { sel = sel % cols == cols - 1 ? sel - cols + 1 : sel + 1; Paint(); }
+            else if (e.Key == Key.Up) { sel = (sel + keys.Count - cols) % keys.Count; Paint(); }
+            else if (e.Key == Key.Down) { sel = (sel + cols) % keys.Count; Paint(); }
+            else if (e.Key == Key.Enter) Set(got + FriendCode.Letters[sel]);
+        };
+        w.TextInput += (_, e) => { if (!string.IsNullOrEmpty(e.Text) && FriendCode.Clean(e.Text).Length > 0) Set(got + e.Text); };
+        Mouse(keys, i => { sel = i; Paint(); }, i => { sel = i; Set(got + FriendCode.Letters[i]); });
+        w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
+        w.Show(); Shot.Activate(w);
+        Test(w, "friendenter");
+    }
+
     // OASIS_PICKER_SHOT=<file>: the screen saves a picture of itself (to check the look)
     static void Test(Window w, string what)
     {

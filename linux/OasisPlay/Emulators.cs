@@ -126,7 +126,7 @@ public class RetroArch : Emulator
     static string RaDir => Paths.RetroArchDir;
     public override bool Live => true;
     /// this player's saves folders (Players.Apply), and online with another PC: -H (open the game for them) or -C <their PC> (join theirs)
-    public static List<string> PlayerLines = new(), NetArgs = new();
+    public static List<string> PlayerLines = new(), NetArgs = new(), NetLines = new();   // (NetLines: a game with a friend, Online.cs)
 
     public override void Start(int slot, bool resume = false)   // RetroArch goes back to its spot itself (savestate_auto_load)
     {
@@ -134,13 +134,13 @@ public class RetroArch : Emulator
         Directory.CreateDirectory(OurDir);
         // our settings on top of the user's: commands on, full screen, back to the same spot next time, rewind, no pause when our menu takes the focus
         var cfg = Path.Combine(OurDir, "retroarch-oasis.cfg");
-        File.WriteAllText(cfg, string.Join("\n",
+        File.WriteAllText(cfg, FriendPlay.Over(string.Join("\n",
             "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "video_fullscreen = \"true\"",
             "apply_cheats_after_load = \"true\"",   // the game's cheat list (cheats/<core>/<game>.cht) loads with it; the menu flips them by command
             "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (resume && !On("hardcore", false) ? "true" : "false") + "\"",   // (back to the spot, or from the start: "Continue where you left off?")
             "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
             "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
-            NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n");   // + which pad each player is, + this player's saves
+            NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n", NetLines));   // + which pad each player is, + this player's saves
         var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
         args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });

@@ -305,20 +305,33 @@ public class GameSession
     static readonly string[] NetCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "gearsystem" };
     void Online()
     {
-        RetroArch.NetArgs = new();
-        var friends = emuName == "retroarch" && NetCores.Contains(core) ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
-        if (friends.Count == 0) { Go(); return; }
+        RetroArch.NetArgs = new(); RetroArch.NetLines = new(); FriendLink.Current?.Dispose();
+        bool net = emuName == "retroarch" && NetCores.Contains(core);
+        var friends = net ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
+        var me = OasisPlay.Players.Current();
+        bool far = net && OasisPlay.Players.FriendsFor(me);   // (a friend outside the home, by a code: Online.cs)
+        if (friends.Count == 0 && !far) { Go(); return; }
         var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
+        if (far) { items.Add(("", "Open the game for a friend (get a code)", "افتح اللعبة لصاحبك (طلّع رمز)")); items.Add(("", "Enter a friend's code", "ادخل رمز صاحبك")); }
+        int lan = items.Count;
+        void Far(FriendPlay.Start? s)
+        {
+            if (s == null) { Online(); return; }
+            RetroArch.NetArgs = s.Args; RetroArch.NetLines = s.Lines; resumeNow = false; Go();
+        }
         foreach (var f in friends) { items.Add(("", $"Open the game for {f.name}", $"افتح اللعبة لـ {f.name}")); items.Add(("", $"Join {f.name}'s game", $"ادخل لعبة {f.name}")); }
         Pickers.PickVersion(items, i =>
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
-            if (i > 0)
+            if (far && i == 1) { FriendPlay.Host(me.name, Far); return; }
+            if (far && i == 2) { FriendPlay.Join(me.name, Paths.Root, Far); return; }
+            if (i >= lan)
             {
-                var f = friends[(i - 1) / 2]; var nick = OasisPlay.Players.Current().name;
-                RetroArch.NetArgs = (i - 1) % 2 == 0 ? new() { "-H", "--nick", nick } : new() { "-C", f.host, "--nick", nick };
+                int k = i - lan; var f = friends[k / 2]; var nick = me.name;
+                RetroArch.NetArgs = k % 2 == 0 ? new() { "-H", "--nick", nick } : new() { "-C", f.host, "--nick", nick };
+                RetroArch.NetLines = FriendPlay.NotPublic.ToList();
                 resumeNow = false;   // (the host's game is the one both play)
-                Ui.Log($"online: {((i - 1) % 2 == 0 ? "hosting for" : "joining")} {f.name} ({f.host})");
+                Ui.Log($"online: {(k % 2 == 0 ? "hosting for" : "joining")} {f.name} ({f.host})");
             }
             Go();
         }, "Online", "أونلاين");
@@ -431,7 +444,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            NoteFail(); KeepSpot();
+            NoteFail(); KeepSpot(); FriendLink.Current?.Dispose();   // (a game with a friend is over)
             Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // (first: a save folder this game made in the home folder, RetroArch's for a core played the first time, goes to the games' drive: SaveDrive.cs)
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one
