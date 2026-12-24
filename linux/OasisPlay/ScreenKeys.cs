@@ -37,7 +37,7 @@ public sealed class ScreenKeys : Border
     {
         this.box = box; this.changed = changed; this.done = done; this.u = u; this.day = day; text = start;
         layout = letters = latin || Lang.En ? "en" : "ar";
-        Background = P("#F5161A21", "#FAF7F3EC"); BorderBrush = Edge; BorderThickness = new Thickness(1); CornerRadius = new CornerRadius(24 * u); Padding = new Thickness(20 * u, 16 * u);
+        Background = P("#161A21", "#F7F3EC"); BorderBrush = Edge; BorderThickness = new Thickness(1); CornerRadius = new CornerRadius(24 * u); Padding = new Thickness(20 * u, 16 * u);
         FlowDirection = FlowDirection.LeftToRight; Focusable = false; Width = 1180 * u;
         var sp = new StackPanel { Spacing = 10 * u }; Child = sp;
         if (title != "") sp.Children.Add(new TextBlock { Text = title, FontSize = Ds.Small * u, Foreground = Ink2, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
@@ -87,12 +87,13 @@ public sealed class ScreenKeys : Border
         }
         else
         {
-            // a small dialog: a window of its own at the bottom of that screen
+            // a small dialog: a window of its own at the bottom of that screen (always on top: over a games window that is on top itself, the
+            // dialog is too without saying so, and the keys opened under both)
             var sc = w.Screens.ScreenFromWindow(w) ?? w.Screens.Primary; double s = sc?.Scaling ?? 1, sw = (sc?.Bounds.Width ?? 1920) / s, sh = (sc?.Bounds.Height ?? 1080) / s;
             double u = Math.Min(Ds.Unit(sw, sh, MenuWindow.SmallScreen()), Math.Min((sw - 24) / 1180, sh * 0.62 / 480));
             var k = new ScreenKeys(box, start, title, latin, u, day, changed, done);
             var d = new Window { Title = "Oasis Play", SystemDecorations = SystemDecorations.None, ShowInTaskbar = false, CanResize = false, SizeToContent = SizeToContent.WidthAndHeight, Background = Brushes.Transparent,
-                TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = w.FontFamily, Content = k, WindowStartupLocation = WindowStartupLocation.Manual, Topmost = w.Topmost, RequestedThemeVariant = w.ActualThemeVariant };
+                TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = w.FontFamily, Content = k, WindowStartupLocation = WindowStartupLocation.Manual, Topmost = true, RequestedThemeVariant = w.ActualThemeVariant };
             void Place() { if (sc != null) d.Position = new PixelPoint(sc.Bounds.X + (int)((sc.Bounds.Width - d.Bounds.Width * s) / 2), sc.Bounds.Y + sc.Bounds.Height - (int)((d.Bounds.Height + 20 * u) * s)); }
             d.Opened += (_, _) => Place(); d.SizeChanged += (_, _) => Place();
             d.AddHandler(KeyDownEvent, (_, e) => k.KeyIn(e), RoutingStrategies.Tunnel); d.AddHandler(TextInputEvent, (_, e) => k.TextIn(e), RoutingStrategies.Tunnel);

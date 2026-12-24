@@ -304,6 +304,7 @@ public sealed partial class LibraryView : Control
             // all of them together at the end side, Exit last (no room for all beside the count and the order: without the covers' size)
             double Run(IEnumerable<(string button, string what)> l) { double run = 0; foreach (var (button, what) in l) run = Item(button, what, run, false); return Math.Abs(run) - gap; }
             var help = Help; double room = (Rtl ? x : W - x) - 40 * U - gap - (games ? orderW : 0), total = Run(help);
+            if (total > room) { help = help.Where(h => h.button is not ("▣" or "[F3]")).ToList(); total = Run(help); }
             if (total > room) { help = help.Where(h => h.button is not ("L2 R2" or "R2 L2" or "[Ctrl] [−] [+]" or "[+] [−] [Ctrl]")).ToList(); total = Run(help); }
             x = Rtl ? 40 * U + total : W - 40 * U - total;
             foreach (var (button, what) in help) x = Item(button, what, x, true);
@@ -322,7 +323,7 @@ public sealed partial class LibraryView : Control
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
         "[F11]" => WindowCode, "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
-        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "R3" or "[V]" => Pads.R3, "L3" => Pads.L3, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
+        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "R3" or "[V]" => Pads.R3, "▣" or "[F3]" => Pads.Back, "L3" => Pads.L3, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
     };
 
     /// parts with a mark between them; in Arabic each part kept apart (a right-to-left mark around the mark), so "Nintendo / 2001 / محمول"

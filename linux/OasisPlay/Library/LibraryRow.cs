@@ -36,11 +36,12 @@ public sealed partial class LibraryView
 
         // the height: the name over the chosen cover, the covers, Play and its buttons, the facts and the story are one stack, in the
         // middle of the room between the chips and the bottom bar; the covers grow or shrink with the room (a tall 4K window at 150 %
-        // left a big empty band under the chips before: the row stayed at the bottom). The chosen cover: about 42 % of the screen's height.
+        // left a big empty band under the chips before: the row stayed at the bottom). The chosen cover: about 42 % of the screen's height
+        // (more when the player made everything bigger: the words grew and the covers did not).
         double top = ChipsY + Ds.TopPillH + 30, bottom = Unit - Ds.HintBarH - 20, room = bottom - top;
         // (little room, the player's own bigger size: the story goes first, then the facts, before the covers get small)
         double full = 0.78 * (RowH + RowGrow) + RowOver; bool story = room >= full + RowUnder, factsOn = story || room >= full + 196; double under = story ? RowUnder : factsOn ? 196 : 156;
-        double k = Math.Clamp(Math.Min((room - under - RowOver) / (RowH + RowGrow), Unit * 0.42 / (RowH + RowGrow)), 0.45, 1.6), rh = RowH * k, rg = RowGrow * k, rgap = RowGap * k;
+        double k = Math.Clamp(Math.Min((room - under - RowOver) / (RowH + RowGrow), Unit * (0.42 + 0.1 * Math.Clamp(Ds.Scale - 1, 0, 1)) / (RowH + RowGrow)), 0.45, 1.6), rh = RowH * k, rg = RowGrow * k, rgap = RowGap * k;
         double baseY = top + Math.Max(0, (room - under - RowOver - (rh + rg)) / 2) + RowOver + rh + rg;   // (the covers' bottom line)
 
         // the covers: the chosen one in the middle, the others to both edges of the screen

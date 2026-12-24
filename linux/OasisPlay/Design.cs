@@ -31,6 +31,8 @@ public static class Ds
     /// window keeps the whole layout in it)
     /// (times the player's own size, Scale, as far as the window has room for it)
     public static double Unit(double w, double h, bool handheld = false) => h <= 0 ? 1 : BaseUnit(w, h, handheld) * Math.Min(Scale, ScaleTop(w, h, handheld));
+    /// the same without the player's own size (the panel that changes it stays as it is: SizePanel.cs)
+    public static double Plain(double w, double h, bool handheld = false) => h <= 0 ? 1 : BaseUnit(w, h, handheld);
     static double BaseUnit(double w, double h, bool handheld) => TenFoot || handheld ? h / (w >= SmallWidth && !handheld ? Tall : Short) : Math.Min(Desk, h / Short);
     /// the design canvas of a window this big (its width and height in design pixels)
     public static (double w, double h) Canvas(double w, double h, bool handheld = false) { var u = Unit(w, h, handheld); return (w / u, h / u); }
@@ -55,6 +57,12 @@ public static class Ds
         }
     }
     public static void SaveScale(int percent) { scale = Math.Clamp(percent / 100.0, ScaleMin, ScaleMax); try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(ScaleFile, percent.ToString()); } catch (Exception e) { Ui.Log("ui scale: " + e.Message); } }
+    /// shown now, not kept (while it is being picked)
+    public static void TryScale(int percent) => scale = Math.Clamp(percent / 100.0, ScaleMin, ScaleMax);
+    /// how big everything can get in a window this big, in percent (steps of 5)
+    public static int TopPercent(double w, double h, bool handheld = false) => w < 10 || h < 10 ? (int)(ScaleMax * 100) : Math.Max(105, (int)Math.Floor(ScaleTop(w, h, handheld) * 20 + 0.01) * 5);
+    /// the size now as the bar shows it: a step of 5, never past what this window has room for
+    public static int NowPercent(int top) => Math.Clamp((int)Math.Round(Scale * 20) * 5, (int)Math.Round(ScaleMin * 100), top);
     /// how big everything can get in a window this big
     public static double ScaleTop(double w, double h, bool handheld = false) => h <= 0 ? 1 : Math.Clamp(Math.Min(h / RoomH, w / RoomW) / BaseUnit(w, h, handheld), 1, ScaleMax);
     /// the desktop unit with the player's size, for the small windows and boxes (each is made smaller again when its screen has no room)

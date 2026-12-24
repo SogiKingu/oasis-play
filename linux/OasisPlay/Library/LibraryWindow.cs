@@ -152,6 +152,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
             if (ScreenKeys.On is { } sk) { sk.KeyIn(e); return; }   // (the keyboard on the screen: ScreenKeys.cs)
+            if (SizePanel.On is { } sz) { sz.KeyIn(e); return; }   // (bigger or smaller: SizePanel.cs)
             if (JoinKey(e)) return;   // («مين يلعب؟» before a game: Esc back to the games, LibraryJoin.cs)
             if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
             if (Starting || card.Asking) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
@@ -377,7 +378,7 @@ public sealed partial class LibraryWindow : Window
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             if (k is '+' or '-' or 'Z' or 'z') { if (running == null && v.Busy == null) { KeysUsed(true); if (k is 'Z' or 'z') CtrlWheel(k == 'Z' ? 1 : -1); else CoverStep(k == '+' ? 1 : -1); } return; }   // (a test: Ctrl + / -, Ctrl + the wheel up / down)
-            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, 'P' => Pads.L3, '{' => PadL2, '}' => PadR2, _ => -1 };
+            int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, 'P' => Pads.L3, 'S' => Pads.Back, '{' => PadL2, '}' => PadR2, _ => -1 };
             if (b >= 0 && JoinOpen) JoinPad(0, b);   // (as the first controller: LibraryJoin.cs)
             else if (b >= 0 && running == null && v.Busy == null) Press(b);
         };
@@ -392,14 +393,16 @@ public sealed partial class LibraryWindow : Window
     public void Press(int b)
     {
         if (ScreenKeys.On is { } sk) { sk.Press(b); return; }   // (the keyboard on the screen)
+        if (SizePanel.On is { } sz) { sz.Press(b); return; }   // (bigger or smaller: SizePanel.cs)
         lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
-        if (settingsTop && settingsShown) { SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
+        if (settingsTop && settingsShown) { if (b == Pads.Back) OpenSize(); else SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         if (WhoPress(b)) return;   // («مين يلعب؟» open: its players and buttons, LibraryWho.cs)
         if (CoverPress(b)) return;   // («الغلاف غلط؟» open: its buttons, LibraryCover.cs)
         if (PickPress(b)) { v.InvalidateVisual(); return; }   // («اختر لي لعبة» open: its buttons, LibraryPick.cs)
+        if (b == Pads.Back) { OpenSize(); return; }   // (▣: bigger or smaller, on every screen of the games: LibraryQuick.cs)
         Dispatcher.UIThread.Post(() => { if (Away()) Kick(); });   // (the move starts on the next frame, not the next tick)
         if (!v.MenuOpen && StatePress(b)) { v.InvalidateVisual(); return; }   // (a state: its own buttons, LibraryStates.cs)
         if (v.Systems.Count == 0) { if (b == Pads.East) Close(); return; }
@@ -488,7 +491,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Covers, Theme, Language }
+    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Size, Covers, Theme, Language }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = -1; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -553,6 +556,7 @@ public sealed partial class LibraryWindow : Window
         if (KidsAround()) Add(M.Kid, v.CurGame is { Kid: false } ? Lang.Tr("اسمح فيها للأطفال", "Let children play it") : Lang.Tr("اخفها عن الأطفال", "Hide it from children"), v.InGames && v.CurGame != null);
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         Add(M.Look, Lang.Tr("طريقة العرض: ", "View: ") + LibraryView.LookName(v.Look));
+        Add(M.Size, Lang.Tr("تكبير وتصغير: ", "Bigger or smaller: ") + SizePanel.Percent(Ds.NowPercent(Ds.TopPercent(ClientSize.Width, ClientSize.Height, v.Handheld))));   // (▣ / F3: the panel, LibraryQuick.cs)
         Add(M.Covers, Lang.Tr("حجم الأغلفة: ", "Cover size: ") + LibraryView.CoverName(v.CoverSize), v.Look == "grid" && v.InGames);   // (✕: the next size, round; the grid's only)
         Add(M.Theme, v.Th.Id.EndsWith("-light") ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look"));   // (as the top bar's button, Ctrl+T)
         Add(M.Language, Lang.Tr("English", "العربية"));   // (in the other language's own words, as the top bar's button, Ctrl+L)
@@ -600,6 +604,7 @@ public sealed partial class LibraryWindow : Window
                 case M.Window: CloseMenu(); ToggleWindow(); return;
                 case M.Look: NextLook(); v.MenuOpen = true; FillMenu(); SetHelp(); return;
                 case M.Covers: CoverStep(v.CoverSize >= LibraryView.CoverWidths.Length - 1 ? -v.CoverSize : 1); v.MenuOpen = true; FillMenu(); SetHelp(); return;
+                case M.Size: OpenSize(); return;
                 case M.Rescan: CloseMenu(); Rescan(); return;
                 case M.Theme: SwitchLook(); FillMenu(); return;
                 case M.Language: SwitchLanguage(); FillMenu(); return;
@@ -810,13 +815,15 @@ public sealed partial class LibraryWindow : Window
         // (LibraryView.HelpBar: measured there. It was never shown under 1400 wide: a TV with the desktop's scale at 150% or more)
         if (rowBar && v.InGames && v.Look == "grid" && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && v.Help.FindIndex(h => h.button == "R3") is >= 0 and var r3)
             v.Help.Insert(r3 + 1, (Lang.En ? "L2 R2" : "R2 L2", Lang.Tr("حجم الأغلفة", "Cover size")));
+        // the size of everything, on every bar of the games that has the view (left out too when there is no room)
+        if (rowBar && v.StateHelp() == null && v.Help.FindIndex(h => h.button is "R3") is >= 0 and var rs) v.Help.Insert(rs + 1, ("▣", Lang.Tr("تكبير", "Size")));
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end
         // (two keys read left to right on the screen in both languages: the bar is laid from the right in Arabic)
         string Key(string b) => b switch
         {
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
-            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "L2 R2" or "R2 L2" => Lang.En ? "[Ctrl] [−] [+]" : "[+] [−] [Ctrl]", "▲" => "[↑]", "▼" => "[↓]", "▲ ▼" => "[↑] [↓]", "R3" => "[V]", _ => b,
+            "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "L2 R2" or "R2 L2" => Lang.En ? "[Ctrl] [−] [+]" : "[+] [−] [Ctrl]", "▲" => "[↑]", "▼" => "[↓]", "▲ ▼" => "[↑] [↓]", "R3" => "[V]", "▣" => "[F3]", _ => b,
         };
         v.Help = v.Help.Where(h => h.button != "L3").Select(h => (Key(h.button), h.what)).ToList();   // (L3: the keyboard on the screen, for the controller)
         if (!v.MenuOpen && !rowBar) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));

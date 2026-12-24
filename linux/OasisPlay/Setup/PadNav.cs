@@ -134,6 +134,7 @@ public static class PadNav
         }
         if (press == "") { KeepRing(); return; }
         if (ScreenKeys.On is { } sk) { sk.Press(press); return; }   // (the keyboard on the screen: ScreenKeys.cs)
+        if (SizePanel.On is { } sz) { sz.Press(press); return; }   // (bigger or smaller: SizePanel.cs)
         var w = Front() ?? (home is { IsVisible: true } hw && SettingsView.Of(hw) != null ? hw : null); if (w == null) return;
         if (w.Tag is CodeKeys ck)
         {
@@ -284,6 +285,8 @@ public static class PadNav
     /// up with nothing above (the page at its top): the host's own row above Settings (the games window's top bar), true when it took
     /// the arrows. Away: the highlight is there now, not on Settings (Return brings it here again)
     public static Func<Window, bool>? UpOut;
+    /// ▣ in Settings: the games window's size panel (LibraryQuick.cs)
+    public static Func<Window, bool>? SizeOut;
     public static bool Away;
     public static void Return(Window w) { Away = false; if (Current(w) is Control c) Show(c); }
     static bool AtTop(InputElement f) => (f as Visual)?.FindAncestorOfType<ScrollViewer>() is not { } s || s.Offset.Y < 1;
@@ -365,6 +368,8 @@ public static class PadNav
     static void Act(Window w, string press)
     {
         if (ScreenKeys.On is { } sk) { sk.Press(press); return; }
+        if (SizePanel.On is { } sz) { sz.Press(press); return; }
+        if (press == "select" && openCombo == null && SettingsView.Of(w) is { PadSide: { } } && SizeOut?.Invoke(w) == true) return;   // (▣: bigger or smaller, over Settings in the games window)
         Prepare(w);
         // an open list: up / down pick a line, ✕ / A keeps it, ○ / B puts back the one before
         if (openCombo != null)
@@ -389,6 +394,7 @@ public static class PadNav
         {
             case "up": case "down": case "left": case "right":
             {
+                if (f is ScaleBar bar && press is "left" or "right") { bar.Go(press == "right" ? 1 : -1); Show(bar); return; }   // (as seen on the screen)
                 if (f is Slider sl && press is "left" or "right")
                 {
                     double step = sl.SmallChange > 0 ? sl.SmallChange : (sl.Maximum - sl.Minimum) / 20;

@@ -54,6 +54,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         Setup.SettingsView.KeysLast = v.KeyMode;   // (the keyboard or the mouse used last on the games: its keys in Settings' bar too)
         v.SettingsOn = true; v.MenuOpen = false; v.Focusable = false; settingsShown = true;   // (not focusable: the controller's highlight never lands on the games' picture)
         PadsTo(true); FocusManager?.ClearFocus(); v.Area = LibraryView.Zone.Row; settingsTop = false; Setup.PadNav.Away = false; v.InvalidateVisual();
+        Setup.PadNav.SizeOut = w => w == this && settingsShown && OpenSize();
         Setup.PadNav.UpOut = w => w == this && settingsShown && SettingsTopIn();
         sView!.RaiseOpened();
         Ui.Log($"library: settings shown in the games window ({(made ? "made now" : "kept from before")}, {sw.ElapsedMilliseconds} ms)");
@@ -154,6 +155,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     {
         if (k == 'Z') { ((Setup.ISettingsHost)this).Rebuild(sView?.SectionKey ?? ""); return; }   // (Z: made again in place, as a language or look change does; nothing written)
         var p = k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", 'S' => "select", '[' => "l1", ']' => "r1", _ => "" };
+        if (SizePanel.On is { } sz) { sz.Press(p); return; }
         if (settingsTop && p is "up" or "down" or "left" or "right" or "a" or "b") { SettingsTopPress(p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, _ => Pads.East }); return; }
         if (p != "") Setup.PadNav.Feed(this, p);
     }

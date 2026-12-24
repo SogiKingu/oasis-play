@@ -2,7 +2,9 @@
 // Arabic ⇄ English at once, in place (no new program, Settings made again on the same section). Kept in the same files Settings > Look
 // keeps them in (Theme.LookFile, Tools/language.txt), so Settings shows the same choice. A test picture (--offscreen / --shot) never
 // writes the look's file (it is this PC's own, outside the test's folder); the language goes to the test's own root.
+using Avalonia;
 using Avalonia.Input;
+using Avalonia.Threading;
 
 namespace OasisPlay.Library;
 
@@ -49,9 +51,31 @@ public sealed partial class LibraryWindow
         SetHelp(); v.InvalidateVisual();
     }
 
+    /// «تكبير وتصغير» over whatever is shown (▣, F3, the menu's row): every press shows at once, kept when the panel closes (SizePanel.cs)
+    bool OpenSize()
+    {
+        if (SizePanel.On != null || ScreenKeys.On != null || running != null || v.Busy != null || Starting || card.Asking || GameHeld || WhoOpen || JoinOpen || CoverOpen || v.Pick != null) return false;
+        if (v.MenuOpen) CloseMenu();
+        int top = Ds.TopPercent(ClientSize.Width, ClientSize.Height, v.Handheld);
+        var fit = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; fit.Tick += (_, _) => { fit.Stop(); sView?.Resized(); };
+        SizePanel.Open(this, Ds.NowPercent(top), top, v.Th.Id.EndsWith("-light"), (p, keep) =>
+        {
+            if (keep && !TestRun) Ds.SaveScale(p); else Ds.TryScale(p);
+            if (sLayer != null) sLayer.Margin = new Thickness(0, v.SettingsBarPx, 0, 0);
+            v.GamePos = v.GameTarget(); gameV = 0; v.InvalidateVisual();   // (other sizes, other columns: the chosen game in its place at once)
+            if (settingsShown || keep) { fit.Stop(); if (keep) sView?.Resized(); else fit.Start(); }   // (Settings: a moment after the last press, the whole page is laid out again)
+        }, settingsShown || v.InPage || v.Systems.Count == 0 ? null : b =>
+        {
+            if (b == Pads.R3) NextLook(); else if (b is Pads.L1 or Pads.R1 && v.InGames) NextSystem(b == Pads.R1 == Lang.En ? 1 : -1); else return false;
+            v.InvalidateVisual(); return true;
+        }, () => { SetHelp(); if (!settingsShown) v.Focus(); v.InvalidateVisual(); });
+        return SizePanel.On != null;
+    }
+
     /// Ctrl+T / Ctrl+L, on the games and in Settings (not while a game runs or the window is busy)
     bool QuickKey(KeyEventArgs e)
     {
+        if (e.Key == Key.F3 && e.KeyModifiers == KeyModifiers.None) { if (!OpenSize()) return false; e.Handled = true; KeysUsed(true); return true; }
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Key is not (Key.T or Key.L) || running != null || v.Busy != null) return false;
         e.Handled = true; KeysUsed(true);
         if (e.Key == Key.T) SwitchLook(); else SwitchLanguage();

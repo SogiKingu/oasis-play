@@ -534,29 +534,32 @@ public partial class SettingsView
     {
         var bx = KBox(p, Tr("تكبير وتصغير", "Bigger or smaller"), Tr("يكبّر أو يصغّر كل شي في البرنامج: الألعاب والكلام والأزرار والإعدادات. مناسب للتلفزيون البعيد.", "Makes everything in the program bigger or smaller: the games, the words, the buttons and Settings. Good for a TV across the room."));
         // (as far as this window has room for; asked again when it opens or changes its size)
-        int Top() { double w = Win.ClientSize.Width, h = Win.ClientSize.Height; return w < 10 || h < 10 ? (int)(Ds.ScaleMax * 100) : Math.Max(105, (int)Math.Floor(Ds.ScaleTop(w, h, MenuWindow.SmallScreen()) * 20 + 0.01) * 5); }
+        int Top() => Ds.TopPercent(Win.ClientSize.Width, Win.ClientSize.Height, MenuWindow.SmallScreen());
         int top = Top();
-        int now = Math.Clamp((int)Math.Round(Ds.Scale * 20) * 5, (int)(Ds.ScaleMin * 100), top);
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto"), Margin = new Thickness(0, 12, 0, 0) }; bx.Children.Add(row);
-        var sl = new Slider { Minimum = (int)Math.Round(Ds.ScaleMin * 100), Maximum = top, Value = now, SmallChange = 5, LargeChange = 10, TickFrequency = 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0), MinWidth = 260 };
-        foreach (var k in new[] { "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderTrackValueFillPressed", "SliderThumbBackground", "SliderThumbBackgroundPointerOver", "SliderThumbBackgroundPressed" }) sl.Resources[k] = ShAcc;
-        foreach (var k in new[] { "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTrackFillPressed" }) sl.Resources[k] = ShLine;
-        var val = new TextBlock { FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, MinWidth = 72, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Margin = new Thickness(0, 16, 0, 0) }; row.ColumnDefinitions[0].MaxWidth = 860; bx.Children.Add(row);
+        var bar = new ScaleBar(1, Ui.Day) { Minimum = (int)Math.Round(Ds.ScaleMin * 100), Maximum = top, Value = Ds.NowPercent(top) }; row.Children.Add(bar);
+        var val = new TextBlock { FontSize = Ds.Tab * 1.3, FontWeight = FontWeight.Bold, Foreground = ShAcc, MinWidth = 104, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 6, 10, 0) }; Grid.SetColumn(val, 1); row.Children.Add(val);
+        var back = KChip(0xf2ea, Tr("الحجم الأصلي", "Original size"), () => bar.Value = 100); back.VerticalAlignment = VerticalAlignment.Top; back.Margin = new Thickness(0, 6, 0, 0); Grid.SetColumn(back, 2); row.Children.Add(back);
+        // (the shortcut that works everywhere: the panel over the games, a game's page and Settings, SizePanel.cs)
+        var hint = Ds.Keys(Tr("▣ يفتحه على أي شاشة وتشوف الحجم وأنت تغيّره", "▣ opens it on any screen, to see the size as you change it"), ShText, ShText2, !Lang.En, 0.9, Tr("[F3] يفتحه على أي شاشة وتشوف الحجم وأنت تغيّره", "[F3] opens it on any screen, to see the size as you change it"));
+        hint.HorizontalAlignment = HorizontalAlignment.Left; hint.Margin = new Thickness(0, 10, 0, 0); if (InGames) bx.Children.Add(hint);
         var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
-        void Room() { int m = Top(); if (m != (int)sl.Maximum) sl.Maximum = m; }
+        void Say() { val.Text = SizePanel.Percent((int)bar.Value); back.Opacity = (int)bar.Value == 100 ? 0.45 : 1; }
+        void Room() { int m = Top(); if (m != (int)bar.Maximum) bar.Maximum = m; }
         PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Room(); }; AttachedToVisualTree += (_, _) => Room();
-        void Say() => val.Text = Lang.En ? $"{sl.Value:0}%" : $"{sl.Value:0}٪";
-        later.Tick += (_, _) => { later.Stop(); int v = (int)Math.Round(sl.Value); if (v == (int)Math.Round(Ds.Scale * 100)) return; Ds.SaveScale(v); Ui.Log($"ui scale: {v}%"); Fitted?.Invoke(); LookChanged?.Invoke(); DispatcherTimer.RunOnce(() => bx.BringIntoView(), TimeSpan.FromMilliseconds(80)); };   // (the page is longer or shorter now: the slider stays in view)
-        sl.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) { Say(); later.Stop(); later.Start(); } };
-        Control Step(int icon, int by, int col)
+        later.Tick += (_, _) =>
         {
-            var b = new Border { Width = Ds.ChipH, Height = Ds.ChipH, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(icon, 15, ShText) };
-            KPress(b, () => sl.Value = Math.Clamp(sl.Value + by, sl.Minimum, sl.Maximum)); Grid.SetColumn(b, col); ToolTip.SetTip(b, by > 0 ? Tr("أكبر", "Bigger") : Tr("أصغر", "Smaller")); return b;
-        }
-        row.Children.Add(Step(0xf068, -5, 0)); Grid.SetColumn(sl, 1); row.Children.Add(sl); row.Children.Add(Step(0x2b, 5, 2));
-        Grid.SetColumn(val, 3); row.Children.Add(val);
-        var back = KChip(0xf2ea, Tr("الحجم الأصلي", "Original size"), () => sl.Value = 100); Grid.SetColumn(back, 4); row.Children.Add(back); Say();
+            if (bar.Held) return;   // (still in the hand)
+            later.Stop(); int v = (int)Math.Round(bar.Value); if (v == Ds.NowPercent((int)bar.Maximum)) return;
+            Ds.SaveScale(v); Ui.Log($"ui scale: {v}%"); Fitted?.Invoke(); LookChanged?.Invoke();
+            DispatcherTimer.RunOnce(() => bx.BringIntoView(), TimeSpan.FromMilliseconds(80));   // (the page is longer or shorter now: the bar stays in view)
+        };
+        bar.PropertyChanged += (_, e) => { if (e.Property != Avalonia.Controls.Primitives.RangeBase.ValueProperty) return; Say(); if (following) return; later.Stop(); later.Start(); };
+        SizeFollow = () => { following = true; Room(); bar.Value = Ds.NowPercent((int)bar.Maximum); following = false; Say(); }; Say();
     }
+    bool following; Action? SizeFollow;
+    /// the size was changed outside this page (the panel, SizePanel.cs): Settings at that size, its bar on it
+    public void Resized() { Fitted?.Invoke(); SizeFollow?.Invoke(); }
     /// Settings at the size picked just now (the window's own Fit; inside the games window the games' unit follows LookChanged)
     Action? Fitted;
     // a small drawing of the window in that look: a bar at the top, three tiles under it
