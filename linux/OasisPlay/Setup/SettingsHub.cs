@@ -335,7 +335,7 @@ public partial class SettingsView
             string id = (string)e["id"]!;
             var sys = string.Join(Tr("، ", ", "), e["systems"]!.AsArray().Where(s => ids.Contains((string)s!["id"]!)).Select(s => (string)s!["name"]!));
             var files = e["files"]!.AsArray().Select(f => f!).ToList();
-            var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
+            var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!))).SelectMany(FileLack).ToList();
             var state = miss.Count > 0 ? Tr("! ناقص: ", "! Missing: ") + string.Join(Tr("، ", ", "), miss) : files.Count > 0 ? Tr("✓ ملفاته موجودة", "✓ Its files are here") : "";
             var page = pg; EmuLine((string)e["name"]!, sys, state, miss.Count > 0, $"emus/{(id.StartsWith("RA-") ? "RetroArch" : id)}.webp", () => OpenSection(titles[page], new[] { page }, pEmus));
         }

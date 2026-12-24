@@ -220,7 +220,7 @@ public partial class SettingsView : UserControl
         if (!settings) return have;
         foreach (var it in catalog.SelectMany(e => e!["files"]!.AsArray()).Select(x => x!))
             foreach (var d in it["dest"]!.AsArray().Select(d => Path.Combine(Paths.Root, ((string)d!).Replace('\\', '/'))))
-                if (Directory.Exists(d) && FindFiles(it, d) is { Count: > 0 } h) { have[(string)it["id"]!] = h.Select(x => Path.GetFileName(x)!).ToList(); break; }
+                if (Directory.Exists(d) && FindFiles(it, d) is { Count: > 0 } h && Bios.Enough(it, h)) { have[(string)it["id"]!] = h.Select(x => Path.GetFileName(x)!).ToList(); break; }
         return have;
     }
     readonly Dictionary<string, (string quality, bool? wide)> emuSet = new();       // emulator id -> picture choice
@@ -1523,7 +1523,7 @@ public partial class SettingsView : UserControl
             {
                 long? min = (long?)it["minKB"] * 1024, max = (long?)it["maxKB"] * 1024;
                 var pats = it["match"]!.AsArray().Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape((string)x!).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-                var h = PickFiles((string)it["id"]!, files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max)), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture);   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
+                var h = PickFiles((string)it["id"]!, files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max) || Bios.Known(it, f)), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture);   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
                 if (h.Count > 0) res[(string)it["id"]!] = h;
             }
             return (files.Count, res);
@@ -1557,6 +1557,14 @@ public partial class SettingsView : UserControl
         return b;
     }
 
+    /// what is still missing of one of the catalog's files, by name (nothing: it is here or picked; Settings: Sega CD's by the regions the
+    /// player has games of, Bios.cs)
+    IEnumerable<string> FileLack(JsonNode f)
+    {
+        var id = (string)f["id"]!; var p = found.GetValueOrDefault(id); bool ok = Have().ContainsKey(id) || p is { Count: > 0 };
+        return settings ? Bios.Missing(f, ok, p).Select(Bios.Label) : ok ? Array.Empty<string>() : new[] { Bios.Label(f) };
+    }
+
     // the systems page: for the systems ticked, the required files not found yet (the emulator pages and the summary say the same)
     void ShowBiosMissing()
     {
@@ -1564,8 +1572,8 @@ public partial class SettingsView : UserControl
         if (pages.Count > at && pages[at] == pEnd && !running) ShowPage();   // (the summary names them too: a folder picked there)
         var ids = sysOn.Where(k => k.Value).Select(k => k.Key).ToList();
         var miss = catalog.Where(e => e!["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).SelectMany(e => e!["files"]!.AsArray()).Select(f => f!)
-            .Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0))
-            .Select(f => (string)f["label"]!).Distinct().ToList();
+            .Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)))
+            .SelectMany(FileLack).Distinct().ToList();
         foreach (var b in biosPicks) b.IsVisible = ids.Count > 0 && miss.Count > 0;
         if (ids.Count == 0) biosMissText.Text = "";
         else if (miss.Count > 0) { biosMissText.Text = Tr("ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Some BIOS files are missing for the systems you picked. You can go on and put them in the BIOS folder later.") + L; ToolTip.SetTip(biosMissText, string.Join("\n", miss)); biosMissText.Foreground = Amber; }   // (one line: the list, long, in its tip)
@@ -1661,6 +1669,8 @@ public partial class SettingsView : UserControl
         long? min = (long?)item["minKB"] * 1024, max = (long?)item["maxKB"] * 1024;
         foreach (var pat in item["match"]!.AsArray())
             try { foreach (var f in Directory.EnumerateFiles(folder, (string)pat!, opt)) { var n = new FileInfo(f).Length; if ((min == null || n >= min) && (max == null || n <= max)) hits.Add(f); } } catch { }
+        // (and under any other name, by what is in it: Bios.cs)
+        if (item["set"] != null || item["md5"] != null) try { int k = 0; foreach (var f in new DirectoryInfo(folder).EnumerateFiles("*", opt)) { if (++k > 50000) break; if (Bios.Known(item, f)) hits.Add(f.FullName); } } catch { }
         return PickFiles((string)item["id"]!, hits.Select(f => new FileInfo(f)), StringComparer.CurrentCulture);
     }
     /// the files to use of those found: one of each name, the newest (an old prod.keys in another folder is not copied over a new one), in
@@ -1959,7 +1969,7 @@ public partial class SettingsView : UserControl
             next.Content = settings ? Tr("حفظ", "Save") : Tr("ثبّت", "Install");
             var ids = Chosen(); var names = AllSystems.Where(s => ids.Contains((string)s["id"]!)).Select(s => (string)s["name"]!).ToList();
             var missing = catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => ids.Contains((string)s!["id"]!))).SelectMany(e => e["files"]!.AsArray().Select(f => f!))
-                .Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!)) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
+                .Where(f => (bool?)f["required"] == true && (f["system"] == null || ids.Contains((string)f["system"]!))).SelectMany(FileLack).ToList();
             foreach (var b in biosPicks) b.IsVisible = missing.Count > 0;
             summary.Text = Tr($"المكان: {L}{rootBox.Text}{L}\nالألعاب: {L}{gamesBox.Text}{L}\nالإعدادات: {(modeCus.IsChecked == true ? "مخصص" : "موصى به")}\nالأجهزة ({names.Count}): {string.Join("، ", names)}", $"Location: {L}{rootBox.Text}{L}\nGames: {L}{gamesBox.Text}{L}\nSettings: {(modeCus.IsChecked == true ? "Custom" : "Recommended")}\nSystems ({names.Count}): {string.Join(", ", names)}")
                 + SaveSummary()   // where the saves go, and (the setup) the saves from before that will be copied in

@@ -568,7 +568,7 @@ public partial class SettingsView
                     if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine }); box.Children.Add(h); first = true;
                 }
                 string sid = (string)s!["id"]!;
-                var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || (string)f["system"]! == sid) && !Have().ContainsKey((string)f["id"]!) && !(found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)).Select(f => (string)f["label"]!).ToList();
+                var miss = files.Where(f => (bool?)f["required"] == true && (f["system"] == null || (string)f["system"]! == sid)).SelectMany(FileLack).ToList();
                 var row = new DockPanel { Margin = new Thickness(0, 12) };
                 var lg = new Border { Width = 150, Height = 48, Margin = new Thickness(0, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
                 try { if (SuLogo(sid) is { } lb) lg.Child = new Image { Source = lb, Stretch = Stretch.Uniform }; } catch { }

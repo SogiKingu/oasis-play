@@ -227,9 +227,10 @@ public class GameSession
         {
             if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && s0 != hit.Value.id)) continue;
             var dests = it["dest"] is System.Text.Json.Nodes.JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
-            bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && Setup.SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)
+            bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && Setup.SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))) is { Count: > 0 } ff && Setup.Bios.Enough(it, ff))
                 || (also.TryGetValue((string)it["id"]!, out var al) && al.Any(a => Directory.Exists(a.dir) && Directory.EnumerateFiles(a.dir, a.pat, opt).Any()));
-            if (!have) miss.Add(it);
+            // (by what is inside the files and by the game's region, found under another name too: Setup/Bios.cs)
+            if (Setup.Bios.Lack(it, romPath, () => have) is { } lack) miss.Add(lack);
         }
         return miss;
     }

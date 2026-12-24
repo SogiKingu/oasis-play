@@ -378,7 +378,7 @@ public sealed class WinGame
         if (!resumed && romListed != "")
             try
             {
-                var miss = await Task.Run(() => MissingFiles(romListed));
+                var miss = await Task.Run(() => MissingFiles(romListed, root));
                 if (miss.Count > 0)
                 {
                     var whereTo = miss[0]["dest"] is JsonArray da ? (string?)da[0] ?? "" : (string?)miss[0]["dest"] ?? "";
@@ -754,7 +754,7 @@ public sealed class WinGame
     }
 
     // ---------------- BIOS, firmware or keys the game's system needs (Tools\Setup\catalog.json, as the Repair page checks)
-    List<JsonNode> MissingFiles(string romPath)
+    internal static List<JsonNode> MissingFiles(string romPath, string root)
     {
         var catFile = Path.Combine(root, @"Tools\Setup\catalog.json");
         var cat = JsonNode.Parse(File.Exists(catFile) ? File.ReadAllText(catFile, Encoding.UTF8) : Setup.Installer.AssetText("catalog.json"))!;
@@ -777,9 +777,11 @@ public sealed class WinGame
                 var pats = (it["match"] is JsonArray ma ? ma.Select(x => (string?)x ?? "") : new[] { (string?)it["match"] ?? "" }).Where(x => x != "").ToList();
                 if (extra.Contains(dd)) pats.AddRange(new[] { "*.self", "*.nca" });
                 IEnumerable<string> files; try { files = Directory.Exists(p) ? Directory.EnumerateFiles(p, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }) : new[] { p }; } catch { continue; }
-                if (files.Any(f => pats.Any(m => Like(Path.GetFileName(f), m)))) { have = true; break; }
+                var ff = files.Where(f => pats.Any(m => Like(Path.GetFileName(f), m))).ToList();
+                if (ff.Count > 0 && Setup.Bios.Enough(it, ff)) { have = true; break; }
             }
-            if (!have) miss.Add(it);
+            // (by what is inside the files and by the game's region, found under another name too: Setup/Bios.cs)
+            if (Setup.Bios.Lack(it, romPath, () => have) is { } lack) miss.Add(lack);
         }
         return miss;
     }

@@ -79,6 +79,8 @@ public static class Repair
     public static List<Check> Checks(JsonArray catalog)
     {
         var r = OperatingSystem.IsWindows() ? WinChecks() : LinuxChecks(catalog);
+        // (Windows: repair.ps1 looks at the names only; this one also at the regions and at what is in the files)
+        if (OperatingSystem.IsWindows() && r.FindIndex(c => c.id == "bios") is >= 0 and var at) try { r[at] = BiosCheck(catalog, Arr(Installed(), "systems")); } catch (Exception x) { Ui.Log("repair: BIOS: " + x.Message); }
         r.Add(MediaCheck());
         return r;
     }
@@ -115,6 +117,22 @@ public static class Repair
             (none == 0 ? $"كل الألعاب ({n}) لها غلاف." : $"{Lang.Games(none)} من {n} بدون غلاف.") + howAr,
             (none == 0 ? $"Every game ({n}) has a cover." : $"{none} of {n} games have no cover.") + howEn, "media");
     }
+    /// BIOS and firmware the chosen systems need and are not here (Windows and Linux the same: Bios.cs)
+    static Check BiosCheck(JsonArray catalog, ICollection<string> sys)
+    {
+        var nb = new List<(string ar, string en)>();
+        foreach (var e in catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => sys.Contains((string)s!["id"]!))))
+            foreach (var it in e["files"]!.AsArray().Select(x => x!))
+            {
+                if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && !sys.Contains(s0))) continue;
+                var dests = it["dest"] is JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
+                bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))) is { Count: > 0 } ff && Bios.Enough(it, ff));
+                nb.AddRange(Bios.Missing(it, have).Select(m => ((string?)m["label"] ?? (string)it["id"]!, (string?)m["label_en"] ?? (string?)m["label"] ?? "")));
+            }
+        nb = nb.Distinct().ToList();
+        return new("bios", nb.Count == 0, "ملفات النظام (BIOS) ونظام الجهاز", "BIOS and firmware", nb.Count == 0 ? "كل اللي تحتاجه الأجهزة اللي اخترتها موجود." : "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): " + string.Join("، ", nb.Select(x => x.ar)),
+            nb.Count == 0 ? "Everything the systems you chose need is here." : "Missing (put it in the BIOS folder; each folder has a file that says what it needs): " + string.Join(", ", nb.Select(x => x.en)), null);
+    }
     static List<Check> LinuxChecks(JsonArray catalog)
     {
         var r = new List<Check>(); var inst = Installed();
@@ -138,17 +156,7 @@ public static class Repair
         r.Add(new("lists", names.Count == 0, "قوائم الألعاب", "The game lists", names.Count == 0 ? "كلها تنقرا." : "ما تنقرا: " + string.Join("، ", names) + (sysBad ? " (قائمة الأجهزة ترجع من التثبيت)" : ""),
             names.Count == 0 ? "All readable." : "Cannot be read: " + string.Join(", ", names) + (sysBad ? " (the systems list comes back from the setup)" : ""), names.Count > 0 && !sysBad ? "lists" : null));
         // 4. BIOS and firmware the chosen systems need (only shown)
-        var sys = Arr(inst, "systems"); var nb = new List<string>();
-        foreach (var e in catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => sys.Contains((string)s!["id"]!))))
-            foreach (var it in e["files"]!.AsArray().Select(x => x!))
-            {
-                if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && !sys.Contains(s0))) continue;
-                var dests = it["dest"] is JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
-                if (!dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))).Count > 0)) nb.Add((string?)it["label"] ?? (string)it["id"]!);
-            }
-        nb = nb.Distinct().ToList();
-        r.Add(new("bios", nb.Count == 0, "ملفات النظام (BIOS) ونظام الجهاز", "BIOS and firmware", nb.Count == 0 ? "كل اللي تحتاجه الأجهزة اللي اخترتها موجود." : "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): " + string.Join("، ", nb),
-            nb.Count == 0 ? "Everything the systems you chose need is here." : "Missing (put it in the BIOS folder; each folder has a file that says what it needs): " + string.Join(", ", nb), null));
+        var sys = Arr(inst, "systems"); r.Add(BiosCheck(catalog, sys));
         // 4b. the PS3 system in RPCS3 (in the home folder: a reset or new system with the SD card or drive kept has none), from the
         //     PS3UPDAT.PUP the setup put in the BIOS folder
         var p3 = Path.Combine(Paths.Root, "BIOS", "PS3");

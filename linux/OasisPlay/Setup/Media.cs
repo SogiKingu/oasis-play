@@ -13,7 +13,7 @@ public static class Media
     static string EsData => Path.Combine(Paths.Root, "ES-DE", "ES-DE");
 
     /// each system: its ES-DE name, its games folder, its file types
-    static IEnumerable<(string name, string dir, string[] ext)> Systems()
+    internal static IEnumerable<(string name, string dir, string[] ext)> Systems()
     {
         var f = Path.Combine(EsData, "custom_systems", "es_systems.xml"); if (!File.Exists(f)) yield break;
         foreach (var s in XDocument.Load(f).Root!.Elements("system").Where(s => (string?)s.Element("name") is not ("players" or "multiplayer" or "settings" or "exit")))   // (the "Switch player" tile and the multiplayer list, not games)

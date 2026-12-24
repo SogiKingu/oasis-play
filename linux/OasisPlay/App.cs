@@ -440,6 +440,13 @@ public static class Program
             Console.WriteLine(Setup.SteamShortcut.Add(me, Path.Combine(ic, "oasis-play.png"), Path.Combine(ic, "steam"), args.Contains("--remove"), args.SkipWhile(a => a != "--test").Skip(1).FirstOrDefault()));
             return 0;
         }
+        if (args.FirstOrDefault() == "bios")   // test: oasis-play bios <game>: what a game's system is missing (Bios.cs), as before it starts
+        {
+            AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting();   // (the packed catalog)
+            foreach (var g in args.Skip(1).TakeWhile(a => !a.StartsWith("--")))
+                Console.WriteLine($"{Path.GetFileName(g)}: region {Setup.Bios.Region(Path.GetFileName(Path.GetDirectoryName(g)) is "Sega CD" or "segacd" ? "segacd" : "saturn", g)}; missing: {string.Join(", ", (OperatingSystem.IsWindows() ? WinGame.MissingFiles(g, Paths.Root) : GameSession.MissingFiles(g)).Select(m => $"{m["label_en"]} | {m["label"]} | {m["example"]}"))}");
+            return 0;
+        }
         if (args.FirstOrDefault() == "pads")
         {
             // text check of the controllers (works without a screen)
