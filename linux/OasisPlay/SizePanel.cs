@@ -1,6 +1,6 @@
 // «تكبير وتصغير» / Bigger or smaller, on any screen: Select (▣) on the controller, F3 on the keyboard or the ☰ menu's row opens a small
 // panel at the bottom of the games window, and everything behind it (the games in any view, a game's page, Settings) changes its size at
-// once with every press, so the player picks what suits their seat by looking. The panel itself keeps its size: only what is behind it moves.
+// once with every press (L2 smaller and R2 bigger, or the arrows; held, it goes on), so the player picks what suits their seat by looking. The panel itself keeps its size: only what is behind it moves.
 // ScaleBar: the bar both the panel and Settings > Look draw (a thick bar with the sizes under it, a small letter at the small end and a big
 // one at the big end).
 using Avalonia;
@@ -126,7 +126,7 @@ public sealed class SizePanel : Border
         bar = new ScaleBar(k, day) { Minimum = (int)Math.Round(Ds.ScaleMin * 100), Maximum = top, Value = now }; sp.Children.Add(bar);
         void Say() => val.Text = Percent((int)bar.Value);
         bar.PropertyChanged += (_, e) => { if (e.Property != RangeBase.ValueProperty) return; Say(); set((int)bar.Value, false); }; Say();
-        var hints = Ds.Keys((others != null ? Lang.Tr("◀▶ الحجم      △ الحجم الأصلي      ◑ شكل ثاني      ✕ تم", "◀▶ Size      △ Original size      ◑ Another view      ✕ Done") : Lang.Tr("◀▶ الحجم      △ الحجم الأصلي      ✕ تم", "◀▶ Size      △ Original size      ✕ Done")),
+        var hints = Ds.Keys((others != null ? Lang.Tr("⓶ أكبر      ⓵ أصغر      △ الأصلي      ◑ شكل ثاني      ✕ تم", "⓵ Smaller      ⓶ Bigger      △ Original      ◑ Another view      ✕ Done") : Lang.Tr("⓶ أكبر      ⓵ أصغر      △ الأصلي      ✕ تم", "⓵ Smaller      ⓶ Bigger      △ Original      ✕ Done")),
             ink, ink2, !Lang.En, k * 0.92, others != null ? Lang.Tr("[→] [←] الحجم      [F] الحجم الأصلي      [V] شكل ثاني      [Enter] تم", "[←] [→] Size      [F] Original size      [V] Another view      [Enter] Done")
                 : Lang.Tr("[→] [←] الحجم      [F] الحجم الأصلي      [Enter] تم", "[←] [→] Size      [F] Original size      [Enter] Done"));
         hints.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(hints);
@@ -141,8 +141,8 @@ public sealed class SizePanel : Border
         {
             case Pads.Left: bar.Go(-1); return;
             case Pads.Right: bar.Go(1); return;
-            case Pads.Up: bar.Step(1); return;
-            case Pads.Down: bar.Step(-1); return;
+            case Pads.Up: case Library.LibraryWindow.PadR2: bar.Step(1); return;
+            case Pads.Down: case Library.LibraryWindow.PadL2: bar.Step(-1); return;
             case Pads.North: bar.Value = 100; return;
             case Pads.South: case Pads.East: case Pads.Back: case Pads.Start: Shut(); return;
             default: others?.Invoke(b); return;
@@ -150,7 +150,7 @@ public sealed class SizePanel : Border
     }
     public void Press(string p)
     {
-        int b = p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, "b" => Pads.East, "y" => Pads.North, "select" => Pads.Back, "start" => Pads.Start, _ => -1 };
+        int b = p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, "b" => Pads.East, "y" => Pads.North, "select" => Pads.Back, "start" => Pads.Start, "l2" => Library.LibraryWindow.PadL2, "r2" => Library.LibraryWindow.PadR2, _ => -1 };
         if (b >= 0) Press(b);
     }
     public void KeyIn(KeyEventArgs e)

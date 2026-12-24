@@ -154,7 +154,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void SettingsTestPress(char k)
     {
         if (k == 'Z') { ((Setup.ISettingsHost)this).Rebuild(sView?.SectionKey ?? ""); return; }   // (Z: made again in place, as a language or look change does; nothing written)
-        var p = k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", 'S' => "select", '[' => "l1", ']' => "r1", _ => "" };
+        var p = k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", 'S' => "select", '[' => "l1", ']' => "r1", '{' => "l2", '}' => "r2", _ => "" };
         if (SizePanel.On is { } sz) { sz.Press(p); return; }
         if (settingsTop && p is "up" or "down" or "left" or "right" or "a" or "b") { SettingsTopPress(p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, _ => Pads.East }); return; }
         if (p != "") Setup.PadNav.Feed(this, p);

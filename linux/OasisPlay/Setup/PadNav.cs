@@ -124,8 +124,9 @@ public static class PadNav
             // directions: the D-pad or the left stick, held = again after a moment, then quicker
             string dir = Pads.AnyHeld(Pads.Up) || Pads.AxisMin(1) < -20000 ? "up" : Pads.AnyHeld(Pads.Down) || Pads.AxisMax(1) > 20000 ? "down"
                        : Pads.AnyHeld(Pads.Left) || Pads.AxisMin(0) < -20000 ? "left" : Pads.AnyHeld(Pads.Right) || Pads.AxisMax(0) > 20000 ? "right" : "";
+            if (dir == "" && SizePanel.On != null) dir = Pads.AxisMax(5) > (held == "r2" ? 8000 : 20000) ? "r2" : Pads.AxisMax(4) > (held == "l2" ? 8000 : 20000) ? "l2" : "";   // (the panel of sizes: L2 smaller, R2 bigger)
             // (held with the stick: let go only under a third of the way, so a stick near the line never presses twice)
-            if (dir == "" && held != "" && (held == "up" ? Pads.AxisMin(1) < -12000 : held == "down" ? Pads.AxisMax(1) > 12000 : held == "left" ? Pads.AxisMin(0) < -12000 : Pads.AxisMax(0) > 12000)) dir = held;
+            if (dir == "" && held != "" && (held == "up" ? Pads.AxisMin(1) < -12000 : held == "down" ? Pads.AxisMax(1) > 12000 : held == "left" ? Pads.AxisMin(0) < -12000 : held == "right" && Pads.AxisMax(0) > 12000)) dir = held;
             if (dir != held) { held = dir; if (dir != "") repeatAt = now.AddMilliseconds(420); }
             else if (dir != "" && now >= repeatAt) repeatAt = now.AddMilliseconds(110);
             else dir = "";

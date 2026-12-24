@@ -277,8 +277,8 @@ public sealed partial class LibraryWindow : Window
             bool Held(int btn) { foreach (var p in Pads.List) if (Pads.Held(p, btn)) return true; return false; }
             // L2 / R2 (the triggers are axes, not buttons): the grid's covers smaller / bigger, a step for each pull (let go under a quarter)
             int l2 = Ax(4, false), r2 = Ax(5, false);
-            if (l2 > 20000 && !l2Down) { l2Down = true; KeysUsed(false); Press(PadL2); } else if (l2 < 8000) l2Down = false;
-            if (r2 > 20000 && !r2Down) { r2Down = true; KeysUsed(false); Press(PadR2); } else if (r2 < 8000) r2Down = false;
+            if (l2 > 20000 && !l2Down) { l2Down = true; KeysUsed(false); Press(PadL2); if (SizePanel.On != null) { heldBtn = PadL2; heldSince = heldLast = now; } } else if (l2 < 8000) l2Down = false;
+            if (r2 > 20000 && !r2Down) { r2Down = true; KeysUsed(false); Press(PadR2); if (SizePanel.On != null) { heldBtn = PadR2; heldSince = heldLast = now; } } else if (r2 < 8000) r2Down = false;
             // (the way it is pushed most: a stick pushed down a little to the side read as Left / Right first, and the grid's choice went
             // across the row instead of down it)
             int sx = -Ax(0, true) > Ax(0, false) ? Ax(0, true) : Ax(0, false), sy = -Ax(1, true) > Ax(1, false) ? Ax(1, true) : Ax(1, false);
@@ -288,7 +288,7 @@ public sealed partial class LibraryWindow : Window
             if (stick >= 0 && heldBtn != stick && !Held(stick)) { Press(stick); heldBtn = stick; heldSince = heldLast = now; }
             if (heldBtn >= 0)
             {
-                bool still = Held(heldBtn) || stick == heldBtn;
+                bool still = heldBtn is PadL2 or PadR2 ? SizePanel.On != null && (heldBtn == PadL2 ? l2Down : r2Down) : Held(heldBtn) || stick == heldBtn;   // (a trigger goes on only in the panel of sizes)
                 if (!still) heldBtn = -1;
                 else
                 {

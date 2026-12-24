@@ -10,7 +10,7 @@
 
 **✨ الجديد**
 - «تكبير وتصغير» للبرنامج كله، مناسب للتلفزيون البعيد
-- زر Select في اليد أو F3 يفتحه على أي شاشة وتشوف الحجم قدامك
+- زر Select في اليد أو F3 يفتحه، و L2 يصغّر و R2 يكبّر
 - كيبورد على الشاشة لكل مكان فيه كتابة، بيد التحكم والماوس واللمس
 
 **🔧 تحسينات**
@@ -38,7 +38,7 @@ For **Windows** and **Linux**.
 
 **✨ New**
 - Bigger or smaller, for the whole program: good for a far TV
-- Select on the controller, or F3, opens it on any screen
+- Select on the controller, or F3, opens it: L2 smaller, R2 bigger
 - A keyboard on the screen for every place you type, with the controller, the mouse or touch
 
 **🔧 Improvements**
