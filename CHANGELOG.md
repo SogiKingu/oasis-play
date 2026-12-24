@@ -18,6 +18,8 @@
 - قائمة «منصة»: الكلام اللي فوق صار عن اللعبة المختارة، مو عن الجهاز
 
 **🐛 إصلاحات**
+- النقل من EmuDeck و RetroDECK و RetroBat ياخذ كل ملفات النظام اللي عندك، حتى اللي اسمها مختلف. والأجهزة اللي ما ندعمها للحين تنحفظ ملفاتها جاهزة لوقتها. واللي مثبّت من قبل تنضاف له لحالها بعد التحديث
+- ملفات النظام الناقصة تطلع حسب ألعابك: كل ألعابك أمريكية؟ يكفيك الملف الأمريكي
 - ألعاب سيجا ساترن تشتغل كلها بملف نظام واحد من أي منطقة
 - ملفات النظام اللي اسمها مختلف: البرنامج يعرفها من محتواها ويسوي منها نسخة بالاسم الصحيح، وملفك يبقى مكانه. وفي سيجا CD يطلب ملف المنطقة اللي عندك ألعابها بس
 - نافذة «لاعب جديد» وباقي النوافذ الصغيرة تتحرك فيها بيد التحكم من أول ما تفتح
@@ -46,6 +48,8 @@ For **Windows** and **Linux**.
 - The Stage view: the words at the top are about the chosen game, not its console
 
 **🐛 Fixes**
+- Moving over from EmuDeck, RetroDECK or RetroBat brings all of your BIOS files, also the ones with another name. Files for systems we don't have yet are kept ready for later. An install you have already gets them by itself after the update
+- Missing BIOS files go by your games: only American games? The American file is enough
 - Every Sega Saturn game starts with a single BIOS file of any region
 - BIOS files under another name are known by what is in them, and copied to the right name; your file stays where it is. For Sega CD only the files of your games' regions are asked for
 - "New player" and the other small windows can be used with the controller as soon as they open

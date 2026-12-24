@@ -197,7 +197,7 @@ public sealed partial class LibraryWindow
         }
         try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
         blocking.TryRemove("who", out _); Read();
-        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("covers")) OldCovers();
+        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("bios")) MoreBios(); if (!FakeJob("covers")) OldCovers();
     }
     /// once: the wrong covers left from before 0.27.3 put right behind the games (Setup/OldCovers.cs); it waits while a game is played
     void OldCovers() => new Thread(() =>
@@ -216,6 +216,22 @@ public sealed partial class LibraryWindow
         }
         catch (Exception e) { Ui.Log("old covers: " + e.Message); }
     }) { IsBackground = true, Name = "old covers", Priority = ThreadPriority.BelowNormal }.Start();
+    /// once after the update: the BIOS files the program used before has and are not here (Setup/BiosImport.cs), and later what a new
+    /// version's new system needs out of BIOS/Other; it waits while a game is played, and says what came
+    void MoreBios() => new Thread(() =>
+    {
+        bool closed = false; Dispatcher.UIThread.Post(() => Closed += (_, _) => closed = true);
+        bool Wait() { while (!closed && (running != null || Starting)) Thread.Sleep(2000); return !closed; }
+        try
+        {
+            for (int i = 0; i < 8 && !closed; i++) Thread.Sleep(1000); if (!Wait()) return;
+            var (n, kept) = Setup.BiosImport.Once(Ui.Log, Wait); if (n + kept == 0 || closed) return;
+            string Files(int c) => Lang.Num(c, "ملف واحد", "ملفين", "ملفات", "ملف", "system file", "system files");
+            Notify(n == 0 ? Lang.Tr($"نسخنا {Files(kept)} من ملفات النظام (BIOS) في برنامجك القديم، وتبقى جاهزة لأجهزة ممكن ندعمها بعدين", $"Copied {Files(kept)} from the program you used before, kept ready for systems we may add later")
+                : Lang.Tr($"أضفنا {Files(n)} من ملفات النظام (BIOS) الناقصة، جبناها من برنامجك القديم", $"Added {Files(n)} (BIOS) you were missing, from the program you used before") + (kept > 0 ? Lang.Tr($"، و {kept} غيرها تبقى جاهزة لأجهزة ممكن ندعمها بعدين", $", and {kept} more are kept ready for systems we may add later") : ""), ms: 15000);
+        }
+        catch (Exception e) { Ui.Log("BIOS import: " + e.Message); }
+    }) { IsBackground = true, Name = "more BIOS", Priority = ThreadPriority.BelowNormal }.Start();
     static bool FakeJob(string job) { var f = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? ""; return f == "1" || f.Split(',').Contains(job); }
     static readonly long listsAtStart = ListsStamp();
 
@@ -315,7 +331,7 @@ public sealed partial class LibraryWindow
     {
         string root = Paths.Root, tools = Path.Combine(root, "Tools"), gl = Path.Combine(tools, "GameLauncher"), upd = Path.Combine(gl, "updater");
         var fakeEnv = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? "";
-        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update,covers)
+        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update,covers,bios)
         bool fake = fakeEnv != "";
         void Step(string name, Action a)
         {
@@ -397,7 +413,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
                 if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
                     Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
             }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
-        Timing.Mark("jobs: all done"); if (!Fake("covers")) OldCovers();
+        Timing.Mark("jobs: all done"); if (!Fake("bios")) MoreBios(); if (!Fake("covers")) OldCovers();
     }
 
     /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)

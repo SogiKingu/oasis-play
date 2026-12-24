@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 
 namespace OasisPlay.Setup;
 
-public record PickedFiles(string Id, List<string> Sources, List<string> Dest, string? Post, bool SetsPcsx2Bios);
+public record PickedFiles(string Id, List<string> Sources, List<string> Dest, string? Post, bool SetsPcsx2Bios, List<string>? Names = null);   // Names: the name each one goes in under (Bios.NameOf)
 
 public class Selection
 {
@@ -19,6 +19,7 @@ public class Selection
     public Dictionary<string, string> GameFolders = new();   // the person's own folder for a system (the setup read their games folder): our folder name -> theirs
     public string FromKind = "", FromPath = "", FromName = "";   // the games of a program used before: keep / copy / move, or (Settings) revert-copy / revert-move (GamesFrom.cs)
     public List<(string path, string name)> FromMore = new();   // the other programs ticked (copy / move only): their games the same way, before the main one
+    public List<string> BiosFrom = new();   // the BIOS folders of the programs ticked: all of their files (BiosImport.cs)
     public List<ImportSaves.Source> Import = new();   // saves from the emulators of before (ticked on the Saves page): copied in at step 6
 }
 
@@ -185,9 +186,11 @@ public class Installer
                 }
             foreach (var f in s.Files)
             {
-                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); foreach (var src in f.Sources.Where(File.Exists)) CopyInto(src, dd); }
+                foreach (var d in f.Dest) { var dd = Path.Combine(s.Root, d); Directory.CreateDirectory(dd); for (int i = 0; i < f.Sources.Count; i++) if (File.Exists(f.Sources[i])) CopyInto(f.Sources[i], dd, f.Names?.ElementAtOrDefault(i)); }
                 Log($"   {f.Id}: {f.Sources.Count} file(s) -> {string.Join(", ", f.Dest)}");
             }
+            // all the other BIOS files of the programs ticked: for the systems not chosen, and for ones that may come later (BiosImport.cs)
+            if (!s.Modify) { Do(4, "Copying the BIOS files you had", "نسخ ملفات النظام (BIOS) اللي عندك"); BiosImport.Setup(s.BiosFrom, m => Log("   " + m.Trim())); }
 
             // our shared files (ES-DE systems and settings): the release's payload, the same one Windows installs
             var payload = Payload();
@@ -436,9 +439,9 @@ public class Installer
     }
     // a picked file into a folder, unless it is already there (a BIOS folder picked inside this install folder: copying a file onto
     // itself throws, and the setup stopped)
-    static void CopyInto(string src, string dir)
+    static void CopyInto(string src, string dir, string? name = null)
     {
-        var to = Path.Combine(dir, Path.GetFileName(src));
+        var to = Path.Combine(dir, name ?? Path.GetFileName(src));
         if (Path.GetFullPath(src).TrimEnd('/') == Path.GetFullPath(to).TrimEnd('/')) return;
         File.Copy(src, to, true);
     }

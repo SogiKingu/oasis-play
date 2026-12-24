@@ -856,7 +856,7 @@ public partial class SettingsView : UserControl
         biosTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };   // (typed paths: looked at once the typing stops)
         biosTimer.Tick += (_, _) => { biosTimer.Stop(); ScanBios(); };
         biosBox.TextChanged += (_, _) => { biosTimer.Stop(); biosTimer.Start(); };
-        if (!settings) FindBefore();
+        if (!settings) { Bios.Dirs = GameDirs; FindBefore(); }
 
         // ----- your PC: the quality, as the mockup L-n1-quality draws it: what was found in this PC, the quality level as five choices
         // (the one right for this PC marked), and V-Sync as a switch
@@ -1294,9 +1294,9 @@ public partial class SettingsView : UserControl
             if (fromMore.Count > 0) { var k = fromKind; var n = fromMore[0]; var rest = fromMore.Skip(1).ToList(); UseFound(n); fromMore = rest; if (k != "keep" || rest.Count > 0) SetFromKind(k == "keep" && rest.Count > 0 ? "copy" : k); }
             else DontUse();
         }
-        else if (fromMore.Any(m => m.Roms == x.Roms)) { fromMore = fromMore.Where(m => m.Roms != x.Roms).ToList(); ShowFromPage(); }
+        else if (fromMore.Any(m => m.Roms == x.Roms)) { fromMore = fromMore.Where(m => m.Roms != x.Roms).ToList(); ShowFromPage(); if (x.Bios != "") ScanBios(); }
         else if (fromCur == null) UseFound(x);
-        else { fromMore.Add(x); if (fromKind == "keep") SetFromKind("copy"); else ShowFromPage(); }   // ("keep" is for one program only)
+        else { fromMore.Add(x); if (fromKind == "keep") SetFromKind("copy"); else ShowFromPage(); if (x.Bios != "") ScanBios(); }   // ("keep" is for one program only)
         Ui.Log($"found before: ticked {string.Join(", ", new[] { fromCur }.Concat(fromMore).Where(q => q != null).Select(q => q!.Name))}");
     }
     void SetFromKind(string k)
@@ -1511,22 +1511,24 @@ public partial class SettingsView : UserControl
         foreach (var k in biosAuto) found.Remove(k); biosAuto.Clear();
         if (dir == "") { biosText.Text = ""; ShowBiosMissing(); return; }
         if (!Directory.Exists(dir) || dir.TrimEnd('/') == "" || dir.TrimEnd('/') == Paths.Home.TrimEnd('/')) { biosText.Text = Tr("اختار مجلد موجود (مو القرص كامل ولا مجلدك الرئيسي).", "Choose a folder that exists (not a whole drive or your home folder).") + L; biosText.Foreground = Amber; ShowBiosMissing(); return; }
-        biosText.Text = Tr("جاري البحث في المجلد…", "Looking through the folder…") + L; biosText.Foreground = Gray; biosBusy = true;
+        biosText.Text = Tr("جاري البحث في المجلد…", "Looking through the folder…") + L; biosText.Foreground = Gray; biosBusy = true; var root = rootBox.Text?.Trim() ?? "";
         var items = catalog.SelectMany(e => e!["files"]!.AsArray()).Select(x => x!).ToList();
-        var (count, hits) = await Task.Run(() =>
+        var from = BiosFrom(); var dirs = new[] { dir }.Concat(from).Distinct().ToList();   // (every program ticked, not only the first)
+        var (count, hits, more, moreBytes, room) = await Task.Run(() =>
         {
             // every file once (at most 100,000 or 20 seconds: a folder that big is not a BIOS folder)
             var files = new List<FileInfo>(); var sw = System.Diagnostics.Stopwatch.StartNew();
-            try { foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })) { files.Add(f); if (files.Count >= 100000 || sw.Elapsed.TotalSeconds > 20) break; } } catch { }
+            foreach (var d in dirs) try { foreach (var f in new DirectoryInfo(d).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })) { files.Add(f); if (files.Count >= 100000 || sw.Elapsed.TotalSeconds > 20) break; } } catch { }
             var res = new Dictionary<string, List<string>>();
             foreach (var it in items)
             {
-                long? min = (long?)it["minKB"] * 1024, max = (long?)it["maxKB"] * 1024;
-                var pats = it["match"]!.AsArray().Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape((string)x!).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-                var h = PickFiles((string)it["id"]!, files.Where(f => pats.Any(r => r.IsMatch(f.Name)) && (min == null || f.Length >= min) && (max == null || f.Length <= max) || Bios.Known(it, f)), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture);   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
+                var h = PickFiles((string)it["id"]!, files.Where(f => Bios.Match(it, f)), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.CurrentCulture);   // (Windows: the folder's own order, as the PowerShell setup: the first PS2 BIOS is the one PCSX2 is set to)
                 if (h.Count > 0) res[(string)it["id"]!] = h;
             }
-            return (files.Count, res);
+            // the rest of a program's BIOS files: how many and how big, said before anything is copied (BiosImport.cs)
+            var p = from.Count > 0 ? BiosImport.Look(from) : new(); long all = p.KnownBytes + p.LaterBytes; bool fits = true;
+            try { if (all > 0 && Paths.Disk(root) is { } dk) fits = dk.AvailableFreeSpace - all > 1L << 30; } catch { }
+            return (files.Count, res, p.Later.Count, p.LaterBytes, fits);
         });
         if (me != biosRound) return;   // another folder was given meanwhile
         biosBusy = false;
@@ -1538,6 +1540,9 @@ public partial class SettingsView : UserControl
             if (hits.TryGetValue(iid, out var h)) { found[iid] = h; biosAuto.Add(iid); n++; }
         }
         biosText.Text = Tr($"✓ دوّرت في {count} ملف، ولقيت {n} من {items.Count} نوع ملف تحتاجه المحاكيات. الناقص حسب الأجهزة اللي تختارها يطلع في صفحة الأجهزة.", $"✓ Looked through {count} files and found {n} of the {items.Count} kinds of files the emulators need. What is missing for the systems you pick shows on the systems page.") + L; biosText.Foreground = Green;
+        if (more > 0) biosText.Text += room
+            ? Tr($"\nو {Lang.Num(more, "ملف نظام ثاني", "ملفين نظام ثانية", "ملفات نظام ثانية", "ملف نظام ثاني", "more BIOS file", "more BIOS files")} لأجهزة ما ندعمها للحين ({BiosImport.Mb(moreBytes)} ميجا): ننسخها وتبقى جاهزة لوقتها.", $"\nAnd {Lang.Num(more, "ملف نظام ثاني", "ملفين نظام ثانية", "ملفات نظام ثانية", "ملف نظام ثاني", "more BIOS file", "more BIOS files")}, for systems we don't have yet ({BiosImport.Mb(moreBytes)} MB): copied and kept ready for later.")
+            : Tr($"\nالمساحة ما تكفي لـ {Lang.Num(more, "ملف نظام ثاني", "ملفين نظام ثانية", "ملفات نظام ثانية", "ملف نظام ثاني", "more BIOS file", "more BIOS files")} ({BiosImport.Mb(moreBytes)} ميجا) لأجهزة ما ندعمها للحين، فما ننسخها. اللي تحتاجه أجهزتك ينتسخ أول.", $"\nThere is no room for {Lang.Num(more, "ملف نظام ثاني", "ملفين نظام ثانية", "ملفات نظام ثانية", "ملف نظام ثاني", "more BIOS file", "more BIOS files")} ({BiosImport.Mb(moreBytes)} MB) for systems we don't have yet, so they are left out. What your systems need is copied first.");
         ShowBiosMissing();
     }
     // "Choose their folder" where the missing BIOS files are named (the systems page, the summary): the same as the BIOS folder box
@@ -1562,7 +1567,22 @@ public partial class SettingsView : UserControl
     IEnumerable<string> FileLack(JsonNode f)
     {
         var id = (string)f["id"]!; var p = found.GetValueOrDefault(id); bool ok = Have().ContainsKey(id) || p is { Count: > 0 };
-        return settings ? Bios.Missing(f, ok, p).Select(Bios.Label) : ok ? Array.Empty<string>() : new[] { Bios.Label(f) };
+        return Bios.Missing(f, ok, p).Select(Bios.Label);
+    }
+    /// the BIOS folders of the programs ticked, while "its BIOS" is ticked (the box holds the first one's)
+    List<string> BiosFrom()
+    {
+        var b = biosBox?.Text?.Trim() ?? ""; if (settings || b == "" || !foundList.Any(f => f.Bios == b)) return new();
+        return new[] { b }.Concat(fromMore.Select(m => m.Bios)).Where(d => d != "" && Directory.Exists(d)).Distinct().ToList();
+    }
+    /// the setup: the folders with the player's games of a system as they are now (what the scan of the games folder took for it, and the
+    /// programs' own folders: segacd, megacd ...)
+    IEnumerable<string> GameDirs(string system)
+    {
+        var l = gameSys.Where(k => k.Value == system).Select(k => k.Key).ToList();
+        foreach (var r in new[] { fromCur }.Concat(fromMore).Where(f => f != null).Select(f => f!.Roms))
+            try { l.AddRange(Directory.EnumerateDirectories(r).Where(d => GameDetect.ByName(Path.GetFileName(d)) == system)); } catch { }
+        return l.Select(Paths.Real).Distinct().ToList();
     }
 
     // the systems page: for the systems ticked, the required files not found yet (the emulator pages and the summary say the same)
@@ -2101,7 +2121,8 @@ public partial class SettingsView : UserControl
             Cores = emus.SelectMany(e => e["cores"]!.AsArray().Select(x => (string)x!)).Concat(emus.SelectMany(e => e["systems"]!.AsArray()).Where(s => ids.Contains((string)s!["id"]!) && s!["core"] != null).Select(s => (string)s!["core"]!)).Distinct().ToList(),
             Assets = emus.SelectMany(e => e["assets"]?.AsArray().Select(x => (string)x!) ?? Enumerable.Empty<string>()).Distinct().ToList(),
             Files = emus.SelectMany(e => e["files"]!.AsArray().Select(f => f!)).Where(f => found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0)
-                .Select(f => new PickedFiles((string)f["id"]!, found[(string)f["id"]!], f["dest"]!.AsArray().Select(d => ((string)d!).Replace('\\', '/')).ToList(), (string?)f["post"], (bool?)f["setsPcsx2Bios"] == true)).ToList(),
+                .Select(f => new PickedFiles((string)f["id"]!, found[(string)f["id"]!], f["dest"]!.AsArray().Select(d => ((string)d!).Replace('\\', '/')).ToList(), (string?)f["post"], (bool?)f["setsPcsx2Bios"] == true, found[(string)f["id"]!].Select(x => Bios.NameOf(f, x)).ToList())).ToList(),
+            BiosFrom = BiosFrom(),
             Settings = set, Profile = custom && prof != null && prof != Hardware.Auto ? prof : "", Saves = saveRadios.First(k => k.Value.IsChecked == true).Key, SaveFolder = saveBox.Text?.Trim() ?? "",
             Media = mediaBox.IsChecked == true, ShowFps = fpsBox.IsChecked == true, Steam = steamHere && steamBox.IsChecked == true,
             RaUser = raOn.IsChecked == true && raToken != "" ? raUser.Text!.Trim() : "", RaToken = raOn.IsChecked == true ? raToken : "", Content = new(contentFrom), Modify = settings,
@@ -2151,7 +2172,7 @@ public partial class SettingsView : UserControl
     {
         var files = new JsonArray();
         foreach (var f in emus.SelectMany(e => e["files"]!.AsArray().Select(f => f!)).Where(f => found.TryGetValue((string)f["id"]!, out var h) && h.Count > 0))
-            files.Add(new JsonObject { ["id"] = (string)f["id"]!, ["sources"] = Arr(found[(string)f["id"]!]), ["dest"] = f["dest"]!.DeepClone(), ["post"] = (string?)f["post"], ["setsPcsx2Bios"] = (bool?)f["setsPcsx2Bios"] == true });   // (dest as the catalog has it: BIOS\PS1)
+            files.Add(new JsonObject { ["id"] = (string)f["id"]!, ["sources"] = Arr(found[(string)f["id"]!]), ["names"] = Arr(found[(string)f["id"]!].Select(x => Bios.NameOf(f, x))), ["dest"] = f["dest"]!.DeepClone(), ["post"] = (string?)f["post"], ["setsPcsx2Bios"] = (bool?)f["setsPcsx2Bios"] == true });   // (dest as the catalog has it: BIOS\PS1)
         var o = new JsonObject
         {
             ["content"] = new JsonObject(s.Content.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)JsonValue.Create(kv.Value)))),
@@ -2164,6 +2185,7 @@ public partial class SettingsView : UserControl
         // (the other programs ticked, copied or moved the same way: Install.ps1 Start-Save's $sel.fromMore, Install-Steps.ps1 step 3)
         if (s.FromPath != "" && s.FromMore.Count > 0) o["fromMore"] = new JsonArray(s.FromMore.Select(m => (JsonNode?)new JsonObject { ["path"] = m.path, ["name"] = m.name }).ToArray());
         if (settings) return o;
+        o["biosFrom"] = Arr(BiosFrom());   // (all of the ticked programs' BIOS files: BiosImport.cs)
         // the first install (Start-Save without -Settings): the person's own folder per system, the handheld step, the in-game menu's look
         // and button, the saves of before (Install-Steps.ps1 writes Tools\handheld.json, menu-look.txt, menu-button.json and copies them)
         if (s.GameFolders.Count > 0) o["gameFolders"] = new JsonObject(s.GameFolders.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)JsonValue.Create(kv.Value))));

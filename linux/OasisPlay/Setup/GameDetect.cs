@@ -26,8 +26,8 @@ public static class GameDetect
         ["gc"] = "gc gamecube ngc nintendogamecube gcn", ["wii"] = "wii nintendowii", ["nes"] = "nes famicom nintendoentertainmentsystem fc",
         ["snes"] = "snes superfamicom supernintendo sfc supernintendoentertainmentsystem", ["n64"] = "n64 nintendo64", ["nds"] = "nds ds nintendods", ["n3ds"] = "3ds n3ds nintendo3ds",
         ["gb"] = "gb gameboy nintendogameboy", ["gbc"] = "gbc gameboycolor nintendogameboycolor", ["gba"] = "gba gameboyadvance nintendogameboyadvance",
-        ["genesis"] = "genesis megadrive md segagenesis segamegadrive genesismegadrive", ["sega32x"] = "32x sega32x", ["segacd"] = "segacd megacd segamegacd",
-        ["saturn"] = "saturn segasaturn", ["dreamcast"] = "dreamcast dc segadreamcast", ["mastersystem"] = "mastersystem sms segamastersystem markiii",
+        ["genesis"] = "genesis megadrive md segagenesis segamegadrive genesismegadrive", ["sega32x"] = "32x sega32x", ["segacd"] = "segacd megacd megacdjp segamegacd",
+        ["saturn"] = "saturn saturnjp segasaturn", ["dreamcast"] = "dreamcast dc segadreamcast", ["mastersystem"] = "mastersystem sms segamastersystem markiii",
         ["gamegear"] = "gamegear gg segagamegear", ["msx"] = "msx msx1 msx2 microsoftmsx",
     };
     static readonly Dictionary<string, string> ByAlias = Alias.SelectMany(kv => kv.Value.Split(' ').Select(a => (a, kv.Key))).GroupBy(x => x.a).ToDictionary(g => g.Key, g => g.First().Key);

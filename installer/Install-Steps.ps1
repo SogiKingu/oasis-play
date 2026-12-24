@@ -195,8 +195,8 @@ foreach ($b in $list) {
 if (Test-Path $listFile) { Remove-Item $listFile }
 # a picked file into a folder, unless it is already there (a BIOS folder picked inside this install folder, e.g. an install folder
 # copied from another PC: "Cannot overwrite the item ... with itself" stopped the setup)
-function Copy-Into($src, $dir) {
-  $to = Join-Path $dir (Split-Path $src -Leaf)
+function Copy-Into($src, $dir, $name = '') {
+  $to = Join-Path $dir $(if ($name) { $name } else { Split-Path $src -Leaf })   # ($name: a BIOS known by what is in it goes in under the name its emulator opens)
   if ([IO.Path]::GetFullPath($src).TrimEnd('\') -ieq [IO.Path]::GetFullPath($to).TrimEnd('\')) { return }
   Copy-Item -LiteralPath $src $to -Force
 }
@@ -205,7 +205,7 @@ $fwSources = @{}
 foreach ($f in @(if ($sel) { $sel.files })) {
   foreach ($d in @($f.dest)) {
     $dd = Join-Path $Root $d; New-Item -ItemType Directory -Force $dd | Out-Null
-    foreach ($src in @($f.sources)) { if (Test-Path -LiteralPath $src) { Copy-Into $src $dd } }
+    for ($i = 0; $i -lt @($f.sources).Count; $i++) { $src = @($f.sources)[$i]; if (Test-Path -LiteralPath $src) { Copy-Into $src $dd $(if ($f.names) { @($f.names)[$i] }) } }
   }
   Log "   $($f.id): $(@($f.sources).Count) file(s) -> $(@($f.dest) -join ', ')"
   if ($f.post) { $fwSources[$f.post] = @($f.sources) }
@@ -213,6 +213,15 @@ foreach ($f in @(if ($sel) { $sel.files })) {
     $ini = Join-Path $Root 'Emulators\PCSX2\inis\PCSX2.ini'; $name = Split-Path @($f.sources)[0] -Leaf
     if (Test-Path $ini) { $t = [IO.File]::ReadAllText($ini); $t = [regex]::Replace($t, '(?m)^BIOS\s*=.*$', "BIOS = $name"); [IO.File]::WriteAllText($ini, $t) }
   }
+}
+# all the other BIOS files of the programs ticked: for the systems not chosen, and for ones that may come later, kept in BIOS\Other
+# (oasis-play bios-import, linux/OasisPlay/Setup/BiosImport.cs; what it did is in Tools\migrate-log.txt). None ticked: only noted
+if ($sel -and -not $Modify) {
+  Step 4 'Copying the BIOS files you had' 'نسخ ملفات النظام (BIOS) اللي عندك'
+  $mlog = Join-Path $Root 'Tools\migrate-log.txt'; $mAt = if (Test-Path -LiteralPath $mlog) { @(Get-Content -LiteralPath $mlog).Count } else { 0 }
+  $ba = @('bios-import', '--root', "`"$($Root.TrimEnd('\'))`""); foreach ($b in @($sel.biosFrom)) { if ($b) { $ba += '--from', "`"$(([string]$b).TrimEnd('\'))`"" } }
+  try { Start-Process -FilePath (Join-Path $tools 'GameLauncher\oasis-play.exe') -ArgumentList $ba -Wait -WindowStyle Hidden -ErrorAction Stop
+    @(Get-Content -LiteralPath $mlog -Encoding UTF8 -ErrorAction SilentlyContinue) | Select-Object -Skip $mAt | ForEach-Object { Log "   $($_ -replace '^\S+ \S+ +', '')" } } catch { Log "   BIOS files: $($_.Exception.Message)" }
 }
 
 # 5. emulators from their official sources (+ RetroArch cores and cheat database)
