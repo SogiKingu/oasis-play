@@ -197,7 +197,7 @@ public sealed partial class LibraryWindow
         }
         try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
         blocking.TryRemove("who", out _); Read();
-        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); OldCovers();
+        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("covers")) OldCovers();
     }
     /// once: the wrong covers left from before 0.27.3 put right behind the games (Setup/OldCovers.cs); it waits while a game is played
     void OldCovers() => new Thread(() =>
@@ -315,7 +315,7 @@ public sealed partial class LibraryWindow
     {
         string root = Paths.Root, tools = Path.Combine(root, "Tools"), gl = Path.Combine(tools, "GameLauncher"), upd = Path.Combine(gl, "updater");
         var fakeEnv = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? "";
-        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update)
+        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update,covers)
         bool fake = fakeEnv != "";
         void Step(string name, Action a)
         {
@@ -397,7 +397,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
                 if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
                     Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
             }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
-        Timing.Mark("jobs: all done"); if (!fake) OldCovers();
+        Timing.Mark("jobs: all done"); if (!Fake("covers")) OldCovers();
     }
 
     /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)
