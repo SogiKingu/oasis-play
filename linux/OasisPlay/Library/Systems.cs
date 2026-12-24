@@ -196,6 +196,8 @@ public sealed partial class LibraryView
             dc.DrawRectangle(Br(Day ? Color.Parse("#E9E2D6") : Color.Parse("#12151C")), null, box);
             if ((g.Shot ?? g.Title) is { } wide) Faded(dc, place, wide, box, fill: true, slow: false);
             else if (g.Cover is { } cv) Faded(dc, place, cv, box.Deflate(12 * U), fill: false, slow: false);
+            else if ((g.From ?? g.Group) is { } own)   // (no picture of the game at all: its system's logo, faint, so the card is not an empty box)
+                using (dc.PushOpacity(0.35)) SysLogo(dc, own, box.Deflate(new Thickness(box.Width * 0.22, box.Height * 0.22)), 30000, false);
             if (caption)
             {
                 var lg = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };
