@@ -58,9 +58,10 @@ public sealed partial class LibraryWindow
         if (v.MenuOpen) CloseMenu();
         int top = Ds.TopPercent(ClientSize.Width, ClientSize.Height, v.Handheld);
         var fit = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; fit.Tick += (_, _) => { fit.Stop(); sView?.Resized(); };
-        SizePanel.Open(this, Ds.NowPercent(top), top, v.Th.Id.EndsWith("-light"), (p, keep) =>
+        int opened = Ds.NowPercent(top), was = (int)Math.Round(Ds.Scale * 100);   // (closed with nothing changed: the player's own size stays, also one bigger than this window has room for)
+        SizePanel.Open(this, opened, top, v.Th.Id.EndsWith("-light"), (p, keep) =>
         {
-            if (keep && !TestRun) Ds.SaveScale(p); else Ds.TryScale(p);
+            if (keep && p == opened) Ds.TryScale(was); else if (keep && !TestRun) Ds.SaveScale(p); else Ds.TryScale(p);
             if (sLayer != null) sLayer.Margin = new Thickness(0, v.SettingsBarPx, 0, 0);
             v.GamePos = v.GameTarget(); gameV = 0; v.InvalidateVisual();   // (other sizes, other columns: the chosen game in its place at once)
             if (settingsShown || keep) { fit.Stop(); if (keep) sView?.Resized(); else fit.Start(); }   // (Settings: a moment after the last press, the whole page is laid out again)

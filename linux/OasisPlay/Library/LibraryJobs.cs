@@ -242,8 +242,11 @@ public sealed partial class LibraryWindow
             for (int i = 0; i < 12 && !closed; i++) Thread.Sleep(1000); if (!Wait()) return;
             string Count(int c) => Lang.Num(c, "فيديو واحد", "فيديوهين", "فيديوهات", "فيديو", "video", "videos");
             int n = Setup.VideoImport.Once(Ui.Log, Wait, (c, size) => Notify(Lang.Tr($"ننسخ {Count(c)} لألعابك من برنامجك القديم، {Setup.BiosImport.Mb(size)} ميجا. كمّل لعبك عادي", $"Copying {Count(c)} for your games from the program you used before, {Setup.BiosImport.Mb(size)} MB. Play on as usual")));
-            if (n == 0 || closed) return;
+            int left = Setup.VideoImport.Left; if (n == 0 && left == 0 || closed) return;
+            string rest = left == 0 ? "" : Lang.Tr($"عندك {Count(left)} لألعابك في برنامجك القديم. تجيبها من الإعدادات، «افحص وصلّح»", $"The program you used before has {Count(left)} for your games. Bring them in Settings, \"Check and fix\"");
+            if (n == 0) { Notify(rest); return; }
             Videos.Forget(); Dispatcher.UIThread.Post(() => v.InvalidateVisual());
+            if (rest != "") { Notify(Lang.Tr($"أضفنا {Count(n)} لألعابك من برنامجك القديم. باقي {Count(left)} تاخذ مساحة، تجيبها من الإعدادات، «افحص وصلّح»", $"Added {Count(n)} for your games from the program you used before. {Count(left)} more need space: bring them in Settings, \"Check and fix\"")); return; }
             Notify(Lang.Tr($"أضفنا {Count(n)} لألعابك من برنامجك القديم. ", $"Added {Count(n)} for your games from the program you used before. ")
                 + (Videos.On ? Lang.Tr("وقف على اللعبة ثانية ويشتغل الفيديو", "Stay on a game for a second and it plays") : Lang.Tr("تشغّلها من الإعدادات، الشكل والواجهة", "Settings, Look turns them on")));
         }

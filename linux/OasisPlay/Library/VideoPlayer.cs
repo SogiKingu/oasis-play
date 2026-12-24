@@ -74,7 +74,7 @@ public sealed class VideoPlayer : IDisposable
         foreach (var a in t.Skip(1)) psi.ArgumentList.Add(a);
         foreach (var a in new[] { "-nostdin", "-loglevel", "error", "-threads", "2", "-stream_loop", "-1", "-i", file, "-map", "0:v:0", "-an", "-sn",
             "-vf", $"scale=w='max(2,trunc(iw*sar/2)*2)':h=ih,setsar=1,scale=w='min({MaxW},iw)':h=-2,fps=30", "-pix_fmt", "bgra", "-c:v", "bmp", "-f", "image2pipe", "-" }) psi.ArgumentList.Add(a);
-        psi.Environment.Remove("LD_PRELOAD");   // (Steam's overlay is for the game, not for this)
+        psi.Environment.Remove("LD_PRELOAD"); psi.Environment.Remove("LD_LIBRARY_PATH");   // (Steam's overlay and its old libraries are for the game, not for the system's ffmpeg)
         using var p = proc = Process.Start(psi)!; var err = p.StandardError.ReadToEndAsync();
         if (stop.IsCancellationRequested) { try { p.Kill(true); } catch { } return; }
         var o = p.StandardOutput.BaseStream; var head = new byte[14]; byte[] buf = Array.Empty<byte>(); var sw = new Stopwatch(); long n = 0;
@@ -163,6 +163,7 @@ public sealed class VideoPlayer : IDisposable
                     if ((flags & 2) != 0)   // the end: from the start again
                     {
                         if (!any) throw new Exception("no picture in it");
+                        if (stop.Token.WaitHandle.WaitOne(33)) return;   // (the last picture's own time; a file of one picture does not go round without a rest)
                         var zero = Guid.Empty; var pv = stackalloc byte[24]; new Span<byte>(pv, 24).Clear(); pv[0] = 20;   // (VT_I8, 0)
                         Ok(((delegate* unmanaged<nint, Guid*, void*, int>)Fn(rd, 8))(rd, &zero, pv), "start again"); sw.Reset(); shown = long.MinValue; continue;
                     }

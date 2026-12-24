@@ -9,7 +9,7 @@
 //            space, no wait, and it stays when the old program is deleted); on another disk, or one that has no links (exFAT), a copy
 // When: the setup only notes which programs were ticked (Later, Fresh); the games take them in behind the screen on the first start, when the
 // lists are there (LibraryJobs.cs), waiting while a game is played. An install from before gets it once after the update, from what is
-// found on this PC. Tools/video-import.json: from (their games folders), done. Not enough room: the rest at another start.
+// found on this PC. Tools/video-import.json: from (their games folders), done. It copies only while the disk keeps plenty free (Much).
 // Any time after: Settings > «افحص وصلّح» > «فيديوهات الألعاب» (Repair.cs), from the programs found (Here) or a folder picked by hand (Picked).
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
@@ -25,6 +25,10 @@ public static class VideoImport
     static string H => Paths.Home;
     static string DoneFile => Path.Combine(Paths.Root, "Tools", "video-import.json");
     const long Spare = 2L << 30;
+    /// what the import behind the games leaves free: it was not asked for, so it never fills a disk
+    static long Much(DriveInfo d) => Math.Max(20L << 30, d.TotalSize / 10);
+    /// the videos it left on their disk for that (or because videos are off here): "Games' videos" in Check and fix brings them, with their size said first
+    public static int Left { get; private set; }
 
     // ---------------- the setup's note
     static (List<string> from, bool done)? Note()
@@ -229,11 +233,11 @@ public static class VideoImport
     static bool Link(string file, string name) { try { return Win ? CreateHardLinkW(name, file, 0) : link(file, name) == 0; } catch { return false; } }
 
     /// wait: before each one (it returns when no game is being played, false: stop now). big: called once before copies of more than 300 MB
-    /// (how many, their size). step: the one it is on, of how many. Gives how many came in, and whether it is all done (no room, or stopped: another time)
-    public static (int added, bool done) Run(IEnumerable<Place> places, Action<string> log, Func<bool>? wait = null, Action<int, long>? big = null, Action<int, int>? step = null)
+    /// (how many, their size). alone: behind the games, see Much. step: the one it is on, of how many. Gives how many came in, and whether it is all done (no room, or stopped: another time)
+    public static (int added, bool done) Run(IEnumerable<Place> places, Action<string> log, Func<bool>? wait = null, Action<int, long>? big = null, Action<int, int>? step = null, bool alone = false)
     {
         var plan = Look(places); if (plan.Count == 0) { log("videos from before: none for the games here"); return (0, true); }
-        log($"videos from before: {plan.Count} ({plan.Sum(p => p.from.Length) >> 20} MB)"); int linked = 0; bool told = false; var came = new HashSet<string>();
+        log($"videos from before: {plan.Count} ({plan.Sum(p => p.from.Length) >> 20} MB)"); int linked = 0; bool told = false; var came = new HashSet<string>(); var left = new HashSet<string>(); Left = 0;
         for (int i = 0; i < plan.Count; i++)
         {
             var (f, to, _) = plan[i]; if (wait?.Invoke() == false) return (came.Count, false); step?.Invoke(i + 1, plan.Count);
@@ -241,12 +245,21 @@ public static class VideoImport
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!); if (File.Exists(to)) continue;
                 if (Link(f.FullName, to)) { came.Add(f.FullName); linked++; continue; }
-                if (!told) { told = true; long left = plan.Skip(i).Sum(p => p.from.Length); if (left > 300L << 20) big?.Invoke(plan.Count - i, left); }
-                var d = Paths.Disk(Paths.Root); if (d != null && d.AvailableFreeSpace - f.Length < Spare) { log($"   no room for the other {plan.Count - i}: later"); return (came.Count, false); }
+                var d = Paths.Disk(Paths.Root);
+                if (alone && (!Videos.On || d != null && d.AvailableFreeSpace - f.Length < Much(d))) { left.Add(f.FullName); continue; }
+                if (!told)
+                {
+                    // (only what there is room for)
+                    told = true; long room = d == null ? long.MaxValue : d.AvailableFreeSpace - (alone ? Much(d) : Spare), size = 0; int c = 0;
+                    foreach (var p in plan.Skip(i)) { if (size + p.from.Length > room) break; size += p.from.Length; c++; }
+                    if (size > 300L << 20) big?.Invoke(c, size);
+                }
+                if (d != null && d.AvailableFreeSpace - f.Length < Spare) { log($"   no room for the other {plan.Count - i}: later"); return (came.Count, false); }
                 var tmp = to + ".new"; File.Copy(f.FullName, tmp, true); File.Move(tmp, to, true); came.Add(f.FullName);
             }
             catch (Exception x) { log($"   {f.Name}: {x.Message}"); }
         }
+        Left = left.Count; if (Left > 0) log($"videos from before: {Left} left where they are (room, or videos are off)");
         log($"videos from before: {came.Count} in place ({linked} of the games' {plan.Count} with no space of their own)"); return (came.Count, true);
     }
     /// behind the games, once
@@ -254,7 +267,7 @@ public static class VideoImport
     {
         var note = Note(); if (note is { done: true }) return 0;
         var places = note is { } o ? o.from.Select(r => Of(r)).ToList() : Here(); var from = places.SelectMany(p => p.Roms).ToList();
-        var (n, done) = places.Count == 0 ? (0, true) : Run(places, log, wait, big);
+        var (n, done) = places.Count == 0 ? (0, true) : Run(places, log, wait, big, alone: true);
         Write(from, done); return n;
     }
     /// oasis-play video-import --root <root> [--from <their games folder>]... [--pick <folder>] [--here] [--dry] (tests; without any: as behind the games)

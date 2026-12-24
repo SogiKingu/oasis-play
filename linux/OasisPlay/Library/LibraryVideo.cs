@@ -40,7 +40,8 @@ public static class Videos
         catch (Exception e) { Ui.Log($"videos {sys}: {e.Message}"); }
         return d;
     }
-    public static void Forget() => dirs.Clear();
+    public static void Forget() { dirs.Clear(); Changes++; }
+    public static volatile int Changes;   // (a file that would not play may be another one now: tried again)
 
     // ---------------- on or off, on this device
     static string ChoiceFile => Path.Combine(Paths.UserState, "videos.txt");
@@ -66,12 +67,13 @@ public static class Videos
 public sealed partial class LibraryView
 {
     const int VideoAfter = 1000;   // ms the choice has stayed
-    string? vidFile; DateTime vidSince; bool vidAsked, vidNew; VideoPlayer? vid; readonly HashSet<string> vidBad = new();
+    string? vidFile; DateTime vidSince; bool vidAsked, vidNew; int vidChanges; VideoPlayer? vid; readonly HashSet<string> vidBad = new();
 
     /// the game's video over its picture in this box, once it plays (it fades in; the picture stays under it)
     /// gives how much of it shows (0: none yet, 1: all)
     double GameVideo(DrawingContext dc, LibGame g, Rect box)
     {
+        if (vidChanges != Videos.Changes) { vidChanges = Videos.Changes; vidBad.Clear(); }
         if (vidAsked || !Videos.On || Videos.Of(Cur, g) is not { } f || vidBad.Contains(f)) return 0;
         vidAsked = true;
         if (f != vidFile) { VideoStop(); vidFile = f; vidSince = DateTime.Now; }
@@ -106,7 +108,7 @@ public sealed partial class LibraryWindow
 {
     /// a video plays only on the games' screens themselves
     bool VideoMay => running == null && !settingsShown && !settingsGate && v.Busy == null && !Starting && !v.MenuOpen && !CoverOpen && !JoinOpen && !whoLayer.IsVisible && !updCard.IsVisible && v.Pick == null
-        && v.Alert == null && SizePanel.On == null && WindowState != WindowState.Minimized && (Offscreen || InFront);
+        && v.Alert == null && SizePanel.On == null && WindowState != WindowState.Minimized && (Offscreen || (OperatingSystem.IsWindows() ? InFront : IsActive || Pads.SteamGameMode));   // (behind another window: it rests)
 
     // ---------------- the card on a game's page: the video itself, choose one from this PC, take it away. On the cover card's layer
     // (LibraryCover.cs: the same buttons, keys and look)
