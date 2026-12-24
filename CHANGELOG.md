@@ -1,6 +1,6 @@
 # What's new · وش الجديد
 
-## 0.31.1
+## 0.32.0
 
 <div dir="rtl" align="right">
 
@@ -8,7 +8,18 @@
 
 لـ**ويندوز** و**لينكس**.
 
+**✨ الجديد**
+- «تكبير وتصغير»: شريط في الإعدادات ثم الشكل والواجهة يكبّر البرنامج كله أو يصغّره، عشان تشوفه من بعيد على التلفزيون
+- كيبورد على الشاشة، عربي وإنجليزي ورموز، لكل مكان فيه كتابة مثل اسم اللاعب والبحث عن لعبة. يشتغل بيد التحكم والماوس واللمس
+
+**🔧 تحسينات**
+- قائمة «صف»: اللعبة المختارة في نص الشاشة، والألعاب تمشي يمين ويسار
+- قائمة «منصة»: الكلام اللي فوق صار عن اللعبة المختارة، مو عن الجهاز
+
 **🐛 إصلاحات**
+- ألعاب سيجا ساترن تشتغل كلها بملف نظام واحد من أي منطقة
+- ملفات النظام اللي اسمها مختلف: البرنامج يعرفها من محتواها ويسوي منها نسخة بالاسم الصحيح، وملفك يبقى مكانه. وفي سيجا CD يطلب ملف المنطقة اللي عندك ألعابها بس
+- نافذة «لاعب جديد» وباقي النوافذ الصغيرة تتحرك فيها بيد التحكم من أول ما تفتح
 - زر الرجوع في الصف والشبكة ما عاد يوديك لشاشة المنصة
 - صور أزرار L2 و R2 (و LT و RT في يد إكس بوكس) تطلع في الشريط اللي تحت، وعلى الشاشات اللي تكبير سطح المكتب فيها عالي بعد
 - زر تغيير حجم الأغلفة في الشبكة يطلع فوق في لينكس مثل ويندوز
@@ -24,7 +35,18 @@
 
 For **Windows** and **Linux**.
 
+**✨ New**
+- Bigger or smaller: a slider in Settings > Look and layout makes the whole program bigger or smaller, to see it from across the room on a TV
+- A keyboard on the screen, in Arabic, English and symbols, for every place you type, such as a player's name or the games' search. It works with the controller, the mouse and touch
+
+**🔧 Improvements**
+- The Row view: the chosen game is in the middle of the screen, and the games move left and right
+- The Stage view: the words at the top are about the chosen game, not its console
+
 **🐛 Fixes**
+- Every Sega Saturn game starts with a single BIOS file of any region
+- BIOS files under another name are known by what is in them, and copied to the right name; your file stays where it is. For Sega CD only the files of your games' regions are asked for
+- "New player" and the other small windows can be used with the controller as soon as they open
 - Back in the Row and Grid views no longer takes you to the Stage screen
 - The L2 and R2 buttons (LT and RT on an Xbox controller) have their pictures in the bar at the bottom, also on screens with a high desktop scale
 - The grid's cover size control shows at the top on Linux as on Windows

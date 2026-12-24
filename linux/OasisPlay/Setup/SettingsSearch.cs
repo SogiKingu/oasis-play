@@ -42,7 +42,7 @@ public partial class SettingsView
             VerticalContentAlignment = VerticalAlignment.Center, CornerRadius = new CornerRadius(Ds.PillH / 2), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1),
             Foreground = ShText, CaretBrush = ShAcc, AcceptsReturn = false,
         };
-        searchBox.InnerLeftContent = new Border { Margin = new Thickness(Lang.En ? 0 : 0, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = Ico(0xf002, Ds.IconM, ShText2) };
+        searchBox.InnerLeftContent = new Border { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = Ico(0xf002, Ds.IconM, ShText2) };
         searchBox.Resources["TextControlPlaceholderForeground"] = ShText2; searchBox.Resources["TextControlPlaceholderForegroundFocused"] = ShText2;
         searchBox.Resources["TextControlBackgroundFocused"] = ShGlass; searchBox.Resources["TextControlBackgroundPointerOver"] = ShGlass;
         searchBox.Resources["TextControlForegroundFocused"] = ShText; searchBox.Resources["TextControlBorderBrushFocused"] = ShAcc;

@@ -1,4 +1,4 @@
-// Once after the update to 0.31.1: the wrong covers left from before 0.27.3. Until then a game not found by its own name took the picture
+// Once after the update to 0.32.0: the wrong covers left from before 0.27.3. Until then a game not found by its own name took the picture
 // of any game whose name its own starts with ("Resident Evil 0" had the cover of "Resident Evil"), and a picture that is there is never
 // looked at again. Here, behind the games (Library/LibraryJobs.cs), Windows and Linux the same:
 //   1. the old rule and today's are asked for every game with a picture; the same answer: nothing to do

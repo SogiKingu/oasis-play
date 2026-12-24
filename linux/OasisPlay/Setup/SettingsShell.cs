@@ -546,7 +546,7 @@ public partial class SettingsView
         void Room() { int m = Top(); if (m != (int)sl.Maximum) sl.Maximum = m; }
         PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Room(); }; AttachedToVisualTree += (_, _) => Room();
         void Say() => val.Text = Lang.En ? $"{sl.Value:0}%" : $"{sl.Value:0}٪";
-        later.Tick += (_, _) => { later.Stop(); int v = (int)Math.Round(sl.Value); if (v == (int)Math.Round(Ds.Scale * 100)) return; Ds.SaveScale(v); Ui.Log($"ui scale: {v}%"); Fitted?.Invoke(); LookChanged?.Invoke(); };
+        later.Tick += (_, _) => { later.Stop(); int v = (int)Math.Round(sl.Value); if (v == (int)Math.Round(Ds.Scale * 100)) return; Ds.SaveScale(v); Ui.Log($"ui scale: {v}%"); Fitted?.Invoke(); LookChanged?.Invoke(); DispatcherTimer.RunOnce(() => bx.BringIntoView(), TimeSpan.FromMilliseconds(80)); };   // (the page is longer or shorter now: the slider stays in view)
         sl.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) { Say(); later.Stop(); later.Start(); } };
         Control Step(int icon, int by, int col)
         {
