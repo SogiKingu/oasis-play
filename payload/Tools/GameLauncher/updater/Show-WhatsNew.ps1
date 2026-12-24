@@ -109,6 +109,9 @@ if ($Window) {
   $allBtn.Add_MouseLeftButtonUp({ try { Start-Process 'https://github.com/SogiKingu/oasis-play/releases' } catch {} })
 } else { [void]$foot.Children.Add((New-Object Windows.Controls.Border)) }
 
+# (drawn without the graphics card: on some of them Windows put one Arabic word's picture in another's place, a heading read as a word
+# of a line under it. The card stands still, so this costs nothing)
+[Windows.Media.RenderOptions]::ProcessRenderMode = 'SoftwareOnly'
 $w = New-Object Windows.Window
 $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight')
