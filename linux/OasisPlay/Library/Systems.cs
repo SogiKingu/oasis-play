@@ -1,5 +1,5 @@
 // The systems screen of the "stage" view: the top bar, a strip of glass tiles with each system's white logo (the chosen one bigger,
-// in the sand ring), then the chosen one's story at the start side (name, year · maker · kind, story, how many games) with a game's
+// in the sand ring), then the words about the game chosen (its console, name, facts and story) at the start side with its
 // big picture at the end side, and its games in a row of covers along the bottom (last played first, "All games" after them).
 // Left / right (and L1 / R1) move along the strip as seen on the screen; Down goes into its games, Up or ○ back to the strip; ✕ opens
 // the system, or the system at the game chosen in the box (one press from playing). Every size is on the one scale (Design.cs).
@@ -124,10 +124,12 @@ public sealed partial class LibraryView
         if (picH < 150) picW = picH = 0;
         if (picW > 0) ArtCard(dc, "stage " + cur.Name, shown!, E(side, top + (bandH - picH) / 2, picW, picH), Ds.RBox * U, true);
 
-        // the words: the name, year · maker · kind, the story (as many lines as the room has), how many games
+        // the words, about the game chosen under them (his ask, 0.32.0: they were about the console): the console and how many games as a
+        // small line, the game's name, its facts and its story (as many lines as the room has). No games: the tile's own words
         double infoW = Math.Min(860, cw - 2 * side - picW - (picW > 0 ? 70 : 0));
-        var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
-        var story = cur.Desc != "" ? cur.Desc : cur.Name switch
+        var over = shown != null ? T(cur.FullName + "  ·  " + LibData.Count(cur.Games.Count), Ds.Label * UT, Th.Selected, infoW * U, 1, Bold) : null;
+        var meta = shown != null ? GameFacts(shown) : LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
+        var story = shown != null ? shown.Desc : cur.Desc != "" ? cur.Desc : cur.Name switch
         {
             LibData.All => Lang.Tr("كل ألعابك من كل الأجهزة في قائمة وحدة، مرتبة بالاسم.", "All your games from every system in one list, by name."),
             LibData.Recent => Lang.Tr("الألعاب اللي لعبتها مؤخرًا، آخرها أول.", "The games you played lately, the last one first."),
@@ -135,20 +137,29 @@ public sealed partial class LibraryView
             "multiplayer" => Lang.Tr("ألعاب تقدر تلعبها مع أصحابك على نفس الشاشة.", "Games you can play with friends on the same screen."),
             _ => "",
         };
-        var nt = T(cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName, Ds.Hero * UT, Th.Text, infoW * U, 1, Bold);
-        double lineH = Ds.Body * UT * 1.75, ph = Ds.PillH * U, fixedH = nt.Height + 6 * U + (meta != "" ? 36 * U + Ds.S4 * U : Ds.S3 * U) + Ds.S5 * U + ph;
+        var nt = shown != null ? T(Named(shown), Ds.Hero * UT, Th.Text, infoW * U, 2, Bold) : T(cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName, Ds.Hero * UT, Th.Text, infoW * U, 1, Bold);
+        double lineH = Ds.Body * UT * 1.75, ph = Ds.PillH * U; bool pillOn = true;
+        double Fixed() => (over != null ? over.Height + 8 * U : 0) + nt.Height + 6 * U + (meta != "" ? 36 * U + Ds.S4 * U : Ds.S3 * U) + (pillOn ? Ds.S5 * U + ph : 0);
+        // little room (the player's own bigger size, a low window): the name on one line, then no «All games» pill (it is also the row's last box)
+        if (shown != null && Fixed() > bandH * U) nt = T(Named(shown), Ds.Hero * UT, Th.Text, infoW * U, 1, Bold);
+        if (shown != null && Fixed() > bandH * U) pillOn = false;
+        double fixedH = Fixed();
         int lines = story == "" ? 0 : Math.Clamp((int)((bandH * U - fixedH) / lineH), 0, 5);
         var fitted = lines > 0 ? Fit(story, Ds.Body * UT, infoW * U, lines, lineH) : "";
         double storyH = fitted == "" ? 0 : (fitted.Count(c => c == '\n') + 1) * lineH;
         var col = S(side + 20, 0, infoW, 0); double y = top * U + Math.Max(0, (bandH * U - fixedH - storyH) / 2);
+        if (over != null) { Text(dc, over, new Rect(col.X, y, col.Width, over.Height)); y += over.Height + 8 * U; }
         Text(dc, nt, new Rect(col.X, y, col.Width, nt.Height)); y += nt.Height + 6 * U;
         if (meta != "") y += Line(dc, meta, Ds.Tab * UT, Th.Text2, new Rect(col.X, y, col.Width, 36 * U)) + Ds.S4 * U; else y += Ds.S3 * U;
         if (fitted != "") { Para(dc, fitted, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 0, Regular, lineH); y += storyH; }
+        if (pillOn)
+        {
         y += Ds.S5 * U;
-        var what = cur.Tile ? Lang.Tr("افتح", "Open") : LibData.Count(cur.Games.Count);
+        var what = cur.Tile ? Lang.Tr("افتح", "Open") : Lang.Tr("كل الألعاب", "All games");
         var ft = T(what, Ds.Tab * UT, Ds.AccInkColor, 0, 1, Bold); double pw = ft.Width + 52 * U;
         var pill = new Rect(Rtl ? col.Right - pw : col.X, y, pw, ph);
         dc.DrawRectangle(Ds.AccGrad, null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
+        }
 
         if (fit == 0) return;
         // ---- its games: the head, then the covers standing on one line

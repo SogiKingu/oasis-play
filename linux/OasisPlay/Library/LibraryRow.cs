@@ -1,5 +1,6 @@
 // The Desert look (the 2026 redesign): the games in a row of covers, each at its own shape, all standing on one line; the chosen one
-// first from the start side, bigger, in a sand ring with a soft glow and its name over it. Under the row: Play and the game's buttons,
+// in the middle of the screen, bigger, in a sand ring with a soft glow and its name over it, the others on both sides of it (his ask,
+// 0.32.0: it was first from the start side). Under the row: Play and the game's buttons,
 // every one with its word under it (a controller or a child cannot point at a button to read its tip), then the facts and the story.
 // In a list of every device (favourites, multiplayer) each cover carries its device's logo on a white badge on its bottom edge.
 // Behind everything: soft round glints that drift and twinkle (Glitter), drawn from the time alone, so every frame is the same few numbers.
@@ -11,7 +12,7 @@ namespace OasisPlay.Library;
 public sealed partial class LibraryView
 {
     /// the row's cover height (1080 units): the chosen one is grown by up to 65
-    const double RowH = 390, RowGrow = 65, RowGap = 30, RowStart = 96;   // (RowStart: room for the ring and its glow at the window's edge)
+    const double RowH = 390, RowGrow = 65, RowGap = 30;
     /// over the covers: the chosen one's name (its pill and the gap); under them: Play and the round buttons, their words, the facts and
     /// two lines of the story (from the covers' bottom line)
     const double RowOver = 64, RowUnder = 256;
@@ -37,20 +38,21 @@ public sealed partial class LibraryView
         // middle of the room between the chips and the bottom bar; the covers grow or shrink with the room (a tall 4K window at 150 %
         // left a big empty band under the chips before: the row stayed at the bottom). The chosen cover: about 42 % of the screen's height.
         double top = ChipsY + Ds.TopPillH + 30, bottom = Unit - Ds.HintBarH - 20, room = bottom - top;
-        double k = Math.Clamp(Math.Min((room - RowUnder - RowOver) / (RowH + RowGrow), Unit * 0.42 / (RowH + RowGrow)), 0.78, 1.6), rh = RowH * k, rg = RowGrow * k, rgap = RowGap * k;
-        double baseY = top + Math.Max(0, (room - RowUnder - RowOver - (rh + rg)) / 2) + RowOver + rh + rg;   // (the covers' bottom line)
+        // (little room, the player's own bigger size: the story goes first, then the facts, before the covers get small)
+        double full = 0.78 * (RowH + RowGrow) + RowOver; bool story = room >= full + RowUnder, factsOn = story || room >= full + 196; double under = story ? RowUnder : factsOn ? 196 : 156;
+        double k = Math.Clamp(Math.Min((room - under - RowOver) / (RowH + RowGrow), Unit * 0.42 / (RowH + RowGrow)), 0.45, 1.6), rh = RowH * k, rg = RowGrow * k, rgap = RowGap * k;
+        double baseY = top + Math.Max(0, (room - under - RowOver - (rh + rg)) / 2) + RowOver + rh + rg;   // (the covers' bottom line)
 
-        // the covers: from the one before the chosen one (it slides off the start side) to the end of the screen
+        // the covers: the chosen one in the middle, the others to both edges of the screen
         int baseI = (int)Math.Floor(GamePos); double frac = GamePos - baseI;
         double Grow(int i) => Math.Max(0, 1 - Math.Abs(i - GamePos));
         // (a place past the list's end: after a game the view goes to the game's own, shorter list while GamePos still glides from the
         // old place; games[i] there closed Oasis Play at the return from every game played as the last ones of "All")
         double Wd(int i) => (rh + rg * Grow(i)) * (i >= 0 && i < games.Count ? Shape(games[i]) : 0.75);
-        double x = RowStart - frac * ((baseI >= 0 && baseI < games.Count ? Wd(baseI) : rh * 0.75) + rgap);
+        // (on the way from one to the next the middle of the screen is that much of the way from the one's middle to the other's)
+        double x = W / U / 2 - Wd(baseI) / 2 - frac * ((Wd(baseI) + Wd(baseI + 1)) / 2 + rgap);
         int first = baseI;
-        // the one going away, only while it goes (fading as it leaves): settled, the row starts with the chosen one and no sliver of the
-        // one before is cut by the window's edge
-        if (first > 0 && frac > 0.001) { first--; x -= Wd(first) + rgap; }
+        while (first > 0 && x > 0) { first--; x -= Wd(first) + rgap; }
         Rect chosen = default;
         for (int i = Math.Max(0, first); i < games.Count; i++)
         {
@@ -62,7 +64,7 @@ public sealed partial class LibraryView
             if (sel) chosen = box;
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)((RowH + RowGrow) * U * Px));
             double r = Th.Corner * U;
-            using (dc.PushOpacity((sel ? 1 : 0.62 + 0.38 * grow) * (i < baseI ? 1 - frac : 1)))
+            using (dc.PushOpacity(sel ? 1 : 0.62 + 0.38 * grow))
             {
                 if (bmp != null) using (dc.PushClip(new RoundedRect(box, r))) dc.DrawImage(bmp, new Rect(bmp.Size), box);
                 else
@@ -82,7 +84,7 @@ public sealed partial class LibraryView
         if (chosen.Width > 0)
         {
             var nt = T(Named(game), Ds.Tab * UT, Th.Text, 700 * U, 1, Bold);
-            double pw = nt.Width + 36 * U, ph = 46 * U, px = Rtl ? chosen.Right - pw : chosen.X;
+            double pw = nt.Width + 36 * U, ph = 46 * U, px = chosen.Center.X - pw / 2;
             var pill = new Rect(px, chosen.Y - ph - 18 * U, pw, ph);
             dc.DrawRectangle(Br(A(Th.Background, 0.86)), new Pen(Br(A(Th.Text, 0.12)), 1), pill, 12 * U, 12 * U);
             dc.DrawText(nt, new Point(pill.X + (pw - nt.Width) / 2, pill.Y + (ph - nt.Height) / 2));
@@ -123,8 +125,8 @@ public sealed partial class LibraryView
 
         // the facts and the story, centred
         var facts = T(GameFacts(game), Ds.Hint * UT, Th.Text2, W * 0.7, 1);
-        dc.DrawText(facts, new Point((W - facts.Width) / 2, (baseY + 162) * U));
-        if (game.Desc != "")
+        if (factsOn) dc.DrawText(facts, new Point((W - facts.Width) / 2, (baseY + 162) * U));
+        if (story && game.Desc != "")
         {
             var d = T(game.Desc, Ds.Body * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, Ds.Body * UT * Ds.LineK);
             dc.DrawText(d, new Point((W - W * 0.56) / 2, (baseY + 198) * U));
