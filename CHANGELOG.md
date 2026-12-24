@@ -21,6 +21,8 @@
 
 **🐛 إصلاحات**
 - تنبيه «هذا أكبر حجم للأغلفة» كان يرجع يطلع مرة ورا مرة إذا لفّيت العجلة كم لفّة، والحين يطلع مرة ويختفي
+- الماوس على أزرار الشريط الفوقي: الزر يتحدد ووصفه يطلع حتى لو حركت الماوس بشويش، والوصف ما عاد يطلع برا إطاره، وأزرار النافذة صار لها وصف
+- زر تغيير حجم الأغلفة في الشبكة رجع يطلع في الشريط الفوقي
 - اسم الزر اللي يطلع تحت أزرار الشريط الفوقي ما عاد يتغطى بشريط الأجهزة
 
 </div>
@@ -42,6 +44,8 @@ For **Windows** and **Linux**.
 
 **🐛 Fixes**
 - The "covers are at their biggest" notice came back again and again after a few turns of the wheel; it now shows once and goes
+- The mouse on the top bar's buttons: a button lights up and its label shows even when the mouse moves slowly, the label no longer stands out of its box, and the window's buttons have labels
+- The grid's cover size control is back in the top bar
 - The label under a top bar button is no longer covered by the systems' band
 
 ## 0.30.0

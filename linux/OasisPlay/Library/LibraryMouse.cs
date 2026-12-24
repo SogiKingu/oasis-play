@@ -25,8 +25,12 @@ public sealed partial class LibraryWindow
         v.PointerMoved += (_, e) =>
         {
             // (the first one comes from the window appearing under the pointer, not from a hand on the mouse)
-            var p = e.GetPosition(v); var was = lastPointer; lastPointer = p;
-            if (was is not { } w || Math.Abs(p.X - w.X) + Math.Abs(p.Y - w.Y) < 3) return;
+            // (measured from the last place that counted, not from the last event: a mouse that reports every pixel moved less than
+            // 3 px each time, so a slow hand never reached a button's highlight or its label)
+            var p = e.GetPosition(v);
+            if (lastPointer is not { } w) { lastPointer = p; return; }
+            if (Math.Abs(p.X - w.X) + Math.Abs(p.Y - w.Y) < 3) return;
+            lastPointer = p;
             KeysUsed(true);   // (a hand on the mouse: the bar shows the keys and Exit before the first click)
             var at = v.HitAt(p);
             v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;

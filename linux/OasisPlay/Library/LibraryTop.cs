@@ -166,6 +166,7 @@ public sealed partial class LibraryView
                     dc.DrawLine(pen, new Point(c.X + 6.5 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y + 3 * U));
                 }
                 Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, 8 * U);
+                if (hov) Tip(dc, code == TopClose ? Lang.Tr("اقفل", "Close") : code == TopMin ? Lang.Tr("صغّر النافذة", "Minimise") : Maximized ? Lang.Tr("رجّع حجم النافذة", "Restore") : Lang.Tr("كبّر النافذة", "Maximise"), b, false);
             }
             var sep = E(x + 4, (bh - 32) / 2, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
         }
@@ -213,8 +214,8 @@ public sealed partial class LibraryView
             if (code == TopTheme) IconAt(dc, Day ? "\uf186" : "\uf185", Ds.IconM * U, Th.Text, qb.Center);
             else { var lt = T(Lang.En ? "ع" : "EN", (Lang.En ? Ds.TopTab : Ds.TopText) * UT, Th.Text, 0, 1, Bold); dc.DrawText(lt, new Point(qb.Center.X - lt.Width / 2, qb.Center.Y - lt.Height / 2)); }
             Hit(qb, HitKind.Top, code); Spot(qb, Zone.Top, code, rr);
-            if (on) Tip(dc, code == TopTheme ? (Day ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look")) + (KeyMode ? "  (Ctrl+T)" : "")
-                : Lang.Tr("English", "العربية") + (KeyMode ? "  (Ctrl+L)" : ""), qb, false);
+            if (on) Tip(dc, code == TopTheme ? (Day ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look")) + (KeyMode ? " · Ctrl+T" : "")
+                : Lang.Tr("English", "العربية") + (KeyMode ? " · Ctrl+L" : ""), qb, false);
         }
 
         // «اختر لي لعبة»: a dice, round as the others (L3, R on the keyboard, the ☰ menu's first row; LibraryPick.cs)
@@ -224,7 +225,7 @@ public sealed partial class LibraryView
             dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), db.Center, rr, rr);
             IconAt(dc, "\uf522", Ds.IconM * U, Th.Text, db.Center);
             Hit(db, HitKind.Top, TopPick); Spot(db, Zone.Top, TopPick, rr);
-            if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + "  ·  " + (KeyMode ? "R" : "L3"), db, false);
+            if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + " · " + (KeyMode ? "R" : "L3"), db, false);
         }
 
         if (PlayerName != "" && Compact)
@@ -288,7 +289,7 @@ public sealed partial class LibraryView
 
         // the grid's covers' size, beside the views: [-] its name [+], - on the left and + on the right in both languages (as L2 / R2 on
         // the controller); the end one dim at the smallest / the biggest (Ctrl + the wheel, Ctrl + / -, the menu, Settings > Look the same)
-        if (InGames && !InPage && Look == "grid" && Systems.Count > 0 && W / U - startEnd - endUsed > 500)
+        if (InGames && !InPage && Look == "grid" && Systems.Count > 0 && W / U - startEnd - endUsed > 420)
         {
             double bs = ph - 8, nw = Enumerable.Range(0, CoverWidths.Length).Max(i => T(CoverName(i), Ds.Caption * UT, Th.Text2, 0, 1, Medium).Width) / U + 16;
             double zw = 8 + bs + nw + bs; var zb = E(endUsed, py, zw, ph); endUsed += zw + 18;
@@ -300,7 +301,7 @@ public sealed partial class LibraryView
                 if (on) dc.DrawEllipse(Br(A(Th.Text, 0.1)), null, b.Center, b.Width / 2, b.Height / 2);
                 IconAt(dc, glyph, Ds.IconS * U, can ? (on ? Th.Text : A(Th.Text, 0.85)) : A(Th.Text, 0.28), b.Center);
                 Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, b.Width / 2);
-                if (TopOn(code)) Tip(dc, (code == TopCoverLess ? Lang.Tr("أغلفة أصغر", "Smaller covers") : Lang.Tr("أغلفة أكبر", "Bigger covers")) + (KeyMode ? (code == TopCoverLess ? "  (Ctrl −)" : "  (Ctrl +)") : "  (" + (code == TopCoverLess ? "L2" : "R2") + ")"), b, false);
+                if (TopOn(code)) Tip(dc, (code == TopCoverLess ? Lang.Tr("أغلفة أصغر", "Smaller covers") : Lang.Tr("أغلفة أكبر", "Bigger covers")) + " · " + (KeyMode ? (code == TopCoverLess ? "Ctrl −" : "Ctrl +") : code == TopCoverLess ? "L2" : "R2"), b, false);
             }
             var zt = T(CoverName(CoverSize), Ds.Caption * UT, Th.Text2, 0, 1, Medium);
             dc.DrawText(zt, new Point(zb.Center.X - zt.Width / 2, zb.Center.Y - zt.Height / 2));
@@ -353,11 +354,12 @@ public sealed partial class LibraryView
     void Tips(DrawingContext dc) { foreach (var (text, over, above) in tips) DrawTip(dc, text, over, above); tips.Clear(); }
     void DrawTip(DrawingContext dc, string text, Rect over, bool above)
     {
-        var t = T(text, Ds.Small * UT, Colors.White, 0, 1, Medium); double pw = t.Width + 28 * U, ph = 36 * U;
+        // (Arabic with a key's name after it: the line's own width leaves the spaces at its end out, and the words stood out of the pill)
+        var t = T(text, Ds.Small * UT, Colors.White, 0, 1, Medium); double tw = Math.Max(t.Width, t.WidthIncludingTrailingWhitespace), pw = tw + 28 * U, ph = 36 * U;
         double px = Math.Clamp(over.Center.X - pw / 2, 8 * U, W - pw - 8 * U);
         var r = new Rect(px, above ? over.Y - ph - 10 * U : over.Bottom + 10 * U, pw, ph);
         dc.DrawRectangle(Br(Color.FromArgb(235, 20, 18, 16)), new Pen(Br(A(Colors.White, 0.12)), 1), r, 10 * U, 10 * U);
-        dc.DrawText(t, new Point(r.X + 14 * U, r.Center.Y - t.Height / 2));
+        dc.DrawText(t, new Point(r.X + (pw - tw) / 2, r.Center.Y - t.Height / 2));
     }
 
     /// the lists as chips in one band under the top bar: name or logo and how many; the open one in sand, kept in sight
