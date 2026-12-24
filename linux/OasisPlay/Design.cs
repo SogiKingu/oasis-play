@@ -29,13 +29,37 @@ public static class Ds
     public static bool TenFoot;
     /// how many pixels one design pixel is in a window this big (on a desktop never more than a 1080-high canvas needs: a small
     /// window keeps the whole layout in it)
-    public static double Unit(double w, double h, bool handheld = false) => h <= 0 ? 1 : TenFoot || handheld ? h / (w >= SmallWidth && !handheld ? Tall : Short) : Math.Min(Desk, h / Short);
+    /// (times the player's own size, Scale, as far as the window has room for it)
+    public static double Unit(double w, double h, bool handheld = false) => h <= 0 ? 1 : BaseUnit(w, h, handheld) * Math.Min(Scale, ScaleTop(w, h, handheld));
+    static double BaseUnit(double w, double h, bool handheld) => TenFoot || handheld ? h / (w >= SmallWidth && !handheld ? Tall : Short) : Math.Min(Desk, h / Short);
     /// the design canvas of a window this big (its width and height in design pixels)
     public static (double w, double h) Canvas(double w, double h, bool handheld = false) { var u = Unit(w, h, handheld); return (w / u, h / u); }
     /// Settings > Look «Screen size»: auto (a TV only from Steam's Big Picture / Game Mode or on a handheld), desk, tv; the user's state folder
     public static string SizeFile => Path.Combine(Paths.UserState, "ui-size.txt");
     public static string SizeChoice { get { try { var t = File.ReadAllText(SizeFile).Trim(); return t is "desk" or "tv" ? t : "auto"; } catch { return "auto"; } } }
     public static void SaveSize(string v) { try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(SizeFile, v); } catch (Exception e) { Ui.Log("ui size: " + e.Message); } }
+    // ---- Settings > Look «Bigger or smaller»: the player's own size of everything (1 = as designed), over the rule above; the user's state
+    // folder. A TV across the room, or a TV used as the PC's screen, needs more than any rule can guess
+    public const double ScaleMin = 0.7, ScaleMax = 2.5;
+    /// the smallest canvas (design px) every screen still fits in: nothing grows past it
+    const double RoomH = 772, RoomW = 1340;
+    static double scale = -1;
+    public static string ScaleFile => Path.Combine(Paths.UserState, "ui-scale.txt");
+    public static double Scale
+    {
+        get
+        {
+            if (scale > 0) return scale;
+            var t = App.Args.SkipWhile(a => a != "--ui-scale").Skip(1).FirstOrDefault(); try { t ??= File.ReadAllText(ScaleFile).Trim(); } catch { }   // (--ui-scale: pictures)
+            return scale = int.TryParse(t, out var p) ? Math.Clamp(p / 100.0, ScaleMin, ScaleMax) : 1;
+        }
+    }
+    public static void SaveScale(int percent) { scale = Math.Clamp(percent / 100.0, ScaleMin, ScaleMax); try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(ScaleFile, percent.ToString()); } catch (Exception e) { Ui.Log("ui scale: " + e.Message); } }
+    /// how big everything can get in a window this big
+    public static double ScaleTop(double w, double h, bool handheld = false) => h <= 0 ? 1 : Math.Clamp(Math.Min(h / RoomH, w / RoomW) / BaseUnit(w, h, handheld), 1, ScaleMax);
+    /// the desktop unit with the player's size, for the small windows and boxes (each is made smaller again when its screen has no room)
+    public static double DeskNow => Desk * Math.Min(Scale, 2);
+
     /// a ten-foot screen now: --tv / --desk (pictures), the player's choice, else Steam's Big Picture (SteamTenfoot) or Game Mode
     /// (gamescope, SteamDeck, SteamGamepadUI), or a handheld's own screen
     public static bool TenFootNow(bool handheld)
@@ -76,7 +100,7 @@ public static class Ds
     /// lays its child out at (its size / u) and draws it u times bigger, u = the desktop unit (smaller in a window under 1080 design px high)
     public sealed class DeskFit : Avalonia.Controls.Decorator
     {
-        static double U(Avalonia.Size s) => Math.Max(0.2, Math.Min(Desk, Math.Min(s.Height / Short, s.Width / 1280)));
+        static double U(Avalonia.Size s) => Math.Max(0.2, Math.Min(DeskNow, Math.Min(s.Height / Short, s.Width / 1280)));
         protected override Avalonia.Size MeasureOverride(Avalonia.Size a)
         {
             var s = new Avalonia.Size(double.IsInfinity(a.Width) ? 1920 * Desk : a.Width, double.IsInfinity(a.Height) ? 1080 * Desk : a.Height);

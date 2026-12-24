@@ -17,6 +17,7 @@ public class App : Application
     public static bool FromSteam => Args.Contains("--fullscreen") || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId"));
     public override void Initialize()
     {
+        ScreenKeys.Everywhere();   // (the keyboard on the screen, for every box to write in)
         Styles.Add(new FluentTheme()); RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         // one focus ring everywhere (Design.cs Ds.RingBorder): the theme's own black-and-white focus line is off; the keyboard's Tab gets the
         // same sand ring as the controller's highlight (PadNav)

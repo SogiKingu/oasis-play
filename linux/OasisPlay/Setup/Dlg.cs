@@ -29,7 +29,7 @@ public static class Dlg
 
     /// the small windows are drawn at these sizes and shown at K of them: medium leaning small, the size of the games screen (his choice,
     /// 2026-12-15: the first redesign's games screen is the size to keep). A window that holds Small(...) is K times its old width.
-    public static double K => MenuWindow.SmallScreen() ? 1 : Ds.DeskStage ? Ds.Desk : 0.78;   // (a PC's desktop: the one desktop unit, Design.cs)   // (a handheld's own screen: as drawn, like the menu's SmallScreen)
+    public static double K => MenuWindow.SmallScreen() ? 1 : Math.Min(Ds.DeskStage ? Ds.DeskNow : 0.78 * Ds.Scale, 1.3);   // (a PC's desktop: the one desktop unit, Design.cs)   // (a handheld's own screen: as drawn, like the menu's SmallScreen)
     public static Control Small(Control c, bool centre = false) => new LayoutTransformControl { LayoutTransform = new ScaleTransform(K, K), Child = c,
         HorizontalAlignment = centre ? HorizontalAlignment.Center : HorizontalAlignment.Stretch, VerticalAlignment = centre ? VerticalAlignment.Center : VerticalAlignment.Stretch };
 
@@ -165,9 +165,9 @@ public static class Dlg
         // room around them, never bigger words); on a TV, Steam's Big Picture or a handheld the 1920 x 1080 stage scaled to the screen
         if (!Ds.TenFootNow(false) && !MenuWindow.SmallScreen())
         {
-            var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24), Child = new LayoutTransformControl { LayoutTransform = new ScaleTransform(Ds.Desk, Ds.Desk), Child = card } };
+            var fit = new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24), Child = new LayoutTransformControl { LayoutTransform = new ScaleTransform(Ds.DeskNow, Ds.DeskNow), Child = card } };
             root.Children.Add(fit);
-            var dbar = Ds.Bar(keys, rtl, Text, Text2, BarBg, Line, Ds.Desk); Grid.SetRow(dbar, 1); root.Children.Add(dbar);
+            var dbar = Ds.Bar(keys, rtl, Text, Text2, BarBg, Line, Math.Min(Ds.DeskNow, 1.2)); Grid.SetRow(dbar, 1); root.Children.Add(dbar);
             return root;
         }
         var mid = new Grid { Width = 1920, Height = 1004 }; mid.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(40, 30), Child = small ? Small(card, true) : card });

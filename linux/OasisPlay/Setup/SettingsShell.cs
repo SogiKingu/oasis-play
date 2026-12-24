@@ -103,7 +103,7 @@ public partial class SettingsView
             double s = InGames && GamesUnit?.Invoke() is > 0.05 and var gu ? gu : Ds.Unit(w, h);
             root.Width = w / s; root.Height = h / s;   // (the Viewbox makes it s times its size: the same shape as the window)
         }
-        Fit(); PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Fit(); };
+        Fit(); PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Fit(); }; Fitted = () => Dispatcher.UIThread.Post(Fit);
         AddHandler(KeyDownEvent, (_, e) => { if (!e.Handled) SearchKey(e); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);   // (Ctrl+F or /: the search box)
         if (App.Args.SkipWhile(x => x != "--settings-search").Skip(1).FirstOrDefault() is { } sq) DispatcherTimer.RunOnce(() => { if (searchBox != null) searchBox.Text = sq; }, TimeSpan.FromMilliseconds(400));   // (a test: a picture of a search)
         if (InGames) return;   // (the test hooks below read the program's own arguments: not the games window's)
@@ -516,6 +516,7 @@ public partial class SettingsView
         var zbx = KBox(p, Tr("حجم الواجهة", "Screen size"), Tr("شاشة كمبيوتر: أحجام ثابتة مثل برامج الكمبيوتر، والنافذة الأكبر تعرض أكثر. تلفزيون: كل شي يكبر مع الشاشة عشان ينقرا من الكنبة. تلقائي: تلفزيون بس من Steam (Big Picture) أو على جهاز محمول.",
             "Computer screen: fixed sizes like desktop programs, a bigger window shows more. TV: everything grows with the screen, to read from the sofa. Auto: TV only from Steam (Big Picture) or on a handheld."));
         KPills(zbx, Tr("حجم الواجهة", "Screen size"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });
+        SizeSlider(p);
         ScreenBox(p);   // (more than one screen: which one; ScreenBox.cs)
         // full screen or a window when Oasis Play opens from the desktop (the games' top-bar button, F11 and the menu change it too and
         // it is kept: LibraryWindow.SaveFull); from Steam it is always the whole screen
@@ -527,6 +528,37 @@ public partial class SettingsView
         if (Limited) foreach (var c in p.Children.OfType<Control>()) Lock(c);
         return p;
     }
+    /// everything bigger or smaller (Ds.Scale), on a TV across the room or a small screen: a slider, a step each way, and back to 100%.
+    /// Shown once the hand stops (Settings itself changes its size with it: the knob must not run away from the mouse)
+    void SizeSlider(Panel p)
+    {
+        var bx = KBox(p, Tr("تكبير وتصغير", "Bigger or smaller"), Tr("يكبّر أو يصغّر كل شي في البرنامج: الألعاب والكلام والأزرار والإعدادات. مناسب للتلفزيون البعيد.", "Makes everything in the program bigger or smaller: the games, the words, the buttons and Settings. Good for a TV across the room."));
+        // (as far as this window has room for; asked again when it opens or changes its size)
+        int Top() { double w = Win.ClientSize.Width, h = Win.ClientSize.Height; return w < 10 || h < 10 ? (int)(Ds.ScaleMax * 100) : Math.Max(105, (int)Math.Floor(Ds.ScaleTop(w, h, MenuWindow.SmallScreen()) * 20 + 0.01) * 5); }
+        int top = Top();
+        int now = Math.Clamp((int)Math.Round(Ds.Scale * 20) * 5, (int)(Ds.ScaleMin * 100), top);
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto"), Margin = new Thickness(0, 12, 0, 0) }; bx.Children.Add(row);
+        var sl = new Slider { Minimum = (int)Math.Round(Ds.ScaleMin * 100), Maximum = top, Value = now, SmallChange = 5, LargeChange = 10, TickFrequency = 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0), MinWidth = 260 };
+        foreach (var k in new[] { "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderTrackValueFillPressed", "SliderThumbBackground", "SliderThumbBackgroundPointerOver", "SliderThumbBackgroundPressed" }) sl.Resources[k] = ShAcc;
+        foreach (var k in new[] { "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTrackFillPressed" }) sl.Resources[k] = ShLine;
+        var val = new TextBlock { FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, MinWidth = 72, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        void Room() { int m = Top(); if (m != (int)sl.Maximum) sl.Maximum = m; }
+        PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) Room(); }; AttachedToVisualTree += (_, _) => Room();
+        void Say() => val.Text = Lang.En ? $"{sl.Value:0}%" : $"{sl.Value:0}٪";
+        later.Tick += (_, _) => { later.Stop(); int v = (int)Math.Round(sl.Value); if (v == (int)Math.Round(Ds.Scale * 100)) return; Ds.SaveScale(v); Ui.Log($"ui scale: {v}%"); Fitted?.Invoke(); LookChanged?.Invoke(); };
+        sl.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) { Say(); later.Stop(); later.Start(); } };
+        Control Step(int icon, int by, int col)
+        {
+            var b = new Border { Width = Ds.ChipH, Height = Ds.ChipH, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(icon, 15, ShText) };
+            KPress(b, () => sl.Value = Math.Clamp(sl.Value + by, sl.Minimum, sl.Maximum)); Grid.SetColumn(b, col); ToolTip.SetTip(b, by > 0 ? Tr("أكبر", "Bigger") : Tr("أصغر", "Smaller")); return b;
+        }
+        row.Children.Add(Step(0xf068, -5, 0)); Grid.SetColumn(sl, 1); row.Children.Add(sl); row.Children.Add(Step(0x2b, 5, 2));
+        Grid.SetColumn(val, 3); row.Children.Add(val);
+        var back = KChip(0xf2ea, Tr("الحجم الأصلي", "Original size"), () => sl.Value = 100); Grid.SetColumn(back, 4); row.Children.Add(back); Say();
+    }
+    /// Settings at the size picked just now (the window's own Fit; inside the games window the games' unit follows LookChanged)
+    Action? Fitted;
     // a small drawing of the window in that look: a bar at the top, three tiles under it
     static Control LookArt(bool day)
     {

@@ -151,6 +151,7 @@ public sealed partial class LibraryWindow : Window
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
+            if (ScreenKeys.On is { } sk) { sk.KeyIn(e); return; }   // (the keyboard on the screen: ScreenKeys.cs)
             if (JoinKey(e)) return;   // («مين يلعب؟» before a game: Esc back to the games, LibraryJoin.cs)
             if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
             if (Starting || card.Asking) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
@@ -185,6 +186,7 @@ public sealed partial class LibraryWindow : Window
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, (object? _, TextInputEventArgs e) =>
         {
+            if (ScreenKeys.On is { } sk) { sk.TextIn(e); return; }
             if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown || v.Pick != null) return;
             if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
             else if (e.Text == "/") { KeysUsed(true); StartSearch(); e.Handled = true; }
@@ -197,6 +199,12 @@ public sealed partial class LibraryWindow : Window
     {
         if (v.Systems.Count == 0) return;
         v.Query ??= ""; v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; SetQuery(v.Query); SetHelp();
+    }
+    /// the search with the keyboard on the screen (the controller, a finger, or a TV read from the sofa); what was written stays, its games under it
+    void SearchKeys()
+    {
+        StartSearch(); if (v.Query == null) return;
+        ScreenKeys.For(this, v.Query, Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game or a system"), v.Th.Id.EndsWith("-light"), SetQuery, () => { if (v.Query == "") EndSearch(); else SetHelp(); });
     }
     void SetQuery(string q)
     {
@@ -365,6 +373,7 @@ public sealed partial class LibraryWindow : Window
             if (i >= keys.Length) { t.Stop(); return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
             if (k is 'T' or 'G') { if (k == 'T') SwitchLook(); else SwitchLanguage(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
+            if (ScreenKeys.On is { } sk) { sk.Press(k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", '[' => "l1", ']' => "r1", _ => "" }); return; }
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             if (k is '+' or '-' or 'Z' or 'z') { if (running == null && v.Busy == null) { KeysUsed(true); if (k is 'Z' or 'z') CtrlWheel(k == 'Z' ? 1 : -1); else CoverStep(k == '+' ? 1 : -1); } return; }   // (a test: Ctrl + / -, Ctrl + the wheel up / down)
@@ -382,6 +391,7 @@ public sealed partial class LibraryWindow : Window
     // ---------------- a button
     public void Press(int b)
     {
+        if (ScreenKeys.On is { } sk) { sk.Press(b); return; }   // (the keyboard on the screen)
         lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
         if (settingsTop && settingsShown) { SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
@@ -403,6 +413,7 @@ public sealed partial class LibraryWindow : Window
         if (UpdatesPress(b)) return;   // (the updates' card is down: its buttons, LibraryUpdates.cs)
         if (v.MenuOpen) { MenuPress(b); v.InvalidateVisual(); return; }
         if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
+        if (b == Pads.L3 && v.Query != null && !v.InPage) { SearchKeys(); return; }   // (the search open: its words again)
         if (b == Pads.L3 && !v.InPage) { PickGame(); return; }   // («اختر لي لعبة»: LibraryPick.cs)
         if (b == Pads.R3 && !v.InPage) { NextLook(); return; }   // (the next view: LibraryViews.cs)
         if (b is PadL2 or PadR2) { if (v.InGames && !v.InPage && v.Query == null) CoverStep(b == PadR2 ? 1 : -1); return; }   // (the grid's covers' size; nothing elsewhere)
@@ -790,7 +801,7 @@ public sealed partial class LibraryWindow : Window
             : v.InPage && v.View != PageView.Manual ? PageHelp(fav)
             : v.InPage && v.View == PageView.Manual ? new() { (LeftRight, Lang.Tr("الصفحة", "Page")), ("✕", v.Zoomed ? Lang.Tr("الصفحة كاملة", "Whole page") : Lang.Tr("تكبير", "Zoom in")), ("○", Lang.Tr("رجوع", "Back")), ("", v.Pages.Count > 0 ? $"\u2066{v.PageNo + 1} / {v.Pages.Count}\u2069" : "") }
             : v.Area != LibraryView.Zone.Row && v.Query == null ? ZoneHelp()
-            : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
+            : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("تفاصيل", "Details")), ("△", fav), ("L3", Lang.Tr("الكيبورد", "Keyboard")), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
             // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
             : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) };
@@ -807,7 +818,7 @@ public sealed partial class LibraryWindow : Window
             "✕" => "[Enter]", "○" => "[Esc]", "□" => "[Space]", "△" => "[F]", "☰" => "[M]",
             "◀ ▶" or "▶ ◀" => Lang.En ? "[←] [→]" : "[→] [←]", "L1 R1" or "R1 L1" => Lang.En ? "[Q] [E]" : "[E] [Q]", "L2 R2" or "R2 L2" => Lang.En ? "[Ctrl] [−] [+]" : "[+] [−] [Ctrl]", "▲" => "[↑]", "▼" => "[↓]", "▲ ▼" => "[↑] [↓]", "R3" => "[V]", _ => b,
         };
-        v.Help = v.Help.Select(h => (Key(h.button), h.what)).ToList();
+        v.Help = v.Help.Where(h => h.button != "L3").Select(h => (Key(h.button), h.what)).ToList();   // (L3: the keyboard on the screen, for the controller)
         if (!v.MenuOpen && !rowBar) v.Help.Add(("[Alt+F4]", Lang.Tr("خروج", "Exit")));
     }
 

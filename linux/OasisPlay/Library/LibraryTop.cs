@@ -314,7 +314,19 @@ public sealed partial class LibraryView
         // the search box, in the middle
         // (between the two sides: the middle of the screen when there is room, narrower on a narrow screen, never over them)
         double room = W / U - startEnd - endUsed, sw0 = Math.Min(560, room - 40);
-        if (sw0 < 180) return;
+        if (sw0 < 180)
+        {
+            // (a bigger size of the player's own, not the compact bar: no room for the box, so the search is a round button here too)
+            if (Query != null || SettingsOn || room < ph + 16) { if (Query == null || room < 120) return; sw0 = room - 20; }
+            else
+            {
+                var qb = E(endUsed + 14, py, ph, ph);
+                dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr); IconAt(dc, "\uf002", Ds.IconM * U, Th.Text, qb.Center);
+                Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, rr);
+                if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
+                return;
+            }
+        }
         double sx = Math.Clamp(W / U / 2 - sw0 / 2, startEnd + 10, W / U - endUsed - 10 - sw0);
         bool qon = Query != null; var sbx = S(sx, py, sw0, ph);
         dc.DrawRectangle(Br(A(Th.Text, qon ? 0.1 : 0.06)), new Pen(Br(qon ? Th.Selected : A(Th.Text, 0.12)), qon ? 2 * U : 1), sbx, rr, rr);

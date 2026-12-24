@@ -102,7 +102,7 @@ public static class PadNav
         string press = "";
         if (test != null)
         {
-            if (now < testAt || test.Count == 0) return;
+            if (now < testAt || test.Count == 0) { KeepRing(); return; }
             var l = test.Dequeue(); testAt = now.AddMilliseconds(500);
             if (l.StartsWith("wait ")) { testAt = now.AddSeconds(double.Parse(l[5..], System.Globalization.CultureInfo.InvariantCulture)); return; }
             press = l;
@@ -133,6 +133,7 @@ public static class PadNav
             if (press != "") SettingsView.KeysLast = false;   // (the controller used: its buttons in Settings' bar again)
         }
         if (press == "") { KeepRing(); return; }
+        if (ScreenKeys.On is { } sk) { sk.Press(press); return; }   // (the keyboard on the screen: ScreenKeys.cs)
         var w = Front() ?? (home is { IsVisible: true } hw && SettingsView.Of(hw) != null ? hw : null); if (w == null) return;
         if (w.Tag is CodeKeys ck)
         {
@@ -143,7 +144,9 @@ public static class PadNav
         LogLater(w, press);
     }
 
-    static InputElement? Focused(Window w) => w.FocusManager?.GetFocusedElement() as InputElement is { } f && f != w && f.IsVisible ? f : null;
+    /// (only what is in this window: a dialog just opened, with the focus still on the button behind it, gave that button here, and ✕ opened
+    /// the dialog again and again instead of pressing something in it)
+    static InputElement? Focused(Window w) => w.FocusManager?.GetFocusedElement() as InputElement is { } f && f != w && f.IsVisible && TopLevel.GetTopLevel(f) == w ? f : null;
 
     /// what can take the highlight: the clickable boxes too (the Settings sections, the setup's system tiles), not the scrolling areas
     static void Prepare(Window w)
@@ -290,6 +293,8 @@ public static class PadNav
         if (ringOn == null && (DateTime.Now - lastUse).TotalSeconds > 60) return;
         var w = Front(); if (w == null) return;
         var f = Current(w) as Control;
+        // a dialog just opened by a press: its first thing has the highlight at once (nothing had it, and the first press only showed it)
+        if (f == null && w.Owner != null && w.Tag is not CodeKeys and not "oasis-padtest" && (DateTime.Now - lastUse).TotalSeconds < 60) { Prepare(w); if (First(w, true)) f = Current(w) as Control; }
         if (f != ringOn || (ringOn != null && !ringOn.IsAttachedToVisualTree())) { if (f != null) Show(f); else Unmark(); }
     }
 
@@ -359,6 +364,7 @@ public static class PadNav
 
     static void Act(Window w, string press)
     {
+        if (ScreenKeys.On is { } sk) { sk.Press(press); return; }
         Prepare(w);
         // an open list: up / down pick a line, ✕ / A keeps it, ○ / B puts back the one before
         if (openCombo != null)
@@ -405,6 +411,8 @@ public static class PadNav
                 if (f is TextBox tb && IsField(tb))
                 {
                     // into the box to write in (the on-screen keyboard can come up now); ○ / B comes out again
+                    // with the controller the keyboard on the screen writes in it, the box itself stays without the focus (no second keyboard)
+                    if (!SettingsView.KeysLast) { if (Focused(w) == tb) Park(w, tb); ScreenKeys.For(w, tb); return; }
                     if (Focused(w) != tb) { field = null; tb.Focus(NavigationMethod.Pointer); Show(tb); }
                     return;
                 }

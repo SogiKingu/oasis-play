@@ -238,7 +238,7 @@ public sealed partial class LibraryView : Control
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
-    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["L2"] = "l2", ["R2"] = "r2", ["R3"] = "r3", ["▲"] = "up", ["▼"] = "down" };
+    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["L2"] = "l2", ["R2"] = "r2", ["R3"] = "r3", ["L3"] = "l3", ["▲"] = "up", ["▼"] = "down" };
     /// a button's name on the controller in use, for a label in words (L2 on a PlayStation pad, LT on an Xbox one)
     static string PadWord(string b) => Prompts.Set != "xbox" ? b : b switch { "L1" => "LB", "R1" => "RB", "L2" => "LT", "R2" => "RT", "L3" => "LS", "R3" => "RS", _ => b };
     void HelpBar(DrawingContext dc)
@@ -322,7 +322,7 @@ public sealed partial class LibraryView : Control
     static int? ButtonCode(string button) => button.Split(' ')[0] switch
     {
         "[F11]" => WindowCode, "✕" or "[Enter]" => Pads.South, "○" or "[Esc]" => Pads.East, "□" or "[Tab]" or "[Space]" => Pads.West, "△" or "[F]" => Pads.North,
-        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "R3" or "[V]" => Pads.R3, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
+        "☰" or "[M]" => Pads.Start, "L1" or "R1" or "[Q]" or "[E]" => Pads.R1, "R3" or "[V]" => Pads.R3, "L3" => Pads.L3, "▲" or "[↑]" => Pads.Up, "[Alt+F4]" => ExitCode, _ => null,
     };
 
     /// parts with a mark between them; in Arabic each part kept apart (a right-to-left mark around the mark), so "Nintendo / 2001 / محمول"
@@ -477,9 +477,14 @@ public sealed partial class LibraryView : Control
         var panel = S(0, 0, 500, H / U); dc.DrawRectangle(Br(A(Th.Background, 0.94)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, S(499, 0, 1, H / U));
         Line(dc, Lang.Tr("القائمة", "Menu"), Ds.PageTitle * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
+        // (more rows than the screen has room for, the player's own bigger size: the list moves with the chosen one)
+        double mk = OasisPlay.Library.Theme.DeviceScale, step = (Ds.RowH + 8) * mk, mTop = 136 * mk, mRoom = H / U - Ds.HintBarH - 16 - mTop, mAll = Menu.Count * step;
+        double mOff = mAll <= mRoom ? 0 : Math.Clamp((MenuSel + 0.5) * step - mRoom / 2, 0, mAll - mRoom);
+        using var mClip = dc.PushClip(mAll <= mRoom ? new Rect(0, 0, W, H) : S(0, mTop - 6, 500, mRoom + 6));
         for (int i = 0; i < Menu.Count; i++)
         {
-            double k = OasisPlay.Library.Theme.DeviceScale; bool sel = i == MenuSel; var row = S(24, 136 * k + i * (Ds.RowH + 8) * k, 452, Ds.RowH * k);
+            double k = mk; bool sel = i == MenuSel; if (i * step - mOff < -step || i * step - mOff > mRoom) continue;
+            var row = S(24, mTop - mOff + i * step, 452, Ds.RowH * k);
             bool off = i < MenuOff.Count && MenuOff[i]; sel &= !off;
             if (sel) dc.DrawRectangle(Ds.AccGrad, null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
             Text(dc, T(Menu[i], Ds.Label * UT, sel ? Ds.AccInkColor : off ? A(Th.Text, 0.32) : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);

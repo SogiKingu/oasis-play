@@ -227,7 +227,7 @@ public partial class MenuWindow
         try { s = Environment.GetEnvironmentVariable("OASIS_FAKE_SMALL") == "1" || (Handheld.Find() != null && !Handheld.ExternalScreen()); } catch { s = false; }
         smallScreen = s; return s;
     }
-    static void Board(bool canShrink) { bool s = canShrink && SmallScreen(); SW = s ? 1480 : 1920; SH = s ? 832.5 : 1080; }
+    static void Board(bool canShrink) { bool s = canShrink && (SmallScreen() || Ds.Scale >= 1.15);   /* (the player's own bigger size, Settings > Look: the board drawn a third bigger) */ SW = s ? 1480 : 1920; SH = s ? 832.5 : 1080; }
     /// x, y from the start side's top corner (Arabic: the top right)
     static void Put(Canvas b, Control c, double x, double y, double w, double h = double.NaN)
     {
@@ -560,7 +560,7 @@ public partial class MenuWindow
     public static bool GameWindowed => Environment.GetEnvironmentVariable("OASIS_GAME_WINDOWED") == "1" || App.Args.Contains("--windowed-game");
     static Control MenuFit(Canvas b) => Ds.DeskStage && GameWindowed && !Tight
         ? new Viewbox { StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Child = new LayoutTransformControl { LayoutTransform = new ScaleTransform(Ds.Desk, Ds.Desk), Child = b } }
+            Child = new LayoutTransformControl { LayoutTransform = new ScaleTransform(Ds.DeskNow, Ds.DeskNow), Child = b } }
         : new Viewbox { Stretch = Stretch.Uniform, Child = b };
 
     // ---------------- a page of the menu (Cheats, Game Settings, the wheel's whole list) ----------------
