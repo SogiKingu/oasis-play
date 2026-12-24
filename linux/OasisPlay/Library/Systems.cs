@@ -127,7 +127,7 @@ public sealed partial class LibraryView
         // the words, about the game chosen under them (his ask, 0.32.0: they were about the console): the console and how many games as a
         // small line, the game's name, its facts and its story (as many lines as the room has). No games: the tile's own words
         double infoW = Math.Min(860, cw - 2 * side - picW - (picW > 0 ? 70 : 0));
-        var over = shown != null ? T(cur.FullName + "  ·  " + LibData.Count(cur.Games.Count), Ds.Label * UT, Th.Selected, infoW * U, 1, Bold) : null;
+        var over = shown != null ? T(Join("  ·  ", cur.FullName, LibData.Count(cur.Games.Count)), Ds.Label * UT, Th.Selected, infoW * U, 1, Bold) : null;
         var meta = shown != null ? GameFacts(shown) : LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
         var story = shown != null ? shown.Desc : cur.Desc != "" ? cur.Desc : cur.Name switch
         {

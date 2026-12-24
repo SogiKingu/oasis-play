@@ -159,6 +159,8 @@ public sealed partial class LibraryWindow
         sp.Children.Add(L.Keys(Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back")));
         WhoPut(coverLayer, L.Card(sp, 720), L, HideCover); coverSel = Math.Clamp(coverSel, 0, Math.Max(0, coverPills.Count - 1)); PaintCover();
     }
+    /// the system's file window can't be moved in with a controller: said instead of opened
+    bool NoPicker => !v.KeyMode && !Offscreen;
     async void PickVideo()
     {
         if (videoBusy || coverFor is not { } cf || Videos.Key(cf.list, cf.game) is not { } key) return;
@@ -168,6 +170,7 @@ public sealed partial class LibraryWindow
             string? file = Offscreen ? Environment.GetEnvironmentVariable("OASIS_TEST_VIDEO") : null;   // (a test: no picker on the screen)
             if (file == null)
             {
+                if (NoPicker) { Say(Lang.Tr("اختيار الملف يحتاج ماوس أو لمس. وفيديوهاتك في برنامج ثاني تجيبها بيد التحكم من الإعدادات، «افحص وصلّح».", "Choosing a file needs a mouse or touch. Videos from another program come in with the controller: Settings, \"Check and fix\".")); return; }
                 var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
                 {
                     Title = Lang.Tr("اختار فيديو للعبة", "Choose a video for the game"), AllowMultiple = false,
@@ -178,7 +181,7 @@ public sealed partial class LibraryWindow
                 file = f;
             }
             videoBusy = true; Say(Lang.Tr("جاري إضافة الفيديو …", "Adding the video …"));
-            if (!Videos.IsVideo(file) || !await Videos.Plays(file)) { videoBusy = false; Say(Lang.Tr("هالجهاز ما قدر يشغّل هالفيديو، فما ضفناه. جرّب ملف MP4.", "This device can't play that video, so it was not added. Try an MP4 file.")); return; }
+            if (!Videos.IsVideo(file) || !await Videos.Plays(file)) { videoBusy = false; Say(Lang.Tr("هالجهاز ما قدر يشغّل هالفيديو، فما ضفناه. جرّب ملف MP4.\u200F", "This device can't play that video, so it was not added. Try an MP4 file.")); return; }
             long len = new FileInfo(file).Length;
             if (Paths.Disk(Paths.Root) is { } dk && dk.AvailableFreeSpace - len < 1L << 30) { videoBusy = false; Say(Lang.Tr("المساحة ما تكفي لهالفيديو.", "There is no room for that video.")); return; }
             await Task.Run(() =>

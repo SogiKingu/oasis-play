@@ -22,6 +22,8 @@ public sealed partial class LibraryWindow
     {
         // (a question before a game, in this program on Windows, answered with the other one: the bar follows it too)
         Ds.KeyModeChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (v.KeyMode != Ds.KeyMode) KeysUsed(Ds.KeyMode); });
+        // (a card over the games takes its own clicks: a press on it is the mouse or touch too, before its button acts)
+        coverLayer.AddHandler(PointerPressedEvent, (_, _) => KeysUsed(true), Avalonia.Interactivity.RoutingStrategies.Tunnel);
         v.PointerMoved += (_, e) =>
         {
             // (the first one comes from the window appearing under the pointer, not from a hand on the mouse)

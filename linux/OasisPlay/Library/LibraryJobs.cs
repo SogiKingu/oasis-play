@@ -228,7 +228,7 @@ public sealed partial class LibraryWindow
             var (n, kept) = Setup.BiosImport.Once(Ui.Log, Wait); if (n + kept == 0 || closed) return;
             string Files(int c) => Lang.Num(c, "ملف واحد", "ملفين", "ملفات", "ملف", "system file", "system files");
             Notify(n == 0 ? Lang.Tr($"نسخنا {Files(kept)} من ملفات النظام (BIOS) في برنامجك القديم، وتبقى جاهزة لأجهزة ممكن ندعمها بعدين", $"Copied {Files(kept)} from the program you used before, kept ready for systems we may add later")
-                : Lang.Tr($"أضفنا {Files(n)} من ملفات النظام (BIOS) الناقصة، جبناها من برنامجك القديم", $"Added {Files(n)} (BIOS) you were missing, from the program you used before") + (kept > 0 ? Lang.Tr($"، و {kept} غيرها تبقى جاهزة لأجهزة ممكن ندعمها بعدين", $", and {kept} more are kept ready for systems we may add later") : ""), ms: 15000);
+                : Lang.Tr($"أضفنا {Files(n)} من ملفات النظام (BIOS) الناقصة، جبناها من برنامجك القديم", $"Added {Lang.Num(n, "", "", "", "", "BIOS file", "BIOS files")} you were missing, from the program you used before") + (kept > 0 ? Lang.Tr($"، و {kept} غيرها تبقى جاهزة لأجهزة ممكن ندعمها بعدين", $", and {kept} more are kept ready for systems we may add later") : ""), ms: 15000);
         }
         catch (Exception e) { Ui.Log("BIOS import: " + e.Message); }
     }) { IsBackground = true, Name = "more BIOS", Priority = ThreadPriority.BelowNormal }.Start();

@@ -327,6 +327,7 @@ public sealed partial class LibraryWindow
             string? file = GameSetting.TestStore != null ? Environment.GetEnvironmentVariable("OASIS_TEST_ADDFILE") : null;
             if (file == null)
             {
+                if (NoPicker) { Say(Lang.Tr("اختيار الملف يحتاج ماوس أو لمس", "Choosing a file needs a mouse or touch"), 5000); return; }
                 var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
                 {
                     Title = Lang.Tr("اختر ملف المود (zip أو rar أو 7z)", "Pick the mod's file (zip, rar or 7z)"), AllowMultiple = false,

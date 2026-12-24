@@ -121,7 +121,7 @@ public static class Repair
         var (n, with) = VideoImport.Count(); var (more, copy, from) = VideoImport.Sum(VideoImport.Look(VideoImport.Here()));
         string ar = with == 0 ? "ولا لعبة لها فيديو." : with == n ? $"كل الألعاب ({n}) لها فيديو." : $"{Lang.Games(with)} من {n} لها فيديو.", en = with == 0 ? "No game has a video." : with == n ? $"Every game ({n}) has a video." : $"{with} of {n} games have a video.";
         if (more > 0) { ar += $" لقينا {Clips(more)} لألعابك في {string.Join(" و ", from)}" + (copy > 0 ? $"، تاخذ {Size(copy)}." : "، وما تاخذ مساحة زيادة."); en += $" Found {Clips(more)} for your games in {string.Join(" and ", from)}" + (copy > 0 ? $"; they take {Size(copy)}." : "; they take no more space."); }
-        else if (with < n) { ar += " ما لقينا غيرها في برامج الألعاب الثانية على هالجهاز. عندك فيديوهات في قرص أو مجلد ثاني؟ اختاره."; en += " Found no more in the other game programs on this PC. Have videos on another drive or in another folder? Choose it."; }
+        else if (with < n) { ar += (with == 0 ? " وما لقينا فيديوهات لألعابك" : " ما لقينا غيرها") + " في برامج الألعاب الثانية على هالجهاز. عندك فيديوهات في قرص أو مجلد ثاني؟ اختاره."; en += (with == 0 ? " Found none for your games" : " Found no more") + " in the other game programs on this PC. Have videos on another drive or in another folder? Choose it."; }
         return new("videos", true, "فيديوهات الألعاب", "Games' videos", ar, en, more > 0 ? "videos" : null);
     }
     static Check MediaCheck()
@@ -391,7 +391,7 @@ public static class Repair
             var say = n > 0 ? Tr($"خلص: أضفنا {Clips(n)} لألعابك، وملفاتك القديمة بقت مكانها.", $"Done: added {Clips(n)} for your games. Your old files stay where they were.")
                 : fail ? Tr("ما ضبط. جرّب مرة ثانية.", "That did not work. Try again.")
                 : !done ? "" : dir == null ? Tr("ما لقينا فيديوهات جديدة لألعابك.", "Found no new videos for your games.")
-                : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختار مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
+                : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختار مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.\u200F", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
             if (!done && !fail) say = (say + Tr(" المساحة ما كفّت للباقي. فضّي مساحة وجرّب مرة ثانية.", " There was no room for the rest. Free some space and try again.")).Trim();
             if (n > 0 && !Library.Videos.On) say += Tr(" الفيديوهات مطفية على هالجهاز، تشغّلها من «الشكل والواجهة».", " Videos are off on this device: turn them on in \"Look and layout\".");
             await Show(say); msg.Foreground = n > 0 && done ? SettingsView.ShTeal : SettingsView.ShAcc;
