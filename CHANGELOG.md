@@ -9,8 +9,9 @@
 لـ**ويندوز** و**لينكس**.
 
 **✨ الجديد**
-- «تكبير وتصغير»: يكبّر البرنامج كله أو يصغّره، عشان تشوفه من بعيد على التلفزيون. اضغط Select في يد التحكم، أو F3 في الكيبورد، على أي شاشة وتشوف الحجم وأنت تغيّره. وتلقاه بعد في القائمة، وفي الإعدادات ثم الشكل والواجهة
-- كيبورد على الشاشة، عربي وإنجليزي ورموز، لكل مكان فيه كتابة مثل اسم اللاعب والبحث عن لعبة. يشتغل بيد التحكم والماوس واللمس
+- «تكبير وتصغير» للبرنامج كله، مناسب للتلفزيون البعيد
+- زر Select في اليد أو F3 يفتحه على أي شاشة وتشوف الحجم قدامك
+- كيبورد على الشاشة لكل مكان فيه كتابة، بيد التحكم والماوس واللمس
 
 **🔧 تحسينات**
 - قائمة «صف»: اللعبة المختارة في نص الشاشة، والألعاب تمشي يمين ويسار
@@ -36,8 +37,9 @@
 For **Windows** and **Linux**.
 
 **✨ New**
-- Bigger or smaller: makes the whole program bigger or smaller, to see it from across the room on a TV. Press Select on the controller, or F3 on the keyboard, on any screen and watch the size as you change it. It is in the menu and in Settings > Look and layout too
-- A keyboard on the screen, in Arabic, English and symbols, for every place you type, such as a player's name or the games' search. It works with the controller, the mouse and touch
+- Bigger or smaller, for the whole program: good for a far TV
+- Select on the controller, or F3, opens it on any screen
+- A keyboard on the screen for every place you type, with the controller, the mouse or touch
 
 **🔧 Improvements**
 - The Row view: the chosen game is in the middle of the screen, and the games move left and right
