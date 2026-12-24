@@ -77,6 +77,11 @@ public sealed class VideoPlayer : IDisposable
         psi.Environment.Remove("LD_PRELOAD"); psi.Environment.Remove("LD_LIBRARY_PATH");   // (Steam's overlay and its old libraries are for the game, not for the system's ffmpeg)
         using var p = proc = Process.Start(psi)!; var err = p.StandardError.ReadToEndAsync();
         if (stop.IsCancellationRequested) { try { p.Kill(true); } catch { } return; }
+        // (always closed from here too: when this thread ended first, Dispose had nothing to close any more and ffmpeg stayed, asleep on a full pipe, under the game)
+        try { Frames(p, err); } finally { try { p.Kill(true); } catch { } }
+    }
+    void Frames(Process p, System.Threading.Tasks.Task<string> err)
+    {
         var o = p.StandardOutput.BaseStream; var head = new byte[14]; byte[] buf = Array.Empty<byte>(); var sw = new Stopwatch(); long n = 0;
         while (!stop.IsCancellationRequested)
         {
