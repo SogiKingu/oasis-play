@@ -21,12 +21,12 @@ public static class Players
     public static string Pass = "", Weekend = "frisat";
     public static (bool own, string current, List<Player> list) Load()
     {
-        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat"; ShareOnline = true;
+        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat"; ShareOnline = true; FriendsOn = FriendsKids = false;
         try
         {
             var j = JsonNode.Parse(File.ReadAllText(FileName))!;
             own = (bool?)j["own"] ?? false; cur = (string?)j["current"] ?? "main";
-            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat"; ShareOnline = (bool?)j["shareOnline"] ?? true;
+            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat"; ShareOnline = (bool?)j["shareOnline"] ?? true; FriendsOn = (bool?)j["friendsOnline"] ?? false; FriendsKids = (bool?)j["friendsKids"] ?? false;
             foreach (var p in j["players"]?.AsArray() ?? new JsonArray())
                 if ((string?)p?["id"] is { Length: > 0 } id)
                 {
@@ -52,7 +52,7 @@ public static class Players
             a.Add(o);
         }
         Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
-        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend, ["shareOnline"] = ShareOnline }.ToJsonString(Json));
+        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend, ["shareOnline"] = ShareOnline, ["friendsOnline"] = FriendsOn, ["friendsKids"] = FriendsKids }.ToJsonString(Json));
         SyncTile();
     }
 
@@ -345,6 +345,10 @@ public static class Players
     //   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
     // <root>/Players/online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3"), the players whose Nextendo file is a copy of main's ("nxCopies")
     public static bool ShareOnline = true;
+    /// play with a friend outside the home (Online.cs; players.json "friendsOnline", off when missing), and whether a child may too
+    /// ("friendsKids", off when missing: only the admin turns it on, in Settings > Players)
+    public static bool FriendsOn, FriendsKids;
+    public static bool FriendsFor(Player? p) => FriendsOn && (Kind(p) != "child" || FriendsKids);
     static string StateFile => Path.Combine(Paths.Root, "Players", "online-accounts.json");
     static JsonObject OnlineState() { try { if (File.Exists(StateFile) && JsonNode.Parse(File.ReadAllText(StateFile)) is JsonObject o) return o; } catch { } return new JsonObject { ["rpcs3"] = "main", ["nxCopies"] = new JsonArray() }; }
     static void SaveOnlineState(JsonObject o) { Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!); File.WriteAllText(StateFile, o.ToJsonString()); }

@@ -1,0 +1,495 @@
+// Play with a friend outside the home (Windows and Linux, RetroArch's netplay for the systems it plays in step).
+// One player opens the game "for a friend" and gets a code of 20 letters and numbers; the friend opens the same game and enters it.
+// No router settings: both PCs go out to one of RetroArch's own relay servers (libretro's "tunnel" servers, free, no account), and
+// neither PC sees the other's address.
+//   The relay (read from RetroArch 1.22.2 and libretro/netplay-tunnel-server, checked live 2026-12-24): the host connects and sends
+//   "RATS" + 12 zero bytes; the relay answers "RATS" + 12 random bytes, the session. A friend connects to the same relay and sends
+//   "RATS" + the session; the host is told "RATL" + that friend's id and opens one more connection to the relay for them. A session
+//   nobody holds: the relay closes the connection at once. The relay asks a quiet host "RATP" every minute.
+//   Privacy: RetroArch's own way to find a relay session is its public lobby (lobby.libretro.com/list), which shows everybody the
+//   host's real address, name and game. So the lobby is never used here (netplay_public_announce off), and as RetroArch tells nobody
+//   else its session, RetroArch is given this program as its "custom relay" (127.0.0.1): FriendLink passes every connection on to
+//   the real relay unchanged, and so knows the session. The code = which relay (2 bits) + the session (96 bits) + a check (2 bits).
+//   Passing the stream on also lets us say in our own words what RetroArch only shows in passing: the friend is in, the two games or
+//   versions differ, the friend left.
+using System.Net;
+using System.Net.Sockets;
+using System.Numerics;
+using System.Text;
+
+namespace OasisPlay;
+
+public static class FriendCode
+{
+    // (no I, L, O, U: read aloud or typed from a phone they are taken for 1, 1, 0, V)
+    public const string Letters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    public const int Length = 20;
+    /// RetroArch's relays, in its own order (netplay_mitm_server_list); their addresses as lobby.libretro.com/tunnel?name= gives them
+    public static readonly (string name, string host)[] Relays =
+    {
+        ("nyc", "us-east1.relay.retroarch.com"), ("madrid", "europe-west1.relay.retroarch.com"),
+        ("saopaulo", "southamerica-east1.relay.retroarch.com"), ("singapore", "asia-southeast1.relay.retroarch.com"),
+    };
+    public const int Port = 55435;
+
+    static int Check(int relay, byte[] s) => (s.Sum(b => b) + relay * 7 + 1) & 3;
+    public static string Make(int relay, byte[] session)
+    {
+        var v = new BigInteger(relay);
+        foreach (var b in session) v = (v << 8) | b;
+        v = (v << 2) | Check(relay, session);
+        var c = new char[Length];
+        for (int i = Length - 1; i >= 0; i--) { c[i] = Letters[(int)(v & 31)]; v >>= 5; }
+        return new string(c);
+    }
+    /// what was typed or pasted, as the code's own letters (spaces and dashes out, small letters big, I L O U as they were meant)
+    public static string Clean(string typed)
+    {
+        var sb = new StringBuilder();
+        foreach (var ch0 in typed.ToUpperInvariant())
+        {
+            var ch = ch0 switch { 'I' or 'L' => '1', 'O' => '0', 'U' => 'V', _ => ch0 };
+            if (Letters.Contains(ch)) sb.Append(ch);
+        }
+        return sb.ToString();
+    }
+    public static bool TryParse(string typed, out int relay, out byte[] session)
+    {
+        relay = 0; session = new byte[12];
+        var s = Clean(typed); if (s.Length != Length) return false;
+        var v = BigInteger.Zero; foreach (var ch in s) v = (v << 5) | Letters.IndexOf(ch);
+        int check = (int)(v & 3); v >>= 2;
+        for (int i = 11; i >= 0; i--) { session[i] = (byte)(v & 255); v >>= 8; }
+        relay = (int)v;
+        return relay is >= 0 and < 4 && check == Check(relay, session) && session.Any(b => b != 0);
+    }
+    /// as it is shown and sent: four groups of five
+    public static string Show(string code) => string.Join("-", Enumerable.Range(0, (code.Length + 4) / 5).Select(i => code.Substring(i * 5, Math.Min(5, code.Length - i * 5))));
+}
+
+/// one side of a game with a friend: RetroArch connects to Port on this PC, everything goes on to the relay
+public sealed class FriendLink : IDisposable
+{
+    public static FriendLink? Current;
+    public int Port { get; private set; }
+    public string Code { get; private set; } = "";
+    public bool Host { get; private set; }
+    /// what the player should be told while they play (English, Arabic, how long)
+    public Action<string, string, int> Say = (_, _, _) => { };
+    static void Log(string m) => Ui.Log("friend: " + m);
+
+    readonly TcpListener listener = new(IPAddress.Loopback, 0);
+    readonly object gate = new();
+    IPEndPoint relay = new(IPAddress.Loopback, 0);
+    byte[] session = new byte[12];
+    TcpClient? control; NetworkStream? toGame;   // host: the session's own connection to the relay, and RetroArch's end of it once it starts
+    readonly List<byte[]> early = new();          // host: friends who asked before RetroArch was up
+    volatile bool closed; int friends; bool differSaid;
+    /// friends who are in the game now
+    public int Friends => friends;
+
+    static readonly byte[] Rats = "RATS"u8.ToArray(), Ratl = "RATL"u8.ToArray(), Ratp = "RATP"u8.ToArray(), Rata = "RATA"u8.ToArray();
+
+    static TcpClient Connect(IPEndPoint to, int ms)
+    {
+        var c = new TcpClient(to.AddressFamily) { NoDelay = true };
+        if (!c.ConnectAsync(to.Address, to.Port).Wait(ms)) { c.Dispose(); throw new TimeoutException("the play server did not answer"); }
+        return c;
+    }
+    static IPEndPoint Resolve(int relayNo)
+    {
+        if (Environment.GetEnvironmentVariable("OASIS_FRIEND_RELAY") is { Length: > 0 } test)   // (a test: a relay of our own, "address:port")
+        { var p = test.Split(':'); return new IPEndPoint(Dns.GetHostAddresses(p[0]).First(a => a.AddressFamily == AddressFamily.InterNetwork), int.Parse(p[1])); }
+        var a4 = Dns.GetHostAddresses(FriendCode.Relays[relayNo].host).First(a => a.AddressFamily == AddressFamily.InterNetwork);
+        return new IPEndPoint(a4, FriendCode.Port);
+    }
+    static bool ReadAll(NetworkStream s, byte[] buf, int n)
+    {
+        int got = 0; while (got < n) { int r = s.Read(buf, got, n - got); if (r <= 0) return false; got += r; }
+        return true;
+    }
+
+    /// the host's side: a session on the nearest relay (the first of the four to answer), its code. Throws when no relay answers.
+    public static FriendLink Open()
+    {
+        var l = new FriendLink { Host = true };
+        // the nearest: all four are asked at once, the first connection that stands is used
+        var tries = Enumerable.Range(0, 4).Select(i => Task.Run(() => { var ep = Resolve(i); return (i, ep, c: Connect(ep, 6000)); })).ToList();
+        (int i, IPEndPoint ep, TcpClient c)? won = null;
+        var left = tries.ToList();
+        while (won == null && left.Count > 0)
+        {
+            var done = Task.WhenAny(left).Result; left.Remove(done);
+            if (done.Status == TaskStatus.RanToCompletion) won = done.Result;
+        }
+        foreach (var t in tries) t.ContinueWith(x => { if (x.Status == TaskStatus.RanToCompletion && x.Result.c != won?.c) x.Result.c.Dispose(); });
+        if (won == null) throw new IOException("no play server answered");
+        var (no, to, con) = won.Value;
+        l.relay = to; l.control = con; var s = con.GetStream(); s.ReadTimeout = 8000;
+        s.Write(Rats.Concat(new byte[12]).ToArray());
+        var got = new byte[16];
+        if (!ReadAll(s, got, 16) || !got.AsSpan(0, 4).SequenceEqual(Rats)) { con.Dispose(); throw new IOException("the play server gave no session"); }
+        s.ReadTimeout = Timeout.Infinite;
+        l.session = got[4..]; l.Code = FriendCode.Make(no, l.session);
+        Log($"session open on {FriendCode.Relays[no].name}");
+        l.Start();
+        new Thread(l.FromRelay) { IsBackground = true, Name = "friend-relay" }.Start();
+        return l;
+    }
+    /// the friend's side. null (and why: "code", "nogame", "net") when there is no game to join
+    public static FriendLink? Join(string code, out string why)
+    {
+        why = "code";
+        if (!FriendCode.TryParse(code, out int no, out var ses)) return null;
+        var l = new FriendLink { Code = FriendCode.Clean(code), session = ses };
+        try
+        {
+            l.relay = Resolve(no);
+            // is the game there? A session nobody holds is closed by the relay at once; a held one stays open (the host sees a friend
+            // who came and went)
+            using var c = Connect(l.relay, 8000); var s = c.GetStream();
+            s.Write(Rats.Concat(ses).ToArray()); s.ReadTimeout = 2500;
+            try { s.Read(new byte[16], 0, 16); why = "nogame"; return null; }   // (closed, or words we do not expect)
+            catch (IOException e) when (e.InnerException is SocketException { SocketErrorCode: SocketError.TimedOut }) { }   // (quiet: it is there)
+            catch (IOException) { why = "nogame"; return null; }
+        }
+        catch (Exception e) { Log("join: " + e.Message); why = "net"; return null; }
+        Log($"joining on {FriendCode.Relays[no].name}");
+        l.Start();
+        return l;
+    }
+    /// what RetroArch is given with -C on the friend's side (address|port|session)
+    public string ConnectTo => $"127.0.0.1|{Port}|{Convert.ToBase64String(session)}";
+
+    void Start()
+    {
+        listener.Start(); Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        new Thread(Accept) { IsBackground = true, Name = "friend-accept" }.Start();
+        Current = this;
+    }
+    void Accept()
+    {
+        while (!closed)
+        {
+            TcpClient game;
+            try { game = listener.AcceptTcpClient(); } catch { return; }
+            game.NoDelay = true;
+            new Thread(() => { try { Serve(game); } catch (Exception e) { Log("link: " + e.Message); } finally { game.Dispose(); } }) { IsBackground = true, Name = "friend-link" }.Start();
+        }
+    }
+
+    // host, before and while RetroArch runs: the relay's words on the session's connection
+    void FromRelay()
+    {
+        var s = control!.GetStream(); var head = new byte[4]; var rest = new byte[4096]; bool raw = false;
+        try
+        {
+            while (!closed)
+            {
+                if (raw) { int n = s.Read(rest, 0, rest.Length); if (n <= 0) break; lock (gate) toGame?.Write(rest, 0, n); continue; }
+                if (!s.DataAvailable) { Thread.Sleep(15); if (control.Client.Poll(0, SelectMode.SelectRead) && control.Client.Available == 0) break; continue; }
+                if (!ReadAll(s, head, 4)) break;
+                if (head.AsSpan().SequenceEqual(Ratp))
+                {
+                    // (RetroArch not up yet: we answer for it)
+                    lock (gate) { if (toGame != null) toGame.Write(Ratp); else lock (s) s.Write(Ratp); }
+                }
+                else if (head.AsSpan().SequenceEqual(Ratl))
+                {
+                    var id = new byte[12]; if (!ReadAll(s, id, 12)) break;
+                    lock (gate) { if (toGame != null) toGame.Write(Ratl.Concat(id).ToArray()); else early.Add(id); }
+                }
+                else if (head.AsSpan().SequenceEqual(Rata))
+                {
+                    // the relay tells the host the friend's address (RetroArch asks for it, to show and to ban by): the host is given
+                    // an empty one instead, so neither side learns the other's
+                    var m = new byte[28]; if (!ReadAll(s, m, 28)) break;
+                    Array.Clear(m, 12, 16);
+                    lock (gate) toGame?.Write(Rata.Concat(m).ToArray());
+                }
+                else { Log("the relay said something unknown: passed on as it is"); raw = true; lock (gate) toGame?.Write(head); }
+            }
+        }
+        catch (Exception e) { if (!closed) Log("session: " + e.Message); }
+        if (closed) return;
+        Log("session lost");
+        Say("The connection to the play server dropped: a friend can't join this game now", "انقطع الاتصال بسيرفر اللعب: ما يقدر صاحبك يدخل هاللعبة الحين", 9000);
+        lock (gate) { try { toGame?.Close(); } catch { } }
+    }
+
+    void Serve(TcpClient game)
+    {
+        var g = game.GetStream(); var first = new byte[16];
+        if (Host)
+        {
+            g.ReadTimeout = 10000; if (!ReadAll(g, first, 16)) return; g.ReadTimeout = Timeout.Infinite;
+            if (first.AsSpan(0, 4).SequenceEqual(Rats))
+            {
+                // RetroArch asks its "relay" for a session: it gets the one we hold, then that connection is its own
+                var s = control!.GetStream();
+                lock (gate)
+                {
+                    g.Write(Rats.Concat(session).ToArray());
+                    foreach (var id in early) g.Write(Ratl.Concat(id).ToArray());
+                    early.Clear(); toGame = g;
+                }
+                Log("the game holds the session");
+                var buf = new byte[4096];
+                try { while (!closed) { int n = g.Read(buf, 0, buf.Length); if (n <= 0) break; lock (s) s.Write(buf, 0, n); } } catch { }
+                lock (gate) if (toGame == g) toGame = null;   // (RetroArch closed or started again: we answer the relay until it is back)
+                return;
+            }
+        }
+        // one friend's connection: RetroArch <-> relay, read on the way
+        using var r = Connect(relay, 8000); var rs = r.GetStream();
+        if (Host) rs.Write(first);
+        var mine = new Sniff(); var theirs = new Sniff(); bool joined = false; var done = new ManualResetEventSlim();
+        if (Host) mine.Feed(first, 16);
+        void Look()
+        {
+            lock (mine)
+            {
+                var host = Host ? mine : theirs; var guest = Host ? theirs : mine;
+                if (!differSaid && mine.Core != null && theirs.Core != null)
+                {
+                    if (!string.Equals(mine.Core, theirs.Core, StringComparison.OrdinalIgnoreCase))
+                    { differSaid = true; Log($"cores differ: {mine.Core} / {theirs.Core}"); Say("You and your friend are not on the same version of Oasis Play. Update both, then try again", "أنت وصاحبك مو على نفس نسخة Oasis Play. حدّثوا الاثنين وجرّبوا مرة ثانية", 12000); }
+                    else if (mine.Crc != 0 && theirs.Crc != 0 && mine.Crc != theirs.Crc)
+                    { differSaid = true; Log("game files differ"); Say("Your game file is not the same as your friend's: the game may not work together", "ملف لعبتك مو نفس ملف لعبة صاحبك: ممكن ما تمشي اللعبة بينكم صح", 12000); }
+                    else if (!string.Equals(mine.Version, theirs.Version, StringComparison.OrdinalIgnoreCase))
+                    { differSaid = true; Log($"core versions differ: {mine.Version} / {theirs.Version}"); Say("You and your friend are not on the same version of Oasis Play: if the game goes wrong, update both", "أنت وصاحبك مو على نفس نسخة Oasis Play: لو اللعبة ما مشت صح حدّثوا الاثنين", 12000); }
+                }
+                if (!joined && host.Synced)
+                {
+                    joined = true; Interlocked.Increment(ref friends);
+                    var who = (Host ? guest.Nick : host.Nick) ?? ""; Log("joined");
+                    if (Host) Say($"{who} joined your game", $"{who} دخل لعبتك", 6000); else Say($"You are in {who}'s game", $"أنت في لعبة {who}", 6000);
+                }
+            }
+        }
+        void Pump(NetworkStream from, NetworkStream to, Sniff sn)
+        {
+            var buf = new byte[16384];
+            try { while (true) { int n = from.Read(buf, 0, buf.Length); if (n <= 0) break; to.Write(buf, 0, n); if (!sn.Done) { sn.Feed(buf, n); Look(); } } } catch { }
+            done.Set();
+        }
+        var back = new Thread(() => Pump(rs, g, theirs)) { IsBackground = true, Name = "friend-in" }; back.Start();
+        Pump(g, rs, mine);
+        try { r.Close(); game.Close(); } catch { }
+        back.Join(2000);
+        if (closed) return;
+        if (joined)
+        {
+            Interlocked.Decrement(ref friends); Log("left");
+            if (Host) Say("Your friend left the game", "صاحبك طلع من اللعبة", 7000); else Say("The game with your friend ended: you play alone now", "انتهت اللعبة مع صاحبك: أنت تلعب لحالك الحين", 9000);
+        }
+        else if (!Host && !differSaid) { Log("never joined"); Say("Couldn't join your friend's game: ask them for a new code", "ما قدرت أدخل لعبة صاحبك: اطلب منه رمز جديد", 9000); }
+    }
+
+    public void Dispose()
+    {
+        if (closed) return; closed = true; if (Current == this) Current = null;
+        try { listener.Stop(); } catch { }
+        try { control?.Dispose(); } catch { }
+        Log("closed");
+    }
+
+    /// RetroArch's netplay stream, one direction, as far as its start: the name, the core and game each side says it has, and the
+    /// host's "in step now" (after its header "RANP", commands of [number][size][bytes])
+    sealed class Sniff
+    {
+        public string? Nick, Core, Version; public uint Crc; public bool Synced, Done;
+        readonly MemoryStream buf = new(); int at = -1;
+        static uint U32(byte[] b, int i) => (uint)(b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]);
+        static string Str(byte[] b, int i, int n) { int e = Array.IndexOf(b, (byte)0, i, n); return Encoding.UTF8.GetString(b, i, (e < 0 ? i + n : e) - i); }
+        public void Feed(byte[] data, int n)
+        {
+            if (Done) return;
+            buf.Write(data, 0, n); var b = buf.GetBuffer(); int len = (int)buf.Length;
+            if (at < 0)
+            {
+                for (int i = 0; i + 4 <= len; i++) if (b[i] == 'R' && b[i + 1] == 'A' && b[i + 2] == 'N' && b[i + 3] == 'P') { at = i + 24; break; }
+                if (at < 0) { if (len > 4096) Done = true; return; }
+            }
+            while (at + 8 <= len)
+            {
+                uint cmd = U32(b, at), size = U32(b, at + 4);
+                if (size > 1 << 20) { Done = true; return; }   // (not the start any more)
+                if (cmd == 0x23) { Synced = true; Done = true; return; }
+                if (at + 8 + size > len) break;
+                if (cmd == 0x20 && size >= 32) Nick = Str(b, at + 8, 32);
+                if (cmd == 0x22 && size >= 68) { Crc = U32(b, at + 8); Core = Str(b, at + 12, 32); Version = Str(b, at + 44, 32); }
+                at += 8 + (int)size;
+            }
+            if (len > 1 << 18) Done = true;
+        }
+    }
+}
+
+/// the questions before a game with a friend, the same on Windows and Linux (the launchers call them on the UI thread)
+public static class FriendPlay
+{
+    /// what RetroArch is started with: its arguments and its settings on top of ours. done(null): back, nothing starts
+    public record Start(List<string> Args, List<string> Lines);
+    /// a game opened for another PC in the same home (-H): RetroArch's own default lists it in its public lobby, with this PC's
+    /// address, the player's name and the game, for everybody. Never from here
+    public static readonly string[] NotPublic = { "netplay_public_announce = \"false\"" };
+    static string Q(string v) => "\"" + v.Replace("\\", "/") + "\"";
+    static void Tell(FriendLink l) => l.Say = (en, ar, ms) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { try { Pickers.Notice(en, ar, ms); } catch (Exception e) { Ui.Log("friend notice: " + e.Message); } });
+
+    /// "Open the game for a friend": a session on the play server, its code shown to send, then the game
+    public static void Host(string nick, Action<Start?> done)
+    {
+        FriendLink.Current?.Dispose();
+        Task.Run(() => { try { return FriendLink.Open(); } catch (Exception e) { Ui.Log("friend: " + e.Message); return null; } }).ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var l = t.Result;
+            if (l == null)
+            {
+                Pickers.Ask("Play with a friend", "العب مع صاحبك", "Couldn't reach the play server. Check the internet on this PC, then try again.", "ما قدرت أوصل لسيرفر اللعب. تأكد من الإنترنت على هالجهاز وجرّب مرة ثانية.",
+                    new[] { ("Try again", "جرّب مرة ثانية", "", ""), ("Back", "رجوع", "", "") }, i => { if (i == 0) Host(nick, done); else done(null); });
+                return;
+            }
+            Tell(l);
+            Pickers.FriendCodeShow(l.Code, go =>
+            {
+                if (!go) { l.Dispose(); done(null); return; }
+                // the code once more over the game, while nobody has joined
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (FriendLink.Current == l && l.Friends == 0) l.Say($"Waiting for your friend. The code: {FriendCode.Show(l.Code)}", $"ننتظر صاحبك. الرمز: {FriendCode.Show(l.Code)}", 20000); }, TimeSpan.FromSeconds(12));
+                done(new Start(new() { "-H", "--nick", nick }, new()
+                {
+                    NotPublic[0], "netplay_use_mitm_server = \"true\"", "netplay_mitm_server = \"custom\"", $"netplay_custom_mitm_server = \"127.0.0.1|{l.Port}\"",
+                    "netplay_nat_traversal = \"false\"", "netplay_password = \"\"", "netplay_spectate_password = \"\"", "netplay_start_as_spectator = \"false\"",
+                    "netplay_allow_pausing = \"true\"", "netplay_max_connections = \"3\"",
+                }));
+            });
+        }));
+    }
+    /// "Enter a friend's code": the code, is the game there, then the same game here joined to it.
+    /// The friend's progress is the host's: what this PC saves during it goes to a folder of its own (Tools/friend-game, emptied each
+    /// time), so this player's own save of the game is never written over
+    public static void Join(string nick, string root, Action<Start?> done, string? wrong = null)
+    {
+        FriendLink.Current?.Dispose();
+        Pickers.FriendCodeEnter(wrong, code =>
+        {
+            if (code == null) { done(null); return; }
+            string why = "";
+            Task.Run(() => FriendLink.Join(code, out why)).ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                var l = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
+                if (l == null)
+                {
+                    Ui.Log("friend: no game to join (" + why + ")");
+                    Join(nick, root, done, why == "net" ? "net" : "nogame"); return;
+                }
+                Tell(l);
+                var dir = Path.Combine(root, "Tools", "friend-game");
+                try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
+                Directory.CreateDirectory(Path.Combine(dir, "saves")); Directory.CreateDirectory(Path.Combine(dir, "states"));
+                done(new Start(new() { "-C", l.ConnectTo, "--nick", nick }, new()
+                {
+                    NotPublic[0], "savefile_directory = " + Q(Path.Combine(dir, "saves")), "savestate_directory = " + Q(Path.Combine(dir, "states")),
+                    "savestate_auto_save = \"false\"", "savestate_auto_load = \"false\"", "netplay_allow_pausing = \"true\"",
+                }));
+            }));
+        });
+    }
+    /// settings lines on top of others: a key given here replaces the same key before it
+    public static string Over(string text, List<string> lines)
+    {
+        if (lines.Count == 0) return text;
+        var keys = lines.Select(l => l.Split('=')[0].Trim()).ToHashSet();
+        return string.Join("\n", text.Split('\n').Where(l => !keys.Contains(l.Split('=')[0].Trim())).Concat(lines)) + "\n";
+    }
+}
+
+/// oasis-play friend-test: both sides of a game with a friend over the real relay, two made-up RetroArchs in this program (no window,
+/// no game): the code, the session handed to "RetroArch", a friend linked, what each side is told. friend-test differ: other game files
+public static class FriendTest
+{
+    static byte[] Be(uint v) => new[] { (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v };
+    static byte[] Frame(uint cmd, byte[] body) => Be(cmd).Concat(Be((uint)body.Length)).Concat(body).ToArray();
+    static byte[] Txt(string s) { var b = new byte[32]; Encoding.UTF8.GetBytes(s).CopyTo(b, 0); return b; }
+    static byte[] Read(NetworkStream s, int n) { var b = new byte[n]; int got = 0; while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new IOException($"closed after {got} of {n}"); got += r; } return b; }
+    static readonly byte[] Header = "RANP"u8.ToArray().Concat(new byte[20]).ToArray();
+    public static int Run(string[] args)
+    {
+        // friend-test open / friend-test join <code>: one real side with no window, for a RetroArch started by hand (what it is told is printed)
+        if (args.Length > 1 && args[1] is "open" or "join")
+        {
+            string no = ""; var l = args[1] == "open" ? FriendLink.Open() : FriendLink.Join(args.ElementAtOrDefault(2) ?? "", out no);
+            if (l == null) { Console.WriteLine("NOGAME " + no); return 2; }
+            l.Say = (en, ar, _) => Console.WriteLine($"SAID {en} | {ar}");
+            Console.WriteLine(l.Host ? $"CODE {FriendCode.Show(l.Code)} PORT {l.Port}" : $"CONNECT {l.ConnectTo}"); Console.Out.Flush();
+            Thread.Sleep(TimeSpan.FromMinutes(int.TryParse(Environment.GetEnvironmentVariable("OASIS_FRIEND_MINUTES"), out int m) ? m : 5)); l.Dispose(); return 0;
+        }
+        bool differ = args.Contains("differ"); var said = new List<string>(); int fail = 0;
+        void Ok(string what, bool ok) { Console.WriteLine((ok ? "OK    " : "FAIL  ") + what); if (!ok) fail++; }
+        Ok("a code goes round", FriendCode.TryParse(FriendCode.Show(FriendCode.Make(2, Enumerable.Range(1, 12).Select(i => (byte)(i * 19)).ToArray())).ToLower(), out int rn, out var rs) && rn == 2 && rs[11] == 228);
+        Ok("a code with one wrong letter is refused", !FriendCode.TryParse("0" + FriendCode.Make(1, new byte[12])[1..19] + "Z", out _, out _));
+        var t0 = DateTime.Now; var host = FriendLink.Open(); host.Say = (en, ar, _) => { lock (said) said.Add("host: " + en); };
+        Console.WriteLine($"session in {(int)(DateTime.Now - t0).TotalMilliseconds} ms, code of {host.Code.Length} letters, shown in {FriendCode.Show(host.Code).Length}");
+        Ok("a wrong code finds no game", FriendLink.Join(FriendCode.Make(1, Enumerable.Range(3, 12).Select(i => (byte)(i * 37)).ToArray()), out var why) == null && why == "nogame");
+        // the host's RetroArch starts late: a friend asks first
+        Thread.Sleep(1500);
+        var guest = FriendLink.Join(FriendCode.Show(host.Code), out why); Ok("the code finds the game", guest != null); if (guest == null) return 1;
+        guest.Say = (en, ar, _) => { lock (said) said.Add("guest: " + en); };
+        bool addrEmpty = false, hostDone = false;
+        var hostGame = new Thread(() =>
+        {
+            try
+            {
+                using var c = new TcpClient("127.0.0.1", host.Port); var s = c.GetStream(); s.ReadTimeout = 20000;
+                s.Write("RATS"u8.ToArray().Concat(new byte[12]).ToArray()); var ses = Read(s, 16);
+                Ok("RetroArch is given the session", Encoding.ASCII.GetString(ses, 0, 4) == "RATS" && FriendCode.Make(0, ses[4..])[1..18] == host.Code[1..18]);
+                int served = 0;
+                while (served < 2)
+                {
+                    var m = Read(s, 4); var kind = Encoding.ASCII.GetString(m);
+                    if (kind == "RATP") { s.Write(m); continue; }
+                    if (kind != "RATL") throw new IOException("unexpected " + kind);
+                    var id = Read(s, 12); served++; int no = served;
+                    var link = new TcpClient("127.0.0.1", host.Port);
+                    s.Write("RATA"u8.ToArray().Concat(id).ToArray());
+                    var a = Read(s, 32); if (Encoding.ASCII.GetString(a, 0, 4) != "RATA") throw new IOException("no address answer");
+                    addrEmpty = a.Skip(16).All(b => b == 0);
+                    new Thread(() =>
+                    {
+                        try
+                        {
+                            var ls = link.GetStream(); ls.ReadTimeout = 15000; ls.Write("RATL"u8.ToArray().Concat(id).ToArray());
+                            Read(ls, 24); ls.Write(Header); Read(ls, 40); ls.Write(Frame(0x20, Txt("Faisal")));
+                            ls.Write(Frame(0x22, Be(0xAABBCCDD).Concat(Txt("Snes9x")).Concat(Txt("1.63")).ToArray())); Read(ls, 76);
+                            ls.Write(Frame(0x23, new byte[64])); Thread.Sleep(1500); link.Close();
+                        }
+                        catch (Exception e) { Console.WriteLine($"host link {no}: {e.Message}"); }
+                    }) { IsBackground = true }.Start();
+                }
+                Thread.Sleep(4000); hostDone = true;
+            }
+            catch (Exception e) { Console.WriteLine("host game: " + e.Message); }
+        }) { IsBackground = true };
+        hostGame.Start();
+        try
+        {
+            using var c = new TcpClient("127.0.0.1", guest.Port); var s = c.GetStream(); s.ReadTimeout = 20000;
+            s.Write("RATS"u8.ToArray().Concat(Convert.FromBase64String(guest.ConnectTo.Split('|')[2])).ToArray());
+            s.Write(Header); s.Write(Frame(0x20, Txt("Sara"))); Read(s, 24); Read(s, 40); Read(s, 76);
+            s.Write(Frame(0x22, Be(differ ? 0x11223344u : 0xAABBCCDD).Concat(Txt("Snes9x")).Concat(Txt("1.63")).ToArray()));
+            Read(s, 72); Ok("the two made-up games met through the relay", true);
+            try { s.Read(new byte[1], 0, 1); } catch { }
+        }
+        catch (Exception e) { Ok("the two made-up games met through the relay: " + e.Message, false); }
+        hostGame.Join(12000); Thread.Sleep(500);
+        Ok("the host's RetroArch got an empty address for the friend", addrEmpty);
+        lock (said) { foreach (var l in said) Console.WriteLine("  said  " + l); 
+            Ok("the friend is told whose game it is", said.Contains("guest: You are in Faisal's game"));
+            Ok("the host is told who joined", said.Contains("host: Sara joined your game"));
+            Ok("both are told when it ends", said.Any(x => x.StartsWith("host: Your friend left")) && said.Any(x => x.StartsWith("guest: The game with your friend ended")));
+            Ok(differ ? "other game files are said" : "the same game files: nothing said", said.Any(x => x.Contains("game file")) == differ); }
+        Ok("the host's side ran to its end", hostDone);
+        guest.Dispose(); host.Dispose();
+        return fail;
+    }
+}

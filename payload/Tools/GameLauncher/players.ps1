@@ -21,7 +21,8 @@ function global:Get-Players($root) {
   $list = @($o.players | Where-Object { $_ -and $_.id })
   if (-not ($list | Where-Object { $_.id -eq 'main' })) { $list = @([pscustomobject]@{ id = 'main'; name = $env:USERNAME; color = '#378ADD'; code = ''; where = 'here' }) + $list }
   [pscustomobject]@{ own = [bool]$o.own; current = $(if ($o.current -and ($list | Where-Object { $_.id -eq $o.current -and $_.where -ne 'online' })) { [string]$o.current } else { 'main' }); players = $list
-    pass = [string]$o.pass; weekend = $(if ($o.weekend -eq 'satsun') { 'satsun' } else { 'frisat' }); shareOnline = $(if ($null -eq $o.shareOnline) { $true } else { [bool]$o.shareOnline }) }
+    pass = [string]$o.pass; weekend = $(if ($o.weekend -eq 'satsun') { 'satsun' } else { 'frisat' }); shareOnline = $(if ($null -eq $o.shareOnline) { $true } else { [bool]$o.shareOnline })
+    friendsOnline = [bool]$o.friendsOnline; friendsKids = [bool]$o.friendsKids }   # (play with a friend outside the home, Online.cs: kept as they are)
 }
 function global:Save-Players($root, $o) {
   $f = Get-PlayersFile $root; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
