@@ -458,7 +458,8 @@ public sealed class WinGame
             if (players.Count == 0) Log("No controllers found: emulator settings left as they are");
             else Adapter(homeMenu);
         });
-        return await Run(who, pBase, active, until, homeMenu, ruser);
+        try { return await Run(who, pBase, active, until, homeMenu, ruser); }
+        finally { FriendLink.Current?.Dispose(); }   // (a game with a friend is over, also when the start went wrong on the way)
     }
 
     // ---------------- each emulator keeps this player's saves apart ("main": the emulator's own places); RPCS3's user back
@@ -1050,7 +1051,7 @@ public sealed class WinGame
             resumeNow = c == 0; Log("resume: " + resumeNow);
         }
         // ---------- play online with someone on another PC: RetroArch's netplay, for the systems it plays in step
-        var friendLines = new List<string>();
+        var friendLines = new List<string>(); var netArgs = new List<string>();   // (netArgs: kept for a start again after the cheats or settings)
         if (Emu == "retroarch" && Core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "mupen64plus_next" or "bluemsx" or "gearsystem" && !resumed)
             try
             {
@@ -1066,19 +1067,19 @@ public sealed class WinGame
                     foreach (var f in friends) { items.Add(("", $"Open the game for {f.name}", $"افتح اللعبة لـ {f.name}")); items.Add(("", $"Join {f.name}'s game", $"ادخل لعبة {f.name}")); }
                     int c = await Ask("online", 0, done => Pickers.PickVersion(items, done, "Online", "أونلاين"));
                     if (c < 0) { Log("online picker: back"); return false; }
-                    var nick = who != null ? who.name : Environment.MachineName;
+                    var nick = (active ?? who)?.name ?? Environment.MachineName;   // (the one who is playing, also with shared saves)
                     if (far && c is 1 or 2)
                     {
                         var t = new TaskCompletionSource<FriendPlay.Start?>();
                         Dispatcher.UIThread.Post(() => { try { if (c == 1) FriendPlay.Host(nick, s => t.TrySetResult(s)); else FriendPlay.Join(nick, root, s => t.TrySetResult(s)); } catch (Exception e) { Log("online: " + e.Message); t.TrySetResult(null); } });
                         var s = await t.Task; if (s == null) continue;   // (back: the choices again)
-                        extra.AddRange(s.Args); friendLines = s.Lines; resumeNow = false; Log($"online: {(c == 1 ? "a game opened for a friend" : "joining a friend's game")}");
+                        netArgs.AddRange(s.Args); friendLines = s.Lines; resumeNow = false; Log($"online: {(c == 1 ? "a game opened for a friend" : "joining a friend's game")}");
                     }
                     else if (c >= lan)
                     {
                         int k = c - lan; var f = friends[k / 2];
-                        if (k % 2 == 0) { extra.AddRange(new[] { "-H", "--nick", nick }); Log($"online: hosting for {f.name}"); }
-                        else { extra.AddRange(new[] { "-C", f.host, "--nick", nick }); Log($"online: joining {f.name} at {f.host}"); }
+                        if (k % 2 == 0) { netArgs.AddRange(new[] { "-H", "--nick", nick }); Log($"online: hosting for {f.name}"); }
+                        else { netArgs.AddRange(new[] { "-C", f.host, "--nick", nick }); Log($"online: joining {f.name} at {f.host}"); }
                         friendLines = FriendPlay.NotPublic.ToList();
                         resumeNow = false;   // the host's game is the one both play
                     }
@@ -1109,7 +1110,8 @@ public sealed class WinGame
         do
         {
             var args0 = E.Args(this);
-            if (extra.Count > 0) { int k = args0.IndexOf("--"); args0 = k <= 0 ? extra.Concat(args0).ToList() : args0.Take(k).Concat(extra).Concat(args0.Skip(k)).ToList(); }
+            var before = extra.Concat(netArgs).ToList();
+            if (before.Count > 0) { int k = args0.IndexOf("--"); args0 = k <= 0 ? before.Concat(args0).ToList() : args0.Take(k).Concat(before).Concat(args0.Skip(k)).ToList(); }
             // every emulator starts on its first save slot, and so does the menu (PPSSPP and Flycast remember theirs)
             try
             {
@@ -1167,7 +1169,6 @@ public sealed class WinGame
             if (w.SettingsChanged) try { SaveGameSettings(w.Settings); } catch (Exception e) { Log("game settings: " + e.Message); }
         }
         while (result is 2 or 3);
-        FriendLink.Current?.Dispose();   // (a game with a friend is over)
         if (proc == null) { if (dsv != null) WriteRaw(dsGameIni, dsGameOld); if (texturesOff) WriteRaw(duckIni, SetKey(ReadRaw(duckIni), "TextureReplacements", "EnableTextureReplacements", "true")); await EndPlayMode(playMode); UndoGameSettings(); return false; }
 
         await Task.Run(() => After(proc, result, playStart, resumeMap, resumeFile, resumeKey, pcsx2Key, pBase, active, texturesOff, duckIni, dsv, dsGameIni, dsGameOld));

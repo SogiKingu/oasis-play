@@ -308,7 +308,7 @@ public class GameSession
         RetroArch.NetArgs = new(); RetroArch.NetLines = new(); FriendLink.Current?.Dispose();
         bool net = emuName == "retroarch" && NetCores.Contains(core);
         var friends = net ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
-        var me = OasisPlay.Players.Current();
+        var me = OasisPlay.Players.Current(); var nick = (OasisPlay.Players.Active() ?? me).name;   // (the one who is playing, also with shared saves)
         bool far = net && OasisPlay.Players.FriendsFor(OasisPlay.Players.Active());   // (Active: the child who is playing, also when saves are shared)
         //   // (a friend outside the home, by a code: Online.cs)
         if (friends.Count == 0 && !far) { Go(); return; }
@@ -324,11 +324,11 @@ public class GameSession
         Pickers.PickVersion(items, i =>
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
-            if (far && i == 1) { FriendPlay.Host(me.name, Far); return; }
-            if (far && i == 2) { FriendPlay.Join(me.name, Paths.Root, Far); return; }
+            if (far && i == 1) { FriendPlay.Host(nick, Far); return; }
+            if (far && i == 2) { FriendPlay.Join(nick, Paths.Root, Far); return; }
             if (i >= lan)
             {
-                int k = i - lan; var f = friends[k / 2]; var nick = me.name;
+                int k = i - lan; var f = friends[k / 2];
                 RetroArch.NetArgs = k % 2 == 0 ? new() { "-H", "--nick", nick } : new() { "-C", f.host, "--nick", nick };
                 RetroArch.NetLines = FriendPlay.NotPublic.ToList();
                 resumeNow = false;   // (the host's game is the one both play)
