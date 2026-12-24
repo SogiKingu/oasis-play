@@ -29,7 +29,10 @@ public sealed class StoreMod
     public StoreMod? Parent; public string Cat = "", CatAr = ""; public List<string> Choices = new(); public int Pick;
     /// a mod's choices (shown in the box beside the list, not in it)
     public List<StoreMod> Opts = new();
-    public object? Tag;   // a PS3 patch: its Setup.Toggle; a group of them (the same patch at other sizes): their List<Setup.Toggle>
+    public object? Tag;   // a PS3 patch: its Setup.Toggle; a group of them (the same patch at other sizes): their List<Setup.Toggle>; the «60 إطار» card: the store mod it installs
+    /// a Switch store mod against the game's build as Lichii last loaded it (ModStore.Fps60): 2 written for it, 1 cannot be told, 0 written
+    /// for other builds, -1 not looked at. Known: the game's build is known; Ver: the game's version then ("4.0.1")
+    public int Fit = -1; public bool Known; public string Ver = "";
 }
 
 public static class ModStore
@@ -291,9 +294,119 @@ public static class ModStore
         }
         l.RemoveAll(m => !Regex.IsMatch(m.Id, "^[a-z0-9][a-z0-9._-]{0,62}$"));
         foreach (var m in l) m.Installed = Owned(Path.Combine(LoadDir(tid), m.Id), tid) != null;
-        // the frame-rate mods first (what most people come for), then the picture, the game itself, translations, cheats
-        int Rank(string t) => t switch { "fps" => 0, "graphics" => 1, "gameplay" => 2, "translation" => 3, "cheats" => 4, _ => 5 };
-        return l.OrderBy(m => Rank(m.Type)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        // the frame-rate mods first (what most people come for), then the picture, the game itself, translations, cheats;
+        // on an Arabic screen the Arabic translations before them all
+        return l.OrderBy(m => KindRank(Kind(m))).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    /// a translation into Arabic (the catalog has one type for every language: told by the mod's own words)
+    public static bool Arabic(StoreMod m) => m.Type == "translation" && Regex.IsMatch(m.Name + " " + m.Summary, @"(?i)arab|[\u0600-\u06FF]");
+    /// a store mod's kind as the list and its filter show it: the catalog's own types (fps, graphics, gameplay, translation, cheats; any
+    /// other: "other"), and on an Arabic screen "arabic" for a translation into Arabic
+    public static string Kind(StoreMod m) => !Lang.En && Arabic(m) ? "arabic" : m.Type is "fps" or "graphics" or "gameplay" or "translation" or "cheats" ? m.Type : "other";
+    public static int KindRank(string k) => k switch { "arabic" => -1, "fps" => 0, "graphics" => 1, "gameplay" => 2, "translation" => 3, "cheats" => 4, _ => 5 };
+
+    // ================= the game's build. Lichii's log says it each time the game starts ("Patching ExeFS for title_id=…", the main
+    // module's "build_id=…, name=main", then "Booting game: <id> | <name> | <version>"); kept in Tools/cache/mods/builds.json, so it is
+    // known once the game ran. Never read out of the game's file (that needs its keys). It is the last start's: an update put in since
+    // then is not seen until the game starts again, so the page says "as it last started".
+    public static (string build, string ver) GameBuild(string tid)
+    {
+        tid = tid.ToUpperInvariant(); var test = GameSetting.TestStore;
+        var file = test != null ? Path.Combine(test, "builds.json") : Path.Combine(Paths.Root, "Tools", "cache", "mods", "builds.json");
+        Dictionary<string, string[]> all = new(); bool changed = false;
+        try { if (File.Exists(file)) all = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(file)) ?? new(); } catch { }
+        try
+        {
+            var dir = test != null ? Path.Combine(test, "log") : Path.Combine(Setup.EmuDirs.LiData, "log");
+            if (Directory.Exists(dir))
+                foreach (var f in Directory.GetFiles(dir, "*_log.txt*").OrderBy(File.GetLastWriteTimeUtc))   // (the older one first: the newest start wins)
+                {
+                    if (new FileInfo(f).Length > 64L << 20) continue;
+                    string cur = "", main = "";
+                    void Keep(string id, string build, string? ver)
+                    {
+                        all.TryGetValue(id, out var was); var now = new[] { build, ver ?? (was is { Length: > 1 } && was[0] == build ? was[1] : "") };
+                        if (was == null || was.Length < 2 || was[0] != now[0] || was[1] != now[1]) { all[id] = now; changed = true; }
+                    }
+                    using var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); using var r = new StreamReader(fs);
+                    while (r.ReadLine() is { } l)
+                    {
+                        if (l.Contains("Patching ExeFS for title_id=") && Regex.Match(l, "title_id=([0-9A-Fa-f]{16})") is { Success: true } a) { cur = a.Groups[1].Value.ToUpperInvariant(); main = ""; }
+                        else if (l.Contains("name=main") && Regex.Match(l, @"build_id=([0-9A-Fa-f]{8,64}), name=main\s*$") is { Success: true } b) { main = b.Groups[1].Value.ToUpperInvariant(); if (cur != "") Keep(cur, main, null); }
+                        else if (l.Contains("Booting game: ") && Regex.Match(l, @"Booting game: ([0-9A-Fa-f]{16}) \| .* \| ([^|]*)$") is { Success: true } c && main != "")
+                        {
+                            var id = c.Groups[1].Value.ToUpperInvariant(); if (cur == "" || cur == id) Keep(id, main, c.Groups[2].Value.Trim());
+                        }
+                    }
+                }
+        }
+        catch (Exception e) { Ui.Log("mods: Lichii's log: " + e.Message); }
+        if (changed) try { Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(all)); } catch { }
+        return all.TryGetValue(tid, out var hit) && hit.Length >= 2 && hit[0] != "" ? (hit[0], hit[1]) : ("", "");
+    }
+    /// a GitHub mod's files against the game's main build: 2 one of them is for it; 0 every file names a build of the main module and none
+    /// is this one; 1 cannot be told (a file that does not say which module it is for may still be right: the catalog's own rule)
+    static int Fits(JsonNode detail, string build)
+    {
+        if (build == "" || detail["github"]?["builds"] is not JsonArray bs) return 1;
+        static string Z(string id) => id.ToUpperInvariant().TrimEnd('0');
+        var g = build.ToUpperInvariant(); int n = 0; bool allMain = true;
+        foreach (var b in bs)
+        {
+            if (b?["download"] == null) continue; var id = ((string?)b["id"] ?? "").ToUpperInvariant(); if (id.Length < 16) continue;
+            n++; if (id.Length == 16 ? g.PadRight(16, '0').StartsWith(id, StringComparison.Ordinal) : Z(id) == Z(g)) return 2;
+            if ((string?)b["target"] != "main") allMain = false;
+        }
+        return n > 0 && allMain ? 0 : 1;
+    }
+    /// a frame-rate mod or cheat by its name ("60 FPS", "60fps Stable", "Stabilize FPS"); not a picture mod that names a rate
+    public static bool FpsName(string n) => Regex.IsMatch(n, @"(?i)(\b|\d)fps\b") && !Regex.IsMatch(n, "(?i)resolution");
+    /// the store's 60 FPS mod for the «60 إطار» card: of the game's frame-rate mods named for 60, the one written for the game's build when
+    /// there is one, else the plainest; its Fit says which, and nothing is claimed that the files do not say. null: the store has none
+    public static StoreMod? Fps60(string tid, List<StoreMod> store)
+    {
+        static bool Starts(string n) => Regex.IsMatch(n, @"(?i)^\W*(\d+\.\s*)?((new|static|dynamic|stable|real|true|force)\s+)*60\s*-?\s*fps");
+        var c = store.Where(m => m.Type == "fps" && Regex.IsMatch(m.Name, @"(?i)(?<!\d)60\s*-?\s*fps") && !Regex.IsMatch(m.Name, @"(?i)fix for|^\W*cutscene"))
+            .OrderBy(m => Starts(m.Name) ? 0 : 1).ThenBy(m => m.Name.Length).ThenBy(m => m.Id, StringComparer.Ordinal).Take(4).ToList();
+        if (c.Count == 0) return null;
+        var (build, ver) = GameBuild(tid); var kind = new Dictionary<StoreMod, int>();
+        foreach (var m in c)
+        {
+            m.Known = build != ""; m.Ver = ver; m.Fit = 1; kind[m] = m.Source == "github" ? 1 : 2;
+            if (m.Source != "github") continue;   // (a GameBanana file does not say its build: never more than "cannot be told")
+            try
+            {
+                var d = JsonNode.Parse(GetText($"{Api}/api/v1/mods/{m.Id}?installable=1"))!; m.Fit = Fits(d, build);
+                if (d["github"]?["builds"] is JsonArray bs && bs.Any(b => (string?)b?["download"]?["kind"] is "pchtxt" or "ips")) kind[m] = 0;   // (a patch of the game's own code before a cheat)
+            }
+            catch (Exception e) { Ui.Log($"mods: {m.Id} builds: {e.Message}"); }
+        }
+        var best = c.OrderByDescending(m => m.Fit).ThenBy(m => kind[m]).First();
+        Ui.Log($"mods: 60 FPS for {tid}: {best.Id} fit {best.Fit} (game build {(build == "" ? "not known" : build + " " + ver)}; {c.Count} looked at)");
+        return best;
+    }
+    /// a store frame-rate mod and a community frame-rate cheat ("[Community] 60 FPS", Setup/CheatUpdate.cs) are never on together for one
+    /// game: with a store one installed, the community ones that are on are switched off in Lichii (their files stay). Returns those names
+    public static List<string> FpsOne(string tid)
+    {
+        var (store, comm) = FpsBoth(tid); if (!store || comm.Count == 0 || !File.Exists(LiQt)) return new();
+        var off = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid)); var now = comm.Where(c => !off.Contains(c)).ToList(); if (now.Count == 0) return now;
+        Setup.Cheats.SetLichiiDisabled(LiQt, Dec(tid), off.Concat(now).Distinct().ToList()); Ui.Log($"mods: {tid}: a store frame-rate mod is in, switched off: {string.Join(", ", now)}");
+        return now;
+    }
+    /// the store has a frame-rate mod installed for this game
+    public static bool HasStoreFps(string tid) => FpsBoth(tid).store;
+    public static bool CommunityFps(string folder) => folder.StartsWith("[Community]", StringComparison.OrdinalIgnoreCase) && FpsName(folder[11..]);
+    static (bool store, List<string> comm) FpsBoth(string tid)
+    {
+        var dir = LoadDir(tid); bool store = false; var comm = new List<string>(); if (!Directory.Exists(dir)) return (false, comm);
+        foreach (var d in Directory.GetDirectories(dir))
+        {
+            var n = Path.GetFileName(d); if (n.StartsWith('.')) continue;
+            if (Owned(d, tid) is { } j) store |= FpsName((string?)j["name"] ?? "");
+            else if (CommunityFps(n)) comm.Add(n);
+        }
+        return (store, comm);
     }
     /// a Switch game's title ID by its name, for a file that does not say it (an .nsp without a ticket): the store's own list of games, kept in
     /// Tools/cache/mods for a month. Only the very same name counts; a name with several (regions): the one the player has mods for, else none

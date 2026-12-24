@@ -8,7 +8,7 @@ public sealed partial class LibraryWindow
     void OpenPage()
     {
         if (v.CurSystem is not { } s || v.CurGame is not { } g || g.Name.StartsWith("━━")) return;   // (a title row of the multiplayer list has no page)
-        v.InPage = true; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = "";
+        v.InPage = true; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = ""; v.ModType = "";
         var info = v.Info = s.Name == "bench" ? null : GameInfo.For(s, g); SetHelp(); if (info == null) return;
         _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { if (info.Emu is "cemu" or "rpcs3" || LibraryView.IsMods(v.TabNow)) LoadMods(info); SetHelp(); v.InvalidateVisual(); } });
             // a Switch game whose file does not say its number: by its name in the store's list (the internet: after the rest of the page)
@@ -88,7 +88,8 @@ public sealed partial class LibraryWindow
         else if (LibraryView.IsMods(tab))
         {
             // ✕ on / off; towards the box beside (◀ in Arabic): into the mod's choices, when it has some
-            if (sd == 1 && v.ModNow is { Opts.Count: > 0 } om) { if (om.Installed) { v.ModSide = true; v.ModSideSel = 0; } else Say(Lang.Tr("شغّله أول عشان تغيّر خياراته", "Turn it on first to change its choices")); }
+            if (v.ModNow is { Source: "filter" }) { if (sd != 0) ModTypeStep(sd); else if (b == Pads.South) ModTypeStep(1); }   // (the kind filter: ◀ ▶ or ✕, like a setting's value)
+            else if (sd == 1 && v.ModNow is { Opts.Count: > 0 } om) { if (om.Installed) { v.ModSide = true; v.ModSideSel = 0; } else Say(Lang.Tr("شغّله أول عشان تغيّر خياراته", "Turn it on first to change its choices")); }
             else if (b == Pads.South) ToggleMod();   // (◀ ▶ never switch a mod: only ✕ does, so an arrow pressed by mistake installs nothing)
         }   // (no □ here: taking every mod out at once is too much for one button)
         else if (b == Pads.West)
@@ -107,7 +108,8 @@ public sealed partial class LibraryWindow
         if (v.Info == null || v.OptSel >= v.Options || v.TabNow == PageView.Manual) return;
         if (LibraryView.IsMods(v.TabNow))
         {
-            ToggleMod(); return;
+            if (v.ModNow is { Source: "filter" }) ModTypeStep(by); else ToggleMod();
+            return;
         }
         bool set = v.TabNow == PageView.Settings; int i = v.OptSel;
         int count = set ? v.Info.Settings[i].Values.Length + 1 : v.Info.Cheats!.items[i].opts.Count;
@@ -127,7 +129,7 @@ public sealed partial class LibraryWindow
     {
         var info = v.Info; if (info == null) return;
         if (which == PageView.Settings) { foreach (var x in info.Settings) x.Value = 0; GameSetting.Load(info.Key, info.Settings); }
-        else if (LibraryView.IsMods(which)) { if (info.Emu == "lichii" && info.Mods is { } have) try { ModStore.OwnAgain(info.TitleId, have); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); } LoadMods(info); }
+        else if (LibraryView.IsMods(which)) { if (info.Emu == "lichii" && info.Mods is { } have) try { FpsSettle(info, false); ModStore.OwnAgain(info.TitleId, have); } catch (Exception e) { Ui.Log("mods: own: " + e.Message); } LoadMods(info); }
         else if (which == PageView.Cheats) try { info.CheatVals = Setup.Cheats.Values(info.Cheats!); } catch (Exception e) { Ui.Log("library: cheats: " + e.Message); }
         v.Tab = which; v.Said = "";
     }
@@ -165,11 +167,21 @@ public sealed partial class LibraryWindow
                 // Switch: «أضف مود من جهازك» and the player's own mods at once, then the store's under them (no internet: his own still work)
                 if (info.Mods == null) { var own = OwnMods(info); Dispatcher.UIThread.Post(() => { info.ModsComing = true; SetMods(info, own); }); }
                 else Dispatcher.UIThread.Post(() => { info.ModsComing = true; v.InvalidateVisual(); });
-                List<StoreMod> store = new();
-                try { store = ModStore.List(info.TitleId); }
+                List<StoreMod> store = new(); StoreMod? f60 = null; var offNow = new List<string>();
+                try { store = ModStore.List(info.TitleId); f60 = ModStore.Fps60(info.TitleId, store); }
                 catch (Exception e) { Ui.Log("mods: the store: " + e.Message); why = Lang.Tr("ما قدرنا نوصل لمتجر Lichii. تأكد إن الإنترنت شغّال وافتح «المودات» من جديد.", "Could not reach Lichii's store. Check the internet and open Mods again."); }
                 Ui.Log($"mods: {store.Count} in the store for {info.TitleId}");
-                Dispatcher.UIThread.Post(() => { info.ModsComing = false; info.ModsWhy = why; info.ModsAsked = why == ""; SetMods(info, (info.Mods ?? new()).Where(LibraryView.Mine).Concat(store).ToList()); });
+                // the store's part: the «60 إطار» card when the store has a 60 FPS mod for this game, the kind filter when it has more than one kind, then the mods
+                var rows = new List<StoreMod>(); if (f60 != null) rows.Add(new StoreMod { Id = "+60", Source = "fps60", Type = "fps", Tag = f60, Installed = f60.Installed });
+                if (store.Select(ModStore.Kind).Distinct().Count() > 1) rows.Add(new StoreMod { Id = "+type", Source = "filter" });
+                rows.AddRange(store);
+                try { offNow = ModStore.FpsOne(info.TitleId); } catch (Exception e) { Ui.Log("mods: frame-rate clash: " + e.Message); }
+                Dispatcher.UIThread.Post(() =>
+                {
+                    info.ModsComing = false; info.ModsWhy = why; info.ModsAsked = why == ""; var mine = (info.Mods ?? new()).Where(LibraryView.Mine).ToList();
+                    if (offNow.Count > 0) { try { ModStore.OwnAgain(info.TitleId, mine); } catch { } if (v.Info == info) Say(FpsOffWords(offNow), 5000); }
+                    SetMods(info, mine.Concat(rows).ToList());
+                });
                 return;
             }
             if (l != null) Ui.Log($"mods: {l.Count} for {info.TitleId} ({info.Emu})");
@@ -180,6 +192,8 @@ public sealed partial class LibraryWindow
     void SetMods(GameInfo info, List<StoreMod>? l)
     {
         bool here = v.Info == info && LibraryView.IsMods(v.TabNow); var was = here ? v.ModNow : null; info.Mods = l; if (v.Info != info) return;
+        if (v.ModType != "" && !v.ModTypes().Any(k => k.kind == v.ModType)) v.ModType = "";   // (the kind picked is not in the new list)
+        l = v.ModList;   // (the rows shown: with a kind picked, only that kind of the store's)
         if (LibraryView.IsMods(v.TabNow)) { int at = was == null || l == null ? -1 : l.FindIndex(m => m.Id == was.Id && m.Source == was.Source); v.OptSel = at >= 0 ? at : Math.Clamp(v.OptSel, 0, Math.Max(0, v.Options - 1)); }
         SetHelp(); v.InvalidateVisual();
     }
@@ -196,14 +210,54 @@ public sealed partial class LibraryWindow
         foreach (var c in cheats?.items ?? new()) foreach (var o in c.opts) foreach (var f in o.codes) if (f != "") d.TryAdd(f, c.opts.Count > 2 ? ($"{c.ar}: {o.ar}", $"{c.en}: {o.en}") : (c.ar, c.en));
         return d;
     }
+    /// the kind filter: the next (1) or the kind before (-1), round at the ends; the chosen row stays on the filter
+    void ModTypeStep(int by)
+    {
+        var all = new List<string> { "" }; all.AddRange(v.ModTypes().Select(k => k.kind)); if (all.Count < 2) return;
+        v.ModType = all[(Math.Max(0, all.IndexOf(v.ModType)) + by + all.Count) % all.Count]; v.Said = "";
+        if (v.ModList?.FindIndex(m => m.Source == "filter") is >= 0 and var at) v.OptSel = at;
+        v.ArrowRow = v.OptSel; v.ArrowDir = by; v.ArrowAt = DateTime.Now; DispatcherTimer.RunOnce(v.InvalidateVisual, TimeSpan.FromMilliseconds(260));
+        Ui.Log($"mods: shown: {(v.ModType == "" ? "every kind" : v.ModType)}"); SetHelp(); v.InvalidateVisual();
+    }
+    static string FpsOffWords(List<string> off) => Lang.Tr($"انطفى \u200E{string.Join("، ", off)}\u200E: مود الإطارات حق المتجر مثبّت، وما يشتغلون مع بعض", $"Switched off: {string.Join(", ", off)}. The store's frame-rate mod is installed, and the two never run together");
+    /// a store frame-rate mod and a community frame-rate cheat never on together (ModStore.FpsOne): looked at when the tab opens, said when one was switched off
+    void FpsSettle(GameInfo info, bool rows)
+    {
+        try
+        {
+            var off = ModStore.FpsOne(info.TitleId); if (off.Count == 0) return;
+            if (rows && info.Mods is { } have) ModStore.OwnAgain(info.TitleId, have);
+            DispatcherTimer.RunOnce(() => { if (v.Info == info) Say(FpsOffWords(off), 5000); }, TimeSpan.FromMilliseconds(50));   // (after the tab cleared its line)
+        }
+        catch (Exception e) { Ui.Log("mods: frame-rate clash: " + e.Message); }
+    }
     /// ✕ on a mod: downloads and installs it, or takes it out. One at a time; a child's account cannot
     void ToggleMod()
     {
         var info = v.Info; if (info == null || v.ModList is not { } l || v.OptSel >= l.Count) return;
+        if (l[v.OptSel].Source == "filter") { ModTypeStep(1); return; }   // (not a mod: anyone can change what is shown)
         if (info.ModBusy != "") { v.Said = info.ModBusy; return; }
         if (Players.Kind(Players.Current()) == "child") { Say(Lang.Tr("المودات يثبّتها الكبار بس", "Only a grown-up can install mods")); return; }
-        var m = l[v.OptSel]; bool take = m.Installed;
+        var m = l[v.OptSel]; StoreMod? card = null;
+        if (m is { Source: "fps60", Tag: StoreMod target }) { card = m; m = target; }   // (the «60 إطار» card: the store mod it stands for)
+        bool take = m.Installed;
+        if (card != null && !take && m.Fit != 2 && !fpsSure)
+        {
+            // not known to be written for this copy of the game: said plainly, and asked, before anything comes down
+            var why = m.Fit == 0 ? ("This mod is written for another version than your copy of the game" + (m.Ver != "" ? $" ({m.Ver})" : "") + ". It will most likely not work with it.", "هالمود مكتوب لنسخة ثانية غير نسخة لعبتك" + (m.Ver != "" ? $" (\u200E{m.Ver}\u200E)" : "") + "، وغالباً ما يشتغل معها.")
+                : !m.Known ? ("Your game's version is not known yet, so we cannot say this mod is written for it. Start the game once and come back, and we can check. Or install it now and see.", "ما نعرف نسخة لعبتك للحين، فما نقدر نقول إن هالمود لها. شغّل اللعبة مرة وارجع ونتأكد لك، أو ثبّته الحين وجرّب.")
+                : ("We cannot tell whether this mod is written for your copy of the game" + (m.Ver != "" ? $" ({m.Ver})" : "") + ": its file does not say which version it is for.", "ما نقدر نتأكد إن هالمود لنسخة لعبتك" + (m.Ver != "" ? $" (\u200E{m.Ver}\u200E)" : "") + ": ملفه ما يقول لأي نسخة هو.");
+            Pickers.Ask("60 FPS: not sure it fits your game", "60 إطار: مو أكيد إنه يناسب لعبتك", why.Item1 + " If the game looks wrong after, turn it off here.", why.Item2 + " لو صار شي غريب في اللعبة بعدها، طفّه من هنا.",
+                new[] { ("Install it anyway", "ثبّته على أي حال", "", ""), ("Leave it", "خلّه", "", "") },
+                r => { if (r != 0 || v.Info != info) return; fpsSure = true; try { if (v.ModList is { } now && now.IndexOf(card) is >= 0 and var at) { v.OptSel = at; ToggleMod(); } } finally { fpsSure = false; } });
+            return;
+        }
         if (m.Source == "add") { AddOwnMod(info); return; }
+        if (m.Source == "own" && !take && ModStore.CommunityFps(m.Id) && ModStore.HasStoreFps(info.TitleId))
+        {
+            // (a community frame-rate cheat while a store frame-rate mod is in: one of the two only)
+            Say(Lang.Tr("مود الإطارات حق المتجر مثبّت، وما يشتغلون مع بعض. شيله أول من «مودات المتجر».", "The store's frame-rate mod is installed, and the two never run together. Take it out first under Store mods."), 5000); return;
+        }
         if (m.Source == "own")   // (the player's own mod: Lichii's on / off, its files stay)
         {
             try { ModStore.OwnSet(info.TitleId, m, !take); Say(take ? Lang.Tr("انطفى، وملفاته باقية", "Off: its files stay") : Lang.Tr("اشتغل، من أول ما تفتح اللعبة", "On from the next start of the game")); }
@@ -231,17 +285,32 @@ public sealed partial class LibraryWindow
         info.ModBusy = take ? Lang.Tr($"يشيل \u200E{m.Name}\u200E…", $"Taking out {m.Name}…") : Lang.Tr($"ينزّل \u200E{m.Name}\u200E…", $"Downloading {m.Name}…"); v.Said = info.ModBusy; v.InvalidateVisual();
         _ = Task.Run(() =>
         {
-            string done;
+            string done; var offNow = new List<string>(); var out60 = new List<StoreMod>();
             try
             {
                 if (take) ModStore.Remove(info.TitleId, m);
                 else ModStore.Install(info.TitleId, m, pick: Which, say: p => Dispatcher.UIThread.Post(() => { if (info.ModBusy == "") return; info.ModBusy = Lang.Tr($"ينزّل \u200E{m.Name}\u200E… {p}", $"Downloading {m.Name}… {p}"); if (v.Info == info) { v.Said = info.ModBusy; v.InvalidateVisual(); } }));
                 done = take ? Lang.Tr("انشال من Lichii", "Taken out of Lichii") : Lang.Tr("انثبّت، ويشتغل لما تفتح اللعبة", "Installed: it works when you start the game");
+                if (!take && info.Emu == "lichii")
+                {
+                    // one frame rate only: the card takes the store's other frame-rate mods out, and a store one switches the community's cheats off
+                    if (card != null) foreach (var o in (info.Mods ?? new()).Where(x => x != m && x.Installed && x.Type == "fps" && !LibraryView.Mine(x) && !LibraryView.Extra(x)).ToList())
+                        try { ModStore.Remove(info.TitleId, o); out60.Add(o); } catch (Exception e) { Ui.Log($"mods: {o.Id}: {e.Message}"); }
+                    try { offNow = ModStore.FpsOne(info.TitleId); } catch (Exception e) { Ui.Log("mods: frame-rate clash: " + e.Message); }
+                    var gone = out60.Select(o => o.Name).Concat(offNow).ToList();
+                    if (gone.Count > 0) done += Lang.Tr($". وانطفى: \u200E{string.Join("، ", gone)}\u200E", $". Switched off: {string.Join(", ", gone)}");
+                }
             }
             catch (Exception e) { Ui.Log($"mods: {m.Id}: {e.Message}"); done = (take ? Lang.Tr("ما انشال: ", "Not taken out: ") : Lang.Tr("ما انثبّت: ", "Not installed: ")) + e.Message; }
-            Dispatcher.UIThread.Post(() => { info.ModBusy = ""; if (v.Info == info) { Say(done, 4000); SetHelp(); v.InvalidateVisual(); } });
+            Dispatcher.UIThread.Post(() =>
+            {
+                info.ModBusy = ""; foreach (var c in (info.Mods ?? new()).Where(x => x is { Source: "fps60", Tag: StoreMod })) c.Installed = ((StoreMod)c.Tag!).Installed;   // (the card's switch is its mod's)
+                if (offNow.Count > 0 && info.Mods is { } have) try { ModStore.OwnAgain(info.TitleId, have); } catch { }
+                if (v.Info == info) { Say(done, offNow.Count + out60.Count > 0 ? 6000 : 4000); SetHelp(); v.InvalidateVisual(); }
+            });
         });
     }
+    bool fpsSure;   // (the card's question was answered "install it anyway")
     /// «أضف مود من جهازك»: a .zip / .rar / .7z picked on the PC becomes the game's own mod (or mods), on at once
     async void AddOwnMod(GameInfo info)
     {

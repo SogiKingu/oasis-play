@@ -23,6 +23,7 @@ public sealed partial class LibraryView
     public int ArrowRow = -1, ArrowDir; public DateTime ArrowAt;
     public int OptSel;                     // the chosen row of the tab
     public bool ModSide; public int ModSideSel; int modFirst, modTop;   // the Mods tab: in the box beside the list, on the chosen mod's choices
+    public string ModType = "";            // the Mods tab: the store's mods of one kind only ("" = every kind)
     public string Said = "";               // "saved" for a moment under the rows
     public List<string> Pages = new(); public int PageNo; public bool Zoomed; public double ZoomY; public string PagesWhy = "";   // the manual
     int optFirst;
@@ -262,10 +263,28 @@ public sealed partial class LibraryView
         else for (int k = optFirst; k < Math.Min(n, optFirst + fit); k++, y += rh) shown.Add((k, y, k == optFirst));
         foreach (var (i, ry, first) in shown)
         {
-            var row = Row(i); var b = new Rect(area.X, ry, area.Width, rh); bool on = focus && i == OptSel; Hit(b, HitKind.Option, i);
-            if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
-            else if (!first && !(focus && i - 1 == OptSel)) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(b.X + 12 * U, b.Y, b.Width - 24 * U, Math.Max(1, U)));
+            var card = IsMods(tab) && ModList![i] is { Source: "fps60", Tag: StoreMod } cm ? cm : null;
+            var row = Row(i); var b = new Rect(area.X, ry, area.Width, card != null ? ModCardH * U : rh); bool on = focus && i == OptSel; Hit(b, HitKind.Option, i);
+            if (card != null) { }
+            else if (on) { dc.DrawRectangle(Br(A(Th.Selected, 0.10)), null, b, r, r); Ring(dc, b, r); }
+            else if (!first && !(focus && i - 1 == OptSel) && !(i > 0 && ModCardAt(tab, i - 1))) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(b.X + 12 * U, b.Y, b.Width - 24 * U, Math.Max(1, U)));
             double ip = 24 * U, cy = b.Center.Y;
+            if (card != null)
+            {
+                // «60 إطار بضغطة وحدة»: the store's 60 FPS mod as one card: what it is, whether it is written for this copy of the game, a switch
+                var fm = (StoreMod)card.Tag!; var cb = new Rect(b.X, b.Y + 4 * U, b.Width, b.Height - 12 * U); cy = cb.Center.Y;
+                dc.DrawRectangle(Br(A(Th.Selected, on ? 0.16 : 0.08)), new Pen(Br(A(Th.Selected, on ? 0.0 : 0.38)), Math.Max(1, U)), cb, r, r); if (on) Ring(dc, cb, r);
+                double isz = Ds.IconL * U; IconAt(dc, "\uf0e7", isz / 1.2, Th.Selected, new Point(Rtl ? cb.Right - ip - isz / 2 : cb.X + ip + isz / 2, cy));
+                double tw = cb.Width - 2 * ip - isz - Ds.S4 * U - Ds.SwitchW * U - Ds.S5 * U, tx = ip + isz + Ds.S4 * U;
+                var t1 = T(Lang.Tr("60 إطار بضغطة وحدة", "60 FPS in one press"), Ds.Label * UT, Th.Text, tw, 1, Bold);
+                var t2 = T(ModFit(fm, false), Ds.Caption * UT, fm.Fit == 2 ? Th.Text2 : Th.Selected, tw, 1, Medium); double th = t1.Height + 4 * U + t2.Height;
+                dc.DrawText(t1, new Point(Rtl ? cb.Right - tx - t1.Width : cb.X + tx, cy - th / 2));
+                dc.DrawText(t2, new Point(Rtl ? cb.Right - tx - t2.Width : cb.X + tx, cy - th / 2 + t1.Height + 4 * U));
+                bool onV = fm.Installed; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U, ex = Rtl ? cb.X + ip : cb.Right - ip; var st = new Rect(Rtl ? ex : ex - sw, cy - sh / 2, sw, sh);
+                dc.DrawRectangle(onV ? Ds.AccGrad : Br(A(Th.Text, 0.18)), null, st, sh / 2, sh / 2);
+                double kr2 = sh / 2 - 4 * U, kx2 = (onV != Rtl) ? st.Right - sh / 2 : st.X + sh / 2; dc.DrawEllipse(Br(onV ? Ds.AccInkColor : Th.Text), null, new Point(kx2, cy), kr2, kr2);
+                continue;
+            }
             if (IsMods(tab) && ModList![i].Source == "add")
             {
                 // «أضف مود من جهازك…»: a plus, the words and a chevron, like the manual's row
@@ -331,7 +350,7 @@ public sealed partial class LibraryView
         string under = Said != "" ? Said : IsMods(tab) ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
             : Lang.Tr($"تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها. {Info!.CheatVals.Count(v => v > 0)} من {n} شغّالة.", $"Kept for this game only; they work when you start it. {Info!.CheatVals.Count(v => v > 0)} of {n} on.");
         int at0 = last, of = n;   // (a mod: its place in its own section; «أضف مود…» is not one of them)
-        if (IsMods(tab)) { var sec = ModNow is { Source: not "add" } sm ? ModList!.Where(m => m.Source != "add" && Mine(m) == Mine(sm)).ToList() : new(); at0 = sec.Count == 0 ? -1 : sec.IndexOf(ModNow!); of = sec.Count; }
+        if (IsMods(tab)) { var sec = ModNow is { Source: not "add" } sm && !Extra(sm) ? ModList!.Where(m => m.Source != "add" && !Extra(m) && Mine(m) == Mine(sm)).ToList() : new(); at0 = sec.Count == 0 ? -1 : sec.IndexOf(ModNow!); of = sec.Count; }
         if (n > fit && at0 >= 0) under = Lang.Tr($"{at0 + 1} من {of}  ·  ", $"{at0 + 1} of {of}  ·  ") + under;
         var ut = T(under, Ds.Caption * UT, Said != "" ? Th.Selected : Th.Text2, area.Width - 24 * U, 1, Medium);
         dc.DrawText(ut, new Point(Rtl ? area.Right - 12 * U - ut.Width : area.X + 12 * U, area.Bottom - noteH + (noteH - ut.Height) / 2));
@@ -365,6 +384,12 @@ public sealed partial class LibraryView
             // a mod: its name with what kind it is, and a switch (in Lichii or not)
             var m = ModList![i];
             if (m.Source == "add") return ("أضف مود من جهازك…", "Add a mod from this PC…", Array.Empty<string>(), Array.Empty<string>(), 0);
+            if (m.Source == "filter")   // (the store's mods by kind: «الكل» and each kind the store has for this game, between two arrows)
+            {
+                var kinds = ModTypes(); int all = kinds.Sum(k => k.n);
+                return ("النوع", "Type", new[] { $"الكل ({all})" }.Concat(kinds.Select(k => $"{ModKind(k.kind).ar} ({k.n})")).ToArray(), new[] { $"All ({all})" }.Concat(kinds.Select(k => $"{ModKind(k.kind).en} ({k.n})")).ToArray(), Math.Max(0, kinds.FindIndex(k => k.kind == ModType) + 1));
+            }
+            if (m is { Source: "fps60", Tag: StoreMod f6 }) return ("60 إطار بضغطة وحدة", "60 FPS in one press", new[] { "مو مثبّت", "مثبّت" }, new[] { "Not installed", "Installed" }, f6.Installed ? 1 : 0);
             if (m.Source == "choice")   // (a choice inside the Wii U pack above it: its presets between two arrows)
             {
                 string cn = m.Cat == "" ? "" : Iso(m.Cat);
@@ -385,18 +410,51 @@ public sealed partial class LibraryView
     // ================= the mods (ModStore.cs: Lichii's catalog)
     static (string ar, string en) ModKind(string t) => t switch
     {
-        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), "patch" => ("باتش", "Patch"), _ => ("مود", "Mod"),
+        "fps" => ("الإطارات", "Frame rate"), "graphics" => ("الصورة", "Picture"), "gameplay" => ("اللعب", "Gameplay"), "translation" => ("ترجمة", "Translation"), "cheats" => ("أكواد", "Cheats"), "own" => ("مودك", "Yours"), "patch" => ("باتش", "Patch"),
+        "arabic" => ("تعريب", "Arabic"), "other" => ("غيرها", "Other"), _ => ("مود", "Mod"),
     };
+    /// rows of the store's part that are not mods: the «60 إطار» card and the kind filter
+    public static bool Extra(StoreMod m) => m.Source is "fps60" or "filter";
+    const double ModCardH = 96;
+    bool ModCardAt(PageView tab, int i) => IsMods(tab) && ModList is { } l && i >= 0 && i < l.Count && l[i].Source == "fps60";
+    /// the kinds the store has for this game (the catalog's own types, only the ones with mods), in the list's order, and how many of each
+    public List<(string kind, int n)> ModTypes() => (Info?.Mods ?? new()).Where(m => !Mine(m) && !Extra(m)).GroupBy(OasisPlay.ModStore.Kind).Select(g => (g.Key, g.Count())).OrderBy(g => OasisPlay.ModStore.KindRank(g.Key)).ToList();
+    /// whether the card's mod is written for this copy of the game, said as it is: only "for your version" when its file names the build
+    /// Lichii last loaded; the short line on the card, or the whole of it for the box beside
+    static string ModFit(StoreMod m, bool whole)
+    {
+        string v = m.Ver != "" ? "\u200E" + m.Ver + "\u200E" : "", pv = v != "" ? $" ({v})" : "";
+        string name = System.Text.RegularExpressions.Regex.IsMatch(m.Name, @"(?i)^\s*60\s*fps\s*$") ? "" : Iso(m.Name) + "  ·  ";
+        if (m.Fit == 2) return whole ? Lang.Tr($"مكتوب لنسخة لعبتك{pv}، حسب آخر مرة شغّلتها.", $"Written for your copy of the game{pv}, as it last started.")
+            : name + Lang.Tr($"✓ لنسخة لعبتك{(v != "" ? " " + v : "")}", $"✓ For your game version{(v != "" ? " " + v : "")}");
+        if (m.Fit == 0) return whole ? Lang.Tr($"⚠ مكتوب لنسخة ثانية غير نسخة لعبتك{pv}، وغالباً ما يشتغل معها.", $"⚠ Written for another version than your copy of the game{pv}; it will most likely not work with it.")
+            : name + Lang.Tr($"⚠ لنسخة غير نسخة لعبتك{pv}", $"⚠ For another version than yours{pv}");
+        if (!m.Known) return whole ? Lang.Tr("⚠ ما نعرف نسخة لعبتك للحين، فما نقدر نقول إنه لها. شغّل اللعبة مرة وارجع هنا، ونتأكد لك.", "⚠ Your game's version is not known yet, so we cannot say it is written for it. Start the game once and come back here: then we can check.")
+            : name + Lang.Tr("⚠ ما نعرف نسخة لعبتك للحين", "⚠ Your game's version is not known yet");
+        return whole ? Lang.Tr($"⚠ ما نقدر نتأكد إنه لنسخة لعبتك{pv}: ملفه ما يقول لأي نسخة هو.", $"⚠ We cannot tell whether it is written for your copy of the game{pv}: its file does not say which version it is for.")
+            : name + Lang.Tr("⚠ ما نقدر نتأكد إنه لنسختك", "⚠ Cannot tell if it is for your version");
+    }
+    List<StoreMod>? modView, modViewOf; string modViewType = ""; int modViewN;
     public static bool IsMods(PageView t) => t == PageView.Mods;
     /// the player's own: a Switch mod folder or a Wii U pack he put there, the «أضف مود من جهازك» row, a choice of one of his packs
     public static bool Mine(StoreMod m) => m.Source is "own" or "add" or "tex" || m is { Source: "cemu", Type: "own" } || m.Parent is { } p && Mine(p);
     /// the tab's rows: his own first, then the store's (GameInfo.Mods is kept in that order: SetMods, GamePagePress.cs)
-    public List<StoreMod>? ModList => Info?.Mods;
+    /// (with a kind picked: his own, the card and the filter stay, the store's mods of that kind only)
+    public List<StoreMod>? ModList
+    {
+        get
+        {
+            var all = Info?.Mods; if (all == null || ModType == "") return all;
+            if (!ReferenceEquals(all, modViewOf) || modViewType != ModType || modViewN != all.Count || modView == null)
+            { modView = all.Where(m => Mine(m) || Extra(m) || OasisPlay.ModStore.Kind(m) == ModType).ToList(); modViewOf = all; modViewType = ModType; modViewN = all.Count; }
+            return modView;
+        }
+    }
     public StoreMod? ModNow => ModList is { } l && OptSel >= 0 && OptSel < l.Count ? l[OptSel] : null;
     /// (an English name or line inside Arabic: kept in its own direction, "20 FPS" not "FPS 20")
     static string Iso(string s) => Lang.En || !English(s) ? s : "\u200E" + s + "\u200E";
     static string CheatName(StoreMod m) => m.Name.StartsWith("[Cheat] ", StringComparison.OrdinalIgnoreCase) ? m.Name[8..] : m.Name;
-    string ModTitle() => ModNow is { Source: "add" } && PageFocus == FocusRows ? Lang.Tr("مودك من جهازك", "Your own mod") : ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? (m.Source == "own" ? CheatName(m) : m.Name)) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
+    string ModTitle() => ModNow is { Source: "fps60" } && PageFocus == FocusRows ? Lang.Tr("60 إطار بضغطة وحدة", "60 FPS in one press") : ModNow is { Source: "filter" } && PageFocus == FocusRows ? Lang.Tr("مودات المتجر حسب النوع", "Store mods by type") : ModNow is { Source: "add" } && PageFocus == FocusRows ? Lang.Tr("مودك من جهازك", "Your own mod") : ModNow is { } m && PageFocus == FocusRows ? Iso(m.Parent?.Name ?? (m.Source == "own" ? CheatName(m) : m.Name)) : Info?.Emu == "rpcs3" ? Lang.Tr("عن الباتشات", "About patches") : Lang.Tr("عن المودات", "About mods");
     static string EmptyMod => Lang.Tr("⚠ ما فيه مجلد romfs أو exefs أو cheats، فـ Lichii ما يقرا منه شي. غالباً المود داخل مجلد زيادة.", "⚠ It has no romfs, exefs or cheats folder, so Lichii reads nothing from it. Most often the mod is one folder too deep.");
     /// beside the rows: the chosen mod (what it does, who made it, where it comes from), else what the tab is
     string ModWords()
@@ -417,6 +475,14 @@ public sealed partial class LibraryView
         string about = Lang.Tr("«موداتك» اللي حطّيتها أنت لهاللعبة، تشغّلها أو تطفّيها وملفاتها ما تنمسح.", "“Your mods” are the ones you put in for this game: turn them on or off, their files are never deleted.") + "\n\n"
             + Lang.Tr("و«مودات المتجر» من متجر Lichii نفسه، شكراً لـ zortos293 وفريق Lichii: تنزل لهاللعبة بس، وتشيلها من هنا متى ما بغيت.",
                 "“Store mods” come from Lichii's own store (thanks to zortos293 and the Lichii team): they are for this game only and come out from here whenever you like.");
+        if (ModNow is { Source: "fps60", Tag: StoreMod fm } && PageFocus == FocusRows)
+            return Lang.Tr("يثبّت مود الـ60 إطار من المتجر لهاللعبة بضغطة وحدة، ونفس الضغطة تشيله. يشتغل من أول ما تفتح اللعبة.", "Installs the store's 60 FPS mod for this game in one press; the same press takes it out. It works from the next start of the game.")
+                + "\n\n" + ModFit(fm, true) + "\n\n"
+                + Lang.Tr("المود: ", "The mod: ") + Iso(fm.Name) + (fm.Author != "" ? Lang.Tr("  ·  من: ", "  ·  By: ") + Iso(fm.Author) : "") + "  ·  " + (fm.Source == "github" ? "GitHub" : fm.Source == "gamebanana" ? "GameBanana" : Lang.Tr("متجر Lichii", "Lichii's store")) + Lang.Tr("، عن طريق متجر Lichii", ", through Lichii's store") + "\n\n"
+                + Lang.Tr("وأكواد الإطارات حقت المجتمع (Community) تنطفي معه، عشان ما يشتغلون الاثنين مع بعض. لو صار شي غريب في اللعبة طفّه من هنا.", "The community's frame-rate cheats (Community) are switched off with it, so the two never run together. If the game looks wrong, turn it off here.");
+        if (ModNow is { Source: "filter" } && PageFocus == FocusRows)
+            return Lang.Tr("يبيّن مودات المتجر من نوع واحد بس. ◀ ▶ أو ✕ يغيّر النوع، و«الكل» يرجّعها كلها. الأنواع هي اللي عند المتجر لهاللعبة، وموداتك تبقى فوق دايم.",
+                "Shows the store's mods of one type only. ◀ ▶ or ✕ changes the type; All brings every one back. The types are the ones the store has for this game, and your own mods always stay on top.");
         if (ModNow is { Source: "add" } && PageFocus == FocusRows)
             return Lang.Tr("عندك مود في ملف (zip أو rar أو 7z)؟ اختره من جهازك ويصير مع مودات هاللعبة. لازم يكون فيه مجلد exefs أو romfs. وتقدر تطفّيه بعدين من هنا وملفاته تبقى.",
                 "Have a mod in a file (zip, rar or 7z)? Pick it on this PC and it joins this game's mods. It needs an exefs or romfs folder inside. You can turn it off here later and its files stay.");
@@ -440,6 +506,8 @@ public sealed partial class LibraryView
     string ModsUnder(int n)
     {
         if (ModNow is not { } m || m.Source == "add") return "";
+        if (m.Source == "filter") return Lang.Tr("◀ ▶ يغيّر النوع.", "◀ ▶ changes the type.");
+        if (m.Source == "fps60") return Lang.Tr("✕ يثبّته أو يشيله.", "✕ installs it or takes it out.");
         if (m.Source == "own" && ModList!.Count(x => x is { Source: "own", Type: "cheats" }) is > 0 and var ck)
         {
             int own = ModList!.Count(x => x.Source == "own");
@@ -458,7 +526,7 @@ public sealed partial class LibraryView
         if (l == null) { o.Add(new('n', -1, Info.ModsWhy != "" ? Info.ModsWhy : ps3 ? Lang.Tr("يدوّر على باتشات RPCS3…", "Looking for RPCS3's patches…") : li ? Lang.Tr("يشوف موداتك…", "Looking at your mods…") : Lang.Tr("يدوّر على حزم Cemu…", "Looking for Cemu's packs…"))); return o; }
         void Section(bool mine, string title)
         {
-            var s = l.Where(m => Mine(m) == mine && m.Source != "add").ToList(); int on = s.Count(m => m.Installed);
+            var s = l.Where(m => Mine(m) == mine && m.Source != "add" && !Extra(m)).ToList(); int on = s.Count(m => m.Installed);
             o.Add(new('h', -1, title, s.Count == 0 ? "" : li && !mine ? Lang.Tr($"{on} من {s.Count} مثبّتة", $"{on} of {s.Count} installed") : Lang.Tr($"{on} من {s.Count} شغّالة", $"{on} of {s.Count} on")));
             if (mine && s.Count == 0) o.Add(new('n', -1, Lang.Tr("ما عندك مودات لهاللعبة للحين.", "No mods of yours for this game yet.")));
             if (!mine && li && s.Count == 0) o.Add(new('n', -1, Info.ModsComing ? Lang.Tr("يجيب المودات من متجر Lichii…", "Getting the mods from Lichii's store…") : Info.ModsWhy != "" ? Info.ModsWhy : Lang.Tr("ما فيه مودات لهاللعبة في متجر Lichii للحين.", "Lichii's store has no mods for this game yet.")));
@@ -469,7 +537,7 @@ public sealed partial class LibraryView
         return o;
     }
     const double ModTitleH = 50;   // (room under the words for the ring of a chosen row)
-    double ModLineH(ModLine l, double width) => l.Kind == 'r' ? Ds.RowH * U : l.Kind == 'h' ? ModTitleH * U : NoteText(l.Text, width).Height + 18 * U;
+    double ModLineH(ModLine l, double width) => l.Kind == 'r' ? (ModCardAt(PageView.Mods, l.I) ? ModCardH : Ds.RowH) * U : l.Kind == 'h' ? ModTitleH * U : NoteText(l.Text, width).Height + 18 * U;
     FormattedText NoteText(string s, double width) => T(s, Ds.Small * UT, Th.Text2, width - 48 * U, 2, Regular);
     /// the lines that fit, with the chosen row (and the title over it, when it is a section's first) among them; shown: the rows and where they go
     void ModSections(DrawingContext dc, Rect area, int sel, List<(int i, double y, bool first)> shown, out int fit)
