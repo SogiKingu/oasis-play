@@ -197,7 +197,7 @@ public sealed partial class LibraryWindow
         }
         try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
         blocking.TryRemove("who", out _); Read();
-        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("bios")) MoreBios(); if (!FakeJob("covers")) OldCovers();
+        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("bios")) MoreBios(); if (!FakeJob("videos")) OldVideos(); if (!FakeJob("covers")) OldCovers();
     }
     /// once: the wrong covers left from before 0.27.3 put right behind the games (Setup/OldCovers.cs); it waits while a game is played
     void OldCovers() => new Thread(() =>
@@ -232,6 +232,23 @@ public sealed partial class LibraryWindow
         }
         catch (Exception e) { Ui.Log("BIOS import: " + e.Message); }
     }) { IsBackground = true, Name = "more BIOS", Priority = ThreadPriority.BelowNormal }.Start();
+    /// once: the videos the player had in EmuDeck, RetroDECK or ES-DE (Setup/VideoImport.cs); it waits while a game is played
+    void OldVideos() => new Thread(() =>
+    {
+        bool closed = false; Dispatcher.UIThread.Post(() => Closed += (_, _) => closed = true);
+        bool Wait() { while (!closed && (running != null || Starting)) Thread.Sleep(2000); return !closed; }
+        try
+        {
+            for (int i = 0; i < 12 && !closed; i++) Thread.Sleep(1000); if (!Wait()) return;
+            string Count(int c) => Lang.Num(c, "فيديو واحد", "فيديوهين", "فيديوهات", "فيديو", "video", "videos");
+            int n = Setup.VideoImport.Once(Ui.Log, Wait, (c, size) => Notify(Lang.Tr($"ننسخ {Count(c)} لألعابك من برنامجك القديم، {Setup.BiosImport.Mb(size)} ميجا. كمّل لعبك عادي", $"Copying {Count(c)} for your games from the program you used before, {Setup.BiosImport.Mb(size)} MB. Play on as usual")));
+            if (n == 0 || closed) return;
+            Videos.Forget(); Dispatcher.UIThread.Post(() => v.InvalidateVisual());
+            Notify(Lang.Tr($"أضفنا {Count(n)} لألعابك من برنامجك القديم. ", $"Added {Count(n)} for your games from the program you used before. ")
+                + (Videos.On ? Lang.Tr("وقف على اللعبة ثانية ويشتغل الفيديو", "Stay on a game for a second and it plays") : Lang.Tr("تشغّلها من الإعدادات، الشكل والواجهة", "Settings, Look turns them on")));
+        }
+        catch (Exception e) { Ui.Log("videos from before: " + e.Message); }
+    }) { IsBackground = true, Name = "old videos", Priority = ThreadPriority.BelowNormal }.Start();
     static bool FakeJob(string job) { var f = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? ""; return f == "1" || f.Split(',').Contains(job); }
     static readonly long listsAtStart = ListsStamp();
 
@@ -308,7 +325,7 @@ public sealed partial class LibraryWindow
     void TryReload()
     {
         if (!reloadWanted || running != null || settingsShown || settingsGate || v.MenuOpen || v.InPage || v.Query != null || v.Busy != null || card.Asking || Starting) return;
-        reloadWanted = false; Reload();
+        reloadWanted = false; Videos.Forget(); Reload();
         try { v.PlayerName = Players.Current().name ?? ""; } catch { }
         Ui.Log("library: read again after the start's jobs");
     }
@@ -413,7 +430,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
                 if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
                     Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
             }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
-        Timing.Mark("jobs: all done"); if (!Fake("bios")) MoreBios(); if (!Fake("covers")) OldCovers();
+        Timing.Mark("jobs: all done"); if (!Fake("bios")) MoreBios(); if (!Fake("videos")) OldVideos(); if (!Fake("covers")) OldCovers();
     }
 
     /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)

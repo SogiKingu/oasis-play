@@ -286,7 +286,7 @@ foreach ($s in $systems) {
               ($f.BaseName -match ' - (AR|Mod)$' -and $bases.ContainsKey(($f.BaseName -replace ' - (AR|Mod)$', ''))) -or   # translated / modded copy: the launcher asks which version when the game itself is started (a copy with no game stays a game)
               $regionHide.ContainsKey($f.FullName.ToLower()) -or   # another region of a game shown once (regions.ps1)
               ($s[0] -eq 'ps3' -and $f.Extension -eq '.iso' -and (Test-Path -LiteralPath (Join-Path $f.DirectoryName $f.BaseName) -PathType Container))   # a PS3 ISO beside the same game as a folder: the folder is listed
-    $nm = if ($f.Extension -eq '.game') { $f.BaseName } elseif ($s[0] -eq 'segacd') { Clean $f.Directory.Name } else { Clean $f.BaseName }
+    $nm = if ($f.Extension -eq '.game') { $f.BaseName } elseif ($s[0] -eq 'segacd' -and $f.DirectoryName -ne $dir) { Clean $f.Directory.Name } else { Clean $f.BaseName }
     $extra = $metaMap["$($s[0])|$($f.Name)"]
     if ($extra -and $extra.name) { $nm = $extra.name }
     [void]$gl.AppendLine('  <game>')

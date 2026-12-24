@@ -1381,8 +1381,9 @@ public partial class SettingsView : UserControl
                 Tr("✓ المفضلة وعدد مرات اللعب", "✓ Favorites and play counts"),
                 Tr("✓ حساب الإنجازات لو كان مسجّل فيه", "✓ Your achievements account, if you were signed in"),
                 Tr("✓ تحديثات وإضافات Wii U والسويتش، ومودات السويتش: مثل اختيارك فوق", "✓ Wii U and Switch updates and DLC, Switch mods: as you chose above"),
-                Tr("✗ الصور والفيديو: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي", "✗ Pictures and videos: we download ours, with Arabic names and descriptions"),
-                Tr("✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة", "✗ Emulator settings: ours are set up for you") })
+                f.Kind is "emudeck" or "retrodeck" or "esde" ? Tr("✓ فيديوهات الألعاب: نجيبها أول ما تفتح Oasis Play، والأصل يبقى مكانه", "✓ Games' videos: brought in when you first open Oasis Play, the originals stay") : "",
+                Tr("✗ الصور: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي", "✗ Pictures: we download ours, with Arabic names and descriptions"),
+                Tr("✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة", "✗ Emulator settings: ours are set up for you") }.Where(w => w != ""))
                 Text(what, w + L, 13, Gray, false, "0,1,0,0").TextWrapping = TextWrapping.Wrap;
             // the games it put in Steam one by one start it, not Oasis Play: said, not changed
             var inSteam = f.Kind is "emudeck" or "retrodeck" ? Migrate.SteamGames(f.Home, f.Name) : 0;

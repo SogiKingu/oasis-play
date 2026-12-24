@@ -35,11 +35,13 @@ public sealed partial class LibraryView
         var shotR = new Rect(inner.X, y, inner.Width, inner.Width * 9 / 16);
         if ((game.Shot ?? game.Title ?? game.Cover) is { } pic) { using (dc.PushClip(new RoundedRect(shotR, Ds.RCard * U))) Faded(dc, "grid " + s.Name, pic, shotR, fill: true); }
         else dc.DrawRectangle(Br(A(Th.Text, 0.06)), null, shotR, Ds.RCard * U, Ds.RCard * U);
+        double clipOn = 0; using (dc.PushClip(new RoundedRect(shotR, Ds.RCard * U))) clipOn = GameVideo(dc, game, shotR);   // (LibraryVideo.cs)
         // (as the mockup: the cover on the picture's bottom corner at the start side, when the picture is another one; wholly INSIDE the
         // picture: it hung under it before and the game's name, under the picture at the same side, was written over it)
         double picBottom = shotR.Bottom;
-        if (game.Cover is { } gc && (game.Shot ?? game.Title) != null)
+        if (game.Cover is { } gc && (game.Shot ?? game.Title) != null && clipOn < 1)   // (it goes away while a video plays: it covered a corner of it)
         {
+            using var going = clipOn > 0 ? dc.PushOpacity(1 - clipOn) : default(DrawingContext.PushedState?);
             double inset = 12 * U, cvh = shotR.Height * 0.6, cvw = cvh * 0.75;
             var cvr = new Rect(Rtl ? shotR.Right - inset - cvw : shotR.X + inset, shotR.Bottom - inset - cvh, cvw, cvh);
             dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, cvr.Translate(new Vector(0, 4 * U)).Inflate(2 * U), 9 * U, 9 * U);
@@ -357,7 +359,7 @@ public sealed partial class LibraryView
             var head = T(games.Any(g => g.LastPlayed != "") ? Lang.Tr("آخر ما لعبت", "Last played") : Lang.Tr("من ألعابه", "Some of its games"), Ds.Small * UT, Th.Text2, 0, 1, Medium);
             var bigR = E(endM, my, mw, bigH);
             if (my - 34 > top) dc.DrawText(head, new Point(Rtl ? bigR.Right - head.Width : bigR.X, (my - 34) * U));
-            ArtCard(dc, "wheel 0", games[0], bigR, Ds.RBox * U, true); Hit(bigR, HitKind.SysGame, 0);
+            ArtCard(dc, "wheel 0", games[0], bigR, Ds.RBox * U, true, video: true); Hit(bigR, HitKind.SysGame, 0);
             for (int i = 1; i < games.Count; i++)
             {
                 // (the second one under the big one's start side, the third beside it)

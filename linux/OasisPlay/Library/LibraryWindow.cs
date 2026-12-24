@@ -305,6 +305,7 @@ public sealed partial class LibraryWindow : Window
         if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
         // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
         bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && ++glitterTick % 2 == 0;
+        if (v.VideoTick(VideoMay)) v.InvalidateVisual();   // (a game's video: LibraryVideo.cs)
         if (settingsShown ? glitter : glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();   // (Settings shown: the bar and the desert with its glitter, under Settings' see-through layer)
     }
     int glitterTick;
@@ -842,7 +843,10 @@ public sealed partial class LibraryWindow : Window
                 if (tabs.Count > 1) l.Add((shoulders, Lang.Tr("الأقسام", "Tabs")));
                 l.Add(("△", fav)); break;
             case LibraryView.FocusCover:
-                l.Add(("✕", Lang.Tr("دوّر على صورها من جديد", "Look for its pictures again"))); l.Add(("▼", fav));
+                l.Add(("✕", Lang.Tr("دوّر على صورها من جديد", "Look for its pictures again"))); l.Add(("▼", fav)); l.Add((LeftRight, Lang.Tr("فيديو اللعبة", "The game's video")));
+                break;
+            case LibraryView.FocusVideo:
+                l.Add(("✕", Lang.Tr("فيديو اللعبة", "The game's video"))); l.Add(("▼", fav));
                 break;
             case LibraryView.FocusFav:
                 l.Add(("✕", fav)); l.Add(("▼", Lang.Tr("العب", "Play"))); l.Add(("▲", Lang.Tr("الغلاف غلط؟", "Wrong cover?")));

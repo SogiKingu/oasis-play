@@ -401,6 +401,7 @@ public static class Program
             return 0;
         }
         if (args.FirstOrDefault() == "bios-import") { AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting(); return Setup.BiosImport.Cli(args); }   // oasis-play bios-import --root <root> [--from <BIOS folder>]... (the packed catalog)
+        if (args.FirstOrDefault() == "video-import") return Setup.VideoImport.Cli(args);   // the videos of the program used before (VideoImport.cs; tests)
         if (args.FirstOrDefault() == "migrate") return Setup.Migrate.Cli(args);   // oasis-play migrate --root <root> --from <their games folder> --how keep|copy|move (Windows Install-Steps.ps1), or --ra
         if (args.FirstOrDefault() == "import-saves")   // oasis-play import-saves [--extra <folder>] [--go]: the saves from emulators of before (the Saves page), --go copies them in
         {

@@ -122,7 +122,7 @@ public sealed partial class LibraryView
         double picH = shown == null ? 0 : Math.Min(bandH, 470), picW = picH * 16 / 9;
         if (picW > (cw - 2 * side) * 0.48) { picW = (cw - 2 * side) * 0.48; picH = picW * 9 / 16; }
         if (picH < 150) picW = picH = 0;
-        if (picW > 0) ArtCard(dc, "stage " + cur.Name, shown!, E(side, top + (bandH - picH) / 2, picW, picH), Ds.RBox * U, true);
+        if (picW > 0) ArtCard(dc, "stage " + cur.Name, shown!, E(side, top + (bandH - picH) / 2, picW, picH), Ds.RBox * U, true, video: true);
 
         // the words, about the game chosen under them (his ask, 0.32.0: they were about the console): the console and how many games as a
         // small line, the game's name, its facts and its story (as many lines as the room has). No games: the tile's own words
@@ -199,7 +199,7 @@ public sealed partial class LibraryView
 
     /// a game's picture in a rounded card (its screenshot, else its title screen; only a cover: whole, in the middle), fading from the
     /// one before in the same place; caption: its name on a dark strip at the bottom, and when it was played last
-    void ArtCard(DrawingContext dc, string place, LibGame g, Rect box, double r, bool caption)
+    void ArtCard(DrawingContext dc, string place, LibGame g, Rect box, double r, bool caption, bool video = false)
     {
         dc.DrawRectangle(Br(Color.FromArgb(70, 0, 0, 0)), null, box.Translate(new Vector(0, 5 * U)), r, r);
         using (dc.PushClip(new RoundedRect(box, r)))
@@ -209,6 +209,7 @@ public sealed partial class LibraryView
             else if (g.Cover is { } cv) Faded(dc, place, cv, box.Deflate(12 * U), fill: false, slow: false);
             else if ((g.From ?? g.Group) is { } own)   // (no picture of the game at all: its system's logo, faint, so the card is not an empty box)
                 using (dc.PushOpacity(0.35)) SysLogo(dc, own, box.Deflate(new Thickness(box.Width * 0.22, box.Height * 0.22)), 30000, false);
+            if (video) GameVideo(dc, g, box);   // (LibraryVideo.cs)
             if (caption)
             {
                 var lg = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };

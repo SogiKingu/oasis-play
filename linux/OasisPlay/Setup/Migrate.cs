@@ -8,7 +8,8 @@
 //   Switch  mods: Ryujinx's mods/contents/<id>/<mod>, the yuzu family's load/<id>/<mod> -> Lichii's load/<ID>/<mod>
 // how = the person's choice for the games: keep (a link to theirs, nothing copied, their program still has them), copy, move (cut: theirs
 // moved over). Nothing of ours is overwritten: a title or mod we have already stays as it is.
-// Not taken (on purpose): pictures and videos (ours are downloaded, with the Arabic names and descriptions), shader caches (made again),
+//   videos  ES-DE's: noted here, taken in on the first start when our game lists are there (VideoImport.cs)
+// Not taken (on purpose): pictures (ours are downloaded, with the Arabic names and descriptions), shader caches (made again),
 // their emulators' own settings, RetroArch's per-game overrides.
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -34,7 +35,7 @@ public static class Migrate
     public static void Run(string from, string how, Action<string> log)
     {
         if (how is not ("keep" or "copy" or "move")) how = "keep";
-        log($"Moving over from {from} ({how})");
+        log($"Moving over from {from} ({how})"); VideoImport.Later(from);
         try { Marks(from, log); } catch (Exception x) { log("   favorites: " + x.Message); }
         try { if (HaveCemu) WiiU(from, how, log); } catch (Exception x) { log("   Wii U updates and DLC: " + x.Message); }
         try { if (HaveLichii) SwitchMods(from, how, log); } catch (Exception x) { log("   Switch mods: " + x.Message); }

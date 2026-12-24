@@ -11,7 +11,9 @@
 **✨ الجديد**
 - «تكبير وتصغير» للبرنامج كله، مناسب للتلفزيون البعيد
 - زر Select في اليد أو F3 يفتحه، و L2 يصغّر و R2 يكبّر
+- فيديوهات للألعاب: اللي عندك من EmuDeck و ES-DE تجي لحالها
 - كيبورد على الشاشة لكل مكان فيه كتابة، بيد التحكم والماوس واللمس
+- فيديو اللعبة يشتغل بدون صوت لما توقف عليها ثانية، في «شبكة» و«منصة» و«عجلة». تضيف فيديو من جهازك من زر الكاميرا في صفحة اللعبة، وتطفيها أو تشغّلها من الإعدادات، الشكل والواجهة. على الأجهزة المحمولة مطفية من البداية عشان البطارية
 
 **🔧 تحسينات**
 - قائمة «صف»: اللعبة المختارة في نص الشاشة، والألعاب تمشي يمين ويسار
@@ -29,6 +31,7 @@
 - إذا شبكت يد التحكم بعد ما يفتح البرنامج، صور الأزرار تصير حقت يدك
 - وضع الألعاب حق Steam: إذا زر القائمة حقك هو Select مع Start يظل على اختيارك، والتلميح أول اللعبة يقول لك الزر اللي اخترته
 - صفحة يد التحكم في الإعدادات تقول لك إذا زر Share أو التاتش باد في يدك يفتح القائمة بعد، مع صورته
+- ألعاب Sega CD اللي مو داخل مجلد لحالها كانت تطلع كلها باسم الجهاز في ويندوز، والحين كل لعبة باسمها
 - أغلفة قديمة كانت لجزء ثاني من نفس السلسلة، مثل Resident Evil 0 بغلاف الجزء الأول: البرنامج يصلحها لحاله مرة وحدة وأنت على النت، والقديم ينحفظ في مجلد Backup، والصور اللي أنت حاطها ما يلمسها
 - ألعاب ما كان ينلقى لها غلاف مع إنه موجود، مثل Resident Evil 2 على بلايستيشن 1
 
@@ -41,7 +44,9 @@ For **Windows** and **Linux**.
 **✨ New**
 - Bigger or smaller, for the whole program: good for a far TV
 - Select on the controller, or F3, opens it: L2 smaller, R2 bigger
+- Videos for games: the ones you had in EmuDeck and ES-DE come over by themselves
 - A keyboard on the screen for every place you type, with the controller, the mouse or touch
+- A game's video plays without sound when you stay on it for a second, in Grid, Stage and Wheel. Add one from your PC with the camera button on the game's page; turn them off or on in Settings, Look and layout. On handhelds they start turned off, for the battery
 
 **🔧 Improvements**
 - The Row view: the chosen game is in the middle of the screen, and the games move left and right
@@ -59,6 +64,7 @@ For **Windows** and **Linux**.
 - A controller connected after Oasis Play opened gets its own button pictures
 - Steam's Game Mode: if your menu button is Select and Start, it stays that way, and the hint at the start of a game names the button you picked
 - The controller page in Settings says when your controller's Share button or touchpad opens the menu too, with its picture
+- Sega CD games not in a folder of their own all carried the console's name on Windows; each has its own name now
 - Old covers that belonged to another game of the same series, such as Resident Evil 0 with the first game's cover: put right once by itself while you are online. The old one is kept in the Backup folder, and pictures you put there yourself are not touched
 - Games whose cover was in the library but was not found, such as Resident Evil 2 on PlayStation 1
 

@@ -191,7 +191,7 @@ public sealed partial class LibraryView : Control
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Timing.Once("library: first frame drawn");
-        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false;
+        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false; vidAsked = false;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));

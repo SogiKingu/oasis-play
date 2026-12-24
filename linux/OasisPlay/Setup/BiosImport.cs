@@ -159,7 +159,7 @@ public static class BiosImport
     /// the setup's: the ticked programs' folders (none: only noted, so the look after an update does not take what was not wanted)
     public static void Setup(IEnumerable<string> folders, Action<string> log)
     {
-        var l = folders.Where(Directory.Exists).ToList(); bool full = false;
+        var l = folders.Where(Directory.Exists).ToList(); bool full = false; VideoImport.Fresh();
         try { if (l.Count > 0) full = Run(l, log).full; } catch (Exception x) { log("BIOS files: " + x.Message); }
         Mark(full);
     }

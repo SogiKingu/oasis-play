@@ -53,8 +53,15 @@ public sealed partial class LibraryWindow
                 break;
             case LibraryView.FocusCover:
                 if (b == Pads.Down) v.PageFocus = LibraryView.FocusFav;
-                else if (rows && sd == 1) EnterRows();
+                else if (sd == 1) v.PageFocus = LibraryView.FocusVideo;
                 else if (b == Pads.South) { ShowCoverFix(); return; }   // (LibraryCover.cs)
+                else if (b == Pads.West) { LeavePage(); return; }
+                break;
+            case LibraryView.FocusVideo:
+                if (b == Pads.Down) v.PageFocus = LibraryView.FocusFav;
+                else if (sd == -1) v.PageFocus = LibraryView.FocusCover;
+                else if (rows && sd == 1) EnterRows();
+                else if (b == Pads.South) { ShowVideo(); return; }   // (LibraryVideo.cs)
                 else if (b == Pads.West) { LeavePage(); return; }
                 break;
             case LibraryView.FocusFav:

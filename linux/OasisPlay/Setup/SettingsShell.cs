@@ -500,6 +500,11 @@ public partial class SettingsView
             try { if (mo.IsChecked == true) File.Delete(f); else { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "off"); } }
             catch (Exception e) { Ui.Log("settings: motion: " + e.Message); }
         };
+        // the games' own videos (Library/LibraryVideo.cs): on by default, off on a handheld
+        var vo = new CheckBox { IsChecked = Library.Videos.On };
+        KSwitchBox(p, Tr("فيديوهات الألعاب", "Games' videos"), Tr("إذا وقفت على لعبة لها فيديو، يشتغل بدون صوت مكان صورتها في «شبكة» و«منصة» و«عجلة». تضيف فيديو من صفحة اللعبة. على جهاز محمول ياخذ من البطارية.",
+            "When you stay on a game that has a video, it plays without sound in place of its picture in Grid, Stage and Wheel. Add one from the game's page. On a handheld it uses some battery."), vo);
+        vo.IsCheckedChanged += (_, _) => Library.Videos.Save(vo.IsChecked == true);
         IconLookBox(p);   // (Windows: the desktop's icon, night or day; WinExtras.cs)
         // the games' view (R3 / V switch it any time, LibraryViews.cs) and the one size rule (Design.cs): a computer screen at fixed
         // sizes, a TV growing with the screen; auto: a TV only from Steam's Big Picture / Game Mode or on a handheld

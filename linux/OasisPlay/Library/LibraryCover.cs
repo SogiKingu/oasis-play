@@ -38,7 +38,7 @@ public sealed partial class LibraryWindow
         if (coverLayer.Children.Count > 1) Drop(coverLayer.Children[1] as Control ?? coverLayer);
         Ui.Log($"library: wrong cover? {own.sys}/{own.rel}");
     }
-    void HideCover() { coverLayer.IsVisible = false; v.InvalidateVisual(); if (!settingsShown) v.Focus(); }
+    void HideCover() { if (videoCard) VideoGone(); coverLayer.IsVisible = false; v.InvalidateVisual(); if (!settingsShown) v.Focus(); }
 
     void BuildCover()
     {

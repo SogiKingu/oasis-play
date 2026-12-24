@@ -8,6 +8,7 @@
     <AssemblyName>oasis-play</AssemblyName>
     <RootNamespace>OasisPlay</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>   <!-- (the videos' frames: Library/VideoPlayer.cs) -->
     <!-- one file that runs by itself on Linux (SteamOS, Bazzite, Mint, CachyOS): nothing to install -->
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>

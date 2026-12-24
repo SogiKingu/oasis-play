@@ -34,7 +34,7 @@ public sealed partial class LibraryWindow
             KeysUsed(true);   // (a hand on the mouse: the bar shows the keys and Exit before the first click)
             var at = v.HitAt(p);
             v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;
-            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.PageButton, i: 3 } ? LibraryView.HoverBack : at is { kind: Hit.Top } ht ? 10000 + ht.i : at is { kind: Hit.OptArrow } ha ? 30000 + ha.i : at is { kind: Hit.ModOptArrow } hm ? 40000 + hm.i : -1;
+            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.PageButton, i: 3 } ? LibraryView.HoverBack : at is { kind: Hit.PageButton, i: 4 } ? LibraryView.HoverFilm : at is { kind: Hit.Top } ht ? 10000 + ht.i : at is { kind: Hit.OptArrow } ha ? 30000 + ha.i : at is { kind: Hit.ModOptArrow } hm ? 40000 + hm.i : -1;
             foreach (var (box, pad) in v.StateHits) if (box.Contains(p)) { hov = 20000 + pad; v.Cursor = Hand; }   // (a state's button: LibraryStates.cs)
             if (hov != v.Hover) { v.Hover = hov; v.TipQuiet = -1; v.InvalidateVisual(); }
         };
@@ -106,6 +106,7 @@ public sealed partial class LibraryWindow
             case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
             case Hit.PageButton when h.i == 0: v.PageFocus = 0; Press(Pads.South); break;   // (Play)
             case Hit.PageButton when h.i == 2: v.PageFocus = LibraryView.FocusCover; ShowCoverFix(); break;   // («الغلاف غلط؟», LibraryCover.cs)
+            case Hit.PageButton when h.i == 4: v.PageFocus = LibraryView.FocusVideo; ShowVideo(); break;   // (the game's video, LibraryVideo.cs)
             case Hit.PageButton when h.i == 3: if (v.View == PageView.Manual) Press(Pads.East); else LeavePage(); break;   // («رجوع»)
             case Hit.PageButton: if (v.CurSystem is { } fs && v.CurGame is { } fg) Favorite(fs, fg); break;
             case Hit.PageTab: ShowTab((PageView)h.i); v.OptSel = 0; SetHelp(); break;
