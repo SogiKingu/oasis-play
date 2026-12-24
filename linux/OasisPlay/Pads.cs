@@ -292,7 +292,27 @@ public static class Pads
     }
     /// touch (a touchpad), share (a Share / Capture button, any maker), sticks (any other: L3+R3 held), none (none of the three:
     /// older than PS2-era pads, not supported: it plays, but cannot open our menu). L3+R3 held opens the menu on every pad whose sticks click.
-    public static string MenuMode(Pad? p) => MenuButton == "startselect" ? "startselect" : p is { BuiltIn: true } ? "sticks" : p != null && MenuButton == "home" && p.HasGuide ? "home" : OwnMode(p);
+    public static string MenuMode(Pad? p) => MenuButton == "startselect" ? "startselect" : p is { BuiltIn: true } ? "sticks" : p != null && MenuButton == "home" && p.HasGuide ? "home"
+        : p is { HasStickClicks: true } && MenuButton == "sticks" && !(OwnPicked && ExtraWays) ? "sticks" : OwnMode(p);   // (both sticks picked: they are what the hint names, not the touchpad / Share, which still open it)
+    /// the touchpad / Share that open the menu as well as the button MenuMode names: "touch", "share", or "" when there is none (or it is off)
+    public static string AlsoMode(Pad? p) => p != null && !OnlyChosen(p) && OwnMode(p) is "touch" or "share" && OwnMode(p) != MenuMode(p) ? OwnMode(p) : "";
+    /// the touchpad / Share was the one pressed in the controller check: saved as "sticks" (the way every pad has) with "own": true; a check
+    /// done before that was written down has it in its own file (pad-check.txt: "picked=share")
+    public static bool OwnPicked => GameMenu == null && (ownPicked ??= ReadOwn());
+    static bool? ownPicked;
+    static bool ReadOwn()
+    {
+        try
+        {
+            var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json")));
+            if ((string?)j?["button"] != "sticks") return false;
+            if ((bool?)j["own"] is { } o) return o;
+            return System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Setup.PadCheck.DoneFile), @"^picked=(touch|share)\b");
+        }
+        catch { return false; }
+    }
+    /// read again: Settings or the controller check, in this same program, wrote them
+    public static void RereadMenu() { menuButton = null; ownPicked = extraWays = closeCombo = null; }
     /// the pad's own second way, whatever the player chose (the touchpad and Share keep opening the menu too)
     public static string OwnMode(Pad? p) => p == null || p.HasTouchpad ? "touch" : Kind(p) == "xboxseries" || p.HasShare ? "share" : p.HasStickClicks ? "sticks" : "none";
     /// the button the player chose for our menu (<root>/Tools/menu-button.json, the same file as on Windows): home (the Home button, the default)
@@ -321,8 +341,9 @@ public static class Pads
     static string? menuButton;
     static string ReadMenuButton()
     {
-        if (SteamGameMode) return "sticks";
+        // (Game Mode takes only Home: Select+Start and the sticks picked before stay there too. It answered L3+R3 before the file was read)
         try { var j = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "menu-button.json"))); if ((string?)j?["button"] is { } b && b is "sticks" or "startselect") return b; } catch { }   // (startselect: Select+Start pressed together and let go)
+        if (SteamGameMode) return "sticks";
         // Steam open on the desktop (Bazzite's and SteamOS' desktop, any PC): its Home button opens Steam as well, and a pad with a Home
         // button had no other way to our menu. Until the player picks Home in the first-start check (Setup/PadCheck.cs), L3+R3 then
         if (!File.Exists(Setup.PadCheck.DoneFile) && SteamRunning()) { Ui.Log("menu: Steam is open and the Home button is its own: L3+R3 (and the touchpad / Share)"); return "sticks"; }
@@ -355,7 +376,14 @@ public static class Pads
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;
     public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }
-    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault();
+    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault() ?? fakeLead.Value;
+    /// a made-up pad, never read, for a picture or the words with no controller here: OASIS_FAKE_LEAD=xboxseries | ps5 (a real one connected wins)
+    static readonly Lazy<Pad?> fakeLead = new(() => Environment.GetEnvironmentVariable("OASIS_FAKE_LEAD") switch
+    {
+        "xboxseries" => new Pad { Name = "Xbox Wireless Controller", Vendor = 0x045E, Product = 0x0B13, HasGuide = true, HasStickClicks = true, HasShare = true },
+        "ps5" => new Pad { Name = "DualSense Wireless Controller", Vendor = 0x054C, Product = 0x0CE6, HasTouchpad = true, HasGuide = true, HasStickClicks = true },
+        _ => null
+    });
 
     /// the players' pads in player order (set after "who's playing"); null = the order SDL lists them
     public static uint[]? Order;

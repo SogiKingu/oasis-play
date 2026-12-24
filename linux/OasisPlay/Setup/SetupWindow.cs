@@ -258,10 +258,14 @@ public partial class SettingsView : UserControl
     {
         if (padIdle is { } pi && pi != IdlePads.Saved) IdlePads.Save(pi);
         if (menuExtra != null) { Directory.CreateDirectory(Path.GetDirectoryName(Pads.ExtraOffFile)!); if (menuExtra.IsChecked == true) File.Delete(Pads.ExtraOffFile); else File.WriteAllText(Pads.ExtraOffFile, "only the menu button picked in Settings\n"); }
-        if (menuSticks == null || Pads.SteamGameMode) return;   // (Game Mode shows L3+R3 without asking: what the person picked for the desktop stays)
+        Pads.RereadMenu();   // (the controller's test and the menu's words in this same program)
+        if (menuSticks == null) return;
+        string was = MenuButtonSaved(), now = menuSticks.IsChecked == true ? "sticks" : menuSS?.IsChecked == true ? "startselect" : "home";
+        if (now == was && File.Exists(MenuButtonFile)) return;   // (the same: the file stays, with the touchpad / Share picked in the controller check)
+        if (Pads.SteamGameMode && was == "home" && now == "sticks") return;   // (Game Mode shows L3+R3 in Home's place without asking: Home stays the desktop's)
         if (menuSticks.IsChecked != true && menuHome?.IsChecked != true && menuSS?.IsChecked != true) return;   // (neither card: the controller check's pick stays)
         Directory.CreateDirectory(Path.GetDirectoryName(MenuButtonFile)!);
-        File.WriteAllText(MenuButtonFile, $"{{ \"button\": \"{(menuSticks.IsChecked == true ? "sticks" : menuSS?.IsChecked == true ? "startselect" : "home")}\" }}\n");
+        File.WriteAllText(MenuButtonFile, $"{{ \"button\": \"{now}\", \"own\": false }}\n"); Pads.RereadMenu();
     }
     /// one choice of the menu button: a card with a round choice, its pictures, its name and a line; a teal frame on the one picked
     RadioButton MenuCard(Panel host, Control icons, string title, string desc, bool on, bool enabled)
@@ -685,7 +689,7 @@ public partial class SettingsView : UserControl
                 else try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck", "--root", Paths.Root } })?.WaitForExit()); }   // (--root: Windows finds the install by it)
                 catch (Exception x) { Ui.Log("pad check: " + x.Message); }
                 PadNav.Hold = false;
-                if (!Pads.SteamGameMode) { var now = MenuButtonSaved(); menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
+                { var now = MenuButtonSaved(); if (now == "home" && Pads.SteamGameMode) now = "sticks"; menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
             }));
             // "The controller and Steam" (SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is on this PC
             if (SteamHelp.SteamHere) chips.Children.Add(KChip(0xf059, Tr("اليد وSteam", "Controller and Steam"), () => _ = new SteamHelp(false).ShowDialog(Win)));
@@ -715,11 +719,16 @@ public partial class SettingsView : UserControl
             menuExtra = new CheckBox { IsChecked = !File.Exists(Pads.ExtraOffFile) };
             // (a handheld's own controller, ROG Ally and the like: its sticks are that second way when Select and Start are picked)
             bool handheldPad = Pads.LeaderPad() is { BuiltIn: true };
-            SwRow(exBox, handheldPad ? Tr("العصاتين يفتحون القائمة بعد", "Both sticks open the menu too") : Tr("التاتش باد وزر Share يفتحون القائمة بعد", "The touchpad and Share open the menu too"),
+            // (the connected controller's own one by its name and picture: Share on an Xbox Series pad, the touchpad on a PlayStation one)
+            string own = Pads.LeaderPad() is { } lp && !handheldPad ? Pads.OwnMode(lp) : "";
+            SwRow(exBox, own == "share" ? Tr("زر Share في يدك يفتح القائمة بعد", "Your controller's Share button opens the menu too") : own == "touch" ? Tr("التاتش باد في يدك يفتح القائمة بعد", "Your controller's touchpad opens the menu too") : handheldPad ? Tr("العصاتين يفتحون القائمة بعد", "Both sticks open the menu too") : Tr("التاتش باد وزر Share يفتحون القائمة بعد", "The touchpad and Share open the menu too"),
                 handheldPad ? Tr("مع Select وStart لو اخترتهم. اطفيه إذا لعبة تحتاج العصاتين مع بعض، وتظل القائمة على Select وStart بس. ولكل لعبة تقدر تختار زرها من «إعدادات اللعبة».",
                                  "As well as Select and Start when you pick them. Turn it off if a game needs both sticks together: the menu stays on Select and Start only. Each game can have its own in its Game settings.")
+                : own == "share" ? Tr("مع الزر اللي اخترته، عشان لو Steam أو برنامج ثاني أخذ زر الهوم يظل عندك طريقة. اطفيه إذا تبي زر Share للعبة بس. ولكل لعبة تقدر تختار زرها من «إعدادات اللعبة».",
+                   "As well as the button you picked, so you still have a way if Steam or another program takes the Home button. Turn it off to keep Share for the game. Each game can have its own in its Game settings.")
                 : Tr("مع الزر اللي اخترته، عشان لو Steam أو برنامج ثاني أخذ زر الهوم يظل عندك طريقة. اطفيه إذا تبي اللمس للعبة بس. ولكل لعبة تقدر تختار زرها من «إعدادات اللعبة».",
-                   "As well as the button you picked, so you still have a way if Steam or another program takes the Home button. Turn it off to keep the touchpad for the game. Each game can have its own in its Game settings."), menuExtra);
+                   "As well as the button you picked, so you still have a way if Steam or another program takes the Home button. Turn it off to keep the touchpad for the game. Each game can have its own in its Game settings."), menuExtra,
+                own == "share" ? KKeys("xbox", new[] { "share" }, 36) : own == "touch" ? KKeys(padSet, new[] { "touchpad" }, 36) : null);
             // the keyboard's own shortcut for the same menu (Windows: Pads.cs MenuKey, Linux: Launcher.cs MenuKeyboard): Ctrl + Shift + M
             var kb = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; mbx.Children.Add(kb);
             var caps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center };
@@ -2249,6 +2258,8 @@ public partial class SettingsView : UserControl
         var sf = a.SkipWhile(x => x != "--savefolder").Skip(1).FirstOrDefault(); if (sf != null) saveBox.Text = sf;
         var sv = a.SkipWhile(x => x != "--saves").Skip(1).FirstOrDefault(); if (sv != null && saveRadios.TryGetValue(sv, out var svr)) svr.IsChecked = true;
         if (pg is "saves" or "saves:end") { BuildPages(); at = pages.IndexOf(pSaves); ShowPage(); ShowSaveChecks(); if (pg == "saves:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Vector(0, this.sv.Extent.Height), TimeSpan.FromSeconds(3)); }   // saves:end: its bottom (the saves from before; with --shot-wait 4000)
+        if (pg == "pad" && settings && a.SkipWhile(x => x != "--menu-save").Skip(1).FirstOrDefault() is { } ms)   // test: --page pad --menu-save sticks|startselect|same: picked and saved as the Save button does
+            Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (ms == "sticks") menuSticks!.IsChecked = true; else if (ms == "startselect") menuSS!.IsChecked = true; SaveMenuButton(); }, TimeSpan.FromMilliseconds(500));
         if (pg is "pad" or "pad:end" && settings) { OpenFor(pPad); if (pg == "pad:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page pad[:end]: the controller page (the menu look at the end)
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page

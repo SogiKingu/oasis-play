@@ -197,8 +197,25 @@ public sealed partial class LibraryWindow
         }
         try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
         blocking.TryRemove("who", out _); Read();
-        OasisPlay.Start.After(); Timing.Mark("jobs: all done");
+        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); OldCovers();
     }
+    /// once: the wrong covers left from before 0.27.3 put right behind the games (Setup/OldCovers.cs); it waits while a game is played
+    void OldCovers() => new Thread(() =>
+    {
+        bool closed = false; Dispatcher.UIThread.Post(() => Closed += (_, _) => closed = true);
+        bool Wait() { while (!closed && (running != null || Starting)) Thread.Sleep(2000); return !closed; }
+        try
+        {
+            for (int i = 0; i < 20 && !closed; i++) Thread.Sleep(1000);   // (the start's own work first)
+            int n = Setup.OldCovers.Run(Ui.Log, Wait); if (n == 0 || closed) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                foreach (var l in v.Systems) foreach (var g in l.Games) foreach (var f in new[] { g.Cover, g.Shot, g.Title }) Images.Forget(f);
+                reloadWanted = true; TryReload();
+            });
+        }
+        catch (Exception e) { Ui.Log("old covers: " + e.Message); }
+    }) { IsBackground = true, Name = "old covers", Priority = ThreadPriority.BelowNormal }.Start();
     static bool FakeJob(string job) { var f = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? ""; return f == "1" || f.Split(',').Contains(job); }
     static readonly long listsAtStart = ListsStamp();
 
@@ -380,7 +397,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
                 if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
                     Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
             }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
-        Timing.Mark("jobs: all done");
+        Timing.Mark("jobs: all done"); if (!fake) OldCovers();
     }
 
     /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)

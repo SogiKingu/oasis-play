@@ -69,6 +69,51 @@ public static class CoverFix
     /// only the cover away (still wrong after looking again): the game shows its name instead
     public static string? NoCover(string sys, string rel) => Swap(sys, rel, new[] { "covers" }, null);
 
+    // ---------------- the check of the old covers (OldCovers.cs)
+    static string Arabic(string sys, string kind, string b) => Path.Combine(Paths.Root, "Backup", "arabic-covers", sys, kind, b + ".png");
+    /// each file of a system's list and its name there (without the Arabic name added after it)
+    internal static Dictionary<string, string> ListNames(string sys)
+    {
+        var d = new Dictionary<string, string>();
+        try
+        {
+            foreach (var e in XDocument.Load(Path.Combine(EsData, "gamelists", sys, "gamelist.xml")).Root!.Elements("game"))
+            {
+                var n = (string?)e.Element("name") ?? ""; if (n.IndexOf(" · ", StringComparison.Ordinal) is > 0 and var dot) n = n[..dot];
+                d[((string?)e.Element("path") ?? "").Replace("./", "")] = n;
+            }
+        }
+        catch { }
+        return d;
+    }
+    /// the game's pictures of this kind that are this very picture (byte for byte); one with a label drawn on it (a translated copy) is known by its clean original
+    internal static List<string> Same(string sys, string kind, string b, string pic)
+    {
+        var want = File.ReadAllBytes(pic); bool Is(string f) { try { return new FileInfo(f).Length == want.Length && File.ReadAllBytes(f).AsSpan().SequenceEqual(want); } catch { return false; } }
+        var files = Pics.Files(Path.Combine(MediaDir, sys, kind), b); var orig = Arabic(sys, kind, b);
+        if (File.Exists(orig)) return Is(orig) ? files.Where(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)).ToList() : new();
+        return files.Where(Is).ToList();
+    }
+    /// another real picture of this kind beside those
+    internal static bool Other(string sys, string kind, string b, List<string> bad) => Pics.Files(Path.Combine(MediaDir, sys, kind), b).Any(f => !bad.Contains(f) && Media.IsPictureFile(f));
+    /// the wrong pictures (by kind) away, the new ones in from (<kind>.<type>) in their place; a kind with a right one beside the wrong one loses only the wrong one
+    internal static void Replace(string sys, string file, Dictionary<string, List<string>> bad, string from)
+    {
+        var b = Path.GetFileNameWithoutExtension(file); var whole = new List<string>(); var beside = new List<(string kind, string file)>();
+        foreach (var (kind, files) in bad) if (Other(sys, kind, b, files)) beside.AddRange(files.Select(f => (kind, f))); else whole.Add(kind);
+        if (whole.Count > 0) Swap(sys, file, whole, from);
+        foreach (var (kind, f) in beside)
+        {
+            var to = Path.Combine(Paths.Root, "Backup", "replaced-pictures", DateTime.Now.ToString("yyyyMMdd-HHmmss"), sys, kind); Directory.CreateDirectory(to);
+            File.Move(f, Path.Combine(to, Path.GetFileName(f)), true); Ui.Log($"cover fix: {sys}/{file}: the wrong one of two is in {to}");
+            // the multiplayer list's copy of it
+            var mm = Path.Combine(MediaDir, "multiplayer", kind); var mp = $"{sys} - {b}"; var mine = Pics.Find(Path.Combine(MediaDir, sys, kind), b);
+            var old = Pics.Files(mm, mp); if (old.Count == 0 || mine == null) continue;
+            foreach (var o in old) File.Delete(o);
+            File.Copy(mine, Path.Combine(mm, mp + Path.GetExtension(mine)), true);
+        }
+    }
+
     /// these kinds of the game's pictures moved to the backup, and the new ones (from: <kind>.<type>) put in; the folder they went to
     static string? Swap(string sys, string rel, IEnumerable<string> kinds, string? from)
     {

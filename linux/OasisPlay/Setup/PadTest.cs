@@ -146,6 +146,7 @@ public class PadTest : Window
         // [what, buttons (pictures), SDL buttons that must be held (-1 = R2 trigger)]
         var menu = mode switch { "startselect" => (Tr("فتح القائمة (اضغطهم مع بعض)", "Open the menu (press them together)"), new[] { "select", "options" }, new[] { Pads.Back, Pads.Start }), "home" => (Tr("فتح القائمة (زر الهوم)", "Open the menu (the Home button)"), new[] { "home" }, new[] { Pads.Guide }), "share" => (Tr("فتح القائمة", "Open the menu"), new[] { "share" }, new[] { Pads.Misc1 }), "sticks" => (Tr("فتح القائمة (اضغط العصاتين)", "Open the menu (press both sticks in)"), new[] { "l3", "r3" }, new[] { Pads.L3, Pads.R3 }), _ => (Tr("فتح القائمة", "Open the menu"), new[] { "touchpad" }, new[] { Pads.Touchpad }) };
         var list = new[] { menu, (Tr("حفظ الحالة", "Save state"), new[] { "select", "r1" }, new[] { Pads.Back, Pads.R1 }), (Tr("تحميل الحالة", "Load state"), new[] { "select", "l1" }, new[] { Pads.Back, Pads.L1 }), (Tr("تسريع اللعبة", "Fast forward"), new[] { "select", "r2" }, new[] { Pads.Back, -1 }), (Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)"), new[] { "select", "options" }, new[] { Pads.Back, Pads.Start }) }.ToList();
+        if (Pads.AlsoMode(pad) is { Length: > 0 } also) list.Insert(1, also == "share" ? (Tr("فتح القائمة بعد (زر Share)", "Opens the menu too (Share)"), new[] { "share" }, new[] { Pads.Misc1 }) : (Tr("فتح القائمة بعد (التاتش باد)", "Opens the menu too (the touchpad)"), new[] { "touchpad" }, new[] { Pads.Touchpad }));
         if (mode == "none")   // no touchpad, no Share, sticks that do not press in (older than PS2-era): not supported
         {
             root.Children.Add(new TextBlock { Text = Tr("يد التحكم هذي ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)، فما تقدر تفتح القائمة داخل اللعبة. استخدم يد بلايستيشن أو Xbox.", "This controller is not supported: its sticks do not press in (L3 and R3), so it cannot open the in-game menu. Use a PlayStation or Xbox controller."), FontSize = 15, Foreground = SettingsView.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
@@ -181,6 +182,7 @@ public class PadTest : Window
             sp.Children.Add(new TextBlock { Text = p.Name == "" ? Tr("يد بدون اسم", "A controller with no name") : p.Name, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = Dlg.Text });
             var ok = p.Handle != IntPtr.Zero;
             string how = Pads.MenuMode(p) switch { "home" => Tr("زر الهوم", "the Home button"), "share" => "Share", "touch" => Tr("التاتش باد", "the touchpad"), "sticks" => "L3 + R3", "startselect" => "Select + Start", _ => "" };
+            how += Pads.AlsoMode(p) switch { "share" => Tr(" أو Share", " or Share"), "touch" => Tr(" أو التاتش باد", " or the touchpad"), _ => "" };
             bool old = ok && how == "";   // sticks that do not press in: not supported
             sp.Children.Add(new TextBlock { Text = old ? Tr("ما يدعمها البرنامج: عصيّها ما تنضغط (L3 و R3)", "Not supported: its sticks do not press in (L3 and R3)") + R
                 : ok ? Tr($"شغّالة · تفتح القائمة بـ {how}", $"Working · opens the menu with {how}") + R

@@ -286,11 +286,12 @@ public partial class SettingsView
         row.Children.Add(chip);
     }
     /// a switch row inside a box: its words, and the switch at the end
-    void SwRow(Panel box, string title, string? sub, CheckBox cb)
+    void SwRow(Panel box, string title, string? sub, CheckBox cb, Control? pic = null)
     {
         if (box.Children.Count > 0) box.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 4) });
         var dp = new DockPanel { Margin = new Thickness(0, 10) }; box.Children.Add(dp);
         var sw = KSwitch(cb); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);
+        if (pic != null) { pic.Margin = new Thickness(0, 0, 16, 0); DockPanel.SetDock(pic, Dock.Left); dp.Children.Add(pic); }
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
         tx.Children.Add(new TextBlock { Text = title, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
         if (sub != null) tx.Children.Add(KSmall(sub));

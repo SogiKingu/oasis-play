@@ -37,7 +37,16 @@ function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f)
 # number made longer ("Fifa 9" / "Fifa 98"); ours longer only by an edition's words ("Gold Edition"): a subtitle is never dropped to fit another
 # game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"). The same as Media.Close in oasis-play.
 $edition = '^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$'
+# the same game written another way, only when the library has exactly that: "0" and "Zero" at the end, a disc after the name, and Resident
+# Evil 2's discs named by who is played; no rule for any other word after the name (Media.Also in oasis-play)
+function Also-Name([string]$k) {
+  if ($k -match '^(residentevil2|biohazard2)(leon|claire)(hen)?(dis[ck][12])?$') { return $Matches[1] }
+  if ($k -match '^(.{4,}?)dis[ck][1-9]$') { return $Matches[1] }
+  if ($k -match '^(.*[a-z])0$') { return $Matches[1] + 'zero' }
+  if ($k -match '^(.*[a-z])zero$') { return $Matches[1] + '0' }
+}
 function Close-Name($keys, $names) {
+  foreach ($k in $keys) { $a = Also-Name $k; if ($a -and $names -contains $a) { return $a } }
   foreach ($k in $keys) {
     if ($k.Length -lt 6) { continue }
     $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) } | Sort-Object Length | Select-Object -First 1
@@ -143,14 +152,15 @@ foreach ($sys in $repos.Keys) {
       }
     }
     if (-not $cands) { $missing += $g.name; continue }
-    $best = $cands | Sort-Object { - (Score $_[1]) } | Select-Object -First 1
+    $order = @($cands | Sort-Object { - (Score $_[1]) } | Select-Object -First 4); $best = $order[0]   # (the others: a name in the list can be a link to a picture that is not there any more)
     $matched++
     foreach ($t in $types.Keys) {
       $dest = Join-Path $media "$sys\$($types[$t])\$base.png"
       if (-not $Force -and @(Get-ChildItem -LiteralPath (Split-Path $dest) -Filter "$([IO.Path]::GetFileName($base)).*" -ErrorAction SilentlyContinue | Where-Object { [IO.Path]::GetFileNameWithoutExtension($_.Name) -eq [IO.Path]::GetFileName($base) -and (Is-PictureFile $_.FullName) }).Count) { continue }   # (one there, of any type, stays: a .jpg the person put there too)
       $pic = ($best[1] -replace '[&*/:`<>?\\|"]', '_') + '.png'   # (not $file: PowerShell names ignore case, and -File is this script's one-game switch)
       $url = "https://raw.githubusercontent.com/libretro-thumbnails/$($best[0])/master/$t/" + [uri]::EscapeDataString($pic)
-      $jobs.Add(@($url, $dest, $types[$t]))
+      $more = @($order | Select-Object -Skip 1 | ForEach-Object { "https://raw.githubusercontent.com/libretro-thumbnails/$($_[0])/master/$t/" + [uri]::EscapeDataString(($_[1] -replace '[&*/:`<>?\\|"]', '_') + '.png') })
+      $jobs.Add(@($url, $dest, $types[$t], $more))
     }
   }
 
@@ -162,9 +172,9 @@ foreach ($sys in $repos.Keys) {
     foreach ($t in $tasks) {
       try {
         $resp = $t[1].GetAwaiter().GetResult()
-        if (-not $resp.IsSuccessStatusCode) { continue }
-        $bytes = $resp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
-        if (-not (Is-Picture $bytes)) { $bytes = Get-Picture $t[0][0] }   # a link to the picture (or not a picture at all: nothing is written)
+        $bytes = $null; if ($resp.IsSuccessStatusCode) { $bytes = $resp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult() }
+        if ($bytes -and -not (Is-Picture $bytes)) { $bytes = Get-Picture $t[0][0] }   # a link to the picture (or not a picture at all: nothing is written)
+        foreach ($u in $t[0][3]) { if ($bytes) { break }; $bytes = Get-Picture $u }
         if (-not $bytes) { continue }
         New-Item -ItemType Directory -Force (Split-Path $t[0][1]) | Out-Null
         [IO.File]::WriteAllBytes($t[0][1], $bytes); $ok++; $got += $t[0][2]

@@ -13,6 +13,10 @@
 - صور أزرار L2 و R2 (و LT و RT في يد إكس بوكس) تطلع في الشريط اللي تحت، وعلى الشاشات اللي تكبير سطح المكتب فيها عالي بعد
 - زر تغيير حجم الأغلفة في الشبكة يطلع فوق في لينكس مثل ويندوز
 - إذا شبكت يد التحكم بعد ما يفتح البرنامج، صور الأزرار تصير حقت يدك
+- وضع الألعاب حق Steam: إذا زر القائمة حقك هو Select مع Start يظل على اختيارك، والتلميح أول اللعبة يقول لك الزر اللي اخترته
+- صفحة يد التحكم في الإعدادات تقول لك إذا زر Share أو التاتش باد في يدك يفتح القائمة بعد، مع صورته
+- أغلفة قديمة كانت لجزء ثاني من نفس السلسلة، مثل Resident Evil 0 بغلاف الجزء الأول: البرنامج يصلحها لحاله مرة وحدة وأنت على النت، والقديم ينحفظ في مجلد Backup، والصور اللي أنت حاطها ما يلمسها
+- ألعاب ما كان ينلقى لها غلاف مع إنه موجود، مثل Resident Evil 2 على بلايستيشن 1
 
 </div>
 
@@ -25,6 +29,10 @@ For **Windows** and **Linux**.
 - The L2 and R2 buttons (LT and RT on an Xbox controller) have their pictures in the bar at the bottom, also on screens with a high desktop scale
 - The grid's cover size control shows at the top on Linux as on Windows
 - A controller connected after Oasis Play opened gets its own button pictures
+- Steam's Game Mode: if your menu button is Select and Start, it stays that way, and the hint at the start of a game names the button you picked
+- The controller page in Settings says when your controller's Share button or touchpad opens the menu too, with its picture
+- Old covers that belonged to another game of the same series, such as Resident Evil 0 with the first game's cover: put right once by itself while you are online. The old one is kept in the Backup folder, and pictures you put there yourself are not touched
+- Games whose cover was in the library but was not found, such as Resident Evil 2 on PlayStation 1
 
 ## 0.31.0
 

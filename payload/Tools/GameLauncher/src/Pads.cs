@@ -246,7 +246,9 @@ namespace GameLauncher
         public static string MenuMode(PadInfo p)
         {
             if (MenuButton == "startselect") return "startselect";   // (the player's pick in the controller check: any pad)
-            if (p != null && p.BuiltIn) return "sticks"; if (p != null && MenuButton == "home" && p.HasGuide) return "home"; return OwnMode(p);
+            if (p != null && p.BuiltIn) return "sticks"; if (p != null && MenuButton == "home" && p.HasGuide) return "home";
+            if (p != null && p.HasStickClicks && MenuButton == "sticks" && !(OwnPicked && ExtraWays)) return "sticks";   // (both sticks picked: they are what the hint names, not the touchpad / Share, which still open it)
+            return OwnMode(p);
         }
         /// This PC is a handheld whose own controller has no Home button (ROG Ally, Legion Go, MSI Claw...: handhelds.json, "home": true for the
         /// ones that have it). Windows shows that controller as an Xbox 360 pad, so SDL says it has a Home button, and the menu waited for a
@@ -280,6 +282,8 @@ namespace GameLauncher
         /// sticks (L3+R3 held) or startselect
         /// (Select+Start pressed together and let go: held a second they close the game). The touchpad / Share keep working too. Home on a pad without one falls back to L3+R3.
         public static string MenuButton = "home";
+        /// the touchpad / Share was the one pressed in the controller check (saved as sticks with "own": true: play-mode.ps1 Get-MenuOwn)
+        public static bool OwnPicked = false;
         /// Select+Start held 1 second closes the game (on unless the player turned it off in the controller check: Tools\close-game-off.txt)
         public static bool CloseCombo = true;
         public const int CloseHoldMs = 1000;

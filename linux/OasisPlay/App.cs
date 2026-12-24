@@ -412,6 +412,8 @@ public static class Program
         // oasis-play steamhome [off]: does Steam's Home button open Steam here; "off": give it to Oasis Play alone (help for a friend)
         if (args.FirstOrDefault() == "steamhome") { Console.WriteLine($"Steam: {Setup.SteamHome.Dir() ?? "not found"}, Home opens Steam: {Setup.SteamHome.TakesHome()}"); if (args.ElementAtOrDefault(1) == "off") Console.WriteLine(Setup.SteamHome.Release(Console.WriteLine) ?? "done"); return 0; }   // oasis-play guard: Oasis Play's settings in every emulator again, what it did printed (help for a friend)
         if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
+        if (args.FirstOrDefault() == "oldcovers") { Console.WriteLine("put right: " + Setup.OldCovers.Run(m => { Console.WriteLine(m); Ui.Log(m); }, dry: args.Contains("--dry"))); return 0; }   // oasis-play oldcovers [--dry]: the check of the covers from before 0.27.3 (OldCovers.cs)
+        if (args.FirstOrDefault() == "covername") { var all = File.ReadAllLines(args[1]); foreach (var n in args.Skip(2)) Console.WriteLine($"{n} -> {Setup.Media.MatchName(n, all) ?? "-"} (before 0.27.3: {string.Join(" / ", Setup.Media.OldName(n, all))})"); return 0; }   // tests: names against a library's list
         if (args.FirstOrDefault() == "lists")   // oasis-play lists [--info]: the game lists again (new games), --info also the game info and pictures (ES-DE closed)
         {
             void Say(string m) { Console.WriteLine(m); Ui.Log(m); }
@@ -444,6 +446,7 @@ public static class Program
             var err = Pads.Init(); if (err != null) { Console.WriteLine("SDL: " + err); return 1; }
             foreach (var p in Pads.List) Console.WriteLine($"{p.Name}  {p.Vendor:X4}:{p.Product:X4}  kind={Pads.Kind(p)} menu={Pads.MenuMode(p)} buttons={Pads.PromptSet(p)} slot=SDL-{p.SdlSlot} guid={p.Guid}");
             if (Pads.List.Count == 0) Console.WriteLine("no controllers");
+            if (Pads.List.Count == 0 && Pads.LeaderPad() is { } mp) Console.WriteLine($"made-up {mp.Name}: picked={Pads.MenuButton} menu={Pads.MenuMode(mp)} also={Pads.AlsoMode(mp)}");
             foreach (var p in Pads.List.Where(p => p.Handle == IntPtr.Zero)) Console.WriteLine($"NOT OPENED: {p.Name}: {p.OpenError}");
             if (Pads.Compat) Console.WriteLine("compatibility: on (SDL HIDAPI off)");
             if (args.Contains("--report")) Console.WriteLine("report: " + Setup.PadReport.Write());   // oasis-play pads --report: the same file as "Save a controller report"

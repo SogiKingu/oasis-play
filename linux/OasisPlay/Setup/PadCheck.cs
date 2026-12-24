@@ -421,7 +421,7 @@ public class PadCheck : Window
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(MenuFile)!);
-            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked is "home" or "startselect" ? picked : "sticks")}\" }}\n");
+            if (picked != null) File.WriteAllText(MenuFile, $"{{ \"button\": \"{(picked is "home" or "startselect" ? picked : "sticks")}\", \"own\": {(picked is "touch" or "share" ? "true" : "false")} }}\n"); Pads.RereadMenu();
             if (closeOn) File.Delete(Pads.CloseOffFile); else File.WriteAllText(Pads.CloseOffFile, "off\n");
             if (ssOurs) File.Delete(Pads.StartSelectSharedFile); else File.WriteAllText(Pads.StartSelectSharedFile, "shared\n");
             if (!viaSteam) File.WriteAllText(DoneFile, $"picked={picked ?? "none"} close={(closeOn ? "on" : "off")} {DateTime.Now:yyyy-MM-dd HH:mm}\n");
