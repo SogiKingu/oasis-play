@@ -89,10 +89,10 @@ public sealed partial class LibraryView
         return true;
     }
 
-    /// the views of the games screen (R3, the top bar's selector, Settings > Look): two of the games, one of the systems. The «stage» and
-    /// «wheel» views are hidden from this release (their code stays: Hidden; --look stage|wheel still draws them for pictures)
-    public static readonly string[] Looks = { "row", "grid", "shelves" };
-    public static readonly string[] Hidden = { "stage", "wheel" };
+    /// the views of the games screen (R3, the top bar's selector, Settings > Look): two of the games, three of the systems. («stage» and
+    /// «wheel» were hidden from 0.27 to 0.30 and came back rebuilt in 0.31: Systems.cs, LibraryViews.cs.) Hidden: none now
+    public static readonly string[] Looks = { "row", "grid", "stage", "shelves", "wheel" };
+    public static readonly string[] Hidden = { };
     public static string LookName(string k) => k switch { "grid" => Lang.Tr("شبكة", "Grid"), "stage" => Lang.Tr("منصة", "Stage"), "shelves" => Lang.Tr("رفوف", "Shelves"), "wheel" => Lang.Tr("عجلة", "Wheel"), _ => Lang.Tr("صف", "Row") };
     public const int TopLook = 20;   // (TopLook + the view's place in Looks)
     public string Look = "row";
