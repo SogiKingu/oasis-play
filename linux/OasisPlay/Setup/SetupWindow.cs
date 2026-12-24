@@ -2147,13 +2147,13 @@ public partial class SettingsView : UserControl
         if (what.StartsWith("tab:") && int.TryParse(what[4..], out var tn) && tabPages != null && tn < tabPages.Length) { tabAt = tn; ShowTab(); return; }
         if (what.StartsWith("scroll:") && double.TryParse(what[7..], out var sy)) { DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1500)); return; }
         // press:<words>:<n>: the n-th choice (a pill, or a card with its picture) with these words on the page, pressed
-        if (what.StartsWith("press:") && what.Split(':') is { Length: 3 } pw && int.TryParse(pw[2], out var pn)) { ((sv.Content as Control)?.GetLogicalDescendants().OfType<Border>().Where(b => b.Tag is Action && (b.Child is TextBlock t ? t.Text == pw[1] : b.Child is Panel c && c.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault()?.Text == pw[1])).ElementAtOrDefault(pn)?.Tag as Action)?.Invoke(); return; }
+        if (what.StartsWith("press:") && what.Split(':') is { Length: 3 } pw && int.TryParse(pw[2], out var pn)) { ((sv.Content as Control)?.GetLogicalDescendants().OfType<Border>().Where(b => b.Tag is Action && (b.Child is TextBlock t ? t.Text == pw[1] : b.Child is Panel c && c.GetLogicalDescendants().OfType<TextBlock>().Any(x => x.Text == pw[1]))).ElementAtOrDefault(pn)?.Tag as Action)?.Invoke(); return; }
         // sys:<id>: that system chosen, as if pressed on the Systems page
         if (what.StartsWith("sys:")) { if (sysTiles.ContainsKey(what[4..])) SetTile(what[4..], true); return; }
         // save: "Save" pressed, 2.5 s later
         if (what == "save") { DispatcherTimer.RunOnce(() => _ = SaveFromHub(), TimeSpan.FromMilliseconds(2500)); return; }
         // fix / fix:media: Check and fix (opened with --settings repair) presses "Fix" / «دوّر وحمّل» once its checks show
-        if (what is "fix" or "fix:media") { DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(what == "fix" ? null : "media"), TimeSpan.FromSeconds(1)); return; }
+        if (what == "fix" || what.StartsWith("fix:")) { DispatcherTimer.RunOnce(() => Repair.TestFix?.Invoke(what == "fix" ? null : what[4..]), TimeSpan.FromSeconds(3)); return; }
         if (what == "folders") OpenFolders(); else if (what == "systems") OpenSys(); else if (what == "storage" && pStorage != null) OpenStorage();
         else if (what.StartsWith("emu:") && emuPages.FirstOrDefault(x => (string)x.e["id"]! == what[4..]) is { page: { } pg } ep) OpenSection(titles[pg], new[] { pg }, pEmus);
         // files:<id>: that emulator's "games and their files" over Settings (with --shot f: a picture of it, f-files.png, after 3 s)

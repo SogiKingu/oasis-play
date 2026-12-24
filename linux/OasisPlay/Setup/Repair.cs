@@ -8,6 +8,8 @@
 //   media     : always offered (not a fault): the games' folders looked at again (new games in the lists) and the pictures every game has
 //               not got downloaded (covers, screenshots, title screens, game info). A picture there is never touched (Windows: repair.ps1,
 //               the setup's scripts; Linux: GameList / Media). A wrong one: the game's page, «الغلاف غلط؟» (Setup/CoverFix.cs)
+//   videos    : always offered too: the videos the player has in EmuDeck, ES-DE, RetroBat... brought in for the games that have none
+//               (VideoImport.cs), from the programs found on this PC or from a folder picked by hand
 // BIOS and free space are only shown: the person adds those.
 using System.Text.Json.Nodes;
 using Avalonia;
@@ -24,6 +26,8 @@ public static class Repair
     public static Action<string?>? TestFix;
     /// the games window reads its lists again (new games, new pictures) once Settings close (LibrarySettings.cs)
     public static Action? ListsChanged;
+    /// the page comes to the videos' row ("Look and layout" sends here); before the first check: once its rows are there
+    public static Action? ShowVideos;
     public record Check(string id, bool ok, string ar, string en, string dAr, string dEn, string? fix);
     static string Tools => Path.Combine(Paths.Root, "Tools");
     static readonly Dictionary<string, string> Flatpaks = new() { ["Dolphin"] = "org.DolphinEmu.dolphin-emu", ["RetroArch"] = "org.libretro.RetroArch" };
@@ -82,6 +86,7 @@ public static class Repair
         // (Windows: repair.ps1 looks at the names only; this one also at the regions and at what is in the files)
         if (OperatingSystem.IsWindows() && r.FindIndex(c => c.id == "bios") is >= 0 and var at) try { r[at] = BiosCheck(catalog, Arr(Installed(), "systems")); } catch (Exception x) { Ui.Log("repair: BIOS: " + x.Message); }
         r.Add(MediaCheck());
+        try { r.Add(VideoCheck()); } catch (Exception x) { Ui.Log("repair: videos: " + x.Message); }
         return r;
     }
     /// how many games there are and how many have no cover (the lists and the picture folders, nothing downloaded): quick
@@ -107,6 +112,17 @@ public static class Repair
         }
         catch (Exception e) { Ui.Log("repair: pictures: " + e.Message); }
         return (n, none);
+    }
+    static string Clips(int n) => Lang.Num(n, "فيديو واحد", "فيديوهين", "فيديوهات", "فيديو", "video", "videos");
+    static string Size(long n) => n >= 1L << 30 ? Tr($"{n / (double)(1L << 30):0.#} جيجا", $"{n / (double)(1L << 30):0.#} GB") : Tr($"{BiosImport.Mb(n)} ميجا", $"{BiosImport.Mb(n)} MB");
+    /// how many games have a video, and what the other programs on this PC have for the rest (fix "videos": there is something to bring)
+    static Check VideoCheck()
+    {
+        var (n, with) = VideoImport.Count(); var (more, copy, from) = VideoImport.Sum(VideoImport.Look(VideoImport.Here()));
+        string ar = with == 0 ? "ولا لعبة لها فيديو." : with == n ? $"كل الألعاب ({n}) لها فيديو." : $"{Lang.Games(with)} من {n} لها فيديو.", en = with == 0 ? "No game has a video." : with == n ? $"Every game ({n}) has a video." : $"{with} of {n} games have a video.";
+        if (more > 0) { ar += $" لقينا {Clips(more)} لألعابك في {string.Join(" و ", from)}" + (copy > 0 ? $"، تاخذ {Size(copy)}." : "، وما تاخذ مساحة زيادة."); en += $" Found {Clips(more)} for your games in {string.Join(" and ", from)}" + (copy > 0 ? $"; they take {Size(copy)}." : "; they take no more space."); }
+        else if (with < n) { ar += " ما لقينا غيرها في برامج الألعاب الثانية على هالجهاز. عندك فيديوهات في قرص أو مجلد ثاني؟ اختاره."; en += " Found no more in the other game programs on this PC. Have videos on another drive or in another folder? Choose it."; }
+        return new("videos", true, "فيديوهات الألعاب", "Games' videos", ar, en, more > 0 ? "videos" : null);
     }
     static Check MediaCheck()
     {
@@ -290,7 +306,10 @@ public static class Repair
         var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
         var msg = SettingsView.KSmall(""); htx.Children.Add(msg);
         var box = SettingsView.KBox(p, pad: new Thickness(26, 8));
-        List<string> todo = new(); bool shown = false, busy = false; int left = 0;
+        List<string> todo = new(); bool shown = false, busy = false, toVideos = false; int left = 0; StackPanel? vrow = null;
+        void Top() { if (Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ScrollViewer>(p) is { } sv) sv.Offset = default; }   // (what it is doing shows at the top, over the rows)
+        void ToRow() => Avalonia.Threading.DispatcherTimer.RunOnce(() => { vrow?.BringIntoView(new Rect(0, 0, 10, vrow.Bounds.Height + 40)); vrow?.Children.OfType<Border>().FirstOrDefault()?.Focus(); }, TimeSpan.FromMilliseconds(350));
+        ShowVideos = () => { if (vrow != null && !busy) ToRow(); else toVideos = true; };
         Border Pill(string text, Action a)
         {
             var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SettingsView.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
@@ -314,11 +333,19 @@ public static class Repair
                 var dp = new DockPanel { Margin = new Thickness(0, 14) }; box.Children.Add(dp);
                 var mk = Mark(c.ok); DockPanel.SetDock(mk, Dock.Left); dp.Children.Add(mk);
                 if ((!c.ok || c.id == "media") && c.fix != null) { var one = c.fix; var f = Pill(c.id == "media" ? Tr("دوّر وحمّل", "Look and download") : Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
+                if (c.id == "videos")
+                {
+                    var two = new StackPanel { Spacing = 10, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(two, Dock.Right); dp.Children.Add(two); vrow = two;
+                    if (c.fix != null) two.Children.Add(Pill(Tr("جيب الفيديوهات", "Bring them"), () => Bring(null)));
+                    two.Children.Add(SettingsView.KChip(0xf07c, Tr("اختار مجلد", "Choose a folder"), PickVideos));
+                    foreach (var b in two.Children.OfType<Border>()) if (b.Child is TextBlock t1) t1.HorizontalAlignment = HorizontalAlignment.Center; else if (b.Child is StackPanel s1) s1.HorizontalAlignment = HorizontalAlignment.Center;
+                }
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = En ? c.en : c.ar, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap });
                 tx.Children.Add(SettingsView.KSmall(En ? c.dEn : c.dAr));
             }
-            todo = checks.Where(c => !c.ok && c.fix != null && c.id != "media").Select(c => c.fix!).ToList();   // («دوّر وحمّل» is not a fault: never in "Fix all")
+            if (toVideos) { toVideos = false; ToRow(); }
+            todo = checks.Where(c => !c.ok && c.fix != null && c.id is not ("media" or "videos")).Select(c => c.fix!).ToList();   // («دوّر وحمّل» is not a fault: never in "Fix all")
             left = checks.Count(c => !c.ok);
             headline.Text = Tr("آخر فحص: الحين", "Last check: just now");
             msg.Text = after ?? (left == 0 ? Tr("كل شي تمام.", "Everything is fine.") : left == 1 ? Tr("لقينا شي واحد يحتاج تصليح.", "We found one thing that needs fixing.") : left == 2 ? Tr("لقينا شيين يحتاجون تصليح.", "We found two things that need fixing.") : Tr($"لقينا {left} أشياء تحتاج تصليح.", $"We found {left} things that need fixing.")) + (after == null && todo.Count > 0 ? Tr(" بعض الإصلاحات تنزّل من الإنترنت.", " Some fixes download from the internet.") : "");
@@ -327,10 +354,52 @@ public static class Repair
             if (todo.Count > 1) btns.Children.Add(Pill(Tr($"صلّح الكل ({todo.Count})", $"Fix all ({todo.Count})"), () => Fix1(todo.ToList())));
             btns.Children.Add(SettingsView.KChip(0xf2f1, Tr("افحص مرة ثانية", "Check again"), () => { if (!busy) _ = Show(); }));
         }
+        // a folder of theirs (another drive, an old disk): the program's, its games', or the videos' own
+        async void PickVideos()
+        {
+            if (busy) return;
+            try
+            {
+                var dir = Environment.GetEnvironmentVariable("OASIS_TEST_FOLDER");   // (a test: no picker on the screen)
+                if (dir == null)
+                {
+                    if (SettingsView.Walking || TopLevel.GetTopLevel(p) is not Window w || await PadNav.NoPicker(w)) return;
+                    var got = await w.StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { AllowMultiple = false, Title = Tr("اختار مجلد البرنامج الثاني أو مجلد الفيديوهات", "Choose the other program's folder, or the videos' folder") });
+                    if (got.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(got[0]) is not { } d) return; dir = d;
+                }
+                Bring(dir);
+            }
+            catch (Exception x) { Ui.Log("repair: videos: " + x.Message); }
+        }
+        async void Bring(string? dir)
+        {
+            if (busy) return; busy = true; btns.IsEnabled = box.IsEnabled = false; btns.Opacity = box.Opacity = 0.5;
+            Top();
+            headline.Text = Tr("جاري جلب الفيديوهات …", "Bringing the videos …"); msg.Text = Tr("ندوّر على فيديوهات لألعابك …", "Looking for videos of your games …"); msg.Foreground = SettingsView.ShText2;
+            int n = 0; bool done = false, fail = false; long at = 0;
+            try
+            {
+                (n, done) = await Task.Run(() => VideoImport.Run(dir == null ? VideoImport.Here() : VideoImport.Picked(dir), Ui.Log, step: (i, of) =>
+                {
+                    if (i < of && Environment.TickCount64 - at < 200) return; at = Environment.TickCount64;
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (busy) msg.Text = Tr($"فيديو {i} من {of} …", $"Video {i} of {of} …"); });
+                }));
+            }
+            catch (Exception x) { fail = true; Ui.Log("repair: videos: " + x.Message); }
+            Library.Videos.Forget(); if (n > 0) ListsChanged?.Invoke();
+            busy = false; btns.IsEnabled = box.IsEnabled = true; btns.Opacity = box.Opacity = 1;
+            var say = n > 0 ? Tr($"خلص: أضفنا {Clips(n)} لألعابك، وملفاتك القديمة بقت مكانها.", $"Done: added {Clips(n)} for your games. Your old files stay where they were.")
+                : fail ? Tr("ما ضبط. جرّب مرة ثانية.", "That did not work. Try again.")
+                : !done ? "" : dir == null ? Tr("ما لقينا فيديوهات جديدة لألعابك.", "Found no new videos for your games.")
+                : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختار مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
+            if (!done && !fail) say = (say + Tr(" المساحة ما كفّت للباقي. فضّي مساحة وجرّب مرة ثانية.", " There was no room for the rest. Free some space and try again.")).Trim();
+            if (n > 0 && !Library.Videos.On) say += Tr(" الفيديوهات مطفية على هالجهاز، تشغّلها من «الشكل والواجهة».", " Videos are off on this device: turn them on in \"Look and layout\".");
+            await Show(say); msg.Foreground = n > 0 && done ? SettingsView.ShTeal : SettingsView.ShAcc;
+        }
         async void Fix1(List<string> what)
         {
             if (busy) return; busy = true; btns.IsEnabled = box.IsEnabled = false; btns.Opacity = box.Opacity = 0.5;
-            bool media = what.Contains("media"); var before = media ? await Task.Run(Pictures) : default;
+            Top(); bool media = what.Contains("media"); var before = media ? await Task.Run(Pictures) : default;
             headline.Text = media ? Tr("جاري البحث والتنزيل …", "Looking and downloading …") : Tr("جاري الإصلاح …", "Fixing …");
             if (media) msg.Text = Tr("ياخذ من دقيقة لكم دقيقة حسب عدد الألعاب والإنترنت. تقدر تكمل وهو يشتغل.", "It takes a minute to a few minutes, by the number of games and the internet. You can go on meanwhile.");
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -356,7 +425,7 @@ public static class Repair
             if (what.Contains("program") && WinWaitsForRestart)   // (Windows: the files in use go in at the next start)
             { msg.Text += Tr(" اقفل Oasis Play وافتحه من جديد عشان تكمل ملفات البرنامج.", " Close Oasis Play and open it again to finish the program's files."); msg.Foreground = SettingsView.ShAcc; }
         }
-        TestFix = async what => { if (!shown) { shown = true; await Show(); } while (busy) await Task.Delay(200); if (what == "media") Fix1(new() { "media" }); else if (todo.Count > 0) Fix1(todo.ToList()); };
+        TestFix = async what => { if (!shown) { shown = true; await Show(); } while (busy) await Task.Delay(200); if (what == "media") Fix1(new() { "media" }); else if (what == "videos") Bring(null); else if (what == "pick") PickVideos(); else if (todo.Count > 0) Fix1(todo.ToList()); };
         // checked the first time the page shows (not when Settings opens)
         p.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && p.IsVisible && !shown) { shown = true; _ = Show(); } };
         p.AttachedToVisualTree += (_, _) => { if (p.IsVisible && !shown) { shown = true; _ = Show(); } };

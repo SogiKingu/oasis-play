@@ -22,7 +22,7 @@ public static class GameDetect
     static readonly Dictionary<string, string> Alias = new()
     {
         ["psx"] = "ps1 psx playstation playstation1 sonyplaystation psone sonypsx", ["ps2"] = "ps2 playstation2 sonyplaystation2", ["ps3"] = "ps3 playstation3 sonyplaystation3",
-        ["psp"] = "psp playstationportable sonyplaystationportable", ["switch"] = "switch nintendoswitch nsw", ["switch2"] = "switch2 nintendoswitch2 ns2", ["wiiu"] = "wiiu nintendowiiu",
+        ["psp"] = "psp playstationportable sonyplaystationportable sonypsp", ["switch"] = "switch nintendoswitch nsw", ["switch2"] = "switch2 nintendoswitch2 ns2", ["wiiu"] = "wiiu nintendowiiu",
         ["gc"] = "gc gamecube ngc nintendogamecube gcn", ["wii"] = "wii nintendowii", ["nes"] = "nes famicom nintendoentertainmentsystem fc",
         ["snes"] = "snes superfamicom supernintendo sfc supernintendoentertainmentsystem", ["n64"] = "n64 nintendo64", ["nds"] = "nds ds nintendods", ["n3ds"] = "3ds n3ds nintendo3ds",
         ["gb"] = "gb gameboy nintendogameboy", ["gbc"] = "gbc gameboycolor nintendogameboycolor", ["gba"] = "gba gameboyadvance nintendogameboyadvance",

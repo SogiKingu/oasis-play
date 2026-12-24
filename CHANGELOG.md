@@ -13,6 +13,7 @@
 - زر Select في اليد أو F3 يفتحه، و L2 يصغّر و R2 يكبّر
 - فيديوهات للألعاب: اللي عندك من EmuDeck و ES-DE تجي لحالها
 - كيبورد على الشاشة لكل مكان فيه كتابة، بيد التحكم والماوس واللمس
+- «افحص وصلّح» فيه «فيديوهات الألعاب»: يجيب فيديوهاتك من EmuDeck و ES-DE و RetroBat و LaunchBox، أو من مجلد تختاره. ملفاتك القديمة تبقى مكانها
 - فيديو اللعبة يشتغل بدون صوت لما توقف عليها ثانية، في «شبكة» و«منصة» و«عجلة». تضيف فيديو من جهازك من زر الكاميرا في صفحة اللعبة، وتطفيها أو تشغّلها من الإعدادات، الشكل والواجهة. على الأجهزة المحمولة مطفية من البداية عشان البطارية
 
 **🔧 تحسينات**
@@ -46,6 +47,7 @@ For **Windows** and **Linux**.
 - Select on the controller, or F3, opens it: L2 smaller, R2 bigger
 - Videos for games: the ones you had in EmuDeck and ES-DE come over by themselves
 - A keyboard on the screen for every place you type, with the controller, the mouse or touch
+- "Check and fix" has "Games' videos": it brings your videos from EmuDeck, ES-DE, RetroBat and LaunchBox, or from a folder you choose. Your old files stay where they are
 - A game's video plays without sound when you stay on it for a second, in Grid, Stage and Wheel. Add one from your PC with the camera button on the game's page; turn them off or on in Settings, Look and layout. On handhelds they start turned off, for the battery
 
 **🔧 Improvements**
