@@ -40,7 +40,13 @@ public sealed partial class LibraryWindow
     readonly Queue<(string text, bool warn, Action? act, int ms)> notes = new();
     Action? noteAct; DateTime noteUntil, noteShown;
     public void Notify(string text, bool warn = false, Action? act = null, int ms = 0) =>
-        Dispatcher.UIThread.Post(() => { notes.Enqueue((text, warn, act, ms)); if (v.StartNote == null) NextNote(); });
+        Dispatcher.UIThread.Post(() =>
+        {
+            // (the same words already on screen or waiting: not queued again. A wheel turned ten notches at the covers' biggest size
+            // queued the notice ten times, and it came back every 2.5 s as if it never left)
+            if (v.StartNote == text || notes.Any(q => q.text == text)) return;
+            notes.Enqueue((text, warn, act, ms)); if (v.StartNote == null) NextNote();
+        });
     void NextNote()
     {
         v.StartNote = null; noteAct = null;

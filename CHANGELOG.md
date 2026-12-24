@@ -20,6 +20,7 @@
 - إذا ثبّتت مود إطارات من المتجر تنطفي أكواد الإطارات الثانية، عشان ما يشتغلون مع بعض
 
 **🐛 إصلاحات**
+- تنبيه «هذا أكبر حجم للأغلفة» كان يرجع يطلع مرة ورا مرة إذا لفّيت العجلة كم لفّة، والحين يطلع مرة ويختفي
 - اسم الزر اللي يطلع تحت أزرار الشريط الفوقي ما عاد يتغطى بشريط الأجهزة
 
 </div>
@@ -40,6 +41,7 @@ For **Windows** and **Linux**.
 - Installing a frame-rate mod from the store switches the other frame-rate cheats off, so the two never run together
 
 **🐛 Fixes**
+- The "covers are at their biggest" notice came back again and again after a few turns of the wheel; it now shows once and goes
 - The label under a top bar button is no longer covered by the systems' band
 
 ## 0.30.0
