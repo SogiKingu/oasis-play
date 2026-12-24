@@ -265,7 +265,7 @@ public sealed partial class LibraryWindow
     {
         if (File.Exists(Setup.PadCheck.DoneFile)) return;
         Notify(Lang.Tr("أول مرة؟ اضغط هنا وجرّب يد التحكم واختار زر القائمة", "First time? Click here to try your controller and pick the menu button"), act: () =>
-            Run(Lang.Tr("يفتح تجربة يد التحكم …", "Opening the controller check …"), (Environment.ProcessPath!, new List<string> { "padcheck", "--root", Paths.Root })));
+            Run(Lang.Tr("يفتح تجربة يد التحكم …", "Opening the controller check …"), (Environment.ProcessPath!, new List<string> { "padcheck", "--root", Paths.Root }), Pads.RereadMenu));
     }
 
     // ---------------- a new Oasis Play: one line in the top bar; it opens the question (the card)

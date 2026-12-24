@@ -78,12 +78,14 @@ public static class Media
     // the words of an edition, after the game's name: the same game ("Resident Evil 5 Gold Edition" is "Resident Evil 5")
     static readonly Regex Edition = new(@"^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$");
     /// the same game written another way, only when the library has exactly that: "0" and "Zero" at the end ("Resident Evil 0" is "Resident
-    /// Evil Zero"), a disc after the name, and the one game whose discs are named by who is played (each a file of its own). No rule for any
+    /// Evil Zero"), the first of a series with its 1 ("Crash Bandicoot 1"), a disc or "60fps" after the name, and the one game whose discs are named by who is played (each a file of its own). No rule for any
     /// other word after the name: "Sonic Adventure 2 - Battle" keeps its number too and is not "Sonic Adventure 2". key: as Norm writes it
     public static string? Also(string key)
     {
         var m = Regex.Match(key, @"^(residentevil2|biohazard2)(leon|claire)(hen)?(dis[ck][12])?$"); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(key, @"^(.{4,}?)dis[ck][1-9]$"); if (m.Success) return m.Groups[1].Value;
+        m = Regex.Match(key, @"^(.{4,}?)(60|120)fps(patch|hack|mod)?$"); if (m.Success) return m.Groups[1].Value;
+        m = Regex.Match(key, @"^(.*[a-z])1$"); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(key, @"^(.*[a-z])0$"); if (m.Success) return m.Groups[1].Value + "zero";
         m = Regex.Match(key, @"^(.*[a-z])zero$"); return m.Success ? m.Groups[1].Value + "0" : null;
     }

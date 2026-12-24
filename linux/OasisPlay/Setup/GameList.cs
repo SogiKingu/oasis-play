@@ -474,7 +474,9 @@ public static class GameList
     class LbGame { public string? Id, Name, Platform, Overview, ReleaseDate, ReleaseYear, Developer, Publisher, Genres, MaxPlayers, Rating, Coop; public List<string> Alt = new(); }   // Coop: "true" together, "false" against each other
 
     /// LaunchBox's database (a big file, kept a week in ~/.cache)
-    static string LaunchBoxXml(Action<string>? log)
+    static readonly object xmlLock = new();   // (two at once: the check of the old covers and «الغلاف غلط؟»)
+    static string LaunchBoxXml(Action<string>? log) { lock (xmlLock) return LaunchBoxXmlNow(log); }
+    static string LaunchBoxXmlNow(Action<string>? log)
     {
         var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox"); Directory.CreateDirectory(dir);
         var xml = Path.Combine(dir, "Metadata.xml");
@@ -686,8 +688,8 @@ public static class GameList
     }
     /// one game's pictures from LaunchBox, only from its own system (the kinds in need), into a folder of their own (<dir>/<kind><type>),
     /// looked for by these names. say(en, ar): what it is doing. Returns the kinds it got, what it was found as ("" none), and whether
-    /// the database could not be had (no internet)
-    public static (List<string> got, string found, bool failed) OneGamePictures(string sys, IEnumerable<string> names, IEnumerable<string> need, string dir, Action<string, string>? say = null)
+    /// the database could not be had (no internet). exact: only the same name, not one that starts the same (OldCovers)
+    public static (List<string> got, string found, bool failed) OneGamePictures(string sys, IEnumerable<string> names, IEnumerable<string> need, string dir, Action<string, string>? say = null, bool exact = false)
     {
         var got = new List<string>(); var pls = Platforms.GetValueOrDefault(sys); if (pls == null) return (got, "", false);
         string xml;
@@ -704,7 +706,7 @@ public static class GameList
         foreach (var g in mine.OrderBy(g => Array.IndexOf(pls, g.Platform))) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") index.TryAdd(k, g); }
         var keys = names.Select(Norm).Where(k => k != "").Distinct().ToList();
         var hit = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
-        if (hit == null && Media.Close(keys, index.Keys) is { } c) hit = index[c];
+        if (hit == null && (exact ? keys.Select(Media.Also).FirstOrDefault(a => a != null && index.ContainsKey(a)) : Media.Close(keys, index.Keys)) is { } c) hit = index[c];
         if (hit == null) return (got, "", false);
         var imgs = new List<(string file, string type, string region)>();
         foreach (var (_, f) in Records(xml, k => k == "GameImage")) if (f.GetValueOrDefault("DatabaseID") == hit.Id) imgs.Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
@@ -722,7 +724,7 @@ public static class GameList
                 Net.Download($"https://images.launchbox-app.com/{pick.file}", tmp);
                 if (Media.IsPictureFile(tmp)) { File.Move(tmp, Path.Combine(dir, t + Path.GetExtension(pick.file).ToLowerInvariant()), true); got.Add(t); } else File.Delete(tmp);
             }
-            catch (Exception x) { failed = true; Ui.Log($"pictures: {pick.file}: {x.Message}"); try { File.Delete(tmp); } catch { } }
+            catch (Exception x) { failed |= x is not System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden }; Ui.Log($"pictures: {pick.file}: {x.Message}"); try { File.Delete(tmp); } catch { } }
         }
         return (got, $"{hit.Name} [{hit.Platform}]", failed && got.Count == 0);
     }

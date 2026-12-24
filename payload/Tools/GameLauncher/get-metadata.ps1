@@ -59,11 +59,13 @@ function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f)
 # close enough: a name that starts with ours, never a number made longer; ours longer only by an edition's words (never a subtitle
 # dropped: "Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"). The same as get-covers.ps1 and Media.Close in oasis-play.
 $edition = '^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$'
-# the same game written another way, only when the library has exactly that: "0" and "Zero" at the end, a disc after the name, and Resident
+# the same game written another way, only when the library has exactly that: "0" and "Zero" at the end, the first of a series with its 1, a disc or "60fps" after the name, and Resident
 # Evil 2's discs named by who is played; no rule for any other word after the name (Media.Also in oasis-play)
 function Also-Name([string]$k) {
   if ($k -match '^(residentevil2|biohazard2)(leon|claire)(hen)?(dis[ck][12])?$') { return $Matches[1] }
   if ($k -match '^(.{4,}?)dis[ck][1-9]$') { return $Matches[1] }
+  if ($k -match '^(.{4,}?)(60|120)fps(patch|hack|mod)?$') { return $Matches[1] }
+  if ($k -match '^(.*[a-z])1$') { return $Matches[1] }
   if ($k -match '^(.*[a-z])0$') { return $Matches[1] + 'zero' }
   if ($k -match '^(.*[a-z])zero$') { return $Matches[1] + '0' }
 }

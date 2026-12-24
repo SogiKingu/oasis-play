@@ -688,7 +688,7 @@ public partial class SettingsView : UserControl
                 }
                 else try { await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "padcheck", "--root", Paths.Root } })?.WaitForExit()); }   // (--root: Windows finds the install by it)
                 catch (Exception x) { Ui.Log("pad check: " + x.Message); }
-                PadNav.Hold = false;
+                PadNav.Hold = false; Pads.RereadMenu();   // (it may have been another program that wrote the pick)
                 { var now = MenuButtonSaved(); if (now == "home" && Pads.SteamGameMode) now = "sticks"; menuSticks!.IsChecked = now == "sticks"; menuHome!.IsChecked = now == "home"; menuSS!.IsChecked = now == "startselect"; }
             }));
             // "The controller and Steam" (SteamHelp.cs): what Steam does to the controller, with pictures; only where Steam is on this PC

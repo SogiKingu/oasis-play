@@ -115,7 +115,9 @@ public static class CoverFix
     }
 
     /// these kinds of the game's pictures moved to the backup, and the new ones (from: <kind>.<type>) put in; the folder they went to
-    static string? Swap(string sys, string rel, IEnumerable<string> kinds, string? from)
+    internal static readonly object Gate = new();   // one at a time changes a game's pictures
+    static string? Swap(string sys, string rel, IEnumerable<string> kinds, string? from) { lock (Gate) return SwapNow(sys, rel, kinds, from); }
+    static string? SwapNow(string sys, string rel, IEnumerable<string> kinds, string? from)
     {
         var sub = Path.GetDirectoryName(rel) ?? ""; var b = Path.GetFileNameWithoutExtension(rel); var noExt = Path.ChangeExtension(rel, null)!;
         var bk = Path.Combine(Paths.Root, "Backup", "replaced-pictures", DateTime.Now.ToString("yyyyMMdd-HHmmss")); bool any = false;

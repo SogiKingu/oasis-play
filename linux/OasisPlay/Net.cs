@@ -76,6 +76,8 @@ public static class Net
                     using var p = Process.Start(psi)!; var err = p.StandardError.ReadToEndAsync();
                     while (!p.WaitForExit(1000)) if (progress != null && File.Exists(to)) progress(new FileInfo(to).Length, total, 0);
                     got = (File.Exists(to) ? new FileInfo(to).Length : 0) - have;
+                    // (not there: said the same way as above, and not tried again; wget has one number for every answer that is an error)
+                    if (p.ExitCode == 22 && err.Result.Contains("404") || curl == null && p.ExitCode == 8) throw new HttpRequestException(err.Result.Trim(), null, System.Net.HttpStatusCode.NotFound);
                     if (p.ExitCode != 0) throw new IOException($"download failed ({p.ExitCode}): {err.Result.Trim()}");
                     if (total <= 0) { progress?.Invoke(have + got, have + got, 0); return; }
                 }
