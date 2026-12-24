@@ -444,7 +444,7 @@ public class GameSession
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
             if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
-            NoteFail(); KeepSpot();
+            NoteFail(); KeepSpot(); FriendLink.Current?.Dispose();   // (a game with a friend is over)
             Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // (first: a save folder this game made in the home folder, RetroArch's for a core played the first time, goes to the games' drive: SaveDrive.cs)
             // a dated copy of the saves this game changed (Settings > Saves > "Restore a save"), and the backup folder if this PC uses one

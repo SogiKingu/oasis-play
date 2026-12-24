@@ -76,7 +76,9 @@ public sealed class FriendLink : IDisposable
     public bool Host { get; private set; }
     /// what the player should be told while they play (English, Arabic, how long)
     public Action<string, string, int> Say = (_, _, _) => { };
-    static void Log(string m) => Ui.Log("friend: " + m);
+    /// (friend-test: what the link does, printed)
+    public static Action<string>? Trace;
+    static void Log(string m) { Ui.Log("friend: " + m); Trace?.Invoke(m); }
 
     readonly TcpListener listener = new(IPAddress.Loopback, 0);
     readonly object gate = new();
@@ -113,18 +115,19 @@ public sealed class FriendLink : IDisposable
     public static FriendLink Open()
     {
         var l = new FriendLink { Host = true };
-        // the nearest: all four are asked at once, the first connection that stands is used
-        var tries = Enumerable.Range(0, 4).Select(i => Task.Run(() => { var ep = Resolve(i); return (i, ep, c: Connect(ep, 6000)); })).ToList();
-        (int i, IPEndPoint ep, TcpClient c)? won = null;
-        var left = tries.ToList();
-        while (won == null && left.Count > 0)
+        // the nearest: all four are asked at once (their names looked up first, so only the way there is timed), and of those that
+        // answer within 1.5 s the quickest is used (the first to answer is not always it: Madrid lost to New York from Riyadh once)
+        var tries = Enumerable.Range(0, 4).Select(i => Task.Run(() =>
         {
-            var done = Task.WhenAny(left).Result; left.Remove(done);
-            if (done.Status == TaskStatus.RanToCompletion) won = done.Result;
-        }
-        foreach (var t in tries) t.ContinueWith(x => { if (x.Status == TaskStatus.RanToCompletion && x.Result.c != won?.c) x.Result.c.Dispose(); });
-        if (won == null) throw new IOException("no play server answered");
-        var (no, to, con) = won.Value;
+            var ep = Resolve(i); var sw = System.Diagnostics.Stopwatch.StartNew(); var c = Connect(ep, 6000);
+            return (i, ep, c, ms: sw.ElapsedMilliseconds);
+        })).ToList();
+        try { Task.WaitAny(tries.ToArray(), 6500); Task.WaitAll(tries.ToArray(), 1500); } catch { }
+        var ok = tries.Where(t => t.Status == TaskStatus.RanToCompletion).Select(t => t.Result).OrderBy(r => r.ms).ToList();
+        foreach (var t in tries) t.ContinueWith(x => { if (x.Status == TaskStatus.RanToCompletion && (ok.Count == 0 || x.Result.c != ok[0].c)) x.Result.c.Dispose(); });
+        if (ok.Count == 0) throw new IOException("no play server answered");
+        var (no, to, con, _) = ok[0];
+        Log("play servers: " + string.Join(", ", ok.Select(r => $"{FriendCode.Relays[r.i].name} {r.ms} ms")));
         l.relay = to; l.control = con; var s = con.GetStream(); s.ReadTimeout = 8000;
         s.Write(Rats.Concat(new byte[12]).ToArray());
         var got = new byte[16];
@@ -219,7 +222,7 @@ public sealed class FriendLink : IDisposable
 
     void Serve(TcpClient game)
     {
-        var g = game.GetStream(); var first = new byte[16];
+        var g = game.GetStream(); var first = new byte[16]; Log("the game connected");
         if (Host)
         {
             g.ReadTimeout = 10000; if (!ReadAll(g, first, 16)) return; g.ReadTimeout = Timeout.Infinite;
@@ -241,7 +244,7 @@ public sealed class FriendLink : IDisposable
             }
         }
         // one friend's connection: RetroArch <-> relay, read on the way
-        using var r = Connect(relay, 8000); var rs = r.GetStream();
+        using var r = Connect(relay, 8000); var rs = r.GetStream(); long sent = 0, came = 0;
         if (Host) rs.Write(first);
         var mine = new Sniff(); var theirs = new Sniff(); bool joined = false; var done = new ManualResetEventSlim();
         if (Host) mine.Feed(first, 16);
@@ -270,14 +273,15 @@ public sealed class FriendLink : IDisposable
         void Pump(NetworkStream from, NetworkStream to, Sniff sn)
         {
             var buf = new byte[16384];
-            try { while (true) { int n = from.Read(buf, 0, buf.Length); if (n <= 0) break; to.Write(buf, 0, n); if (!sn.Done) { sn.Feed(buf, n); Look(); } } } catch { }
+            try { while (true) { int n = from.Read(buf, 0, buf.Length); if (n <= 0) break; to.Write(buf, 0, n); if (sn == mine) sent += n; else came += n; if (!sn.Done) { sn.Feed(buf, n); Look(); } } } catch { }
             done.Set();
         }
         var back = new Thread(() => Pump(rs, g, theirs)) { IsBackground = true, Name = "friend-in" }; back.Start();
         Pump(g, rs, mine);
         try { r.Close(); game.Close(); } catch { }
         back.Join(2000);
-        if (closed) return;
+        Log($"a link closed: {sent} bytes out, {came} in");
+        Thread.Sleep(1500); if (closed) return;   // (this player closed the game themselves: the launcher closes the link, nothing to say)
         if (joined)
         {
             Interlocked.Decrement(ref friends); Log("left");
@@ -418,6 +422,7 @@ public static class FriendTest
         // friend-test open / friend-test join <code>: one real side with no window, for a RetroArch started by hand (what it is told is printed)
         if (args.Length > 1 && args[1] is "open" or "join")
         {
+            FriendLink.Trace = m => Console.WriteLine("LOG " + m);
             string no = ""; var l = args[1] == "open" ? FriendLink.Open() : FriendLink.Join(args.ElementAtOrDefault(2) ?? "", out no);
             if (l == null) { Console.WriteLine("NOGAME " + no); return 2; }
             l.Say = (en, ar, _) => Console.WriteLine($"SAID {en} | {ar}");
@@ -481,7 +486,7 @@ public static class FriendTest
             try { s.Read(new byte[1], 0, 1); } catch { }
         }
         catch (Exception e) { Ok("the two made-up games met through the relay: " + e.Message, false); }
-        hostGame.Join(12000); Thread.Sleep(500);
+        hostGame.Join(12000); Thread.Sleep(2500);   // (what is said at the end waits 1.5 s, to see who closed)
         Ok("the host's RetroArch got an empty address for the friend", addrEmpty);
         lock (said) { foreach (var l in said) Console.WriteLine("  said  " + l); 
             Ok("the friend is told whose game it is", said.Contains("guest: You are in Faisal's game"));
