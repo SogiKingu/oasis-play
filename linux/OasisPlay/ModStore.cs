@@ -411,10 +411,11 @@ public static class ModStore
     static (bool store, List<string> comm) FpsBoth(string tid)
     {
         var dir = LoadDir(tid); bool store = false; var comm = new List<string>(); if (!Directory.Exists(dir)) return (false, comm);
+        var offNow = new List<string>(); try { if (File.Exists(LiQt)) offNow = Setup.Cheats.LichiiDisabled(LiQt, Dec(tid)).ToList(); } catch { }
         foreach (var d in Directory.GetDirectories(dir))
         {
             var n = Path.GetFileName(d); if (n.StartsWith('.')) continue;
-            if (Owned(d, tid) is { } j) store |= FpsName((string?)j["name"] ?? "");
+            if (Owned(d, tid) is { } j) store |= !offNow.Contains(n) && FpsName((string?)j["name"] ?? "");   // (a store mod switched off by hand in Game files or Lichii is not "in")
             else if (CommunityFps(n)) comm.Add(n);
         }
         return (store, comm);

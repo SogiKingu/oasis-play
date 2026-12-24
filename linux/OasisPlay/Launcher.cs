@@ -309,7 +309,8 @@ public class GameSession
         bool net = emuName == "retroarch" && NetCores.Contains(core);
         var friends = net ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
         var me = OasisPlay.Players.Current();
-        bool far = net && OasisPlay.Players.FriendsFor(me);   // (a friend outside the home, by a code: Online.cs)
+        bool far = net && OasisPlay.Players.FriendsFor(OasisPlay.Players.Active());   // (Active: the child who is playing, also when saves are shared)
+        //   // (a friend outside the home, by a code: Online.cs)
         if (friends.Count == 0 && !far) { Go(); return; }
         var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
         if (far) { items.Add(("", "Open the game for a friend (get a code)", "افتح اللعبة لصاحبك (طلّع رمز)")); items.Add(("", "Enter a friend's code", "ادخل رمز صاحبك")); }
