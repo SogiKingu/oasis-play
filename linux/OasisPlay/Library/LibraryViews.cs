@@ -16,6 +16,7 @@ public sealed partial class LibraryView
 {
     /// how many covers a row of the grid has, and how many tiles a row of the shelves (as drawn last: the arrows go by them)
     public int GridCols = 5, ShelfCols = 5;
+    public double GridShape = 0.75;   // the grid's cells: width / height (the list's usual cover shape, GamesGrid)
     double gridScroll, shelfScroll, shelfRow, shelfAt; int shelfCols; bool shelfMoving;
 
     // ================= grid: the games as covers in rows
@@ -125,6 +126,14 @@ public sealed partial class LibraryView
         // gliding from its old place to its new one (covers sliding one by one to new rows crossed over each other). Its row in sight in both
         // (GamePos counts rows in the grid, GameTarget: a new count in a row (the first frame, another size, another window) puts it on
         // the chosen game's row at once, never a glide from a row of the old count)
+        // the covers at their own shapes: the cells take the list's usual shape when its covers are wide or square (Super Nintendo,
+        // Nintendo 64, Japanese boxes: known only once read, 3:4 until then), and each cover is drawn whole inside its cell
+        {
+            var known = new List<double>(); int seen = 0;
+            foreach (var g0 in games) { if (++seen > 60) break; if ((g0.Cover ?? g0.Shot) is { } f0 && shapes.TryGetValue(f0, out var k0)) known.Add(k0); }
+            known.Sort(); double mid = known.Count >= 3 ? known[known.Count / 2] : 0.75;
+            GridShape = mid > 0.95 ? Math.Min(mid, 1.45) : 0.75;
+        }
         int colsWas = GridCols; GridCols = GridGeo(CoverSize, areaW, gapX, gapY, bottom - gTop, games.Count, 0).cols;
         if (GridCols != colsWas) GamePos = GameTarget();
         var now = GridGeo(CoverSize, areaW, gapX, gapY, bottom - gTop, games.Count, GamePos);
@@ -159,7 +168,9 @@ public sealed partial class LibraryView
             double nameSize = (small ? Ds.Small : Ds.Button) * UT, rc = (small ? Ds.RCard * 0.75 : Ds.RCard) * U;
             for (int i = l.first; i <= l.last && i < games.Count; i++)
             {
-                var g = games[i]; bool sel = i == Game; var box = At(l, i);
+                var g = games[i]; bool sel = i == Game; var cell = At(l, i); var box = cell;
+                if ((g.Cover ?? g.Shot) != null)   // (its own shape, whole, standing on the cell's bottom so the names stay in a line)
+                { double k = Shape(g), w = Math.Min(cell.Width, cell.Height * k), h = w / k; box = new Rect(cell.X + (cell.Width - w) / 2, cell.Bottom - h, w, h); }
                 dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, box.Translate(new Vector(0, (small ? 5 : 8) * U)).Inflate(2 * U), rc, rc);
                 if ((g.Cover ?? g.Shot ?? g.Title) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: l.tw * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), (small ? Ds.Caption : Ds.Button) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
@@ -170,10 +181,10 @@ public sealed partial class LibraryView
                 var dev = Badged(s) ? g.Group ?? g.From : null; bool badge = dev != null && !small;
                 if (badge) Badge(dc, dev!, box, sel);
                 double ny = box.Bottom + (badge ? 26 : small ? 7 : 10) * U;
-                var nm = T(Named(g), nameSize, sel ? Th.Selected : Th.Text, box.Width, 1, Bold);
-                Text(dc, nm, new Rect(box.X, ny, box.Width, nm.Height));
+                var nm = T(Named(g), nameSize, sel ? Th.Selected : Th.Text, cell.Width, 1, Bold);
+                Text(dc, nm, new Rect(cell.X, ny, cell.Width, nm.Height));
                 var sub = badge ? g.Year : dev != null ? dev.FullName : g.Year;
-                if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, box.Width, 1, Medium), new Rect(box.X, ny + nm.Height + 2 * U, box.Width, 20 * U));
+                if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, cell.Width, 1, Medium), new Rect(cell.X, ny + nm.Height + 2 * U, cell.Width, 20 * U));
             }
         }
         FocusRing(dc);
@@ -225,12 +236,12 @@ public sealed partial class LibraryView
     GridLayout GridGeo(int step, double areaW, double gapX, double gapY, double room, int count, double rowPos)
     {
         double want = CoverWidths[Math.Clamp(step, 0, CoverWidths.Length - 1)];
-        double nameH = want < 170 ? 40 : 50, maxTw = Math.Max(90, (room - nameH - gapY - 8) * 0.75);
+        double nameH = want < 170 ? 40 : 50, maxTw = Math.Max(90, (room - nameH - gapY - 8) * GridShape);
         want = Math.Min(want, maxTw);
         int cols = Math.Clamp((int)((areaW + gapX) / (want + gapX)), 2, 12);
         double tw = (areaW - (cols - 1) * gapX) / cols;
         if (tw > maxTw && cols < 12) { cols = Math.Clamp((int)Math.Ceiling((areaW + gapX) / (maxTw + gapX)), 2, 12); tw = (areaW - (cols - 1) * gapX) / cols; }
-        double th = tw * 4 / 3, pitch = th + (tw < 170 ? 40 : 50) + gapY;
+        double th = tw / GridShape, pitch = th + (tw < 170 ? 40 : 50) + gapY;
         int rows = (count + cols - 1) / cols; double fit = room / pitch;
         if (rowPos < 0) rowPos = Math.Clamp(Game, 0, Math.Max(0, count - 1)) / cols;
         // whole rows above the chosen one (none when fewer than three fit: the chosen row on top), so at rest the first row in sight

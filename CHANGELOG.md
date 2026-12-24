@@ -17,6 +17,7 @@
 
 **🔧 تحسينات**
 - اللعب بين جهازين في البيت ما عاد ينعرض في قائمة RetroArch العامة
+- الأغلفة في الشبكة تطلع بشكلها الحقيقي كاملة، بدون قص
 - إذا ثبّتت مود إطارات من المتجر تنطفي أكواد الإطارات الثانية، عشان ما يشتغلون مع بعض
 
 **🐛 إصلاحات**
@@ -40,6 +41,7 @@ For **Windows** and **Linux**.
 
 **🔧 Improvements**
 - A game shared between two PCs at home is no longer listed in RetroArch's public lobby
+- Covers in the grid show whole, at their own shapes, not cut to one shape
 - Installing a frame-rate mod from the store switches the other frame-rate cheats off, so the two never run together
 
 **🐛 Fixes**
