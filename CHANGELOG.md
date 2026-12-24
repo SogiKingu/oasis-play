@@ -1,5 +1,31 @@
 # What's new · وش الجديد
 
+## 0.31.1
+
+<div dir="rtl" align="right">
+
+### العربية
+
+لـ**ويندوز** و**لينكس**.
+
+**🐛 إصلاحات**
+- زر الرجوع في الصف والشبكة ما عاد يوديك لشاشة المنصة
+- صور أزرار L2 و R2 (و LT و RT في يد إكس بوكس) تطلع في الشريط اللي تحت، وعلى الشاشات اللي تكبير سطح المكتب فيها عالي بعد
+- زر تغيير حجم الأغلفة في الشبكة يطلع فوق في لينكس مثل ويندوز
+- إذا شبكت يد التحكم بعد ما يفتح البرنامج، صور الأزرار تصير حقت يدك
+
+</div>
+
+### English
+
+For **Windows** and **Linux**.
+
+**🐛 Fixes**
+- Back in the Row and Grid views no longer takes you to the Stage screen
+- The L2 and R2 buttons (LT and RT on an Xbox controller) have their pictures in the bar at the bottom, also on screens with a high desktop scale
+- The grid's cover size control shows at the top on Linux as on Windows
+- A controller connected after Oasis Play opened gets its own button pictures
+
 ## 0.31.0
 
 <div dir="rtl" align="right">

@@ -34,5 +34,9 @@ if ($Linux) {
   Has (@(Rel 'payload/Emulators/PCSX2/cheats' '.' | ForEach-Object { "ready-codes/pcsx2/$_" }) + @(Rel 'payload/Emulators/Dolphin/User/GameSettings' '.' | ForEach-Object { "ready-codes/dolphin/$_" })) 'Linux, ready cheat files'
   Has (@(Rel 'payload/Tools/GameLauncher/icons/steam' '.' | ForEach-Object { "icons/steam/$_" }) + 'icons/oasis-play.png', 'icons/oasis-play-day.ico', 'handhelds.json', 'local-players.json', 'names.ps1', 'theme-stamp.txt', 'patches/ar.json') 'Linux, icons and lists'
 }
+# the buttons' pictures of the games screen's bar, in every controller's set (they are inside the program; one that is not there is drawn
+# as a plain word: L2 / LT never had one)
+$m = [regex]::Match([IO.File]::ReadAllText("$repo/linux/OasisPlay/Library/LibraryView.cs"), 'PromptFile = new\(\) \{(.*?)\};'); $names = @([regex]::Matches($m.Groups[1].Value, '= "(\w+)"') | ForEach-Object { $_.Groups[1].Value })
+Need "$repo/linux/OasisPlay/Assets/prompts" @(foreach ($s in 'ps4', 'ps5', 'xbox') { foreach ($k in $names) { "$s/$k.png" } }) 'Buttons'' pictures'
 if ($bad.Count) { $bad | ForEach-Object { "MISSING  $_" }; throw "$($bad.Count) files the program needs are not in the package" }
 'every file is there'

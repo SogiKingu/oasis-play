@@ -238,7 +238,9 @@ public sealed partial class LibraryView : Control
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
-    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["R3"] = "r3", ["▲"] = "up", ["▼"] = "down" };
+    static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["L2"] = "l2", ["R2"] = "r2", ["R3"] = "r3", ["▲"] = "up", ["▼"] = "down" };
+    /// a button's name on the controller in use, for a label in words (L2 on a PlayStation pad, LT on an Xbox one)
+    static string PadWord(string b) => Prompts.Set != "xbox" ? b : b switch { "L1" => "LB", "R1" => "RB", "L2" => "LT", "R2" => "RT", "L3" => "LS", "R3" => "RS", _ => b };
     void HelpBar(DrawingContext dc)
     {
         // (one bar for every screen of the games window: the same height, words and button pictures as Settings' bar, Design.cs; the game's
@@ -249,6 +251,7 @@ public sealed partial class LibraryView : Control
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Y, W, Math.Max(1, U)));
         double cy = bar.Y + bh / 2, x = Rtl ? W - 40 * U : 40 * U;
         // the games' row: how many and the order at the start side, the buttons at the end side
+        double orderW = 0;
         if (row)
         {
             var real = Systems.Where(LibData.Real).ToList();
@@ -257,7 +260,7 @@ public sealed partial class LibraryView : Control
             if (games) {
             var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.9, Th.Text2, 0, 1, Medium);
             var sp = new Rect(Rtl ? x - st.Width - fs * 1.1 : x, cy - fs * 0.75, st.Width + fs * 1.1, fs * 1.5);
-            dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
+            orderW = sp.Width; dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
             dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort); }
         }
         // an item from x on (towards the end side); returns where the next one starts. draw false: only how wide it is
@@ -298,10 +301,12 @@ public sealed partial class LibraryView : Control
         }
         if (row)
         {
-            // all of them together at the end side, Exit last
-            double run = 0; foreach (var (button, what) in Help) run = Item(button, what, run, false);
-            double total = Math.Abs(run) - gap; x = Rtl ? 40 * U + total : W - 40 * U - total;
-            foreach (var (button, what) in Help) x = Item(button, what, x, true);
+            // all of them together at the end side, Exit last (no room for all beside the count and the order: without the covers' size)
+            double Run(IEnumerable<(string button, string what)> l) { double run = 0; foreach (var (button, what) in l) run = Item(button, what, run, false); return Math.Abs(run) - gap; }
+            var help = Help; double room = (Rtl ? x : W - x) - 40 * U - gap - (games ? orderW : 0), total = Run(help);
+            if (total > room) { help = help.Where(h => h.button is not ("L2 R2" or "R2 L2" or "[Ctrl] [−] [+]" or "[+] [−] [Ctrl]")).ToList(); total = Run(help); }
+            x = Rtl ? 40 * U + total : W - 40 * U - total;
+            foreach (var (button, what) in help) x = Item(button, what, x, true);
             return;
         }
         // the other screens (a game's page, the menu, the systems): the buttons at the end side, as the row and Settings have them, Exit last

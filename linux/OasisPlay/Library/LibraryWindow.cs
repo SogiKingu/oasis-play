@@ -444,12 +444,26 @@ public sealed partial class LibraryWindow : Window
                 if (v.Query != null) EndSearch();
                 // (favourites / multiplayer only: ○ shows all the games again first, the same game chosen; the next ○ leaves them)
                 else if (v.FavOnly || v.MultiOnly) { var keep = v.CurGame; v.FavOnly = v.MultiOnly = false; v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); DropFilterNote(); SetHelp(); }
-                else { v.InGames = false; SetHelp(); }
+                else if (v.SystemsLook) { v.InGames = false; SetHelp(); }
+                // (the row and the grid have their systems in the strip on top, no screen of their own: ○ there does nothing. It opened the
+                // stage's screen, as if the view had been changed)
             }
         }
         v.InvalidateVisual();
     }
 
+    /// the list on screen is gone or empty: to the systems' screen in the views that have one, in the row and the grid the nearest system with games
+    void LeaveList()
+    {
+        v.InPage = false; v.InGames = false; v.ListChanged();
+        if (!v.SystemsLook)
+        {
+            int n = v.Systems.Count, to = -1;
+            for (int d = 0; d < n && to < 0; d++) foreach (int i in new[] { v.Sys + d, v.Sys - d }) if (to < 0 && i >= 0 && i < n && !v.Systems[i].Tile && v.Systems[i].Games.Count > 0) to = i;
+            if (to >= 0) { v.Sys = to; v.InGames = true; v.ListChanged(); v.GamePos = v.GameTarget(); }
+        }
+        SetHelp();
+    }
     /// △: a favourite or not any more (saved in the system's gamelist.xml, where ES-DE keeps it too)
     void Favorite(LibSystem s, LibGame g)
     {
@@ -457,7 +471,7 @@ public sealed partial class LibraryWindow : Window
         LibData.Favorites(v.Systems); v.ListChanged();   // (the favourites list follows: it may come, change or go)
         if (s == v.Found) { SetHelp(); return; }   // (the search's list stays as it is)
         if (v.Systems.IndexOf(s) is >= 0 and var si) v.Sys = si;
-        else { v.Sys = Math.Clamp(v.Sys, 0, Math.Max(0, v.Systems.Count - 1)); v.InGames = v.InPage = false; v.ListChanged(); SetHelp(); return; }   // (its last one taken off)
+        else { v.Sys = Math.Clamp(v.Sys, 0, Math.Max(0, v.Systems.Count - 1)); LeaveList(); return; }   // (its last one taken off)
         if (v.FavOnly || s.Name == LibData.Fav) { v.ListChanged(); var l = v.List; v.Game = Math.Clamp(l.IndexOf(keep) is >= 0 and var at ? at : v.Game, 0, Math.Max(0, l.Count - 1)); if (l.Count == 0) v.InPage = false; }
         SetHelp();
     }
@@ -622,7 +636,7 @@ public sealed partial class LibraryWindow : Window
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list; v.Th = Library.Theme.Load(ThemeId());
         v.Query = null; v.Found = null; v.UpdateWaiting = StagedVer() != null; v.EmuWaiting = EmuWaiting();
         v.Sys = Math.Max(0, list.FindIndex(x => x.Name == name)); v.ListChanged();
-        if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) v.InGames = false; }
+        if (v.InGames) { var l = v.List; v.Game = Math.Max(0, l.FindIndex(g => g.Rel == keep)); if (l.Count == 0) LeaveList(); }
         v.SysPos = v.Sys; v.GamePos = v.GameTarget(); SetHelp();
         Ui.Log($"library: read again, {list.Count} systems in {ms} ms");
     }
@@ -766,6 +780,8 @@ public sealed partial class LibraryWindow : Window
 
     void SetHelp()
     {
+        // (the buttons' pictures: of the controller in use now, also one that was connected after the start)
+        if (Arg("--prompts") is { Length: > 0 } ps) Prompts.Set = ps; else if (!NoPads && Pads.List.Count > 0) Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
         v.Help = !v.MenuOpen && v.StateHelp() is { } sh ? sh   // (a state: only what works now, LibraryStates.cs)
             : v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
@@ -779,8 +795,9 @@ public sealed partial class LibraryWindow : Window
             : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("خيارات اللعبة", "Game options")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) };
         bool rowBar = (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
-        // the grid: its covers' size after the view (L2 / R2; Ctrl - / + on the keyboard), when the bar has room for one more
-        if (rowBar && v.InGames && v.Look == "grid" && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && !v.Handheld && ClientSize.Width >= 1400 && v.Help.FindIndex(h => h.button == "R3") is >= 0 and var r3)
+        // the grid: its covers' size after the view (L2 / R2; Ctrl - / + on the keyboard); the bar leaves it out when it has no room for it
+        // (LibraryView.HelpBar: measured there. It was never shown under 1400 wide: a TV with the desktop's scale at 150% or more)
+        if (rowBar && v.InGames && v.Look == "grid" && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && v.Help.FindIndex(h => h.button == "R3") is >= 0 and var r3)
             v.Help.Insert(r3 + 1, (Lang.En ? "L2 R2" : "R2 L2", Lang.Tr("حجم الأغلفة", "Cover size")));
         if (!v.KeyMode) return;
         // the keyboard or the mouse: the keys instead of the controller's buttons (each one a button for the mouse too), and Exit at the end

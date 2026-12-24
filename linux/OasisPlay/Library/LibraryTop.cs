@@ -225,7 +225,7 @@ public sealed partial class LibraryView
             dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), db.Center, rr, rr);
             IconAt(dc, "\uf522", Ds.IconM * U, Th.Text, db.Center);
             Hit(db, HitKind.Top, TopPick); Spot(db, Zone.Top, TopPick, rr);
-            if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + " · " + (KeyMode ? "R" : "L3"), db, false);
+            if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + " · " + (KeyMode ? "R" : PadWord("L3")), db, false);
         }
 
         if (PlayerName != "" && Compact)
@@ -289,10 +289,13 @@ public sealed partial class LibraryView
 
         // the grid's covers' size, beside the views: [-] its name [+], - on the left and + on the right in both languages (as L2 / R2 on
         // the controller); the end one dim at the smallest / the biggest (Ctrl + the wheel, Ctrl + / -, the menu, Settings > Look the same)
-        if (InGames && !InPage && Look == "grid" && Systems.Count > 0 && W / U - startEnd - endUsed > 420)
+        if (InGames && !InPage && Look == "grid" && Systems.Count > 0)
         {
             double bs = ph - 8, nw = Enumerable.Range(0, CoverWidths.Length).Max(i => T(CoverName(i), Ds.Caption * UT, Th.Text2, 0, 1, Medium).Width) / U + 16;
-            double zw = 8 + bs + nw + bs; var zb = E(endUsed, py, zw, ph); endUsed += zw + 18;
+            double zw = 8 + bs + nw + bs;
+            // (when the search box still has its smallest width beside it, measured: a fixed number left it out on Linux, whose letters are wider)
+            if (W / U - startEnd - endUsed - zw - 18 >= 220) {
+            var zb = E(endUsed, py, zw, ph); endUsed += zw + 18;
             dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), 1), zb, rr, rr);
             var less = new Rect(zb.X + 4 * U, zb.Y + 4 * U, bs * U, bs * U); var more = new Rect(zb.Right - (4 + bs) * U, zb.Y + 4 * U, bs * U, bs * U);
             foreach (var (b, code, glyph, can) in new[] { (less, TopCoverLess, "", CoverSize > 0), (more, TopCoverMore, "", CoverSize < CoverWidths.Length - 1) })
@@ -301,10 +304,11 @@ public sealed partial class LibraryView
                 if (on) dc.DrawEllipse(Br(A(Th.Text, 0.1)), null, b.Center, b.Width / 2, b.Height / 2);
                 IconAt(dc, glyph, Ds.IconS * U, can ? (on ? Th.Text : A(Th.Text, 0.85)) : A(Th.Text, 0.28), b.Center);
                 Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, b.Width / 2);
-                if (TopOn(code)) Tip(dc, (code == TopCoverLess ? Lang.Tr("أغلفة أصغر", "Smaller covers") : Lang.Tr("أغلفة أكبر", "Bigger covers")) + " · " + (KeyMode ? (code == TopCoverLess ? "Ctrl −" : "Ctrl +") : code == TopCoverLess ? "L2" : "R2"), b, false);
+                if (TopOn(code)) Tip(dc, (code == TopCoverLess ? Lang.Tr("أغلفة أصغر", "Smaller covers") : Lang.Tr("أغلفة أكبر", "Bigger covers")) + " · " + (KeyMode ? (code == TopCoverLess ? "Ctrl −" : "Ctrl +") : PadWord(code == TopCoverLess ? "L2" : "R2")), b, false);
             }
             var zt = T(CoverName(CoverSize), Ds.Caption * UT, Th.Text2, 0, 1, Medium);
             dc.DrawText(zt, new Point(zb.Center.X - zt.Width / 2, zb.Center.Y - zt.Height / 2));
+            }
         }
 
         // the search box, in the middle
