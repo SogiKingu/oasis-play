@@ -10,6 +10,11 @@
 
 **✨ الجديد**
 - «اختر لي لعبة»: زر فوق في شاشة الألعاب يختار لك لعبة من القائمة اللي أنت فيها، وتقدر تلعبها أو تطلب غيرها
+- 60 إطار بضغطة وحدة: في مودات ألعاب السويتش، كرت فوق مودات المتجر يثبّت مود 60 إطار بضغطة ويشيله بضغطة، ويقول لك إذا المود مكتوب لنسخة لعبتك
+- صف «النوع» في مودات المتجر يبيّن لك نوع واحد بس، مثل الإطارات أو الصورة أو اللعب
+
+**🔧 تحسينات**
+- إذا ثبّتت مود إطارات من المتجر تنطفي أكواد الإطارات الثانية، عشان ما يشتغلون مع بعض
 
 **🐛 إصلاحات**
 - اسم الزر اللي يطلع تحت أزرار الشريط الفوقي ما عاد يتغطى بشريط الأجهزة
@@ -22,6 +27,11 @@ For **Windows** and **Linux**.
 
 **✨ New**
 - "Pick a game for me": a button at the top of the games screen picks a game from the list you are in, and you can play it or ask for another one
+- 60 FPS in one press: on a Switch game's Mods tab, a card over the store's mods installs the 60 FPS mod in one press and takes it out with the next, and tells you whether the mod is written for your game's version
+- A Type row in the store's mods shows one kind only, like frame rate, picture or gameplay
+
+**🔧 Improvements**
+- Installing a frame-rate mod from the store switches the other frame-rate cheats off, so the two never run together
 
 **🐛 Fixes**
 - The label under a top bar button is no longer covered by the systems' band
