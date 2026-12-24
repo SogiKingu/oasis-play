@@ -4,7 +4,8 @@
 //   grid     the games as covers in rows, the chosen one's picture, words and Play in a panel at the end side (the mockup 2-grid)
 //   stage    the systems first: a strip of tiles, the chosen one's story and its games (Systems.cs)
 //   shelves  the systems first: big glass tiles in rows, each with its white logo and "year · N games", the chosen one in the sand ring
-//   wheel    the systems first: their logos down the start side, the chosen one big in the middle of it, its story at the end side
+//   wheel    the systems first: their logos down the start side, the chosen one big in the middle of it, its story beside it and
+//            pictures of its games (last played first) at the end side
 // Every size is on the one scale (Design.cs); left is left on the screen in both languages; a click chooses, a click on the chosen one opens.
 using Avalonia;
 using Avalonia.Media;
@@ -310,7 +311,7 @@ public sealed partial class LibraryView
         Shade(dc, (0, Day ? 0.55 : 0.75), (0.45, Day ? 0.3 : 0.45), (1, Day ? 0.6 : 0.85));
         TopBar(dc);
         double top = Ds.TopBarH + 20, bottom = ch - Ds.HintBarH - 10, cy = (top + bottom) / 2;
-        double listW = Math.Min(520, cw * 0.3), lx = Math.Max(Ds.Margin, 100), small = 70, big = 150, gap = 22, pitch = small + gap;
+        double listW = Math.Min(460, cw * 0.25), lx = Math.Max(Ds.Margin, 100), small = 70, big = 150, gap = 22, pitch = small + gap;
         using (dc.PushClip(new Rect(0, top * U, W, (bottom - top) * U)))
             for (int i = 0; i < n; i++)
             {
@@ -331,21 +332,49 @@ public sealed partial class LibraryView
                 Hit(box, HitKind.System, i);
             }
 
-        // the chosen one: its name, year · maker · kind, the story, how many games (the sand gradient, as every main button)
-        double iw = Math.Min(820, cw - lx - listW - 2 * Ds.Margin - 60);
-        var col = E(Math.Max(Ds.Margin, 120), 0, iw, 0);
+        // the chosen one, in the room beside the wheel (it was the words alone in the middle of an empty screen): its name, year · maker ·
+        // kind, the story and how many games at the start side; at the end side pictures of its games, last played first: a big one and
+        // two under it. A click on a picture opens the system on that game
+        double endM = Math.Max(Ds.Margin, 90), x0 = lx + listW + 70, avail = cw - x0 - endM;
+        var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 3);
+        double mw = games.Count == 0 ? 0 : Math.Min(Math.Min(720, avail * 0.48), (bottom - top - 60) / (9.0 / 16 * (games.Count > 1 ? 1.5 : 1) + 0.02));
+        if (avail - mw - 60 < 400 || mw < 300) mw = 0;
+        BoxCount = mw > 0 ? games.Count : 0;
+        if (mw > 0)
+        {
+            double g2 = 18, bigH = mw * 9 / 16, smallW = (mw - g2) / 2, smallH = smallW * 9 / 16, allH = bigH + (games.Count > 1 ? g2 + smallH : 0), my = cy - allH / 2;
+            var head = T(games.Any(g => g.LastPlayed != "") ? Lang.Tr("آخر ما لعبت", "Last played") : Lang.Tr("من ألعابه", "Some of its games"), Ds.Small * UT, Th.Text2, 0, 1, Medium);
+            var bigR = E(endM, my, mw, bigH);
+            if (my - 34 > top) dc.DrawText(head, new Point(Rtl ? bigR.Right - head.Width : bigR.X, (my - 34) * U));
+            ArtCard(dc, "wheel 0", games[0], bigR, Ds.RBox * U, true); Hit(bigR, HitKind.SysGame, 0);
+            for (int i = 1; i < games.Count; i++)
+            {
+                // (the second one under the big one's start side, the third beside it)
+                var sb = E(endM + (i == 1 ? smallW + g2 : 0), my + bigH + g2, smallW, smallH);
+                ArtCard(dc, "wheel " + i, games[i], sb, Ds.RCard * U, true); Hit(sb, HitKind.SysGame, i);
+            }
+        }
+        double iw = Math.Min(760, avail - (mw > 0 ? mw + 60 : 0));
+        var col = S(x0, 0, iw, 0);
         var name = cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName;
-        var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind)
-            : cur.Tile && cur.Name == "all" ? Lang.Tr($"ألعابك كلها في {Lang.Systems(Systems.Count(x => LibData.Real(x)))}", $"All your games, on {Lang.Systems(Systems.Count(x => LibData.Real(x)))}") : "";
-        var story = cur.Desc;
-        var nt = T(name, Ds.Hero * 1.2 * UT, Th.Text, col.Width, 1, Bold);
-        double storyH = story != "" ? T(story, Ds.Body * UT, Th.Text, col.Width, 6, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left, Ds.Body * UT * 1.75).Height : 0;
-        double total = nt.Height + (meta != "" ? 40 * U : 0) + storyH + Ds.S6 * U + Ds.PillH * U + Ds.S5 * U;
+        var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
+        var story = cur.Desc != "" ? cur.Desc : cur.Name switch
+        {
+            LibData.All => Lang.Tr("كل ألعابك من كل الأجهزة في قائمة وحدة، مرتبة بالاسم.", "All your games from every system in one list, by name."),
+            LibData.Recent => Lang.Tr("الألعاب اللي لعبتها مؤخرًا، آخرها أول.", "The games you played lately, the last one first."),
+            LibData.Fav => Lang.Tr("الألعاب اللي حطيتها في المفضلة. اضغط △ على أي لعبة عشان تضيفها.", "The games you marked as favourites. Press △ on a game to add it."),
+            "multiplayer" => Lang.Tr("ألعاب تقدر تلعبها مع أصحابك على نفس الشاشة.", "Games you can play with friends on the same screen."),
+            _ => "",
+        };
+        var nt = T(name, Ds.Hero * (iw < 560 ? 0.9 : 1.1) * UT, Th.Text, col.Width, 1, Bold);
+        double lineH = Ds.Body * UT * 1.75; var fitted = story != "" ? Fit(story, Ds.Body * UT, col.Width, 7, lineH) : "";
+        double storyH = fitted == "" ? 0 : (fitted.Count(ch2 => ch2 == '\n') + 1) * lineH;
+        double total = nt.Height + 4 * U + (meta != "" ? 40 * U : 0) + Ds.S4 * U + (storyH > 0 ? storyH + Ds.S6 * U : 0) + Ds.PillH * U;
         double y = cy * U - total / 2;
         Text(dc, nt, new Rect(col.X, y, col.Width, nt.Height)); y += nt.Height + 4 * U;
         if (meta != "") { Line(dc, meta, Ds.Tab * UT, Th.Text2, new Rect(col.X, y, col.Width, 34 * U)); y += 40 * U; }
         y += Ds.S4 * U;
-        if (story != "") y += Para(dc, story, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 6, Regular, Ds.Body * UT * 1.75) + Ds.S6 * U;
+        if (fitted != "") { Para(dc, fitted, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 0, Regular, lineH); y += storyH + Ds.S6 * U; }
         var what = cur.Tile ? Lang.Tr("افتح", "Open") : LibData.Count(cur.Games.Count);
         var ft = T(what, Ds.Tab * UT, Ds.AccInkColor, 0, 1, Bold); double pw = ft.Width + 52 * U, ph = Ds.PillH * U;
         var pill = new Rect(Rtl ? col.Right - pw : col.X, y, pw, ph);
@@ -436,6 +465,12 @@ public sealed partial class LibraryWindow
     bool ShelvesPress(int b, Func<int, int> side, Func<int, int> across)
     {
         if (v.Look is not ("shelves" or "wheel")) return false;
+        // the wheel: a click on one of the chosen system's pictures (Click sets the zone and presses ✕): the system opens on that game
+        if (v.SysZone == 1)
+        {
+            var ws = v.Systems[v.Sys]; var wg = LibraryView.BoxGames(ws, v.BoxCount); var pick = v.SysPick < wg.Count ? wg[v.SysPick] : null; v.SysZone = 0;
+            if (b == Pads.South && !ws.Tile) { Open(ws); if (pick != null && v.List.IndexOf(pick) is >= 0 and var gi) { v.Game = gi; v.GamePos = v.GameTarget(); } SetHelp(); return true; }
+        }
         // the top bar (Settings, the view, the search, the player …): its buttons with the arrows here too. Up from the shelves' first row
         // went nowhere: on the shelves the arrows never left the tiles (the games' screens have it: LibraryZones.cs)
         if (v.Area == LibraryView.Zone.Top)

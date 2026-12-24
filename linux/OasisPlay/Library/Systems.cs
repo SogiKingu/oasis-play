@@ -1,6 +1,6 @@
-// The systems screen, as the "stage" mockup (plexmango-mango-ten-*-stage) draws it: the top bar, a strip of glass tiles with each
-// system's white logo (the chosen one bigger, in the sand ring), then the chosen one's story at the start
-// side (name, year · maker · kind, story, how many games) and its games at the end side (last played first, "All games" after them).
+// The systems screen of the "stage" view: the top bar, a strip of glass tiles with each system's white logo (the chosen one bigger,
+// in the sand ring), then the chosen one's story at the start side (name, year · maker · kind, story, how many games) with a game's
+// big picture at the end side, and its games in a row of covers along the bottom (last played first, "All games" after them).
 // Left / right (and L1 / R1) move along the strip as seen on the screen; Down goes into its games, Up or ○ back to the strip; ✕ opens
 // the system, or the system at the game chosen in the box (one press from playing). Every size is on the one scale (Design.cs).
 using Avalonia;
@@ -104,22 +104,29 @@ public sealed partial class LibraryView
         // screen under its tile looked like a stray word)
         double nameY = ty + th + 20;
 
-        // ---- the chosen one: its story at the start side, its games at the end side
-        var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 3);
-        double infoW = Math.Min(760, cw * 0.4), boxMax = Math.Min(910, cw - 2 * Ds.Margin - infoW - 80);
-        const double cvW = 224, cvH = 160, cvG = 18, moreW = 130, padX = 28, padY = 26;
-        int fit = games.Count == 0 ? 0 : Math.Clamp((int)((boxMax - 2 * padX - moreW + cvG) / (cvW + cvG)), 1, games.Count);
+        // ---- under the strip, the whole room used (it was a box of three small covers beside the words, the lower half of the screen
+        // empty): the chosen one's words at the start side and a game's big picture at the end side, then its games in a row of covers
+        // along the bottom, last played first, "All games" after them. Down goes into the row; the big picture follows the cover chosen
+        double top = nameY + 36, bottom = ch - Ds.HintBarH - 26, side = Ds.Margin + 20, gapX = 20;
+        var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 14);
+        double rowH = games.Count == 0 ? 0 : Math.Clamp((bottom - top) * 0.34, 150, 300), nameH = 36, headH = 50, rowTop = bottom - nameH - rowH;
+        double bandBottom = games.Count == 0 ? bottom : rowTop - headH - 22, bandH = bandBottom - top;
+        // how many covers the row has room for (each at its own shape), with "All games" after them
+        double moreW = Math.Max(130, rowH * 0.62), room2 = cw - 2 * side - moreW; int fit = 0;
+        for (double x = 0; fit < games.Count; fit++) { x += rowH * Shape(games[fit]) + gapX; if (x > room2) break; }
+        if (games.Count > 0) fit = Math.Max(1, fit);
         BoxCount = fit;
-        double boxW = fit == 0 ? 0 : 2 * padX + fit * (cvW + cvG) + moreW, boxH = padY + 34 + 18 + cvH + 10 + 26 + 30;
-        // (the words and the box in the upper part of the room under the strip: at 0.42 of it a wide window (2000 x 1125) left a big
-        // empty band between the strip and them)
-        double top = Math.Max(nameY + 70, nameY + 60 + (ch - Ds.HintBarH - nameY - 60 - Math.Max(boxH, 330)) * 0.18);
-        if (fit == 0) infoW = Math.Min(1000, cw - 2 * Ds.Margin);
+        var shown = SysZone == 1 && SysPick < fit ? games[SysPick] : fit > 0 ? games[0] : null;
 
-        var col = S(Ds.Margin + 40, 0, infoW, 0); double y = top * U;
-        y += Line(dc, cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName, Ds.Hero * UT, Th.Text, new Rect(col.X, y, col.Width, 80 * U), Bold) + 6 * U;
+        // the big picture: the chosen cover's game (the first one while the arrows are on the strip), its name on it
+        double picH = shown == null ? 0 : Math.Min(bandH, 470), picW = picH * 16 / 9;
+        if (picW > (cw - 2 * side) * 0.48) { picW = (cw - 2 * side) * 0.48; picH = picW * 9 / 16; }
+        if (picH < 150) picW = picH = 0;
+        if (picW > 0) ArtCard(dc, "stage " + cur.Name, shown!, E(side, top + (bandH - picH) / 2, picW, picH), Ds.RBox * U, true);
+
+        // the words: the name, year · maker · kind, the story (as many lines as the room has), how many games
+        double infoW = Math.Min(860, cw - 2 * side - picW - (picW > 0 ? 70 : 0));
         var meta = LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
-        if (meta != "") y += Line(dc, meta, Ds.Tab * UT, Th.Text2, new Rect(col.X, y, col.Width, 36 * U)) + Ds.S5 * U; else y += Ds.S3 * U;
         var story = cur.Desc != "" ? cur.Desc : cur.Name switch
         {
             LibData.All => Lang.Tr("كل ألعابك من كل الأجهزة في قائمة وحدة، مرتبة بالاسم.", "All your games from every system in one list, by name."),
@@ -128,47 +135,81 @@ public sealed partial class LibraryView
             "multiplayer" => Lang.Tr("ألعاب تقدر تلعبها مع أصحابك على نفس الشاشة.", "Games you can play with friends on the same screen."),
             _ => "",
         };
-        if (story != "") y += Para(dc, story, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 5, Regular, Ds.Body * UT * 1.75) + Ds.S6 * U;
+        var nt = T(cur.Name == "multiplayer" ? Lang.Tr("ألعاب جماعية", "Multiplayer games") : cur.FullName, Ds.Hero * UT, Th.Text, infoW * U, 1, Bold);
+        double lineH = Ds.Body * UT * 1.75, ph = Ds.PillH * U, fixedH = nt.Height + 6 * U + (meta != "" ? 36 * U + Ds.S4 * U : Ds.S3 * U) + Ds.S5 * U + ph;
+        int lines = story == "" ? 0 : Math.Clamp((int)((bandH * U - fixedH) / lineH), 0, 5);
+        var fitted = lines > 0 ? Fit(story, Ds.Body * UT, infoW * U, lines, lineH) : "";
+        double storyH = fitted == "" ? 0 : (fitted.Count(c => c == '\n') + 1) * lineH;
+        var col = S(side + 20, 0, infoW, 0); double y = top * U + Math.Max(0, (bandH * U - fixedH - storyH) / 2);
+        Text(dc, nt, new Rect(col.X, y, col.Width, nt.Height)); y += nt.Height + 6 * U;
+        if (meta != "") y += Line(dc, meta, Ds.Tab * UT, Th.Text2, new Rect(col.X, y, col.Width, 36 * U)) + Ds.S4 * U; else y += Ds.S3 * U;
+        if (fitted != "") { Para(dc, fitted, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 0, Regular, lineH); y += storyH; }
+        y += Ds.S5 * U;
         var what = cur.Tile ? Lang.Tr("افتح", "Open") : LibData.Count(cur.Games.Count);
-        var ft = T(what, Ds.Tab * UT, Ds.AccInkColor, 0, 1, Bold); double pw = ft.Width + 52 * U, ph = Ds.PillH * U;
+        var ft = T(what, Ds.Tab * UT, Ds.AccInkColor, 0, 1, Bold); double pw = ft.Width + 52 * U;
         var pill = new Rect(Rtl ? col.Right - pw : col.X, y, pw, ph);
         dc.DrawRectangle(Ds.AccGrad, null, pill, ph / 2, ph / 2); Text(dc, ft, pill, 1, true); Hit(pill, HitKind.System, Sys);
 
         if (fit == 0) return;
-        var bx = E(Ds.Margin, top + 6, boxW, boxH);
-        dc.DrawRectangle(Br(Day ? A(Colors.White, 0.35) : A(Colors.White, 0.05)), new Pen(Br(A(Th.Text, Day ? 0.10 : 0.08)), Math.Max(1, U)), bx, 28 * U, 28 * U);
-        // its head: "Its games" and how they are ordered
-        double hx = Rtl ? bx.Right - padX * U : bx.X + padX * U, hy = bx.Y + padY * U;
+        // ---- its games: the head, then the covers standing on one line
         var h1 = T(Lang.Tr("ألعابه", "Its games"), Ds.BoxTitle * UT, Th.Text, 0, 1, Bold);
-        bool anyPlayed = games.Any(g => g.LastPlayed != "");
+        bool anyPlayed = games.Take(fit).Any(g => g.LastPlayed != "");
         var h2 = T(anyPlayed ? Lang.Tr("آخر ما لعبت أول", "Last played first") : Lang.Tr("من أول القائمة", "From the top of the list"), Ds.Small * UT, Th.Text2, 0, 1, Medium);
+        double hx = Rtl ? W - (side + 20) * U : (side + 20) * U, hy = (rowTop - headH) * U;
         dc.DrawText(h1, new Point(Rtl ? hx - h1.Width : hx, hy));
         dc.DrawText(h2, new Point(Rtl ? hx - h1.Width - Ds.S4 * U - h2.Width : hx + h1.Width + Ds.S4 * U, hy + (h1.Height - h2.Height) * 0.7));
-        double cy = hy + 52 * U, cx = 0;
+        double cx = side + 20;
         for (int i = 0; i <= fit; i++)
         {
-            bool more = i == fit; double w = more ? moreW : cvW; var b = new Rect(Rtl ? bx.Right - (padX + cx + w) * U : bx.X + (padX + cx) * U, cy, w * U, cvH * U); cx += w + cvG;
-            bool on = SysZone == 1 && SysPick == i; double r = 14 * U;
+            bool more = i == fit; double w = more ? moreW : rowH * Shape(games[i]); var b = S(cx, rowTop, w, rowH); cx += w + gapX;
+            bool on = SysZone == 1 && SysPick == i; double r = Ds.RCard * U;
             Hit(b, HitKind.SysGame, i);
             if (more)
             {
                 dc.DrawRectangle(Br(A(Th.Text, on ? 0.08 : 0.03)), new Pen(Br(A(Th.Text, 0.3)), 1.5 * U, new DashStyle(new double[] { 4, 3 }, 0)), b, r, r);
                 double isz = Ds.IconL * U; var l1 = T(Lang.Tr("كل الألعاب", "All games"), Ds.Label * UT, Th.Text, b.Width - 12 * U, 1, Medium); var l2 = T(LibData.Count(cur.Games.Count), Ds.Caption * UT, Th.Text2, b.Width - 12 * U, 1, Medium);
                 double hh = isz + Ds.S3 * U + l1.Height + l2.Height, yy = b.Center.Y - hh / 2;
-                IconAt(dc, "", isz / 1.2, Th.Selected, new Point(b.Center.X, yy + isz / 2)); yy += isz + Ds.S3 * U;
+                IconAt(dc, "\uf5fd", isz / 1.2, Th.Selected, new Point(b.Center.X, yy + isz / 2)); yy += isz + Ds.S3 * U;
                 dc.DrawText(l1, new Point(b.Center.X - l1.Width / 2, yy)); dc.DrawText(l2, new Point(b.Center.X - l2.Width / 2, yy + l1.Height));
             }
             else
             {
                 var g = games[i];
                 dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, b.Translate(new Vector(0, 8 * U)).Inflate(2 * U), r, r);
-                if ((g.Cover ?? g.Shot ?? g.Title) is { } pic) Picture(dc, pic, b, fill: true, corner: r, at: cvW * U);
+                if ((g.Cover ?? g.Shot ?? g.Title) is { } pic) Picture(dc, pic, b, fill: true, corner: r, at: 260 * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, b, r, r); Text(dc, T(Named(g), Ds.Small * UT, Th.Text, b.Width - 20 * U, 3, Medium, TextAlignment.Center), b, 1, true); }
-                var nm = T(Named(g), Ds.Small * UT, Th.Text2, b.Width, 1, Medium);
+                if (g.Favorite) Star(dc, new Point(Rtl ? b.X + 22 * U : b.Right - 22 * U, b.Bottom - 22 * U), 12 * U);
+                var nm = T(Named(g), Ds.Small * UT, on ? Th.Selected : Th.Text2, b.Width, 1, on ? Bold : Medium);
                 Text(dc, nm, new Rect(b.X, b.Bottom + 10 * U, b.Width, 26 * U));
             }
             if (on) Ring(dc, b, r);
         }
+    }
+
+    /// a game's picture in a rounded card (its screenshot, else its title screen; only a cover: whole, in the middle), fading from the
+    /// one before in the same place; caption: its name on a dark strip at the bottom, and when it was played last
+    void ArtCard(DrawingContext dc, string place, LibGame g, Rect box, double r, bool caption)
+    {
+        dc.DrawRectangle(Br(Color.FromArgb(70, 0, 0, 0)), null, box.Translate(new Vector(0, 5 * U)), r, r);
+        using (dc.PushClip(new RoundedRect(box, r)))
+        {
+            dc.DrawRectangle(Br(Day ? Color.Parse("#E9E2D6") : Color.Parse("#12151C")), null, box);
+            if ((g.Shot ?? g.Title) is { } wide) Faded(dc, place, wide, box, fill: true, slow: false);
+            else if (g.Cover is { } cv) Faded(dc, place, cv, box.Deflate(12 * U), fill: false, slow: false);
+            if (caption)
+            {
+                var lg = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };
+                lg.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0)); lg.GradientStops.Add(new GradientStop(Color.FromArgb(215, 8, 8, 10), 1));
+                var strip = new Rect(box.X, box.Bottom - box.Height * 0.38, box.Width, box.Height * 0.38); dc.DrawRectangle(lg, null, strip);
+                double pad = Math.Min(24 * U, box.Width * 0.05);
+                var sub = g.LastPlayed != "" ? T(Lang.Tr("لعبتها ", "Played ") + LastPlayed(g.LastPlayed), Ds.Caption * UT, Color.FromArgb(215, 255, 255, 255), box.Width - 2 * pad, 1, Medium) : null;
+                var nm = T(Named(g), (box.Width > 420 * U ? Ds.BoxTitle : Ds.Label) * UT, Colors.White, box.Width - 2 * pad, 1, Bold);
+                double ty2 = box.Bottom - pad - nm.Height - (sub != null ? sub.Height + 2 * U : 0), room = box.Width - 2 * pad;
+                Text(dc, nm, new Rect(box.X + pad, ty2, room, nm.Height));
+                if (sub != null) Text(dc, sub, new Rect(box.X + pad, ty2 + nm.Height + 2 * U, room, sub.Height));
+            }
+        }
+        dc.DrawRectangle(null, new Pen(Br(A(Th.Text, Day ? 0.14 : 0.12)), Math.Max(1, U)), box, r, r);
     }
 }
 
