@@ -497,6 +497,7 @@ public sealed class WinGame
                 }
                 case "lichii" or "fritchii":
                 {
+                    ModStore.FpsAtStart();   // (one frame rate only: the store's mod wins over a community cheat)
                     int ix = 0;
                     if (pBase != null)
                     {

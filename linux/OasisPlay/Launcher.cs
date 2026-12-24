@@ -354,6 +354,7 @@ public class GameSession
         playStart = DateTime.Now; SlotPics.Session = playStart;
         // the player (Settings > Players): their own saves in each emulator when "every player has their own saves" is on (like Windows)
         OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
+        if (emu.Name is "lichii" or "fritchii") ModStore.FpsAtStart();   // (one frame rate only: the store's mod wins over a community cheat)
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
         keepsSpot = emuName is "retroarch" or "duckstation" or "pcsx2";   // these keep the spot when the game is closed (play time over)
         DeviceStart();

@@ -394,6 +394,17 @@ public static class ModStore
         Setup.Cheats.SetLichiiDisabled(LiQt, Dec(tid), off.Concat(now).Distinct().ToList()); Ui.Log($"mods: {tid}: a store frame-rate mod is in, switched off: {string.Join(", ", now)}");
         return now;
     }
+    /// at a Switch game's start: the same rule for every game that has mods, so a community frame-rate cheat switched on in Game files or in
+    /// Lichii itself never runs with a store frame-rate mod (the game's page was not opened). Local files only, never fails the start
+    public static void FpsAtStart()
+    {
+        try
+        {
+            var all = Path.GetDirectoryName(LoadDir("0100000000000000")); if (all == null || !Directory.Exists(all)) return;
+            foreach (var d in Directory.GetDirectories(all)) if (Regex.IsMatch(Path.GetFileName(d), "^[0-9A-Fa-f]{16}$")) FpsOne(Path.GetFileName(d).ToUpperInvariant());
+        }
+        catch (Exception e) { Ui.Log("mods: frame-rate check at start: " + e.Message); }
+    }
     /// the store has a frame-rate mod installed for this game
     public static bool HasStoreFps(string tid) => FpsBoth(tid).store;
     public static bool CommunityFps(string folder) => folder.StartsWith("[Community]", StringComparison.OrdinalIgnoreCase) && FpsName(folder[11..]);
