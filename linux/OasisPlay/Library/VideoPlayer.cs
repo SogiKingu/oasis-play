@@ -59,15 +59,15 @@ public sealed class VideoPlayer : IDisposable
     }
 
     // ---------------- Linux: ffmpeg writes the frames one after another as BMP pictures, 30 a second, round and round
-    static string[]? tool; static bool looked;
+    static readonly Lazy<string[]?> tool = new(Look);   // (looked for once: the picture's and the sound's threads ask at the same moment)
     /// ffmpeg and what comes before its own arguments; null: none on this system
-    static string[]? Tool()
+    static string[]? Tool() => tool.Value;
+    static string[]? Look()
     {
-        if (looked) return tool; looked = true;
         var on = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Append("/usr/bin").Select(d => Path.Combine(d, "ffmpeg")).FirstOrDefault(File.Exists);
-        if (on != null) return tool = new[] { on };
+        if (on != null) return new[] { on };
         foreach (var d in new[] { "/var/lib/flatpak", Path.Combine(Paths.Home, ".local/share/flatpak") })
-            if (Directory.Exists(Path.Combine(d, "app/org.libretro.RetroArch"))) return tool = new[] { "flatpak", "run", "--command=ffmpeg", "org.libretro.RetroArch" };
+            if (Directory.Exists(Path.Combine(d, "app/org.libretro.RetroArch"))) return new[] { "flatpak", "run", "--command=ffmpeg", "org.libretro.RetroArch" };
         return null;
     }
     internal static ProcessStartInfo FfmpegOf(params string[] args)

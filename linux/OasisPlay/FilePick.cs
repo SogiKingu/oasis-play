@@ -145,8 +145,10 @@ public sealed class FilePick : Border
                     if (!Directory.Exists(b)) continue;
                     foreach (var a in Directory.GetDirectories(b))
                     {
-                        // (a drive under the person's name, /run/media/deck/SD, or right there, /run/media/mmcblk0p1)
-                        var inside = b != "/mnt" && a.EndsWith("/" + Environment.UserName) ? Directory.GetDirectories(a) : new[] { a };
+                        // (a drive under the person's name, /run/media/deck/SD, under "system" (Bazzite's own mounting; a link to it stands
+                        // beside it), or right there, /run/media/mmcblk0p1)
+                        if (new DirectoryInfo(a).LinkTarget != null) continue;
+                        var inside = b != "/mnt" && Path.GetFileName(a) is var an && (an == Environment.UserName || an == "system") ? Directory.GetDirectories(a) : new[] { a };
                         foreach (var p in inside) if (seen.Add(p)) { string free = ""; try { free = Free(new DriveInfo(p)); } catch { } l.Add(new(0xf0a0, Ltr(Path.GetFileName(p)), free, p, null)); }
                     }
                 }
