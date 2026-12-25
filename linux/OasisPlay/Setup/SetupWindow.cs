@@ -526,12 +526,8 @@ public partial class SettingsView : UserControl
     }
     async Task<string?> PickFolder(string? start = null)
     {
-        IStorageFolder? from = null;
-        try { if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) from = await Win.StorageProvider.TryGetFolderFromPathAsync(start); } catch { }
         if (Walking) return null;   // (the settings test: a picker is "cancelled")
-        if (await PadNav.NoPicker(Win)) return null;
-        var r = await Win.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = from });
-        return r.Count > 0 ? r[0].TryGetLocalPath() : null;
+        return await FilePick.Folder(Win, Tr("اختار المجلد", "Choose the folder"), start, PadNav.ByPad());
     }
     // a choice group with a preview picture beside it (Assets/setup-pics, inside the program): the picture follows the choice
     (StackPanel opts, Image img) PicRow(Panel panel)
@@ -2033,9 +2029,9 @@ public partial class SettingsView : UserControl
     async Task<bool> RaLogin()
     {
         var u = raUser.Text?.Trim() ?? "";
-        if (u == "") { await Msg(Tr("اكتب اسم المستخدم حق RetroAchievements، أو طفّ الإنجازات", "Type your RetroAchievements username, or turn achievements off")); return false; }
+        if (u == "") { await Msg(Tr("اكتب اسم المستخدم حق RetroAchievements، أو طفّ الإنجازات", "Type your RetroAchievements username, or turn achievements off")); PadNav.Write(Win, raUser); return false; }
         if (raToken != "" && string.IsNullOrEmpty(raPass.Text)) return true;
-        if (string.IsNullOrEmpty(raPass.Text)) { await Msg(Tr("اكتب كلمة المرور حق RetroAchievements", "Type your RetroAchievements password")); return false; }
+        if (string.IsNullOrEmpty(raPass.Text)) { await Msg(Tr("اكتب كلمة المرور حق RetroAchievements", "Type your RetroAchievements password")); PadNav.Write(Win, raPass); return false; }
         try
         {
             var pass = raPass.Text!;

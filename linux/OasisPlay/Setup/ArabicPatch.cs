@@ -131,10 +131,7 @@ public static class ArabicPatch
                 var ch = Btn(Tr("2. اختر الملف اللي نزل…", "2. Choose the downloaded file…"), pad: "12,6,12,6"); row.Children.Add(ch);
                 ch.Click += async (_, _) =>
                 {
-                    if (await PadNav.NoPicker(d)) return;
-                    IStorageFolder? dl = null; try { dl = await d.StorageProvider.TryGetFolderFromPathAsync(Path.Combine(Paths.Home, "Downloads")); } catch { }
-                    var f = await d.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = dl, FileTypeFilter = new[] { new FilePickerFileType(Tr("الترجمة", "Translation") + " (*.ips, *.bps, *.ups, *.zip, *.rar, *.7z)") { Patterns = new[] { "*.ips", "*.bps", "*.ups", "*.zip", "*.rar", "*.7z", "*.IPS", "*.BPS", "*.UPS", "*.ZIP", "*.RAR", "*.7Z" } } } });
-                    var path = f.Count > 0 ? f[0].TryGetLocalPath() : null; if (path == null) return;
+                    var path = await FilePick.File(d, Tr("اختر ملف الترجمة اللي نزل", "Choose the translation you downloaded"), Tr("الترجمة", "Translation"), new[] { ".ips", ".bps", ".ups", ".zip", ".rar", ".7z" }, FilePick.Downloads, PadNav.ByPad()); if (path == null) return;
                     if (!h.Exact && e.Format is ("ips" or "patch") && owner is GameFilesWindow gw && !await gw.Msg(Tr("ملفك مو نفس النسخة اللي انسوت عليها الترجمة، ممكن ما تشتغل صح. تكمّل؟", "Your file is not the version the translation was made for; it may not work right. Go on?"), Tr("الترجمة العربية", "Arabic translation"), yesNo: true)) return;
                     st.Foreground = Dlg.Text2; st.Text = Tr("جاري الترجمة…", "Translating…");
                     var r = await Task.Run(() => Apply(g, e, path));

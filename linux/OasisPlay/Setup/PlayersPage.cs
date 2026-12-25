@@ -285,11 +285,11 @@ public static class PlayersPage
         var cn = SettingsView.Btn(Tr("إلغاء", "Cancel")); cn.Width = 110; row.Children.Add(cn); cn.Click += (_, _) => d.Close();
         ok.Click += (_, _) =>
         {
-            var n = nm.Text?.Trim() ?? ""; if (n == "") { err.Text = Tr("اكتب اسم اللاعب أول.", "Write the player's name first."); return; }
+            var n = nm.Text?.Trim() ?? ""; if (n == "") { err.Text = Tr("اكتب اسم اللاعب أول.", "Write the player's name first."); PadNav.Write(d, nm); return; }
             var (own, cur, players) = Players.Load();
             if (players.Any(x => x.id != pid && x.name.Trim() == n)) { err.Text = Tr("فيه لاعب بنفس الاسم.", "There is a player with this name."); return; }
             var where = !isMain && rOn?.IsChecked == true ? "online" : "here"; var host = where == "online" ? hb?.Text?.Trim() ?? "" : "";
-            if (where == "online" && host == "") { err.Text = Tr("اكتب اسم جهازه أو عنوانه.", "Write their PC name or address."); return; }
+            if (where == "online" && host == "") { err.Text = Tr("اكتب اسم جهازه أو عنوانه.", "Write their PC name or address."); PadNav.Write(d, hb!); return; }
             string Val(ComboBox cb) => ((string[])cb.Tag!)[Math.Max(0, cb.SelectedIndex)];
             var kd = isMain ? "admin" : where == "online" ? "player" : rk.FirstOrDefault(r => r.Value.IsChecked == true).Key ?? "player";
             Limit? limit = null;

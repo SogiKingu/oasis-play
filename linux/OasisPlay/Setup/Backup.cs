@@ -208,13 +208,11 @@ public static class Backup
         }
         void Busy(bool b) { mk.IsEnabled = rs.IsEnabled = !b; }
         void Say(string t) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { msg.Text = t + " …"; msg.Foreground = SettingsView.White; });
-        async Task<IStorageFolder?> Docs() { try { return await owner.StorageProvider.TryGetFolderFromPathAsync(Directory.Exists(Path.Combine(Paths.Home, "Documents")) ? Path.Combine(Paths.Home, "Documents") : Paths.Home); } catch { return null; } }
-        var zipType = new FilePickerFileType("Oasis Play backup (*.zip)") { Patterns = new[] { "*.zip" } };
+        var Docs = Directory.Exists(FilePick.Documents) ? FilePick.Documents : Paths.Home;
         mk.Click += async (_, _) =>
         {
             if (SettingsView.Walking) return;   // (the settings test: the picker is "cancelled")
-            var f = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = Tr("وين تحفظ النسخة الاحتياطية؟", "Where to keep the backup?"), SuggestedFileName = $"Oasis-Backup-{DateTime.Now:yyyy-MM-dd}.zip", DefaultExtension = "zip", SuggestedStartLocation = await Docs(), FileTypeChoices = new[] { zipType } });
-            var path = f?.TryGetLocalPath(); if (path == null) return;
+            var path = await FilePick.Save(owner, Tr("وين تحفظ النسخة الاحتياطية؟", "Where to keep the backup?"), "Oasis Play backup (*.zip)", $"Oasis-Backup-{DateTime.Now:yyyy-MM-dd}.zip", Docs, PadNav.ByPad()); if (path == null) return;
             Busy(true); Say(Tr("جاري حفظ النسخة", "Making the backup"));
             try
             {
@@ -228,9 +226,8 @@ public static class Backup
         };
         rs.Click += async (_, _) =>
         {
-            if (SettingsView.Walking || await PadNav.NoPicker(owner)) return;
-            var fs = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr("اختار ملف النسخة الاحتياطية", "Pick the backup file"), AllowMultiple = false, SuggestedStartLocation = await Docs(), FileTypeFilter = new[] { zipType, FilePickerFileTypes.All } });
-            var path = fs.FirstOrDefault()?.TryGetLocalPath(); if (path == null) return;
+            if (SettingsView.Walking) return;
+            var path = await FilePick.File(owner, Tr("اختار ملف النسخة الاحتياطية", "Pick the backup file"), "Oasis Play backup (*.zip)", new[] { ".zip" }, Docs, PadNav.ByPad()); if (path == null) return;
             var info = Read(path);
             if (info == null) { msg.Text = Tr("هذا الملف مو نسخة احتياطية من Oasis Play.", "This file is not an Oasis Play backup."); msg.Foreground = SettingsView.Amber; return; }
             var when = DateTime.TryParse((string?)info["made"], out var dt) ? dt.ToString("yyyy/MM/dd HH:mm") : (string?)info["made"] ?? "";

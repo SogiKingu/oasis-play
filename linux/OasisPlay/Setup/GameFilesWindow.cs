@@ -222,10 +222,8 @@ public class GameFilesWindow : Window
                 var b2 = Btn(Tr("أضف ملف غش (.pnach)…", "Add a cheat file (.pnach)…"), pad: "12,6,12,6"); b2.Margin = new Thickness(0, 0, 8, 8); gh.Children.Add(b2);
                 b2.Click += async (_, _) =>
                 {
-                    if (await Busy() || await PadNav.NoPicker(this)) return;
-                    IStorageFolder? dl = null; try { dl = await StorageProvider.TryGetFolderFromPathAsync(Path.Combine(Paths.Home, "Downloads")); } catch { }
-                    var f = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = dl, FileTypeFilter = new[] { new FilePickerFileType("PCSX2 (*.pnach)") { Patterns = new[] { "*.pnach" } }, FilePickerFileTypes.All } });
-                    var path = f.Count > 0 ? f[0].TryGetLocalPath() : null; if (path == null) return;
+                    bool pad = PadNav.ByPad(); if (await Busy()) return;
+                    var path = await FilePick.File(this, Tr("اختر ملف الغش", "Choose the cheat file"), "PCSX2 (*.pnach)", new[] { ".pnach" }, FilePick.Downloads, pad); if (path == null) return;
                     await Msg(Cheats.AddPs2(g, path), Tr("الغش", "Cheats")); ShowGame();   // the game again with its new list
                 };
             }

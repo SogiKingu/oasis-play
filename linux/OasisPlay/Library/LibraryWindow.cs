@@ -152,6 +152,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
             if (ScreenKeys.On is { } sk) { sk.KeyIn(e); return; }   // (the keyboard on the screen: ScreenKeys.cs)
+            if (FilePick.On is { } fk) { fk.KeyIn(e); return; }   // (a file chosen: FilePick.cs)
             if (SizePanel.On is { } sz) { sz.KeyIn(e); return; }   // (bigger or smaller: SizePanel.cs)
             if (JoinKey(e)) return;   // («مين يلعب؟» before a game: Esc back to the games, LibraryJoin.cs)
             if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
@@ -188,6 +189,7 @@ public sealed partial class LibraryWindow : Window
         AddHandler(TextInputEvent, (object? _, TextInputEventArgs e) =>
         {
             if (ScreenKeys.On is { } sk) { sk.TextIn(e); return; }
+            if (FilePick.On != null) return;
             if (FindType(e.Text)) { e.Handled = true; return; }   // (a name written in «الغلاف غلط؟»: LibraryCoverFind.cs)
             if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown || v.Pick != null) return;
             if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
@@ -395,6 +397,7 @@ public sealed partial class LibraryWindow : Window
     public void Press(int b)
     {
         if (ScreenKeys.On is { } sk) { sk.Press(b); return; }   // (the keyboard on the screen)
+        if (FilePick.On is { } fk) { fk.Press(b); return; }   // (a file or a folder chosen: FilePick.cs)
         if (SizePanel.On is { } sz) { sz.Press(b); return; }   // (bigger or smaller: SizePanel.cs)
         lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)

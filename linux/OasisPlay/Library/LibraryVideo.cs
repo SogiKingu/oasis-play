@@ -176,8 +176,8 @@ public sealed partial class LibraryWindow
         sp.Children.Add(L.Keys(Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back")));
         WhoPut(coverLayer, L.Card(sp, 720), L, HideCover); coverSel = Math.Clamp(coverSel, 0, Math.Max(0, coverPills.Count - 1)); PaintCover();
     }
-    /// the system's file window can't be moved in with a controller: said instead of opened
-    bool NoPicker => !v.KeyMode && !Offscreen;
+    /// the controller was used last: our own file picker opens (FilePick.cs), it can't move in the system's
+    bool ByPad => !v.KeyMode;
     async void PickVideo()
     {
         if (videoBusy || coverFor is not { } cf || Videos.Key(cf.list, cf.game) is not { } key) return;
@@ -187,14 +187,7 @@ public sealed partial class LibraryWindow
             string? file = Offscreen ? Environment.GetEnvironmentVariable("OASIS_TEST_VIDEO") : null;   // (a test: no picker on the screen)
             if (file == null)
             {
-                if (NoPicker) { Say(Lang.Tr("اختيار الملف يحتاج ماوس أو لمس. وفيديوهاتك في برنامج ثاني تجيبها بيد التحكم من الإعدادات، «افحص وصلّح».", "Choosing a file needs a mouse or touch. Videos from another program come in with the controller: Settings, \"Check and fix\".")); return; }
-                var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
-                {
-                    Title = Lang.Tr("اختار فيديو للعبة", "Choose a video for the game"), AllowMultiple = false,
-                    FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(Lang.Tr("فيديو", "Video")) { Patterns = Videos.Types.Select(t => "*" + t).ToArray() } },
-                });
-                if (picked.Count == 0) return;
-                if (Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) is not { } f) { Say(Lang.Tr("ما قدرت أفتح هالملف.", "Couldn't open that file.")); return; }
+                if (await FilePick.File(this, Lang.Tr("اختار فيديو للعبة", "Choose a video for the game"), Lang.Tr("فيديو", "Video"), Videos.Types, null, ByPad) is not { } f) return;
                 file = f;
             }
             videoBusy = true; Say(Lang.Tr("جاري إضافة الفيديو …", "Adding the video …"));

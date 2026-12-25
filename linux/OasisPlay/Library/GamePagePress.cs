@@ -327,13 +327,7 @@ public sealed partial class LibraryWindow
             string? file = GameSetting.TestStore != null ? Environment.GetEnvironmentVariable("OASIS_TEST_ADDFILE") : null;
             if (file == null)
             {
-                if (NoPicker) { Say(Lang.Tr("اختيار الملف يحتاج ماوس أو لمس", "Choosing a file needs a mouse or touch"), 5000); return; }
-                var picked = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
-                {
-                    Title = Lang.Tr("اختر ملف المود (zip أو rar أو 7z)", "Pick the mod's file (zip, rar or 7z)"), AllowMultiple = false,
-                    FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(Lang.Tr("ملف مود", "Mod file")) { Patterns = new[] { "*.zip", "*.rar", "*.7z" } } },
-                });
-                if (picked.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) is not { } f) return;
+                if (await FilePick.File(this, Lang.Tr("اختر ملف المود (zip أو rar أو 7z)", "Pick the mod's file (zip, rar or 7z)"), Lang.Tr("ملف مود", "Mod file"), new[] { ".zip", ".rar", ".7z" }, FilePick.Downloads, ByPad) is not { } f) return;
                 file = f;
             }
             info.ModBusy = Lang.Tr("يضيف المود…", "Adding the mod…"); v.Said = info.ModBusy; v.InvalidateVisual();

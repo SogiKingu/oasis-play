@@ -3,15 +3,16 @@
 //   ✕ / A (south)       : presses it (a section tile, a button, a tick box; a list opens, then up / down pick a line and ✕ / A keeps it);
 //                         a section in Settings' list opens its page and the highlight stays in the list (the arrow toward the page goes in)
 //                         a box to write in: the highlight goes on it without going in (no on-screen keyboard pops up on its own);
-//                         ✕ / A goes in to write, and ○ / B comes out again
+//                         ✕ / A goes in to write, and ○ / B comes out again. The controller's own keyboard (ScreenKeys.cs) comes up
+//                         by itself when what a press opened can't go on without writing: a small window that starts with an empty box
+//                         (a new player's name), and a button that says a box is still empty (Write)
 //   ○ / B (east)        : back: closes an open list or a small window, or presses the window's own "Back" / "Close" / "Back to games"
 //   L1 / R1             : scrolls the page up / down
 // The code pad (PlayersPage.CodePad) takes the controller's buttons as its numbers instead, like "Who are you?" (✕ 1, ○ 2, □ 3, △ 4,
 // ↑ 5 ↓ 6 ← 7 → 8), L1 deletes one and Select cancels. "Try your controller": every button is tried there, ○ / B held 2 seconds closes it.
 // It acts only while one of this program's windows is in front, and only on the controller.
-// A button that opens the desktop's own file or folder picker (Browse…, Choose the file…) pressed with the controller: NoPicker shows a
-// small window instead (that picker is another program, the controller can't move in it): folders and files are picked with the mouse or
-// touch, on a Steam Deck in Desktop Mode. They are rarely changed; what is changed while playing (sound, picture, games) needs none.
+// A button that opens the desktop's own file or folder picker (Browse…, Choose the file…) pressed with the controller (ByPad): that picker is
+// another program, the controller can't move in it, so our own opens instead (FilePick.cs).
 // Test: OASIS_PADNAV_SCRIPT=<a file of presses, one per line: up/down/left/right/a/b/l1/r1/select, "wait <seconds>"> is played instead of a
 // controller; each press and where the highlight is after it go to OASIS_PADNAV_LOG.
 using System.Reflection;
@@ -135,6 +136,7 @@ public static class PadNav
         }
         if (press == "") { KeepRing(); return; }
         if (ScreenKeys.On is { } sk) { sk.Press(press); return; }   // (the keyboard on the screen: ScreenKeys.cs)
+        if (FilePick.On is { } fp) { fp.Press(press); return; }   // (a file or a folder chosen: FilePick.cs)
         if (SizePanel.On is { } sz) { sz.Press(press); return; }   // (bigger or smaller: SizePanel.cs)
         var w = Front() ?? (home is { IsVisible: true } hw && SettingsView.Of(hw) != null ? hw : null); if (w == null) return;
         if (w.Tag is CodeKeys ck)
@@ -298,7 +300,7 @@ public static class PadNav
         var w = Front(); if (w == null) return;
         var f = Current(w) as Control;
         // a dialog just opened by a press: its first thing has the highlight at once (nothing had it, and the first press only showed it)
-        if (f == null && w.Owner != null && w.Tag is not CodeKeys and not "oasis-padtest" && (DateTime.Now - lastUse).TotalSeconds < 60) { Prepare(w); if (First(w, true)) f = Current(w) as Control; }
+        if (f == null && w.Owner != null && w.Tag is not CodeKeys and not "oasis-padtest" && (DateTime.Now - lastUse).TotalSeconds < 60) { Prepare(w); if (First(w, true)) { f = Current(w) as Control; if (f is TextBox { Text: null or "" } nt && IsField(nt)) { Show(nt); Write(w, nt); } } }
         if (f != ringOn || (ringOn != null && !ringOn.IsAttachedToVisualTree())) { if (f != null) Show(f); else Unmark(); }
     }
 
@@ -314,23 +316,15 @@ public static class PadNav
         return $"{f.GetType().Name} '{text.Replace("\n", " ")}'{at} in '{w.Title}'";
     }
 
-    static DateTime padClick;
-    /// pressed with the controller just now: the desktop's file / folder picker can't be used with it, so a small window says so instead (true: don't open it)
-    public static async Task<bool> NoPicker(Window owner)
+    /// this box has to be filled before going on: the highlight on it, and with the controller its keyboard
+    public static void Write(Window w, TextBox t)
     {
-        if ((DateTime.Now - padClick).TotalSeconds > 2) return false;
-        padClick = default;
-        string Tr(string ar, string en) => Lang.En ? en : ar;
-        var d = new Window { Title = "Oasis Play", Width = 500, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font, FontSize = 16, Background = SettingsView.ShPanel };
-        var sp = new StackPanel { Margin = new Thickness(22, 18) }; d.Content = sp;
-        sp.Children.Add(new TextBlock { Text = Tr("اختيار مجلد أو ملف يحتاج ماوس", "Picking a folder or a file needs a mouse"), FontSize = 19, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-        sp.Children.Add(new TextBlock { Text = Tr("نافذة الاختيار من النظام نفسه، ويد التحكم ما تتحرك فيها. اضغط الزر بالماوس أو باللمس، وفي Steam Deck من وضع سطح المكتب (Desktop Mode).\nالإعدادات اللي تحتاجها وأنت تلعب (الصوت والصورة والألعاب) تشتغل كلها بيد التحكم.",
-            "The picker belongs to the system, and the controller can't move in it. Press the button with the mouse or touch; on a Steam Deck, in Desktop Mode.\nThe settings you need while playing (sound, picture, games) all work with the controller."), FontSize = 15, Foreground = Ui.B("#C8D6E6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
-        var ok = new Button { Content = Tr("تمام", "OK"), Width = 110, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, Classes = { "main" } }; ok.Click += (_, _) => d.Close(); sp.Children.Add(ok);
-        SettingsView.Look(owner, d);
-        Ui.Log("picker pressed with the controller: told to use the mouse");
-        await d.ShowDialog(owner); return true;
+        if (SettingsView.KeysLast || !(ready || test != null || home != null)) { t.Focus(); return; }
+        Dispatcher.UIThread.Post(() => { if (!t.IsEffectivelyVisible || ScreenKeys.On != null) return; Park(w, t); ScreenKeys.For(w, t); }, DispatcherPriority.Background);
     }
+    static DateTime padClick;
+    /// was the button that is being answered pressed with the controller just now? (which file picker opens: FilePick.cs)
+    public static bool ByPad() { bool y = (DateTime.Now - padClick).TotalSeconds < 2 && !SettingsView.KeysLast; padClick = default; return y; }
     static void Click(Control c)
     {
         if (c is Button b) { typeof(Button).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(b, null); return; }
@@ -369,6 +363,7 @@ public static class PadNav
     static void Act(Window w, string press)
     {
         if (ScreenKeys.On is { } sk) { sk.Press(press); return; }
+        if (FilePick.On is { } fp) { fp.Press(press); return; }
         if (SizePanel.On is { } sz) { sz.Press(press); return; }
         if (press == "select" && openCombo == null && SettingsView.Of(w) is { PadSide: { } } && SizeOut?.Invoke(w) == true) return;   // (▣: bigger or smaller, over Settings in the games window)
         Prepare(w);

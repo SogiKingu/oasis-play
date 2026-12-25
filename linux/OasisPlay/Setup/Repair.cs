@@ -420,9 +420,8 @@ public static class Repair
                 var dir = Environment.GetEnvironmentVariable("OASIS_TEST_FOLDER");   // (a test: no picker on the screen)
                 if (dir == null)
                 {
-                    if (SettingsView.Walking || TopLevel.GetTopLevel(p) is not Window w || await PadNav.NoPicker(w)) return;
-                    var got = await w.StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { AllowMultiple = false, Title = Tr("اختار مجلد البرنامج الثاني أو مجلد الفيديوهات", "Choose the other program's folder, or the videos' folder") });
-                    if (got.Count == 0 || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(got[0]) is not { } d) return; dir = d;
+                    if (SettingsView.Walking || TopLevel.GetTopLevel(p) is not Window w) return;
+                    if (await FilePick.Folder(w, Tr("اختار مجلد البرنامج الثاني أو مجلد الفيديوهات", "Choose the other program's folder, or the videos' folder"), null, PadNav.ByPad()) is not { } d) return; dir = d;
                 }
                 Bring(dir);
             }
