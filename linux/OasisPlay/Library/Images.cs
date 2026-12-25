@@ -115,7 +115,9 @@ public static class Images
     {
         if (file == null) return;
         foreach (var k in cache.Keys.Where(k => k.EndsWith("|" + file, StringComparison.Ordinal)).ToList()) if (cache.TryRemove(k, out var e) && e.Bmp != null) { Interlocked.Add(ref bytes, -e.Bytes); var b = e.Bmp; DispatcherTimer.RunOnce(() => b.Dispose(), TimeSpan.FromSeconds(3)); }
-        sizes.TryRemove(file, out _);
+        sizes.TryRemove(file, out _); Forgot?.Invoke(file);
     }
+    /// a picture forgotten: what was kept about it elsewhere goes too (a cover's shape: LibraryRow.cs)
+    public static event Action<string>? Forgot;
     public static int InMemory => cache.Count(k => k.Value.Bmp != null);
 }

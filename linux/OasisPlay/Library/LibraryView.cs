@@ -18,7 +18,11 @@ namespace OasisPlay.Library;
 public sealed partial class LibraryView : Control
 {
     // pictures drawn smaller or bigger than they were decoded stay smooth (covers in rows, backgrounds on a 4K TV)
-    public LibraryView() => RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+    public LibraryView()
+    {
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        Images.Forgot += f => shapes.TryRemove(f, out _);   // (a new cover under the same name kept the wrong one's shape)
+    }
     public Theme Th = new();
     public List<LibSystem> Systems = new();
     public bool InGames;

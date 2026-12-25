@@ -16,7 +16,7 @@ public sealed partial class LibraryView
     /// over the covers: the chosen one's name (its pill and the gap); under them: Play and the round buttons, their words, the facts and
     /// two lines of the story (from the covers' bottom line)
     const double RowOver = 64, RowUnder = 256;
-    readonly Dictionary<string, double> shapes = new();   // a cover's width / height, once its picture was read
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, double> shapes = new();   // a cover's width / height, once its picture was read
 
     double Shape(LibGame g)
     {
