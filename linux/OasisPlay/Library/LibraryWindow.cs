@@ -834,10 +834,11 @@ public sealed partial class LibraryWindow : Window
         if (!sSeen) DropSettings(); Images.OnlyShown(); v.CardTidy = true; v.InvalidateVisual();
         DispatcherTimer.RunOnce(() => { if (running == p) Mem.Tidy(false); }, TimeSpan.FromSeconds(4));   // (pictures are let go 3 seconds after they go: a frame being drawn may hold one)
     }, TimeSpan.FromSeconds(10));
-    /// a test (--press J): something that runs for 25 seconds with no window, in a game's place
+    /// a test (--press J): something that runs for 25 seconds (OASIS_FAKE_GAME: another count) with no window, in a game's place
     void FakeGame()
     {
-        var psi = OperatingSystem.IsWindows() ? new ProcessStartInfo("ping", "-n 26 127.0.0.1") : new ProcessStartInfo("sleep", "25"); psi.CreateNoWindow = true; psi.UseShellExecute = false; psi.RedirectStandardOutput = true;
+        int s = int.TryParse(Environment.GetEnvironmentVariable("OASIS_FAKE_GAME"), out var n) ? n : 25;
+        var psi = OperatingSystem.IsWindows() ? new ProcessStartInfo("ping", $"-n {s + 1} 127.0.0.1") : new ProcessStartInfo("sleep", $"{s}"); psi.CreateNoWindow = true; psi.UseShellExecute = false; psi.RedirectStandardOutput = true;
         running = Process.Start(psi)!; Watch(running, null); RestSoon(running);
     }
 

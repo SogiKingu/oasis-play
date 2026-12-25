@@ -29,13 +29,30 @@ public static class Mem
             var was = Say();
             for (int i = 0; i < 2; i++) { GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true); GC.WaitForPendingFinalizers(); }   // (pictures are let go by their finalizers: the second round)
             if (OperatingSystem.IsWindows()) { using var me = Process.GetCurrentProcess(); EmptyWorkingSet(me.Handle); }   // (only the game needs it now; what is used again comes back by itself)
-            else if (OperatingSystem.IsLinux()) try { malloc_trim(0); } catch { }
+            else if (OperatingSystem.IsLinux()) { try { malloc_trim(0); } catch { } PageOut(); }
             Thread.Sleep(1500); Ui.Log($"memory: a game is running: {was} -> {Say()}");
         }
         catch (Exception e) { Ui.Log("memory: " + e.Message); }
     });
     [System.Runtime.InteropServices.DllImport("psapi.dll")] static extern bool EmptyWorkingSet(nint process);
     [System.Runtime.InteropServices.DllImport("libc")] static extern int malloc_trim(nint pad);
+    [System.Runtime.InteropServices.DllImport("libc")] static extern int madvise(nint at, nuint length, int advice);
+    /// Linux's EmptyWorkingSet: every part of our own memory may leave the RAM now (MADV_PAGEOUT, Linux 5.4 on): what came from a file is
+    /// dropped, the rest goes to the swap (zram on Bazzite and SteamOS: packed); with no swap it stays. What is used again comes back by itself
+    static void PageOut()
+    {
+        try
+        {
+            foreach (var l in System.IO.File.ReadAllLines("/proc/self/maps"))
+            {
+                var p = l.Split(' ', 6, StringSplitOptions.RemoveEmptyEntries); var name = p.Length > 5 ? p[5] : "";
+                if (name.StartsWith("[v") || name.StartsWith("/dev/")) continue;   // (the system's own pages, the graphics card's)
+                var a = p[0].Split('-'); ulong from = Convert.ToUInt64(a[0], 16), to = Convert.ToUInt64(a[1], 16);
+                madvise((nint)from, (nuint)(to - from), 21);   // (a part gone since the list was read, or one that can't: an error, nothing else)
+            }
+        }
+        catch (Exception e) { Ui.Log("memory: " + e.Message); }
+    }
 
     /// the graphics card's copies of pictures not on the screen: let go with the next frame (asked for by LibraryView.Render)
     public sealed class CardTidy : Avalonia.Rendering.SceneGraph.ICustomDrawOperation
