@@ -502,9 +502,13 @@ public partial class SettingsView
         };
         // the games' own videos (Library/LibraryVideo.cs): on by default, off on a handheld
         var vo = new CheckBox { IsChecked = Library.Videos.On };
-        var vtx = KSwitchBox(p, Tr("فيديوهات الألعاب", "Games' videos"), Tr("إذا وقفت على لعبة لها فيديو، يشتغل بدون صوت مكان صورتها في «شبكة» و«منصة» و«عجلة». تضيف فيديو من صفحة اللعبة. على جهاز محمول ياخذ من البطارية.",
-            "When you stay on a game that has a video, it plays without sound in place of its picture in Grid, Stage and Wheel. Add one from the game's page. On a handheld it uses some battery."), vo);
-        vo.IsCheckedChanged += (_, _) => Library.Videos.Save(vo.IsChecked == true);
+        var vtx = KSwitchBox(p, Tr("فيديوهات الألعاب", "Games' videos"), Tr("إذا وقفت على لعبة لها فيديو، يشتغل مكان صورتها في «شبكة» و«منصة» و«عجلة». تضيف فيديو من صفحة اللعبة. على جهاز محمول ياخذ من البطارية.",
+            "When you stay on a game that has a video, it plays in place of its picture in Grid, Stage and Wheel. Add one from the game's page. On a handheld it uses some battery."), vo);
+        var vs = new CheckBox { IsChecked = Library.Videos.Sound };
+        var vsx = KSwitchBox(p, Tr("صوت الفيديوهات", "Videos' sound"), Tr("تسمع فيديو اللعبة وهو يشتغل. تطفيه وتشغّله من قائمة الألعاب بعد.", "You hear a game's video while it plays. The games' menu turns it off and on too."), vs);
+        void Heard() { vs.IsEnabled = vo.IsChecked == true; vsx.Opacity = vs.IsEnabled ? 1 : 0.5; } Heard();
+        vs.IsCheckedChanged += (_, _) => Library.Videos.SaveSound(vs.IsChecked == true);
+        vo.IsCheckedChanged += (_, _) => { Library.Videos.Save(vo.IsChecked == true); Heard(); };
         // (the videos of another program are brought in from "Check and fix", Repair.cs)
         var vch = KChip(0xf03d, Tr("جيب فيديوهاتك من برنامج ثاني", "Bring your videos from another program"), () => { GoSection("repair"); Repair.ShowVideos?.Invoke(); }); vch.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left; vch.Margin = new Thickness(0, 12, 0, 0); vtx.Children.Add(vch);
         IconLookBox(p);   // (Windows: the desktop's icon, night or day; WinExtras.cs)

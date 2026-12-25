@@ -1,8 +1,8 @@
-// The games' own videos: a short silent clip that starts a second after the choice stays on a game, over its picture (the Stage's and the Wheel's
+// The games' own videos: a short clip that starts a second after the choice stays on a game, over its picture (the Stage's and the Wheel's
 // big picture, the Grid's panel), and the video card on a game's page. The files are the player's own, never downloaded:
 //   <root>/ES-DE/ES-DE/downloaded_media/<system>/videos/<sub folder>/<game's file name>.mp4 (ES-DE's own place for them)
 // put there from the program used before (Setup/VideoImport.cs), with the card's «اختار فيديو» or by hand. On by default, off on a handheld
-// (battery): Settings > Look, <user state>/videos.txt. Drawn by VideoPlayer.cs.
+// (battery): Settings > Look, <user state>/videos.txt. Heard too, unless turned off there or in the menu (videos-sound.txt). Drawn by VideoPlayer.cs.
 using System.Collections.Concurrent;
 using Avalonia;
 using Avalonia.Controls;
@@ -40,6 +40,13 @@ public static class Videos
         catch (Exception e) { Ui.Log($"videos {sys}: {e.Message}"); }
         return d;
     }
+    static (int at, bool any)? some;
+    /// has any game here a video
+    public static bool Any(IEnumerable<LibSystem> l)
+    {
+        if (some is { } s && s.at == Changes) return s.any;
+        int at = Changes; bool any = l.Where(x => !x.Tile && x.Name != "multiplayer").Any(x => dirs.GetOrAdd(x.Name, Read).Count > 0); some = (at, any); return any;
+    }
     public static void Forget() { dirs.Clear(); Changes++; }
     public static volatile int Changes;   // (a file that would not play may be another one now: tried again)
 
@@ -52,6 +59,15 @@ public static class Videos
     public static void Save(bool yes)
     {
         on = yes; try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(ChoiceFile, yes ? "on" : "off"); } catch (Exception e) { Ui.Log("videos: " + e.Message); }
+    }
+
+    static string SoundFile => Path.Combine(Paths.UserState, "videos-sound.txt");
+    static bool? sound;
+    /// are they heard (yes, until it is turned off)
+    public static bool Sound { get { if (sound is { } s) return s; try { sound = File.ReadAllText(SoundFile).Trim() != "off"; } catch { sound = true; } return sound.Value; } }
+    public static void SaveSound(bool yes)
+    {
+        sound = yes; Changes++; try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(SoundFile, yes ? "on" : "off"); } catch (Exception e) { Ui.Log("videos: " + e.Message); }
     }
 
     /// can this device play it? (its first picture comes within the time; the screen's thread goes on meanwhile)
@@ -73,7 +89,7 @@ public sealed partial class LibraryView
     /// gives how much of it shows (0: none yet, 1: all)
     double GameVideo(DrawingContext dc, LibGame g, Rect box)
     {
-        if (vidChanges != Videos.Changes) { vidChanges = Videos.Changes; vidBad.Clear(); }
+        if (vidChanges != Videos.Changes) { vidChanges = Videos.Changes; vidBad.Clear(); VideoStop(); }
         if (vidAsked || !Videos.On || Videos.Of(Cur, g) is not { } f || vidBad.Contains(f)) return 0;
         vidAsked = true;
         if (f != vidFile) { VideoStop(); vidFile = f; vidSince = DateTime.Now; }
@@ -97,7 +113,7 @@ public sealed partial class LibraryView
         if (!may || !vidAsked) { if (vid != null) VideoStop(); vidSince = DateTime.Now; return false; }
         if (vid == null && vidFile is { } f && !vidBad.Contains(f) && (DateTime.Now - vidSince).TotalMilliseconds > VideoAfter)
         {
-            var p = vid = new VideoPlayer(f);
+            var p = vid = new VideoPlayer(f, true);
             p.Ready = () => { if (vid != p) return; if (p.Failed) { vidBad.Add(f); VideoStop(); } vidNew = true; };
         }
         bool n = vidNew; vidNew = false; return n;
@@ -134,18 +150,18 @@ public sealed partial class LibraryWindow
             const double w = 600, h = w * 9 / 16; var pic = new Image { Stretch = Stretch.Fill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var no = L.Tx(Lang.Tr("هالجهاز ما قدر يشغّل هالفيديو.", "This device can't play this video."), Ds.Small, Brushes.White, default, true); no.IsVisible = false; no.VerticalAlignment = VerticalAlignment.Center;
             sp.Children.Add(new Border { Width = w, Height = h, CornerRadius = new CornerRadius(Ds.RCard), ClipToBounds = true, Background = Brushes.Black, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Ds.S2), Child = new Panel { Children = { pic, no } } });
-            var p = cardVid = new VideoPlayer(file);
+            var p = cardVid = new VideoPlayer(file, true);
             p.Ready = () =>
             {
                 if (cardVid != p) return; if (p.Failed) { no.IsVisible = true; return; }
                 double k = Math.Min(w / p.Shape, h); pic.Height = k; pic.Width = k * p.Shape; pic.Source = p.Frame; pic.InvalidateVisual();
             };
-            sp.Children.Add(L.Tx(Videos.On ? Lang.Tr("يشتغل بدون صوت في «شبكة» و«منصة» و«عجلة» إذا وقفت على اللعبة ثانية.", "It plays without sound in Grid, Stage and Wheel when you stay on the game for a second.")
+            sp.Children.Add(L.Tx(Videos.On ? Lang.Tr("يشتغل في «شبكة» و«منصة» و«عجلة» إذا وقفت على اللعبة ثانية.", "It plays in Grid, Stage and Wheel when you stay on the game for a second.")
                 : Lang.Tr("تشغيل الفيديوهات لحالها مطفي على هالجهاز. تشغّله من الإعدادات، الشكل والواجهة.", "Videos playing by themselves are off on this device. Settings, Look and layout turns them on."), Ds.Small, L.Text2, default, true));
         }
         else
         {
-            sp.Children.Add(L.Tx(Lang.Tr("ما لها فيديو. اختار مقطع من جهازك، ويطلع بدون صوت مكان صورتها إذا وقفت عليها ثانية.", "It has none. Choose a clip from your PC: it plays without sound in place of its picture when you stay on the game for a second."), Ds.Label, L.Text, default, true));
+            sp.Children.Add(L.Tx(Lang.Tr("ما لها فيديو. اختار مقطع من جهازك، ويطلع مكان صورتها إذا وقفت عليها ثانية.", "It has none. Choose a clip from your PC: it plays in place of its picture when you stay on the game for a second."), Ds.Label, L.Text, default, true));
             sp.Children.Add(L.Tx(Lang.Tr("أو حطه بنفسك في هالمجلد، بنفس اسم ملف اللعبة:", "Or put it in this folder yourself, with the game file's name:"), Ds.Small, L.Text2, default, true));
             var at = L.Tx("\u200E" + Path.Combine(Videos.Dir(key.sys), key.key.Replace('/', Path.DirectorySeparatorChar) + ".mp4") + "\u200E", Ds.Small, L.Text2, default, true); at.FlowDirection = FlowDirection.LeftToRight; sp.Children.Add(at);
         }

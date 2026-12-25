@@ -1,4 +1,4 @@
-// A game's short video, silent and going round, as pictures for the games' screen (LibraryVideo.cs) and the video card. No player of our
+// A game's short video going round (its sound: VideoSound.cs), as pictures for the games' screen (LibraryVideo.cs) and the video card. No player of our
 // own in the package: Windows' own decoder (Media Foundation, there since Windows 7; an "N" edition without it: no video, the picture
 // stays), on Linux the system's ffmpeg, or the one in RetroArch's Flatpak. Each frame is made on a thread of its own, at most 1280 wide and 30
 // a second, and handed to the screen's thread (Frame, Ready). A file it can't read: Failed, and the picture stays.
@@ -22,9 +22,12 @@ public sealed class VideoPlayer : IDisposable
     public Action? Ready;                        // a new frame, or it failed (the screen's thread)
     readonly string file; readonly CancellationTokenSource stop = new(); readonly WriteableBitmap?[] pics = new WriteableBitmap?[3]; int at; Process? proc;
 
-    public VideoPlayer(string file)
+    readonly VideoSound? sound;
+
+    /// heard: with its sound, when videos are heard on this device
+    public VideoPlayer(string file, bool heard = false)
     {
-        this.file = file;
+        this.file = file; if (heard && VideoSound.May) sound = new(file);
         new Thread(() =>
         {
             try { if (OperatingSystem.IsWindows()) Mf(); else Ffmpeg(); }
@@ -34,7 +37,7 @@ public sealed class VideoPlayer : IDisposable
     public void Dispose()
     {
         if (stop.IsCancellationRequested) return;
-        stop.Cancel(); Ready = null; Frame = null; try { proc?.Kill(true); } catch { }
+        stop.Cancel(); sound?.Dispose(); Ready = null; Frame = null; try { proc?.Kill(true); } catch { }
         DispatcherTimer.RunOnce(() => { foreach (var p in pics) p?.Dispose(); }, TimeSpan.FromSeconds(3));   // (a frame being drawn may still hold one)
     }
 
@@ -52,7 +55,7 @@ public sealed class VideoPlayer : IDisposable
                 for (; x < w; x++) to[x] = from[x] | 0xFF000000;
             }
         at = (at + 1) % pics.Length;
-        Dispatcher.UIThread.Post(() => { if (stop.IsCancellationRequested) return; if (Frame == null) First = DateTime.Now; Shape = shape; Frame = b; Ready?.Invoke(); }, DispatcherPriority.Render);
+        Dispatcher.UIThread.Post(() => { if (stop.IsCancellationRequested) return; if (Frame == null) { First = DateTime.Now; sound?.Start(); } Shape = shape; Frame = b; Ready?.Invoke(); }, DispatcherPriority.Render);
     }
 
     // ---------------- Linux: ffmpeg writes the frames one after another as BMP pictures, 30 a second, round and round
@@ -67,14 +70,18 @@ public sealed class VideoPlayer : IDisposable
             if (Directory.Exists(Path.Combine(d, "app/org.libretro.RetroArch"))) return tool = new[] { "flatpak", "run", "--command=ffmpeg", "org.libretro.RetroArch" };
         return null;
     }
-    void Ffmpeg()
+    internal static ProcessStartInfo FfmpegOf(params string[] args)
     {
         var t = Tool() ?? throw new Exception("no ffmpeg on this system");
         var psi = new ProcessStartInfo(t[0]) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (var a in t.Skip(1)) psi.ArgumentList.Add(a);
-        foreach (var a in new[] { "-nostdin", "-loglevel", "error", "-threads", "2", "-stream_loop", "-1", "-i", file, "-map", "0:v:0", "-an", "-sn",
-            "-vf", $"scale=w='max(2,trunc(iw*sar/2)*2)':h=ih,setsar=1,scale=w='min({MaxW},iw)':h=-2,fps=30", "-pix_fmt", "bgra", "-c:v", "bmp", "-f", "image2pipe", "-" }) psi.ArgumentList.Add(a);
+        foreach (var a in t.Skip(1).Concat(args)) psi.ArgumentList.Add(a);
         psi.Environment.Remove("LD_PRELOAD"); psi.Environment.Remove("LD_LIBRARY_PATH");   // (Steam's overlay and its old libraries are for the game, not for the system's ffmpeg)
+        return psi;
+    }
+    void Ffmpeg()
+    {
+        var psi = FfmpegOf("-nostdin", "-loglevel", "error", "-threads", "2", "-stream_loop", "-1", "-i", file, "-map", "0:v:0", "-an", "-sn",
+            "-vf", $"scale=w='max(2,trunc(iw*sar/2)*2)':h=ih,setsar=1,scale=w='min({MaxW},iw)':h=-2,fps=30", "-pix_fmt", "bgra", "-c:v", "bmp", "-f", "image2pipe", "-");
         using var p = proc = Process.Start(psi)!; var err = p.StandardError.ReadToEndAsync();
         if (stop.IsCancellationRequested) { try { p.Kill(true); } catch { } return; }
         // (always closed from here too: when this thread ended first, Dispose had nothing to close any more and ffmpeg stayed, asleep on a full pipe, under the game)
@@ -113,9 +120,42 @@ public sealed class VideoPlayer : IDisposable
     const uint FirstVideo = 0xFFFFFFFC, AllStreams = 0xFFFFFFFE;
     static void Ok(int hr, string what) { if (hr < 0) throw new Exception($"{what}: 0x{hr:X8}"); }
     static unsafe nint Fn(nint o, int i) => (*(nint**)o)[i];
-    static unsafe void Free(ref nint o) { if (o != 0) { ((delegate* unmanaged<nint, uint>)Fn(o, 2))(o); o = 0; } }
+    internal static unsafe void Free(ref nint o) { if (o != 0) { ((delegate* unmanaged<nint, uint>)Fn(o, 2))(o); o = 0; } }
     static unsafe ulong U64(nint a, Guid k, ulong none) { ulong v; return ((delegate* unmanaged<nint, Guid*, ulong*, int>)Fn(a, 8))(a, &k, &v) >= 0 ? v : none; }
     static unsafe void SetGuid(nint a, Guid k, Guid v) => Ok(((delegate* unmanaged<nint, Guid*, Guid*, int>)Fn(a, 24))(a, &k, &v), "type");
+
+    // ---- the sound of a file, for VideoSound.cs
+    static readonly Guid Audio = new("73647561-0000-0010-8000-00aa00389b71"), Pcm = new("00000001-0000-0010-8000-00aa00389b71"), Channels = new("37e48bf5-645e-4c5b-89de-ada9e29b696a"), PerSecond = new("5faeeae7-0290-4c31-9e8a-c534f68d9dba"), Bits = new("f2deb57f-40fa-4764-aa33-ed4f2d1ff669"),
+        Align = new("322de230-9eeb-43bd-ab7a-ff412251541d"), BytesPerSecond = new("1aab75c8-cfef-451c-ab95-ac034b8e1731"), Solid = new("c9173739-5e56-461c-b713-46fb995cb95f");
+    const uint FirstAudio = 0xFFFFFFFD;
+    /// its sound as plain samples of two channels; 0: it has none
+    internal static unsafe nint AudioReader(string file, int rate)
+    {
+        CoInitializeEx(0, 0); Ok(MFStartup(0x20070, 1), "Media Foundation"); nint rd = 0, want = 0; bool ok = false;
+        try
+        {
+            Ok(MFCreateSourceReaderFromURL(file, 0, out rd), "open"); var select = (delegate* unmanaged<nint, uint, int, int>)Fn(rd, 4); select(rd, AllStreams, 0); if (select(rd, FirstAudio, 1) < 0) return 0;
+            Ok(MFCreateMediaType(out want), "type"); SetGuid(want, Major, Audio); SetGuid(want, Sub, Pcm);
+            void N(Guid k, int n) => Ok(((delegate* unmanaged<nint, Guid*, uint, int>)Fn(want, 21))(want, &k, (uint)n), "type"); N(Channels, 2); N(PerSecond, rate); N(Bits, 16); N(Align, 4); N(BytesPerSecond, rate * 4); N(Solid, 1);
+            Ok(((delegate* unmanaged<nint, uint, uint*, nint, int>)Fn(rd, 7))(rd, FirstAudio, null, want), "no decoder for it"); ok = true; return rd;
+        }
+        finally { Free(ref want); if (!ok) Free(ref rd); }
+    }
+    internal static unsafe byte[]? AudioRead(nint rd, out bool end)
+    {
+        uint idx, flags; long ts; nint sample = 0, buf = 0;
+        try
+        {
+            Ok(((delegate* unmanaged<nint, uint, uint, uint*, uint*, long*, nint*, int>)Fn(rd, 9))(rd, FirstAudio, 0, &idx, &flags, &ts, &sample), "read"); end = (flags & 2) != 0; if (sample == 0) return null;
+            Ok(((delegate* unmanaged<nint, nint*, int>)Fn(sample, 41))(sample, &buf), "sound"); byte* p; uint max, len; Ok(((delegate* unmanaged<nint, byte**, uint*, uint*, int>)Fn(buf, 3))(buf, &p, &max, &len), "sound");
+            try { return new ReadOnlySpan<byte>(p, (int)len).ToArray(); } finally { ((delegate* unmanaged<nint, int>)Fn(buf, 4))(buf); }
+        }
+        finally { Free(ref buf); Free(ref sample); }
+    }
+    internal static unsafe void Rewind(nint rd)
+    {
+        var zero = Guid.Empty; var pv = stackalloc byte[24]; new Span<byte>(pv, 24).Clear(); pv[0] = 20; Ok(((delegate* unmanaged<nint, Guid*, void*, int>)Fn(rd, 8))(rd, &zero, pv), "start again");
+    }
 
     static bool noCard;   // no use of the graphics card here: the processor from then on (a file it can't do is only that file's trouble)
     void Mf()
@@ -170,7 +210,7 @@ public sealed class VideoPlayer : IDisposable
                         if (!any) throw new Exception("no picture in it");
                         if (stop.Token.WaitHandle.WaitOne(33)) return;   // (the last picture's own time; a file of one picture does not go round without a rest)
                         var zero = Guid.Empty; var pv = stackalloc byte[24]; new Span<byte>(pv, 24).Clear(); pv[0] = 20;   // (VT_I8, 0)
-                        Ok(((delegate* unmanaged<nint, Guid*, void*, int>)Fn(rd, 8))(rd, &zero, pv), "start again"); sw.Reset(); shown = long.MinValue; continue;
+                        Ok(((delegate* unmanaged<nint, Guid*, void*, int>)Fn(rd, 8))(rd, &zero, pv), "start again"); sound?.Round(); sw.Reset(); shown = long.MinValue; continue;
                     }
                     if (sample == 0) continue;
                     if (!sw.IsRunning) { sw.Restart(); start = ts; }

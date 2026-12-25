@@ -493,7 +493,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Size, Covers, Theme, Language }
+    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Size, Covers, Theme, Language, Sound }
     readonly List<M> menuItems = new();
     void OpenMenu() { v.MenuOpen = true; v.MenuSel = -1; FillMenu(); SetHelp(); }
     void CloseMenu() { v.MenuOpen = false; SetHelp(); }
@@ -560,6 +560,7 @@ public sealed partial class LibraryWindow : Window
         Add(M.Look, Lang.Tr("طريقة العرض: ", "View: ") + LibraryView.LookName(v.Look));
         Add(M.Size, Lang.Tr("تكبير وتصغير: ", "Bigger or smaller: ") + SizePanel.Percent(Ds.NowPercent(Ds.TopPercent(ClientSize.Width, ClientSize.Height, v.Handheld))));   // (▣ / F3: the panel, LibraryQuick.cs)
         Add(M.Covers, Lang.Tr("حجم الأغلفة: ", "Cover size: ") + LibraryView.CoverName(v.CoverSize), v.Look == "grid" && v.InGames);   // (✕: the next size, round; the grid's only)
+        if (Videos.Any(v.Systems)) Add(M.Sound, Lang.Tr("صوت الفيديوهات: ", "Videos' sound: ") + (Videos.Sound ? Lang.Tr("شغّال", "on") : Lang.Tr("مطفي", "off")), Videos.On);   // (only for someone who has videos)
         Add(M.Theme, v.Th.Id.EndsWith("-light") ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look"));   // (as the top bar's button, Ctrl+T)
         Add(M.Language, Lang.Tr("English", "العربية"));   // (in the other language's own words, as the top bar's button, Ctrl+L)
         Add(M.Rescan, Lang.Tr("دوّر على ألعاب جديدة", "Look for new games"));   // (the list reads itself again after the start's jobs; this: at once)
@@ -609,6 +610,7 @@ public sealed partial class LibraryWindow : Window
                 case M.Size: OpenSize(); return;
                 case M.Rescan: CloseMenu(); Rescan(); return;
                 case M.Theme: SwitchLook(); FillMenu(); return;
+                case M.Sound: Videos.SaveSound(!Videos.Sound); FillMenu(); return;
                 case M.Language: SwitchLanguage(); FillMenu(); return;
             }
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)
