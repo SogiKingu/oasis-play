@@ -16,6 +16,42 @@ public static class Mem
         return $"program {Mb(p.PrivateMemorySize64)} MB (shown {Mb(p.WorkingSet64)}), .NET {Mb(GC.GetTotalMemory(false))} of {Mb(i.TotalCommittedBytes)} held, pictures {Mb(Library.Images.Bytes)}";
     }
 
+    /// 16 GB or under (most handhelds; what the graphics part takes is not counted): the browser keeps less. OASIS_FAKE_RAM: a test's, in GB
+    public static readonly bool Small = (double.TryParse(Environment.GetEnvironmentVariable("OASIS_FAKE_RAM"), out var f) ? f : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (double)(1L << 30)) < 17;
+
+    /// what nothing uses any more goes back to the system. quiet: in the background, nothing stops for it (the browser is on the screen);
+    /// else everything at once (a game is over it: LibraryWindow.Rest)
+    public static void Tidy(bool quiet) => Task.Run(() =>
+    {
+        try
+        {
+            if (quiet) { GC.Collect(2, GCCollectionMode.Forced, blocking: false); return; }
+            var was = Say();
+            for (int i = 0; i < 2; i++) { GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true); GC.WaitForPendingFinalizers(); }   // (pictures are let go by their finalizers: the second round)
+            if (OperatingSystem.IsWindows()) { using var me = Process.GetCurrentProcess(); EmptyWorkingSet(me.Handle); }   // (only the game needs it now; what is used again comes back by itself)
+            else if (OperatingSystem.IsLinux()) try { malloc_trim(0); } catch { }
+            Thread.Sleep(1500); Ui.Log($"memory: a game is running: {was} -> {Say()}");
+        }
+        catch (Exception e) { Ui.Log("memory: " + e.Message); }
+    });
+    [System.Runtime.InteropServices.DllImport("psapi.dll")] static extern bool EmptyWorkingSet(nint process);
+    [System.Runtime.InteropServices.DllImport("libc")] static extern int malloc_trim(nint pad);
+
+    /// the graphics card's copies of pictures not on the screen: let go with the next frame (asked for by LibraryView.Render)
+    public sealed class CardTidy : Avalonia.Rendering.SceneGraph.ICustomDrawOperation
+    {
+        public Avalonia.Rect Bounds => new(0, 0, 1, 1);
+        public bool HitTest(Avalonia.Point p) => false;
+        public bool Equals(Avalonia.Rendering.SceneGraph.ICustomDrawOperation? other) => false;
+        public void Dispose() { }
+        public void Render(Avalonia.Media.ImmediateDrawingContext dc)
+        {
+            if (dc.TryGetFeature(typeof(Avalonia.Skia.ISkiaSharpApiLeaseFeature)) is not Avalonia.Skia.ISkiaSharpApiLeaseFeature f) return;
+            using var l = f.Lease(); if (l.GrContext is not { } g) return;
+            g.GetResourceCacheUsage(out _, out var was); g.PurgeUnlockedResources(false); g.GetResourceCacheUsage(out _, out var now); Ui.Log($"memory: the graphics card's pictures {Mb(was)} -> {Mb(now)} MB");
+        }
+    }
+
     // ---------------- the test's own log
     sealed class Ear : EventListener
     {

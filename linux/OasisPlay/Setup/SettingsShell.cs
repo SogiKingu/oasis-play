@@ -51,7 +51,7 @@ public partial class SettingsView
         host.Size(1560, 960, 1180, 720);   // (a window of its own; in the games window it fills the place under the games' top bar)
         Background = ShBg;
         // the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
-        try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
+        if (!InGames) try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
 
         // the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
         pLookSec = LookSection();

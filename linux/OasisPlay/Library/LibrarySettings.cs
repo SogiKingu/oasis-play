@@ -49,6 +49,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     {
         var sw = Stopwatch.StartNew(); bool made = sView == null;
         if (sView == null) MakeSettings(); else sView.FpsAgain();
+        sSeen = true;
         if (section != null) sView!.GoTo(section);
         sLayer!.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sLayer.IsVisible = true;
         Setup.SettingsView.KeysLast = v.KeyMode;   // (the keyboard or the mouse used last on the games: its keys in Settings' bar too)
@@ -93,6 +94,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
             if ((DateTime.Now - from).TotalSeconds < 4 || Starting || running != null || Setup.SaveJob.FullRunning || settingsGate || animating || (DateTime.Now - lastPress).TotalSeconds < 2) return;
             warmTimer?.Stop(); warmTimer = null;
             var sw = Stopwatch.StartNew(); MakeSettings(); Ui.Log($"library: settings made ahead, hidden ({sw.ElapsedMilliseconds} ms)");
+            DispatcherTimer.RunOnce(() => Mem.Tidy(true), TimeSpan.FromSeconds(3));   // (the start's work is over: what it left goes back)
         };
         warmTimer.Start();
     }
@@ -107,7 +109,8 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         if (sView!.Finished) { DropSettings(); InAppWarm(); }   // (saved: the next one is made again, with what is on the PC now)
         Reload(); if (pendingLook) { pendingLook = false; SetLook(v.Look, false); } v.Focus(); SetHelp(); v.InvalidateVisual();
     }
-    void DropSettings() { sView?.Drop(); if (sLayer != null) layers.Children.Remove(sLayer); sView = null; sLayer = null; }
+    bool sSeen;   // (they were opened: a job of theirs may still be going, covers coming down for one, so a game does not take them away)
+    void DropSettings() { sSeen = false; sView?.Drop(); if (sLayer != null) layers.Children.Remove(sLayer); sView = null; sLayer = null; }
     /// the controller to Settings (PadNav) or back to the games (this window's Tick): one reader at a time
     void PadsTo(bool settings)
     {

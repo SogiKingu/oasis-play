@@ -307,7 +307,7 @@ public partial class SettingsView : UserControl
 
         // the night oasis behind every page (the day one: the desert in the sun), and a layer over it so the text reads well
         Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#0B1428")), 0), new GradientStop(Color.Parse(Ui.C("#081022")), 1) } };
-        try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
+        if (!settings) try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
         var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#99081022")), 0), new GradientStop(Color.Parse(Ui.C("#B3081022")), 0.55), new GradientStop(Color.Parse(Ui.C("#E60C1830")), 1) } } };
         // top: "step 2 of 7 · <title>" and a line of segments, one per step
         var head = new StackPanel { Margin = new Thickness(28, 18, 28, 4) }; DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
@@ -483,6 +483,8 @@ public partial class SettingsView : UserControl
     static RelativePoint Rel(double x, double y) => new(x, y, RelativeUnit.Relative);
     static Thickness T(string s) { var p = s.Split(',').Select(double.Parse).ToArray(); return p.Length == 1 ? new Thickness(p[0]) : p.Length == 2 ? new Thickness(p[0], p[1]) : new Thickness(p[0], p[1], p[2], p[3]); }
     public static Bitmap Pic(string name) => new(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/pics/{name}")));
+    /// a large one read at the width it is shown (a 3840 wide one is 16 MB)
+    static Bitmap Pic(string name, int width) { using var s = AssetLoader.Open(new Uri($"avares://oasis-play/Setup/pics/{name}")); return Bitmap.DecodeToWidth(s, width, BitmapInterpolationMode.HighQuality); }
     public static bool HasPic(string name) => AssetLoader.Exists(new Uri($"avares://oasis-play/Setup/pics/{name}"));
     static string Asset(string name) { using var r = new StreamReader(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{name}"))); return r.ReadToEnd(); }
     static StackPanel Page() => new() { Margin = new Thickness(28, 20, 28, 20) };
@@ -614,7 +616,7 @@ public partial class SettingsView : UserControl
                 using var art = SteamShortcut.ArtStream(file); if (art == null) continue;
                 var col = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
                 var ring = new Border { Width = 176, Height = 82, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(3), Padding = new Thickness(2), Cursor = new Cursor(StandardCursorType.Hand),
-                    Child = new Border { CornerRadius = new CornerRadius(9), ClipToBounds = true, Child = new Image { Source = new Bitmap(art), Stretch = Stretch.UniformToFill } } };
+                    Child = new Border { CornerRadius = new CornerRadius(9), ClipToBounds = true, Child = new Image { Source = Bitmap.DecodeToWidth(art, 480, BitmapInterpolationMode.HighQuality), Stretch = Stretch.UniformToFill } } };
                 var w = new TextBlock { Text = word, FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
                 col.Children.Add(ring); col.Children.Add(w); looks.Children.Add(col); tiles.Add((ring, w, day));
             }
@@ -644,7 +646,7 @@ public partial class SettingsView : UserControl
         // ----- welcome
         var p1 = Page(); titles[p1] = Tr("أهلاً", "Welcome"); pWelcome = p1;
         // (at most about a quarter of the window: on a scaled screen it had taken the whole page)
-        try { var banner = new Image { Source = Pic(Ui.Day ? "header.jpg" : "header-night.jpg"), Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight, Margin = T("0,0,0,14") }; p1.Children.Add(banner); SizeChanged += (_, e) => banner.MaxHeight = Math.Max(80, e.NewSize.Height * 0.26); } catch { }
+        try { var banner = new Image { Source = settings ? Pic(Ui.Day ? "header.jpg" : "header-night.jpg", 640) : Pic(Ui.Day ? "header.jpg" : "header-night.jpg"), Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight, Margin = T("0,0,0,14") }; p1.Children.Add(banner); SizeChanged += (_, e) => banner.MaxHeight = Math.Max(80, e.NewSize.Height * 0.26); } catch { }
         Text(p1, settings ? Tr("إعدادات Oasis Play", "Oasis Play Settings") : Tr("أهلاً بك", "Welcome"), 28, White, true, "0,0,0,4");
         Text(p1, settings ? Tr("غيّر اللي تبيه واضغط \"حفظ\" في الصفحة الأخيرة. الأجهزة الجديدة تنزل محاكياتها، والباقي يبقى زي ما هو.", "Change what you like and press \"Save\" on the last page. New systems get their emulators; everything else stays as it is.") : Tr("نثبّت لك واجهة الألعاب، والمحاكيات من مصادرها الرسمية، وإعداداتنا، والقائمة داخل اللعبة. ملفات النظام (BIOS) والألعاب منك.", "We install the games screen, the emulators from their official sources, our settings and the in-game menu. The BIOS files and the games are yours."), 15, Gray);
         if (settings)

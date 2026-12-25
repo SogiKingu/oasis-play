@@ -191,10 +191,12 @@ public sealed partial class LibraryView : Control
     bool Ramadan { get { if ((DateTime.Now - ramadanAt).TotalSeconds > 30) { ramadan = Season.Ramadan(); ramadanAt = DateTime.Now; } return ramadan; } }
     bool ramadan; DateTime ramadanAt;
 
+    public bool CardTidy;   // the graphics card gives back what is not on the screen, with the next frame
     public override void Render(DrawingContext dc)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Timing.Once("library: first frame drawn");
+        Images.NewFrame(); if (CardTidy) { CardTidy = false; dc.Custom(new Mem.CardTidy()); }   // (a game over the browser: LibraryWindow.Rest)
         FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false; vidAsked = false;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)

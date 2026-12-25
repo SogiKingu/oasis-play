@@ -15,9 +15,14 @@ public static class Images
     static readonly ConcurrentDictionary<string, int[]> sizes = new();   // a file's sizes that are here
     static long tick;
     public static int Limit = 400;            // pictures kept in memory
-    public static long Budget = 192L << 20;   // and at most this much of it (a 768 x 1080 picture is 3 MB); more on a 4K screen (Screen)
-    /// this screen's size in pixels: room for about a dozen pictures as large as it
-    public static void Screen(double w, double h) => Budget = Math.Clamp((long)(w * h * 4 * 12), 192L << 20, 400L << 20);
+    public static long Budget = 128L << 20;   // and at most this much of it (a 768 x 1080 picture is 3 MB); more on a 4K screen (Screen)
+    /// this screen's size in pixels: room for a few pictures as large as it, less on a PC with 16 GB or under (the handhelds: the game needs
+    /// it more). One screen's covers and its background take 30 to 60 MB; what goes comes back from the disk's small copies in a few ms
+    public static void Screen(double w, double h) => Budget = Math.Clamp((long)(w * h * 4 * 5), 80L << 20, (Mem.Small ? 112L : 168L) << 20);
+    static long shown;   // (the count when the screen was last drawn: everything used after it is on the screen now)
+    public static void NewFrame() { shown = Interlocked.Read(ref tick); }
+    /// a game is running over the browser: only what its own screen shows stays, so coming back shows it at once
+    public static void OnlyShown() => Out(_ => true);
     static long bytes;
     public static Action? Ready;              // a picture came: draw again
     public static int Decoded, FromDisk, Failed;   // (the speed test reports these)
@@ -120,10 +125,15 @@ public static class Images
     static void Trim()
     {
         if (cache.Count <= Limit && Bytes <= Budget) return;
+        Out(null);
+    }
+    static void Out(Func<Entry, bool>? which)
+    {
         var gone = new List<Bitmap>(); int n = cache.Count;
         foreach (var kv in cache.Where(k => k.Value.Bmp != null).OrderBy(k => k.Value.Used).ToList())
         {
-            if (n <= Limit * 0.9 && Bytes <= Budget * 0.9) break;
+            if (kv.Value.Used > shown) break;   // (on the screen now: never, also when they are more than the limit: they came and went without end)
+            if (which != null ? !which(kv.Value) : n <= Limit * 0.9 && Bytes <= Budget * 0.9) break;   // (oldest first: the first one that stays is the end)
             if (cache.TryRemove(kv.Key, out var e) && e.Bmp != null) 
             {
                 gone.Add(e.Bmp); Interlocked.Add(ref bytes, -e.Bytes); n--;

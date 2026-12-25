@@ -377,7 +377,7 @@ public sealed partial class LibraryWindow : Window
         }
     }
     /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, P L3, "." waits; K: as from the keyboard,
-    /// N: Ctrl+M, W / V: the mouse wheel down / up, 3: R3, { }: L2 / R2, + -: Ctrl + / Ctrl -, Z z: Ctrl + the wheel up / down)
+    /// N: Ctrl+M, J: a game's stand-in, W / V: the mouse wheel down / up, 3: R3, { }: L2 / R2, + -: Ctrl + / Ctrl -, Z z: Ctrl + the wheel up / down)
     void Presses(string keys)
     {
         int i = 0; if (keys == "") return;
@@ -386,6 +386,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (i >= keys.Length) { t.Stop(); return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
+            if (k == 'J') { FakeGame(); return; }
             if (k is 'T' or 'G' or 'N') { if (k == 'T') SwitchLook(); else if (k == 'G') SwitchLanguage(); else SwitchSound(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
             if (ScreenKeys.On is { } sk) { sk.Press(k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", '[' => "l1", ']' => "r1", _ => "" }); return; }
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
@@ -753,12 +754,12 @@ public sealed partial class LibraryWindow : Window
         Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick, in the games window)");
         wg.Started = p =>
         {
-            if (p != null) running = p;
+            if (p != null) { running = p; RestSoon(p); }
             DispatcherTimer.RunOnce(() => { if (running != null) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(p != null ? 6 : 0));   // (no words over the game)
         };
         wg.Ended = () => Dispatcher.UIThread.Post(() =>
         {
-            running = null; v.Busy = null;
+            running = null; v.Busy = null; InAppWarm();
             try { after(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); }
             if (wg.FailedFast && v.CurSystem is { } cs) GameFailed(g.From ?? cs, g, wg.EmuName);   // (the emulator stopped with an error at once: say so, LibraryStates.cs)
             Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual();
@@ -818,16 +819,32 @@ public sealed partial class LibraryWindow : Window
             Topmost = false;   // (what starts must come over the browser)
             if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);   // (the browser is in front: it lets the launcher's windows, "Which version?" and the game, come to the front and get the keys)
             running = Process.Start(psi); v.Busy = say; v.InvalidateVisual();
-            if (running is { } p) Watch(p, after);
+            if (running is { } p) { Watch(p, after); RestSoon(p); }
             DispatcherTimer.RunOnce(() => { if (running != null) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(6));   // (the game is up by then: no words over the browser behind it)
         }
         catch (Exception e) { Ui.Log("library: start failed: " + e.Message); running = null; v.Busy = null; }
     }
 
+    /// a game is up over the browser: ten seconds in (its own start is over) the browser gives its memory back, the game may need it.
+    /// What its own screen shows stays, so it is there at once when the game closes; Settings are made ahead again then (InAppWarm)
+    void RestSoon(Process p) => DispatcherTimer.RunOnce(() =>
+    {
+        if (running != p || settingsShown) return;
+        try { if (p.HasExited) return; } catch { }
+        if (!sSeen) DropSettings(); Images.OnlyShown(); v.CardTidy = true; v.InvalidateVisual();
+        DispatcherTimer.RunOnce(() => { if (running == p) Mem.Tidy(false); }, TimeSpan.FromSeconds(4));   // (pictures are let go 3 seconds after they go: a frame being drawn may hold one)
+    }, TimeSpan.FromSeconds(10));
+    /// a test (--press J): something that runs for 25 seconds with no window, in a game's place
+    void FakeGame()
+    {
+        var psi = OperatingSystem.IsWindows() ? new ProcessStartInfo("ping", "-n 26 127.0.0.1") : new ProcessStartInfo("sleep", "25"); psi.CreateNoWindow = true; psi.UseShellExecute = false; psi.RedirectStandardOutput = true;
+        running = Process.Start(psi)!; Watch(running, null); RestSoon(running);
+    }
+
     /// waits for it to close (the controller is ignored meanwhile), then back to the browser and after
     void Watch(Process p, Action? after)
     {
-        _ = Task.Run(() => { try { p.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual(); }); });
+        _ = Task.Run(() => { try { p.WaitForExit(); } catch { } Dispatcher.UIThread.Post(() => { running = null; v.Busy = null; InAppWarm(); try { after?.Invoke(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); } Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual(); }); });
     }
 
     void SetHelp()
