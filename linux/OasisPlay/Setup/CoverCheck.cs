@@ -129,6 +129,39 @@ public static class CoverCheck
         return new(changed, gone, failed);
     }
 
+    /// a picture from inside the game for each that has none, from both libraries (a game with none of its own under an edition's name takes the
+    /// plain game's: the same game inside). Gives how many came
+    public static int Shots(Action<string> log)
+    {
+        int got = 0; var own = Media.OwnNames(); bool lb = LbIndex.Ready;
+        foreach (var sys in Media.Systems().Select(s => s.name).Where(s => Media.HasLibrary(s) || GameList.Platforms.ContainsKey(s)))
+        {
+            var dir = Path.Combine(EsData, "downloaded_media", sys, "screenshots");
+            var none = Games(sys).Where(g => Pics.Find(Path.Combine(dir, Path.GetDirectoryName(g.rel) ?? ""), Path.GetFileNameWithoutExtension(g.rel)) == null).ToList(); if (none.Count == 0) continue;
+            Dictionary<string, List<(string repo, string name)>>? index = null; if (Media.HasLibrary(sys)) (index, _) = Media.Library(sys); var names = lb ? new LbIndex.Names(sys) : null;
+            foreach (var (rel, name) in none)
+            {
+                var tmp = Path.Combine(Path.GetTempPath(), "oasis-pictures-" + Guid.NewGuid().ToString("N")[..8]);
+                try
+                {
+                    var file = Path.GetFileName(rel); var mine = new[] { own.GetValueOrDefault($"{sys}|{file}"), name, Media.Base(file) }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).Distinct().ToList();
+                    var urls = CoverFind.Right(mine, index, names).SelectMany(c => c.Shots).ToList();
+                    if (names?.Find(mine) is { } g) urls.AddRange(g.Of("screenshots").Take(3).Select(p => p.Url));   // (one with no cover there)
+                    if (index != null) urls.AddRange(Media.PickAll(index, mine.Select(Media.Norm).Where(k => k != "").Distinct().ToList()).Select(p => Media.Url(p, "screenshots")));
+                    foreach (var u in urls.Distinct().Take(8))
+                    {
+                        if (CoverFind.Look(u) is not { } f || !Media.IsPictureFile(f)) continue;
+                        Directory.CreateDirectory(tmp); using (var s = File.OpenRead(f)) file = s.ReadByte() == 0x89 ? "screenshots.png" : "screenshots.jpg"; File.Copy(f, Path.Combine(tmp, file));
+                        CoverFix.Swap(sys, rel, new[] { "screenshots" }, tmp); got++; log($"screenshots: {sys}/{rel}: {u}"); break;
+                    }
+                }
+                catch (Exception x) { log($"screenshots: {sys}/{rel}: {x.Message}"); }
+                finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
+            }
+        }
+        LbIndex.Drop(); return got;
+    }
+
     /// are this game's screenshot and title screen that other game's as well? (both unknown: no, they stay)
     static bool Theirs(string sys, string rel, List<string> isOf, List<LbIndex.Game> isLb)
     {

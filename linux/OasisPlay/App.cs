@@ -420,6 +420,7 @@ public static class Program
         {
             void Say(string m) { Console.WriteLine(m); Ui.Log(m); }
             Setup.LbIndex.Make((en, _) => Say(en)); var r = Setup.CoverCheck.Run(Say, dry: args.Contains("--dry"));
+            if (!args.Contains("--dry")) Console.WriteLine("screenshots: " + Setup.CoverCheck.Shots(Say));
             foreach (var d in Setup.CoverCheck.Doubts) Console.WriteLine($"doubt: {d.Sys}/{d.Rel} -> {d.New.Name} ({d.New.Note}) {d.New.Cover}");
             return r.Failed ? 1 : 0;
         }

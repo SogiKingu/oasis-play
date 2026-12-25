@@ -228,10 +228,19 @@ public sealed partial class LibraryView
             {
                 ScreensPic.Both(dc, new Rect(side.X, side.Y, side.Width, Math.Min(panelH, (side.Width * 9 / 16 + 60 * U) * 2)), Info.Core, Info.Screens, Images.Get(game.Shot ?? game.Title, (int)(side.Width * Px)), Ds.Small * UT, Br(Th.Text2), Ds.RCard * U); return;
             }
-            bool shows = (game.Shot ?? game.Title ?? game.Cover) != null; double by = side.Y;
-            if (shows)
+            // (only what is inside the game: its picture, and its video over it once it plays; never the cover, which says nothing about the settings)
+            bool shows = (game.Shot ?? game.Title) != null || Videos.On && Videos.Of(Cur, game) is { } clip && !vidBad.Contains(clip); double by = side.Y;
+            var box = new Rect(side.X, side.Y, side.Width, Math.Min(side.Width * 9 / 16, panelH - 44 * U));
+            if (!shows)
             {
-                var box = new Rect(side.X, side.Y, side.Width, Math.Min(side.Width * 9 / 16, panelH - 44 * U)); Preview(dc, game, box, Ds.RBox * U); by = box.Bottom + Ds.S3 * U;
+                dc.DrawRectangle(PanelFill, Ds.Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), box, Ds.RBox * U, Ds.RBox * U);
+                var none = T(Lang.Tr("ما لها صورة من داخل اللعبة", "No picture from inside the game"), Ds.Small * UT, Th.Text2, box.Width - 40 * U, 2, Medium, TextAlignment.Center);
+                double isz = Ds.IconL * U, ny = box.Center.Y - (isz + Ds.S3 * U + none.Height) / 2; IconAt(dc, "\uf03e", isz / 1.2, A(Th.Text, 0.45), new Point(box.Center.X, ny + isz / 2));
+                dc.DrawText(none, new Point(box.X + 20 * U, ny + isz + Ds.S3 * U));
+            }
+            else
+            {
+                Preview(dc, game, box, Ds.RBox * U); by = box.Bottom + Ds.S3 * U;
                 var cap = T(Lang.Tr("كذا بتطلع اللعبة بهالإعدادات", "How the game will look with these settings"), Ds.Small * UT, Th.Text2, side.Width, 1, Medium);
                 Text(dc, cap, new Rect(side.X, by, side.Width, cap.Height)); by += cap.Height + Ds.S4 * U;
             }
@@ -682,9 +691,10 @@ public sealed partial class LibraryView
         else if (Info.Settings.Any(s => s.Id == "wide")) ratio = Info.Now("wide") == "on" ? 16 / 9.0 : 4 / 3.0;
         else if (Info.Emu == "retroarch") ratio = 4 / 3.0;
         double w = Math.Min(box.Width, box.Height * ratio); var pic = new Rect(box.Center.X - w / 2, box.Y, w, box.Height);
-        var file = game.Shot ?? game.Title ?? game.Cover;
+        var file = game.Shot ?? game.Title;
         // an old game: its whole picture, made as wide as the choice says; the others fill the shape (a wider screen shows more, nothing is stretched)
         if (old && file != null) { if (Images.Get(file, (int)(box.Width * Px)) is { } bmp) dc.DrawImage(bmp, new Rect(bmp.Size), pic); } else Picture(dc, file, pic, fill: true);
+        GameVideo(dc, game, pic);   // (under the lines of the old TV, as the game is)
         var shader = Info.Now("shader"); if (shader is not ("scanlines" or "crt")) return;
         double line = Math.Max(1, Math.Round(2 * U * Px)) / Px; var dark = Br(Color.FromArgb(shader == "crt" ? (byte)105 : (byte)90, 0, 0, 0));   // (whole pixels: even lines on every screen)
         for (double y = Math.Round(pic.Y * Px) / Px; y < pic.Bottom; y += line * 2) dc.DrawRectangle(dark, null, new Rect(pic.X, y, pic.Width, line));

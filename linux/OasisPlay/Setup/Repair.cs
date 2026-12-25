@@ -210,10 +210,10 @@ public static class Repair
         if (all.Contains("media")) Covers(say);
     }
     /// what the check of the covers found the last time («دوّر وحمّل»)
-    static CoverCheck.Result? covers; static int clips;
+    static CoverCheck.Result? covers; static int clips, shots;
     static void Covers(Action<string, string> say)
     {
-        covers = null; clips = 0;
+        covers = null; clips = shots = 0;
         try
         {
             string en = "(5 of 5) Checking that each cover is its own game's", ar = "(5 من 5) جاري التأكد إن كل غلاف للعبته"; say(en, ar);
@@ -221,6 +221,7 @@ public static class Repair
             covers = CoverCheck.Run(Ui.Log, (sys, i, n) => say($"{en}: {SysName(sys)} ({i} of {n})", $"{ar}: {SysName(sys)} ({i} من {n})")); if (covers.Failed) Media.Busy = true;
         }
         catch (Exception x) { Ui.Log("repair: covers: " + x.Message); }
+        try { shots = CoverCheck.Shots(Ui.Log); } catch (Exception x) { Ui.Log("repair: screenshots: " + x.Message); }
         // (and each video its own game's: those that came from the program used before, by its own list)
         try { clips = VideoImport.Check(VideoImport.Here(), Ui.Log); if (clips > 0) Library.Videos.Forget(); } catch (Exception x) { Ui.Log("repair: videos: " + x.Message); }
     }
@@ -482,6 +483,7 @@ public static class Repair
                     + (none > 0 ? Tr($" {Lang.Games(none)} ما لقينا لها غلاف على الإنترنت، ويطلع اسمها بداله.", $" {Lang.Games(none)} have no cover on the internet: their names show instead.") : "")
                     + (covers is { Changed: > 0 } cc ? Tr($" وصلّحنا غلاف {Lang.Games(cc.Changed)}، القديم محفوظ في مجلد Backup.", $" Put right the cover of {Lang.Games(cc.Changed)}; the old ones are in the Backup folder.") : "")
                     + (covers is { Gone: > 0 } cg ? Tr($" وشلنا غلاف {Lang.Games(cg.Gone)} لأنه للعبة ثانية.", $" Took away the cover of {Lang.Games(cg.Gone)}: it was another game's.") : "")
+                    + (shots > 0 ? Tr($" ونزلت صور من داخل اللعبة: {Lang.Games(shots)}.", $" Pictures from inside the game came for {Lang.Games(shots)}.") : "")
                     + (clips > 0 ? Tr($" وصلّحنا فيديو {Lang.Games(clips)} كان للعبة ثانية.", $" Put right the video of {Lang.Games(clips)}: it was another game's.") : "")
                     + (CoverCheck.Doubts.Count > 0 ? Tr($" وفيه {Lang.Num(CoverCheck.Doubts.Count, "غلاف واحد نشك فيه", "غلافين نشك فيهم", "أغلفة نشك فيها", "غلاف نشك فيه", "", "")}: شوفها تحت واختر.", $" {Lang.Num(CoverCheck.Doubts.Count, "", "", "", "", "cover", "covers")} we are not sure of: look below and choose.")
                         : Tr(" غلاف غلط؟ افتح صفحة اللعبة واختر «الغلاف غلط؟».", " A wrong cover? Open the game's page and choose «Wrong cover?»."));
