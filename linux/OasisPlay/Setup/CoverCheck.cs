@@ -98,7 +98,7 @@ public static class CoverCheck
                     if (to.Count == 0) { CoverFix.NoCover(sys, rel); gone++; continue; }
                     // its other pictures: that game's too, or what the person put there
                     bool theirs = Theirs(sys, rel, isOf, isLb);
-                    bool done = false; foreach (var c in to.Take(4)) if (CoverFind.Put(sys, rel, theirs ? c : new() { Name = c.Name, Note = c.Note, Cover = c.Cover }, keepOthers: true)) { done = true; break; }
+                    bool done = false; foreach (var c in CoverFind.Cleanest(to).Take(4)) if (CoverFind.Put(sys, rel, theirs ? c : new() { Name = c.Name, Note = c.Note, Cover = c.Cover }, keepOthers: true)) { done = true; break; }
                     if (done) changed++; else failed = true;
                 }
                 catch (Exception x) { log($"covers' check: {sys}/{rel}: {x.Message}"); }
@@ -117,7 +117,7 @@ public static class CoverCheck
                     }
                     if (had == 0) { Interlocked.Increment(ref net); return; }
                     if (best >= Alike) { seen.Add((g.rel, g.id)); return; }
-                    odd.Add(new(sys, g.rel, g.name, g.pic, g.id, first!)); log($"covers' check: {sys}/{g.rel}: not like its known covers ({best:0.00}): asked");
+                    odd.Add(new(sys, g.rel, g.name, g.pic, g.id, CoverFind.Cleanest(g.to)[0] is var clean && first == g.to[0] ? clean : first!)); log($"covers' check: {sys}/{g.rel}: not like its known covers ({best:0.00}): asked");
                 }
                 catch (Exception x) { log($"covers' check: {sys}/{g.rel}: {x.Message}"); }
             });

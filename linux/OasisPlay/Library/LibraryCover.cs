@@ -2,7 +2,7 @@
 // what happens (its pictures looked for again, only on its own system; the ones now kept in Backup; none found: the game's name instead
 // of a wrong cover; seconds, the first time a few minutes), then looks (Setup/CoverFix.cs, in the background: the card says each step and
 // may be put away, a notice says when it is done) and shows what came: the new cover, or that none was found. Still wrong: «شيل الغلاف»
-// takes the cover away (kept in Backup too), and «اكتب اسمها» finds it by a name the person writes (LibraryCoverFind.cs). ✕ chooses, ○ back, the arrows between the buttons; the keyboard (arrows, Enter, Esc) and
+// takes the cover away (kept in Backup too), and «اكتب اسمها» finds it by a name the person writes, and «كل الأغلفة» shows every cover the game has, to pick one by eye (LibraryCoverFind.cs). ✕ chooses, ○ back, the arrows between the buttons; the keyboard (arrows, Enter, Esc) and
 // the mouse (a click, outside the card: away) the same. Tests: --press on the page (X opens it, U U to the pill, A).
 using Avalonia;
 using Avalonia.Controls;
@@ -82,8 +82,8 @@ public sealed partial class LibraryWindow
             {
                 L.Head(sp, Lang.Tr("✓ نزل غلاف جديد", "✓ A new cover is in"), r.found != "" ? Lang.Tr($"لقيناها باسم: {r.found}‏", $"Found as: {r.found}") : cf.game.Name);
                 if (Pic(cf.game.Cover) is { } pc) sp.Children.Add(pc);
-                sp.Children.Add(L.Tx(Lang.Tr("لسا غلط؟ اكتب اسمها واختر غلافها بنفسك، أو شيل الغلاف ويطلع اسمها بداله.", "Still wrong? Write its name and choose its cover yourself, or remove the cover: the game's name shows instead."), Ds.Small, L.Text2, default, true));
-                sp.Children.Add(L.Pills(Pill(Lang.Tr("تمام", "OK"), true, HideCover), Pill(Lang.Tr("اكتب اسمها", "Write its name"), false, FindOpen), Pill(Lang.Tr("شيل الغلاف", "Remove the cover"), false, CoverRemove)));
+                sp.Children.Add(L.Tx(Lang.Tr("لسا غلط؟ اختر من كل أغلفتها، أو اكتب اسمها، أو شيل الغلاف ويطلع اسمها بداله.", "Still wrong? Choose from all its covers, write its name, or remove the cover: the game's name shows instead."), Ds.Small, L.Text2, default, true));
+                sp.Children.Add(L.Pills(Pill(Lang.Tr("تمام", "OK"), true, HideCover), Pill(Lang.Tr("كل الأغلفة", "All covers"), false, AllOpen), Pill(Lang.Tr("اكتب اسمها", "Write its name"), false, FindOpen), Pill(Lang.Tr("شيل الغلاف", "Remove the cover"), false, CoverRemove)));
                 keys = Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back");
             }
             else
@@ -102,7 +102,7 @@ public sealed partial class LibraryWindow
             sp.Children.Add(L.Tx(Lang.Tr($"ندوّر على غلافها وصورها من جديد في {sysName} بس. الصور الحالية تنحفظ في مجلد Backup، ولو ما لقينا الصحيح يطلع اسم اللعبة بدل الغلاف.",
                 $"We look for its cover and pictures again, only on {sysName}. The pictures it has now are kept in the Backup folder; if the right one is not found, the game's name shows instead of the cover."), Ds.Label, L.Text, default, true));
             sp.Children.Add(L.Tx(Lang.Tr("ياخذ ثواني، وأول مرة ممكن كم دقيقة. يحتاج الإنترنت.", "It takes seconds; the first time maybe a few minutes. It needs the internet."), Ds.Small, L.Text2, default, true));
-            sp.Children.Add(L.Pills(Pill(Lang.Tr("دوّر من جديد", "Look again"), true, CoverGo), Pill(Lang.Tr("اكتب اسمها", "Write its name"), false, FindOpen), Pill(Lang.Tr("رجوع", "Back"), false, HideCover)));
+            sp.Children.Add(L.Pills(Pill(Lang.Tr("دوّر من جديد", "Look again"), true, CoverGo), Pill(Lang.Tr("كل الأغلفة", "All covers"), false, AllOpen), Pill(Lang.Tr("اكتب اسمها", "Write its name"), false, FindOpen), Pill(Lang.Tr("رجوع", "Back"), false, HideCover)));
             keys = Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back");
         }
         if (keys != "") sp.Children.Add(L.Keys(keys));

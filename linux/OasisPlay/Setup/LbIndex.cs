@@ -1,7 +1,7 @@
 // LaunchBox's game database (GameList.LaunchBoxXml: one file of half a gigabyte, read whole for every question) as small lists, one a system's
 // platform, made once for each download of it: every game's names (its other names too) and its pictures with their check sums. What asks it:
 // the check of the covers (CoverCheck.cs), the search by a written name («الغلاف غلط؟»), and whose video a video is (VideoImport.cs).
-//   ~/.cache/oasis-play/launchbox/index/<platform>.tsv   G id name|other name|...   P kind rank region check-sum file (of the G before it)
+//   ~/.cache/oasis-play/launchbox/index/<platform>.tsv   G id name|other name|...   P kind rank region (as written there) check-sum file (of the G before it)
 //   ~/.cache/oasis-play/launchbox/index/made-from.txt    the database they were made from (its size and date) and this form's number
 using System.Globalization;
 
@@ -9,14 +9,19 @@ namespace OasisPlay.Setup;
 
 public static class LbIndex
 {
-    public readonly record struct Pic(string Kind, int Rank, int Region, uint Crc, string File) { public string Url => "https://images.launchbox-app.com/" + File; }
+    public readonly record struct Pic(string Kind, int Rank, string Where, uint Crc, string File)
+    {
+        public string Url => "https://images.launchbox-app.com/" + File;
+        /// none written before America's and the world's, those before the others
+        public int Region => Where == "" ? 3 : Where.Contains("North America") || Where.Contains("United States") || Where.Contains("World") ? 2 : 1;
+    }
     public sealed class Game
     {
         public string Id = "", Name = "", Platform = ""; public List<string> Names = new(); public List<Pic> Pics = new();
         /// its pictures of a kind, the best first (the box's front before a fan's, America's and the world's before the others)
         public IEnumerable<Pic> Of(string kind) => Pics.Where(p => p.Kind == kind).OrderBy(p => p.Rank).ThenByDescending(p => p.Region);
     }
-    const string Form = "1";
+    const string Form = "2";
     static string Dir => Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox", "index");
     static readonly object gate = new(); static readonly Dictionary<string, List<Game>> held = new(); static string heldStamp = "";
     static string FileOf(string platform) => Path.Combine(Dir, string.Concat(platform.Select(c => char.IsLetterOrDigit(c) ? c : '_')) + ".tsv");
@@ -54,7 +59,7 @@ public static class LbIndex
                 else if (Types.TryGetValue(f.GetValueOrDefault("Type") ?? "", out var t) && f.GetValueOrDefault("FileName") is { Length: > 0 } file)
                 {
                     var r = f.GetValueOrDefault("Region") ?? ""; uint.TryParse(f.GetValueOrDefault("CRC32"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var crc);
-                    g.Pics.Add(new(t.kind, t.rank, r == "" ? 3 : r.Contains("North America") || r.Contains("United States") || r.Contains("World") ? 2 : 1, crc, file));
+                    g.Pics.Add(new(t.kind, t.rank, r, crc, file));
                 }
             }
             Directory.CreateDirectory(Dir); try { File.Delete(Path.Combine(Dir, "made-from.txt")); } catch { }
@@ -65,7 +70,7 @@ public static class LbIndex
                 foreach (var g in l)
                 {
                     w.Write($"G\t{g.Id}\t{string.Join('|', g.Names.Select(One))}\n");
-                    foreach (var p in g.Pics) w.Write($"P\t{p.Kind}\t{p.Rank}\t{p.Region}\t{p.Crc}\t{One(p.File)}\n");
+                    foreach (var p in g.Pics) w.Write($"P\t{p.Kind}\t{p.Rank}\t{One(p.Where)}\t{p.Crc}\t{One(p.File)}\n");
                 }
                 w.Close(); File.Move(FileOf(pl) + ".part", FileOf(pl), true);
             }
@@ -88,7 +93,7 @@ public static class LbIndex
                 {
                     var a = line.Split('\t');
                     if (a[0] == "G" && a.Length == 3) { g = new Game { Id = a[1], Platform = pl, Names = a[2].Split('|').ToList() }; g.Name = g.Names[0]; l.Add(g); }
-                    else if (a[0] == "P" && a.Length == 6 && g != null) g.Pics.Add(new(a[1], int.Parse(a[2]), int.Parse(a[3]), uint.Parse(a[4]), a[5]));
+                    else if (a[0] == "P" && a.Length == 6 && g != null) g.Pics.Add(new(a[1], int.Parse(a[2]), a[3], uint.Parse(a[4]), a[5]));
                 }
             }
             return held[sys] = l;

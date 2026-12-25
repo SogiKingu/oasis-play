@@ -50,6 +50,17 @@ public static class CoverFix
         try
         {
             say?.Invoke("Looking for its cover on its own system", "جاري البحث عن غلافها في جهازها");
+            // libretro has none, or only the plain game's for an edition ("... Gold Edition"): the right one of LaunchBox's (as the check of the covers does)
+            try
+            {
+                Dictionary<string, List<(string repo, string name)>>? index = null; bool no = false; if (Media.HasLibrary(sys)) (index, no) = Media.Library(sys);
+                if (!no && GameList.Platforms.ContainsKey(sys) && CoverFind.AskLaunchBox(names, index))
+                {
+                    LbIndex.Make(say); var to = CoverFind.Right(names, index, new LbIndex.Names(sys));
+                    if (to.Count > 0 && to[0].Class != "") foreach (var c in CoverFind.Cleanest(to).Take(4)) if (CoverFind.Put(sys, rel, c)) return new(new() { "covers" }, c.Name, false, null);
+                }
+            }
+            catch (Exception x) { Ui.Log($"cover fix: {sys}/{rel}: {x.Message}"); }   // (no internet: said below)
             var (got, found, failed) = Media.OneGame(sys, names, tmp);
             var need = Kinds.Where(k => !got.Contains(k)).ToList();
             if (need.Count > 0)
