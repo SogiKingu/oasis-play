@@ -19,7 +19,7 @@ public class GameSession
     readonly IClassicDesktopStyleApplicationLifetime life;
     DateTime sticksAt = DateTime.MaxValue, closeAt = DateTime.MaxValue; bool closeDone, ssWait;
     bool sticksDone;   // L3+R3 opened the menu: let go of them before they open it again
-    // «Select على لوحة اللمس» (Game settings): the touchpad is the game's Select, a quick lone press of Select opens the menu
+    // «Select على التاتش باد» (Game settings): the touchpad is the game's Select, a quick lone press of Select opens the menu
     bool touchSel, selPrev, selDirty; DateTime selAt;
     bool relaunching, resumeAfter = true;
     public static int Slot = 1;
@@ -398,8 +398,8 @@ public class GameSession
                 "share" => ("Press ⎙ (Share) for the menu: save, load, settings, close", "اضغط ⎙ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "sticks" => ("Press both sticks in (◐ + ◑) for the menu: save, load, settings, close", "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"),
                 "none" => ("This controller can't open the menu: it needs sticks that press in (◐ + ◑)", "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"),
-                "select" => ("In this game the touchpad is the game's Select. Press ▣ (Select) quickly for the menu", "في هاللعبة لوحة اللمس هي Select حق اللعبة. اضغط ▣ (Select) ضغطة سريعة عشان تفتح القائمة"),
-                _ => ("Press ⊡ (the touchpad) for the menu: save, load, settings, close", "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج")
+                "select" => ("In this game the touchpad is the game's Select. Press ▣ (Select) quickly for the menu", "في هاللعبة التاتش باد هو Select حق اللعبة. اضغط ▣ (Select) ضغطة سريعة عشان تفتح القائمة"),
+                _ => ("Press ⊡ (the touchpad) for the menu: save, load, settings, close", "اضغط ⊡ (التاتش باد) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج")
             };
             Ui.Log($"menu hint ({mode}, {n + 1} of 3)");
             Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Pickers.Notice(en, ar, 9000); }, TimeSpan.FromSeconds(7));

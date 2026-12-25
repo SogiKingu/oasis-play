@@ -333,7 +333,7 @@ namespace GameLauncher
                         if (it.ValEn != "")
                         {
                             // value badge in the middle: English | Arabic
-                            bool off = it.ValEn == "Off" || it.ValEn == "Setup";   // "Setup" = the setup's choice: grey like off
+                            bool off = it.ValEn == "Off" || it.ValEn == "Default";   // "Default" = the setup's choice: grey like off
                             string vt = UiLang.En ? it.ValEn : it.ValEn.Replace("x", "×") == it.ValAr ? it.ValAr : it.ValEn + " | " + it.ValAr;
                             float vw = Math.Max(190 * s, g.MeasureString(vt, fva).Width + 28 * s);   // (a long one, "Square pixel | بكسل مربع", on one line)
                             var vb = new RectangleF(r.X + r.Width * 0.5f - vw / 2, r.Y + r.Height * 0.16f, vw, r.Height * 0.68f);
@@ -571,7 +571,7 @@ namespace GameLauncher
             else if (mode == "sticks") { en = "Press both sticks in (◐ + ◑) for the menu: save, load, settings, close"; ar = "اضغط العصاتين ◐ و ◑ مع بعض عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
             else if (mode == "none") { en = "This controller can't open the menu: it needs sticks that press in (◐ + ◑)"; ar = "يد التحكم هذي ما تفتح القائمة: لازم يد عصيّها تنضغط ◐ و ◑"; }
             else if (m != null && m.TriggerSelectTap) { en = "Press ▣ (Select) for the menu: save, load, settings, close"; ar = "اضغط ▣ عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
-            else { en = "Press ⊡ (the touchpad) for the menu: save, load, settings, close"; ar = "اضغط ⊡ (لوحة اللمس) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
+            else { en = "Press ⊡ (the touchpad) for the menu: save, load, settings, close"; ar = "اضغط ⊡ (التاتش باد) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; }
         }
         static NoticeForm HintForm(string en, string ar, Rectangle sc)
         {
@@ -707,11 +707,11 @@ namespace GameLauncher
             string left = "";
             if (m.Deadline > 0) { int mins = (int)Math.Max(0, Math.Ceiling((new DateTime(m.Deadline) - DateTime.Now).TotalMinutes)); var p = Minutes(mins).Split('|'); left = p[0] + " of play time left|باقي لك " + p[1] + " من وقت اللعب"; }
             add("Resume", "Resume", "كمّل اللعب", true, left);
-            add("Save", "Save State", "حفظ الحالة", m.Save != "", "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")");
-            add("Load", "Load State", "تحميل الحالة", m.Load != "", "Goes back to your last Save State|يرجعك لآخر حفظ حالة");
+            add("Save", "Save your spot", "احفظ مكانك", m.Save != "", "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")");
+            add("Load", "Load a saved spot", "رجّع مكان محفوظ", m.Load != "", "Goes back to the last spot you saved|يرجعك لآخر مكان حفظته");
             add("Slot", "Save Slot: " + Slot, "خانة الحفظ: " + Slot, m.SlotNext != "", "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل");
             add("Rewind", "Rewind: hold ✕", "ترجيع: اضغط مطوّل ✕", m.Rewind != "", "Hold ✕ to go back in time, let go to play|اضغط ✕ مطوّل ترجع اللعبة لورا، وفكّه تكمل");
-            add("Fast", "Frame Unlock on/off", "فك الفريمات (تسريع)", m.FastForward != "", "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف");
+            add("Fast", "Frame Unlock on/off", "فك الفريمات", m.FastForward != "", "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف");
             if (m.MultiDisc) add("Disc", "Swap Disc", "تبديل القرص", m.Disc != "" || m.DiscSequence != null,
                 m.Emu == "duckstation" ? "The emulator's menu opens: pick Change Disc, then the next disc|تطلع لك قائمة المحاكي: اختر Change Disc ثم القرص الثاني"
                 : m.Emu == "pcsx2" ? "The emulator's menu opens: pick Emulation, Change Disc, then the next disc|تطلع لك قائمة المحاكي: اختر Emulation ثم Change Disc ثم القرص الثاني"
@@ -722,9 +722,9 @@ namespace GameLauncher
                              : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
             add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
-            add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الإطارات...)");
+            add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الفريمات...)");
             if (m.Manual != "") add("Manual", "Game Manual", "دليل اللعبة", true, "The game's booklet, page by page|كتيّب اللعبة، صفحة صفحة");
-            add("Fps", "Show FPS on/off", "إظهار الفريمات", m.Fps != "", "");
+            add("Fps", "Frame counter on/off", "عدّاد الفريمات", m.Fps != "", "");
             add("Mute", "Mute on/off", "كتم الصوت", m.Mute != "", "");
             add("Restart", "Restart Game", "إعادة اللعبة", m.Restart != "", "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)");
             if (m.SwitchPlayer) add("Player", "Switch Player", "غيّر اللاعب", true, "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب");
@@ -1201,12 +1201,12 @@ namespace GameLauncher
             if (!cheatPage)
             {
                 string[][] main = {
-                    new[]{"Resume","كمّل اللعب","Resume","1"}, new[]{"Save State","حفظ الحالة","Save", m.Save}, new[]{"Load State","تحميل الحالة","Load", m.Load},
+                    new[]{"Resume","كمّل اللعب","Resume","1"}, new[]{"Save your spot","احفظ مكانك","Save", m.Save}, new[]{"Load a saved spot","رجّع مكان محفوظ","Load", m.Load},
                     new[]{"Save Slot: 1","خانة الحفظ: 1","Slot", m.SlotNext}, new[]{"Rewind: hold ✕","ترجيع: اضغط مطوّل ✕","Rewind", m.Rewind},
-                    new[]{"Frame Unlock on/off","فك الفريمات (تسريع)","Fast", m.FastForward}, new[]{"Screenshot","صورة الشاشة","Shot", m.Screenshot},
+                    new[]{"Frame Unlock on/off","فك الفريمات","Fast", m.FastForward}, new[]{"Screenshot","صورة الشاشة","Shot", m.Screenshot},
                     new[]{"Cheats (" + m.Cheats.Count + ")","أكواد الغش (" + m.Cheats.Count + ")","Cheats", m.Cheats.Count > 0 ? "1" : ""},
                     new[]{"Game Settings","إعدادات اللعبة","Settings", m.Settings.Count > 0 ? "1" : ""},
-                    new[]{"Show FPS on/off","إظهار الفريمات","Fps", m.Fps}, new[]{"Mute on/off","كتم الصوت","Mute", m.Mute},
+                    new[]{"Frame counter on/off","عدّاد الفريمات","Fps", m.Fps}, new[]{"Mute on/off","كتم الصوت","Mute", m.Mute},
                     new[]{"Restart Game","إعادة اللعبة","Restart", m.Restart}, new[]{"Close Game","إغلاق اللعبة","Close","1"} };
                 foreach (var r in main)
                 {
@@ -1371,7 +1371,7 @@ namespace GameLauncher
         {
             var rows = new List<Row>(); acts = new List<int>();
             foreach (var c in m.Settings) rows.Add(new Row { En = c.En, Ar = c.Ar, ValEn = c.OptEn[c.Value], ValAr = c.OptAr[c.Value], Hint = "✕ changes it: " + string.Join(" / ", c.OptEn) + "|✕ يغيّره: " + string.Join(" / ", c.OptAr) });
-            rows.Add(new Row { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في برنامج التثبيت" }); acts.Add(-2);
+            rows.Add(new Row { En = "All to default", Ar = "رجّعها مثل الإعدادات", Hint = "Everything back to what you picked in Settings|كل شي يرجع لاختيارك في الإعدادات" }); acts.Add(-2);
             if (m.Save != "") { rows.Add(new Row { En = "Save for this game & apply", Ar = "احفظ لهاللعبة وطبّق", Hint = "The game restarts with them and puts you back at the same spot|اللعبة تعيد التشغيل فيها وترجعك لنفس مكانك" }); acts.Add(RelaunchKeepSpot); }
             else
             {

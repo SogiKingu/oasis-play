@@ -72,10 +72,28 @@ public sealed partial class LibraryView
         var cur = Cur!; int n = Systems.Count; double cw = W / U, ch = H / U;
         Backdrop(dc, SysBackground, Th.SystemsDim);
         Glow(dc, cur.Color, S(-60, 260, 1000, 800), Day ? 0.12 : 0.22);
-        TopBar(dc);
 
         // ---- the strip: 170 x 84 tiles 14 apart, the chosen one 200 x 104; kept in sight, in the middle when they all fit
         const double tw = 170, th = 84, tg = 14, grow = 30, ty = Ds.TopBarH + 34;
+        double nameY = ty + th + 20;
+        // ---- under the strip, the whole room used (it was a box of three small covers beside the words, the lower half of the screen
+        // empty): the chosen one's words at the start side and a game's big picture at the end side, then its games in a row of covers
+        // along the bottom, last played first, "All games" after them. Down goes into the row; the big picture follows the cover chosen
+        double top = nameY + 36, bottom = ch - Ds.HintBarH - 26, side = Ds.Margin + 20, gapX = 20;
+        var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 14);
+        double rowH = games.Count == 0 ? 0 : Math.Clamp((bottom - top) * 0.34, 150, 300), nameH = 36, headH = 50, rowTop = bottom - nameH - rowH;
+        double bandBottom = games.Count == 0 ? bottom : rowTop - headH - 22, bandH = bandBottom - top;
+        // how many covers the row has room for (each at its own shape), with "All games" after them
+        double moreW = Math.Max(130, rowH * 0.62), room2 = cw - 2 * side - moreW; int fit = 0;
+        for (double x = 0; fit < games.Count; fit++) { x += rowH * Shape(games[fit]) + gapX; if (x > room2) break; }
+        if (games.Count > 0) fit = Math.Max(1, fit);
+        BoxCount = fit;
+        var shown = SysZone == 1 && SysPick < fit ? games[SysPick] : fit > 0 ? games[0] : null;
+        // the picture (or video) of the chosen cover's game, or the first one's while the arrows are on the strip: over most of the room from the end
+        // side, melting into the background (a card at the end side left the middle of the screen empty)
+        if (shown != null) MeltedPicture(dc, "stage systems", shown, nameY + 6, rowTop - headH, bottom);
+        TopBar(dc);
+
         double Wd(int i) { double d = Math.Abs(i - SysPos); return tw + grow * Math.Max(0, 1 - d); }
         double total = 0; for (int i = 0; i < n; i++) total += Wd(i) + (i > 0 ? tg : 0);
         double room = cw - 2 * Ds.Margin, x0;
@@ -106,32 +124,11 @@ public sealed partial class LibraryView
         }
         // (no name under the strip any more: the chosen one's name is the big title under it, and «الكل» alone in the middle of the
         // screen under its tile looked like a stray word)
-        double nameY = ty + th + 20;
-
-        // ---- under the strip, the whole room used (it was a box of three small covers beside the words, the lower half of the screen
-        // empty): the chosen one's words at the start side and a game's big picture at the end side, then its games in a row of covers
-        // along the bottom, last played first, "All games" after them. Down goes into the row; the big picture follows the cover chosen
-        double top = nameY + 36, bottom = ch - Ds.HintBarH - 26, side = Ds.Margin + 20, gapX = 20;
-        var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 14);
-        double rowH = games.Count == 0 ? 0 : Math.Clamp((bottom - top) * 0.34, 150, 300), nameH = 36, headH = 50, rowTop = bottom - nameH - rowH;
-        double bandBottom = games.Count == 0 ? bottom : rowTop - headH - 22, bandH = bandBottom - top;
-        // how many covers the row has room for (each at its own shape), with "All games" after them
-        double moreW = Math.Max(130, rowH * 0.62), room2 = cw - 2 * side - moreW; int fit = 0;
-        for (double x = 0; fit < games.Count; fit++) { x += rowH * Shape(games[fit]) + gapX; if (x > room2) break; }
-        if (games.Count > 0) fit = Math.Max(1, fit);
-        BoxCount = fit;
-        var shown = SysZone == 1 && SysPick < fit ? games[SysPick] : fit > 0 ? games[0] : null;
-
-        // the big picture: the chosen cover's game (the first one while the arrows are on the strip), its name on it
-        double picH = shown == null ? 0 : Math.Min(bandH, 470), picW = picH * 16 / 9;
-        if (picW > (cw - 2 * side) * 0.48) { picW = (cw - 2 * side) * 0.48; picH = picW * 9 / 16; }
-        if (picH < 150) picW = picH = 0;
-        if (picW > 0) ArtCard(dc, "stage " + cur.Name, shown!, E(side, top + (bandH - picH) / 2, picW, picH), Ds.RBox * U, true, video: true);
 
         // the words, about the game chosen under them (his ask, 0.32.0: they were about the console): the console and how many games as a
         // small line, the game's name, its facts and its story (as many lines as the room has). No games: the tile's own words
-        double infoW = Math.Min(860, cw - 2 * side - picW - (picW > 0 ? 70 : 0));
-        var over = shown != null ? T(Join("  ·  ", cur.FullName, LibData.Count(cur.Games.Count)), Ds.Label * UT, AccText, infoW * U, 1, Bold) : null;
+        double infoW = shown == null ? Math.Min(860, cw - 2 * side) : Math.Min(760, cw * 0.40);
+        var over = shown != null ? T(Join("  ·  ", cur.FullName, LibData.Count(cur.Games.Count), shown.LastPlayed != "" ? Lang.Tr("لعبتها ", "Played ") + LastPlayed(shown.LastPlayed) : ""), Ds.Label * UT, AccText, infoW * U, 1, Bold) : null;
         var meta = shown != null ? GameFacts(shown) : LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
         var story = shown != null ? shown.Desc : cur.Desc != "" ? cur.Desc : cur.Name switch
         {

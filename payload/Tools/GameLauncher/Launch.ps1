@@ -709,7 +709,7 @@ $spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.PlayerBase = [string
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if (-not $NoLaunch) { try { . (Join-Path $here 'manual.ps1'); $mp = Find-Manual $Rom $root; if ($mp) { $spec.Manual = Start-ManualPages $mp $here; Log "manual: $mp" } } catch { Log "manual: $_" } }
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these
-$hNoStates = 'This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ الحالة: احفظ من داخل اللعبة'
+$hNoStates = 'This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ المكان: احفظ من داخل اللعبة'
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
 $hFpsOn = 'FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين'
 $hNoMute = 'No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون'
@@ -748,7 +748,7 @@ switch ($Emu) {
   }
   'melonds' {   # melonDS's own Shift+F1 / F1 (slot 1); the rest set in its melonDS.toml by the settings guard
     $spec.Pause = 'p'; $spec.Save = 'shift+f1'; $spec.Load = 'f1'; $spec.FastForward = 'tab'; $spec.Restart = 'h'
-    $spec.Hints['Slot'] = 'melonDS here keeps one save state per game|melonDS هنا يحفظ حالة وحدة لكل لعبة'
+    $spec.Hints['Slot'] = 'melonDS here keeps one save state per game|melonDS هنا يحفظ مكان واحد لكل لعبة'
     $spec.Hints['Rewind'] = $hNoRewind; $spec.Hints['Mute'] = $hNoMute
     $spec.Hints['Fps'] = 'melonDS has no FPS counter|melonDS ما فيه عداد فريمات'; $spec.Hints['Shot'] = 'melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة'
     $spec.Hints['Cheats'] = 'Cheats for this game are in the main emulator (RetroArch)|أكواد غش اللعبة في المحاكي الأساسي (RetroArch)'
@@ -843,7 +843,7 @@ switch ($Emu) {
 }
 foreach ($id in $gsDefs.Keys) {
   $d = $gsDefs[$id]; $c = New-Object GameLauncher.CheatItem; $c.En = $d[0]; $c.Ar = $d[1]
-  $c.OptEn = [string[]](@('Setup') + $d[3]); $c.OptAr = [string[]](@('الأساسي') + $d[4])
+  $c.OptEn = [string[]](@('Default') + $d[3]); $c.OptAr = [string[]](@('مثل الإعدادات') + $d[4])
   $codes = New-Object 'string[][]' ($d[2].Count + 1); $codes[0] = [string[]]@(''); for ($j = 0; $j -lt $d[2].Count; $j++) { $codes[$j + 1] = [string[]]@($d[2][$j]) }
   $c.Codes = $codes; $c.Value = [math]::Max(0, [array]::IndexOf($d[2], $gsMine[$id]) + 1); $spec.Settings.Add($c)
 }

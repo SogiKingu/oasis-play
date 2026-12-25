@@ -17,7 +17,7 @@ public sealed partial class LibraryView
     /// how many covers a row of the grid has, and how many tiles a row of the shelves (as drawn last: the arrows go by them)
     public int GridCols = 5, ShelfCols = 5;
     public double GridShape = 0.75;   // the grid's cells: width / height (the list's usual cover shape, GamesGrid)
-    double gridScroll, shelfScroll, shelfRow, shelfAt; int shelfCols; bool shelfMoving;
+    bool gridWide; double gridScroll, shelfScroll, shelfRow, shelfAt; int shelfCols; bool shelfMoving;
 
     // ================= grid: the games as covers in rows
     void GamesGrid(DrawingContext dc)
@@ -32,7 +32,9 @@ public sealed partial class LibraryView
         var det = E(m, top, detW, bottom - top);
         dc.DrawRectangle(Br(A(Th.Background, Day ? 0.7 : 0.62)), new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), det, Ds.RBox * U, Ds.RBox * U);
         var inner = det.Deflate(Ds.S5 * U); double y = inner.Y;
-        var shotR = new Rect(inner.X, y, inner.Width, inner.Width * 9 / 16);
+        // (the picture at its own shape, 4:3 for most consoles, 16:9 for the wide ones and when the panel is short)
+        var main = game.Shot ?? game.Title; if (main != null && Images.Get(main, (int)(inner.Width * Px)) is { } mb) gridWide = mb.Size.Width / mb.Size.Height > 1.55;
+        var shotR = new Rect(inner.X, y, inner.Width, inner.Width * (gridWide || inner.Height < 700 * U ? 9.0 / 16 : 3.0 / 4));
         if ((game.Shot ?? game.Title ?? game.Cover) is { } pic) { using (dc.PushClip(new RoundedRect(shotR, Ds.RCard * U))) Faded(dc, "grid " + s.Name, pic, shotR, fill: true); }
         else dc.DrawRectangle(Br(A(Th.Text, 0.06)), null, shotR, Ds.RCard * U, Ds.RCard * U);
         double clipOn = 0; using (dc.PushClip(new RoundedRect(shotR, Ds.RCard * U))) clipOn = GameVideo(dc, game, shotR);   // (LibraryVideo.cs)
@@ -42,7 +44,7 @@ public sealed partial class LibraryView
         if (game.Cover is { } gc && (game.Shot ?? game.Title) != null && clipOn < 1)   // (it goes away while a video plays: it covered a corner of it)
         {
             using var going = clipOn > 0 ? dc.PushOpacity(1 - clipOn) : default(DrawingContext.PushedState?);
-            double inset = 12 * U, cvh = shotR.Height * 0.6, cvw = cvh * 0.75;
+            double inset = 12 * U, cvh = shotR.Width * 0.34, cvw = cvh * 0.75;
             var cvr = new Rect(Rtl ? shotR.Right - inset - cvw : shotR.X + inset, shotR.Bottom - inset - cvh, cvw, cvh);
             dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, cvr.Translate(new Vector(0, 4 * U)).Inflate(2 * U), 9 * U, 9 * U);
             Picture(dc, gc, cvr, fill: true, corner: 8 * U, at: cvw, placeholder: A(Th.Text, 0.07));
@@ -95,10 +97,19 @@ public sealed partial class LibraryView
         int lines = (int)((playTop - Ds.S5 * U - y) / (Ds.Body * UT * 1.6));
         // (the story whole when it fits; else cut at a word with "…" and drawn uncut: the text's own cut dropped a middle line of an
         // Arabic story, its first line ending in "…" and the last one after it)
-        if (game.Desc != "" && lines > 0) Para(dc, Fit(game.Desc, Ds.Body * UT, inner.Width, Math.Min(lines, 8), Ds.Body * UT * 1.6), Ds.Body * UT, A(Th.Text, 0.75), new Rect(inner.X, y, inner.Width, 0), 0, Regular, Ds.Body * UT * 1.6);
+        if (game.Desc != "" && lines > 0) y += Para(dc, Fit(game.Desc, Ds.Body * UT, inner.Width, Math.Min(lines, 8), Ds.Body * UT * 1.6), Ds.Body * UT, A(Th.Text, 0.75), new Rect(inner.X, y, inner.Width, 0), 0, Regular, Ds.Body * UT * 1.6);
+        // room left under a short story: the game's title screen (it was an empty half of the panel)
+        double left = playTop - 2 * Ds.S5 * U - y;
+        if (left > 130 * U && game.Shot != null && game.Title is { } title && title != game.Shot)
+        {
+            double th2 = Math.Min(left, inner.Width * (gridWide ? 9.0 / 16 : 3.0 / 4)), tw2 = Math.Min(inner.Width, th2 * (gridWide ? 16.0 / 9 : 4.0 / 3));
+            var tr = new Rect(inner.Center.X - tw2 / 2, playTop - Ds.S5 * U - left / 2 - th2 / 2, tw2, th2);
+            using (dc.PushClip(new RoundedRect(tr, Ds.RCard * U))) { dc.DrawRectangle(Br(A(Th.Text, 0.05)), null, tr); Faded(dc, "grid title " + s.Name, title, tr, fill: true); }
+        }
         // Play, Settings (the game's page) and the favourite star, as the row's buttons: with only Play here, a mouse had no way to the
         // game's settings (a click on the chosen cover plays it). Settings always there, so Play keeps its size from game to game
-        double bh2 = Ds.PlayH * U, bg = 10 * U, setW = Math.Min(inner.Width * 0.36, T(Lang.Tr("إعدادات", "Settings"), Ds.Button * UT, Th.Text, 0, 1, Medium).Width + (Ds.IconM + Ds.S3) * U + 40 * U);
+        double bh2 = Ds.PlayH * U, bg = 10 * U; double SetW(string w) => T(w, Ds.Button * UT, Th.Text, 0, 1, Medium).Width + (Ds.IconM + Ds.S3) * U + 40 * U;
+        string setWord = Lang.Tr("إعدادات اللعبة", "Game settings"); if (SetW(setWord) > inner.Width * 0.44) setWord = Lang.Tr("إعدادات", "Settings"); double setW = Math.Min(inner.Width * 0.44, SetW(setWord));
         double playW = inner.Width - setW - bh2 - 2 * bg, bTop = inner.Bottom - bh2;
         Rect Btn(double from, double w) => new(Rtl ? inner.Right - from - w : inner.X + from, bTop, w, bh2);
         void GridBtn(Rect r, string glyph, string word, int code, bool main = false)
@@ -114,7 +125,7 @@ public sealed partial class LibraryView
             Hit(r, HitKind.Button, code); Spot(r, Zone.Buttons, code, r.Height / 2);
         }
         GridBtn(Btn(0, playW), "\uf04b", Lang.Tr("العب", "Play"), Pads.South, true);
-        GridBtn(Btn(playW + bg, setW), "\uf1de", Lang.Tr("إعدادات", "Settings"), RowSettings);
+        GridBtn(Btn(playW + bg, setW), "\uf1de", setWord, RowSettings);
         GridBtn(Btn(playW + setW + 2 * bg, bh2), "\uf005", "", Pads.North);
 
         // ---- the covers: as many in a row as fit at about 190 wide, the chosen one's row kept in sight
@@ -264,11 +275,21 @@ public sealed partial class LibraryView
         Backdrop(dc, SysBackground, Math.Max(Th.SystemsDim, 0.45));
         TopBar(dc);
         double m = Math.Max(Ds.Margin, 60), top = Ds.TopBarH + 50, bottom = ch - Ds.HintBarH - 30, gap = 26;
-        int cols = Math.Clamp((int)((cw - 2 * m + gap) / (300 + gap)), 2, 8); ShelfCols = cols;
-        double tw = (cw - 2 * m - (cols - 1) * gap) / cols, th = Math.Min(330, tw * 1.02), pitch = th + gap;
-        int rows = (n + cols - 1) / cols; double fit = (bottom - top) / pitch;
+        // as many in a row as makes the tiles the biggest with every row in sight; too many systems for that: 300 wide, as many whole rows
+        // as the screen has room for
+        double roomH = bottom - top; double Tw(int c) => (cw - 2 * m - (c - 1) * gap) / c; int cols = 0; double most = 0;
+        for (int c = 3; c <= 9; c++)
+        {
+            double w = Tw(c), h = Math.Min(Math.Min(470, w * 1.1), (roomH - ((n + c - 1) / c - 1) * gap) / ((n + c - 1) / c));
+            if (h >= Math.Max(220, w * 0.62) && w >= 230 && Math.Min(w, h / 0.85) is var size && size >= most) { most = size; cols = c; }
+        }
+        if (cols == 0) cols = Math.Clamp((int)((cw - 2 * m + gap) / (300 + gap)), 2, 8);
+        ShelfCols = cols; double tw = Tw(cols); int rows = (n + cols - 1) / cols;
+        double th = Math.Min(Math.Min(470, tw * 1.1), (roomH - (rows - 1) * gap) / rows);
+        if (th < Math.Max(220, tw * 0.62) - 0.01) { int see = Math.Clamp((int)(roomH / (Math.Max(220, tw * 0.8) + gap)), 1, rows); th = Math.Min((roomH - (see - 1) * gap) / see, tw * 1.1); }
+        double pitch = th + gap, fit = (bottom - top + gap) / pitch;
         // (all of them in the middle when they fit; else the chosen one's row kept in sight)
-        double y0 = rows <= fit ? top + (bottom - top - rows * pitch + gap) / 2 * 0.4 : top;
+        double y0 = rows <= fit + 0.01 ? top + (bottom - top - rows * pitch + gap) / 2 * 0.6 : top;
         // (by the chosen one's ROW, gliding on its own: it went by SysPos / the row's count, so a step to the side moved the rows up or
         // down a part of a row; whole rows above it, as the grid, GridGeo)
         double rowTo = Math.Clamp(Sys, 0, Math.Max(0, n - 1)) / cols, nowT = Environment.TickCount64;
@@ -276,8 +297,8 @@ public sealed partial class LibraryView
         else if (Math.Abs(shelfRow - rowTo) > 0.002) { shelfRow += (rowTo - shelfRow) * (1 - Math.Exp(-(shelfMoving ? Math.Clamp(nowT - shelfAt, 0, 50) : 16) / 1000 * 16)); MoreFrames = shelfMoving = true; }
         else { shelfRow = rowTo; shelfMoving = false; }
         shelfCols = cols; shelfAt = nowT;
-        shelfScroll = rows <= fit ? 0 : Math.Clamp(shelfRow - Math.Max(0, Math.Floor((fit - 1) / 2)), 0, Math.Max(0, Math.Ceiling(rows - fit + 0.1 - 0.001)));
-        using (dc.PushClip(new Rect(0, (top - 20) * U, W, (bottom - top + 20) * U)))
+        shelfScroll = rows <= fit + 0.01 ? 0 : Math.Clamp(shelfRow - Math.Max(0, Math.Floor((fit - 1) / 2)), 0, Math.Max(0, Math.Ceiling(rows - fit + 0.1 - 0.001)));
+        using (dc.PushClip(new Rect(0, (top - 20) * U, W, (bottom - top + 44) * U)))
             for (int i = 0; i < n; i++)
             {
                 int r = i / cols, c = i % cols; double yy = y0 + (r - shelfScroll) * pitch;
@@ -287,16 +308,59 @@ public sealed partial class LibraryView
                 if (sel) box = box.Inflate(new Thickness(tw * 0.02 * U, th * 0.02 * U));
                 dc.DrawRectangle(Br(Day ? A(Colors.White, sel ? 0.75 : 0.5) : A(Colors.White, sel ? 0.09 : 0.04)), sel ? null : new Pen(Br(A(Th.Text, Day ? 0.10 : 0.07)), Math.Max(1, U)), box, rc, rc);
                 if (sel && Area != Zone.Top) Ring(dc, box, rc);   // (the arrows up in the top bar: its ring there, FocusRing)
-                var lb = new Rect(box.X + box.Width * 0.17, box.Y + box.Height * 0.2, box.Width * 0.66, box.Height * 0.42);
-                if (SysGlyph(s) is { } glyph && Th.Picture("logos/" + s.Name + ".png") == null) ListTile(dc, s, glyph, box, sel);
-                else SysLogo(dc, s, lb, 9000, sel);
+                // the logo (a list: its icon and name) on top, how many games under it, and covers of its games standing on the tile's bottom,
+                // the one played last bigger in the middle (the tiles were logos alone, his screens' weakest: 5 of 10)
+                var pics = s.Tile ? new List<LibGame>() : TileGames(s); double headH = pics.Count > 0 ? box.Height * 0.27 : box.Height * 0.42, headY = box.Y + box.Height * (pics.Count > 0 ? 0.07 : 0.2);
+                var lb = new Rect(box.X + box.Width * 0.17, headY, box.Width * 0.66, headH);
+                if (SysGlyph(s) is { } glyph && Th.Picture("logos/" + s.Name + ".png") == null) { if (pics.Count > 0) ListHead(dc, s, glyph, lb, sel); else ListTile(dc, s, glyph, box, sel); }
+                else SysLogo(dc, s, lb, pics.Count > 0 ? 6200 : 9000, sel);
                 var sub = LibData.Real(s) ? Join("  ·  ", s.Year, LibData.Count(s.Games.Count)) : s.Tile ? "" : LibData.Count(s.Games.Count);
                 if (LibData.Real(s) && Th.Picture("logos/" + s.Name + ".png") == null) sub = LibData.Count(s.Games.Count);
                 var st = T(sub, Ds.Small * UT, sel ? Th.Text : Th.Text2, box.Width - 30 * U, 1, Medium);
-                dc.DrawText(st, new Point(box.Center.X - st.Width / 2, box.Y + box.Height * 0.72));
+                dc.DrawText(st, new Point(box.Center.X - st.Width / 2, pics.Count > 0 ? headY + headH + 2 * U : box.Y + box.Height * 0.72));
+                if (pics.Count > 0) TileCovers(dc, pics, box, headY + headH + st.Height + 14 * U, rc, sel);
                 Hit(box, HitKind.System, i);
             }
         FocusRing(dc);   // (the top bar's ring when the arrows went up to it)
+    }
+
+    readonly Dictionary<LibSystem, (DateTime at, List<LibGame> l)> tileGames = new();
+    /// the games on a system's tile (the ones with a cover first): asked once, and again after a while (a game played moves to the front)
+    List<LibGame> TileGames(LibSystem s)
+    {
+        if (tileGames.TryGetValue(s, out var c) && (DateTime.Now - c.at).TotalSeconds < 20) return c.l;
+        if (tileGames.Count > 60) tileGames.Clear();
+        var l = BoxGames(s, 12).Where(g => g.Cover != null).Take(5).ToList(); if (l.Count == 0) l = s.Games.Where(g => g.Cover != null).Take(5).ToList();
+        tileGames[s] = (DateTime.Now, l); return l;
+    }
+    /// covers standing on the bottom of a tile: the first in the middle, bigger, over one on each side, and two more in a wide tile
+    void TileCovers(DrawingContext dc, List<LibGame> l, Rect box, double top, double corner, bool sel)
+    {
+        double room = box.Bottom - top, bigH = room * 1.04; if (room < 50 * U) return;
+        using (dc.PushClip(new RoundedRect(box, corner)))
+        using (sel ? default(DrawingContext.PushedState?) : dc.PushOpacity(0.86))
+        {
+            double Wide(LibGame g, double h) => h * Math.Min(1.25, Shape(g)); double mid = Wide(l[0], bigH), lowH = bigH * 0.8;
+            for (int i = l.Count - 1; i >= 0; i--)
+            {
+                double h = i == 0 ? bigH : i < 3 ? lowH : bigH * 0.66, w = Wide(l[i], h), most = box.Width / 2 - w / 2 - 14 * U, side = Math.Min(most, mid / 2 + w * 0.40), r = 8 * U;
+                if (i > 2) { double inner = Math.Min(box.Width / 2 - Wide(l[i - 2], lowH) / 2 - 14 * U, mid / 2 + Wide(l[i - 2], lowH) * 0.40) + Wide(l[i - 2], lowH) / 2; side = Math.Min(most, inner + w * 0.18); if (side + w / 2 - inner < w * 0.4) continue; }
+                double x = box.Center.X + (i == 0 ? 0 : i % 2 == 1 ? -side : side);
+                if (l.Count == 2) x = box.Center.X + (i == 0 ? -1 : 1) * w * 0.36;
+                var b = new Rect(x - w / 2, box.Bottom + bigH * 0.06 - h, w, h);
+                dc.DrawRectangle(Br(Color.FromArgb(100, 0, 0, 0)), null, b.Inflate(3 * U), r + 2 * U, r + 2 * U);
+                Picture(dc, l[i].Cover, b, fill: true, corner: r, at: 190 * U, placeholder: Color.Parse(Day ? "#D9D2C6" : "#232833"));
+                if (i > 0) dc.DrawRectangle(Br(Color.FromArgb((byte)(sel ? 40 : 70), 0, 0, 0)), null, b, r, r);
+            }
+        }
+    }
+    /// a list's icon and name side by side, where a system's logo is
+    void ListHead(DrawingContext dc, LibSystem s, string glyph, Rect box, bool sel)
+    {
+        var name = T(s.Name == "multiplayer" ? Lang.Tr("جماعية", "Multiplayer") : s.FullName, Ds.BoxTitle * UT, sel ? Th.Text : A(Th.Text, 0.9), box.Width * 1.2, 1, Bold);
+        double isz = Ds.IconL * U, gap = Ds.S3 * U, all = isz + gap + name.Width, x = box.Center.X - all / 2, y = box.Center.Y;
+        IconAt(dc, glyph, isz / 1.1, sel ? AccText : A(AccText, 0.9), new Point(Rtl ? x + all - isz / 2 : x + isz / 2, y));
+        dc.DrawText(name, new Point(Rtl ? x : x + isz + gap, y - name.Height / 2));
     }
 
     /// a list tile of the shelves (All, Favourites, Last played, Multiplayer) built like a system's tile: its line icon big in a soft
@@ -323,10 +387,10 @@ public sealed partial class LibraryView
     {
         var cur = Cur!; int n = Systems.Count; double cw = W / U, ch = H / U;
         Backdrop(dc, SysBackground, Math.Max(Th.SystemsDim, 0.4));
-        Shade(dc, (0, Day ? 0.55 : 0.75), (0.45, Day ? 0.3 : 0.45), (1, Day ? 0.6 : 0.85));
+        Shade(dc, (0, Day ? 0.35 : 0.4), (0.45, Day ? 0.2 : 0.3), (1, Day ? 0.4 : 0.55));
         TopBar(dc);
         double top = Ds.TopBarH + 20, bottom = ch - Ds.HintBarH - 10, cy = (top + bottom) / 2;
-        double listW = Math.Min(460, cw * 0.25), lx = Math.Max(Ds.Margin, 100), small = 70, big = 150, gap = 22, pitch = small + gap;
+        double listW = Math.Min(460, cw * 0.25), lx = Math.Max(Ds.Margin, 100), small = 76, big = 150, gap = 16, pitch = small + gap;
         using (dc.PushClip(new Rect(0, top * U, W, (bottom - top) * U)))
             for (int i = 0; i < n; i++)
             {
@@ -336,13 +400,13 @@ public sealed partial class LibraryView
                 double grow = Math.Max(0, 1 - ad), h = small + (big - small) * grow;
                 double yc = cy + d * pitch + Math.Sign(d) * Math.Min(ad, 1) * (big - small) / 2;
                 var box = S(lx, yc - h / 2, listW, h); bool sel = i == Sys;
-                double op = ad < 1 ? 1 - ad * 0.25 : Math.Max(0.15, 0.75 - ad * 0.16);
+                double op = ad < 1 ? 1 - ad * 0.08 : Math.Max(0.45, 1 - ad * 0.1);
                 using (dc.PushOpacity(op))
                 {
                     if (grow > 0.02) dc.DrawRectangle(Br(A(Colors.White, (Day ? 0.6 : 0.08) * grow)), null, box, 28 * U, 28 * U);
                     if (sel && ad < 0.3) Ring(dc, box, 28 * U);
                     var lb = box.Deflate(new Thickness(listW * 0.15 * U, h * 0.18 * U));
-                    SysLogo(dc, Systems[i], lb, 2600 + 4000 * grow, sel, 1 + 0.9 * grow);
+                    SysLogo(dc, Systems[i], lb, 3400 + 3200 * grow, sel || ad < 1.5, 1.1 + 0.8 * grow);
                 }
                 Hit(box, HitKind.System, i);
             }
@@ -352,7 +416,7 @@ public sealed partial class LibraryView
         // two under it. A click on a picture opens the system on that game
         double endM = Math.Max(Ds.Margin, 90), x0 = lx + listW + 70, avail = cw - x0 - endM;
         var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 3);
-        double mw = games.Count == 0 ? 0 : Math.Min(Math.Min(720, avail * 0.48), (bottom - top - 60) / (9.0 / 16 * (games.Count > 1 ? 1.5 : 1) + 0.02));
+        double mw = games.Count == 0 ? 0 : Math.Min(Math.Min(Math.Min(980, avail * 0.62), Math.Max(avail * 0.48, avail - 500)), (bottom - top - 60) / (9.0 / 16 * (games.Count > 1 ? 1.5 : 1) + 0.02));
         if (avail - mw - 60 < 400 || mw < 300) mw = 0;
         BoxCount = mw > 0 ? games.Count : 0;
         if (mw > 0)

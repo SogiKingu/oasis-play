@@ -41,8 +41,8 @@ public partial class SettingsView
     public static Action? LookChanged;
 
     Grid? shell; StackPanel sideList = null!; TextBlock crumb = null!, bigTitle = null!, bigSub = null!, clock = null!;
-    StackPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
-    StackPanel pLookSec = null!, pUpdates = null!;
+    WrapPanel tabRow = null!; string curKey = ""; readonly Dictionary<string, Border> sideItems = new();
+    StackPanel pLookSec = null!, pLookView = null!, pLookSize = null!, pUpdates = null!; Control pMedia = null!;
     Control[]? tabPages; int tabAt;
 
     /// the hub's window becomes the big one (called once the hub's pages are built)
@@ -63,16 +63,16 @@ public partial class SettingsView
         }
         // 2026-12-19, the sections put in order (the owner's review): what is on the PC (systems, then the games and their pictures), how
         // they play, how Oasis Play looks, the saves, the players, the extras, then the program itself (check and fix, updates, about)
-        pLibrary = LibraryPage(); pAbout = AboutPage(); EmusUpdateBox();
+        pLibrary = LibraryPage(); pMedia = MediaPage(); pAbout = AboutPage(); EmusUpdateBox();
         if (pPlayers is Panel ppl) KBox(ppl, Tr("ألعاب مخفية عن الأطفال", "Games hidden from children"), Tr("حساب الطفل يشوف ألعاب الأطفال بس. تبي تخفي لعبة عنه؟ وأنت على اللعبة في قائمة الألعاب، اضغط Start واختار «اخفها عن الأطفال». ونفس المكان يرجّعها.",
             "A child's account sees the children's games only. To hide one more: on the game in the games list, press Start and pick \"Hide it from children\". The same place brings it back."));
         if (fpsHold.Children.Count > 0 && (pPlay ?? pPc) is Panel pcp) { var fb = fpsHold.Children[0]; fpsHold.Children.Clear(); pcp.Children.Insert(Math.Min(1, pcp.Children.Count), fb); }   // (the frame counter: in Playing > While you play)
         if (pBackup != null) titles[pBackup] = Tr("نسخ واستيراد", "Backup and import");
         titles[pRepair!] = Tr("افحص وصلّح", "Check and fix");
         sections.RemoveAll(s => s.Key == "repair");
-        sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب، والأغلفة والمعلومات، والألعاب الجديدة", "Where the games are, covers and info, new games"), () => new Control[] { pLibrary }));
-        sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("فاتح أو داكن، طريقة العرض والأحجام، واللغة", "Light or dark, the view and the sizes, the language"), () => new Control[] { pLookSec }));
-        int ex = sections.FindIndex(s => s.Key == "extras"); if (ex >= 0) sections[ex] = sections[ex] with { Sub = steamHere ? Tr("الإنجازات، وSteam", "Achievements, and Steam") : Tr("الإنجازات", "Achievements") };
+        sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب وترتيبها، والأغلفة والفيديوهات", "Where the games are and their order, covers and videos"), () => new Control[] { pLibrary, pMedia }));
+        sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("فاتح أو داكن، واللغة، وعرض الألعاب، والشاشة والحجم", "Light or dark, language, views and size"), () => new Control[] { pLookSec, pLookView, pLookSize }));
+        titles[pExtras] = Tr("الإنجازات", "Achievements");   // (a tab of Playing; the old Extras section's Steam box is in Look, its covers in Games and library)
         sections.Add(new("repair", 0xf7d9, Tr("التحديثات والإصلاح", "Updates and repair"), Tr($"افحص وصلّح، التحديثات، وعن البرنامج · نسختك {Ver()}", $"Check and fix, updates, about · your version {Ver()}"), () => new Control[] { pRepair!, pUpdates, pAbout }));
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), ClipToBounds = true };
@@ -233,24 +233,47 @@ public partial class SettingsView
     {
         // (Updates: a tab of "Updates and repair" now; the games' update card and the bar's button still ask for "updates")
         if (key == "updates" && sections.FirstOrDefault(s => s.Key == "repair") is { } r) { OpenHub(r); if (tabPages != null && Array.IndexOf(tabPages, pUpdates) is var ti and > 0) { tabAt = ti; ShowTab(); } return; }
-        if (sections.FirstOrDefault(s => s.Key == key) is { } s) OpenHub(s);
+        if (key == "extras") { OpenFor(pExtras); return; }   // (the section it was: a tab of Playing now)
+        if (key == "media") { OpenFor(pMedia); return; }
+        // ("look#1": a section and its tab, for Settings made again in place)
+        int tab = 0; if (key.IndexOf('#') is > 0 and var cut) { int.TryParse(key[(cut + 1)..], out tab); key = key[..cut]; }
+        if (sections.FirstOrDefault(s => s.Key == key) is { } s) { OpenHub(s); if (tab > 0 && tabPages != null && tab < tabPages.Length) { tabAt = tab; ShowTab(); } }
     }
     Control pLibrary = null!, pAbout = null!;
     /// "Games and library": where the games are, the storage, new games looked for, and the covers and game info (moved here from Systems
     /// and from Extras)
     Control LibraryPage()
     {
-        var p = KitPage(); titles[p] = Tr("الألعاب والمكتبة", "Games and library");
+        var p = KitPage(); titles[p] = Tr("المكتبة", "Library");
         var bx = KBox(p, Tr("ألعابك", "Your games"), Tr("وين ملفات الألعاب، وكم تاخذ من القرص.", "Where the games' files are, and how much of the disk they take."));
         var top = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) }; bx.Children.Add(top);
         void Chip(int icon, string text, Action a, bool lockIt) { var c = KChip(icon, text, a); c.Margin = new Thickness(0, 0, 10, 10); if (lockIt) Lock(c); top.Children.Add(c); }
         Chip(0xf07c, Tr("المجلدات", "Folders"), OpenFoldersFrom, Limited);
         if (pStorage != null) Chip(0xf0a0, Tr("المساحة", "Storage"), OpenStorageFrom, false);
         if (InGames) Chip(0xf002, Tr("دوّر على ألعاب جديدة", "Look for new games"), () => RescanGames?.Invoke(), false);
-        if (mediaHold.Children.Count > 0) { var mb = mediaHold.Children[0]; mediaHold.Children.Clear(); ((Panel)p).Children.Add(mb); }
+        var obx = KBox(p, Tr("ترتيب الألعاب", "Games order"), Tr("الترتيب اللي تفتح فيه القائمة. «الترتيب» فوق يغيّره لين تقفل البرنامج.", "The order the list opens in. \"Order\" at the top changes it until you close Oasis Play."));
+        KPills(obx, Tr("رتّب حسب", "Sort by"), Library.LibraryView.SortNames.Select((n, i) => (i.ToString(), Lang.En ? n.Split('|')[1] : n.Split('|')[0])).ToArray(),
+            Library.LibraryWindow.SavedSort().ToString(), k => { Library.LibraryWindow.SaveSort(int.Parse(k)); LookChanged?.Invoke(); });
         // the same game from more than one region, and the game manuals (made with Folders, SetupWindow.cs)
         if (libHold.Parent is Panel lp) lp.Children.Remove(libHold);
         var lb = KBox(p, null, null); lb.Children.Add(libHold);
+        return p;
+    }
+    /// Games and library > covers and videos: what looks for them and brings them (Repair.cs), then the videos' two switches. In one place
+    /// (2026-12-25: they were in Extras, in Look and in Check and fix, which links here now)
+    Control MediaPage()
+    {
+        var p = Repair.Page(titles, catalog, true); titles[p] = Tr("الأغلفة والفيديوهات", "Covers and videos");
+        // the games' own videos (Library/LibraryVideo.cs): on by default, off on a handheld
+        var vo = new CheckBox { IsChecked = Library.Videos.On };
+        KSwitchBox(p, Tr("شغّل فيديوهات الألعاب", "Play the games' videos"), Tr("إذا وقفت على لعبة لها فيديو، يشتغل مكان صورتها في «شبكة» و«منصة» و«عجلة». تضيف فيديو للعبة وحدة من صفحتها. على جهاز محمول ياخذ من البطارية.",
+            "When you stay on a game that has a video, it plays in place of its picture in Grid, Stage and Wheel. Add one to a single game from its page. On a handheld it uses some battery."), vo);
+        var vs = new CheckBox { IsChecked = Library.Videos.Sound };
+        var vsx = KSwitchBox(p, Tr("صوت الفيديوهات", "Videos' sound"), Tr("تسمع فيديو اللعبة وهو يشتغل. تطفيه وتشغّله من قائمة الألعاب بعد.", "You hear a game's video while it plays. The games' menu turns it off and on too."), vs);
+        void Heard() { vs.IsEnabled = vo.IsChecked == true; vsx.Opacity = vs.IsEnabled ? 1 : 0.5; } Heard();
+        vs.IsCheckedChanged += (_, _) => Library.Videos.SaveSound(vs.IsChecked == true);
+        vo.IsCheckedChanged += (_, _) => { Library.Videos.Save(vo.IsChecked == true); Heard(); };
+        Repair.ToMedia = () => Guard(() => OpenFor(pMedia));
         return p;
     }
     /// Updates > the emulators: every one this PC has, updated together (EmuUpdate.UpdateNow, one after another), what happened beside each
@@ -407,7 +430,7 @@ public partial class SettingsView
             b.Width = double.NaN; b.MinWidth = 120; b.Height = Ds.PillH; b.Padding = new Thickness(24, 0); b.FontSize = Ds.Button; b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0);
             Pill(b, b == next); if (b != quit || FromGames) acts.Children.Add(b);
         }
-        tabRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 16, 0, 14) }; Grid.SetRow(tabRow, 1); g.Children.Add(tabRow);
+        tabRow = new WrapPanel { Margin = new Thickness(0, 16, 0, 6) }; Grid.SetRow(tabRow, 1); g.Children.Add(tabRow);
         Detach(sv); sv.Margin = new Thickness(0, 0, -20, 0); sv.Padding = new Thickness(0, 0, 34, 24); Grid.SetRow(sv, 2); g.Children.Add(sv);
         return g;
     }
@@ -456,7 +479,7 @@ public partial class SettingsView
             for (int i = 0; i < tp.Length; i++)
             {
                 int k = i; bool on = i == tabAt;
-                var t = new Border { CornerRadius = new CornerRadius(Ds.PillH / 2), Height = Ds.PillH, Padding = new Thickness(22, 0), Background = on ? Ds.AccGrad : ShGlassPill, BorderBrush = on ? Brushes.Transparent : ShLine, BorderThickness = new Thickness(1) };
+                var t = new Border { CornerRadius = new CornerRadius(Ds.PillH / 2), Height = Ds.PillH, Padding = new Thickness(22, 0), Margin = new Thickness(0, 0, 8, 8), Background = on ? Ds.AccGrad : ShGlassPill, BorderBrush = on ? Brushes.Transparent : ShLine, BorderThickness = new Thickness(1) };
                 t.Child = new TextBlock { Text = titles.GetValueOrDefault(tp[i], "") + L, FontSize = Ds.Button, FontWeight = on ? Ds.Strong : Ds.Medium, VerticalAlignment = VerticalAlignment.Center, Foreground = on ? Ds.AccInk : ShText2 };
                 if (!on) AddShine(t);
                 ClickTo(t, () => { tabAt = k; ShowTab(); }); tabRow.Children.Add(t);
@@ -481,17 +504,20 @@ public partial class SettingsView
     //   (each opens the window again in the one picked, on this section; from the games screen they stay greyed, like before)
     StackPanel LookSection()
     {
-        var p = KitPage(); titles[p] = Tr("الشكل", "Look");
+        var p = KitPage(); titles[p] = Tr("الشكل واللغة", "Look and language");
         var b = KBox(p, Tr("فاتح أو داكن", "Light or dark"));
         var g = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 12, -6, 0) }; b.Children.Add(g);
         var rn = new RadioButton { IsChecked = !Ui.Day }; var rd = new RadioButton { IsChecked = Ui.Day };
         KPicChoice(g, null, Tr("داكن", "Dark"), Tr("مريح للعين في الليل (موصى به)", "Easy on the eyes at night (recommended)"), rn, LookArt(false));
         KPicChoice(g, null, Tr("فاتح", "Light"), Tr("واضح في الغرفة المنوّرة", "Clear in a bright room"), rd, LookArt(true));
         KGroup(rn, rd);
-        rn.IsCheckedChanged += (_, _) => { if (rn.IsChecked == true && Ui.Day) ReLook("night"); };
-        rd.IsCheckedChanged += (_, _) => { if (rd.IsChecked == true && !Ui.Day) ReLook("day"); };
+        rn.IsCheckedChanged += (_, _) => { if (rn.IsChecked == true && Ui.Day) _ = Relook("night"); };
+        rd.IsCheckedChanged += (_, _) => { if (rd.IsChecked == true && !Ui.Day) _ = Relook("day"); };
+        async Task Relook(string look) { if (!await ReLook(look)) { rn.IsChecked = !Ui.Day; rd.IsChecked = Ui.Day; } }   // (stays: the picture of the look it has)
         // (the light look: a joke, his own words; never soften it)
         if (Ui.Day) { var j = KSmall(Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.")); j.Margin = new Thickness(0, 14, 0, 0); b.Children.Add(j); }
+        var lb = KBox(p, Tr("اللغة", "Language"), Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
+        Action<string>? lp = null; lp = KPills(lb, Tr("اللغة", "Language"), new[] { ("ar", "عربي"), ("en", "English") }, Lang.Code, async k => { if (k != Lang.Code && !await ReLang(k)) lp?.Invoke(Lang.Code); });
         // the light moving in the background (the mockup ten-look's switch): Tools/motion-off.txt, which the games and Settings already
         // follow (LibraryView.Motion), at once
         var mo = new CheckBox { IsChecked = Library.LibraryView.Motion };
@@ -502,20 +528,19 @@ public partial class SettingsView
             try { if (mo.IsChecked == true) File.Delete(f); else { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "off"); } }
             catch (Exception e) { Ui.Log("settings: motion: " + e.Message); }
         };
-        // the games' own videos (Library/LibraryVideo.cs): on by default, off on a handheld
-        var vo = new CheckBox { IsChecked = Library.Videos.On };
-        var vtx = KSwitchBox(p, Tr("فيديوهات الألعاب", "Games' videos"), Tr("إذا وقفت على لعبة لها فيديو، يشتغل مكان صورتها في «شبكة» و«منصة» و«عجلة». تضيف فيديو من صفحة اللعبة. على جهاز محمول ياخذ من البطارية.",
-            "When you stay on a game that has a video, it plays in place of its picture in Grid, Stage and Wheel. Add one from the game's page. On a handheld it uses some battery."), vo);
-        var vs = new CheckBox { IsChecked = Library.Videos.Sound };
-        var vsx = KSwitchBox(p, Tr("صوت الفيديوهات", "Videos' sound"), Tr("تسمع فيديو اللعبة وهو يشتغل. تطفيه وتشغّله من قائمة الألعاب بعد.", "You hear a game's video while it plays. The games' menu turns it off and on too."), vs);
-        void Heard() { vs.IsEnabled = vo.IsChecked == true; vsx.Opacity = vs.IsEnabled ? 1 : 0.5; } Heard();
-        vs.IsCheckedChanged += (_, _) => Library.Videos.SaveSound(vs.IsChecked == true);
-        vo.IsCheckedChanged += (_, _) => { Library.Videos.Save(vo.IsChecked == true); Heard(); };
-        // (the videos of another program are brought in from "Check and fix", Repair.cs)
-        var vch = KChip(0xf03d, Tr("جيب فيديوهاتك من برنامج ثاني", "Bring your videos from another program"), () => { GoSection("repair"); Repair.ShowVideos?.Invoke(); }); vch.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left; vch.Margin = new Thickness(0, 12, 0, 0); vtx.Children.Add(vch);
         IconLookBox(p);   // (Windows: the desktop's icon, night or day; WinExtras.cs)
-        // the games' view (R3 / V switch it any time, LibraryViews.cs) and the one size rule (Design.cs): a computer screen at fixed
-        // sizes, a TV growing with the screen; auto: a TV only from Steam's Big Picture / Game Mode or on a handheld
+        // Oasis Play in Steam: its box is made with the achievements (SetupWindow.ExtrasKit), only when Steam is here
+        if (steamHold.Children.Count > 0) { var st = steamHold.Children[0]; steamHold.Children.Clear(); p.Children.Add(st); }
+        // the two other tabs of this section
+        pLookView = LookViewPage(); pLookSize = LookSizePage();
+        if (Limited) foreach (var pg in new[] { p, pLookView, pLookSize }) foreach (var c in pg.Children.OfType<Control>()) Lock(c);
+        return p;
+    }
+    /// Look > how the games show
+    StackPanel LookViewPage()
+    {
+        var p = KitPage(); titles[p] = Tr("عرض الألعاب", "How games show");
+        // the games' view (R3 / V switch it any time, LibraryViews.cs)
         var vbx = KBox(p, Tr("طريقة العرض", "View"), Tr("كيف تنعرض ألعابك. R3 في يد التحكم أو V في الكيبورد يبدّل بينها في أي وقت.", "How your games are shown. R3 on the controller or V on the keyboard switches any time."));
         KPills(vbx, Tr("طريقة العرض", "View"), Library.LibraryView.Looks.Select(k => (k, Library.LibraryView.LookName(k))).ToArray(), Library.LibraryWindow.SavedLook(), k => { Library.LibraryWindow.SaveLook(k); LookChanged?.Invoke(); });
         // the grid's covers' size (LibraryViews.cs): five steps, the middle one as before; kept in the user's state folder (cover-size.txt)
@@ -523,12 +548,12 @@ public partial class SettingsView
             "How big the games' covers are in the grid view. Change it any time: Ctrl with the mouse wheel, Ctrl and + / − on the keyboard, or L2 and R2 on the controller."));
         KPills(cbx, Tr("حجم الأغلفة", "Cover size"), Enumerable.Range(0, Library.LibraryView.CoverWidths.Length).Select(i => (i.ToString(), Library.LibraryView.CoverName(i))).ToArray(),
             Library.LibraryWindow.SavedCoverSize().ToString(), k => { Library.LibraryWindow.SaveCoverSize(int.Parse(k)); LookChanged?.Invoke(); });
-        var obx = KBox(p, Tr("ترتيب الألعاب", "Games order"), Tr("الترتيب اللي تفتح فيه القائمة. «الترتيب» فوق يغيّره لين تقفل البرنامج.", "The order the list opens in. \"Order\" at the top changes it until you close Oasis Play."));
-        KPills(obx, Tr("رتّب حسب", "Sort by"), Library.LibraryView.SortNames.Select((n, i) => (i.ToString(), Lang.En ? n.Split('|')[1] : n.Split('|')[0])).ToArray(),
-            Library.LibraryWindow.SavedSort().ToString(), k => { Library.LibraryWindow.SaveSort(int.Parse(k)); LookChanged?.Invoke(); });
-        var zbx = KBox(p, Tr("حجم الواجهة", "Screen size"), Tr("شاشة كمبيوتر: أحجام ثابتة مثل برامج الكمبيوتر، والنافذة الأكبر تعرض أكثر. تلفزيون: كل شي يكبر مع الشاشة عشان ينقرا من الكنبة. تلقائي: تلفزيون بس من Steam (Big Picture) أو على جهاز محمول.",
-            "Computer screen: fixed sizes like desktop programs, a bigger window shows more. TV: everything grows with the screen, to read from the sofa. Auto: TV only from Steam (Big Picture) or on a handheld."));
-        KPills(zbx, Tr("حجم الواجهة", "Screen size"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });
+        return p;
+    }
+    /// Look > the screen and the size: everything bigger or smaller and the kind of screen in one box, which screen, full screen or a window
+    StackPanel LookSizePage()
+    {
+        var p = KitPage(); titles[p] = Tr("الشاشة والحجم", "Screen and size");
         SizeSlider(p);
         ScreenBox(p);   // (more than one screen: which one; ScreenBox.cs)
         // full screen or a window when Oasis Play opens from the desktop (the games' top-bar button, F11 and the menu change it too and
@@ -536,16 +561,13 @@ public partial class SettingsView
         var wbx = KBox(p, Tr("الشاشة الكاملة أو نافذة", "Full screen or a window"), Tr("كيف يفتح Oasis Play من سطح المكتب. زر الشاشة الكاملة فوق أو F11 يبدّل بينهم في أي وقت.", "How Oasis Play opens from the desktop. The full screen button on top or F11 switches any time."));
         KPills(wbx, Tr("يفتح البرنامج", "Opens"), new[] { ("full", Tr("الشاشة الكاملة", "Full screen")), ("window", Tr("نافذة", "Window")) },
             Library.LibraryWindow.WantFull() == true ? "full" : "window", k => Library.LibraryWindow.SaveFull(k == "full"));
-        var lb = KBox(p, Tr("اللغة", "Language"),Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
-        KPills(lb, Tr("اللغة", "Language"), new[] { ("ar", "عربي"), ("en", "English") }, Lang.Code, k => { if (k != Lang.Code) ReLang(k); });
-        if (Limited) foreach (var c in p.Children.OfType<Control>()) Lock(c);
         return p;
     }
     /// everything bigger or smaller (Ds.Scale), on a TV across the room or a small screen: a slider, a step each way, and back to 100%.
     /// Shown once the hand stops (Settings itself changes its size with it: the knob must not run away from the mouse)
     void SizeSlider(Panel p)
     {
-        var bx = KBox(p, Tr("تكبير وتصغير", "Bigger or smaller"), Tr("يكبّر أو يصغّر كل شي في البرنامج: الألعاب والكلام والأزرار والإعدادات. مناسب للتلفزيون البعيد.", "Makes everything in the program bigger or smaller: the games, the words, the buttons and Settings. Good for a TV across the room."));
+        var bx = KBox(p, Tr("حجم الواجهة", "Size"), Tr("يكبّر أو يصغّر كل شي في البرنامج: الألعاب والكلام والأزرار والإعدادات. مناسب للتلفزيون البعيد.", "Makes everything in the program bigger or smaller: the games, the words, the buttons and Settings. Good for a TV across the room."));
         // (as far as this window has room for; asked again when it opens or changes its size)
         int Top() => Ds.TopPercent(Win.ClientSize.Width, Win.ClientSize.Height, MenuWindow.SmallScreen());
         int top = Top();
@@ -556,6 +578,12 @@ public partial class SettingsView
         // (the shortcut that works everywhere: the panel over the games, a game's page and Settings, SizePanel.cs)
         var hint = Ds.Keys(Tr("▣ يفتحه على أي شاشة وتشوف الحجم وأنت تغيّره", "▣ opens it on any screen, to see the size as you change it"), ShText, ShText2, !Lang.En, 0.9, Tr("[F3] يفتحه على أي شاشة وتشوف الحجم وأنت تغيّره", "[F3] opens it on any screen, to see the size as you change it"));
         hint.HorizontalAlignment = HorizontalAlignment.Left; hint.Margin = new Thickness(0, 10, 0, 0); if (InGames) bx.Children.Add(hint);
+        // the kind of screen, the size it starts from (Design.cs): a computer screen at fixed sizes, a TV growing with the screen; auto: a TV
+        // only from Steam's Big Picture / Game Mode or on a handheld
+        bx.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 18, 0, 4) });
+        KPills(bx, Tr("نوع الشاشة", "Kind of screen"), new[] { ("auto", Tr("تلقائي", "Auto")), ("desk", Tr("شاشة كمبيوتر", "Computer screen")), ("tv", Tr("تلفزيون", "TV")) }, Ds.SizeChoice, k => { Ds.SaveSize(k); LookChanged?.Invoke(); });
+        var zs = KSmall(Tr("على الكمبيوتر الأحجام ثابتة والنافذة الأكبر تعرض أكثر، وعلى التلفزيون كل شي يكبر مع الشاشة. «تلقائي» يختار تلفزيون لما تفتحه من Steam (Big Picture) أو على جهاز محمول.",
+            "On a computer screen the sizes are fixed and a bigger window shows more; on a TV everything grows with the screen. Auto picks TV when it opens from Steam (Big Picture) or on a handheld.")); zs.Margin = new Thickness(0, 8, 0, 0); bx.Children.Add(zs);
         var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
         void Say() { val.Text = SizePanel.Percent((int)bar.Value); back.Opacity = (int)bar.Value == 100 ? 0.45 : 1; }
         void Room() { int m = Top(); if (m != (int)bar.Maximum) bar.Maximum = m; }
@@ -653,15 +681,20 @@ public partial class SettingsView
         "genesis" or "sega32x" or "segacd" or "saturn" or "dreamcast" or "mastersystem" or "gamegear" => (2, Tr("سيجا", "Sega")),
         _ => (3, Tr("أجهزة ثانية", "Others")),
     };
-    // (the system's own folder name first: "PS1" for psx, "Switch 2" for switch2; by its id the count was missing, on Linux for most)
-    static int GamesIn(string sid, string? folder = null)
+    /// how many games a system has, as the games' own list counts them (its files on the disk were counted here: every disc of a game and
+    /// every file beside it, so PS3 said 21 with 7 games). The games window gives its list; Settings by itself reads it once
+    public static Func<List<Library.LibSystem>>? GamesList;
+    List<Library.LibSystem>? readList;
+    int GamesIn(string sid, string? folder = null)
     {
         try
         {
-            var d = Path.Combine(Paths.Games, folder ?? sid); if (!Directory.Exists(d)) d = Path.Combine(Paths.Games, sid); if (!Directory.Exists(d)) return 0;
-            return Directory.EnumerateFileSystemEntries(d).Count(f => { var x = Path.GetExtension(f).ToLowerInvariant(); var nm = Path.GetFileName(f); return !nm.StartsWith('.') && x != ".txt" && x != ".xml" && x != ".json" && x != ".md"; });
+            var l = InGames && GamesList != null ? GamesList() : readList ??= Library.LibData.Load().list;
+            var real = l.Where(Library.LibData.Real).ToList();
+            string Of(Library.LibSystem s) => Path.GetFileName(s.Dir.TrimEnd('/', '\\'));
+            return (real.FirstOrDefault(s => Of(s).Equals(folder ?? sid, StringComparison.OrdinalIgnoreCase)) ?? real.FirstOrDefault(s => s.Name == sid || Of(s).Equals(sid, StringComparison.OrdinalIgnoreCase)))?.Games.Count ?? 0;
         }
-        catch { return 0; }
+        catch (Exception e) { Ui.Log("settings: how many games: " + e.Message); return 0; }
     }
 
     // ---- a page still built the old way, in the new look: its parts in boxes (each title starts one), round buttons, switches, and its

@@ -342,9 +342,9 @@ namespace GameLauncher
                 Func<CheatItem, bool, string> one = (s, ar) => { var v = ar ? s.OptAr[s.Value] : s.OptEn[s.Value]; return s.OptEn.Length == 3 && s.OptEn[1] == "On" ? (ar ? s.Ar : s.En) + ": " + v : v; };
                 Func<List<string>, string> few = l => l.Count > 2 ? string.Join(" · ", l.Take(2)) + " +" + (l.Count - 2) : string.Join(" · ", l);
                 var on = Spec.Settings.Where(s => s.Value > 0).Select(s => one(s, Rtl)).ToList();
-                gSettings = on.Count > 0 ? few(on) : Rtl ? "الأساسي" : "Setup";
+                gSettings = on.Count > 0 ? few(on) : Rtl ? "مثل الإعدادات" : "Default";
                 var onEn = Spec.Settings.Where(s => s.Value > 0).Select(s => one(s, false)).ToList();
-                gSettingsEn = onEn.Count > 0 ? few(onEn) : "Setup"; gChanged = onEn.Count;
+                gSettingsEn = onEn.Count > 0 ? few(onEn) : "Default"; gChanged = onEn.Count;
             }
             if (Backdrop == null && gShot != null) Backdrop = MenuLook.Small(gShot);
         }
@@ -355,7 +355,7 @@ namespace GameLauncher
             { "Resume", new[] { "Back to game", "ارجع للعبة", "play" } }, { "Save", new[] { "Save your spot", "احفظ مكانك", "save" } }, { "Load", new[] { "Load a saved spot", "رجّع مكان محفوظ", "load" } },
             { "Slot", new[] { "Save Slot", "خانة الحفظ", "slot" } }, { "Rewind", new[] { "Rewind", "ترجيع", "rewind" } }, { "Fast", new[] { "Frame Unlock", "فك الفريمات", "fast" } },
             { "Disc", new[] { "Swap disc", "بدّل القرص", "disc" } }, { "Shot", new[] { "Screenshot", "لقطة شاشة", "camera" } }, { "Cheats", new[] { "Cheats", "أكواد الغش", "cheat" } },
-            { "Settings", new[] { "Game Settings", "إعدادات اللعبة", "gear" } }, { "Manual", new[] { "Game Manual", "دليل اللعبة", "book" } }, { "Fps", new[] { "Show FPS", "اعرض الفريمات", "fps" } },
+            { "Settings", new[] { "Game Settings", "إعدادات اللعبة", "gear" } }, { "Manual", new[] { "Game Manual", "دليل اللعبة", "book" } }, { "Fps", new[] { "Frame counter", "عدّاد الفريمات", "fps" } },
             { "Mute", new[] { "Mute", "اكتم الصوت", "mute" } }, { "Restart", new[] { "Restart the game", "ابدأ اللعبة من جديد", "restart" } }, { "Player", new[] { "Switch player", "بدّل اللاعب", "player" } },
             { "Close", new[] { "Close the game", "اقفل اللعبة", "power" } },
         };
@@ -972,7 +972,7 @@ namespace GameLauncher
                 }
                 if (val)
                 {
-                    bool off = it.ValEn == "Off" || it.ValEn == "Setup"; var vr = new RectangleF(Rtl ? r.X + 12 : r.Right - 12 - 318, r.Y + 8, 318, rowH - 16);
+                    bool off = it.ValEn == "Off" || it.ValEn == "Default"; var vr = new RectangleF(Rtl ? r.X + 12 : r.Right - 12 - 318, r.Y + 8, 318, rowH - 16);
                     var vc = off ? Dim : Sand;
                     Fill(g, vr, 14, on ? Color.FromArgb(0x16, 27, 18, 8) : off ? Color.FromArgb(0x10, 255, 255, 255) : Color.FromArgb(0x2E, 255, 176, 98));
                     using (var pen = new Pen(on ? Sand : Fade(Dim, 120), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })

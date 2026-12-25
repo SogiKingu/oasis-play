@@ -244,12 +244,12 @@ public sealed partial class LibraryWindow
             string Count(int c) => Lang.Num(c, "فيديو واحد", "فيديوهين", "فيديوهات", "فيديو", "video", "videos");
             int n = Setup.VideoImport.Once(Ui.Log, Wait, (c, size) => Notify(Lang.Tr($"ننسخ {Count(c)} لألعابك من برنامجك القديم، {Setup.BiosImport.Mb(size)} ميجا. كمّل لعبك عادي", $"Copying {Count(c)} for your games from the program you used before, {Setup.BiosImport.Mb(size)} MB. Play on as usual")));
             int left = Setup.VideoImport.Left; if (n == 0 && left == 0 || closed) return;
-            string rest = left == 0 ? "" : Lang.Tr($"عندك {Count(left)} لألعابك في برنامجك القديم. تجيبها من الإعدادات، «افحص وصلّح»", $"The program you used before has {Count(left)} for your games. Bring them in Settings, \"Check and fix\"");
+            string rest = left == 0 ? "" : Lang.Tr($"عندك {Count(left)} لألعابك في برنامجك القديم. تجيبها من الإعدادات، «الألعاب والمكتبة»", $"The program you used before has {Count(left)} for your games. Bring them in Settings, \"Games and library\"");
             if (n == 0) { Notify(rest); return; }
             Videos.Forget(); Dispatcher.UIThread.Post(() => v.InvalidateVisual());
-            if (rest != "") { Notify(Lang.Tr($"أضفنا {Count(n)} لألعابك من برنامجك القديم. باقي {Count(left)} تاخذ مساحة، تجيبها من الإعدادات، «افحص وصلّح»", $"Added {Count(n)} for your games from the program you used before. {Count(left)} more need space: bring them in Settings, \"Check and fix\"")); return; }
+            if (rest != "") { Notify(Lang.Tr($"أضفنا {Count(n)} لألعابك من برنامجك القديم. باقي {Count(left)} تاخذ مساحة، تجيبها من الإعدادات، «الألعاب والمكتبة»", $"Added {Count(n)} for your games from the program you used before. {Count(left)} more need space: bring them in Settings, \"Games and library\"")); return; }
             Notify(Lang.Tr($"أضفنا {Count(n)} لألعابك من برنامجك القديم. ", $"Added {Count(n)} for your games from the program you used before. ")
-                + (Videos.On ? Lang.Tr("وقف على اللعبة ثانية ويشتغل الفيديو", "Stay on a game for a second and it plays") : Lang.Tr("تشغّلها من الإعدادات، الشكل والواجهة", "Settings, Look turns them on")));
+                + (Videos.On ? Lang.Tr("وقف على اللعبة ثانية ويشتغل الفيديو", "Stay on a game for a second and it plays") : Lang.Tr("تشغّلها من الإعدادات، «الألعاب والمكتبة»", "Settings, Games and library turns them on")));
         }
         catch (Exception e) { Ui.Log("videos from before: " + e.Message); }
     }) { IsBackground = true, Name = "old videos", Priority = ThreadPriority.BelowNormal }.Start();

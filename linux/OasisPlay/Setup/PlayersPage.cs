@@ -31,7 +31,7 @@ public static class PlayersPage
         list = new UniformGrid { Columns = 4, Margin = new Thickness(0, 14, -14, 0) }; pb.Children.Add(list);
         // every player's own saves (a switch), the note under it; sharing the online accounts (a switch) when it is on; moving saves
         var own = new CheckBox { IsChecked = own0 };
-        var ob = SettingsView.KSwitchBox(p, Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وحفظ حالته. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and save states. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), own);
+        var ob = SettingsView.KSwitchBox(p, Tr("كل لاعب له ملفات حفظه", "Every player has their own saves"), Tr("أول ما تفتح Oasis Play يسألك \"مين أنت؟\" (بيد التحكم)، وكل لاعب يلعب على ملفات حفظه وأماكنه المحفوظة. اللاعب الأول يكمّل على ملفات الحفظ اللي عندك الحين. طافي: الكل يلعب على نفس ملفات الحفظ مثل ما كان.", "When Oasis Play opens it asks \"Who are you?\" (with the controller), and every player plays on their own saves and saved spots. The first player keeps the saves you have now. Off: everyone plays on the same saves, as before."), own);
         ob.Children.Add(SettingsView.KSmall(Tr("في سويتش وPS3 ووي يو كل لاعب يصير له مستخدم باسمه داخل المحاكي. بطاقة ذاكرة الدريمكاست وDolphin، وPPSSPP وmelonDS وFlycast لما تختارها للعبة، تبقى مشتركة.", "On Switch, PS3 and Wii U every player becomes a user with their name inside the emulator. The Dreamcast memory card and Dolphin, and PPSSPP, melonDS and Flycast when picked for a game, stay shared."), 14));
         own.IsCheckedChanged += (_, _) => { var (_, c, l) = Players.Load(); Players.Save(own.IsChecked == true, c, l); Refresh(); };
         var mainName = Players.Load().list.First(x => x.id == "main").name;
@@ -486,7 +486,7 @@ public static class PlayersPage
         var (_, _, pl0) = Players.Load(); var here = pl0.Where(x => x.where != "online").ToList();
         var d = Dialog(Tr("انقل ملفات الحفظ", "Move saves"), 640);
         var sp = new StackPanel { Margin = new Thickness(22, 18), Width = 600 }; d.Content = sp; d.SizeToContent = SizeToContent.WidthAndHeight;   // (the window takes its content's width)
-        SettingsView.Text(sp, Tr("تنقل ملفات حفظ لاعب وحفظ حالته لاعب ثاني، لعبة لعبة.", "Move a player's saves and save states to another player, game by game."), 13, SettingsView.Gray);
+        SettingsView.Text(sp, Tr("تنقل ملفات حفظ لاعب وأماكنه المحفوظة إلى لاعب ثاني، لعبة لعبة.", "Move a player's saves and saved spots to another player, game by game."), 13, SettingsView.Gray);
         ComboBox Pick(string label)
         {
             var r = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 6) }; sp.Children.Add(r);
@@ -499,7 +499,7 @@ public static class PlayersPage
         var rMove = new RadioButton { GroupName = "svmode" }; modeRow.Children.Add(rMove);
         var kindRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(kindRow);
         var kSaves = new CheckBox { Content = Tr("ملفات الحفظ", "Saves"), IsChecked = true }; kindRow.Children.Add(kSaves);
-        var kStates = new CheckBox { Content = Tr("حفظ الحالة", "Save states"), IsChecked = true }; kindRow.Children.Add(kStates);
+        var kStates = new CheckBox { Content = Tr("الأماكن المحفوظة", "Saved spots"), IsChecked = true }; kindRow.Children.Add(kStates);
         var all = new CheckBox { Content = Tr("كل الألعاب", "Every game"), Foreground = SettingsView.Gray, Margin = new Thickness(0, 4) }; sp.Children.Add(all);
         var listP = new StackPanel(); sp.Children.Add(new ScrollViewer { MaxHeight = 330, Content = listP, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
         var note = SettingsView.Text(sp, "", 12, SettingsView.Gray, false, "0,8,0,8");
@@ -531,7 +531,7 @@ public static class PlayersPage
             {
                 var tx = new StackPanel();
                 tx.Children.Add(new TextBlock { Text = it.name, FontSize = 14, Foreground = SettingsView.White, FlowDirection = System.Text.RegularExpressions.Regex.IsMatch(it.name, "[؀-ۿ]") ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });
-                var what = new List<string>(); if (it.saves > 0) what.Add(Tr("ملف حفظ", "save")); if (it.states > 0) what.Add(Tr($"{it.states} حفظ حالة", $"{it.states} save state(s)"));
+                var what = new List<string>(); if (it.saves > 0) what.Add(Tr("ملف حفظ", "save")); if (it.states > 0) what.Add(Tr(Lang.Num(it.states, "مكان محفوظ", "مكانين محفوظين", "أماكن محفوظة", "مكان محفوظ", "saved spot", "saved spots"), Lang.Num(it.states, "مكان محفوظ", "مكانين محفوظين", "أماكن محفوظة", "مكان محفوظ", "saved spot", "saved spots")));
                 var sub = string.Join(" + ", what); if (it.sys == "ps2-card") sub += Tr("، وفيها ملفات حفظ كل ألعاب PS2 مع بعض", ", it holds every PS2 game's saves together");
                 // what it has, then the system (English) in a box of its own
                 var sr = new StackPanel { Orientation = Orientation.Horizontal }; tx.Children.Add(sr);

@@ -85,13 +85,35 @@ public static class Images
                 try { using var ts = File.OpenRead(thumb); var tb = new Bitmap(ts); Interlocked.Increment(ref FromDisk); Interlocked.Add(ref DecodeMs, sw.ElapsedMilliseconds); return tb; } catch { }
             }
         }
-        // never larger than the picture itself (a 512-wide cover drawn 724 wide: kept 512 wide, the screen stretches it)
+        // a picture smaller than it is shown: made bigger here once, sharper than the screen's own stretching (Bigger)
         int real = 0; try { using var hs = File.OpenRead(file); using var codec = SkiaSharp.SKCodec.Create(hs); real = codec?.Info.Width ?? 0; } catch { }
+        if (real > 0 && w > real * 1.15) try { var up = Bigger(file, real, w); if (up != null) { Interlocked.Increment(ref Decoded); Interlocked.Add(ref DecodeMs, sw.ElapsedMilliseconds); return up; } } catch (Exception x) { Ui.Log($"picture {file}: bigger: {x.Message}"); }
         using var s = File.OpenRead(file);
         var b = real > 0 && real <= w ? new Bitmap(s) : Bitmap.DecodeToWidth(s, w, BitmapInterpolationMode.MediumQuality);
         Interlocked.Increment(ref Decoded); Interlocked.Add(ref DecodeMs, sw.ElapsedMilliseconds);
         if (thumb != null && real > w) try { b.Save(thumb + ".tmp"); File.Move(thumb + ".tmp", thumb, true); } catch { }
         return b;
+    }
+    /// an old console's screenshot (up to 400 wide): every dot whole times bigger, so it stays sharp as on the console; anything else: a
+    /// smooth bigger copy, a little sharpened. (A 320-wide picture stretched by the screen over most of it was only a blur.)
+    static Bitmap? Bigger(string file, int real, int w)
+    {
+        using var src = SkiaSharp.SKBitmap.Decode(file); if (src == null || src.Width < 8 || src.Height < 8) return null;
+        w = Math.Min(w, 2560);
+        bool dots = real <= 400 && (file.Contains("screenshots", StringComparison.OrdinalIgnoreCase) || file.Contains("titlescreens", StringComparison.OrdinalIgnoreCase));
+        int nw = dots ? src.Width * (int)Math.Ceiling(w / (double)src.Width) : w, nh = (int)Math.Round(src.Height * (nw / (double)src.Width));
+        var info = new SkiaSharp.SKImageInfo(nw, nh, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul);
+        using var big = src.Resize(info, dots ? SkiaSharp.SKFilterQuality.None : SkiaSharp.SKFilterQuality.High); if (big == null) return null;
+        var shown = big; SkiaSharp.SKBitmap? sharp = null;
+        if (!dots)
+        {
+            sharp = new SkiaSharp.SKBitmap(info); using var cv = new SkiaSharp.SKCanvas(sharp); cv.Clear(SkiaSharp.SKColors.Transparent);
+            const float a = 0.28f; float[] k = { 0, -a, 0, -a, 1 + 4 * a, -a, 0, -a, 0 };
+            using var f = SkiaSharp.SKImageFilter.CreateMatrixConvolution(new SkiaSharp.SKSizeI(3, 3), k, 1, 0, new SkiaSharp.SKPointI(1, 1), SkiaSharp.SKShaderTileMode.Clamp, false, null, null);
+            using var p = new SkiaSharp.SKPaint { ImageFilter = f }; cv.DrawBitmap(big, 0, 0, p); cv.Flush(); shown = sharp;
+        }
+        try { return new Bitmap(Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul, shown.GetPixels(), new Avalonia.PixelSize(nw, nh), new Avalonia.Vector(96, 96), shown.RowBytes); }
+        finally { sharp?.Dispose(); }
     }
     static string Hash(string s) { unchecked { ulong h = 14695981039346656037; foreach (var c in s) { h ^= c; h *= 1099511628211; } return h.ToString("x16"); } }
     /// the oldest pictures out when there are too many; freed 3 seconds later (a frame being drawn may still hold one)

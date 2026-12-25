@@ -58,7 +58,7 @@ public partial class SettingsView : UserControl
     /// a section by its key (emus, play, saves, players, look, extras, repair, updates)
     public void GoTo(string key) => Guard(() => GoSection(key));
     /// the section shown (its key)
-    public string SectionKey => curKey;
+    public string SectionKey => curKey == "" || tabPages == null || tabAt <= 0 ? curKey : curKey + "#" + tabAt;   // ("look#1": and its tab)
 
     // the colours (the 2026 redesign, Mango's: the games screen's): charcoal night, sand for what is chosen or pressed,
     // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen; then cool white and blue-grey text, now the games' warm ones.)
@@ -155,7 +155,7 @@ public partial class SettingsView : UserControl
                 // three lines: the name, what it has (Arabic words only: an English name and numbers in one Arabic line came out of order), its folder
                 var what = new List<string>();
                 if (s.saves > 0) what.Add(Tr(s.saves == 1 ? "ملف حفظ واحد" : s.saves == 2 ? "ملفين حفظ" : s.saves <= 10 ? $"{s.saves} ملفات حفظ" : $"{s.saves} ملف حفظ", $"{s.saves} {(s.saves == 1 ? "save" : "saves")}"));
-                if (s.states > 0) what.Add(Tr(s.states == 1 ? "حفظ حالة واحد" : $"{s.states} حفظ حالة", $"{s.states} save {(s.states == 1 ? "state" : "states")}"));
+                if (s.states > 0) what.Add(Lang.Num(s.states, "مكان محفوظ", "مكانين محفوظين", "أماكن محفوظة", "مكان محفوظ", "saved spot", "saved spots"));
                 var cs = new StackPanel();
                 cs.Children.Add(new TextBlock { Text = s.name, FontWeight = settings ? Ds.Medium : FontWeight.SemiBold, FontSize = settings ? Ds.Label : 15, Foreground = ShText });
                 cs.Children.Add(new TextBlock { Text = string.Join(Tr(" و", " and "), what) + (s.newest != "" ? Tr("، آخرها " + Date(s.newest), ", newest " + Date(s.newest)) : "") + L, FontSize = settings ? Ds.Small : 14, Foreground = settings ? ShText2 : ShText, TextWrapping = TextWrapping.Wrap });
@@ -360,6 +360,12 @@ public partial class SettingsView : UserControl
         }
         foreach (var s in new[] { "", "PointerOver", "Focused" }) { w.Resources["TextControlBackground" + s] = Box; w.Resources["TextControlForeground" + s] = White; w.Resources["TextControlBorderBrush" + s] = s == "Focused" ? Accent : BtnLine; }
         w.Resources["TextControlBackgroundDisabled"] = Box; w.Resources["TextControlForegroundDisabled"] = Gray;
+        // the scroll bar: a thin soft thumb, no track and no arrows (the theme's own is a white bar with arrows)
+        foreach (var k in new[] { "ScrollBarTrackFill", "ScrollBarTrackFillPointerOver", "ScrollBarTrackStroke", "ScrollBarTrackStrokePointerOver", "ScrollBarBackground", "ScrollBarBackgroundPointerOver", "ScrollBarButtonBackground", "ScrollBarButtonBackgroundPointerOver", "ScrollBarButtonBackgroundPressed",
+            "ScrollBarButtonArrowForeground", "ScrollBarButtonArrowForegroundPointerOver", "ScrollBarButtonArrowForegroundPressed", "ScrollBarButtonArrowForegroundDisabled", "ScrollBarButtonBackgroundDisabled", "ScrollViewerScrollBarsSeparatorBackground" }) w.Resources[k] = Brushes.Transparent;
+        foreach (var (k, night, day) in new[] { ("ScrollBarPanningThumbBackground", "#55FFFFFF", "#55000000"), ("ScrollBarThumbFillPointerOver", "#80FFFFFF", "#80000000"), ("ScrollBarThumbFillPressed", "#A0FFFFFF", "#A0000000") }) w.Resources[k] = NB(night, day);
+        w.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>().Template().OfType<Avalonia.Controls.Primitives.Thumb>()) { Setters = { new Setter(TemplatedControl.CornerRadiusProperty, new CornerRadius(6)) } });
+        w.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>().Template().OfType<RepeatButton>()) { Setters = { new Setter(OpacityProperty, 0.0) } });   // (the arrows at its ends)
         w.Resources["ToolTipBackground"] = Box; w.Resources["ToolTipForeground"] = White;
         foreach (var state in new[] { "", ":pointerover", ":pressed", ":disabled" })
             foreach (var main in new[] { false, true })
@@ -397,7 +403,7 @@ public partial class SettingsView : UserControl
         foreach (var (code, name) in new[] { ("ar", "عربي"), ("en", "English") })
         {
             var b = Btn(name, main: code == Lang.Code); b.Width = 110; row.Children.Add(b);
-            if (code != Lang.Code) b.Click += (_, _) => ReLang(code);
+            if (code != Lang.Code) b.Click += (_, _) => _ = ReLang(code);
         }
         if (true)   // (Settings too: the redesign's light look is for every window)
         {
@@ -428,36 +434,40 @@ public partial class SettingsView : UserControl
             c.Children.Add(FaIcon(icon, 14, on ? Dark : White)); c.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
             if (look == "night") c.Children.Add(new TextBlock { Text = Tr("موصى به", "Recommended"), FontSize = 13, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
             b.Content = c; row.Children.Add(b);
-            if (!on) b.Click += (_, _) => ReLook(look);
+            if (!on) b.Click += (_, _) => _ = ReLook(look);
         }
         return row;
     }
     // the window opens again in the language picked (Settings: on the section it was on)
-    void ReLang(string code)
+    // (with choices not saved it asks first; false: stays as it is)
+    async Task<bool> ReLang(string code)
     {
-        if (InGames) { Lang.Save(Paths.Root, code); Lang.Reread(); host.Rebuild(curKey); return; }   // (the games window: made again in place, no new program)
+        if (!await KeepFirst()) return false;
+        if (InGames) { Lang.Save(Paths.Root, code); Lang.Reread(); host.Rebuild(SectionKey); return true; }   // (the games window: made again in place, no new program)
         if (settings) { Lang.Save(Paths.Root, code); KeepUnlocked(); }   // the same person: no code again, the window where this one was
         var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         var a = App.Args.ToList(); int i = a.IndexOf("--lang"); if (i >= 0) a.RemoveRange(i, Math.Min(2, a.Count - i));
         a.Remove("--lang-switch"); Again(a);
         foreach (var x in a.Concat(new[] { "--lang", code })) psi.ArgumentList.Add(x);
         try { System.Diagnostics.Process.Start(psi); Close(); } catch (Exception e) { Ui.Log("language: " + e.Message); }
+        return true;
     }
     // the window opens again in the look picked (night or day), and it is kept for next time
-    void ReLook(string look)
+    async Task<bool> ReLook(string look)
     {
+        if (!await KeepFirst()) return false;
         if (InGames)   // (the games window: the file the games read, then made again in place)
         {
             try { Directory.CreateDirectory(Path.GetDirectoryName(Library.Theme.LookFile)!); File.WriteAllText(Library.Theme.LookFile, look); } catch (Exception e) { Ui.Log("look: " + e.Message); }
             if (IconLook() == "auto") IconsAgain();   // (Windows: the desktop's icon follows the look, as Switch-ShLookLive)
-            Ui.Day = look == "day"; Recolor(); host.Rebuild(curKey); return;
+            Ui.Day = look == "day"; Recolor(); host.Rebuild(SectionKey); return true;
         }
         // a window of its own (the setup, Settings from the desktop): kept for next time, then the view made again in place at once
         // (it opened again as a new program before: the window was gone for about 3 seconds)
         try { Directory.CreateDirectory(Path.GetDirectoryName(Ui.LookFile)!); File.WriteAllText(Ui.LookFile, look); } catch { }
         // the setup: the new view stays on this page (and past "Already here" when the player chose a new copy)
         if (!settings && pFound == null) CarryPage = at;
-        Ui.Day = look == "day"; Recolor(); host.Rebuild(curKey);
+        Ui.Day = look == "day"; Recolor(); host.Rebuild(SectionKey); return true;
     }
     // Settings open again on the section they were on (its key), not the first one
     void Again(List<string> a)
@@ -480,23 +490,20 @@ public partial class SettingsView : UserControl
     /// or every copy on its own; written at once to Tools/regions.json, the lists made again now (ES-DE closed) or at the next start
     void RegionBox(Panel pw)
     {
-        var sp = new StackPanel(); pw.Children.Add(new Border { Background = Box, CornerRadius = new CornerRadius(10), Padding = T("16,12,16,12"), Margin = T("0,12,0,0"), Child = sp });
-        Text(sp, Tr("نفس اللعبة من أكثر من منطقة", "The same game from more than one region"), 17, null, true, "0,0,0,4");
-        Text(sp, Tr("مثل \"(USA)\" و \"(Europe)\" و \"(Japan)\" في اسم الملف. تطلع لعبة وحدة في القائمة، ولما تشغّلها يسألك أي نسخة.", "Like \"(USA)\", \"(Europe)\" and \"(Japan)\" in the file name. One game shows in the list, and when you play it you are asked which copy."), 13, Gray, false, "0,0,0,4");
+        var sp = new StackPanel(); pw.Children.Add(sp);
+        sp.Children.Add(new TextBlock { Text = Tr("نفس اللعبة من أكثر من منطقة", "The same game from more than one region"), FontSize = Ds.BoxTitle, FontWeight = Ds.Strong, Foreground = ShText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, Ds.S1) });
+        sp.Children.Add(KSmall(Tr("مثل \"(USA)\" و \"(Europe)\" و \"(Japan)\" في اسم الملف. تطلع لعبة وحدة في القائمة، ولما تشغّلها يسألك أي نسخة.", "Like \"(USA)\", \"(Europe)\" and \"(Japan)\" in the file name. One game shows in the list, and when you play it you are asked which copy.") + L));
         var keys = new[] { "USA", "Europe", "Japan", "all" };
-        var names = new[] { Tr("لعبة وحدة، والنسخة الأمريكية أول", "One game, the American copy first"), Tr("لعبة وحدة، والنسخة الأوروبية أول", "One game, the European copy first"), Tr("لعبة وحدة، والنسخة اليابانية أول", "One game, the Japanese copy first"), Tr("كل نسخة تطلع لحالها في القائمة", "Every copy on its own in the list") };
-        var (one, prefer) = Regions.Settings();
-        var cb = new ComboBox { Width = 380, HorizontalAlignment = HorizontalAlignment.Left, Margin = T("0,6,0,2"), ItemsSource = names, SelectedIndex = Math.Max(0, Array.IndexOf(keys, one ? prefer : "all")) };
-        sp.Children.Add(cb);
-        var note = Text(sp, "", 13, Gray, false, "0,4,0,0");
-        cb.SelectionChanged += (_, _) =>
+        var names = new[] { Tr("الأمريكية أول", "American first"), Tr("الأوروبية أول", "European first"), Tr("اليابانية أول", "Japanese first"), Tr("كل نسخة لحالها", "Every copy on its own") };
+        var (one, prefer) = Regions.Settings(); TextBlock note = null!;
+        KPills(sp, Tr("في القائمة", "In the list"), keys.Select((k, i) => (k, names[i])).ToArray(), one && keys.Contains(prefer) ? prefer : one ? "USA" : "all", k =>
         {
-            var k = keys[Math.Max(0, cb.SelectedIndex)];
             try { if (k == "all") Regions.Save(false, prefer); else { prefer = k; Regions.Save(true, k); } } catch (Exception x) { Ui.Log("regions: " + x.Message); }
             if (Start.EsDeOpen()) { note.Text = Tr("تتغير القائمة أول ما تفتح الألعاب المرة الجاية.", "The list changes the next time the games open."); return; }
             note.Text = Tr("انحفظ. القائمة تتجهز خلال ثواني.", "Saved. The list is ready in a few seconds.");
             Task.Run(() => { try { GameList.Build(Ui.Log); } catch (Exception x) { Ui.Log("regions: " + x.Message); } });
-        };
+        });
+        note = KSmall(""); note.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(note);
     }
     public static TextBlock Text(Panel? panel, string s, double size = 16, IBrush? brush = null, bool bold = false, string margin = "0,0,0,8")
     {
@@ -558,8 +565,8 @@ public partial class SettingsView : UserControl
     // ================= the pages before the systems: welcome, controller, where, your PC, saves, extras
     /// Settings > Extras as the mockup s-5-extras draws it: one box of rows (an icon tile, the name and a line, the switch at the end), the
     /// achievements' sign-in under their row when on; then Steam as a card with Oasis Play's wide picture and an "Add" button (added on Save)
-    /// the frame counter's and the covers' boxes: made with Extras, shown in Playing and in Games and library (SettingsShell.cs)
-    internal readonly StackPanel fpsHold = new(), mediaHold = new();
+    /// the frame counter's and Steam's boxes: made with the achievements, shown in Playing > While you play and in Look (SettingsShell.cs)
+    internal readonly StackPanel fpsHold = new(), steamHold = new();
     void ExtrasKit(StackPanel old, StackPanel raBox, Control raPanel, Control link, string raUserNow)
     {
         var kx = KitPage(); titles[kx] = titles[old]; pExtras = kx;
@@ -588,14 +595,13 @@ public partial class SettingsView : UserControl
         link.Margin = new Thickness(0, 8, 0, 0); ra.Children.Add(link); link.IsVisible = raUserNow == ""; 
         {
             var hc = new CheckBox { IsChecked = play["hardcore"] }; hc.IsCheckedChanged += (_, _) => play["hardcore"] = hc.IsChecked == true;
-            Row(0xf3ed, Tr("وضع التحدي (Hardcore)", "Hardcore mode"), Tr("الإنجازات تنحسب أعلى، بس ما فيه حفظ حالة ولا ترجيع ولا أكواد غش وأنت تلعب.", "Achievements count for more, but no save states, rewind or cheats while you play."), hc);
+            Row(0xf3ed, Tr("وضع التحدي (Hardcore)", "Hardcore mode"), Tr("الإنجازات تنحسب أعلى، بس ما فيه حفظ مكان ولا ترجيع ولا أكواد غش وأنت تلعب.", "Achievements count for more, but no save states, rewind or cheats while you play."), hc);
         }
-        fpsHold.Children.Clear(); mediaHold.Children.Clear();
-        Row(0xf625, Tr("عدّاد الإطارات", "Frame counter"), OperatingSystem.IsWindows() || FpsCounter.Ready ? Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu.") : Tr("يطلع في زاوية الشاشة وأنت تلعب، لكل المحاكيات.", "Shows in a corner while you play, in every emulator."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
-        Row(0xf302, Tr("الأغلفة والصور", "Covers and pictures"), Tr("ينزّل الأغلفة والصور ومعلومات الألعاب الجديدة من الإنترنت لما تحفظ.", "Downloads covers, pictures and the new games' info from the internet when you save."), mediaBox, KBox(mediaHold, pad: new Thickness(26, 8)));
+        fpsHold.Children.Clear(); steamHold.Children.Clear();
+        Row(0xf625, Tr("عدّاد الفريمات", "Frame counter"), OperatingSystem.IsWindows() || FpsCounter.Ready ? Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu.") : Tr("يطلع في زاوية الشاشة وأنت تلعب، لكل المحاكيات.", "Shows in a corner while you play, in every emulator."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
         // Steam: only when it is here (OASIS_FAKE_STEAM=1 shows it, for pictures of the page)
         if (!steamHere && Environment.GetEnvironmentVariable("OASIS_FAKE_STEAM") != "1") return;
-        var sb = KBox(kx, pad: new Thickness(20));
+        var sb = KBox(steamHold, pad: new Thickness(20));
         var dp = new DockPanel(); sb.Children.Add(dp);
         if (SteamShortcut.ArtStream("wide.jpg") != null)
         {
@@ -740,7 +746,7 @@ public partial class SettingsView : UserControl
         {
             var sbx = KBox(pp, Tr("الاختصارات", "Shortcuts"), Tr("بيد اللاعب الأول، وتشتغل في كل الأيادي.", "On player 1's controller, on every controller."));
             var sg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,30,*"), Margin = new Thickness(0, 8, 0, 0) }; sbx.Children.Add(sg);
-            var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state")), (new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state")), (new[] { "select", "r2" }, Tr("تسريع اللعبة (طول ما أنت ضاغط)", "Fast forward (while held)")), (new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)")) };
+            var sc = new (string[] b, string what)[] { (new[] { "select", "r1" }, Tr("احفظ مكانك", "Save your spot")), (new[] { "select", "l1" }, Tr("رجّع مكان محفوظ", "Load a saved spot")), (new[] { "select", "r2" }, Tr("فك الفريمات (طول ما أنت ضاغط)", "Frame Unlock (while held)")), (new[] { "select", "options" }, Tr("قفل اللعبة (ثبّتهم ثانية)", "Close the game (hold them a second)")) };
             for (int i = 0; i < sc.Length; i++)
             {
                 if (i % 2 == 0) sg.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -774,7 +780,7 @@ public partial class SettingsView : UserControl
         spaceText = Text(pw, "", 14, Green);
         ShowSpace(); rootBox.TextChanged += (_, _) => ShowSpace();
         Text(pw, settings ? Tr("مجلد الألعاب", "Games folder") : Tr("٢. ألعابك", "2. Your games"), 18, White, true, "0,16,0,4");
-        foundPanel = new StackPanel(); foundCard = Card(foundPanel, "14,10,14,12", "0,2,0,8"); foundCard.IsVisible = false; pw.Children.Add(foundCard);
+        foundPanel = new StackPanel(); foundCard = Card(foundPanel, "24,18,24,18", "0,2,0,14", Ds.RBox); foundCard.Background = ShPanel; foundCard.BorderBrush = ShLine; foundCard.BorderThickness = new Thickness(1); foundCard.IsVisible = false; pw.Children.Add(foundCard);
         fromOpts = new StackPanel { IsVisible = false }; pw.Children.Add(fromOpts);
         destLabel = Text(pw, Tr("وين المجلد الجديد؟", "Where should the new folder be?"), 15, White, true, "0,8,0,4"); destLabel.IsVisible = false;
         var gamesNow = settings && File.Exists(Path.Combine(defRoot, "Tools", "games-folder.txt")) ? File.ReadAllText(Path.Combine(defRoot, "Tools", "games-folder.txt")).Trim()   // a link per system (the person's own folders)
@@ -839,17 +845,28 @@ public partial class SettingsView : UserControl
         if (settings) Text(libHold, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
-        gameScanPanel = new StackPanel(); gameScanBox = new Border { Background = Box, CornerRadius = new CornerRadius(8), Padding = T("14,10,14,10"), Margin = T("0,6,0,4"), Child = gameScanPanel, IsVisible = false }; pw.Children.Add(gameScanBox);
+        gameScanPanel = new StackPanel(); gameScanBox = new Border { Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Ds.RBox), Padding = T("24,18,24,18"), Margin = T("0,6,0,14"), Child = gameScanPanel, IsVisible = false }; pw.Children.Add(gameScanBox);
         var gameTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };   // (typed paths: read once the typing stops)
         gameTimer.Tick += (_, _) => { gameTimer.Stop(); ShowGameScan(); };
         gamesBox.TextChanged += (_, _) => { gameTimer.Stop(); gameTimer.Start(); };
-        fromLinks = new WrapPanel { Margin = T("0,4,0,0") }; if (!settings) pw.Children.Add(fromLinks);
+        fromLinks = new WrapPanel { Margin = T("0,4,0,0") }; if (!settings) { fromLinks.Margin = new Thickness(0); pw.Children.Add(NoteCard(fromLinks)); }
         biosTitle = Text(pw, settings ? Tr("مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)", "BIOS, firmware and keys folder (optional)") : Tr("ملفات النظام (BIOS) (اختياري)", "BIOS (optional)"), 18, White, true, "0,16,0,4");
         fromChecks = new StackPanel { IsVisible = false, Margin = T("0,0,0,4") }; pw.Children.Add(fromChecks);
         biosBox = PathRow(pw, "");
         biosHelp = Text(pw, Tr("اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.", "Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings."), 14, Gray);
         biosText = Text(pw, "", 14, Green);
         fromNote = Text(pw, Tr("تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.", "You can undo this choice later in Settings, Folders."), 13, Gray, false, "0,12,0,0"); fromNote.IsVisible = false;
+        if (!settings)
+        {
+            // (the setup: the BIOS folder and what was found in it on a card of their own, readable over the light picture too; hidden with nothing to say)
+            var bs = new StackPanel(); var parts = new[] { (Control)biosBox.Parent!, biosHelp, biosText, fromNote };
+            foreach (var c in parts) { pw.Children.Remove(c); bs.Children.Add(c); }
+            foreach (var t in new[] { biosHelp, biosText, fromNote }) { t.FontSize = Ds.Small; t.Margin = new Thickness(0, 4, 0, 0); if (t != biosText) t.Foreground = ShText2; }
+            var bc = NoteCard(bs); pw.Children.Add(bc);
+            void See() => bc.IsVisible = parts.Any(c => c.IsVisible && (c is not TextBlock t || !string.IsNullOrWhiteSpace(t.Text?.Trim('\u200F', '\u200E'))));
+            foreach (var c in parts) c.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty || e.Property == TextBlock.TextProperty) See(); };
+            See();
+        }
         biosTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };   // (typed paths: looked at once the typing stops)
         biosTimer.Tick += (_, _) => { biosTimer.Stop(); ScanBios(); };
         biosBox.TextChanged += (_, _) => { biosTimer.Stop(); biosTimer.Start(); };
@@ -1080,7 +1097,7 @@ public partial class SettingsView : UserControl
 
         // ----- extras
         var pe = Step(Tr("إضافات", "Extras"), settings ? Tr("كلها اختيارية.", "All optional.") : Tr("كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings", "All optional, and you can change them later from the Oasis Play - Settings icon")); pExtras = pe;
-        fpsBox = new CheckBox { Content = Tr("عداد الفريمات فوق اللعبة (تقدر تطفيه وتشغّله من القائمة داخل اللعبة)", "Frame counter over the game (you can turn it off and on from the in-game menu)"), IsChecked = curFps, Margin = T("0,0,0,6") }; pe.Children.Add(fpsBox);
+        fpsBox = new CheckBox { Content = Tr("عدّاد الفريمات فوق اللعبة (تقدر تطفيه وتشغّله من القائمة داخل اللعبة)", "Frame counter over the game (you can turn it off and on from the in-game menu)"), IsChecked = curFps, Margin = T("0,0,0,6") }; pe.Children.Add(fpsBox);
         mediaBox = new CheckBox { Content = Tr("تنزيل الأغلفة والصور ومعلومات الألعاب من الإنترنت (موصى به)", "Download covers, pictures and game info from the internet (recommended)"), IsChecked = !settings }; pe.Children.Add(mediaBox);
         Text(pe, Tr("الإنجازات: RetroAchievements", "Achievements: RetroAchievements"), 18, White, true, "0,18,0,4");
         var (raBox, raImg) = PicRow(pe); SetPic(raImg, "ra");
@@ -1250,6 +1267,7 @@ public partial class SettingsView : UserControl
         if (App.Args.Contains("--from-all")) foreach (var x in foundList.Skip(1).ToList()) SwitchFound(x);   // test: every program found ticked (setup --page 2 --from-all)
         if (App.Args.SkipWhile(a => a != "--from-kind").Skip(1).FirstOrDefault() is { } tk && fromCur != null) SetFromKind(tk);   // test: setup --page 2 --from-kind copy|move
         if (App.Args.Contains("--from-none") && fromCur != null) { DontUse(); if (App.Args.SkipWhile(a => a != "--games").Skip(1).FirstOrDefault() is { } tg) gamesBox.Text = tg; }   // test: nothing used, the --games folder kept
+        if (double.TryParse(App.Args.SkipWhile(a => a != "--scroll").Skip(1).FirstOrDefault(), out var sy)) Avalonia.Threading.DispatcherTimer.RunOnce(() => sv.Offset = new Vector(0, sy), TimeSpan.FromMilliseconds(1200));   // test: setup --page 2 --scroll 900
         foundDone = true;
     }
     bool foundDone;   // (the test install, --go, waits for it: a program found moves our folder away from its own)
@@ -1320,36 +1338,23 @@ public partial class SettingsView : UserControl
         foundCard.IsVisible = foundList.Count > 0;
         if (foundList.Count > 0)
         {
-            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختار اللي تبي ألعابها، واحد أو أكثر:", $"We searched your PC and found {foundList.Count} games programs. Pick the ones whose games you want, one or more:")) + L, 16, White, true, "0,0,0,6");
+            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختار اللي تبي ألعابها، واحد أو أكثر:", $"We searched your PC and found {foundList.Count} games programs. Pick the ones whose games you want, one or more:")) + L, Ds.BoxTitle, ShText, false, "0,0,0,10").FontWeight = Ds.Strong;
             string Sys(int n) => n == 1 ? "لجهاز واحد" : n == 2 ? "لجهازين" : n <= 10 ? $"لـ {n} أجهزة" : $"لـ {n} جهاز";
             // every program a card with a tick (as Install.ps1): more than one can be ticked, and the choice under them is for all of them
             void Line(Found? x)
             {
                 bool on = x == null ? fromCur == null : FoundOn(x);
-                var body = new StackPanel();
-                if (x != null)
-                {
-                    int n = Existing.SystemsWithGames(x.Roms);
-                    body.Children.Add(new TextBlock { Text = x.Name, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White });
-                    body.Children.Add(new TextBlock { Text = (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "‎" + x.Roms + "‎", FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap });
-                }
-                else body.Children.Add(new TextBlock { Text = Tr("لا تستخدم شي منها، ابدأ بمجلد ألعاب جديد", "Don't use any of them, start with a new games folder") + L, FontSize = 14, Foreground = Gray });
-                var tick = new CheckBox { IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
-                var card = new Border { CornerRadius = new CornerRadius(8), Padding = T("10,6,10,6"), Margin = T("0,0,0,4"), Background = on ? TileOn : Brushes.Transparent, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = tick, Cursor = new Cursor(StandardCursorType.Hand) };
-                bool busy = false;
-                void Pick() { if (busy || x == null) return; busy = true; try { SwitchFound(x); } finally { busy = false; } }
-                tick.IsCheckedChanged += (_, _) => { if ((tick.IsChecked == true) != FoundOn(x!)) Pick(); };
-                card.PointerPressed += (_, e) => { if (e.Source is Visual sv && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<CheckBox>(sv, true) == null) { Pick(); tick.IsChecked = FoundOn(x!); } };
-                foundPanel.Children.Add(card);
+                int n = Existing.SystemsWithGames(x!.Roms);
+                TickCard(foundPanel, "found:" + x.Roms, x.Name, (n > 0 ? Tr($"ألعاب {Sys(n)} · ", $"Games for {n} {(n == 1 ? "system" : "systems")} · ") : Tr("ما فيه ألعاب للحين · ", "No games yet · ")) + "\u200E" + x.Roms + "\u200E", on, false, () => SwitchFound(x));
             }
             foreach (var x in foundList) Line(x);
-            Text(foundPanel, (f != null ? Tr("تقدر تختار أكثر من واحد. ما تبي شي منها؟ شيل العلامة عنها، ونبدأ بمجلد ألعاب جديد.", "You can pick more than one. Want none of them? Untick them and we start with a new games folder.") : Tr("ما اخترت شي منها: نبدأ بمجلد ألعاب جديد. اضغط على برنامج تبي ألعابه.", "None picked: we start with a new games folder. Press a program to use its games.")) + L, 14, Gray, false, "4,0,0,6").TextWrapping = TextWrapping.Wrap;
+            Text(foundPanel, (f != null ? Tr("تقدر تختار أكثر من واحد. ما تبي شي منها؟ شيل العلامة عنها، ونبدأ بمجلد ألعاب جديد.", "You can pick more than one. Want none of them? Untick them and we start with a new games folder.") : Tr("ما اخترت شي منها: نبدأ بمجلد ألعاب جديد. اضغط على برنامج تبي ألعابه.", "None picked: we start with a new games folder. Press a program to use its games.")) + L, Ds.Small, ShText2, false, "0,8,0,0").TextWrapping = TextWrapping.Wrap;
         }
         // what to do with its games: three cards, the chosen one lit
         fromOpts.IsVisible = used;
         if (used)
         {
-            Text(fromOpts, fromMore.Count > 0 ? Tr("وش نسوي في ألعابهم وملفاتهم؟", "What should we do with their games and files?") : Tr("وش نسوي في ألعابه وملفاته؟", "What should we do with its games and files?"), 15, White, true, "0,4,0,4");
+            Text(fromOpts, fromMore.Count > 0 ? Tr("وش نسوي في ألعابهم وملفاتهم؟", "What should we do with their games and files?") : Tr("وش نسوي في ألعابه وملفاته؟", "What should we do with its games and files?"), 22, ShText, false, "0,10,0,10").FontWeight = FontWeight.Medium;
             var nm = string.Join(Tr("، ", ", "), new[] { f!.Name }.Concat(fromMore.Select(m => m.Name)));   // (all the programs ticked, as Install.ps1)
             // (the same choice for the games and what goes with them: Wii U updates and DLC, Switch mods; Migrate.cs)
             foreach (var (k, head, sub) in new[] {
@@ -1358,20 +1363,12 @@ public partial class SettingsView : UserControl
                 ("move", Tr("انقلها لمجلداتنا (قص)", "Move them to our folders (cut)"), Tr($"ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. {nm}{L} ما يلقاها بعدها.", $"We move them to Oasis Play's folders, no extra space on the same drive. {nm} won't find them after that.")) })
             {
                 var on = fromKind == k; bool offKeep = k == "keep" && fromMore.Count > 0;
-                var head2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                head2.Children.Add(new TextBlock { Text = head + L, FontSize = 15, FontWeight = FontWeight.Medium, Foreground = White, VerticalAlignment = VerticalAlignment.Center });
-                if (k == "keep") head2.Children.Add(new Border { Background = TileOn, CornerRadius = new CornerRadius(6), Padding = T("8,1,8,1"), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Tr("المستحسن", "Recommended"), FontSize = 13, Foreground = Sand } });
-                var body = new StackPanel(); body.Children.Add(head2); body.Children.Add(new TextBlock { Text = sub + L, FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap, Margin = T("0,2,0,0") });
-                var rb = new RadioButton { GroupName = "fromkind", IsChecked = on, Content = body, VerticalContentAlignment = VerticalAlignment.Top };
-                var card = new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,0,0,6"), Background = Box, BorderBrush = on ? Accent : Dim, BorderThickness = new Thickness(on ? 2 : 1), Child = rb, Cursor = new Cursor(StandardCursorType.Hand) };
-                var kk = k; rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true && fromKind != kk) SetFromKind(kk); };
-                card.PointerPressed += (_, _) => { if (fromKind != kk) SetFromKind(kk); };
-                if (offKeep) { card.Opacity = 0.5; rb.IsEnabled = false; card.Cursor = null; }   // ("keep" is for one program only)
-                fromOpts.Children.Add(card);
+                var kk = k; var card = TickCard(fromOpts, "kind:" + k, head, sub, on, true, () => { if (fromKind != kk) SetFromKind(kk); }, k == "keep" ? Tr("المستحسن", "Recommended") : null);
+                if (offKeep) { card.Opacity = 0.5; card.IsEnabled = false; }   // ("keep" is for one program only)
             }
             // what else comes over, and what does not (and why)
             var what = new StackPanel();
-            Text(what, Tr($"ينتقل من {nm}{L} بعد:", $"Also coming over from {nm}:"), 14, White, true, "0,0,0,2");
+            Text(what, Tr($"ينتقل من {nm}{L} بعد:", $"Also coming over from {nm}:") + L, Ds.Label, ShText, false, "0,0,0,6").FontWeight = Ds.Medium;
             foreach (var w in new[] {
                 Tr($"✓ ملفات الحفظ: ننسخها، وتبقى عند {f.Name}{L} بعد (تشوفها في صفحة الحفظ)", $"✓ Saves: copied, and {f.Name} keeps them too (see the Saves page)"),
                 Tr("✓ ملفات النظام (BIOS): ننسخها لمجلدنا", "✓ System files (BIOS): copied to our folder"),
@@ -1381,31 +1378,30 @@ public partial class SettingsView : UserControl
                 f.Kind is "emudeck" or "retrodeck" or "esde" ? Tr("✓ فيديوهات الألعاب: نجيبها أول ما تفتح Oasis Play، والأصل يبقى مكانه", "✓ Games' videos: brought in when you first open Oasis Play, the originals stay") : "",
                 Tr("✗ الصور: ننزّلها من مكتبتنا، بأسماء ووصف بالعربي", "✗ Pictures: we download ours, with Arabic names and descriptions"),
                 Tr("✗ إعدادات المحاكيات: نحط إعداداتنا الجاهزة", "✗ Emulator settings: ours are set up for you") }.Where(w => w != ""))
-                Text(what, w + L, 13, Gray, false, "0,1,0,0").TextWrapping = TextWrapping.Wrap;
+                Text(what, w + L, Ds.Small, ShText2, false, "0,3,0,0").TextWrapping = TextWrapping.Wrap;
             // the games it put in Steam one by one start it, not Oasis Play: said, not changed
             var inSteam = f.Kind is "emudeck" or "retrodeck" ? Migrate.SteamGames(f.Home, f.Name) : 0;
-            if (inSteam > 0) Text(what, Tr($"✗ الألعاب اللي حطها {f.Name}{L} في Steam ({inSteam}): ما راح تشتغل مع Oasis Play. شغّل ألعابك من Oasis Play نفسه.", $"✗ The games {f.Name} put in Steam ({inSteam}): they won't work with Oasis Play. Start your games from Oasis Play itself.") + L, 13, Gray, false, "0,1,0,0").TextWrapping = TextWrapping.Wrap;
+            if (inSteam > 0) Text(what, Tr($"✗ الألعاب اللي حطها {f.Name}{L} في Steam ({inSteam}): ما راح تشتغل مع Oasis Play. شغّل ألعابك من Oasis Play نفسه.", $"✗ The games {f.Name} put in Steam ({inSteam}): they won't work with Oasis Play. Start your games from Oasis Play itself.") + L, Ds.Small, ShText2, false, "0,3,0,0").TextWrapping = TextWrapping.Wrap;
             // Linux: EmuDeck's emulators are the same programs (Flathub and their usual folders): their settings become ours for it too
-            if (f.Kind == "emudeck") Text(what, Tr($"تنبيه: نستخدم نفس المحاكيات اللي يستخدمها {f.Name}{L}، فإعداداتها بتتغيّر عنده بعد.", $"Note: we use the same emulators {f.Name} uses, so their settings change there too.") + L, 13, Sand, false, "0,6,0,0").TextWrapping = TextWrapping.Wrap;
-            fromOpts.Children.Add(new Border { CornerRadius = new CornerRadius(10), Padding = T("12,8,12,8"), Margin = T("0,2,0,6"), Background = Box, BorderBrush = Dim, BorderThickness = new Thickness(1), Child = what });
+            if (f.Kind == "emudeck") Text(what, Tr($"تنبيه: نستخدم نفس المحاكيات اللي يستخدمها {f.Name}{L}، فإعداداتها بتتغيّر عنده بعد.", $"Note: we use the same emulators {f.Name} uses, so their settings change there too.") + L, Ds.Small, ShAccW, false, "0,8,0,0").TextWrapping = TextWrapping.Wrap;
+            fromOpts.Children.Add(new Border { CornerRadius = new CornerRadius(Ds.RBox), Padding = T("24,18,24,18"), Margin = T("0,2,0,14"), Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), Child = what });
         }
         // the games folder: as before when nothing is used; for a copy or a move "where should the new folder be?"; for "keep" not shown
-        destLabel.IsVisible = newFolder;
+        destLabel.IsVisible = newFolder && suParts.Count == 0;
         foreach (var c in new Control?[] { (Control?)gamesBox.Parent, gamesNote }) if (c != null) c.IsVisible = (!used || newFolder) && suParts.Count == 0;   // (the first install's new look: the cards on top hold the folder)
         if (otherRow != null && used && !newFolder) otherRow.IsVisible = false;
         if (used) gameScanBox.IsVisible = false;   // (still read: the systems page ticks what is there)
         // the links under part 2
         // ("don't use any" is the last line of the list above; here only a program the search can't see: another drive, a memory card)
-        fromLinks.Children.Add(new TextBlock { Text = (foundList.Count == 0 ? Tr("عندك ألعاب في EmuDeck أو RetroDECK أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟", "Have games in EmuDeck, RetroDECK or ES-DE on another drive or a memory card?") : Tr("فيه برنامج ثاني على قرص ثاني أو بطاقة ذاكرة؟", "Another one on another drive or a memory card?")) + L, FontSize = 14, Foreground = Gray, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,10,0") });
-        var pick = Btn(Tr("اختار مجلده", "Choose its folder"), pad: "12,4,12,4");
-        pick.Click += async (_, _) =>
+        fromLinks.Children.Add(new TextBlock { Text = (foundList.Count == 0 ? Tr("عندك ألعاب في EmuDeck أو RetroDECK أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟", "Have games in EmuDeck, RetroDECK or ES-DE on another drive or a memory card?") : Tr("فيه برنامج ثاني على قرص ثاني أو بطاقة ذاكرة؟", "Another one on another drive or a memory card?")) + L, FontSize = Ds.Small, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,10,0") });
+        var pick = KChip(0xf07c, Tr("اختار مجلده", "Choose its folder"), async () =>
         {
             var d = await PickFolder(); if (d == null) return;
             var x = Existing.FromFolder(d);
             if (x == null) { await Msg(Tr("ما لقيت ألعاب في هالمجلد. اختار المجلد اللي داخله مجلد roms، أو مجلد الألعاب نفسه.", "No games found in that folder. Choose the folder that has the roms folder in it, or the games folder itself.")); return; }
             Existing.Picked.RemoveAll(q => q.Roms == x.Roms); Existing.Picked.Insert(0, x);
             foundList = foundList.Where(q => q.Roms != x.Roms).Prepend(x).ToList(); UseFound(x);
-        };
+        });
         fromLinks.Children.Add(pick);
         // part 3: its BIOS and its saves, two ticks; nothing used: the BIOS folder box
         biosTitle.Text = used ? Tr("ملفات النظام (BIOS) وملفات الحفظ", "BIOS and saves") : settings ? Tr("مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)", "BIOS, firmware and keys folder (optional)") : Tr("ملفات النظام (BIOS) (اختياري)", "BIOS (optional)");
@@ -1415,19 +1411,33 @@ public partial class SettingsView : UserControl
         {
             if (f!.Bios != "")
             {
-                var cb = new CheckBox { IsChecked = biosFromIt, Content = Tr($"ملفات النظام (BIOS) من مجلد {f.Name}", $"The BIOS files from {f.Name}'s folder") + L, Margin = T("0,2,0,2") };
-                cb.IsCheckedChanged += (_, _) => { biosBox.Text = cb.IsChecked == true ? f.Bios : ""; ShowFromPage(); };
-                fromChecks.Children.Add(cb);
+                TickCard(fromChecks, "bios", Tr($"ملفات النظام (BIOS) من مجلد {f.Name}", $"The BIOS files from {f.Name}'s folder"), null, biosFromIt, false, () => { biosBox.Text = biosFromIt ? "" : f.Bios; ShowFromPage(); });
             }
-            var sv = new CheckBox { IsChecked = fromSaves, Content = Tr($"ملفات حفظ {f.Name} تنتسخ لنا آخر التثبيت", $"{f.Name}'s saves are copied in at the end of the install") + L, Margin = T("0,2,0,2") };
-            sv.IsCheckedChanged += (_, _) => fromSaves = sv.IsChecked == true;
-            fromChecks.Children.Add(sv);
+            TickCard(fromChecks, "saves", Tr($"ملفات حفظ {f.Name} تنتسخ لنا آخر التثبيت", $"{f.Name}'s saves are copied in at the end of the install"), null, fromSaves, false, () => { fromSaves = !fromSaves; ShowFromPage(); });
         }
         foreach (var c in new Control?[] { (Control?)biosBox.Parent, biosHelp }) if (c != null) c.IsVisible = !biosFromIt;
         fromNote.IsVisible = newFolder;
         if (used && fromMovedRoot) fromNote.Text = Tr($"برنامجنا ينثبت في مجلد ثاني ‏(‎{rootBox.Text}‎)‏ عشان ما يتداخل مع مجلد {f!.Name}{L}.", $"Our program goes in another folder ({rootBox.Text}) so it doesn't mix with {f!.Name}'s folder.") + (newFolder ? Tr("\nوتقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.", "\nYou can undo this choice later in Settings, Folders.") : "");
         else fromNote.Text = Tr("تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.", "You can undo this choice later in Settings, Folders.");
         if (used && fromMovedRoot) fromNote.IsVisible = true;
+        // (the page is drawn again after every press: the controller's ring stays on the card pressed)
+        if (tickAt != "" && tickCards.GetValueOrDefault(tickAt) is { } tc) { tickAt = ""; Avalonia.Threading.Dispatcher.UIThread.Post(() => tc.Focus(), Avalonia.Threading.DispatcherPriority.Input); }
+    }
+    static Border NoteCard(Control inside) => new() { CornerRadius = new CornerRadius(Ds.RBox), Padding = new Thickness(24, 14), Margin = new Thickness(0, 2, 0, 14), Background = ShPanel, BorderBrush = ShLine, BorderThickness = new Thickness(1), Child = inside };
+    /// a choice as a card of the setup's new look: a square tick (several can be on) or a round one (one of them), its name, a line under it
+    string tickAt = ""; readonly Dictionary<string, Border> tickCards = new();
+    Border TickCard(Panel host, string key, string title, string? sub, bool on, bool round, Action press, string? badge = null)
+    {
+        Control inside = round ? new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = ShAcc } : FaIcon(0xf00c, 13, ShAccT); inside.IsVisible = on; inside.HorizontalAlignment = HorizontalAlignment.Center; inside.VerticalAlignment = VerticalAlignment.Center;
+        var mark = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(round ? 14 : 8), BorderThickness = new Thickness(on && !round ? 0 : 3), BorderBrush = on ? ShAcc : ShText3, Background = on && !round ? ShAcc : Brushes.Transparent, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Child = inside };
+        var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; tx.Children.Add(head);
+        head.Children.Add(new TextBlock { Text = title + L, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
+        if (badge != null) head.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = Ds.Caption, FontWeight = FontWeight.Medium, Foreground = ShAccW } });
+        if (sub != null) tx.Children.Add(KSmall(sub + L));
+        var dp = new DockPanel(); DockPanel.SetDock(mark, Dock.Left); dp.Children.Add(mark); dp.Children.Add(tx);
+        var card = new Border { CornerRadius = new CornerRadius(Ds.RCard), BorderThickness = new Thickness(2), Padding = new Thickness(18, 12), Margin = new Thickness(0, 0, 0, 8), Child = dp, Background = SuCard(on), BorderBrush = on ? ShAcc : ShLine };
+        KPress(card, () => { tickAt = key; press(); });
+        tickCards[key] = card; host.Children.Add(card); return card;
     }
 
     async void ShowGameScan()
@@ -1435,13 +1445,13 @@ public partial class SettingsView : UserControl
         // (copy / move from a program used before: its folder is the one read; the games folder is still empty)
         var dir = (fromKind is "copy" or "move" ? fromPath : gamesBox.Text)?.Trim().TrimEnd('/') ?? ""; int me = ++gameRound; gameScan = null; gameSys.Clear(); gameScanPanel.Children.Clear();
         if (settings || dir == "" || !Directory.Exists(dir) || dir == Paths.Home.TrimEnd('/')) { gameScanBox.IsVisible = false; return; }
-        gameScanBox.IsVisible = true; Text(gameScanPanel, Tr("جاري قراءة مجلد ألعابك…", "Reading your games folder…"), 14, Gray);
+        gameScanBox.IsVisible = true; Text(gameScanPanel, Tr("جاري قراءة مجلد ألعابك…", "Reading your games folder…"), Ds.Small, ShText2, false, "0");
         var r = await Task.Run(() => GameDetect.Scan(dir)); if (me != gameRound) return;
         gameScan = r; gameScanPanel.Children.Clear();
         // (folders with no game in them are left out: EmuDeck makes one for every system it knows, nearly all of them empty)
         var sysList = AllSystems.ToList(); var found = r.Folders.Where(f => f.How is not ("skip" or "empty") && f.Games > 0).ToList();
-        if (found.Count == 0 && r.Loose.Count == 0) { Text(gameScanPanel, Tr("المجلد فاضي: برنامج التثبيت يسوي فيه مجلد لكل جهاز تختاره.", "The folder is empty: the setup makes a folder in it for each system you choose."), 14, Gray); return; }
-        Text(gameScanPanel, Tr("لقيت في مجلد ألعابك (لو جهاز غلط، غيّره من القائمة):", "In your games folder (if a system is wrong, change it in the list):"), 15, White, true, "0,0,0,6");
+        if (found.Count == 0 && r.Loose.Count == 0) { Text(gameScanPanel, Tr("المجلد فاضي: برنامج التثبيت يسوي فيه مجلد لكل جهاز تختاره.", "The folder is empty: the setup makes a folder in it for each system you choose."), Ds.Small, ShText2, false, "0"); return; }
+        Text(gameScanPanel, Tr("لقيت في مجلد ألعابك (لو جهاز غلط، غيّره من القائمة):", "In your games folder (if a system is wrong, change it in the list):"), Ds.Label, ShText, false, "0,0,0,8").FontWeight = Ds.Medium;
         foreach (var f in found)
         {
             gameSys[f.Path] = f.System ?? "";
@@ -1451,7 +1461,7 @@ public partial class SettingsView : UserControl
             DockPanel.SetDock(cb, Dock.Left); row.Children.Add(cb);
             var fp = f.Path; cb.SelectionChanged += (_, _) => { gameSys[fp] = cb.SelectedIndex > 0 ? (string)sysList[cb.SelectedIndex - 1]["id"]! : ""; SetFoundSystems(); };
             var how = f.How switch { "files" => Tr(" · من نوع الملفات", " · from its files"), "mixed" => Tr(" · فيه أكثر من جهاز: ألعابه تحت", " · several systems: its games are below"), _ => "" };
-            row.Children.Add(new TextBlock { Text = $"{f.Name}‎  ({f.Games} {Tr("لعبة", "games")}){how}" + L, Foreground = f.System != null ? White : Amber, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(new TextBlock { Text = $"{f.Name}‎  ({f.Games} {Tr("لعبة", "games")}){how}" + L, FontSize = Ds.Small, Foreground = f.System != null ? ShText : ShAccW, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         }
         if (r.Loose.Count > 0)
         {
@@ -1763,9 +1773,9 @@ public partial class SettingsView : UserControl
                 Text(p, has ? Tr("✓ ملفات MSX موجودة (تجي مع Oasis Play، ما تحتاج تحط شي).", "✓ The MSX files are there (they come with Oasis Play, nothing to put in).")
                             : Tr("ملفات MSX ناقصة. «افحص وصلّح» في «التحديثات والإصلاح» يرجّعها.", "The MSX files are missing. \"Check and fix\" in \"Updates and repair\" brings them back."), 14, has ? Green : Amber, false, "0,10,0,0");
             }
-            // this emulator's games and their files: saves, save states, texture packs, cheats, patches, mods (Setup/GameFilesWindow.cs)
+            // this emulator's games and their files: saves, saved spots, texture packs, cheats, patches, mods (Setup/GameFilesWindow.cs)
             var gsys = e["systems"]!.AsArray().Select(s => (string)s!["id"]!).ToArray();
-            var gb = Btn(Tr($"ألعاب {name} وملفاتها: ملفات الحفظ، حفظ الحالة، حزم الصور، أكواد الغش، الباتشات", $"{name} games and their files: saves, save states, texture packs, cheats, patches"), pad: "12,5,12,5"); gb.HorizontalAlignment = HorizontalAlignment.Left; gb.Margin = T("0,4,0,2"); gb.Content = new TextBlock { Text = gb.Content as string, TextWrapping = TextWrapping.Wrap };   // (it wraps: with a long emulator name the words ran past the window in English)
+            var gb = Btn(Tr($"ألعاب {name} وملفاتها: ملفات الحفظ، الأماكن المحفوظة، حزم الصور، أكواد الغش، الباتشات", $"{name} games and their files: saves, saved spots, texture packs, cheats, patches"), pad: "12,5,12,5"); gb.HorizontalAlignment = HorizontalAlignment.Left; gb.Margin = T("0,4,0,2"); gb.Content = new TextBlock { Text = gb.Content as string, TextWrapping = TextWrapping.Wrap };   // (it wraps: with a long emulator name the words ran past the window in English)
             gb.Click += async (_, _) => await new GameFilesWindow(gsys, name).ShowDialog(Win);
             chips.Children.Insert(1, AsChip(gb, 0xf07b, Tr("ألعابه وملفاتها", "Its games and their files")));
             Text(p, Tr("اللي تغيّره داخل المحاكي يبقى، مثل حزم الرسوميات والدقة. بس أزرار القائمة وملء الشاشة ترجع لإعداداتنا كل مرة، عشان القائمة تشتغل.", "What you change inside the emulator stays, like graphic packs and resolution. Only the menu buttons and full screen go back to our settings each time, so the menu works."), 13, Gray, false, "0,0,0,6");

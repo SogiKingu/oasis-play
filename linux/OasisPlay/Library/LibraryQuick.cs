@@ -15,8 +15,11 @@ public sealed partial class LibraryWindow
     string? ThemeId() => lookNow ?? (Arg("--theme") is { Length: > 0 } t ? t : null);
     static bool TestRun => Offscreen || App.Args.Contains("--shot");
 
+    /// Settings show with choices not saved: asked first (SettingsView.KeepFirst)
+    async void AfterSettings(Action go) { if (!settingsShown || sView == null || await sView.KeepFirst()) go(); }
     /// dark ⇄ light: the same theme in its other look
-    void SwitchLook()
+    void SwitchLook() => AfterSettings(SwitchLookNow);
+    void SwitchLookNow()
     {
         bool toDay = !v.Th.Id.EndsWith("-light");
         var baseId = v.Th.Id.EndsWith("-light") ? v.Th.Id[..^6] : v.Th.Id;
@@ -34,7 +37,8 @@ public sealed partial class LibraryWindow
     }
 
     /// Arabic ⇄ English: the words, the side the screen reads from, the games' descriptions; Settings with them
-    void SwitchLanguage()
+    void SwitchLanguage() => AfterSettings(SwitchLanguageNow);
+    void SwitchLanguageNow()
     {
         var code = Lang.En ? "ar" : "en";
         Lang.Save(Paths.Root, code); Lang.Live(code);

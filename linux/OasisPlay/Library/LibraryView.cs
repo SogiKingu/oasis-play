@@ -77,7 +77,7 @@ public sealed partial class LibraryView : Control
     bool Starts(List<LibGame> games, int i, LibSystem s) => Mixed(s) && i > 0 && i < games.Count && games[i].Group != games[i - 1].Group;
 
     // ---------------- the menu (the window moves the choice in it); the game's page: GamePage.cs
-    public bool MenuOpen; public int MenuSel; public List<string> Menu = new(); public List<bool> MenuOff = new();   // (MenuOff: a line that does nothing here, greyed, so the menu keeps its lines in every view)
+    public bool MenuOpen; public int MenuSel; public List<string> Menu = new(); public List<bool> MenuOff = new(); public string MenuTitle = ""; public int MenuPins;   // (MenuOff: a line that does nothing here, greyed, so the menu keeps its lines in every view)
 
     // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
     public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab, OptArrow, ModOpt, ModOptArrow }
@@ -261,6 +261,7 @@ public sealed partial class LibraryView : Control
         {
             var real = Systems.Where(LibData.Real).ToList();
             var ct = T(Lang.Tr($"{Lang.Games(real.Sum(s => s.Games.Count))} في {Lang.Systems(real.Count)}", $"{Lang.Games(real.Sum(s => s.Games.Count))} on {Lang.Systems(real.Count)}"), fs, Th.Text2, 0, 1, Medium);
+            if (Query != null) ct = T(Query == "" ? Lang.Tr("البحث", "Search") : Lang.Tr("نتايج البحث: ", "Found: ") + LibData.Count(List.Count), fs, Th.Text2, 0, 1, Medium);   // (a search: how many it found)
             dc.DrawText(ct, new Point(Rtl ? x - ct.Width : x, cy - ct.Height / 2)); x += (Rtl ? -1 : 1) * (ct.Width + fs * 0.9);
             if (games) {
             var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.9, Th.Text2, 0, 1, Medium);
@@ -482,21 +483,25 @@ public sealed partial class LibraryView : Control
         // Settings' side bar: the same see-through panel, a line at its edge, the rows' radius and sizes (medium leaning small)
         var panel = S(0, 0, 500, H / U); dc.DrawRectangle(Br(A(Th.Background, 0.94)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, S(499, 0, 1, H / U));
-        Line(dc, Lang.Tr("القائمة", "Menu"), Ds.PageTitle * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
+        Line(dc, MenuTitle != "" ? MenuTitle : Lang.Tr("القائمة", "Menu"), Ds.PageTitle * UT, Th.Text, S(46, 56, 410, 52 * OasisPlay.Library.Theme.DeviceScale), Bold);
         // (more rows than the screen has room for, the player's own bigger size: the list moves with the chosen one)
-        double mk = OasisPlay.Library.Theme.DeviceScale, step = (Ds.RowH + 8) * mk, mTop = 136 * mk, mRoom = H / U - Ds.HintBarH - 16 - mTop, mAll = Menu.Count * step;
-        double mOff = mAll <= mRoom ? 0 : Math.Clamp((MenuSel + 0.5) * step - mRoom / 2, 0, mAll - mRoom);
+        double mk = OasisPlay.Library.Theme.DeviceScale, step = (Ds.RowH + 8) * mk, mTop = 136 * mk, mEnd = H / U - Ds.HintBarH - 16;
+        // the last ones (Settings, Exit) stand at the bottom, always seen; the others move above them
+        int pins = Math.Min(MenuPins, Menu.Count), moving = Menu.Count - pins; double pinTop = mEnd - pins * step + 8 * mk, mRoom = pinTop - (pins > 0 ? 26 * mk : 0) - mTop, mAll = moving * step;
+        double mOff = mAll <= mRoom ? 0 : Math.Clamp((Math.Min(MenuSel, moving - 1) + 0.5) * step - mRoom / 2, 0, mAll - mRoom);
         if (mAll > mRoom)
         {
             // more rows than shown: an arrow where they go on, over the first or under the last (the list just ended there, Exit unseen)
             void MoreSign(double y, bool up) { var pen = new Pen(Br(A(Th.Text, 0.75)), 2.4 * U, lineCap: PenLineCap.Round); double cx = Rtl ? W - 250 * U : 250 * U, h = up ? -4 : 4; var tip = new Point(cx, (y + h) * U); dc.DrawLine(pen, new Point(cx - 11 * U, (y - h) * U), tip); dc.DrawLine(pen, tip, new Point(cx + 11 * U, (y - h) * U)); }
             if (mOff > 1) MoreSign(mTop - 16, true); if (mOff < mAll - mRoom - 1) MoreSign(mTop + mRoom + 8, false);
         }
-        using var mClip = dc.PushClip(mAll <= mRoom ? new Rect(0, 0, W, H) : S(0, mTop - 6, 500, mRoom + 6));
-        for (int i = 0; i < Menu.Count; i++)
+        if (pins > 0) dc.DrawRectangle(Br(A(Th.Text, 0.10)), null, S(46, pinTop - 13 * mk, 408, 1));
+        using (dc.PushClip(mAll <= mRoom ? new Rect(0, 0, W, H) : S(0, mTop - 6, 500, mRoom + 6))) for (int i = 0; i < moving; i++) if (i * step - mOff >= -step && i * step - mOff <= mRoom) MenuRow(i, mTop - mOff + i * step);
+        for (int i = moving; i < Menu.Count; i++) MenuRow(i, pinTop + (i - moving) * step);
+        void MenuRow(int i, double top)
         {
-            double k = mk; bool sel = i == MenuSel; if (i * step - mOff < -step || i * step - mOff > mRoom) continue;
-            var row = S(24, mTop - mOff + i * step, 452, Ds.RowH * k);
+            double k = mk; bool sel = i == MenuSel;
+            var row = S(24, top, 452, Ds.RowH * k);
             bool off = i < MenuOff.Count && MenuOff[i]; sel &= !off;
             if (sel) dc.DrawRectangle(Ds.AccGrad, null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);
             Text(dc, T(Menu[i], Ds.Label * UT, sel ? Ds.AccInkColor : off ? A(Th.Text, 0.32) : Th.Text, row.Width - 52 * U, 1, sel ? Bold : Medium), new Rect(row.X + 26 * U, row.Y, row.Width - 52 * U, row.Height), 0, true);

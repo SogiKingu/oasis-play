@@ -130,14 +130,14 @@ public class GameFilesWindow : Window
         if (g.note != null) T(Pick(g.note), 13, Gray);
         // games with «Select على لوحة اللمس» on (Game settings; on by itself in TOTK, Super Mario Odyssey, Breath of the Wild): our menu is a quick press of Create there
         if (g.emu is "lichii" or "fritchii" or "cemu" or "duckstation" or "pcsx2" && TouchSelOn(g.emu, g.file, $"{g.name} {g.file}"))
-            T(Tr("زر القائمة في هاللعبة: لوحة اللمس صارت زر Select (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Create (أو Share في بلايستيشن 4). هذا بس في الأيادي اللي فيها لوحة لمس، وتقدر تغيّره من «إعدادات اللعبة».", "The menu button in this game: the touchpad is the game's Select (−), and the Oasis Play menu opens with a quick press of Create (or Share on PlayStation 4). Only on controllers with a touchpad; you can change it in Game settings."), 13, Amber, false, "0,6,0,4");
+            T(Tr("زر القائمة في هاللعبة: التاتش باد صار زر Select (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Create (أو Share في بلايستيشن 4). هذا بس في الأيادي اللي فيها تاتش باد، وتقدر تغيّره من «إعدادات اللعبة».", "The menu button in this game: the touchpad is the game's Select (−), and the Oasis Play menu opens with a quick press of Create (or Share on PlayStation 4). Only on controllers with a touchpad; you can change it in Game settings."), 13, Amber, false, "0,6,0,4");
         into = det;
         EmuChoice(g);
 
         var wrap = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; det.Children.Add(wrap);
         void B(string label, Func<Task> act, bool on = true) { var b = Btn(label, pad: "12,6,12,6"); b.Margin = new Thickness(0, 0, 8, 8); b.IsEnabled = on; b.Click += async (_, _) => await act(); wrap.Children.Add(b); }
         B(Tr("ملف الحفظ", "Save"), () => { if (g.saves.Count == 1) OpenSelect(g.saves[0]); else if (g.saves.Count > 1) Open(Path.GetDirectoryName(g.saves[0])!); return Task.CompletedTask; }, g.saves.Count > 0);
-        B(Tr("حفظ الحالة", "Save state"), () => { OpenSelect(g.states.OrderByDescending(File.GetLastWriteTime).First()); return Task.CompletedTask; }, g.states.Count > 0);
+        B(Tr("الأماكن المحفوظة", "Saved spots"), () => { OpenSelect(g.states.OrderByDescending(File.GetLastWriteTime).First()); return Task.CompletedTask; }, g.states.Count > 0);
         B(g.emu == "lichii" ? Tr("المودات وحزم الصور", "Mods and texture packs") : g.emu == "cemu" ? Tr("حزم الرسوميات", "Graphic packs") : Tr("حزم الصور", "Texture packs"), () => { Open(g.textures!); return Task.CompletedTask; }, g.textures != null);
         B(Tr("ملف الغش", "Cheat file"), () =>
         {
@@ -310,11 +310,11 @@ public class GameFilesWindow : Window
         : g.emu != "retroarch" ? null : g.core switch
         {
             "ppsspp" => ("RetroArch (PPSSPP)", new Alt("ppsspp", "PPSSPP", "PPSSPP", Tr("برنامج PPSSPP نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The PPSSPP program itself instead of its copy inside RetroArch, if the game has a problem there."),
-                Tr("ملفات الحفظ، والغش، وحزم الصور: نفس مجلد PSP.", "Saves, cheats and texture packs: the same PSP folder."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.", "Save states (each emulator has its own), and the in-game cheat list."))),
+                Tr("ملفات الحفظ، والغش، وحزم الصور: نفس مجلد PSP.", "Saves, cheats and texture packs: the same PSP folder."), Tr("الأماكن المحفوظة (كل محاكي له أماكنه)، وقائمة الغش داخل اللعبة.", "Saved spots (each emulator has its own), and the in-game cheat list."))),
             "melondsds" => ("RetroArch (melonDS DS)", new Alt("melonds", "melonDS", "melonDS", Tr("برنامج melonDS نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The melonDS program itself instead of its copy inside RetroArch, if the game has a problem there."),
-                Tr("ملف الحفظ: ينتسخ الأحدث للمحاكي اللي تشغّل فيه، كل مرة تشغّل اللعبة.", "The save: the newest is copied for the emulator you play with, each time the game starts."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة.", "Save states (each emulator has its own), and the in-game cheat list."))),
+                Tr("ملف الحفظ: ينتسخ الأحدث للمحاكي اللي تشغّل فيه، كل مرة تشغّل اللعبة.", "The save: the newest is copied for the emulator you play with, each time the game starts."), Tr("الأماكن المحفوظة (كل محاكي له أماكنه)، وقائمة الغش داخل اللعبة.", "Saved spots (each emulator has its own), and the in-game cheat list."))),
             "flycast" => ("RetroArch (Flycast)", new Alt("flycast", "Flycast", "Flycast", Tr("برنامج Flycast نفسه بدل نسخته داخل RetroArch، لو اللعبة فيها مشكلة هناك.", "The Flycast program itself instead of its copy inside RetroArch, if the game has a problem there."),
-                Tr("بطاقة الذاكرة (VMU) وملفات النظام (BIOS): نفس الملفات.", "The memory card (VMU) and the BIOS: the same files."), Tr("حفظ الحالة (كل محاكي له حفظ حالته)، وقائمة الغش داخل اللعبة، وإعدادات الصورة الخاصة باللعبة.", "Save states (each emulator has its own), the in-game cheat list, and the game's own picture settings."))),
+                Tr("بطاقة الذاكرة (VMU) وملفات النظام (BIOS): نفس الملفات.", "The memory card (VMU) and the BIOS: the same files."), Tr("الأماكن المحفوظة (كل محاكي له أماكنه)، وقائمة الغش داخل اللعبة، وإعدادات الصورة الخاصة باللعبة.", "Saved spots (each emulator has its own), the in-game cheat list, and the game's own picture settings."))),
             _ => null
         };
     static string ChoiceFile => Path.Combine(Paths.Root, "Tools", "game-emulators.json");
@@ -357,8 +357,8 @@ public class GameFilesWindow : Window
             }
             SetGameEmu(g, to ? a.id : ""); ix = co.SelectedIndex; note.IsVisible = to;
             st.Text = Tr($"✓ تشتغل الحين بـ {tname}", $"✓ It now starts with {tname}"); st.Foreground = Green;
-            await Msg(Tr($"{g.name} تشتغل الحين بـ {tname} بدل {fname}.\n\nينتقل: {a.moves}\n\nما ينتقل: {a.stays}" + (to ? "" : $"\nحفظ الحالة اللي سويته في {fname} يبقى عنده، ويرجع لك لو رجّعتها له."),
-                $"{g.name} now starts with {tname} instead of {fname}.\n\nMoves over: {a.moves}\n\nDoes not move: {a.stays}" + (to ? "" : $"\nSave states you made in {fname} stay with it, and come back if you switch to it again.")), Tr("المحاكي", "Emulator"));
+            await Msg(Tr($"{g.name} تشتغل الحين بـ {tname} بدل {fname}.\n\nينتقل: {a.moves}\n\nما ينتقل: {a.stays}" + (to ? "" : $"\nالأماكن اللي حفظتها في {fname} تبقى عنده، وترجع لك لو رجّعتها له."),
+                $"{g.name} now starts with {tname} instead of {fname}.\n\nMoves over: {a.moves}\n\nDoes not move: {a.stays}" + (to ? "" : $"\nSpots you saved in {fname} stay with it, and come back if you switch to it again.")), Tr("المحاكي", "Emulator"));
             EmuDone = true;
         };
     }

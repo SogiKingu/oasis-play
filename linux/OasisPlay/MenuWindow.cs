@@ -27,7 +27,7 @@ public class GameSetting
 
     static readonly string[] ResV = { "handheld", "desktop", "high" }, ResN = { "1080p", "1440p", "4K" };
     public static GameSetting Make(string id, string en, string ar, string[] values, string[] namesEn, string[] namesAr) =>
-        new() { Id = id, En = en, Ar = ar, Values = values, OptEn = namesEn.Prepend("Setup").ToArray(), OptAr = namesAr.Prepend("الأساسي").ToArray() };
+        new() { Id = id, En = en, Ar = ar, Values = values, OptEn = namesEn.Prepend("Default").ToArray(), OptAr = namesAr.Prepend("مثل الإعدادات").ToArray() };
 
     /// the settings an emulator has (same list as Launch.ps1 on Windows)
     public static List<GameSetting> For(string emu, string core = "")
@@ -70,13 +70,13 @@ public class GameSetting
         if (emu == "retroarch" && (Flat.Contains(core) || core == "mgba")) l.Add(OnOff("integer", "Sharp pixels", "صورة حادة بالبكسل"));
         if (emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin" && RaSignedIn()) l.Add(OnOff("hardcore", "Hardcore mode", "وضع التحدي (Hardcore)"));
         // the frame counter: ours (any emulator); an old Linux has the emulators' own
-        if (win || FpsCounter.Ready || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الإطارات"));
-        if (TouchSelHas(emu, core)) l.Add(OnOff("touchsel", "Select on the touchpad", "Select على لوحة اللمس"));
+        if (win || FpsCounter.Ready || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الفريمات"));
+        if (TouchSelHas(emu, core)) l.Add(OnOff("touchsel", "Select on the touchpad", "Select على التاتش باد"));
         // the way the menu opens in this game alone, when the one picked in Settings is a press the game needs (Pads.GameMenu)
         l.Add(Make("menubtn", "Menu button", "زر القائمة", MenuWays, new[] { "Home button only", "Both sticks only", "Select + Start only" }, new[] { "زر الهوم بس", "العصاتين بس", "Select وStart بس" }));
         return l;
     }
-    // ---- «Select على لوحة اللمس» (a PlayStation pad's touchpad): the game's Select / "−" on the big touchpad, and Oasis Play's menu on a
+    // ---- «Select على التاتش باد» (a PlayStation pad's touchpad): the game's Select / "−" on the big touchpad, and Oasis Play's menu on a
     // quick press of the small Select (Create / Share) instead. The emulators that can take the touchpad as a button: Lichii, Cemu,
     // DuckStation, PCSX2, and RetroArch's systems with a Select on Windows (its Linux driver does not see the touchpad's click).
     // RPCS3 has no touchpad button to bind; GameCube, N64 and the Sega systems have no Select.
@@ -276,15 +276,15 @@ public partial class MenuWindow : Window
     // same rows, names and hints as the Windows menu (GameLauncher\src\Menu.cs Show)
     static List<MenuRow> GameRows(int slot, bool settingsOn, string settingsHint) => new() {
         new() { Id = "Resume", En = "Resume", Ar = "كمّل اللعب" },
-        new() { Id = "Save", En = "Save State", Ar = "حفظ الحالة", Hint = $"Saves right where you are (slot {slot})|يحفظ مكانك بالضبط (الخانة {slot})" },
-        new() { Id = "Load", En = "Load State", Ar = "تحميل الحالة", Hint = "Goes back to your last Save State|يرجعك لآخر حفظ حالة" },
+        new() { Id = "Save", En = "Save your spot", Ar = "احفظ مكانك", Hint = $"Saves right where you are (slot {slot})|يحفظ مكانك بالضبط (الخانة {slot})" },
+        new() { Id = "Load", En = "Load a saved spot", Ar = "رجّع مكان محفوظ", Hint = "Goes back to the last spot you saved|يرجعك لآخر مكان حفظته" },
         new() { Id = "Slot", En = $"Save Slot: {slot}", Ar = $"خانة الحفظ: {slot}", Hint = "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل" },
         new() { Id = "Rewind", En = "Rewind: hold ✕", Ar = "ترجيع: اضغط مطوّل ✕", Hint = "Hold ✕ to go back in time, let go to play|اضغط ✕ مطوّل ترجع اللعبة لورا، وفكّه تكمل" },
-        new() { Id = "Fast", En = "Frame Unlock on/off", Ar = "فك الفريمات (تسريع)", Hint = "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف" },
+        new() { Id = "Fast", En = "Frame Unlock on/off", Ar = "فك الفريمات", Hint = "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف" },
         new() { Id = "Shot", En = "Screenshot", Ar = "صورة الشاشة" },
         new() { Id = "Cheats", En = "Cheats (0)", Ar = "أكواد الغش (0)", On = false, Hint = NotHere },
-        new() { Id = "Settings", En = "Game Settings", Ar = "إعدادات اللعبة", On = settingsOn, Hint = settingsOn ? "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الإطارات...)" : settingsHint != "" ? settingsHint : NotHere },
-        new() { Id = "Fps", En = "Show FPS on/off", Ar = "إظهار الفريمات" },
+        new() { Id = "Settings", En = "Game Settings", Ar = "إعدادات اللعبة", On = settingsOn, Hint = settingsOn ? "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الفريمات...)" : settingsHint != "" ? settingsHint : NotHere },
+        new() { Id = "Fps", En = "Frame counter on/off", Ar = "عدّاد الفريمات" },
         new() { Id = "Mute", En = "Mute on/off", Ar = "كتم الصوت" },
         new() { Id = "Restart", En = "Restart Game", Ar = "إعادة اللعبة", Hint = "Starts the game from the beginning (unsaved progress is lost)|يبدأ اللعبة من أولها (اللي ما حفظته يروح)" },
         new() { Id = "Close", En = "Close Game", Ar = "إغلاق اللعبة", Hint = "Back to the game list|ترجع لقائمة الألعاب" } };
@@ -487,7 +487,7 @@ public partial class MenuWindow : Window
         menuSel = Math.Max(0, menuRows.FindIndex(r => r.Id == "Settings")); onSettings = true;   // back from it = the "Game Settings" row, like Windows
         acts.Clear();
         var r = settings.Select(s => new MenuRow { Id = s.Id, En = s.En, Ar = s.Ar, Hint = "✕ changes it: " + string.Join(" / ", s.OptEn) + "|✕ يغيّره: " + string.Join(" / ", s.OptAr) }).ToList();
-        r.Add(new MenuRow { En = "Use setup settings", Ar = "استخدم الإعدادات الأساسية", Hint = "Everything back to what you picked in the setup|كل شي يرجع لاختيارك في برنامج التثبيت" }); acts.Add("setup");
+        r.Add(new MenuRow { En = "All to default", Ar = "رجّعها مثل الإعدادات", Hint = "Everything back to what you picked in Settings|كل شي يرجع لاختيارك في الإعدادات" }); acts.Add("setup");
         if (HasStates) { r.Add(new MenuRow { En = "Save for this game & apply", Ar = "احفظ لهاللعبة وطبّق", Hint = "The game restarts with them and puts you back at the same spot|اللعبة تعيد التشغيل فيها وترجعك لنفس مكانك" }); acts.Add("apply"); }
         else
         {

@@ -198,14 +198,15 @@ public sealed partial class LibraryView
             }
             double gw = parts.Sum(p => p.width) + pad * 2 + (parts.Count - 1) * 4;
             var grp = new Rect(Rtl ? col.Right - gw * U : col.X, y, gw * U, tabsH);
-            dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), Math.Max(1, U)), grp, tabsH / 2, tabsH / 2);
+            if (parts.Count > 1) dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), Math.Max(1, U)), grp, tabsH / 2, tabsH / 2);   // (one alone: a heading, nothing to choose)
             for (int i = 0; i < parts.Count; i++)
             {
                 var (t, g, word, width) = parts[i]; bool on = t == tab;
                 var b = new Rect(Rtl ? grp.Right - (x + width) * U : grp.X + x * U, grp.Y + pad * U, width * U, Ds.PillH * U); x += width + 4;
-                if (on) dc.DrawRectangle(Ds.AccGrad, null, b, b.Height / 2, b.Height / 2);
+                // (the open tab: a quiet fill, never the sand gradient: that is Play's alone on this page)
+                if (on && parts.Count > 1) dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, b, b.Height / 2, b.Height / 2);
                 if (on && PageFocus == FocusTabs) Ring(dc, b, b.Height / 2);
-                var color = on ? Ds.AccInkColor : Th.Text2; var ft = T(word, Ds.Button * UT, color, 0, 1, on ? Bold : Medium);
+                var color = on ? Th.Text : Th.Text2; var ft = T(word, Ds.Button * UT, color, 0, 1, on ? Bold : Medium);
                 double isz = Ds.IconM * U, gap = Ds.S3 * U, inner = isz + gap + ft.Width, at = Rtl ? b.Right - (b.Width - inner) / 2 : b.X + (b.Width - inner) / 2;
                 IconAt(dc, g, isz / 1.2, color, new Point(Rtl ? at - isz / 2 : at + isz / 2, b.Center.Y)); at += (Rtl ? -1 : 1) * (isz + gap);
                 dc.DrawText(ft, new Point(Rtl ? at - ft.Width : at, b.Center.Y - ft.Height / 2));
@@ -338,13 +339,14 @@ public sealed partial class LibraryView
                 }
                 continue;
             }
-            // the value between two arrows; for a setting left on "Setup": what Setup is, with a small "Setup" beside it
+            // the value between two arrows. Left as in Settings: the value Settings has (the words «مثل الإعدادات» beside it on the chosen row
+            // only: on every row they said nothing); this game's own: what Settings has beside it
             var val = Lang.En ? row.optEn[row.value] : row.optAr[row.value]; string tag = "";
             if (set)
             {
                 var st = Info!.Settings[i]; int bk = Array.IndexOf(st.Values, Info.Basic[i]); string basic = bk >= 0 ? (Lang.En ? st.OptEn : st.OptAr)[bk + 1] : "";
-                if (st.Value == 0 && basic != "") { val = basic; tag = Lang.Tr("الأساسي", "Setup"); }
-                else if (st.Value > 0 && basic != "") tag = Lang.Tr("الأساسي: ", "Setup: ") + basic;
+                if (st.Value == 0 && basic != "") { val = basic; tag = on ? Lang.Tr("مثل الإعدادات", "Default") : ""; }
+                else if (st.Value > 0 && basic != "") tag = Lang.Tr("في الإعدادات: ", "Default: ") + basic;
             }
             var vt = T(val, Ds.Label * UT, Th.Text, 300 * U, 1, Bold); double aw = 6 * U, ag = 12 * U;
             double vx = Rtl ? endX + aw + ag : endX - aw - ag - vt.Width; dc.DrawText(vt, new Point(vx, cy - vt.Height / 2));
@@ -378,7 +380,7 @@ public sealed partial class LibraryView
             Para(dc, note, Ds.Small * UT, A(Th.Text, 0.72), new Rect(area.X + 12 * U, y + 16 * U, area.Width - 24 * U, 0), 2, Regular, Ds.Small * UT * 1.55);
             y += about;
         }
-        string under = Said != "" ? Said : IsMods(tab) ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «الأساسي» يعني اللي اخترته في الإعدادات.", "Kept for this game only, at once. “Setup” is what you picked in Settings.")
+        string under = Said != "" ? Said : IsMods(tab) ? ModsUnder(n) : set ? Lang.Tr("تنحفظ لهاللعبة بس، على طول. «مثل الإعدادات» يمشي على اختيارك في الإعدادات.", "Kept for this game only, at once. “Default” is what you picked in Settings.")
             : Lang.Tr($"تنحفظ لهاللعبة بس، وتشتغل من أول ما تفتحها. {Info!.CheatVals.Count(v => v > 0)} من {n} شغّالة.", $"Kept for this game only; they work when you start it. {Info!.CheatVals.Count(v => v > 0)} of {n} on.");
         int at0 = last, of = n;   // (a mod: its place in its own section; «أضف مود…» is not one of them)
         if (IsMods(tab)) { var sec = ModNow is { Source: not "add" } sm && !Extra(sm) ? ModList!.Where(m => m.Source != "add" && !Extra(m) && Mine(m) == Mine(sm)).ToList() : new(); at0 = sec.Count == 0 ? -1 : sec.IndexOf(ModNow!); of = sec.Count; }
@@ -656,15 +658,15 @@ public sealed partial class LibraryView
             "rewind" => Lang.Tr("الترجيع: ترجع اللعبة ثواني لورا من القائمة لو غلطت. «إطفاء» يخفّف الشغل على الجهاز شوي.", "Rewind: take the game a few seconds back from the menu when you make a mistake. Off is a little lighter on the PC."),
             "runahead" => Lang.Tr("تقليل تأخير الأزرار: اللعبة تستجيب لضغطتك أسرع بإطار. ينفع للألعاب السريعة، ويزيد الشغل على الجهاز.", "Less input delay: the game answers your press one frame sooner. Good for fast games; more work for the PC."),
             "integer" => Lang.Tr("صورة حادة بالبكسل: تكبّر الصورة أضعاف كاملة فكل البكسلات بنفس الحجم. تطلع حادة، بس يبقى حولها إطار أسود.", "Sharp pixels: the picture grows by whole steps, so every pixel is the same size. Sharp, with a black border around it."),
-            "hardcore" => Lang.Tr("وضع التحدي: الإنجازات تنحسب أعلى، بس ما فيه حفظ حالة ولا ترجيع ولا أكواد غش في هاللعبة.", "Hardcore mode: achievements count for more, but no save states, rewind or cheats in this game."),
+            "hardcore" => Lang.Tr("وضع التحدي: الإنجازات تنحسب أعلى، بس ما فيه حفظ مكان ولا ترجيع ولا أكواد غش في هاللعبة.", "Hardcore mode: achievements count for more, but no save states, rewind or cheats in this game."),
             "screens" => Lang.Tr("شكل الشاشتين: «كبيرة وصغيرة» شاشة كبيرة وجنبها الثانية صغيرة، «فوق وتحت» مثل الجهاز، «جنب بعض» الثنتين بنفس الحجم، و«شاشة وحدة» تبيّن الرئيسية بس.", "Two screens: Big + small puts the other one small beside it, Top and bottom is like the console, Side by side makes them the same size, One screen shows only the main one."),
             "mainscreen" when Info.Core == "azahar" => Lang.Tr("الشاشة الرئيسية: أي شاشة تصير الكبيرة (أو الأولى). وأنت تلعب، ضغطة العصا اليسار (L3) تبدّل بين الشاشتين.", "Main screen: which screen is the big (or first) one. While you play, pressing the left stick (L3) swaps the two."),
             "mainscreen" => Lang.Tr("الشاشة الرئيسية: أي شاشة تصير الكبيرة (أو الأولى). «اللي تحت» تنفع للألعاب اللي أغلبها باللمس.", "Main screen: which screen is the big (or first) one. The bottom one suits games played mostly by touch."),
             "screens2" => Lang.Tr("الشكل الثاني: اضغط العصا اليمين (R3) وأنت تلعب وتنتقل له، واضغطها مرة ثانية وترجع للأول.", "Second layout: press the right stick (R3) while you play to go to it, and again to go back to the first."),
             "mainscreen2" => Lang.Tr("الرئيسية في الشكل الثاني: أي شاشة تصير الكبيرة (أو الأولى) لما تنتقل له بضغطة R3.", "Its main screen: which screen is the big (or first) one in the second layout, the one R3 goes to."),
-            "touchsel" => Lang.Tr("Select على لوحة اللمس: لوحة اللمس الكبيرة تصير زر Select (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Select (Create). بس في الأيادي اللي فيها لوحة لمس.", "Select on the touchpad: the big touchpad becomes the game's Select (−), and the Oasis Play menu opens with a quick press of Select (Create). Only on controllers with a touchpad."),
-            "menubtn" => Lang.Tr("زر القائمة: لو اللعبة تحتاج نفس الضغطة اللي تفتح القائمة، اختر لها طريقة وحدة بس: «العصاتين بس» أو «Select وStart بس» أو «زر الهوم بس». «الأساسي» يمشي على اختيارك في الإعدادات.", "Menu button: does this game need the press that opens the menu? Pick one way only. Setup: your pick in Settings."),
-            "fps" => Lang.Tr("عدّاد الإطارات: رقم صغير في زاوية الشاشة يبيّن سرعة اللعبة وأنت تلعب.", "Frame counter: a small number in a corner showing how fast the game runs while you play."),
+            "touchsel" => Lang.Tr("Select على التاتش باد: التاتش باد الكبير يصير زر Select (−) حق اللعبة، وقائمة Oasis Play تنفتح بضغطة سريعة على Select (Create). بس في الأيادي اللي فيها تاتش باد.", "Select on the touchpad: the big touchpad becomes the game's Select (−), and the Oasis Play menu opens with a quick press of Select (Create). Only on controllers with a touchpad."),
+            "menubtn" => Lang.Tr("زر القائمة: لو اللعبة تحتاج نفس الضغطة اللي تفتح القائمة، اختر لها طريقة وحدة بس: «العصاتين بس» أو «Select وStart بس» أو «زر الهوم بس». «مثل الإعدادات» يمشي على اختيارك في الإعدادات.", "Menu button: does this game need the press that opens the menu? Pick one way only. Default: your pick in Settings."),
+            "fps" => Lang.Tr("عدّاد الفريمات: رقم صغير في زاوية الشاشة يبيّن سرعة اللعبة وأنت تلعب.", "Frame counter: a small number in a corner showing how fast the game runs while you play."),
             _ when s.Values.Contains("lcd") => Lang.Tr("شكل الشاشة: «شاشة LCD» ترسم شبكة شاشة الجهاز المحمول الأصلية، و«بدون» يطلع الصورة صافية.", "Screen look: LCD draws the grid of the handheld's own screen, Off keeps the picture clean."),
             _ when s.Values.Contains("scanlines") => Lang.Tr("شكل الشاشة: يرسم خطوط وانحناءة التلفزيون القديم. «بدون» يطلع الصورة صافية، و«سكان لاين» خطوط بس.", "Screen look: draws the lines and the curve of an old TV. Off keeps the picture clean, Scanlines is the lines only."),
             _ => Lang.Tr("شكل الشاشة: «شاشة CRT» ترسم خطوط وانحناءة التلفزيون القديم، و«بدون» يطلع الصورة صافية.", "Screen look: CRT draws the lines and the curve of an old TV, Off keeps the picture clean."),

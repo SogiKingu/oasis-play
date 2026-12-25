@@ -1,6 +1,6 @@
 // The Desert look (the 2026 redesign): the games in a row of covers, each at its own shape, all standing on one line; the chosen one
 // in the middle of the screen, bigger, in a sand ring with a soft glow and its name over it, the others on both sides of it (his ask,
-// 0.32.0: it was first from the start side). Under the row: Play and the game's buttons,
+// 0.32.0: it was first from the start side). A list long enough to fill the screen goes round: the last ones stand before the first. Under the row: Play and the game's buttons,
 // every one with its word under it (a controller or a child cannot point at a button to read its tip), then the facts and the story.
 // In a list of every device (favourites, multiplayer) each cover carries its device's logo on a white badge on its bottom edge.
 // Behind everything: soft round glints that drift and twinkle (Glitter), drawn from the time alone, so every frame is the same few numbers.
@@ -15,7 +15,10 @@ public sealed partial class LibraryView
     const double RowH = 390, RowGrow = 65, RowGap = 30;
     /// over the covers: the chosen one's name (its pill and the gap); under them: Play and the round buttons, their words, the facts and
     /// two lines of the story (from the covers' bottom line)
-    const double RowOver = 64, RowUnder = 256;
+    const double RowOver = 64, RowUnder = 272, RowStory = 21;
+    /// the row goes round (the last game stands before the first, a thin line between them): only when its covers fill the screen, so no
+    /// game is ever in sight twice
+    public bool RowRound { get; private set; }
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, double> shapes = new();   // a cover's width / height, once its picture was read
 
     double Shape(LibGame g)
@@ -49,19 +52,21 @@ public sealed partial class LibraryView
         double Grow(int i) => Math.Max(0, 1 - Math.Abs(i - GamePos));
         // (a place past the list's end: after a game the view goes to the game's own, shorter list while GamePos still glides from the
         // old place; games[i] there closed Oasis Play at the return from every game played as the last ones of "All")
-        double Wd(int i) => (rh + rg * Grow(i)) * (i >= 0 && i < games.Count ? Shape(games[i]) : 0.75);
         // (on the way from one to the next the middle of the screen is that much of the way from the one's middle to the other's)
-        double x = W / U / 2 - Wd(baseI) / 2 - frac * ((Wd(baseI) + Wd(baseI + 1)) / 2 + rgap);
+        int n = games.Count; double wide = 0, most = 0; for (int i = 0; i < n && wide < W / U + most; i++) { double w = (rh + rg) * Shape(games[i]); most = Math.Max(most, w); wide += rh * Shape(games[i]) + rgap; }
+        RowRound = n > 2 && wide >= W / U + most; int At(int i) => RowRound ? (i % n + n) % n : i;
+        double Wr(int i) => (rh + rg * Grow(i)) * (At(i) is >= 0 and var m && m < n ? Shape(games[m]) : 0.75);
+        double x = W / U / 2 - Wr(baseI) / 2 - frac * ((Wr(baseI) + Wr(baseI + 1)) / 2 + rgap);
         int first = baseI;
-        while (first > 0 && x > 0) { first--; x -= Wd(first) + rgap; }
+        while ((RowRound || first > 0) && x > 0) { first--; x -= Wr(first) + rgap; }
         Rect chosen = default;
-        for (int i = Math.Max(0, first); i < games.Count; i++)
+        for (int at = RowRound ? first : Math.Max(0, first); RowRound || at < n; at++)
         {
-            double grow = Grow(i), h = rh + rg * grow, w = h * Shape(games[i]);
+            int i = At(at); double grow = Grow(at), h = rh + rg * grow, w = h * Shape(games[i]);
             if (x * U > W) break;
             var box = S(x, baseY - h, w, h); var g = games[i]; bool sel = i == Game; Hit(box, HitKind.Game, i);
-            // a divided list: a thin line before a device's first cover
-            if (Mixed(s) && Starts(games, i, s)) dc.DrawRectangle(Br(A(Th.Text2, 0.4)), null, S(x - rgap / 2 - 1, baseY - rh * 0.8, 2, rh * 0.8));
+            // a divided list: a thin line before a device's first cover; a row that goes round: before its first game
+            if (Starts(games, i, s) || RowRound && i == 0) dc.DrawRectangle(Br(A(Th.Text2, 0.4)), null, S(x - rgap / 2 - 1, baseY - rh * 0.8, 2, rh * 0.8));
             if (sel) chosen = box;
             var bmp = Images.Get(g.Cover ?? g.Shot, (int)((RowH + RowGrow) * U * Px));
             double r = Th.Corner * U;
@@ -95,12 +100,15 @@ public sealed partial class LibraryView
         // Play and the game's round buttons (only what this game has), centred under the row; the mouse over one: its name over it
         var info = RowInfo(s, game);
         var buttons = new List<(string glyph, string word, int code)>();
-        if (info?.Settings.Count > 0) buttons.Add(("\uf1de", Lang.Tr("إعدادات", "Settings"), RowSettings));
+        if (info?.Settings.Count > 0) buttons.Add(("\uf1de", Lang.Tr("إعدادات اللعبة", "Game settings"), RowSettings));
         buttons.Add(("\uf005", game.Favorite ? Lang.Tr("شيلها", "Unfavourite") : Lang.Tr("مفضّلة", "Favourite"), Pads.North));
         if (info?.Cheats != null) buttons.Add(("\ue2ca", Lang.Tr("الغش", "Cheats"), RowCheats));
-        if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
-        buttons.Add(("\uf129", Lang.Tr("عنها", "About"), Pads.West));
+        if (info?.Manual != null) buttons.Add(("\uf02d", Lang.Tr("الدليل", "Manual"), RowManual));
+        buttons.Add(("\uf129", Lang.Tr("صفحة اللعبة", "Game page"), Pads.West));
         double bs = Ds.ActionH * U, gap = 30 * U, cy = (baseY + 82) * U;
+        // (the words under them never touch: the space grows with the longest pair, English words are wide)
+        var wide2 = buttons.Select(b => T(b.word, Ds.Body * UT, Th.Text, 0, 1, Bold).Width).ToList();
+        for (int i = 1; i < wide2.Count; i++) gap = Math.Max(gap, (wide2[i - 1] + wide2[i]) / 2 + 18 * UT - bs);
         var playT = T(Lang.Tr("العب", "Play"), Ds.PlayText * UT, Ds.AccInkColor, 0, 1, Bold);
         double playW = Math.Max(190 * U, playT.Width + 110 * U), total = playW + buttons.Count * (bs + gap);
         double cx = (W - total) / 2;
@@ -130,8 +138,9 @@ public sealed partial class LibraryView
         if (factsOn) dc.DrawText(facts, new Point((W - facts.Width) / 2, (baseY + 162) * U));
         if (story && game.Desc != "")
         {
-            var d = T(game.Desc, Ds.Body * UT, A(Th.Text, 0.72), W * 0.56, 2, Regular, TextAlignment.Center, Ds.Body * UT * Ds.LineK);
-            dc.DrawText(d, new Point((W - W * 0.56) / 2, (baseY + 198) * U));
+            double dw = Math.Min(W * 0.66, 1240 * U);
+            var d = T(game.Desc, RowStory * UT, A(Th.Text, 0.8), dw, 2, Regular, TextAlignment.Center, RowStory * UT * 1.5);
+            dc.DrawText(d, new Point((W - dw) / 2, (baseY + 198) * U));
         }
         FocusRing(dc);
     }

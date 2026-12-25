@@ -160,9 +160,9 @@ public class PadCheck : Window
         // 2. the shortcuts while playing: each must light up once
         int s2 = col.Children.Count;
         Section(Tr("٢. جرّب الاختصارات وقت اللعب", "2. Try the shortcuts for playing"), Tr("اضغط كل واحد، ويضيء لما يوصل.", "Press each one; it lights up when it gets through."));
-        KeyRow("save", new[] { "select", "r1" }, Tr("حفظ الحالة", "Save state"), () => Both(Pads.Back, Pads.R1), 0, null);
-        KeyRow("load", new[] { "select", "l1" }, Tr("تحميل الحالة", "Load state"), () => Both(Pads.Back, Pads.L1), 0, null);
-        KeyRow("fast", new[] { "select", "r2" }, Tr("تسريع اللعبة", "Fast forward"), () => Held(Pads.Back) && Trigger(), 0, null);
+        KeyRow("save", new[] { "select", "r1" }, Tr("احفظ مكانك", "Save your spot"), () => Both(Pads.Back, Pads.R1), 0, null);
+        KeyRow("load", new[] { "select", "l1" }, Tr("رجّع مكان محفوظ", "Load a saved spot"), () => Both(Pads.Back, Pads.L1), 0, null);
+        KeyRow("fast", new[] { "select", "r2" }, Tr("فك الفريمات", "Frame Unlock"), () => Held(Pads.Back) && Trigger(), 0, null);
         closeBtn = NavBtn("", ToggleClose);
         KeyRow("close", new[] { "select", "options" }, Tr("قفل اللعبة: ثبّت Select و Start ثانية", "Close the game: hold Select and Start a second"), () => Both(Pads.Back, Pads.Start), Pads.CloseHoldMs, closeBtn);
         // Select + Start for Oasis Play only: RetroArch neither closes the game nor opens its menu with them (shown while they are ours)

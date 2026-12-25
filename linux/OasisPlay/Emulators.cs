@@ -17,11 +17,11 @@ public abstract class Emulator
     protected static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     protected static string OurDir => Paths.Config;
     protected static bool NoAudio => Environment.GetEnvironmentVariable("OASIS_NOAUDIO") == "1";   // test switch (a VM whose sound card stops the emulator)
-    protected static string FpsOn => Paths.FpsOn ? "The frame counter is on: turn it off in Settings|عدّاد الإطارات شغّال، تطفيه من الإعدادات" : "The frame counter is off: turn it on in Settings|عدّاد الإطارات مطفي، تشغّله من الإعدادات";
+    protected static string FpsOn => Paths.FpsOn ? "The frame counter is on: turn it off in Settings|عدّاد الفريمات شغّال، تطفيه من الإعدادات" : "The frame counter is off: turn it on in Settings|عدّاد الفريمات مطفي، تشغّله من الإعدادات";
     protected const string NoRewind = "This emulator has no rewind|المحاكي هذا ما فيه ترجيع";
     protected const string NoMute = "No mute key here: lower the TV volume|ما فيه كتم صوت هنا: نزّل صوت التلفزيون";
     protected const string NoRestart = "Not here: use Close Game, then start it again|مو متوفر هنا: اقفل اللعبة وشغّلها من جديد";
-    protected const string NoStates = "This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ الحالة: احفظ من داخل اللعبة";
+    protected const string NoStates = "This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ المكان: احفظ من داخل اللعبة";
     protected const string NotAvailable = "Not available in this emulator|غير متوفر في هالمحاكي";
     [DllImport("libc", SetLastError = true)] protected static extern int kill(int pid, int sig);
 
@@ -454,7 +454,7 @@ public class MelonDs : KeysEmulator
     public MelonDs()
     {
         PauseKey = "p"; SaveKey = "shift+f1"; LoadKey = "f1"; FastKey = "tab"; RestartKey = "h";
-        Hints["Slot"] = "melonDS here keeps one save state per game|melonDS هنا يحفظ حالة وحدة لكل لعبة"; Hints["Rewind"] = NoRewind; Hints["Mute"] = NoMute;
+        Hints["Slot"] = "melonDS here keeps one save state per game|melonDS هنا يحفظ مكان واحد لكل لعبة"; Hints["Rewind"] = NoRewind; Hints["Mute"] = NoMute;
         Hints["Fps"] = "melonDS has no FPS counter|melonDS ما فيه عداد فريمات"; Hints["Shot"] = "melonDS has no screenshot key|melonDS ما فيه زر صورة شاشة";
     }
     public override void Start(int slot, bool resume = false) { Setup.EmuDirs.SyncDsSave(Rom, standalone: true); Launch(Exe, "-f", Rom); }

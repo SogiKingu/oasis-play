@@ -24,11 +24,13 @@ namespace OasisPlay.Setup;
 public static class Repair
 {
     /// (test: settings --page repair --fix presses "Fix" once the checks show; --fix media: «دوّر وحمّل»)
-    public static Action<string?>? TestFix;
+    public static Action<string?>? TestFix; static Action<string?>? testMedia, testRepair;
     /// the games window reads its lists again (new games, new pictures) once Settings close (LibrarySettings.cs)
     public static Action? ListsChanged;
     /// the page comes to the videos' row ("Look and layout" sends here); before the first check: once its rows are there
     public static Action? ShowVideos;
+    /// to Games and library > covers and videos (SettingsShell.MediaPage)
+    public static Action? ToMedia;
     public record Check(string id, bool ok, string ar, string en, string dAr, string dEn, string? fix);
     static string Tools => Path.Combine(Paths.Root, "Tools");
     static readonly Dictionary<string, string> Flatpaks = new() { ["Dolphin"] = "org.DolphinEmu.dolphin-emu", ["RetroArch"] = "org.libretro.RetroArch" };
@@ -81,9 +83,9 @@ public static class Repair
     /// Oasis Play opens again (Update-OasisPlay.ps1 -Install keeps it staged when a file is in use)
     static bool WinWaitsForRestart => OperatingSystem.IsWindows() && File.Exists(Path.Combine(Paths.Root, "Updates", "oasis-staged", "ready.txt"));
 
-    public static List<Check> Checks(JsonArray catalog)
+    public static List<Check> Checks(JsonArray catalog, bool media = false)
     {
-        var r = OperatingSystem.IsWindows() ? WinChecks() : LinuxChecks(catalog);
+        var r = media ? new() : OperatingSystem.IsWindows() ? WinChecks() : LinuxChecks(catalog);
         // (Windows: repair.ps1 looks at the names only; this one also at the regions and at what is in the files)
         if (OperatingSystem.IsWindows() && r.FindIndex(c => c.id == "bios") is >= 0 and var at) try { r[at] = BiosCheck(catalog, Arr(Installed(), "systems")); } catch (Exception x) { Ui.Log("repair: BIOS: " + x.Message); }
         r.Add(MediaCheck());
@@ -316,7 +318,8 @@ public static class Repair
     /// the Settings page, as the mockup s-6-repair draws it: a box with the last check's headline and "Check again" (and "Fix all" when more
     /// than one thing can be fixed), then one box of rows: a round mark (teal tick or amber "!"), the name and what was found, and "Fix" on
     /// a row that can be fixed here
-    public static StackPanel Page(Dictionary<Control, string> titles, JsonArray catalog)
+    /// media: the page of the covers and the videos instead (Games and library), with those two rows; the other one has a row that leads there
+    public static StackPanel Page(Dictionary<Control, string> titles, JsonArray catalog, bool media = false)
     {
         var p = SettingsView.KitPage(); titles[p] = Tr("افحص وصلّح", "Check and fix");
         var head = SettingsView.KBox(p, pad: new Thickness(26, 20));
@@ -330,7 +333,7 @@ public static class Repair
         List<string> todo = new(); bool shown = false, busy = false, toVideos = false; int left = 0; StackPanel? vrow = null;
         void Top() { if (Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ScrollViewer>(p) is { } sv) sv.Offset = default; }   // (what it is doing shows at the top, over the rows)
         void ToRow() => Avalonia.Threading.DispatcherTimer.RunOnce(() => { vrow?.BringIntoView(new Rect(0, 0, 10, vrow.Bounds.Height + 40)); vrow?.Children.OfType<Border>().FirstOrDefault()?.Focus(); }, TimeSpan.FromMilliseconds(350));
-        ShowVideos = () => { if (vrow != null && !busy) ToRow(); else toVideos = true; };
+        if (media) ShowVideos = () => { if (vrow != null && !busy) ToRow(); else toVideos = true; };
         Border Pill(string text, Action a)
         {
             var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SettingsView.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
@@ -382,14 +385,21 @@ public static class Repair
         {
             // (looked at in the background: Windows runs repair.ps1, Linux asks Flatpak; the page stays free meanwhile)
             busy = true; headline.Text = Tr("جاري الفحص …", "Checking …"); msg.Text = Tr("ثواني ويطلع وش لقينا.", "A few seconds, then what we found shows here."); msg.Foreground = SettingsView.ShText2;
-            List<Check> checks; try { checks = await Task.Run(() => Checks(catalog)); } finally { busy = false; }
+            List<Check> checks; try { checks = await Task.Run(() => media ? Checks(catalog, true) : Checks(catalog)); } finally { busy = false; }
             box.Children.Clear(); bool first = true;
+            // the covers and the videos: a page of their own, one row here that leads there
+            if (!media && checks.FirstOrDefault(c => c.id == "media") is { } mc)
+            {
+                int at = checks.IndexOf(mc); checks.RemoveAll(c => c.id is "media" or "videos");
+                checks.Insert(at, new("tomedia", true, "الأغلفة والفيديوهات", "Covers and videos", mc.dAr.Split(" «")[0] + " دوّر على الناقص والغلط، وجيب فيديوهات ألعابك من برنامج ثاني.", mc.dEn.Split(" «")[0] + " Look for missing and wrong ones, and bring your games' videos from another program.", null));
+            }
             foreach (var c in checks)
             {
                 if (!first) box.Children.Add(new Border { Height = 1, Background = SettingsView.ShLine }); first = false;
                 var dp = new DockPanel { Margin = new Thickness(0, 14) }; box.Children.Add(dp);
                 var mk = Mark(c.ok); DockPanel.SetDock(mk, Dock.Left); dp.Children.Add(mk);
                 if ((!c.ok || c.id == "media") && c.fix != null) { var one = c.fix; var f = Pill(c.id == "media" ? Tr("دوّر وحمّل", "Look and download") : Tr("صلّح", "Fix"), () => Fix1(new() { one })); f.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(f, Dock.Right); dp.Children.Add(f); }
+                if (c.id == "tomedia") { var go = SettingsView.KChip(0xf302, Tr("افتحها", "Open"), () => ToMedia?.Invoke()); go.Margin = new Thickness(20, 0, 0, 0); go.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(go, Dock.Right); dp.Children.Add(go); }
                 if (c.id == "videos")
                 {
                     var two = new StackPanel { Spacing = 10, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(two, Dock.Right); dp.Children.Add(two); vrow = two;
@@ -449,7 +459,7 @@ public static class Repair
                 : !done ? "" : dir == null ? Tr("ما لقينا فيديوهات جديدة لألعابك.", "Found no new videos for your games.")
                 : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختار مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.\u200F", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
             if (!done && !fail) say = (say + Tr(" المساحة ما كفّت للباقي. فضّي مساحة وجرّب مرة ثانية.", " There was no room for the rest. Free some space and try again.")).Trim();
-            if (n > 0 && !Library.Videos.On) say += Tr(" الفيديوهات مطفية على هالجهاز، تشغّلها من «الشكل والواجهة».", " Videos are off on this device: turn them on in \"Look and layout\".");
+            if (n > 0 && !Library.Videos.On) say += Tr(" الفيديوهات مطفية على هالجهاز، تشغّلها من تحت في هالصفحة.", " Videos are off on this device: the switch is below on this page.");
             await Show(say); msg.Foreground = n > 0 && done ? SettingsView.ShTeal : SettingsView.ShAccW;
         }
         async void Fix1(List<string> what)
@@ -486,7 +496,10 @@ public static class Repair
             if (what.Contains("program") && WinWaitsForRestart)   // (Windows: the files in use go in at the next start)
             { msg.Text += Tr(" اقفل Oasis Play وافتحه من جديد عشان تكمل ملفات البرنامج.", " Close Oasis Play and open it again to finish the program's files."); msg.Foreground = SettingsView.ShAccW; }
         }
-        TestFix = async what => { if (!shown) { shown = true; await Show(); } while (busy) await Task.Delay(200); if (what == "media") Fix1(new() { "media" }); else if (what == "videos") Bring(null); else if (what == "pick") PickVideos(); else if (todo.Count > 0) Fix1(todo.ToList()); };
+        Action<string?> test = async what => { if (!shown) { shown = true; await Show(); } while (busy) await Task.Delay(200); if (what == "media") Fix1(new() { "media" }); else if (what == "videos") Bring(null); else if (what == "pick") PickVideos(); else if (todo.Count > 0) Fix1(todo.ToList()); };
+        // (a test: the covers and the videos on their own page)
+        if (media) testMedia = test; else testRepair = test;
+        TestFix = what => { if (what is "media" or "videos" or "pick") { ToMedia?.Invoke(); testMedia?.Invoke(what); } else testRepair?.Invoke(what); };
         // checked the first time the page shows (not when Settings opens)
         p.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && p.IsVisible && !shown) { shown = true; _ = Show(); } };
         p.AttachedToVisualTree += (_, _) => { if (p.IsVisible && !shown) { shown = true; _ = Show(); } };

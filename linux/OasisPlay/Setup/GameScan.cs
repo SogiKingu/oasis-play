@@ -385,7 +385,7 @@ public static class GameScan
                     g.textures = Path.Combine(EmuDirs.CemuData, "graphicPacks"); g.settings = Path.Combine(EmuDirs.CemuData, "gameProfiles", g.id.ToLowerInvariant() + ".ini");
                     var sc = Path.Combine(EmuDirs.CemuCache, "shaderCache"); if (Directory.Exists(sc)) g.cache = Directory.EnumerateFiles(sc, g.id.ToLowerInvariant() + "*", SearchOption.AllDirectories).ToList(); g.playKey = g.id;
                 }
-                g.note = "Wii U has no save states: save inside the game|وي يو ما فيه حفظ حالة: احفظ من داخل اللعبة";
+                g.note = "Wii U has no save states: save inside the game|وي يو ما فيه حفظ مكان: احفظ من داخل اللعبة";
                 break;
             }
             case "lichii":

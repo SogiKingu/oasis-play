@@ -96,9 +96,9 @@ public partial class MenuWindow
             static string One(GameSetting s, bool ar) { var v = ar ? s.OptAr[s.Value] : s.OptEn[s.Value]; return s.Values is ["on", "off"] ? (ar ? s.Ar : s.En) + ": " + v : v; }
             static string Few(List<string> x) => x.Count > 2 ? string.Join(" · ", x.Take(2)) + " +" + (x.Count - 2) : string.Join(" · ", x);
             var on = l.Where(s => s.Value > 0).Select(s => One(s, Rtl)).ToList();
-            gSettings = l.Count == 0 ? "" : on.Count > 0 ? Few(on) : Rtl ? "الأساسي" : "Setup";
+            gSettings = l.Count == 0 ? "" : on.Count > 0 ? Few(on) : Rtl ? "مثل الإعدادات" : "Default";
             var onEn = l.Where(s => s.Value > 0).Select(s => One(s, false)).ToList();
-            gSettingsEn = l.Count == 0 ? "" : onEn.Count > 0 ? Few(onEn) : "Setup"; gChanged = onEn.Count;
+            gSettingsEn = l.Count == 0 ? "" : onEn.Count > 0 ? Few(onEn) : "Default"; gChanged = onEn.Count;
         }
         catch { }
     }
@@ -109,7 +109,7 @@ public partial class MenuWindow
         ["Resume"] = ("Back to game", "ارجع للعبة", "play"), ["Save"] = ("Save your spot", "احفظ مكانك", "save"), ["Load"] = ("Load a saved spot", "رجّع مكان محفوظ", "load"),
         ["Slot"] = ("Save Slot", "خانة الحفظ", "slot"), ["Rewind"] = ("Rewind", "ترجيع", "rewind"), ["Fast"] = ("Frame Unlock", "فك الفريمات", "fast"),
         ["Disc"] = ("Swap disc", "بدّل القرص", "disc"), ["Shot"] = ("Screenshot", "لقطة شاشة", "camera"), ["Cheats"] = ("Cheats", "أكواد الغش", "cheat"), ["Settings"] = ("Game Settings", "إعدادات اللعبة", "gear"),
-        ["Manual"] = ("Game Manual", "دليل اللعبة", "book"), ["Fps"] = ("Show FPS", "اعرض الفريمات", "fps"), ["Mute"] = ("Mute", "اكتم الصوت", "mute"),
+        ["Manual"] = ("Game Manual", "دليل اللعبة", "book"), ["Fps"] = ("Frame counter", "عدّاد الفريمات", "fps"), ["Mute"] = ("Mute", "اكتم الصوت", "mute"),
         ["Restart"] = ("Restart the game", "ابدأ اللعبة من جديد", "restart"), ["Player"] = ("Switch player", "بدّل اللاعب", "player"), ["Close"] = ("Close the game", "اقفل اللعبة", "power"),
     };
     // line pictures on a 24 x 24 grid (drawn, so they stay sharp at any size)
@@ -613,7 +613,7 @@ public partial class MenuWindow
     }
     static Control PageRow(MenuRow r, bool on, double w, double h)
     {
-        bool val = r.ValEn != "", off = r.ValEn is "Off" or "Setup"; var fg = White; var en = on ? Ui.B("#FFC98C") : Dim;
+        bool val = r.ValEn != "", off = r.ValEn is "Off" or "Default"; var fg = White; var en = on ? Ui.B("#FFC98C") : Dim;
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions(val ? Rtl ? "318,*" : "*,318" : "*"), FlowDirection = FlowDirection.LeftToRight };
         // the name: both languages side by side when they fit, else the Arabic over the English
         Control name;

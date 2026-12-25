@@ -158,7 +158,7 @@ public sealed partial class LibraryWindow
                 double k = Math.Min(w / p.Shape, h); pic.Height = k; pic.Width = k * p.Shape; pic.Source = p.Frame; pic.InvalidateVisual();
             };
             sp.Children.Add(L.Tx(Videos.On ? Lang.Tr("يشتغل في «شبكة» و«منصة» و«عجلة» إذا وقفت على اللعبة ثانية.", "It plays in Grid, Stage and Wheel when you stay on the game for a second.")
-                : Lang.Tr("تشغيل الفيديوهات لحالها مطفي على هالجهاز. تشغّله من الإعدادات، الشكل والواجهة.", "Videos playing by themselves are off on this device. Settings, Look and layout turns them on."), Ds.Small, L.Text2, default, true));
+                : Lang.Tr("تشغيل الفيديوهات لحالها مطفي على هالجهاز. تشغّله من الإعدادات، «الألعاب والمكتبة».", "Videos playing by themselves are off on this device. Settings, Games and library turns them on."), Ds.Small, L.Text2, default, true));
         }
         else
         {

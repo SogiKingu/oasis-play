@@ -61,7 +61,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     }
     void MakeSettings()
     {
-        Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / Ds.TopBarH; Setup.SettingsView.RescanGames = Rescan;
+        Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / Ds.TopBarH; Setup.SettingsView.RescanGames = Rescan; Setup.SettingsView.GamesList = () => v.Systems;
         Setup.Repair.ListsChanged = () => Dispatcher.UIThread.Post(() => { foreach (var l in v.Systems) foreach (var g in l.Games) foreach (var f in new[] { g.Cover, g.Shot, g.Title }) Images.Forget(f); reloadWanted = true; TryReload(); });   // (Check and fix's «دوّر وحمّل»: new games and pictures, read once Settings close)
         Setup.SaveJob.Say = (text, bad) => Notify(text, bad, ms: bad ? 0 : 6000); Setup.SaveJob.Ended = Setup.Repair.ListsChanged;   // (a save goes on behind the games)
         Setup.SettingsView.LookChanged = () =>
@@ -166,10 +166,11 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     /// the language or the look changed in Settings: a new view in place, on the same section (no new program, no code again)
     void Setup.ISettingsHost.Rebuild(string section)
     {
-        bool shown = settingsShown; settingsShown = false;
+        bool shown = settingsShown, closed = sView == null; settingsShown = false;
         if (!quickAgain) lookNow = null;   // (Settings > Look picked one: its file from now on, not the quick button's)
         DropSettings(); Lang.Reread(); v.Th = Library.Theme.Load(ThemeId());
         if (shown) Reveal(section != "" ? section : null);
+        else if (closed) { Reload(); v.InvalidateVisual(); }   // (Settings closed by their save just before: the games in the new language and look)
         Ui.Log("library: settings made again in place (language or look)");
     }
 

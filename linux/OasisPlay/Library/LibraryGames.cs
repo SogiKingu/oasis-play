@@ -38,10 +38,10 @@ public sealed partial class LibraryView
     {
         var info = RowInfo(s, game); double from = x;
         var l = new List<(string glyph, string word, int code)>();
-        l.Add(("\uf1de", Lang.Tr("إعدادات", "Settings"), info?.Settings.Count > 0 ? RowSettings : Pads.West));
+        l.Add(("\uf1de", Lang.Tr("إعدادات اللعبة", "Game settings"), info?.Settings.Count > 0 ? RowSettings : Pads.West));
         l.Add(("\uf005", game.Favorite ? Lang.Tr("شيلها", "Unfavourite") : Lang.Tr("مفضّلة", "Favourite"), Pads.North));
         if (info?.Cheats != null) l.Add(("\ue2ca", Lang.Tr("الغش", "Cheats"), RowCheats));
-        if (info?.Manual != null) l.Add(("\uf02d", Lang.Tr("الكتيّب", "Manual"), RowManual));
+        if (info?.Manual != null) l.Add(("\uf02d", Lang.Tr("الدليل", "Manual"), RowManual));
         double ph = Ds.PlayH * big, bs = Ds.ActionH * big, gap = words ? 26 : 14, pw = 190 * big; var play = S(x, y - ph / 2, pw, ph);
         dc.DrawRectangle(Br(A(Ds.AccFrom, 0.25)), null, play.Inflate(5 * U), play.Height / 2 + 5 * U, play.Height / 2 + 5 * U);
         PillButton(dc, play, "\uf04b", Lang.Tr("العب", "Play"), true, false); Hit(play, HitKind.Button, Pads.South); Spot(play, Zone.Buttons, Pads.South, play.Height / 2); x += pw + gap;
@@ -57,6 +57,29 @@ public sealed partial class LibraryView
         return x - gap - from;
     }
 
+    /// a game's picture (or video) over most of the screen from the end side, fading out towards the words and what stands under it (picTop:
+    /// its top, over: where the covers start, to: the room's end)
+    void MeltedPicture(DrawingContext dc, string place, LibGame game, double picTop, double over, double to)
+    {
+        double picW = W / U * 0.70, picH = picW * 9 / 16, room = to - picTop; if (picH < room * 0.8) { picH = room * 0.8; picW = picH * 16 / 9; }
+        var pic = E(0, picTop + Math.Min(0, (over + 60 - picTop - picH) * 0.35), picW, picH);
+        LinearGradientBrush Fade(bool across, params (double at, double a)[] st)
+        {
+            var b = across ? new LinearGradientBrush { StartPoint = new RelativePoint(Rtl ? 1 : 0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(Rtl ? 0 : 1, 0, RelativeUnit.Relative) }
+                : new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };
+            foreach (var (at, a) in st) b.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * a), 0, 0, 0), at)); return b;
+        }
+        double low = Math.Clamp((over - 20 - pic.Y / U) / picH, 0.4, 0.95), from = Math.Max(0, picTop - pic.Y / U) / picH;   // (from: where it comes out from under the bar, never a hard edge there)
+        using (dc.PushClip(new Rect(0, picTop * U, W, H)))
+        using (dc.PushOpacityMask(Fade(true, (0, 0), (0.12, 0.10), (0.42, 0.85), (0.6, 1), (1, 1)), pic))
+        using (dc.PushOpacityMask(Fade(false, (from, 0.0), (from + 0.10, 0.9), (from + 0.18, 1), (Math.Max(from + 0.19, low * 0.7), 1), (low, 0.35), (Math.Min(1, low + 0.12), 0)), pic))
+        {
+            if ((game.Shot ?? game.Title) is { } shot) Faded(dc, place, shot, pic, fill: true);
+            else if (game.Cover is { } cv) using (dc.PushOpacity(0.55)) Faded(dc, place, cv, pic, fill: true);
+            GameVideo(dc, game, pic);
+        }
+    }
+
     // ================= stage
     void GamesStage(DrawingContext dc)
     {
@@ -65,23 +88,7 @@ public sealed partial class LibraryView
         double top = ChipsY + Ds.TopPillH + 14, bottom = Unit - Ds.HintBarH, stripH = Math.Clamp((bottom - top) * 0.21, 120, 200), grow = stripH * 0.25, stripBase = bottom - 30, stripTop = stripBase - stripH - grow;
 
         // ---- the picture: from the end side, fading out towards the words and the covers
-        double picW = cw * 0.70, picH = picW * 9 / 16, picTop = top - 6, room = bottom - picTop; if (picH < room * 0.8) { picH = room * 0.8; picW = picH * 16 / 9; }
-        var pic = E(0, picTop + Math.Min(0, (stripTop + 60 - picTop - picH) * 0.35), picW, picH);
-        LinearGradientBrush Fade(bool across, params (double at, double a)[] st)
-        {
-            var b = across ? new LinearGradientBrush { StartPoint = new RelativePoint(Rtl ? 1 : 0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(Rtl ? 0 : 1, 0, RelativeUnit.Relative) }
-                : new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative) };
-            foreach (var (at, a) in st) b.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * a), 0, 0, 0), at)); return b;
-        }
-        double low = Math.Clamp((stripTop - 20 - pic.Y / U) / picH, 0.4, 0.95);
-        using (dc.PushClip(new Rect(0, picTop * U, W, H)))
-        using (dc.PushOpacityMask(Fade(true, (0, 0), (0.12, 0.10), (0.42, 0.85), (0.6, 1), (1, 1)), pic))
-        using (dc.PushOpacityMask(Fade(false, (0, 0.0), (0.10, 0.9), (0.2, 1), (low * 0.7, 1), (low, 0.35), (Math.Min(1, low + 0.12), 0)), pic))
-        {
-            if ((game.Shot ?? game.Title) is { } shot) Faded(dc, "stage games", shot, pic, fill: true);
-            else if (game.Cover is { } cv) using (dc.PushOpacity(0.55)) Faded(dc, "stage games", cv, pic, fill: true);
-            GameVideo(dc, game, pic);
-        }
+        MeltedPicture(dc, "stage games", game, top - 6, stripTop, bottom);
         TopBar(dc); Chips(dc);
 
         // ---- the words at the start side, in the middle of the room over the covers
@@ -154,7 +161,7 @@ public sealed partial class LibraryView
         var s = Cur!; var games = List; DrewSettled = Settled; var sh = Shelves(); ShelfFollow(); var game = CurGame!; ShelfHits.Clear();
         Backdrop(dc, Th.GamesBackground, Math.Max(Th.GamesDim, 0.4));
         double cw = W / U, top = ChipsY + Ds.TopPillH + 22, bottom = Unit - Ds.HintBarH, m = Ds.Margin + 20, room = bottom - top;
-        double lowH = Math.Clamp(room * 0.17, 100, 180), bigH = sh.Count == 1 ? Math.Clamp(room * 0.52, 210, 520) : Math.Clamp(room * 0.40, 210, 430), head = 40, foot = 34, more = 10;   // (more: over the chosen shelf, whose name is bigger and its cover has the ring)
+        double lowH = Math.Clamp(room * 0.205, 110, 220), bigH = sh.Count == 1 ? Math.Clamp(room * 0.52, 210, 520) : Math.Clamp(room * 0.40, 210, 430), head = 40, foot = 58, more = 10;   // (more: over the chosen shelf, whose name is bigger and its cover has the ring)
         double dt = Math.Clamp((DateTime.Now - shelfDrawn).TotalSeconds, 0, 0.1); shelfDrawn = DateTime.Now; bool move = Ds.MotionNow;
         double Tall(int i) => lowH + (bigH - lowH) * Math.Max(0, 1 - Math.Abs(i - GamePos)); double Up(int i) => head + more * (Tall(i) - lowH) / (bigH - lowH); double Block(int i) => Up(i) + Tall(i) + foot;
         // the shelf before the chosen one whole over it (never a slice of one), no empty band under the last one
@@ -179,7 +186,10 @@ public sealed partial class LibraryView
                 for (int k = Math.Max(0, k0); k < l.Count && x < cw; k++)
                 {
                     double w = Wd(k); var b = S(x, plank - h, w, h); bool sel = on && k == at; Hit(b, HitKind.Game, l[k]); ShelfHits.Add((b, i, k));
-                    double dark = sel ? 1 : on ? 0.8 : 0.62; if (x < m - 2) dark *= 0.55; CoverAt(dc, s, games[l[k]], b, sel, dark); x += w + gap;
+                    double dark = sel ? 1 : on ? 0.9 : 0.8; if (x < m - 2) dark *= 0.55; CoverAt(dc, s, games[l[k]], b, sel, dark);
+                    // (its name under the glass; the chosen one's is in its panel)
+                    if (!sel && x >= m - 2) { var cn = T(Named(games[l[k]]), Ds.Caption * UT, on ? A(Th.Text, 0.86) : Th.Text2, w * U, 1, Medium); dc.DrawText(cn, new Point(b.Center.X - cn.Width / 2, (plank + 15) * U)); }
+                    x += w + gap;
                     if (sel && panW > 40) { ShelfPanel(dc, s, game, x + 6, plank - h, panW, h, f); x += panW + gap + 6; }
                 }
             }
@@ -209,14 +219,15 @@ public sealed partial class LibraryView
         var s = Cur!; var games = List; var game = CurGame!; DrewSettled = Settled; double cw = W / U, top = ChipsY + Ds.TopPillH + 16, bottom = Unit - Ds.HintBarH, cy = (top + bottom) / 2, room = bottom - top;
         Backdrop(dc, Th.GamesBackground, Math.Max(Th.GamesDim, 0.4)); Shade(dc, (0, Day ? 0.5 : 0.7), (0.4, 0.2), (1, Day ? 0.4 : 0.55));
         // ---- the covers on the arc: each one leans a little with the turn, the middle one straight and big
-        double big = Math.Clamp(room * 0.40, 220, 400), small = big * 0.52, gap = 20, cx = Ds.Margin + 60 + big * 0.42;
+        double big = Math.Clamp(room * 0.37, 210, 400), gap = 10, small = Math.Clamp((room - big) / 4 - 1.5 * gap, big * 0.36, big * 0.56),   // (two whole ones over it and two under it)
+            cx = Ds.Margin + 60 + big * 0.42;
         using (dc.PushClip(new Rect(0, (top - 6) * U, W, (room + 6) * U)))
-            foreach (int i in Enumerable.Range((int)Math.Floor(GamePos) - 4, 10).Where(i => i >= 0 && i < games.Count).OrderByDescending(i => Math.Abs(i - GamePos)))
+            foreach (int i in Enumerable.Range((int)Math.Floor(GamePos) - 5, 12).Where(i => i >= 0 && i < games.Count).OrderByDescending(i => Math.Abs(i - GamePos)))
             {
                 double d = i - GamePos, ad = Math.Abs(d), grow = Math.Max(0, 1 - ad), h = small + (big - small) * Ds.Ease(grow), w = h * Shape(games[i]), mw = big * 1.05; if (w > mw) { h *= mw / w; w = mw; }
                 double yc = cy + d * (small + gap) + Math.Sign(d) * Math.Min(ad, 1) * (big - small) / 2, xc = cx + big * 0.10 - Math.Pow(ad, 1.6) * 17; if (yc - h / 2 > bottom || yc + h / 2 < top) continue;
                 var b = S(xc - w / 2, yc - h / 2, w, h); double lean = d * 5.5 * (Rtl ? 1 : -1) * Math.PI / 180; Hit(b, HitKind.Game, i);
-                using (dc.PushTransform(Matrix.CreateTranslation(-b.Center.X, -b.Center.Y) * Matrix.CreateRotation(lean) * Matrix.CreateTranslation(b.Center.X, b.Center.Y))) CoverAt(dc, s, games[i], b, i == Game, ad < 1 ? 1 - ad * 0.25 : Math.Max(0.25, 0.85 - ad * 0.16));
+                using (dc.PushTransform(Matrix.CreateTranslation(-b.Center.X, -b.Center.Y) * Matrix.CreateRotation(lean) * Matrix.CreateTranslation(b.Center.X, b.Center.Y))) CoverAt(dc, s, games[i], b, i == Game, ad < 1 ? 1 - ad * 0.1 : Math.Max(0.55, 0.98 - ad * 0.1));
             }
         // ---- beside it: the picture or the video, then the words under it
         double x0 = cx + big * 0.62 + 70, avail = cw - x0 - Ds.Margin - 30, under = 300, picH = Math.Min(room - under - 40, avail * 9 / 16), picW = picH * 16 / 9;

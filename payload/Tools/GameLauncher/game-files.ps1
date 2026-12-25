@@ -191,7 +191,7 @@ foreach ($s in $systems) {
           $g.saves = @("$d\mlc01\usr\save\00050000\$low") | Where-Object { Test-Path $_ }
           $g.textures = "$d\graphicPacks"; $g.settings = "$d\gameProfiles\$($g.id.ToLowerInvariant()).ini"
           $g.cache = @(Get-ChildItem "$d\shaderCache" -Recurse -File -Filter "$($g.id.ToLowerInvariant())*" -ErrorAction SilentlyContinue | ForEach-Object FullName); $g.playKey = $g.id }
-        $g.note = 'Wii U has no save states: save inside the game|وي يو ما فيه حفظ حالة: احفظ من داخل اللعبة'
+        $g.note = 'Wii U has no save states: save inside the game|وي يو ما فيه حفظ مكان: احفظ من داخل اللعبة'
       }
       'lichii' {
         if ($f.Name -match '\[([0-9A-Fa-f]{16})\]') { $g.id = $Matches[1].ToUpperInvariant() }
