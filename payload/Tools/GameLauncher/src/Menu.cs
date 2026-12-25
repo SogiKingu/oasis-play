@@ -266,6 +266,16 @@ namespace GameLauncher
         public List<Row> Side; public int SideW;   // controller shortcuts, always visible at the left of the menu (En = buttons, Ar = what they do, ValEn = in English)
         public MenuForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; DoubleBuffered = true; BackColor = Color.FromArgb(16, 18, 24); Opacity = 0.95; }
 
+        /// the menu fades in, about 0.2 s of the quarter of a second it waits anyway (the button that opened it is let go meanwhile). Windows
+        /// itself mixes it with the game's picture: nothing is drawn again. Returns the milliseconds it took
+        public int FadeIn(double full)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try { while (sw.ElapsedMilliseconds < 200) { double k = 1 - Math.Pow(1 - sw.ElapsedMilliseconds / 200.0, 3); Opacity = full * k; Thread.Sleep(12); } }
+            finally { Opacity = full; }
+            return (int)sw.ElapsedMilliseconds;
+        }
+
         // the keyboard and the mouse too, for a player with no controller (Pick and Ask read them like the controller's buttons):
         // ↑ ↓ move, Enter / Space choose (✕), Esc / Backspace back (○); the mouse points at a row and a click chooses it
         public int Typed = -1;
@@ -772,8 +782,9 @@ namespace GameLauncher
             form.Side = Shortcuts(m); form.SideW = (int)Math.Min(h * 0.42, scr.Bounds.Width * 0.96 - w); w += form.SideW;
             if (form.Look == "list") form.SetBounds(scr.Bounds.X + (scr.Bounds.Width - w) / 2, scr.Bounds.Y + (scr.Bounds.Height - h) / 2, w, h);
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
+            double full = form.Opacity; bool fade = MenuLook.Motion; if (fade) form.Opacity = 0;   // (drawn unseen first, then it fades in: FadeIn)
             form.Show(); if (keys) { keysFront = form; if (frozen) NtResumeProcess(proc.Handle); try { form.Activate(); QuestionToFront(form, false); } finally { if (frozen) NtSuspendProcess(proc.Handle); } } form.Refresh();
-            Thread.Sleep(250); while (pollButton() >= 0) { } form.TakeTyped();   // drop the press that opened the menu
+            int faded = fade ? form.FadeIn(full) : 0; Thread.Sleep(Math.Max(0, 250 - faded)); while (pollButton() >= 0) { } form.TakeTyped();   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {

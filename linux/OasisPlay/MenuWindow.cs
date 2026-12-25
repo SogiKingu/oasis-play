@@ -348,7 +348,7 @@ public partial class MenuWindow : Window
 
         // a player with no controller (Ctrl+Shift+M, MenuKeyboard.cs): the menu must have the keyboard, not the paused game behind it;
         // asked once more a moment after it shows (a desktop may keep the focus on the game's window at first)
-        timer.Tick += (_, _) => Tick(); Opened += (_, _) => { Pads.Poll(); timer.Start(); Shot.After(this); Activate(); Focus(); DispatcherTimer.RunOnce(() => { if (IsVisible && !IsActive) { Ui.Log("menu: not in front yet, asked again"); Activate(); Focus(); } }, TimeSpan.FromMilliseconds(300)); };
+        timer.Tick += (_, _) => Tick(); Opened += (_, _) => { Pads.Poll(); timer.Start(); ComeIn(); Shot.After(this); Activate(); Focus(); DispatcherTimer.RunOnce(() => { if (IsVisible && !IsActive) { Ui.Log("menu: not in front yet, asked again"); Activate(); Focus(); } }, TimeSpan.FromMilliseconds(300)); };
         Closed += (_, _) => { timer.Stop(); Ui.Log("closed, chosen=" + (Chosen ?? "none")); };
         // the keys on the way in (Tunnel): a part of the menu (its rows' scroller) never takes the arrows, Enter or Esc first
         AddHandler(KeyDownEvent, (object? _, Avalonia.Input.KeyEventArgs e) =>
@@ -361,6 +361,26 @@ public partial class MenuWindow : Window
             else if (k == Avalonia.Input.Key.Left) Press(Pads.Left); else if (k == Avalonia.Input.Key.Right) Press(Pads.Right); else if (k == Avalonia.Input.Key.Enter) Press(Pads.South);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Shot.Away(this); // (offscreen hook)
+    }
+
+    /// the menu comes in as the games screen's own cards do (LibraryMotion.cs): from a little smaller, fading in over Ds.MsUi. Presses count
+    /// meanwhile, and a press draws the menu anew: whatever is in the window now is what moves
+    void ComeIn()
+    {
+        if (!Library.LibraryView.Motion || App.Args.Contains("--shot")) return;
+        var start = TimeSpan.MinValue;
+        void Set(double k)
+        {
+            if (Content is not Control c) return;
+            c.Opacity = k; c.RenderTransformOrigin = RelativePoint.Center; c.RenderTransform = k >= 1 ? null : new ScaleTransform(0.96 + 0.04 * k, 0.96 + 0.04 * k);
+        }
+        void Frame(TimeSpan t)
+        {
+            if (!IsVisible) return;
+            if (start == TimeSpan.MinValue) start = t;
+            double k = (t - start).TotalMilliseconds / Ds.MsUi; Set(Ds.Ease(k)); if (k < 1) RequestAnimationFrame(Frame);
+        }
+        Set(0); RequestAnimationFrame(Frame);
     }
 
     void Header(string en, string ar, string footEn, string footAr)

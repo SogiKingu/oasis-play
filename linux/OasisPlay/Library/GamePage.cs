@@ -110,10 +110,10 @@ public sealed partial class LibraryView
         if (game.Cover is { } c && Images.Get(c, (int)(cov.Width * Px), !Settled) is { } bmp)
         {
             double k = Math.Min(cov.Width / bmp.Size.Width, cov.Height / bmp.Size.Height), bw = bmp.Size.Width * k, bh = bmp.Size.Height * k;
-            var dst = new Rect(cov.Center.X - bw / 2, cov.Y, bw, bh);
+            var dst = pageCover = new Rect(cov.Center.X - bw / 2, cov.Y, bw, bh);
             dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, dst.Translate(new Vector(0, 12 * U)).Inflate(4 * U), cr, cr);
-            using (dc.PushClip(new RoundedRect(dst, cr))) dc.DrawImage(bmp, new Rect(bmp.Size), dst);
-            Mark(dc, game, dst, cr);
+            if (!(moving && go == Go.Page && flying != null))   // (on its way here: LibraryMotion.cs)
+            { using (dc.PushClip(new RoundedRect(dst, cr))) dc.DrawImage(bmp, new Rect(bmp.Size), dst); Mark(dc, game, dst, cr); }
         }
         else
         {

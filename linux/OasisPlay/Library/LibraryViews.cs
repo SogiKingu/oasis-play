@@ -476,7 +476,7 @@ public sealed partial class LibraryWindow
     public void SetLook(string k, bool save = true)
     {
         if (!(LibraryView.Looks.Contains(k) || (LibraryView.Hidden.Contains(k) && Arg("--look") == k)) || v.Systems.Count == 0) return;
-        v.Look = k; v.Area = LibraryView.Zone.Row; v.MenuOpen = false; v.LookAt = DateTime.Now;
+        v.Look = k; v.Area = LibraryView.Zone.Row; v.MenuOpen = false;
         if (save && !Offscreen && !App.Args.Contains("--shot")) try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(LookFile, k); } catch (Exception e) { Ui.Log("library: view: " + e.Message); }
         if (v.Query != null) EndSearch();
         if (v.SystemsLook) { v.InGames = false; v.InPage = false; v.SysZone = 0; }

@@ -82,7 +82,7 @@ public sealed partial class LibraryView : Control
     // ---------------- the mouse: what is where, as drawn last (the window looks a click up here; the last one drawn is on top)
     public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab, OptArrow, ModOpt, ModOptArrow }
     public readonly List<(Rect box, HitKind kind, int i)> Hits = new();
-    void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); }
+    void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); if (kind == HitKind.Game && i == Game && Look != "shelves") coverNow = box; }
     public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }
     /// the keyboard or the mouse was used last (not a controller): the bar shows the keys, and an Exit button
     public bool KeyMode;
@@ -206,7 +206,7 @@ public sealed partial class LibraryView : Control
         if (Empty() is { } state && (NoGames || (InGames && List.Count == 0)))
         { Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); if (!NoGames) Chips(dc); FocusRing(dc); DrawEmpty(dc, state); }
         else if (Systems.Count == 0) { }
-        else if (!InGames) { if (Look == "shelves") SystemsShelves(dc); else if (Look == "wheel") SystemsWheel(dc); else SystemsStage(dc); }   // (the "stage" mockup: Systems.cs; shelves and wheel: LibraryViews.cs)
+        else if (!InGames) Moved(dc, () => Own(dc));
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
@@ -214,18 +214,10 @@ public sealed partial class LibraryView : Control
                 : FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true);
         }
-        else if (InPage) Page(dc);
-        else if (Look == "grid") GamesGrid(dc);   // (the views: LibraryViews.cs)
-        else if (OwnGames) { if (Look == "shelves") GamesShelves(dc); else if (Look == "wheel") GamesWheel(dc); else GamesStage(dc); }   // (LibraryGames.cs)
-        else GamesRow(dc);
-        // another view picked: it comes in from the background colour (Ds.MsUi, eased; nothing with the motion off)
-        if (Ds.MotionNow && (DateTime.Now - LookAt).TotalMilliseconds is var lm and < Ds.MsUi)
-        { dc.DrawRectangle(Br(A(Th.Background, 1 - Ds.Ease(lm / Ds.MsUi))), null, new Rect(0, (Ds.TopBarH + 70) * U, W, H)); MoreFrames = true; }
+        else Moved(dc, () => Own(dc));   // (in its move when it has just come: LibraryMotion.cs)
         DrawOffline(dc);   // (no internet: a line under the top bar)
         if (Pick == null && Alert == null) Tips(dc); else tips.Clear();   // (the labels of the buttons the mouse or the arrows are on, over the chips)
-        if (Alert is { } alert) DrawAlert(dc, alert);   // (a game that did not start: a card over the games)
-        else if (Pick is { } pick) DrawPick(dc, pick);   // («اختر لي لعبة»: LibraryPick.cs)
-        if (MenuOpen) MenuPanel(dc);
+        Cards(dc); MenuMove(dc);
         HelpBar(dc);
         if (!MenuOpen) NoteBar(dc);   // (a notice from the start's jobs: LibraryTop.cs)
         DrawToast(dc);   // (the controller dropped)
@@ -238,8 +230,15 @@ public sealed partial class LibraryView : Control
         Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; RenderMsMax = Math.Max(RenderMsMax, LastRenderMs);
         if (MoreFrames) TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());   // (a ring gliding, a view coming in)
     }
-    /// when the view was changed last (its fade in)
-    public DateTime LookAt;
+    /// what the screen shows of its own: the devices, their games in the view picked, or a game's page
+    void Own(DrawingContext dc)
+    {
+        if (!InGames) { if (Look == "shelves") SystemsShelves(dc); else if (Look == "wheel") SystemsWheel(dc); else SystemsStage(dc); }   // (the "stage" mockup: Systems.cs; shelves and wheel: LibraryViews.cs)
+        else if (InPage) Page(dc);
+        else if (Look == "grid") GamesGrid(dc);   // (the views: LibraryViews.cs)
+        else if (OwnGames) { if (Look == "shelves") GamesShelves(dc); else if (Look == "wheel") GamesWheel(dc); else GamesStage(dc); }   // (LibraryGames.cs)
+        else GamesRow(dc);
+    }
 
     // ================= the bar at the bottom: the controller's buttons (this pad's pictures) and what they do
     public List<(string button, string what)> Help = new();
@@ -477,9 +476,10 @@ public sealed partial class LibraryView : Control
         }
     }
     // ================= the menu (☰): at the start side (Arabic: the right) over a darker screen
-    void MenuPanel(DrawingContext dc)
+    void MenuPanel(DrawingContext dc, double come)
     {
-        dc.DrawRectangle(Br(Color.FromArgb(140, 0, 0, 0)), null, new Rect(0, 0, W, H));
+        dc.DrawRectangle(Br(Color.FromArgb((byte)(140 * come), 0, 0, 0)), null, new Rect(0, 0, W, H));
+        using var slide = dc.PushTransform(Matrix.CreateTranslation((Rtl ? 1 : -1) * 500 * U * (1 - come), 0));
         // Settings' side bar: the same see-through panel, a line at its edge, the rows' radius and sizes (medium leaning small)
         var panel = S(0, 0, 500, H / U); dc.DrawRectangle(Br(A(Th.Background, 0.94)), null, panel); Hit(panel, HitKind.MenuPanel, 0);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, S(499, 0, 1, H / U));

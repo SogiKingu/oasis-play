@@ -47,6 +47,8 @@ namespace GameLauncher
             }
             catch { return false; }
         }
+        /// light motion on (Settings' switch, the games screen's too): no Tools\motion-off.txt
+        public static bool Motion { get { try { return !File.Exists(Path.Combine(ToolsDir(), "motion-off.txt")); } catch { return true; } } }
         static string ToolsDir()
         {
             string gl = Pads.Dir ?? Path.GetDirectoryName(Path.GetDirectoryName(typeof(MenuLook).Assembly.Location));

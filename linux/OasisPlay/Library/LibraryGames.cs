@@ -185,7 +185,7 @@ public sealed partial class LibraryView
                 int k0 = (int)Math.Floor(pos); double fr = pos - k0, x = m + (pos > 0 ? Math.Min(1, pos) * Wd(0) * 0.45 : 0) - fr * (Wd(k0) + gap); while (k0 > 0 && x > 0) { k0--; x -= Wd(k0) + gap; }
                 for (int k = Math.Max(0, k0); k < l.Count && x < cw; k++)
                 {
-                    double w = Wd(k); var b = S(x, plank - h, w, h); bool sel = on && k == at; Hit(b, HitKind.Game, l[k]); ShelfHits.Add((b, i, k));
+                    double w = Wd(k); var b = S(x, plank - h, w, h); bool sel = on && k == at; Hit(b, HitKind.Game, l[k]); if (sel) coverNow = b; ShelfHits.Add((b, i, k));
                     double dark = sel ? 1 : on ? 0.9 : 0.8; if (x < m - 2) dark *= 0.55; CoverAt(dc, s, games[l[k]], b, sel, dark);
                     // (its name under the glass; the chosen one's is in its panel)
                     if (!sel && x >= m - 2) { var cn = T(Named(games[l[k]]), Ds.Caption * UT, on ? A(Th.Text, 0.86) : Th.Text2, w * U, 1, Medium); dc.DrawText(cn, new Point(b.Center.X - cn.Width / 2, (plank + 15) * U)); }

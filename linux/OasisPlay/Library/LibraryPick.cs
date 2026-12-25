@@ -31,7 +31,7 @@ public sealed partial class LibraryView
     void DrawPick(DrawingContext dc, LibGame g)
     {
         Hits.Clear();   // (nothing under the card is clicked or lit; the bar's buttons are drawn after it)
-        dc.DrawRectangle(Br(A(Th.Background, 0.72)), null, new Rect(0, 0, W, H));
+        using var grow = CardIn(dc, 0.72);
         double pad = 34, gap = 30, cvW = 250, cvH = 330, cw = Math.Min(900, W / U - 40), chH = pad * 2 + cvH;
         var card = new Rect((W - cw * U) / 2, Math.Max(10 * U, (H - Ds.HintBarH * U - chH * U) / 2), cw * U, chH * U); PickBox = card;
         dc.DrawRectangle(Br(A(Day ? Colors.White : Color.Parse("#1A1D25"), 0.97)), Ds.Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), card, Ds.RBox * 1.3 * U, Ds.RBox * 1.3 * U);

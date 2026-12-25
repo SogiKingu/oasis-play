@@ -44,6 +44,7 @@ public sealed partial class LibraryView
     /// the mouse over a spot: the same ring, lighter
     void FocusRing(DrawingContext dc)
     {
+        if (moving) return;   // (LibraryMotion.cs: it stands still, drawn after)
         foreach (var (box, zone, code, corner) in Spots)
             if (Hover == 10000 + code && zone == Zone.Top && !(Area == zone && AreaCode == code)) Ring(dc, box, corner, Ds.RingHover);
         if (Area == Zone.Row) { ringTo = default; return; }
@@ -106,6 +107,7 @@ public sealed partial class LibraryView
 
     void TopBar(DrawingContext dc)
     {
+        if (moving) return;
         double bh = Ds.TopBarH, py = (bh - Ds.TopPillH) / 2, ph = Ds.TopPillH, rr = ph / 2 * U;
         var bar = new Rect(0, 0, W, bh * U);
         dc.DrawRectangle(Br(A(Th.Background, 0.55)), null, bar);
@@ -382,6 +384,7 @@ public sealed partial class LibraryView
     readonly Dictionary<int, FormattedText> chipIcons = new(); readonly Dictionary<int, string> chipGlyphs = new();
     void Chips(DrawingContext dc)
     {
+        if (moving) return;
         double y = ChipsY, h = Ds.TopPillH, gap = 6, pad = 18, logoW = 96, logoH = 23, band = 6;
         var items = new List<(int i, double w, FormattedText count, FormattedText? name, string? logo)>();
         for (int i = 0; i < Systems.Count; i++)

@@ -135,7 +135,7 @@ public sealed partial class LibraryView
     /// a card over the games, the games dimmed under it (a game that did not start)
     void DrawAlert(DrawingContext dc, StateCard s)
     {
-        dc.DrawRectangle(Br(A(Th.Background, 0.72)), null, new Rect(0, 0, W, H));
+        using var grow = CardIn(dc, 0.72);
         double cw = 640, pad = 34, inner = cw - pad * 2;
         var t = T(s.Title, Ds.BoxTitle * 1.15 * UT, Th.Text, inner * U, 2, Bold, Rtl ? TextAlignment.Right : TextAlignment.Left);
         var sub = T(s.Sub, Ds.Body * UT, Th.Text2, inner * U, 3, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left);
