@@ -143,7 +143,8 @@ public sealed partial class LibraryWindow
     // ---------------- the start's jobs, once the first frame is on the screen
     void StartJobs()
     {
-        if (!StartMode || jobsStarted) return;
+        if (jobsStarted) return; VideoTipSoon();   // (VideoTip.cs)
+        if (!StartMode) return;
         jobsStarted = true; Timing.Mark("jobs: start");
         // (a game started at once waits for "Who are you?": known now, before its turn comes; the settings guard while it runs; its own
         // saves and its emulator's update are per game, WaitToPlay)

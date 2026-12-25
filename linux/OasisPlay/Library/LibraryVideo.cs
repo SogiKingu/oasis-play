@@ -40,13 +40,14 @@ public static class Videos
         catch (Exception e) { Ui.Log($"videos {sys}: {e.Message}"); }
         return d;
     }
-    static (int at, bool any)? some;
-    /// has any game here a video
-    public static bool Any(IEnumerable<LibSystem> l)
+    static (int at, int n)? some;
+    /// how many of the games' systems' videos there are, and is there any
+    public static int Count(IEnumerable<LibSystem> l)
     {
-        if (some is { } s && s.at == Changes) return s.any;
-        int at = Changes; bool any = l.Where(x => !x.Tile && x.Name != "multiplayer").Any(x => dirs.GetOrAdd(x.Name, Read).Count > 0); some = (at, any); return any;
+        if (some is { } s && s.at == Changes) return s.n;
+        int at = Changes, n = l.Where(LibData.Real).Sum(x => dirs.GetOrAdd(x.Name, Read).Count); some = (at, n); return n;
     }
+    public static bool Any(IEnumerable<LibSystem> l) => Count(l) > 0;
     public static void Forget() { dirs.Clear(); Changes++; }
     public static volatile int Changes;   // (a file that would not play may be another one now: tried again)
 
