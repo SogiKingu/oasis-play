@@ -143,12 +143,19 @@ public sealed partial class LibraryWindow
             Dispatcher.UIThread.Post(() =>
             {
                 coverBusy = false; coverSel = 0;
-                if (ok) { coverDone = new(new() { "covers" }, c.Name, false, null); FindGone(); Pictures(cf); } else findPutFailed = true;
+                if (ok) { coverDone = new(new() { "covers" }, c.Name, false, null); FindGone(); Pictures(cf); FindVideo(cf.sys, cf.rel); } else findPutFailed = true;
                 if (CoverOpen) BuildCover();
                 else { if (!ok) FindGone(); Notify(ok ? Lang.Tr($"{cf.game.Name}: نزل غلاف جديد.", $"{cf.game.Name}: a new cover is in.") : Lang.Tr($"{cf.game.Name}: ما قدرت أكمّل، تأكد من الإنترنت.", $"{cf.game.Name}: couldn't finish, check the internet."), warn: !ok); }
             });
         });
     }
+
+    /// and its video by that name, when the program used before has it (Setup/VideoImport.cs); behind the games
+    void FindVideo(string sys, string rel) => Task.Run(() =>
+    {
+        if (!Setup.VideoImport.Again(sys, rel, Ui.Log)) return;
+        Videos.Forget(); Dispatcher.UIThread.Post(() => v.InvalidateVisual());
+    });
 
     /// up and down between the rows: to the button over or under it, by where it stands in its row
     void CoverRow(int by)
