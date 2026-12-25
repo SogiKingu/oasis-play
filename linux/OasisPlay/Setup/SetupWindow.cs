@@ -51,7 +51,8 @@ public partial class SettingsView : UserControl
     /// the host is done with it (a new one takes its place): its error handler and timers stop
     public void Drop() { dropped = true; if (onError != null) Dispatcher.UIThread.UnhandledException -= onError; onError = null; if (live.TryGetValue(Win, out var v) && v == this) live.Remove(Win); }
     /// a saved Settings (its last page shown): the host makes a new one next time
-    public bool Finished => finished;
+    public bool Finished => finished || thrownAway;
+    bool thrownAway;   // ("Don't save" while leaving: the choices go with the view)
     /// the host's way back (○ / B, Esc in the games window): back a page, or to the games
     public void Back() { if (finished && !settings && !FromGames && !instFailed) { Close(); return; } Guard(HubBack); }   // (the setup's end: "Close")
     /// a section by its key (emus, play, saves, players, look, extras, repair, updates)
@@ -317,11 +318,11 @@ public partial class SettingsView : UserControl
         back = Btn(Tr("رجوع", "Back")); back.Width = 120; back.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; bar.Children.Add(back);
         PadNav.Back = back;   // (○ / B on a controller presses it)
         // from the games screen: "Close" next to "Back to games" closes Settings and the games stay closed (Players.SettingsFromGames reads the mark)
-        quit = Btn(Tr("اقفل", "Close")); quit.Width = 140; quit.IsVisible = false;
+        quit = Btn(Tr("اقفل البرنامج", "Close Oasis Play")); quit.Width = 170; quit.IsVisible = false;
         if (FromGames)
         {
             DockPanel.SetDock(back, Lang.En ? Dock.Left : Dock.Right); quit.HorizontalAlignment = back.HorizontalAlignment; quit.Margin = Lang.En ? new Thickness(12, 0, 0, 0) : new Thickness(0, 0, 12, 0); quit.IsVisible = true; bar.Children.Add(quit);
-            quit.Click += (_, _) => { if (InGames) { host.CloseView(true); return; } try { File.WriteAllText(Players.StayClosedFile, ""); } catch { } Close(); };   // (in the games window: they close too)
+            quit.Click += (_, _) => { Leave(() => { if (InGames) { host.CloseView(true); return; } try { File.WriteAllText(Players.StayClosedFile, ""); } catch { } Close(); }); };   // (in the games window: they close too)
         }
         // Arabic reads from right to left: "Next" / "Save the changes" on the left, "Back" / "Close" on the right, as set above
         // (the window's right-to-left flow had mirrored them back); English: the other way round. As on Windows
@@ -617,7 +618,7 @@ public partial class SettingsView : UserControl
         }
         var lbl = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = Ds.AccInk, VerticalAlignment = VerticalAlignment.Center };
         var add = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = Ds.AccGrad, Padding = new Thickness(20, 0), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = lbl };
-        void Paint() { bool on = steamBox.IsChecked == true; lbl.Text = on ? Tr("✓  ينضاف لما تحفظ", "✓  Added when you save") : Tr("+  أضف", "+  Add"); add.Background = on ? ShAccSoft : Ds.AccGrad; lbl.Foreground = on ? ShAcc : Ds.AccInk; }
+        void Paint() { bool on = steamBox.IsChecked == true; lbl.Text = on ? Tr("✓  ينضاف لما تحفظ", "✓  Added when you save") : Tr("+  أضف", "+  Add"); add.Background = on ? ShAccSoft : Ds.AccGrad; lbl.Foreground = on ? ShAccW : Ds.AccInk; }
         KPress(add, () => steamBox.IsChecked = steamBox.IsChecked != true); steamBox.IsCheckedChanged += (_, _) => Paint(); Paint();
         DockPanel.SetDock(add, Dock.Right); dp.Children.Add(add);
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
@@ -805,7 +806,7 @@ public partial class SettingsView : UserControl
         rootBox.TextChanged += (_, _) => { var nr = rootBox.Text?.Trim() ?? "";
             if (!settings && nr != "" && lastRoot != "" && (gamesBox.Text?.Trim().TrimEnd('/') ?? "") == Path.Combine(lastRoot, "Games").TrimEnd('/')) gamesBox.Text = Path.Combine(nr, "Games");
             if (nr != "") lastRoot = nr; };   // (an emptied box while typing a new one: keeps following)
-        gamesNote = Text(pw, Tr("داخله مجلد لكل جهاز (برنامج التثبيت يسوي الناقص، وأسماءها في الصفحة الجاية).", "It holds a folder for each system (the setup makes the missing ones; their names are on the next page)."), 14, Gray);
+        gamesNote = Text(pw, Tr("داخله مجلد لكل جهاز (برنامج التثبيت يسوي الناقص، وأسماءها في صفحة الأجهزة).", "It holds a folder for each system (the setup makes the missing ones; their names are on the systems' page)."), 14, Gray);
         // Settings: the games of a program used before (GamesFrom.cs): where they come from, and the way back after a copy or a move
         if (settings && GamesFrom.Read(Paths.Root) is { } gf && gf.Source != "")
         {
@@ -1804,8 +1805,8 @@ public partial class SettingsView : UserControl
             void Mark()
             {
                 if (mk == null) return; bool ok = (found.TryGetValue(iid, out var f2) && f2.Count > 0) || Have().ContainsKey(iid);
-                st.Foreground = ok ? ShTeal : req ? ShAcc : ShText2; mk.Background = ok ? P("#262CC4B3", "#1F11998A") : req ? ShAccSoft : ShGlass;
-                Control ic = ok ? FaIcon(0xf00c, 14, ShTeal) : new TextBlock { Text = req ? "!" : "–", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = req ? ShAcc : ShText3 };
+                st.Foreground = ok ? ShTeal : req ? ShAccW : ShText2; mk.Background = ok ? P("#262CC4B3", "#1F11998A") : req ? ShAccSoft : ShGlass;
+                Control ic = ok ? FaIcon(0xf00c, 14, ShTeal) : new TextBlock { Text = req ? "!" : "–", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = req ? ShAccW : ShText3 };
                 ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; mk.Child = ic;
             }
             Show(); Mark();
@@ -1833,7 +1834,7 @@ public partial class SettingsView : UserControl
                     await Msg(Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in."), "RPCN");
                 };
             }
-            else Text(p, Tr("الحساب تسويه بعد التثبيت: من صفحة RPCS3 في برنامج الإعدادات (Oasis Play - Settings).", "You make the account after the install: from the RPCS3 page in the Settings program (Oasis Play - Settings)."), 13, Gray);
+            else Text(p, Tr("الحساب تسويه بعد التثبيت: من صفحة RPCS3 في الإعدادات.", "You make the account after the install: from the RPCS3 page in Settings."), 13, Gray);
         }
         // Lichii: online through Nextendo Network (a free community service in place of Nintendo's); the account is signed in inside Lichii
         // (Settings > Multiplayer > Sign in to Nextendo, in the browser) and kept in ~/.config/lichii/nextendo/<profile>.json
@@ -1857,7 +1858,7 @@ public partial class SettingsView : UserControl
                     await Msg(Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وشغّل Play online through Nextendo، وبعدها اضغط Sign in to Nextendo. ينفتح المتصفح على موقع Nextendo: سوّ حساب مجاني (أكّد إيميلك واربط Discord) أو سجّل دخولك ووافق. لما يكتب Lichii اسمك بدل Not signed in، اقفله.", "Lichii opened. Press the gear button (Settings) at the top, then Multiplayer, turn on Play online through Nextendo, then press Sign in to Nextendo. The browser opens on the Nextendo site: make a free account (confirm your email and link Discord) or sign in and allow it. When Lichii shows your name instead of Not signed in, close it."), "Nextendo");
                 };
             }
-            else Text(p, Tr("تسجيل الدخول بعد التثبيت: من صفحة Lichii في برنامج الإعدادات (Oasis Play - Settings).", "You sign in after the install: from the Lichii page in the Settings program (Oasis Play - Settings)."), 13, Gray);
+            else Text(p, Tr("تسجيل الدخول بعد التثبيت: من صفحة Lichii في الإعدادات.", "You sign in after the install: from the Lichii page in Settings."), 13, Gray);
         }
         // updates, DLC and PSN games: a folder picked here is installed after the emulators
         var uc = id switch

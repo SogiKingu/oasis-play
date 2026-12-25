@@ -82,7 +82,7 @@ public partial class SettingsView
             using (p)
                 try
                 {
-                    if (PlaySkip.IsMatch(p.ProcessName)) continue;
+                    if (PlaySkip.IsMatch(p.ProcessName) || p.ProcessName.Equals("oasis-play", StringComparison.OrdinalIgnoreCase)) continue;   // (another copy of this program too)
                     var path = ImagePath(p.Id); if (path == null) continue;
                     if (path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || path.StartsWith(win, StringComparison.OrdinalIgnoreCase)) continue;
                     long mem = 0; try { mem = p.WorkingSet64; } catch { }

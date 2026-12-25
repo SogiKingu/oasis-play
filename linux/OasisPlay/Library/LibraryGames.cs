@@ -86,10 +86,15 @@ public sealed partial class LibraryView
 
         // ---- the words at the start side, in the middle of the room over the covers
         double infoW = Math.Min(760, cw * 0.38) * U, bandTop = top + 20, bandH = stripTop - 24 - bandTop; var col = new Rect(Rtl ? W - side * U - infoW : side * U, 0, infoW, 0);
-        var over = T(Join("  ·  ", (game.Group ?? game.From ?? s).FullName, Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}")), Ds.Label * UT, Th.Selected, infoW, 1, Bold);
+        var over = T(Join("  ·  ", (game.Group ?? game.From ?? s).FullName, Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}")), Ds.Label * UT, AccText, infoW, 1, Bold);
         var nt = T(Named(game), Ds.Hero * 1.15 * UT, Th.Text, infoW, 1, Bold); double nameH = nt.Height; bool two = false;
-        if (T(Named(game), Ds.Hero * 1.15 * UT, Th.Text, 0, 1, Bold).Width > infoW && bandH > 330) { two = true; nameH *= 2; }
-        double lineH = Ds.Body * UT * 1.7, btnH = Ds.PlayH + 36, fixedH = over.Height + nameH + 14 * U + 34 * U + Ds.S5 * U + btnH * U;
+        double lineH = Ds.Body * UT * 1.7, btnH = Ds.PlayH + 36, wide = T(Named(game), Ds.Hero * 1.15 * UT, Th.Text, 0, 1, Bold).Width;
+        if (wide > infoW)
+        {
+            // (a long name: two lines when they fit, else smaller letters; it was cut at the big sizes)
+            if (bandH > 330 || over.Height + nameH * 2 + (54 + Ds.S5 + btnH) * U <= bandH * U) { two = true; nameH *= 2; } else { nt = T(Named(game), Ds.Hero * 1.15 * UT * Math.Max(0.6, infoW / wide * 0.99), Th.Text, infoW, 1, Bold); nameH = nt.Height; }
+        }
+        double fixedH = over.Height + nameH + 14 * U + 34 * U + Ds.S5 * U + btnH * U;
         int lines = game.Desc == "" ? 0 : Math.Clamp((int)((bandH * U - fixedH - 12 * U) / lineH), 0, 5);
         var story = lines > 0 ? Fit(game.Desc, Ds.Body * UT, infoW, lines, lineH) : ""; double storyH = story == "" ? 0 : (story.Count(c => c == '\n') + 1) * lineH + 12 * U;
         double y = bandTop * U + Math.Max(0, bandH * U - fixedH - storyH) * 0.55;
@@ -221,7 +226,8 @@ public sealed partial class LibraryView
         double total = picH * U + 20 * U + Ds.Hero * UT * 1.35 + 34 * U + storyH + 20 * U + (Ds.PlayH + 34) * U, y = cy * U - total / 2;
         ArtCard(dc, "wheel game", game, S(x, y / U, picW, picH), Ds.RBox * U, false, video: true); y += picH * U + 20 * U; var col = S(x, 0, colW, 0);
         var ct = T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), Ds.Small * UT, Th.Text2, 0, 1, Medium); dc.DrawText(ct, new Point(Rtl ? col.X : col.Right - ct.Width, y + 14 * U));
-        Line(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(Rtl ? col.X + ct.Width + 20 * U : col.X, y, col.Width - ct.Width - 20 * U, 0), Bold); y += Ds.Hero * UT * 1.35;
+        double nameW = col.Width - ct.Width - 20 * U, nk = Math.Clamp(nameW / Math.Max(1, T(Named(game), Ds.Hero * UT, Th.Text, 0, 1, Bold).Width) * 0.99, 0.55, 1);   // (a long name: smaller letters, not cut)
+        Line(dc, Named(game), Ds.Hero * nk * UT, Th.Text, new Rect(Rtl ? col.X + ct.Width + 20 * U : col.X, y + Ds.Hero * UT * (1 - nk) * 0.7, nameW, 0), Bold); y += Ds.Hero * UT * 1.35;
         Line(dc, Join("  ·  ", Mixed(s) || Badged(s) ? (game.Group ?? game.From)?.FullName ?? "" : "", GameFacts(game)), Ds.Tab * UT, Th.Text2, col.WithY(y), Medium); y += 34 * U;
         if (story != "") { Para(dc, story, Ds.Body * UT, A(Th.Text, 0.82), col.WithY(y + 10 * U), 0, Regular, lineH); y += storyH; }
         y += 20 * U; GameButtons(dc, s, game, x, y / U + Ds.PlayH / 2, true);

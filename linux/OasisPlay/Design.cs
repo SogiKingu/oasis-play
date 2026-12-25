@@ -132,6 +132,8 @@ public static class Ds
     /// how far outside the thing the ring sits (design px)
     public const double RingGap = 5;
     /// the ring's colour: the sand on the dark look, a deeper sand on the light one (3:1 or more against the paper)
+    /// the accent for words in the light look
+    public static readonly Color AccTextDay = Color.Parse("#8A4207");
     public static Color RingColor(bool day) => day ? Color.Parse("#B85A0C") : Color.Parse("#FFB062");
     /// the mouse over it: this much of the ring
     public const double RingHover = 0.45;

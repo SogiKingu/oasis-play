@@ -67,7 +67,7 @@ public partial class SettingsView
             sp.Children.Add(new TextBlock { Text = s.Name, FontSize = Ds.Button, FontWeight = Ds.Medium, Foreground = ShText, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = bw - 16 });
             sp.Children.Add(new TextBlock { Text = $"{s.Area.Width} × {s.Area.Height}", FontSize = Ds.Caption, Foreground = ShText2, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight });
             var words = string.Join("  ·  ", new[] { s.Main ? Tr("الرئيسية", "Main") : "", me ? Tr("هنا تلعب", "You play here") : "" }.Where(x => x != ""));
-            if (words != "") sp.Children.Add(new TextBlock { Text = words, FontSize = Ds.Caption, FontWeight = Ds.Medium, Foreground = me ? ShAcc : ShText2, HorizontalAlignment = HorizontalAlignment.Center });
+            if (words != "") sp.Children.Add(new TextBlock { Text = words, FontSize = Ds.Caption, FontWeight = Ds.Medium, Foreground = me ? ShAccW : ShText2, HorizontalAlignment = HorizontalAlignment.Center });
             // (small beside a much bigger one: the words shrink with it, never cut)
             var b = new Border { Width = bw, Height = bh, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(me ? 3 : 1.5), BorderBrush = me ? ShAcc : ShLine, Background = me ? ShAccSoft : ShGlass, Padding = new Thickness(6), Child = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Child = sp } };
             KPress(b, () => pick(s)); b.Focusable = false;   // (the mouse's; the controller has the same choices as pills under it)

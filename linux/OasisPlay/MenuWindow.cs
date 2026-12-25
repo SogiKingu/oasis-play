@@ -434,7 +434,7 @@ public partial class MenuWindow : Window
                 Act?.Invoke("Save"); status = $"Saved to slot {slot}|انحفظت في الخانة {slot}"; Draw();
                 Chosen = "Save"; DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(700)); return;
             }
-            if (rows[sel].Id is "Close" or "Player" && !KeepsSpot()) { OpenClose(rows[sel].Id); return; }
+            if (rows[sel].Id is "Close" or "Player" && !KeepsSpot() || rows[sel].Id == "Restart") { OpenClose(rows[sel].Id); return; }   // (Restart: from the beginning, so it always asks)
             Chosen = rows[sel].Id; Close(); return;
         }
         if (btn != Pads.South && !left && !right) return;
@@ -474,7 +474,7 @@ public partial class MenuWindow : Window
         var why = states ? "What you haven't saved is lost. ○ goes back to the menu to save first|اللي ما حفظته يروح. ارجع بزر ○ للقائمة واحفظ أول"
                          : "What you haven't saved is lost. Save inside the game first|اللي ما حفظته يروح. احفظ من داخل اللعبة أول";
         rows = new() { new() { Id = "Resume", En = "Keep playing", Ar = "كمّل اللعب", Hint = why },
-                       id == "Player" ? new() { Id = id, En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new() { Id = id, En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
+                       id == "Restart" ? new() { Id = id, En = "Restart the game", Ar = "ابدأ اللعبة من جديد", Hint = why } : id == "Player" ? new() { Id = id, En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new() { Id = id, En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
         sel = 0; Header(CloseEn, CloseAr, "✕ Select      ○ Back", "✕ اختيار      ○ رجوع"); Draw();
     }
     const string CloseEn = "Did you save?", CloseAr = "حفظت لعبتك؟";

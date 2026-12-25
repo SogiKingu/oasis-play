@@ -210,7 +210,7 @@ public sealed partial class LibraryView : Control
         else if (List.Count == 0)
         {
             Backdrop(dc, Th.GamesBackground, Th.GamesDim); TopBar(dc); Chips(dc); FocusRing(dc);
-            Text(dc, T(Found != null ? (Query == "" ? Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game's or a system's name") : Lang.Tr("ما لقيت لعبة بهالاسم", "No game by that name"))
+            Text(dc, T(Found != null ? (Query == "" ? Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game's or a system's name") : Lang.Tr("ما لقيت لعبة بهالاسم. جرّب جزء منه بالإنجليزي", "No game by that name. Try a part of it"))
                 : FavOnly ? Lang.Tr("ما عندك مفضلة في هذا الجهاز. اضغط △ على أي لعبة", "No favourites here yet. Press △ on a game")
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true);
         }
@@ -486,6 +486,12 @@ public sealed partial class LibraryView : Control
         // (more rows than the screen has room for, the player's own bigger size: the list moves with the chosen one)
         double mk = OasisPlay.Library.Theme.DeviceScale, step = (Ds.RowH + 8) * mk, mTop = 136 * mk, mRoom = H / U - Ds.HintBarH - 16 - mTop, mAll = Menu.Count * step;
         double mOff = mAll <= mRoom ? 0 : Math.Clamp((MenuSel + 0.5) * step - mRoom / 2, 0, mAll - mRoom);
+        if (mAll > mRoom)
+        {
+            // more rows than shown: an arrow where they go on, over the first or under the last (the list just ended there, Exit unseen)
+            void MoreSign(double y, bool up) { var pen = new Pen(Br(A(Th.Text, 0.75)), 2.4 * U, lineCap: PenLineCap.Round); double cx = Rtl ? W - 250 * U : 250 * U, h = up ? -4 : 4; var tip = new Point(cx, (y + h) * U); dc.DrawLine(pen, new Point(cx - 11 * U, (y - h) * U), tip); dc.DrawLine(pen, tip, new Point(cx + 11 * U, (y - h) * U)); }
+            if (mOff > 1) MoreSign(mTop - 16, true); if (mOff < mAll - mRoom - 1) MoreSign(mTop + mRoom + 8, false);
+        }
         using var mClip = dc.PushClip(mAll <= mRoom ? new Rect(0, 0, W, H) : S(0, mTop - 6, 500, mRoom + 6));
         for (int i = 0; i < Menu.Count; i++)
         {

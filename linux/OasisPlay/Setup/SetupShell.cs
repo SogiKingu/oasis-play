@@ -153,7 +153,7 @@ public partial class SettingsView
             row.Background = on ? ShGlass : Brushes.Transparent;
             cir.Background = on ? ShAcc : done ? P("#1FFFB062", "#14D2711A") : Brushes.Transparent; cir.BorderBrush = on ? ShAcc : done ? P("#55FFB062", "#55D2711A") : ShLine;
             num.Text = done ? char.ConvertFromUtf32(0xf00c) : (i + 1).ToString(); num.FontFamily = done ? IconFont : Ui.Font; num.FontSize = done ? 16 : 18;
-            num.Foreground = on ? ShAccT : done ? ShAcc : ShText3; tt.Foreground = on || done ? ShText : ShText2;
+            num.Foreground = on ? ShAccT : done ? ShAccW : ShText3; tt.Foreground = on || done ? ShText : ShText2;
         }
         var bar = (Control)next.Parent!.Parent!; bar.IsVisible = pages[at] != pWelcome;
         if (pages[at] == pFound) SuFButton();   // (the found page: Next says what it does there)
@@ -182,7 +182,7 @@ public partial class SettingsView
         var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var hd = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }; tx.Children.Add(hd);
         hd.Children.Add(new TextBlock { Text = title, FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
-        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
+        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAccW } });
         if (!string.IsNullOrEmpty(sub)) tx.Children.Add(new TextBlock { Text = sub, FontSize = 16.5, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         var dp = new DockPanel(); DockPanel.SetDock(ring, Dock.Left); dp.Children.Add(ring); dp.Children.Add(tx);
         var card = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2), Padding = new Thickness(24, 14), MinHeight = h > 0 ? h : 78, Margin = new Thickness(0, 0, 0, 12), Child = dp };
@@ -273,7 +273,7 @@ public partial class SettingsView
         var hd = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }; tx.Children.Add(hd);
         hd.Children.Add(new TextBlock { Text = name, FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
         hd.Children.Add(new TextBlock { Text = "‎(" + root.TrimEnd('/', '\\') + (root == "/" ? "/" : "") + ")‎", FontSize = 17, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center });
-        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAcc } });
+        if (badge != null) hd.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = ShAccSoft, Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = badge, FontSize = 14, FontWeight = FontWeight.Medium, Foreground = ShAccW } });
         var used = (double)(total - free) / total;
         var track = new Grid { Width = 420, Height = 8, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0), ColumnDefinitions = new ColumnDefinitions($"{Math.Max(0.01, used)}*,{Math.Max(0.01, 1 - used)}*") };
         var tbg = new Border { CornerRadius = new CornerRadius(4), Background = ShGlass }; Grid.SetColumnSpan(tbg, 2); track.Children.Add(tbg);
@@ -288,7 +288,7 @@ public partial class SettingsView
     static Border SuLink(string text, Action a)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        sp.Children.Add(FaIcon(0xf07c, 15, ShAcc)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShAcc, VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(FaIcon(0xf07c, 15, ShAccW)); sp.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.Medium, Foreground = ShAccW, VerticalAlignment = VerticalAlignment.Center });
         var b = new Border { Child = sp, Padding = new Thickness(4, 6), Margin = new Thickness(0, 0, 0, 26), HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent };
         KPress(b, a); return b;
     }
@@ -562,7 +562,7 @@ public partial class SettingsView
         var head = new DockPanel(); spP.Children.Add(head);
         suStepOf = new TextBlock { FontSize = 18, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(suStepOf, Dock.Right); head.Children.Add(suStepOf);
         var hp = new StackPanel { Orientation = Orientation.Horizontal }; head.Children.Add(hp);
-        suPct = new TextBlock { Text = "0%", FontSize = 64, FontWeight = FontWeight.SemiBold, Foreground = ShAcc, FlowDirection = FlowDirection.LeftToRight }; hp.Children.Add(suPct);
+        suPct = new TextBlock { Text = "0%", FontSize = 64, FontWeight = FontWeight.SemiBold, Foreground = ShAccW, FlowDirection = FlowDirection.LeftToRight }; hp.Children.Add(suPct);
         suNow = new TextBlock { FontSize = 18, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(18, 0, 0, 16), MaxWidth = 700, TextTrimming = TextTrimming.CharacterEllipsis }; hp.Children.Add(suNow);
         suTrack = new Grid { Height = 10, Margin = new Thickness(0, 6, 0, 18), ColumnDefinitions = new ColumnDefinitions("0.01*,100*") };
         var tbg = new Border { CornerRadius = new CornerRadius(5), Background = ShGlass }; Grid.SetColumnSpan(tbg, 2); suTrack.Children.Add(tbg);
@@ -664,5 +664,5 @@ public partial class SettingsView
             if (status.Text?.StartsWith(Tr("صار خطأ", "Something went wrong")) != true) endTitle.Text = Tr("خلصنا، كل شي جاهز", "Done, everything's ready");
         }
     }
-    void SuSideOnly() { var a = at; if (suParts.Count > 0) { for (int i = 0; i < suParts.Count; i++) { var (row, cir, num, tt, _) = suParts[i]; row.Background = Brushes.Transparent; cir.Background = P("#1FFFB062", "#14D2711A"); cir.BorderBrush = P("#55FFB062", "#55D2711A"); num.Text = char.ConvertFromUtf32(0xf00c); num.FontFamily = IconFont; num.FontSize = 16; num.Foreground = ShAcc; tt.Foreground = ShText; } } _ = a; }
+    void SuSideOnly() { var a = at; if (suParts.Count > 0) { for (int i = 0; i < suParts.Count; i++) { var (row, cir, num, tt, _) = suParts[i]; row.Background = Brushes.Transparent; cir.Background = P("#1FFFB062", "#14D2711A"); cir.BorderBrush = P("#55FFB062", "#55D2711A"); num.Text = char.ConvertFromUtf32(0xf00c); num.FontFamily = IconFont; num.FontSize = 16; num.Foreground = ShAccW; tt.Foreground = ShText; } } _ = a; }
 }

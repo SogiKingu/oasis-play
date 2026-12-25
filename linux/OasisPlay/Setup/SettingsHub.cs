@@ -54,9 +54,14 @@ public partial class SettingsView
                 : Tr("فيه خطوة لإعدادات الشاشة والبطارية: وش يصير لما تشبكه على شاشة، وتنبيهات البطارية، والحفظ قبل ما تخلص.", "A step has the screen and battery settings: what happens when you plug in a screen, battery notices, and saving before it runs out."), 14, White, false, "0,0,0,0");
             var wp = (Panel)pWelcome; var idx = langRowCtl != null ? wp.Children.IndexOf(langRowCtl) : -1; wp.Children.Insert(idx < 0 ? wp.Children.Count : idx, box);
         }
-        void What(string s) => Text(p, s, 14, Gray, false, "28,0,0,10");
-        RadioButton R(string group, string text, bool on, string what) { var r = new RadioButton { GroupName = group, Content = new TextBlock { Text = text + L, TextWrapping = TextWrapping.Wrap }, IsChecked = on, FontSize = 16, Margin = T("0,4,0,2") }; p.Children.Add(r); What(what); return r; }
-        CheckBox C(string text, bool on, string what) { var c = new CheckBox { Content = new TextBlock { Text = text + L, TextWrapping = TextWrapping.Wrap }, IsChecked = on, FontSize = 16, Margin = T("0,4,0,2") }; p.Children.Add(c); What(what); return c; }
+        // (the words under a choice belong to it: inside it, so its box holds both and a press on them picks it)
+        Control Both(string t, string w)
+        {
+            var sp = new StackPanel(); sp.Children.Add(new TextBlock { Text = t + L, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.Medium });
+            if (w != "") sp.Children.Add(new TextBlock { Text = w + L, TextWrapping = TextWrapping.Wrap, FontSize = 14, Foreground = Gray, Margin = new Thickness(0, 2, 0, 0) }); return sp;
+        }
+        RadioButton R(string group, string text, bool on, string what) { var r = new RadioButton { GroupName = group, Content = settings ? new TextBlock { Text = text + L } : Both(text, what), Tag = what, IsChecked = on, FontSize = 16, Margin = T("0,4,0,4") }; p.Children.Add(r); return r; }
+        CheckBox C(string text, bool on, string what) { var c = new CheckBox { Content = Both(text, what), IsChecked = on, FontSize = 16, Margin = T("0,4,0,6") }; p.Children.Add(c); return c; }
         Text(p, Tr("لما تشبكه على شاشة أو تلفزيون", "When you plug it into a screen or TV"), 18, White, true, "0,8,0,4");
         R("hhdock", Tr("العب على الشاشة الكبيرة (موصى به)", "Play on the big screen (recommended)"), now.Dock == "screen", Tr("لما تفتح Oasis Play والجهاز شابك على شاشة، شاشة الجهاز تطفى، والقوائم والألعاب تطلع على الشاشة الكبيرة بس، والسويتش يشتغل زي لما يكون في الـDock. ولما تفصل الشاشة، كل شي يرجع لشاشة الجهاز. في وضع الألعاب حق Steam، ‏Steam هو اللي ينقل الصورة.", "When Oasis Play opens with a screen plugged in, the device's own screen goes dark, the menus and games show on the big screen only, and the Switch plays as if in its dock. Unplug the screen and everything goes back to the device. In Steam's Game Mode, Steam moves the picture itself."));
         hhDockKeep = R("hhdock", Tr("لا تغيّر الشاشات", "Don't change the screens"), now.Dock == "keep", Tr("يفتح Oasis Play على الشاشات زي ما هي.", "Oasis Play opens on the screens as they are."));
@@ -298,7 +303,7 @@ public partial class SettingsView
     void OpenFolders() => OpenSection(Tr("المجلدات", "Folders"), new[] { pWhere }, pEmus);
     void OpenStorage() { if (pStorage != null) OpenSection(Tr("المساحة", "Storage"), new[] { pStorage }, pEmus); }
     void ShowHome() { if (shell != null) { OpenHub(sections[0]); return; } Detach(pHome); sv.Content = pHome; sv.Offset = default; inSection = false; UpdateHubBar(); }
-    void HubBack() { if (!inSection || shell != null && secUp != pEmus) Close(); else if (secUp == pEmus) ShowEmus(); else ShowHome(); }
+    void HubBack() { if (!inSection || shell != null && secUp != pEmus) Leave(Close); else if (secUp == pEmus) ShowEmus(); else ShowHome(); }
     void UpdateHubBar()
     {
         steps.IsVisible = false;
@@ -422,8 +427,40 @@ public partial class SettingsView
         var now = Paths.FpsOn ? "on" : "off"; if (openChoices.GetValueOrDefault("fps") == now) return;
         openChoices["fps"] = now; curFps = now == "on"; fpsBox.IsChecked = curFps;
     }
+    /// the choices no install step is given, written by their own pages (SaveFromHub): the handheld page, the menu button, the idle controller
+    string PagesNow() => string.Join("\n", pHandheld != null ? System.Text.Json.JsonSerializer.Serialize(HandheldChoices()) : "", menuSticks?.IsChecked, menuSS?.IsChecked, menuHome?.IsChecked, menuExtra?.IsChecked, padIdle);
+    string openPages = ""; bool leaving;
+    /// out of Settings (○, "Back to games", "Close"): with choices not saved it asks first; "Don't save" throws them away with the view.
+    /// They were dropped without a word before
+    async void Leave(Action go)
+    {
+        if (leaving) return;
+        if (!settings || finished || running || Walking || openRest == null) { go(); return; }
+        leaving = true;
+        try
+        {
+            if (PagesNow() == openPages && await WhatChanged() == Need.Nothing) { go(); return; }
+            int r = await AskSave(); Ui.Log("settings: left with changes: " + (r == 1 ? "saved" : r == 0 ? "not saved" : "stays"));
+            if (r == 1) { await GuardAsync(SaveFromHub); return; }   // (saved: Settings close by themselves; the program stays open, the save may go on behind the games)
+            if (r == 0) { thrownAway = true; go(); }
+        }
+        catch (Exception x) { HubError(x); }
+        finally { leaving = false; }
+    }
+    /// 1 save, 0 don't, -1 stay here (○ / Esc)
+    async Task<int> AskSave()
+    {
+        var d = new Window { Title = Tr("تحفظ التغييرات؟", "Save the changes?"), Width = 540, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false, FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft, FontFamily = Ui.Font };
+        var sp = new StackPanel { Margin = T("22,18,22,18") }; d.Content = sp; int r = -1;
+        Text(sp, Tr("غيّرت إعدادات وما حفظتها.", "You changed settings and haven't saved them."), 16, White, false, "0,0,0,16");
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 }; sp.Children.Add(row);
+        void B(string w, int v, bool main) { var b = Btn(w, main: main); b.MinWidth = 130; b.Click += (_, _) => { r = v; d.Close(); }; row.Children.Add(b); }
+        B(Tr("احفظ", "Save"), 1, true); B(Tr("لا تحفظ", "Don't save"), 0, false); B(Tr("كمّل هنا", "Stay here"), -1, false);
+        OasisTheme(d); InAppDialog.Card(d, d.Title); await d.ShowDialog(Win); return r;
+    }
     void TakeOpenPrint()
     {
+        openPages = PagesNow();
         try { var (s, emus) = BuildSelection(); openChoices = ChoicesOf(s); openRest = RestOf(s, emus); openLong = LongOf(s); openBios = (biosBox.Text ?? "").Trim(); }
         catch (Exception x) { openRest = null; openChoices = null; Ui.Log("settings: what is saved now: " + x.Message + " (the next save runs every step)"); }
     }

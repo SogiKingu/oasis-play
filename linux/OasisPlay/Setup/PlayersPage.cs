@@ -85,7 +85,7 @@ public static class PlayersPage
             passTxt.Text = withCode.Count > 0 ? Tr("مقفلة برمز: " + string.Join("، ", withCode), "Locked with the code of: " + string.Join(", ", withCode))
                 : kid ? Tr("ما فيه رمز مسؤول: الطفل يقدر يفتح الإعدادات ويغيّر وقته. سوّ رمز للمسؤول.", "No admin's code: a child could open Settings and change their time. Make the admin a code.")
                 : Tr("مو مقفلة: ما فيه مسؤول له رمز.", "Not locked: no admin has a code.");
-            passTxt.Foreground = withCode.Count == 0 && kid ? SettingsView.ShAcc : SettingsView.ShText;
+            passTxt.Foreground = withCode.Count == 0 && kid ? SettingsView.ShAccW : SettingsView.ShText;
             SettingsView.ChipText(passSet!).Text =main.code != "" ? Tr($"غيّر رمز {main.name}", $"Change {main.name}'s code") : Tr($"سوّ رمز لـ{main.name}", $"Make {main.name} a code");
         }
         // moving saves: only when every player has their own saves and there are two players here

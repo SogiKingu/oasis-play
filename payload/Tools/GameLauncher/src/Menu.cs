@@ -859,7 +859,14 @@ namespace GameLauncher
                         }
                     case "Fps": if (m.Fps == "@overlay" || m.Fps == "@cemu") FpsOverlay.Toggle(); else tap(m.Fps); done = true; break;   // @cemu: Cemu's own counter, from the next start
                     case "Mute": tap(m.Mute); done = true; break;
-                    case "Restart": form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; break;
+                    case "Restart":   // (from the beginning: it always asks first, as Close does)
+                        {
+                            int r = ClosePage(form, m, "Restart", pollButton);
+                            if (r == 1) { form.Hide(); resume(); Keys2.Tap(m.Restart); done = true; }
+                            else if (r == 0) done = true;   // keep playing
+                            else { form.TitleEn = "Menu"; form.TitleAr = "القائمة"; form.FootEn = "✕ Select      ○ Back"; form.FootAr = "✕ اختيار     ○ رجوع"; form.Rows = rows; form.Sel = ids.IndexOf("Restart"); form.FirstRow = 0; form.Fix(); form.Status = ""; form.Refresh(); }
+                            break;
+                        }
                     case "Player":
                     case "Close":
                         {
@@ -1277,7 +1284,7 @@ namespace GameLauncher
             string why = m.Save != "" ? "What you haven't saved is lost. ○ goes back to the menu to save first|اللي ما حفظته يروح. ارجع بزر ○ للقائمة واحفظ أول"
                                       : "What you haven't saved is lost. Save inside the game first|اللي ما حفظته يروح. احفظ من داخل اللعبة أول";
             var rows = new List<Row> { new Row { En = "Keep playing", Ar = "كمّل اللعب", Hint = why },
-                id == "Player" ? new Row { En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new Row { En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
+                id == "Restart" ? new Row { En = "Restart the game", Ar = "ابدأ اللعبة من جديد", Hint = why } : id == "Player" ? new Row { En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new Row { En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
             form.TitleEn = "Did you save?"; form.TitleAr = "حفظت لعبتك؟"; form.FootEn = "✕ Select      ○ Back"; form.FootAr = "✕ اختيار     ○ رجوع";
             form.Rows = rows; form.Sel = 0; form.FirstRow = 0; form.Status = ""; form.Refresh();
             while (true)

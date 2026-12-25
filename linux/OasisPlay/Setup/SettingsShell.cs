@@ -25,6 +25,8 @@ public partial class SettingsView
     internal static IBrush ShText => P("#F4F1EC", "#1A1D25");
     internal static IBrush ShText2 => P("#B9B2A8", "#4A443D");
     internal static IBrush ShAcc => P("#FFB062", "#E8892F");
+    /// the accent for words (by day a deep burnt orange: the fill's orange was faint on sand and white)
+    internal static IBrush ShAccW => P("#FFB062", "#8A4207");
     internal static IBrush ShAccT => P("#1B1208", "#FFFFFF");
     internal static IBrush ShAccSoft => P("#1FFFB062", "#1FE8892F");
     // the bars over the games' desert: see-through, as the games' own (the side as Settings had it in PowerShell, the bottom as the
@@ -70,7 +72,7 @@ public partial class SettingsView
         sections.RemoveAll(s => s.Key == "repair");
         sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب، والأغلفة والمعلومات، والألعاب الجديدة", "Where the games are, covers and info, new games"), () => new Control[] { pLibrary }));
         sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("فاتح أو داكن، طريقة العرض والأحجام، واللغة", "Light or dark, the view and the sizes, the language"), () => new Control[] { pLookSec }));
-        int ex = sections.FindIndex(s => s.Key == "extras"); if (ex >= 0) sections[ex] = sections[ex] with { Sub = Tr("الإنجازات، وSteam", "Achievements, and Steam") };
+        int ex = sections.FindIndex(s => s.Key == "extras"); if (ex >= 0) sections[ex] = sections[ex] with { Sub = steamHere ? Tr("الإنجازات، وSteam", "Achievements, and Steam") : Tr("الإنجازات", "Achievements") };
         sections.Add(new("repair", 0xf7d9, Tr("التحديثات والإصلاح", "Updates and repair"), Tr($"افحص وصلّح، التحديثات، وعن البرنامج · نسختك {Ver()}", $"Check and fix, updates, about · your version {Ver()}"), () => new Control[] { pRepair!, pUpdates, pAbout }));
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), ClipToBounds = true };
@@ -163,7 +165,7 @@ public partial class SettingsView
     /// "Games": back to the games (from the games screen: Settings close and the games come back; from the desktop: the games screen opens)
     void ToGames()
     {
-        if (InGames) { Close(); return; }   // (the games window: the games come back, from any page)
+        if (InGames) { Leave(Close); return; }   // (the games window: the games come back, from any page)
         if (FromGames) { HubBack(); return; }
         try { var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }; psi.ArgumentList.Add("play"); System.Diagnostics.Process.Start(psi); } catch (Exception e) { Ui.Log("games: " + e.Message); }
     }
@@ -203,7 +205,7 @@ public partial class SettingsView
             b.Background = on ? ShAccSoft : Brushes.Transparent;
             var dp = (DockPanel)b.Child!; var ic = (Border)dp.Children[0]; var tx = (StackPanel)dp.Children[1];
             ic.Background = on ? Ds.AccGrad : ShGlass; ic.Child = Ico(s.Icon, Ds.IconL, on ? Ds.AccInk : ShText2);
-            ((TextBlock)tx.Children[0]).Foreground = on ? ShAcc : ShText;
+            ((TextBlock)tx.Children[0]).Foreground = on ? ShAccW : ShText;
         }
     }
     // ---------------- the controller's parts of the big window (PadNav): the sections' list, the page area (its title's buttons, its tabs,
@@ -549,7 +551,7 @@ public partial class SettingsView
         int top = Top();
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Margin = new Thickness(0, 16, 0, 0) }; row.ColumnDefinitions[0].MaxWidth = 860; bx.Children.Add(row);
         var bar = new ScaleBar(1, Ui.Day) { Minimum = (int)Math.Round(Ds.ScaleMin * 100), Maximum = top, Value = Ds.NowPercent(top) }; row.Children.Add(bar);
-        var val = new TextBlock { FontSize = Ds.Tab * 1.3, FontWeight = FontWeight.Bold, Foreground = ShAcc, MinWidth = 104, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 6, 10, 0) }; Grid.SetColumn(val, 1); row.Children.Add(val);
+        var val = new TextBlock { FontSize = Ds.Tab * 1.3, FontWeight = FontWeight.Bold, Foreground = ShAccW, MinWidth = 104, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 6, 10, 0) }; Grid.SetColumn(val, 1); row.Children.Add(val);
         var back = KChip(0xf2ea, Tr("الحجم الأصلي", "Original size"), () => bar.Value = 100); back.VerticalAlignment = VerticalAlignment.Top; back.Margin = new Thickness(0, 6, 0, 0); Grid.SetColumn(back, 2); row.Children.Add(back);
         // (the shortcut that works everywhere: the panel over the games, a game's page and Settings, SizePanel.cs)
         var hint = Ds.Keys(Tr("▣ يفتحه على أي شاشة وتشوف الحجم وأنت تغيّره", "▣ opens it on any screen, to see the size as you change it"), ShText, ShText2, !Lang.En, 0.9, Tr("[F3] يفتحه على أي شاشة وتشوف الحجم وأنت تغيّره", "[F3] opens it on any screen, to see the size as you change it"));
@@ -610,7 +612,7 @@ public partial class SettingsView
                 if (mk.name != lastMaker)
                 {
                     lastMaker = mk.name;
-                    var h = new TextBlock { Text = mk.name, FontSize = Ds.Small, FontWeight = FontWeight.Bold, Foreground = ShAcc, Margin = new Thickness(0, first ? 6 : 18, 0, 2) };
+                    var h = new TextBlock { Text = mk.name, FontSize = Ds.Small, FontWeight = FontWeight.Bold, Foreground = ShAccW, Margin = new Thickness(0, first ? 6 : 18, 0, 2) };
                     if (!first) box.Children.Add(new Border { Height = 1, Background = ShLine }); box.Children.Add(h); first = true;
                 }
                 string sid = (string)s!["id"]!;
@@ -631,7 +633,7 @@ public partial class SettingsView
                 var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);
                 var pill = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
                     Background = miss.Count > 0 ? P("#26FFB062", "#1FD2711A") : P("#262CC4B3", "#1C11998A"),
-                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = miss.Count > 0 ? ShAcc : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
+                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = miss.Count > 0 ? ShAccW : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
                 DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });
@@ -689,7 +691,7 @@ public partial class SettingsView
             {
                 var host = (Panel)r.Parent!; int i = host.Children.IndexOf(r); var words = (r.Content as string ?? ((TextBlock)r.Content!).Text ?? "").Replace(L, ""); r.Content = null; host.Children.Remove(r);
                 int cut = words.IndexOf(": "); if (cut < 0) cut = words.IndexOf("، ");
-                var tmp = new StackPanel(); var card = KOption(tmp, cut > 0 ? words[..cut] : words, cut > 0 ? words[(cut + 2)..] : "", r);
+                var tmp = new StackPanel(); var card = KOption(tmp, cut > 0 ? words[..cut] : words, cut > 0 ? words[(cut + 2)..] : r.Tag as string ?? "", r);
                 tmp.Children.Remove(card); card.Margin = new Thickness(0, 4, 0, 4); host.Children.Insert(i, card);
             }
             KGroup(rs);

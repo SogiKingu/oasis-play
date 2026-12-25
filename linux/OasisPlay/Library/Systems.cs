@@ -28,6 +28,10 @@ public sealed partial class LibraryView
         "settings" => "", "players" => "", _ => null,
     };
     bool Day => Th.Id.EndsWith("-light");
+    /// words and small signs in the accent: in the light look a deep burnt orange (the theme's own orange on sand was about 1.4 to 1)
+    Color AccText => Day ? Ds.AccTextDay : Th.Selected;
+    /// a panel over the background (the game's page): by day white, its words are dark ink (it had been dark grey under dark words)
+    IBrush PanelFill => Day ? Br(A(Colors.White, 0.72)) : Br(A(Th.Text, 0.04));
 
     /// THE focus ring (Design.cs: Ds.RingW, RingGap, RingColor): a sand line a little outside a box with a soft glow; every chosen thing
     /// of the games window has it (a cover, a tile, a row, a chip, a button). strength under 1: lighter (the mouse over it, or the
@@ -57,7 +61,7 @@ public sealed partial class LibraryView
         if (SysGlyph(s) is { } g)
         {
             double isz = Ds.IconL * big * U, gap = Ds.S2 * big * U, hh = isz + gap + name.Height, y0 = box.Center.Y - hh / 2;
-            IconAt(dc, g, isz / 1.2, strong ? Th.Selected : A(Th.Selected, 0.85), new Point(box.Center.X, y0 + isz / 2));
+            IconAt(dc, g, isz / 1.2, strong ? AccText : A(AccText, 0.85), new Point(box.Center.X, y0 + isz / 2));
             dc.DrawText(name, new Point(box.Center.X - name.Width / 2, y0 + isz + gap));
         }
         else dc.DrawText(name, new Point(box.Center.X - name.Width / 2, box.Center.Y - name.Height / 2));
@@ -127,7 +131,7 @@ public sealed partial class LibraryView
         // the words, about the game chosen under them (his ask, 0.32.0: they were about the console): the console and how many games as a
         // small line, the game's name, its facts and its story (as many lines as the room has). No games: the tile's own words
         double infoW = Math.Min(860, cw - 2 * side - picW - (picW > 0 ? 70 : 0));
-        var over = shown != null ? T(Join("  ·  ", cur.FullName, LibData.Count(cur.Games.Count)), Ds.Label * UT, Th.Selected, infoW * U, 1, Bold) : null;
+        var over = shown != null ? T(Join("  ·  ", cur.FullName, LibData.Count(cur.Games.Count)), Ds.Label * UT, AccText, infoW * U, 1, Bold) : null;
         var meta = shown != null ? GameFacts(shown) : LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
         var story = shown != null ? shown.Desc : cur.Desc != "" ? cur.Desc : cur.Name switch
         {
@@ -180,7 +184,7 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(Br(A(Th.Text, on ? 0.08 : 0.03)), new Pen(Br(A(Th.Text, 0.3)), 1.5 * U, new DashStyle(new double[] { 4, 3 }, 0)), b, r, r);
                 double isz = Ds.IconL * U; var l1 = T(Lang.Tr("كل الألعاب", "All games"), Ds.Label * UT, Th.Text, b.Width - 12 * U, 1, Medium); var l2 = T(LibData.Count(cur.Games.Count), Ds.Caption * UT, Th.Text2, b.Width - 12 * U, 1, Medium);
                 double hh = isz + Ds.S3 * U + l1.Height + l2.Height, yy = b.Center.Y - hh / 2;
-                IconAt(dc, "\uf5fd", isz / 1.2, Th.Selected, new Point(b.Center.X, yy + isz / 2)); yy += isz + Ds.S3 * U;
+                IconAt(dc, "\uf5fd", isz / 1.2, AccText, new Point(b.Center.X, yy + isz / 2)); yy += isz + Ds.S3 * U;
                 dc.DrawText(l1, new Point(b.Center.X - l1.Width / 2, yy)); dc.DrawText(l2, new Point(b.Center.X - l2.Width / 2, yy + l1.Height));
             }
             else
@@ -191,7 +195,7 @@ public sealed partial class LibraryView
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, b, r, r); Text(dc, T(Named(g), Ds.Small * UT, Th.Text, b.Width - 20 * U, 3, Medium, TextAlignment.Center), b, 1, true); }
                 Mark(dc, g, b, r);
                 if (g.Favorite) Star(dc, new Point(Rtl ? b.X + 22 * U : b.Right - 22 * U, b.Bottom - 22 * U), 12 * U);
-                var nm = T(Named(g), Ds.Small * UT, on ? Th.Selected : Th.Text2, b.Width, 1, on ? Bold : Medium);
+                var nm = T(Named(g), Ds.Small * UT, on ? AccText : Th.Text2, b.Width, 1, on ? Bold : Medium);
                 Text(dc, nm, new Rect(b.X, b.Bottom + 10 * U, b.Width, 26 * U));
             }
             if (on) Ring(dc, b, r);

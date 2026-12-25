@@ -78,7 +78,7 @@ public partial class SettingsView
         var a = App.Args; int k = Array.IndexOf(a, "--found"); var st = k >= 0 && k + 1 < a.Length && !a[k + 1].StartsWith("--") ? a[k + 1] : "";
         if (st == "work") { SuFWork(); fMsg.Text = Tr("جاري نسخ ملفات Oasis Play …", "Copying Oasis Play's files …"); }
         else if (st == "done") SuFDone(true, new() { Tr("• ملفات النظام (BIOS) للبلايستيشن 2: ناقصة. حطها في مجلد BIOS\\PS2.", "• PlayStation 2 BIOS: missing. Put it in the BIOS\\PS2 folder.") });
-        else if (st == "running") { fMsg.Text = Tr("Oasis Play مفتوح الحين (oasis-play). اقفله أول، وبعدين اضغط مرة ثانية.", "Oasis Play is open now (oasis-play). Close it first, then press again.") + (Lang.En ? "" : R); fMsg.Foreground = ShAcc; fMsg.IsVisible = true; }
+        else if (st == "running") { fMsg.Text = Tr("Oasis Play مفتوح الحين (oasis-play). اقفله أول، وبعدين اضغط مرة ثانية.", "Oasis Play is open now (oasis-play). Close it first, then press again.") + (Lang.En ? "" : R); fMsg.Foreground = ShAccW; fMsg.IsVisible = true; }
         else if (st == "new") { fPick = "new"; SuFCards(); _ = SuFNext(); }
         else if (a.Contains("--found-press")) _ = SuFNext();   // (a test: "Update and repair" pressed; the real work runs)
     }
@@ -129,7 +129,7 @@ public partial class SettingsView
             if (!fChosen) return true;
             var root = fCur.root;
             var open = await Task.Run(() => OperatingSystem.IsWindows() ? WinSetup.Running(root) : FoundWindow.Running(root));
-            if (open.Count > 0) { fMsg.Text = Tr($"Oasis Play مفتوح الحين ({string.Join("، ", open)}). اقفله أول، وبعدين اضغط مرة ثانية.", $"Oasis Play is open now ({string.Join(", ", open)}). Close it first, then press again.") + (Lang.En ? "" : R); fMsg.Foreground = ShAcc; fMsg.IsVisible = true; return true; }
+            if (open.Count > 0) { fMsg.Text = Tr($"Oasis Play مفتوح الحين ({string.Join("، ", open)}). اقفله أول، وبعدين اضغط مرة ثانية.", $"Oasis Play is open now ({string.Join(", ", open)}). Close it first, then press again.") + (Lang.En ? "" : R); fMsg.Foreground = ShAccW; fMsg.IsVisible = true; return true; }
             SuFWork();
             bool older = fOlder; var mine = fNew; var cat = catalog;
             void Say(string en, string ar) => Dispatcher.UIThread.Post(() => fMsg.Text = (Lang.En ? en : ar) + " …");
@@ -160,7 +160,7 @@ public partial class SettingsView
         fLead.Text = (now != "" ? Tr($"النسخة {now}، في {FPath(fCur.root)}", $"Version {now}, in {fCur.root}") : FPath(fCur.root)) + (Lang.En ? "" : R);
         fMsg.Text = (ok ? Tr("كل شي تمام. ألعابك وملفات الحفظ زي ما هي.", "All good. Your games and saves are as they were.")
             : Tr("في شي ما ضبط، والباقي تم. جرّب مرة ثانية بعد ما تقفل Oasis Play، أو افتح الإعدادات > افحص وصلّح.", "Something did not work; the rest is done. Try again after closing Oasis Play, or open Settings > Check and fix.")) + (Lang.En ? "" : R);
-        fMsg.Foreground = ok ? ShTeal : ShAcc; fMsg.IsVisible = true;
+        fMsg.Foreground = ok ? ShTeal : ShAccW; fMsg.IsVisible = true;
         fRest.Children.Clear();
         foreach (var l in rest) fRest.Children.Add(new TextBlock { Text = l + (Lang.En ? "" : R), FontSize = 17, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
         SuSideOnly(); SuFButton();

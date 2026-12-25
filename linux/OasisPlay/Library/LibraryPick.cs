@@ -47,7 +47,7 @@ public sealed partial class LibraryView
 
         // the words beside it: where it was picked from, the name, its device and facts, the story, when it was played last, the buttons
         double colW = card.Width - (pad * 2 + cvW + gap) * U, colX = Rtl ? card.X + pad * U : slot.Right + gap * U, y = slot.Y;
-        y += Line(dc, PickFrom, Ds.Small * UT, Th.Selected, new Rect(colX, y, colW, 26 * U), Medium) + 10 * U;
+        y += Line(dc, PickFrom, Ds.Small * UT, AccText, new Rect(colX, y, colW, 26 * U), Medium) + 10 * U;
         double ts = Ds.BoxTitle * 1.25 * UT;
         y += Para(dc, Named(g), ts, Th.Text, new Rect(colX, y, colW, 0), 2, Bold, ts * 1.22) + 6 * U;
         var dev = g.Group ?? g.From ?? (Found == null ? Cur : null);

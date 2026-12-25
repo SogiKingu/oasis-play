@@ -51,7 +51,7 @@ public sealed partial class LibraryView
         if (NoGames) return new StateCard
         {
             Icon = '', Title = Lang.Tr("ما لقينا ألعاب للحين", "No games found yet"),
-            Sub = Lang.Tr($"دوّرنا في ⁦{Paths.Games}⁩ وما فيه ولا لعبة. حط كل لعبة في مجلد جهازها، مثل ⁦{Path.Combine(Paths.Games, "ps2")}⁩، وبعدها اضغط «دوّر مرة ثانية». أو اختر مجلد ثاني فيه ألعابك.",
+            Sub = Lang.Tr($"دوّرنا في ⁦{Paths.Games}⁩ وما فيه ولا لعبة. حط كل لعبة في مجلد جهازها، مثل:\n\u2066{Path.Combine(Paths.Games, "ps2")}\u2069\nوبعدها اضغط «دوّر مرة ثانية». أو اختر مجلد ثاني فيه ألعابك.",
                 $"We looked in {Paths.Games} and there are no games. Put each game in its system's folder, like {Path.Combine(Paths.Games, "ps2")}, then press \"Look again\". Or pick another folder with your games."),
             Note = Lang.Tr("وين أحط كل جهاز؟ افتح المجلد وتلقى فيه مجلد لكل جهاز جاهز", "Where does each system go? Open the folder: there is a folder ready for each one"),
             Buttons = { ("✕", Lang.Tr("دوّر مرة ثانية", "Look again"), true), ("□", Lang.Tr("اختر مجلد الألعاب", "Pick the games folder"), false) },
@@ -80,7 +80,7 @@ public sealed partial class LibraryView
         IconAt(dc, s.Icon.ToString(), 34 * U, s.Progress >= 0 ? Ds.RingColor(Day) : Th.Text, tile.Center);
         y += 80 + 28;
         var t = T(s.Title, Ds.PageTitle * UT, Th.Text, col.Width, 2, Bold, TextAlignment.Center); dc.DrawText(t, new Point(col.X, y * U)); y += t.Height / U + 12;
-        var p = T(s.Sub, Ds.Body * UT, Th.Text2, col.Width, 4, Regular, TextAlignment.Center, Ds.Body * UT * Ds.LineK); dc.DrawText(p, new Point(col.X, y * U)); y += p.Height / U + 22;
+        var p = T(s.Sub, Ds.Body * UT, Th.Text2, col.Width, 6, Regular, TextAlignment.Center, Ds.Body * UT * Ds.LineK); dc.DrawText(p, new Point(col.X, y * U)); y += p.Height / U + 22;
         if (s.Progress >= 0) { ProgressBar(dc, new Rect(W / 2 - 180 * U, y * U, 360 * U, 8 * U), s.Progress); y += 8 + 22; }
         y = StateButtons(dc, s, W / 2, y, true) + 18;
         if (s.Note != "") { var n = T("ⓘ  " + s.Note, Ds.Small * UT, Th.Text2, col.Width, 2, Regular, TextAlignment.Center); dc.DrawText(n, new Point(col.X, y * U)); }

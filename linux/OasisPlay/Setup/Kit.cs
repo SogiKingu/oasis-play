@@ -92,7 +92,7 @@ public partial class SettingsView
         if (top != null) { top.HorizontalAlignment = HorizontalAlignment.Left; top.Margin = new Thickness(0, 0, 0, 10); sp.Children.Add(top); }
         sp.Children.Add(new TextBlock { Text = title, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(KSmall(sub));
-        if (badge != null) sp.Children.Add(new TextBlock { Text = badge, FontSize = Ds.Caption, Foreground = ShAcc, Margin = new Thickness(0, 6, 0, 0) });
+        if (badge != null) sp.Children.Add(new TextBlock { Text = badge, FontSize = Ds.Caption, Foreground = ShAccW, Margin = new Thickness(0, 6, 0, 0) });
         var card = new Border { CornerRadius = new CornerRadius(Ds.RCard + 4), BorderThickness = new Thickness(2), Padding = new Thickness(18, 16), Child = sp };
         void Paint() { bool on = state.IsChecked == true; card.BorderBrush = on ? ShAcc : ShLine; card.Background = on ? ShAccSoft : ShGlass; }
         state.IsCheckedChanged += (_, _) => Paint(); Paint();

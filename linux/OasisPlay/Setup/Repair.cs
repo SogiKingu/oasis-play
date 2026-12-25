@@ -375,7 +375,7 @@ public static class Repair
         Border Mark(bool ok)
         {
             var b = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Background = ok ? SettingsView.P("#262CC4B3", "#1F11998A") : SettingsView.ShAccSoft };
-            var ic = ok ? SettingsView.FaIcon(0xf00c, 14, SettingsView.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.ShAcc };
+            var ic = ok ? SettingsView.FaIcon(0xf00c, 14, SettingsView.ShTeal) : (Control)new TextBlock { Text = "!", FontSize = 17, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.ShAccW };
             ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center; b.Child = ic; return b;
         }
         async Task Show(string? after = null)
@@ -450,7 +450,7 @@ public static class Repair
                 : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختار مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.\u200F", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
             if (!done && !fail) say = (say + Tr(" المساحة ما كفّت للباقي. فضّي مساحة وجرّب مرة ثانية.", " There was no room for the rest. Free some space and try again.")).Trim();
             if (n > 0 && !Library.Videos.On) say += Tr(" الفيديوهات مطفية على هالجهاز، تشغّلها من «الشكل والواجهة».", " Videos are off on this device: turn them on in \"Look and layout\".");
-            await Show(say); msg.Foreground = n > 0 && done ? SettingsView.ShTeal : SettingsView.ShAcc;
+            await Show(say); msg.Foreground = n > 0 && done ? SettingsView.ShTeal : SettingsView.ShAccW;
         }
         async void Fix1(List<string> what)
         {
@@ -477,14 +477,14 @@ public static class Repair
                         : Tr(" غلاف غلط؟ افتح صفحة اللعبة واختر «الغلاف غلط؟».", " A wrong cover? Open the game's page and choose «Wrong cover?»."));
                 // (a library's list could not be read: GitHub's limit, or the internet. Said, not "done" alone)
                 if (Media.Busy) msg.Text += Tr(" بعض قوائم الأغلفة ما قدرنا نقراها الحين (الإنترنت أو ضغط على الموقع)، فممكن يكون فيه أغلفة ما نزلت. جرّب «دوّر وحمّل» مرة ثانية بعد ساعة.", " Some cover lists couldn't be read now (the internet, or the site is busy), so some covers may be missing. Try «Look and download» again in an hour.");
-                msg.Foreground = Media.Busy ? SettingsView.ShAcc : SettingsView.ShTeal; ListsChanged?.Invoke();
+                msg.Foreground = Media.Busy ? SettingsView.ShAccW : SettingsView.ShTeal; ListsChanged?.Invoke();
                 return;
             }
             var still = what.Count(w => todo.Contains(w));
             msg.Text = still > 0 ? Tr("خلص، بس فيه شي ما انصلح (يمكن الإنترنت). جرّب مرة ثانية.", "Done, but something was not fixed (maybe the internet). Try again.") : left > 0 ? Tr("خلص الإصلاح. الباقي تكمّله أنت: شوف المكتوب تحت.", "Fixed. What is left is yours to add: see what it says below.") : Tr("خلص الإصلاح، وكل شي تمام.", "Fixed: everything is fine.");
-            msg.Foreground = still > 0 ? SettingsView.ShAcc : SettingsView.ShTeal;
+            msg.Foreground = still > 0 ? SettingsView.ShAccW : SettingsView.ShTeal;
             if (what.Contains("program") && WinWaitsForRestart)   // (Windows: the files in use go in at the next start)
-            { msg.Text += Tr(" اقفل Oasis Play وافتحه من جديد عشان تكمل ملفات البرنامج.", " Close Oasis Play and open it again to finish the program's files."); msg.Foreground = SettingsView.ShAcc; }
+            { msg.Text += Tr(" اقفل Oasis Play وافتحه من جديد عشان تكمل ملفات البرنامج.", " Close Oasis Play and open it again to finish the program's files."); msg.Foreground = SettingsView.ShAccW; }
         }
         TestFix = async what => { if (!shown) { shown = true; await Show(); } while (busy) await Task.Delay(200); if (what == "media") Fix1(new() { "media" }); else if (what == "videos") Bring(null); else if (what == "pick") PickVideos(); else if (todo.Count > 0) Fix1(todo.ToList()); };
         // checked the first time the page shows (not when Settings opens)

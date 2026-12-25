@@ -173,7 +173,7 @@ public sealed partial class LibraryView
         // full screen / a window: the mockups' sand outline pill (F11, the menu's row and Settings > Look do the same; remembered,
         // LibraryWindow.SaveFull); a handheld or a narrow window: a round button with the same mark
         {
-            bool won = TopOn(TopWindow); var ink = Th.Selected; var glyph = Windowed ? "\uf065" : "\uf066";
+            bool won = TopOn(TopWindow); var ink = AccText; var glyph = Windowed ? "\uf065" : "\uf066";
             var word = Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window");
             if (Compact)
             {
@@ -343,7 +343,7 @@ public sealed partial class LibraryView
     void NoteBar(DrawingContext dc)
     {
         if (StartNote == null) return;
-        var c = StartNoteWarn ? Color.Parse(Th.Id.EndsWith("-light") ? "#B4471B" : "#FF8A65") : Th.Selected;
+        var c = StartNoteWarn ? Color.Parse(Th.Id.EndsWith("-light") ? "#B4471B" : "#FF8A65") : AccText;
         var t = T(StartNote, Ds.Body * UT, Th.Text, W * 0.62, 1, Medium); var ic = Icon(StartNoteWarn ? "" : "", 18 * U, c);
         double h = Ds.PillH * U, w = t.Width + ic.Width + 60 * U;
         var box = new Rect(W / 2 - w / 2, (ChipsY + Ds.TopPillH + 22) * U, w, h);   // (under the chips, over the row: the game's story is at the bottom)

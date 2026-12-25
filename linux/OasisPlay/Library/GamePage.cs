@@ -103,7 +103,7 @@ public sealed partial class LibraryView
         // the game's video beside it (LibraryVideo.cs): a round button, in the sand colour when the game has one
         var film = S(Ds.Margin + coverW - Ds.PillH, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, Ds.PillH, Ds.PillH); bool filmOn = PageFocus == FocusVideo, has = Videos.Of(s, game) != null;
         dc.DrawRectangle(Br(A(Th.Text, filmOn ? 0.12 : 0.06)), new Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), film, film.Height / 2, film.Height / 2); if (filmOn) Ring(dc, film, film.Height / 2);
-        IconAt(dc, "\uf03d", Ds.IconM * U / 1.2, has ? Th.Selected : Th.Text, film.Center);
+        IconAt(dc, "\uf03d", Ds.IconM * U / 1.2, has ? AccText : Th.Text, film.Center);
         Hit(film, HitKind.PageButton, 4); if (filmOn || Hover == HoverFilm) Tip(dc, has ? Lang.Tr("فيديو اللعبة", "The game's video") : Lang.Tr("أضف فيديو", "Add a video"), film);
         double coverH = bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH - Ds.S6 - top;
         var cov = S(Ds.Margin, top, coverW, coverH);
@@ -124,10 +124,27 @@ public sealed partial class LibraryView
 
         // ---- the words: after the cover, as wide as the screen allows
         double ix = Ds.Margin + coverW + 60, iw = cw - ix - Ds.Margin; var col = S(ix, 0, iw, 0); double y = top * U;
+        // ---- a big size of the player's own: at least 4 of the tab's rows have to show (it was 1 of 7 at 200%). The story goes first, then the
+        // stars, then the head is one line and the panel gets the whole height (the grid's own panel has the rest)
+        var tabs = Tabs(); var tab = TabNow; int rows = tab == PageView.Manual ? 1 : Options; double starsH = game.Rating >= 0 ? 32 * U : 0; int tight = 0;
+        {
+            double head = Ds.Label * UT * 1.4 + 12 * U + Ds.Hero * UT * 1.15 * (T(Named(game), Ds.Hero * UT, Th.Text, 0, 1, Bold).Width > col.Width - 200 * U ? 2 : 1), factsH = (Ds.Caption + Ds.Label) * UT * 1.4 + Ds.S5 * U;
+            int In(int t) => (int)((bottom * U - y - head - (t < 1 && game.Desc != "" ? Ds.Body * UT * 1.6 + 2 * Ds.S5 * U : 0) - (t < 2 ? starsH : 0) - factsH - (Ds.PillH + 12 + Ds.S5 + 2 * Ds.S4 + 40 + (tab == PageView.Settings ? 70 : 0)) * U) / (Ds.RowH * U));
+            if (tabs.Count > 0) while (tight < 3 && In(tight) < Math.Min(rows, 4)) tight++;
+        }
+        bool compact = pageCompact = tight == 3; if (compact) { top = Ds.TopBarH + 16; bottom += 24; y = top * U; }
         double back = (BackPill(dc, top) + Ds.S5) * U;   // (the title keeps clear of it)
-        y += Line(dc, (game.From ?? s).FullName, Ds.Label * UT, Th.Selected, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
+        if (compact)
+        {
+            var sy = T((game.From ?? s).FullName, Ds.Small * UT, AccText, 0, 1, Medium); double nw = col.Width - back - sy.Width - Ds.S4 * U; var nm = T(Named(game), Ds.BoxTitle * 1.2 * UT, Th.Text, nw, 1, Bold);
+            dc.DrawText(nm, new Point(Rtl ? col.Right - nm.Width : col.X, y + (Ds.PillH * U - nm.Height) / 2)); double sx = Math.Min(nm.Width, nw) + Ds.S4 * U;
+            dc.DrawText(sy, new Point(Rtl ? col.Right - sx - sy.Width : col.X + sx, y + (Ds.PillH * U - sy.Height) / 2)); y += (Ds.PillH + Ds.S3) * U;
+        }
+        else
+        {
+        y += Line(dc, (game.From ?? s).FullName, Ds.Label * UT, AccText, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
         y += Para(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(Rtl ? col.X + back : col.X, y, col.Width - back, 0), 2, Bold, Ds.Hero * UT * 1.15) + 10 * U;
-        if (game.Rating >= 0) { StarsFrom(dc, new Rect(col.X, y, col.Width, 20 * U), 9 * U, game.Rating); y += 32 * U; }
+        if (game.Rating >= 0 && tight < 2) { StarsFrom(dc, new Rect(col.X, y, col.Width, 20 * U), 9 * U, game.Rating); y += 32 * U; }
         // the facts: a small label over each value, side by side, only the ones the game has
         var facts = new List<(string label, string value)>();
         void Fact(string ar, string en, string v) { if (!string.IsNullOrWhiteSpace(v)) facts.Add((Lang.Tr(ar, en), v)); }
@@ -147,17 +164,18 @@ public sealed partial class LibraryView
             }
             y += rowH + Ds.S5 * U;
         }
+        }
         // the tabs and their panel at the bottom, as tall as their rows (or the picture beside them) need; the story takes the room over them
-        var tabs = Tabs(); var tab = TabNow; int rows = tab == PageView.Manual ? 1 : Options;
-        double lineH = Ds.Body * UT * 1.6, tabsH = (Ds.PillH + 12) * U, listW = Math.Min(800 * U, col.Width * 0.6), gapP = 28 * U, sideW = col.Width - listW - gapP;
+        bool story = game.Desc != "" && tight < 1;
+        double lineH = Ds.Body * UT * 1.6, tabsH = (compact ? Ds.PillH + 8 : Ds.PillH + 12) * U, tabGap = (compact ? Ds.S3 : Ds.S5) * U, listW = Math.Min(800 * U, col.Width * 0.6), gapP = 28 * U, sideW = col.Width - listW - gapP;
         double rowsH = (Math.Min(Math.Max(rows, 1), 6) * Ds.RowH + 2 * Ds.S4) * U + (tab == PageView.Settings ? 110 * U : tab == PageView.Cheats ? 44 * U : 0);
         if (IsMods(tab)) rowsH = Math.Min(ModLines().Sum(l => ModLineH(l, listW - 2 * Ds.S4 * U)), 7 * Ds.RowH * U) + 2 * Ds.S4 * U + 44 * U;   // (its two sections: titles and words among the rows)
         double sideNeed = tab == PageView.Settings && sideW >= 240 * U ? sideW * 9 / 16 + 44 * U : 0;
-        double panelH = Math.Max(Math.Max(rowsH, sideNeed), 220 * U), storyMin = game.Desc != "" ? lineH + Ds.S5 * U : 0;
-        panelH = Math.Max(200 * U, Math.Min(panelH, bottom * U - y - storyMin - tabsH - Ds.S5 * U));
-        double tabsY = bottom * U - panelH - Ds.S5 * U - tabsH;
+        double panelH = Math.Max(Math.Max(rowsH, sideNeed), 220 * U), storyMin = story ? lineH + Ds.S5 * U : 0;
+        panelH = Math.Max(Math.Min(200 * U, bottom * U - y - tabsH - tabGap), Math.Min(panelH, bottom * U - y - storyMin - tabsH - tabGap));
+        double tabsY = bottom * U - panelH - tabGap - tabsH;
         int lines = tabs.Count == 0 ? 6 : Math.Clamp((int)((tabsY - Ds.S5 * U - y) / lineH), 1, 5);
-        if (game.Desc != "") y += Para(dc, game.Desc, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), lines, Regular, lineH) + Ds.S5 * U;
+        if (story) y += Para(dc, game.Desc, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), lines, Regular, lineH) + Ds.S5 * U;
         // (the tabs right under the story and the panel down to the bottom: no empty band between the words and the tabs)
 
         if (tabs.Count == 0)
@@ -172,7 +190,7 @@ public sealed partial class LibraryView
         }
         // ---- the tabs: one group of pills from the start side
         {
-            double pad = 6, x = pad; var parts = new List<(PageView t, string g, string w, double width)>();
+            double pad = compact ? 4 : 6, x = pad; var parts = new List<(PageView t, string g, string w, double width)>();
             foreach (var t in tabs)
             {
                 var (g, ar, en) = t switch { PageView.Settings => ("\uf1de", "إعدادات اللعبة", "Game settings"), PageView.Cheats => ("\ue2ca", "أكواد الغش", "Cheats"), PageView.Mods => ("\uf12e", "المودات", "Mods"), _ => ("\uf02d", "دليل اللعبة", "Game manual") };
@@ -193,13 +211,13 @@ public sealed partial class LibraryView
                 dc.DrawText(ft, new Point(Rtl ? at - ft.Width : at, b.Center.Y - ft.Height / 2));
                 Hit(b, HitKind.PageTab, (int)t);
             }
-            y += tabsH + Ds.S5 * U;
+            y += tabsH + tabGap;
         }
         // ---- the panel: the rows at the start side, the picture or a word at the end side
         panelH = bottom * U - y;
         var list = new Rect(Rtl ? col.Right - listW : col.X, y, listW, panelH);
         var side = new Rect(Rtl ? col.X : col.X + listW + gapP, y, col.Width - listW - gapP, panelH);
-        dc.DrawRectangle(Br(A(Th.Text, Day ? 0.35 : 0.04)), new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), list, Ds.RBox * U, Ds.RBox * U);
+        dc.DrawRectangle(PanelFill, new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), list, Ds.RBox * U, Ds.RBox * U);
         TabRows(dc, list, tab);
         if (side.Width < 240 * U) return;
         if (tab == PageView.Settings)
@@ -220,7 +238,7 @@ public sealed partial class LibraryView
         else
         {
             // a word about the tab, in a box as tall as the rows' panel
-            dc.DrawRectangle(Br(A(Th.Text, Day ? 0.35 : 0.04)), new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), side, Ds.RBox * U, Ds.RBox * U);
+            dc.DrawRectangle(PanelFill, new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), side, Ds.RBox * U, Ds.RBox * U);
             double px = Ds.BoxPadX * U, by = side.Y + Ds.BoxPadY * U; var inner = side.Deflate(new Thickness(px, 0));
             var title = tab == PageView.Cheats ? Lang.Tr("عن الأكواد", "About cheats") : IsMods(tab) ? ModTitle() : Lang.Tr("عن الدليل", "About the manual");
             var tt = T(title, Ds.BoxTitle * UT, Th.Text, inner.Width - 40 * U, 1, Bold); double isz = Ds.IconL * U;
@@ -245,9 +263,10 @@ public sealed partial class LibraryView
     }
 
     /// the tab's rows inside the panel: a setting's name and its value between two arrows, a cheat's switch, the manual's one row
+    bool pageCompact;   // (a big size of the player's own: lower rows, one line under them)
     void TabRows(DrawingContext dc, Rect panel, PageView tab)
     {
-        double pad = Ds.S4 * U, rh = Ds.RowH * U, r = Ds.RCard * U; bool focus = PageFocus == 1;
+        double pad = (pageCompact ? Ds.S3 : Ds.S4) * U, rh = (pageCompact ? 54 : Ds.RowH) * U, r = Ds.RCard * U; bool focus = PageFocus == 1;
         var area = panel.Deflate(pad);
         if (tab == PageView.Manual)
         {
@@ -261,7 +280,7 @@ public sealed partial class LibraryView
             return;
         }
         bool set = tab == PageView.Settings; int n = Options;
-        double noteH = 40 * U, about = set ? 70 * U : 0; int fit = Math.Max(1, (int)((area.Height - noteH - about) / rh));
+        double noteH = (pageCompact && set ? 0 : 40) * U, about = set ? (pageCompact ? 40 : 70) * U : 0; bool low = pageCompact && set; int fit = Math.Max(1, (int)((area.Height - noteH - about) / rh));
         int last = Math.Clamp(OptSel, 0, Math.Max(0, n - 1));
         optFirst = n <= fit ? 0 : Math.Clamp(optFirst, Math.Max(0, last - fit + 1), Math.Min(n - fit, last));
         double y = area.Y; var shown = new List<(int i, double y, bool first)>();   // (first: no line over it)
@@ -280,10 +299,10 @@ public sealed partial class LibraryView
                 // «60 إطار بضغطة وحدة»: the store's 60 FPS mod as one card: what it is, whether it is written for this copy of the game, a switch
                 var fm = (StoreMod)card.Tag!; var cb = new Rect(b.X, b.Y + 4 * U, b.Width, b.Height - 12 * U); cy = cb.Center.Y;
                 dc.DrawRectangle(Br(A(Th.Selected, on ? 0.16 : 0.08)), new Pen(Br(A(Th.Selected, on ? 0.0 : 0.38)), Math.Max(1, U)), cb, r, r); if (on) Ring(dc, cb, r);
-                double isz = Ds.IconL * U; IconAt(dc, "\uf0e7", isz / 1.2, Th.Selected, new Point(Rtl ? cb.Right - ip - isz / 2 : cb.X + ip + isz / 2, cy));
+                double isz = Ds.IconL * U; IconAt(dc, "\uf0e7", isz / 1.2, AccText, new Point(Rtl ? cb.Right - ip - isz / 2 : cb.X + ip + isz / 2, cy));
                 double tw = cb.Width - 2 * ip - isz - Ds.S4 * U - Ds.SwitchW * U - Ds.S5 * U, tx = ip + isz + Ds.S4 * U;
                 var t1 = T(Lang.Tr("60 إطار بضغطة وحدة", "60 FPS in one press"), Ds.Label * UT, Th.Text, tw, 1, Bold);
-                var t2 = T(ModFit(fm, false), Ds.Caption * UT, fm.Fit == 2 ? Th.Text2 : Th.Selected, tw, 1, Medium); double th = t1.Height + 4 * U + t2.Height;
+                var t2 = T(ModFit(fm, false), Ds.Caption * UT, fm.Fit == 2 ? Th.Text2 : AccText, tw, 1, Medium); double th = t1.Height + 4 * U + t2.Height;
                 dc.DrawText(t1, new Point(Rtl ? cb.Right - tx - t1.Width : cb.X + tx, cy - th / 2));
                 dc.DrawText(t2, new Point(Rtl ? cb.Right - tx - t2.Width : cb.X + tx, cy - th / 2 + t1.Height + 4 * U));
                 bool onV = fm.Installed; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U, ex = Rtl ? cb.X + ip : cb.Right - ip; var st = new Rect(Rtl ? ex : ex - sw, cy - sh / 2, sw, sh);
@@ -294,7 +313,7 @@ public sealed partial class LibraryView
             if (IsMods(tab) && ModList![i].Source == "add")
             {
                 // «أضف مود من جهازك…»: a plus, the words and a chevron, like the manual's row
-                double isz = Ds.IconM * U; IconAt(dc, "\u002b", isz / 1.2, Th.Selected, new Point(Rtl ? b.Right - ip - isz / 2 : b.X + ip + isz / 2, cy));
+                double isz = Ds.IconM * U; IconAt(dc, "\u002b", isz / 1.2, AccText, new Point(Rtl ? b.Right - ip - isz / 2 : b.X + ip + isz / 2, cy));
                 var at = T(Lang.Tr(row.ar, row.en), Ds.Label * UT, Th.Text, b.Width - 140 * U, 1, on ? Bold : Medium);
                 dc.DrawText(at, new Point(Rtl ? b.Right - ip - isz - Ds.S3 * U - at.Width : b.X + ip + isz + Ds.S3 * U, cy - at.Height / 2));
                 Chevron(dc, Rtl ? b.X + ip : b.Right - ip - 7 * U, cy, 7 * U, Rtl, A(Th.Text, 0.6)); continue;
@@ -334,7 +353,7 @@ public sealed partial class LibraryView
             void Arrow(double x, bool left)
             {
                 int by = left == Rtl ? 1 : -1; bool press = lit && ArrowDir == by, hover = Hover == 30000 + i * 2 + (by > 0 ? 1 : 0);
-                var c = press ? Th.Selected : hover ? A(Th.Selected, 0.9) : A(Th.Text, on ? 0.8 : 0.45);
+                var c = press ? AccText : hover ? A(AccText, 0.9) : A(Th.Text, on ? 0.8 : 0.45);
                 if (press) dc.DrawEllipse(Br(A(Th.Selected, 0.18)), null, new Point(x + aw / 2, cy), 15 * U, 15 * U);
                 Chevron(dc, x, cy, aw, left, c, press ? 3.4 : 2.5);
                 Hit(new Rect(x + aw / 2 - 20 * U, b.Y, 40 * U, rh), HitKind.OptArrow, i * 2 + (by > 0 ? 1 : 0));
@@ -347,6 +366,12 @@ public sealed partial class LibraryView
             }
         }
         // under the rows: a word about the chosen setting, then where they are kept, how many are on, "saved" for a moment
+        if (low)
+        {
+            // (one line: "saved" for a moment, else what the setting does)
+            var lt = T((n > fit ? Lang.Tr($"{last + 1} من {n}  ·  ", $"{last + 1} of {n}  ·  ") : "") + (Said != "" ? Said : Note()), Ds.Caption * UT, Said != "" ? AccText : Th.Text2, area.Width - 24 * U, 1, Medium);
+            dc.DrawText(lt, new Point(Rtl ? area.Right - 12 * U - lt.Width : area.X + 12 * U, area.Bottom - (about + lt.Height) / 2)); return;
+        }
         if (set && Note() is { Length: > 0 } note)
         {
             dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(area.X + 12 * U, y + 6 * U, area.Width - 24 * U, Math.Max(1, U)));
@@ -358,7 +383,7 @@ public sealed partial class LibraryView
         int at0 = last, of = n;   // (a mod: its place in its own section; «أضف مود…» is not one of them)
         if (IsMods(tab)) { var sec = ModNow is { Source: not "add" } sm && !Extra(sm) ? ModList!.Where(m => m.Source != "add" && !Extra(m) && Mine(m) == Mine(sm)).ToList() : new(); at0 = sec.Count == 0 ? -1 : sec.IndexOf(ModNow!); of = sec.Count; }
         if (n > fit && at0 >= 0) under = Lang.Tr($"{at0 + 1} من {of}  ·  ", $"{at0 + 1} of {of}  ·  ") + under;
-        var ut = T(under, Ds.Caption * UT, Said != "" ? Th.Selected : Th.Text2, area.Width - 24 * U, 1, Medium);
+        var ut = T(under, Ds.Caption * UT, Said != "" ? AccText : Th.Text2, area.Width - 24 * U, 1, Medium);
         dc.DrawText(ut, new Point(Rtl ? area.Right - 12 * U - ut.Width : area.X + 12 * U, area.Bottom - noteH + (noteH - ut.Height) / 2));
     }
 
@@ -598,7 +623,7 @@ public sealed partial class LibraryView
             void Arrow(double x, bool left)
             {
                 int to = left == Rtl ? 1 : -1; bool hover = Hover == 40000 + i * 2 + (to > 0 ? 1 : 0);
-                Chevron(dc, x, cy, aw, left, hover ? Th.Selected : A(Th.Text, (on ? 0.8 : 0.45) * a), 2.3);
+                Chevron(dc, x, cy, aw, left, hover ? AccText : A(Th.Text, (on ? 0.8 : 0.45) * a), 2.3);
                 Hit(new Rect(x + aw / 2 - 18 * U, b.Y, 36 * U, rh), HitKind.ModOptArrow, i * 2 + (to > 0 ? 1 : 0));
             }
             Arrow(vx - ag - aw, true); Arrow(vx + vt.Width + ag, false);

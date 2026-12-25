@@ -53,7 +53,7 @@ public sealed partial class LibraryView
         y = picBottom + Ds.S5 * U;
         double titleSize = Ds.BoxTitle * 1.2 * UT;
         y += Para(dc, Named(game), titleSize, Th.Text, new Rect(inner.X, y, inner.Width, 0), 2, Bold, titleSize * 1.22) + 4 * U;
-        y += Line(dc, (game.Group ?? game.From ?? s).FullName, Ds.Button * UT, Th.Selected, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
+        y += Line(dc, (game.Group ?? game.From ?? s).FullName, Ds.Button * UT, AccText, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
         // the facts as small chips (year, kind, players, the maker), as the mockup; they wrap
         var chips = new[] { game.Year, GenreText(game.Genre), PlayersText(game.Players), game.Developer }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
         if (chips.Count > 0)
@@ -63,6 +63,7 @@ public sealed partial class LibraryView
             {
                 var ct = T(c, Ds.Small * UT, Th.Text2, inner.Width * 0.9, 1, Medium); double cwid = ct.Width + 28 * U;
                 if (cx > 0 && cx + cwid > inner.Width) { cx = 0; cyy += chH + gap; }
+                if (cyy + chH > inner.Bottom - (Ds.PlayH + 12) * U) break;   // (a big size: no chip behind Play)
                 var cr = new Rect(Rtl ? inner.Right - cx - cwid : inner.X + cx, cyy, cwid, chH);
                 dc.DrawRectangle(Br(A(Th.Text, Day ? 0.06 : 0.05)), new Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), cr, chH / 2, chH / 2);
                 Text(dc, ct, cr, 1, true); cx += cwid + gap;
@@ -184,7 +185,7 @@ public sealed partial class LibraryView
                 var dev = Badged(s) ? g.Group ?? g.From : null; bool badge = dev != null && !small;
                 if (badge) Badge(dc, dev!, box, sel);
                 double ny = box.Bottom + (badge ? 26 : small ? 7 : 10) * U;
-                var nm = T(Named(g), nameSize, sel ? Th.Selected : Th.Text, cell.Width, 1, Bold);
+                var nm = T(Named(g), nameSize, sel ? AccText : Th.Text, cell.Width, 1, Bold);
                 Text(dc, nm, new Rect(cell.X, ny, cell.Width, nm.Height));
                 var sub = badge ? g.Year : dev != null ? dev.FullName : g.Year;
                 if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, cell.Width, 1, Medium), new Rect(cell.X, ny + nm.Height + 2 * U, cell.Width, 20 * U));
@@ -308,7 +309,7 @@ public sealed partial class LibraryView
         // (the circle and the name as one group, centred where a logo's middle is; the count stays at the systems' line under it)
         double cy0 = box.Y + box.Height * 0.41 - hh / 2;
         var c = new Point(box.Center.X, cy0 + d / 2);
-        var sand = Th.Selected;
+        var sand = AccText;
         var rg = new RadialGradientBrush();
         rg.GradientStops.Add(new GradientStop(A(sand, Day ? (sel ? 0.26 : 0.18) : (sel ? 0.24 : 0.15)), 0));
         rg.GradientStops.Add(new GradientStop(A(sand, Day ? (sel ? 0.16 : 0.10) : (sel ? 0.12 : 0.07)), 1));
