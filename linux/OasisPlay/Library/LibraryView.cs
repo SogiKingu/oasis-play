@@ -92,7 +92,7 @@ public sealed partial class LibraryView : Control
     /// ROW (GamePos counts rows there): a step to the side in the same row moves nothing. (It was the game, and the grid scrolled by
     /// GamePos / the row's count: every step to the side moved the rows a third of a row with the biggest covers, the view went up and
     /// down as the choice went across the row)
-    public double GameTarget() => Cur == null ? 0 : Look == "grid" ? Game / Math.Max(1, GridCols) : Game;
+    public double GameTarget() => Cur == null ? 0 : Look == "grid" ? Game / Math.Max(1, GridCols) : InGames && Look == "shelves" && OwnGames && List.Count > 0 ? (Shelves().Count > 0 ? ShelfNow : 0) : Game;   // (the shelves: the shelf)
 
     // ---------------- drawing helpers
     readonly Dictionary<Color, IBrush> brushes = new();
@@ -216,6 +216,7 @@ public sealed partial class LibraryView : Control
         }
         else if (InPage) Page(dc);
         else if (Look == "grid") GamesGrid(dc);   // (the views: LibraryViews.cs)
+        else if (OwnGames) { if (Look == "shelves") GamesShelves(dc); else if (Look == "wheel") GamesWheel(dc); else GamesStage(dc); }   // (LibraryGames.cs)
         else GamesRow(dc);
         // another view picked: it comes in from the background colour (Ds.MsUi, eased; nothing with the motion off)
         if (Ds.MotionNow && (DateTime.Now - LookAt).TotalMilliseconds is var lm and < Ds.MsUi)

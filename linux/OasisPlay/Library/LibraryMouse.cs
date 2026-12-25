@@ -86,6 +86,7 @@ public sealed partial class LibraryWindow
     {
         int next = Lang.En ? Pads.Right : Pads.Left, before = Lang.En ? Pads.Left : Pads.Right;   // (in Arabic the next one is on the left)
         bool row = !v.MenuOpen && !v.InPage;   // (the systems and the games are rows)
+        if (row && v.InGames && v.OwnGames && v.Look is ("shelves" or "wheel")) { if (by > 0 || v.Look == "wheel" && v.Game > 0 || v.Look == "shelves" && v.ShelfNow > 0) Press(by > 0 ? Pads.Down : Pads.Up); return; }   // (theirs go down)
         Press(row ? (by > 0 ? next : before) : by > 0 ? Pads.Down : Pads.Up);
     }
 
@@ -130,6 +131,9 @@ public sealed partial class LibraryWindow
             case Hit.SysGame when !v.InGames: v.SysZone = 1; v.SysPick = h.i; Press(Pads.South); break;
             case Hit.Chip: if (v.Query != null) EndSearch(); if (v.Sys != h.i) { v.Sys = h.i; v.ListChanged(); } Open(v.Systems[h.i]); break;
             case Hit.Top: TopAction(h.i); break;
+            case Hit.Game when v.InGames && !v.InPage && v.OwnGames && v.Look == "shelves" && v.ShelfHits.FindLast(x => x.box.Contains(p)) is { box.Width: > 0 } on:   // (the same game can stand on two shelves)
+                if (v.ShelfNow == on.shelf && v.Game == h.i || twice) Press(Pads.South); else { v.ShelfTo(on.shelf, on.at); v.GameSince = DateTime.Now; Moved(); }
+                break;
             case Hit.Game when v.InGames && !v.InPage:
                 if (v.Game == h.i || twice) Press(Pads.South); else { v.Game = h.i; v.GameSince = DateTime.Now; Moved(); }
                 break;

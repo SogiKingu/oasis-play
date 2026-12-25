@@ -434,6 +434,7 @@ public sealed partial class LibraryWindow : Window
         {
             var list = v.List; int count = list.Count, g = v.Game, to = g;
             if (b is Pads.L1 or Pads.R1) { NextSystem(Across(b)); v.InvalidateVisual(); return; }   // (the shoulders: the next system's games, the chips on top)
+            if (OwnPress(b, Side)) { v.InvalidateVisual(); return; }   // (the stage, the shelves, the wheel: LibraryGames.cs)
             if (GridPress(b)) { v.InvalidateVisual(); return; }   // (the grid: a row up or down, LibraryViews.cs)
             // Up / Down: to the chips and the top bar, or to the buttons under the row; there the arrows, ✕ and ○ are theirs (LibraryZones.cs)
             if (v.Query == null && (v.Area != LibraryView.Zone.Row ? b is not (Pads.West or Pads.North) : b is Pads.Up or Pads.Down)) { ZonePress(b, Side); v.InvalidateVisual(); return; }
