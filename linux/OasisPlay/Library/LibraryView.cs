@@ -244,7 +244,7 @@ public sealed partial class LibraryView : Control
     public List<(string button, string what)> Help = new();
     static readonly Dictionary<string, string> PromptFile = new() { ["✕"] = "cross", ["○"] = "circle", ["□"] = "square", ["△"] = "triangle", ["☰"] = "options", ["▣"] = "select", ["◀"] = "left", ["▶"] = "right", ["L1"] = "l1", ["R1"] = "r1", ["L2"] = "l2", ["R2"] = "r2", ["R3"] = "r3", ["L3"] = "l3", ["▲"] = "up", ["▼"] = "down" };
     /// a button's name on the controller in use, for a label in words (L2 on a PlayStation pad, LT on an Xbox one)
-    static string PadWord(string b) => Prompts.Set != "xbox" ? b : b switch { "L1" => "LB", "R1" => "RB", "L2" => "LT", "R2" => "RT", "L3" => "LS", "R3" => "RS", _ => b };
+    static string PadWord(string b) => Prompts.Set != "xbox" ? b : b switch { "L1" => "LB", "R1" => "RB", "L2" => "LT", "R2" => "RT", "L3" => "LS", "R3" => "RS", "□" => "X", "Select" => "View", _ => b };
     void HelpBar(DrawingContext dc)
     {
         // (one bar for every screen of the games window: the same height, words and button pictures as Settings' bar, Design.cs; the game's

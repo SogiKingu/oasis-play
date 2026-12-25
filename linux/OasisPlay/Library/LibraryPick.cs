@@ -16,7 +16,7 @@ public sealed partial class LibraryView
     /// the game suggested now (the card is open), where it was picked from (the card's first line), and whether another one can come
     public LibGame? Pick; public string PickFrom = ""; public bool PickMore;
     /// the top bar's dice button
-    public const int TopPick = 17;
+    public const int TopPick = 17, TopSound = 18;
     /// where the card is (as drawn last): a click beside it puts it away
     public Rect PickBox;
 

@@ -62,13 +62,18 @@ public static class Videos
         on = yes; try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(ChoiceFile, yes ? "on" : "off"); } catch (Exception e) { Ui.Log("videos: " + e.Message); }
     }
 
+    /// Settings' switch follows the button and the shortcut (SettingsShell.MediaPage)
+    public static Action? Heard;
     static string SoundFile => Path.Combine(Paths.UserState, "videos-sound.txt");
     static bool? sound;
     /// are they heard (yes, until it is turned off)
     public static bool Sound { get { if (sound is { } s) return s; try { sound = File.ReadAllText(SoundFile).Trim() != "off"; } catch { sound = true; } return sound.Value; } }
     public static void SaveSound(bool yes)
     {
-        sound = yes; Changes++; try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(SoundFile, yes ? "on" : "off"); } catch (Exception e) { Ui.Log("videos: " + e.Message); }
+        // (one playing goes quiet or comes back in place; one that began with no sound starts again with it)
+        if (yes && !VideoSound.Alive) Changes++;
+        sound = yes; Heard?.Invoke(); if (App.Args.Contains("--offscreen") || App.Args.Contains("--shot")) return;   // (a test: this PC's own choice stays)
+        try { Directory.CreateDirectory(Paths.UserState); File.WriteAllText(SoundFile, yes ? "on" : "off"); } catch (Exception e) { Ui.Log("videos: " + e.Message); }
     }
 
     /// can this device play it? (its first picture comes within the time; the screen's thread goes on meanwhile)

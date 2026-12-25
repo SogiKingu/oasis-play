@@ -156,6 +156,7 @@ public sealed partial class LibraryWindow
             case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
             case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
             case LibraryView.TopSearch: if (v.KeyMode && !Ds.TenFoot) StartSearch(); else SearchKeys(); break;
+            case LibraryView.TopSound: SwitchSound(); break;   // (LibraryQuick.cs)
             case LibraryView.TopPick: PickGame(); break;   // («اختر لي لعبة»: LibraryPick.cs)
             case LibraryView.TopRefresh: ToggleUpdates(); break;   // (the updates' card, the same in Games and Settings: LibraryUpdates.cs)
             case LibraryView.TopWindow: ToggleWindow(); break;

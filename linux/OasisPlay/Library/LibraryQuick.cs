@@ -47,6 +47,16 @@ public sealed partial class LibraryWindow
         Ui.Log($"library: language switched to {code} (quick button)");
     }
 
+    /// the videos' sound off / on: the bar's button, Ctrl+M, Select + □ (the panel of sizes is open while Select is held: SizePanel.cs), the ☰ menu
+    void SwitchSound()
+    {
+        if (!Videos.Any(v.Systems)) return;
+        Videos.SaveSound(!Videos.Sound); if (v.MenuOpen) FillMenu();
+        string on = Lang.Tr("رجع صوت الفيديوهات", "The videos' sound is on"), off = Lang.Tr("انكتم صوت الفيديوهات", "The videos' sound is off"), now = Videos.Sound ? on : off;
+        if (v.StartNote == on || v.StartNote == off) { v.StartNote = now; noteUntil = DateTime.Now.AddMilliseconds(2000); } else Notify(now, ms: 2000);
+        Ui.Log("library: videos' sound " + (Videos.Sound ? "on" : "off")); v.InvalidateVisual();
+    }
+
     /// Settings (shown or made ahead) made again in the new look or language, on the section they were on; the bars' words again
     void AgainInPlace()
     {
@@ -73,17 +83,17 @@ public sealed partial class LibraryWindow
         {
             if (b == Pads.R3) NextLook(); else if (b is Pads.L1 or Pads.R1 && v.InGames) NextSystem(b == Pads.R1 == Lang.En ? 1 : -1); else return false;
             v.InvalidateVisual(); return true;
-        }, () => { SetHelp(); if (!settingsShown) v.Focus(); v.InvalidateVisual(); });
+        }, () => { SetHelp(); if (!settingsShown) v.Focus(); v.InvalidateVisual(); }, Videos.Any(v.Systems) ? SwitchSound : null);
         return SizePanel.On != null;
     }
 
-    /// Ctrl+T / Ctrl+L, on the games and in Settings (not while a game runs or the window is busy)
+    /// Ctrl+T / Ctrl+L / Ctrl+M (the videos' sound), on the games and in Settings (not while a game runs or the window is busy)
     bool QuickKey(KeyEventArgs e)
     {
         if (e.Key == Key.F3 && e.KeyModifiers == KeyModifiers.None) { if (!OpenSize()) return false; e.Handled = true; KeysUsed(true); return true; }
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Key is not (Key.T or Key.L) || running != null || v.Busy != null) return false;
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Key is not (Key.T or Key.L or Key.M) || running != null || v.Busy != null) return false;
         e.Handled = true; KeysUsed(true);
-        if (e.Key == Key.T) SwitchLook(); else SwitchLanguage();
+        if (e.Key == Key.T) SwitchLook(); else if (e.Key == Key.L) SwitchLanguage(); else SwitchSound();
         return true;
     }
 }

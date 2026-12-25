@@ -377,7 +377,7 @@ public sealed partial class LibraryWindow : Window
         }
     }
     /// a test: these buttons one after another, every 0.25 s (U D L R, A ✕, B ○, X □, Y △, M ☰, P L3, "." waits; K: as from the keyboard,
-    /// W / V: the mouse wheel down / up, 3: R3, { }: L2 / R2, + -: Ctrl + / Ctrl -, Z z: Ctrl + the wheel up / down)
+    /// N: Ctrl+M, W / V: the mouse wheel down / up, 3: R3, { }: L2 / R2, + -: Ctrl + / Ctrl -, Z z: Ctrl + the wheel up / down)
     void Presses(string keys)
     {
         int i = 0; if (keys == "") return;
@@ -386,7 +386,7 @@ public sealed partial class LibraryWindow : Window
         {
             if (i >= keys.Length) { t.Stop(); return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
-            if (k is 'T' or 'G') { if (k == 'T') SwitchLook(); else SwitchLanguage(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
+            if (k is 'T' or 'G' or 'N') { if (k == 'T') SwitchLook(); else if (k == 'G') SwitchLanguage(); else SwitchSound(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
             if (ScreenKeys.On is { } sk) { sk.Press(k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", '[' => "l1", ']' => "r1", _ => "" }); return; }
             if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
@@ -642,7 +642,7 @@ public sealed partial class LibraryWindow : Window
                 case M.Size: OpenSize(); return;
                 case M.Rescan: CloseMenu(); Rescan(); return;
                 case M.Theme: SwitchLook(); FillMenu(); return;
-                case M.Sound: Videos.SaveSound(!Videos.Sound); FillMenu(); return;
+                case M.Sound: SwitchSound(); return;
                 case M.Language: SwitchLanguage(); FillMenu(); return;
             }
             // the same game stays chosen when the list changes (or the first one when it is not in it any more)

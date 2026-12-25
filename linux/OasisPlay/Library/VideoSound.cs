@@ -19,14 +19,19 @@ public sealed class VideoSound : IDisposable
     /// may a video be heard now
     public static bool May => Videos.Sound && (!Quiet || TestFile != null);
 
+    static int alive;
+    /// one is being given out now (heard, or turned off meanwhile)
+    public static bool Alive => Volatile.Read(ref alive) > 0;
     readonly string file; readonly CancellationTokenSource stop = new(); readonly ManualResetEventSlim go = new(); long begun; volatile int round; Process? proc;
     public VideoSound(string file)
     {
         this.file = file;
+        Interlocked.Increment(ref alive);
         new Thread(() =>
         {
             try { using IOut o = TestFile is { } t && t != "mute" && Quiet ? new Wav(t) : OperatingSystem.IsWindows() ? new Wave() : new Pulse(); if (OperatingSystem.IsWindows()) Mf(o); else Ffmpeg(o); }
             catch (Exception e) { if (!stop.IsCancellationRequested) Ui.Log($"video {Path.GetFileName(file)}: no sound: {e.Message}"); }
+            finally { Interlocked.Decrement(ref alive); }
         }) { IsBackground = true, Name = "video sound", Priority = ThreadPriority.AboveNormal }.Start();
     }
     /// the first picture is on the screen
@@ -42,7 +47,7 @@ public sealed class VideoSound : IDisposable
     /// one block with its loudness; false: it has gone quiet, the end
     bool Out(IOut o, byte[] b, int n)
     {
-        bool end = stop.IsCancellationRequested; var s = MemoryMarshal.Cast<byte, short>(b.AsSpan(0, n)); double by = 1.0 / Rate / (end ? -Down : Up);
+        bool end = stop.IsCancellationRequested, off = end || !Videos.Sound; var s = MemoryMarshal.Cast<byte, short>(b.AsSpan(0, n)); double by = 1.0 / Rate / (off ? -Down : Up);
         for (int i = 0; i + 1 < s.Length; i += 2) { gain = Math.Clamp(gain + by, 0, 1); double k = Quiet && TestFile == "mute" ? 0 : gain * gain * Loud; s[i] = (short)(s[i] * k); s[i + 1] = (short)(s[i + 1] * k); }
         o.Write(b, n); if (TestFile == "mute" && ++blocks % 100 == 1) Ui.Log($"video sound: {blocks * 20} ms given, the pictures at {Now * 1000 / 4 / Rate} ms"); return !end || gain > 0;
     }

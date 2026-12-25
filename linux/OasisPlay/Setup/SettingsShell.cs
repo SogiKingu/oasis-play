@@ -269,9 +269,10 @@ public partial class SettingsView
         KSwitchBox(p, Tr("شغّل فيديوهات الألعاب", "Play the games' videos"), Tr("إذا وقفت على لعبة لها فيديو، يشتغل مكان صورتها في «شبكة» و«منصة» و«عجلة». تضيف فيديو للعبة وحدة من صفحتها. على جهاز محمول ياخذ من البطارية.",
             "When you stay on a game that has a video, it plays in place of its picture in Grid, Stage and Wheel. Add one to a single game from its page. On a handheld it uses some battery."), vo);
         var vs = new CheckBox { IsChecked = Library.Videos.Sound };
-        var vsx = KSwitchBox(p, Tr("صوت الفيديوهات", "Videos' sound"), Tr("تسمع فيديو اللعبة وهو يشتغل. تطفيه وتشغّله من قائمة الألعاب بعد.", "You hear a game's video while it plays. The games' menu turns it off and on too."), vs);
+        var vsx = KSwitchBox(p, Tr("صوت الفيديوهات", "Videos' sound"), Tr("تسمع فيديو اللعبة وهو يشتغل. تكتمه بعد من زر السماعة فوق، أو من الاختصار Select + □ في يد التحكم و Ctrl+M في الكيبورد.", "You hear a game's video while it plays. The speaker button on top turns it off and on too, and so do Select + □ on the controller and Ctrl+M on the keyboard."), vs);
         void Heard() { vs.IsEnabled = vo.IsChecked == true; vsx.Opacity = vs.IsEnabled ? 1 : 0.5; } Heard();
-        vs.IsCheckedChanged += (_, _) => Library.Videos.SaveSound(vs.IsChecked == true);
+        vs.IsCheckedChanged += (_, _) => { if (vs.IsChecked != Library.Videos.Sound) Library.Videos.SaveSound(vs.IsChecked == true); };
+        Library.Videos.Heard = () => vs.IsChecked = Library.Videos.Sound;   // (Ctrl+M, or Select + □, while this page is there)
         vo.IsCheckedChanged += (_, _) => { Library.Videos.Save(vo.IsChecked == true); Heard(); };
         Repair.ToMedia = () => Guard(() => OpenFor(pMedia));
         return p;

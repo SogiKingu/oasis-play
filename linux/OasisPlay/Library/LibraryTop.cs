@@ -220,6 +220,16 @@ public sealed partial class LibraryView
                 : Lang.Tr("English", "العربية") + (KeyMode ? " · Ctrl+L" : ""), qb, false);
         }
 
+        // the videos' sound off / on, only for someone who has videos (Ctrl+M, Select + □; LibraryQuick.cs)
+        if (!SettingsOn && Videos.On && Videos.Any(Systems))
+        {
+            var mb = E(x, py, ph, ph); x += ph + 10; bool on = TopOn(TopSound), quiet = !Videos.Sound;
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), mb.Center, rr, rr);
+            IconAt(dc, quiet ? "\uf6a9" : "\uf028", Ds.IconM * U, quiet ? AccText : Th.Text, mb.Center);
+            Hit(mb, HitKind.Top, TopSound); Spot(mb, Zone.Top, TopSound, rr);
+            if (on) Tip(dc, (quiet ? Lang.Tr("شغّل صوت الفيديوهات", "Videos' sound on") : Lang.Tr("اكتم صوت الفيديوهات", "Mute the videos")) + " · " + (KeyMode ? "Ctrl+M" : "\u2066" + PadWord("Select") + " + " + PadWord("□") + "\u2069"), mb, false);
+        }
+
         // «اختر لي لعبة»: a dice, round as the others (L3, R on the keyboard, the ☰ menu's first row; LibraryPick.cs)
         if (!SettingsOn && Systems.Count > 0 && !NoGames)
         {

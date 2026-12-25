@@ -90,16 +90,16 @@ public sealed class SizePanel : Border
 {
     /// open now: the controller's presses are its own (LibraryWindow.Press, PadNav)
     public static SizePanel? On { get; private set; }
-    readonly ScaleBar bar; readonly Action<int, bool> set; readonly Func<int, bool>? others; readonly Action? done; Action? close;
+    readonly ScaleBar bar; readonly Action<int, bool> set; readonly Func<int, bool>? others; readonly Action? done, sound; Action? close;
 
     /// set: this size now (percent; true: kept, the panel closes). others: a press the panel leaves to the screen behind it (the next view,
-    /// the next system), true when it took it
-    public static void Open(Window w, int now, int top, bool day, Action<int, bool> set, Func<int, bool>? others = null, Action? done = null)
+    /// the next system), true when it took it. sound: □, the videos' sound off / on (the panel closes)
+    public static void Open(Window w, int now, int top, bool day, Action<int, bool> set, Func<int, bool>? others = null, Action? done = null, Action? sound = null)
     {
         if (On != null || ScreenKeys.On != null || OverlayLayer.GetOverlayLayer(w) is not { } layer) return;
         double W = w.ClientSize.Width, H = w.ClientSize.Height;
         double k = Math.Min(Ds.Plain(W, H, MenuWindow.SmallScreen()) * 1.12, (W - 24) / 900);   // (the size as designed, a little up: the same however big the rest gets)
-        var p = new SizePanel(k, now, top, day, set, others, done) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 18 * k) };
+        var p = new SizePanel(k, now, top, day, set, others, done, sound) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 18 * k) };
         var hold = new Panel { Background = Brushes.Transparent, Children = { p } };   // (a click beside it closes it, the size stays)
         void Size() { hold.Width = w.ClientSize.Width; hold.Height = w.ClientSize.Height; }
         void Sized(object? s, AvaloniaPropertyChangedEventArgs e) { if (e.Property == TopLevel.ClientSizeProperty) Size(); }
@@ -112,9 +112,9 @@ public sealed class SizePanel : Border
         Ui.Log("size panel: opened");
     }
 
-    SizePanel(double k, int now, int top, bool day, Action<int, bool> set, Func<int, bool>? others, Action? done)
+    SizePanel(double k, int now, int top, bool day, Action<int, bool> set, Func<int, bool>? others, Action? done, Action? sound)
     {
-        this.set = set; this.others = others; this.done = done;
+        this.set = set; this.others = others; this.done = done; this.sound = sound;
         IBrush P(string dark, string light) => new SolidColorBrush(Color.Parse(day ? light : dark));
         IBrush ink = P("#F4F1EC", "#1A1D25"), ink2 = P("#B9B4AC", "#5E574D");
         Background = P("#161A21", "#F7F3EC"); BorderBrush = P("#26FFFFFF", "#22000000"); BorderThickness = new Thickness(1); CornerRadius = new CornerRadius(26 * k); Padding = new Thickness(30 * k, 20 * k, 30 * k, 18 * k);
@@ -126,7 +126,8 @@ public sealed class SizePanel : Border
         bar = new ScaleBar(k, day) { Minimum = (int)Math.Round(Ds.ScaleMin * 100), Maximum = top, Value = now }; sp.Children.Add(bar);
         void Say() => val.Text = Percent((int)bar.Value);
         bar.PropertyChanged += (_, e) => { if (e.Property != RangeBase.ValueProperty) return; Say(); set((int)bar.Value, false); }; Say();
-        var hints = Ds.Keys((others != null ? Lang.Tr("⓶ أكبر      ⓵ أصغر      △ الأصلي      ◑ شكل ثاني      ✕ تم", "⓵ Smaller      ⓶ Bigger      △ Original      ◑ Another view      ✕ Done") : Lang.Tr("⓶ أكبر      ⓵ أصغر      △ الأصلي      ✕ تم", "⓵ Smaller      ⓶ Bigger      △ Original      ✕ Done")),
+        var hints = Ds.Keys((others != null ? Lang.Tr("⓶ أكبر      ⓵ أصغر      △ الأصلي      ◑ شكل ثاني      ✕ تم", "⓵ Smaller      ⓶ Bigger      △ Original      ◑ Another view      ✕ Done") : Lang.Tr("⓶ أكبر      ⓵ أصغر      △ الأصلي      ✕ تم", "⓵ Smaller      ⓶ Bigger      △ Original      ✕ Done"))
+                .Replace("      ✕", sound != null ? Lang.Tr("      □ الصوت      ✕", "      □ Sound      ✕") : "      ✕"),
             ink, ink2, !Lang.En, k * 0.92, others != null ? Lang.Tr("[→] [←] الحجم      [F] الحجم الأصلي      [V] شكل ثاني      [Enter] تم", "[←] [→] Size      [F] Original size      [V] Another view      [Enter] Done")
                 : Lang.Tr("[→] [←] الحجم      [F] الحجم الأصلي      [Enter] تم", "[←] [→] Size      [F] Original size      [Enter] Done"));
         hints.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(hints);
@@ -144,13 +145,14 @@ public sealed class SizePanel : Border
             case Pads.Up: case Library.LibraryWindow.PadR2: bar.Step(1); return;
             case Pads.Down: case Library.LibraryWindow.PadL2: bar.Step(-1); return;
             case Pads.North: bar.Value = 100; return;
+            case Pads.West: if (sound != null) { Shut(); sound(); } return;   // (Select + □: the videos' sound off / on, LibraryWindow.SwitchSound)
             case Pads.South: case Pads.East: case Pads.Back: case Pads.Start: Shut(); return;
             default: others?.Invoke(b); return;
         }
     }
     public void Press(string p)
     {
-        int b = p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, "b" => Pads.East, "y" => Pads.North, "select" => Pads.Back, "start" => Pads.Start, "l2" => Library.LibraryWindow.PadL2, "r2" => Library.LibraryWindow.PadR2, _ => -1 };
+        int b = p switch { "up" => Pads.Up, "down" => Pads.Down, "left" => Pads.Left, "right" => Pads.Right, "a" => Pads.South, "b" => Pads.East, "y" => Pads.North, "x" => Pads.West, "select" => Pads.Back, "start" => Pads.Start, "l2" => Library.LibraryWindow.PadL2, "r2" => Library.LibraryWindow.PadR2, _ => -1 };
         if (b >= 0) Press(b);
     }
     public void KeyIn(KeyEventArgs e)
@@ -158,7 +160,7 @@ public sealed class SizePanel : Border
         int b = e.Key switch
         {
             Key.Left => Pads.Left, Key.Right => Pads.Right, Key.Up or Key.OemPlus or Key.Add => Pads.Up, Key.Down or Key.OemMinus or Key.Subtract => Pads.Down, Key.F => Pads.North, Key.D0 or Key.NumPad0 => Pads.North,
-            Key.Enter or Key.Escape or Key.F3 or Key.Space => Pads.South, Key.V => Pads.R3, Key.Q => Pads.L1, Key.E => Pads.R1, _ => -1
+            Key.Enter or Key.Escape or Key.F3 or Key.Space => Pads.South, Key.V => Pads.R3, Key.M => Pads.West, Key.Q => Pads.L1, Key.E => Pads.R1, _ => -1
         };
         if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;   // (Alt+F4 still closes Oasis Play)
         e.Handled = true; if (b >= 0) Press(b);
