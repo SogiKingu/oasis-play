@@ -45,7 +45,7 @@ public sealed partial class SettingsView
             string N(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             int done = all.Games.Count(g => g.Got >= g.Of), sum = all.Games.Sum(g => g.Got);
             line.Text = all.Games.Count == 0 ? Tr("ما فتحت إنجازات للحين. شغّل لعبة قديمة والعب، وتطلع لك هنا.", "Nothing unlocked yet. Play an old game and they show up here.")
-                : Tr($"{N(sum)} إنجاز في {N(all.Games.Count)} لعبة", $"{N(sum)} achievements in {N(all.Games.Count)} games") + (done > 0 ? Tr($"، و{N(done)} منها كاملة", $", {N(done)} of them complete") : "")
+                : Lang.Num(sum, "إنجاز واحد", "إنجازين", "إنجازات", "إنجاز", "achievement", "achievements") + Tr(" في ", " in ") + Lang.Games(all.Games.Count) + (done > 0 ? Tr(done == 1 ? "، وحدة منها كاملة" : $"، و{N(done)} منها كاملة", $", {N(done)} of them complete") : "")
                   + Tr($". النقاط: {N(all.Soft)}، ونقاط وضع التحدي: {N(all.Hard)}.", $". Points: {N(all.Soft)}, hardcore points: {N(all.Hard)}.");
             if (all.Missed > 0) mine.Children.Add(KSmall(Tr("بعض الأجهزة ما وصلت من الموقع، ممكن تنقص ألعاب.", "Some systems did not come through from the site, so games may be missing.")));
             var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0), Spacing = 8 }; mine.Children.Add(list); int shown = 0;

@@ -35,7 +35,17 @@ public static class RaData
     }
     static JsonNode Get(params (string, string)[] form)
     {
-        var j = JsonNode.Parse(Ask(form)) ?? throw new IOException("empty answer");
+        // (many questions one after another: the site sometimes answers with a page instead, 3 of 22 on his account; asked again after a moment)
+        JsonNode? j = null;
+        for (int i = 0; j == null; i++)
+        {
+            var t = Ask(form);
+            if (t.TrimStart().StartsWith('{')) { j = JsonNode.Parse(t); break; }
+            var title = System.Text.RegularExpressions.Regex.Match(t, "<title>([^<]{0,60})").Groups[1].Value.Trim();
+            if (i == 3) throw new IOException("not an answer: " + (title != "" ? title : $"{t.Length} letters"));
+            Ui.Log($"achievements: asked again ({title})"); Thread.Sleep(1500 * (i + 1));
+        }
+        if (j == null) throw new IOException("empty answer");
         if ((bool?)j["Success"] == true) return j;
         if ((string?)j["Code"] is "invalid_credentials" or "expired_token") throw new SignInOver();
         throw new IOException((string?)j["Error"] ?? "refused");
@@ -50,7 +60,7 @@ public static class RaData
         if (kept is { } k && keptFor == user && (DateTime.Now - keptAt).TotalMinutes < 5) return k;
         var me = Get(("r", "login2"), ("u", user), ("t", token));
         var got = new List<(int id, string sys, int got, int of)>(); int missed = 0; Exception? last = null;
-        Parallel.For(0, Consoles.Length, new ParallelOptions { MaxDegreeOfParallelism = 5 }, i =>
+        Parallel.For(0, Consoles.Length, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i =>
         {
             var (id, name) = Consoles[i];
             try
