@@ -298,7 +298,7 @@ public static class Program
             args = new[] { known == own.TrimEnd('/') ? "play" : "setup" };
         }
         App.Args = args;
-        Timing.Mark("main: " + string.Join(' ', args.Take(1)));
+        Timing.Mark("main: " + string.Join(' ', args.Take(1))); Mem.Watch();
         // the Oasis Play folder given (Windows: Start-Games passes --root to the browser, the controller check, the update question; a
         // drive's top folder may come as E:" when its last \ swallowed the closing quote). Before, only the browser read it, and on
         // Windows the controller check kept its "done" mark in the user's own folder.

@@ -166,6 +166,12 @@ public static class Ds
     // ---------------- the accent as the mockups draw a chosen thing (.acc, Play, a dialog's main button): sand, light to dark at 135
     // degrees, dark words on it. Every chosen tab, chip or pill and every main button of every screen uses these (dark and light looks)
     public static readonly Color AccFrom = Color.Parse("#FFC27A"), AccTo = Color.Parse("#F08A3E"), AccInkColor = Color.Parse("#1B1208");
+    /// a line for the drawn screens. Unchangeable, and its brush too: Avalonia (11.2) follows a changeable pen on the drawing's side and never lets
+    /// go of it while its brush lives. Ours live as long as the window and the pens were made again on every frame: 14 million of them, 1.6 GB,
+    /// after some hours on the screen (0.32.0)
+    public static IPen Pen(IBrush b, double w, IDashStyle? dash = null, PenLineCap lineCap = PenLineCap.Flat, PenLineJoin lineJoin = PenLineJoin.Miter) =>
+        new Avalonia.Media.Immutable.ImmutablePen(b.ToImmutable(), w, dash == null ? null : new Avalonia.Media.Immutable.ImmutableDashStyle(dash.Dashes, dash.Offset), lineCap, lineJoin);
+
     public static readonly IBrush AccGrad = new LinearGradientBrush
     {
         StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative), EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),

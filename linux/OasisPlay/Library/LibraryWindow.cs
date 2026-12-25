@@ -147,7 +147,7 @@ public sealed partial class LibraryWindow : Window
         };
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; ApplyOnClose(); };   // (a downloaded update goes in now, Windows)
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
-        Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active");
+        Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active; " + Mem.Say());
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
@@ -307,7 +307,8 @@ public sealed partial class LibraryWindow : Window
         if (v.InPage && v.View == PageView.Manual) ManualLook();
         if (Away()) Kick();   // (the moves themselves: Frame, on the screen's own frames)
         // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
-        bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && ++glitterTick % 2 == 0;
+        // (another window in front: they stand still, nothing is drawn again for nobody. It took a tenth of a processor for hours)
+        bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && (IsActive || Offscreen || Pads.SteamGameMode) && ++glitterTick % 2 == 0;
         if (v.VideoTick(VideoMay)) v.InvalidateVisual();   // (a game's video: LibraryVideo.cs)
         if (settingsShown ? glitter : glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();   // (Settings shown: the bar and the desert with its glitter, under Settings' see-through layer)
     }

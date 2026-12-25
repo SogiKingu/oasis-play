@@ -69,7 +69,7 @@ public sealed partial class LibraryView
         {
             dc.DrawRectangle(Ds.AccGrad, null, b, r, r);   // (the one sand gradient of every main button: Design.cs)
         }
-        else dc.DrawRectangle(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), b, r, r);
+        else dc.DrawRectangle(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), b, r, r);
         if (on) Ring(dc, b, r);
         var color = play ? Ds.AccInkColor : Th.Text;
         var ft = T(word, (play ? Ds.PlayText : Ds.Button) * UT, color, 0, 1, play ? Bold : Medium);
@@ -102,7 +102,7 @@ public sealed partial class LibraryView
         Hit(wrong, HitKind.PageButton, 2);
         // the game's video beside it (LibraryVideo.cs): a round button, in the sand colour when the game has one
         var film = S(Ds.Margin + coverW - Ds.PillH, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, Ds.PillH, Ds.PillH); bool filmOn = PageFocus == FocusVideo, has = Videos.Of(s, game) != null;
-        dc.DrawRectangle(Br(A(Th.Text, filmOn ? 0.12 : 0.06)), new Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), film, film.Height / 2, film.Height / 2); if (filmOn) Ring(dc, film, film.Height / 2);
+        dc.DrawRectangle(Br(A(Th.Text, filmOn ? 0.12 : 0.06)), Ds.Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), film, film.Height / 2, film.Height / 2); if (filmOn) Ring(dc, film, film.Height / 2);
         IconAt(dc, "\uf03d", Ds.IconM * U / 1.2, has ? AccText : Th.Text, film.Center);
         Hit(film, HitKind.PageButton, 4); if (filmOn || Hover == HoverFilm) Tip(dc, has ? Lang.Tr("فيديو اللعبة", "The game's video") : Lang.Tr("أضف فيديو", "Add a video"), film);
         double coverH = bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH - Ds.S6 - top;
@@ -118,7 +118,7 @@ public sealed partial class LibraryView
         else
         {
             var ph = new Rect(cov.X, cov.Y, cov.Width, Math.Min(cov.Height, cov.Width * 1.4));
-            dc.DrawRectangle(Br(A(Th.Text, 0.07)), new Pen(Br(A(Th.Text, 0.12)), 1), ph, cr, cr);
+            dc.DrawRectangle(Br(A(Th.Text, 0.07)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), ph, cr, cr);
             Text(dc, T(Named(game), Ds.Label * UT, Th.Text, ph.Width * 0.85, 4, Medium, TextAlignment.Center), ph, 1, true);
         }
 
@@ -198,7 +198,7 @@ public sealed partial class LibraryView
             }
             double gw = parts.Sum(p => p.width) + pad * 2 + (parts.Count - 1) * 4;
             var grp = new Rect(Rtl ? col.Right - gw * U : col.X, y, gw * U, tabsH);
-            if (parts.Count > 1) dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), Math.Max(1, U)), grp, tabsH / 2, tabsH / 2);   // (one alone: a heading, nothing to choose)
+            if (parts.Count > 1) dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), Math.Max(1, U)), grp, tabsH / 2, tabsH / 2);   // (one alone: a heading, nothing to choose)
             for (int i = 0; i < parts.Count; i++)
             {
                 var (t, g, word, width) = parts[i]; bool on = t == tab;
@@ -218,7 +218,7 @@ public sealed partial class LibraryView
         panelH = bottom * U - y;
         var list = new Rect(Rtl ? col.Right - listW : col.X, y, listW, panelH);
         var side = new Rect(Rtl ? col.X : col.X + listW + gapP, y, col.Width - listW - gapP, panelH);
-        dc.DrawRectangle(PanelFill, new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), list, Ds.RBox * U, Ds.RBox * U);
+        dc.DrawRectangle(PanelFill, Ds.Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), list, Ds.RBox * U, Ds.RBox * U);
         TabRows(dc, list, tab);
         if (side.Width < 240 * U) return;
         if (tab == PageView.Settings)
@@ -239,7 +239,7 @@ public sealed partial class LibraryView
         else
         {
             // a word about the tab, in a box as tall as the rows' panel
-            dc.DrawRectangle(PanelFill, new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), side, Ds.RBox * U, Ds.RBox * U);
+            dc.DrawRectangle(PanelFill, Ds.Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), side, Ds.RBox * U, Ds.RBox * U);
             double px = Ds.BoxPadX * U, by = side.Y + Ds.BoxPadY * U; var inner = side.Deflate(new Thickness(px, 0));
             var title = tab == PageView.Cheats ? Lang.Tr("عن الأكواد", "About cheats") : IsMods(tab) ? ModTitle() : Lang.Tr("عن الدليل", "About the manual");
             var tt = T(title, Ds.BoxTitle * UT, Th.Text, inner.Width - 40 * U, 1, Bold); double isz = Ds.IconL * U;
@@ -299,7 +299,7 @@ public sealed partial class LibraryView
             {
                 // «60 إطار بضغطة وحدة»: the store's 60 FPS mod as one card: what it is, whether it is written for this copy of the game, a switch
                 var fm = (StoreMod)card.Tag!; var cb = new Rect(b.X, b.Y + 4 * U, b.Width, b.Height - 12 * U); cy = cb.Center.Y;
-                dc.DrawRectangle(Br(A(Th.Selected, on ? 0.16 : 0.08)), new Pen(Br(A(Th.Selected, on ? 0.0 : 0.38)), Math.Max(1, U)), cb, r, r); if (on) Ring(dc, cb, r);
+                dc.DrawRectangle(Br(A(Th.Selected, on ? 0.16 : 0.08)), Ds.Pen(Br(A(Th.Selected, on ? 0.0 : 0.38)), Math.Max(1, U)), cb, r, r); if (on) Ring(dc, cb, r);
                 double isz = Ds.IconL * U; IconAt(dc, "\uf0e7", isz / 1.2, AccText, new Point(Rtl ? cb.Right - ip - isz / 2 : cb.X + ip + isz / 2, cy));
                 double tw = cb.Width - 2 * ip - isz - Ds.S4 * U - Ds.SwitchW * U - Ds.S5 * U, tx = ip + isz + Ds.S4 * U;
                 var t1 = T(Lang.Tr("60 إطار بضغطة وحدة", "60 FPS in one press"), Ds.Label * UT, Th.Text, tw, 1, Bold);
@@ -640,7 +640,7 @@ public sealed partial class LibraryView
 
     void Chevron(DrawingContext dc, double x, double cy, double w, bool left, Color c, double thick = 2.5)
     {
-        var pen = new Pen(Br(c), thick * U, lineCap: PenLineCap.Round); double h = w * 0.95;
+        var pen = Ds.Pen(Br(c), thick * U, lineCap: PenLineCap.Round); double h = w * 0.95;
         var tip = new Point(left ? x : x + w, cy); double back = left ? x + w : x;
         dc.DrawLine(pen, new Point(back, cy - h), tip); dc.DrawLine(pen, tip, new Point(back, cy + h));
     }

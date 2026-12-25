@@ -93,7 +93,7 @@ public sealed partial class LibraryView
             var nt = T(Named(game), Ds.Tab * UT, Th.Text, 700 * U, 1, Bold);
             double pw = nt.Width + 36 * U, ph = 46 * U, px = chosen.Center.X - pw / 2;
             var pill = new Rect(px, chosen.Y - ph - 18 * U, pw, ph);
-            dc.DrawRectangle(Br(A(Th.Background, 0.86)), new Pen(Br(A(Th.Text, 0.12)), 1), pill, 12 * U, 12 * U);
+            dc.DrawRectangle(Br(A(Th.Background, 0.86)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), pill, 12 * U, 12 * U);
             dc.DrawText(nt, new Point(pill.X + (pw - nt.Width) / 2, pill.Y + (ph - nt.Height) / 2));
         }
 
@@ -125,7 +125,7 @@ public sealed partial class LibraryView
         {
             var c = new Rect(bx, cy - bs / 2, bs, bs);
             bool hov = Hover == code || (Area == Zone.Buttons && AreaCode == code);   // (the arrows on it: as the mouse over it)
-            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), new Pen(Br(A(Th.Text, 0.16)), 1), c.Center, bs / 2, bs / 2);
+            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.14 : 0.07)), Ds.Pen(Br(A(Th.Text, 0.16)), 1), c.Center, bs / 2, bs / 2);
             if (Hover == code && !(Area == Zone.Buttons && AreaCode == code)) Ring(dc, c, bs / 2, Ds.RingHover);   // (the mouse: the ring, lighter; the arrows: FocusRing)
             IconAt(dc, glyph, Ds.IconL * U, code == Pads.North && game.Favorite ? Color.Parse("#FFD166") : Th.Text, c.Center, code == Pads.North && game.Favorite);
             var wt = T(word, Ds.Body * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 10 * U));   // (18: 16 was hard to read from the sofa)
@@ -175,14 +175,14 @@ public sealed partial class LibraryView
         {
             double k = logo.Size.Width / logo.Size.Height, lh = Math.Clamp(Math.Sqrt(2600 / k), 14, 26) * U, lw = Math.Min(lh * k, 165 * U); lh = lw / k;
             double pw = lw + 34 * U; var pill = new Rect(cover.Center.X - pw / 2, cover.Bottom - ph / 2, pw, ph);
-            dc.DrawRectangle(Br(Colors.White), sel ? new Pen(Br(Th.Selected), 2.5 * U) : null, pill, ph / 2, ph / 2);
+            dc.DrawRectangle(Br(Colors.White), sel ? Ds.Pen(Br(Th.Selected), 2.5 * U) : null, pill, ph / 2, ph / 2);
             dc.DrawImage(logo, new Rect(logo.Size), new Rect(pill.Center.X - lw / 2, pill.Center.Y - lh / 2, lw, lh));
         }
         else
         {
             var t = T(dev.FullName, Ds.Caption * UT, Color.Parse("#111318"), 200 * U, 1, Bold); double pw = t.Width + 30 * U;
             var pill = new Rect(cover.Center.X - pw / 2, cover.Bottom - ph / 2, pw, ph);
-            dc.DrawRectangle(Br(Colors.White), sel ? new Pen(Br(Th.Selected), 2.5 * U) : null, pill, ph / 2, ph / 2);
+            dc.DrawRectangle(Br(Colors.White), sel ? Ds.Pen(Br(Th.Selected), 2.5 * U) : null, pill, ph / 2, ph / 2);
             dc.DrawText(t, new Point(pill.Center.X - t.Width / 2, pill.Center.Y - t.Height / 2));
         }
     }

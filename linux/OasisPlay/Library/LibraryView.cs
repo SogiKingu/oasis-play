@@ -96,7 +96,7 @@ public sealed partial class LibraryView : Control
 
     // ---------------- drawing helpers
     readonly Dictionary<Color, IBrush> brushes = new();
-    IBrush Br(Color c) { if (!brushes.TryGetValue(c, out var b)) brushes[c] = b = new SolidColorBrush(c); return b; }
+    IBrush Br(Color c) { if (!brushes.TryGetValue(c, out var b)) brushes[c] = b = new SolidColorBrush(c).ToImmutable(); return b; }   // (unchangeable: Ds.Pen says why)
     static Color A(Color c, double a) => Color.FromArgb((byte)(c.A * Math.Clamp(a, 0, 1)), c.R, c.G, c.B);
     readonly Dictionary<string, FormattedText> texts = new();
     static readonly Typeface Regular = new(Ui.Font, FontStyle.Normal, FontWeight.Normal), Medium = new(Ui.Font, FontStyle.Normal, FontWeight.Medium), Bold = new(Ui.Font, FontStyle.Normal, FontWeight.SemiBold);
@@ -266,7 +266,7 @@ public sealed partial class LibraryView : Control
             if (games) {
             var st = T(Lang.Tr("الترتيب: ", "Order: ") + (Lang.En ? SortNames[SortBy].Split('|')[1] : SortNames[SortBy].Split('|')[0]) + "  ▾", fs * 0.9, Th.Text2, 0, 1, Medium);
             var sp = new Rect(Rtl ? x - st.Width - fs * 1.1 : x, cy - fs * 0.75, st.Width + fs * 1.1, fs * 1.5);
-            orderW = sp.Width; dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
+            orderW = sp.Width; dc.DrawRectangle(null, Ds.Pen(Br(A(Th.Text, 0.2)), 1), sp, fs * 0.75, fs * 0.75);
             dc.DrawText(st, new Point(sp.X + fs * 0.55, cy - st.Height / 2)); Hit(sp, HitKind.Top, TopSort); }
         }
         // an item from x on (towards the end side); returns where the next one starts. draw false: only how wide it is
@@ -295,7 +295,7 @@ public sealed partial class LibraryView : Control
                 else if (key)
                 {
                     double capH = Math.Max(icon, txt!.Height + fs * 0.3); var cap = new Rect(left, cy - capH / 2, w, capH);   // (the key's outline around its name, whatever the font's height)
-                    dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.28)), Math.Max(1, U)), cap, icon * 0.26, icon * 0.26);
+                    dc.DrawRectangle(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.28)), Math.Max(1, U)), cap, icon * 0.26, icon * 0.26);
                     dc.DrawText(txt!, new Point(cap.X + (w - txt!.Width) / 2, cy - txt.Height / 2));
                 }
                 else dc.DrawText(txt!, new Point(left, cy - txt!.Height / 2));
@@ -492,7 +492,7 @@ public sealed partial class LibraryView : Control
         if (mAll > mRoom)
         {
             // more rows than shown: an arrow where they go on, over the first or under the last (the list just ended there, Exit unseen)
-            void MoreSign(double y, bool up) { var pen = new Pen(Br(A(Th.Text, 0.75)), 2.4 * U, lineCap: PenLineCap.Round); double cx = Rtl ? W - 250 * U : 250 * U, h = up ? -4 : 4; var tip = new Point(cx, (y + h) * U); dc.DrawLine(pen, new Point(cx - 11 * U, (y - h) * U), tip); dc.DrawLine(pen, tip, new Point(cx + 11 * U, (y - h) * U)); }
+            void MoreSign(double y, bool up) { var pen = Ds.Pen(Br(A(Th.Text, 0.75)), 2.4 * U, lineCap: PenLineCap.Round); double cx = Rtl ? W - 250 * U : 250 * U, h = up ? -4 : 4; var tip = new Point(cx, (y + h) * U); dc.DrawLine(pen, new Point(cx - 11 * U, (y - h) * U), tip); dc.DrawLine(pen, tip, new Point(cx + 11 * U, (y - h) * U)); }
             if (mOff > 1) MoreSign(mTop - 16, true); if (mOff < mAll - mRoom - 1) MoreSign(mTop + mRoom + 8, false);
         }
         if (pins > 0) dc.DrawRectangle(Br(A(Th.Text, 0.10)), null, S(46, pinTop - 13 * mk, 408, 1));

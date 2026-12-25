@@ -40,8 +40,8 @@ public sealed partial class LibraryView
     {
         var c = Ds.RingColor(Day); double gap = Ds.RingGap * U;
         var ring = box.Inflate(gap); double rr = r + gap;
-        for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, new Pen(Br(A(c, 0.07 * k * strength)), 6 * U * k), ring, rr, rr);
-        dc.DrawRectangle(null, new Pen(Br(A(c, strength)), Math.Max(1, Ds.RingW * U * (strength < 1 ? 0.7 : 1))), ring, rr, rr);
+        for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, Ds.Pen(Br(A(c, 0.07 * k * strength)), 6 * U * k), ring, rr, rr);
+        dc.DrawRectangle(null, Ds.Pen(Br(A(c, strength)), Math.Max(1, Ds.RingW * U * (strength < 1 ? 0.7 : 1))), ring, rr, rr);
     }
 
     /// a system's logo (the theme's white one, in the text colour) inside a box, every logo about the same area; no logo: its icon and name
@@ -115,9 +115,9 @@ public sealed partial class LibraryView
                 // a tile going out past the screen's edge fades away (no tile cut by the edge at full strength)
                 double edge = Math.Min(box.X, W - box.Right) / (Ds.Margin * U); using var fade = edge < 1 ? dc.PushOpacity(Math.Clamp(edge * 0.8 + 0.2, 0.05, 1)) : default(DrawingContext.PushedState?);
                 var fill = Day ? A(Colors.White, 0.5 + 0.25 * f) : A(Colors.White, 0.05 + 0.05 * f);
-                dc.DrawRectangle(Br(fill), sel && SysZone == 0 ? null : new Pen(Br(A(Th.Text, Day ? 0.10 : 0.08)), Math.Max(1, U)), box, r, r);
+                dc.DrawRectangle(Br(fill), sel && SysZone == 0 ? null : Ds.Pen(Br(A(Th.Text, Day ? 0.10 : 0.08)), Math.Max(1, U)), box, r, r);
                 if (sel && SysZone == 0) Ring(dc, box, r);
-                else if (sel) dc.DrawRectangle(null, new Pen(Br(A(Th.Selected, 0.6)), 2 * U), box, r, r);
+                else if (sel) dc.DrawRectangle(null, Ds.Pen(Br(A(Th.Selected, 0.6)), 2 * U), box, r, r);
                 SysLogo(dc, Systems[i], box.Deflate(new Thickness(w * 0.13 * U, h * 0.19 * U)), 2600 + 1400 * f, sel);
                 Hit(box, HitKind.System, i);
             }
@@ -178,7 +178,7 @@ public sealed partial class LibraryView
             Hit(b, HitKind.SysGame, i);
             if (more)
             {
-                dc.DrawRectangle(Br(A(Th.Text, on ? 0.08 : 0.03)), new Pen(Br(A(Th.Text, 0.3)), 1.5 * U, new DashStyle(new double[] { 4, 3 }, 0)), b, r, r);
+                dc.DrawRectangle(Br(A(Th.Text, on ? 0.08 : 0.03)), Ds.Pen(Br(A(Th.Text, 0.3)), 1.5 * U, new DashStyle(new double[] { 4, 3 }, 0)), b, r, r);
                 double isz = Ds.IconL * U; var l1 = T(Lang.Tr("كل الألعاب", "All games"), Ds.Label * UT, Th.Text, b.Width - 12 * U, 1, Medium); var l2 = T(LibData.Count(cur.Games.Count), Ds.Caption * UT, Th.Text2, b.Width - 12 * U, 1, Medium);
                 double hh = isz + Ds.S3 * U + l1.Height + l2.Height, yy = b.Center.Y - hh / 2;
                 IconAt(dc, "\uf5fd", isz / 1.2, AccText, new Point(b.Center.X, yy + isz / 2)); yy += isz + Ds.S3 * U;
@@ -225,7 +225,7 @@ public sealed partial class LibraryView
                 if (sub != null) Text(dc, sub, new Rect(box.X + pad, ty2 + nm.Height + 2 * U, room, sub.Height));
             }
         }
-        dc.DrawRectangle(null, new Pen(Br(A(Th.Text, Day ? 0.14 : 0.12)), Math.Max(1, U)), box, r, r);
+        dc.DrawRectangle(null, Ds.Pen(Br(A(Th.Text, Day ? 0.14 : 0.12)), Math.Max(1, U)), box, r, r);
     }
 }
 

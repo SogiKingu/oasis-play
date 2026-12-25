@@ -30,7 +30,7 @@ public sealed partial class LibraryView
 
         // ---- the panel at the end side: the chosen one's picture, its name and system, the facts, the story, Play
         var det = E(m, top, detW, bottom - top);
-        dc.DrawRectangle(Br(A(Th.Background, Day ? 0.7 : 0.62)), new Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), det, Ds.RBox * U, Ds.RBox * U);
+        dc.DrawRectangle(Br(A(Th.Background, Day ? 0.7 : 0.62)), Ds.Pen(Br(A(Th.Text, 0.08)), Math.Max(1, U)), det, Ds.RBox * U, Ds.RBox * U);
         var inner = det.Deflate(Ds.S5 * U); double y = inner.Y;
         // (the picture at its own shape, 4:3 for most consoles, 16:9 for the wide ones and when the panel is short)
         var main = game.Shot ?? game.Title; if (main != null && Images.Get(main, (int)(inner.Width * Px)) is { } mb) gridWide = mb.Size.Width / mb.Size.Height > 1.55;
@@ -48,7 +48,7 @@ public sealed partial class LibraryView
             var cvr = new Rect(Rtl ? shotR.Right - inset - cvw : shotR.X + inset, shotR.Bottom - inset - cvh, cvw, cvh);
             dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, cvr.Translate(new Vector(0, 4 * U)).Inflate(2 * U), 9 * U, 9 * U);
             Picture(dc, gc, cvr, fill: true, corner: 8 * U, at: cvw, placeholder: A(Th.Text, 0.07));
-            dc.DrawRectangle(null, new Pen(Br(A(Colors.White, 0.22)), Math.Max(1, U)), cvr, 8 * U, 8 * U);
+            dc.DrawRectangle(null, Ds.Pen(Br(A(Colors.White, 0.22)), Math.Max(1, U)), cvr, 8 * U, 8 * U);
             picBottom = Math.Max(picBottom, cvr.Bottom);
         }
         // the name and the system in their own room under the picture block: never over a picture; two lines at most, then "…"
@@ -67,7 +67,7 @@ public sealed partial class LibraryView
                 if (cx > 0 && cx + cwid > inner.Width) { cx = 0; cyy += chH + gap; }
                 if (cyy + chH > inner.Bottom - (Ds.PlayH + 12) * U) break;   // (a big size: no chip behind Play)
                 var cr = new Rect(Rtl ? inner.Right - cx - cwid : inner.X + cx, cyy, cwid, chH);
-                dc.DrawRectangle(Br(A(Th.Text, Day ? 0.06 : 0.05)), new Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), cr, chH / 2, chH / 2);
+                dc.DrawRectangle(Br(A(Th.Text, Day ? 0.06 : 0.05)), Ds.Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), cr, chH / 2, chH / 2);
                 Text(dc, ct, cr, 1, true); cx += cwid + gap;
             }
             y = cyy + chH + Ds.S5 * U;
@@ -86,7 +86,7 @@ public sealed partial class LibraryView
                 foreach (var (lab, val) in new[] { (Lang.Tr("آخر مرة", "Last played"), last), (Lang.Tr("مرات اللعب", "Times played"), times) })
                 {
                     var br = new Rect(Rtl ? inner.Right - (k + 1) * bw - k * 12 * U : inner.X + k * (bw + 12 * U), by, bw, bh); k++;
-                    dc.DrawRectangle(Br(A(Th.Text, Day ? 0.05 : 0.04)), new Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), br, Ds.RCard * U, Ds.RCard * U);
+                    dc.DrawRectangle(Br(A(Th.Text, Day ? 0.05 : 0.04)), Ds.Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), br, Ds.RCard * U, Ds.RCard * U);
                     var lt = T(lab, Ds.Caption * UT, Th.Text2, bw - 32 * U, 1, Medium); var vt = T(val, Ds.Button * 1.1 * UT, Th.Text, bw - 32 * U, 1, Bold);
                     double tx = Rtl ? br.Right - 16 * U : br.X + 16 * U;
                     dc.DrawText(lt, new Point(Rtl ? tx - lt.Width : tx, br.Y + 14 * U)); dc.DrawText(vt, new Point(Rtl ? tx - vt.Width : tx, br.Y + 14 * U + lt.Height + 6 * U));
@@ -118,7 +118,7 @@ public sealed partial class LibraryView
             if (word != "") PillButton(dc, r, glyph, word, main, on);
             else
             {
-                dc.DrawEllipse(Br(A(Th.Text, on || Hover == code ? 0.12 : 0.06)), new Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), r.Center, r.Width / 2, r.Height / 2);
+                dc.DrawEllipse(Br(A(Th.Text, on || Hover == code ? 0.12 : 0.06)), Ds.Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), r.Center, r.Width / 2, r.Height / 2);
                 IconAt(dc, glyph, Ds.IconM * U, game.Favorite ? Color.Parse("#FFD166") : Th.Text, r.Center, game.Favorite);
             }
             if (Hover == code && !on) Ring(dc, r, r.Height / 2, Ds.RingHover);
@@ -306,7 +306,7 @@ public sealed partial class LibraryView
                 bool sel = i == Sys; var s = Systems[i];
                 var box = S(m + c * (tw + gap), yy, tw, th); double rc = 24 * U;
                 if (sel) box = box.Inflate(new Thickness(tw * 0.02 * U, th * 0.02 * U));
-                dc.DrawRectangle(Br(Day ? A(Colors.White, sel ? 0.75 : 0.5) : A(Colors.White, sel ? 0.09 : 0.04)), sel ? null : new Pen(Br(A(Th.Text, Day ? 0.10 : 0.07)), Math.Max(1, U)), box, rc, rc);
+                dc.DrawRectangle(Br(Day ? A(Colors.White, sel ? 0.75 : 0.5) : A(Colors.White, sel ? 0.09 : 0.04)), sel ? null : Ds.Pen(Br(A(Th.Text, Day ? 0.10 : 0.07)), Math.Max(1, U)), box, rc, rc);
                 if (sel && Area != Zone.Top) Ring(dc, box, rc);   // (the arrows up in the top bar: its ring there, FocusRing)
                 // the logo (a list: its icon and name) on top, how many games under it, and covers of its games standing on the tile's bottom,
                 // the one played last bigger in the middle (the tiles were logos alone, his screens' weakest: 5 of 10)
@@ -377,7 +377,7 @@ public sealed partial class LibraryView
         var rg = new RadialGradientBrush();
         rg.GradientStops.Add(new GradientStop(A(sand, Day ? (sel ? 0.26 : 0.18) : (sel ? 0.24 : 0.15)), 0));
         rg.GradientStops.Add(new GradientStop(A(sand, Day ? (sel ? 0.16 : 0.10) : (sel ? 0.12 : 0.07)), 1));
-        dc.DrawEllipse(rg, new Pen(Br(A(sand, sel ? 0.55 : 0.32)), Math.Max(1, 1.5 * U)), c, d / 2, d / 2);
+        dc.DrawEllipse(rg, Ds.Pen(Br(A(sand, sel ? 0.55 : 0.32)), Math.Max(1, 1.5 * U)), c, d / 2, d / 2);
         IconAt(dc, glyph, d * 0.46 / 1.2, sel ? sand : A(sand, 0.9), c);
         dc.DrawText(name, new Point(box.Center.X - name.Width / 2, cy0 + d + gap));
     }

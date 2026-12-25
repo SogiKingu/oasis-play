@@ -85,7 +85,7 @@ public sealed partial class LibraryView
         if (glyph.Length != 1 || LineIcons.Get(glyph[0]) is not { } g) return false;
         double k = size * 1.2 / 24;   // (a Font Awesome mark of that size looks about this big)
         using (dc.PushTransform(Matrix.CreateTranslation(-12, -12) * Matrix.CreateScale(k, k) * Matrix.CreateTranslation(center.X, center.Y)))
-            dc.DrawGeometry(fill ? Br(c) : null, new Pen(Br(c), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), g);
+            dc.DrawGeometry(fill ? Br(c) : null, Ds.Pen(Br(c), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), g);
         return true;
     }
 
@@ -132,7 +132,7 @@ public sealed partial class LibraryView
             var gt = T(Lang.Tr("الألعاب", "Games"), Ds.TopTab * UT, Th.Text, 0, 1, Bold); var st = T(Lang.Tr("الإعدادات", "Settings"), Ds.TopTab * UT, Th.Text, 0, 1, Bold);
             double gw = Math.Max(110, gt.Width / U + 52), sw2 = Math.Max(110, st.Width / U + 52), ih = ph - 8;
             var grp = S(startEnd, py, gw + sw2 + 12, ph);
-            dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.1)), 1), grp, rr, rr);
+            dc.DrawRectangle(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.1)), 1), grp, rr, rr);
             var games = S(startEnd + 4, py + 4, gw, ih); var sets = S(startEnd + 8 + gw, py + 4, sw2, ih);
             dc.DrawRectangle(Ds.AccGrad, null, SettingsOn ? sets : games, ih / 2 * U, ih / 2 * U);   // (Settings shown: Settings lit, Games takes you back)
             Labelled(dc, "\uf11b", Lang.Tr("الألعاب", "Games"), games, SettingsOn ? Th.Text2 : Ds.AccInkColor, SettingsOn ? Medium : Bold);
@@ -155,7 +155,7 @@ public sealed partial class LibraryView
                 var b = E(x, wy, 34, 34); bool hov = TopOn(code); x += 38;
                 if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse(Day ? "#A62C35" : "#E5484D") : A(Th.Text, 0.08)), null, b, 8 * U, 8 * U);
                 var ink = hov ? (code == TopClose ? Colors.White : Th.Text) : A(Th.Text, 0.72);
-                var pen = new Pen(Br(ink), Math.Max(1, 1.5 * U), lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round); var c = b.Center; double h = 6 * U;
+                var pen = Ds.Pen(Br(ink), Math.Max(1, 1.5 * U), lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round); var c = b.Center; double h = 6 * U;
                 if (code == TopMin) dc.DrawLine(pen, new Point(c.X - h, c.Y), new Point(c.X + h, c.Y));
                 else if (code == TopClose) { dc.DrawLine(pen, new Point(c.X - h, c.Y - h), new Point(c.X + h, c.Y + h)); dc.DrawLine(pen, new Point(c.X + h, c.Y - h), new Point(c.X - h, c.Y + h)); }
                 else if (!Maximized) dc.DrawRectangle(null, pen, new Rect(c.X - 5.5 * U, c.Y - 5.5 * U, 11 * U, 11 * U), 1.5 * U, 1.5 * U);
@@ -178,7 +178,7 @@ public sealed partial class LibraryView
             if (Compact)
             {
                 var wb = E(x, py, ph, ph); x += ph + 12;
-                dc.DrawEllipse(won ? Br(A(ink, 0.14)) : null, new Pen(Br(A(ink, 0.75)), Math.Max(1, 1.5 * U)), wb.Center, rr, rr);
+                dc.DrawEllipse(won ? Br(A(ink, 0.14)) : null, Ds.Pen(Br(A(ink, 0.75)), Math.Max(1, 1.5 * U)), wb.Center, rr, rr);
                 IconAt(dc, glyph, Ds.IconM * U, ink, wb.Center);
                 Hit(wb, HitKind.Top, TopWindow); Spot(wb, Zone.Top, TopWindow, rr);
                 if (won) Tip(dc, word, wb, false);
@@ -187,7 +187,7 @@ public sealed partial class LibraryView
             {
                 var wt = T(word, Ds.TopText * UT, ink, 0, 1, Medium); var wi = Icon(glyph, Ds.IconM * U, ink);
                 double ww = (wt.Width + wi.Width) / U + 56; var wb = E(x, py, ww, ph); x += ww + 14;
-                dc.DrawRectangle(won ? Br(A(ink, 0.14)) : null, new Pen(Br(A(ink, 0.75)), Math.Max(1, 1.5 * U)), wb, rr, rr);
+                dc.DrawRectangle(won ? Br(A(ink, 0.14)) : null, Ds.Pen(Br(A(ink, 0.75)), Math.Max(1, 1.5 * U)), wb, rr, rr);
                 // (the mark first, then the word: on the right of it in Arabic, as the mockup draws it)
                 double ix = Rtl ? wb.Right - 20 * U - wi.Width : wb.X + 20 * U, tx = Rtl ? ix - 10 * U - wt.Width : ix + wi.Width + 10 * U;
                 dc.DrawText(wi, new Point(ix, wb.Center.Y - wi.Height / 2)); dc.DrawText(wt, new Point(tx, wb.Center.Y - wt.Height / 2));
@@ -198,9 +198,9 @@ public sealed partial class LibraryView
         // its dot: something to put in (a new Oasis Play, an emulator's new version)
         {
             var rb = E(x, py, ph, ph); x += ph + 14; UpdButton = rb; bool on = TopOn(TopRefresh) || UpdOpen;
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), rb.Center, rr, rr);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), rb.Center, rr, rr);
             IconAt(dc, "\uf2f1", Ds.IconM * U, Th.Text, rb.Center);
-            if (UpdateDot) { var dot = new Point(rb.Right - 7 * U, rb.Y + 7 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), new Pen(Br(Th.Background), 2 * U), dot, 7 * U, 7 * U); }
+            if (UpdateDot) { var dot = new Point(rb.Right - 7 * U, rb.Y + 7 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), Ds.Pen(Br(Th.Background), 2 * U), dot, 7 * U, 7 * U); }
             Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, rr);
             if (TopOn(TopRefresh) && !UpdOpen) Tip(dc, UpdateDot ? Lang.Tr("التحديثات: فيه شي جديد", "Updates: something new") : Lang.Tr("التحديثات", "Updates"), rb, false);
         }
@@ -210,7 +210,7 @@ public sealed partial class LibraryView
         foreach (var code in new[] { TopTheme, TopLang })
         {
             var qb = E(x, py, ph, ph); x += ph + 10; bool on = TopOn(code);
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), qb.Center, rr, rr);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), qb.Center, rr, rr);
             if (code == TopTheme) IconAt(dc, Day ? "\uf186" : "\uf185", Ds.IconM * U, Th.Text, qb.Center);
             else { var lt = T(Lang.En ? "ع" : "EN", (Lang.En ? Ds.TopTab : Ds.TopText) * UT, Th.Text, 0, 1, Bold); dc.DrawText(lt, new Point(qb.Center.X - lt.Width / 2, qb.Center.Y - lt.Height / 2)); }
             Hit(qb, HitKind.Top, code); Spot(qb, Zone.Top, code, rr);
@@ -222,7 +222,7 @@ public sealed partial class LibraryView
         if (!SettingsOn && Systems.Count > 0 && !NoGames)
         {
             var db = E(x + 4, py, ph, ph); x += ph + 14; bool on = TopOn(TopPick);
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), new Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), db.Center, rr, rr);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), db.Center, rr, rr);
             IconAt(dc, "\uf522", Ds.IconM * U, Th.Text, db.Center);
             Hit(db, HitKind.Top, TopPick); Spot(db, Zone.Top, TopPick, rr);
             if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + " · " + (KeyMode ? "R" : PadWord("L3")), db, false);
@@ -242,7 +242,7 @@ public sealed partial class LibraryView
         {
             // the search: a round button (the box opens in its place when typing)
             var qb = E(x, py, ph, ph); x += ph + 14;
-            dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr);
+            dc.DrawEllipse(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr);
             IconAt(dc, "\uf002", Ds.IconM * U, Th.Text, qb.Center);
             Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, rr);
             if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
@@ -252,7 +252,7 @@ public sealed partial class LibraryView
         {
             var nt = T(PlayerName, Ds.TopText * UT, Th.Text, 220 * U, 1, Medium); double pw = nt.Width / U + 70;
             var chip = E(x, py, pw, ph); x += pw + 14;
-            dc.DrawRectangle(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), chip, rr, rr);
+            dc.DrawRectangle(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), chip, rr, rr);
             double avS = ph - 14; var av = new Rect(Rtl ? chip.Right - (7 + avS) * U : chip.X + 7 * U, chip.Y + 7 * U, avS * U, avS * U);
             dc.DrawEllipse(Ds.AccGrad, null, av.Center, av.Width / 2, av.Width / 2);
             IconAt(dc, "\uf007", Ds.IconS * U, Ds.AccInkColor, av.Center);
@@ -269,10 +269,10 @@ public sealed partial class LibraryView
             var key = KeyMode ? T("V", Ds.Caption * UT, A(Th.Text, 0.6), 0, 1, Bold) : null;
             double segH = ph - 8, keyW = 34, vw = 8 + keyW + words.Sum(t => t.Width / U + 30);
             var vb = E(endUsed, py, vw, ph); endUsed += vw + 18;
-            dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), 1), vb, rr, rr);
+            dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), 1), vb, rr, rr);
             // the button that switches them: R3's picture (the controller) or the V key (the keyboard), at the start of the pill
             double kx = Rtl ? vb.Right - (6 + keyW) * U : vb.X + 6 * U; var kr = new Rect(kx, vb.Y, keyW * U, vb.Height);
-            if (key != null) { var cap = kr.Deflate(new Thickness(5 * U, 12 * U)); dc.DrawRectangle(null, new Pen(Br(A(Th.Text, 0.3)), Math.Max(1, U)), cap, 5 * U, 5 * U); dc.DrawText(key, new Point(cap.Center.X - key.Width / 2, cap.Center.Y - key.Height / 2)); }
+            if (key != null) { var cap = kr.Deflate(new Thickness(5 * U, 12 * U)); dc.DrawRectangle(null, Ds.Pen(Br(A(Th.Text, 0.3)), Math.Max(1, U)), cap, 5 * U, 5 * U); dc.DrawText(key, new Point(cap.Center.X - key.Width / 2, cap.Center.Y - key.Height / 2)); }
             else if (Prompts.Get("r3") is { } r3) { var bm = Ds.Tint(r3, A(Th.Text, 0.7)) ?? r3; double s = Ds.KeyCap * 0.85 * U; dc.DrawImage(bm, new Rect(bm.Size), new Rect(kr.Center.X - s / 2, kr.Center.Y - s / 2, s, s)); }
             double sx0 = 6 + keyW;
             for (int i = 0; i < Looks.Length; i++)
@@ -296,7 +296,7 @@ public sealed partial class LibraryView
             // (when the search box still has its smallest width beside it, measured: a fixed number left it out on Linux, whose letters are wider)
             if (W / U - startEnd - endUsed - zw - 18 >= 220) {
             var zb = E(endUsed, py, zw, ph); endUsed += zw + 18;
-            dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), 1), zb, rr, rr);
+            dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), 1), zb, rr, rr);
             var less = new Rect(zb.X + 4 * U, zb.Y + 4 * U, bs * U, bs * U); var more = new Rect(zb.Right - (4 + bs) * U, zb.Y + 4 * U, bs * U, bs * U);
             foreach (var (b, code, glyph, can) in new[] { (less, TopCoverLess, "", CoverSize > 0), (more, TopCoverMore, "", CoverSize < CoverWidths.Length - 1) })
             {
@@ -321,7 +321,7 @@ public sealed partial class LibraryView
             else
             {
                 var qb = E(endUsed + 14, py, ph, ph);
-                dc.DrawEllipse(Br(A(Th.Text, 0.06)), new Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr); IconAt(dc, "\uf002", Ds.IconM * U, Th.Text, qb.Center);
+                dc.DrawEllipse(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr); IconAt(dc, "\uf002", Ds.IconM * U, Th.Text, qb.Center);
                 Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, rr);
                 if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
                 return;
@@ -329,7 +329,7 @@ public sealed partial class LibraryView
         }
         double sx = Math.Clamp(W / U / 2 - sw0 / 2, startEnd + 10, W / U - endUsed - 10 - sw0);
         bool qon = Query != null; var sbx = S(sx, py, sw0, ph);
-        dc.DrawRectangle(Br(A(Th.Text, qon ? 0.1 : 0.06)), new Pen(Br(qon ? Th.Selected : A(Th.Text, 0.12)), qon ? 2 * U : 1), sbx, rr, rr);
+        dc.DrawRectangle(Br(A(Th.Text, qon ? 0.1 : 0.06)), Ds.Pen(Br(qon ? Th.Selected : A(Th.Text, 0.12)), qon ? 2 * U : 1), sbx, rr, rr);
         IconAt(dc, "\uf002", Ds.IconM * U, Th.Text2, new Point(Rtl ? sbx.Right - 28 * U : sbx.X + 28 * U, sbx.Center.Y));
         var q = qon && Query != "" ? T(Query! + "|", Ds.TopText * UT, Th.Text, (sw0 - 100) * U, 1, Medium)
             : T(qon ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), Ds.TopText * UT, A(Th.Text, 0.5), (sw0 - 100) * U, 1);
@@ -348,7 +348,7 @@ public sealed partial class LibraryView
         double h = Ds.PillH * U, w = t.Width + ic.Width + 60 * U;
         var box = new Rect(W / 2 - w / 2, (ChipsY + Ds.TopPillH + 22) * U, w, h);   // (under the chips, over the row: the game's story is at the bottom)
         bool on = TopOn(TopNote);
-        dc.DrawRectangle(Br(A(Th.HelpBar, 0.96)), new Pen(Br(on ? Th.Selected : A(c, 0.7)), on ? 2.5 * U : 1.2 * U), box, h / 2, h / 2);
+        dc.DrawRectangle(Br(A(Th.HelpBar, 0.96)), Ds.Pen(Br(on ? Th.Selected : A(c, 0.7)), on ? 2.5 * U : 1.2 * U), box, h / 2, h / 2);
         double ix = Rtl ? box.Right - 22 * U - ic.Width : box.X + 22 * U, tx = Rtl ? ix - 12 * U - t.Width : ix + ic.Width + 12 * U;
         dc.DrawText(ic, new Point(ix, box.Center.Y - ic.Height / 2)); dc.DrawText(t, new Point(tx, box.Center.Y - t.Height / 2));
         Hit(box, HitKind.Top, TopNote); if (StartNoteAction) Spot(box, Zone.Top, TopNote, h / 2);
@@ -374,7 +374,7 @@ public sealed partial class LibraryView
         var t = T(text, Ds.Small * UT, Colors.White, 0, 1, Medium); double tw = Math.Max(t.Width, t.WidthIncludingTrailingWhitespace), pw = tw + 28 * U, ph = 36 * U;
         double px = Math.Clamp(over.Center.X - pw / 2, 8 * U, W - pw - 8 * U);
         var r = new Rect(px, above ? over.Y - ph - 10 * U : over.Bottom + 10 * U, pw, ph);
-        dc.DrawRectangle(Br(Color.FromArgb(235, 20, 18, 16)), new Pen(Br(A(Colors.White, 0.12)), 1), r, 10 * U, 10 * U);
+        dc.DrawRectangle(Br(Color.FromArgb(235, 20, 18, 16)), Ds.Pen(Br(A(Colors.White, 0.12)), 1), r, 10 * U, 10 * U);
         dc.DrawText(t, new Point(r.X + (pw - tw) / 2, r.Center.Y - t.Height / 2));
     }
 
@@ -403,7 +403,7 @@ public sealed partial class LibraryView
         foreach (var it in items) { if (it.i == Sys) { selAt = run; break; } before = it.w + gap; run += it.w + gap; }
         bool fits = total <= room;
         var bandBox = fits ? S((W / U - total) / 2, y - band, total, h + band * 2) : S(36, y - band, room, h + band * 2);
-        dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.09)), 1), bandBox, (h / 2 + band) * U, (h / 2 + band) * U);
+        dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), 1), bandBox, (h / 2 + band) * U, (h / 2 + band) * U);
         double x = fits ? (W / U - total) / 2 + band : 36 + band - Math.Clamp(selAt - before - 20, 0, total - room);
         using (dc.PushClip(new RoundedRect(bandBox, (h / 2 + band) * U)))
             foreach (var (i, w, count, name, logo) in items)

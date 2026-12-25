@@ -244,7 +244,7 @@ public sealed class StartCard : Control
         bool ask = Asking;
         double bw = ask ? 720 : 600, bh = ask ? 300 + Math.Min(qNotes.Count, 4) * 34 + (qNotes.Count > 0 ? 50 : 0) + qBtns.Length * 96 + (qNote != null ? 60 : 0) : 340;
         var box = new Rect(W / 2 - bw / 2 * U, H / 2 - bh / 2 * U, bw * U, bh * U);
-        dc.DrawRectangle(new SolidColorBrush(bg, 0.9), new Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), box, Ds.RBox * U, Ds.RBox * U);
+        dc.DrawRectangle(new SolidColorBrush(bg, 0.9), Ds.Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), box, Ds.RBox * U, Ds.RBox * U);
         var bf = Light ? "brand-day" : "brand-night";
         if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.webp"))); } catch { brand = null; } }
         var ic = new Rect(W / 2 - 48 * U, box.Y + 40 * U, 96 * U, 96 * U);
@@ -283,7 +283,7 @@ public sealed class StartCard : Control
         {
             var r = new Rect(x0, y, inner, 80 * U); btnRects.Add(r);
             bool on = i == Sel && !Busy;
-            dc.DrawRectangle(on ? Ds.AccGrad : new SolidColorBrush(tx, 0.05), on ? null : new Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), r, Ds.RCard * U, Ds.RCard * U);   // (the chosen one in the one sand gradient: Design.cs)
+            dc.DrawRectangle(on ? Ds.AccGrad : new SolidColorBrush(tx, 0.05), on ? null : Ds.Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), r, Ds.RCard * U, Ds.RCard * U);   // (the chosen one in the one sand gradient: Design.cs)
             using (dc.PushOpacity(Busy ? 0.45 : 1))
             {
                 dc.DrawText(Para(qBtns[i].text, Ds.Label * U, on ? Ds.AccInk : new SolidColorBrush(tx), inner - 48 * U, FontWeight.SemiBold, Lang.En ? TextAlignment.Left : TextAlignment.Right, 1), new Point(x0 + 24 * U, y + 12 * U));

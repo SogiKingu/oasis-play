@@ -48,7 +48,7 @@ public sealed partial class LibraryView
         foreach (var (glyph, word, code) in l)
         {
             var c = S(x, y - bs / 2, bs, bs); bool keys = Area == Zone.Buttons && AreaCode == code, hov = Hover == code || keys;
-            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.16 : 0.09)), new Pen(Br(A(Th.Text, 0.18)), 1), c.Center, bs / 2 * U, bs / 2 * U);
+            dc.DrawEllipse(Br(A(Th.Text, hov ? 0.16 : 0.09)), Ds.Pen(Br(A(Th.Text, 0.18)), 1), c.Center, bs / 2 * U, bs / 2 * U);
             if (Hover == code && !keys) Ring(dc, c, bs / 2 * U, Ds.RingHover);
             bool star = code == Pads.North && game.Favorite; IconAt(dc, glyph, Ds.IconL * big * U, star ? Color.Parse("#FFD166") : Th.Text, c.Center, star);
             if (words) { var wt = T(word, Ds.Small * UT, hov ? Th.Text : Th.Text2, 0, 1, hov ? Bold : Medium); dc.DrawText(wt, new Point(c.Center.X - wt.Width / 2, c.Bottom + 8 * U)); }
@@ -177,7 +177,7 @@ public sealed partial class LibraryView
                 var ct = T(on ? Lang.Tr($"{at + 1} من {l.Count}", $"{at + 1} of {l.Count}") : l.Count.ToString(), Ds.Small * UT, Th.Text2, 0, 1, Medium);
                 Text(dc, nt, hr, 0, true); dc.DrawText(ct, new Point(Rtl ? hr.Right - nt.Width - 14 * U - ct.Width : hr.X + nt.Width + 14 * U, hr.Center.Y - ct.Height / 2 + 2 * U));
                 // the glass the covers stand on
-                var gl = S(m - 24, plank + 3, cw - 2 * m + 48, 7); dc.DrawRectangle(Br(A(Day ? Colors.White : Th.Text, Day ? 0.75 : 0.10 + 0.08 * f)), new Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), gl, 3 * U, 3 * U);
+                var gl = S(m - 24, plank + 3, cw - 2 * m + 48, 7); dc.DrawRectangle(Br(A(Day ? Colors.White : Th.Text, Day ? 0.75 : 0.10 + 0.08 * f)), Ds.Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), gl, 3 * U, 3 * U);
                 if (on) dc.DrawRectangle(Br(A(Th.Selected, 0.5 * f)), null, S(m - 24, plank + 3, cw - 2 * m + 48, 1.5));
                 // where it stands: the place glides to the chosen one
                 string key = s.Name + "|" + i; double pos = shelfX.TryGetValue(key, out var p) ? p : at; pos = !move || Math.Abs(pos - at) < 0.003 || Math.Abs(pos - at) > 12 ? at : at + (pos - at) * Math.Exp(-14 * dt); shelfX[key] = pos; if (pos != at) MoreFrames = true;
@@ -199,7 +199,7 @@ public sealed partial class LibraryView
     void ShelfPanel(DrawingContext dc, LibSystem s, LibGame g, double x, double y, double w, double h, double f)
     {
         var box = S(x, y, w, h); double r = Ds.RBox * U; using var op = f < 1 ? dc.PushOpacity(f * f) : default(DrawingContext.PushedState?);
-        dc.DrawRectangle(Br(A(Th.Background, Day ? 0.78 : 0.7)), new Pen(Br(A(Th.Text, 0.14)), Math.Max(1, U)), box, r, r);
+        dc.DrawRectangle(Br(A(Th.Background, Day ? 0.78 : 0.7)), Ds.Pen(Br(A(Th.Text, 0.14)), Math.Max(1, U)), box, r, r);
         double picW = Math.Min(h * 16 / 9, w * 0.62); var pr = S(x + w - picW, y, picW, h);
         using (dc.PushClip(box)) using (dc.PushClip(new RoundedRect(box, r)))
         { dc.DrawRectangle(Br(Day ? Color.Parse("#E9E2D6") : Color.Parse("#12151C")), null, pr); if ((g.Shot ?? g.Title) is { } shot) Faded(dc, "shelf game", shot, pr, fill: true); else if (g.Cover is { } cv) Faded(dc, "shelf game", cv, pr.Deflate(14 * U)); GameVideo(dc, g, pr); }

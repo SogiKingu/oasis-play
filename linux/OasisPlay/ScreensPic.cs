@@ -111,7 +111,7 @@ public static class ScreensPic
             }
             else dc.DrawRectangle(new SolidColorBrush(c, 0.32), null, r);
             if (real && clean) return;   // (Settings: the game as it will look, nothing drawn on it)
-            dc.DrawRectangle(null, new Pen(new SolidColorBrush(c), line), inner);
+            dc.DrawRectangle(null, Ds.Pen(new SolidColorBrush(c), line), inner);
             // its name, in a pill of its colour at the middle of its lower edge; smaller on a small screen
             FormattedText Name(double px) => new(isTop ? Lang.Tr("اللي فوق", "Top") : Lang.Tr("اللي تحت", "Bottom"), CultureInfo.CurrentUICulture, Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
                 new Typeface(Ui.Font, FontStyle.Normal, FontWeight.Medium), px, new SolidColorBrush(Ink));

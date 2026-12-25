@@ -76,7 +76,7 @@ public sealed partial class LibraryView
         double y = top;
         // the icon in a soft tile
         var tile = new Rect(W / 2 - 40 * U, y * U, 80 * U, 80 * U);
-        dc.DrawRectangle(Br(A(Th.Text, 0.07)), new Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), tile, 20 * U, 20 * U);
+        dc.DrawRectangle(Br(A(Th.Text, 0.07)), Ds.Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), tile, 20 * U, 20 * U);
         IconAt(dc, s.Icon.ToString(), 34 * U, s.Progress >= 0 ? Ds.RingColor(Day) : Th.Text, tile.Center);
         y += 80 + 28;
         var t = T(s.Title, Ds.PageTitle * UT, Th.Text, col.Width, 2, Bold, TextAlignment.Center); dc.DrawText(t, new Point(col.X, y * U)); y += t.Height / U + 12;
@@ -117,7 +117,7 @@ public sealed partial class LibraryView
         {
             var (b, t) = parts[i]; var r = new Rect(x, y * U, widths[i], h * U); double rr = r.Height / 2;
             if (b.main) dc.DrawRectangle(Ds.AccGrad, null, r, rr, rr);
-            else dc.DrawRectangle(Br(A(Th.Text, 0.08)), new Pen(Br(A(Th.Text, 0.18)), Math.Max(1, U)), r, rr, rr);
+            else dc.DrawRectangle(Br(A(Th.Text, 0.08)), Ds.Pen(Br(A(Th.Text, 0.18)), Math.Max(1, U)), r, rr, rr);
             var ink = b.main ? Ds.AccInkColor : Th.Text;
             double cx = r.X + 26 * U, cy = r.Center.Y;
             var name = b.pad switch { "✕" => "cross", "○" => "circle", "□" => "square", "△" => "triangle", _ => "" };
@@ -143,7 +143,7 @@ public sealed partial class LibraryView
         var note = s.Note != "" ? T("ⓘ  " + s.Note, Ds.Small * UT, Th.Text2, inner * U, 3, Regular, Rtl ? TextAlignment.Right : TextAlignment.Left) : null;
         double ch = pad + 64 + 18 + t.Height / U + 8 + sub.Height / U + (what != null ? 18 + what.Height / U + 36 : 0) + 24 + Ds.PillH + (note != null ? 16 + note.Height / U : 0) + pad;
         var card = new Rect((W - cw * U) / 2, Math.Max(10 * U, (H - ch * U) / 2), cw * U, ch * U);
-        dc.DrawRectangle(Br(A(Day ? Colors.White : Color.Parse("#1A1D25"), 0.97)), new Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), card, Ds.RBox * 1.3 * U, Ds.RBox * 1.3 * U);
+        dc.DrawRectangle(Br(A(Day ? Colors.White : Color.Parse("#1A1D25"), 0.97)), Ds.Pen(Br(A(Th.Text, 0.12)), Math.Max(1, U)), card, Ds.RBox * 1.3 * U, Ds.RBox * 1.3 * U);
         double x0 = card.X + pad * U, y = card.Y / U + pad;
         var c = s.Bad ? StateBad : StateWarn;
         var tile = new Rect(Rtl ? card.Right - pad * U - 64 * U : x0, y * U, 64 * U, 64 * U);
@@ -154,7 +154,7 @@ public sealed partial class LibraryView
         if (what != null)
         {
             y += 18; var box = new Rect(x0, y * U, inner * U, (what.Height / U + 36) * U);
-            dc.DrawRectangle(Br(A(Th.Text, 0.05)), new Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), box, Ds.RCard * U, Ds.RCard * U);
+            dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.10)), Math.Max(1, U)), box, Ds.RCard * U, Ds.RCard * U);
             dc.DrawText(what, new Point(x0 + 20 * U, (y + 18) * U)); y += what.Height / U + 36;
         }
         y += 24;
@@ -175,7 +175,7 @@ public sealed partial class LibraryView
         MoreFrames = true;   // (it goes away by itself)
         double w = 620, h = 84;
         var r = new Rect((W - w * U) / 2, H - (Ds.HintBarH + 18 + h) * U, w * U, h * U);
-        dc.DrawRectangle(Br(A(Day ? Colors.White : Color.Parse("#1E2129"), 0.97)), new Pen(Br(A(StateWarn, 0.55)), Math.Max(1, 1.5 * U)), r, 20 * U, 20 * U);
+        dc.DrawRectangle(Br(A(Day ? Colors.White : Color.Parse("#1E2129"), 0.97)), Ds.Pen(Br(A(StateWarn, 0.55)), Math.Max(1, 1.5 * U)), r, 20 * U, 20 * U);
         var tile = new Rect(Rtl ? r.Right - 20 * U - 44 * U : r.X + 20 * U, r.Center.Y - 22 * U, 44 * U, 44 * U);
         dc.DrawRectangle(Br(A(StateWarn, 0.16)), null, tile, 12 * U, 12 * U); IconAt(dc, "", 20 * U, StateWarn, tile.Center);
         double tx = Rtl ? r.X + 20 * U : tile.Right + 16 * U, tw = r.Width - 44 * U - 56 * U;

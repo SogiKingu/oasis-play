@@ -74,7 +74,7 @@ public sealed class ScaleBar : RangeBase
         }
         // the knob
         dc.DrawEllipse(B(Colors.Black, 0.22), null, new Point(v, y + 2 * k), 17 * k, 17 * k);
-        dc.DrawEllipse(Brushes.White, new Pen(new SolidColorBrush(Ds.RingColor(day)), 3.5 * k), new Point(v, y), 15 * k, 15 * k);
+        dc.DrawEllipse(Brushes.White, Ds.Pen(new SolidColorBrush(Ds.RingColor(day)), 3.5 * k), new Point(v, y), 15 * k, 15 * k);
         // a small and a big letter at the ends
         void Letter(double x, double size, int side)
         {
