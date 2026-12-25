@@ -90,7 +90,8 @@ public static class Media
         m = Regex.Match(key, @"^(.*[a-z])zero$"); return m.Success ? m.Groups[1].Value + "0" : null;
     }
     /// close enough (no name the same): a name in the library that starts with ours (ours is its short form: "Metal Gear Solid 4" and
-    /// "Metal Gear Solid 4: Guns of the Patriots"), but never a number made longer ("Fifa 9" is not "Fifa 98"). Ours longer only by an
+    /// "Metal Gear Solid 4: Guns of the Patriots"), but never a number made longer ("Fifa 9" is not "Fifa 98") nor another
+    /// part of the series ("Knightmare" is not "Knightmare III - Shalom"; the first with its 1 is). Ours longer only by an
     /// edition's words: a subtitle is never dropped to fit another game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2",
     /// "Fantasy Zone II" is not "Fantasy Zone"). keys and names: as Norm writes them
     public static string? Close(IEnumerable<string> keys, ICollection<string> names)
@@ -98,12 +99,27 @@ public static class Media
         foreach (var k in keys) if (Also(k) is { } a && names.Contains(a)) return a;
         foreach (var k in keys.Where(k => k.Length >= 6))
         {
-            var c = names.Where(x => x.Length > k.Length && x.StartsWith(k, StringComparison.Ordinal) && !(char.IsDigit(k[^1]) && char.IsDigit(x[k.Length]))).OrderBy(x => x.Length).FirstOrDefault();
+            var c = names.Where(x => x.Length > k.Length && x.StartsWith(k, StringComparison.Ordinal) && !(char.IsDigit(k[^1]) && char.IsDigit(x[k.Length])) && !Part.IsMatch(x[k.Length..])).OrderBy(x => x.Length).FirstOrDefault();
             if (c != null) return c;
             c = names.Where(x => x.Length >= 6 && k.Length > x.Length && k.StartsWith(x, StringComparison.Ordinal) && Edition.IsMatch(k[x.Length..])).OrderByDescending(x => x.Length).FirstOrDefault();
             if (c != null) return c;
         }
         return null;
+    }
+    static readonly Regex Part = new(@"^([2-9]|1\d)(?!\d)");   // (what comes after the name is the number of another part)
+    /// our name is the end of one in the library, after its " - " or ": " ("Deception II" is "Kagero - Deception II"): only when every name that
+    /// ends so is that one game. names: as written, and as norm writes them; gives the one's key
+    public static string? Tail(IEnumerable<string> keys, IEnumerable<(string name, string key)> names, Func<string, string> norm)
+    {
+        var want = keys.Where(k => k.Length >= 8).ToHashSet(); if (want.Count == 0) return null;
+        var hit = new HashSet<string>();
+        foreach (var (name, key) in names)
+        {
+            if (!want.Any(k => key.Length > k.Length && key.EndsWith(k, StringComparison.Ordinal))) continue;
+            var bare = Regex.Replace(name, @"\s*(\([^)]*\)|\[[^\]]*\])", "");
+            foreach (Match m in Regex.Matches(bare, @"( - |: |_ )")) if (want.Contains(norm(bare[(m.Index + m.Length)..]))) { hit.Add(key); break; }
+        }
+        return hit.Count == 1 ? hit.First() : null;
     }
     /// a real picture of this game in this folder (any type: one the person put there as .jpg counts too)
     public static bool HasPicture(string dir, string b) { try { return Pics.Files(dir, b).Any(IsPictureFile); } catch { return false; } }
@@ -218,17 +234,23 @@ public static class Media
     public static bool Busy;
     /// a library's cover names: kept 14 days in ~/.cache (GitHub answers 60 asks an hour without an account: a second «دوّر وحمّل» in
     /// the same hour got nothing, and said nothing). A list that can't be read now: the one kept, however old; none: null
-    static List<string>? RepoNames(string repo, Action<string>? log)
+    static List<string>? RepoNames(string repo, Action<string>? log, bool again = false)
     {
         var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "libretro"); var f = Path.Combine(dir, repo + ".txt");
-        try { if (File.Exists(f) && (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 14) return File.ReadAllLines(f).Where(x => x != "").ToList(); } catch { }
+        try { if (!again && File.Exists(f) && (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 14) return File.ReadAllLines(f).Where(x => x != "").ToList(); } catch { }
         try
         {
             var top = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master"))!;
             var sha = (string?)top["tree"]!.AsArray().FirstOrDefault(e => (string?)e!["path"] == "Named_Boxarts")?["sha"]; if (sha == null) return new();
             var tree = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{sha}"))!;
             var l = tree["tree"]!.AsArray().Select(e => (string)e!["path"]!).Where(p => p.EndsWith(".png")).Select(Path.GetFileNameWithoutExtension).Select(x => x!).ToList();
-            try { Directory.CreateDirectory(dir); File.WriteAllLines(f + ".part", l); File.Move(f + ".part", f, true); } catch { }
+            try
+            {
+                Directory.CreateDirectory(dir); File.WriteAllLines(f + ".part", l); File.Move(f + ".part", f, true);
+                // (and each picture's id, git's own: which game a picture on this disk is, without downloading any: Ids)
+                var ids = Path.ChangeExtension(f, ".ids"); File.WriteAllLines(ids + ".part", tree["tree"]!.AsArray().Where(e => ((string)e!["path"]!).EndsWith(".png")).Select(e => $"{(string)e!["sha"]!}\t{((string)e["path"]!)[..^4]}")); File.Move(ids + ".part", ids, true);
+            }
+            catch { }
             return l;
         }
         catch (Exception x)
@@ -238,6 +260,25 @@ public static class Media
             return null;
         }
     }
+    /// a system's covers in the library by their picture's id (PictureId): the names that have it; null: the list could not be had now
+    internal static Dictionary<string, List<string>>? Ids(string sys)
+    {
+        var d = new Dictionary<string, List<string>>();
+        foreach (var repo in Repos[sys])
+        {
+            var f = Path.Combine(Paths.Home, ".cache", "oasis-play", "libretro", repo + ".ids"); if (!File.Exists(f)) RepoNames(repo, m => Ui.Log($"covers {sys}: {m}"), again: true);
+            if (!File.Exists(f)) return null;
+            foreach (var line in File.ReadLines(f)) if (line.IndexOf('\t') is > 0 and var t) { if (!d.TryGetValue(line[..t], out var l)) d[line[..t]] = l = new(); l.Add(line[(t + 1)..]); }
+        }
+        return d;
+    }
+    /// a file's id as git (and so the library) counts it
+    internal static string PictureId(byte[] b)
+    {
+        using var h = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA1);
+        h.AppendData(System.Text.Encoding.ASCII.GetBytes($"blob {b.Length}\0")); h.AppendData(b); return Convert.ToHexString(h.GetHashAndReset()).ToLowerInvariant();
+    }
+    internal static bool HasLibrary(string sys) => Repos.ContainsKey(sys);
     /// no list (GitHub said no, nothing kept): the picture asked for by the game's own name, as the library writes its names (No-Intro's,
     /// often the file's name; ':' as '_'). Found or not: one ask each, not counted by GitHub
     static IEnumerable<(string repo, string name)> Guesses(string[] repos, IEnumerable<string> names) =>
@@ -252,7 +293,7 @@ public static class Media
     internal static List<(string repo, string name)> PickAll(Dictionary<string, List<(string repo, string name)>> index, List<string> keys)
     {
         var cands = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(x => x != null);
-        if (cands == null && Close(keys, index.Keys) is { } c) cands = index[c];
+        if (cands == null && (Close(keys, index.Keys) ?? Tail(keys, index.SelectMany(x => x.Value.Select(v => (v.name, x.Key))), Norm)) is { } c) cands = index[c];
         return cands == null ? new() : Best(cands).Take(4).ToList();
     }
     internal static IEnumerable<(string repo, string name)> Best(List<(string repo, string name)> l) => l.OrderByDescending(x => Score(x.name));
@@ -272,6 +313,9 @@ public static class Media
     internal static (Dictionary<string, List<(string repo, string name)>> index, bool failed) Library(string sys) => LibretroIndex(Repos[sys]);
     /// one picture of the library (kind: covers, screenshots, titlescreens) into this file
     internal static bool? Get((string repo, string name) p, string kind, string dest) => Fetch(LibretroUrl(p, Types.First(t => t.to == kind).from), dest);
+    internal static string Url((string repo, string name) p, string kind) => LibretroUrl(p, Types.First(t => t.to == kind).from);
+    internal static IEnumerable<string> UrlsOf(string sys, string name, string kind) => Repos.GetValueOrDefault(sys, Array.Empty<string>()).Select(r => Url((r, name), kind));
+    internal static bool? FetchUrl(string url, string dest) => Fetch(url, dest);
     static string LibretroUrl((string repo, string name) p, string from) =>
         $"https://raw.githubusercontent.com/libretro-thumbnails/{p.repo}/master/{from}/{Uri.EscapeDataString(Regex.Replace(p.name, @"[&*/:`<>?\\|""]", "_") + ".png")}";
 

@@ -188,6 +188,7 @@ public sealed partial class LibraryWindow : Window
         AddHandler(TextInputEvent, (object? _, TextInputEventArgs e) =>
         {
             if (ScreenKeys.On is { } sk) { sk.TextIn(e); return; }
+            if (FindType(e.Text)) { e.Handled = true; return; }   // (a name written in «الغلاف غلط؟»: LibraryCoverFind.cs)
             if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown || v.Pick != null) return;
             if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
             else if (e.Text == "/") { KeysUsed(true); StartSearch(); e.Handled = true; }

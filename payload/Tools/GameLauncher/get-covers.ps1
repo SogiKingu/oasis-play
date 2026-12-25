@@ -35,8 +35,23 @@ function Norm([string]$s) {
 function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
 # close enough (no name the same): a name in the library that starts with ours ("Metal Gear Solid 4" and "... 4: Guns of the Patriots"), never a
 # number made longer ("Fifa 9" / "Fifa 98"); ours longer only by an edition's words ("Gold Edition"): a subtitle is never dropped to fit another
-# game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"). The same as Media.Close in oasis-play.
+# game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"), nor another part of the series taken ("Knightmare" is not "Knightmare III - Shalom").
+# The same as Media.Close in oasis-play.
 $edition = '^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$'
+# our name is the end of one in the library, after its " - " or ": " ("Deception II" is "Kagero - Deception II"), when only one game ends so (Media.Tail)
+function Tail-Name($keys, $index) {
+  $want = @($keys | Where-Object { $_.Length -ge 8 }); if (-not $want) { return $null }
+  $hit = @{}
+  foreach ($key in $index.Keys) {
+    if (-not ($want | Where-Object { $key.Length -gt $_.Length -and $key.EndsWith($_, [StringComparison]::Ordinal) })) { continue }
+    foreach ($v in $index[$key]) {
+      $bare = $v[1] -replace '\s*(\([^)]*\)|\[[^\]]*\])', ''
+      foreach ($m in [regex]::Matches($bare, '( - |: |_ )')) { if ($want -contains (Norm $bare.Substring($m.Index + $m.Length))) { $hit[$key] = 1 } }
+    }
+  }
+  if ($hit.Count -eq 1) { return @($hit.Keys)[0] }
+  $null
+}
 # the same game written another way, only when the library has exactly that: "0" and "Zero" at the end, the first of a series with its 1, a disc or "60fps" after the name, and Resident
 # Evil 2's discs named by who is played; no rule for any other word after the name (Media.Also in oasis-play)
 function Also-Name([string]$k) {
@@ -51,7 +66,7 @@ function Close-Name($keys, $names) {
   foreach ($k in $keys) { $a = Also-Name $k; if ($a -and $names -contains $a) { return $a } }
   foreach ($k in $keys) {
     if ($k.Length -lt 6) { continue }
-    $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) } | Sort-Object Length | Select-Object -First 1
+    $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) -and $_.Substring($k.Length) -notmatch '^([2-9]|1\d)(?!\d)' } | Sort-Object Length | Select-Object -First 1
     if ($c) { return $c }
     $c = $names | Where-Object { $_.Length -ge 6 -and $k.Length -gt $_.Length -and $k.StartsWith($_, [StringComparison]::Ordinal) -and $k.Substring($_.Length) -match $edition } | Sort-Object Length -Descending | Select-Object -First 1
     if ($c) { return $c }
@@ -137,7 +152,7 @@ foreach ($sys in $repos.Keys) {
     $own = $(if ($Name) { $Name } else { $names["$sys|$([IO.Path]::GetFileName($rel))"] })   # the name the person wrote first
     $keys = @($(if ($own) { Norm $own }), (Norm $g.name), (Norm (Base-Name $rel))) | Where-Object { $_ } | Select-Object -Unique
     foreach ($k in $keys) { if ($index.ContainsKey($k)) { $cands += $index[$k]; break } }
-    if (-not $cands) { $hit = Close-Name $keys @($index.Keys); if ($hit) { $cands += $index[$hit] } }   # تقريبي (Close-Name)
+    if (-not $cands) { $hit = Close-Name $keys @($index.Keys); if (-not $hit) { $hit = Tail-Name $keys $index }; if ($hit) { $cands += $index[$hit] } }   # تقريبي (Close-Name)
     if (-not $cands -and $noList -and $index.Count -eq 0) {
       # no list (GitHub said no, nothing kept): the cover asked for by the game's own name, as the library writes names (':' as '_')
       $cov = Join-Path $media "$sys\covers\$base.png"

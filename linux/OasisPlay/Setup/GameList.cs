@@ -438,7 +438,7 @@ public static class GameList
     }
 
     // ================= game info and the missing pictures from LaunchBox (free, no account)
-    static readonly Dictionary<string, string[]> Platforms = new()
+    internal static readonly Dictionary<string, string[]> Platforms = new()
     {
         ["psx"] = new[] { "Sony Playstation" }, ["ps2"] = new[] { "Sony Playstation 2" }, ["ps3"] = new[] { "Sony Playstation 3" }, ["psp"] = new[] { "Sony PSP" },
         ["switch"] = new[] { "Nintendo Switch" }, ["switch2"] = new[] { "Nintendo Switch 2", "Nintendo Switch" }, ["wiiu"] = new[] { "Nintendo Wii U" }, ["wii"] = new[] { "Nintendo Wii" },
@@ -475,7 +475,7 @@ public static class GameList
 
     /// LaunchBox's database (a big file, kept a week in ~/.cache)
     static readonly object xmlLock = new();   // (two at once: the check of the old covers and «الغلاف غلط؟»)
-    static string LaunchBoxXml(Action<string>? log) { lock (xmlLock) return LaunchBoxXmlNow(log); }
+    internal static string LaunchBoxXml(Action<string>? log) { lock (xmlLock) return LaunchBoxXmlNow(log); }
     static string LaunchBoxXmlNow(Action<string>? log)
     {
         var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox"); Directory.CreateDirectory(dir);
@@ -492,7 +492,7 @@ public static class GameList
         return xml;
     }
     /// streams the file: each record (Game, GameAlternateName, GameImage) as its fields
-    static IEnumerable<(string kind, Dictionary<string, string> f)> Records(string xml, Func<string, bool> want)
+    internal static IEnumerable<(string kind, Dictionary<string, string> f)> Records(string xml, Func<string, bool> want)
     {
         using var r = XmlReader.Create(xml, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
         r.MoveToContent(); r.Read();
@@ -536,8 +536,8 @@ public static class GameList
         foreach (var (sys, pls) in Platforms)
         {
             var gl = Path.Combine(EsData, "gamelists", sys, "gamelist.xml"); if (!File.Exists(gl)) continue;
-            var index = new Dictionary<string, LbGame>();
-            foreach (var pl in pls) foreach (var g in byPlatform.GetValueOrDefault(pl) ?? new()) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") index.TryAdd(k, g); }
+            var index = new Dictionary<string, LbGame>(); var written = new List<(string name, string key)>();
+            foreach (var pl in pls) foreach (var g in byPlatform.GetValueOrDefault(pl) ?? new()) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") { index.TryAdd(k, g); written.Add((n!, k)); } }
             foreach (var e in XDocument.Load(gl).Root!.Elements("game").Where(e => (string?)e.Element("hidden") != "true"))
             {
                 var name = (string?)e.Element("name") ?? ""; var file = Path.GetFileName(((string?)e.Element("path") ?? "").Replace("./", ""));
@@ -546,7 +546,7 @@ public static class GameList
                 if (own.TryGetValue($"{sys}|{file}", out var on) && Norm(on) != "") keys.Insert(0, Norm(on));   // the name the person wrote (Game files: "Cover and info")
                 LbGame? hit = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
                 // close enough: a name that starts the same ("Metal Gear Solid 4" and "Metal Gear Solid 4: Guns of the Patriots"; never a subtitle dropped: Media.Close)
-                if (hit == null && Media.Close(keys, index.Keys) is { } c) hit = index[c];
+                if (hit == null && (Media.Close(keys, index.Keys) ?? Media.Tail(keys, written, Norm)) is { } c) hit = index[c];
                 hit ??= keys.Select(k => global.GetValueOrDefault(k)).FirstOrDefault(g => g != null);   // (the info only: its pictures are another system's, Screenshots leaves them)
                 if (hit == null) { missing++; continue; }
                 string? date = hit.ReleaseDate is { Length: >= 10 } rd && Regex.IsMatch(rd, @"^\d{4}-\d{2}-\d{2}") ? rd[..10].Replace("-", "") + "T000000" : !string.IsNullOrEmpty(hit.ReleaseYear) ? hit.ReleaseYear + "0101T000000" : null;
@@ -692,31 +692,13 @@ public static class GameList
     public static (List<string> got, string found, bool failed) OneGamePictures(string sys, IEnumerable<string> names, IEnumerable<string> need, string dir, Action<string, string>? say = null, bool exact = false)
     {
         var got = new List<string>(); var pls = Platforms.GetValueOrDefault(sys); if (pls == null) return (got, "", false);
-        string xml;
-        try { xml = LaunchBoxXml(_ => say?.Invoke("Downloading the game database (once a week, a few minutes)", "جاري تنزيل قاعدة معلومات الألعاب (مرة في الأسبوع، كم دقيقة)")); }
-        catch (Exception x) { Ui.Log("pictures: LaunchBox: " + x.Message); return (got, "", true); }
+        try { LbIndex.Make(say); } catch (Exception x) { Ui.Log("pictures: LaunchBox: " + x.Message); return (got, "", true); }
         say?.Invoke("Looking for the game in the database", "جاري البحث عن اللعبة في قاعدة المعلومات");
-        var mine = new List<LbGame>(); var byId = new Dictionary<string, LbGame>();
-        foreach (var (kind, f) in Records(xml, k => k is "Game" or "GameAlternateName"))
-        {
-            if (kind == "Game") { var pl = f.GetValueOrDefault("Platform"); if (pl == null || !pls.Contains(pl)) continue; var g = new LbGame { Id = f.GetValueOrDefault("DatabaseID"), Name = f.GetValueOrDefault("Name"), Platform = pl }; mine.Add(g); if (g.Id != null) byId[g.Id] = g; }
-            else if (f.TryGetValue("DatabaseID", out var id) && f.TryGetValue("AlternateName", out var an) && byId.TryGetValue(id, out var g)) g.Alt.Add(an);
-        }
-        var index = new Dictionary<string, LbGame>();
-        foreach (var g in mine.OrderBy(g => Array.IndexOf(pls, g.Platform))) foreach (var n in g.Alt.Prepend(g.Name)) { var k = Norm(n); if (k != "") index.TryAdd(k, g); }
-        var keys = names.Select(Norm).Where(k => k != "").Distinct().ToList();
-        var hit = keys.Select(k => index.GetValueOrDefault(k)).FirstOrDefault(g => g != null);
-        if (hit == null && (exact ? keys.Select(Media.Also).FirstOrDefault(a => a != null && index.ContainsKey(a)) : Media.Close(keys, index.Keys)) is { } c) hit = index[c];
-        if (hit == null) return (got, "", false);
-        var imgs = new List<(string file, string type, string region)>();
-        foreach (var (_, f) in Records(xml, k => k == "GameImage")) if (f.GetValueOrDefault("DatabaseID") == hit.Id) imgs.Add((f.GetValueOrDefault("FileName") ?? "", f.GetValueOrDefault("Type") ?? "", f.GetValueOrDefault("Region") ?? ""));
-        var pref = new Dictionary<string, string[]> { ["covers"] = new[] { "Box - Front", "Box - Front - Reconstructed", "Fanart - Box - Front" }, ["screenshots"] = new[] { "Screenshot - Gameplay", "Screenshot" }, ["titlescreens"] = new[] { "Screenshot - Game Title", "Screenshot - Game Select" } };
-        static int Region(string r) => r == "" ? 3 : Regex.IsMatch(r, "North America|United States|World") ? 2 : 1;
+        var index = new LbIndex.Names(sys); if ((exact ? index.Exact(names) ?? index.Also(names) : index.Find(names)) is not { } hit) return (got, "", false);
         Directory.CreateDirectory(dir); bool failed = false;
         foreach (var t in need)
         {
-            if (!pref.TryGetValue(t, out var types)) continue;
-            var pick = types.Select(ty => imgs.Where(i => i.type == ty && i.file != "").OrderByDescending(i => Region(i.region)).FirstOrDefault()).FirstOrDefault(i => i.file != null);
+            var pick = (file: hit.Of(t).FirstOrDefault().File, 0);
             if (pick.file == null) continue;
             var tmp = Path.Combine(dir, t + ".part");
             try

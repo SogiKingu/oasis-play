@@ -84,16 +84,16 @@ foreach ($f in @($Fix -split ',')) {
         [void](& $ps (Join-Path $here 'build-esde.ps1') @())
       }
       'media' {
-        Say '(1 of 4) Looking for new games' '(1 من 4) جاري البحث عن ألعاب جديدة'
+        Say '(1 of 5) Looking for new games' '(1 من 5) جاري البحث عن ألعاب جديدة'
         [void](& $ps (Join-Path $here 'build-esde.ps1') @())
-        Say '(2 of 4) Downloading the game info (the first time a big file, a few minutes)' '(2 من 4) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)'
+        Say '(2 of 5) Downloading the game info (the first time a big file, a few minutes)' '(2 من 5) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)'
         [void](& $ps (Join-Path $here 'get-metadata.ps1') @())
-        Say '(3 of 4) Downloading the missing covers' '(3 من 4) جاري تنزيل الأغلفة الناقصة'
+        Say '(3 of 5) Downloading the missing covers' '(3 من 5) جاري تنزيل الأغلفة الناقصة'
         # (a line per system as it finishes: "gc  games 8  matched 8  images 0")
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -eq 'github-busy') { Say 'GitHub busy' 'GitHub busy' } elseif ("$_" -match '^(\S+)\s+games\s+\d+') { Say "(3 of 4) Downloading the missing covers: $($Matches[1]) done" "(3 من 4) جاري تنزيل الأغلفة الناقصة: خلص $($Matches[1])" } }
-        Say '(3 of 4) Downloading the pictures still missing' '(3 من 4) جاري تنزيل الصور اللي باقي ناقصة'
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -eq 'github-busy') { Say 'GitHub busy' 'GitHub busy' } elseif ("$_" -match '^(\S+)\s+games\s+\d+') { Say "(3 of 5) Downloading the missing covers: $($Matches[1]) done" "(3 من 5) جاري تنزيل الأغلفة الناقصة: خلص $($Matches[1])" } }
+        Say '(3 of 5) Downloading the pictures still missing' '(3 من 5) جاري تنزيل الصور اللي باقي ناقصة'
         [void](& $ps (Join-Path $here 'get-screenshots.ps1') @())
-        Say '(4 of 4) Updating the game lists' '(4 من 4) جاري تحديث قوائم الألعاب'
+        Say '(4 of 5) Updating the game lists' '(4 من 5) جاري تحديث قوائم الألعاب'
         [void](& $ps (Join-Path $here 'build-esde.ps1') @())
       }
       'shortcuts' { Say 'Making the desktop icons' 'جاري تجهيز أيقونات سطح المكتب'; [void](& $ps (Join-Path $root 'Tools\make-shortcuts.ps1') @()) }

@@ -416,6 +416,18 @@ public static class Program
         if (args.FirstOrDefault() == "steamhome") { Console.WriteLine($"Steam: {Setup.SteamHome.Dir() ?? "not found"}, Home opens Steam: {Setup.SteamHome.TakesHome()}"); if (args.ElementAtOrDefault(1) == "off") Console.WriteLine(Setup.SteamHome.Release(Console.WriteLine) ?? "done"); return 0; }   // oasis-play guard: Oasis Play's settings in every emulator again, what it did printed (help for a friend)
         if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
         if (args.FirstOrDefault() == "oldcovers") { Console.WriteLine("put right: " + Setup.OldCovers.Run(m => { Console.WriteLine(m); Ui.Log(m); }, dry: args.Contains("--dry"))); return 0; }   // oasis-play oldcovers [--dry]: the check of the covers from before 0.27.3 (OldCovers.cs)
+        if (args.FirstOrDefault() == "covercheck")   // oasis-play covercheck [--dry]: whose picture each cover is (CoverCheck.cs), the unsure ones listed
+        {
+            void Say(string m) { Console.WriteLine(m); Ui.Log(m); }
+            Setup.LbIndex.Make((en, _) => Say(en)); var r = Setup.CoverCheck.Run(Say, dry: args.Contains("--dry"));
+            foreach (var d in Setup.CoverCheck.Doubts) Console.WriteLine($"doubt: {d.Sys}/{d.Rel} -> {d.New.Name} ({d.New.Note}) {d.New.Cover}");
+            return r.Failed ? 1 : 0;
+        }
+        if (args.FirstOrDefault() == "coversearch" && args.Length > 2)   // oasis-play coversearch <system> <words>: the covers a written name finds (CoverFind.cs)
+        {
+            Setup.LbIndex.Make((en, _) => Console.WriteLine(en)); var t = System.Diagnostics.Stopwatch.StartNew(); var (l, no) = Setup.CoverFind.Search(args[1], args[2], 12, true);
+            foreach (var c in l) Console.WriteLine($"{c.Name} | {c.Note} | {c.Cover}"); Console.WriteLine($"{l.Count} covers, {t.ElapsedMilliseconds} ms{(no ? ", a list could not be read" : "")}"); return 0;
+        }
         if (args.FirstOrDefault() == "covername") { var all = File.ReadAllLines(args[1]); foreach (var n in args.Skip(2)) Console.WriteLine($"{n} -> {Setup.Media.MatchName(n, all) ?? "-"} (before 0.27.3: {string.Join(" / ", Setup.Media.OldName(n, all).Select(o => o + (Setup.OldCovers.OtherNumber(Setup.Media.Norm(n), o) ? " = another number" : "")))})"); return 0; }   // tests: names against a library's list
         if (args.FirstOrDefault() == "lists")   // oasis-play lists [--info]: the game lists again (new games), --info also the game info and pictures (ES-DE closed)
         {

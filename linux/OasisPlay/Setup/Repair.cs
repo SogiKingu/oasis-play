@@ -6,8 +6,9 @@
 // (ES-DE is not used since 0.23: the game browser is this program, so "program" covers it)
 //   shortcuts : the menu and desktop icons
 //   media     : always offered (not a fault): the games' folders looked at again (new games in the lists) and the pictures every game has
-//               not got downloaded (covers, screenshots, title screens, game info). A picture there is never touched (Windows: repair.ps1,
-//               the setup's scripts; Linux: GameList / Media). A wrong one: the game's page, «الغلاف غلط؟» (Setup/CoverFix.cs)
+//               not got downloaded (covers, screenshots, title screens, game info; Windows: repair.ps1, the setup's scripts; Linux:
+//               GameList / Media), then every cover there is asked whose it is: another game's is put right, one that may be is shown to
+//               the person, who changes it or keeps it (Setup/CoverCheck.cs, both). By hand: the game's page, «الغلاف غلط؟» (CoverFix.cs)
 //   videos    : always offered too: the videos the player has in EmuDeck, ES-DE, RetroBat... brought in for the games that have none
 //               (VideoImport.cs), from the programs found on this PC or from a folder picked by hand
 // BIOS and free space are only shown: the person adds those.
@@ -127,8 +128,8 @@ public static class Repair
     static Check MediaCheck()
     {
         var (n, none) = Pictures();
-        const string howAr = " «دوّر وحمّل» يضيف الألعاب الجديدة ويحمّل الصور الناقصة بس، وصورك تبقى. من دقيقة لكم دقيقة، ويحتاج الإنترنت.";
-        const string howEn = " «Look and download» adds new games and downloads only the missing pictures; yours stay. A minute to a few minutes; it needs the internet.";
+        const string howAr = " «دوّر وحمّل» يضيف الألعاب الجديدة، ويحمّل الصور الناقصة، ويصلّح الغلاف لو كان للعبة ثانية، والقديم ينحفظ في مجلد Backup. من دقيقة لكم دقيقة، ويحتاج الإنترنت.";
+        const string howEn = " «Look and download» adds new games, downloads the missing pictures and puts right a cover that is another game's (the old one is kept in the Backup folder). A minute to a few minutes; it needs the internet.";
         return new("media", true, "الألعاب وصورها", "Games and their pictures",
             (none == 0 ? $"كل الألعاب ({n}) لها غلاف." : $"{Lang.Games(none)} من {n} بدون غلاف.") + howAr,
             (none == 0 ? $"Every game ({n}) has a cover." : $"{none} of {n} games have no cover.") + howEn, "media");
@@ -203,7 +204,24 @@ public static class Repair
     /// the fixes, one after the other (in the background); say(en, ar) = what it is doing
     public static void Fix(IEnumerable<string> what, Action<string, string> say)
     {
-        if (OperatingSystem.IsWindows()) { WinFix(what, say); return; }
+        var all = what.ToList(); if (OperatingSystem.IsWindows()) WinFix(all, say); else LinuxFix(all, say);
+        if (all.Contains("media")) Covers(say);
+    }
+    /// what the check of the covers found the last time («دوّر وحمّل»)
+    static CoverCheck.Result? covers;
+    static void Covers(Action<string, string> say)
+    {
+        covers = null;
+        try
+        {
+            string en = "(5 of 5) Checking that each cover is its own game's", ar = "(5 من 5) جاري التأكد إن كل غلاف للعبته"; say(en, ar);
+            try { LbIndex.Make((e, a) => say("(5 of 5) " + e, "(5 من 5) " + a)); } catch (Exception x) { Ui.Log("repair: game database: " + x.Message); }   // (without it: by libretro's list alone)
+            covers = CoverCheck.Run(Ui.Log, (sys, i, n) => say($"{en}: {SysName(sys)} ({i} of {n})", $"{ar}: {SysName(sys)} ({i} من {n})")); if (covers.Failed) Media.Busy = true;
+        }
+        catch (Exception x) { Ui.Log("repair: covers: " + x.Message); }
+    }
+    static void LinuxFix(IEnumerable<string> what, Action<string, string> say)
+    {
         foreach (var f in what)
             try
             {
@@ -256,13 +274,13 @@ public static class Repair
                     {
                         // the lists (new games), the pictures libretro-thumbnails has, the game info and the pictures still missing from
                         // LaunchBox, the lists again with the info in, and the translated copies' labels: as the setup does them
-                        say("(1 of 4) Looking for new games", "(1 من 4) جاري البحث عن ألعاب جديدة");
+                        say("(1 of 5) Looking for new games", "(1 من 5) جاري البحث عن ألعاب جديدة");
                         GameList.Build(Ui.Log, force: true);
-                        say("(2 of 4) Downloading the missing covers", "(2 من 4) جاري تنزيل الأغلفة الناقصة");
-                        Media.Covers(Ui.Log, step: (sys, i, n) => say($"(2 of 4) Downloading the missing covers: {SysName(sys)} ({i} of {n})", $"(2 من 4) جاري تنزيل الأغلفة الناقصة: {SysName(sys)} ({i} من {n})"));
-                        say("(3 of 4) Downloading the game info (the first time a big file, a few minutes)", "(3 من 4) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)");
+                        say("(2 of 5) Downloading the missing covers", "(2 من 5) جاري تنزيل الأغلفة الناقصة");
+                        Media.Covers(Ui.Log, step: (sys, i, n) => say($"(2 of 5) Downloading the missing covers: {SysName(sys)} ({i} of {n})", $"(2 من 5) جاري تنزيل الأغلفة الناقصة: {SysName(sys)} ({i} من {n})"));
+                        say("(3 of 5) Downloading the game info (the first time a big file, a few minutes)", "(3 من 5) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)");
                         try { GameList.Info(Ui.Log); } catch (Exception x) { Ui.Log("repair: game info: " + x.Message); }
-                        say("(4 of 4) Updating the game lists", "(4 من 4) جاري تحديث قوائم الألعاب");
+                        say("(4 of 5) Updating the game lists", "(4 من 5) جاري تحديث قوائم الألعاب");
                         GameList.Build(Ui.Log, force: true); Media.Copies(Ui.Log);
                         try { GameList.Labels(Ui.Log); } catch (Exception x) { Ui.Log("repair: labels: " + x.Message); }
                         Players.SyncTile();
@@ -305,6 +323,7 @@ public static class Repair
         var htx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; hd.Children.Add(htx);
         var headline = new TextBlock { FontSize = 23, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }; htx.Children.Add(headline);
         var msg = SettingsView.KSmall(""); htx.Children.Add(msg);
+        var ask = SettingsView.KBox(p, pad: new Thickness(26, 16)); ((Border)ask.Parent!).IsVisible = false;   // (the covers that may be another game's)
         var box = SettingsView.KBox(p, pad: new Thickness(26, 8));
         List<string> todo = new(); bool shown = false, busy = false, toVideos = false; int left = 0; StackPanel? vrow = null;
         void Top() { if (Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ScrollViewer>(p) is { } sv) sv.Offset = default; }   // (what it is doing shows at the top, over the rows)
@@ -314,6 +333,42 @@ public static class Repair
         {
             var b = new Border { Height = 40, CornerRadius = new CornerRadius(20), Background = SettingsView.ShAcc, Padding = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShAccT, VerticalAlignment = VerticalAlignment.Center } };
             SettingsView.KPress(b, a); return b;
+        }
+        // a picture of a cover, read behind the page
+        static Control Cover(string? file, string word)
+        {
+            var im = new Image { Height = 150, MaxWidth = 140, Stretch = Stretch.Uniform }; var tx = new TextBlock { Text = word, FontSize = Ds.Caption, Foreground = SettingsView.ShText2, HorizontalAlignment = HorizontalAlignment.Center };
+            Task.Run(() => { try { using var s = File.OpenRead(file!); var b = Avalonia.Media.Imaging.Bitmap.DecodeToHeight(s, 300); Avalonia.Threading.Dispatcher.UIThread.Post(() => im.Source = b); } catch { } });
+            return new StackPanel { Spacing = 6, Width = 140, VerticalAlignment = VerticalAlignment.Center, Children = { new Border { Height = 150, Child = im }, tx } };
+        }
+        // «أغلفة نشك فيها»: each with the cover it has, the one found, and the person's choice. at: the row the controller goes to after one is done
+        void Doubts(int at = -1, string? said = null)
+        {
+            var l = CoverCheck.Doubts; ask.Children.Clear(); ((Border)ask.Parent!).IsVisible = l.Count > 0 || said != null; if (l.Count == 0 && said == null) return;
+            ask.Children.Add(new TextBlock { Text = l.Count == 0 ? Tr("خلصت الأغلفة اللي نشك فيها", "The covers we were not sure of are done") : Tr($"أغلفة نشك فيها ({l.Count})", $"Covers we are not sure of ({l.Count})"), FontSize = Ds.BoxTitle, FontWeight = Ds.Strong, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+            ask.Children.Add(SettingsView.KSmall(said ?? Tr("يمكن يكون الغلاف للعبة ثانية، ويمكن أنت اخترته. ما غيّرنا فيها شي: شوف الاثنين واختر.", "The cover may be another game's, or one you chose yourself. Nothing was changed: look at the two and choose.")));
+            var first = new List<Border>();
+            foreach (var d in l.ToList())
+            {
+                ask.Children.Add(new Border { Height = 1, Background = SettingsView.ShLine, Margin = new Thickness(0, 14) });
+                var dp = new DockPanel(); ask.Children.Add(dp);
+                var acts = new StackPanel { Spacing = 10, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, MinWidth = 130 }; DockPanel.SetDock(acts, Dock.Right); dp.Children.Add(acts);
+                int i = l.IndexOf(d);
+                var yes = Pill(Tr("بدّله", "Change it"), async () =>
+                {
+                    if (busy) return; busy = true; ask.IsEnabled = false; ask.Opacity = 0.5; bool ok = false;
+                    try { ok = await Task.Run(() => CoverCheck.Change(d)); } catch (Exception x) { Ui.Log("repair: cover: " + x.Message); }
+                    busy = false; ask.IsEnabled = true; ask.Opacity = 1; if (ok) ListsChanged?.Invoke();
+                    Doubts(i, ok ? null : Tr("ما نزل الغلاف. تأكد إن الإنترنت شغّال وجرّب مرة ثانية.", "The cover did not come. Check that the internet works and try again."));
+                });
+                var no = SettingsView.KChip(0xf00c, Tr("خله", "Keep it"), () => { if (busy) return; try { CoverCheck.Keep(d); } catch (Exception x) { Ui.Log("repair: cover: " + x.Message); } Doubts(i); });
+                ((TextBlock)yes.Child!).HorizontalAlignment = HorizontalAlignment.Center; acts.Children.Add(yes); acts.Children.Add(no); first.Add(yes);
+                var pics = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 }; DockPanel.SetDock(pics, Dock.Right); dp.Children.Add(pics);
+                pics.Children.Add(Cover(d.Now, Tr("اللي عندك", "What you have"))); pics.Children.Add(Cover(CoverFind.Look(d.New.Cover), Tr("اللي لقيناه", "What we found")));
+                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
+                tx.Children.Add(new TextBlock { Text = d.Name, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }); tx.Children.Add(SettingsView.KSmall(SysName(d.Sys)));
+            }
+            if (at >= 0) Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (first.Count > 0) { var b = first[Math.Min(at, first.Count - 1)]; b.Focus(); b.BringIntoView(new Rect(0, -60, 10, 260)); } else btns.Children.OfType<Border>().FirstOrDefault()?.Focus(); }, TimeSpan.FromMilliseconds(120));
         }
         Border Mark(bool ok)
         {
@@ -409,11 +464,15 @@ public static class Repair
             await Show();
             if (media)
             {
+                Doubts();
                 // what came: new games, covers; what is still without one (not found on the internet: the game's name shows instead)
                 var (n, none) = await Task.Run(Pictures); int added = Math.Max(0, n - before.games), got = Math.Max(0, before.noCover + added - none);
                 msg.Text = Tr($"خلص: {(added == 0 ? "ما فيه ألعاب جديدة" : $"انضافت {Lang.Games(added)}")}، {(got == 0 ? "وما نزل غلاف جديد" : $"ونزل غلاف {Lang.Games(got)}")}.", $"Done: {(added == 0 ? "no new games" : $"{Lang.Games(added)} added")}, {(got == 0 ? "no new covers" : $"covers for {Lang.Games(got)}")}.")
                     + (none > 0 ? Tr($" {Lang.Games(none)} ما لقينا لها غلاف على الإنترنت، ويطلع اسمها بداله.", $" {Lang.Games(none)} have no cover on the internet: their names show instead.") : "")
-                    + Tr(" غلاف غلط؟ افتح صفحة اللعبة واختر «الغلاف غلط؟».", " A wrong cover? Open the game's page and choose «Wrong cover?».");
+                    + (covers is { Changed: > 0 } cc ? Tr($" وصلّحنا غلاف {Lang.Games(cc.Changed)}، القديم محفوظ في مجلد Backup.", $" Put right the cover of {Lang.Games(cc.Changed)}; the old ones are in the Backup folder.") : "")
+                    + (covers is { Gone: > 0 } cg ? Tr($" وشلنا غلاف {Lang.Games(cg.Gone)} لأنه للعبة ثانية.", $" Took away the cover of {Lang.Games(cg.Gone)}: it was another game's.") : "")
+                    + (CoverCheck.Doubts.Count > 0 ? Tr($" وفيه {Lang.Num(CoverCheck.Doubts.Count, "غلاف واحد نشك فيه", "غلافين نشك فيهم", "أغلفة نشك فيها", "غلاف نشك فيه", "", "")}: شوفها تحت واختر.", $" {Lang.Num(CoverCheck.Doubts.Count, "", "", "", "", "cover", "covers")} we are not sure of: look below and choose.")
+                        : Tr(" غلاف غلط؟ افتح صفحة اللعبة واختر «الغلاف غلط؟».", " A wrong cover? Open the game's page and choose «Wrong cover?»."));
                 // (a library's list could not be read: GitHub's limit, or the internet. Said, not "done" alone)
                 if (Media.Busy) msg.Text += Tr(" بعض قوائم الأغلفة ما قدرنا نقراها الحين (الإنترنت أو ضغط على الموقع)، فممكن يكون فيه أغلفة ما نزلت. جرّب «دوّر وحمّل» مرة ثانية بعد ساعة.", " Some cover lists couldn't be read now (the internet, or the site is busy), so some covers may be missing. Try «Look and download» again in an hour.");
                 msg.Foreground = Media.Busy ? SettingsView.ShAcc : SettingsView.ShTeal; ListsChanged?.Invoke();

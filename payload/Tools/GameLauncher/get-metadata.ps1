@@ -73,11 +73,23 @@ function Close-Name($keys, $names) {
   foreach ($k in $keys) { $a = Also-Name $k; if ($a -and $names -contains $a) { return $a } }
   foreach ($k in $keys) {
     if ($k.Length -lt 6) { continue }
-    $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) } | Sort-Object Length | Select-Object -First 1
+    $c = $names | Where-Object { $_.Length -gt $k.Length -and $_.StartsWith($k, [StringComparison]::Ordinal) -and -not ([char]::IsDigit($k[-1]) -and [char]::IsDigit($_[$k.Length])) -and $_.Substring($k.Length) -notmatch '^([2-9]|1\d)(?!\d)' } | Sort-Object Length | Select-Object -First 1
     if ($c) { return $c }
     $c = $names | Where-Object { $_.Length -ge 6 -and $k.Length -gt $_.Length -and $k.StartsWith($_, [StringComparison]::Ordinal) -and $k.Substring($_.Length) -match $edition } | Sort-Object Length -Descending | Select-Object -First 1
     if ($c) { return $c }
   }
+  $null
+}
+# our name is the end of one there, after its " - " or ": " ("Deception II" is "Kagero: Deception II"), when only one game ends so (Media.Tail)
+function Tail-Name($keys, $index) {
+  $want = @($keys | Where-Object { $_.Length -ge 8 }); if (-not $want) { return $null }
+  $hit = @{}
+  foreach ($key in $index.Keys) {
+    if (-not ($want | Where-Object { $key.Length -gt $_.Length -and $key.EndsWith($_, [StringComparison]::Ordinal) })) { continue }
+    $g = $index[$key][1]
+    foreach ($n in (@($g.Name) + @($g.AltNames))) { foreach ($m in [regex]::Matches([string]$n, '( - |: )')) { if ($want -contains (Norm $n.Substring($m.Index + $m.Length))) { $hit["$($g.Name)"] = $key } } }
+  }
+  if ($hit.Count -eq 1) { return @($hit.Values)[0] }
   $null
 }
 # names the person wrote for games not found by their own (Tools\game-names.json: "<system>|<file>": "<name>")
@@ -114,7 +126,7 @@ foreach ($sys in $platforms.Keys) {
     foreach ($k in $keys) { if ($index.ContainsKey($k)) { $hit = $index[$k][1]; break } }
     if (-not $hit) {
       # تقريبي: اسم يبدأ بنفس الكلام (مثلاً "Metal Gear Solid 4" ↔ "Metal Gear Solid 4: Guns of the Patriots")، بدون ما يشيل عنوان فرعي
-      $cand = Close-Name $keys @($index.Keys); if ($cand) { $hit = $index[$cand][1] }
+      $cand = Close-Name $keys @($index.Keys); if (-not $cand) { $cand = Tail-Name $keys $index }; if ($cand) { $hit = $index[$cand][1] }
     }
     # (the same name on another system: its info only; get-screenshots.ps1 takes no pictures from there)
     if (-not $hit) { foreach ($k in $keys) { if ($global.ContainsKey($k)) { $hit = $global[$k]; break } } }

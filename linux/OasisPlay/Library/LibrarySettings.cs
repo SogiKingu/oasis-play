@@ -62,7 +62,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     void MakeSettings()
     {
         Setup.SettingsView.InGames = true; Setup.SettingsView.GamesUnit = () => v.SettingsBarPx / Ds.TopBarH; Setup.SettingsView.RescanGames = Rescan;
-        Setup.Repair.ListsChanged = () => Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (Check and fix's «دوّر وحمّل»: new games and pictures, read once Settings close)
+        Setup.Repair.ListsChanged = () => Dispatcher.UIThread.Post(() => { foreach (var l in v.Systems) foreach (var g in l.Games) foreach (var f in new[] { g.Cover, g.Shot, g.Title }) Images.Forget(f); reloadWanted = true; TryReload(); });   // (Check and fix's «دوّر وحمّل»: new games and pictures, read once Settings close)
         Setup.SaveJob.Say = (text, bad) => Notify(text, bad, ms: bad ? 0 : 6000); Setup.SaveJob.Ended = Setup.Repair.ListsChanged;   // (a save goes on behind the games)
         Setup.SettingsView.LookChanged = () =>
         {
