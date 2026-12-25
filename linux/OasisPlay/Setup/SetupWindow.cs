@@ -578,25 +578,25 @@ public partial class SettingsView : UserControl
             if (bx.Children.Count > 0) bx.Children.Add(new Border { Height = 1, Background = ShLine, Margin = new Thickness(0, 2) });
             try { return RowIn(icon, title, sub, state); } finally { bx = bx0; }
         }
-        StackPanel RowIn(int icon, string title, string sub, CheckBox state)
+        StackPanel RowIn(int icon, string title, string sub, CheckBox? state)
         {
             var dp = new DockPanel { Margin = new Thickness(0, 14) }; bx.Children.Add(dp);
             var tile = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Background = ShGlass, BorderBrush = ShLine, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(icon, 18, ShText2) };
             ((Control)tile.Child!).HorizontalAlignment = HorizontalAlignment.Center; ((Control)tile.Child).VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(tile, Dock.Left); dp.Children.Add(tile);
-            var sw = KSwitch(state); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw);
+            if (state != null) { var sw = KSwitch(state); sw.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(sw, Dock.Right); dp.Children.Add(sw); }
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
             tx.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
             tx.Children.Add(KSmall(sub));
             return tx;
         }
-        var ra = Row(0xf091, Tr("الإنجازات", "Achievements"), Tr("RetroAchievements: إنجازات للألعاب القديمة تطلع لك وأنت تلعب.", "RetroAchievements: achievements for the old games, as you play.") + (raUserNow != "" ? Tr($" داخل باسم: {raUserNow}", $" Signed in as {raUserNow}.") : "") + R, raOn);
-        raPanel.Margin = new Thickness(0, 10, 0, 4); ra.Children.Add(raPanel);
-        link.Margin = new Thickness(0, 8, 0, 0); ra.Children.Add(link); link.IsVisible = raUserNow == ""; 
+        var raMine = new StackPanel();
+        RaKit(RowIn(0xf091, Tr("الإنجازات", "Achievements"), Tr("RetroAchievements: إنجازات للألعاب القديمة تطلع لك وأنت تلعب.", "RetroAchievements: achievements for the old games, as you play.") + R, null), link, raMine);
         {
             var hc = new CheckBox { IsChecked = play["hardcore"] }; hc.IsCheckedChanged += (_, _) => play["hardcore"] = hc.IsChecked == true;
             Row(0xf3ed, Tr("وضع التحدي (Hardcore)", "Hardcore mode"), Tr("الإنجازات تنحسب أعلى، بس ما فيه حفظ مكان ولا ترجيع ولا أكواد غش وأنت تلعب.", "Achievements count for more, but no save states, rewind or cheats while you play."), hc);
         }
+        bx.Children.Add(raMine);   // (his achievements, under both: RaSignIn.cs)
         fpsHold.Children.Clear(); steamHold.Children.Clear();
         Row(0xf625, Tr("عدّاد الفريمات", "Frame counter"), OperatingSystem.IsWindows() || FpsCounter.Ready ? Tr("يطلع في زاوية الشاشة وأنت تلعب، وتطفيه من قائمة اللعب.", "Shows in a corner while you play; turn it off from the in-game menu.") : Tr("يطلع في زاوية الشاشة وأنت تلعب، لكل المحاكيات.", "Shows in a corner while you play, in every emulator."), fpsBox, KBox(fpsHold, pad: new Thickness(26, 8)));
         // Steam: only when it is here (OASIS_FAKE_STEAM=1 shows it, for pictures of the page)
@@ -2030,7 +2030,8 @@ public partial class SettingsView : UserControl
             var bad = saveChecks.FirstOrDefault(c => c.Ok == false);
             if (bad != null) { await Msg(Tr($"مكان ملفات الحفظ للحين ما يشتغل:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار \"على هالجهاز بس\".", $"Where the saves go doesn't work yet:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nPress the button next to it to fix it, or choose \"On this PC only\".")); return false; }
         }
-        if (pg == pExtras && raOn.IsChecked == true && !await RaLogin()) return false;
+        if (settings && pg == pExtras && raToken == "" && !string.IsNullOrEmpty(raPass.Text)) raOn.IsChecked = true;   // (both written and «احفظ» pressed instead of «سجّل دخول»: it signs in too)
+        if (pg == pExtras && raOn.IsChecked == true && !await RaLogin()) { if (settings && raToken == "") { raOn.IsChecked = false; raPass.Text = ""; } return false; }   // (Settings: said once; the next save goes without the account)
         if (pg == pSys) { if (Chosen().Count == 0) { await Msg(Tr("اختار جهاز واحد على الأقل", "Choose at least one system")); return false; } BuildPages(); }
         if (pg == pPc && !settings) { BuildPages(); if (!pages.Contains(pPc)) at = pages.IndexOf(pSys); }   // (back on "Recommended" there: the pages of "choose myself" go away; "Next" goes on after the systems)
         return true;
@@ -2043,14 +2044,25 @@ public partial class SettingsView : UserControl
         if (u == "") { await Msg(Tr("اكتب اسم المستخدم حق RetroAchievements، أو طفّ الإنجازات", "Type your RetroAchievements username, or turn achievements off")); PadNav.Write(Win, raUser); return false; }
         if (raToken != "" && string.IsNullOrEmpty(raPass.Text)) return true;
         if (string.IsNullOrEmpty(raPass.Text)) { await Msg(Tr("اكتب كلمة المرور حق RetroAchievements", "Type your RetroAchievements password")); PadNav.Write(Win, raPass); return false; }
+        if (await RaTry() is { } bad) { await Msg(bad); return false; }
+        return true;
+    }
+    /// the sign-in itself with what is written in the two boxes: null when it is in (the token kept, the password gone from the box), else what went wrong
+    async Task<string?> RaTry()
+    {
         try
         {
-            var pass = raPass.Text!;
-            var j = JsonNode.Parse(await Task.Run(() => Net.PostForm("https://retroachievements.org/dorequest.php", new Dictionary<string, string> { ["r"] = "login2", ["u"] = u, ["p"] = pass })));
-            if (j?["Success"]?.GetValue<bool>() != true || j["Token"] == null) { await Msg(Tr("ما قدرت أسجّل دخول: اسم المستخدم أو كلمة المرور غلط.", "Couldn't sign in: the username or password is wrong.")); return false; }
-            raToken = (string)j["Token"]!; raUser.Text = (string?)j["User"] ?? u; raPass.Text = ""; return true;
+            string u = raUser.Text?.Trim() ?? "", pass = raPass.Text ?? "";
+            var txt = await Task.Run(() => RaData.Ask(("r", "login2"), ("u", u), ("p", pass)));
+            var j = JsonNode.Parse(txt);
+            if ((bool?)j?["Success"] != true || j!["Token"] == null)
+            {
+                string code = (string?)j?["Code"] ?? "", said = (string?)j?["Error"] ?? ""; Ui.Log("achievements: not signed in: " + (code != "" ? code : said));
+                return code is "" or "invalid_credentials" ? Tr("اسم المستخدم أو كلمة المرور غلط.", "The username or password is wrong.") : Tr("الموقع ما قبل الدخول: ", "The site refused the sign-in: ") + "\u2068" + said + "\u2069";
+            }
+            raToken = (string)j["Token"]!; raUser.Text = (string?)j["User"] ?? u; raPass.Text = ""; Ui.Log("achievements: signed in"); return null;
         }
-        catch { await Msg(Tr("ما قدرت أوصل لـ RetroAchievements. تأكد من الإنترنت، أو طفّ الإنجازات وكمّل.", "Couldn't reach RetroAchievements. Check the internet, or turn achievements off and go on.")); return false; }
+        catch (Exception x) { Ui.Log("achievements: " + (x.InnerException ?? x).Message); return Tr("ما قدرت أوصل لموقع RetroAchievements. تأكد من الإنترنت وجرّب مرة ثانية.", "Couldn't reach RetroAchievements. Check the internet and try again."); }
     }
 
     // ================= install: the choices to Installer, its steps shown here

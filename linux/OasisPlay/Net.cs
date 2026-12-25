@@ -95,11 +95,11 @@ public static class Net
             }
         }
     }
-    /// a form POST (RetroAchievements sign-in): the answer's text
+    /// a form POST (RetroAchievements): the answer's text, half a minute at most
     public static string PostForm(string url, Dictionary<string, string> form)
     {
         if (Offline) throw new Exception("offline (test)");
-        if (http.Value is { } c) return c.PostAsync(url, new FormUrlEncodedContent(form)).Result.Content.ReadAsStringAsync().Result;
+        if (http.Value is { } c) { using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30)); return c.PostAsync(url, new FormUrlEncodedContent(form), limit.Token).GetAwaiter().GetResult().Content.ReadAsStringAsync().Result; }
         var curl = Tool("curl");
         ProcessStartInfo psi;
         // the form goes in a file only this user can read (a password must not show on the command line), removed right after
@@ -107,8 +107,8 @@ public static class Net
         File.WriteAllText(body, string.Join("&", form.Select(kv => kv.Key + "=" + Uri.EscapeDataString(kv.Value))));
         try
         {
-            if (curl != null) psi = new ProcessStartInfo(curl) { ArgumentList = { "-fsS", "-A", Agent, "--data-binary", "@" + body, url } };
-            else psi = new ProcessStartInfo(Tool("wget") ?? "wget") { ArgumentList = { "-qO-", "-U", Agent, "--post-file", body, url } };
+            if (curl != null) psi = new ProcessStartInfo(curl) { ArgumentList = { "-sS", "--connect-timeout", "20", "--max-time", "30", "-A", Agent, "--data-binary", "@" + body, url } };   // (no -f: a wrong password comes as 401 with its words in the answer; it was dropped and said as "no internet")
+            else psi = new ProcessStartInfo(Tool("wget") ?? "wget") { ArgumentList = { "-qO-", "--content-on-error", "-U", Agent, "--post-file", body, url } };
             psi.UseShellExecute = false; psi.RedirectStandardOutput = true;
             using var p = Process.Start(psi)!; var o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return o;
         }

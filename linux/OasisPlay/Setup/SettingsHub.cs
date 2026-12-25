@@ -508,13 +508,13 @@ public partial class SettingsView
         catch (Exception x) { Ui.Log("settings: what changed: " + x.Message); return Need.Full; }
     }
     /// each changed choice into its own file, the same words Install-Steps.ps1 and Installer.cs write; true: something for the emulators
-    bool WriteChoices()
+    bool WriteChoices(string? only = null)
     {
         var (s, _) = BuildSelection(); var now = ChoicesOf(s); bool any = false;
         string tools = GameSetting.TestStore ?? Path.Combine(Paths.Root, "Tools"), pc = GameSetting.TestStore ?? Paths.UserState;
         foreach (var (k, val) in now)
         {
-            if (openChoices!.GetValueOrDefault(k) == val) continue;
+            if (only != null && k != only || openChoices!.GetValueOrDefault(k) == val) continue;
             string F(string dir, string name) => Path.Combine(dir, name);
             if (k == "settings") SaveJob.Write(F(tools, "emu-settings.json"), s.Settings.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             else if (k == "fps") { if (s.ShowFps) File.Delete(F(pc, "fps-off.txt")); else SaveJob.Write(F(pc, "fps-off.txt"), "off"); }
