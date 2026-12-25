@@ -16,6 +16,7 @@ public sealed class LibGame
     public string File = "", Rel = "", Name = "", Desc = "", Genre = "", Developer = "", Publisher = "", Players = "", Year = "", LastPlayed = "";
     public double Rating = -1; public bool Favorite, Kid; public int PlayCount;
     public string? Cover, Shot, Title;   // pictures found (null: none)
+    public string? Mark; public bool MarkUp;   // the word on its cover ("Leon", "Disc 2": CoverMark.cs), and whether it stands over another one
     public LibSystem? From;              // the system it is in (a game in the favourites list starts, and is saved, there)
     public LibSystem? Group;             // a list with games of every device (favourites, multiplayer): the device it is shown under
 }
@@ -231,6 +232,7 @@ public static class LibData
             g.From = sys; sys.Games.Add(g);
         }
         sys.Games.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        try { CoverMarks.Set(sys); } catch (Exception x) { Ui.Log($"library: marks {sys.Name}: {x.Message}"); }
     }
 
     // ---------------- a game's story in the language shown. The lists (gamelist.xml) are written in one language when they are made

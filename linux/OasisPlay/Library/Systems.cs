@@ -189,6 +189,7 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, b.Translate(new Vector(0, 8 * U)).Inflate(2 * U), r, r);
                 if ((g.Cover ?? g.Shot ?? g.Title) is { } pic) Picture(dc, pic, b, fill: true, corner: r, at: 260 * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, b, r, r); Text(dc, T(Named(g), Ds.Small * UT, Th.Text, b.Width - 20 * U, 3, Medium, TextAlignment.Center), b, 1, true); }
+                Mark(dc, g, b, r);
                 if (g.Favorite) Star(dc, new Point(Rtl ? b.X + 22 * U : b.Right - 22 * U, b.Bottom - 22 * U), 12 * U);
                 var nm = T(Named(g), Ds.Small * UT, on ? Th.Selected : Th.Text2, b.Width, 1, on ? Bold : Medium);
                 Text(dc, nm, new Rect(b.X, b.Bottom + 10 * U, b.Width, 26 * U));

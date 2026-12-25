@@ -73,6 +73,7 @@ public sealed partial class LibraryView
                     dc.DrawRectangle(Br(Th.Panel), null, box, r, r);
                     Text(dc, T(Named(g), Ds.Label * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
                 }
+                Mark(dc, g, box, r);
                 if (sel) Ring(dc, box, r, RingOn);   // (the one focus ring: Systems.cs Ring)
                 if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 30 * U : box.Right - 30 * U, box.Bottom - 30 * U), 17 * U);
                 if (Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);

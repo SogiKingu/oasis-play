@@ -43,6 +43,7 @@ public sealed partial class LibraryView
         dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, cv.Translate(new Vector(0, 8 * U)).Inflate(2 * U), rc, rc);
         if ((g.Cover ?? g.Shot ?? g.Title) is { } pic) Picture(dc, pic, cv, fill: true, corner: rc, at: 260 * U, placeholder: A(Th.Text, 0.07));
         else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, cv, rc, rc); Text(dc, T(Named(g), Ds.Button * UT, Th.Text, cv.Width * 0.85, 4, Medium, TextAlignment.Center), cv, 1, true); }
+        Mark(dc, g, cv, rc);
 
         // the words beside it: where it was picked from, the name, its device and facts, the story, when it was played last, the buttons
         double colW = card.Width - (pad * 2 + cvW + gap) * U, colX = Rtl ? card.X + pad * U : slot.Right + gap * U, y = slot.Y;

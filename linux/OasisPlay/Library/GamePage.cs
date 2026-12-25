@@ -113,6 +113,7 @@ public sealed partial class LibraryView
             var dst = new Rect(cov.Center.X - bw / 2, cov.Y, bw, bh);
             dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, dst.Translate(new Vector(0, 12 * U)).Inflate(4 * U), cr, cr);
             using (dc.PushClip(new RoundedRect(dst, cr))) dc.DrawImage(bmp, new Rect(bmp.Size), dst);
+            Mark(dc, game, dst, cr);
         }
         else
         {
