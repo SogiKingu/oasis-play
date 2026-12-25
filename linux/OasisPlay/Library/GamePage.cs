@@ -185,6 +185,7 @@ public sealed partial class LibraryView
             {
                 double phh = bottom * U - y, pww = Math.Min(col.Width, phh * 16 / 9);
                 Picture(dc, pic, new Rect(Rtl ? col.Right - pww : col.X, y, pww, phh), fill: true, peek: !Settled, corner: Ds.RBox * U);
+                ShotMark(dc, new Rect(Rtl ? col.Right - pww : col.X, y, pww, phh), Ds.RBox * U, true);
             }
             return;
         }
@@ -226,10 +227,12 @@ public sealed partial class LibraryView
             // DS, 3DS: the two screens where the game will have them, and what the button changes them to
             if (Info!.Settings.Any(s => s.Id == "screens"))
             {
-                ScreensPic.Both(dc, new Rect(side.X, side.Y, side.Width, Math.Min(panelH, (side.Width * 9 / 16 + 60 * U) * 2)), Info.Core, Info.Screens, Images.Get(game.Shot ?? game.Title, (int)(side.Width * Px)), Ds.Small * UT, Br(Th.Text2), Ds.RCard * U); return;
+                ScreensPic.Both(dc, new Rect(side.X, side.Y, side.Width, Math.Min(panelH, (side.Width * 9 / 16 + 60 * U) * 2)), Info.Core, Info.Screens, Images.Get(game.Shot ?? game.Title, (int)(side.Width * Px)), Ds.Small * UT, Br(Th.Text2), Ds.RCard * U);
+                if (ShotVideo || (game.Shot ?? game.Title) != null) ShotMark(dc, new Rect(side.X, side.Y, side.Width, Math.Min(panelH, (side.Width * 9 / 16 + 60 * U) * 2)), Ds.RCard * U, true);
+                return;
             }
             // (only what is inside the game: its picture, and its video over it once it plays; never the cover, which says nothing about the settings)
-            bool shows = (game.Shot ?? game.Title) != null || Videos.On && Videos.Of(Cur, game) is { } clip && !vidBad.Contains(clip); double by = side.Y;
+            bool shows = (game.Shot ?? game.Title) != null || ShotVideo; double by = side.Y;
             var box = new Rect(side.X, side.Y, side.Width, Math.Min(side.Width * 9 / 16, panelH - 44 * U));
             if (!shows)
             {
@@ -240,7 +243,7 @@ public sealed partial class LibraryView
             }
             else
             {
-                Preview(dc, game, box, Ds.RBox * U); by = box.Bottom + Ds.S3 * U;
+                Preview(dc, game, box, Ds.RBox * U); ShotMark(dc, box, Ds.RBox * U, false); by = box.Bottom + Ds.S3 * U;
                 var cap = T(Lang.Tr("كذا بتطلع اللعبة بهالإعدادات", "How the game will look with these settings"), Ds.Small * UT, Th.Text2, side.Width, 1, Medium);
                 Text(dc, cap, new Rect(side.X, by, side.Width, cap.Height)); by += cap.Height + Ds.S4 * U;
             }
@@ -682,7 +685,7 @@ public sealed partial class LibraryView
         };
     }
     /// the game's own picture the way the settings show it: wide or 4:3, with the old TV's lines or without
-    void Preview(DrawingContext dc, LibGame game, Rect box, double cr)
+    void Preview(DrawingContext dc, LibGame game, Rect box, double cr, bool big = false)
     {
         dc.DrawRectangle(Br(Color.FromArgb(110, 0, 0, 0)), null, box.Translate(new Vector(0, 10 * U)).Inflate(5 * U), cr, cr);
         using var clip = dc.PushClip(new RoundedRect(box, cr)); dc.DrawRectangle(Brushes.Black, null, box);
@@ -694,7 +697,7 @@ public sealed partial class LibraryView
         var file = game.Shot ?? game.Title;
         // an old game: its whole picture, made as wide as the choice says; the others fill the shape (a wider screen shows more, nothing is stretched)
         if (old && file != null) { if (Images.Get(file, (int)(box.Width * Px)) is { } bmp) dc.DrawImage(bmp, new Rect(bmp.Size), pic); } else Picture(dc, file, pic, fill: true);
-        GameVideo(dc, game, pic);   // (under the lines of the old TV, as the game is)
+        if (big || bigK <= 0) GameVideo(dc, game, pic, big);   // (under the lines of the old TV, as the game is; one place at a time)
         var shader = Info.Now("shader"); if (shader is not ("scanlines" or "crt")) return;
         double line = Math.Max(1, Math.Round(2 * U * Px)) / Px; var dark = Br(Color.FromArgb(shader == "crt" ? (byte)105 : (byte)90, 0, 0, 0));   // (whole pixels: even lines on every screen)
         for (double y = Math.Round(pic.Y * Px) / Px; y < pic.Bottom; y += line * 2) dc.DrawRectangle(dark, null, new Rect(pic.X, y, pic.Width, line));

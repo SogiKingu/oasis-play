@@ -871,8 +871,12 @@ public sealed partial class LibraryWindow : Window
     {
         var tabs = v.Tabs(); var l = new List<(string, string)>(); string shoulders = Lang.En ? "L1 R1" : "R1 L1";
         string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("إعدادات اللعبة", "Game settings") };
+        string shot = v.ShotVideo ? Lang.Tr("كبّر الفيديو", "Bigger video") : Lang.Tr("كبّر الصورة", "Bigger picture");
+        if (v.ShotBig) { l.Add(("✕", Lang.Tr("صغّره", "Make it small"))); l.Add(("○", Lang.Tr("رجوع", "Back"))); return l; }
         switch (v.PageFocus)
         {
+            case LibraryView.FocusShot:
+                l.Add(("✕", shot)); l.Add(("▼", Lang.Tr("العب", "Play"))); if (tabs.Count > 0) l.Add((Lang.En ? "◀" : "▶", tabWord)); break;
             case LibraryView.FocusPlay:
                 l.Add(("✕", Lang.Tr("العب", "Play")));
                 if (tabs.Count > 0) l.Add(("▼", tabWord));
@@ -890,7 +894,7 @@ public sealed partial class LibraryWindow : Window
                 break;
             case LibraryView.FocusTabs:
                 if (tabs.Count > 1) l.Add((LeftRight, Lang.Tr("الأقسام", "Tabs")));
-                l.Add(("▼", tabWord)); break;
+                l.Add(("▼", tabWord)); if (v.ShotAt != null && tabs.IndexOf(v.TabNow) == tabs.Count - 1) l.Add((Lang.En ? "▶" : "◀", shot)); break;
             default:
                 if (v.TabNow == PageView.Manual) l.Add(("✕", Lang.Tr("افتح", "Open")));
                 else if (LibraryView.IsMods(v.TabNow))

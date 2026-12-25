@@ -234,7 +234,7 @@ public sealed partial class LibraryView : Control
     void Own(DrawingContext dc)
     {
         if (!InGames) { if (Look == "shelves") SystemsShelves(dc); else if (Look == "wheel") SystemsWheel(dc); else SystemsStage(dc); }   // (the "stage" mockup: Systems.cs; shelves and wheel: LibraryViews.cs)
-        else if (InPage) Page(dc);
+        else if (InPage) { ShotStart(); Page(dc); ShotOver(dc); }   // (LibraryShot.cs)
         else if (Look == "grid") GamesGrid(dc);   // (the views: LibraryViews.cs)
         else if (OwnGames) { if (Look == "shelves") GamesShelves(dc); else if (Look == "wheel") GamesWheel(dc); else GamesStage(dc); }   // (LibraryGames.cs)
         else GamesRow(dc);

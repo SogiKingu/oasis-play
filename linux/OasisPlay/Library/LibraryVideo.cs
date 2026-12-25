@@ -87,13 +87,14 @@ public sealed partial class LibraryView
     string? vidFile; DateTime vidSince; bool vidAsked, vidNew; int vidChanges; VideoPlayer? vid; readonly HashSet<string> vidBad = new();
 
     /// the game's video over its picture in this box, once it plays (it fades in; the picture stays under it)
-    /// gives how much of it shows (0: none yet, 1: all)
-    double GameVideo(DrawingContext dc, LibGame g, Rect box)
+    /// gives how much of it shows (0: none yet, 1: all). asked: the player pressed for it (also where they don't play by themselves)
+    double GameVideo(DrawingContext dc, LibGame g, Rect box, bool asked = false)
     {
         if (vidChanges != Videos.Changes) { vidChanges = Videos.Changes; vidBad.Clear(); VideoStop(); }
-        if (vidAsked || !Videos.On || Videos.Of(Cur, g) is not { } f || vidBad.Contains(f)) return 0;
+        if (vidAsked || !Videos.On && !asked || Videos.Of(Cur, g) is not { } f || vidBad.Contains(f)) return 0;
         vidAsked = true;
         if (f != vidFile) { VideoStop(); vidFile = f; vidSince = DateTime.Now; }
+        if (asked && vid == null) vidSince = default;   // (it was pressed: at once)
         if (vid?.Frame is not { } b) return 0;
         double t = Ds.Ease(Math.Clamp((DateTime.Now - vid.First).TotalMilliseconds / 300, 0, 1));
         using var clip = dc.PushClip(box); using var faint = t < 1 ? dc.PushOpacity(t) : default(DrawingContext.PushedState?);

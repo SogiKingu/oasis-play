@@ -8,25 +8,27 @@ public sealed partial class LibraryWindow
     void OpenPage()
     {
         if (v.CurSystem is not { } s || v.CurGame is not { } g || g.Name.StartsWith("━━")) return;   // (a title row of the multiplayer list has no page)
-        v.InPage = true; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = ""; v.ModType = "";
+        v.InPage = true; v.ShotBig = false; v.ShotAt = null; v.PageFocus = 0; v.OptSel = 0; v.View = PageView.Main; v.Said = ""; v.ModType = "";
         var info = v.Info = s.Name == "bench" ? null : GameInfo.For(s, g); SetHelp(); if (info == null) return;
         _ = Task.Run(() => { info.More(); Dispatcher.UIThread.Post(() => { if (v.Info == info) { if (info.Emu is "cemu" or "rpcs3" || LibraryView.IsMods(v.TabNow)) LoadMods(info); SetHelp(); v.InvalidateVisual(); } });
             // a Switch game whose file does not say its number: by its name in the store's list (the internet: after the rest of the page)
             if (info.Emu == "lichii" && info.TitleId == "" && ModStore.IdByName(info.Rom) is { } byName) Dispatcher.UIThread.Post(() => { info.TitleId = byName; if (v.Info == info) { if (LibraryView.IsMods(v.TabNow)) LoadMods(info); SetHelp(); v.InvalidateVisual(); } });
         });   // (Wii U / PS3: on the PC, looked at once, so a game with none has no Mods tab)
     }
-    void LeavePage() { v.InPage = false; v.View = PageView.Main; v.Info = null; SetHelp(); }
+    void LeavePage() { v.InPage = v.ShotBig = false; v.View = PageView.Main; v.Info = null; SetHelp(); }
 
     // The arrows on the page go by what is on the screen: the cover's column («الغلاف غلط؟» over Favourite over Play) at the start side, the tabs and their rows
     // at the end side. Play: ▲ Favourite, ▼ or the arrow towards the end side the rows. Favourite: ▼ Play, towards the end side the rows.
     // The tab pills: ◀ ▶ the tabs (past the first one, towards the start side: Favourite), ▼ / ✕ the rows. The rows: ▲ ▼ one row (above
-    // the first one the tabs, under the last one Play), ◀ ▶ the value, ✕ the next value or a cheat's switch, □ all back to Setup / off.
+    // the first one the tabs, under the last one the picture from inside the game, then Play), ◀ ▶ the value, ✕ the next value or a cheat's switch, □ all back to Setup / off.
     // L1 / R1 the tabs from anywhere, △ Favourite, ○ back to the games from anywhere.
     void PagePress(int b, Func<int, int> side, LibSystem s)
     {
         if (v.CurGame is not { } game) { LeavePage(); return; }
         if (v.View == PageView.Manual) { ManualPress(b); return; }
-        var tabs = v.Tabs(); bool rows = tabs.Count > 0;
+        if (v.ShotBig) { if (b is Pads.South or Pads.East or Pads.West) ShowShot(false); return; }   // (the bigger picture: LibraryShot.cs)
+        var tabs = v.Tabs(); bool rows = tabs.Count > 0, shot = v.ShotAt != null;
+        if (v.PageFocus == LibraryView.FocusShot && !shot) v.PageFocus = rows ? LibraryView.FocusRows : LibraryView.FocusPlay;
         if (!rows && v.PageFocus is LibraryView.FocusRows or LibraryView.FocusTabs) v.PageFocus = LibraryView.FocusPlay;
         // the shoulders: the tab before / after as seen on the screen (L1 left, R1 right; in Arabic the first tab is on the right)
         if (b is Pads.L1 or Pads.R1)
@@ -34,7 +36,7 @@ public sealed partial class LibraryWindow
             if (tabs.Count > 1)
             {
                 int dir = (b == Pads.R1) == Lang.En ? 1 : -1, at = tabs.IndexOf(v.TabNow);
-                int to = Math.Clamp(at + dir, 0, tabs.Count - 1); if (to != at) { ShowTab(tabs[to]); v.OptSel = 0; }
+                int to = Math.Clamp(at + dir, 0, tabs.Count - 1); if (to != at) { ShowTab(tabs[to]); v.OptSel = 0; if (v.PageFocus == LibraryView.FocusShot) v.PageFocus = LibraryView.FocusRows; }
             }
             SetHelp(); return;
         }
@@ -48,6 +50,7 @@ public sealed partial class LibraryWindow
             case LibraryView.FocusPlay:
                 if (b == Pads.Up) v.PageFocus = LibraryView.FocusFav;
                 else if (rows && (b == Pads.Down || sd == 1)) EnterRows();
+                else if (shot && sd == 1) v.PageFocus = LibraryView.FocusShot;
                 else if (b == Pads.South) Play(s, game);
                 else if (b == Pads.West) { LeavePage(); return; }   // (□ again: the page closes, as it opened)
                 break;
@@ -78,7 +81,15 @@ public sealed partial class LibraryWindow
                     int to = tabs.IndexOf(v.TabNow) + sd;
                     if (to < 0) v.PageFocus = LibraryView.FocusFav;   // (past the first tab: the cover's column)
                     else if (to < tabs.Count) { ShowTab(tabs[to]); v.OptSel = 0; }
+                    else if (shot) v.PageFocus = LibraryView.FocusShot;   // (past the last one: the picture beside the rows)
                 }
+                else if (b == Pads.West) { LeavePage(); return; }
+                break;
+            case LibraryView.FocusShot:
+                if (b == Pads.South) { ShowShot(true); return; }
+                if (b == Pads.Down) v.PageFocus = LibraryView.FocusPlay;
+                else if (b == Pads.Up && rows) v.PageFocus = LibraryView.FocusTabs;
+                else if (sd == -1) { if (rows) EnterRows(); else v.PageFocus = LibraryView.FocusPlay; }
                 else if (b == Pads.West) { LeavePage(); return; }
                 break;
             default: RowPress(b, sd); break;
@@ -89,7 +100,7 @@ public sealed partial class LibraryWindow
     void RowPress(int b, int sd)
     {
         int n = v.Options; var tab = v.TabNow;
-        if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = LibraryView.FocusPlay; }
+        if (b == Pads.Down) { if (v.OptSel < n - 1) v.OptSel++; else v.PageFocus = tab == PageView.Settings && v.ShotAt != null ? LibraryView.FocusShot : LibraryView.FocusPlay; }   // (under the last row: the picture from inside the game, then Play)
         else if (b == Pads.Up) { if (v.OptSel > 0) v.OptSel--; else v.PageFocus = LibraryView.FocusTabs; }
         else if (tab == PageView.Manual) { if (b == Pads.South) OpenManual(); }
         else if (LibraryView.IsMods(tab))
