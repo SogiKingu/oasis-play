@@ -26,7 +26,7 @@ public sealed partial class LibraryWindow
     {
         if (v.CurGame is not { } game) { LeavePage(); return; }
         if (v.View == PageView.Manual) { ManualPress(b); return; }
-        if (v.ShotBig) { if (b is Pads.South or Pads.East or Pads.West) ShowShot(false); return; }   // (the bigger picture: LibraryShot.cs)
+        if (v.ShotBig) { ShotPress(b, side(b)); return; }   // (the bigger picture: LibraryShot.cs)
         var tabs = v.Tabs(); bool rows = tabs.Count > 0, shot = v.ShotAt != null;
         if (v.PageFocus == LibraryView.FocusShot && !shot) v.PageFocus = rows ? LibraryView.FocusRows : LibraryView.FocusPlay;
         if (!rows && v.PageFocus is LibraryView.FocusRows or LibraryView.FocusTabs) v.PageFocus = LibraryView.FocusPlay;
@@ -56,7 +56,8 @@ public sealed partial class LibraryWindow
                 break;
             case LibraryView.FocusCover:
                 if (b == Pads.Down) v.PageFocus = LibraryView.FocusFav;
-                else if (sd == 1) v.PageFocus = LibraryView.FocusVideo;
+                else if (sd == 1 && v.FilmOn) v.PageFocus = LibraryView.FocusVideo;
+                else if (sd == 1 && rows) EnterRows();
                 else if (b == Pads.South) { ShowCoverFix(); return; }   // (LibraryCover.cs)
                 else if (b == Pads.West) { LeavePage(); return; }
                 break;

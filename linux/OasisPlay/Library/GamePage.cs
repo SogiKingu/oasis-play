@@ -97,14 +97,20 @@ public sealed partial class LibraryView
         if (PageFocus == FocusFav) Ring(dc, fav, fav.Height / 2);
         Hit(fav, HitKind.PageButton, 1);
         // «الغلاف غلط؟» over Favourite: its pictures looked for again on its own system (LibraryCover.cs); not for the multiplayer list's title rows
-        var wrong = S(Ds.Margin, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, coverW - Ds.PillH - Ds.S3, Ds.PillH);
+        // (beside it a button for a game with no video, to add one. A game with a video has it in the box beside its settings, and changes it
+        // or takes it away there, made bigger: LibraryShot.cs. No such box, on a narrow screen: the button stays, in the sand colour)
+        double wide = cw - 2 * Ds.Margin - coverW - 60; bool has = Videos.Of(s, game) != null, inBox = Tabs().Contains(PageView.Settings) && wide - Math.Min(800, wide * 0.6) - 28 >= 240;
+        FilmOn = !has || !inBox;
+        var wrong = S(Ds.Margin, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, FilmOn ? coverW - Ds.PillH - Ds.S3 : coverW, Ds.PillH);
         PillButton(dc, wrong, "\uf03e", Lang.Tr("الغلاف غلط؟", "Wrong cover?"), false, PageFocus == FocusCover);
         Hit(wrong, HitKind.PageButton, 2);
-        // the game's video beside it (LibraryVideo.cs): a round button, in the sand colour when the game has one
-        var film = S(Ds.Margin + coverW - Ds.PillH, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, Ds.PillH, Ds.PillH); bool filmOn = PageFocus == FocusVideo, has = Videos.Of(s, game) != null;
+        if (FilmOn)   // (LibraryVideo.cs)
+        {
+        var film = S(Ds.Margin + coverW - Ds.PillH, bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH, Ds.PillH, Ds.PillH); bool filmOn = PageFocus == FocusVideo;
         dc.DrawRectangle(Br(A(Th.Text, filmOn ? 0.12 : 0.06)), Ds.Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), film, film.Height / 2, film.Height / 2); if (filmOn) Ring(dc, film, film.Height / 2);
         IconAt(dc, "\uf03d", Ds.IconM * U / 1.2, has ? AccText : Th.Text, film.Center);
         Hit(film, HitKind.PageButton, 4); if (filmOn || Hover == HoverFilm) Tip(dc, has ? Lang.Tr("فيديو اللعبة", "The game's video") : Lang.Tr("أضف فيديو", "Add a video"), film);
+        }
         double coverH = bottom - Ds.PlayH - 2 * Ds.S4 - 2 * Ds.PillH - Ds.S6 - top;
         var cov = S(Ds.Margin, top, coverW, coverH);
         if (game.Cover is { } c && Images.Get(c, (int)(cov.Width * Px), !Settled) is { } bmp)

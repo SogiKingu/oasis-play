@@ -309,7 +309,7 @@ public sealed partial class LibraryWindow : Window
         // the Desert theme's glittering lights: about 30 frames a second while they move (LibraryView.Glitter)
         // (another window in front: they stand still, nothing is drawn again for nobody. It took a tenth of a processor for hours)
         bool glitter = v.Th.Glitter && LibraryView.Motion && running == null && (IsActive || Offscreen || Pads.SteamGameMode) && ++glitterTick % 2 == 0;
-        if (v.VideoTick(VideoMay)) v.InvalidateVisual();   // (a game's video: LibraryVideo.cs)
+        FilmGone(); if (v.VideoTick(VideoMay)) v.InvalidateVisual();   // (a game's video: LibraryVideo.cs)
         if (settingsShown ? glitter : glitter || Bench.On || (v.InGames && v.Settled && !v.DrewSettled)) v.InvalidateVisual();   // (Settings shown: the bar and the desert with its glitter, under Settings' see-through layer)
     }
     int glitterTick;
@@ -872,7 +872,12 @@ public sealed partial class LibraryWindow : Window
         var tabs = v.Tabs(); var l = new List<(string, string)>(); string shoulders = Lang.En ? "L1 R1" : "R1 L1";
         string tabWord = v.TabNow switch { PageView.Cheats => Lang.Tr("الأكواد", "Cheats"), PageView.Mods => Lang.Tr("المودات", "Mods"), PageView.Manual => Lang.Tr("الدليل", "Manual"), _ => Lang.Tr("إعدادات اللعبة", "Game settings") };
         string shot = v.ShotVideo ? Lang.Tr("كبّر الفيديو", "Bigger video") : Lang.Tr("كبّر الصورة", "Bigger picture");
-        if (v.ShotBig) { l.Add(("✕", Lang.Tr("صغّره", "Make it small"))); l.Add(("○", Lang.Tr("رجوع", "Back"))); return l; }
+        if (v.ShotBig)
+        {
+            l.Add(("✕", v.ShotSel == 1 ? Lang.Tr("غيّر الفيديو", "Change the video") : v.ShotSel == 2 ? Lang.Tr("شيل الفيديو", "Take it away") : Lang.Tr("صغّره", "Make it small")));
+            if (v.ShotVideo && v.ShotSel == 0) l.Add(("▼", Lang.Tr("غيّره أو شيله", "Change it or take it away"))); else if (v.ShotSel > 0) l.Add(("▲", Lang.Tr("الفيديو", "The video")));
+            l.Add(("○", Lang.Tr("رجوع", "Back"))); return l;
+        }
         switch (v.PageFocus)
         {
             case LibraryView.FocusShot:
@@ -883,7 +888,7 @@ public sealed partial class LibraryWindow : Window
                 if (tabs.Count > 1) l.Add((shoulders, Lang.Tr("الأقسام", "Tabs")));
                 l.Add(("△", fav)); break;
             case LibraryView.FocusCover:
-                l.Add(("✕", Lang.Tr("دوّر على صورها من جديد", "Look for its pictures again"))); l.Add(("▼", fav)); l.Add((LeftRight, Lang.Tr("فيديو اللعبة", "The game's video")));
+                l.Add(("✕", Lang.Tr("دوّر على صورها من جديد", "Look for its pictures again"))); l.Add(("▼", fav)); if (v.FilmOn) l.Add((LeftRight, Lang.Tr("فيديو اللعبة", "The game's video"))); else if (tabs.Count > 0) l.Add((LeftRight, tabWord));
                 break;
             case LibraryView.FocusVideo:
                 l.Add(("✕", Lang.Tr("فيديو اللعبة", "The game's video"))); l.Add(("▼", fav));
