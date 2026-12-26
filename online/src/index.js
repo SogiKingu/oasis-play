@@ -11,6 +11,8 @@ const say = r => r.why ? no(r.why, r.why === "wait" ? 429 : r.why === "taken" ? 
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), path = u.pathname, ip = req.headers.get("CF-Connecting-IP") ?? "local";
+    // plain http from outside: only shown the way to https, so nothing typed on the page can go unprotected
+    if ((req.headers.get("CF-Visitor") ?? "").includes('"http"')) return req.method === "GET" && !path.startsWith("/v1/") ? Response.redirect("https://" + u.host + path + u.search, 301) : no("https", 403);
     const user = n => env.USERS.get(env.USERS.idFromName(n)), pair = c => env.PAIRS.get(env.PAIRS.idFromName(c));
     const socket = req.headers.get("Upgrade") === "websocket";
     if (path.startsWith("/v1/") && !(await env.OPEN_LIMIT.limit({ key: ip })).success) return no("wait", 429);
