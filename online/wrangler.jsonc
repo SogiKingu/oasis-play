@@ -3,6 +3,10 @@
   "name": "oasis-play-friends",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  // its one address (Friends.Site in linux/OasisPlay/Friends.cs); no second one on workers.dev
+  "routes": [ { "pattern": "oasis.fam-hub.com", "custom_domain": true } ],
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": false },   // (no request logs kept: the players' addresses are never stored)
   "durable_objects": { "bindings": [ { "name": "USERS", "class_name": "User" }, { "name": "PAIRS", "class_name": "Pair" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": [ "User", "Pair" ] } ],
