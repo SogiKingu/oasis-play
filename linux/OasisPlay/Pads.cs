@@ -101,7 +101,7 @@ public static class Pads
         farIds.Clear(); farPaths = new(); herePaths = new(); FarFrom = null; foreach (var p in List) p.Far = false; if (!on) return;
         FarBase = MadeUp.Now(); FarFrom = List.Select(p => p.Id).ToHashSet(); herePaths = List.Select(PathOf).Where(x => x != "").ToHashSet(); MarkFar();
     }
-    static string PathOf(Pad p) { try { return Marshal.PtrToStringUTF8(Sdl.SDL_GetGamepadPathForID(p.Id)) ?? ""; } catch { return ""; } }
+    internal static string PathOf(Pad p) { try { return Marshal.PtrToStringUTF8(Sdl.SDL_GetGamepadPathForID(p.Id)) ?? ""; } catch { return ""; } }
     static void MarkFar()
     {
         if (OperatingSystem.IsLinux())

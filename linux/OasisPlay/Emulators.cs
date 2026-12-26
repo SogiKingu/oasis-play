@@ -352,7 +352,7 @@ public class Dolphin : KeysEmulator
         Ini = Path.Combine(Home, ".var/app", App, "config/dolphin-emu/GFX.ini");
     }
     /// a game with a friend: its room, and the name shown there
-    public DolphinRoom? Room; public string Nick = "";
+    public FriendRoom? Room; public string Nick = "";
     /// (both PCs play the same moment: nothing that changes it on this one only)
     public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : base.NotHere(id);
     public override void Do(string what) { if (NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; } base.Do(what); }
@@ -390,6 +390,29 @@ public class Dolphin : KeysEmulator
         if (hc != null) EditFile(Path.Combine(Home, ".var/app", App, "config/dolphin-emu/RetroAchievements.ini"), t => SetKey(t, "Achievements", "HardcoreEnabled", hc == "on" ? "True" : "False"));
         Ui.Log("game settings: " + string.Join(", ", mine.Select(kv => kv.Key + "=" + kv.Value)));
     }
+}
+/// a Nintendo 64 game with a friend, each on their own PC (N64Play.cs): only then; a game played alone is RetroArch's
+public class Gopher64 : KeysEmulator
+{
+    public FriendRoom Room = null!; string res = "";
+    public Gopher64()
+    {
+        Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute;
+    }
+    /// (both PCs play the same moment, as Dolphin's)
+    public override string? NotHere(string id) => id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : base.NotHere(id);
+    public override void Do(string what) { if (NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; } base.Do(what); }
+    /// (never frozen: the friend's side would give it up after five seconds. The game goes on under the menu)
+    public override bool Pause() => false;
+    public override void Resume() { }
+    public override void ApplySettings(Dictionary<string, string> mine) => res = mine.GetValueOrDefault("res", "");
+    public override void Start(int slot, bool resume = false)
+    {
+        Room.Prepare(Rom, Pads.LeaderPad() is { } p ? Pads.PathOf(p) : "", res);
+        foreach (var (k, x) in Room.Env(Rom)) Env[k] = x;
+        Room.Going(); Launch(OnlineKit.N64Exe, Room.Args(Rom, "").ToArray());
+    }
+    public override void Finish() => Room.Done(Rom);
 }
 public class Rpcs3 : KeysEmulator
 {

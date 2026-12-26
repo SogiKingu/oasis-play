@@ -334,8 +334,8 @@ public sealed class FriendLink : IDisposable
 /// Kind: "host" (open it for a friend) or "join". Friend: who is invited (their name, for the words); "": the code by hand, shown or typed
 public sealed class FriendWant { public string Kind = "", Friend = "", Code = "", Me = "";   // (Me: the username the friend knows, shown in the game instead of this PC's player name)
     public Action<string>? Ready;
-    /// a GameCube game both PCs run in step (DolphinPlay.cs): what Dolphin is started with
-    public DolphinRoom? Room; }
+    /// a game both PCs run in step by the emulator's own way (RoomPlay.cs): what it is started with
+    public FriendRoom? Room; }
 
 /// between the games window and the launcher on Linux (another program there): a folder only this user can read, gone after the game.
 /// want: what was picked; code: the host's, for the window to send; say: words of the window to show over the game, a line each
@@ -349,7 +349,7 @@ public static class FriendTalk
         var d = Path.Combine(top, "oasis-friend-" + Environment.ProcessId);
         try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { }
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(d); else Directory.CreateDirectory(d, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.ToString() ?? "" });
+        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.Line ?? "" });
         return d;
     }
     public static void End(string? d) { try { if (d != null && Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { Ui.Log("friend talk: " + e.Message); } }
@@ -360,7 +360,7 @@ public static class FriendTalk
         {
             if (Dir is not { } d || !File.Exists(Path.Combine(d, "want"))) return null;
             var l = File.ReadAllLines(Path.Combine(d, "want")); File.Delete(Path.Combine(d, "want")); if (l.Length < 3 || l[0] is not ("host" or "join")) return null;
-            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? DolphinRoom.From(l[4]) : null, Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
+            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? FriendRoom.From(l[4]) : null, Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
         }
         catch (Exception e) { Ui.Log("friend talk: " + e.Message); return null; }
     }

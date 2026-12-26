@@ -46,9 +46,11 @@ public class GameSession
             else if (alt != null) Ui.Log($"this game's emulator {alt} is not usable here: {emu}");
         }
         catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
-        if (emu == "retroarch" && (want = FriendTalk.Want()) != null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
+        if (emu is "retroarch" or "dolphin") want = FriendTalk.Want(); var room = want?.Room;   // (room: each on their own PC, RoomPlay.cs)
+        if (emu == "retroarch" && want != null && room == null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
-        if (this.emu is Dolphin d && (want = FriendTalk.Want())?.Room is { } room) { d.Room = room; d.Nick = want.Me; }   // (each on their own PC: DolphinPlay.cs)
+        if (room is DolphinRoom && this.emu is Dolphin d) { d.Room = room; d.Nick = want!.Me; }
+        else if (room is N64Room) this.emu = new Gopher64 { Name = room.Emu, Rom = this.rom, Room = room };
     }
 
     public void Start()
@@ -237,8 +239,8 @@ public class GameSession
         }
         return miss;
     }
-    /// a game with a friend, each on their own PC (Dolphin)
-    DolphinRoom? Net => (emu as Dolphin)?.Room;
+    /// a game with a friend, each on their own PC
+    FriendRoom? Net => (emu as Dolphin)?.Room ?? (emu as Gopher64)?.Room;
     bool tvAsked;   // (a handheld on a TV: «وصّل يد التحكم» once)
     void Players()
     {

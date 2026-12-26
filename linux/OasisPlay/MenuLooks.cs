@@ -436,7 +436,7 @@ public partial class MenuWindow
         var nm = T(gName, 46, White, true); nm.TextTrimming = TextTrimming.None;
         if (Rtl && !gName.Any(ch => ch >= 0x600 && ch <= 0x6FF)) nm.FlowDirection = FlowDirection.LeftToRight;
         Put(b, new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = nm, HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left }, PX + cw + cg, 66, sx - PX - cw - cg - 40, 62);
-        Put(b, Mid(T(gSys + "  ·  " + (Rtl ? "اللعب متوقف" : "Paused"), 22, Dim)), PX + cw + cg, 132, sx - PX - cw - cg - 40, 36);
+        Put(b, Mid(T(gSys + "  ·  " + (Emu == "gopher64" ? Rtl ? "اللعبة شغّالة، صاحبك يلعب" : "Still running, your friend is playing" : Rtl ? "اللعب متوقف" : "Paused"), 22, Dim)), PX + cw + cg, 132, sx - PX - cw - cg - 40, 36);
         Batteries(b, sx, 92, sw, 52);
         // the list
         var items = rows.Select((r, i) => (r, i)).Where(x => x.r.Id != "Slot").Select(x => x.i).ToList();

@@ -36,6 +36,7 @@ public class GameSetting
         var res = Make("res", "Resolution", "الدقة", ResV, ResN, ResN);
         var wide = Make("wide", "Widescreen 16:9", "شاشة عريضة 16:9", new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
         if (emu is "duckstation" or "pcsx2" or "dolphin") { l.Add(res); l.Add(wide); }
+        if (emu == "gopher64") l.Add(Make("res", "Resolution", "الدقة", new[] { "2x", "4x", "8x" }, new[] { "2x", "4x", "8x" }, new[] { "2x", "4x", "8x" }));   // (Nintendo 64 with a friend: the choice made for RetroArch's)
         // the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below (as on Windows)
         if (emu == "duckstation") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "crt" }, new[] { "Off", "CRT" }, new[] { "بدون", "شاشة CRT" }));
         if (emu == "pcsx2") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));

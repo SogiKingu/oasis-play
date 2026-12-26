@@ -125,6 +125,7 @@ switch ($Emu) {
     $spec.Hints['Fast'] = 'Cemu has no fast forward|Cemu ما فيه تسريع'; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; $spec.Hints['Restart'] = $hNoRestart
     $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu'
   }
+  'gopher64' { $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; [GameLauncher.InGameMenu]::GoesOn = $true }   # Nintendo 64 with a friend: the game goes on under the menu
   'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء' }
 }
 if ($Emu -eq 'retroarch') {

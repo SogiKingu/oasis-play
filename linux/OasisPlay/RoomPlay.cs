@@ -1,0 +1,134 @@
+// A game with a friend that runs on both PCs at once by the emulator's own way of playing with others (GameCube: DolphinPlay.cs, Nintendo 64:
+// N64Play.cs), Windows and Linux the same. What is the same for all of them is here:
+//   The two PCs find each other as for a game over the screen (FriendTunnel): the emulator talks to this PC only (127.0.0.1), and the tunnel
+//   carries it to the friend's, encrypted. No router settings, and nothing of ours in the middle.
+//   Both need the same emulator and the same game: asked before anything opens, so the player reads why instead of an emulator's error.
+//   The host's save is the one played on, and gets what is saved; the friend's own is not touched.
+// LibraryScreen.cs has the invite and the words.
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json.Nodes;
+using Avalonia.Threading;
+
+namespace OasisPlay;
+
+/// what the emulator's start needs to know: host or friend, the port on this PC, how many turns of the controllers are kept ahead (Dolphin: of
+/// its buffer; N64: frames), and the file the two programs talk by (with ".stop" after its name: the game with the friend is over; ".up": the
+/// emulator is being started). On Linux it goes to the launcher as one line (FriendTalk)
+public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
+{
+    /// the emulator that plays it, by the name the launchers know
+    public abstract string Emu { get; }
+    public string Line => $"{Emu}|{(Host ? "host" : "join")}|{Port}|{Buffer}|{Out}";
+    public static FriendRoom? From(string s)
+    {
+        var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
+        return p[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), _ => null };
+    }
+    protected static void Log(string m) => Ui.Log("room: " + m);
+    public string Stop => Out + ".stop"; public string Up => Out + ".up";
+    public bool Stopped => File.Exists(Stop);
+    /// the emulator is being started now (after the questions before a game, if there were any)
+    public void Going() { try { File.WriteAllText(Up, ""); } catch (Exception e) { Log(e.Message); } }
+    /// our menu is open over the game. Never frozen: the friend's side would give it up
+    public virtual void Hold(bool on) { }
+    /// before the start, after the players and the game's settings: pad: the controller's path as SDL says it; res: the game's own resolution
+    public virtual void Prepare(string rom, string pad, string res) { }
+    /// the emulator's arguments and environment, for this start only
+    public abstract List<string> Args(string rom, string nick);
+    public abstract Dictionary<string, string> Env(string rom);
+    /// the emulator is gone
+    public virtual void Done(string rom) { }
+}
+
+/// one game with a friend, each on their own PC, either side. Everything it tells comes on the UI thread
+public abstract class RoomPlay : FriendWay
+{
+    public static RoomPlay? Now;
+    /// which game goes which way; null: this one does not go like this
+    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : null;
+    public static RoomPlay Make(string way, bool host, string id, string friend, string rom) => way == "gopher64" ? new N64Play(host, id, friend, rom) : new DolphinPlay(host, id, friend, rom);
+    protected void Log(string m) => Ui.Log(tag + ": " + m);
+    protected void Ui_(Action a) => Dispatcher.UIThread.Post(() => { try { a(); } catch (Exception e) { Log(e.ToString()); } });
+
+    protected readonly bool host; protected readonly string id, friend, rom; readonly string tag; protected readonly FriendTunnel way;
+    bool looked, met; protected volatile bool over; string? waiting; protected volatile bool started; protected volatile string gone = "";
+    /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (start the game: Room), "game" (both play), "end"
+    public override string Step { get; protected set; } = "look";
+    /// also "version" and "game" (not the same here and there)
+    public override string Why { get; protected set; } = "";
+    public override event Action? Changed;
+    public FriendRoom? Room { get; private set; }
+    /// for the words: the emulator's version here and there
+    public string Mine = "", Theirs = "";
+    /// the emulator closes by itself when the friend is gone (Dolphin's add-on); else this program closes it at once
+    public virtual bool ClosesItself => false;
+    /// the game was really up on both
+    public bool Began => started;
+
+    protected RoomPlay(string tag, bool host, string id, string friend, string rom, FriendTunnel way)
+    {
+        Now?.Dispose(); Now = this; this.tag = tag; this.host = host; this.id = id; this.friend = friend; this.rom = rom; this.way = way;
+        // (closed on this PC: what the friend's side does then is no news, the game here is on its way out by itself)
+        way.Open += () => Ui_(Opened); way.Lost += w => Ui_(() => { if (gone is not ("here" or "game")) End(w); }); way.Word += w => { if (w is "bye" or "game") Ui_(() => { if (gone is not ("here" or "game")) End(w); }); };
+        Task.Run(async () =>
+        {
+            try { Look(); } catch (Exception e) { Log(e.ToString()); Ui_(() => { No("program"); End("program"); }); return; }
+            await way.Look(); if (over) return;
+            Ui_(() => { looked = true; if (!host) Send(); else if (waiting is { } w) { waiting = null; Heard(w); } });
+        });
+    }
+    /// this PC's side, off the UI thread: the emulator's version, what the game's file is
+    protected abstract void Look();
+    /// what the friend's side is told of it, and what is not the same there ("version", "game", "" all the same)
+    protected abstract void About(JsonObject j); protected abstract string Differs(JsonNode j);
+    /// the way is open: what the emulator is started with
+    protected abstract FriendRoom Make();
+    /// on a thread of its own from the start to the end: sets started and gone
+    protected abstract void Watch();
+    /// a UDP port nobody has on this PC now
+    protected static int FreePort() { using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp); s.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return ((IPEndPoint)s.LocalEndPoint!).Port; }
+
+    void To(string s) { if (Step == s || Step == "end") return; Step = s; Log(s + (s == "open" ? $", {way.Ping} ms" : "")); try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); } }
+    void Send() { var j = new JsonObject { ["key"] = way.PublicKey, ["at"] = new JsonArray(way.Addresses.Take(10).Select(a => (JsonNode?)a).ToArray()) }; About(j); _ = Friends.Link(friend, id, j.ToJsonString()); }
+    void No(string why) { var j = new JsonObject { ["no"] = why }; About(j); _ = Friends.Link(friend, id, j.ToJsonString()); }
+    /// what the friend's side sent through the friends service: the friend first, then the host answers
+    public override void Heard(string body)
+    {
+        if (over || met) return; if (!looked) { waiting = body; return; }
+        try
+        {
+            var j = JsonNode.Parse(body)!; var bad = Differs(j);
+            if ((string?)j["no"] is { } no) { End(no is "version" or "game" ? no : "program"); return; }
+            if (bad != "") { Log($"not the same {bad} there: {Mine} here, {Theirs} there"); No(bad); End(bad); return; }
+            met = true; To("meet"); way.Meet((string)j["key"]!, j["at"]!.AsArray().Select(a => (string)a!), id); if (host) Send();
+        }
+        catch (Exception e) { Log("not understood: " + e.Message); End("program"); }
+    }
+    void Opened()
+    {
+        if (over) return; To("open");
+        try
+        {
+            Room = Make(); foreach (var x in new[] { "", ".stop", ".up", ".pause", ".gone" }) File.Delete(Room.Out + x); Log($"room: {(host ? "host" : "friend")}, {Room.Buffer} ahead");
+        }
+        catch (Exception e) { Log(e.ToString()); End("program"); return; }
+        To("on"); new Thread(() => { try { Watch(); } catch (Exception e) { Log(e.ToString()); Ui_(() => End("program")); } }) { IsBackground = true, Name = "friend room" }.Start();
+    }
+    /// (from Watch) both play
+    protected void Playing() { if (Step != "game") Ui_(() => To("game")); }
+    /// the emulator has closed, or was never started: why ("" it was closed or called off here)
+    public virtual string Ended() => gone switch { "here" => "", "" => started || over || Room == null || !File.Exists(Room.Up) ? "" : "program", _ => gone };
+
+    public override void Finish(string why) => End(why);
+    protected void End(string why) { if (over) return; Why = why; Dispose(); }
+    public override void Dispose()
+    {
+        if (over) return; over = true; if (Now == this) Now = null; Log("end" + (Why != "" ? ": " + Why : ""));
+        try { if (Room != null) File.WriteAllText(Room.Stop, ""); } catch (Exception e) { Log("stop: " + e.Message); }
+        way.Dispose(); Step = "end"; try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); }
+    }
+
+    /// where these games' small files are (Linux: in the home folder, where Dolphin's flatpak can read it)
+    public static string Folder { get { var d = Path.Combine(GameSetting.TestStore ?? (OperatingSystem.IsWindows() ? Paths.UserState : Path.Combine(Paths.DataHome, "oasis-play")), "netplay"); Directory.CreateDirectory(d); return d; } }
+}

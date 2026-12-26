@@ -670,6 +670,7 @@ namespace GameLauncher
             for (; SlotAt < Slot; SlotAt++) Keys2.Tap(m.SlotNext);
             for (; SlotAt > Slot; SlotAt--) Keys2.Tap(m.SlotPrev);
         }
+        public static bool GoesOn;           // the game runs on under the menu (Nintendo 64 with a friend, each on their own PC): it is not said to be paused
         public static int RaPtr;              // RetroArch's selected cheat (moves with CHEAT_INDEX_PLUS)
         public static string LogFile;         // launcher log (set by Launch.ps1)
         public static void Log(string m) { try { if (LogFile != null) System.IO.File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + m + "\r\n"); } catch { } }

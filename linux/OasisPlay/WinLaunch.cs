@@ -169,6 +169,8 @@ public sealed class WinGame
         ["ppsspp"] = new(@"Emulators\PPSSPP\PPSSPPWindows64.exe", g => new() { "--fullscreen", g.Rom }),
         ["melonds"] = new(@"Emulators\melonDS\melonDS.exe", g => new() { "-f", g.Rom }, "melonds"),
         ["flycast"] = new(@"Emulators\Flycast\flycast.exe", g => new() { g.Rom }, "flycast"),
+        // Nintendo 64 with a friend, each on their own PC (N64Play.cs says how it is started): its window covers the screen as Cemu's
+        ["gopher64"] = new(@"Tools\online\gopher64\gopher64.exe", g => new() { g.Rom }, Borderless: true),
     };
     // Select+R1 save, Select+L1 load, Select+R2 fast forward: each emulator's keys (the watcher presses them)
     static readonly Dictionary<string, int[]> StateKeys = new()
@@ -244,6 +246,8 @@ public sealed class WinGame
     public Action<int, List<string>, Action<List<int>?>>? AskPlayersHere;
     /// a game with a friend, picked in the games window (Online.cs): opened for them or joined, with no question before it
     public FriendWant? Friend;
+    /// with a friend, each on their own PC (RoomPlay.cs): what the emulator is started with. A game started again is not the friend's any more
+    FriendRoom? Room => resumed ? null : Friend?.Room;
     /// who plays in which order (the pads' numbers); empty: ○ / Esc / «رجوع» on it, back to the games and nothing starts
     Task<List<int>> AskPlayers(int max, int count)
     {
@@ -344,6 +348,7 @@ public sealed class WinGame
                 }
             }
             catch (Exception e) { Log("game emulator: " + e.Message); }
+        if (Emu == "retroarch" && Room is N64Room) { Emu = "gopher64"; Core = ""; Log("with a friend, each on their own PC: gopher64"); }
         if (Friend != null && Emu == "retroarch") Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
         E = Emus[Emu];
         // the SDL2 order, asked at once (meanwhile the questions): only these emulators use it
@@ -366,7 +371,7 @@ public sealed class WinGame
         // ---------- other versions next to the game (translated, modded, other regions): which one
         gsRom = listed != "" ? listed : Rom;   // the game itself: its settings are for all of its versions
         arabic = resumed && Rom != "" && Regex.IsMatch(Path.GetFileNameWithoutExtension(Rom), " - (AR|Mod)$", I);
-        var room = Emu == "dolphin" && !resumed ? Friend?.Room : null;   // (a game with a friend, each on their own PC: DolphinPlay.cs. The one they were invited to, no other version)
+        var room = Emu == Room?.Emu ? Room : null;   // (a game with a friend, each on their own PC: RoomPlay.cs. The one they were invited to, no other version)
         if (!resumed && room == null && Rom != "" && File.Exists(Rom))
         {
             List<(string file, string en, string ar)> v;
@@ -1127,8 +1132,8 @@ public sealed class WinGame
                 else if (Emu == "ppsspp") { string pm; try { pm = File.ReadAllText(Path.Combine(root, @"Emulators\PPSSPP\installed.txt")).Trim(); } catch { pm = Path.Combine(root, @"Emulators\PPSSPP\memstick"); } ResetSlotKey(pm + @"\PSP\SYSTEM\ppsspp.ini", "StateSlot", Log); }
             }
             catch (Exception e) { Log("save slot: " + e.Message); }
-            var room = Emu == "dolphin" && !resumed ? Friend?.Room : null;
-            if (room != null) args0 = room.Args(Rom, Friend!.Me);
+            var room = Emu == Room?.Emu ? Room : null;
+            if (room != null) { if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); args0 = room.Args(Rom, Friend!.Me); }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
             Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\|)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
@@ -1189,7 +1194,7 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(Rom) : Emu, "-Emu", Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(Rom) : Emu, "-Emu", Emu == "gopher64" ? "retroarch" : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them
@@ -1207,6 +1212,7 @@ public sealed class WinGame
     {
         void SaveMap() { try { File.WriteAllText(resumeFile, resumeMap.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false)); } catch { } }
         void Wait(int ms) { try { proc.WaitForExit(ms); } catch { } }
+        if (Emu == Room?.Emu) { Wait(10000); Room.Done(Rom); }   // (the save the friend's game left, before the copies of the saves are made)
         // DuckStation saved its spot on the way out (SaveStateOnExit): "Continue" next time
         if (Emu == "duckstation" && result is 0 or 1 or 5 or 6) { resumeMap[resumeKey] = DateTime.Now.ToString("s"); SaveMap(); }
         // PCSX2 too (SaveStateOnShutdown): "<serial> (<crc>).resume.p2s" in this player's states folder
@@ -1334,7 +1340,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             // a friend's controllers from their own PC (ScreenPlay): they play, and never touch the menu or close the game
             ["friend"] = Pads.FarFrom != null, ["farKnown"] = Pads.FarBase != null, ["farBase"] = new JsonArray((Pads.FarBase ?? Array.Empty<string>()).Select(x => (JsonNode)x).ToArray()), ["far"] = new JsonArray(pads.Where(p => p.Far).Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p) }).ToArray()),
             ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
-            ["net"] = Emu == "dolphin" && !resumed ? Friend?.Room?.Out ?? "" : "",   // (with a friend, each on their own PC: DolphinPlay.cs)
+            ["net"] = Emu == Room?.Emu ? Room.Out : "",   // (with a friend, each on their own PC: RoomPlay.cs)
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)

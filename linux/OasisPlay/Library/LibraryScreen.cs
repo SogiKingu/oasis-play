@@ -1,7 +1,7 @@
 // A game with a friend over the screen, in the games window: the invite, the first-time setup, the steps shown on both sides while the two
 // PCs find each other, the game's start on the one that has it, and the end (ScreenPlay.cs does the way and the picture). The cards are
 // the friends' (LibraryFriends.cs): "kit" and "screen". Windows and Linux the same.
-// A GameCube game each plays on their own PC (Room, DolphinPlay.cs) goes the same way: the invite, the two PCs finding each other, then the
+// A GameCube or Nintendo 64 game each plays on their own PC (Room, RoomPlay.cs) goes the same way: the invite, the two PCs finding each other, then the
 // game starts on both and is the player's own game here, over when either side closes it.
 using System.Diagnostics;
 using Avalonia.Threading;
@@ -14,11 +14,11 @@ public sealed partial class LibraryWindow
     sealed class Shared
     {
         /// "ask" (invited, no answer yet), "kit" (the friend's side: getting the program), then ScreenPlay's steps, "nopad", "game", "over" (Why says it)
-        public bool Host, Started, Room; public string Id = "", Name = "", Shown = "", Game = "", St = "ask", Why = ""; public LibSystem? S; public LibGame? G; public FriendWay? Play; public DateTime At = DateTime.Now, Quiet = DateTime.MaxValue, On; public Player? Child; public DateTime? Until;
+        public bool Host, Started; public bool Room => Way != ""; public string Way = "", Id = "", Name = "", Shown = "", Game = "", St = "ask", Why = ""; public LibSystem? S; public LibGame? G; public FriendWay? Play; public DateTime At = DateTime.Now, Quiet = DateTime.MaxValue, On; public Player? Child; public DateTime? Until;
     }
     Shared? scr; (string say, bool warn, int ms)? roomSay; bool frShare; DateTime leaveAt = DateTime.MaxValue;
     // the setup: how far (-1: not started), what went wrong, what follows it
-    int kitAt = -1; string kitErr = ""; bool kitJoin; Action? kitThen; string kitBack = "list";
+    int kitAt = -1; string kitErr = ""; bool kitJoin, kitN64; Action? kitThen; string kitBack = "list";
 
     /// systems held in the hands: one small screen each, a second player had a second one and a cable
     static readonly HashSet<string> OneScreen = new() { "gb", "gbc", "gba", "nds", "ds", "n3ds", "3ds", "psp", "psvita", "gamegear", "ngp", "ngpc", "wonderswan", "wonderswancolor", "atarilynx", "virtualboy", "pokemini", "bench", "multiplayer" };
@@ -33,7 +33,7 @@ public sealed partial class LibraryWindow
             if (body == "bye") { if (m.Play is { } p) p.Finish("bye"); else ScreenOver(m, m.Host ? "no" : "bye"); return; }
             m.Play?.Heard(body);
         };
-        Closed += (_, _) => { ScreenPlay.Close(); DolphinPlay.Now?.Dispose(); };
+        Closed += (_, _) => { ScreenPlay.Close(); RoomPlay.Now?.Dispose(); };
     }
     /// their answer to an invite of this screen's. true: it was one over the screen
     readonly HashSet<string> called = new();
@@ -46,14 +46,15 @@ public sealed partial class LibraryWindow
     }
 
     // ---------------- the first time
-    void KitFirst(bool join, Action then) { kitJoin = join; kitThen = then; kitErr = ""; kitBack = frPage is "kit" or "screen" ? "list" : frPage; if (!FriendsOpen) ShowFriends("kit"); else Go("kit"); }
+    void KitFirst(bool join, Action then, bool n64 = false) { kitJoin = join; kitN64 = n64; kitThen = then; kitErr = ""; kitBack = frPage is "kit" or "screen" ? "list" : frPage; if (!FriendsOpen) ShowFriends("kit"); else Go("kit"); }
     void KitGo()
     {
-        if (kitAt >= 0) return; kitAt = 0; kitErr = ""; BuildFriends(); bool join = kitJoin;
+        if (kitAt >= 0) return; kitAt = 0; kitErr = ""; BuildFriends(); bool join = kitJoin, n64 = kitN64;
         Task.Run(() =>
         {
             string err = ""; int said = 0;
-            try { OnlineKit.Get(p => { if (p != said) { said = p; Dispatcher.UIThread.Post(() => { if (kitAt >= 0) { kitAt = p; if (FriendsOpen && frPage == "kit") BuildFriends(); } }); } }, join); if (!join && !OnlineKit.GetPadDriver()) err = "pad"; }
+            void Say(int p) { if (p != said) { said = p; Dispatcher.UIThread.Post(() => { if (kitAt >= 0) { kitAt = p; if (FriendsOpen && frPage == "kit") BuildFriends(); } }); } }
+            try { if (n64) { OnlineKit.GetN64(Say); OnlineKit.QuietN64(); } else OnlineKit.Get(Say, join); if (!n64 && !join && !OnlineKit.GetPadDriver()) err = "pad"; }
             catch (Exception e) { Ui.Log("online parts: " + e.Message); err = "net"; }
             Dispatcher.UIThread.Post(() => { kitAt = -1; kitErr = err; if (err == "" && kitThen is { } t) { kitThen = null; t(); } else if (FriendsOpen && frPage == "kit") BuildFriends(); });
         });
@@ -66,8 +67,12 @@ public sealed partial class LibraryWindow
         if (!OnlineKit.Ready) { KitFirst(false, () => HostScreen(s, g, f)); return; }
         Ask(new Shared { Host = true, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }, g, s);
     }
-    /// each on their own PC (DolphinPlay.cs): nothing to get first
-    void HostRoom(LibSystem s, LibGame g, Friend f) => Ask(new Shared { Host = true, Room = true, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }, g, s);
+    /// each on their own PC (RoomPlay.cs). way: RoomPlay.Way; Nintendo 64 needs its program first, the first time
+    void HostRoom(LibSystem s, LibGame g, Friend f, string way)
+    {
+        if (way == "gopher64" && !OnlineKit.HasN64) { KitFirst(false, () => HostRoom(s, g, f, way), true); return; }
+        Ask(new Shared { Host = true, Way = way, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }, g, s);
+    }
     async void Ask(Shared m, LibGame g, LibSystem s)
     {
         scr = m; if (!FriendsOpen) ShowFriends("screen"); else Go("screen");
@@ -78,7 +83,7 @@ public sealed partial class LibraryWindow
     }
     // ---------------- the friend
     /// room: the game here that both play, each on their own PC; null: over the screen
-    async void JoinScreen(FriendInvite i, (LibSystem s, LibGame g)? room = null)
+    async void JoinScreen(FriendInvite i, (LibSystem s, LibGame g)? room = null, string way = "")
     {
         Player? kid = null; DateTime? until = null;
         try { var p = Players.Active(); if (Players.Kind(p) == "child") { var al = Players.Allowance(p, DateTime.Now); if (!al.ok) { HideFriends(); await Friends.Answer(i, false); Notify(al.why == "hours" ? Lang.Tr("مو وقت اللعب الحين.", "It is not play time now.") : Lang.Tr("خلص وقت اللعب اليوم.", "Today's play time is over."), warn: true); return; } kid = p; until = al.until; } }
@@ -86,14 +91,19 @@ public sealed partial class LibraryWindow
         frBusy = true; BuildFriends(); var why = await Friends.Answer(i, true); frBusy = false;
         if (why != null) { HideFriends(); Notify(why == "net" ? Lang.Tr("ما قدرت أوصل للإنترنت. جرّب مرة ثانية.", "Couldn't reach the internet. Try again.") : Lang.Tr("الدعوة راحت. اطلب من صاحبك يدعوك مرة ثانية.", "The invite is gone. Ask your friend to invite you again."), warn: true); return; }
         var m = scr = new Shared { Id = i.Id, Name = i.From, Shown = i.Shown, Game = i.Game, St = "yes", Child = kid, Until = until };
-        if (room is { } r) { m.Room = true; m.S = r.s; m.G = r.g; m.Child = null; Go("screen"); ScreenGo(m); return; }   // (the game's own start counts a child's time)
+        if (room is { } r)
+        {
+            m.Way = way; m.S = r.s; m.G = r.g; m.Child = null;   // (the game's own start counts a child's time)
+            if (way == "gopher64" && !OnlineKit.HasN64) { KitFirst(true, () => { if (scr == m) { Go("screen"); ScreenGo(m); } }, true); KitGo(); } else { Go("screen"); ScreenGo(m); }
+            return;
+        }
         // (yes is said first, so the friend knows and waits; the program for it, the first time, comes meanwhile)
         if (!OnlineKit.CanJoin) { KitFirst(true, () => { if (scr == m) { Go("screen"); ScreenGo(m); } }); KitGo(); } else { Go("screen"); ScreenGo(m); }
     }
     void ScreenGo(Shared m)
     {
         if (m.Host && !m.Room) Pads.FarWatch(true);
-        try { m.Play = m.Room ? new DolphinPlay(m.Host, m.Id, m.Name, m.G!.File) : new ScreenPlay(m.Host, m.Id, m.Name, m.Shown, m.Host && Displays.List(this).Count > 1 ? Displays.Of(this) : null); } catch (Exception e) { Ui.Log("screen: " + e); ScreenOver(m, "program"); return; }
+        try { m.Play = m.Room ? RoomPlay.Make(m.Way, m.Host, m.Id, m.Name, m.G!.File) : new ScreenPlay(m.Host, m.Id, m.Name, m.Shown, m.Host && Displays.List(this).Count > 1 ? Displays.Of(this) : null); } catch (Exception e) { Ui.Log("screen: " + e); ScreenOver(m, "program"); return; }
         m.St = m.Play.Step; m.Play.Changed += () => ScreenStep(m); if (FriendsOpen) BuildFriends();
     }
     void ScreenStep(Shared m)
@@ -106,7 +116,7 @@ public sealed partial class LibraryWindow
             if (p.Step == "on" && !m.Started)
             {
                 if (running != null || m.S == null || m.G == null) { ScreenOver(m, "program"); return; }   // (a game started here meanwhile)
-                m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((DolphinPlay)p).Room }); return;
+                m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((RoomPlay)p).Room }); return;
             }
             if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.Shown}. What you save is kept on your PC." : $"You are playing with {m.Shown}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
@@ -129,8 +139,8 @@ public sealed partial class LibraryWindow
             () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (scr == m) OverGame($"While {m.Shown} plays with you, Windows' own menus stay closed, so their controller only plays the game.", $"وأنت تلعب مع {m.Shown} قوائم ويندوز تبقى مقفلة، عشان يده تلعب اللعبة وبس.", 7000); }),
             () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (scr == m) ScreenOver(m, "shell"); }));
     }
-    /// the friend is gone: Dolphin's add-on closes it by itself; when it does not, this program does after six seconds
-    void RoomClose()
+    /// the friend is gone: Dolphin's add-on closes it by itself; when it does not, this program does after six seconds. The others: now
+    void RoomClose(bool itself)
     {
         if (running is not { } p || p.Id == Environment.ProcessId) return; var talk = friendTalk;
         DispatcherTimer.RunOnce(() =>
@@ -138,10 +148,10 @@ public sealed partial class LibraryWindow
             try
             {
                 if (running != p || p.HasExited) return; Ui.Log("library: the friend's game is still open: closing it");
-                if (talk != null) FriendTalk.Close(talk); else if (OperatingSystem.IsWindows()) { if (!p.CloseMainWindow() || !p.WaitForExit(1500)) p.Kill(); }
+                if (talk != null) FriendTalk.Close(talk); else if (OperatingSystem.IsWindows()) Task.Run(() => { try { if (!p.CloseMainWindow() || !p.WaitForExit(4000)) p.Kill(); } catch (Exception e) { Ui.Log("library: close: " + e.Message); } });   // (it saves on its way out)
             }
             catch (Exception e) { Ui.Log("library: close: " + e.Message); }
-        }, TimeSpan.FromSeconds(6));
+        }, TimeSpan.FromSeconds(itself ? 6 : 0.1));
     }
     /// it is over, on either side: say why, the screen back
     void ScreenOver(Shared m, string why)
@@ -154,7 +164,7 @@ public sealed partial class LibraryWindow
             running = null; v.Busy = null; Friends.Doing("on"); lastPress = DateTime.Now; Front(); v.Focus(); v.InvalidateVisual();
             if (m.Child is { } kid && (DateTime.Now - m.On).TotalSeconds > 5) try { Players.AddPlayTime(kid.id, m.Game, m.On, DateTime.Now); } catch (Exception e) { Ui.Log("screen: play time: " + e.Message); }
         }
-        if (m.Room && started && (why is "bye" or "quiet") && p is DolphinPlay { Began: false }) why = "program";   // (their side gave up before the game was up)
+        if (m.Room && started && (why is "bye" or "quiet") && p is RoomPlay { Began: false }) why = "program";   // (their side gave up before the game was up)
         string say = why switch
         {
             "" => "",
@@ -168,6 +178,7 @@ public sealed partial class LibraryWindow
             "quiet" => Lang.Tr($"انقطع الاتصال مع {m.Shown}.", $"The connection to {m.Shown} was lost."),
             "shell" => Lang.Tr($"قفلنا شاشتك عن {m.Shown}، لأن نافذة من ويندوز بقيت فوق اللعبة.", $"Your screen was closed to {m.Shown}, because a window of Windows stayed over the game."),
             "nopath" => Lang.Tr($"ما قدر جهازك وجهاز {m.Shown} يوصلون لبعض. شبكة واحد منكم تمنع الاتصال المباشر، مثل بعض شبكات الجوال. جرّبوا من شبكة ثانية.", $"Your PC and {m.Shown}'s couldn't reach each other. One of your networks blocks direct connections, as some mobile ones do. Try another network."),
+            "version" when m.Way == "gopher64" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {m.Shown}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {m.Shown}'s. Update it on both PCs and try again."),
             "version" => Lang.Tr($"نسخة دولفين عندك {Vers(p, true)} وعند {m.Shown} {Vers(p, false)}، ولازم تكون نفسها. حدّثوا المحاكيات من الإعدادات، أو ادعه تلعبون على شاشتك.", $"Your Dolphin is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same. Update the emulators in Settings, or play over the screen instead."),
             "game" => Lang.Tr($"ملف اللعبة عندك غير اللي عند {m.Shown}. لازم نفس النسخة ونفس المنطقة، أو العبوا على شاشة واحد منكم.", $"Your copy of the game is not the same as {m.Shown}'s. You need the same version and region, or play over one of your screens."),
             _ when m.Room => Lang.Tr($"ما بدأت اللعبة مع {m.Shown}. جرّبوا مرة ثانية، ولو تكررت العبوا على شاشة واحد منكم.", $"The game with {m.Shown} did not start. Try again; if it happens again, play over one of your screens."),
@@ -175,11 +186,11 @@ public sealed partial class LibraryWindow
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
         bool bad = why is "nopath" or "program" or "net" or "quiet" or "version" or "game"; int ms = why is "nopath" or "program" or "version" or "game" ? 14000 : 6000;
-        if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose(); return; }   // (said when the game is gone)
+        if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, m), say, 8000); return; }
         if (FriendsOpen && frPage is "screen" or "kit") HideFriends(); if (say != "") Notify(say, warn: bad, ms: ms);
     }
-    static string Vers(FriendWay? p, bool mine) => p is DolphinPlay d ? mine ? d.Mine : d.Theirs : "";
+    static string Vers(FriendWay? p, bool mine) => p is RoomPlay d ? mine ? d.Mine : d.Theirs : "";
     static string EnOf(string why, Shared m) => why == "quiet" ? $"The connection to {m.Shown} was lost. You can play on." : why == "bye" ? $"{m.Shown} left. You can play on." : $"The screen for {m.Shown} stopped. You can play on.";
     /// «إلغاء» on the card, on either side
     void ScreenCancel() { if (scr is not { } m) { HideFriends(); return; } if (m.Id != "" && m.St != "ask") _ = Friends.Link(m.Name, m.Id, "bye"); HideFriends(); ScreenOver(m, ""); }
@@ -190,7 +201,7 @@ public sealed partial class LibraryWindow
     {
         if (scr is not { } m) return;
         if (m.Host && m.St == "ask" && (now - m.At).TotalSeconds > 300) { ScreenOver(m, "late"); return; }
-        if (m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Room ? 60 : 240)) { ScreenOver(m, "quiet"); return; }   // (the friend's side never came: its first download stopped...)
+        if (m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { ScreenOver(m, "quiet"); return; }   // (the friend's side never came: its first download stopped...)
         if (m.Host && !m.Room && !m.Started && m.St is "on" or "nopad")
         {
             // their controller comes with the picture; then the game starts, so it has two from the beginning
